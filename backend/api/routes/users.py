@@ -1,0 +1,319 @@
+import re
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field, validator
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.api.routes.auth import get_current_user
+from backend.api.services.audit_service import AuditService
+
+# FIX: Use get_db from core.db (has proper finally/session.close()) instead of local duplicate
+from backend.core.db import get_db
+from backend.models.models import AnalysisHistory, User
+
+# ========== PYDANTIC VALIDATORS ==========
+VALID_GENDERS = ["male", "female", "other", "prefer_not_to_say"]
+VALID_SKIN_TYPES = ["dry", "oily", "combination", "normal", "sensitive"]
+VALID_SENSITIVITY = ["low", "medium", "high"]
+# FIX #28: Accept both backend canonical values and legacy frontend values.
+# Frontend types.ts uses 'percent'/'ppm'; backend originally used 'percentage'/'ratio'.
+# Both sets are accepted to avoid breaking persisted localStorage state.
+VALID_CONCENTRATION_UNITS = ["percentage", "ratio", "percent", "ppm"]
+VALID_THEMES = ["light", "dark", "system"]
+VALID_LANGUAGES = ["ru", "en", "de", "fr", "es"]
+
+router = APIRouter()
+
+# Removed local get_db() — using from backend.core.db instead
+
+
+class UserProfileUpdate(BaseModel):
+    """SEC FIX: Validated user profile update request."""
+
+    first_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    last_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    age: Optional[int] = Field(
+        None, ge=13, le=120, description="Age must be between 13 and 120"
+    )
+    gender: Optional[str] = Field(None, description="User gender")
+    skin_type: Optional[str] = Field(None, description="Skin type classification")
+    sensitivity: Optional[str] = Field(None, description="Skin sensitivity level")
+    concerns: Optional[List[str]] = Field(
+        None, max_length=50, description="List of skin/hair concerns"
+    )
+    allergies: Optional[List[str]] = Field(
+        None, max_length=100, description="List of known allergies"
+    )
+    pregnancy: Optional[bool] = None
+    strict_mode: Optional[bool] = None
+    hair_type: Optional[str] = Field(None, max_length=50)
+    hair_concerns: Optional[List[str]] = Field(None, max_length=20)
+    show_unknown_ingredients: Optional[bool] = None
+    concentration_unit: Optional[str] = Field(
+        None, description="Unit for concentration display"
+    )
+    show_conflicts: Optional[bool] = None
+    language: Optional[str] = Field(None, min_length=2, max_length=5)
+    theme: Optional[str] = Field(None, description="UI theme preference")
+    haptics: Optional[bool] = None
+    notifications_enabled: Optional[bool] = None
+
+    @validator("gender")
+    def validate_gender(cls, v):
+        if v is not None and v not in VALID_GENDERS:
+            raise ValueError(f"Gender must be one of: {', '.join(VALID_GENDERS)}")
+        return v
+
+    @validator("skin_type")
+    def validate_skin_type(cls, v):
+        if v is not None and v not in VALID_SKIN_TYPES:
+            raise ValueError(f"Skin type must be one of: {', '.join(VALID_SKIN_TYPES)}")
+        return v
+
+    @validator("sensitivity")
+    def validate_sensitivity(cls, v):
+        if v is not None and v not in VALID_SENSITIVITY:
+            raise ValueError(
+                f"Sensitivity must be one of: {', '.join(VALID_SENSITIVITY)}"
+            )
+        return v
+
+    @validator("language")
+    def validate_language(cls, v):
+        if v is not None and v not in VALID_LANGUAGES:
+            raise ValueError(f"Language must be one of: {', '.join(VALID_LANGUAGES)}")
+        return v
+
+    @validator("theme")
+    def validate_theme(cls, v):
+        if v is not None and v not in VALID_THEMES:
+            raise ValueError(f"Theme must be one of: {', '.join(VALID_THEMES)}")
+        return v
+
+    @validator("concentration_unit")
+    def validate_concentration_unit(cls, v):
+        if v is not None and v not in VALID_CONCENTRATION_UNITS:
+            raise ValueError(
+                f"Concentration unit must be one of: {', '.join(VALID_CONCENTRATION_UNITS)}"
+            )
+        return v
+
+    @validator("first_name", "last_name")
+    def sanitize_names(cls, v):
+        """SEC FIX: Sanitize name inputs to prevent XSS."""
+        if v is None:
+            return v
+        # Remove potentially dangerous characters
+        v = re.sub(r"[<>&\"\']", "", v)
+        return v.strip() if v else None
+
+    @validator("hair_type")
+    def sanitize_hair_type(cls, v):
+        """SEC FIX: Sanitize hair type input."""
+        if v is None:
+            return v
+        v = re.sub(r"[<>&\"\']", "", v)
+        return v.strip() if v else None
+
+    @validator("concerns", "allergies", "hair_concerns", each_item=True)
+    def sanitize_list_items(cls, v):
+        """SEC FIX: Sanitize list items to prevent XSS."""
+        if v is None:
+            return v
+        v = re.sub(r"[<>&\"\']", "", str(v))
+        return v.strip() if v else None
+
+
+class PaginationParams(BaseModel):
+    """SEC FIX: Validated pagination parameters."""
+
+    skip: int = Field(0, ge=0, description="Number of items to skip")
+    limit: int = Field(
+        50, ge=1, le=100, description="Maximum number of items to return"
+    )
+
+
+class AnalysisHistoryItem(BaseModel):
+    """SEC FIX: Validated analysis history item."""
+
+    analysis_id: Optional[int] = Field(None, ge=1, description="Analysis ID")
+    analysis_data: dict = Field(..., description="Analysis data dictionary")
+
+
+@router.get("/me")
+async def get_user_profile(
+    current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    from backend.api.services.profile_service import ProfileService
+
+    service = ProfileService(db)
+    profile = await service.get_or_create_profile(current_user.id)
+
+    return {
+        "id": current_user.id,
+        "email": current_user.email,
+        "is_premium": current_user.is_premium,
+        "auth_provider": current_user.auth_provider,
+        "created_at": current_user.created_at,
+        "profile": {
+            "first_name": profile.first_name,
+            "last_name": profile.last_name,
+            "age": profile.age,
+            "gender": profile.gender,
+            "skin_type": profile.skin_type,
+            "sensitivity": profile.sensitivity,
+            "concerns": profile.concerns,
+            "allergies": profile.allergies,
+            "pregnancy": profile.pregnancy,
+            "strict_mode": profile.strict_mode,
+            "hair_type": profile.hair_type,
+            "hair_concerns": profile.hair_concerns,
+            "show_unknown_ingredients": profile.show_unknown_ingredients,
+            "concentration_unit": profile.concentration_unit,
+            "show_conflicts": profile.show_conflicts,
+            "language": profile.language,
+            "theme": profile.theme,
+            "haptics": profile.haptics,
+            "notifications_enabled": profile.notifications_enabled,
+        },
+    }
+
+
+@router.put("/me", response_model=None)
+async def update_user_profile(
+    updates: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    request: Request = None,
+):
+    from backend.api.services.profile_service import ProfileService
+
+    service = ProfileService(db)
+
+    update_data = updates.model_dump(exclude_unset=True)
+    profile = await service.update_profile(current_user.id, update_data)
+
+    # AUDIT: Log profile update
+    ip_address = request.client.host if (request and request.client) else None
+    user_agent = request.headers.get("user-agent") if request else None
+    request_id = getattr(request.state, "request_id", None) if request else None
+
+    AuditService.log_profile_update(
+        user_id=current_user.id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        changes=update_data,
+        request_id=request_id,
+    )
+
+    return {
+        "first_name": profile.first_name,
+        "last_name": profile.last_name,
+        "age": profile.age,
+        "gender": profile.gender,
+        "skin_type": profile.skin_type,
+        "sensitivity": profile.sensitivity,
+        "concerns": profile.concerns,
+        "allergies": profile.allergies,
+        "pregnancy": profile.pregnancy,
+        "strict_mode": profile.strict_mode,
+        "hair_type": profile.hair_type,
+        "hair_concerns": profile.hair_concerns,
+        "show_unknown_ingredients": profile.show_unknown_ingredients,
+        "concentration_unit": profile.concentration_unit,
+        "show_conflicts": profile.show_conflicts,
+        "language": profile.language,
+        "theme": profile.theme,
+        "haptics": profile.haptics,
+        "notifications_enabled": profile.notifications_enabled,
+    }
+
+
+@router.get("/history")
+async def get_history(
+    pagination: PaginationParams = Depends(),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get user history with validated pagination."""
+    # FIX #24: Run a COUNT query first to get the real total,
+    # not len(page) which returns at most `limit` items.
+    count_result = await db.execute(
+        select(func.count())
+        .select_from(AnalysisHistory)
+        .where(AnalysisHistory.user_id == current_user.id)
+    )
+    total_count: int = count_result.scalar_one()
+
+    result = await db.execute(
+        select(AnalysisHistory)
+        .where(AnalysisHistory.user_id == current_user.id)
+        .order_by(AnalysisHistory.created_at.desc())
+        .offset(pagination.skip)
+        .limit(pagination.limit)
+    )
+    history_items = result.scalars().all()
+
+    return {
+        "items": [
+            {
+                "id": item.id,
+                "analysis_id": item.analysis_id,
+                "analysis_data": item.analysis_data,
+                "created_at": item.created_at,
+            }
+            for item in history_items
+        ],
+        "total": total_count,  # FIX #24: actual DB count, not page size
+        "skip": pagination.skip,
+        "limit": pagination.limit,
+    }
+
+
+@router.post("/history")
+async def create_history_item(
+    item: AnalysisHistoryItem,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    new_item = AnalysisHistory(
+        user_id=current_user.id,
+        analysis_id=item.analysis_id,
+        analysis_data=item.analysis_data,
+    )
+    db.add(new_item)
+    await db.commit()
+    await db.refresh(new_item)
+
+    return {
+        "id": new_item.id,
+        "analysis_id": new_item.analysis_id,
+        "analysis_data": new_item.analysis_data,
+        "created_at": new_item.created_at,
+    }
+
+
+@router.delete("/history/{history_id}")
+async def delete_history_item(
+    history_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(AnalysisHistory).where(
+            AnalysisHistory.id == history_id, AnalysisHistory.user_id == current_user.id
+        )
+    )
+    item = result.scalar_one_or_none()
+
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="History item not found"
+        )
+
+    await db.delete(item)
+    await db.commit()
+
+    return {"message": "History item deleted successfully"}

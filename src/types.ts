@@ -1,0 +1,305 @@
+export type AppScreen =
+  | "onboarding"
+  | "home"
+  | "subcategory"
+  | "input"
+  | "result"
+  | "history"
+  | "spirit"
+  | "progress"
+  | "profile"
+  | "routine"
+  | "cosmeticbag"
+  | "cosmeticbag-result";
+
+export type SkinType = "oily" | "dry" | "sensitive" | "combination" | "normal";
+export type CategoryType = "face" | "hair";
+
+export interface Subcategory {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  type: CategoryType;
+}
+
+export interface Ingredient {
+  name: string;
+  russianName?: string;
+  englishName?: string;
+  rating: "good" | "warning" | "bad" | "unknown";
+  functions: string[];
+  functionsEn?: string[];
+  concentration: string;
+  isMarketing: boolean;
+  position: number;
+}
+
+export interface AnalysisScale {
+  id: string;
+  name: string;
+  score: number;
+  maxScore: number;
+  inverted: boolean;
+  description: string;
+}
+
+export interface ScoreBreakdownItem {
+  id: string;
+  title: string;
+  score: number;
+  impact: "positive" | "mixed" | "negative";
+  summary: string;
+}
+
+export interface AlternativeBlueprint {
+  title: string;
+  why: string;
+  traits: string[];
+}
+
+// Structured micro-report from new LLM format
+export interface StructuredReportFinding {
+  icon: "✅" | "⚠️" | "❌" | "💡";
+  name: string;
+  note: string;
+}
+
+export interface StructuredReportSkinMatch {
+  type: string; // 'Жирная' | 'Сухая' | etc.
+  verdict: string; // '✅ Подходит' | '⚠️ Осторожно' | '❌ Риск'
+  reason: string;
+}
+
+export interface StructuredReport {
+  flash_verdict: string; // За 5 секунд
+  findings: StructuredReportFinding[]; // По ключевым ингредиентам
+  skin_match: StructuredReportSkinMatch[]; // Кому подходит
+  conclusion: string; // Итоговый вердикт
+}
+
+export interface AnalysisResult {
+  id: string;
+  date: string;
+  productType: string;
+  productTypeRu: string;
+  rawComposition: string;
+  overallScore: number;
+  algorithmVerdict: string;
+  ingredients: Ingredient[];
+  scales: AnalysisScale[];
+  comedogenic: { name: string; rating: number; description: string }[];
+  warnings: string[];
+  conflicts: string[];
+  synergies: string[];
+  hasMarketingDoses: boolean;
+  // Новые поля: маркетинговые дозы
+  marketingIngredients: string[]; // Список ингредиентов в trace-количестве
+  marketingDoseCount: number; // Счётчик
+  aiConclusion?: string; // Legacy: свободный текст (report_summary)
+  structuredReport?: StructuredReport; // Новый: структурированный микрорепорт
+  isFromPhoto?: boolean;
+  scoreBreakdown?: ScoreBreakdownItem[];
+  nextSteps?: string[];
+  alternativeBlueprints?: AlternativeBlueprint[];
+}
+
+export interface RoutineComparisonResult {
+  overallCompatibility: number;
+  compatibilityLabel: string;
+  conflicts: string[];
+  synergies: string[];
+  aiConclusion: string;
+  actionPlan?: string[];
+}
+
+export interface ShelfAnalysisResult {
+  shelfScore: number;
+  summary: string;
+  conflicts: string[];
+  synergies: string[];
+  duplicateActives: string[];
+  missingSteps: string[];
+  recommendations: string[];
+}
+
+export interface ProgressEntry {
+  id: number;
+  clientId: string;
+  analysisId?: number;
+  moodScore: number;
+  symptomLevel: number;
+  note: string;
+  createdAt: string;
+}
+
+export interface SpiritChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+export interface SpiritAnswer {
+  answer: string;
+  cached: boolean;
+  source: "groq" | "fallback";
+}
+
+export interface FrontScanResult {
+  brand: string;
+  productName: string;
+  productTypeClue: string;
+  ingredientsText: string;
+}
+
+export interface UserProfile {
+  firstName?: string;
+  lastName?: string;
+  age?: number;
+  gender?: string;
+  skinType: SkinType;
+  sensitivity: "low" | "medium" | "high";
+  concerns: string[];
+  allergies?: string[];
+  pregnancy: boolean;
+  strictMode: boolean;
+  hairType?: string;
+  hairConcerns?: string[];
+  showUnknownIngredients: boolean;
+  // FIX #28: aligned with backend VALID_CONCENTRATION_UNITS.
+  // 'percent' kept for backward-compat with persisted localStorage state;
+  // backend also accepts it after the users.py patch in Block 7.
+  concentrationUnit: "percent" | "percentage" | "ratio" | "ppm";
+  showConflicts: boolean;
+  // FIX #29: aligned with backend VALID_LANGUAGES = ['ru','en','de','fr','es']
+  language: "ru" | "en" | "de" | "fr" | "es";
+  theme?: string;
+  notificationsEnabled?: boolean;
+  haptics?: boolean;
+}
+
+// ===== SMART COSMETIC BAG TYPES =====
+export type ProductType =
+  | "cleanser"
+  | "toner"
+  | "serum"
+  | "cream"
+  | "mask"
+  | "spf"
+  | "eye_cream"
+  | "essence"
+  | "ampoule"
+  | "other";
+export type RoutineType = "am" | "pm";
+
+export type CosmeticGoal =
+  | "brightening"
+  | "antiaging"
+  | "hydration"
+  | "acne"
+  | "pore_minimizing"
+  | "barrier_repair"
+  | "even_tone"
+  | "soothing"
+  | "firming";
+
+export interface CosmeticBagItem {
+  id: string;
+  name: string;
+  productType: ProductType;
+  ingredients: Ingredient[];
+  rawComposition?: string;
+  isFromCatalog?: boolean;
+  catalogProductId?: string;
+  addedAt: string;
+  timeOfDay: "am" | "pm" | "both"; // когда использовать
+  position?: number; // позиция в рутине для drag&drop
+}
+
+// Conflict between products
+export interface RoutineConflict {
+  severity: "critical" | "warning" | "info";
+  products: string[];
+  reason: string;
+  recommendation: string;
+}
+
+// Synergy between products
+export interface RoutineSynergy {
+  products: string[];
+  benefit: string;
+  mechanism: string;
+}
+
+// Missing step in routine
+export interface MissingStep {
+  step: string;
+  importance: "critical" | "recommended";
+  reason: string;
+  suggestedProducts: string[];
+}
+
+// Routine order entry
+export interface RoutineOrderEntry {
+  productId: string;
+  step: number;
+  waitTime?: number; // seconds to wait before next step
+}
+
+// Weekly schedule entry
+export interface WeeklyScheduleEntry {
+  day: string;
+  am: string[];
+  pm: string[];
+  notes?: string;
+}
+
+// Usage tracking for progress
+export interface ProductUsageLog {
+  productId: string;
+  date: string;
+  timeOfDay: "am" | "pm";
+  skipped: boolean;
+  reaction?: "none" | "mild" | "moderate" | "severe";
+  notes?: string;
+}
+
+export interface CosmeticBagAnalysis {
+  // Core scores
+  overallScore: number;
+  compatibilityScore: number;
+  goalCoverage: number;
+
+  // Detailed analysis
+  conflicts: RoutineConflict[];
+  synergies: RoutineSynergy[];
+  missingSteps: MissingStep[];
+
+  // Routine ordering with wait times
+  routineOrder: {
+    am: RoutineOrderEntry[];
+    pm: RoutineOrderEntry[];
+  };
+
+  // Weekly schedule recommendations
+  weeklySchedule: WeeklyScheduleEntry[];
+
+  // Personalization based on profile
+  skinTypeMatch: number;
+  concernsAddressed: string[];
+  concernsMissed: string[];
+
+  // Legacy fields (for compatibility)
+  items: CosmeticBagItem[];
+  selectedGoal: CosmeticGoal;
+  goalLabel: string;
+  missingActives: {
+    name: string;
+    importance: "critical" | "recommended" | "optional";
+    reason: string;
+  }[];
+  duplicateActives: { name: string; count: number; products: string[] }[];
+  recommendations: string[];
+  aiConclusion?: string;
+}

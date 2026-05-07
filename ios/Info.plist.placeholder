@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- [CHECKLIST] Mandatory privacy keys for INCI Analyzer -->
+    
+    <!-- REQUIRED for Photo Scanner feature -->
+    <key>NSCameraUsageDescription</key>
+    <string>Приложению требуется доступ к камере для сканирования составов косметических средств (INCI).</string>
+    
+    <!-- REQUIRED for Photo Library upload feature -->
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Приложению требуется доступ к галерее для выбора фотографий составов косметики для анализа.</string>
+    
+    <!-- OPTIONAL but recommended if saving images/results back to camera roll -->
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Приложению требуется доступ для сохранения результатов анализа в вашу галерею.</string>
+
+</dict>
+</plist>

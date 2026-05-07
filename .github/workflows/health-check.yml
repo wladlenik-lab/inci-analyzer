@@ -1,0 +1,66 @@
+name: Health Check Monitoring
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'  # Every 5 minutes
+  workflow_dispatch:
+
+jobs:
+  check-health:
+    name: Check Application Health
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check Backend Health
+        id: backend_check
+        run: |
+          BACKEND_URL="${{ secrets.BACKEND_URL || 'http://localhost:8000' }}"
+          
+          # Check basic health endpoint
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$BACKEND_URL/health" || echo "000")
+          
+          if [ "$HTTP_CODE" == "200" ]; then
+            echo "backend_status=healthy" >> $GITHUB_OUTPUT
+            echo "✅ Backend health check passed"
+          else
+            echo "backend_status=unhealthy" >> $GITHUB_OUTPUT
+            echo "❌ Backend health check failed (HTTP $HTTP_CODE)"
+          fi
+
+      - name: Check Readiness
+        id: readiness_check
+        if: steps.backend_check.outputs.backend_status == 'healthy'
+        run: |
+          BACKEND_URL="${{ secrets.BACKEND_URL || 'http://localhost:8000' }}"
+          
+          # Check readiness endpoint with dependencies
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$BACKEND_URL/health/ready" || echo "000")
+          
+          if [ "$HTTP_CODE" == "200" ]; then
+            echo "readiness_status=ready" >> $GITHUB_OUTPUT
+            echo "✅ Readiness check passed"
+          else
+            echo "readiness_status=not_ready" >> $GITHUB_OUTPUT
+            echo "⚠️ Readiness check returned HTTP $HTTP_CODE"
+          fi
+
+      - name: Telegram Alert on Failure
+        if: steps.backend_check.outputs.backend_status == 'unhealthy'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            MESSAGE="🚨 INCI Analyzer ALERT%0A%0ABackend is DOWN!%0AHealth check failed at $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+            
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+              -d "chat_id=$TELEGRAM_CHAT_ID" \
+              -d "text=$MESSAGE" \
+              -d "parse_mode=HTML"
+          fi
+
+      - name: Log Check Results
+        run: |
+          echo "Health Check completed at $(date)"
+          echo "Backend: ${{ steps.backend_check.outputs.backend_status }}"
+          echo "Readiness: ${{ steps.readiness_check.outputs.readiness_status }}"

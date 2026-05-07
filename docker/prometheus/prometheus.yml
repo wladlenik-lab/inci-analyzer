@@ -1,0 +1,24 @@
+global:
+  scrape_interval:     15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'inci-analyzer'
+
+scrape_configs:
+  # FastAPI backend метрики
+  # /metrics защищён HTTP Basic Auth (настраивается в переменных окружения)
+  - job_name: 'inci-backend'
+    metrics_path: '/metrics'
+    scheme: http
+    # ВАЖНО: Prometheus не поддерживает подстановку env-переменных в yml.
+    # Учётные данные берутся из файла (монтируется через docker-compose).
+    # Файл создаётся автоматически скриптом в Makefile: make prometheus-auth
+    basic_auth:
+      credentials_file: /etc/prometheus/basic_auth.txt
+    static_configs:
+      - targets: ['backend:8000']
+
+  # Prometheus сам себя мониторит
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

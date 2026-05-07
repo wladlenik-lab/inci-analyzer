@@ -1,0 +1,48 @@
+# Автоматическая обработка строк для кроссплатформенности
+* text=auto eol=lf
+
+# Python файлы
+*.py text eol=lf
+*.pyw text eol=lf
+
+# JavaScript/TypeScript
+*.js text eol=lf
+*.ts text eol=lf
+*.jsx text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+
+# Конфиги
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.ini text eol=lf
+*.cfg text eol=lf
+
+# Документация
+*.md text eol=lf
+*.txt text eol=lf
+
+# Скрипты
+*.sh text eol=lf
+*.ps1 text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Бинарные файлы (не обрабатывать как текст)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.svg binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.7z binary
+*.db binary
+*.sqlite3 binary

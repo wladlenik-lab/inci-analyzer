@@ -1,0 +1,48 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.coverage
+ 
+# Node
+node_modules/
+npm-debug.log*
+ 
+# Базы данных и векторные хранилища
+chroma_db/
+*.sqlite3
+*.db
+ 
+# Тестовые артефакты
+test-results/
+playwright-report/
+playwright/.cache/
+ 
+# IDE
+.cursor/
+.vscode/
+.idea/
+
+# Сборка
+dist/
+build/
+coverage/
+
+# Логи
+*.log
+logs/
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+
+# Env (оставляем example)
+.env
+.env.local
+.env.*.local
+!.env.example

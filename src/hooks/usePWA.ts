@@ -1,0 +1,185 @@
+import { useState, useEffect } from 'react';
+
+interface PWAState {
+  isStandalone: boolean;
+  isIOS: boolean;
+  isAndroid: boolean;
+  isMobile: boolean;
+  canInstall: boolean;
+  deferredPrompt: any | null;
+}
+
+export function usePWA(): PWAState & { install: () => Promise<void> } {
+  const [state, setState] = useState<PWAState>({
+    isStandalone: false,
+    isIOS: false,
+    isAndroid: false,
+    isMobile: false,
+    canInstall: false,
+    deferredPrompt: null,
+  });
+
+  useEffect(() => {
+    // Detect platform
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    
+    const isIOSDevice = () => {
+      return (
+        /iphone|ipad|ipod/.test(userAgent) ||
+        (userAgent.includes('mac') && 'ontouchend' in document)
+      );
+    };
+
+    const isAndroidDevice = () => {
+      return /android/.test(userAgent);
+    };
+
+    const isMobileDevice = () => {
+      return /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/.test(userAgent);
+    };
+
+    const isInStandaloneMode = () => {
+      return (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        // iOS Safari specific detection
+        (window.navigator as any).standalone === true ||
+        // Android Trusted Web Activity
+        document.referrer.includes('android-app://')
+      );
+    };
+
+    setState(prev => ({
+      ...prev,
+      isStandalone: isInStandaloneMode(),
+      isIOS: isIOSDevice(),
+      isAndroid: isAndroidDevice(),
+      isMobile: isMobileDevice(),
+    }));
+
+    // Listen for beforeinstallprompt event (Android/Chrome)
+    const handleBeforeInstallPrompt = (e: Event) => {
+      // Prevent the mini-infobar from appearing on mobile
+      e.preventDefault();
+      // Store the event for later use
+      setState(prev => ({
+        ...prev,
+        deferredPrompt: e,
+        canInstall: true,
+      }));
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    // Listen for appinstalled event
+    const handleAppInstalled = () => {
+      setState(prev => ({
+        ...prev,
+        deferredPrompt: null,
+        canInstall: false,
+        isStandalone: true,
+      }));
+    };
+
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    // Listen for display-mode changes
+    const mediaQuery = window.matchMedia('(display-mode: standalone)');
+    const handleDisplayModeChange = (e: MediaQueryListEvent) => {
+      setState(prev => ({
+        ...prev,
+        isStandalone: e.matches,
+      }));
+    };
+
+    mediaQuery.addEventListener('change', handleDisplayModeChange);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      mediaQuery.removeEventListener('change', handleDisplayModeChange);
+    };
+  }, []);
+
+  const install = async (): Promise<void> => {
+    if (!state.deferredPrompt) {
+      // iOS - show instructions
+      if (state.isIOS) {
+        alert('Чтобы установить: нажмите «Поделиться» → «На экран «Домой»»');
+      }
+      return;
+    }
+
+    // Show the install prompt
+    state.deferredPrompt.prompt();
+
+    // Wait for the user to respond to the prompt
+    const { outcome } = await state.deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      console.log('User accepted the install prompt');
+    } else {
+      console.log('User dismissed the install prompt');
+    }
+
+    // Clear the deferred prompt
+    setState(prev => ({
+      ...prev,
+      deferredPrompt: null,
+      canInstall: false,
+    }));
+  };
+
+  return { ...state, install };
+}
+
+// Hook for handling iOS keyboard visibility changes
+export function useIOSKeyboard() {
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    // iOS keyboard handling
+    const handleResize = () => {
+      const windowHeight = window.innerHeight;
+      const screenHeight = window.screen.height;
+      
+      // Rough estimate - if window is significantly smaller than screen, keyboard is likely open
+      const heightDiff = screenHeight - windowHeight;
+      
+      if (heightDiff > 150) {
+        setKeyboardHeight(heightDiff);
+        setIsKeyboardVisible(true);
+      } else {
+        setKeyboardHeight(0);
+        setIsKeyboardVisible(false);
+      }
+    };
+
+    // Visual Viewport API for more accurate keyboard detection on iOS
+    const visualViewport = (window as any).visualViewport;
+    if (visualViewport) {
+      const handleVisualViewportChange = () => {
+        if (visualViewport) {
+          const heightDiff = window.innerHeight - visualViewport.height;
+          if (heightDiff > 150) {
+            setKeyboardHeight(heightDiff);
+            setIsKeyboardVisible(true);
+          } else {
+            setKeyboardHeight(0);
+            setIsKeyboardVisible(false);
+          }
+        }
+      };
+
+      visualViewport.addEventListener?.('resize', handleVisualViewportChange);
+      return () => {
+        visualViewport.removeEventListener?.('resize', handleVisualViewportChange);
+      };
+    } else {
+      window.addEventListener('resize', handleResize);
+      return () => window.removeEventListener('resize', handleResize);
+    }
+  }, []);
+
+  return { keyboardHeight, isKeyboardVisible };
+}

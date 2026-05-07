@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="35" time="11.340" timestamp="2026-05-02T20:43:24.790529+03:00" hostname="MSI"><testcase classname="tests.e2e.test_spirit_e2e" name="test_e2e_spirit_dialog_flow" time="2.086" /><testcase classname="tests.integration.test_progress_api" name="test_create_progress_entry" time="0.217"><failure message="assert 500 == 200&#10; +  where 500 = &lt;Response [500 Internal Server Error]&gt;.status_code">client = &lt;httpx.AsyncClient object at 0x0000029497B0F9E0&gt;
+
+    @pytest.mark.asyncio
+    async def test_create_progress_entry(client: AsyncClient):
+        payload = {
+            "client_id": "test_client_123",
+            "mood_score": 4,
+            "symptom_level": 2,
+            "note": "Feeling good today"
+        }
+        response = await client.post("/api/v1/progress/", json=payload)
+&gt;       assert response.status_code == 200
+E       assert 500 == 200
+E        +  where 500 = &lt;Response [500 Internal Server Error]&gt;.status_code
+
+backend\tests\integration\test_progress_api.py:14: AssertionError</failure></testcase><testcase classname="tests.integration.test_progress_api" name="test_create_progress_entry_invalid_input" time="0.006" /><testcase classname="tests.integration.test_progress_api" name="test_get_progress_entries" time="0.171"><failure message="assert 500 == 200&#10; +  where 500 = &lt;Response [500 Internal Server Error]&gt;.status_code">client = &lt;httpx.AsyncClient object at 0x00000294982116A0&gt;
+
+    @pytest.mark.asyncio
+    async def test_get_progress_entries(client: AsyncClient):
+        client_id = "test_client_123"
+        response = await client.get(f"/api/v1/progress/{client_id}")
+&gt;       assert response.status_code == 200
+E       assert 500 == 200
+E        +  where 500 = &lt;Response [500 Internal Server Error]&gt;.status_code
+
+backend\tests\integration\test_progress_api.py:37: AssertionError</failure></testcase><testcase classname="tests.integration.test_progress_api" name="test_get_progress_entries_invalid_client_id" time="0.005" /><testcase classname="tests.integration.test_progress_api" name="test_delete_progress_entries" time="0.057"><failure message="assert 500 == 200&#10; +  where 500 = &lt;Response [500 Internal Server Error]&gt;.status_code">client = &lt;httpx.AsyncClient object at 0x000002949841E240&gt;
+
+    @pytest.mark.asyncio
+    async def test_delete_progress_entries(client: AsyncClient):
+        client_id = "test_client_123"
+        response = await client.delete(f"/api/v1/progress/{client_id}")
+&gt;       assert response.status_code == 200
+E       assert 500 == 200
+E        +  where 500 = &lt;Response [500 Internal Server Error]&gt;.status_code
+
+backend\tests\integration\test_progress_api.py:50: AssertionError</failure></testcase><testcase classname="tests.integration.test_progress_api" name="test_delete_progress_entries_invalid_client_id" time="0.006" /><testcase classname="tests.integration.test_shelf_api" name="test_analyze_shelf_empty_ids" time="0.086"><failure message="assert 405 == 400&#10; +  where 405 = &lt;Response [405 Method Not Allowed]&gt;.status_code">client = &lt;httpx.AsyncClient object at 0x000002949845F080&gt;
+
+    @pytest.mark.asyncio
+    async def test_analyze_shelf_empty_ids(client: AsyncClient):
+        payload = {
+            "analysis_ids": []
+        }
+        response = await client.post("/api/v1/analyze/shelf", json=payload)
+&gt;       assert response.status_code == 400
+E       assert 405 == 400
+E        +  where 405 = &lt;Response [405 Method Not Allowed]&gt;.status_code
+
+backend\tests\integration\test_shelf_api.py:10: AssertionError</failure></testcase><testcase classname="tests.integration.test_shelf_api" name="test_analyze_shelf_invalid_ids" time="0.004"><failure message="assert 405 == 404&#10; +  where 405 = &lt;Response [405 Method Not Allowed]&gt;.status_code">client = &lt;httpx.AsyncClient object at 0x000002949845E0C0&gt;
+
+    @pytest.mark.asyncio
+    async def test_analyze_shelf_invalid_ids(client: AsyncClient):
+        payload = {
+            "analysis_ids": [9999991, 9999992]
+        }
+        response = await client.post("/api/v1/analyze/shelf", json=payload)
+&gt;       assert response.status_code == 404
+E       assert 405 == 404
+E        +  where 405 = &lt;Response [405 Method Not Allowed]&gt;.status_code
+
+backend\tests\integration\test_shelf_api.py:19: AssertionError</failure></testcase><testcase classname="tests.integration.test_shelf_api" name="test_analyze_shelf_valid_ids" time="0.030" /><testcase classname="tests.integration.test_spirit_api" name="test_spirit_basic_answer" time="0.034" /><testcase classname="tests.integration.test_spirit_api" name="test_spirit_caching_response" time="2.064" /><testcase classname="tests.integration.test_spirit_api" name="test_spirit_short_question_validation" time="0.005" /><testcase classname="tests.parser.test_parser" name="test_text_cleaner_prefixes" time="0.001" /><testcase classname="tests.parser.test_parser" name="test_text_cleaner_asterisks" time="0.000" /><testcase classname="tests.parser.test_parser" name="test_text_cleaner_percentages" time="0.000" /><testcase classname="tests.parser.test_parser" name="test_text_cleaner_capitalization" time="0.000" /><testcase classname="tests.parser.test_parser" name="test_ingredient_splitter_basic" time="0.000" /><testcase classname="tests.parser.test_parser" name="test_ingredient_splitter_parens" time="0.000" /><testcase classname="tests.parser.test_parser" name="test_ingredient_splitter_slashes" time="0.001" /><testcase classname="tests.parser.test_parser" name="test_ingredient_splitter_semicolon" time="0.001" /><testcase classname="tests.parser.test_parser" name="test_position_analyzer" time="0.000" /><testcase classname="tests.performance.test_spirit_load" name="test_spirit_concurrent_load" time="2.108" /><testcase classname="tests.resilience.test_recovery" name="test_spirit_fallback_on_model_failure" time="0.029" /><testcase classname="tests.scoring.test_scoring" name="test_safety_scorer" time="0.001" /><testcase classname="tests.scoring.test_scoring" name="test_efficacy_scorer" time="0.000" /><testcase classname="tests.scoring.test_scoring" name="test_quality_scorer" time="0.000" /><testcase classname="tests.security.test_api_security" name="test_health_has_security_headers" time="0.023" /><testcase classname="tests.security.test_api_security" name="test_spirit_handles_script_like_input" time="2.056" /><testcase classname="tests.security.test_api_security" name="test_spirit_rate_limit" time="2.082" /><testcase classname="tests.test_health" name="test_health_endpoint" time="0.004" /><testcase classname="tests.unit.test_spirit_unit" name="test_sanitize_spirit_text_trims_and_limits" time="0.000" /><testcase classname="tests.unit.test_spirit_unit" name="test_spirit_cache_key_is_stable" time="0.000" /><testcase classname="tests.unit.test_spirit_unit" name="test_fallback_niacinamide_contains_required_sections" time="0.000" /><testcase classname="tests.unit.test_spirit_unit" name="test_cache_ttl_write_and_read" time="0.000" /></testsuite></testsuites>
