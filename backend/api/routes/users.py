@@ -1,17 +1,17 @@
 import re
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.api.routes.auth import get_current_user
+from backend.api.routes.auth import get_current_user, verify_password
 from backend.api.services.audit_service import AuditService
 
 # FIX: Use get_db from core.db (has proper finally/session.close()) instead of local duplicate
 from backend.core.db import get_db
-from backend.models.models import AnalysisHistory, User
+from backend.models.models import AnalysisHistory, AuthProvider, User
 
 # ========== PYDANTIC VALIDATORS ==========
 VALID_GENDERS = ["male", "female", "other", "prefer_not_to_say"]
@@ -132,6 +132,34 @@ class PaginationParams(BaseModel):
     skip: int = Field(0, ge=0, description="Number of items to skip")
     limit: int = Field(
         50, ge=1, le=100, description="Maximum number of items to return"
+    )
+
+
+class AccountDeleteRequest(BaseModel):
+    """GDPR / Section 2 PR-F: account-deletion confirmation payload.
+
+    For e-mail/password users we re-verify the password to make stolen
+    access-token theft non-trivial to weaponise into account deletion.
+    OAuth/Telegram users have no password on file — they confirm by
+    echoing back their own e-mail address (case-insensitive).
+    """
+
+    password: Optional[str] = Field(
+        None,
+        max_length=128,
+        description=(
+            "Current password — required for e-mail-auth users. "
+            "Must be omitted (or null) for OAuth/Telegram users."
+        ),
+    )
+    email_confirmation: Optional[str] = Field(
+        None,
+        max_length=255,
+        description=(
+            "Echo of the account e-mail — required for OAuth/Telegram "
+            "users. Must match the authenticated user's e-mail "
+            "(case-insensitive)."
+        ),
     )
 
 
@@ -317,3 +345,88 @@ async def delete_history_item(
     await db.commit()
 
     return {"message": "History item deleted successfully"}
+
+
+@router.delete("/me/account", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_account(
+    payload: AccountDeleteRequest,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    request: Request = None,
+):
+    """GDPR / Section 2 PR-F: irreversibly delete the current user's account.
+
+    Cascade behaviour (declared on the ORM models):
+
+    * ``UserSession``, ``UserProfile``, ``AnalysisHistory``, ``CosmeticProduct``,
+      ``Routine`` (+ ``RoutineProduct`` via the routine cascade) — deleted.
+    * ``Analysis``, ``UserAuditLog`` — kept, but their ``user_id`` FKs are
+      nulled so historical aggregates and the audit trail survive.
+
+    Re-authentication is required even though the caller already holds an
+    access token: an attacker who steals a short-lived bearer must not be
+    able to nuke the account without also knowing the password (or, for
+    OAuth/Telegram users, the account e-mail address).
+    """
+
+    ip_address = request.client.host if (request and request.client) else None
+    user_agent = request.headers.get("user-agent") if request else None
+    request_id = getattr(request.state, "request_id", None) if request else None
+
+    if current_user.auth_provider == AuthProvider.email:
+        # E-mail/password account — must re-enter the password.
+        if not payload.password or not current_user.hashed_password:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Password is required to delete an e-mail account",
+            )
+        if not verify_password(payload.password, current_user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Incorrect password",
+            )
+    else:
+        # OAuth / Telegram / Apple / Google — no password on file.  Require
+        # the user to type back their own e-mail address as a "are you sure"
+        # gate.  The comparison is case-insensitive because the stored e-mail
+        # may have any casing depending on the provider.
+        if not payload.email_confirmation:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "email_confirmation is required to delete an "
+                    "OAuth/Telegram account"
+                ),
+            )
+        if (
+            payload.email_confirmation.strip().lower()
+            != (current_user.email or "").strip().lower()
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="email_confirmation does not match the account e-mail",
+            )
+
+    # Capture identifying fields *before* the delete so we can log them
+    # without resurrecting the now-detached ORM object.
+    user_id = current_user.id
+    email = current_user.email
+
+    AuditService.log_account_delete(
+        user_id=user_id,
+        email=email,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        request_id=request_id,
+    )
+
+    await db.delete(current_user)
+    await db.commit()
+
+    # Wipe auth cookies — the caller's tokens are useless once the user
+    # row is gone, but the browser may still try to send them.
+    response.delete_cookie("access_token")
+    response.delete_cookie("refresh_token")
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

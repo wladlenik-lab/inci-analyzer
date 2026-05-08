@@ -48,6 +48,10 @@ class AuditEventType(Enum):
     PASSWORD_CHANGE = "password_change"
     TOKEN_REFRESH = "token_refresh"
     COSMETIC_BAG_UPDATE = "cosmetic_bag_update"
+    # GDPR / Section 2 PR-F: user-initiated full account deletion ("right to
+    # be forgotten").  The audit row outlives the deleted ``users`` row
+    # because the FK uses ``ON DELETE SET NULL``.
+    ACCOUNT_DELETE = "account_delete"
 
 
 class AuditService:
@@ -272,6 +276,35 @@ class AuditService:
             ip_address=ip_address,
             user_agent=user_agent,
             details={"action": "token_refreshed"},
+            request_id=request_id,
+        )
+
+    @staticmethod
+    def log_account_delete(
+        user_id: int,
+        email: str,
+        ip_address: Optional[str],
+        user_agent: Optional[str],
+        request_id: Optional[str] = None,
+    ) -> None:
+        """Log a user-initiated account deletion (GDPR right-to-be-forgotten).
+
+        We deliberately store only the masked e-mail and the user_id at the
+        time of deletion.  The audit row survives the cascade delete because
+        the FK on ``user_audit_logs.user_id`` is ``ON DELETE SET NULL`` —
+        ``user_id`` will be NULL after the delete commit, but the
+        ``details.user_id_at_delete`` field preserves the original id for
+        compliance tracing.
+        """
+        AuditService.log_event(
+            event_type=AuditEventType.ACCOUNT_DELETE,
+            user_id=user_id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            details={
+                "email": AuditService._mask_email(email),
+                "user_id_at_delete": user_id,
+            },
             request_id=request_id,
         )
 
