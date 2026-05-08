@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Optional
 from pydantic import BaseModel
@@ -45,12 +46,14 @@ class PhotoAnalyzer:
         5. Scoring
         """
         logger.info("Starting Photo Analysis pipeline...")
-        
-        # 1. Preprocess
-        processed_image = ImagePreprocessor.process(image)
+
+        # 1. Preprocess — cv2 ops are synchronous and CPU-bound; running them
+        # on the event loop would block all other requests on this worker.
+        processed_image = await asyncio.to_thread(ImagePreprocessor.process, image)
         logger.info("Image preprocessed successfully.")
-        
-        # 2. Extract Text via OCR
+
+        # 2. Extract Text via OCR (Tesseract is already wrapped in
+        # asyncio.to_thread inside OCRExtractor._extract_tesseract).
         raw_text = await OCRExtractor.extract(processed_image)
         logger.info(f"OCR extracted text length: {len(raw_text)}")
         
