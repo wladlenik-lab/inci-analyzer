@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.parser.text_cleaner import TextCleaner
@@ -9,41 +10,58 @@ from backend.parser.models import ParsedIngredient, ConcentrationTier
 
 logger = logging.getLogger(__name__)
 
+# Bound concurrent INCI normalisation tasks to avoid exhausting the database
+# connection pool / triggering deadlocks on long ingredient lists.
+_NORMALIZE_CONCURRENCY = 8
+
+
 class INCIParser:
     def __init__(self, session: AsyncSession):
         self.session = session
         self.normalizer = INCINormalizer(session)
 
     async def parse(self, raw_text: str) -> list[ParsedIngredient]:
-        logger.info(f"Starting INCI parsing for text structure (length: {len(raw_text)})")
-        
+        logger.info(
+            "Starting INCI parsing for text structure (length: %d)", len(raw_text)
+        )
+
         # Phase 1: Text Cleaning
         cleaned_text = TextCleaner.clean(raw_text)
-        
+
         # Phase 2: Splitting
         raw_ingredients = IngredientSplitter.split(cleaned_text)
-        
+
         parsed_ingredients = []
         stats = {
             "exact_inci": 0, "alias": 0, "fuzzy": 0, "semantic": 0, "llm": 0, "unidentified": 0
         }
-        
+
         # Phase 3: Normalization (INCI mapping)
         if not self.normalizer._preloaded:
             await self.normalizer.preload_db()
 
-        import asyncio
+        semaphore = asyncio.Semaphore(_NORMALIZE_CONCURRENCY)
 
         async def normalize_task(idx, raw_ing):
-            print(f"DEBUG TASK: Processing ingredient {idx}: '{raw_ing}'")
-            ing, method = await self.normalizer.normalize(raw_ing)
-            print(f"DEBUG TASK: Result for {raw_ing}: {method.value}, ingredient: {ing.inci_name if ing else None}")
-            return idx, raw_ing, ing, method
+            async with semaphore:
+                logger.debug("Normalizing ingredient %d: '%s'", idx, raw_ing)
+                ing, method = await self.normalizer.normalize(raw_ing)
+                logger.debug(
+                    "Normalized '%s' -> method=%s ingredient=%s",
+                    raw_ing,
+                    method.value,
+                    ing.inci_name if ing else None,
+                )
+                return idx, raw_ing, ing, method
 
         tasks = [normalize_task(idx, raw_ing) for idx, raw_ing in enumerate(raw_ingredients)]
-        print(f"DEBUG TASK: Created {len(tasks)} tasks for {len(raw_ingredients)} ingredients")
+        logger.debug(
+            "Created %d normalize tasks (concurrency=%d)",
+            len(tasks),
+            _NORMALIZE_CONCURRENCY,
+        )
         results = await asyncio.gather(*tasks)
-        print(f"DEBUG TASK: Gathered {len(results)} results")
+        logger.debug("Gathered %d normalize results", len(results))
 
         for idx, raw_ing, ing, method in results:
             stats[method.value] += 1
