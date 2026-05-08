@@ -130,52 +130,107 @@ async def get_current_admin(
     return decode_admin_token(credentials.credentials)
 
 
-async def perform_admin_login(
-    request: AdminLoginRequest, client_ip: str, redis_client
-) -> AdminTokenResponse:
-    """Full login flow: rate-check -> password verify -> TOTP verify -> issue token."""
+_ADMIN_LOGIN_GLOBAL_KEY = "admin_login_attempts:_global"
 
-    # Rate limiting: max 5 attempts per 5 minutes per IP
-    rate_key = f"admin_login_attempts:{client_ip}"
-    attempts = await redis_client.get(rate_key)
-    if attempts and int(attempts) >= 5:
-        logger.warning("Admin login rate limit exceeded for IP %s", client_ip)
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many login attempts. Try again in 5 minutes.",
+
+def _admin_login_ip_key(client_ip: str) -> str:
+    return f"admin_login_attempts:{client_ip}"
+
+
+async def _admin_lockout_state(redis_client, key: str) -> tuple[int, int]:
+    """Return ``(attempts, ttl_seconds)`` for ``key``.
+
+    ``ttl_seconds`` is ``0`` when no TTL is set (or the key is missing); we
+    use it to populate the ``Retry-After`` header without re-issuing the
+    counter.
+    """
+
+    attempts_raw = await redis_client.get(key)
+    attempts = int(attempts_raw) if attempts_raw else 0
+    ttl = await redis_client.ttl(key) if attempts > 0 else 0
+    return attempts, max(ttl, 0)
+
+
+async def _record_admin_login_failure(redis_client, client_ip: str) -> None:
+    """Increment per-IP and global counters, refreshing the TTL on each
+    failure (sliding window).
+
+    Refreshing the TTL on every failure is intentional — it prevents an
+    attacker from pacing requests to fall just inside the original window
+    so the lockout never actually fires.
+    """
+
+    window = settings.ADMIN_LOGIN_LOCKOUT_SECONDS
+    for key in (_admin_login_ip_key(client_ip), _ADMIN_LOGIN_GLOBAL_KEY):
+        await redis_client.incr(key)
+        await redis_client.expire(key, window)
+
+
+def _too_many_attempts(retry_after: int) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail="Too many login attempts. Try again later.",
+        headers={"Retry-After": str(max(retry_after, 1))},
+    )
+
+
+async def perform_admin_login(
+    body: AdminLoginRequest, client_ip: str, redis_client
+) -> AdminTokenResponse:
+    """Full login flow: rate-check -> password verify -> TOTP verify -> issue token.
+
+    Lockout is enforced on two keys: the per-IP counter (default 5/15min,
+    matches the audit spec) and a global counter so an attacker rotating
+    IPs still hits a hard ceiling. Both windows slide on each failure.
+    """
+
+    ip_key = _admin_login_ip_key(client_ip)
+    ip_attempts, ip_ttl = await _admin_lockout_state(redis_client, ip_key)
+    if ip_attempts >= settings.ADMIN_LOGIN_MAX_ATTEMPTS:
+        logger.warning(
+            "Admin login per-IP lockout active for IP %s (attempts=%d)",
+            client_ip,
+            ip_attempts,
+        )
+        raise _too_many_attempts(ip_ttl or settings.ADMIN_LOGIN_LOCKOUT_SECONDS)
+
+    global_attempts, global_ttl = await _admin_lockout_state(
+        redis_client, _ADMIN_LOGIN_GLOBAL_KEY
+    )
+    if global_attempts >= settings.ADMIN_LOGIN_GLOBAL_MAX_ATTEMPTS:
+        logger.warning(
+            "Admin login GLOBAL lockout active (attempts=%d, last IP=%s)",
+            global_attempts,
+            client_ip,
+        )
+        raise _too_many_attempts(
+            global_ttl or settings.ADMIN_LOGIN_LOCKOUT_SECONDS
         )
 
     # Verify password
-    try:
-        password_hash = _get_admin_password_hash()
-        totp_secret = _get_admin_totp_secret()
-    except HTTPException:
-        raise
+    password_hash = _get_admin_password_hash()
+    totp_secret = _get_admin_totp_secret()
 
-    if not verify_admin_password(request.password, password_hash):
-        # Increment rate limit counter
-        count = await redis_client.incr(rate_key)
-        if count == 1:
-            await redis_client.expire(rate_key, 300)  # 5 minutes
+    if not verify_admin_password(body.password, password_hash):
+        await _record_admin_login_failure(redis_client, client_ip)
         logger.warning("Admin login failed (bad password) from IP %s", client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
         )
 
     # Verify TOTP
-    if not verify_admin_totp(totp_secret, request.totp_code):
-        count = await redis_client.incr(rate_key)
-        if count == 1:
-            await redis_client.expire(rate_key, 300)
+    if not verify_admin_totp(totp_secret, body.totp_code):
+        await _record_admin_login_failure(redis_client, client_ip)
         logger.warning("Admin login failed (bad TOTP) from IP %s", client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid 2FA code"
         )
 
-    # Success — clear rate limit, issue token
-    await redis_client.delete(rate_key)
+    # Success — clear per-IP lockout (global counter survives so a broad
+    # attack still throttles even if a real admin happens to log in).
+    await redis_client.delete(ip_key)
     jti = str(uuid.uuid4())
-    token, expires_at = create_admin_token(jti=jti)
+    token, _expires_at = create_admin_token(jti=jti)
 
     logger.info("Admin login successful from IP %s, jti=%s", client_ip, jti)
 

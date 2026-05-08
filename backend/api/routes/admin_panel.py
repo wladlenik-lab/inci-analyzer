@@ -92,7 +92,7 @@ async def admin_login(body: AdminLoginRequest, request: Request):
     """
     redis_client = request.app.state.redis_client
     client_ip = request.client.host if request.client else "unknown"
-    return await perform_admin_login(request, client_ip, redis_client)
+    return await perform_admin_login(body, client_ip, redis_client)
 
 
 # ---------------------------------------------------------------------------
