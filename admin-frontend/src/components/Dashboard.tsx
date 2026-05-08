@@ -11,10 +11,11 @@ import {
   ExternalLink,
   AlertCircle,
   RefreshCw,
+  Droplet,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { getSystemStats } from '../services/adminApi';
-import type { SystemStats, AuditLogEntry } from '../types';
+import type { SystemStats, AuditLogEntry, TimeseriesPoint } from '../types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -61,6 +62,123 @@ function StatCard({
         {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
       </div>
     </div>
+  );
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────────
+
+/**
+ * Tiny dependency-free sparkline.
+ *
+ * We deliberately avoid pulling a chart library — the dashboard only
+ * needs one shape (a 30-day bucketed count) so a stateless SVG with a
+ * `polyline` is plenty.  The series is normalised so the highest bucket
+ * touches the top of the viewport and zeroed series degrade gracefully
+ * to a flat baseline.
+ */
+function Sparkline({
+  series,
+  colorClass,
+  ariaLabel,
+}: {
+  series: TimeseriesPoint[];
+  colorClass: string;
+  ariaLabel: string;
+}) {
+  const W = 320;
+  const H = 60;
+  const PAD = 2;
+
+  if (series.length === 0) {
+    return <div className="h-[60px] text-xs text-gray-400 flex items-center justify-center">No data.</div>;
+  }
+
+  const max = Math.max(...series.map((p) => p.count), 1);
+  const stepX = (W - PAD * 2) / Math.max(series.length - 1, 1);
+
+  const points = series
+    .map((p, i) => {
+      const x = PAD + i * stepX;
+      const y = H - PAD - (p.count / max) * (H - PAD * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  // Last bucket is highlighted as a small dot so the user can read "today".
+  const last = series[series.length - 1];
+  const lastX = PAD + (series.length - 1) * stepX;
+  const lastY = H - PAD - (last.count / max) * (H - PAD * 2);
+
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={ariaLabel}
+      className="w-full h-[60px]"
+      preserveAspectRatio="none"
+    >
+      <polyline
+        points={points}
+        fill="none"
+        strokeWidth={1.5}
+        className={colorClass}
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={lastX} cy={lastY} r={2.5} className={colorClass} fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Horizontal bar list for the skin-type distribution.  Each row is a
+ * skin type with a percentage-width fill so the user can read both the
+ * absolute count and the relative share at a glance.
+ */
+function SkinTypeBars({ distribution }: { distribution: Record<string, number> }) {
+  const entries = Object.entries(distribution).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((s, [, n]) => s + n, 0);
+
+  if (total === 0) {
+    return (
+      <p className="text-sm text-gray-400 py-4 text-center">
+        No profiles with skin type recorded yet.
+      </p>
+    );
+  }
+
+  const COLOR: Record<string, string> = {
+    oily: 'bg-amber-500',
+    dry: 'bg-rose-400',
+    combination: 'bg-violet-500',
+    normal: 'bg-emerald-500',
+    sensitive: 'bg-pink-500',
+    unknown: 'bg-gray-300',
+  };
+
+  return (
+    <ul className="space-y-2">
+      {entries.map(([key, count]) => {
+        const pct = total ? (count / total) * 100 : 0;
+        return (
+          <li key={key} className="text-sm">
+            <div className="flex items-center justify-between mb-1">
+              <span className="capitalize text-gray-700">{key.replace('_', ' ')}</span>
+              <span className="text-xs text-gray-500 tabular-nums">
+                {count.toLocaleString()} <span className="text-gray-400">({pct.toFixed(1)}%)</span>
+              </span>
+            </div>
+            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className={clsx('h-full rounded-full', COLOR[key] ?? 'bg-blue-400')}
+                style={{ width: `${pct.toFixed(1)}%` }}
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -253,6 +371,50 @@ export default function Dashboard() {
           today={data.analyses.today}
           week={data.analyses.this_week}
         />
+      </div>
+
+      {/* Trends — last N days */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-gray-800">
+              Trends
+              <span className="ml-2 text-xs font-normal text-gray-400">
+                last {data.timeseries.days} days
+              </span>
+            </h2>
+          </div>
+          <div>
+            <div className="flex items-center gap-2 text-sm text-gray-600 mb-1">
+              <Activity size={14} className="text-purple-500" />
+              <span>Analyses per day</span>
+            </div>
+            <Sparkline
+              series={data.timeseries.analyses}
+              colorClass="text-purple-500"
+              ariaLabel={`Analyses per day, last ${data.timeseries.days} days`}
+            />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 text-sm text-gray-600 mb-1">
+              <UserPlus size={14} className="text-blue-500" />
+              <span>Sign-ups per day</span>
+            </div>
+            <Sparkline
+              series={data.timeseries.signups}
+              colorClass="text-blue-500"
+              ariaLabel={`Sign-ups per day, last ${data.timeseries.days} days`}
+            />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Droplet size={16} className="text-gray-500" />
+            <h2 className="font-semibold text-gray-800">Skin types</h2>
+          </div>
+          <SkinTypeBars distribution={data.skin_type_distribution} />
+        </div>
       </div>
 
       {/* Recent Audit Log */}
