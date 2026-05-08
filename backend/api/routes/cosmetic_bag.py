@@ -5,11 +5,11 @@ synergy detection, and personalized recommendations.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # FIX #18: Corrected import path — backend.db.session does not exist;
@@ -18,10 +18,13 @@ from backend.core.db import get_db
 from backend.models.models import (
     CosmeticProduct,
     Ingredient,
+    IngredientAlias,
     IngredientInteraction,
+    InteractionType,
     ProductType,
     Routine,
     RoutineProduct,
+    Severity,
     UserProfile,
 )
 from backend.scoring.safety_scorer import SafetyScorer
@@ -105,8 +108,17 @@ class CosmeticBagAnalysisResponse(BaseModel):
 
 
 # ============ Known Conflicts Database ============
+#
+# These hardcoded lists are the *fallback* for ingredient pairs that haven't
+# been seeded into the ``ingredient_interactions`` DB table yet (or whose
+# ingredients the parser couldn't resolve to canonical INCI rows).  The
+# primary source of truth is ``IngredientInteraction`` in the DB — see
+# ``_check_conflicts_from_db`` / ``_check_synergies_from_db`` below.  When
+# adding new pairs, prefer seeding them via
+# ``backend/scripts/generate_interactions.py`` instead of editing these
+# constants.
 
-KNOWN_CONFLICTS = [
+_FALLBACK_CONFLICTS = [
     {
         "ingredients_a": ["retinol", "tretinoin", "adapalene", "tazarotene"],
         "ingredients_b": [
@@ -151,7 +163,7 @@ KNOWN_CONFLICTS = [
     },
 ]
 
-KNOWN_SYNERGIES = [
+_FALLBACK_SYNERGIES = [
     {
         "ingredients": ["vitamin c", "vitamin e", "ferulic acid"],
         "benefit": "Enhanced antioxidant protection",
@@ -222,31 +234,122 @@ def extract_ingredient_names(ingredients: List[Dict]) -> List[str]:
     return names
 
 
-def check_conflicts(items: List[CosmeticBagItemInput]) -> List[RoutineConflict]:
-    """Check for ingredient conflicts between products."""
-    conflicts = []
+_SEVERITY_TO_LABEL: Dict[Severity, str] = {
+    Severity.strong: "critical",
+    Severity.moderate: "warning",
+    Severity.weak: "info",
+}
 
-    # Build product -> ingredients mapping
-    product_ingredients = {}
-    for item in items:
-        product_ingredients[item.id] = extract_ingredient_names(item.ingredients)
 
-    # Check each pair of products
+async def _resolve_items_to_db_ingredients(
+    items: List[CosmeticBagItemInput], db: AsyncSession
+) -> Tuple[Dict[str, Set[int]], Dict[int, str]]:
+    """Map each item's free-text ingredients to canonical ``Ingredient.id``.
+
+    The cosmetic-bag UI passes ingredient names as free strings (originally
+    parsed by the frontend or pasted by the user), so we need to look them
+    up against ``Ingredient.inci_name`` and ``IngredientAlias.alias`` to
+    bridge into the curated ``IngredientInteraction`` table.
+
+    Returns
+    -------
+    item_to_db_ids
+        ``{item.id: {Ingredient.id, ...}}`` — only includes ingredients we
+        successfully resolved.  Items with no matches simply yield empty
+        sets and fall back to keyword-based detection.
+    db_id_to_display
+        ``{Ingredient.id: inci_name}`` — used to format conflict/synergy
+        messages with canonical names instead of raw user text.
+    """
+    item_to_names: Dict[str, List[str]] = {
+        item.id: extract_ingredient_names(item.ingredients) for item in items
+    }
+    all_names: Set[str] = {n for names in item_to_names.values() for n in names if n}
+
+    if not all_names:
+        return {item.id: set() for item in items}, {}
+
+    # Look up by canonical INCI name (exact, lowercased)
+    name_to_id: Dict[str, int] = {}
+    db_id_to_display: Dict[int, str] = {}
+
+    inci_stmt = select(Ingredient.id, Ingredient.inci_name).where(
+        func.lower(Ingredient.inci_name).in_(all_names)
+    )
+    inci_res = await db.execute(inci_stmt)
+    for ing_id, inci_name in inci_res.all():
+        name_to_id[inci_name.lower()] = ing_id
+        db_id_to_display[ing_id] = inci_name
+
+    # Look up by alias for whatever names didn't match by INCI directly
+    unresolved = all_names - set(name_to_id.keys())
+    if unresolved:
+        alias_stmt = (
+            select(IngredientAlias.ingredient_id, IngredientAlias.alias, Ingredient.inci_name)
+            .join(Ingredient, Ingredient.id == IngredientAlias.ingredient_id)
+            .where(func.lower(IngredientAlias.alias).in_(unresolved))
+        )
+        alias_res = await db.execute(alias_stmt)
+        for ing_id, alias, inci_name in alias_res.all():
+            name_to_id.setdefault(alias.lower(), ing_id)
+            db_id_to_display.setdefault(ing_id, inci_name)
+
+    item_to_db_ids: Dict[str, Set[int]] = {}
+    for item_id, names in item_to_names.items():
+        ids: Set[int] = set()
+        for n in names:
+            if not n:
+                continue
+            ing_id = name_to_id.get(n)
+            if ing_id is not None:
+                ids.add(ing_id)
+        item_to_db_ids[item_id] = ids
+
+    return item_to_db_ids, db_id_to_display
+
+
+async def _fetch_interactions_for_ids(
+    ids: Set[int], db: AsyncSession
+) -> List[IngredientInteraction]:
+    if len(ids) < 2:
+        return []
+    stmt = select(IngredientInteraction).where(
+        IngredientInteraction.ingredient_a_id.in_(ids),
+        IngredientInteraction.ingredient_b_id.in_(ids),
+    )
+    res = await db.execute(stmt)
+    return list(res.scalars().all())
+
+
+def _check_conflicts_fallback(
+    items: List[CosmeticBagItemInput],
+    skip_pairs: Set[Tuple[str, str]],
+) -> List[RoutineConflict]:
+    """Keyword-based fallback for conflicts not yet covered by the DB.
+
+    ``skip_pairs`` lets us avoid duplicating an interaction that the DB has
+    already reported for the same product pair (order-independent).
+    """
+    conflicts: List[RoutineConflict] = []
+
+    product_ingredients: Dict[str, List[str]] = {
+        item.id: extract_ingredient_names(item.ingredients) for item in items
+    }
+
     for i, item1 in enumerate(items):
         for item2 in items[i + 1 :]:
+            pair_key = tuple(sorted([item1.id, item2.id]))
+            if pair_key in skip_pairs:
+                continue
             ing1_set = set(product_ingredients[item1.id])
             ing2_set = set(product_ingredients[item2.id])
 
-            # Check known conflicts
-            for conflict in KNOWN_CONFLICTS:
+            for conflict in _FALLBACK_CONFLICTS:
                 set_a = set(conflict["ingredients_a"])
                 set_b = set(conflict["ingredients_b"])
 
-                # Check if product1 has group A and product2 has group B
                 has_a_in_1 = any(a in ing for a in set_a for ing in ing1_set)
                 has_b_in_2 = any(b in ing for b in set_b for ing in ing2_set)
-
-                # Check reverse: product1 has B and product2 has A
                 has_b_in_1 = any(b in ing for b in set_b for ing in ing1_set)
                 has_a_in_2 = any(a in ing for a in set_a for ing in ing2_set)
 
@@ -263,44 +366,177 @@ def check_conflicts(items: List[CosmeticBagItemInput]) -> List[RoutineConflict]:
     return conflicts
 
 
-def check_synergies(items: List[CosmeticBagItemInput]) -> List[RoutineSynergy]:
-    """Check for beneficial ingredient combinations."""
-    synergies = []
+def _check_synergies_fallback(
+    items: List[CosmeticBagItemInput],
+    skip_pairs: Set[Tuple[str, str]],
+) -> List[RoutineSynergy]:
+    synergies: List[RoutineSynergy] = []
 
-    # Collect all ingredients from all products
-    all_ingredients = set()
-    product_ingredient_map = {}
-    for item in items:
-        ingredients = extract_ingredient_names(item.ingredients)
-        product_ingredient_map[item.id] = ingredients
-        all_ingredients.update(ingredients)
+    product_ingredient_map: Dict[str, List[str]] = {
+        item.id: extract_ingredient_names(item.ingredients) for item in items
+    }
 
-    # Check for known synergies
-    for synergy in KNOWN_SYNERGIES:
+    for synergy in _FALLBACK_SYNERGIES:
         synergy_ingredients = set(synergy["ingredients"])
 
-        # Check if any products contain these ingredients
-        matching_products = []
-        matched_ingredients = set()
+        matching_items: List[CosmeticBagItemInput] = []
+        matched_ingredients: Set[str] = set()
 
         for item in items:
             item_ings = set(product_ingredient_map[item.id])
             matches = synergy_ingredients & item_ings
             if matches:
-                matching_products.append(item.name)
+                matching_items.append(item)
                 matched_ingredients.update(matches)
 
-        # If we have matches from multiple products and enough ingredients
-        if len(matching_products) >= 2 and len(matched_ingredients) >= 2:
+        # Need at least two products and two distinct synergy ingredients
+        if len(matching_items) >= 2 and len(matched_ingredients) >= 2:
+            # Skip if every involved pair is already covered by the DB.
+            covered = True
+            for a in matching_items:
+                for b in matching_items:
+                    if a.id >= b.id:
+                        continue
+                    if tuple(sorted([a.id, b.id])) not in skip_pairs:
+                        covered = False
+                        break
+                if not covered:
+                    break
+            if covered:
+                continue
             synergies.append(
                 RoutineSynergy(
-                    products=matching_products,
+                    products=[m.name for m in matching_items],
                     benefit=synergy["benefit"],
                     mechanism=synergy["mechanism"],
                 )
             )
 
     return synergies
+
+
+async def _check_interactions_from_db(
+    items: List[CosmeticBagItemInput], db: AsyncSession
+) -> Tuple[
+    List[RoutineConflict],
+    List[RoutineSynergy],
+    Set[Tuple[str, str]],
+    Set[Tuple[str, str]],
+]:
+    """Pull conflicts and synergies from ``IngredientInteraction``.
+
+    Returns ``(conflicts, synergies, conflict_pairs, synergy_pairs)`` where
+    the pair sets enumerate item-id pairs (order-independent) the DB
+    already covered, so the keyword fallback can suppress duplicates
+    without crowding out a different interaction kind on the same pair.
+    """
+    item_to_db_ids, db_id_to_display = await _resolve_items_to_db_ingredients(
+        items, db
+    )
+    all_db_ids: Set[int] = set()
+    for ids in item_to_db_ids.values():
+        all_db_ids.update(ids)
+
+    interactions = await _fetch_interactions_for_ids(all_db_ids, db)
+    if not interactions:
+        return [], [], set(), set()
+
+    conflicts: List[RoutineConflict] = []
+    synergies: List[RoutineSynergy] = []
+    conflict_pairs: Set[Tuple[str, str]] = set()
+    synergy_pairs: Set[Tuple[str, str]] = set()
+    seen_conflict_keys: Set[Tuple[str, str, int, int]] = set()
+    seen_synergy_keys: Set[Tuple[str, str, int, int]] = set()
+
+    for interaction in interactions:
+        if interaction.interaction_type == InteractionType.neutral:
+            continue
+        a_id = interaction.ingredient_a_id
+        b_id = interaction.ingredient_b_id
+        a_name = db_id_to_display.get(a_id, f"#{a_id}")
+        b_name = db_id_to_display.get(b_id, f"#{b_id}")
+
+        for i, item1 in enumerate(items):
+            for item2 in items[i + 1 :]:
+                ids1 = item_to_db_ids[item1.id]
+                ids2 = item_to_db_ids[item2.id]
+                triggers = (a_id in ids1 and b_id in ids2) or (
+                    b_id in ids1 and a_id in ids2
+                )
+                if not triggers:
+                    continue
+
+                pair_key = tuple(sorted([item1.id, item2.id]))
+                description = interaction.description or f"{a_name} + {b_name}"
+                dedupe_key = (
+                    item1.id,
+                    item2.id,
+                    min(a_id, b_id),
+                    max(a_id, b_id),
+                )
+
+                if interaction.interaction_type == InteractionType.conflict:
+                    if dedupe_key in seen_conflict_keys:
+                        continue
+                    seen_conflict_keys.add(dedupe_key)
+                    conflict_pairs.add(pair_key)
+                    severity_label = _SEVERITY_TO_LABEL.get(
+                        interaction.severity, "warning"
+                    )
+                    conflicts.append(
+                        RoutineConflict(
+                            severity=severity_label,
+                            products=[item1.name, item2.name],
+                            reason=description,
+                            recommendation=(
+                                "Используйте средства в разное время суток "
+                                "или чередуйте по дням."
+                            ),
+                        )
+                    )
+                elif interaction.interaction_type == InteractionType.synergy:
+                    if dedupe_key in seen_synergy_keys:
+                        continue
+                    seen_synergy_keys.add(dedupe_key)
+                    synergy_pairs.add(pair_key)
+                    synergies.append(
+                        RoutineSynergy(
+                            products=[item1.name, item2.name],
+                            benefit=description,
+                            mechanism=(
+                                f"{a_name} и {b_name} усиливают действие друг друга."
+                            ),
+                        )
+                    )
+
+    return conflicts, synergies, conflict_pairs, synergy_pairs
+
+
+async def check_conflicts(
+    items: List[CosmeticBagItemInput], db: AsyncSession
+) -> List[RoutineConflict]:
+    """Check for ingredient conflicts between products.
+
+    DB-curated ``IngredientInteraction`` rows are authoritative; keyword
+    matches against ``_FALLBACK_CONFLICTS`` are only emitted for product
+    pairs the DB didn't already flag as conflicting.
+    """
+    db_conflicts, _, conflict_pairs, _ = await _check_interactions_from_db(items, db)
+    fallback = _check_conflicts_fallback(items, skip_pairs=conflict_pairs)
+    return db_conflicts + fallback
+
+
+async def check_synergies(
+    items: List[CosmeticBagItemInput], db: AsyncSession
+) -> List[RoutineSynergy]:
+    """Check for beneficial ingredient combinations.
+
+    Same DB-first / keyword-fallback strategy as :func:`check_conflicts`,
+    but applied to synergy pairs only.
+    """
+    _, db_synergies, _, synergy_pairs = await _check_interactions_from_db(items, db)
+    fallback = _check_synergies_fallback(items, skip_pairs=synergy_pairs)
+    return db_synergies + fallback
 
 
 def check_missing_steps(
@@ -590,11 +826,11 @@ async def analyze_cosmetic_bag(
     try:
         logger.info(f"Analyzing cosmetic bag with {len(request.items)} items")
 
-        # 1. Check for conflicts
-        conflicts = check_conflicts(request.items)
+        # 1. Check for conflicts (DB-backed, with keyword fallback)
+        conflicts = await check_conflicts(request.items, db)
 
-        # 2. Check for synergies
-        synergies = check_synergies(request.items)
+        # 2. Check for synergies (DB-backed, with keyword fallback)
+        synergies = await check_synergies(request.items, db)
 
         # 3. Check for missing steps
         missing_steps = check_missing_steps(request.items, request.skin_type)
