@@ -5,7 +5,8 @@ synergy detection, and personalized recommendations.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+import re
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -84,6 +85,24 @@ class WeeklyScheduleEntry(BaseModel):
     notes: Optional[str] = None
 
 
+class DuplicateActive(BaseModel):
+    """One active ingredient that appears in two or more products of the
+    same product category (PR-AA).
+
+    ``severity`` is ``warning`` only when at least two products carry an
+    explicit ≥5% concentration label — a strong signal of actual
+    over-application; otherwise it falls back to ``info`` so we don't cry
+    wolf about trace-amount marketing claims.
+    """
+
+    name: str
+    category: str
+    count: int
+    products: List[str]
+    severity: Literal["warning", "info"] = "info"
+    reason: str
+
+
 class CosmeticBagAnalysisResponse(BaseModel):
     overall_score: int = Field(..., ge=0, le=100)
     compatibility_score: int = Field(..., ge=0, le=100)
@@ -92,6 +111,7 @@ class CosmeticBagAnalysisResponse(BaseModel):
     conflicts: List[RoutineConflict]
     synergies: List[RoutineSynergy]
     missing_steps: List[MissingStep]
+    duplicate_actives: List[DuplicateActive] = Field(default_factory=list)
 
     routine_order: Dict[str, List[RoutineOrderEntry]]  # am, pm
     weekly_schedule: List[WeeklyScheduleEntry]
@@ -208,6 +228,59 @@ WAIT_TIMES = {
 # ============ Analysis Functions ============
 
 
+# Canonical actives we care about for the duplicate-active detector
+# (PR-AA).  The test is substring-based so e.g. ``salicylic acid`` will
+# match ``salicylic acid (and) butylene glycol``; trace-isolated tokens
+# like ``vitamin c`` deliberately appear as standalone keys so a product
+# whose label only says "Vitamin C serum" still hits the detector.
+_ACTIVE_INGREDIENTS: tuple[str, ...] = (
+    "niacinamide",
+    "retinol",
+    "retinoid",
+    "retinal",
+    "retinaldehyde",
+    "tretinoin",
+    "adapalene",
+    "bakuchiol",
+    "salicylic acid",
+    "glycolic acid",
+    "lactic acid",
+    "mandelic acid",
+    "ascorbic acid",
+    "vitamin c",
+    "tetrahexyldecyl ascorbate",
+    "ascorbyl glucoside",
+    "azelaic acid",
+    "benzoyl peroxide",
+    "alpha arbutin",
+    "arbutin",
+    "kojic acid",
+    "hydroquinone",
+    "tranexamic acid",
+)
+
+_PCT_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*%")
+
+
+def _parse_concentration_pct(raw: Any) -> Optional[float]:
+    """Best-effort parse of a free-text concentration like ``5%`` /
+    ``5,0%`` / ``up to 2%``.  Returns ``None`` when no percent token is
+    present (the field is also ``None`` for trace amounts the parser
+    couldn't quantify).
+    """
+
+    if raw is None:
+        return None
+    text = str(raw)
+    match = _PCT_RE.search(text)
+    if not match:
+        return None
+    try:
+        return float(match.group(1).replace(",", "."))
+    except ValueError:
+        return None
+
+
 def extract_ingredient_names(ingredients: List[Dict]) -> List[str]:
     """Extract normalized ingredient names from product ingredients."""
     names = []
@@ -301,6 +374,81 @@ def check_synergies(items: List[CosmeticBagItemInput]) -> List[RoutineSynergy]:
             )
 
     return synergies
+
+
+def check_duplicate_actives(
+    items: List[CosmeticBagItemInput],
+) -> List[DuplicateActive]:
+    """Flag products of the same category that share an active ingredient.
+
+    Two serums both pushing niacinamide, or two creams both relying on
+    retinol, are a classic over-application footgun — the user is
+    doubling exposure to the same active without realising it.  We escalate
+    a duplicate to ``warning`` only when at least two of the involved
+    products carry an explicit ≥5% concentration label, otherwise we keep
+    it ``info`` so trace-amount marketing claims don't generate noise.
+
+    Pairing is per-category (lower-cased ``product_type``) so a serum +
+    cream both containing niacinamide is *not* flagged — that's the
+    intended layered routine, not a duplicate.
+    """
+
+    by_category: Dict[str, List[CosmeticBagItemInput]] = {}
+    for item in items:
+        by_category.setdefault(item.product_type.lower(), []).append(item)
+
+    duplicates: List[DuplicateActive] = []
+
+    for category, group in by_category.items():
+        if len(group) < 2:
+            continue
+
+        # active -> [(item, parsed_pct_or_None), ...]
+        active_to_hits: Dict[str, List[tuple[CosmeticBagItemInput, Optional[float]]]] = {}
+        for it in group:
+            seen_in_item: Dict[str, Optional[float]] = {}
+            for ing in it.ingredients:
+                name = (ing.get("name") or "").lower()
+                eng = (ing.get("englishName") or "").lower()
+                pct = _parse_concentration_pct(ing.get("concentration"))
+                for canonical in _ACTIVE_INGREDIENTS:
+                    if canonical in name or canonical in eng:
+                        existing = seen_in_item.get(canonical)
+                        if existing is None or (pct is not None and (existing is None or pct > existing)):
+                            seen_in_item[canonical] = pct
+            for canonical, pct in seen_in_item.items():
+                active_to_hits.setdefault(canonical, []).append((it, pct))
+
+        for active, hits in sorted(active_to_hits.items()):
+            if len(hits) < 2:
+                continue
+            high_pct_count = sum(1 for _, p in hits if p is not None and p >= 5.0)
+            severity: Literal["warning", "info"] = (
+                "warning" if high_pct_count >= 2 else "info"
+            )
+            if severity == "warning":
+                reason = (
+                    f"«{active}» — {high_pct_count} продукта категории «{category}» "
+                    f"с явной концентрацией ≥5% — возможна передозировка."
+                )
+            else:
+                reason = (
+                    f"«{active}» присутствует в {len(hits)} продуктах категории "
+                    f"«{category}». Проверьте этикетки на предмет фактической "
+                    "концентрации."
+                )
+            duplicates.append(
+                DuplicateActive(
+                    name=active,
+                    category=category,
+                    count=len(hits),
+                    products=[it.name for it, _ in hits],
+                    severity=severity,
+                    reason=reason,
+                )
+            )
+
+    return duplicates
 
 
 def check_missing_steps(
@@ -599,6 +747,9 @@ async def analyze_cosmetic_bag(
         # 3. Check for missing steps
         missing_steps = check_missing_steps(request.items, request.skin_type)
 
+        # 3b. Detect duplicated actives across same-category products (PR-AA)
+        duplicate_actives = check_duplicate_actives(request.items)
+
         # 4. Calculate routine order
         routine_order = calculate_routine_order(request.items)
 
@@ -654,6 +805,7 @@ async def analyze_cosmetic_bag(
             conflicts=conflicts,
             synergies=synergies,
             missing_steps=missing_steps,
+            duplicate_actives=duplicate_actives,
             routine_order=routine_order,
             weekly_schedule=weekly_schedule,
             skin_type_match=skin_type_match,
