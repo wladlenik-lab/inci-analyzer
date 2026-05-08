@@ -120,6 +120,26 @@ export async function setBlock(
   return handleResponse<void>(res);
 }
 
+// ── GDPR — admin-initiated account deletion ────────────────────────────────
+
+/**
+ * Permanently delete a user account from the admin panel.
+ *
+ * Wraps ``DELETE /admin-panel/users/{user_id}`` (PR-K).  A non-empty
+ * ``reason`` is required by the backend so the deletion is always
+ * traceable in the admin audit log.  The endpoint cascades through
+ * the user's owned rows (profile, sessions, history, products,
+ * routines) and anonymises analyses + audit logs.
+ */
+export async function deleteUser(userId: number, reason: string): Promise<void> {
+  const res = await fetch(`${BASE}/users/${userId}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+    body: JSON.stringify({ reason }),
+  });
+  return handleResponse<void>(res);
+}
+
 // ── Audit Log ─────────────────────────────────────────────────────────────────
 
 export interface GetAuditLogsParams {

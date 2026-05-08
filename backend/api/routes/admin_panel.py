@@ -19,6 +19,7 @@ from sqlalchemy.orm import joinedload
 from backend.admin.audit import AdminAuditLog, log_admin_action
 from backend.admin.auth import AdminLoginRequest, get_current_admin, perform_admin_login
 from backend.admin.dashboard import get_system_stats
+from backend.api.services.audit_service import AuditService
 from backend.core.db import get_db
 from backend.models.models import AnalysisHistory, CosmeticProduct, User, UserProfile
 
@@ -40,6 +41,17 @@ class PremiumActionRequest(BaseModel):
 
 class BlockActionRequest(BaseModel):
     action: Literal["block", "unblock"]
+    reason: str = ""
+
+
+class DeleteUserRequest(BaseModel):
+    """Body for ``DELETE /admin-panel/users/{user_id}``.
+
+    A non-empty ``reason`` is required so the operation is always
+    traceable back to a justification in the audit log — admins
+    cannot silently nuke accounts.
+    """
+
     reason: str = ""
 
 
@@ -408,7 +420,115 @@ async def manage_block(
 
 
 # ---------------------------------------------------------------------------
-# 7. GET /audit-logs
+# 7. DELETE /users/{user_id}  (GDPR — admin-initiated)
+# ---------------------------------------------------------------------------
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user_account(
+    user_id: int,
+    body: DeleteUserRequest,
+    request: Request,
+    admin=Depends(get_current_admin),
+    db=Depends(get_db),
+):
+    """GDPR / Section 3 PR-K: admin-initiated account deletion.
+
+    Mirrors the cleanup contract of the user-side ``DELETE /users/me/account``
+    endpoint (PR-F):
+
+    * The ``User`` row is deleted; ``UserSession``, ``UserProfile``,
+      ``AnalysisHistory``, ``CosmeticProduct`` and ``Routine`` rows
+      cascade off it (configured on the ORM relationships).
+    * ``Analysis`` and ``UserAuditLog`` rows are kept — their FKs are
+      ``ON DELETE SET NULL`` so historical aggregates and the audit
+      trail survive the user.
+
+    Two parallel audit entries are emitted:
+
+    * ``AdminAuditLog`` (``log_admin_action``) — proves *which admin*
+      issued the order and why, and is queryable from the existing
+      audit-log screen in the admin panel.
+    * ``UserAuditLog`` (``log_account_delete_by_admin``) — keeps the
+      "user X was deleted" event on the user-event timeline alongside
+      logins / profile updates / etc., so compliance pipelines do not
+      need to scrape the admin-only table.
+
+    A non-empty ``reason`` is required.  The endpoint refuses to delete
+    the row that the JWT subject points at (admins must not be able to
+    pull their own plug from the panel).
+    """
+    if not body.reason or not body.reason.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A non-empty reason is required for account deletion",
+        )
+
+    # Refuse self-delete.  ``sub`` for the admin token is a string user-id
+    # in current builds; older tokens carried only ``jti`` so we tolerate
+    # both shapes rather than assuming the schema.
+    admin_jti: str = admin.get("jti", "unknown")
+    admin_sub_raw = admin.get("sub")
+    try:
+        admin_sub = int(admin_sub_raw) if admin_sub_raw is not None else None
+    except (TypeError, ValueError):
+        admin_sub = None
+    if admin_sub is not None and admin_sub == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Admins cannot delete their own account from the panel",
+        )
+
+    result = await db.execute(select(User).where(User.id == user_id))
+    user: Optional[User] = result.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+
+    # Snapshot identifying fields *before* the cascade detaches the ORM
+    # object — ``user.email`` is unreadable after the commit.
+    deleted_email = user.email
+    auth_provider = user.auth_provider.value if user.auth_provider else None
+
+    client_ip = request.client.host if request.client else "unknown"
+    user_agent = request.headers.get("user-agent", "")
+    request_id = getattr(request.state, "request_id", None)
+
+    await db.delete(user)
+    await db.commit()
+
+    await log_admin_action(
+        admin_jti=admin_jti,
+        action="user_delete",
+        target_user_id=user_id,
+        old_value=str(
+            {
+                "email": deleted_email,
+                "auth_provider": auth_provider,
+            }
+        ),
+        new_value=str({"deleted": True}),
+        reason=body.reason,
+        ip_address=client_ip,
+        user_agent=user_agent,
+    )
+
+    AuditService.log_account_delete_by_admin(
+        user_id=user_id,
+        email=deleted_email,
+        admin_jti=admin_jti,
+        ip_address=client_ip,
+        user_agent=user_agent,
+        reason=body.reason,
+        request_id=request_id,
+    )
+
+    return None
+
+
+# ---------------------------------------------------------------------------
+# 8. GET /audit-logs
 # ---------------------------------------------------------------------------
 
 
