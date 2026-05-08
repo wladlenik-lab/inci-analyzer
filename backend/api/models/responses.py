@@ -2,6 +2,8 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
+from backend.scoring.restrictions import RestrictionsBlock
+
 
 class ProductTypeResponse(BaseModel):
     id: int
@@ -56,6 +58,15 @@ class AnalysisResponse(BaseModel):
         description="Number of ingredients in trace (marketing) doses",
     )
 
+    # ── User-context restrictions (pregnancy, allergies) ──────────────────────
+    # Surfaced separately from the score: these describe constraints specific
+    # to the requesting user, not properties of the formula itself.  ``None``
+    # for legacy analyses persisted before the restrictions block was added.
+    restrictions: Optional[RestrictionsBlock] = Field(
+        default=None,
+        description="User-context restrictions surfaced separately from the score",
+    )
+
     # ── New structured micro-report ───────────────────────────────────────────
     # flash_verdict  : 1-2 sentence summary
     # findings       : list of {icon, name, note} per key ingredient
@@ -94,6 +105,10 @@ class RoutineComparisonResponse(BaseModel):
     synergies: List[str]
     ai_conclusion: str
     action_plan: List[str] = Field(default_factory=list)
+    restrictions: Optional[RestrictionsBlock] = Field(
+        default=None,
+        description="User-context restrictions surfaced separately from the score",
+    )
 
 
 class ShelfAnalysisResponse(BaseModel):
@@ -104,6 +119,10 @@ class ShelfAnalysisResponse(BaseModel):
     duplicate_actives: List[str] = Field(default_factory=list)
     missing_steps: List[str] = Field(default_factory=list)
     recommendations: List[str] = Field(default_factory=list)
+    restrictions: Optional[RestrictionsBlock] = Field(
+        default=None,
+        description="User-context restrictions surfaced separately from the score",
+    )
 
 
 class ProgressEntryResponse(BaseModel):

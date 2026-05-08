@@ -11,6 +11,7 @@ from backend.scoring.models import ScoringResult
 from backend.scoring.personalization_scorer import PersonalizationScorer
 from backend.scoring.product_intent_scorer import ProductIntentScorer
 from backend.scoring.quality_scorer import QualityScorer
+from backend.scoring.restrictions import RestrictionsScorer
 from backend.scoring.safety_scorer import SafetyScorer
 from backend.scoring.synergy_scorer import SynergyScorer
 
@@ -80,8 +81,11 @@ class ScoringEngine:
                 }
 
         # 3. Run individual Scorers
+        # ``is_pregnant`` is intentionally not passed: pregnancy hits no longer
+        # affect the formula's safety score — they are surfaced via the
+        # restrictions block computed below.
         safety_score, safety_flags, safety_concerns = SafetyScorer.calculate(
-            ingredients, ing_db_map, is_pregnant=is_pregnant, strict_mode=strict_mode
+            ingredients, ing_db_map, strict_mode=strict_mode
         )
         efficacy_score, key_actives, positive_highlights1 = EfficacyScorer.calculate(
             ingredients, category_name, product_type_id=product_type_id
@@ -98,16 +102,30 @@ class ScoringEngine:
         positive_highlights2 = []
         personalization_warnings = []
         if skin_type:
+            # ``allergies`` is intentionally not used to penalise the score —
+            # see the restrictions block below.  We still pass ``concerns`` so
+            # the personalisation scorer can boost actives that target them.
             personalization_score, positive_highlights2, personalization_warnings = (
                 PersonalizationScorer.calculate(
                     ingredients,
                     skin_type,
                     sensitivity=sensitivity,
                     concerns=(concerns or []) + safety_concerns,
-                    allergies=allergies if allergies is not None else [],
                     ingredient_data=ing_data_map,
                 )
             )
+
+        # 3b. Personal-context restrictions (pregnancy / allergies)
+        # These are user-specific and intentionally excluded from the numeric
+        # score so the same product produces consistent intrinsic scores
+        # across users.  The UI is expected to render this block prominently
+        # whenever it is non-empty.
+        restrictions = RestrictionsScorer.detect(
+            ingredients,
+            ing_db_map,
+            is_pregnant=is_pregnant,
+            allergies=allergies,
+        )
 
         # ── Marketing dose detection ────────────────────────────────────────
         # Collect ingredients in trace tier — они присутствуют лишь номинально
@@ -173,6 +191,7 @@ class ScoringEngine:
             comedogenicity_warnings=personalization_warnings,
             marketing_ingredients=marketing_ingredients,
             marketing_dose_count=marketing_dose_count,
+            restrictions=restrictions,
         )
 
         logger.info(f"Scoring Complete. Final Score: {result.final_score}")

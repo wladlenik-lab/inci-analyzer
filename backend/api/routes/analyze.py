@@ -33,7 +33,7 @@ from backend.data_sources import DataSourceManager, get_ingredient_data
 from backend.models.models import Analysis, InputType, ProductType, SkinType, User
 from backend.ocr.photo_analyzer import PhotoAnalyzer
 from backend.parser.inci_parser import INCIParser
-from backend.scoring.safety_scorer import SafetyScorer
+from backend.scoring.restrictions import RestrictionsScorer
 from backend.scoring.scoring_engine import ScoringEngine
 from backend.scoring.synergy_scorer import SynergyScorer
 
@@ -544,6 +544,7 @@ async def analyze_text(
         conflicts=scoring_result.conflicts_found,
         marketing_ingredients=scoring_result.marketing_ingredients,
         marketing_dose_count=scoring_result.marketing_dose_count,
+        restrictions=scoring_result.restrictions,
         structured_report=report.get("structured_report"),
         report_summary=report.get("report_summary", ""),
         report_pros=report.get("report_pros", []),
@@ -925,6 +926,7 @@ async def analyze_photo(
         # Маркетинговые дозы
         marketing_ingredients=summary.scoring_result.marketing_ingredients,
         marketing_dose_count=summary.scoring_result.marketing_dose_count,
+        restrictions=summary.scoring_result.restrictions,
         # Новый структурированный микрорепорт
         structured_report=report.get("structured_report"),
         report_summary=report.get("report_summary", ""),
@@ -991,18 +993,17 @@ async def analyze_routine(
     if request.strict_mode and synergy_modifier < 0:
         overall_score += synergy_modifier * 0.5
 
-    if request.is_pregnant:
-        pregnancy_conflicts = []
-        for ping in all_parsed_ingredients:
-            if SafetyScorer.is_pregnancy_flagged(ping.raw_text, ping.inci_name or ""):
-                pregnancy_conflicts.append(
-                    f"Беременность: избегать компонента {ping.raw_text}."
-                )
-        if pregnancy_conflicts:
-            conflicts_found = pregnancy_conflicts + conflicts_found
-            overall_score -= min(3.0, 0.8 * len(pregnancy_conflicts))
-
     overall_score = max(0.0, min(10.0, overall_score))
+
+    # Pregnancy hits are user-context, not formula properties — they no longer
+    # subtract from the routine score.  Surface them via the restrictions block
+    # so the UI can render them prominently next to the score.
+    routine_restrictions = RestrictionsScorer.detect(
+        all_parsed_ingredients,
+        ing_db_map={},
+        is_pregnant=bool(request.is_pregnant),
+        allergies=None,
+    )
 
     def _routine_label(s: float) -> str:
         if s >= 8.5:
@@ -1035,6 +1036,7 @@ async def analyze_routine(
         synergies=synergies_found,
         ai_conclusion=ai_conclusion,
         action_plan=action_plan,
+        restrictions=routine_restrictions if routine_restrictions.has_critical else None,
     )
 
 
@@ -1111,14 +1113,15 @@ async def analyze_shelf(
     if request.strict_mode and synergy_modifier < 0:
         synergy_modifier += synergy_modifier * 0.5
 
-    if request.is_pregnant:
-        pregnancy_conflicts = []
-        for ping in all_parsed_ingredients:
-            if SafetyScorer.is_pregnancy_flagged(ping.raw_text, ping.inci_name or ""):
-                pregnancy_conflicts.append(
-                    f"Беременность: избегать компонента {ping.raw_text}."
-                )
-        conflicts_found = pregnancy_conflicts + conflicts_found
+    # Pregnancy hits are user-context, not formula properties — surface them
+    # via the restrictions block instead of injecting them into the conflicts
+    # list (which would also depress the shelf score).
+    shelf_restrictions = RestrictionsScorer.detect(
+        all_parsed_ingredients,
+        ing_db_map={},
+        is_pregnant=bool(request.is_pregnant),
+        allergies=None,
+    )
 
     active_counts = {}
     for name in all_top_positive:
@@ -1178,6 +1181,7 @@ async def analyze_shelf(
         duplicate_actives=_dedupe_keep_order(duplicate_actives)[:8],
         missing_steps=missing_steps,
         recommendations=recommendations[:6],
+        restrictions=shelf_restrictions if shelf_restrictions.has_critical else None,
     )
 
 
@@ -1202,6 +1206,19 @@ async def get_analysis(
 
     scores = analysis.scores or {}
 
+    # Restrictions block — present only on analyses persisted after PR-B; older
+    # rows simply omit it (None).  We re-validate the dict through the Pydantic
+    # model to guarantee response-shape stability.
+    restrictions_payload = scores.get("restrictions")
+    restrictions_obj = None
+    if isinstance(restrictions_payload, dict):
+        try:
+            from backend.scoring.restrictions import RestrictionsBlock
+
+            restrictions_obj = RestrictionsBlock.model_validate(restrictions_payload)
+        except Exception:
+            restrictions_obj = None
+
     return AnalysisResponse(
         analysis_id=analysis.id,
         final_score=analysis.final_score or 0.0,
@@ -1222,6 +1239,7 @@ async def get_analysis(
         top_concerns=scores.get("top_concerns", []),
         synergies=scores.get("synergies_found", []),
         conflicts=scores.get("conflicts_found", []),
+        restrictions=restrictions_obj,
         report_summary=analysis.llm_output or "",
         report_pros=[],
         report_cons=[],

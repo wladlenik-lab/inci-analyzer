@@ -23,25 +23,31 @@ class SafetyScorer:
         ingredients: List[ParsedIngredient],
         ing_db_map: Dict[int, Ingredient],
         is_pregnant: bool = False,
-        strict_mode: bool = False
+        strict_mode: bool = False,
     ) -> Tuple[float, List[str], List[str]]:
         """
         Calculates safety score based on regulatory status, EWG score, and general safety score,
         weighted by concentration tier.
         Starts at 10.0, subtracts penalties. Cannot drop below 0.
+
+        Note: ``is_pregnant`` no longer affects the numeric score.  Pregnancy
+        restrictions are user-context, not properties of the formula, and are
+        surfaced via :class:`backend.scoring.restrictions.RestrictionsScorer`
+        in a separate response block.  The argument is retained for backward
+        compatibility with existing call sites.
         """
         score = 10.0
         flags = []
         concerns = []
-        
+
         strict_penalty_multiplier = 1.25 if strict_mode else 1.0
 
         for ping in ingredients:
             weight = TIER_WEIGHTS.get(ping.concentration_tier.value, 0.05)
             db_ing = ing_db_map.get(ping.ingredient_id) if ping.ingredient_id else None
-            
+
             penalty = 0.0
-            
+
             # EU Status check
             if db_ing and db_ing.eu_status == RegulatoryStatus.prohibited:
                 penalty += 5.0
@@ -50,7 +56,9 @@ class SafetyScorer:
                     concerns.append(ping.raw_text)
             elif db_ing and db_ing.eu_status == RegulatoryStatus.restricted:
                 penalty += 1.0 * weight
-                flags.append(f"{ping.raw_text} is restricted in the EU (check concentration).")
+                flags.append(
+                    f"{ping.raw_text} is restricted in the EU (check concentration)."
+                )
 
             # General Safety Score (0-10, 10 is best)
             if db_ing and db_ing.safety_score is not None and db_ing.safety_score < 7.0:
@@ -61,37 +69,34 @@ class SafetyScorer:
             ewg_threshold = 6 if strict_mode else 7
             if ping.ewg_score and ping.ewg_score >= ewg_threshold:
                 penalty += (ping.ewg_score - 5) * 0.4 * weight
-                flags.append(f"{ping.raw_text} has high EWG hazard score ({ping.ewg_score}).")
+                flags.append(
+                    f"{ping.raw_text} has high EWG hazard score ({ping.ewg_score})."
+                )
                 if ping.raw_text not in concerns:
                     concerns.append(ping.raw_text)
 
             # Strict mode penalizes unidentified ingredients in meaningful concentration.
-            if strict_mode and not ping.is_identified and ping.concentration_tier.value in ("high", "medium_high", "medium"):
+            if (
+                strict_mode
+                and not ping.is_identified
+                and ping.concentration_tier.value in ("high", "medium_high", "medium")
+            ):
                 penalty += 0.8 * weight
-                flags.append(f"Strict mode: {ping.raw_text} is unidentified in a meaningful concentration.")
+                flags.append(
+                    f"Strict mode: {ping.raw_text} is unidentified in a meaningful concentration."
+                )
                 if ping.raw_text not in concerns:
                     concerns.append(ping.raw_text)
-                    
-            # Check Pregnancy Flags
-            if is_pregnant:
-                inci_name = db_ing.inci_name if db_ing else ping.inci_name or ""
-                is_flagged = SafetyScorer.is_pregnancy_flagged(ping.raw_text, inci_name)
-                if is_flagged:
-                    penalty += 10.0  # Instant critical failure
-                    msg = f"КРИТИЧНО ПРИ БЕРЕМЕННОСТИ: {ping.raw_text} противопоказан."
-                    flags.append(msg)
-                    if msg not in concerns:
-                        # Prepend to make it highly visible
-                        concerns.insert(0, msg)
 
             # Apply final penalty for this ingredient
             if penalty > 0:
                 score -= penalty * strict_penalty_multiplier
-                if penalty >= 2.0 and not is_pregnant and ping.raw_text not in concerns:
+                if penalty >= 2.0 and ping.raw_text not in concerns:
                     concerns.append(ping.raw_text)
-                    
+
+        # ``is_pregnant`` is intentionally unused here — see docstring.  We keep
+        # the parameter so that callers do not need to be updated in lockstep.
+        _ = is_pregnant
+
         final_score = max(0.0, min(10.0, score))
-        if is_pregnant and any("БЕРЕМЕННОСТИ" in c for c in concerns):
-            final_score = 0.0 # Force 0 if critical pregnancy flag hit
-            
         return round(final_score, 1), flags, concerns
