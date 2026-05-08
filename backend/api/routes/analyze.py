@@ -657,7 +657,15 @@ async def analyze_text_debug(
     request: AnalyzeTextRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Временный эндпоинт для отладки разбора состава без аутентификации"""
+    """Diagnostic endpoint for INCI parsing — disabled in production.
+
+    Bypasses authentication on purpose for local debugging only. The endpoint
+    returns 404 outside of development to avoid exposing parser internals
+    or providing an unauthenticated analysis path in production.
+    """
+    if (settings.ENVIRONMENT or "").lower() not in {"development", "dev", "local", "test"}:
+        raise HTTPException(status_code=404, detail="Not Found")
+
     try:
         normalized_skin_type = _normalize_skin_type_or_400(request.skin_type)
 
