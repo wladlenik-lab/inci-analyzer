@@ -50,7 +50,14 @@ class RecommendationEngine:
         skin_type: Optional[str] = None,
     ) -> List[str]:
         steps: List[str] = []
-        if is_pregnant and any("БЕРЕМЕННОСТИ" in flag for flag in scoring_result.safety_flags):
+        # Pregnancy restrictions are surfaced via ``ScoringResult.restrictions``
+        # rather than baked into ``safety_flags``.  Fall back to ``is_pregnant``
+        # alone when an older payload (without the restrictions block) is fed in.
+        has_pregnancy_hits = bool(
+            scoring_result.restrictions
+            and scoring_result.restrictions.pregnancy
+        )
+        if is_pregnant and has_pregnancy_hits:
             steps.append("Исключите это средство из ухода на период беременности или лактации.")
         if scoring_result.conflicts_found:
             steps.append("Не сочетайте средство в один уход с конфликтующими активами; лучше разводить по времени суток.")

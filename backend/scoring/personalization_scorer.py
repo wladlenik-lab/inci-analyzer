@@ -20,38 +20,38 @@ class PersonalizationScorer:
         sensitivity: str = "low",
         concerns: List[str] = None,
         allergies: List[str] = None,
-        ingredient_data: Dict[int, Dict[str, Any]] = None
+        ingredient_data: Dict[int, Dict[str, Any]] = None,
     ) -> Tuple[float, List[str], List[str]]:
         """
         Scores how well the formula suits a specific skin/hair type.
         Uses the pre-fetched `skin_benefits` dict in ParsedIngredient.
         Returns: (score, positives, warnings)
+
+        Note: ``allergies`` no longer impacts the numeric score.  Personal
+        allergens are user-context, not a property of the formula, and are
+        surfaced via :class:`backend.scoring.restrictions.RestrictionsScorer`
+        in a separate response block.  The argument is retained for backward
+        compatibility with existing call sites.
         """
-        score = 5.0 # Neutral starting point
+        score = 5.0  # Neutral starting point
         positives = []
         warnings = []
         concerns = concerns or []
-        allergies = [a.lower().strip() for a in (allergies or [])]
+        # Allergies are intentionally unused here — see docstring.
+        _ = allergies
         ingredient_data = ingredient_data or {}
-        
+
         value_map = {
             "high": 2.0,
             "medium": 1.0,
             "low": 0.5,
             "neutral": 0.0,
-            "avoid": -3.0
+            "avoid": -3.0,
         }
 
         for ping in ingredients:
             raw_lower = ping.raw_text.lower()
-            
-            # Allergy Check (Critical)
-            if allergies:
-                is_allergen = any(allergy in raw_lower for allergy in allergies)
-                if is_allergen:
-                    score -= 10.0 # Instant penalty
-                    warnings.insert(0, f"КРИТИЧНО: {ping.raw_text} содержит аллерген из вашего профиля.")
-            
+
             benefit = ping.skin_benefits.get(skin_type)
             if not benefit:
                 continue

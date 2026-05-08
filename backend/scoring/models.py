@@ -2,6 +2,8 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
+from backend.scoring.restrictions import RestrictionsBlock
+
 
 class ScoringResult(BaseModel):
     # ── Core scores ──────────────────────────────────────────────────────────
@@ -41,6 +43,16 @@ class ScoringResult(BaseModel):
     structured_report: Optional[Dict[str, Any]] = Field(
         default=None,
         description="New structured micro-report: flash_verdict, findings, skin_match, conclusion",
+    )
+
+    # ── Personal-context restrictions ─────────────────────────────────────────
+    # Pregnancy / allergy hits are *user-specific* constraints, not properties
+    # of the formula.  They are surfaced separately so the numeric score keeps
+    # describing the product, while the UI can prominently render the
+    # restrictions for the user that triggered them.
+    restrictions: Optional[RestrictionsBlock] = Field(
+        default=None,
+        description="User-context restrictions (pregnancy, allergies). Excluded from final_score.",
     )
 
 
