@@ -48,6 +48,11 @@ class AuditEventType(Enum):
     PASSWORD_CHANGE = "password_change"
     TOKEN_REFRESH = "token_refresh"
     COSMETIC_BAG_UPDATE = "cosmetic_bag_update"
+    # GDPR / Section 3 PR-K: account row purged by an admin.  Logged at the
+    # user-event level (separately from the admin audit log) so that
+    # downstream compliance pipelines can join "user X disappeared" with
+    # "admin Y issued the order" without scraping two tables.
+    ACCOUNT_DELETE_BY_ADMIN = "account_delete_by_admin"
 
 
 class AuditService:
@@ -272,6 +277,38 @@ class AuditService:
             ip_address=ip_address,
             user_agent=user_agent,
             details={"action": "token_refreshed"},
+            request_id=request_id,
+        )
+
+    @staticmethod
+    def log_account_delete_by_admin(
+        user_id: int,
+        email: Optional[str],
+        admin_jti: str,
+        ip_address: Optional[str],
+        user_agent: Optional[str],
+        reason: Optional[str] = None,
+        request_id: Optional[str] = None,
+    ) -> None:
+        """Log an admin-initiated account deletion.
+
+        ``email`` is masked before being persisted — the rest of the
+        account row is about to be deleted, so this audit entry is the
+        only PII-bearing record left.  We keep ``admin_jti`` to trace
+        the operator from the parallel ``AdminAuditLog`` row.
+        """
+        details: Dict[str, Any] = {"admin_jti": admin_jti}
+        if email:
+            details["email"] = AuditService._mask_email(email)
+        if reason:
+            details["reason"] = reason
+
+        AuditService.log_event(
+            event_type=AuditEventType.ACCOUNT_DELETE_BY_ADMIN,
+            user_id=user_id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            details=details,
             request_id=request_id,
         )
 

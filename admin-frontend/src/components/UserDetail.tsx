@@ -12,9 +12,10 @@ import {
   AlertCircle,
   User,
   ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { getUserDetail, setPremium, setBlock } from '../services/adminApi';
+import { getUserDetail, setPremium, setBlock, deleteUser } from '../services/adminApi';
 import type { AdminUserDetail } from '../types';
 import PremiumModal from './PremiumModal';
 
@@ -74,6 +75,8 @@ export default function UserDetail() {
   const userId = Number(id);
 
   const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteReason, setDeleteReason] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -120,6 +123,28 @@ export default function UserDetail() {
     } catch (err) {
       setActionError(err instanceof Error ? err.message : `Failed to ${action} user.`);
     } finally {
+      setActionLoading(null);
+    }
+  }
+
+  async function handleDelete() {
+    const reason = deleteReason.trim();
+    if (!reason) {
+      setActionError('A reason is required for account deletion.');
+      return;
+    }
+    setActionError(null);
+    setActionSuccess(null);
+    setActionLoading('delete');
+    try {
+      await deleteUser(userId, reason);
+      // Account row is gone — bounce back to the users list and let
+      // react-query refetch.  We do not invalidate the per-user
+      // query because the next read would 404.
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+      navigate('/users');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete user.');
       setActionLoading(null);
     }
   }
@@ -314,6 +339,33 @@ export default function UserDetail() {
             <Clock size={14} />
             Last active: <span className="text-gray-700 font-medium">{fmtDate(user.last_active)}</span>
           </div>
+
+          {/* Danger zone — GDPR account deletion */}
+          <div className="p-4 bg-red-50 border border-red-200 rounded-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Trash2 size={16} className="text-red-600" />
+                <span className="text-sm font-medium text-red-700">Danger zone</span>
+              </div>
+            </div>
+            <p className="text-xs text-red-700/80">
+              Permanently deletes the user&apos;s profile, history, products and routines.
+              Analyses and audit-log entries are anonymised. Cannot be undone.
+            </p>
+            <button
+              onClick={() => {
+                setActionError(null);
+                setActionSuccess(null);
+                setDeleteReason('');
+                setShowDeleteModal(true);
+              }}
+              disabled={!!actionLoading}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-300 rounded-lg text-xs font-medium transition-colors"
+            >
+              <Trash2 size={12} />
+              Delete account
+            </button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -371,6 +423,53 @@ export default function UserDetail() {
             invalidate();
           }}
         />
+      )}
+
+      {/* Delete confirmation modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div className="px-5 pt-5 pb-2 flex items-center gap-2">
+              <Trash2 size={20} className="text-red-600" />
+              <h3 className="font-semibold text-gray-900">Delete user account?</h3>
+            </div>
+            <div className="px-5 pb-5 space-y-3">
+              <p className="text-sm text-gray-600">
+                This will permanently delete <span className="font-medium">{user.email}</span>{' '}
+                (ID #{user.id}) and cascade through their owned rows. This cannot be undone.
+              </p>
+              <label className="block">
+                <span className="text-xs font-medium text-gray-700">
+                  Reason (required, written to the audit log)
+                </span>
+                <input
+                  type="text"
+                  value={deleteReason}
+                  onChange={(e) => setDeleteReason(e.target.value)}
+                  disabled={actionLoading === 'delete'}
+                  placeholder="e.g. GDPR right-to-erasure request"
+                  className="mt-1 w-full h-10 px-3 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/30 disabled:bg-gray-50"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  disabled={actionLoading === 'delete'}
+                  className="h-10 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleDelete}
+                  disabled={!deleteReason.trim() || actionLoading === 'delete'}
+                  className="h-10 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {actionLoading === 'delete' ? 'Deleting…' : 'Delete'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
