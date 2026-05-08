@@ -1,4 +1,4 @@
-import { ChevronRight, Shield, FileText, MessageSquare, Star, Book, Gift } from 'lucide-react';
+import { ChevronRight, Shield, FileText, MessageSquare, Star } from 'lucide-react';
 import type { UserProfile } from '../../../types';
 
 type Translator = (key: string) => any;
@@ -9,22 +9,16 @@ interface Props {
   onOpenLegal: (which: 'privacy' | 'terms') => void;
   onOpenFeedback: () => void;
   onOpenRating: () => void;
-  onOpenKnowledgeBase: () => void;
-  onOpenWhatsNew: () => void;
 }
 
 /**
- * "О приложении" group: privacy / terms / feedback / rate / KB / What's new.
+ * "О приложении" group: privacy / terms / feedback / rate.
+ *
+ * "База знаний" was removed — it now lives as a pinned shortcut in the
+ * Spirit chat (PR-K).  "Что нового" was removed — release notes show
+ * once as a splash on first launch after an update (PR-K).
  */
-export function AboutSection({
-  profile,
-  t,
-  onOpenLegal,
-  onOpenFeedback,
-  onOpenRating,
-  onOpenKnowledgeBase,
-  onOpenWhatsNew,
-}: Props) {
+export function AboutSection({ profile, t, onOpenLegal, onOpenFeedback, onOpenRating }: Props) {
   const haptic = (ms: number = 10) => {
     if (profile.haptics && navigator.vibrate) navigator.vibrate(ms);
   };
@@ -82,41 +76,13 @@ export function AboutSection({
             haptic();
             onOpenRating();
           }}
-          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-[#F5F5F0]"
+          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer"
         >
           <div className="flex items-center">
             <Star size={18} className="text-primary mr-2.5" />
             <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.rateApp')}</span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />
-        </div>
-
-        <div
-          onClick={() => {
-            haptic();
-            onOpenKnowledgeBase();
-          }}
-          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-[#F5F5F0]"
-        >
-          <div className="flex items-center">
-            <Book size={18} className="text-primary mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.knowledgeBase')}</span>
-          </div>
-          <ChevronRight size={18} className="text-text-tertiary" />
-        </div>
-
-        <div
-          onClick={() => {
-            haptic();
-            onOpenWhatsNew();
-          }}
-          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer"
-        >
-          <div className="flex items-center">
-            <Gift size={18} className="text-primary mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.whatsNew')}</span>
-          </div>
-          <ChevronRight size={16} className="text-[#CCCCCC]" />
         </div>
       </div>
     </div>

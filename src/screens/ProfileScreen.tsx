@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { User } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { useTranslation } from '../i18n';
@@ -11,49 +11,28 @@ import { VersionFooter } from './profile/sections/VersionFooter';
 import { LegalModal } from './profile/modals/LegalModal';
 import { FeedbackModal } from './profile/modals/FeedbackModal';
 import { RatingModal } from './profile/modals/RatingModal';
-import { KnowledgeBaseModal } from './profile/modals/KnowledgeBaseModal';
-import { WhatsNewModal } from './profile/modals/WhatsNewModal';
-import { StrictModeModal } from './profile/modals/StrictModeModal';
-import { ClearCacheModal } from './profile/modals/ClearCacheModal';
 import { ProblemsModal } from './profile/modals/ProblemsModal';
-import { LeavingAppModal } from './profile/modals/LeavingAppModal';
 
 /**
  * Profile screen — orchestrator only.
  *
- * The visual sections live in ``src/screens/profile/sections`` and the
- * modals in ``src/screens/profile/modals``.  This file owns the modal
- * open/close state and wires the children to the store; behaviour
- * matches the previous monolithic implementation 1:1.
+ * Sections live in ``src/screens/profile/sections`` and modals in
+ * ``src/screens/profile/modals``.  This file owns the modal open/close
+ * state and wires the children to the store.
+ *
+ * PR-I trimmed obsolete UI: the strict-mode warning modal, the leaving-app
+ * confirmation, the knowledge-base sheet, the what's-new sheet, the
+ * conflicts toggle, and the concentration units row were all removed
+ * (see TZ §2).
  */
 export function ProfileScreen() {
-  const { profile, updateProfile, addToast } = useAppStore();
+  const { profile, updateProfile } = useAppStore();
   const { t } = useTranslation(profile.language);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [problemsModalOpen, setProblemsModalOpen] = useState(false);
-  const [clearCacheModalOpen, setClearCacheModalOpen] = useState(false);
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
-  const [knowledgeBaseModalOpen, setKnowledgeBaseModalOpen] = useState(false);
-  const [whatsNewModalOpen, setWhatsNewModalOpen] = useState(false);
-  const [leavingAppOpen, setLeavingAppOpen] = useState(false);
-  const [strictModeModalOpen, setStrictModeModalOpen] = useState(false);
-  // ``cacheSize`` is computed for parity with the previous implementation
-  // — read by the (currently unused) clear-cache flow.
-  const [, setCacheSize] = useState('0 MB');
-
-  useEffect(() => {
-    let size = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key) {
-        size += localStorage.getItem(key)?.length || 0;
-      }
-    }
-    const mb = (size * 2) / (1024 * 1024);
-    setCacheSize(`${mb.toFixed(2)} MB`);
-  }, []);
 
   return (
     <div className="flex-1 flex flex-col bg-background relative overflow-y-auto pb-24 min-h-0">
@@ -74,12 +53,7 @@ export function ProfileScreen() {
         onAddProblems={() => setProblemsModalOpen(true)}
       />
 
-      <AnalysisSettingsSection
-        profile={profile}
-        updateProfile={updateProfile}
-        t={t}
-        onEnableStrictMode={() => setStrictModeModalOpen(true)}
-      />
+      <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
 
       <AppSection profile={profile} updateProfile={updateProfile} t={t} />
 
@@ -89,11 +63,9 @@ export function ProfileScreen() {
         onOpenLegal={(which) => setLegalModal(which)}
         onOpenFeedback={() => setFeedbackModalOpen(true)}
         onOpenRating={() => setRatingModalOpen(true)}
-        onOpenKnowledgeBase={() => setKnowledgeBaseModalOpen(true)}
-        onOpenWhatsNew={() => setWhatsNewModalOpen(true)}
       />
 
-      <SubscriptionSection profile={profile} t={t} onOpenLeavingApp={() => setLeavingAppOpen(true)} />
+      <SubscriptionSection profile={profile} t={t} />
 
       <VersionFooter t={t} />
 
@@ -109,37 +81,6 @@ export function ProfileScreen() {
         t={t}
       />
 
-      <KnowledgeBaseModal
-        open={knowledgeBaseModalOpen}
-        onClose={() => setKnowledgeBaseModalOpen(false)}
-        profile={profile}
-        t={t}
-      />
-
-      <WhatsNewModal open={whatsNewModalOpen} onClose={() => setWhatsNewModalOpen(false)} t={t} />
-
-      <StrictModeModal
-        open={strictModeModalOpen}
-        onClose={() => setStrictModeModalOpen(false)}
-        onConfirm={() => {
-          updateProfile({ strictMode: true });
-          setStrictModeModalOpen(false);
-        }}
-        profile={profile}
-        t={t}
-      />
-
-      <ClearCacheModal
-        open={clearCacheModalOpen}
-        onClose={() => setClearCacheModalOpen(false)}
-        onConfirm={() => {
-          setCacheSize('0 MB');
-          setClearCacheModalOpen(false);
-        }}
-        profile={profile}
-        t={t}
-      />
-
       <ProblemsModal
         open={problemsModalOpen}
         onClose={() => setProblemsModalOpen(false)}
@@ -149,13 +90,6 @@ export function ProfileScreen() {
           setProblemsModalOpen(false);
         }}
         t={t}
-      />
-
-      <LeavingAppModal
-        open={leavingAppOpen}
-        onClose={() => setLeavingAppOpen(false)}
-        profile={profile}
-        onCopyToast={(msg) => addToast(msg, 'success')}
       />
     </div>
   );

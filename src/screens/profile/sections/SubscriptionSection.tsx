@@ -1,19 +1,25 @@
 import { Star } from 'lucide-react';
 import type { UserProfile } from '../../../types';
 
+const TELEGRAM_URL = 'https://t.me/your_telegram_username';
+
 type Translator = (key: string) => any;
 
 interface Props {
   profile: UserProfile;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   t: Translator;
-  onOpenLeavingApp: () => void;
 }
 
 /**
  * "Управление подпиской" group: Premium upgrade button (Telegram).
+ *
+ * The previous "leaving the app" warning modal was removed — tapping
+ * the CTA now jumps straight to Telegram via ``window.open``.  Modal
+ * leave-confirmations are an anti-pattern for outbound links and the
+ * audit (TZ §2) explicitly called for inline navigation here.
  */
-export function SubscriptionSection({ profile, onOpenLeavingApp }: Props) {
+export function SubscriptionSection({ profile }: Props) {
   return (
     <div className="mt-6">
       <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
@@ -32,7 +38,7 @@ export function SubscriptionSection({ profile, onOpenLeavingApp }: Props) {
           <button
             onClick={() => {
               if (profile.haptics && navigator.vibrate) navigator.vibrate(10);
-              onOpenLeavingApp();
+              window.open(TELEGRAM_URL, '_blank', 'noopener,noreferrer');
             }}
             className="w-full h-[52px] bg-primary text-white rounded-2xl flex flex-row items-center justify-center gap-2 active:scale-95 transition-transform"
           >
