@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  AccountInfo,
   AppScreen,
   CategoryType,
   UserProfile,
@@ -32,6 +33,7 @@ interface AppState {
   selectedSubcategory: Subcategory | null;
   history: AnalysisResult[];
   profile: UserProfile;
+  account: AccountInfo | null;
   currentAnalysis: AnalysisResult | null;
   isAuthenticated: boolean;
 
@@ -57,6 +59,7 @@ interface AppState {
   deleteAnalysis: (id: string) => void;
   clearHistory: () => void;
   updateProfile: (updates: Partial<UserProfile>) => void;
+  setAccount: (account: AccountInfo | null) => void;
 
   privacyAccepted: boolean;
   privacyAcceptedDate: string | null;
@@ -108,6 +111,7 @@ export const useAppStore = create<AppState>()(
         theme: "system",
         notificationsEnabled: true,
       },
+      account: null,
       privacyAccepted: false,
       privacyAcceptedDate: null,
       privacyVersion: null,
@@ -174,6 +178,7 @@ export const useAppStore = create<AppState>()(
             .catch((err) => console.error("Auto-sync profile failed", err));
         }
       },
+      setAccount: (account) => set({ account }),
       acceptPrivacyPolicy: (version) =>
         set({
           privacyAccepted: true,
@@ -198,6 +203,7 @@ export const useAppStore = create<AppState>()(
         localStorage.removeItem("user");
         set({
           isAuthenticated: false,
+          account: null,
           history: [],
           cosmeticBag: [], // FIX #14
           cosmeticBagAnalysis: null, // FIX #14
@@ -212,6 +218,17 @@ export const useAppStore = create<AppState>()(
 
           if (profileResponse.ok) {
             const profileData = await profileResponse.json();
+            // PR-J: top-level identity fields hydrate the account slice
+            // (read-only — surfaced in the new Account section).
+            set({
+              account: {
+                id: profileData.id,
+                email: profileData.email ?? null,
+                authProvider: profileData.auth_provider || "email",
+                isPremium: !!profileData.is_premium,
+                createdAt: profileData.created_at ?? null,
+              },
+            });
             if (profileData.profile) {
               set((state) => ({
                 profile: {
