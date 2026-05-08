@@ -84,6 +84,34 @@ class WeeklyScheduleEntry(BaseModel):
     notes: Optional[str] = None
 
 
+class IntroPhaseWeek(BaseModel):
+    """One adaptation week for a single active group (PR-AB).
+
+    ``frequency`` is how many evenings per week the active is applied,
+    ``days`` is the localised day labels (Пн..Вс) chosen for that week.
+    """
+
+    week: int = Field(..., ge=1)
+    frequency: int = Field(..., ge=0)
+    days: List[str]
+    advice: Optional[str] = None
+
+
+class IntroPhase(BaseModel):
+    """Multi-week ramp-up plan for a class of actives (PR-AB).
+
+    Recommended for users introducing retinoids / AHAs / BHAs into a
+    routine; surfaces a 3- or 4-week schedule starting at 1×/week and
+    increasing tolerance gradually. Sensitive skin gets a 4-week ramp,
+    everyone else gets the canonical 3-week ramp.
+    """
+
+    active: str
+    products: List[str]
+    weeks: List[IntroPhaseWeek]
+    advice: str
+
+
 class CosmeticBagAnalysisResponse(BaseModel):
     overall_score: int = Field(..., ge=0, le=100)
     compatibility_score: int = Field(..., ge=0, le=100)
@@ -95,6 +123,7 @@ class CosmeticBagAnalysisResponse(BaseModel):
 
     routine_order: Dict[str, List[RoutineOrderEntry]]  # am, pm
     weekly_schedule: List[WeeklyScheduleEntry]
+    intro_phase: List[IntroPhase] = Field(default_factory=list)
 
     skin_type_match: int = Field(..., ge=0, le=100)
     concerns_addressed: List[str]
@@ -406,64 +435,228 @@ def calculate_routine_order(
     return result
 
 
+# PR-AB: shared active-class detector used by both the weekly schedule
+# (persona-aware throttling) and the intro-phase generator. Substring match
+# is intentional for parity with the rest of the module — see PR-AA notes
+# for the substring-vs-word-boundary trade-off.
+_RETINOID_KEYS: tuple[str, ...] = (
+    "retinol",
+    "retinal",
+    "retinaldehyde",
+    "retinyl",
+    "retinoid",
+    "tretinoin",
+    "adapalene",
+    "tazarotene",
+)
+_AHA_KEYS: tuple[str, ...] = (
+    "glycolic acid",
+    "lactic acid",
+    "mandelic acid",
+    "malic acid",
+    "tartaric acid",
+    " aha",
+)
+_BHA_KEYS: tuple[str, ...] = (
+    "salicylic acid",
+    "betaine salicylate",
+    " bha",
+)
+
+
+def _product_has_any(item: CosmeticBagItemInput, keys: tuple[str, ...]) -> bool:
+    """Return True if any ingredient name contains one of the active keys."""
+    return any(
+        any(k in (ing.get("name", "") or "").lower() for k in keys)
+        for ing in item.ingredients
+    )
+
+
 def generate_weekly_schedule(
     items: List[CosmeticBagItemInput],
+    skin_type: Optional[str] = None,
+    concerns: Optional[List[str]] = None,
 ) -> List[WeeklyScheduleEntry]:
-    """Generate recommended weekly usage schedule."""
-    days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-    schedule = []
+    """Generate recommended weekly usage schedule.
 
-    # Separate AM and PM products
+    Persona-aware (PR-AB): for ``skin_type == "sensitive"`` actives are
+    throttled to fixed evenings (retinoid Tue/Sat, acids Wed/Sun) instead
+    of the standard even/odd alternation, leaving the rest of the week
+    barrier-only. ``concerns`` is currently used to surface morning
+    advice on the schedule entries (e.g. anti-aging → antioxidant
+    reminder, acne → SPF reminder) without altering product placement.
+    """
+    days = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+    schedule: List[WeeklyScheduleEntry] = []
+    concerns_lc = {c.lower() for c in (concerns or [])}
+    is_sensitive = (skin_type or "").lower() == "sensitive"
+
     am_products = [i for i in items if i.time_of_day in ("am", "both")]
     pm_products = [i for i in items if i.time_of_day in ("pm", "both")]
 
-    # Check for actives that need rotation
     has_acids = any(
-        any("acid" in ing.get("name", "").lower() for ing in item.ingredients)
-        for item in pm_products
+        _product_has_any(p, _AHA_KEYS) or _product_has_any(p, _BHA_KEYS)
+        for p in pm_products
     )
-    has_retinol = any(
-        any(
-            r in ing.get("name", "").lower()
-            for r in ["retinol", "retinoid", "tretinoin"]
-        )
-        for item in pm_products
-    )
+    has_retinol = any(_product_has_any(p, _RETINOID_KEYS) for p in pm_products)
+
+    # Sensitive skin: fixed-day throttling so actives never share an
+    # evening and barrier-only nights are guaranteed in between.
+    sensitive_retinoid_days = {1, 5}  # Вт, Сб
+    sensitive_acid_days = {2, 6}  # Ср, Вс
+
+    am_concern_note: Optional[str] = None
+    if "aging" in concerns_lc:
+        am_concern_note = "Утро: антиоксидант (vit. C / феруловая) под SPF"
+    elif "acne" in concerns_lc:
+        am_concern_note = "Утро: ниацинамид + SPF; не пропускать SPF"
+    elif "hydration" in concerns_lc:
+        am_concern_note = "Утро: многослойное увлажнение (HA + крем)"
 
     for day_idx, day in enumerate(days):
         am_names = [p.name for p in am_products]
         pm_names = [p.name for p in pm_products]
+        evening_note: Optional[str] = None
 
-        notes = None
-
-        # Rotation logic for actives
-        if has_acids and has_retinol:
+        if is_sensitive and (has_acids or has_retinol):
+            allow_retinoid = day_idx in sensitive_retinoid_days and has_retinol
+            allow_acid = day_idx in sensitive_acid_days and has_acids
+            pm_names = [
+                p.name
+                for p in pm_products
+                if (
+                    (not _product_has_any(p, _RETINOID_KEYS) or allow_retinoid)
+                    and (
+                        not (
+                            _product_has_any(p, _AHA_KEYS)
+                            or _product_has_any(p, _BHA_KEYS)
+                        )
+                        or allow_acid
+                    )
+                )
+            ]
+            if allow_retinoid:
+                evening_note = "Вечер: ретиноид (чувствительная кожа — 2×/нед)"
+            elif allow_acid:
+                evening_note = "Вечер: кислоты (чувствительная кожа — 2×/нед)"
+            else:
+                evening_note = "Вечер: без активов — восстановление барьера"
+        elif has_acids and has_retinol:
             if day_idx % 2 == 0:  # Even days
                 pm_names = [
                     p.name
                     for p in pm_products
-                    if not any(
-                        r in ing.get("name", "").lower()
-                        for r in ["retinol", "retinoid", "tretinoin"]
-                        for ing in p.ingredients
-                    )
+                    if not _product_has_any(p, _RETINOID_KEYS)
                 ]
-                notes = "Вечер: без ретинола (чередование)"
+                evening_note = "Вечер: без ретинола (чередование)"
             else:
                 pm_names = [
                     p.name
                     for p in pm_products
-                    if not any(
-                        "acid" in ing.get("name", "").lower() for ing in p.ingredients
+                    if not (
+                        _product_has_any(p, _AHA_KEYS)
+                        or _product_has_any(p, _BHA_KEYS)
                     )
                 ]
-                notes = "Вечер: без кислот (чередование)"
+                evening_note = "Вечер: без кислот (чередование)"
+
+        notes_parts = [n for n in (am_concern_note, evening_note) if n]
+        notes = " · ".join(notes_parts) if notes_parts else None
 
         schedule.append(
             WeeklyScheduleEntry(day=day, am=am_names, pm=pm_names, notes=notes)
         )
 
     return schedule
+
+
+# PR-AB: weekly day labels for the intro-phase ramp-up — chosen so that
+# week 1 lands on Saturday (skin has the weekend to recover before any
+# Monday-morning meetings/photos), and weeks 2–3 add evenly-spaced days.
+_INTRO_DAYS_3WK: Dict[int, List[str]] = {
+    1: ["Сб"],
+    2: ["Вт", "Сб"],
+    3: ["Пн", "Ср", "Сб"],
+}
+# Sensitive skin gets a 4-week ramp: 1×, 1×, 2×, 3×.
+_INTRO_DAYS_4WK: Dict[int, List[str]] = {
+    1: ["Сб"],
+    2: ["Сб"],
+    3: ["Вт", "Сб"],
+    4: ["Пн", "Ср", "Сб"],
+}
+
+
+def generate_intro_phase(
+    items: List[CosmeticBagItemInput],
+    skin_type: Optional[str] = None,
+) -> List[IntroPhase]:
+    """Build adaptation-phase plans for new actives in the routine (PR-AB).
+
+    For each detected class of actives present in PM products
+    (retinoid / AHA / BHA) we emit a multi-week ramp-up. Sensitive skin
+    gets a 4-week plan, everyone else a 3-week plan. Empty list when no
+    actives are detected.
+    """
+    pm_products = [i for i in items if i.time_of_day in ("pm", "both")]
+    is_sensitive = (skin_type or "").lower() == "sensitive"
+    days_by_week = _INTRO_DAYS_4WK if is_sensitive else _INTRO_DAYS_3WK
+    week_count = len(days_by_week)
+
+    groups: List[tuple[str, str, str, tuple[str, ...]]] = [
+        (
+            "retinoid",
+            "Ретиноид",
+            "После применения — увлажняющий крем; SPF утром обязателен.",
+            _RETINOID_KEYS,
+        ),
+        (
+            "aha",
+            "AHA-кислоты",
+            "Не сочетать с ретиноидом в один вечер; SPF утром обязателен.",
+            _AHA_KEYS,
+        ),
+        (
+            "bha",
+            "BHA-кислоты",
+            "Точечно или на всё лицо — по переносимости; SPF утром обязателен.",
+            _BHA_KEYS,
+        ),
+    ]
+
+    phases: List[IntroPhase] = []
+    for _, label, advice, keys in groups:
+        carriers = [p for p in pm_products if _product_has_any(p, keys)]
+        if not carriers:
+            continue
+
+        weeks: List[IntroPhaseWeek] = []
+        for w in range(1, week_count + 1):
+            day_labels = days_by_week[w]
+            weeks.append(
+                IntroPhaseWeek(
+                    week=w,
+                    frequency=len(day_labels),
+                    days=day_labels,
+                    advice=(
+                        "Чувствительная кожа — две недели по 1×, затем "
+                        "увеличиваем"
+                        if is_sensitive and w <= 2
+                        else None
+                    ),
+                )
+            )
+
+        phases.append(
+            IntroPhase(
+                active=label,
+                products=[p.name for p in carriers],
+                weeks=weeks,
+                advice=advice,
+            )
+        )
+
+    return phases
 
 
 def calculate_skin_type_match(
@@ -602,8 +795,19 @@ async def analyze_cosmetic_bag(
         # 4. Calculate routine order
         routine_order = calculate_routine_order(request.items)
 
-        # 5. Generate weekly schedule
-        weekly_schedule = generate_weekly_schedule(request.items)
+        # 5. Generate weekly schedule (PR-AB: persona-aware throttling
+        #    for sensitive skin + concern-driven AM advice).
+        weekly_schedule = generate_weekly_schedule(
+            request.items,
+            skin_type=request.skin_type,
+            concerns=request.concerns,
+        )
+
+        # 5b. Adaptation ramp-up plan for retinoid / AHA / BHA actives
+        #     present in PM products (PR-AB).
+        intro_phase = generate_intro_phase(
+            request.items, skin_type=request.skin_type
+        )
 
         # 6. Calculate scores
         compatibility_score = calculate_compatibility_score(conflicts, synergies)
@@ -656,6 +860,7 @@ async def analyze_cosmetic_bag(
             missing_steps=missing_steps,
             routine_order=routine_order,
             weekly_schedule=weekly_schedule,
+            intro_phase=intro_phase,
             skin_type_match=skin_type_match,
             concerns_addressed=concerns_addressed,
             concerns_missed=concerns_missed,
