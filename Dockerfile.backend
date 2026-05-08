@@ -22,8 +22,10 @@ COPY backend/ ./backend/
 
 # FIX #26: Run as non-root user to limit blast radius if the container is compromised.
 # The appuser cannot write to system directories, install packages, or escalate privileges.
+ENV HF_HOME=/app/.cache/huggingface
 RUN addgroup --system appgroup \
  && adduser --system --ingroup appgroup --no-create-home appuser \
+ && mkdir -p /app/.cache/huggingface \
  && chown -R appuser:appgroup /app
 
 USER appuser

@@ -14,14 +14,13 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../.
 from backend.core.db import AsyncSessionLocal
 from backend.core.config import settings
 from backend.models.models import Ingredient
-from backend.vector_db.chroma_client import get_ingredients_collection
 from backend.vector_db.embedding_generator import EmbeddingGenerator
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
 BATCH_SIZE = 100
-LAST_INDEX_KEY = "chroma:last_index_time"
+LAST_INDEX_KEY = "pgvector:last_index_time"
 
 async def format_ingredient_text(ing: Ingredient) -> str:
     """Formats the ingredient record into a semantic text payload."""
@@ -46,7 +45,6 @@ async def format_ingredient_text(ing: Ingredient) -> str:
 
 async def index_ingredients(mode: str = "full"):
     logger.info(f"Starting Vector Indexing in {mode} mode.")
-    collection = get_ingredients_collection()
     redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
     
     last_index_str = await redis_client.get(LAST_INDEX_KEY)
@@ -94,13 +92,15 @@ async def index_ingredients(mode: str = "full"):
         try:
             embeddings = await EmbeddingGenerator.generate_embeddings(texts)
             
-            # Upsert into ChromaDB
-            collection.upsert(
-                ids=ids,
-                embeddings=embeddings,
-                metadatas=metadatas,
-                documents=texts
-            )
+            # Save into pgvector
+            async with AsyncSessionLocal() as write_session:
+                for ing, embedding in zip(batch, embeddings):
+                    stmt = select(Ingredient).where(Ingredient.id == ing.id)
+                    res = await write_session.execute(stmt)
+                    db_ing = res.scalar_one()
+                    db_ing.embedding = embedding
+                await write_session.commit()
+            
             processed += len(batch)
             logger.info(f"Indexed {processed}/{total} ingredients.")
             

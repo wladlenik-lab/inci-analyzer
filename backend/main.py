@@ -16,6 +16,21 @@ logger = logging.getLogger(__name__)
 import redis.asyncio as redis
 from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import select, text
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+from backend.core.db import engine
+
+# Configure basic tracing to console
+provider = TracerProvider()
+processor = BatchSpanProcessor(ConsoleSpanExporter())
+provider.add_span_processor(processor)
+trace.set_tracer_provider(provider)
 
 from backend.api.middleware import (
     CSRFMiddleware,
@@ -69,7 +84,9 @@ def create_app() -> FastAPI:
         if settings.REDIS_PASSWORD:
             if "://" in redis_url and "@" not in redis_url:
                 redis_url = redis_url.replace("://", f":{settings.REDIS_PASSWORD}@", 1)
+        redis_client = redis.from_url(redis_url, decode_responses=False)
         app.state.redis_client = redis.from_url(redis_url, decode_responses=True)
+        FastAPICache.init(RedisBackend(redis_client), prefix="fastapi-cache")
 
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -164,6 +181,12 @@ def create_app() -> FastAPI:
         title=settings.PROJECT_NAME,
         openapi_url=f"{settings.API_V1_STR}/openapi.json",
         lifespan=lifespan,
+    )
+
+    # Instrument FastAPI and SQLAlchemy
+    FastAPIInstrumentor.instrument_app(app)
+    SQLAlchemyInstrumentor().instrument(
+        engine=engine.sync_engine,
     )
 
     # Initialize Prometheus Metrics with authentication
@@ -298,18 +321,6 @@ def create_app() -> FastAPI:
             logger.error("Health check: Redis unhealthy — %s", exc)
             health_status["status"] = "not_ready"
             health_status["dependencies"]["redis"] = "unhealthy"
-
-        # Check ChromaDB
-        try:
-            import chromadb
-
-            chroma_client = chromadb.PersistentClient(path=settings.CHROMA_PATH)
-            chroma_client.heartbeat()
-            health_status["dependencies"]["chromadb"] = "healthy"
-        except Exception as exc:
-            logger.error("Health check: ChromaDB unhealthy — %s", exc)
-            health_status["status"] = "not_ready"
-            health_status["dependencies"]["chromadb"] = "unhealthy"
 
         if health_status["status"] == "not_ready":
             from fastapi import status as http_status

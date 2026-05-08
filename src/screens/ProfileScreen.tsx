@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ChevronRight, Plus, X, User, Droplet, Heart, AlertCircle, Search, Check, Shield, HelpCircle, Beaker, AlertTriangle, Globe, Volume2, Trash2, FileText, MessageSquare, Star, Book, Gift } from 'lucide-react';
+import { ChevronRight, Plus, X, User, Droplet, Heart, AlertCircle, Search, Check, Shield, HelpCircle, Beaker, AlertTriangle, Globe, Volume2, Trash2, FileText, MessageSquare, Star, Book, Gift, ChevronDown } from 'lucide-react';
+import * as Select from '@radix-ui/react-select';
 import { useAppStore } from '../store/appStore';
 import { openAppStoreReview } from '../config/store';
 import { clsx } from 'clsx';
@@ -36,7 +37,6 @@ export function ProfileScreen() {
   const { profile, updateProfile, addToast } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
-  const [actionSheet, setActionSheet] = useState<'skinType' | 'sensitivity' | 'concentrationUnit' | 'language' | null>(null);
   const [problemsModalOpen, setProblemsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [tempConcerns, setTempConcerns] = useState<string[]>([]);
@@ -103,92 +103,6 @@ export function ProfileScreen() {
     }
   };
 
-  const renderActionSheetContent = () => {
-    if (actionSheet === 'skinType') {
-      return Object.entries(skinTypes).map(([key, label], index, arr) => (
-        <div key={key}>
-          <button 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ skinType: key as any });
-              setActionSheet(null);
-            }}
-            className="w-full px-4 py-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left"
-          >
-            <span className="font-sans text-[16px] text-text-primary">{label}</span>
-            {profile.skinType === key && <Check size={20} className="text-primary" />}
-          </button>
-          {index < arr.length - 1 && <div className="h-[1px] bg-border-light ml-4" />}
-        </div>
-      ));
-    }
-    if (actionSheet === 'sensitivity') {
-      return Object.entries(sensitivityLabels).map(([key, label], index, arr) => (
-        <div key={key}>
-          <button 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ sensitivity: key as any });
-              setActionSheet(null);
-            }}
-            className="w-full px-4 py-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left"
-          >
-            <span className="font-sans text-[16px] text-text-primary">{label}</span>
-            {profile.sensitivity === key && <Check size={20} className="text-primary" />}
-          </button>
-          {index < arr.length - 1 && <div className="h-[1px] bg-border-light ml-4" />}
-        </div>
-      ));
-    }
-    if (actionSheet === 'concentrationUnit') {
-      return Object.entries(concentrationUnits).map(([key, label], index, arr) => (
-        <div key={key}>
-          <button 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ concentrationUnit: key as any });
-              setActionSheet(null);
-            }}
-            className="w-full px-4 py-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left"
-          >
-            <span className="font-sans text-[16px] text-text-primary">{label}</span>
-            {profile.concentrationUnit === key && <Check size={20} className="text-primary" />}
-          </button>
-          {index < arr.length - 1 && <div className="h-[1px] bg-border-light ml-4" />}
-        </div>
-      ));
-    }
-    if (actionSheet === 'language') {
-      return Object.entries(languages).map(([key, label], index, arr) => (
-        <div key={key}>
-          <button 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ language: key as any });
-              setActionSheet(null);
-            }}
-            className="w-full px-4 py-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left"
-          >
-            <span className="font-sans text-[16px] text-text-primary">{label}</span>
-            {profile.language === key && <Check size={20} className="text-primary" />}
-          </button>
-          {index < arr.length - 1 && <div className="h-[1px] bg-border-light ml-4" />}
-        </div>
-      ));
-    }
-    return null;
-  };
-
-  const getActionSheetTitle = () => {
-    switch (actionSheet) {
-      case 'skinType': return t('profile.skinType');
-      case 'sensitivity': return t('profile.sensitivity');
-      case 'concentrationUnit': return t('profile.concentrationUnitsLabel');
-      case 'language': return t('profile.analysisLanguage');
-      default: return '';
-    }
-  };
-
   return (
     <div className="flex-1 flex flex-col bg-background relative overflow-y-auto pb-24 min-h-0">
       {/* 1. Хедер профиля */}
@@ -208,39 +122,83 @@ export function ProfileScreen() {
         <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
           
           {/* Строка 1: Тип кожи */}
-          <div 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              setActionSheet('skinType');
-            }}
-            className="h-[54px] px-4 flex justify-between items-center border-b border-[#F5F5F0] active:bg-surface-secondary transition-colors cursor-pointer"
-          >
+          <div className="h-[54px] px-4 flex justify-between items-center border-b border-[#F5F5F0]">
             <div className="flex items-center">
               <Droplet size={18} className="text-primary mr-2.5" />
               <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.skinType')}</span>
             </div>
-            <div className="flex items-center">
-              <span className="font-sans text-[14px] text-primary">{skinTypes[profile.skinType]}</span>
-              <ChevronRight size={16} className="text-[#CCCCCC] ml-1.5" />
-            </div>
+            <Select.Root
+              value={profile.skinType}
+              onValueChange={(value) => {
+                if (navigator.vibrate) navigator.vibrate(10);
+                updateProfile({ skinType: value as any });
+              }}
+            >
+              <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main">
+                <Select.Value />
+                <Select.Icon>
+                  <ChevronDown size={14} />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
+                  <Select.Viewport className="p-1">
+                    {Object.entries(skinTypes).map(([key, label]) => (
+                      <Select.Item
+                        key={key}
+                        value={key}
+                        className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      >
+                        <Select.ItemText>{label}</Select.ItemText>
+                        <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
+                          <Check size={14} className="text-primary" />
+                        </Select.ItemIndicator>
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
           </div>
 
           {/* Строка 2: Чувствительность */}
-          <div 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              setActionSheet('sensitivity');
-            }}
-            className="h-[54px] px-4 flex justify-between items-center border-b border-[#F5F5F0] active:bg-surface-secondary transition-colors cursor-pointer"
-          >
+          <div className="h-[54px] px-4 flex justify-between items-center border-b border-[#F5F5F0]">
             <div className="flex items-center">
               <Heart size={18} className="text-primary mr-2.5" />
               <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.sensitivity')}</span>
             </div>
-            <div className="flex items-center">
-              <span className="font-sans text-[14px] text-primary">{sensitivities[profile.sensitivity]}</span>
-              <ChevronRight size={16} className="text-[#CCCCCC] ml-1.5" />
-            </div>
+            <Select.Root
+              value={profile.sensitivity}
+              onValueChange={(value) => {
+                if (navigator.vibrate) navigator.vibrate(10);
+                updateProfile({ sensitivity: value as any });
+              }}
+            >
+              <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main">
+                <Select.Value />
+                <Select.Icon>
+                  <ChevronDown size={14} />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
+                  <Select.Viewport className="p-1">
+                    {Object.entries(sensitivityLabels).map(([key, label]) => (
+                      <Select.Item
+                        key={key}
+                        value={key}
+                        className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      >
+                        <Select.ItemText>{label}</Select.ItemText>
+                        <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
+                          <Check size={14} className="text-primary" />
+                        </Select.ItemIndicator>
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
           </div>
 
           {/* Строка 3: Основные проблемы */}
@@ -354,23 +312,43 @@ export function ProfileScreen() {
           </div>
 
           {/* Строка 3: Единицы концентраций */}
-          <div 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              setActionSheet('concentrationUnit');
-            }}
-            className="h-[54px] px-4 flex justify-between items-center border-b border-[#F5F5F0] active:bg-surface-secondary transition-colors cursor-pointer"
-          >
+          <div className="h-[54px] px-4 flex justify-between items-center border-b border-[#F5F5F0]">
             <div className="flex items-center">
               <Beaker size={18} className="text-primary mr-2.5" />
               <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.concentrationUnitsLabel')}</span>
             </div>
-            <div className="flex items-center">
-              <span className="font-sans text-[14px] text-primary">
-                {concentrationUnits[profile.concentrationUnit]}
-              </span>
-              <ChevronRight size={16} className="text-[#CCCCCC] ml-1.5" />
-            </div>
+            <Select.Root
+              value={profile.concentrationUnit}
+              onValueChange={(value) => {
+                if (navigator.vibrate) navigator.vibrate(10);
+                updateProfile({ concentrationUnit: value as any });
+              }}
+            >
+              <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main">
+                <Select.Value />
+                <Select.Icon>
+                  <ChevronDown size={14} />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
+                  <Select.Viewport className="p-1">
+                    {Object.entries(concentrationUnits).map(([key, label]) => (
+                      <Select.Item
+                        key={key}
+                        value={key}
+                        className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      >
+                        <Select.ItemText>{label}</Select.ItemText>
+                        <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
+                          <Check size={14} className="text-primary" />
+                        </Select.ItemIndicator>
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
           </div>
 
           {/* Строка 4: Конфликты ингредиентов */}
@@ -397,21 +375,43 @@ export function ProfileScreen() {
           </div>
 
           {/* Строка 5: Язык анализа */}
-          <div 
-            onClick={() => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              setActionSheet('language');
-            }}
-            className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer"
-          >
+          <div className="h-[54px] px-4 flex justify-between items-center">
             <div className="flex items-center">
               <Globe size={18} className="text-primary mr-2.5" />
               <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.analysisLanguage')}</span>
             </div>
-            <div className="flex items-center">
-              <span className="font-sans text-[14px] text-primary">{languages[profile.language]}</span>
-              <ChevronRight size={16} className="text-[#CCCCCC] ml-1.5" />
-            </div>
+            <Select.Root
+              value={profile.language}
+              onValueChange={(value) => {
+                if (navigator.vibrate) navigator.vibrate(10);
+                updateProfile({ language: value as any });
+              }}
+            >
+              <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main">
+                <Select.Value />
+                <Select.Icon>
+                  <ChevronDown size={14} />
+                </Select.Icon>
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
+                  <Select.Viewport className="p-1">
+                    {Object.entries(languages).map(([key, label]) => (
+                      <Select.Item
+                        key={key}
+                        value={key}
+                        className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      >
+                        <Select.ItemText>{label}</Select.ItemText>
+                        <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
+                          <Check size={14} className="text-primary" />
+                        </Select.ItemIndicator>
+                      </Select.Item>
+                    ))}
+                  </Select.Viewport>
+                </Select.Content>
+              </Select.Portal>
+            </Select.Root>
           </div>
 
         </div>
@@ -1014,44 +1014,6 @@ export function ProfileScreen() {
                   {t('profile.cancel')}
                 </button>
               </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Action Sheets */}
-      <AnimatePresence>
-        {actionSheet && (
-          <>
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setActionSheet(null)}
-              className="fixed inset-0 bg-black/40 z-[70] backdrop-blur-[2px]"
-            />
-            <motion.div 
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 bg-background rounded-t-[24px] z-[80] pb-safe px-4 pt-2"
-            >
-              <div className="w-10 h-1 bg-border-main rounded-full mx-auto mb-4" />
-              <h3 className="font-sans font-semibold text-[17px] text-text-primary text-center mb-4">
-                {getActionSheetTitle()}
-              </h3>
-              
-              <div className="bg-surface border border-border-main rounded-2xl overflow-hidden mb-4">
-                {renderActionSheetContent()}
-              </div>
-
-              <button 
-                onClick={() => setActionSheet(null)}
-                className="w-full h-14 bg-surface-secondary rounded-2xl font-sans font-semibold text-[16px] text-status-danger mb-6 active:opacity-70"
-              >
-                {t('profile.cancel')}
-              </button>
             </motion.div>
           </>
         )}

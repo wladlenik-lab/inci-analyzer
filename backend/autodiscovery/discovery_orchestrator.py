@@ -12,16 +12,7 @@ from backend.autodiscovery.aggregator import DataAggregator
 from backend.autodiscovery.validator import QualityValidator
 from backend.autodiscovery.confidence_evaluator import ConfidenceEvaluator
 from backend.autodiscovery.database_writer import DatabaseWriter
-
-# Make VectorIndexUpdater optional (requires chroma-hnswlib)
-try:
-    from backend.autodiscovery.vector_index_updater import VectorIndexUpdater
-    VECTOR_INDEX_AVAILABLE = True
-except ImportError:
-    VectorIndexUpdater = None
-    VECTOR_INDEX_AVAILABLE = False
-    logger.warning("VectorIndexUpdater not available (chroma-hnswlib missing)")
-
+from backend.autodiscovery.vector_index_updater import VectorIndexUpdater
 from backend.autodiscovery.interaction_mapper import InteractionMapper
 from backend.autodiscovery.review_queue import ReviewQueue
 from backend.autodiscovery.models import ReviewQueueItem
@@ -36,7 +27,7 @@ class IngredientDiscoveryOrchestrator:
     def __init__(self):
         self.redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
         self.researcher = MultiSourceResearcher()
-        self.vector_updater = VectorIndexUpdater() if VECTOR_INDEX_AVAILABLE else None
+        self.vector_updater = VectorIndexUpdater()
         self.interaction_mapper = InteractionMapper()
         self.review_queue = ReviewQueue()
         

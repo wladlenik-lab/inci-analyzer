@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 # Maximum number of top ingredients to list in the analysis section
 _MAX_KEY_INGREDIENTS = 5
 # Maximum number of past analyses to include in history
-_MAX_HISTORY_ITEMS = 5
+_MAX_HISTORY_ITEMS = 3
 
 
 class SpiritContextBuilder:
@@ -59,58 +59,34 @@ class SpiritContextBuilder:
     ) -> str:
         """
         Assemble a context string from available user data.
-
-        Parameters
-        ----------
-        user_id:
-            ID of the authenticated user.
-        db:
-            Active async SQLAlchemy session.
-        current_analysis_id:
-            If provided, fetch this analysis and include its summary (L3).
-        cosmetic_bag_id:
-            If provided, treat it as a ``Routine.id`` and report the product
-            count for that routine (L2).  When omitted, the total number of
-            ``CosmeticProduct`` rows for the user is used instead.
-        include_history:
-            When ``True``, append the last ``_MAX_HISTORY_ITEMS`` analyses
-            from ``AnalysisHistory`` (L4).
-
-        Returns
-        -------
-        str
-            Multi-section context string ready to be injected into the LLM
-            system prompt.  Returns an empty string when no data is available.
         """
+        import asyncio
         context_parts: list[str] = []
 
-        # ── L1: User profile ──────────────────────────────────────────
-        profile_section = await self._build_profile_section(user_id, db)
+        tasks = [
+            self._build_profile_section(user_id, db),
+            self._build_analysis_section(current_analysis_id, user_id, db) if current_analysis_id is not None else self._mock_none(),
+            self._build_bag_section(user_id, cosmetic_bag_id, db),
+            self._build_history_section(user_id, db) if include_history else self._mock_none(),
+        ]
+
+        results = await asyncio.gather(*tasks)
+
+        profile_section, analysis_section, bag_section, history_section = results
+
         if profile_section:
             context_parts.append(profile_section)
-
-        # ── L3: Current analysis ──────────────────────────────────────
-        # Intentionally placed before L2 in the output so the LLM sees the
-        # most relevant context (the product being discussed) near the top.
-        if current_analysis_id is not None:
-            analysis_section = await self._build_analysis_section(
-                current_analysis_id, db
-            )
-            if analysis_section:
-                context_parts.append(analysis_section)
-
-        # ── L2: Cosmetic bag / routine ────────────────────────────────
-        bag_section = await self._build_bag_section(user_id, cosmetic_bag_id, db)
+        if analysis_section:
+            context_parts.append(analysis_section)
         if bag_section:
             context_parts.append(bag_section)
-
-        # ── L4: Analysis history ──────────────────────────────────────
-        if include_history:
-            history_section = await self._build_history_section(user_id, db)
-            if history_section:
-                context_parts.append(history_section)
+        if history_section:
+            context_parts.append(history_section)
 
         return "\n\n".join(context_parts)
+
+    async def _mock_none(self):
+        return None
 
     # ------------------------------------------------------------------
     # Private section builders
@@ -181,7 +157,7 @@ class SpiritContextBuilder:
             return None
 
     async def _build_analysis_section(
-        self, analysis_id: int, db: AsyncSession
+        self, analysis_id: int, user_id: int, db: AsyncSession
     ) -> Optional[str]:
         """
         L3 — Load one Analysis record and format its summary block.
@@ -192,7 +168,7 @@ class SpiritContextBuilder:
         """
         try:
             analysis_result = await db.execute(
-                select(Analysis).where(Analysis.id == analysis_id)
+                select(Analysis).where(Analysis.id == analysis_id, Analysis.user_id == user_id)
             )
             analysis: Optional[Analysis] = analysis_result.scalar_one_or_none()
             if analysis is None:

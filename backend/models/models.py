@@ -18,6 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from pgvector.sqlalchemy import Vector
 
 from backend.core.db import Base
 
@@ -152,6 +153,8 @@ class Ingredient(Base):
     )
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     data_sources: Mapped[dict] = mapped_column(JSONB, nullable=True)
+
+    embedding = mapped_column(Vector(384), nullable=True)
 
     confidence_score: Mapped[float] = mapped_column(Float, nullable=True)
     enrichment_status: Mapped[EnrichmentStatus] = mapped_column(

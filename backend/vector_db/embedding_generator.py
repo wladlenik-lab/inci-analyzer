@@ -1,5 +1,6 @@
 import logging
 import re
+import asyncio
 from typing import List
 from backend.core.config import settings
 
@@ -69,6 +70,6 @@ class EmbeddingGenerator:
         model, model_name = cls._get_model_for_texts(texts)
         logger.debug(f"Using model {model_name} for language: {cls._detect_language(texts[0])}")
 
-        # encode locally is synchronous, but fast for CPU/GPU
-        embeddings = model.encode(texts, convert_to_numpy=True)
+        # encode locally is synchronous, but fast for CPU/GPU. Running in thread pool to prevent event loop blocking.
+        embeddings = await asyncio.to_thread(model.encode, texts, convert_to_numpy=True)
         return embeddings.tolist()

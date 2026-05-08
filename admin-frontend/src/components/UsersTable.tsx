@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
   ChevronUp,
@@ -11,9 +11,11 @@ import {
   Eye,
   AlertCircle,
   Users,
+  Crown,
+  XCircle,
 } from "lucide-react";
 import clsx from "clsx";
-import { getUsers } from "../services/adminApi";
+import { getUsers, setPremium } from "../services/adminApi";
 import type { AdminUser, PaginatedUsers } from "../types";
 
 const PER_PAGE = 20;
@@ -116,6 +118,22 @@ export default function UsersTable() {
   const sortBy = sortField
     ? `${sortDir === "desc" ? "-" : ""}${sortField}`
     : undefined;
+
+  const queryClient = useQueryClient();
+
+  const grantPremiumMutation = useMutation({
+    mutationFn: (userId: number) => setPremium(userId, "grant", 30, "Granted from Users list"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+
+  const revokePremiumMutation = useMutation({
+    mutationFn: (userId: number) => setPremium(userId, "revoke", undefined, "Revoked from Users list"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
 
   const { data, isLoading, isError, error } = useQuery<PaginatedUsers, Error>({
     queryKey: [
@@ -315,7 +333,7 @@ export default function UsersTable() {
                       {fmtDate(user.last_active)}
                     </td>
                     <td
-                      className="px-4 py-3"
+                      className="px-4 py-3 flex gap-2"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button
@@ -325,6 +343,23 @@ export default function UsersTable() {
                         <Eye size={13} />
                         View
                       </button>
+                      {!user.is_premium ? (
+                        <button
+                          onClick={() => grantPremiumMutation.mutate(user.id)}
+                          className="flex items-center gap-1 px-2.5 py-1 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 rounded-md text-xs font-medium transition-colors"
+                        >
+                          <Crown size={13} />
+                          Одобрить Premium
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => revokePremiumMutation.mutate(user.id)}
+                          className="flex items-center gap-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded-md text-xs font-medium transition-colors"
+                        >
+                          <XCircle size={13} />
+                          Отнять Premium
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

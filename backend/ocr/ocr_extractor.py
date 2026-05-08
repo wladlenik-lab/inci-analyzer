@@ -1,4 +1,5 @@
 import logging
+import asyncio
 import importlib.util
 from backend.core.config import settings
 
@@ -77,7 +78,7 @@ class OCRExtractor:
             # 1. Tesseract pass - FREE local OCR
             image = Image.open(io.BytesIO(image_bytes))
             # Use English and Russian languages for cosmetics labels
-            raw_text = pytesseract.image_to_string(image, lang='eng+rus')
+            raw_text = await asyncio.to_thread(pytesseract.image_to_string, image, lang='eng+rus')
 
             if not raw_text.strip():
                 return ""

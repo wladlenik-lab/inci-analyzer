@@ -38,6 +38,10 @@ class GroqKeyManager:
         self.keys: list[str] = settings.groq_api_keys_list
         self.request_limit: int = settings.GROQ_REQUEST_LIMIT
         self._redis: Optional[sync_redis.Redis] = None  # lazy init
+        
+        # In-memory fallback
+        self._local_usage: dict[int, int] = {i: 0 for i in range(len(self.keys))}
+        self._local_current_idx: int = 0
 
     # ------------------------------------------------------------------
     # Internal Redis helpers
@@ -98,17 +102,26 @@ class GroqKeyManager:
     # ------------------------------------------------------------------
 
     def _get_current_index(self) -> int:
-        """Read the currently active key index from Redis."""
-        idx = self._redis_get_int(_REDIS_CURRENT_IDX)
+        """Read the currently active key index from Redis or local memory."""
+        r = self._get_redis()
+        if r is None:
+            idx = self._local_current_idx
+        else:
+            idx = self._redis_get_int(_REDIS_CURRENT_IDX)
+        
         # Guard against stale index if keys list shrank
         if not self.keys or idx >= len(self.keys):
             return 0
         return idx
 
     def _set_current_index(self, idx: int) -> None:
+        self._local_current_idx = idx
         self._redis_set(_REDIS_CURRENT_IDX, str(idx))
 
     def _get_usage(self, key_index: int) -> int:
+        r = self._get_redis()
+        if r is None:
+            return self._local_usage.get(key_index, 0)
         return self._redis_get_int(f"{_REDIS_USAGE_PREFIX}{key_index}")
 
     def get_current_key(self) -> Optional[str]:
@@ -161,12 +174,14 @@ class GroqKeyManager:
         if not self.keys:
             return
 
+        idx = self._get_current_index()
+        self._local_usage[idx] = self._local_usage.get(idx, 0) + 1
+
         r = self._get_redis()
         if r is None:
-            logger.debug("GroqKeyManager: Redis unavailable — skipping request record")
+            logger.debug("GroqKeyManager: Redis unavailable — using in-memory counter")
             return
 
-        idx = self._get_current_index()
         redis_key = f"{_REDIS_USAGE_PREFIX}{idx}"
         try:
             new_count = r.incr(redis_key)
@@ -184,6 +199,12 @@ class GroqKeyManager:
 
     def reset_usage(self, key_index: Optional[int] = None) -> None:
         """Reset counters for one key or all keys."""
+        if key_index is not None:
+            self._local_usage[key_index] = 0
+        else:
+            for i in range(len(self.keys)):
+                self._local_usage[i] = 0
+
         r = self._get_redis()
         if r is None:
             return

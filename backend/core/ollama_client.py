@@ -180,6 +180,7 @@ class OllamaManager:
         system_prompt: str,
         user_prompt: str,
         context: Optional[str] = None,
+        history: Optional[List[Dict[str, str]]] = None,
         temperature: float = 0.7,
         max_tokens: int = 500,
     ) -> str:
@@ -226,6 +227,10 @@ class OllamaManager:
         # pollute the user's conversation history.
         if context and context.strip():
             messages.append({"role": "system", "content": context.strip()})
+
+        if history:
+            for msg in history:
+                messages.append(msg)
 
         messages.append({"role": "user", "content": user_prompt})
 

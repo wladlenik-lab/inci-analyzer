@@ -171,8 +171,18 @@ async def get_optional_current_user(
 def _build_system_prompt(context: str) -> str:
     """Replace the ``{{CONTEXT}}`` placeholder with the actual context string."""
     if context.strip():
-        # Truncate to keep token usage predictable
-        trimmed = context.strip()[:_MAX_CONTEXT_CHARS]
+        # Truncate to keep token usage predictable, but do it gracefully
+        trimmed = context.strip()
+        if len(trimmed) > _MAX_CONTEXT_CHARS:
+            trimmed = trimmed[:_MAX_CONTEXT_CHARS]
+            # Try to cut at the last dot to avoid cutting mid-sentence
+            last_dot = trimmed.rfind('.')
+            if last_dot > _MAX_CONTEXT_CHARS // 2:
+                trimmed = trimmed[:last_dot + 1]
+            else:
+                # If no dot found in the second half, just add ellipsis
+                trimmed = trimmed + "..."
+                
         return SPIRIT_SYSTEM_PROMPT_v2.replace("{{CONTEXT}}", trimmed)
     return SPIRIT_SYSTEM_PROMPT_v2.replace(
         "{{CONTEXT}}", "(контекст пользователя недоступен)"
@@ -289,30 +299,21 @@ async def spirit_chat(
 
     if ollama_available:
         try:
-            # Build a flat user message that includes conversation history
-            # so Ollama receives the full conversation in a single generate call.
-            history_block = ""
+            history_msgs = []
             if request_body.conversation_history:
                 turns = request_body.conversation_history[-8:]
-                history_lines: List[str] = []
                 for turn in turns:
                     role = turn.get("role", "")
                     content = (turn.get("content", "") or "").strip()[:800]
                     if role in ("user", "assistant") and content:
-                        label = "Ты" if role == "user" else "Спирит"
-                        history_lines.append(f"{label}: {content}")
-                if history_lines:
-                    history_block = (
-                        "=== ИСТОРИЯ РАЗГОВОРА ===\n"
-                        + "\n".join(history_lines)
-                        + "\n\n"
-                    )
+                        history_msgs.append({"role": role, "content": content})
 
-            user_prompt = f"{history_block}Сообщение: {request_body.message}"
+            user_prompt = request_body.message
 
             answer = await ollama_manager.generate(
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
+                history=history_msgs,
                 # Context is already baked into system_prompt, not passed
                 # separately here to avoid duplicating tokens.
                 temperature=0.4,

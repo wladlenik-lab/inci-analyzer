@@ -5,36 +5,21 @@ from backend.models.models import Ingredient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-
-try:
-    import chromadb
-    from backend.vector_db.embedding_generator import EmbeddingGenerator
-    CHROMADB_AVAILABLE = True
-except ImportError:
-    CHROMADB_AVAILABLE = False
-    chromadb = None
-    EmbeddingGenerator = None
+from backend.vector_db.embedding_generator import EmbeddingGenerator
 
 logger = logging.getLogger(__name__)
 
 class VectorIndexUpdater:
     """
-    Adds newly discovered ingredients to ChromaDB directly after successful Database insertion.
+    Adds newly discovered ingredients to pgvector directly after successful Database insertion.
     Uses local sentence-transformers for embeddings (free, no API key needed).
     """
 
     def __init__(self):
-        if not CHROMADB_AVAILABLE:
-            raise RuntimeError("ChromaDB not available. Please install chroma-hnswlib.")
-        self.chroma_client = chromadb.PersistentClient(path=settings.CHROMA_PATH)
-        self.collection = self.chroma_client.get_or_create_collection(
-            name="ingredients",
-            metadata={"hnsw:space": "cosine"}
-        )
         self.redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
         
     async def update(self, session: AsyncSession, ingredient_id: int):
-        logger.info(f"[VectorUpdater] Indexing new ingredient ID {ingredient_id} into ChromaDB")
+        logger.info(f"[VectorUpdater] Indexing new ingredient ID {ingredient_id} into pgvector")
         
         try:
             # 1. Fetch deep ingredient data
@@ -70,19 +55,9 @@ class VectorIndexUpdater:
                 logger.error(f"Failed to generate embedding: {e}")
                 return
             
-            # 4. Insert into ChromaDB
-            meta = {
-                "inci_name": ing.inci_name,
-                "ingredient_type": ing.ingredient_type.value if ing.ingredient_type else "",
-                "safety_score": float(ing.safety_score) if ing.safety_score is not None else 5.0
-            }
-            
-            self.collection.add(
-                ids=[str(ing.id)],
-                embeddings=[embedding_vector],
-                metadatas=[meta],
-                documents=[embedding_text]
-            )
+            # 4. Insert into pgvector
+            ing.embedding = embedding_vector
+            await session.commit()
             
             # 5. Invalidate search cache
             # Any previously cached "Not found" or outdated searches in Redis should be wiped

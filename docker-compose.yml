@@ -61,7 +61,7 @@ services:
   # PostgreSQL
   # ─────────────────────────────────────────────────────────────────────────
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:16-alpine-md5
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
@@ -154,7 +154,7 @@ services:
       <<: *backend-env
     volumes:
       - chroma_data:/app/chroma_db
-      - model_cache:/root/.cache/huggingface # Кэш embedding-моделей
+      - model_cache:/app/.cache/huggingface # Кэш embedding-моделей
     depends_on:
       postgres:
         condition: service_healthy
@@ -188,7 +188,7 @@ services:
       <<: *backend-env
     volumes:
       - chroma_data:/app/chroma_db
-      - model_cache:/root/.cache/huggingface
+      - model_cache:/app/.cache/huggingface
     depends_on:
       postgres:
         condition: service_healthy

@@ -9,14 +9,14 @@ Implements the architecture:
 4. Cache results for future use
 """
 
+import json
 import asyncio
 import logging
 from typing import Optional, Dict, Any, List
 from datetime import datetime
 from dataclasses import dataclass
+import redis.asyncio as redis
 
-from backend.vector_db.chroma_client import get_ingredients_collection
-from backend.vector_db.embedding_generator import EmbeddingGenerator
 from backend.core.config import settings
 
 from .ewg_adapter import EWGAdapter
@@ -58,14 +58,7 @@ class DataSourceManager:
             "pubmed": PubMedAdapter(),
             "paulas_choice": PaulasChoiceAdapter(),
         }
-        self._cache_collection = None
-        self._embeddings = None
-
-    def _get_cache_collection(self):
-        """Lazy load ChromaDB collection."""
-        if self._cache_collection is None:
-            self._cache_collection = get_ingredients_collection()
-        return self._cache_collection
+        self.redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
 
     async def get_ingredient_data(
         self,
@@ -111,19 +104,12 @@ class DataSourceManager:
 
     async def _check_cache(self, cache_key: str) -> Optional[Dict]:
         """
-        Check ChromaDB for cached ingredient data.
+        Check Redis for cached ingredient data.
         """
         try:
-            collection = self._get_cache_collection()
-
-            # Query by exact ID match
-            result = collection.get(
-                ids=[f"ds_{cache_key}"],
-                include=["metadatas"]
-            )
-
-            if result and result["ids"] and len(result["ids"]) > 0:
-                metadata = result["metadatas"][0]
+            cached_data = await self.redis_client.get(f"ds_{cache_key}")
+            if cached_data:
+                metadata = json.loads(cached_data)
 
                 # Check if cache is still valid
                 cached_at = datetime.fromisoformat(metadata.get("cached_at", "2000-01-01"))
@@ -257,15 +243,9 @@ class DataSourceManager:
 
     async def _cache_result(self, cache_key: str, data: MergedIngredientData):
         """
-        Store merged result in ChromaDB cache.
+        Store merged result in Redis cache.
         """
         try:
-            collection = self._get_cache_collection()
-
-            # Generate embedding for the INCI name for semantic search
-            embeddings = await EmbeddingGenerator.generate_embeddings([cache_key])
-            embedding = embeddings[0] if embeddings else None
-
             metadata = {
                 "inci_name": data.inci_name,
                 "sources": data.sources,
@@ -281,11 +261,10 @@ class DataSourceManager:
                 "cache_ttl_hours": 168,  # 7 days
             }
 
-            collection.add(
-                ids=[f"ds_{cache_key}"],
-                embeddings=[embedding] if embedding else None,
-                metadatas=[metadata],
-                documents=[cache_key]
+            await self.redis_client.setex(
+                f"ds_{cache_key}",
+                168 * 3600,
+                json.dumps(metadata)
             )
 
             logger.debug(f"Cached data for {cache_key}")

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from groq import AsyncGroq
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from fastapi_cache.decorator import cache
 
 from backend.api.models.requests import (
     AnalysisFeedbackRequest,
@@ -412,7 +413,17 @@ async def spirit_consultant(
         return result
 
 
+def text_analysis_key_builder(func, namespace: str = "", request: Request = None, response: dict = None, *args, **kwargs):
+    """Custom key builder that ignores user-specific data to allow shared caching."""
+    body_req = kwargs.get("request")
+    if body_req and hasattr(body_req, "model_dump"):
+        # Hash the request payload
+        payload_str = json.dumps(body_req.model_dump(), sort_keys=True)
+        return f"{namespace}:{func.__name__}:{hashlib.md5(payload_str.encode()).hexdigest()}"
+    return f"{namespace}:{func.__name__}:{hashlib.md5(str(kwargs).encode()).hexdigest()}"
+
 @router.post("/text", response_model=AnalysisResponse)
+@cache(expire=3600, key_builder=text_analysis_key_builder)
 async def analyze_text(
     request: AnalyzeTextRequest,
     db: AsyncSession = Depends(get_db),
@@ -549,6 +560,7 @@ async def analyze_text(
 
 
 @router.post("/text-full", response_model=dict)
+@cache(expire=3600, key_builder=text_analysis_key_builder)
 async def analyze_text_full(
     request: AnalyzeTextRequest,
     db: AsyncSession = Depends(get_db),

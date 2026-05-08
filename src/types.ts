@@ -156,6 +156,7 @@ export interface FrontScanResult {
 export interface UserProfile {
   firstName?: string;
   lastName?: string;
+  email?: string;
   age?: number;
   gender?: string;
   skinType: SkinType;

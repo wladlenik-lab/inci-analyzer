@@ -10,14 +10,7 @@ from backend.autodiscovery.models import ReviewQueueItem
 from backend.autodiscovery.database_writer import DatabaseWriter
 from backend.autodiscovery.aggregator import AggregatedIngredientData
 
-# Make VectorIndexUpdater optional (requires chroma-hnswlib)
-try:
-    from backend.autodiscovery.vector_index_updater import VectorIndexUpdater
-    VECTOR_INDEX_AVAILABLE = True
-except ImportError:
-    VectorIndexUpdater = None
-    VECTOR_INDEX_AVAILABLE = False
-    logger.warning("VectorIndexUpdater not available (chroma-hnswlib missing)")
+from backend.autodiscovery.vector_index_updater import VectorIndexUpdater
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +46,8 @@ async def approve_item(raw_text: str, override_data: Optional[AggregatedIngredie
 
     if success:
         await queue.remove_item(raw_text)
-        if VECTOR_INDEX_AVAILABLE and VectorIndexUpdater:
-            updater = VectorIndexUpdater()
-            await updater.update(db, ing_id)
+        updater = VectorIndexUpdater()
+        await updater.update(db, ing_id)
         logger.info(f"[AUDIT] Admin approve success - Request ID: {request_id}, Ingredient ID: {ing_id}")
         return {"status": "approved", "ingredient_id": ing_id}
     else:

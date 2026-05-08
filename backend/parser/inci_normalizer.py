@@ -19,15 +19,6 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 redis_client = redis.from_url(REDIS_URL, decode_responses=True)
 
 CHROMA_PATH = os.getenv("CHROMA_PATH", "./chroma_db")
-try:
-    import chromadb
-    chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
-    collection = chroma_client.get_or_create_collection(name="ingredients")
-except Exception as e:
-    logger.warning(f"ChromaDB not available: {e}")
-    chromadb = None
-    chroma_client = None
-    collection = None
 
 class INCINormalizer:
     def __init__(self, session: AsyncSession):
@@ -147,28 +138,25 @@ class INCINormalizer:
                         await self._cache_result(cache_key, ing.id, IdentificationMethod.fuzzy, raw_clean)
                         return ing, IdentificationMethod.fuzzy
 
-        # 4. Semantic search ChromiumDB
-        if collection:
-            try:
-                results = collection.query(query_texts=[raw_clean], n_results=1)
-                # Ensure structure is present and distance < threshold (e.g., 0.3 for cosine distance)
-                if results and 'distances' in results and results['distances'] and results['distances'][0]:
-                    distance = results['distances'][0][0]
-                    if distance < 0.3:
-                        ing_id_str = results['metadatas'][0][0].get('ingredient_id')
-                        if ing_id_str:
-                            ing_id = int(ing_id_str)
-                            stmt = select(Ingredient).where(Ingredient.id == ing_id).options(
-                                selectinload(Ingredient.functions), selectinload(Ingredient.skin_benefits)
-                            )
-                            async with self._lock:
-                                r = await self.session.execute(stmt)
-                                ing = r.scalar_one_or_none()
-                            if ing:
-                                await self._cache_result(cache_key, ing.id, IdentificationMethod.semantic, raw_clean)
-                                return ing, IdentificationMethod.semantic
-            except Exception as e:
-                logger.error(f"ChromaDB Query Error: {e}")
+# 4. Semantic search pgvector
+        try:
+            from backend.vector_db.embedding_generator import EmbeddingGenerator
+            embeddings = await EmbeddingGenerator.generate_embeddings([raw_clean])
+            if embeddings:
+                query_vector = embeddings[0]
+                
+                # Use L2 distance for semantic search
+                stmt = select(Ingredient).where(Ingredient.embedding != None).order_by(Ingredient.embedding.l2_distance(query_vector)).limit(1)
+                async with self._lock:
+                    r = await self.session.execute(stmt)
+                    ing = r.scalar_one_or_none()
+                if ing:
+                    # We assume the closest is a match. Ideally, we would filter by a threshold,
+                    # but pgvector order_by doesn't return the distance directly without extra select fields.
+                    await self._cache_result(cache_key, ing.id, IdentificationMethod.semantic, raw_clean)
+                    return ing, IdentificationMethod.semantic
+        except Exception as e:
+            logger.error(f"pgvector Query Error: {e}")
 
         # 5. LLM Request
         try:

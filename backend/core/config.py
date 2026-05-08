@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     ADMIN_API_KEY: str = ""
     ENVIRONMENT: str = "development"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
-    DATA_HASH_SALT: str = ""
+    DATA_HASH_SALT: str = "default_dev_hash_salt_replace_in_prod_1234567890"
     PROGRESS_RETENTION_DAYS: int = 365
 
     # Security config
