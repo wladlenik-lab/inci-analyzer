@@ -317,6 +317,96 @@ class AnalysisReportGenerator:
             fb = _fallback_structured(scoring_result, skin_type)
             return {**fb, "structured_report": fb}
 
+    # ── Cosmetic-bag report (PR-AC) ───────────────────────────────────────────
+
+    @staticmethod
+    async def generate_bag_report(
+        overall_score: int,
+        compatibility_score: int,
+        skin_type_match: int,
+        conflicts: list[str],
+        synergies: list[str],
+        missing_steps: list[str],
+        concerns_addressed: list[str],
+        concerns_missed: list[str],
+        skin_type: str | None = None,
+        is_pregnant: bool = False,
+    ) -> str:
+        """Cosmetic-bag-tailored AI conclusion (PR-AC).
+
+        Builds on the same Groq+sanitize machinery as the per-product report,
+        but composes a richer prompt that surfaces routine-level signals
+        (missing steps, addressed/missed concerns, score deltas) rather than
+        only conflicts and synergies. Falls back to a deterministic template
+        when no Groq API key is configured, identical in spirit to
+        ``generate_routine_report``.
+        """
+        if not settings.groq_api_keys_list:
+            parts: list[str] = []
+            if conflicts:
+                parts.append(
+                    f"Найдено конфликтов: {len(conflicts)} — разнесите средства "
+                    "по времени или по дням."
+                )
+            else:
+                parts.append("Конфликтов между средствами не обнаружено.")
+            if synergies:
+                parts.append(f"Удачные сочетания: {len(synergies)}.")
+            if missing_steps:
+                parts.append(
+                    "Не хватает базовых шагов: " + ", ".join(missing_steps[:3]) + "."
+                )
+            if concerns_missed:
+                parts.append(
+                    "Не закрыты задачи: " + ", ".join(concerns_missed[:3]) + "."
+                )
+            return " ".join(parts)
+
+        prompt = (
+            "Сформируй короткий вывод о наборе уходовых средств (косметичка). "
+            f"Тип кожи: {skin_type or 'не указан'}. "
+            f"Беременность: {'да' if is_pregnant else 'нет'}.\n"
+            f"Общая оценка: {overall_score}/100, совместимость: "
+            f"{compatibility_score}/100, соответствие типу кожи: "
+            f"{skin_type_match}/100.\n"
+            f"Конфликты ({len(conflicts)}): "
+            f"{', '.join(conflicts[:5]) if conflicts else 'нет'}.\n"
+            f"Синергии ({len(synergies)}): "
+            f"{', '.join(synergies[:5]) if synergies else 'нет'}.\n"
+            f"Недостающие шаги: "
+            f"{', '.join(missing_steps[:5]) if missing_steps else 'нет'}.\n"
+            f"Закрытые задачи: "
+            f"{', '.join(concerns_addressed) if concerns_addressed else 'нет'}.\n"
+            f"Незакрытые задачи: "
+            f"{', '.join(concerns_missed) if concerns_missed else 'нет'}.\n\n"
+            "Напиши 3-4 предложения на русском: насколько сбалансирована "
+            "рутина, что именно работает хорошо, что стоит изменить, и одно "
+            "самое приоритетное действие. Без JSON, без списков, без "
+            "эмодзи — только связный текст."
+        )
+        try:
+            client = AsyncGroq(api_key=groq_manager.get_current_key())
+            resp = await client.chat.completions.create(
+                model=settings.GROQ_MODEL,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.3,
+                max_tokens=400,
+            )
+            groq_manager.record_request()
+            return _sanitize((resp.choices[0].message.content or "").strip())
+        except Exception as exc:
+            logger.warning("Cosmetic-bag report generation failed: %s", exc)
+            if conflicts:
+                return (
+                    "Внимание: между средствами есть конфликты. "
+                    "Разнесите их по времени или по дням и вернитесь к "
+                    "анализу позже."
+                )
+            return (
+                "Набор средств выглядит совместимым. "
+                "Поддерживайте стабильный режим применения и SPF днём."
+            )
+
     # ── Routine report (unchanged interface) ──────────────────────────────────
 
     @staticmethod
