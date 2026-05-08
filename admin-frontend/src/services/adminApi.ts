@@ -66,6 +66,14 @@ export interface GetUsersParams {
   search?: string;
   premium_only?: boolean;
   blocked_only?: boolean;
+  /** PR-M: filter by ``user_profiles.skin_type``. */
+  skin_type?: string;
+  /** PR-M: filter by ``users.auth_provider`` (``google``, ``apple``, ``email``, …). */
+  auth_provider?: string;
+  /** PR-M: inclusive ISO 8601 lower bound on ``users.created_at``. */
+  created_after?: string;
+  /** PR-M: exclusive ISO 8601 upper bound on ``users.created_at``. */
+  created_before?: string;
   sort_by?: string;
 }
 
@@ -76,12 +84,56 @@ export async function getUsers(params: GetUsersParams = {}): Promise<PaginatedUs
   if (params.search) query.set('search', params.search);
   if (params.premium_only) query.set('premium_only', 'true');
   if (params.blocked_only) query.set('blocked_only', 'true');
+  if (params.skin_type) query.set('skin_type', params.skin_type);
+  if (params.auth_provider) query.set('auth_provider', params.auth_provider);
+  if (params.created_after) query.set('created_after', params.created_after);
+  if (params.created_before) query.set('created_before', params.created_before);
   if (params.sort_by) query.set('sort_by', params.sort_by);
 
   const res = await fetch(`${BASE}/users?${query.toString()}`, {
     headers: authHeaders(),
   });
   return handleResponse<PaginatedUsers>(res);
+}
+
+// ── Bulk user actions (PR-M) ────────────────────────────────────────────────
+
+export type BulkUserAction =
+  | 'premium_grant'
+  | 'premium_revoke'
+  | 'block'
+  | 'unblock';
+
+export interface BulkUserActionResult {
+  action: BulkUserAction;
+  requested: number;
+  succeeded_count: number;
+  skipped_count: number;
+  not_found_count: number;
+  succeeded: number[];
+  skipped: { user_id: number; reason: string }[];
+  not_found: number[];
+}
+
+/**
+ * Apply ``action`` to every id in ``user_ids`` in a single round-trip.
+ *
+ * The backend bounds the batch at 200 ids and refuses to mutate the
+ * caller's own row — self-targets come back under ``skipped`` rather
+ * than aborting the whole operation.
+ */
+export async function bulkUserAction(
+  action: BulkUserAction,
+  user_ids: number[],
+  reason: string,
+  duration_days?: number,
+): Promise<BulkUserActionResult> {
+  const res = await fetch(`${BASE}/users/bulk`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ action, user_ids, reason, duration_days }),
+  });
+  return handleResponse<BulkUserActionResult>(res);
 }
 
 export async function getUserDetail(userId: number): Promise<AdminUserDetail> {
