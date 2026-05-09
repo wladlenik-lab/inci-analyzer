@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from backend.models.models import Ingredient
 from backend.parser.models import ParsedIngredient
-from backend.scoring.safety_scorer import SafetyScorer
+# Removed to avoid circular import
 
 
 class RestrictionItem(BaseModel):
@@ -46,6 +46,7 @@ class RestrictionsScorer:
         is_pregnant: bool = False,
         allergies: Optional[List[str]] = None,
     ) -> RestrictionsBlock:
+        from backend.scoring.safety_scorer import SafetyScorer
         block = RestrictionsBlock()
         normalized_allergies = [
             a.lower().strip() for a in (allergies or []) if a and a.strip()
