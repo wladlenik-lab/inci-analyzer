@@ -20,6 +20,13 @@ export interface AdminUserDetail extends AdminUser {
   recent_analyses_count: number;
 }
 
+/** A single bucket in the dashboard activity / signup time series. */
+export interface TimeseriesPoint {
+  /** ISO date (UTC) for the bucket, e.g. ``"2026-05-07"``. */
+  date: string;
+  count: number;
+}
+
 export interface SystemStats {
   users: {
     total: number;
@@ -37,6 +44,21 @@ export interface SystemStats {
   };
   system: {
     redis_memory_mb: number | null;
+  };
+  /**
+   * Map of ``skin_type -> profile_count`` aggregated over ``user_profiles``.
+   * Profiles with NULL skin_type are bucketed under ``"unknown"`` so the
+   * sum equals the total number of profiles.  PR-L (Section 3).
+   */
+  skin_type_distribution: Record<string, number>;
+  /**
+   * Daily counts for the last ``days`` days; missing days are back-filled
+   * with zeroes server-side so the chart x-axis is always uniform.
+   */
+  timeseries: {
+    days: number;
+    analyses: TimeseriesPoint[];
+    signups: TimeseriesPoint[];
   };
   recent_audit_logs: AuditLogEntry[];
 }
