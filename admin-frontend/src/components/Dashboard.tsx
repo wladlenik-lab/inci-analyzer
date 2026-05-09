@@ -8,7 +8,6 @@ import {
   Database,
   UserPlus,
   Activity,
-  ExternalLink,
   AlertCircle,
   RefreshCw,
   Droplet,
@@ -213,20 +212,6 @@ function ActivityCard({
   );
 }
 
-interface ExternalTool {
-  name: string;
-  url: string;
-  description: string;
-  color: string;
-}
-
-const EXTERNAL_TOOLS: ExternalTool[] = [
-  { name: 'Grafana', url: 'http://127.0.0.1:3000', description: 'Metrics & dashboards', color: 'text-orange-600 bg-orange-50' },
-  { name: 'pgAdmin', url: 'http://127.0.0.1:5050', description: 'PostgreSQL management', color: 'text-blue-600 bg-blue-50' },
-  { name: 'Prometheus', url: 'http://127.0.0.1:9090', description: 'Metrics collection', color: 'text-red-600 bg-red-50' },
-  { name: 'Redis Commander', url: 'http://127.0.0.1:8081', description: 'Redis GUI', color: 'text-green-600 bg-green-50' },
-];
-
 // ── Audit log mini-table ───────────────────────────────────────────────────────
 
 function RecentAuditTable({ logs }: { logs: AuditLogEntry[] }) {
@@ -428,29 +413,6 @@ export default function Dashboard() {
         <RecentAuditTable logs={data.recent_audit_logs.slice(0, 5)} />
       </div>
 
-      {/* External tools */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-        <h2 className="font-semibold text-gray-800 mb-4">External Tools</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {EXTERNAL_TOOLS.map((tool) => (
-            <a
-              key={tool.name}
-              href={tool.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-sm transition group"
-            >
-              <div>
-                <p className={clsx('text-sm font-medium px-2 py-0.5 rounded-full inline-block mb-1', tool.color)}>
-                  {tool.name}
-                </p>
-                <p className="text-xs text-gray-500">{tool.description}</p>
-              </div>
-              <ExternalLink size={14} className="text-gray-400 group-hover:text-gray-600 shrink-0 ml-2" />
-            </a>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
