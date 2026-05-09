@@ -175,9 +175,27 @@ export interface UserProfile {
   showConflicts: boolean;
   // FIX #29: aligned with backend VALID_LANGUAGES = ['ru','en','de','fr','es']
   language: "ru" | "en" | "de" | "fr" | "es";
-  theme?: string;
-  notificationsEnabled?: boolean;
+  theme: "light" | "dark" | "system";
+  notificationsEnabled: boolean;
   haptics?: boolean;
+}
+
+export type AuthProvider = "email" | "google" | "telegram" | "apple";
+
+/**
+ * Identity-side fields hydrated from ``GET /api/v1/users/me``.
+ *
+ * Kept separate from ``UserProfile`` because these are sourced from the
+ * ``users`` table (read-only: e-mail, auth provider, premium status,
+ * created-at) rather than the ``user_profiles`` row that the user can
+ * edit through the Profile tab.
+ */
+export interface AccountInfo {
+  id: number;
+  email: string | null;
+  authProvider: AuthProvider;
+  isPremium: boolean;
+  createdAt: string | null;
 }
 
 // ===== SMART COSMETIC BAG TYPES =====

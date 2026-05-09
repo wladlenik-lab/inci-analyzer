@@ -777,3 +777,96 @@ export async function analyzeCosmeticBag(
 
   return response.json();
 }
+
+// ===== GDPR / Account self-service (Section 2 PR-J) =====
+
+export interface DeleteAccountPayload {
+  /** Required for ``email`` auth users — the account password. */
+  password?: string;
+  /** Required for OAuth/Telegram users — the account e-mail (case-insensitive). */
+  emailConfirmation?: string;
+}
+
+/**
+ * Irreversibly delete the authenticated user's account.
+ *
+ * Backend endpoint: ``DELETE /api/v1/users/me/account`` (PR-F).  Throws
+ * an ``Error`` with the backend's ``detail`` message on non-2xx, and
+ * resolves to ``void`` on success — the caller is responsible for
+ * tearing down local state (logout, redirect to onboarding, …).
+ */
+export async function deleteMyAccount(
+  payload: DeleteAccountPayload,
+): Promise<void> {
+  const response = await fetchWithAuth("/api/v1/users/me/account", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      password: payload.password ?? null,
+      email_confirmation: payload.emailConfirmation ?? null,
+    }),
+  });
+
+  if (!response.ok && response.status !== 204) {
+    let errMsg = `Failed to delete account (${response.status})`;
+    try {
+      const errJson = await response.json();
+      if (errJson?.detail) {
+        errMsg =
+          typeof errJson.detail === "string"
+            ? errJson.detail
+            : JSON.stringify(errJson.detail);
+      }
+    } catch {
+      /* Body was empty or non-JSON — keep the status-based message. */
+    }
+    throw new Error(errMsg);
+  }
+}
+
+/**
+ * Trigger a download of the authenticated user's data export.
+ *
+ * Backend endpoint: ``GET /api/v1/users/me/export`` (PR-G) returns a
+ * JSON document with ``Content-Disposition: attachment``.  We materialise
+ * it into a ``Blob`` and click an anchor so the file ends up in the
+ * user's Downloads folder rather than rendering in-browser.
+ */
+export async function exportMyData(): Promise<void> {
+  const response = await fetchWithAuth("/api/v1/users/me/export", {
+    method: "GET",
+  });
+
+  if (!response.ok) {
+    let errMsg = `Failed to export data (${response.status})`;
+    try {
+      const errJson = await response.json();
+      if (errJson?.detail) {
+        errMsg =
+          typeof errJson.detail === "string"
+            ? errJson.detail
+            : JSON.stringify(errJson.detail);
+      }
+    } catch {
+      /* Keep status-based message. */
+    }
+    throw new Error(errMsg);
+  }
+
+  // Honour the server-provided filename (the backend includes the user
+  // id and a timestamp in it) when one is set; otherwise synthesise a
+  // sensible default.
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const filename = match?.[1] || `inci-export-${Date.now()}.json`;
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
