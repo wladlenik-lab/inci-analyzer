@@ -27,6 +27,7 @@ from backend.models.models import (
     Severity,
     UserProfile,
 )
+from backend.api.services.report_generator import AnalysisReportGenerator
 from backend.scoring.safety_scorer import SafetyScorer
 from backend.scoring.synergy_scorer import SynergyScorer
 
@@ -883,6 +884,30 @@ async def analyze_cosmetic_bag(
             conflicts, synergies, missing_steps, request.concerns
         )
 
+        # 9. AI conclusion — short natural-language summary of the bag
+        #    analysis (PR-AC). Falls back to deterministic templates inside
+        #    AnalysisReportGenerator when no Groq API key is configured;
+        #    we additionally guard the call so any unexpected failure leaves
+        #    ``ai_conclusion`` empty rather than 500-ing the whole endpoint.
+        try:
+            ai_conclusion: Optional[str] = (
+                await AnalysisReportGenerator.generate_bag_report(
+                    overall_score=max(0, min(100, overall_score)),
+                    compatibility_score=compatibility_score,
+                    skin_type_match=skin_type_match,
+                    conflicts=[c.reason for c in conflicts],
+                    synergies=[s.benefit for s in synergies],
+                    missing_steps=[m.step for m in missing_steps],
+                    concerns_addressed=concerns_addressed,
+                    concerns_missed=concerns_missed,
+                    skin_type=request.skin_type,
+                    is_pregnant=bool(request.is_pregnant),
+                )
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.warning(f"Cosmetic-bag AI conclusion generation failed: {exc}")
+            ai_conclusion = None
+
         return CosmeticBagAnalysisResponse(
             overall_score=max(0, min(100, overall_score)),
             compatibility_score=compatibility_score,
@@ -896,7 +921,7 @@ async def analyze_cosmetic_bag(
             concerns_addressed=concerns_addressed,
             concerns_missed=concerns_missed,
             recommendations=recommendations[:8],  # Limit to top 8
-            ai_conclusion=None,  # Can be populated with LLM analysis
+            ai_conclusion=ai_conclusion,
         )
 
     except Exception as e:
