@@ -75,6 +75,14 @@ class Settings(BaseSettings):
     # Security config
     JWT_SECRET_KEY: str = ""
     ENCRYPTION_KEY: str = ""  # SEC FIX: Key for encrypting sensitive data (PII)
+
+    # Admin-panel brute-force protection (Section 3 / PR-N).
+    # Defaults match the spec in inci-analyzer-tz.md §3:
+    # `/admin/login` 5 attempts / 15 min / IP, with a global lockout key
+    # so an attacker rotating IPs still hits a hard ceiling.
+    ADMIN_LOGIN_MAX_ATTEMPTS: int = 5
+    ADMIN_LOGIN_LOCKOUT_SECONDS: int = 900
+    ADMIN_LOGIN_GLOBAL_MAX_ATTEMPTS: int = 50
     
     # SMTP Configuration
     SMTP_HOST: str = ""
