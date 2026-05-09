@@ -52,6 +52,8 @@ class AuditEventType(Enum):
     # be forgotten").  The audit row outlives the deleted ``users`` row
     # because the FK uses ``ON DELETE SET NULL``.
     ACCOUNT_DELETE = "account_delete"
+    # GDPR / Section 2 PR-G: user-initiated full data export.
+    ACCOUNT_EXPORT = "account_export"
 
 
 class AuditService:
@@ -305,6 +307,31 @@ class AuditService:
                 "email": AuditService._mask_email(email),
                 "user_id_at_delete": user_id,
             },
+            request_id=request_id,
+        )
+
+
+    @staticmethod
+    def log_account_export(
+        user_id: int,
+        ip_address: Optional[str],
+        user_agent: Optional[str],
+        counts: Dict[str, int],
+        request_id: Optional[str] = None,
+    ) -> None:
+        """Log a user-initiated GDPR data export.
+
+        ``counts`` carries shape-only metadata (number of analyses, history
+        entries, products, routines).  We avoid persisting the actual
+        exported rows to keep the audit table small and to avoid
+        duplicating PII that already lives in its origin tables.
+        """
+        AuditService.log_event(
+            event_type=AuditEventType.ACCOUNT_EXPORT,
+            user_id=user_id,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            details={"counts": dict(counts)},
             request_id=request_id,
         )
 

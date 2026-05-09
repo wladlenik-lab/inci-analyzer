@@ -1,5 +1,11 @@
 import re
 from typing import List, Optional
+from datetime import datetime
+from enum import Enum as _PyEnum
+from typing import Any, List, Optional
+from sqlalchemy.orm import selectinload
+from fastapi.responses import JSONResponse
+from backend.models.models import Analysis, AnalysisHistory, AuthProvider, CosmeticProduct, Routine, User, UserProfile
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field, validator
@@ -8,10 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.routes.auth import get_current_user, verify_password
 from backend.api.services.audit_service import AuditService
-
+# Removed redundant import
 # FIX: Use get_db from core.db (has proper finally/session.close()) instead of local duplicate
 from backend.core.db import get_db
-from backend.models.models import AnalysisHistory, AuthProvider, User
+# Removed redundant import
 
 # ========== PYDANTIC VALIDATORS ==========
 VALID_GENDERS = ["male", "female", "other", "prefer_not_to_say"]
@@ -23,6 +29,8 @@ VALID_SENSITIVITY = ["low", "medium", "high"]
 VALID_CONCENTRATION_UNITS = ["percentage", "ratio", "percent", "ppm"]
 VALID_THEMES = ["light", "dark", "system"]
 VALID_LANGUAGES = ["ru", "en", "de", "fr", "es"]
+
+EXPORT_SCHEMA_VERSION = "1"
 
 router = APIRouter()
 
@@ -430,3 +438,187 @@ async def delete_my_account(
     response.delete_cookie("refresh_token")
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+def _serialise(value: Any) -> Any:
+    """JSON-friendly representation of arbitrary ORM column values.
+
+    Handles the recurring shapes we hit in this codebase: ``datetime``,
+    ``Enum`` instances stored via SQLAlchemy ``Enum`` columns, and the
+    JSONB blobs we keep verbatim (``Analysis.parsed_ingredients``,
+    ``Analysis.scores`` etc).
+    """
+
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, _PyEnum):
+        return value.value
+    if isinstance(value, dict):
+        return {k: _serialise(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_serialise(v) for v in value]
+    return value
+
+
+@router.get("/me/export")
+async def export_my_account(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    request: Request = None,
+):
+    """Return a JSON document containing every user-owned row.
+
+    Response shape::
+
+        {
+          "schema_version": "1",
+          "generated_at": "<iso-8601 utc>",
+          "user": { ...the row from ``users``... },
+          "profile": { ...UserProfile or null... },
+          "analyses": [ ...all rows from ``analyses`` for this user... ],
+          "analysis_history": [ ... ],
+          "cosmetic_products": [ ... ],
+          "routines": [ {..., "products": [ ... ]} ]
+        }
+
+    The ``Content-Disposition`` header suggests a filename so the browser
+    will offer the response as a download.
+    """
+
+    # ------------------------------------------------------------------ #
+    # Profile (one row, may not exist for accounts created before the    #
+    # ``UserProfile`` table was introduced).                              #
+    # ------------------------------------------------------------------ #
+    profile_result = await db.execute(
+        select(UserProfile).where(UserProfile.user_id == current_user.id)
+    )
+    profile = profile_result.scalar_one_or_none()
+
+    profile_payload: Optional[dict] = None
+    if profile is not None:
+        profile_payload = {
+            col.name: _serialise(getattr(profile, col.name))
+            for col in UserProfile.__table__.columns
+        }
+
+    # ------------------------------------------------------------------ #
+    # Analyses (raw rows, including JSONB columns).                       #
+    # ------------------------------------------------------------------ #
+    analyses_result = await db.execute(
+        select(Analysis)
+        .where(Analysis.user_id == current_user.id)
+        .order_by(Analysis.created_at.asc())
+    )
+    analyses = [
+        {
+            col.name: _serialise(getattr(row, col.name))
+            for col in Analysis.__table__.columns
+        }
+        for row in analyses_result.scalars().all()
+    ]
+
+    # ------------------------------------------------------------------ #
+    # Analysis history (the per-user feed shown on the History tab).      #
+    # ------------------------------------------------------------------ #
+    history_result = await db.execute(
+        select(AnalysisHistory)
+        .where(AnalysisHistory.user_id == current_user.id)
+        .order_by(AnalysisHistory.created_at.asc())
+    )
+    history = [
+        {
+            col.name: _serialise(getattr(row, col.name))
+            for col in AnalysisHistory.__table__.columns
+        }
+        for row in history_result.scalars().all()
+    ]
+
+    # ------------------------------------------------------------------ #
+    # Cosmetic-bag products.                                              #
+    # ------------------------------------------------------------------ #
+    products_result = await db.execute(
+        select(CosmeticProduct)
+        .where(CosmeticProduct.user_id == current_user.id)
+        .order_by(CosmeticProduct.created_at.asc())
+    )
+    products = [
+        {
+            col.name: _serialise(getattr(row, col.name))
+            for col in CosmeticProduct.__table__.columns
+        }
+        for row in products_result.scalars().all()
+    ]
+
+    # ------------------------------------------------------------------ #
+    # Routines + their ordered product steps.  We eagerly load            #
+    # ``products`` so we can serialise step ids alongside the routine.    #
+    # ------------------------------------------------------------------ #
+    routines_result = await db.execute(
+        select(Routine)
+        .where(Routine.user_id == current_user.id)
+        .order_by(Routine.created_at.asc())
+        .options(selectinload(Routine.products))
+    )
+    routines: List[dict] = []
+    for routine in routines_result.scalars().all():
+        routine_dict = {
+            col.name: _serialise(getattr(routine, col.name))
+            for col in Routine.__table__.columns
+        }
+        routine_dict["products"] = [
+            {
+                "cosmetic_product_id": rp.cosmetic_product_id,
+                "step_order": rp.step_order,
+            }
+            for rp in sorted(routine.products, key=lambda rp: rp.step_order)
+        ]
+        routines.append(routine_dict)
+
+    # ------------------------------------------------------------------ #
+    # Top-level user fields.  Sensitive bits (``hashed_password``,        #
+    # ``email_verification_token``) are *never* exported.                 #
+    # ------------------------------------------------------------------ #
+    sensitive_columns = {
+        "hashed_password",
+        "email_verification_token",
+    }
+    user_payload = {
+        col.name: _serialise(getattr(current_user, col.name))
+        for col in User.__table__.columns
+        if col.name not in sensitive_columns
+    }
+
+    payload = {
+        "schema_version": EXPORT_SCHEMA_VERSION,
+        "generated_at": datetime.utcnow().isoformat() + "Z",
+        "user": user_payload,
+        "profile": profile_payload,
+        "analyses": analyses,
+        "analysis_history": history,
+        "cosmetic_products": products,
+        "routines": routines,
+    }
+
+    # Audit the export — we don't want a silent way to dump every row.
+    ip_address = request.client.host if (request and request.client) else None
+    user_agent = request.headers.get("user-agent") if request else None
+    request_id = getattr(request.state, "request_id", None) if request else None
+    AuditService.log_account_export(
+        user_id=current_user.id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        counts={
+            "analyses": len(analyses),
+            "history": len(history),
+            "products": len(products),
+            "routines": len(routines),
+        },
+        request_id=request_id,
+    )
+
+    filename = f"inci-export-{current_user.id}-{datetime.utcnow():%Y%m%d-%H%M%S}.json"
+    return JSONResponse(
+        content=payload,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
