@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
-import { parseCosmeticBagComposition } from '../../services/apiClient';
+import { parseCosmeticBagComposition } from '../../services';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',
@@ -50,8 +50,9 @@ export function AddProductModal({ routineType, onClose }: AddProductModalProps) 
       setParsedIngredients(result.ingredients || []);
       setParseSummary(result.summary || null);
       setStep('review');
-    } catch (error: any) {
-      setParseError(`Ошибка: ${error.message}. Сохранить без анализа?`);
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      setParseError(`Ошибка: ${errorMessage}. Сохранить без анализа?`);
       setStep('composition');
     } finally {
       setIsParsing(false);

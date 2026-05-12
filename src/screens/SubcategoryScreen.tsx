@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
 import * as Icons from 'lucide-react';
 import { useTranslation } from '../i18n';

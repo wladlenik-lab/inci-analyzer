@@ -1,4 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+
+interface BeforeInstallPromptEvent extends Event {
+  readonly platforms: string[];
+  readonly userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+  prompt(): Promise<void>;
+}
 
 interface PWAState {
   isStandalone: boolean;
@@ -6,7 +15,7 @@ interface PWAState {
   isAndroid: boolean;
   isMobile: boolean;
   canInstall: boolean;
-  deferredPrompt: any | null;
+  deferredPrompt: BeforeInstallPromptEvent | null;
 }
 
 export function usePWA(): PWAState & { install: () => Promise<void> } {
@@ -42,7 +51,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
       return (
         window.matchMedia('(display-mode: standalone)').matches ||
         // iOS Safari specific detection
-        (window.navigator as any).standalone === true ||
+        ('standalone' in window.navigator && (window.navigator as { standalone?: boolean }).standalone === true) ||
         // Android Trusted Web Activity
         document.referrer.includes('android-app://')
       );
@@ -57,7 +66,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
     }));
 
     // Listen for beforeinstallprompt event (Android/Chrome)
-    const handleBeforeInstallPrompt = (e: Event) => {
+    const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
       // Prevent the mini-infobar from appearing on mobile
       e.preventDefault();
       // Store the event for later use
@@ -102,9 +111,10 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
 
   const install = async (): Promise<void> => {
     if (!state.deferredPrompt) {
-      // iOS - show instructions
+      // iOS - show instructions via UI component instead of alert
+      // TODO: Replace with proper UI component (Toast/Modal)
       if (state.isIOS) {
-        alert('Чтобы установить: нажмите «Поделиться» → «На экран «Домой»»');
+        // Instructions could be shown via app state or UI callback
       }
       return;
     }
@@ -114,12 +124,8 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
 
     // Wait for the user to respond to the prompt
     const { outcome } = await state.deferredPrompt.userChoice;
-    
-    if (outcome === 'accepted') {
-      console.log('User accepted the install prompt');
-    } else {
-      console.log('User dismissed the install prompt');
-    }
+
+    // Log could be added here for analytics if needed
 
     // Clear the deferred prompt
     setState(prev => ({
@@ -156,7 +162,7 @@ export function useIOSKeyboard() {
     };
 
     // Visual Viewport API for more accurate keyboard detection on iOS
-    const visualViewport = (window as any).visualViewport;
+    const visualViewport = window.visualViewport;
     if (visualViewport) {
       const handleVisualViewportChange = () => {
         if (visualViewport) {
@@ -171,9 +177,9 @@ export function useIOSKeyboard() {
         }
       };
 
-      visualViewport.addEventListener?.('resize', handleVisualViewportChange);
+      visualViewport.addEventListener('resize', handleVisualViewportChange);
       return () => {
-        visualViewport.removeEventListener?.('resize', handleVisualViewportChange);
+        visualViewport.removeEventListener('resize', handleVisualViewportChange);
       };
     } else {
       window.addEventListener('resize', handleResize);

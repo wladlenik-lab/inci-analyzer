@@ -1,11 +1,10 @@
 import React, { useState, useRef } from 'react';
 import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, Camera, Image as ImageIcon, ScanLine } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
-import { analyzeTextThroughAPI, analyzePhotoThroughAPI, compressImage, fetchBarcodeProduct, recognizeFrontPhotoObject } from '../services/apiClient';
+import { useAppStore } from '../store';
+import { analyzeTextThroughAPI, analyzePhotoThroughAPI, compressImage, fetchBarcodeProduct, recognizeFrontPhotoObject } from '../services';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
-import { ScannerModal } from '../components/scanner/ScannerModal';
-import { PhotoScannerModal } from '../components/scanner/PhotoScannerModal';
+import { ScannerModal, PhotoScannerModal } from '../components/scanner';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 

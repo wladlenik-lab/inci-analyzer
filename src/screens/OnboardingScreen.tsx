@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search, BookOpen, CheckSquare, FileText, ShieldCheck, X, ChevronLeft } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';

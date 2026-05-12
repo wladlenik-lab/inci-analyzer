@@ -1,7 +1,7 @@
 import React from "react";
 import { clsx } from "clsx";
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 const scoreImpactStyles: Record<string, string> = {
   positive: "bg-status-good-light border-status-good",

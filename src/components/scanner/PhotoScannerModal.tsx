@@ -2,9 +2,9 @@ import React, { useEffect, useState, useRef } from 'react';
 import { X, Camera, Image as ImageIcon, Flashlight, ChevronLeft, Loader2, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx } from 'clsx';
-import { compressImage } from '../../services/apiClient';
+import { compressImage } from '../../services';
 import { useTranslation } from '../../i18n';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 
 interface PhotoScannerModalProps {
   isOpen: boolean;
@@ -111,8 +111,9 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.onchange = (e: any) => {
-      const file = e.target.files[0];
+    input.onchange = (e: Event) => {
+      const target = e.target as HTMLInputElement;
+      const file = target.files?.[0];
       if (file) {
         const reader = new FileReader();
         reader.onload = (event) => {
@@ -142,13 +143,14 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
       onRecognized(compressedBase64);
       onClose();
       
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Recognition error:", err);
       if (retryCount < 1) {
         // Auto retry once
         recognize(retryCount + 1);
       } else {
-        setErrorType(err.message?.includes('timeout') ? 'timeout' : 'network');
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        setErrorType(errorMessage?.includes('timeout') ? 'timeout' : 'network');
         setState('error');
       }
     }

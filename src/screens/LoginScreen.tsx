@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Mail, Lock, ArrowRight } from "lucide-react";
-import { useAppStore } from "../store/appStore";
+import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { useNavigate } from "react-router-dom";
 

@@ -1,7 +1,7 @@
 import React from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 export function ComedogenicSection() {
   const { currentAnalysis, profile } = useAppStore();

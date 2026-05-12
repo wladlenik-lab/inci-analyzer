@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 export function SafetyStatsGrid() {
   const { currentAnalysis, profile } = useAppStore();

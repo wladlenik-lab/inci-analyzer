@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlaskConical, History, User, Package } from 'lucide-react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useLocation, useNavigate } from 'react-router-dom';

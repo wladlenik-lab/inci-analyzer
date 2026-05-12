@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType } from '../../types';
-import { parseCosmeticBagComposition } from '../../services/apiClient';
+import { parseCosmeticBagComposition } from '../../services';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',

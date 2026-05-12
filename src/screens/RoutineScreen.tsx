@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { ArrowLeft, Plus, X, GitCompare, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { analyzeRoutineThroughAPI, analyzeShelfThroughAPI } from '../services/apiClient';
+import { analyzeRoutineThroughAPI, analyzeShelfThroughAPI } from '../services';
 import { RoutineComparisonResult, AnalysisResult, ShelfAnalysisResult } from '../types';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';

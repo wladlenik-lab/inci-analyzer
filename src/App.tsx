@@ -6,10 +6,9 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { refreshAccessToken, setAccessToken } from "./services/apiClient";
-import { useAppStore } from "./store/appStore";
-import { MobileContainer } from "./components/layout/MobileContainer";
-import { BottomTabs } from "./components/layout/BottomTabs";
+import { refreshAccessToken, setAccessToken } from "./services";
+import { useAppStore } from "./store";
+import { MobileContainer, BottomTabs } from "./components/layout";
 import { OnboardingScreen } from "./screens/OnboardingScreen";
 import { LoginScreen } from "./screens/LoginScreen";
 import { RegistrationScreen } from "./screens/RegistrationScreen";
@@ -23,8 +22,8 @@ import { CosmeticBagScreen } from "./screens/CosmeticBagScreen";
 import { CosmeticBagResultScreen } from "./screens/CosmeticBagResultScreen";
 import { RoutineEditorScreen } from "./screens/RoutineEditorScreen";
 import { ProgressScreen } from "./screens/ProgressScreen";
-import { ToastContainer } from "./components/common/ToastContainer";
-import { usePWA, useIOSKeyboard } from "./hooks/usePWA";
+import { ToastContainer } from "./components/common";
+import { usePWA, useIOSKeyboard } from "./hooks";
 
 export default function App() {
   const { onboardingCompleted, profile, isAuthenticated, onLogin } =

@@ -1,8 +1,8 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { Send, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAppStore } from '../store/appStore';
-import { askSpiritAssistant } from '../services/apiClient';
+import { useAppStore } from '../store';
+import { askSpiritAssistant } from '../services';
 import { SpiritChatMessage } from '../types';
 import { useTranslation } from '../i18n';
 import { SpiritIcon } from '../components/spirit/SpiritIcon';

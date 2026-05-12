@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { Toast } from './Toast';
 
 export function ToastContainer() {

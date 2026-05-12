@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, FileText, ShieldCheck } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { CURRENT_PRIVACY_VERSION, PRIVACY_POLICY, TERMS_OF_SERVICE } from '../constants/legal';
 import { clsx } from 'clsx';
 import { useTranslation } from '../i18n';

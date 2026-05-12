@@ -140,6 +140,22 @@ export interface SpiritChatMessage {
   createdAt: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+}
+
+export interface User {
+  id: number;
+  email: string | null;
+  authProvider: AuthProvider;
+  isPremium: boolean;
+  createdAt: string | null;
+  profile: UserProfile;
+}
+
 export interface SpiritAnswer {
   answer: string;
   cached: boolean;

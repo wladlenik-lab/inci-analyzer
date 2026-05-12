@@ -1,7 +1,7 @@
 import React from "react";
 import { clsx } from "clsx";
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 export function AIConclusionCard() {
   const { currentAnalysis, profile } = useAppStore();

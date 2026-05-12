@@ -26,6 +26,13 @@ export const setAccessToken = (token: string | null): void => {
   accessToken = token;
 };
 
+/**
+ * Get the in-memory access token.
+ */
+export const getAccessToken = (): string | null => {
+  return accessToken;
+};
+
 // Helper to get cookie value by name
 const getCookie = (name: string): string | null => {
   const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
@@ -59,7 +66,6 @@ export const refreshAccessToken = async (): Promise<string | null> => {
     });
 
     if (!response.ok) {
-      localStorage.removeItem("access_token");
       localStorage.removeItem("user");
       accessToken = null;
       return null;

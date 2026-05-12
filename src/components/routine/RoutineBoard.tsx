@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
 import { Sun, Moon, Plus, Clock, ChevronRight, Edit, Trash2, GripVertical, Brain } from 'lucide-react';
 import { EditProductModal } from './EditProductModal';

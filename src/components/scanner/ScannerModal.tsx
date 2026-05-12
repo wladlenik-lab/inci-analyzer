@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 
 interface ScannerModalProps {
   isOpen: boolean;

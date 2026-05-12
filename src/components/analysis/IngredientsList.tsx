@@ -4,7 +4,7 @@ import { CheckCircle2, AlertTriangle, XCircle, ChevronDown, Check } from "lucide
 import { motion, AnimatePresence } from "motion/react";
 import * as Select from '@radix-ui/react-select';
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 export function IngredientsList() {
   const { currentAnalysis, profile } = useAppStore();
@@ -70,7 +70,7 @@ export function IngredientsList() {
             </div>
 
             <div className="mb-3">
-              <Select.Root value={filter} onValueChange={(v: any) => setFilter(v)}>
+              <Select.Root value={filter} onValueChange={(v: "all" | "good" | "warning" | "bad" | "unknown") => setFilter(v)}>
                 <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-[15px] text-[13px] leading-none h-[35px] gap-[5px] bg-white text-primary shadow-[0_2px_10px] shadow-black/10 hover:bg-gray-50 focus:shadow-[0_0_0_2px] focus:shadow-black data-[placeholder]:text-primary outline-none">
                   <Select.Value placeholder={t("result.filterAll")} />
                   <Select.Icon className="text-primary">

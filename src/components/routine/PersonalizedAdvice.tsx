@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { CosmeticBagItem } from '../../types';
 import { spiritAIService, type PersonalizedAdvice } from '../../services/spiritAIService';
 import { 

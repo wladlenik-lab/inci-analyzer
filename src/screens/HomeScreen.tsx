@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Lightbulb } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 

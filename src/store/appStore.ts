@@ -12,7 +12,7 @@ import {
   CosmeticGoal,
 } from "../types";
 import { offlineQueue } from "../services/offlineQueue";
-import { setAccessToken, fetchWithAuth } from "../services/apiClient";
+import { setAccessToken, fetchWithAuth } from "../services";
 import { CURRENT_PRIVACY_VERSION } from "../constants/legal";
 
 export interface ToastMessage {
@@ -67,7 +67,7 @@ interface AppState {
   acceptPrivacyPolicy: (version: string) => void;
 
   // Auth & Sync functions
-  onLogin: (accessToken: string, user: any) => Promise<void>;
+  onLogin: (accessToken: string, user: Record<string, unknown>) => Promise<void>;
   onLogout: () => void;
   hydrateFromBackend: () => Promise<void>;
   syncAnalysisToBackend: (analysis: AnalysisResult) => Promise<void>;
@@ -265,7 +265,7 @@ export const useAppStore = create<AppState>()(
           if (historyResponse.ok) {
             const historyData = await historyResponse.json();
             const analyses = historyData.items || [];
-            set({ history: analyses.map((item: any) => item.analysis_data) });
+            set({ history: analyses.map((item: { analysis_data: AnalysisResult }) => item.analysis_data) });
           }
         } catch (error) {
           console.error("Failed to hydrate from backend:", error);
@@ -331,7 +331,7 @@ export const useAppStore = create<AppState>()(
         };
 
         if (!offlineQueue.isOnline()) {
-          await offlineQueue.addItem("profile", profilePayload);
+          await offlineQueue.addItem("profile", profilePayload as Record<string, unknown>);
           get().addToast(
             "Профиль сохранен локально (автосинхронизация при подключении)",
             "info",
@@ -353,7 +353,7 @@ export const useAppStore = create<AppState>()(
         } catch (error) {
           console.error("Failed to sync profile to backend:", error);
           // FIX: Reuse profilePayload — no more duplicate field listing
-          await offlineQueue.addItem("profile", profilePayload);
+          await offlineQueue.addItem("profile", profilePayload as Record<string, unknown>);
           get().addToast(
             "Ошибка синхронизации, профиль сохранен локально",
             "warning",

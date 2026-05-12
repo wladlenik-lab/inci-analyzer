@@ -1,7 +1,7 @@
 import React from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 export function SynergiesConflictsSection() {
   const { currentAnalysis, profile } = useAppStore();

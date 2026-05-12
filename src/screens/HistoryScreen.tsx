@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { Trash2, ChevronRight, FlaskConical, HelpCircle } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { format } from 'date-fns';
 import { clsx } from 'clsx';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router-dom';
-import { ConfirmModal } from '../components/common/ConfirmModal';
+import { ConfirmModal } from '../components/common';
 
 export function HistoryScreen() {
   const { history, clearHistory, setCurrentAnalysis, profile, addToast } = useAppStore();

@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { Sparkles, Plus, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { RoutineType } from '../types';
-import { RoutineBoard } from '../components/routine/RoutineBoard';
-import { AddProductModal as AddProductModalComponent } from '../components/routine/AddProductModal';
-import { PersonalizedAdvice } from '../components/routine/PersonalizedAdvice';
+import { RoutineBoard, AddProductModal as AddProductModalComponent, PersonalizedAdvice } from '../components/routine';
 
 export function CosmeticBagScreen() {
   const { cosmeticBag } = useAppStore();

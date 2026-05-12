@@ -1,9 +1,11 @@
 import localforage from "localforage";
+import { getAccessToken } from "./apiClient";
+import type { AnalysisResult } from "../types";
 
 interface QueueItem {
   id: string;
   type: "analysis" | "profile";
-  data: any;
+  data: AnalysisResult | Record<string, unknown>;
   timestamp: number;
   retries: number;
 }
@@ -25,7 +27,7 @@ class OfflineQueue {
     }
   }
 
-  async addItem(type: "analysis" | "profile", data: any): Promise<void> {
+  async addItem(type: "analysis" | "profile", data: AnalysisResult | Record<string, unknown>): Promise<void> {
     const item: QueueItem = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       type,
@@ -99,7 +101,7 @@ class OfflineQueue {
   }
 
   private async processItem(item: QueueItem): Promise<boolean> {
-    const token = localStorage.getItem("access_token");
+    const token = getAccessToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -112,7 +114,7 @@ class OfflineQueue {
           headers,
           credentials: "include",
           body: JSON.stringify({
-            analysis_id: parseInt(item.data.id, 10) || null,
+            analysis_id: item.type === "analysis" ? parseInt((item.data as AnalysisResult).id, 10) || null : null,
             analysis_data: item.data,
           }),
         });

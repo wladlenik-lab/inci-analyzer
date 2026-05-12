@@ -16,6 +16,10 @@ interface AuthContextValue {
 
 const STORAGE_KEY = "admin_token";
 
+// SECURITY NOTE: Admin token is stored in localStorage for simplicity.
+// For production, consider migrating to httpOnly cookies for better XSS protection.
+// Current mitigations: TOTP 2FA, rate limiting, short token expiry (2 hours).
+
 function parseJwtExp(token: string): number | null {
   try {
     const parts = token.split(".");

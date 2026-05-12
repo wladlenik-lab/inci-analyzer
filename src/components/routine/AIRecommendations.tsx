@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store';
 import { RoutineType } from '../../types';
 import { spiritAIService, AIRecommendation, RoutineAnalysis } from '../../services/spiritAIService';
 import { 

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAppStore } from "../store/appStore";
+import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
-import { analyzeCosmeticBag } from "../services/apiClient";
+import { analyzeCosmeticBag } from "../services";
 import {
   ArrowLeft,
   AlertTriangle,

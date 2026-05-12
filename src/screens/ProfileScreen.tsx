@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react';
 import { User } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
-import { deleteMyAccount, exportMyData } from '../services/apiClient';
-import { AccountSection } from './profile/sections/AccountSection';
-import { SkinProfileSection } from './profile/sections/SkinProfileSection';
-import { AnalysisSettingsSection } from './profile/sections/AnalysisSettingsSection';
-import { NotificationsSection } from './profile/sections/NotificationsSection';
-import { AppearanceSection } from './profile/sections/AppearanceSection';
-import { AppSection } from './profile/sections/AppSection';
-import { AboutSection } from './profile/sections/AboutSection';
-import { PrivacySection } from './profile/sections/PrivacySection';
-import { SubscriptionSection } from './profile/sections/SubscriptionSection';
-import { VersionFooter } from './profile/sections/VersionFooter';
-import { LegalModal } from './profile/modals/LegalModal';
-import { FeedbackModal } from './profile/modals/FeedbackModal';
-import { RatingModal } from './profile/modals/RatingModal';
-import { ProblemsModal } from './profile/modals/ProblemsModal';
-import { ClearCacheModal } from './profile/modals/ClearCacheModal';
-import { DeleteAccountModal } from './profile/modals/DeleteAccountModal';
+import { deleteMyAccount, exportMyData } from '../services';
+import {
+  AccountSection,
+  SkinProfileSection,
+  AnalysisSettingsSection,
+  NotificationsSection,
+  AppearanceSection,
+  AppSection,
+  AboutSection,
+  PrivacySection,
+  SubscriptionSection,
+  VersionFooter,
+  LegalModal,
+  FeedbackModal,
+  RatingModal,
+  ProblemsModal,
+  ClearCacheModal,
+  DeleteAccountModal,
+} from './profile';
 
 /**
  * Profile screen — orchestrator.

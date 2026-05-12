@@ -3,7 +3,7 @@ import { clsx } from "clsx";
 import { Camera, Info } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store/appStore";
+import { useAppStore } from "../../store";
 
 export function OverallScoreCard() {
   const { currentAnalysis, profile } = useAppStore();
