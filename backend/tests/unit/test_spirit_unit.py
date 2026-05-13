@@ -32,8 +32,8 @@ def test_cache_ttl_write_and_read():
     key = analyze._spirit_cache_key("tmp", "normal", "ru")
     payload = {"answer": "ok", "cached": False, "source": "fallback"}
     now = time.time()
-    analyze._SPIRIT_CACHE[key] = (now + 1.0, payload)
-    assert key in analyze._SPIRIT_CACHE
-    expires_at, data = analyze._SPIRIT_CACHE[key]
+    analyze._SPIRIT_CACHE_FALLBACK[key] = (now + 1.0, payload)
+    assert key in analyze._SPIRIT_CACHE_FALLBACK
+    expires_at, data = analyze._SPIRIT_CACHE_FALLBACK[key]
     assert expires_at > now
     assert data["answer"] == "ok"

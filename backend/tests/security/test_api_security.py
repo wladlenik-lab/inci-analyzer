@@ -4,7 +4,8 @@ from httpx import AsyncClient
 
 @pytest.mark.asyncio
 async def test_health_has_security_headers(client: AsyncClient):
-    response = await client.get("/health")
+    # Use HTTPS so SecurityHeadersMiddleware attaches HSTS (it is omitted for plain HTTP).
+    response = await client.get("https://test/health")
     assert response.status_code == 200
     assert response.headers.get("x-content-type-options") == "nosniff"
     assert response.headers.get("x-frame-options") == "DENY"

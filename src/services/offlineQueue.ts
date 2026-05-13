@@ -157,8 +157,3 @@ offlineQueue.init();
 window.addEventListener("online", () => {
   offlineQueue.processQueue();
 });
-
-// Listen for online events
-window.addEventListener("offline", () => {
-  console.log("App is offline, queueing changes");
-});

@@ -21,7 +21,6 @@ New implementation:
 
 import base64
 import hashlib
-import warnings
 from typing import Optional
 
 from cryptography.fernet import Fernet
@@ -57,14 +56,11 @@ class EncryptionService:
     def _initialize(self) -> None:
         """Derive the Fernet key from ENCRYPTION_KEY only (FIX #8)."""
         raw_key = settings.ENCRYPTION_KEY
-
         if not raw_key or len(raw_key) < 32:
-            warnings.warn(
-                "ENCRYPTION_KEY is not set or shorter than 32 characters! "
-                "Using an insecure fallback — set ENCRYPTION_KEY in .env.",
-                stacklevel=1,
+            raise RuntimeError(
+                "ENCRYPTION_KEY must be set to at least 32 characters "
+                "(see Settings.model_post_init for non-production behaviour)."
             )
-            raw_key = raw_key or "default-UNSAFE-encryption-key-please-change"
 
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),

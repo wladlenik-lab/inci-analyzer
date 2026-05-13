@@ -26,10 +26,11 @@ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from backend.core.db import engine
 
-# Configure basic tracing to console
+# Tracing: optional console export (disabled in tests — ConsoleSpanExporter + closed stdout causes errors).
 provider = TracerProvider()
-processor = BatchSpanProcessor(ConsoleSpanExporter())
-provider.add_span_processor(processor)
+if os.getenv("DISABLE_OTEL_TRACING", "").lower() not in ("1", "true", "yes"):
+    processor = BatchSpanProcessor(ConsoleSpanExporter())
+    provider.add_span_processor(processor)
 trace.set_tracer_provider(provider)
 
 from backend.api.middleware import (
@@ -114,7 +115,7 @@ def create_app() -> FastAPI:
                     )
                     session.add(pt)
                 await session.commit()
-                print("Seeded default Product Types")
+                logger.info("Seeded default Product Types")
 
         # Seed scoring weights if they don't exist
         # Each product type has its own weight profile:
@@ -161,12 +162,13 @@ def create_app() -> FastAPI:
                         )
                         session.add(sw)
                     else:
-                        print(
-                            f"Warning: ProductType with id={pt_id} not found, skipping scoring weight"
+                        logger.warning(
+                            "ProductType with id=%s not found, skipping scoring weight",
+                            pt_id,
                         )
 
                 await session.commit()
-                print("Seeded ScoringWeights for existing product types")
+                logger.info("Seeded ScoringWeights for existing product types")
 
         yield
 

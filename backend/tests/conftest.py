@@ -1,7 +1,28 @@
+import os
+import warnings
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 import pytest_asyncio
-import warnings
-from unittest.mock import AsyncMock, MagicMock, patch
+
+from dotenv import load_dotenv
+
+# Load repo .env before importing the app so DATABASE_URL / REDIS_URL match local Docker or host services.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(_REPO_ROOT / ".env", override=False)
+
+# When .env targets Docker service hostnames, pytest on the host must use loopback.
+
+_db_url = os.environ.get("DATABASE_URL", "")
+if _db_url and "@postgres:" in _db_url:
+    os.environ["DATABASE_URL"] = _db_url.replace("@postgres:", "@127.0.0.1:")
+_redis_url = os.environ.get("REDIS_URL", "")
+if _redis_url and "@redis:" in _redis_url:
+    os.environ["REDIS_URL"] = _redis_url.replace("@redis:", "@127.0.0.1:")
+
+# Avoid OpenTelemetry console export during pytest (stdout may be closed before flush).
+os.environ.setdefault("DISABLE_OTEL_TRACING", "1")
 
 # Ignore specific warnings from test setup
 warnings.filterwarnings("ignore", category=RuntimeWarning, message="coroutine 'Connection._cancel' was never awaited")
@@ -55,20 +76,23 @@ class MockRedisPipeline:
 
 @pytest.fixture(autouse=True)
 def mock_redis_clients():
-    # Set up mock Redis for CSRF and rate limiting with test-specific state
+    # Set up mock Redis for CSRF, rate limiting, and Spirit cache (GET/SETEX for arbitrary keys).
     csrf_tokens = set()
     rate_counters = {}
+    kv_store: dict[str, str] = {}
 
     async def fake_setex(key, ttl, value):
         if key.startswith("csrf:"):
             csrf_tokens.add(key.replace("csrf:", "", 1))
+        else:
+            kv_store[key] = value if isinstance(value, str) else str(value)
         return True
 
     async def fake_get(key):
         if key.startswith("csrf:"):
             token = key.replace("csrf:", "", 1)
             return "valid" if token in csrf_tokens else None
-        return None
+        return kv_store.get(key)
 
     async def fake_incr(key):
         rate_counters[key] = rate_counters.get(key, 0) + 1
@@ -82,6 +106,7 @@ def mock_redis_clients():
     mock_redis.get = AsyncMock(side_effect=fake_get)
     mock_redis.incr = AsyncMock(side_effect=fake_incr)
     mock_redis.expire = AsyncMock(side_effect=fake_expire)
+    mock_redis.ping = AsyncMock(return_value=True)
     mock_redis.pipeline = MagicMock(return_value=MockRedisPipeline(csrf_tokens, rate_counters))
     mock_redis.aclose = AsyncMock()
 

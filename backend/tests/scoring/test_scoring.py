@@ -41,9 +41,11 @@ def test_efficacy_scorer():
         mock_parsed_ingredient(None, "Peptide complex", ConcentrationTier.medium, type_str="active")
     ]
     
-    score, actives, highlights = EfficacyScorer.calculate(ingredients, ProductCategory.face_care.value)
-    
-    assert score >= 4.0 # Current scorer baseline with these inputs
+    score, actives, highlights = EfficacyScorer.calculate(
+        ingredients, ProductCategory.face_care.value, product_type_id=3
+    )
+
+    assert score >= 4.0  # Current scorer baseline with these inputs
     assert "Niacinamide" in actives
     assert "Peptide complex" in actives
 

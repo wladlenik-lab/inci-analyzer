@@ -6,6 +6,10 @@ import { clsx } from 'clsx';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmModal } from '../components/common';
+import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
+
+const FACE_PRODUCT_TYPE_IDS = new Set(FACE_CATEGORIES.map((c) => c.id));
+const HAIR_PRODUCT_TYPE_IDS = new Set(HAIR_CATEGORIES.map((c) => c.id));
 
 export function HistoryScreen() {
   const { history, clearHistory, setCurrentAnalysis, profile, addToast } = useAppStore();
@@ -27,9 +31,17 @@ export function HistoryScreen() {
 
   // UX Optimization: useMemo for filtering large history
   const filteredHistory = useMemo(() => {
-    return history.filter(item => {
+    return history.filter((item) => {
       if (filter === 'all') return true;
-      // Placeholder logic for filter based on 'productTypeRu' category
+      if (item.productType === 'universal') {
+        return false;
+      }
+      if (filter === 'face') {
+        return FACE_PRODUCT_TYPE_IDS.has(item.productType);
+      }
+      if (filter === 'hair') {
+        return HAIR_PRODUCT_TYPE_IDS.has(item.productType);
+      }
       return true;
     });
   }, [history, filter]);

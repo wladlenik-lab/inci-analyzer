@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../../store';
-import { RoutineType } from '../../types';
+import { ProductType, RoutineType } from '../../types';
 import { spiritAIService, AIRecommendation, RoutineAnalysis } from '../../services/spiritAIService';
 import { 
   Brain, 
@@ -100,12 +100,101 @@ export function AIRecommendations({ routineType, isVisible, onClose }: AIRecomme
     setExpandedSection(expandedSection === section ? null : section);
   };
 
+  const bagProductTypes: ProductType[] = [
+    'cleanser',
+    'toner',
+    'serum',
+    'cream',
+    'mask',
+    'spf',
+    'eye_cream',
+    'essence',
+    'ampoule',
+    'other',
+  ];
+
+  const normalizeBagProductType = (raw?: string): ProductType => {
+    if (raw && bagProductTypes.includes(raw as ProductType)) {
+      return raw as ProductType;
+    }
+    return 'other';
+  };
+
   const applyRecommendation = async (recommendation: AIRecommendation) => {
+    const action = recommendation.action;
+    if (!action) {
+      useAppStore.getState().addToast('Для этой рекомендации нет действия', 'warning');
+      return;
+    }
+
     setApplyingRecommendation(recommendation.id);
-    // TODO: Implement recommendation application logic
-    setTimeout(() => {
+    try {
+      const {
+        addToCosmeticBag,
+        removeFromCosmeticBag,
+        moveItemTimeOfDay,
+        updateCosmeticBag,
+        addToast,
+      } = useAppStore.getState();
+
+      switch (action.type) {
+        case 'add_product': {
+          const pt = normalizeBagProductType(action.productType);
+          const timing =
+            action.newTiming === 'am' || action.newTiming === 'pm'
+              ? action.newTiming
+              : routineType;
+          addToCosmeticBag({
+            id: crypto.randomUUID(),
+            name: recommendation.title.slice(0, 120),
+            productType: pt,
+            ingredients: [],
+            addedAt: new Date().toISOString(),
+            timeOfDay: timing,
+            position: routineProducts.length,
+          });
+          addToast('В косметичку добавлен слот под рекомендованный продукт', 'success');
+          break;
+        }
+        case 'remove_product': {
+          if (!action.productId) {
+            addToast('Не указан продукт для удаления', 'warning');
+            break;
+          }
+          removeFromCosmeticBag(action.productId);
+          addToast('Продукт убран из косметички', 'success');
+          break;
+        }
+        case 'change_timing': {
+          if (!action.productId || !action.newTiming) {
+            addToast('Недостаточно данных для смены времени применения', 'warning');
+            break;
+          }
+          moveItemTimeOfDay(action.productId, action.newTiming);
+          addToast('Время применения обновлено', 'success');
+          break;
+        }
+        case 'reorder': {
+          const order = analysis?.optimalOrder;
+          if (!order?.length) {
+            addToast('Нет данных для перестановки порядка', 'warning');
+            break;
+          }
+          order.forEach((name, index) => {
+            const item = routineProducts.find((p) => p.name === name);
+            if (item) {
+              updateCosmeticBag(item.id, { position: index });
+            }
+          });
+          addToast('Порядок продуктов обновлён по рекомендации AI', 'success');
+          break;
+        }
+        default:
+          addToast('Тип действия пока не поддерживается', 'info');
+      }
+    } finally {
       setApplyingRecommendation(null);
-    }, 2000);
+    }
   };
 
   if (!isVisible) return null;

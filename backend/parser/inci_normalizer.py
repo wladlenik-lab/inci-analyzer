@@ -10,13 +10,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
+from backend.core.config import settings
 from backend.models.models import Ingredient, IngredientAlias, UnknownIngredient
 from backend.parser.models import IdentificationMethod
 
 logger = logging.getLogger(__name__)
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-redis_client = redis.from_url(REDIS_URL, decode_responses=True)
+
+def _redis_dsn() -> str:
+    url = settings.REDIS_URL
+    if settings.REDIS_PASSWORD and "://" in url and "@" not in url:
+        url = url.replace("://", f":{settings.REDIS_PASSWORD}@", 1)
+    return url
+
+
+_max_conn = int(os.getenv("REDIS_MAX_CONNECTIONS", "32"))
+_redis_pool = redis.ConnectionPool.from_url(
+    _redis_dsn(),
+    decode_responses=True,
+    max_connections=_max_conn,
+)
+redis_client = redis.Redis(connection_pool=_redis_pool)
 
 CHROMA_PATH = os.getenv("CHROMA_PATH", "./chroma_db")
 
@@ -54,15 +68,11 @@ class INCINormalizer:
 
         md5 = hashlib.md5(raw_clean.encode('utf-8')).hexdigest()
         cache_key = f"inci_norm:{md5}"
-        
-        print(f"DEBUG REDIS: Checking cache key: {cache_key} for raw_clean: '{raw_clean}'")
-        
+
         try:
             cached_result = await redis_client.get(cache_key)
-            print(f"DEBUG REDIS: Cached result: {cached_result}")
             if cached_result:
                 data = json.loads(cached_result)
-                print(f"DEBUG REDIS: Parsed data: {data}")
                 if data.get("is_identified"):
                     ing_id = data["ingredient_id"]
                     stmt = select(Ingredient).where(Ingredient.id == ing_id).options(
@@ -74,10 +84,8 @@ class INCINormalizer:
                         ing = r.scalar_one_or_none()
                     if ing:
                         method = IdentificationMethod(data.get("identification_method", "exact_inci"))
-                        print(f"DEBUG REDIS: Returning cached ingredient: {ing.inci_name}")
                         return ing, method
                 else:
-                    print(f"DEBUG REDIS: Returning cached unidentified")
                     return None, IdentificationMethod.unidentified
         except Exception as e:
             logger.warning(f"Redis cache read error: {e}")
@@ -86,20 +94,10 @@ class INCINormalizer:
             await self.preload_db()
 
         # 1. Exact INCI match
-        print(f"DEBUG: Looking for '{raw_clean}' in db_ingredients")
-        print(f"DEBUG: db_ingredients keys: {list(self.db_ingredients.keys())[:5]}")
-        print(f"DEBUG: 'aqua' in db_ingredients: {'aqua' in self.db_ingredients}")
-        
         if raw_clean in self.db_ingredients:
-            print(f"DEBUG: EXACT MATCH FOUND for {raw_clean}")
             ing = self.db_ingredients[raw_clean]
-            print(f"DEBUG: Retrieved ingredient: ID={ing.id}, name={ing.inci_name}")
-            # Временно отключаем кэширование для тестирования
-            # await self._cache_result(cache_key, ing.id, IdentificationMethod.exact_inci, raw_clean)
-            print(f"DEBUG: Returning ingredient via exact_inci")
+            await self._cache_result(cache_key, ing.id, IdentificationMethod.exact_inci, raw_clean)
             return ing, IdentificationMethod.exact_inci
-        else:
-            print(f"DEBUG: NO EXACT MATCH for {raw_clean}")
 
         # 2. Exact alias match
         if raw_clean in self.db_aliases:

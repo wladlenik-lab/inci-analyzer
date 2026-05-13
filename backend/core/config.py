@@ -109,6 +109,9 @@ class Settings(BaseSettings):
         ""  # Secret token for validating Telegram webhook requests
     )
 
+    # Optional: path to Firebase service account JSON for FCM (mobile / web push tokens).
+    FIREBASE_CREDENTIALS_PATH: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
@@ -140,6 +143,12 @@ class Settings(BaseSettings):
                 raise ValueError("DATABASE_URL must be set in production!")
             if not self.REDIS_URL:
                 raise ValueError("REDIS_URL must be set in production!")
+        else:
+            # Non-production: never ship with empty or short secrets (removes unsafe static fallbacks elsewhere).
+            if not self.JWT_SECRET_KEY or len(self.JWT_SECRET_KEY) < 32:
+                object.__setattr__(self, "JWT_SECRET_KEY", secrets.token_urlsafe(48))
+            if not self.ENCRYPTION_KEY or len(self.ENCRYPTION_KEY) < 32:
+                object.__setattr__(self, "ENCRYPTION_KEY", secrets.token_urlsafe(48))
 
 
 settings = Settings()

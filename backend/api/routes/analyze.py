@@ -415,7 +415,7 @@ async def spirit_consultant(
 
 def text_analysis_key_builder(func, namespace: str = "", request: Request = None, response: dict = None, *args, **kwargs):
     """Custom key builder that ignores user-specific data to allow shared caching."""
-    body_req = kwargs.get("request")
+    body_req = kwargs.get("body")
     if body_req and hasattr(body_req, "model_dump"):
         # Hash the request payload
         payload_str = json.dumps(body_req.model_dump(), sort_keys=True)
@@ -425,26 +425,26 @@ def text_analysis_key_builder(func, namespace: str = "", request: Request = None
 @router.post("/text", response_model=AnalysisResponse)
 @cache(expire=3600, key_builder=text_analysis_key_builder)
 async def analyze_text(
-    request: AnalyzeTextRequest,
+    body: AnalyzeTextRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Analyse a raw INCI ingredients text string and return a full scoring report."""
-    normalized_skin_type = _normalize_skin_type_or_400(request.skin_type)
+    normalized_skin_type = _normalize_skin_type_or_400(body.skin_type)
     start_time = time.time()
 
     # Input validation — prevent DoS via oversized payloads
-    if not request.ingredients_text or len(request.ingredients_text.strip()) < 10:
+    if not body.ingredients_text or len(body.ingredients_text.strip()) < 10:
         raise HTTPException(
             status_code=400, detail="Ingredients text too short (min 10 characters)"
         )
-    if len(request.ingredients_text) > 10_000:
+    if len(body.ingredients_text) > 10_000:
         raise HTTPException(
             status_code=400, detail="Ingredients text too long (max 10 000 characters)"
         )
 
     # Validate product type exists
-    pt_stmt = select(ProductType).where(ProductType.id == request.product_type_id)
+    pt_stmt = select(ProductType).where(ProductType.id == body.product_type_id)
     pt_res = await db.execute(pt_stmt)
     product_type = pt_res.scalar_one_or_none()
     if not product_type:
@@ -452,7 +452,7 @@ async def analyze_text(
 
     # 1. Parse INCI
     parser = INCIParser(db)
-    parsed_ingredients = await parser.parse(request.ingredients_text)
+    parsed_ingredients = await parser.parse(body.ingredients_text)
     if not parsed_ingredients:
         raise HTTPException(
             status_code=400, detail="Could not parse any recognizable ingredients."
@@ -467,13 +467,13 @@ async def analyze_text(
     scorer = ScoringEngine(db)
     scoring_result = await scorer.calculate(
         ingredients=parsed_ingredients,
-        product_type_id=request.product_type_id,
+        product_type_id=body.product_type_id,
         skin_type=normalized_skin_type.value if normalized_skin_type else None,
-        is_pregnant=request.is_pregnant,
-        strict_mode=bool(request.strict_mode),
-        sensitivity=request.sensitivity or "low",
-        concerns=request.concerns or [],
-        allergies=request.allergies or [],
+        is_pregnant=body.is_pregnant,
+        strict_mode=bool(body.strict_mode),
+        sensitivity=body.sensitivity or "low",
+        concerns=body.concerns or [],
+        allergies=body.allergies or [],
     )
 
     # 4. Generate Report
@@ -481,10 +481,10 @@ async def analyze_text(
         scoring_result,
         product_type.name,
         normalized_skin_type.value if normalized_skin_type else None,
-        is_pregnant=bool(request.is_pregnant),
-        strict_mode=bool(request.strict_mode),
-        sensitivity=request.sensitivity or "low",
-        concerns=request.concerns or [],
+        is_pregnant=bool(body.is_pregnant),
+        strict_mode=bool(body.strict_mode),
+        sensitivity=body.sensitivity or "low",
+        concerns=body.concerns or [],
     )
 
     proc_time_ms = int((time.time() - start_time) * 1000)
@@ -493,15 +493,15 @@ async def analyze_text(
     next_steps = RecommendationEngine.build_next_steps(
         scoring_result,
         product_type.name,
-        is_pregnant=bool(request.is_pregnant),
-        strict_mode=bool(request.strict_mode),
+        is_pregnant=bool(body.is_pregnant),
+        strict_mode=bool(body.strict_mode),
         skin_type=normalized_skin_type.value if normalized_skin_type else None,
     )
     alternative_blueprints = RecommendationEngine.build_alternative_blueprints(
         product_type.name,
         scoring_result,
-        is_pregnant=bool(request.is_pregnant),
-        strict_mode=bool(request.strict_mode),
+        is_pregnant=bool(body.is_pregnant),
+        strict_mode=bool(body.strict_mode),
         skin_type=normalized_skin_type.value if normalized_skin_type else None,
     )
 
@@ -509,8 +509,8 @@ async def analyze_text(
     analysis_record = Analysis(
         user_id=current_user.id,
         input_type=InputType.text,
-        raw_input=request.ingredients_text,
-        product_type_id=request.product_type_id,
+        raw_input=body.ingredients_text,
+        product_type_id=body.product_type_id,
         skin_type=normalized_skin_type,
         parsed_ingredients=[ping.model_dump() for ping in parsed_ingredients],
         scores={
@@ -563,13 +563,13 @@ async def analyze_text(
 @router.post("/text-full", response_model=dict)
 @cache(expire=3600, key_builder=text_analysis_key_builder)
 async def analyze_text_full(
-    request: AnalyzeTextRequest,
+    body: AnalyzeTextRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Full analysis with auth. FIX: added authentication + fixed hardcoded product type."""
     try:
-        normalized_skin_type = _normalize_skin_type_or_400(request.skin_type)
+        normalized_skin_type = _normalize_skin_type_or_400(body.skin_type)
 
         # Используем основной эндпоинт без аутентификации
         from backend.api.services.report_generator import AnalysisReportGenerator
@@ -581,14 +581,14 @@ async def analyze_text_full(
         from backend.parser.inci_parser import INCIParser
 
         parser = INCIParser(db)
-        parsed_ingredients = await parser.parse(request.ingredients_text)
+        parsed_ingredients = await parser.parse(body.ingredients_text)
 
         if not parsed_ingredients:
             raise HTTPException(status_code=400, detail="No ingredients parsed")
 
         # FIX: validate and resolve actual product type name
         pt_res = await db.execute(
-            select(ProductType).where(ProductType.id == request.product_type_id)
+            select(ProductType).where(ProductType.id == body.product_type_id)
         )
         product_type = pt_res.scalar_one_or_none()
         if not product_type:
@@ -598,10 +598,10 @@ async def analyze_text_full(
         scoring_engine = ScoringEngine(db)
         scoring_result = await scoring_engine.calculate(
             ingredients=parsed_ingredients,
-            product_type_id=request.product_type_id,
+            product_type_id=body.product_type_id,
             skin_type=normalized_skin_type.value if normalized_skin_type else None,
-            strict_mode=bool(request.strict_mode),
-            is_pregnant=bool(request.is_pregnant),
+            strict_mode=bool(body.strict_mode),
+            is_pregnant=bool(body.is_pregnant),
         )
 
         # Генерация отчёта — FIX: используем реальное название типа вместо хардкода

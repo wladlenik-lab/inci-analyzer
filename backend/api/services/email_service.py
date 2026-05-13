@@ -70,4 +70,29 @@ class EmailService:
         """
         await cls._send_email(to_email, subject, html_content)
 
+    @classmethod
+    async def send_daily_digest_email(
+        cls,
+        to_email: str,
+        display_name: str,
+        saved_analyses_count: int,
+    ) -> None:
+        """Short daily summary for opted-in users (requires SMTP)."""
+        greeting = display_name if display_name else "Здравствуйте"
+        base = settings.FRONTEND_URL.rstrip("/")
+        subject = "Ваш дайджест INCI Analyzer"
+        html_content = f"""
+        <html>
+            <body>
+                <h2>{greeting}!</h2>
+                <p>Краткий дайджест: в приложении сохранено <strong>{saved_analyses_count}</strong> анализов состава.</p>
+                <p><a href="{base}">Открыть INCI Analyzer</a></p>
+                <p style="font-size:12px;color:#666;">Вы получили это письмо, потому что включили уведомления в профиле.
+                Отключить их можно в настройках профиля.</p>
+            </body>
+        </html>
+        """
+        await cls._send_email(to_email, subject, html_content)
+
+
 email_service = EmailService()

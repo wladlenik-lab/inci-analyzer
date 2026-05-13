@@ -61,7 +61,6 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
         try {
           await html5QrCode.start({ facingMode: "environment" }, config, onSuccess, () => {});
         } catch (envError) {
-          console.warn("Environment camera failed, trying default camera...", envError);
           const devices = await Html5Qrcode.getCameras();
           if (devices && devices.length > 0) {
             await html5QrCode.start(devices[0].id, config, onSuccess, () => {});
@@ -77,8 +76,7 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
             setHasTorch(true);
           }
         }
-      } catch (err) {
-        console.error("Error starting scanner:", err);
+      } catch (_err) {
         if (isMounted) {
           onError?.();
         }

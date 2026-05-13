@@ -178,24 +178,25 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if auth_header and auth_header.startswith("Bearer "):
             try:
                 token = auth_header[len("Bearer ") :]
-                secret = (
-                    _settings.JWT_SECRET_KEY or "dev-secret-UNSAFE-change-immediately"
-                )
-                payload = jose_jwt.decode(token, secret, algorithms=["HS256"])
-                uid = payload.get("sub")
-                if uid:
-                    user_id = str(uid)
-                    tier = "free"  # authenticated but not yet confirmed premium
+                secret = _settings.JWT_SECRET_KEY
+                if not secret:
+                    pass
+                else:
+                    payload = jose_jwt.decode(token, secret, algorithms=["HS256"])
+                    uid = payload.get("sub")
+                    if uid:
+                        user_id = str(uid)
+                        tier = "free"  # authenticated but not yet confirmed premium
 
-                    # Check premium status from Redis cache (set by login / profile
-                    # endpoints when User.is_premium is True).
-                    try:
-                        redis_client = request.app.state.redis_client
-                        cached_tier = await redis_client.get(f"user_tier:{user_id}")
-                        if cached_tier == "premium":
-                            tier = "premium"
-                    except Exception:
-                        pass  # Failsafe: remain "free" if Redis is unavailable
+                        # Check premium status from Redis cache (set by login / profile
+                        # endpoints when User.is_premium is True).
+                        try:
+                            redis_client = request.app.state.redis_client
+                            cached_tier = await redis_client.get(f"user_tier:{user_id}")
+                            if cached_tier == "premium":
+                                tier = "premium"
+                        except Exception:
+                            pass  # Failsafe: remain "free" if Redis is unavailable
 
             except Exception:  # Invalid / expired token → treat as guest
                 pass

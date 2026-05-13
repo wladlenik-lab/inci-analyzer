@@ -4,7 +4,6 @@ import logging
 import re
 import secrets
 import time
-import warnings
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -28,14 +27,8 @@ from backend.models.models import AuthProvider, User, UserSession
 logger = logging.getLogger(__name__)
 
 # ========== JWT SECRET KEY ==========
-_raw_jwt_key = settings.JWT_SECRET_KEY
-if not _raw_jwt_key:
-    warnings.warn(
-        "JWT_SECRET_KEY is not set! Using insecure fallback. "
-        "Set JWT_SECRET_KEY in .env (min 32 chars).",
-        stacklevel=1,
-    )
-SECRET_KEY = _raw_jwt_key or "dev-secret-UNSAFE-change-immediately"
+# Populated from settings (non-production auto-generates strong keys in Settings.model_post_init).
+SECRET_KEY = settings.JWT_SECRET_KEY
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 15
 REFRESH_TOKEN_EXPIRE_DAYS = 7
