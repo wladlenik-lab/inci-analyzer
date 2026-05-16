@@ -1,10 +1,50 @@
 import React from 'react';
-import { ChevronLeft } from 'lucide-react';
+import {
+  ChevronLeft,
+  HelpCircle,
+  Droplets,
+  Pipette,
+  Shield,
+  Sun,
+  Sparkles,
+  Eye,
+  FlaskConical,
+  RefreshCw,
+  Leaf,
+  Flower2,
+  TrendingUp,
+  Target,
+  Layers,
+  Stethoscope,
+  Brush,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAppStore } from '../store';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
-import * as Icons from 'lucide-react';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router-dom';
+
+// PERF FIX: previously this file did `import * as Icons from 'lucide-react'`
+// which pulled the ENTIRE lucide library (~800KB minified) into the chunk
+// because Rollup can't tree-shake namespace imports. We hand-pick only the
+// icons actually referenced in categories.ts.
+const ICON_MAP: Record<string, LucideIcon> = {
+  Droplets,
+  Pipette,
+  Shield,
+  Sun,
+  Sparkles,
+  Eye,
+  FlaskConical,
+  RefreshCw,
+  Leaf,
+  Flower2,
+  TrendingUp,
+  Target,
+  Layers,
+  Stethoscope,
+  Brush,
+};
 
 export function SubcategoryScreen() {
   const { selectedCategory, selectSubcategory, profile } = useAppStore();
@@ -34,7 +74,7 @@ export function SubcategoryScreen() {
       <div className="flex-1 overflow-y-auto p-4 pb-12 min-h-0">
         <div className="grid grid-cols-2 gap-3">
           {categories.map((cat) => {
-            const Icon = (Icons as any)[cat.icon] || Icons.HelpCircle;
+            const Icon = ICON_MAP[cat.icon] || HelpCircle;
             return (
               <button
                 key={cat.id}

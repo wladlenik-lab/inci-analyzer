@@ -78,6 +78,30 @@
         user-select: text;
     }
 
+    /* iOS/Android: explicit tap target — kills the 300ms delay & double-tap
+       zoom without resorting to global touchend hacks in JS. */
+    button,
+    a,
+    [role="button"],
+    label,
+    select {
+        touch-action: manipulation;
+    }
+
+    /* Android Chrome flashes a blue rectangle on tap; suppress it. */
+    button,
+    a,
+    [role="button"] {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Improve text rendering on retina/Hi-DPI screens. */
+    body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
     /* Prevent iOS zoom on input focus */
     input,
     select,

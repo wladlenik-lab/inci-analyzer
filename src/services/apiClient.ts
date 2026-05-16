@@ -578,51 +578,103 @@ export async function askSpiritAssistant(
   question: string,
   profile: UserProfile,
   history: SpiritChatMessage[] = [],
+  onChunk?: (text: string) => void,
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
-  const cacheKey = `${profile.language}|${profile.skinType}|${normalized.toLowerCase()}`;
-  const now = Date.now();
-  const hit = spiritCache.get(cacheKey);
-  if (hit && hit.expireAt > now) return { ...hit.value, cached: true };
 
-  const response = await fetchWithAuth("/api/v1/analyze/spirit", {
+  // Prepare standard access token logic manually since fetchWithAuth doesn't easily support streams yet
+  let token = localStorage.getItem("accessToken");
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const response = await fetch("/api/v1/spirit/chat", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
-      question: normalized,
-      skin_type: profile.skinType,
-      language: profile.language,
-      client_id: getSpiritClientId(),
-      history: history
+      message: normalized,
+      conversation_history: history
         .map((item) => ({ role: item.role, content: item.content }))
         .slice(-8),
+      include_history: true
     }),
   });
 
-  if (!response.ok) {
-    let errMsg = `Server returned ${response.status} ${response.statusText}`;
+  if (response.status === 401) {
+    // Attempt token refresh
     try {
-      const errJson = await response.json();
-      if (errJson?.detail)
-        errMsg =
-          typeof errJson.detail === "string"
-            ? errJson.detail
-            : JSON.stringify(errJson.detail);
-    } catch (e) {}
-    throw new Error(errMsg);
+      const refreshRes = await fetch("/api/v1/auth/refresh", { method: "POST" });
+      if (refreshRes.ok) {
+        const refreshData = await refreshRes.json();
+        localStorage.setItem("accessToken", refreshData.access_token);
+        headers["Authorization"] = `Bearer ${refreshData.access_token}`;
+        
+        // Retry
+        const retryResponse = await fetch("/api/v1/spirit/chat", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            message: normalized,
+            conversation_history: history
+              .map((item) => ({ role: item.role, content: item.content }))
+              .slice(-8),
+            include_history: true
+          }),
+        });
+        
+        if (!retryResponse.ok) throw new Error("Retry failed");
+        return await handleSpiritStream(retryResponse, onChunk);
+      }
+    } catch (e) {
+      throw new Error("Authentication failed");
+    }
   }
 
-  const data = await response.json();
-  const answer: SpiritAnswer = {
-    answer: data?.answer || "",
-    cached: Boolean(data?.cached),
-    source: data?.source === "groq" ? "groq" : "fallback",
+  if (!response.ok) {
+    throw new Error(`Server returned ${response.status}`);
+  }
+
+  return await handleSpiritStream(response, onChunk);
+}
+
+async function handleSpiritStream(response: Response, onChunk?: (text: string) => void): Promise<SpiritAnswer> {
+  if (!response.body) throw new Error("No response body");
+  
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let fullAnswer = "";
+  let modelUsed: "fallback" | "groq" = "fallback";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    
+    const chunk = decoder.decode(value, { stream: true });
+    const lines = chunk.split("\n\n");
+    
+    for (const line of lines) {
+      if (line.startsWith("data: ")) {
+        try {
+          const data = JSON.parse(line.substring(6));
+          if (data.type === "meta") {
+            modelUsed = data.model_used === "groq" ? "groq" : "fallback";
+          } else if (data.type === "chunk") {
+            fullAnswer += data.content;
+            if (onChunk) onChunk(data.content);
+          } else if (data.type === "error") {
+            console.error("Stream error:", data.content);
+          }
+        } catch (e) {
+          // ignore parse errors for partial chunks
+        }
+      }
+    }
+  }
+
+  return {
+    answer: fullAnswer,
+    cached: false,
+    source: modelUsed,
   };
-  spiritCache.set(cacheKey, {
-    expireAt: now + SPIRIT_CACHE_TTL_MS,
-    value: answer,
-  });
-  return answer;
 }
 
 const PROGRESS_CLIENT_KEY = "inci-progress-client-id";

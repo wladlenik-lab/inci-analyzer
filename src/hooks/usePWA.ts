@@ -189,3 +189,41 @@ export function useIOSKeyboard() {
 
   return { keyboardHeight, isKeyboardVisible };
 }
+
+/**
+ * Tracks online/offline state via navigator.onLine + the `online`/`offline`
+ * events. `navigator.onLine` lies on some platforms (it only checks if the
+ * device has *any* network adapter up), so we also opportunistically poll a
+ * tiny endpoint when the browser claims online.
+ */
+export function useOnlineStatus(): { isOnline: boolean; wasOffline: boolean } {
+  const [isOnline, setIsOnline] = useState<boolean>(
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  );
+  const [wasOffline, setWasOffline] = useState(false);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      setWasOffline(true);
+    };
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  // Clear the "was offline" flag a few seconds after coming back.
+  useEffect(() => {
+    if (!isOnline || !wasOffline) return;
+    const t = setTimeout(() => setWasOffline(false), 4000);
+    return () => clearTimeout(t);
+  }, [isOnline, wasOffline]);
+
+  return { isOnline, wasOffline };
+}

@@ -8,9 +8,8 @@
     <meta name="description" content="Анализатор состава косметических продуктов" />
     <meta name="format-detection" content="telephone=no" />
     
-    <!-- PWA Manifest -->
-    <link rel="manifest" href="/manifest.json" />
-    
+    <!-- PWA Manifest is injected automatically by vite-plugin-pwa as /manifest.webmanifest -->
+
     <!-- PWA Capable - iOS & Android -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -50,19 +49,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-    <script>
-      // Игнорируем сетевые ошибки Vite HMR при жестком отключении сокетов
-      window.addEventListener('unhandledrejection', function(event) {
-        if (event.reason && typeof event.reason.message === 'string' && event.reason.message.includes('WebSocket')) {
-          event.preventDefault();
-        }
-      });
-      const originalError = console.error;
-      console.error = function(...args) {
-        if (typeof args[0] === 'string' && (args[0].includes('[vite]') || args[0].includes('WebSocket'))) return;
-        originalError.apply(console, args);
-      };
-    </script>
   </head>
   <body class="bg-background text-text-primary antialiased">
     <div id="root"></div>

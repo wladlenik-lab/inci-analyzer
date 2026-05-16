@@ -5,7 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-import { spawn } from "child_process";
+import { spawn, type ChildProcess } from "child_process";
 import { createProxyMiddleware } from "http-proxy-middleware";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -16,12 +16,15 @@ const PORT = parseInt(process.env.PORT || "3000", 10);
 const IS_PROD = process.env.NODE_ENV === "production";
 
 // --- Spawn Python FastAPI Backend ---
+let pyProcess: ChildProcess | null = null;
+let shuttingDown = false;
+
 function startPythonBackend() {
   console.log("[Server] Starting Python FastAPI Backend on port 8000...");
 
   const pythonCmd = process.platform === "win32" ? "python" : "python3";
 
-  const pyProcess = spawn(
+  pyProcess = spawn(
     pythonCmd,
     [
       "-m",
@@ -35,22 +38,57 @@ function startPythonBackend() {
     { stdio: "pipe", env: process.env },
   );
 
-  pyProcess.stdout.on("data", (data) => {
+  pyProcess.stdout?.on("data", (data) => {
     console.log(`[FastAPI] ${data.toString().trim()}`);
   });
 
-  pyProcess.stderr.on("data", (data) => {
+  pyProcess.stderr?.on("data", (data) => {
     console.error(`[FastAPI Error] ${data.toString().trim()}`);
   });
 
   pyProcess.on("close", (code) => {
     console.log(`[FastAPI] Process exited with code ${code}`);
-  });
-
-  process.on("exit", () => {
-    pyProcess.kill();
+    pyProcess = null;
+    // If the backend died unexpectedly (we weren't shutting down), exit so
+    // the orchestrator (docker / systemd / nodemon) can restart us.
+    if (!shuttingDown) {
+      console.error("[Server] FastAPI exited unexpectedly — bringing down Node too");
+      process.exit(1);
+    }
   });
 }
+
+/**
+ * Graceful shutdown: kill the Python child, then exit Node.
+ *
+ * FIX: the previous code only ran `pyProcess.kill()` inside a `process.on('exit')`
+ * handler, which doesn't fire for SIGINT/SIGTERM unless explicitly handled.
+ * Result: orphaned uvicorn process every Ctrl-C.
+ */
+function shutdown(signal: NodeJS.Signals | "exit") {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[Server] Received ${signal}, shutting down…`);
+
+  if (pyProcess && pyProcess.exitCode === null) {
+    pyProcess.kill("SIGTERM");
+    // Force-kill if uvicorn doesn't stop within 5s.
+    setTimeout(() => {
+      if (pyProcess && pyProcess.exitCode === null) {
+        console.warn("[Server] FastAPI didn't exit in 5s, sending SIGKILL");
+        pyProcess.kill("SIGKILL");
+      }
+    }, 5000).unref();
+  }
+
+  // Give in-flight HTTP requests up to 10s to finish, then hard-exit.
+  setTimeout(() => process.exit(0), 10_000).unref();
+}
+
+(["SIGINT", "SIGTERM", "SIGHUP"] as const).forEach((sig) => {
+  process.on(sig, () => shutdown(sig));
+});
+process.on("exit", () => shutdown("exit"));
 
 // --- Server Setup ---
 async function startServer() {
@@ -78,21 +116,27 @@ async function startServer() {
               "img-src": [
                 "'self'",
                 "data:",
+                "blob:", // canvas.toDataURL → blob: for compressed previews
                 "https://picsum.photos",
                 "https://images.openbeautyfacts.org",
                 "https://static.openbeautyfacts.org",
               ],
+              // The Express server proxies /api to the Python backend, so 'self'
+              // is sufficient. API_TARGET_URL is added only when the backend
+              // lives on a different origin (e.g. when SPAWN_PYTHON_BACKEND=false
+              // and the SPA hits the Cloud Run URL directly).
               "connect-src": [
                 "'self'",
-                process.env.API_TARGET_URL || "http://backend:8000",
+                ...(process.env.API_TARGET_URL ? [process.env.API_TARGET_URL] : []),
               ],
-              // FIX #15: 'unsafe-inline' removed from script-src.
-              // Vite production builds output static .js bundles — no inline scripts required.
-              // In dev mode CSP is entirely disabled (see above), so Vite HMR is unaffected.
               "script-src": ["'self'"],
-              // 'unsafe-inline' kept for style-src: required for Tailwind's runtime class injection.
-              "style-src": ["'self'", "'unsafe-inline'"],
-              "font-src": ["'self'", "data:"],
+              // Tailwind v4 emits a static CSS bundle but Radix UI components
+              // inject style attributes at runtime → 'unsafe-inline' for styles
+              // is unavoidable without nonces.
+              "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+              "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
+              "worker-src": ["'self'", "blob:"],
+              "manifest-src": ["'self'"],
               "object-src": ["'none'"],
               "base-uri": ["'self'"],
               "form-action": ["'self'"],
@@ -107,8 +151,35 @@ async function startServer() {
             includeSubDomains: true,
             preload: true,
           },
+      // Google Fonts CSS lives on fonts.googleapis.com but @font-face URLs
+      // resolve to fonts.gstatic.com — COEP=require-corp would block them.
+      crossOriginEmbedderPolicy: false,
+      // The service worker fetches our own assets only; same-origin is fine.
+      crossOriginResourcePolicy: { policy: "same-site" },
+      referrerPolicy: { policy: "strict-origin-when-cross-origin" },
     }),
   );
+
+  // Tight Permissions-Policy — disable APIs we don't use to shrink attack
+  // surface (especially around payment / FLoC / sensors).
+  app.use((_req, res, next) => {
+    res.setHeader(
+      "Permissions-Policy",
+      [
+        "accelerometer=()",
+        "autoplay=(self)",
+        "camera=(self)", // Photo scanner needs camera
+        "geolocation=()",
+        "gyroscope=()",
+        "magnetometer=()",
+        "microphone=()",
+        "payment=()",
+        "usb=()",
+        "interest-cohort=()", // Opt out of FLoC
+      ].join(", "),
+    );
+    next();
+  });
 
   // ---------------------------------------------------------------------------
   // 2. Rate Limiters — MUST be registered BEFORE the proxy middleware.
@@ -174,8 +245,10 @@ async function startServer() {
     }),
   );
 
-  // 4. Body Parsing — only for non-proxied routes (proxy handles its own body parsing)
-  app.use(express.json({ limit: "5mb" }));
+  // 4. Body Parsing — only for non-proxied routes (proxy handles its own body
+  // parsing). 100 KB is plenty for any JSON the Node-side static SPA needs;
+  // photo uploads go through the proxy as raw multipart streams.
+  app.use(express.json({ limit: "100kb" }));
 
   // 5. Static Serving / Vite Dev Server
   if (!IS_PROD) {

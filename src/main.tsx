@@ -1,53 +1,79 @@
-import {StrictMode} from 'react';
-import {createRoot} from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import './index.css';
 
-// Register service worker for PWA (only in production)
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then((registration) => {
-        // iOS: Force cache update check after 1 hour
-        setInterval(() => {
-          registration.update();
-        }, 60 * 60 * 1000);
-      })
-      .catch(() => {
-        /* PWA: registration failure is non-fatal; avoid logging to the browser console */
+// ---------------------------------------------------------------------------
+// Service Worker registration (production only).
+// Uses virtual:pwa-register from vite-plugin-pwa instead of the previous
+// hand-rolled `navigator.serviceWorker.register('/sw.js')` so we get:
+//   - generated SW file name (no need to hardcode /sw.js)
+//   - hooks for "new content available" notifications
+//   - guaranteed single registration (plugin de-dupes)
+// ---------------------------------------------------------------------------
+if (import.meta.env.PROD) {
+  // Dynamic import keeps the registration code out of the first paint.
+  import('virtual:pwa-register')
+    .then(({ registerSW }) => {
+      const updateSW = registerSW({
+        immediate: true,
+        onNeedRefresh() {
+          // Auto-update so users always get the latest version. We could
+          // surface a toast here instead — kept silent for now to avoid
+          // interrupting an analysis in progress.
+          updateSW(true);
+        },
+        onOfflineReady() {
+          /* PWA is ready to work offline */
+        },
+        onRegisteredSW(_swUrl, registration) {
+          if (!registration) return;
+          // iOS in particular caches aggressively. Poll for updates hourly
+          // so a stale standalone install eventually picks up new builds.
+          setInterval(() => {
+            registration.update().catch(() => {});
+          }, 60 * 60 * 1000);
+        },
       });
-  });
+    })
+    .catch(() => {
+      /* SW registration failure is non-fatal */
+    });
 }
 
-// iOS: Prevent double-tap zoom on buttons
-document.addEventListener('touchend', (e) => {
-  if (e.target instanceof HTMLElement) {
-    const tagName = e.target.tagName.toLowerCase();
-    if (tagName === 'button' || tagName === 'a' || e.target.closest('button') || e.target.closest('a')) {
-      // Allow default but prevent zoom
-      e.preventDefault();
-      e.target.click();
-    }
-  }
-}, { passive: false });
-
-// iOS: Fix for 100vh issue with dynamic viewport
+// ---------------------------------------------------------------------------
+// iOS Safari: --vh CSS var workaround for 100vh + dynamic UI bars.
+// Tailwind's h-screen now relies on --vh in index.css.
+// ---------------------------------------------------------------------------
 const setViewportHeight = () => {
   const vh = window.innerHeight * 0.01;
   document.documentElement.style.setProperty('--vh', `${vh}px`);
 };
 
-window.addEventListener('resize', setViewportHeight);
-window.addEventListener('orientationchange', setViewportHeight);
+window.addEventListener('resize', setViewportHeight, { passive: true });
+window.addEventListener('orientationchange', setViewportHeight, { passive: true });
+// `visualViewport` reports the in-page viewport excluding browser chrome —
+// more accurate than window.innerHeight on iOS / Android keyboard transitions.
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', setViewportHeight, { passive: true });
+}
 setViewportHeight();
+
+// ---------------------------------------------------------------------------
+// REMOVED: a global `touchend` handler that called e.preventDefault() + .click()
+// on every button/anchor. It was meant to suppress iOS' 300ms tap delay and
+// double-tap zoom, but with `touch-action: manipulation` in CSS the same job
+// is done declaratively and without breaking <select>, scroll bubbling, or
+// causing duplicate click events on already-tap-optimized buttons.
+// ---------------------------------------------------------------------------
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter
       future={{
         v7_startTransition: true,
-        v7_relativeSplatPath: true
+        v7_relativeSplatPath: true,
       }}
     >
       <App />

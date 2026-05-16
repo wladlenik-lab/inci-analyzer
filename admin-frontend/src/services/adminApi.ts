@@ -10,7 +10,9 @@ const BASE = '/api/v1/admin-panel';
 const STORAGE_KEY = 'admin_token';
 
 function getToken(): string | null {
-  return localStorage.getItem(STORAGE_KEY);
+  // Kept in sync with AuthContext — uses sessionStorage, not localStorage,
+  // to minimise XSS exposure (token dies with the tab).
+  return sessionStorage.getItem(STORAGE_KEY);
 }
 
 function authHeaders(): HeadersInit {
@@ -22,7 +24,7 @@ function authHeaders(): HeadersInit {
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 401) {
-    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
     window.location.href = '/login';
     throw new Error('Unauthorized – redirecting to login');
   }

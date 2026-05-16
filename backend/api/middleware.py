@@ -31,44 +31,48 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
 class CSRFMiddleware(BaseHTTPMiddleware):
     """
-    CSRF Protection Middleware.
-    Generates and validates CSRF tokens for state-changing operations.
+    CSRF Protection Middleware (double-submit cookie pattern).
+
+    SEC FIX (was): the previous implementation skipped CSRF validation whenever
+    the ``Host`` header contained ``localhost`` / ``127.0.0.1``. Since ``Host``
+    is fully client-controlled (and any reverse proxy can forward whatever the
+    attacker wants), this was a trivial CSRF bypass:
+
+        curl -H 'Host: localhost' -X POST https://prod.example.com/api/...
+
+    Now we rely on ``settings.ENVIRONMENT`` (set by the operator) — no header
+    of the incoming request can flip the security posture.
+
+    Performance FIX: the previous version rotated the CSRF token on every
+    single GET request and wrote a new Redis key each time, exploding cache
+    size and breaking concurrent requests. We now reuse the existing cookie
+    when it's still valid in Redis and only issue a new one when missing or
+    expired.
     """
 
-    def _is_localhost(self, request: Request) -> bool:
-        host = request.headers.get("host", "").lower()
-        return "localhost" in host or "127.0.0.1" in host
+    _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+    _CSRF_TTL = 3600
+    _COOKIE_NAME = "csrf_token"
+
+    def _is_dev(self) -> bool:
+        return _settings.ENVIRONMENT.lower() in ("development", "dev", "test")
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        is_localhost = self._is_localhost(request)
+        is_dev = self._is_dev()
 
-        # Skip CSRF for GET, HEAD, OPTIONS, TRACE
-        if request.method in ["GET", "HEAD", "OPTIONS", "TRACE"]:
+        if request.method in self._SAFE_METHODS:
             response = await call_next(request)
-            # Set CSRF token cookie for safe methods
-            csrf_token = secrets.token_urlsafe(32)
-            response.set_cookie(
-                key="csrf_token",
-                value=csrf_token,
-                httponly=False,  # Must be accessible to JavaScript
-                secure=not is_localhost,  # Non-secure for localhost (HTTP)
-                samesite="lax" if is_localhost else "strict",  # Lax for localhost
-                max_age=3600,  # 1 hour
-            )
-            # Store in Redis for validation
-            await request.app.state.redis_client.setex(
-                f"csrf:{csrf_token}", 3600, "valid"
-            )
+            await self._ensure_csrf_cookie(request, response, is_dev)
             return response
 
-        # For state-changing methods, validate CSRF token
-        # Skip validation for localhost in development
-        if is_localhost:
-            response = await call_next(request)
-            return response
+        # State-changing request. In dev we still skip validation so that
+        # `curl` / Playwright don't need to juggle cookies, but production is
+        # always enforced regardless of the Host header.
+        if is_dev:
+            return await call_next(request)
 
         csrf_token = request.headers.get("X-CSRF-Token") or request.cookies.get(
-            "csrf_token"
+            self._COOKIE_NAME
         )
         if not csrf_token:
             logger.warning(
@@ -78,8 +82,14 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 status_code=403, content={"detail": "CSRF token missing"}
             )
 
-        # Validate token against Redis
-        is_valid = await request.app.state.redis_client.get(f"csrf:{csrf_token}")
+        try:
+            is_valid = await request.app.state.redis_client.get(f"csrf:{csrf_token}")
+        except Exception:
+            logger.exception("CSRF Redis lookup failed")
+            return JSONResponse(
+                status_code=503, content={"detail": "CSRF validation unavailable"}
+            )
+
         if not is_valid:
             logger.warning(
                 f"Invalid CSRF token for {request.method} {request.url.path}"
@@ -88,8 +98,34 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 status_code=403, content={"detail": "Invalid CSRF token"}
             )
 
-        response = await call_next(request)
-        return response
+        return await call_next(request)
+
+    async def _ensure_csrf_cookie(
+        self, request: Request, response: Response, is_dev: bool
+    ) -> None:
+        """Reuse the existing CSRF cookie if still valid; otherwise mint one."""
+        existing = request.cookies.get(self._COOKIE_NAME)
+        try:
+            redis_client = request.app.state.redis_client
+            if existing:
+                still_valid = await redis_client.get(f"csrf:{existing}")
+                if still_valid:
+                    return  # Cookie still good, do nothing.
+
+            csrf_token = secrets.token_urlsafe(32)
+            await redis_client.setex(f"csrf:{csrf_token}", self._CSRF_TTL, "valid")
+        except Exception:
+            logger.exception("CSRF cookie mint failed")
+            return
+
+        response.set_cookie(
+            key=self._COOKIE_NAME,
+            value=csrf_token,
+            httponly=False,  # Read by JS for the X-CSRF-Token header.
+            secure=not is_dev,
+            samesite="lax" if is_dev else "strict",
+            max_age=self._CSRF_TTL,
+        )
 
 
 class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
