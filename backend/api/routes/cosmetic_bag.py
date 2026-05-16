@@ -1,7 +1,20 @@
 """
-Cosmetic Bag Analysis API Routes
-Provides comprehensive routine analysis with compatibility checking,
-synergy detection, and personalized recommendations.
+Cosmetic Bag — *analysis library* (not directly mounted).
+
+DO NOT confuse this module with ``backend/api/routes/cosmeticbag.py`` (no
+underscore). Naming convention here is a historical accident:
+
+* ``cosmetic_bag.py``  (this file)  — pure analysis logic: Pydantic models
+  (CosmeticBagItemInput, CosmeticBagAnalysisRequest, …) + the heavy lifting
+  function ``analyze_cosmetic_bag``. Exports a ``router`` but it is NOT
+  registered in ``backend/main.py`` — kept only for legacy / internal tests.
+* ``cosmeticbag.py``   (no _)       — the public HTTP layer mounted under
+  ``/api/v1/cosmeticbag``. Imports from this file at call-time to avoid
+  circular imports.
+
+If you add new logic, put it here; if you add new endpoints, put them in
+``cosmeticbag.py``. A future cleanup should rename this file to something
+like ``cosmetic_bag_service.py`` and drop the unused router.
 """
 
 import logging

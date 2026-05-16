@@ -4,18 +4,25 @@ Admin authentication — JWT with TOTP 2FA.
 
 import logging
 import os
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import pyotp
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from pydantic import BaseModel
 
 from backend.core.config import settings
+
+# Cookie names — kept here so the routes module and the front-end client
+# stay in sync via a single constant.
+ADMIN_SESSION_COOKIE = "admin_session"
+ADMIN_CSRF_COOKIE = "admin_csrf"
+ADMIN_CSRF_HEADER = "X-Admin-CSRF"
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +43,18 @@ class AdminLoginRequest(BaseModel):
 
 
 class AdminTokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+    """Returned by /admin-panel/login.
+
+    SEC: ``access_token`` is no longer included — the JWT is set as an
+    httpOnly cookie, unreachable from JavaScript. The front-end only needs
+    ``expires_in`` to know when to refresh / log out, and ``csrf`` (the
+    matching double-submit CSRF token) which it echoes in
+    ``X-Admin-CSRF`` on every state-changing request.
+    """
+
+    token_type: str = "cookie"
     expires_in: int  # seconds
+    csrf: str
 
 
 # -------------------------------------------------------------------------
@@ -117,17 +133,51 @@ def decode_admin_token(token: str) -> dict:
         ) from exc
 
 
+def _is_admin_dev() -> bool:
+    """Admin cookies relax ``secure`` outside production so localhost-only
+    deployments over plain HTTP still work."""
+    return settings.ENVIRONMENT.lower() in ("development", "dev", "test")
+
+
 async def get_current_admin(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
 ) -> dict:
-    """FastAPI dependency — validates Bearer token and returns admin payload."""
-    if not credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Admin authorization required",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return decode_admin_token(credentials.credentials)
+    """FastAPI dependency — accepts EITHER an httpOnly session cookie (new,
+    preferred) OR a legacy ``Authorization: Bearer`` header.
+
+    For state-changing requests (POST/PUT/PATCH/DELETE) the cookie path
+    additionally requires a matching CSRF token in the
+    ``X-Admin-CSRF`` header — defends against cross-site form / fetch
+    posts now that the JWT is sent automatically by the browser.
+    """
+
+    cookie_token = request.cookies.get(ADMIN_SESSION_COOKIE)
+
+    if cookie_token:
+        payload = decode_admin_token(cookie_token)
+        if request.method not in ("GET", "HEAD", "OPTIONS", "TRACE"):
+            expected = request.cookies.get(ADMIN_CSRF_COOKIE)
+            provided = request.headers.get(ADMIN_CSRF_HEADER)
+            if not expected or not provided or not secrets.compare_digest(
+                expected, provided
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Missing or invalid admin CSRF token",
+                )
+        return payload
+
+    if credentials:
+        # Legacy header-based auth. Kept for any external tooling that
+        # still uses the old contract; new front-end uses the cookie.
+        return decode_admin_token(credentials.credentials)
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Admin authorization required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 _ADMIN_LOGIN_GLOBAL_KEY = "admin_login_attempts:_global"
@@ -174,9 +224,41 @@ def _too_many_attempts(retry_after: int) -> HTTPException:
     )
 
 
+def set_admin_session_cookies(response, jwt_token: str, csrf: str) -> None:
+    """Plant the (httpOnly session) + (readable CSRF) cookie pair on
+    ``response``. Both expire together with the JWT."""
+    max_age = ADMIN_TOKEN_EXPIRE_HOURS * 3600
+    is_dev = _is_admin_dev()
+    response.set_cookie(
+        key=ADMIN_SESSION_COOKIE,
+        value=jwt_token,
+        max_age=max_age,
+        httponly=True,
+        secure=not is_dev,
+        samesite="strict",
+        path="/api/v1/admin-panel",
+    )
+    response.set_cookie(
+        key=ADMIN_CSRF_COOKIE,
+        value=csrf,
+        max_age=max_age,
+        httponly=False,  # JS reads this and echoes it in X-Admin-CSRF
+        secure=not is_dev,
+        samesite="strict",
+        path="/api/v1/admin-panel",
+    )
+
+
+def clear_admin_session_cookies(response) -> None:
+    for key in (ADMIN_SESSION_COOKIE, ADMIN_CSRF_COOKIE):
+        response.delete_cookie(key, path="/api/v1/admin-panel")
+
+
 async def perform_admin_login(
     body: AdminLoginRequest, client_ip: str, redis_client
-) -> AdminTokenResponse:
+) -> tuple[str, "AdminTokenResponse", str]:
+    """Return ``(jwt_token, response_body, csrf)``. The caller plants the
+    cookies via :func:`set_admin_session_cookies`."""
     """Full login flow: rate-check -> password verify -> TOTP verify -> issue token.
 
     Lockout is enforced on two keys: the per-IP counter (default 5/15min,
@@ -231,10 +313,13 @@ async def perform_admin_login(
     await redis_client.delete(ip_key)
     jti = str(uuid.uuid4())
     token, _expires_at = create_admin_token(jti=jti)
+    csrf = secrets.token_urlsafe(32)
 
     logger.info("Admin login successful from IP %s, jti=%s", client_ip, jti)
 
-    return AdminTokenResponse(
-        access_token=token,
+    # NOTE: the route handler is responsible for setting the cookies; we
+    # return both values so it can plant them on the response object.
+    return token, AdminTokenResponse(
         expires_in=ADMIN_TOKEN_EXPIRE_HOURS * 3600,
-    )
+        csrf=csrf,
+    ), csrf

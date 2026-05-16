@@ -87,5 +87,11 @@ export interface PaginatedAuditLogs {
 }
 
 export interface LoginResponse {
-  access_token: string;
+  /** Always "cookie" in the new contract; the actual JWT is set as an
+   *  httpOnly cookie and is never visible to JS. */
+  token_type: 'cookie';
+  /** JWT lifetime in seconds — UI uses this to schedule a re-auth prompt. */
+  expires_in: number;
+  /** Double-submit CSRF token, mirrored in X-Admin-CSRF for writes. */
+  csrf: string;
 }

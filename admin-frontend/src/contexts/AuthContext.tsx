@@ -8,86 +8,90 @@ import {
 } from "react";
 
 interface AuthContextValue {
-  token: string | null;
-  login: (token: string) => void;
-  logout: () => void;
   isAuthenticated: boolean;
+  isBootstrapping: boolean;
+  /** Notify the context that login succeeded (cookies are already planted by the server). */
+  loginSuccess: () => void;
+  logout: () => Promise<void>;
 }
 
-// SECURITY:
-//   - Token lives in sessionStorage, NOT localStorage. sessionStorage is
-//     scoped to the tab and disappears as soon as the admin closes the window
-//     — shrinks the XSS impact window dramatically.
-//   - A BroadcastChannel propagates logout to every open admin tab so an
-//     attacker can't keep one tab silently authenticated.
-//   - Backend already enforces TOTP 2FA on /login, short JWT expiry (2h),
-//     and rate-limited brute-force protection on the admin login route.
-//   - Long term we should switch to a server-set httpOnly cookie. That's an
-//     API change for /api/v1/admin-panel/login — tracked separately.
-const STORAGE_KEY = "admin_token";
+// SECURITY model:
+//   - The JWT lives in an httpOnly cookie, scoped to /api/v1/admin-panel.
+//     JavaScript NEVER reads it — no localStorage / sessionStorage at all.
+//   - A non-httpOnly ``admin_csrf`` cookie holds a double-submit token; the
+//     adminApi.ts service mirrors it into X-Admin-CSRF on every mutating
+//     request. The backend rejects mismatches.
+//   - "Are we logged in?" is established by calling GET /me at mount time.
+//     If it returns 200, we're in; if 401, we're out.
+//   - A BroadcastChannel still propagates explicit logout across tabs.
 const LOGOUT_CHANNEL = "inci-admin-auth";
-
-function parseJwtExp(token: string): number | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const payload = JSON.parse(atob(parts[1])) as Record<string, unknown>;
-    if (typeof payload["exp"] === "number") return payload["exp"];
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function isTokenValid(token: string | null): boolean {
-  if (!token) return false;
-  const exp = parseJwtExp(token);
-  if (exp === null) return false; // no exp claim → reject. Better safe than open.
-  return Date.now() / 1000 < exp;
-}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-    return isTokenValid(stored) ? stored : null;
-  });
+const API_BASE = "/api/v1/admin-panel";
 
-  // Cross-tab logout via BroadcastChannel (falls back silently in older
-  // browsers — sessionStorage already isolates tabs, so this is purely a
-  // belt-and-braces measure).
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isBootstrapping, setIsBootstrapping] = useState(true);
+
+  // Initial probe: does the server consider us logged in (i.e. is the
+  // cookie still valid)?
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_BASE}/me`, { credentials: "include" })
+      .then((res) => {
+        if (!cancelled) setIsAuthenticated(res.ok);
+      })
+      .catch(() => {
+        if (!cancelled) setIsAuthenticated(false);
+      })
+      .finally(() => {
+        if (!cancelled) setIsBootstrapping(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Cross-tab logout.
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel(LOGOUT_CHANNEL);
     channel.onmessage = (event) => {
-      if (event.data === "logout") setToken(null);
+      if (event.data === "logout") setIsAuthenticated(false);
     };
     return () => channel.close();
   }, []);
 
-  // Periodically check token expiry — a 2h JWT can lapse mid-session.
+  // Periodic re-check (every 5 min) — covers the 2h JWT expiry path
+  // without requiring the user to refresh manually.
   useEffect(() => {
-    const interval = setInterval(() => {
-      setToken((current) => {
-        if (!isTokenValid(current)) {
-          sessionStorage.removeItem(STORAGE_KEY);
-          return null;
-        }
-        return current;
-      });
-    }, 60_000);
+    if (!isAuthenticated) return;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_BASE}/me`, { credentials: "include" });
+        if (!res.ok) setIsAuthenticated(false);
+      } catch {
+        /* network blip — leave state alone */
+      }
+    }, 5 * 60_000);
     return () => clearInterval(interval);
+  }, [isAuthenticated]);
+
+  const loginSuccess = useCallback(() => {
+    setIsAuthenticated(true);
   }, []);
 
-  const login = useCallback((newToken: string) => {
-    sessionStorage.setItem(STORAGE_KEY, newToken);
-    setToken(newToken);
-  }, []);
-
-  const logout = useCallback(() => {
-    sessionStorage.removeItem(STORAGE_KEY);
-    setToken(null);
+  const logout = useCallback(async () => {
+    try {
+      await fetch(`${API_BASE}/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      /* Always clear local state even if the request fails. */
+    }
+    setIsAuthenticated(false);
     if (typeof BroadcastChannel !== "undefined") {
       const channel = new BroadcastChannel(LOGOUT_CHANNEL);
       channel.postMessage("logout");
@@ -95,10 +99,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const isAuthenticated = isTokenValid(token);
-
   return (
-    <AuthContext.Provider value={{ token, login, logout, isAuthenticated }}>
+    <AuthContext.Provider
+      value={{ isAuthenticated, isBootstrapping, loginSuccess, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

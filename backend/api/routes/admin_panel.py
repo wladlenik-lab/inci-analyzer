@@ -17,7 +17,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import joinedload
 
 from backend.admin.audit import AdminAuditLog, log_admin_action
-from backend.admin.auth import AdminLoginRequest, get_current_admin, perform_admin_login
+from backend.admin.auth import (
+    AdminLoginRequest,
+    clear_admin_session_cookies,
+    get_current_admin,
+    perform_admin_login,
+    set_admin_session_cookies,
+)
+from fastapi import Response
 from backend.admin.dashboard import get_system_stats
 from backend.core.db import get_db
 from backend.models.models import (
@@ -110,14 +117,53 @@ def _isoformat(dt: Optional[datetime]) -> Optional[str]:
 
 
 @router.post("/login")
-async def admin_login(body: AdminLoginRequest, request: Request):
+async def admin_login(
+    body: AdminLoginRequest, request: Request, response: Response
+):
     """
-    Authenticate as admin.  Returns a short-lived JWT on success.
-    Rate-limiting / brute-force protection is handled inside perform_admin_login.
+    Authenticate as admin.
+
+    On success, plants two cookies on ``/api/v1/admin-panel``:
+
+    * ``admin_session`` — httpOnly JWT (the auth credential).
+    * ``admin_csrf`` — non-httpOnly random token; the front-end echoes it
+      back in ``X-Admin-CSRF`` on every state-changing request.
+
+    The JWT is NEVER returned to JavaScript. Response body contains only
+    ``expires_in`` and ``csrf`` so the SPA can wire its header pipeline.
+
+    Rate-limiting / brute-force protection lives inside
+    :func:`perform_admin_login`.
     """
     redis_client = request.app.state.redis_client
     client_ip = request.client.host if request.client else "unknown"
-    return await perform_admin_login(body, client_ip, redis_client)
+    jwt_token, body_resp, csrf = await perform_admin_login(
+        body, client_ip, redis_client
+    )
+    set_admin_session_cookies(response, jwt_token, csrf)
+    return body_resp
+
+
+@router.post("/logout")
+async def admin_logout(response: Response):
+    """Clear the admin session + CSRF cookies. No auth required so a stale
+    session can always log itself out."""
+    clear_admin_session_cookies(response)
+    return {"ok": True}
+
+
+@router.get("/me")
+async def admin_me(admin: dict = Depends(get_current_admin)):
+    """Lightweight identity probe. The SPA calls this on bootstrap to find
+    out whether the cookie-bound session is still valid — replaces the
+    previous client-side ``jwt.exp`` parsing (which only worked because the
+    token used to live in JS-readable storage)."""
+    return {
+        "authenticated": True,
+        "sub": admin.get("sub"),
+        "exp": admin.get("exp"),
+        "jti": admin.get("jti"),
+    }
 
 
 # ---------------------------------------------------------------------------

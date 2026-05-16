@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import * as adminApi from '../services/adminApi';
 
 export default function Login() {
-  const { login, isAuthenticated } = useAuth();
+  const { loginSuccess, isAuthenticated, isBootstrapping } = useAuth();
   const navigate = useNavigate();
 
   const [password, setPassword] = useState('');
@@ -14,10 +14,10 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (!isBootstrapping && isAuthenticated) {
       navigate('/', { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, isBootstrapping, navigate]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,8 +28,10 @@ export default function Login() {
     setError(null);
     setIsLoading(true);
     try {
-      const { access_token } = await adminApi.login(password, totpCode);
-      login(access_token);
+      // Server plants httpOnly session + CSRF cookies. The JWT never
+      // touches JavaScript; we just flip the local "authenticated" flag.
+      await adminApi.login(password, totpCode);
+      loginSuccess();
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
