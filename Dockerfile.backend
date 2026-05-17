@@ -1,35 +1,90 @@
-FROM python:3.11-slim
+# Multi-stage backend image.
+#
+# Stage 1: builder — installs build deps and compiles wheels into /wheels.
+# Stage 2: runtime — minimal slim image, only runtime deps + the wheels.
+#
+# This trims the final image by ~300MB vs. a single-stage build because we
+# leave gcc / libpq-dev / build-essential behind in the builder.
 
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONPATH=/app
+FROM python:3.11-slim AS builder
 
-WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Install system dependencies for psycopg2, building packages, and OpenCV/Tesseract
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    libpq-dev \
-    libglib2.0-0 \
-    libgl1 \
-    tesseract-ocr \
-    tesseract-ocr-rus \
+        build-essential \
+        libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
+WORKDIR /build
+
+COPY backend/requirements.txt ./
+RUN pip wheel --wheel-dir=/wheels -r requirements.txt
+
+
+# ─── Runtime ────────────────────────────────────────────────────────────────
+FROM python:3.11-slim AS runtime
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    HF_HOME=/app/.cache/huggingface
+
+# Runtime-only system libs:
+#   - libpq5: psycopg2 / asyncpg
+#   - libglib2.0-0 + libgl1: opencv-python-headless
+#   - tesseract-ocr + ru/eng traineddata: OCR
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpq5 \
+        libglib2.0-0 \
+        libgl1 \
+        tesseract-ocr \
+        tesseract-ocr-rus \
+        tesseract-ocr-eng \
+        curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /wheels /wheels
 COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt
+RUN pip install --no-cache-dir --no-index --find-links=/wheels \
+        -r backend/requirements.txt \
+    && rm -rf /wheels
 
 COPY backend/ ./backend/
 
-# FIX #26: Run as non-root user to limit blast radius if the container is compromised.
-# The appuser cannot write to system directories, install packages, or escalate privileges.
-ENV HF_HOME=/app/.cache/huggingface
+# Run as non-root. Cannot write to system dirs / install packages / escalate.
 RUN addgroup --system appgroup \
  && adduser --system --ingroup appgroup --no-create-home appuser \
  && mkdir -p /app/.cache/huggingface \
  && chown -R appuser:appgroup /app
-
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Health-check endpoint exposed by FastAPI; container restarts on failure.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl --fail --silent http://127.0.0.1:8000/health || exit 1
+
+# Production server: gunicorn with uvicorn workers.
+#
+# - 2 workers (start small; bump via WEB_CONCURRENCY env if the host has
+#   enough RAM — each worker holds the SentenceTransformer models).
+# - graceful timeout 30s gives in-flight OCR / LLM requests a chance to
+#   finish on SIGTERM before SIGKILL.
+# - keep-alive 5s matches nginx upstream keepalive.
+# - access log + structured stderr go to stdout so docker logs / cloud
+#   logging picks them up automatically.
+ENV WEB_CONCURRENCY=2
+CMD ["sh", "-c", "exec gunicorn backend.main:app \
+    --workers ${WEB_CONCURRENCY:-2} \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --bind 0.0.0.0:8000 \
+    --timeout 120 \
+    --graceful-timeout 30 \
+    --keep-alive 5 \
+    --access-logfile - \
+    --error-logfile -"]
