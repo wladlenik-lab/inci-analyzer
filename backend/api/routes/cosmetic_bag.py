@@ -149,6 +149,12 @@ class CosmeticBagAnalysisResponse(BaseModel):
     ai_conclusion: Optional[str] = None
     recommendations: List[str]
 
+    # Layering / overlap / photostability / seasonal advice — produced by
+    # ``backend.api.services.routine_intelligence`` and added in v2 of the
+    # cosmetic-bag analysis. Optional so old persisted analyses don't
+    # break deserialisation.
+    intelligence: Optional[Dict[str, Any]] = None
+
 
 # ============ Known Conflicts Database ============
 #
@@ -1125,6 +1131,66 @@ async def analyze_cosmetic_bag(
             logger.warning(f"Cosmetic-bag AI conclusion generation failed: {exc}")
             ai_conclusion = None
 
+        # 10. Routine intelligence overlay — overlap detection, layering
+        # order with waiting times, photostability warnings, seasonal
+        # advice. Wrapped so a bug in the new analyser never breaks the
+        # rest of the response.
+        intelligence_block: Optional[Dict[str, Any]] = None
+        try:
+            from backend.api.services.routine_intelligence import analyse_routine
+
+            ri = analyse_routine(request.items)
+            intelligence_block = {
+                "overlaps": [
+                    {
+                        "active_class": o.active_class,
+                        "label_ru": o.label_ru,
+                        "products": o.products,
+                        "severity": o.severity,
+                        "advice_ru": o.advice_ru,
+                    }
+                    for o in ri.overlaps
+                ],
+                "am_layering": [
+                    {
+                        "order": s.order,
+                        "product_name": s.product_name,
+                        "layer_label_ru": s.layer_label_ru,
+                        "wait_seconds": s.wait_seconds,
+                        "note_ru": s.note_ru,
+                    }
+                    for s in ri.am_layering
+                ],
+                "pm_layering": [
+                    {
+                        "order": s.order,
+                        "product_name": s.product_name,
+                        "layer_label_ru": s.layer_label_ru,
+                        "wait_seconds": s.wait_seconds,
+                        "note_ru": s.note_ru,
+                    }
+                    for s in ri.pm_layering
+                ],
+                "photostability_warnings": [
+                    {
+                        "product_name": w.product_name,
+                        "issue_ru": w.issue_ru,
+                        "severity": w.severity,
+                    }
+                    for w in ri.photostability_warnings
+                ],
+                "seasonal": (
+                    {
+                        "season": ri.seasonal.season,
+                        "notes": ri.seasonal.notes,
+                    }
+                    if ri.seasonal
+                    else None
+                ),
+            }
+        except Exception:  # pragma: no cover - defensive
+            logger.exception("RoutineIntelligence overlay failed — skipping")
+
         return CosmeticBagAnalysisResponse(
             overall_score=max(0, min(100, overall_score)),
             compatibility_score=compatibility_score,
@@ -1140,6 +1206,7 @@ async def analyze_cosmetic_bag(
             concerns_missed=concerns_missed,
             recommendations=recommendations[:8],  # Limit to top 8
             ai_conclusion=ai_conclusion,
+            intelligence=intelligence_block,
         )
 
     except Exception as e:

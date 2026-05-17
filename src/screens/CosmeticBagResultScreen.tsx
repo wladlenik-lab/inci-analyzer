@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { analyzeCosmeticBag } from "../services";
+import { RoutineIntelligenceCard } from "../components/routine";
 import {
   ArrowLeft,
   AlertTriangle,
@@ -370,6 +371,47 @@ export function CosmeticBagResultScreen() {
           skinTypeMatch: result.skin_type_match,
           concernsAddressed: result.concerns_addressed,
           concernsMissed: result.concerns_missed,
+          // v2: Routine intelligence overlay (overlap / layering /
+          // photostability / seasonal). Optional — backend may omit on
+          // legacy responses.
+          intelligence: result.intelligence
+            ? {
+                overlaps: (result.intelligence.overlaps || []).map((o: any) => ({
+                  activeClass: o.active_class,
+                  labelRu: o.label_ru,
+                  products: o.products || [],
+                  severity: o.severity,
+                  adviceRu: o.advice_ru || "",
+                })),
+                amLayering: (result.intelligence.am_layering || []).map((s: any) => ({
+                  order: s.order,
+                  productName: s.product_name,
+                  layerLabelRu: s.layer_label_ru,
+                  waitSeconds: s.wait_seconds,
+                  noteRu: s.note_ru,
+                })),
+                pmLayering: (result.intelligence.pm_layering || []).map((s: any) => ({
+                  order: s.order,
+                  productName: s.product_name,
+                  layerLabelRu: s.layer_label_ru,
+                  waitSeconds: s.wait_seconds,
+                  noteRu: s.note_ru,
+                })),
+                photostabilityWarnings: (
+                  result.intelligence.photostability_warnings || []
+                ).map((w: any) => ({
+                  productName: w.product_name,
+                  issueRu: w.issue_ru,
+                  severity: w.severity,
+                })),
+                seasonal: result.intelligence.seasonal
+                  ? {
+                      season: result.intelligence.seasonal.season,
+                      notes: result.intelligence.seasonal.notes || [],
+                    }
+                  : null,
+              }
+            : undefined,
           // Legacy fields
           items: cosmeticBag,
           selectedGoal: "hydration",
@@ -623,6 +665,11 @@ export function CosmeticBagResultScreen() {
                 </ul>
               </div>
             )}
+
+            {/* v2: Routine intelligence overlay (overlap / layering /
+                photostability / seasonal). Renders nothing if backend
+                didn't include intelligence data, e.g. legacy responses. */}
+            <RoutineIntelligenceCard intelligence={analysis.intelligence} />
           </div>
         )}
 

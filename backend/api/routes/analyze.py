@@ -24,6 +24,7 @@ from backend.api.models.responses import (
     ShelfAnalysisResponse,
 )
 from backend.api.routes.auth import get_current_user
+from backend.api.services.product_profile import build_profile as _build_product_profile
 from backend.api.services.recommendation_engine import RecommendationEngine
 from backend.api.services.report_generator import AnalysisReportGenerator
 from backend.core.config import settings
@@ -505,6 +506,41 @@ async def analyze_text(
         skin_type=normalized_skin_type.value if normalized_skin_type else None,
     )
 
+    # 4b. Build product profile (archetype, actions, flags, eligibility).
+    # Wrapped in try/except: a profiler bug must NOT break the main scoring
+    # pipeline — the user always gets a numeric score even if the new
+    # high-signal overlay can't be computed for some reason.
+    product_profile_block = None
+    try:
+        profile_obj = _build_product_profile(
+            parsed_ingredients,
+            product_type_id=body.product_type_id,
+            skin_type=normalized_skin_type.value if normalized_skin_type else None,
+        )
+        product_profile_block = {
+            "archetype": profile_obj.archetype,
+            "archetype_label_ru": profile_obj.archetype_label_ru,
+            "one_liner": profile_obj.one_liner,
+            "actions": [
+                {
+                    "axis": a.axis,
+                    "label_ru": a.label_ru,
+                    "strength": a.strength,
+                    "contributors": a.contributors,
+                }
+                for a in profile_obj.actions
+            ],
+            "flags": [
+                {"code": f.code, "label_ru": f.label_ru, "tone": f.tone}
+                for f in profile_obj.flags
+            ],
+            "best_for": profile_obj.best_for,
+            "avoid_if": profile_obj.avoid_if,
+            "concentration_confidence": profile_obj.concentration_confidence,
+        }
+    except Exception:  # noqa: BLE001
+        logger.exception("ProductProfiler failed — falling back to None")
+
     # 5. Save to DB
     analysis_record = Analysis(
         user_id=current_user.id,
@@ -555,6 +591,7 @@ async def analyze_text(
         score_breakdown=score_breakdown,
         next_steps=next_steps,
         alternative_blueprints=alternative_blueprints,
+        product_profile=product_profile_block,
         parsed_ingredients=[ping.model_dump() for ping in parsed_ingredients],
         processing_time_ms=proc_time_ms,
     )

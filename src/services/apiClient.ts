@@ -246,6 +246,30 @@ function mapBackendResponseToAnalysisResult(
     traits: item.traits || [],
   }));
 
+  // v2: Product profile (archetype/actions/flags) — null on legacy analyses.
+  const pp = data.product_profile;
+  const productProfile = pp
+    ? {
+        archetype: pp.archetype || "generic",
+        archetypeLabelRu: pp.archetype_label_ru || "Общий уход",
+        oneLiner: pp.one_liner || "",
+        actions: (pp.actions || []).map((a: any) => ({
+          axis: a.axis,
+          labelRu: a.label_ru,
+          strength: Math.max(0, Math.min(3, Number(a.strength || 0))) as 0 | 1 | 2 | 3,
+          contributors: a.contributors || [],
+        })),
+        flags: (pp.flags || []).map((f: any) => ({
+          code: f.code,
+          labelRu: f.label_ru,
+          tone: f.tone === "positive" || f.tone === "warning" ? f.tone : "neutral",
+        })),
+        bestFor: pp.best_for || [],
+        avoidIf: pp.avoid_if || [],
+        concentrationConfidence: Number(pp.concentration_confidence || 0),
+      }
+    : undefined;
+
   return {
     id: data.analysis_id?.toString() || Date.now().toString(),
     date: new Date().toISOString(),
@@ -276,6 +300,7 @@ function mapBackendResponseToAnalysisResult(
     scoreBreakdown,
     nextSteps: data.next_steps || [],
     alternativeBlueprints,
+    productProfile,
   };
 }
 
@@ -817,6 +842,41 @@ export interface CosmeticBagAnalysisResponse {
   concerns_missed: string[];
   recommendations: string[];
   ai_conclusion?: string;
+  /** v2: routine intelligence overlay — overlap detection / layering /
+   *  photostability / seasonal advice. Optional, missing on legacy
+   *  responses. */
+  intelligence?: {
+    overlaps: {
+      active_class: string;
+      label_ru: string;
+      products: string[];
+      severity: "low" | "medium" | "high";
+      advice_ru: string;
+    }[];
+    am_layering: {
+      order: number;
+      product_name: string;
+      layer_label_ru: string;
+      wait_seconds: number;
+      note_ru?: string | null;
+    }[];
+    pm_layering: {
+      order: number;
+      product_name: string;
+      layer_label_ru: string;
+      wait_seconds: number;
+      note_ru?: string | null;
+    }[];
+    photostability_warnings: {
+      product_name: string;
+      issue_ru: string;
+      severity: "low" | "medium" | "high";
+    }[];
+    seasonal: {
+      season: "winter" | "spring" | "summer" | "autumn";
+      notes: string[];
+    } | null;
+  };
 }
 
 export async function analyzeCosmeticBag(

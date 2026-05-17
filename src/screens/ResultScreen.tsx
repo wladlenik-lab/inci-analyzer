@@ -10,6 +10,7 @@ import {
   IngredientsList,
   SafetyStatsGrid,
   HiddenPitfallsCard,
+  ProductProfileCard,
   ScoreBreakdownSection,
   SynergiesConflictsSection,
   ComedogenicSection,
@@ -49,6 +50,12 @@ export function ResultScreen() {
       </div>
 
       <OverallScoreCard />
+
+      {currentAnalysis.productProfile && (
+        <div className="px-4 pt-3">
+          <ProductProfileCard profile={currentAnalysis.productProfile} />
+        </div>
+      )}
 
       <AIConclusionCard />
 

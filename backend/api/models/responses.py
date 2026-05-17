@@ -26,6 +26,33 @@ class AlternativeBlueprint(BaseModel):
     traits: List[str]
 
 
+# ── Product profile block (added by ProductProfiler service) ─────────────────
+# A high-signal "what is this thing?" overlay on top of the numeric scoring,
+# designed for the result-screen "Product card" the user reads first.
+class ProductProfileAction(BaseModel):
+    axis: str           # one of ACTION_AXES (hydration, barrier, …)
+    label_ru: str
+    strength: int       # 0..3
+    contributors: List[str] = Field(default_factory=list)
+
+
+class ProductProfileFlag(BaseModel):
+    code: str
+    label_ru: str
+    tone: str           # "positive" | "neutral" | "warning"
+
+
+class ProductProfileBlock(BaseModel):
+    archetype: str
+    archetype_label_ru: str
+    one_liner: str
+    actions: List[ProductProfileAction] = Field(default_factory=list)
+    flags: List[ProductProfileFlag] = Field(default_factory=list)
+    best_for: List[str] = Field(default_factory=list)
+    avoid_if: List[str] = Field(default_factory=list)
+    concentration_confidence: float = 0.0
+
+
 class AnalysisResponse(BaseModel):
     # ── Identity ──────────────────────────────────────────────────────────────
     analysis_id: int
@@ -91,6 +118,15 @@ class AnalysisResponse(BaseModel):
     score_breakdown: List[ScoreBreakdownItem] = Field(default_factory=list)
     next_steps: List[str] = Field(default_factory=list)
     alternative_blueprints: List[AlternativeBlueprint] = Field(default_factory=list)
+
+    # ── Product profile (new in v2 of the analysis pipeline) ──────────────────
+    # Filled by backend.api.services.product_profile.ProductProfiler.
+    # Optional so historical analyses persisted before the profiler was
+    # introduced still deserialise cleanly.
+    product_profile: Optional[ProductProfileBlock] = Field(
+        default=None,
+        description="High-signal product overview (archetype, actions, flags)",
+    )
 
     # ── Raw data ──────────────────────────────────────────────────────────────
     parsed_ingredients: List[dict] = Field(default_factory=list)

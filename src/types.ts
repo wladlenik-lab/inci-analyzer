@@ -78,6 +78,45 @@ export interface StructuredReport {
   conclusion: string; // Итоговый вердикт
 }
 
+// Product profile block (returned by backend ProductProfiler) — high-signal
+// "what is this thing?" overlay shown above the score on the result screen.
+export type ProductActionAxis =
+  | "hydration"
+  | "barrier"
+  | "antioxidant"
+  | "soothing"
+  | "brightening"
+  | "exfoliation"
+  | "anti_aging"
+  | "sebum_control"
+  | "sun_protection"
+  | "anti_acne";
+
+export interface ProductAction {
+  axis: ProductActionAxis;
+  labelRu: string;
+  strength: 0 | 1 | 2 | 3;
+  contributors: string[];
+}
+
+export interface ProductFlag {
+  code: string;
+  labelRu: string;
+  tone: "positive" | "neutral" | "warning";
+}
+
+export interface ProductProfile {
+  archetype: string;
+  archetypeLabelRu: string;
+  oneLiner: string;
+  actions: ProductAction[];
+  flags: ProductFlag[];
+  bestFor: string[];
+  avoidIf: string[];
+  /** 0..1 — share of ingredients with explicit % concentration. */
+  concentrationConfidence: number;
+}
+
 export interface AnalysisResult {
   id: string;
   date: string;
@@ -102,6 +141,8 @@ export interface AnalysisResult {
   scoreBreakdown?: ScoreBreakdownItem[];
   nextSteps?: string[];
   alternativeBlueprints?: AlternativeBlueprint[];
+  /** New v2 product overview from ProductProfiler. */
+  productProfile?: ProductProfile;
 }
 
 export interface RoutineComparisonResult {
@@ -300,6 +341,43 @@ export interface ProductUsageLog {
   notes?: string;
 }
 
+// Routine Intelligence layer — added in v2 of the cosmetic-bag analysis.
+export interface ActiveOverlap {
+  activeClass: string;
+  labelRu: string;
+  products: string[];
+  severity: "low" | "medium" | "high";
+  adviceRu: string;
+}
+
+export interface LayeringStep {
+  order: number;
+  productName: string;
+  layerLabelRu: string;
+  /** Recommended pause (in seconds) before applying the next layer. */
+  waitSeconds: number;
+  noteRu?: string;
+}
+
+export interface PhotostabilityWarning {
+  productName: string;
+  issueRu: string;
+  severity: "low" | "medium" | "high";
+}
+
+export interface SeasonalAdvice {
+  season: "winter" | "spring" | "summer" | "autumn";
+  notes: string[];
+}
+
+export interface RoutineIntelligence {
+  overlaps: ActiveOverlap[];
+  amLayering: LayeringStep[];
+  pmLayering: LayeringStep[];
+  photostabilityWarnings: PhotostabilityWarning[];
+  seasonal: SeasonalAdvice | null;
+}
+
 export interface CosmeticBagAnalysis {
   // Core scores
   overallScore: number;
@@ -324,6 +402,10 @@ export interface CosmeticBagAnalysis {
   skinTypeMatch: number;
   concernsAddressed: string[];
   concernsMissed: string[];
+
+  /** Routine intelligence overlay (v2): overlap detection, layering with
+   *  waiting times, photostability warnings, seasonal advice. */
+  intelligence?: RoutineIntelligence;
 
   // Legacy fields (for compatibility)
   items: CosmeticBagItem[];
