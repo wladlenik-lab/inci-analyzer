@@ -39,10 +39,10 @@ const getCookie = (name: string): string | null => {
   return match ? match[2] : null;
 };
 
-// Get API base URL - use localhost:3000 in dev, relative path in production
+// Get API base URL - use Vite proxy by default in dev, relative path in production
 const getApiBaseUrl = (): string => {
   if (import.meta.env.DEV) {
-    return "http://localhost:3000";
+    return import.meta.env.VITE_API_BASE_URL || "";
   }
   return "";
 };

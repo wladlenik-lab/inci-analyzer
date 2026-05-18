@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAppStore } from '../../store';
 import { ProductType, RoutineType } from '../../types';
 import { spiritAIService, AIRecommendation, RoutineAnalysis } from '../../services/spiritAIService';
@@ -27,11 +27,16 @@ export function AIRecommendations({ routineType, isVisible, onClose }: AIRecomme
   const { cosmeticBag } = useAppStore();
   const [analysis, setAnalysis] = useState<RoutineAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [expandedSection, setExpandedSection] = useState<string | null>('recommendations');
   const [applyingRecommendation, setApplyingRecommendation] = useState<string | null>(null);
 
-  const routineProducts = cosmeticBag.filter(
-    item => item.timeOfDay === routineType || item.timeOfDay === 'both'
+  const routineProducts = useMemo(
+    () =>
+      cosmeticBag.filter(
+        item => item.timeOfDay === routineType || item.timeOfDay === 'both'
+      ),
+    [cosmeticBag, routineType],
   );
 
   useEffect(() => {
@@ -42,11 +47,17 @@ export function AIRecommendations({ routineType, isVisible, onClose }: AIRecomme
 
   const loadAnalysis = async () => {
     setIsLoading(true);
+    setErrorMessage(null);
     try {
       const result = await spiritAIService.analyzeRoutine(routineProducts, routineType);
       setAnalysis(result);
     } catch (error) {
-      console.error('Failed to load AI analysis:', error);
+      const message = error instanceof Error ? error.message : 'Не удалось загрузить AI анализ';
+      setErrorMessage(
+        message === 'AI service unavailable'
+          ? 'AI-сервис недоступен локально. Запустите Ollama или добавьте GROQ_API_KEYS в .env.'
+          : message,
+      );
     } finally {
       setIsLoading(false);
     }
@@ -230,6 +241,12 @@ export function AIRecommendations({ routineType, isVisible, onClose }: AIRecomme
             <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-secondary font-medium">AI анализирует вашу рутину...</p>
             <p className="text-xs text-text-tertiary mt-2">Это может занять несколько секунд</p>
+          </div>
+        ) : errorMessage ? (
+          <div className="py-12 px-6 text-center">
+            <AlertTriangle className="w-16 h-16 text-orange-500 mx-auto mb-4" />
+            <p className="text-secondary font-medium">AI анализ сейчас недоступен</p>
+            <p className="text-sm text-text-tertiary mt-2">{errorMessage}</p>
           </div>
         ) : analysis ? (
           <div className="p-6 space-y-6">

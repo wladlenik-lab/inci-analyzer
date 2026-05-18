@@ -1,4 +1,5 @@
 import { CosmeticBagItem, RoutineType, ProductType } from "../types";
+import { fetchWithAuth } from "./apiClient";
 
 // AI Recommendation Types
 export interface AIRecommendation {
@@ -57,7 +58,15 @@ export interface PersonalizedAdvice {
   }[];
 }
 
-import { fetchWithAuth } from "./apiClient";
+const getErrorMessage = async (response: Response, fallback: string): Promise<string> => {
+  try {
+    const payload = await response.json();
+    if (payload?.detail) {
+      return typeof payload.detail === "string" ? payload.detail : JSON.stringify(payload.detail);
+    }
+  } catch {}
+  return fallback;
+};
 
 class SpiritAIService {
   constructor() {
@@ -70,10 +79,11 @@ class SpiritAIService {
   ): Promise<RoutineAnalysis> {
     const response = await fetchWithAuth("/api/v1/routine-ai/routine", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ products, routineType }),
     });
     if (!response.ok) {
-      throw new Error(`Failed to analyze routine: ${response.status}`);
+      throw new Error(await getErrorMessage(response, `Failed to analyze routine: ${response.status}`));
     }
     return await response.json();
   }
@@ -85,10 +95,11 @@ class SpiritAIService {
   ): Promise<PersonalizedAdvice> {
     const response = await fetchWithAuth("/api/v1/routine-ai/personalization", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ products, skinType, concerns }),
     });
     if (!response.ok) {
-      throw new Error(`Failed to get personalization: ${response.status}`);
+      throw new Error(await getErrorMessage(response, `Failed to get personalization: ${response.status}`));
     }
     return await response.json();
   }
@@ -107,10 +118,11 @@ class SpiritAIService {
   > {
     const response = await fetchWithAuth("/api/v1/routine-ai/recommendations", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ currentProducts, goal, budget }),
     });
     if (!response.ok) {
-      throw new Error(`Failed to get recommendations: ${response.status}`);
+      throw new Error(await getErrorMessage(response, `Failed to get recommendations: ${response.status}`));
     }
     return await response.json();
   }
