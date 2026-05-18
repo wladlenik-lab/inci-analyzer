@@ -1,5 +1,5 @@
 """
-Celery scheduler for periodic ChromaDB indexing tasks.
+Celery scheduler for periodic pgvector embedding-indexing tasks.
 """
 
 import asyncio
@@ -52,7 +52,7 @@ def setup_periodic_tasks(sender, **kwargs):
 
 @app.task(name="tasks.full_index", bind=True, max_retries=3)
 def full_index(self):
-    """Full ChromaDB re-indexing task"""
+    """Full pgvector re-indexing task"""
     try:
         asyncio.run(run_full_index())
     except Exception as exc:
@@ -62,7 +62,7 @@ def full_index(self):
 
 @app.task(name="tasks.incremental_index", bind=True, max_retries=3)
 def incremental_index(self):
-    """Incremental ChromaDB indexing task (only new/updated ingredients)"""
+    """Incremental pgvector indexing task (only new/updated ingredients)"""
     try:
         asyncio.run(run_incremental_index())
     except Exception as exc:
@@ -73,14 +73,14 @@ def incremental_index(self):
 async def run_full_index():
     from backend.vector_db.index_ingredients import index_ingredients
 
-    logger.info("Starting full ChromaDB index...")
+    logger.info("Starting full pgvector index...")
     await index_ingredients(mode="full")
-    logger.info("Full ChromaDB index complete.")
+    logger.info("Full pgvector index complete.")
 
 
 async def run_incremental_index():
     from backend.vector_db.index_ingredients import index_ingredients
 
-    logger.info("Starting incremental ChromaDB index...")
+    logger.info("Starting incremental pgvector index...")
     await index_ingredients(mode="incremental")
-    logger.info("Incremental ChromaDB index complete.")
+    logger.info("Incremental pgvector index complete.")

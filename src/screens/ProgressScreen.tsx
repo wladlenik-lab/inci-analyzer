@@ -58,29 +58,48 @@ export function ProgressScreen() {
       content: prompt,
       createdAt: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, userMessage]);
+    
+    const assistantId = `a_${Date.now()}`;
+    const initialAssistantMessage: SpiritChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+      createdAt: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMessage, initialAssistantMessage]);
     setQuestion('');
     setIsLoading(true);
     setSpiritState('thinking');
 
     try {
-      const result = await askSpiritAssistant(prompt, profile, [...messages, userMessage]);
-      const assistantMessage: SpiritChatMessage = {
-        id: `a_${Date.now()}`,
-        role: 'assistant',
-        content: result.answer,
-        createdAt: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
+      const result = await askSpiritAssistant(
+        prompt, 
+        profile, 
+        messages, // Send history
+        (chunkText) => {
+          setMessages((prev) => {
+            const newMessages = [...prev];
+            const lastMessage = newMessages[newMessages.length - 1];
+            if (lastMessage && lastMessage.id === assistantId) {
+              lastMessage.content += chunkText;
+            }
+            return newMessages;
+          });
+          setSpiritState('typing');
+          setTimeout(() => {
+            viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });
+          }, 10);
+        }
+      );
     } catch (e) {
       console.error(e);
       addToast(t('spirit.error'), 'error');
+      // Remove the empty assistant message on error
+      setMessages((prev) => prev.filter(m => m.id !== assistantId));
     } finally {
       setIsLoading(false);
       setSpiritState('active');
-      setTimeout(() => {
-        viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });
-      }, 50);
     }
   }, [question, isLoading, lastSentAt, profile, messages, addToast, t]);
 

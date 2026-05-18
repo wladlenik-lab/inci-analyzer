@@ -29,7 +29,6 @@ x-backend-env: &backend-env
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
   REDIS_PASSWORD: ${REDIS_PASSWORD}
   RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASSWORD:-guest}@rabbitmq:5672//
-  CHROMA_PATH: /app/chroma_db
   ENVIRONMENT: ${ENVIRONMENT:-development}
   JWT_SECRET_KEY: ${JWT_SECRET_KEY}
   ENCRYPTION_KEY: ${ENCRYPTION_KEY}
@@ -143,6 +142,36 @@ services:
       - internal
 
   # ─────────────────────────────────────────────────────────────────────────
+  # Ollama — локальная LLM (opt-in в dev, обязательна в prod)
+  #
+  # В dev режиме запускается только если явно указан profile:
+  #   docker compose --profile local-llm up -d
+  #   make up-local-llm
+  #
+  # В production переопределяется в docker-compose.prod.yml (без profiles).
+  # ─────────────────────────────────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    profiles:
+      - local-llm
+    volumes:
+      - ollama_data:/root/.ollama
+    entrypoint: >
+      sh -c "ollama serve &
+             sleep 15 &&
+             ollama pull ${OLLAMA_MODEL:-llama3.1} &&
+             wait"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 120s
+    networks:
+      - internal
+
+  # ─────────────────────────────────────────────────────────────────────────
   # FastAPI Backend
   # ─────────────────────────────────────────────────────────────────────────
   backend:
@@ -153,7 +182,6 @@ services:
     environment:
       <<: *backend-env
     volumes:
-      - chroma_data:/app/chroma_db
       - model_cache:/app/.cache/huggingface # Кэш embedding-моделей
     depends_on:
       postgres:
@@ -187,7 +215,6 @@ services:
     environment:
       <<: *backend-env
     volumes:
-      - chroma_data:/app/chroma_db
       - model_cache:/app/.cache/huggingface
     depends_on:
       postgres:
@@ -305,7 +332,7 @@ volumes:
     driver: local
   rabbitmq_data:
     driver: local
-  chroma_data:
+  ollama_data:   # Ollama model weights (profile: local-llm / prod always)
     driver: local
   model_cache: # Кэш embedding-моделей (не удалять!)
     driver: local

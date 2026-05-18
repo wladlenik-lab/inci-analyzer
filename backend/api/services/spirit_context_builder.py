@@ -129,7 +129,7 @@ class SpiritContextBuilder:
                     lines.append(f"Чувствительность: {profile.sensitivity}")
 
                 if profile.pregnancy:
-                    lines.append("Беременность: Да")
+                    lines.append("⚠️ СТАТУС БЕРЕМЕННОСТИ: ДА (Строго проверять составы на ретиноиды и другие опасные компоненты)")
 
                 if profile.concerns:
                     concerns_str = ", ".join(str(c) for c in profile.concerns[:6])

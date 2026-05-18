@@ -3,7 +3,7 @@ Data Source Manager
 
 Coordinates multiple data sources with caching and fallback logic.
 Implements the architecture:
-1. Check ChromaDB cache first
+1. Check Redis cache first
 2. Query external APIs in parallel
 3. Fallback to local database if APIs unavailable
 4. Cache results for future use
@@ -86,7 +86,7 @@ class DataSourceManager:
             cached = await self._check_cache(cache_key)
             if cached:
                 cached["cache_hit"] = True
-                return MergedIngredientData(**cached)
+                return MergedIngredientData(**cached)  # Redis cache hit
 
         # 2. Query external APIs in parallel
         api_data = {}
@@ -103,9 +103,7 @@ class DataSourceManager:
         return merged
 
     async def _check_cache(self, cache_key: str) -> Optional[Dict]:
-        """
-        Check Redis for cached ingredient data.
-        """
+        """Check Redis for cached ingredient data (TTL: 7 days default)."""
         try:
             cached_data = await self.redis_client.get(f"ds_{cache_key}")
             if cached_data:

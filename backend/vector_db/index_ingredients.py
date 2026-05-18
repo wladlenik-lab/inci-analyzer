@@ -113,7 +113,7 @@ async def index_ingredients(mode: str = "full"):
     logger.info("Indexing Complete.")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="ChromaDB Ingredient Embedding Indexer")
+    parser = argparse.ArgumentParser(description="pgvector Ingredient Embedding Indexer")
     parser.add_argument("--mode", choices=["full", "incremental"], default="full", help="Indexing mode: full or incremental")
     args = parser.parse_args()
     

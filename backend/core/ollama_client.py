@@ -271,6 +271,72 @@ class OllamaManager:
             logger.error("OllamaManager.generate() failed: %s", exc)
             raise RuntimeError(f"Ollama generation error: {exc}") from exc
 
+    async def generate_stream(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        context: Optional[str] = None,
+        history: Optional[List[Dict[str, str]]] = None,
+        temperature: float = 0.7,
+        max_tokens: int = 500,
+    ):
+        """
+        Generate a streaming chat response using the local Ollama model.
+        Returns an async generator of string chunks.
+        """
+        if not _ollama_sdk_available or self.client is None:
+            raise RuntimeError(
+                "ollama Python SDK is not installed. "
+                "Install it with: pip install ollama"
+            )
+
+        messages: List[Dict[str, str]] = [
+            {"role": "system", "content": system_prompt},
+        ]
+
+        if context and context.strip():
+            messages.append({"role": "system", "content": context.strip()})
+
+        if history:
+            for msg in history:
+                messages.append(msg)
+
+        messages.append({"role": "user", "content": user_prompt})
+
+        try:
+            logger.info(
+                "OllamaManager: streaming from model=%s temperature=%.2f max_tokens=%d",
+                self.model,
+                temperature,
+                max_tokens,
+            )
+            response = await self.client.chat(
+                model=self.model,
+                messages=messages,
+                stream=True,
+                options={
+                    "temperature": temperature,
+                    "num_predict": max_tokens,
+                },
+            )
+            async for chunk in response:
+                yield chunk.message.content
+
+        except Exception as exc:
+            err_msg = str(exc).lower()
+            if any(
+                kw in err_msg
+                for kw in ("connect", "refused", "unreachable", "timeout", "network")
+            ):
+                raise RuntimeError(
+                    f"Ollama is not reachable at {settings.OLLAMA_URL}. "
+                    "Please make sure Ollama is running (`ollama serve`) "
+                    f"and the model '{self.model}' is pulled "
+                    f"(`ollama pull {self.model}`). Original error: {exc}"
+                ) from exc
+            logger.error("OllamaManager.generate_stream() failed: %s", exc)
+            raise RuntimeError(f"Ollama generation error: {exc}") from exc
+
     async def is_available(self) -> bool:
         """
         Ping the Ollama daemon to check whether it is reachable.

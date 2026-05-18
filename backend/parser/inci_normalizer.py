@@ -32,8 +32,6 @@ _redis_pool = redis.ConnectionPool.from_url(
 )
 redis_client = redis.Redis(connection_pool=_redis_pool)
 
-CHROMA_PATH = os.getenv("CHROMA_PATH", "./chroma_db")
-
 class INCINormalizer:
     def __init__(self, session: AsyncSession):
         self.session = session

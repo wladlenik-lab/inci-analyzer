@@ -39,7 +39,6 @@ class Settings(BaseSettings):
     # Ollama for background data enrichment (unlimited, local, free)
     OLLAMA_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.1"  # Local model for data ingestion scripts
-    CHROMA_PATH: str = "./chroma_db"
 
     # Embedding Configuration - FREE: SentenceTransformers (local, no API key needed)
     # DUAL-MODEL SETUP for optimal multi-language support:

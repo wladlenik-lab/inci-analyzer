@@ -23,6 +23,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from fastapi.security.utils import get_authorization_scheme_param
 from groq import AsyncGroq
 from jose import JWTError
@@ -194,19 +195,14 @@ def _build_system_prompt(context: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-async def _call_groq(
+async def _call_groq_stream(
     system_prompt: str,
     user_message: str,
     history: List[Dict[str, str]],
-) -> str:
+):
     """
-    Call the Groq API using the OpenAI-compatible client as a fallback when
-    Ollama is not available.
-
-    Raises
-    ------
-    RuntimeError
-        When no Groq API keys are configured or the call fails.
+    Call the Groq API using the OpenAI-compatible client with streaming.
+    Returns an async generator of string chunks.
     """
     api_key = groq_manager.get_current_key()
     if not api_key:
@@ -214,7 +210,6 @@ async def _call_groq(
 
     messages: List[Dict[str, str]] = [{"role": "system", "content": system_prompt}]
 
-    # Include sanitised conversation history (last 8 turns)
     for turn in history[-8:]:
         role = turn.get("role", "")
         content = (turn.get("content", "") or "").strip()[:800]
@@ -224,17 +219,24 @@ async def _call_groq(
     messages.append({"role": "user", "content": user_message})
 
     client = AsyncGroq(api_key=api_key)
-    completion = await asyncio.wait_for(
-        client.chat.completions.create(
-            model=settings.GROQ_MODEL,
-            messages=messages,  # type: ignore[arg-type]
-            temperature=0.3,
-            max_tokens=500,
-        ),
-        timeout=_GROQ_TIMEOUT_SECONDS,
-    )
-    groq_manager.record_request()
-    return (completion.choices[0].message.content or "").strip()
+    try:
+        completion = await asyncio.wait_for(
+            client.chat.completions.create(
+                model=settings.GROQ_MODEL,
+                messages=messages,  # type: ignore[arg-type]
+                temperature=0.3,
+                max_tokens=500,
+                stream=True,
+            ),
+            timeout=_GROQ_TIMEOUT_SECONDS,
+        )
+        groq_manager.record_request()
+        async for chunk in completion:
+            content = chunk.choices[0].delta.content
+            if content:
+                yield content
+    except Exception as exc:
+        raise RuntimeError(f"Groq streaming error: {exc}") from exc
 
 
 # ---------------------------------------------------------------------------
@@ -244,14 +246,10 @@ async def _call_groq(
 
 @router.post(
     "/chat",
-    response_model=SpiritChatResponse,
-    summary="Spirit AI chat",
+    summary="Spirit AI chat stream",
     description=(
-        "Send a message to Spirit AI — the cosmetic ingredient expert. "
-        "Authenticated users receive personalised context (skin type, "
-        "current analysis, cosmetic bag).  Anonymous users get a generic "
-        "expert answer.  Ollama (local) is used as the primary model with "
-        "Groq as an automatic fallback."
+        "Stream a response from Spirit AI using SSE (Server-Sent Events). "
+        "Returns a meta event with model/context info, followed by chunk events."
     ),
 )
 async def spirit_chat(
@@ -259,19 +257,9 @@ async def spirit_chat(
     request: Request,
     current_user: Optional[User] = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
-) -> SpiritChatResponse:
-    """
-    Spirit AI chat endpoint.
+):
+    import json
 
-    Flow
-    ----
-    1. Build personalised context from DB (skipped for anonymous users).
-    2. Inject context into ``SPIRIT_SYSTEM_PROMPT_v2``.
-    3. Try Ollama (local, unlimited).
-    4. On failure, fall back to Groq (if keys are configured).
-    5. Return ``{response, model_used, context_used}``.
-    """
-    # ── 1. Build context ──────────────────────────────────────────────
     context: str = ""
     context_used: bool = False
 
@@ -286,79 +274,75 @@ async def spirit_chat(
             )
             context_used = bool(context.strip())
         except Exception as exc:
-            # Context failure must never prevent a response
             logger.warning("spirit_chat: context build failed: %s", exc)
             context = ""
             context_used = False
 
-    # ── 2. Build system prompt ────────────────────────────────────────
     system_prompt = _build_system_prompt(context)
+    history = request_body.conversation_history or []
 
-    # ── 3. Attempt Ollama (primary) ───────────────────────────────────
-    ollama_available = await ollama_manager.is_available()
+    async def event_generator():
+        ollama_available = await ollama_manager.is_available()
+        
+        # Determine which stream to use
+        stream_generator = None
+        model_used = ""
 
-    if ollama_available:
-        try:
+        if ollama_available:
             history_msgs = []
-            if request_body.conversation_history:
-                turns = request_body.conversation_history[-8:]
-                for turn in turns:
-                    role = turn.get("role", "")
-                    content = (turn.get("content", "") or "").strip()[:800]
-                    if role in ("user", "assistant") and content:
-                        history_msgs.append({"role": role, "content": content})
+            for turn in history[-8:]:
+                role = turn.get("role", "")
+                content = (turn.get("content", "") or "").strip()[:800]
+                if role in ("user", "assistant") and content:
+                    history_msgs.append({"role": role, "content": content})
 
-            user_prompt = request_body.message
+            try:
+                stream_generator = ollama_manager.generate_stream(
+                    system_prompt=system_prompt,
+                    user_prompt=request_body.message,
+                    history=history_msgs,
+                    temperature=0.4,
+                    max_tokens=500,
+                )
+                model_used = f"ollama/{ollama_manager.model}"
+            except Exception as exc:
+                logger.warning("spirit_chat: Ollama generate_stream failed (%s)", exc)
+                stream_generator = None
 
-            answer = await ollama_manager.generate(
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                history=history_msgs,
-                # Context is already baked into system_prompt, not passed
-                # separately here to avoid duplicating tokens.
-                temperature=0.4,
-                max_tokens=500,
-            )
-            return SpiritChatResponse(
-                response=answer,
-                model_used=f"ollama/{ollama_manager.model}",
-                context_used=context_used,
-            )
-        except RuntimeError as exc:
-            # Ollama reported an error after initial ping succeeded
-            logger.warning(
-                "spirit_chat: Ollama generate() failed after ping (%s), "
-                "attempting Groq fallback",
-                exc,
-            )
+        # Fallback to Groq
+        if not stream_generator and settings.groq_api_keys_list:
+            try:
+                stream_generator = _call_groq_stream(system_prompt, request_body.message, history)
+                model_used = f"groq/{settings.GROQ_MODEL}"
+            except Exception as exc:
+                logger.error("spirit_chat: Groq fallback failed: %s", exc)
+                stream_generator = None
 
-    # ── 4. Groq fallback ──────────────────────────────────────────────
-    if settings.groq_api_keys_list:
+        if not stream_generator:
+            yield f"data: {json.dumps({'type': 'error', 'content': 'Извините, ИИ сервис временно недоступен.'})}\n\n"
+            return
+
+        # Send meta event
+        meta_payload = {
+            "type": "meta",
+            "model_used": model_used,
+            "context_used": context_used
+        }
+        yield f"data: {json.dumps(meta_payload)}\n\n"
+
+        # Send chunks
         try:
-            history = request_body.conversation_history or []
-            answer = await _call_groq(system_prompt, request_body.message, history)
-            return SpiritChatResponse(
-                response=answer,
-                model_used=f"groq/{settings.GROQ_MODEL}",
-                context_used=context_used,
-            )
+            async for chunk in stream_generator:
+                if chunk:
+                    yield f"data: {json.dumps({'type': 'chunk', 'content': chunk})}\n\n"
         except Exception as exc:
-            logger.error("spirit_chat: Groq fallback also failed: %s", exc)
+            logger.error("Error during streaming: %s", exc)
+            yield f"data: {json.dumps({'type': 'error', 'content': ' Ошибка генерации ответа.'})}\n\n"
 
-    # ── 5. Both backends unavailable ─────────────────────────────────
-    logger.error(
-        "spirit_chat: both Ollama and Groq are unavailable. "
-        "Ollama available=%s, Groq keys=%d",
-        ollama_available,
-        len(settings.groq_api_keys_list),
-    )
-    raise HTTPException(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        detail=(
-            "Спирит временно недоступен: ни локальный Ollama, ни облачный Groq "
-            "не смогли обработать запрос. Пожалуйста, попробуйте позже."
-        ),
-    )
+        # Send done event
+        yield f"data: {json.dumps({'type': 'done'})}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 
 # ---------------------------------------------------------------------------

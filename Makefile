@@ -23,7 +23,7 @@ s ?= backend
 DOMAIN ?= yourdomain.com
 EMAIL  ?= admin@yourdomain.com
 
-.PHONY: help up down build restart restart-one logs logs-all ps shell-backend shell-db shell-redis shell-nginx \
+.PHONY: help up up-local-llm down build restart restart-one logs logs-all ps shell-backend shell-db shell-redis shell-nginx \
         migrate migrate-down migrate-history migrate-new migrate-current \
         dump-db restore-db \
         admin-setup prometheus-auth inspect \
@@ -34,7 +34,7 @@ EMAIL  ?= admin@yourdomain.com
         test test-unit test-integration test-e2e test-e2e-ui test-security test-performance test-resilience test-coverage \
         celery-status celery-ping celery-queues celery-purge celery-restart \
         chroma-reindex chroma-stats chroma-wipe \
-        data-seed data-ingest-all data-ingest-cosing data-ingest-ewg data-ingest-obf data-download-sources data-enrich-llm data-generate-interactions \
+        data-seed data-ingest-all data-ingest-cosing data-ingest-ewg data-ingest-obf data-download-sources data-enrich-llm data-generate-interactions seed-critical-interactions \
         backup-all backup-db restore-db-file \
         update-embeddings update-embeddings-multilingual \
         dev-frontend dev-admin dev-backend-local install-deps build-frontend build-admin \
@@ -68,7 +68,12 @@ up: ## Запустить все сервисы в фоне
 	@echo "  📊  Grafana:    http://localhost:3001   (только localhost)"
 	@echo "  📈  Prometheus: http://localhost:9090   (только localhost)"
 	@echo "  🐇  RabbitMQ:   http://localhost:15672  (только localhost)"
+	@echo "  ℹ   Ollama:     не запущен (добавь: make up-local-llm)"
 	@echo ""
+
+up-local-llm: ## Запустить все сервисы + Ollama (локальная LLM, скачивает ~5GB)
+	$(COMPOSE) --profile local-llm up -d
+	@echo "✅  Сервисы запущены с Ollama (profile: local-llm)"
 
 build: ## Пересобрать образы и запустить
 	$(COMPOSE) up -d --build
@@ -376,6 +381,10 @@ data-enrich-llm: ## Обогатить данные с помощью LLM
 data-generate-interactions: ## Сгенерировать матрицу взаимодействий ингредиентов
 	$(COMPOSE) exec backend python backend/scripts/generate_interactions.py
 	@echo "✅  Матрица взаимодействий создана"
+
+seed-critical-interactions: ## Засеять evidence-based критические взаимодействия (идемпотентно)
+	$(COMPOSE) exec backend python -m backend.scripts.seed_critical_interactions
+	@echo "✅  Критические взаимодействия добавлены (idempotent)"
 
 
 # ─────────────────────────────────────────────────────────────────────────────

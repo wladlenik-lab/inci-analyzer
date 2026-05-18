@@ -78,16 +78,38 @@ async def _call_llm_json(system_prompt: str, user_prompt: str) -> dict:
 async def analyze_routine(req: RoutineAnalyzeReq):
     routine_name = "Утренняя" if req.routineType == "am" else "Вечерняя"
     context = f"{routine_name} рутина:\n\n"
+    
+    has_spf = False
+    has_actives = False
+    
     for idx, p in enumerate(req.products):
         context += f"{idx + 1}. {p.name} ({p.productType})\n"
+        
+        # Check for SPF
+        if "spf" in p.name.lower() or "sunscreen" in p.productType.lower() or "солнцезащит" in p.name.lower():
+            has_spf = True
+            
         if p.ingredients:
+            ing_names = [i.get('name', '').lower() for i in p.ingredients[:10]]
             context += f"   Ключевые ингредиенты: {', '.join([i.get('name', '') for i in p.ingredients[:5]])}\n"
             
-    system_prompt = "Ты эксперт по косметическим составам. Отвечай только в формате JSON."
+            # Check for actives
+            for ing in ing_names:
+                if any(active in ing for active in ["retinol", "retin", "acid", "кислота", "vitamin c", "ascorbic"]):
+                    has_actives = True
+            
+    system_prompt = "Ты эксперт-дерматолог по косметическим составам. Отвечай только в формате JSON."
+    
+    # HYBRID RULE-BASED INJECTIONS
+    hybrid_rules = ""
+    if req.routineType == "am" and has_actives and not has_spf:
+        hybrid_rules += "\nВНИМАНИЕ: В утренней рутине есть активные компоненты (кислоты/ретинол/витамин С), но НЕТ солнцезащитного крема (SPF). ТЫ ОБЯЗАН добавить 'sunscreen' в 'missingSteps' с важностью 'critical' и объяснить риск пигментации/ожогов."
+
     user_prompt = f"""
 Анализируй косметическую рутину и предоставь детальные рекомендации в формате JSON.
 Контекст рутин:
 {context}
+{hybrid_rules}
 
 Верни JSON:
 {{

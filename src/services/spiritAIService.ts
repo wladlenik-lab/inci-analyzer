@@ -68,16 +68,14 @@ class SpiritAIService {
     products: CosmeticBagItem[],
     routineType: RoutineType,
   ): Promise<RoutineAnalysis> {
-    try {
-      const response = await fetchWithAuth("/api/v1/routine-ai/routine", {
-        method: "POST",
-        body: JSON.stringify({ products, routineType }),
-      });
-      return await response.json();
-    } catch (error) {
-      console.error("Failed to parse AI response:", error);
-      return this.getFallbackAnalysis(products, routineType);
+    const response = await fetchWithAuth("/api/v1/routine-ai/routine", {
+      method: "POST",
+      body: JSON.stringify({ products, routineType }),
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to analyze routine: ${response.status}`);
     }
+    return await response.json();
   }
 
   async getPersonalizedAdvice(
@@ -85,16 +83,14 @@ class SpiritAIService {
     skinType?: string,
     concerns?: string[],
   ): Promise<PersonalizedAdvice> {
-    try {
-      const response = await fetchWithAuth("/api/v1/routine-ai/personalization", {
-        method: "POST",
-        body: JSON.stringify({ products, skinType, concerns }),
-      });
-      return await response.json();
-    } catch (error) {
-      console.error("Failed to parse personalization response:", error);
-      return this.getFallbackPersonalization();
+    const response = await fetchWithAuth("/api/v1/routine-ai/personalization", {
+      method: "POST",
+      body: JSON.stringify({ products, skinType, concerns }),
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to get personalization: ${response.status}`);
     }
+    return await response.json();
   }
 
   async getProductRecommendations(
@@ -109,16 +105,14 @@ class SpiritAIService {
       alternatives: string[];
     }[]
   > {
-    try {
-      const response = await fetchWithAuth("/api/v1/routine-ai/recommendations", {
-        method: "POST",
-        body: JSON.stringify({ currentProducts, goal, budget }),
-      });
-      return await response.json();
-    } catch (error) {
-      console.error("Failed to parse product recommendations:", error);
-      return this.getFallbackProductRecommendations();
+    const response = await fetchWithAuth("/api/v1/routine-ai/recommendations", {
+      method: "POST",
+      body: JSON.stringify({ currentProducts, goal, budget }),
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to get recommendations: ${response.status}`);
     }
+    return await response.json();
   }
 
   private buildRoutineContext(
@@ -183,94 +177,6 @@ class SpiritAIService {
     }
 
     return context;
-  }
-
-  private getFallbackAnalysis(
-    products: CosmeticBagItem[],
-    routineType: RoutineType,
-  ): RoutineAnalysis {
-    return {
-      overallScore: 70,
-      strengths: [
-        "Хорошее базовое очищение",
-        "Использование увлажняющих средств",
-      ],
-      concerns: [
-        "Возможны пропущенные шаги в рутине",
-        "Рекомендуется проверить совместимость продуктов",
-      ],
-      recommendations: [
-        {
-          id: "fallback_1",
-          type: "missing_step",
-          severity: "warning",
-          title: "Добавьте тонер",
-          description: "Тонер поможет сбалансировать pH кожи после очищения",
-          recommendation:
-            "Рекомендуется добавить тонер между очищением и сывороткой",
-          action: {
-            type: "add_product",
-            productType: "toner",
-          },
-        },
-      ],
-      optimalOrder: products.map((p) => p.name),
-      missingSteps: [
-        {
-          step: "toner",
-          importance: "recommended",
-          reason: "Балансирует pH и подготавливает кожу к последующему уходу",
-        },
-      ],
-      conflicts: [],
-      synergies: [],
-    };
-  }
-
-  private getFallbackPersonalization(): PersonalizedAdvice {
-    return {
-      concerns: ["Сухость", "Тусклый цвет лица"],
-      goals: ["Гидратация", "Сияние кожи"],
-      routineOptimizations: [
-        {
-          timing: "Утро и вечер",
-          frequency: "Ежедневно",
-          products: ["Увлажняющий крем", "Сыворотка с гиалуроновой кислотой"],
-        },
-      ],
-      lifestyleTips: [
-        "Пейте достаточно воды в течение дня",
-        "Используйте SPF каждый день",
-        "Высыпайтесь не менее 7-8 часов",
-      ],
-      seasonalAdjustments: [
-        {
-          season: "Зима",
-          changes: ["Увеличьте увлажнение", "Добавьте питательные масла"],
-        },
-      ],
-    };
-  }
-
-  private getFallbackProductRecommendations(): {
-    productType: ProductType;
-    reason: string;
-    keyIngredients: string[];
-    alternatives: string[];
-  }[] {
-    return [
-      {
-        productType: "serum",
-        reason:
-          "Сыворотка обеспечивает концентрированное уход для конкретных проблем кожи",
-        keyIngredients: ["Гиалуроновая кислота", "Витамин С", "Ниацинамид"],
-        alternatives: [
-          "Витаминная сыворотка",
-          "Увлажняющая сыворотка",
-          "Осветляющая сыворотка",
-        ],
-      },
-    ];
   }
 }
 

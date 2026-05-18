@@ -118,7 +118,7 @@ async def main():
     # via the scripts we wrote (e.g. "File not found. Skipping" logs)
     await run_pipeline()
     
-    # 4. ChromaDB Indexing
+    # 4. pgvector Indexing
     logger.info("Indexing items via Embeddings...")
     await index_ingredients(mode="full")
     

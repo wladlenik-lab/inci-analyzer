@@ -141,7 +141,8 @@ async def telegram_payment_webhook(request: Request):
     if "message" in update and "successful_payment" in update["message"]:
         payment = update["message"]["successful_payment"]
         payload: str = payment.get("invoice_payload", "")
-        await _activate_premium_from_payload(payload)
+        redis_client = getattr(request.app.state, "redis_client", None)
+        await _activate_premium_from_payload(payload, redis_client)
 
     return {"ok": True}
 
@@ -162,22 +163,43 @@ async def get_subscription_status(
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-async def _activate_premium_from_payload(payload: str) -> None:
+async def _activate_premium_from_payload(payload: str, redis_client) -> None:
     """Parse the invoice payload and flip ``User.is_premium`` to ``True``.
 
     Expected payload format: ``user_<id>_plan_<monthly|yearly>``
     """
+    from datetime import datetime, timedelta, timezone
+
     try:
         parts = payload.split("_")
         user_idx = parts.index("user")
         user_id = int(parts[user_idx + 1])
+        
+        plan_idx = parts.index("plan")
+        plan = parts[plan_idx + 1]
 
         async with AsyncSessionLocal() as db:
             result = await db.execute(select(User).where(User.id == user_id))
             user = result.scalar_one_or_none()
             if user:
                 user.is_premium = True
+                user.premium_source = "telegram"
+                
+                now = datetime.now(timezone.utc)
+                if plan == "yearly":
+                    user.premium_ends_at = now + timedelta(days=365)
+                else:
+                    user.premium_ends_at = now + timedelta(days=30)
+
                 await db.commit()
+                
+                # Update Redis cache so rate limits are lifted immediately
+                if redis_client:
+                    try:
+                        await redis_client.set(f"user_tier:{user_id}", "premium", ex=86400)
+                    except Exception as redis_exc:
+                        logger.warning("Failed to update user_tier in Redis: %s", redis_exc)
+
                 logger.info(
                     "Activated premium for user_id=%s (payload=%r)", user_id, payload
                 )
