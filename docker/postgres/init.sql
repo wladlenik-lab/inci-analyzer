@@ -5,6 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";   -- UUID generation
 CREATE EXTENSION IF NOT EXISTS "pg_trgm";     -- Trigram matching for fuzzy search
 CREATE EXTENSION IF NOT EXISTS "unaccent";    -- Accent-insensitive search (for INCI names)
+CREATE EXTENSION IF NOT EXISTS "vector";      -- pgvector: vector similarity search
 
 -- Set timezone
 SET timezone = 'UTC';

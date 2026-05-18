@@ -73,8 +73,9 @@ COPY --from=admin-builder /admin/dist /app/admin-dist
 # Директории для certbot (Let's Encrypt webroot challenge)
 RUN mkdir -p /var/www/certbot /etc/letsencrypt
 
-# Проверяем конфиг nginx перед запуском
-RUN nginx -t
+# NOTE: nginx -t is intentionally omitted here because upstream hosts
+# (e.g. "backend") only resolve at runtime inside the Docker Compose network,
+# not at image-build time. The config is validated on container startup.
 
 # PWA + API (80/443), Admin Panel (5174 — только localhost)
 EXPOSE 80 443 5174

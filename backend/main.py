@@ -175,7 +175,7 @@ def create_app() -> FastAPI:
         # Shutdown: close all resources
         # Close Redis client
         if hasattr(app.state, "redis_client") and app.state.redis_client:
-            await app.state.redis_client.aclose()
+            await app.state.redis_client.close()
         # Close DB engine
         await engine.dispose()
 
