@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, Camera, Image as ImageIcon, ScanLine } from 'lucide-react';
 import { useAppStore } from '../store';
-import { analyzeTextThroughAPI, analyzePhotoThroughAPI, compressImage, fetchBarcodeProduct, recognizeFrontPhotoObject } from '../services';
+import { analyzeTextThroughAPI, analyzePhotoThroughAPI, compressImage, fetchBarcodeProduct } from '../services';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { ScannerModal, PhotoScannerModal } from '../components/scanner';
@@ -20,7 +20,6 @@ export function InputScreen() {
   
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [isPhotoScannerOpen, setIsPhotoScannerOpen] = useState(false);
-  const [scannerIntent, setScannerIntent] = useState<'inci' | 'front'>('inci');
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isBarcodeLoading, setIsBarcodeLoading] = useState(false);
 
@@ -76,13 +75,12 @@ export function InputScreen() {
     setIsScannerOpen(true);
   };
 
-  const startPhotoScanner = async (intent: 'inci' | 'front') => {
+  const startPhotoScanner = async () => {
     setIsActionSheetOpen(false);
     if (!navigator.onLine) {
       addToast(t('input.noInternetPhoto'), "error");
       return;
     }
-    setScannerIntent(intent);
     setIsPhotoScannerOpen(true);
   };
 
@@ -113,35 +111,6 @@ export function InputScreen() {
     }
   };
 
-  const processFrontRecognition = async (base64Image: string) => {
-     setIsAnalyzing(true);
-     setProgressText(t('input.recognizingProduct'));
-     try {
-         // Need to convert base64Image to File for the API client
-         const res = await fetch(base64Image);
-         const blob = await res.blob();
-         const file = new File([blob], "front.jpg", { type: "image/jpeg" });
-
-         const result = await recognizeFrontPhotoObject(file);
-
-         if (result.ingredientsText) {
-             setText(result.ingredientsText);
-             addToast(t('input.recognizedSuccess', { brand: result.brand || '', product: result.productName || '' }), 'success');
-         } else {
-             if (result.productName) {
-                 addToast(t('input.recognizedNoIngredients', { brand: result.brand || '', product: result.productName || '' }), 'warning');
-             } else {
-                 addToast(t('input.recognitionFailed'), 'error');
-             }
-         }
-     } catch(err: any) {
-         console.error("Front recognition error:", err);
-         addToast(t('input.searchError'), "error");
-     } finally {
-         setIsAnalyzing(false);
-     }
-  };
-
   const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -162,11 +131,7 @@ export function InputScreen() {
   };
 
   const handlePhotoRecognized = async (base64Image: string) => {
-    if (scannerIntent === 'front') {
-        await processFrontRecognition(base64Image);
-    } else {
-        await processPhotoAnalysis(base64Image);
-    }
+    await processPhotoAnalysis(base64Image);
   };
 
   const handleScan = async (barcode: string) => {
@@ -398,20 +363,7 @@ export function InputScreen() {
               
               <div className="space-y-2 mb-4">
                 <button 
-                  onClick={() => startPhotoScanner('front')}
-                  className="w-full bg-surface border border-border-main rounded-2xl p-4 flex items-center text-left active:bg-surface-secondary transition-colors"
-                >
-                  <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center mr-4 shrink-0">
-                    <ScanLine size={24} className="text-indigo-500" />
-                  </div>
-                  <div>
-                    <h4 className="font-sans font-semibold text-[16px] text-text-primary">{t('input.scanFront')}</h4>
-                    <p className="font-sans text-[13px] text-text-secondary">{t('input.scanFrontSub')}</p>
-                  </div>
-                </button>
-
-                <button 
-                  onClick={() => startPhotoScanner('inci')}
+                  onClick={startPhotoScanner}
                   className="w-full bg-surface border border-border-main rounded-2xl p-4 flex items-center text-left active:bg-surface-secondary transition-colors"
                 >
                   <div className="w-12 h-12 bg-primary-light rounded-xl flex items-center justify-center mr-4 shrink-0">

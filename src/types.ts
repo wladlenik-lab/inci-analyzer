@@ -15,6 +15,18 @@ export type AppScreen =
 export type SkinType = "oily" | "dry" | "sensitive" | "combination" | "normal";
 export type CategoryType = "face" | "hair";
 
+export type SubscriptionTier = "free" | "pro" | "premium";
+
+export interface SubscriptionPlan {
+  tier: SubscriptionTier;
+  label: string;
+  priceStars: number;
+  priceLabel: string;
+  description: string;
+  features: string[];
+  highlighted?: boolean;
+}
+
 export interface Subcategory {
   id: string;
   title: string;
@@ -200,7 +212,23 @@ export interface User {
 export interface SpiritAnswer {
   answer: string;
   cached: boolean;
-  source: "groq" | "fallback";
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
+  source: "groq" | "ollama" | "gemini" | "fallback";
+=======
+  source: "backend" | "fallback";
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
+=======
+  source: "backend" | "fallback";
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
+=======
+  source: "backend" | "fallback";
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
+=======
+  source: "backend" | "fallback";
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
 }
 
 export interface FrontScanResult {

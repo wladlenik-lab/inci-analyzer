@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
-import { analyzeCosmeticBag } from "../services";
+import { analyzeCosmeticBagLocally } from "../services";
 import { RoutineIntelligenceCard } from "../components/routine";
 import {
   ArrowLeft,
@@ -328,100 +328,7 @@ export function CosmeticBagResultScreen() {
 
       try {
         setLoading(true);
-        const result = await analyzeCosmeticBag({
-          items: cosmeticBag.map((item) => ({
-            id: item.id,
-            name: item.name,
-            product_type: item.productType,
-            ingredients: item.ingredients,
-            time_of_day: item.timeOfDay,
-          })),
-          skin_type: profile.skinType,
-          concerns: profile.concerns,
-          is_pregnant: profile.pregnancy,
-          strict_mode: profile.strictMode,
-        });
-
-        // Convert API response to our type (snake_case to camelCase)
-        const analysis: CosmeticBagAnalysis = {
-          overallScore: result.overall_score,
-          compatibilityScore: result.compatibility_score,
-          goalCoverage: result.goal_coverage,
-          conflicts: result.conflicts,
-          synergies: result.synergies,
-          missingSteps: result.missing_steps.map((s) => ({
-            step: s.step,
-            importance: s.importance,
-            reason: s.reason,
-            suggestedProducts: s.suggested_products,
-          })),
-          routineOrder: {
-            am: result.routine_order.am.map((r) => ({
-              productId: r.product_id,
-              step: r.step,
-              waitTime: r.wait_time,
-            })),
-            pm: result.routine_order.pm.map((r) => ({
-              productId: r.product_id,
-              step: r.step,
-              waitTime: r.wait_time,
-            })),
-          },
-          weeklySchedule: result.weekly_schedule,
-          skinTypeMatch: result.skin_type_match,
-          concernsAddressed: result.concerns_addressed,
-          concernsMissed: result.concerns_missed,
-          // v2: Routine intelligence overlay (overlap / layering /
-          // photostability / seasonal). Optional — backend may omit on
-          // legacy responses.
-          intelligence: result.intelligence
-            ? {
-                overlaps: (result.intelligence.overlaps || []).map((o: any) => ({
-                  activeClass: o.active_class,
-                  labelRu: o.label_ru,
-                  products: o.products || [],
-                  severity: o.severity,
-                  adviceRu: o.advice_ru || "",
-                })),
-                amLayering: (result.intelligence.am_layering || []).map((s: any) => ({
-                  order: s.order,
-                  productName: s.product_name,
-                  layerLabelRu: s.layer_label_ru,
-                  waitSeconds: s.wait_seconds,
-                  noteRu: s.note_ru,
-                })),
-                pmLayering: (result.intelligence.pm_layering || []).map((s: any) => ({
-                  order: s.order,
-                  productName: s.product_name,
-                  layerLabelRu: s.layer_label_ru,
-                  waitSeconds: s.wait_seconds,
-                  noteRu: s.note_ru,
-                })),
-                photostabilityWarnings: (
-                  result.intelligence.photostability_warnings || []
-                ).map((w: any) => ({
-                  productName: w.product_name,
-                  issueRu: w.issue_ru,
-                  severity: w.severity,
-                })),
-                seasonal: result.intelligence.seasonal
-                  ? {
-                      season: result.intelligence.seasonal.season,
-                      notes: result.intelligence.seasonal.notes || [],
-                    }
-                  : null,
-              }
-            : undefined,
-          // Legacy fields
-          items: cosmeticBag,
-          selectedGoal: "hydration",
-          goalLabel: "Увлажнение",
-          missingActives: [],
-          duplicateActives: [],
-          recommendations: result.recommendations,
-          aiConclusion: result.ai_conclusion,
-        };
-
+        const analysis = analyzeCosmeticBagLocally(cosmeticBag, profile);
         setCosmeticBagAnalysis(analysis);
       } catch (err: any) {
         setError(err.message || "Ошибка анализа");

@@ -1,3 +1,3 @@
 export * from './apiClient';
 export * from './offlineQueue';
-export * from './spiritAIService';
+export * from './localAnalysisService';

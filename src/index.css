@@ -46,6 +46,42 @@
     --color-border-light: #f0f0f0;
 }
 
+.dark {
+    --color-primary: #d4b896;
+    --color-primary-dark: #b89a7a;
+    --color-primary-light: #3d352a;
+
+    --color-background: #121212;
+    --color-surface: #1e1e1e;
+    --color-surface-secondary: #2a2a2a;
+
+    --color-text-primary: #f0f0f0;
+    --color-text-secondary: #a0a0a0;
+    --color-text-tertiary: #707070;
+    --color-text-on-primary: #121212;
+
+    --color-status-good: #66bb6a;
+    --color-status-good-light: #1b2e1c;
+    --color-status-good-border: #2e5c30;
+
+    --color-status-warning: #ffa726;
+    --color-status-warning-light: #2e220a;
+    --color-status-warning-border: #5c4510;
+
+    --color-status-danger: #ef5350;
+    --color-status-danger-light: #2e0a0a;
+    --color-status-danger-border: #5c1515;
+
+    --color-status-info: #42a5f5;
+    --color-status-info-light: #0a1e2e;
+
+    --color-status-unknown: #bdbdbd;
+    --color-status-unknown-light: #2a2a2a;
+
+    --color-border-main: #333333;
+    --color-border-light: #2a2a2a;
+}
+
 @layer base {
     html {
         height: 100%;

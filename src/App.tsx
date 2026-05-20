@@ -32,7 +32,6 @@ const HistoryScreen = lazyNamed(() => import("./screens/HistoryScreen"), "Histor
 const ProfileScreen = lazyNamed(() => import("./screens/ProfileScreen"), "ProfileScreen");
 const CosmeticBagScreen = lazyNamed(() => import("./screens/CosmeticBagScreen"), "CosmeticBagScreen");
 const CosmeticBagResultScreen = lazyNamed(() => import("./screens/CosmeticBagResultScreen"), "CosmeticBagResultScreen");
-const RoutineEditorScreen = lazyNamed(() => import("./screens/RoutineEditorScreen"), "RoutineEditorScreen");
 const ProgressScreen = lazyNamed(() => import("./screens/ProgressScreen"), "ProgressScreen");
 
 const ScreenFallback = () => (
@@ -173,10 +172,6 @@ export default function App() {
                 <Route
                   path="/cosmeticbag-result"
                   element={<CosmeticBagResultScreen />}
-                />
-                <Route
-                  path="/cosmeticbag/edit"
-                  element={<RoutineEditorScreen />}
                 />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </>

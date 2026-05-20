@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType } from '../../types';
-import { parseCosmeticBagComposition } from '../../services';
+import { parseRawCompositionLocally } from '../../services';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',
@@ -39,7 +39,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
       // Если изменился состав, парсим его
       let ingredients = product.ingredients;
       if (rawComposition.trim() && rawComposition !== product.rawComposition) {
-        const result = await parseCosmeticBagComposition(rawComposition);
+        const result = parseRawCompositionLocally(rawComposition);
         ingredients = result.ingredients;
       }
 

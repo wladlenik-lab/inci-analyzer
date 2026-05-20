@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 import { ArrowLeft, Plus, X, GitCompare, AlertTriangle, CheckCircle2 } from 'lucide-react';
-import { analyzeRoutineThroughAPI, analyzeShelfThroughAPI } from '../services';
+import { compareProductsLocally, analyzeHistoryShelfLocally } from '../services';
 import { RoutineComparisonResult, AnalysisResult, ShelfAnalysisResult } from '../types';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
@@ -46,10 +46,10 @@ export function RoutineScreen() {
     setError(null);
     try {
       if (mode === 'routine') {
-        const result = await analyzeRoutineThroughAPI(selectedItems.map(i => i.id), profile);
+        const result = compareProductsLocally(selectedItems[0], selectedItems[1]);
         setRoutineResult(result);
       } else {
-        const result = await analyzeShelfThroughAPI(selectedItems.map(i => i.id), profile);
+        const result = analyzeHistoryShelfLocally(selectedItems);
         setShelfResult(result);
       }
     } catch (e) {

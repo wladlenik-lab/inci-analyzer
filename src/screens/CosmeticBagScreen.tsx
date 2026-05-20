@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { useAppStore } from '../store';
-import { Sparkles, Plus, User } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import type { RoutineType } from '../types';
-import { RoutineBoard, AddProductModal as AddProductModalComponent, PersonalizedAdvice } from '../components/routine';
+import React, { useState } from "react";
+import { useAppStore } from "../store";
+import { Sparkles, Plus, User, Sun, Moon } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import type { RoutineType } from "../types";
+import { RoutineBoard, AddProductModal as AddProductModalComponent, PersonalizedAdvice } from "../components/routine";
 
 export function CosmeticBagScreen() {
   const { cosmeticBag } = useAppStore();
@@ -30,8 +30,8 @@ export function CosmeticBagScreen() {
       <div className="px-4 py-4 bg-surface border-b border-border-main shadow-sm">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-primary">Моя косметичка</h1>
-            <p className="text-sm text-secondary mt-1">
+            <h1 className="font-serif font-bold text-[22px] text-text-primary">Моя косметичка</h1>
+            <p className="font-sans text-[13px] text-text-secondary mt-1">
               Утренний и вечерний уход
             </p>
           </div>
@@ -39,13 +39,13 @@ export function CosmeticBagScreen() {
             {cosmeticBag.length > 0 && (
               <button
                 onClick={() => setShowPersonalizedAdvice(true)}
-                className="p-2 bg-linear-to-br from-pink-500 to-purple-500 text-white rounded-lg hover:from-pink-600 hover:to-purple-600 transition-all duration-200 shadow-sm"
+                className="p-2.5 bg-primary text-text-on-primary rounded-xl active:scale-95 transition-transform shadow-sm"
                 title="Персональные советы"
               >
-                <User className="w-5 h-5" />
+                <User size={18} />
               </button>
             )}
-            <div className="text-xs text-white bg-primary px-3 py-1.5 rounded-full font-medium shadow-sm">
+            <div className="text-xs text-text-on-primary bg-primary px-3 py-1.5 rounded-full font-medium shadow-sm">
               {cosmeticBag.length} продуктов
             </div>
           </div>
@@ -57,30 +57,26 @@ export function CosmeticBagScreen() {
         <button
           onClick={() => setActiveTab('am')}
           className={`flex-1 py-3 flex items-center justify-center space-x-2 transition-colors ${
-            activeTab === 'am' 
-              ? 'text-primary border-b-2 border-primary bg-[#FAF8F5]' 
-              : 'text-text-tertiary hover:bg-[#FAF8F5]'
+            activeTab === 'am'
+              ? 'text-primary border-b-2 border-primary bg-primary-light'
+              : 'text-text-tertiary hover:bg-surface-secondary'
           }`}
         >
-          <div className="w-5 h-5 rounded-full bg-linear-to-br from-yellow-400 to-orange-500 text-white flex items-center justify-center">
-            <span className="text-xs font-bold">У</span>
-          </div>
-          <span className="font-medium">Утро</span>
-          <span className="text-xs bg-[#E8E0D8] text-[#666666] px-2 py-0.5 rounded-full">{amCount}</span>
+          <Sun size={16} className={activeTab === 'am' ? 'text-primary' : 'text-text-tertiary'} />
+          <span className="font-sans font-medium text-[14px]">Утро</span>
+          <span className="text-xs bg-surface-secondary text-text-secondary px-2 py-0.5 rounded-full font-sans">{amCount}</span>
         </button>
         <button
           onClick={() => setActiveTab('pm')}
           className={`flex-1 py-3 flex items-center justify-center space-x-2 transition-colors ${
-            activeTab === 'pm' 
-              ? 'text-primary border-b-2 border-primary bg-[#FAF8F5]' 
-              : 'text-text-tertiary hover:bg-[#FAF8F5]'
+            activeTab === 'pm'
+              ? 'text-primary border-b-2 border-primary bg-primary-light'
+              : 'text-text-tertiary hover:bg-surface-secondary'
           }`}
         >
-          <div className="w-5 h-5 rounded-full bg-linear-to-br from-indigo-400 to-purple-600 text-white flex items-center justify-center">
-            <span className="text-xs font-bold">В</span>
-          </div>
-          <span className="font-medium">Вечер</span>
-          <span className="text-xs bg-[#E8E0D8] text-[#666666] px-2 py-0.5 rounded-full">{pmCount}</span>
+          <Moon size={16} className={activeTab === 'pm' ? 'text-primary' : 'text-text-tertiary'} />
+          <span className="font-sans font-medium text-[14px]">Вечер</span>
+          <span className="text-xs bg-surface-secondary text-text-secondary px-2 py-0.5 rounded-full font-sans">{pmCount}</span>
         </button>
       </div>
 

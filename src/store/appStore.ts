@@ -41,6 +41,10 @@ interface AppState {
   cosmeticBag: CosmeticBagItem[];
   cosmeticBagAnalysis: CosmeticBagAnalysis | null;
 
+  subscriptionTier: import("../types").SubscriptionTier;
+  subscriptionExpiry: string | null;
+  setSubscriptionTier: (tier: import("../types").SubscriptionTier, expiry?: string | null) => void;
+
   toasts: ToastMessage[];
   addToast: (
     message: string,
@@ -118,6 +122,8 @@ export const useAppStore = create<AppState>()(
       isAuthenticated: false,
       cosmeticBag: [],
       cosmeticBagAnalysis: null,
+      subscriptionTier: "free",
+      subscriptionExpiry: null,
 
       toasts: [],
       addToast: (message, type = "info", duration = 3000, action) =>
@@ -396,6 +402,12 @@ export const useAppStore = create<AppState>()(
         set({
           cosmeticBagAnalysis: analysis,
         }),
+
+      setSubscriptionTier: (tier, expiry) =>
+        set({
+          subscriptionTier: tier,
+          subscriptionExpiry: expiry || null,
+        }),
     }),
     {
       name: "inci-analyzer-storage",
@@ -407,6 +419,8 @@ export const useAppStore = create<AppState>()(
         privacyAcceptedDate: state.privacyAcceptedDate,
         privacyVersion: state.privacyVersion,
         cosmeticBag: state.cosmeticBag,
+        subscriptionTier: state.subscriptionTier,
+        subscriptionExpiry: state.subscriptionExpiry,
       }),
     },
   ),

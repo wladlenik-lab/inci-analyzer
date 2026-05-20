@@ -323,48 +323,15 @@ const getProductTypeId = (subcat: Subcategory): number => {
   return map[subcat.id] || 11;
 };
 
+import { analyzeProductLocally } from "./localAnalysisService";
+
 export async function analyzeTextThroughAPI(
   text: string,
   productType: Subcategory,
   profile: UserProfile,
 ) {
-  try {
-    const response = await fetchWithAuth("/api/v1/analyze/text", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ingredients_text: text,
-        product_type_id: getProductTypeId(productType),
-        skin_type: profile.skinType,
-        is_pregnant: profile.pregnancy,
-        strict_mode: profile.strictMode,
-        sensitivity: profile.sensitivity,
-        concerns: profile.concerns,
-      }),
-    });
-
-    if (!response.ok) {
-      let errMsg = `Server returned ${response.status} ${response.statusText}`;
-      try {
-        const errJson = await response.json();
-        if (errJson && errJson.detail) {
-          errMsg =
-            typeof errJson.detail === "string"
-              ? errJson.detail
-              : JSON.stringify(errJson.detail);
-        }
-      } catch (e) {
-        // Failed to parse json, keep status
-      }
-
-      throw new Error(errMsg);
-    }
-
-    const data = await response.json();
-    return mapBackendResponseToAnalysisResult(data, text, productType, false);
-  } catch (err: any) {
-    throw err;
-  }
+  // Local analysis replaces backend AI
+  return analyzeProductLocally(text, productType.id, productType.title, profile);
 }
 
 export async function analyzePhotoThroughAPI(
@@ -372,72 +339,11 @@ export async function analyzePhotoThroughAPI(
   productType: Subcategory,
   profile: UserProfile,
 ) {
-  // Pre-filter: Check if image contains text before sending to server
-  const textDetection = await detectTextInImage(base64Image);
-
-  if (!textDetection.hasText) {
-    throw new Error(
-      "На фото не обнаружен текст. Пожалуйста, сфотографируйте этикетку с составом крупным планом.",
-    );
-  }
-
-  const base64Data = base64Image.replace(
-    /^data:image\/(png|jpeg|jpg);base64,/,
-    "",
+  // Local-only mode: photo OCR requires backend AI which has been removed.
+  // Prompt user to type the composition manually.
+  throw new Error(
+    "Анализ фото временно недоступен без сервера. Пожалуйста, введите состав вручную или используйте сканер штрих-кода.",
   );
-
-  const formData = new FormData();
-  // base64 to File
-  const byteCharacters = atob(base64Data);
-  const byteNumbers = new Array(byteCharacters.length);
-  for (let i = 0; i < byteCharacters.length; i++) {
-    byteNumbers[i] = byteCharacters.charCodeAt(i);
-  }
-  const byteArray = new Uint8Array(byteNumbers);
-  const file = new File([byteArray], "image.jpg", { type: "image/jpeg" });
-
-  formData.append("file", file);
-  formData.append("product_type_id", getProductTypeId(productType).toString());
-  if (profile.skinType) {
-    formData.append("skin_type", profile.skinType);
-  }
-  formData.append("is_pregnant", profile.pregnancy.toString());
-  formData.append("strict_mode", profile.strictMode.toString());
-  formData.append("sensitivity", profile.sensitivity);
-  for (const concern of profile.concerns) {
-    formData.append("concerns", concern);
-  }
-
-  try {
-    const response = await fetchWithAuth("/api/v1/analyze/photo", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!response.ok) {
-      let errMsg = `Server returned ${response.status} ${response.statusText}`;
-      try {
-        const errJson = await response.json();
-        if (errJson && errJson.detail) {
-          errMsg =
-            typeof errJson.detail === "string"
-              ? errJson.detail
-              : JSON.stringify(errJson.detail);
-        }
-      } catch (e) {}
-      throw new Error(errMsg);
-    }
-
-    const data = await response.json();
-    return mapBackendResponseToAnalysisResult(
-      data,
-      "Фотография",
-      productType,
-      true,
-    );
-  } catch (err: any) {
-    throw err;
-  }
 }
 
 export async function fetchBarcodeProduct(barcode: string) {
@@ -466,122 +372,6 @@ export async function fetchBarcodeProduct(barcode: string) {
   }
 }
 
-export async function recognizeFrontPhotoObject(file: File) {
-  try {
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const response = await fetchWithAuth("/api/v1/analyze/recognize_front", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!response.ok) {
-      let errMsg = `Server returned ${response.status}`;
-      try {
-        const errJson = await response.json();
-        errMsg = errJson.detail || errMsg;
-      } catch (e) {}
-      throw new Error(errMsg);
-    }
-    const data = await response.json();
-    return {
-      brand: data.brand || "",
-      productName: data.product_name || "",
-      productTypeClue: data.product_type_clue || "",
-      ingredientsText: data.ingredients_text || "",
-    };
-  } catch (err: any) {
-    throw err;
-  }
-}
-
-export async function analyzeRoutineThroughAPI(
-  analysisIds: string[],
-  profile: UserProfile,
-) {
-  try {
-    const response = await fetchWithAuth("/api/v1/analyze/routine", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        analysis_ids: analysisIds.map((id) => parseInt(id, 10)),
-        skin_type: profile.skinType,
-        is_pregnant: profile.pregnancy,
-        strict_mode: profile.strictMode,
-        sensitivity: profile.sensitivity,
-        concerns: profile.concerns,
-      }),
-    });
-
-    if (!response.ok) {
-      let errMsg = `Server returned ${response.status} ${response.statusText}`;
-      try {
-        const errJson = await response.json();
-        if (errJson && errJson.detail) {
-          errMsg =
-            typeof errJson.detail === "string"
-              ? errJson.detail
-              : JSON.stringify(errJson.detail);
-        }
-      } catch (e) {}
-
-      throw new Error(errMsg);
-    }
-
-    const data = await response.json();
-    return {
-      overallCompatibility: data.overall_compatibility || 10,
-      compatibilityLabel: data.compatibility_label || "Хорошая совместимость",
-      conflicts: data.conflicts || [],
-      synergies: data.synergies || [],
-      aiConclusion: data.ai_conclusion || "",
-      actionPlan: data.action_plan || [],
-    };
-  } catch (err: any) {
-    throw err;
-  }
-}
-
-export async function analyzeShelfThroughAPI(
-  analysisIds: string[],
-  profile: UserProfile,
-): Promise<ShelfAnalysisResult> {
-  const response = await fetchWithAuth("/api/v1/analyze/shelf", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      analysis_ids: analysisIds.map((id) => parseInt(id, 10)),
-      skin_type: profile.skinType,
-      is_pregnant: profile.pregnancy,
-      strict_mode: profile.strictMode,
-      sensitivity: profile.sensitivity,
-      concerns: profile.concerns,
-    }),
-  });
-  if (!response.ok) {
-    let errMsg = `Server returned ${response.status} ${response.statusText}`;
-    try {
-      const errJson = await response.json();
-      if (errJson?.detail)
-        errMsg =
-          typeof errJson.detail === "string"
-            ? errJson.detail
-            : JSON.stringify(errJson.detail);
-    } catch (e) {}
-    throw new Error(errMsg);
-  }
-  const data = await response.json();
-  return {
-    shelfScore: data.shelf_score || 0,
-    summary: data.summary || "",
-    conflicts: data.conflicts || [],
-    synergies: data.synergies || [],
-    duplicateActives: data.duplicate_actives || [],
-    missingSteps: data.missing_steps || [],
-    recommendations: data.recommendations || [],
-  };
-}
 
 const SPIRIT_CACHE_TTL_MS = 15 * 60 * 1000;
 const SPIRIT_CLIENT_KEY = "inci-spirit-client-id";
@@ -599,6 +389,95 @@ function getSpiritClientId() {
   return id;
 }
 
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+function buildSpiritPrompt(question: string, history: SpiritChatMessage[]): string {
+  const systemPrompt = `Ты — Spirit, эксперт по косметическим ингредиентам INCI. Твоя задача — отвечать кратко, понятно и по существу на вопросы о составах косметики. Если пользователь спрашивает об ингредиенте — опиши его действие, безопасность и с чем совместим. Если о беременности — чётко укажи, безопасен ли компонент. Не давай медицинских диагнозов. Отвечай на русском языке.`;
+  const recentHistory = history.slice(-4).map((h) => `${h.role === "user" ? "Пользователь" : "Spirit"}: ${h.content}`).join("\n");
+  return `${systemPrompt}\n\n${recentHistory ? recentHistory + "\n\n" : ""}Пользователь: ${question}\n\nSpirit:`;
+}
+
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+function generateLocalSpiritResponse(question: string): string {
+  const lower = question.toLowerCase();
+  // Try to find ingredient mentions
+  const { INGREDIENTS_DB } = require("../data/ingredientsDatabase");
+  for (const ing of INGREDIENTS_DB) {
+    const names = [ing.name, ...(ing.aliases || [])];
+    if (names.some((n) => lower.includes(n.toLowerCase()))) {
+      const safe = ing.pregnancySafe ? "✅ Безопасен при беременности" : "❌ Не рекомендуется при беременности";
+      return `${ing.name}: ${ing.description}\n\nРейтинг: ${ing.rating === "good" ? "👍 Хороший" : ing.rating === "warning" ? "⚠️ Требует внимания" : "👎 Проблемный"}.\n${safe}.\nТипичная концентрация: ${ing.typicalConcentration}.\n\n${ing.notes}`;
+    }
+  }
+
+  // Generic responses for common patterns
+  if (lower.includes("ретинол") || lower.includes("retinol")) {
+    return "Ретинол (витамин A) — золотой стандарт анти-эйджа. Стимулирует коллаген, ускоряет обновление клеток, борется с акне.\n\n⚠️ Важно:\n• Только вечером (фоточувствителен)\n• Нельзя при беременности\n• Не смешивать с кислотами в одной рутине\n• Обязателен SPF 30+ днём\n• Начинайте с 0.1% 2–3 раза в неделю";
+  }
+  if (lower.includes("ниацинамид") || lower.includes("niacinamide")) {
+    return "Ниацинамид (витамин B3) — универсальный актив.\n\n✅ Действие:\n• Укрепляет барьер кожи\n• Регулирует сало\n• Сужает поры\n• Выравнивает тон\n• Антиоксидант\n\n💡 Совместим почти со всем. Не смешивать только с чистой L-Ascorbic Acid в одном продукте. Безопасен при беременности.";
+  }
+  if (lower.includes("кислот") || lower.includes("glycolic") || lower.includes("salicylic")) {
+    return "Кислоты в косметике делятся на:\n\n• AHA (гликолевая, молочная) — отшелушивают поверхность, осветляют. Только вечером.\n• BHA (салициловая) — растворяет в поре, противовоспалительная. Для жирной кожи.\n• PHA (глюконолактон) — самые мягкие, подходят для чувствительной.\n\n⚠️ Не смешивать с ретиноидами в одной рутине. Обязателен SPF.";
+  }
+  if (lower.includes("беремен") || lower.includes("pregnanc")) {
+    return "При беременности избегайте:\n\n❌ Ретиноиды (ретинол, третиноин, адапален)\n❌ Салициловая кислота в высоких концентрациях\n❌ Гидрохинон\n❌ Эфирные масла (особенно розмарин, лаванда)\n\n✅ Безопасны:\n• Ниацинамид\n• Азелаиновая кислота\n• Гиалуроновая кислота\n• Керамиды\n• Витамин C\n• Цинк оксид (физический SPF)";
+  }
+  if (lower.includes("порядок") || lower.includes("слои") || lower.includes("layer")) {
+    return "Правильный порядок нанесения (от жидкого к плотному):\n\n1. Очищение\n2. Тонер / Эссенция\n3. Сыворотка (активы)\n4. Крем (увлажнение)\n5. Масло / SPF (утром)\n\n💡 Подождите 1–2 минуты между слоями. Не смешивайте ретинол и кислоты в одном уходе.";
+  }
+
+  return `Привет! Я Spirit — твой помощник по косметическим ингредиентам.\n\nСейчас я работаю в локальном режиме без подключения к ИИ-серверу. Могу ответить на вопросы о популярных компонентах (ретинол, ниацинамид, кислоты, SPF и др.).\n\nЗадай конкретный вопрос — например, «что такое ниацинамид» или «можно ли ретинол при беременности».`;
+}
+
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+async function tryGeminiAPI(question: string, history: SpiritChatMessage[]): Promise<SpiritAnswer | null> {
+  const apiKey = localStorage.getItem("gemini_api_key");
+  if (!apiKey) return null;
+
+  try {
+    const prompt = buildSpiritPrompt(question, history);
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 512 },
+        }),
+      },
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    if (!text) return null;
+    return { answer: text.trim(), cached: false, source: "gemini" };
+  } catch {
+    return null;
+  }
+}
+
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
 export async function askSpiritAssistant(
   question: string,
   profile: UserProfile,
@@ -607,99 +486,109 @@ export async function askSpiritAssistant(
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
 
-  // Prepare standard access token logic manually since fetchWithAuth doesn't easily support streams yet
-  let token = localStorage.getItem("accessToken");
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  // 1. Try backend (if user has Ollama configured on their backend)
+  try {
+    const token = getAccessToken();
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
 
-  const response = await fetch("/api/v1/spirit/chat", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      message: normalized,
-      conversation_history: history
-        .map((item) => ({ role: item.role, content: item.content }))
-        .slice(-8),
-      include_history: true
-    }),
-  });
+    const response = await fetch("/api/v1/spirit/chat", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        message: normalized,
+        conversation_history: history
+          .map((item) => ({ role: item.role, content: item.content }))
+          .slice(-8),
+        include_history: true,
+      }),
+    });
 
-  if (response.status === 401) {
-    // Attempt token refresh
-    try {
-      const refreshRes = await fetch("/api/v1/auth/refresh", { method: "POST" });
-      if (refreshRes.ok) {
-        const refreshData = await refreshRes.json();
-        localStorage.setItem("accessToken", refreshData.access_token);
-        headers["Authorization"] = `Bearer ${refreshData.access_token}`;
-        
-        // Retry
-        const retryResponse = await fetch("/api/v1/spirit/chat", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            message: normalized,
-            conversation_history: history
-              .map((item) => ({ role: item.role, content: item.content }))
-              .slice(-8),
-            include_history: true
-          }),
-        });
-        
-        if (!retryResponse.ok) throw new Error("Retry failed");
-        return await handleSpiritStream(retryResponse, onChunk);
-      }
-    } catch (e) {
-      throw new Error("Authentication failed");
-    }
-  }
-
-  if (!response.ok) {
-    throw new Error(`Server returned ${response.status}`);
-  }
-
-  return await handleSpiritStream(response, onChunk);
-}
-
-async function handleSpiritStream(response: Response, onChunk?: (text: string) => void): Promise<SpiritAnswer> {
-  if (!response.body) throw new Error("No response body");
-  
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let fullAnswer = "";
-  let modelUsed: "fallback" | "groq" = "fallback";
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    
-    const chunk = decoder.decode(value, { stream: true });
-    const lines = chunk.split("\n\n");
-    
-    for (const line of lines) {
-      if (line.startsWith("data: ")) {
-        try {
-          const data = JSON.parse(line.substring(6));
-          if (data.type === "meta") {
-            modelUsed = data.model_used === "groq" ? "groq" : "fallback";
-          } else if (data.type === "chunk") {
-            fullAnswer += data.content;
-            if (onChunk) onChunk(data.content);
-          } else if (data.type === "error") {
-            console.error("Stream error:", data.content);
+    if (response.ok) {
+      // Backend streaming
+      if (response.body && onChunk) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let fullAnswer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const chunk = decoder.decode(value, { stream: true });
+          const lines = chunk.split("\n\n");
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const data = JSON.parse(line.substring(6));
+                if (data.type === "chunk") {
+                  fullAnswer += data.content;
+                  onChunk(data.content);
+                }
+              } catch {}
+            }
           }
-        } catch (e) {
-          // ignore parse errors for partial chunks
         }
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+        return { answer: fullAnswer, cached: false, source: "ollama" };
       }
+      const data = await response.json();
+      return { answer: data.answer || "", cached: false, source: "ollama" };
+=======
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+        return { answer: fullAnswer, cached: false, source: "backend" };
+      }
+      const data = await response.json();
+      return { answer: data.answer || "", cached: false, source: "backend" };
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+        return { answer: fullAnswer, cached: false, source: "backend" };
+      }
+      const data = await response.json();
+      return { answer: data.answer || "", cached: false, source: "backend" };
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
     }
+  } catch {
+    // Backend unavailable — proceed to fallback
   }
 
-  return {
-    answer: fullAnswer,
-    cached: false,
-    source: modelUsed,
-  };
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
+  // 2. Try Gemini API directly
+  const geminiResult = await tryGeminiAPI(normalized, history);
+  if (geminiResult) {
+    if (onChunk) onChunk(geminiResult.answer);
+    return geminiResult;
+  }
+
+  // 3. Local fallback
+=======
+  // 2. Local fallback
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+  // 2. Local fallback
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+  // 2. Local fallback
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+=======
+  // 2. Local fallback
+>>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
+  const localAnswer = generateLocalSpiritResponse(normalized);
+  if (onChunk) onChunk(localAnswer);
+  return { answer: localAnswer, cached: false, source: "fallback" };
 }
 
 const PROGRESS_CLIENT_KEY = "inci-progress-client-id";
@@ -768,132 +657,6 @@ export async function deleteProgressEntries(): Promise<number> {
     throw new Error(`Cannot delete progress: ${response.status}`);
   const data = await response.json();
   return Number(data?.deleted || 0);
-}
-
-// Cosmetic Bag API
-export async function parseCosmeticBagComposition(
-  rawComposition: string,
-  productType?: string,
-): Promise<{ ingredients: Ingredient[]; summary: any }> {
-  const response = await fetchWithAuth("/api/v1/cosmeticbag/parse", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      raw_composition: rawComposition,
-      product_type: productType,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.detail || "Failed to parse composition");
-  }
-
-  return response.json();
-}
-
-export interface CosmeticBagAnalysisRequest {
-  items: {
-    id: string;
-    name: string;
-    product_type: string;
-    ingredients: Ingredient[];
-    time_of_day: string;
-  }[];
-  skin_type?: string;
-  concerns?: string[];
-  is_pregnant?: boolean;
-  strict_mode?: boolean;
-}
-
-export interface CosmeticBagAnalysisResponse {
-  overall_score: number;
-  compatibility_score: number;
-  goal_coverage: number;
-  conflicts: {
-    severity: "critical" | "warning" | "info";
-    products: string[];
-    reason: string;
-    recommendation: string;
-  }[];
-  synergies: {
-    products: string[];
-    benefit: string;
-    mechanism: string;
-  }[];
-  missing_steps: {
-    step: string;
-    importance: "critical" | "recommended";
-    reason: string;
-    suggested_products: string[];
-  }[];
-  routine_order: {
-    am: { product_id: string; step: number; wait_time?: number }[];
-    pm: { product_id: string; step: number; wait_time?: number }[];
-  };
-  weekly_schedule: {
-    day: string;
-    am: string[];
-    pm: string[];
-    notes?: string;
-  }[];
-  skin_type_match: number;
-  concerns_addressed: string[];
-  concerns_missed: string[];
-  recommendations: string[];
-  ai_conclusion?: string;
-  /** v2: routine intelligence overlay — overlap detection / layering /
-   *  photostability / seasonal advice. Optional, missing on legacy
-   *  responses. */
-  intelligence?: {
-    overlaps: {
-      active_class: string;
-      label_ru: string;
-      products: string[];
-      severity: "low" | "medium" | "high";
-      advice_ru: string;
-    }[];
-    am_layering: {
-      order: number;
-      product_name: string;
-      layer_label_ru: string;
-      wait_seconds: number;
-      note_ru?: string | null;
-    }[];
-    pm_layering: {
-      order: number;
-      product_name: string;
-      layer_label_ru: string;
-      wait_seconds: number;
-      note_ru?: string | null;
-    }[];
-    photostability_warnings: {
-      product_name: string;
-      issue_ru: string;
-      severity: "low" | "medium" | "high";
-    }[];
-    seasonal: {
-      season: "winter" | "spring" | "summer" | "autumn";
-      notes: string[];
-    } | null;
-  };
-}
-
-export async function analyzeCosmeticBag(
-  request: CosmeticBagAnalysisRequest,
-): Promise<CosmeticBagAnalysisResponse> {
-  const response = await fetchWithAuth("/api/v1/cosmeticbag/analyze", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-  });
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.detail || "Failed to analyze cosmetic bag");
-  }
-
-  return response.json();
 }
 
 // ===== GDPR / Account self-service (Section 2 PR-J) =====

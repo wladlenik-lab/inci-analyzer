@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
-import { parseCosmeticBagComposition } from '../../services';
+import { parseRawCompositionLocally } from '../../services';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',
@@ -46,7 +46,7 @@ export function AddProductModal({ routineType, onClose }: AddProductModalProps) 
     setStep('analyzing');
 
     try {
-      const result = await parseCosmeticBagComposition(rawComposition.trim(), productType);
+      const result = parseRawCompositionLocally(rawComposition.trim(), productType);
       setParsedIngredients(result.ingredients || []);
       setParseSummary(result.summary || null);
       setStep('review');

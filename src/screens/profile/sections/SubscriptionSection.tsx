@@ -1,50 +1,62 @@
-import { Star } from 'lucide-react';
-import type { UserProfile } from '../../../types';
+import { Star, ChevronRight } from 'lucide-react';
+import { useAppStore } from '../../../store';
+import type { UserProfile, SubscriptionTier } from '../../../types';
 
-const TELEGRAM_URL = 'https://t.me/your_telegram_username';
+const TIER_LABELS: Record<SubscriptionTier, string> = {
+  free: "Базовый",
+  pro: "Pro",
+  premium: "Premium",
+};
+
+const TIER_COLORS: Record<SubscriptionTier, string> = {
+  free: "bg-status-unknown-light text-status-unknown",
+  pro: "bg-primary-light text-primary",
+  premium: "bg-status-warning-light text-status-warning",
+};
 
 type Translator = (key: string) => any;
 
 interface Props {
   profile: UserProfile;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   t: Translator;
+  onOpenPlans: () => void;
 }
 
-/**
- * "Управление подпиской" group: Premium upgrade button (Telegram).
- *
- * The previous "leaving the app" warning modal was removed — tapping
- * the CTA now jumps straight to Telegram via ``window.open``.  Modal
- * leave-confirmations are an anti-pattern for outbound links and the
- * audit (TZ §2) explicitly called for inline navigation here.
- */
-export function SubscriptionSection({ profile }: Props) {
+export function SubscriptionSection({ profile, onOpenPlans }: Props) {
+  const { subscriptionTier, subscriptionExpiry } = useAppStore();
+  const isExpired = subscriptionExpiry ? new Date(subscriptionExpiry) < new Date() : false;
+
   return (
     <div className="mt-6">
       <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
-        Управление подпиской
+        Подписка
       </h3>
       <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-4">
-          <div className="flex items-center mb-2">
-            <Star size={20} className="text-[#FFC107] mr-2 fill-[#FFC107]" />
-            <span className="font-sans font-semibold text-[16px] text-text-primary">INCI Premium</span>
+        <button
+          onClick={() => {
+            if (profile.haptics && navigator.vibrate) navigator.vibrate(10);
+            onOpenPlans();
+          }}
+          className="w-full p-4 flex items-center justify-between text-left active:scale-[0.99] transition-transform"
+        >
+          <div className="flex items-center space-x-3">
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${TIER_COLORS[subscriptionTier]}`}>
+              <Star size={18} />
+            </div>
+            <div>
+              <p className="font-sans font-semibold text-[16px] text-text-primary">{TIER_LABELS[subscriptionTier]}</p>
+              {subscriptionTier !== "free" && subscriptionExpiry && !isExpired && (
+                <p className="font-sans text-[12px] text-text-secondary">
+                  до {new Date(subscriptionExpiry).toLocaleDateString("ru-RU")}
+                </p>
+              )}
+              {subscriptionTier !== "free" && isExpired && (
+                <p className="font-sans text-[12px] text-status-danger">Подписка истекла</p>
+              )}
+            </div>
           </div>
-          <p className="font-sans text-[14px] text-text-secondary mb-4 leading-relaxed">
-            Безлимитный AI-анализ, сохранение истории и персональная умная косметичка.
-          </p>
-
-          <button
-            onClick={() => {
-              if (profile.haptics && navigator.vibrate) navigator.vibrate(10);
-              window.open(TELEGRAM_URL, '_blank', 'noopener,noreferrer');
-            }}
-            className="w-full h-[52px] bg-primary text-white rounded-2xl flex flex-row items-center justify-center gap-2 active:scale-95 transition-transform"
-          >
-            <span className="font-sans font-medium text-[15px]">Оформить через Telegram</span>
-          </button>
-        </div>
+          <ChevronRight size={20} className="text-text-tertiary" />
+        </button>
       </div>
     </div>
   );

@@ -21,6 +21,7 @@ import {
   ClearCacheModal,
   DeleteAccountModal,
 } from './profile';
+import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans';
 
 /**
  * Profile screen — orchestrator.
@@ -45,6 +46,7 @@ export function ProfileScreen() {
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
 
   // Apply the chosen theme to the document root so the rest of the
   // app (and any tailwind ``dark:`` variants) react to changes
@@ -154,9 +156,23 @@ export function ProfileScreen() {
         onDeleteAccount={() => setDeleteAccountOpen(true)}
       />
 
-      <SubscriptionSection profile={profile} t={t} />
+      <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
 
       <VersionFooter t={t} />
+
+      {plansOpen && (
+        <div className="fixed inset-0 z-50 bg-background">
+          <div className="absolute top-0 left-0 right-0 pt-safe">
+            <button
+              onClick={() => setPlansOpen(false)}
+              className="m-4 px-4 py-2 bg-surface border border-border-main rounded-xl text-text-primary font-sans text-[14px]"
+            >
+              Назад
+            </button>
+          </div>
+          <SubscriptionPlans onClose={() => setPlansOpen(false)} />
+        </div>
+      )}
 
       <LegalModal which={legalModal} onClose={() => setLegalModal(null)} t={t} />
 
