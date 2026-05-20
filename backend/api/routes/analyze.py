@@ -30,7 +30,8 @@ from backend.core.config import settings
 from backend.core.db import get_db
 from backend.data_sources import DataSourceManager, get_ingredient_data
 from backend.models.models import Analysis, InputType, ProductType, SkinType, User
-from backend.ocr.photo_analyzer import PhotoAnalyzer
+# OCR removed - photo analysis disabled
+# from backend.ocr.photo_analyzer import PhotoAnalyzer
 from backend.parser.inci_parser import INCIParser
 from backend.scoring.restrictions import RestrictionsScorer
 from backend.scoring.scoring_engine import ScoringEngine

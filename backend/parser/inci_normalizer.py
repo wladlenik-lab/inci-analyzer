@@ -134,25 +134,25 @@ class INCINormalizer:
                         await self._cache_result(cache_key, ing.id, IdentificationMethod.fuzzy, raw_clean)
                         return ing, IdentificationMethod.fuzzy
 
-# 4. Semantic search pgvector
-        try:
-            from backend.vector_db.embedding_generator import EmbeddingGenerator
-            embeddings = await EmbeddingGenerator.generate_embeddings([raw_clean])
-            if embeddings:
-                query_vector = embeddings[0]
-                
-                # Use L2 distance for semantic search
-                stmt = select(Ingredient).where(Ingredient.embedding != None).order_by(Ingredient.embedding.l2_distance(query_vector)).limit(1)
-                async with self._lock:
-                    r = await self.session.execute(stmt)
-                    ing = r.scalar_one_or_none()
-                if ing:
-                    # We assume the closest is a match. Ideally, we would filter by a threshold,
-                    # but pgvector order_by doesn't return the distance directly without extra select fields.
-                    await self._cache_result(cache_key, ing.id, IdentificationMethod.semantic, raw_clean)
-                    return ing, IdentificationMethod.semantic
-        except Exception as e:
-            logger.error(f"pgvector Query Error: {e}")
+# 4. Semantic search pgvector - DISABLED (vector_db module removed)
+#        try:
+#            from backend.vector_db.embedding_generator import EmbeddingGenerator
+#            embeddings = await EmbeddingGenerator.generate_embeddings([raw_clean])
+#            if embeddings:
+#                query_vector = embeddings[0]
+#
+#                # Use L2 distance for semantic search
+#                stmt = select(Ingredient).where(Ingredient.embedding != None).order_by(Ingredient.embedding.l2_distance(query_vector)).limit(1)
+#                async with self._lock:
+#                    r = await self.session.execute(stmt)
+#                    ing = r.scalar_one_or_none()
+#                if ing:
+#                    # We assume the closest is a match. Ideally, we would filter by a threshold,
+#                    # but pgvector order_by doesn't return the distance directly without extra select fields.
+#                    await self._cache_result(cache_key, ing.id, IdentificationMethod.semantic, raw_clean)
+#                    return ing, IdentificationMethod.semantic
+#        except Exception as e:
+#            logger.warning(f"Semantic search failed: {e}")
 
         # 5. LLM Request
         try:

@@ -5,7 +5,8 @@ from backend.models.models import Ingredient
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-from backend.vector_db.embedding_generator import EmbeddingGenerator
+# Vector DB removed - embeddings no longer needed
+# from backend.vector_db.embedding_generator import EmbeddingGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -47,17 +48,18 @@ class VectorIndexUpdater:
             if ing.description:
                 embedding_text += f"Description: {ing.description}"
 
-            # 3. Generate Embedding using local sentence-transformers
-            try:
-                embeddings = await EmbeddingGenerator.generate_embeddings([embedding_text])
-                embedding_vector = embeddings[0]
-            except Exception as e:
-                logger.error(f"Failed to generate embedding: {e}")
-                return
-            
-            # 4. Insert into pgvector
-            ing.embedding = embedding_vector
-            await session.commit()
+            # 3. Generate Embedding using local sentence-transformers - DISABLED
+            # Vector DB removed, embeddings no longer generated
+            # try:
+            #     embeddings = await EmbeddingGenerator.generate_embeddings([embedding_text])
+            #     embedding_vector = embeddings[0]
+            # except Exception as e:
+            #     logger.error(f"Failed to generate embedding: {e}")
+            #     return
+            #
+            # # 4. Insert into pgvector
+            # ing.embedding = embedding_vector
+            # await session.commit()
             
             # 5. Invalidate search cache
             # Any previously cached "Not found" or outdated searches in Redis should be wiped

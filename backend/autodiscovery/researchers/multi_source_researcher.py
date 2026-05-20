@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.autodiscovery.researchers.pubchem_fetcher import PubChemFetcher
 from backend.autodiscovery.researchers.pubmed_fetcher import PubMedFetcher
 from backend.autodiscovery.researchers.cosing_searcher import CosIngSearcher
-from backend.autodiscovery.researchers.llm_researcher import LLMResearcher
+# LLM module removed - LLMResearcher no longer available
+# from backend.autodiscovery.researchers.llm_researcher import LLMResearcher
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,8 @@ class MultiSourceResearcher:
         self.pubchem = PubChemFetcher()
         self.pubmed = PubMedFetcher()
         self.cosing = CosIngSearcher()
-        self.llm = LLMResearcher()
+        # LLM module removed - LLMResearcher disabled
+        # self.llm = LLMResearcher()
         
     async def research(self, raw_name: str, session: AsyncSession) -> Dict[str, Any]:
         """
@@ -45,12 +47,13 @@ class MultiSourceResearcher:
             if isinstance(res, Exception):
                 source = ["PubChem", "PubMed", "CosIng"][idx]
                 logger.error(f"Error fetching from {source}: {res}")
-                
-        # 2. Sequential LLM execution (needs data from above)
-        llm_data = await self.llm.fill_gaps(raw_name, pubchem_data, pubmed_data, cosing_data)
-        
+
+        # 2. Sequential LLM execution (needs data from above) - DISABLED
+        # llm_data = await self.llm.fill_gaps(raw_name, pubchem_data, pubmed_data, cosing_data)
+        llm_data = {}
+
         logger.info(f"[MultiSourceResearcher] Finished research for: {raw_name}")
-        
+
         return {
             "pubchem": pubchem_data,
             "pubmed": pubmed_data,

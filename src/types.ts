@@ -212,23 +212,7 @@ export interface User {
 export interface SpiritAnswer {
   answer: string;
   cached: boolean;
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/types.ts
-  source: "groq" | "ollama" | "gemini" | "fallback";
-=======
   source: "backend" | "fallback";
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
-=======
-  source: "backend" | "fallback";
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
-=======
-  source: "backend" | "fallback";
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
-=======
-  source: "backend" | "fallback";
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/types.ts
 }
 
 export interface FrontScanResult {

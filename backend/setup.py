@@ -12,7 +12,8 @@ from sqlalchemy.future import select
 from backend.core.db import AsyncSessionLocal, engine
 from backend.models.models import ProductType, ProductCategory, ScoringWeight
 from backend.scripts.run_ingestion import run_pipeline
-from backend.vector_db.index_ingredients import index_ingredients
+# Vector DB removed - migrated to local analysis
+# from backend.vector_db.index_ingredients import index_ingredients
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)

@@ -389,24 +389,6 @@ function getSpiritClientId() {
   return id;
 }
 
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-function buildSpiritPrompt(question: string, history: SpiritChatMessage[]): string {
-  const systemPrompt = `Ты — Spirit, эксперт по косметическим ингредиентам INCI. Твоя задача — отвечать кратко, понятно и по существу на вопросы о составах косметики. Если пользователь спрашивает об ингредиенте — опиши его действие, безопасность и с чем совместим. Если о беременности — чётко укажи, безопасен ли компонент. Не давай медицинских диагнозов. Отвечай на русском языке.`;
-  const recentHistory = history.slice(-4).map((h) => `${h.role === "user" ? "Пользователь" : "Spirit"}: ${h.content}`).join("\n");
-  return `${systemPrompt}\n\n${recentHistory ? recentHistory + "\n\n" : ""}Пользователь: ${question}\n\nSpirit:`;
-}
-
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
 function generateLocalSpiritResponse(question: string): string {
   const lower = question.toLowerCase();
   // Try to find ingredient mentions
@@ -439,45 +421,6 @@ function generateLocalSpiritResponse(question: string): string {
   return `Привет! Я Spirit — твой помощник по косметическим ингредиентам.\n\nСейчас я работаю в локальном режиме без подключения к ИИ-серверу. Могу ответить на вопросы о популярных компонентах (ретинол, ниацинамид, кислоты, SPF и др.).\n\nЗадай конкретный вопрос — например, «что такое ниацинамид» или «можно ли ретинол при беременности».`;
 }
 
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-async function tryGeminiAPI(question: string, history: SpiritChatMessage[]): Promise<SpiritAnswer | null> {
-  const apiKey = localStorage.getItem("gemini_api_key");
-  if (!apiKey) return null;
-
-  try {
-    const prompt = buildSpiritPrompt(question, history);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 512 },
-        }),
-      },
-    );
-    if (!res.ok) return null;
-    const data = await res.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    if (!text) return null;
-    return { answer: text.trim(), cached: false, source: "gemini" };
-  } catch {
-    return null;
-  }
-}
-
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
 export async function askSpiritAssistant(
   question: string,
   profile: UserProfile,
@@ -527,65 +470,16 @@ export async function askSpiritAssistant(
             }
           }
         }
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-        return { answer: fullAnswer, cached: false, source: "ollama" };
-      }
-      const data = await response.json();
-      return { answer: data.answer || "", cached: false, source: "ollama" };
-=======
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
         return { answer: fullAnswer, cached: false, source: "backend" };
       }
       const data = await response.json();
       return { answer: data.answer || "", cached: false, source: "backend" };
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
-        return { answer: fullAnswer, cached: false, source: "backend" };
-      }
-      const data = await response.json();
-      return { answer: data.answer || "", cached: false, source: "backend" };
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
     }
   } catch {
     // Backend unavailable — proceed to fallback
   }
 
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-<<<<<<< C:/Users/MSI-notebook/OneDrive/Рабочий стол/inci-analyzer-—-состав/src/services/apiClient.ts
-  // 2. Try Gemini API directly
-  const geminiResult = await tryGeminiAPI(normalized, history);
-  if (geminiResult) {
-    if (onChunk) onChunk(geminiResult.answer);
-    return geminiResult;
-  }
-
-  // 3. Local fallback
-=======
   // 2. Local fallback
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
-  // 2. Local fallback
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
-  // 2. Local fallback
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
-=======
-  // 2. Local fallback
->>>>>>> C:/Users/MSI-notebook/.windsurf/worktrees/inci-analyzer-—-состав/inci-analyzer-—-состав-0c58ca27/src/services/apiClient.ts
   const localAnswer = generateLocalSpiritResponse(normalized);
   if (onChunk) onChunk(localAnswer);
   return { answer: localAnswer, cached: false, source: "fallback" };

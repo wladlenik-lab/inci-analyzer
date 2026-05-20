@@ -12,7 +12,8 @@ from backend.autodiscovery.aggregator import DataAggregator
 from backend.autodiscovery.validator import QualityValidator
 from backend.autodiscovery.confidence_evaluator import ConfidenceEvaluator
 from backend.autodiscovery.database_writer import DatabaseWriter
-from backend.autodiscovery.vector_index_updater import VectorIndexUpdater
+# Vector DB removed - VectorIndexUpdater no longer needed
+# from backend.autodiscovery.vector_index_updater import VectorIndexUpdater
 from backend.autodiscovery.interaction_mapper import InteractionMapper
 from backend.autodiscovery.review_queue import ReviewQueue
 from backend.autodiscovery.models import ReviewQueueItem
@@ -27,7 +28,8 @@ class IngredientDiscoveryOrchestrator:
     def __init__(self):
         self.redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
         self.researcher = MultiSourceResearcher()
-        self.vector_updater = VectorIndexUpdater()
+        # Vector DB removed - vector_updater disabled
+        # self.vector_updater = VectorIndexUpdater()
         self.interaction_mapper = InteractionMapper()
         self.review_queue = ReviewQueue()
         
@@ -91,7 +93,8 @@ class IngredientDiscoveryOrchestrator:
                     await self.interaction_mapper.process_interactions(session, ing_id, aggregated_data.inci_name or raw_name, synergies, conflicts)
                     
                     # 7. Vector DB Index Update
-                    await self.vector_updater.update(session, ing_id)
+                    # Vector DB removed - vector_updater disabled
+                    # await self.vector_updater.update(session, ing_id)
 
         except Exception as e:
             logger.error(f"[Discovery] Fatal Error during pipeline for '{raw_name}': {e}")

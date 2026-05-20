@@ -4,7 +4,8 @@ import logging
 from backend.scripts.ingest_cosing import ingest_cosing
 from backend.scripts.ingest_obf import ingest_obf
 from backend.scripts.ingest_ewg import ingest_ewg
-from backend.scripts.enrich_with_llm import enrich_with_llm
+# LLM module removed - enrich_with_llm no longer available
+# from backend.scripts.enrich_with_llm import enrich_with_llm
 from backend.scripts.generate_interactions import generate_interactions
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -23,10 +24,10 @@ async def run_pipeline():
     
     # 3. Match and update EWG scores
     await ingest_ewg()
-    
-    # 4. Enrich missing analytical data via LLM
-    await enrich_with_llm()
-    
+
+    # 4. Enrich missing analytical data via LLM - DISABLED (LLM module removed)
+    # await enrich_with_llm()
+
     # 5. Build relations/interactions graph
     await generate_interactions()
     
