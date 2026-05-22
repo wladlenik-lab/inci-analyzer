@@ -14,7 +14,7 @@
 | **База данных** | Supabase (PostgreSQL) | Пользователи, история, косметичка, прогресс |
 | **Auth** | Supabase Auth | JWT, OAuth (Telegram, Email) |
 | **Storage** | Supabase Storage | Фото составов |
-| **Backend** | Python (FastAPI) — *минимальный* | Telegram webhooks, admin, прокси к Supabase |
+| **AI LLM** | Ollama (self-hosted) | Spirit-ассистент и AI-заключения |
 | **Платежи** | Telegram Stars | Подписки Free / Pro / Premium |
 
 **Что убрано и почему:**
@@ -24,6 +24,8 @@
 - ❌ **ChromaDB / Embeddings** — векторный поиск не нужен при локальной базе ингредиентов.
 - ❌ **Redis + RabbitMQ + Celery** — Supabase сам масштабируется, очереди не нужны.
 - ❌ **Docker Compose** — разработка через `npm run dev` + Supabase CLI (или прямое облако).
+- ❌ **Python FastAPI backend** — полностью удалён. Telegram webhook перенесён в Supabase Edge Functions.
+- ❌ **Admin-frontend** — удалён, admin-функционал встроен в основной frontend.
 
 ---
 
@@ -155,7 +157,7 @@ TELEGRAM_WEBHOOK_SECRET=...
 npm run dev
 ```
 
-Откроется на `http://localhost:5173`. Vite проксирует `/api` на `http://127.0.0.1:8000` (если backend запущен).
+Откроется на `http://localhost:5173`. Vite проксирует `/ollama` на `http://localhost:11434` для локальной LLM.
 
 ---
 
@@ -198,37 +200,20 @@ src/
 
 ---
 
-## Backend (Python FastAPI)
+## Ollama (AI LLM)
 
-> **Backend больше не нужен для основного функционала.** Весь анализ и база данных работают на фронтенде и в Supabase.
->
-> **Python-backend оставлен только для:**
-> - Telegram webhook (приём платежей Stars)
-> - Admin-функций (если нужны)
-> - Дополнительной валидации / проксирования
+Единственный LLM-провайдер — **Ollama** (self-hosted). Рекомендуется развернуть на **Oracle Cloud Free Tier VPS** (ARM Ampere A1):
 
-Запуск (опционально):
+1. Создай instance ARM Ampere A1 (4 OCPU, 24 GB RAM — бесплатно).
+2. Установи Ollama и скачай модель:
+   ```bash
+   curl -fsSL https://ollama.com/install.sh | sh
+   ollama pull llama3.1
+   ```
+3. Открой порт 11434 и задай `OLLAMA_HOST=0.0.0.0`.
+4. В `.env` укажи `OLLAMA_URL=https://<your-oracle-ip>:11434`.
 
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-```
-
-**Что удалено из backend:**
-- `backend/llm/` — Groq, Ollama провайдеры
-- `backend/ocr/` — Tesseract OCR
-- `backend/vector_db/` — ChromaDB
-- `backend/tasks/` — Celery задачи
-- `backend/tessdata/` — языковые модели Tesseract
-
-**Что оставлено:**
-- `backend/api/routes/auth.py` — авторизация (можно мигрировать на Supabase Auth)
-- `backend/api/routes/cosmetic_bag.py` — CRUD косметички
-- `backend/api/routes/progress.py` — прогресс ухода
-- `backend/api/routes/payments.py` — Telegram Stars webhook
-- `backend/api/routes/spirit.py` — чат-эндпоинт (fallback на локальные ответы)
-- `backend/api/routes/users.py` — управление пользователями
+Для локальной разработки Ollama доступен по умолчанию на `http://localhost:11434`.
 
 ---
 
@@ -247,18 +232,9 @@ npm run build
 
 Проект уже в облаке. Дополнительный деплой не требуется.
 
-### Backend (опционально)
+### Supabase Edge Functions (Telegram webhook)
 
-Если нужен Telegram webhook, задеплой на любой VPS / Railway / Render:
-
-```bash
-cd backend
-pip install -r requirements.txt
-# Установи переменные окружения из .env
-uvicorn main:app --host 0.0.0.0 --port 8000
-```
-
-Или используй **Supabase Edge Functions** для webhook'ов и избавься от Python-backend полностью.
+Telegram Stars webhook реализован как Supabase Edge Function. См. `supabase/functions/telegram-webhook/`.
 
 ---
 

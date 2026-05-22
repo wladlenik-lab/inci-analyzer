@@ -3,15 +3,13 @@ import { useAppStore } from "../store";
 import { Sparkles, Plus, User, Sun, Moon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { RoutineType } from "../types";
-import { RoutineBoard, AddProductModal as AddProductModalComponent, PersonalizedAdvice } from "../components/routine";
+import { RoutineBoard, AddProductModal as AddProductModalComponent } from "../components/routine";
 
 export function CosmeticBagScreen() {
   const { cosmeticBag } = useAppStore();
   const navigate = useNavigate();
   const [showAddModal, setShowAddModal] = useState<RoutineType | null>(null);
   const [activeTab, setActiveTab] = useState<RoutineType>('am');
-  const [showPersonalizedAdvice, setShowPersonalizedAdvice] = useState(false);
-
   // Count products for each routine
   const amCount = cosmeticBag.filter(item => item.timeOfDay === 'am' || item.timeOfDay === 'both').length;
   const pmCount = cosmeticBag.filter(item => item.timeOfDay === 'pm' || item.timeOfDay === 'both').length;
@@ -36,15 +34,6 @@ export function CosmeticBagScreen() {
             </p>
           </div>
           <div className="flex items-center space-x-3">
-            {cosmeticBag.length > 0 && (
-              <button
-                onClick={() => setShowPersonalizedAdvice(true)}
-                className="p-2.5 bg-primary text-text-on-primary rounded-xl active:scale-95 transition-transform shadow-sm"
-                title="Персональные советы"
-              >
-                <User size={18} />
-              </button>
-            )}
             <div className="text-xs text-text-on-primary bg-primary px-3 py-1.5 rounded-full font-medium shadow-sm">
               {cosmeticBag.length} продуктов
             </div>
@@ -109,11 +98,6 @@ export function CosmeticBagScreen() {
         />
       )}
 
-      {/* Personalized Advice Modal */}
-      <PersonalizedAdvice
-        isVisible={showPersonalizedAdvice}
-        onClose={() => setShowPersonalizedAdvice(false)}
-      />
     </div>
   );
 }

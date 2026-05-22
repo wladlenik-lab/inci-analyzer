@@ -1,5 +1,5 @@
 import localforage from "localforage";
-import { getAccessToken } from "./apiClient";
+import { supabase } from "../lib/supabase";
 import type { AnalysisResult } from "../types";
 
 interface QueueItem {
@@ -101,32 +101,17 @@ class OfflineQueue {
   }
 
   private async processItem(item: QueueItem): Promise<boolean> {
-    const token = getAccessToken();
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-
     try {
       if (item.type === "analysis") {
-        const response = await fetch("/api/v1/users/history", {
-          method: "POST",
-          headers,
-          credentials: "include",
-          body: JSON.stringify({
-            analysis_id: item.type === "analysis" ? parseInt((item.data as AnalysisResult).id, 10) || null : null,
-            analysis_data: item.data,
-          }),
+        const { error } = await supabase.from("analysis_history").insert({
+          analysis_data: item.data,
         });
-        return response.ok;
+        return !error;
       } else if (item.type === "profile") {
-        const response = await fetch("/api/v1/users/me", {
-          method: "PUT",
-          headers,
-          credentials: "include",
-          body: JSON.stringify(item.data),
-        });
-        return response.ok;
+        const { error } = await supabase
+          .from("profiles")
+          .upsert(item.data as Record<string, unknown>);
+        return !error;
       }
       return false;
     } catch (error) {

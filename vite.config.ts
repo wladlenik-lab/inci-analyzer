@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
           skipWaiting: true,
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/ollama\//],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -57,30 +57,16 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              // FIX: previous regex /^https:\/\/api\./i never matched the app's
-              // own /api/* routes (relative paths). Use a function matcher.
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/'),
+              // Supabase REST API — stale-while-revalidate for reads,
+              // always network for mutations (handled by Supabase client).
+              urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
               handler: 'NetworkFirst',
               method: 'GET',
               options: {
-                cacheName: 'api-cache',
+                cacheName: 'supabase-api-cache',
                 networkTimeoutSeconds: 8,
                 expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 6 },
                 cacheableResponse: { statuses: [200] },
-              },
-            },
-            {
-              // Offline-first analyses sync: queue POSTs while offline.
-              urlPattern: ({ url }) =>
-                url.pathname === '/api/v1/users/history' ||
-                url.pathname === '/api/v1/users/me',
-              handler: 'NetworkOnly',
-              method: 'POST',
-              options: {
-                backgroundSync: {
-                  name: 'inci-mutation-queue',
-                  options: { maxRetentionTime: 24 * 60 },
-                },
               },
             },
             {
@@ -151,7 +137,7 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve('.'),
       },
     },
     build: {
@@ -188,10 +174,11 @@ export default defineConfig(({ mode }) => {
       // HMR can flicker in some sandboxed dev environments. Opt-in via env.
       hmr: enableHmr,
       proxy: {
-        '/api': {
-          target: env.API_TARGET_URL || 'http://localhost:8000',
+        '/ollama': {
+          target: env.OLLAMA_URL || 'http://localhost:11434',
           changeOrigin: true,
           secure: false,
+          rewrite: (path) => path.replace(/^\/ollama/, ''),
         },
       },
     },

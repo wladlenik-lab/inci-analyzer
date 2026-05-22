@@ -8,7 +8,7 @@ export type AppScreen =
   | "spirit"
   | "progress"
   | "profile"
-  | "routine"
+  | "admin"
   | "cosmeticbag"
   | "cosmeticbag-result";
 
@@ -264,6 +264,7 @@ export interface AccountInfo {
   email: string | null;
   authProvider: AuthProvider;
   isPremium: boolean;
+  isAdmin?: boolean;
   createdAt: string | null;
 }
 

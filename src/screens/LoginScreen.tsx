@@ -3,6 +3,7 @@ import { Mail, Lock, ArrowRight } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/supabase";
 
 export function LoginScreen() {
   const { profile, addToast, onLogin } = useAppStore();
@@ -18,23 +19,15 @@ export function LoginScreen() {
     setIsLoading(true);
 
     try {
-      const formData = new FormData();
-      formData.append("username", email.toLowerCase().trim());
-      formData.append("password", password);
-
-      const response = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.toLowerCase().trim(),
+        password,
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || "Login failed");
-      }
+      if (error) throw new Error(error.message);
+      if (!data.session) throw new Error("No session returned");
 
-      const data = await response.json();
-      await onLogin(data.access_token, data.user);
+      await onLogin(data.session.access_token, data.session.user);
 
       addToast(t("auth.loginSuccess"), "success");
       navigate("/home");

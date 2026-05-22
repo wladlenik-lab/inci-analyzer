@@ -1,9 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
-import { Sun, Moon, Plus, Clock, ChevronRight, Edit, Trash2, GripVertical, Brain } from 'lucide-react';
+import { Sun, Moon, Plus, Clock, ChevronRight, Edit, Trash2, GripVertical } from 'lucide-react';
 import { EditProductModal } from './EditProductModal';
-import { AIRecommendations } from './AIRecommendations';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',
@@ -41,7 +40,6 @@ export function RoutineBoard({ routineType, onAddProduct }: RoutineBoardProps) {
   const [draggedItem, setDraggedItem] = useState<CosmeticBagItem | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [editingItem, setEditingItem] = useState<CosmeticBagItem | null>(null);
-  const [showAIRecommendations, setShowAIRecommendations] = useState(false);
   const dragCounter = useRef(0);
 
   // Filter products for current routine
@@ -151,15 +149,6 @@ export function RoutineBoard({ routineType, onAddProduct }: RoutineBoardProps) {
             </div>
           </div>
           <div className="flex items-center space-x-2">
-            {routineProducts.length > 0 && (
-              <button
-                onClick={() => setShowAIRecommendations(true)}
-                className="p-2 bg-linear-to-br from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 transition-all duration-200 shadow-sm"
-                title="AI рекомендации"
-              >
-                <Brain className="w-5 h-5" />
-              </button>
-            )}
             <button
               onClick={onAddProduct}
               className="p-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors shadow-sm"
@@ -307,12 +296,6 @@ export function RoutineBoard({ routineType, onAddProduct }: RoutineBoardProps) {
         />
       )}
 
-      {/* AI Recommendations Modal */}
-      <AIRecommendations
-        routineType={routineType}
-        isVisible={showAIRecommendations}
-        onClose={() => setShowAIRecommendations(false)}
-      />
     </div>
   );
 }

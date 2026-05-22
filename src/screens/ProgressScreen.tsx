@@ -8,6 +8,8 @@ import { useTranslation } from '../i18n';
 import { SpiritIcon } from '../components/spirit/SpiritIcon';
 import { ChatMessage } from '../components/spirit/ChatMessage';
 import { QuickPrompts } from '../components/spirit/QuickPrompts';
+import { ProgressDiary } from '../components/spirit/ProgressDiary';
+import { BookOpen } from 'lucide-react';
 
 export function ProgressScreen() {
   const { profile, addToast } = useAppStore();
@@ -20,6 +22,7 @@ export function ProgressScreen() {
   const viewportRef = useRef<HTMLDivElement>(null);
 
   const [spiritState, setSpiritState] = useState<'idle' | 'active' | 'typing' | 'thinking'>('idle');
+  const [activeTab, setActiveTab] = useState<'spirit' | 'diary'>('spirit');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-resize textarea
@@ -124,58 +127,89 @@ export function ProgressScreen() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="h-full flex items-center justify-center px-6"
+            className="h-full flex flex-col"
           >
-            <div className="w-full max-w-[320px] flex flex-col items-center text-center">
-              {/* Animated Spirit Icon */}
-              <motion.div 
-                className="relative mb-6"
-                animate={{ 
-                  y: [0, -8, 0],
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: "easeInOut"
-                }}
+            {/* Tabs */}
+            <div className="flex items-center justify-center gap-2 pt-6 pb-2 px-6">
+              <button
+                onClick={() => setActiveTab('spirit')}
+                className={`px-4 py-2 rounded-xl text-[13px] font-medium transition-all ${
+                  activeTab === 'spirit'
+                    ? 'bg-primary text-white shadow-md shadow-primary/20'
+                    : 'bg-surface text-text-secondary border border-border-main'
+                }`}
               >
-                <div className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center relative">
-                  <SpiritIcon state={spiritState} size={56} />
-                  {/* Glow effect */}
-                  <div className="absolute inset-0 rounded-3xl bg-primary/5 blur-xl" />
-                </div>
-              </motion.div>
-
-              <h1 className="text-[26px] font-bold text-text-primary font-serif">
-                {t('spirit.title')}
-              </h1>
-              <p className="mt-3 text-[14px] text-text-secondary leading-relaxed max-w-[280px]">
-                {t('spirit.subtitle') || 'Твой персональный консультант по косметическим ингредиентам'}
-              </p>
-
-              {/* Quick Prompts on Landing */}
-              <div className="mt-6 w-full">
-                <QuickPrompts 
-                  onSelect={handleQuickPrompt} 
-                  skinType={profile.skinType}
-                />
-              </div>
-
-              <motion.button
-                onClick={() => setIsChatOpen(true)}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="mt-8 h-14 px-8 rounded-2xl bg-primary text-white font-semibold text-[16px] 
-                         flex items-center gap-3 active:opacity-90 w-full justify-center shadow-lg shadow-primary/20"
+                Spirit AI
+              </button>
+              <button
+                onClick={() => setActiveTab('diary')}
+                className={`px-4 py-2 rounded-xl text-[13px] font-medium transition-all flex items-center gap-1.5 ${
+                  activeTab === 'diary'
+                    ? 'bg-primary text-white shadow-md shadow-primary/20'
+                    : 'bg-surface text-text-secondary border border-border-main'
+                }`}
               >
-                <SpiritIcon state="active" size={22} />
-                {t('spirit.openChat') || 'Начать диалог'}
-              </motion.button>
-
-              <p className="mt-4 text-[11px] text-text-tertiary max-w-[260px] leading-relaxed">
-                {t('spirit.disclaimer') || 'Спирит отвечает только на вопросы о косметике и ингредиентах. Не заменяет консультацию врача.'}
-              </p>
+                <BookOpen size={14} />
+                Дневник
+              </button>
             </div>
+
+            {activeTab === 'diary' ? (
+              <ProgressDiary />
+            ) : (
+              <div className="flex-1 flex items-center justify-center px-6">
+                <div className="w-full max-w-[320px] flex flex-col items-center text-center">
+                  {/* Animated Spirit Icon */}
+                  <motion.div
+                    className="relative mb-6"
+                    animate={{
+                      y: [0, -8, 0],
+                    }}
+                    transition={{
+                      duration: 3,
+                      repeat: Infinity,
+                      ease: "easeInOut"
+                    }}
+                  >
+                    <div className="w-24 h-24 rounded-3xl bg-primary/10 flex items-center justify-center relative">
+                      <SpiritIcon state={spiritState} size={56} />
+                      {/* Glow effect */}
+                      <div className="absolute inset-0 rounded-3xl bg-primary/5 blur-xl" />
+                    </div>
+                  </motion.div>
+
+                  <h1 className="text-[26px] font-bold text-text-primary font-serif">
+                    {t('spirit.title')}
+                  </h1>
+                  <p className="mt-3 text-[14px] text-text-secondary leading-relaxed max-w-[280px]">
+                    {t('spirit.subtitle') || 'Твой персональный консультант по косметическим ингредиентам'}
+                  </p>
+
+                  {/* Quick Prompts on Landing */}
+                  <div className="mt-6 w-full">
+                    <QuickPrompts
+                      onSelect={handleQuickPrompt}
+                      skinType={profile.skinType}
+                    />
+                  </div>
+
+                  <motion.button
+                    onClick={() => setIsChatOpen(true)}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="mt-8 h-14 px-8 rounded-2xl bg-primary text-white font-semibold text-[16px]
+                             flex items-center gap-3 active:opacity-90 w-full justify-center shadow-lg shadow-primary/20"
+                  >
+                    <SpiritIcon state="active" size={22} />
+                    {t('spirit.openChat') || 'Начать диалог'}
+                  </motion.button>
+
+                  <p className="mt-4 text-[11px] text-text-tertiary max-w-[260px] leading-relaxed">
+                    {t('spirit.disclaimer') || 'Спирит отвечает только на вопросы о косметике и ингредиентах. Не заменяет консультацию врача.'}
+                  </p>
+                </div>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

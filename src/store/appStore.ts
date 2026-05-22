@@ -12,7 +12,7 @@ import {
   CosmeticGoal,
 } from "../types";
 import { offlineQueue } from "../services/offlineQueue";
-import { setAccessToken, fetchWithAuth } from "../services";
+import { supabase } from "../lib/supabase";
 import { CURRENT_PRIVACY_VERSION } from "../constants/legal";
 
 export interface ToastMessage {
@@ -192,89 +192,85 @@ export const useAppStore = create<AppState>()(
           privacyVersion: version,
         }),
 
-      onLogin: async (accessToken, user) => {
-        // FIX: Store access token in memory only (not localStorage — XSS risk)
-        if (accessToken) {
-          setAccessToken(accessToken);
-        }
-        // User info is not secret — kept in localStorage for UX persistence
+      onLogin: async (_accessToken, user) => {
+        // Token managed by Supabase client; keep user info for UX
         localStorage.setItem("user", JSON.stringify(user));
         set({ isAuthenticated: true });
         await get().hydrateFromBackend();
       },
 
-      onLogout: () => {
-        // FIX: Clear in-memory token (no localStorage to remove)
-        setAccessToken(null);
+      onLogout: async () => {
+        await supabase.auth.signOut({ scope: "global" });
         localStorage.removeItem("user");
         set({
           isAuthenticated: false,
           account: null,
           history: [],
-          cosmeticBag: [], // FIX #14
-          cosmeticBagAnalysis: null, // FIX #14
+          cosmeticBag: [],
+          cosmeticBagAnalysis: null,
         });
       },
 
       hydrateFromBackend: async () => {
         try {
-          // FIX: Use fetchWithAuth (in-memory token) instead of manual localStorage read
-          // Fetch profile
-          const profileResponse = await fetchWithAuth("/api/v1/users/me");
+          const { data: profileData, error: profileError } = await supabase
+            .from("profiles")
+            .select("*")
+            .single();
+          if (profileError) throw profileError;
 
-          if (profileResponse.ok) {
-            const profileData = await profileResponse.json();
-            // PR-J: top-level identity fields hydrate the account slice
-            // (read-only — surfaced in the new Account section).
+          if (profileData) {
             set({
               account: {
                 id: profileData.id,
                 email: profileData.email ?? null,
                 authProvider: profileData.auth_provider || "email",
                 isPremium: !!profileData.is_premium,
+                isAdmin: !!profileData.is_admin,
                 createdAt: profileData.created_at ?? null,
               },
             });
-            if (profileData.profile) {
-              set((state) => ({
-                profile: {
-                  ...state.profile,
-                  firstName: profileData.profile.first_name || "",
-                  lastName: profileData.profile.last_name || "",
-                  age: profileData.profile.age,
-                  gender: profileData.profile.gender || "",
-                  skinType: profileData.profile.skin_type || "normal",
-                  sensitivity: profileData.profile.sensitivity || "low",
-                  concerns: profileData.profile.concerns || [],
-                  allergies: profileData.profile.allergies || [],
-                  pregnancy: profileData.profile.pregnancy || false,
-                  strictMode: profileData.profile.strict_mode || false,
-                  hairType: profileData.profile.hair_type || "",
-                  hairConcerns: profileData.profile.hair_concerns || [],
-                  showUnknownIngredients:
-                    profileData.profile.show_unknown_ingredients !== false,
-                  concentrationUnit:
-                    profileData.profile.concentration_unit || "percent",
-                  showConflicts: profileData.profile.show_conflicts !== false,
-                  language: profileData.profile.language || "ru",
-                  theme: profileData.profile.theme || "system",
-                  notificationsEnabled:
-                    profileData.profile.notifications_enabled !== false,
-                },
-              }));
-            }
+            set((state) => ({
+              profile: {
+                ...state.profile,
+                firstName: profileData.first_name || "",
+                lastName: profileData.last_name || "",
+                age: profileData.age,
+                gender: profileData.gender || "",
+                skinType: profileData.skin_type || "normal",
+                sensitivity: profileData.sensitivity || "low",
+                concerns: profileData.concerns || [],
+                allergies: profileData.allergies || [],
+                pregnancy: profileData.pregnancy || false,
+                strictMode: profileData.strict_mode || false,
+                hairType: profileData.hair_type || "",
+                hairConcerns: profileData.hair_concerns || [],
+                showUnknownIngredients:
+                  profileData.show_unknown_ingredients !== false,
+                concentrationUnit:
+                  profileData.concentration_unit || "percent",
+                showConflicts: profileData.show_conflicts !== false,
+                language: profileData.language || "ru",
+                theme: profileData.theme || "system",
+                notificationsEnabled:
+                  profileData.notifications_enabled !== false,
+              },
+            }));
           }
 
-          // Fetch history
-          const historyResponse = await fetchWithAuth("/api/v1/users/history");
+          const { data: historyData, error: historyError } = await supabase
+            .from("analysis_history")
+            .select("analysis_data")
+            .order("created_at", { ascending: false });
+          if (historyError) throw historyError;
 
-          if (historyResponse.ok) {
-            const historyData = await historyResponse.json();
-            const analyses = historyData.items || [];
-            set({ history: analyses.map((item: { analysis_data: AnalysisResult }) => item.analysis_data) });
-          }
+          set({
+            history: (historyData || []).map(
+              (item: { analysis_data: AnalysisResult }) => item.analysis_data,
+            ),
+          });
         } catch (error) {
-          console.error("Failed to hydrate from backend:", error);
+          console.error("Failed to hydrate from Supabase:", error);
         }
       },
 
@@ -289,21 +285,12 @@ export const useAppStore = create<AppState>()(
         }
 
         try {
-          // FIX: Use fetchWithAuth instead of manual localStorage token read
-          const response = await fetchWithAuth("/api/v1/users/history", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              analysis_id: parseInt(analysis.id, 10) || null,
-              analysis_data: analysis,
-            }),
+          const { error } = await supabase.from("analysis_history").insert({
+            analysis_data: analysis,
           });
-
-          if (!response.ok) {
-            throw new Error("Failed to sync analysis");
-          }
+          if (error) throw new Error(error.message);
         } catch (error) {
-          console.error("Failed to sync analysis to backend:", error);
+          console.error("Failed to sync analysis to Supabase:", error);
           await offlineQueue.addItem("analysis", analysis);
           get().addToast(
             "Ошибка синхронизации, анализ сохранен локально",
@@ -346,16 +333,10 @@ export const useAppStore = create<AppState>()(
         }
 
         try {
-          // FIX: Use fetchWithAuth + pre-built profilePayload (no localStorage token)
-          const response = await fetchWithAuth("/api/v1/users/me", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(profilePayload),
-          });
-
-          if (!response.ok) {
-            throw new Error("Failed to sync profile");
-          }
+          const { error } = await supabase
+            .from("profiles")
+            .upsert(profilePayload);
+          if (error) throw new Error(error.message);
         } catch (error) {
           console.error("Failed to sync profile to backend:", error);
           // FIX: Reuse profilePayload — no more duplicate field listing

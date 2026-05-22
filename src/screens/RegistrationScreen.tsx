@@ -3,8 +3,9 @@ import { Mail, Lock, ArrowRight, Check, X } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/supabase";
 
-// Password requirements — must match backend validation in auth.py
+// Password requirements — must match Supabase Auth validation
 const PASSWORD_RULES = [
   {
     id: "length",
@@ -64,20 +65,15 @@ export function RegistrationScreen() {
     setIsLoading(true);
 
     try {
-      const response = await fetch("/api/v1/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email: email.toLowerCase().trim(), password }),
+      const { data, error } = await supabase.auth.signUp({
+        email: email.toLowerCase().trim(),
+        password,
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || "Registration failed");
-      }
+      if (error) throw new Error(error.message);
+      if (!data.session) throw new Error("No session returned");
 
-      const data = await response.json();
-      await onLogin(data.access_token, data.user);
+      await onLogin(data.session.access_token, data.session.user);
 
       addToast(t("auth.registerSuccess"), "success");
       navigate("/home");

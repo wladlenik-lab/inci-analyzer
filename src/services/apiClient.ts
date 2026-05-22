@@ -11,41 +11,8 @@ import {
   SpiritChatMessage,
   SpiritAnswer,
 } from "../types";
-
-// FIX: Store access token in memory only — NOT in localStorage.
-// localStorage is readable by any JS on the page (XSS vulnerability).
-// The refresh token lives in an httpOnly cookie and is used to obtain
-// a new access token on page reload via refreshAccessToken().
-let accessToken: string | null = null;
-
-/**
- * Set the in-memory access token (called by appStore on login/logout).
- * Never call localStorage.setItem("access_token", ...) — use this instead.
- */
-export const setAccessToken = (token: string | null): void => {
-  accessToken = token;
-};
-
-/**
- * Get the in-memory access token.
- */
-export const getAccessToken = (): string | null => {
-  return accessToken;
-};
-
-// Helper to get cookie value by name
-const getCookie = (name: string): string | null => {
-  const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
-  return match ? match[2] : null;
-};
-
-// Get API base URL - use Vite proxy by default in dev, relative path in production
-const getApiBaseUrl = (): string => {
-  if (import.meta.env.DEV) {
-    return import.meta.env.VITE_API_BASE_URL || "";
-  }
-  return "";
-};
+import { supabase } from "../lib/supabase";
+import { INGREDIENTS_DB } from "../data/ingredientsDatabase";
 
 const MIN_WORDS_THRESHOLD = 5;
 
@@ -55,79 +22,6 @@ export const detectTextInImage = async (
   // Client-side OCR validation removed to reduce PWA bundle size.
   // Validation is fully handled on the backend via Tesseract/pytesseract.
   return { hasText: true, wordCount: MIN_WORDS_THRESHOLD };
-};
-
-export const refreshAccessToken = async (): Promise<string | null> => {
-  try {
-    const baseUrl = getApiBaseUrl();
-    const response = await fetch(`${baseUrl}/api/v1/auth/refresh`, {
-      method: "POST",
-      credentials: "include", // отправляет refresh_token cookie
-    });
-
-    if (!response.ok) {
-      localStorage.removeItem("user");
-      accessToken = null;
-      return null;
-    }
-
-    const data = await response.json();
-    const newToken: string | null = data.access_token || null;
-    // FIX: Store only in memory, never in localStorage
-    accessToken = newToken;
-    return newToken;
-  } catch (error) {
-    // Clear in-memory token on refresh failure
-    accessToken = null;
-    return null;
-  }
-};
-
-export const fetchWithAuth = async (
-  url: string,
-  options: RequestInit = {},
-): Promise<Response> => {
-  // FIX: Use in-memory token only (no localStorage fallback)
-  const token = accessToken;
-  const csrfToken = getCookie("csrf_token");
-  const baseUrl = getApiBaseUrl();
-  const fullUrl = url.startsWith("http") ? url : `${baseUrl}${url}`;
-
-  const headers: Record<string, string> = {
-    ...((options.headers as Record<string, string>) || {}),
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(csrfToken &&
-    ["POST", "PUT", "DELETE", "PATCH"].includes(options.method || "GET")
-      ? { "X-CSRF-Token": csrfToken }
-      : {}),
-  };
-
-  let response = await fetch(fullUrl, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
-
-  if (response.status === 401) {
-    const newToken = await refreshAccessToken();
-    if (newToken) {
-      const newHeaders: Record<string, string> = {
-        ...((options.headers as Record<string, string>) || {}),
-        Authorization: `Bearer ${newToken}`,
-        ...(csrfToken &&
-        ["POST", "PUT", "DELETE", "PATCH"].includes(options.method || "GET")
-          ? { "X-CSRF-Token": csrfToken }
-          : {}),
-      };
-      response = await fetch(fullUrl, {
-        ...options,
-        headers: newHeaders,
-        credentials: "include",
-      });
-    }
-  }
-
-  return response;
 };
 
 export const compressImage = async (
@@ -348,24 +242,12 @@ export async function analyzePhotoThroughAPI(
 
 export async function fetchBarcodeProduct(barcode: string) {
   try {
-    const response = await fetchWithAuth(`/api/v1/barcode/${barcode}`, {
-      method: "GET",
-    });
-
+    const response = await fetch(
+      `https://world.openbeautyfacts.org/api/v2/product/${barcode}.json`,
+    );
     if (!response.ok) {
-      let errMsg = `Server returned ${response.status} ${response.statusText}`;
-      try {
-        const errJson = await response.json();
-        if (errJson && errJson.detail) {
-          errMsg =
-            typeof errJson.detail === "string"
-              ? errJson.detail
-              : JSON.stringify(errJson.detail);
-        }
-      } catch (e) {}
-      throw new Error(errMsg);
+      throw new Error(`Open Beauty Facts returned ${response.status}`);
     }
-
     return await response.json();
   } catch (err: any) {
     throw err;
@@ -392,7 +274,6 @@ function getSpiritClientId() {
 function generateLocalSpiritResponse(question: string): string {
   const lower = question.toLowerCase();
   // Try to find ingredient mentions
-  const { INGREDIENTS_DB } = require("../data/ingredientsDatabase");
   for (const ing of INGREDIENTS_DB) {
     const names = [ing.name, ...(ing.aliases || [])];
     if (names.some((n) => lower.includes(n.toLowerCase()))) {
@@ -429,57 +310,7 @@ export async function askSpiritAssistant(
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
 
-  // 1. Try backend (if user has Ollama configured on their backend)
-  try {
-    const token = getAccessToken();
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-
-    const response = await fetch("/api/v1/spirit/chat", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        message: normalized,
-        conversation_history: history
-          .map((item) => ({ role: item.role, content: item.content }))
-          .slice(-8),
-        include_history: true,
-      }),
-    });
-
-    if (response.ok) {
-      // Backend streaming
-      if (response.body && onChunk) {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let fullAnswer = "";
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split("\n\n");
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              try {
-                const data = JSON.parse(line.substring(6));
-                if (data.type === "chunk") {
-                  fullAnswer += data.content;
-                  onChunk(data.content);
-                }
-              } catch {}
-            }
-          }
-        }
-        return { answer: fullAnswer, cached: false, source: "backend" };
-      }
-      const data = await response.json();
-      return { answer: data.answer || "", cached: false, source: "backend" };
-    }
-  } catch {
-    // Backend unavailable — proceed to fallback
-  }
-
-  // 2. Local fallback
+  // Local fallback only (backend removed)
   const localAnswer = generateLocalSpiritResponse(normalized);
   if (onChunk) onChunk(localAnswer);
   return { answer: localAnswer, cached: false, source: "fallback" };
@@ -496,11 +327,11 @@ function getProgressClientId() {
 }
 
 export async function fetchProgressEntries(): Promise<ProgressEntry[]> {
-  const clientId = getProgressClientId();
-  const response = await fetchWithAuth(`/api/v1/progress/${clientId}`);
-  if (!response.ok)
-    throw new Error(`Cannot fetch progress: ${response.status}`);
-  const data = await response.json();
+  const { data, error } = await supabase
+    .from("progress_entries")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Cannot fetch progress: ${error.message}`);
   return (data || []).map((item: any) => ({
     id: item.id,
     clientId: item.client_id,
@@ -518,128 +349,111 @@ export async function createProgressEntry(payload: {
   note?: string;
   analysisId?: number;
 }): Promise<ProgressEntry> {
-  const response = await fetchWithAuth("/api/v1/progress/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  const { data, error } = await supabase
+    .from("progress_entries")
+    .insert({
       client_id: getProgressClientId(),
       analysis_id: payload.analysisId ?? null,
       mood_score: payload.moodScore,
       symptom_level: payload.symptomLevel,
       note: payload.note || "",
-    }),
-  });
-  if (!response.ok) throw new Error(`Cannot save progress: ${response.status}`);
-  const item = await response.json();
+    })
+    .select()
+    .single();
+  if (error) throw new Error(`Cannot save progress: ${error.message}`);
   return {
-    id: item.id,
-    clientId: item.client_id,
-    analysisId: item.analysis_id ?? undefined,
-    moodScore: item.mood_score,
-    symptomLevel: item.symptom_level,
-    note: item.note || "",
-    createdAt: item.created_at,
+    id: data.id,
+    clientId: data.client_id,
+    analysisId: data.analysis_id ?? undefined,
+    moodScore: data.mood_score,
+    symptomLevel: data.symptom_level,
+    note: data.note || "",
+    createdAt: data.created_at,
   };
 }
 
 export async function deleteProgressEntries(): Promise<number> {
-  const clientId = getProgressClientId();
-  const response = await fetchWithAuth(`/api/v1/progress/${clientId}`, {
-    method: "DELETE",
-  });
-  if (!response.ok)
-    throw new Error(`Cannot delete progress: ${response.status}`);
-  const data = await response.json();
-  return Number(data?.deleted || 0);
+  const { data, error } = await supabase
+    .from("progress_entries")
+    .delete()
+    .neq("id", 0); // delete all rows for current user (RLS handles scope)
+  if (error) throw new Error(`Cannot delete progress: ${error.message}`);
+  return 0; // Supabase delete does not return rows count directly
 }
 
 // ===== GDPR / Account self-service (Section 2 PR-J) =====
 
 export interface DeleteAccountPayload {
-  /** Required for ``email`` auth users — the account password. */
+  /** Kept for API compatibility; no longer required with Supabase Auth. */
   password?: string;
-  /** Required for OAuth/Telegram users — the account e-mail (case-insensitive). */
   emailConfirmation?: string;
 }
 
 /**
- * Irreversibly delete the authenticated user's account.
- *
- * Backend endpoint: ``DELETE /api/v1/users/me/account`` (PR-F).  Throws
- * an ``Error`` with the backend's ``detail`` message on non-2xx, and
- * resolves to ``void`` on success — the caller is responsible for
- * tearing down local state (logout, redirect to onboarding, …).
+ * Delete the authenticated user's account via Supabase Edge Function.
+ * The caller is responsible for tearing down local state afterwards.
  */
 export async function deleteMyAccount(
-  payload: DeleteAccountPayload,
+  _payload: DeleteAccountPayload,
 ): Promise<void> {
-  const response = await fetchWithAuth("/api/v1/users/me/account", {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      password: payload.password ?? null,
-      email_confirmation: payload.emailConfirmation ?? null,
-    }),
+  // Call the secure delete-user Edge Function which handles full GDPR deletion
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+
+  if (!accessToken) {
+    throw new Error('Not authenticated');
+  }
+
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const response = await fetch(`${supabaseUrl}/functions/v1/delete-user`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
   });
 
-  if (!response.ok && response.status !== 204) {
-    let errMsg = `Failed to delete account (${response.status})`;
-    try {
-      const errJson = await response.json();
-      if (errJson?.detail) {
-        errMsg =
-          typeof errJson.detail === "string"
-            ? errJson.detail
-            : JSON.stringify(errJson.detail);
-      }
-    } catch {
-      /* Body was empty or non-JSON — keep the status-based message. */
-    }
-    throw new Error(errMsg);
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error || `Delete failed: ${response.status}`);
   }
+
+  // Sign out after successful deletion
+  await supabase.auth.signOut({ scope: "global" });
 }
 
 /**
  * Trigger a download of the authenticated user's data export.
- *
- * Backend endpoint: ``GET /api/v1/users/me/export`` (PR-G) returns a
- * JSON document with ``Content-Disposition: attachment``.  We materialise
- * it into a ``Blob`` and click an anchor so the file ends up in the
- * user's Downloads folder rather than rendering in-browser.
+ * Gathers local state + Supabase data and downloads as JSON.
  */
 export async function exportMyData(): Promise<void> {
-  const response = await fetchWithAuth("/api/v1/users/me/export", {
-    method: "GET",
-  });
+  // Gather local + Supabase data for GDPR export
+  const localState = {
+    history: JSON.parse(localStorage.getItem("inci-analyzer-storage") || "{}"),
+    user: JSON.parse(localStorage.getItem("user") || "null"),
+  };
+  const { data: progressData, error: progressError } = await supabase
+    .from("progress_entries")
+    .select("*");
+  if (progressError) throw new Error(`Failed to fetch progress: ${progressError.message}`);
 
-  if (!response.ok) {
-    let errMsg = `Failed to export data (${response.status})`;
-    try {
-      const errJson = await response.json();
-      if (errJson?.detail) {
-        errMsg =
-          typeof errJson.detail === "string"
-            ? errJson.detail
-            : JSON.stringify(errJson.detail);
-      }
-    } catch {
-      /* Keep status-based message. */
-    }
-    throw new Error(errMsg);
-  }
+  const { data: profileData, error: profileError } = await supabase
+    .from("profiles")
+    .select("*");
+  if (profileError) throw new Error(`Failed to fetch profile: ${profileError.message}`);
 
-  // Honour the server-provided filename (the backend includes the user
-  // id and a timestamp in it) when one is set; otherwise synthesise a
-  // sensible default.
-  const disposition = response.headers.get("content-disposition") || "";
-  const match = disposition.match(/filename="?([^";]+)"?/i);
-  const filename = match?.[1] || `inci-export-${Date.now()}.json`;
+  const exportPayload = {
+    exportedAt: new Date().toISOString(),
+    localState,
+    progressEntries: progressData || [],
+    profiles: profileData || [],
+  };
 
-  const blob = await response.blob();
+  const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = `inci-export-${Date.now()}.json`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

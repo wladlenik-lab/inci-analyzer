@@ -7,8 +7,15 @@
     <meta name="theme-color" content="#A6896A" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="Анализатор состава косметических продуктов" />
     <meta name="format-detection" content="telephone=no" />
-    
+    <!-- CSP: strict but allowing inline scripts/styles required by React/Vite -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://world.openbeautyfacts.org; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; media-src 'self';">
+
     <!-- PWA Manifest is injected automatically by vite-plugin-pwa as /manifest.webmanifest -->
+    <!-- Preconnect to Supabase for faster API calls -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com">
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com">
 
     <!-- PWA Capable - iOS & Android -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -46,8 +53,6 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/cream-icon-16.png" />
     
     <title>INCI Analyzer — Состав</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   </head>
   <body class="bg-background text-text-primary antialiased">
