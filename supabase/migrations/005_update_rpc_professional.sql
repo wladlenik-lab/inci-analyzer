@@ -21,6 +21,7 @@ returns table (
   hair_functions text[],
   sulfate_free  boolean,
   water_soluble boolean,
+  silicone_free boolean,
   fungal_scalp_safe boolean
 )
 language sql
