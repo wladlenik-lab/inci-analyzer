@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 import {
   AnalysisResult,
   Ingredient,
@@ -10,60 +8,105 @@ import {
   StructuredReportSkinMatch,
   ProductProfile,
   ProductAction,
+  ProductActionAxis,
   ProductFlag,
   UserProfile,
   CosmeticBagItem,
   CosmeticBagAnalysis,
+  CosmeticGoal,
+  RoutineComparisonResult,
+  ShelfAnalysisResult,
   RoutineConflict,
   RoutineSynergy,
   MissingStep,
   RoutineOrderEntry,
 } from "../types";
-import { INGREDIENTS_DB, IngredientDBEntry, findIngredientByName } from "../data/ingredientsDatabase";
+import { IngredientDBEntry } from "../data/ingredientsDatabase";
+import { resolveIngredientsByNames } from "./ingredientDbService";
+import { normalizeInci } from "../utils/inciParser";
+import { generateStructuredReport, generateProductProfile, generateNextSteps } from "./reportBuilder";
+import { useTranslation, Language } from "../i18n";
 
 // ---- Normalization helpers ----
-function normalizeInci(raw: string): string[] {
-  return raw
-    .split(/[,;\n]/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 2);
-}
-
 function cleanName(name: string): string {
   return name
-    .replace(/\([^)]*\)/g, "") // remove parenthetical concentration/notes
-    .replace(/\d+[\.,]?\d*\s*%/g, "") // remove percentages
+    .replace(/\([^)]*\)/g, "")
+    .replace(/\d+[\.,]?\d*\s*%/g, "")
     .replace(/\*/g, "")
     .trim();
 }
 
-function matchIngredient(rawName: string): { entry: IngredientDBEntry | null; confidence: number } {
-  const cleaned = cleanName(rawName);
-  const direct = findIngredientByName(cleaned);
-  if (direct) return { entry: direct, confidence: 1 };
-
-  // Try fuzzy words
-  const words = cleaned.toLowerCase().split(/\s+/);
-  for (const entry of INGREDIENTS_DB) {
-    const en = entry.name.toLowerCase();
-    if (words.some((w) => en.includes(w))) {
-      return { entry, confidence: 0.7 };
-    }
-    if (entry.aliases) {
-      for (const alias of entry.aliases) {
-        if (words.some((w) => alias.toLowerCase().includes(w))) {
-          return { entry, confidence: 0.6 };
-        }
-      }
-    }
+function parseConfidenceEnv(name: string, fallback: number): number {
+  const env = typeof import.meta.env !== 'undefined' ? import.meta.env : process.env;
+  const value = Number(env[name]);
+  if (Number.isNaN(value)) {
+    return fallback;
   }
-  return { entry: null, confidence: 0 };
+  return Math.max(0, Math.min(1, value));
 }
 
-// ---- Ingredient mapping ----
-function buildIngredient(raw: string, position: number): Ingredient {
-  const { entry, confidence } = matchIngredient(raw);
-  if (!entry || confidence < 0.5) {
+const CONFIDENCE = {
+  EXACT: 1,
+  FUZZY_NAME: parseConfidenceEnv("VITE_INGREDIENT_FUZZY_NAME_CONFIDENCE", 0.7),
+  FUZZY_ALIAS: parseConfidenceEnv("VITE_INGREDIENT_FUZZY_ALIAS_CONFIDENCE", 0.6),
+  NONE: 0,
+  MINIMUM_FOR_MATCH: parseConfidenceEnv("VITE_INGREDIENT_MINIMUM_MATCH_CONFIDENCE", 0.5),
+} as const;
+
+// ---- Product-type specific scoring weights ----
+const PRODUCT_TYPE_EXPECTATIONS: Record<string, { required: string[]; nice: string[]; unwanted: string[] }> = {
+  cleanser: { required: ["cleansing", "foaming"], nice: ["soothing", "hydration", "barrier_repair"], unwanted: ["active", "anti_aging", "brightening"] },
+  "face-wash": { required: ["cleansing", "foaming"], nice: ["soothing", "hydration"], unwanted: ["active", "anti_aging", "brightening"] },
+  toner: { required: ["hydration", "soothing"], nice: ["exfoliation", "pore_care", "brightening"], unwanted: ["occlusive", "emollient"] },
+  serum: { required: ["active"], nice: ["anti_aging", "brightening", "anti_acne", "antioxidant", "hydration"], unwanted: ["occlusive", "emollient", "thickener"] },
+  essence: { required: ["hydration"], nice: ["brightening", "soothing", "active"], unwanted: ["occlusive", "emollient"] },
+  ampoule: { required: ["active"], nice: ["anti_aging", "brightening", "anti_acne"], unwanted: ["occlusive", "emollient", "thickener"] },
+  cream: { required: ["hydration", "barrier_repair", "emollient"], nice: ["active", "anti_aging", "soothing"], unwanted: ["cleansing", "foaming", "surfactant"] },
+  "eye-cream": { required: ["hydration", "barrier_repair"], nice: ["anti_aging", "soothing", "anti_inflammatory"], unwanted: ["cleansing", "foaming", "fragrance", "surfactant"] },
+  mask: { required: ["hydration"], nice: ["active", "exfoliation", "soothing", "brightening"], unwanted: ["cleansing", "foaming"] },
+  spf: { required: ["uv_protection"], nice: ["soothing", "antioxidant"], unwanted: ["exfoliation", "active", "anti_acne"] },
+  // ═══════════════════════════════════════════════════════════════
+  //  HAIR CARE EXPECTATIONS — Phase 4
+  // ═══════════════════════════════════════════════════════════════
+  shampoo: { required: ["cleansing", "foaming"], nice: ["soothing", "scalp_soothing"], unwanted: ["occlusive", "heavy_silicone"] },
+  conditioner: { required: ["conditioning", "detangling"], nice: ["moisturizing", "strengthening"], unwanted: ["cleansing", "foaming", "surfactant"] },
+  hair_mask: { required: ["conditioning", "protein_treatment", "moisturizing"], nice: ["cuticle_repair", "strengthening"], unwanted: ["cleansing", "foaming"] },
+  "hair-oil": { required: ["emollient", "smoothing"], nice: ["repair", "strengthening"], unwanted: ["cleansing", "foaming"] },
+  "hair-serum": { required: ["growth_stimulation", "strengthening"], nice: ["microcirculation", "soothing"], unwanted: ["cleansing", "foaming"] },
+  leave_in: { required: ["conditioning", "moisturizing"], nice: ["heat_protection", "frizz_control"], unwanted: ["cleansing", "surfactant"] },
+  scalp_care: { required: ["scalp_soothing", "moisturizing"], nice: ["anti_dandruff", "hair_growth"], unwanted: ["heavy_silicone", "occlusive"] },
+  universal: { required: [], nice: [], unwanted: [] },
+};
+
+function getProductExpectations(productType: string) {
+  // Нормализация: заменяем подчеркивания на дефисы и приводим к lowercase
+  const normalizedType = productType.toLowerCase().replace(/_/g, '-');
+  
+  // Прямое совпадение с ключом
+  if (PRODUCT_TYPE_EXPECTATIONS[normalizedType]) {
+    return PRODUCT_TYPE_EXPECTATIONS[normalizedType];
+  }
+  
+  // Поиск по частичному совпадению (fallback)
+  const key = Object.keys(PRODUCT_TYPE_EXPECTATIONS).find((k) =>
+    normalizedType.includes(k) || k.includes(normalizedType)
+  );
+  
+  return PRODUCT_TYPE_EXPECTATIONS[key || "universal"];
+}
+
+// ---- Ingredient mapping from batch DB map ----
+function buildIngredient(
+  raw: string,
+  position: number,
+  dbMap: Map<string, IngredientDBEntry>,
+  originalRaw?: string,
+): Ingredient {
+  const cleaned = cleanName(raw);
+  const entry = dbMap.get(cleaned) ?? null;
+  const confidence = entry ? CONFIDENCE.EXACT : CONFIDENCE.NONE;
+
+  if (!entry || confidence < CONFIDENCE.MINIMUM_FOR_MATCH) {
     return {
       name: raw.trim(),
       russianName: raw.trim(),
@@ -75,7 +118,11 @@ function buildIngredient(raw: string, position: number): Ingredient {
     };
   }
 
+  const checkRaw = (originalRaw ?? raw).toLowerCase();
   const isMarketing =
+    checkRaw.includes("(trace)") ||
+    checkRaw.includes("trace amount") ||
+    /\b0\.0{2,}\d+%?\b/.test(raw) ||
     entry.typicalConcentration.toLowerCase().includes("trace") ||
     entry.category === "additive" ||
     (entry.rating === "warning" && entry.notes.includes("Маркетинг"));
@@ -91,107 +138,16 @@ function buildIngredient(raw: string, position: number): Ingredient {
   };
 }
 
-// ---- Product-type specific scoring weights ----
-const PRODUCT_TYPE_EXPECTATIONS: Record<string, { required: string[]; nice: string[]; unwanted: string[] }> = {
-  cleanser: {
-    required: ["cleansing", "foaming"],
-    nice: ["soothing", "hydration", "barrier_repair"],
-    unwanted: ["active", "anti_aging", "brightening"], // actives in cleanser are wasted
-  },
-  "face-wash": {
-    required: ["cleansing", "foaming"],
-    nice: ["soothing", "hydration"],
-    unwanted: ["active", "anti_aging", "brightening"],
-  },
-  toner: {
-    required: ["hydration", "soothing"],
-    nice: ["exfoliation", "pore_care", "brightening"],
-    unwanted: ["occlusive", "emollient"], // too heavy for toner
-  },
-  serum: {
-    required: ["active"],
-    nice: ["anti_aging", "brightening", "anti_acne", "antioxidant", "hydration"],
-    unwanted: ["occlusive", "emollient", "thickener"],
-  },
-  essence: {
-    required: ["hydration"],
-    nice: ["brightening", "soothing", "active"],
-    unwanted: ["occlusive", "emollient"],
-  },
-  ampoule: {
-    required: ["active"],
-    nice: ["anti_aging", "brightening", "anti_acne"],
-    unwanted: ["occlusive", "emollient", "thickener"],
-  },
-  cream: {
-    required: ["hydration", "barrier_repair", "emollient"],
-    nice: ["active", "anti_aging", "soothing"],
-    unwanted: ["cleansing", "foaming", "surfactant"],
-  },
-  "eye-cream": {
-    required: ["hydration", "barrier_repair"],
-    nice: ["anti_aging", "soothing", "anti_inflammatory"],
-    unwanted: ["cleansing", "foaming", "fragrance", "surfactant"],
-  },
-  mask: {
-    required: ["hydration"],
-    nice: ["active", "exfoliation", "soothing", "brightening"],
-    unwanted: ["cleansing", "foaming"],
-  },
-  spf: {
-    required: ["uv_protection"],
-    nice: ["soothing", "antioxidant"],
-    unwanted: ["exfoliation", "active", "anti_acne"], // irritating in SPF
-  },
-  shampoo: {
-    required: ["cleansing", "foaming"],
-    nice: ["soothing", "hydration"],
-    unwanted: ["occlusive", "emollient"], // heavy oils weigh hair down
-  },
-  conditioner: {
-    required: ["conditioning", "detangling"],
-    nice: ["repair", "smoothing", "moisturizing"],
-    unwanted: ["cleansing", "foaming"],
-  },
-  "hair-mask": {
-    required: ["repair", "moisturizing"],
-    nice: ["strengthening", "smoothing", "conditioning"],
-    unwanted: ["cleansing", "foaming"],
-  },
-  "hair-oil": {
-    required: ["emollient", "smoothing"],
-    nice: ["repair", "strengthening"],
-    unwanted: ["cleansing", "foaming"],
-  },
-  "hair-serum": {
-    required: ["growth_stimulation", "strengthening"],
-    nice: ["microcirculation", "soothing"],
-    unwanted: ["cleansing", "foaming"],
-  },
-  universal: {
-    required: [],
-    nice: ["active", "hydration", "barrier_repair"],
-    unwanted: ["cleansing", "foaming"], // if not a cleanser
-  },
-};
-
-function getProductExpectations(productType: string) {
-  const key = Object.keys(PRODUCT_TYPE_EXPECTATIONS).find((k) =>
-    productType.toLowerCase().includes(k),
-  );
-  return PRODUCT_TYPE_EXPECTATIONS[key || "universal"];
-}
-
 // ---- Scoring ----
 function calculateOverallScore(
   ingredients: Ingredient[],
   productType: string,
   profile: UserProfile,
+  dbMap: Map<string, IngredientDBEntry>,
 ): { score: number; breakdown: ScoreBreakdownItem[] } {
+  const isDev = typeof import.meta.env !== 'undefined' ? import.meta.env.DEV : process.env.NODE_ENV === 'development';
   const expectations = getProductExpectations(productType);
   const breakdown: ScoreBreakdownItem[] = [];
-
-  let score = 50; // baseline
 
   const goodCount = ingredients.filter((i) => i.rating === "good").length;
   const badCount = ingredients.filter((i) => i.rating === "bad").length;
@@ -199,7 +155,12 @@ function calculateOverallScore(
   const unknownCount = ingredients.filter((i) => i.rating === "unknown").length;
   const total = ingredients.length || 1;
 
-  // Base ingredient quality
+  if (ingredients.length === 0) {
+    return { score: 0, breakdown: [] };
+  }
+
+  let score = 50;
+
   const qualityScore = Math.round(((goodCount - badCount * 2 - warnCount * 0.5) / total) * 40);
   score += qualityScore;
   breakdown.push({
@@ -207,10 +168,9 @@ function calculateOverallScore(
     title: "Качество состава",
     score: Math.max(0, 20 + qualityScore),
     impact: qualityScore > 0 ? "positive" : qualityScore < 0 ? "negative" : "mixed",
-    summary: `Хороших: ${goodCount}, плохих: ${badCount}, спорных: ${warnCount}`,
+    summary: `Найдено: ${goodCount} хороших, ${badCount} плохих, ${warnCount} сомнительных`,
   });
 
-  // Product-type fit
   let typeFit = 0;
   const allFunctions = ingredients.flatMap((i) => i.functions);
   const hasRequired = expectations.required.filter((r) => allFunctions.includes(r)).length;
@@ -218,26 +178,23 @@ function calculateOverallScore(
   if (expectations.required.length > 0) {
     typeFit += (hasRequired / expectations.required.length) * 15;
   } else {
-    typeFit += 10; // universal gets some baseline
+    typeFit += 10;
   }
   typeFit -= hasUnwanted * 5;
   score += Math.round(typeFit);
   breakdown.push({
     id: "type_fit",
-    title: "Соответствие типу средства",
+    title: "Соответствие типу",
     score: Math.max(0, Math.round(typeFit)),
     impact: typeFit > 5 ? "positive" : typeFit < 0 ? "negative" : "mixed",
     summary: expectations.required.length
-      ? `Ожидаемые функции: ${hasRequired}/${expectations.required.length}`
-      : "Универсальный анализ",
+      ? `Содержит ${hasRequired} из ${expectations.required.length} необходимых функций`
+      : "Универсальное средство",
   });
 
-  // Safety for profile
   let safety = 0;
-  const dbMatches = ingredients.map((i) => {
-    const m = matchIngredient(i.name);
-    return m.entry;
-  });
+  const dbMatches = ingredients.map((i) => dbMap.get(cleanName(i.name)) ?? null);
+
   if (profile.pregnancy) {
     const unsafePregnancy = dbMatches.filter((e) => e && !e.pregnancySafe).length;
     if (unsafePregnancy > 0) {
@@ -247,7 +204,7 @@ function calculateOverallScore(
         title: "Безопасность при беременности",
         score: 0,
         impact: "negative",
-        summary: `Найдено ${unsafePregnancy} небезопасных компонента(ов)`,
+        summary: `Найдено компонентов не рекомендованных при беременности: ${unsafePregnancy}`,
       });
     } else {
       safety += 5;
@@ -260,6 +217,7 @@ function calculateOverallScore(
       });
     }
   }
+
   if (profile.sensitivity === "high") {
     const irritants = dbMatches.filter(
       (e) =>
@@ -273,241 +231,73 @@ function calculateOverallScore(
       safety -= 10;
       breakdown.push({
         id: "sensitivity",
-        title: "Подходит чувствительной коже",
+        title: t("localAnalysis.sensitivityTitle"),
         score: 0,
         impact: "negative",
-        summary: `Много потенциальных раздражителей: ${irritants}`,
+        summary: t("localAnalysis.irritantsSummary", { count: irritants }),
       });
     } else {
       safety += 5;
       breakdown.push({
         id: "sensitivity",
-        title: "Подходит чувствительной коже",
+        title: t("localAnalysis.sensitivityTitle"),
         score: 5,
         impact: "positive",
-        summary: "Минимум раздражителей",
+        summary: t("localAnalysis.noIrritantsSummary"),
       });
     }
   } else {
     breakdown.push({
       id: "sensitivity",
-      title: "Подходит чувствительной коже",
+      title: t("localAnalysis.sensitivityTitle"),
       score: 5,
-      impact: "neutral",
-      summary: "Умеренная чувствительность — стандартная проверка",
+      impact: "mixed",
+      summary: t("localAnalysis.standardSensitivitySummary"),
     });
     safety += 5;
   }
   score += safety;
 
-  // Transparency
   const knownRatio = (total - unknownCount) / total;
   const transparencyScore = Math.round(knownRatio * 10);
   score += transparencyScore;
   breakdown.push({
     id: "transparency",
-    title: "Прозрачность состава",
+    title: t("localAnalysis.transparencyTitle"),
     score: transparencyScore,
     impact: transparencyScore > 5 ? "positive" : "mixed",
-    summary: `Распознано ${Math.round(knownRatio * 100)}% компонентов`,
+    summary: t("localAnalysis.transparencySummary", { percent: Math.round(knownRatio * 100) }),
   });
 
   score = Math.max(0, Math.min(100, score));
-  return { score, breakdown };
+  
+  // Усредняем с качеством базы для большей реалистичности общего скора
+  const finalScore = Math.round(score * 0.7 + (goodCount / total) * 30);
+  
+  return { score: Math.min(100, finalScore), breakdown };
 }
 
-// ---- Structured report generation ----
-function generateStructuredReport(
-  ingredients: Ingredient[],
-  productType: string,
-  profile: UserProfile,
-): StructuredReport {
-  const findings: StructuredReportFinding[] = [];
-  const dbMatches = ingredients.map((i) => ({ ing: i, db: matchIngredient(i.name).entry }));
 
-  // Key actives
-  const actives = dbMatches.filter(({ db }) => db && db.category === "active" && db.rating === "good");
-  if (actives.length > 0) {
-    findings.push({
-      icon: "✅",
-      name: "Активные компоненты",
-      note: actives.map((a) => a.db!.name).join(", ") + ". Действуют на клеточном уровне.",
-    });
-  }
-
-  // Irritants
-  const irritants = dbMatches.filter(
-    ({ db }) => db && (db.rating === "bad" || db.category === "surfactant"),
-  );
-  if (irritants.length > 0) {
-    findings.push({
-      icon: "❌",
-      name: "Потенциальные раздражители",
-      note: irritants.map((i) => i.db!.name).join(", ") + ". Могут вызвать реакцию.",
-    });
-  }
-
-  // Warnings
-  const warns = dbMatches.filter(({ db }) => db && db.rating === "warning");
-  if (warns.length > 0) {
-    findings.push({
-      icon: "⚠️",
-      name: "Требуют внимания",
-      note: warns.map((w) => w.db!.name).join(", ") + ". Используйте с осторожностью.",
-    });
-  }
-
-  // Marketing doses
-  const marketing = ingredients.filter((i) => i.isMarketing);
-  if (marketing.length > 0) {
-    findings.push({
-      icon: "💡",
-      name: "Маркетинговые дозы",
-      note: `${marketing.length} компонент(ов) в следовых количествах — эффект минимален.`,
-    });
-  }
-
-  const skinMatch: StructuredReportSkinMatch[] = [];
-  const skinTypes: { type: string; concerns: string[]; unwanted: string[] }[] = [
-    { type: "Жирная", concerns: ["sebum_control", "anti_acne", "pore_care"], unwanted: ["occlusive", "emollient"] },
-    { type: "Сухая", concerns: ["hydration", "barrier_repair", "emollient"], unwanted: ["exfoliation", "surfactant", "alcohol"] },
-    { type: "Чувствительная", concerns: ["soothing", "barrier_repair"], unwanted: ["fragrance", "essential oils", "alcohol", "active"] },
-    { type: "Комбинированная", concerns: ["sebum_control", "hydration"], unwanted: ["occlusive", "heavy oils"] },
-    { type: "Нормальная", concerns: ["hydration", "antioxidant"], unwanted: [] },
-  ];
-
-  const allFunctions = ingredients.flatMap((i) => i.functions);
-  for (const st of skinTypes) {
-    const matches = st.concerns.filter((c) => allFunctions.includes(c)).length;
-    const conflicts = st.unwanted.filter((u) =>
-      ingredients.some((i) => i.name.toLowerCase().includes(u) || i.functions.includes(u as any)),
-    ).length;
-
-    let verdict: string;
-    if (conflicts > 0 && matches === 0) verdict = "❌ Риск";
-    else if (conflicts > 0) verdict = "⚠️ Осторожно";
-    else if (matches > 0) verdict = "✅ Подходит";
-    else verdict = "⚠️ Осторожно";
-
-    skinMatch.push({
-      type: st.type,
-      verdict,
-      reason: `${matches} из ${st.concerns.length} потребностей покрыто`,
-    });
-  }
-
-  // Conclusion
-  const goodCount = ingredients.filter((i) => i.rating === "good").length;
-  const badCount = ingredients.filter((i) => i.rating === "bad").length;
-  let conclusion = "";
-  if (badCount > 2) {
-    conclusion = `Средство содержит ${badCount} проблемных компонента(ов). Не рекомендуем для регулярного использования.`;
-  } else if (goodCount > 3 && badCount === 0) {
-    conclusion = `Отличный состав: ${goodCount} полезных компонентов, нет красных флагов. Подходит для большинства типов кожи.`;
-  } else if (goodCount > 0) {
-    conclusion = `Средний состав: есть полезные компоненты, но есть и моменты на заметку. Соответствует заявленному типу — ${productType}.`;
-  } else {
-    conclusion = `Состав не распознан полностью. Возможно, это новая или редкая формула.`;
-  }
-
-  return {
-    flash_verdict: badCount > 2 ? "Плохой состав" : goodCount > 3 ? "Отличный состав" : "Средний состав",
-    findings: findings.length ? findings : [{ icon: "💡", name: "Информация недостаточна", note: "Мало распознанных компонентов для детального анализа." }],
-    skin_match: skinMatch,
-    conclusion,
-  };
+function hasActiveInAnalysis(
+  analysis: AnalysisResult,
+  activeName: string,
+  dbMap: Map<string, IngredientDBEntry>,
+): boolean {
+  return analysis.ingredients.some((ing) => {
+    const db = dbMap.get(cleanName(ing.name));
+    return db?.category === "active" && db.name === activeName;
+  });
 }
 
-function generateProductProfile(ingredients: Ingredient[], productType: string): ProductProfile {
-  const allFunctions = ingredients.flatMap((i) => i.functions);
-  const dbMatches = ingredients.map((i) => matchIngredient(i.name).entry).filter(Boolean) as IngredientDBEntry[];
-
-  const actions: ProductAction[] = [];
-  const axisMap: Record<string, { labelRu: string; contributors: Set<string> }> = {};
-
-  for (const db of dbMatches) {
-    for (const fn of db.functions) {
-      const axis = fn as any;
-      const map: Record<string, string> = {
-        hydration: "Увлажнение",
-        barrier_repair: "Восстановление барьера",
-        antioxidant: "Антиоксидантная защита",
-        soothing: "Успокоение",
-        brightening: "Осветление",
-        exfoliation: "Отшелушивание",
-        anti_aging: "Анти-эйдж",
-        sebum_control: "Контроль жирности",
-        uv_protection: "Солнцезащита",
-        anti_acne: "Против акне",
-        pore_care: "Уход за порами",
-        anti_inflammatory: "Противовоспалительное",
-      };
-      if (map[axis]) {
-        if (!axisMap[axis]) axisMap[axis] = { labelRu: map[axis], contributors: new Set() };
-        axisMap[axis].contributors.add(db.name);
-      }
-    }
-  }
-
-  for (const [axis, data] of Object.entries(axisMap)) {
-    actions.push({
-      axis: axis as any,
-      labelRu: data.labelRu,
-      strength: Math.min(3, data.contributors.size) as any,
-      contributors: Array.from(data.contributors),
-    });
-  }
-
-  const flags: ProductFlag[] = [];
-  const badOnes = dbMatches.filter((d) => d.rating === "bad");
-  const warnOnes = dbMatches.filter((d) => d.rating === "warning");
-  const pregnancyUnsafe = dbMatches.filter((d) => !d.pregnancySafe);
-
-  if (badOnes.length > 0) flags.push({ code: "IRRITANTS", labelRu: "Есть раздражители", tone: "warning" });
-  if (warnOnes.length > 0) flags.push({ code: "WARNINGS", labelRu: "Требуют внимания", tone: "neutral" });
-  if (pregnancyUnsafe.length > 0) flags.push({ code: "PREGNANCY", labelRu: "Не для беременных", tone: "warning" });
-  if (ingredients.filter((i) => i.isMarketing).length > 2)
-    flags.push({ code: "MARKETING", labelRu: "Маркетинговые дозы", tone: "neutral" });
-  if (badOnes.length === 0 && warnOnes.length === 0)
-    flags.push({ code: "CLEAN", labelRu: "Чистый состав", tone: "positive" });
-
-  const knownWithConc = dbMatches.filter((d) => !d.typicalConcentration.toLowerCase().includes("extract") && !d.typicalConcentration.toLowerCase().includes("trace")).length;
-  const totalKnown = dbMatches.length || 1;
-
-  return {
-    archetype: productType,
-    archetypeLabelRu: productType,
-    oneLiner: actions.length > 0 ? `Основное действие: ${actions[0].labelRu}` : "Универсальное средство",
-    actions,
-    flags,
-    bestFor: profileBasedBestFor(ingredients),
-    avoidIf: profileBasedAvoidIf(ingredients),
-    concentrationConfidence: knownWithConc / totalKnown,
-  };
-}
-
-function profileBasedBestFor(ingredients: Ingredient[]): string[] {
-  const fns = new Set(ingredients.flatMap((i) => i.functions));
-  const out: string[] = [];
-  if (fns.has("anti_acne") || fns.has("sebum_control")) out.push("Жирная / проблемная кожа");
-  if (fns.has("hydration") || fns.has("barrier_repair")) out.push("Сухая / обезвоженная кожа");
-  if (fns.has("soothing") || fns.has("anti_inflammatory")) out.push("Чувствительная кожа");
-  if (fns.has("anti_aging") || fns.has("cell_renewal")) out.push("Зрелая кожа");
-  if (fns.has("brightening")) out.push("Кожа с пигментацией");
-  if (fns.has("uv_protection")) out.push("Все типы кожи (SPF обязателен)");
-  return out.length ? out : ["Все типы кожи"];
-}
-
-function profileBasedAvoidIf(ingredients: Ingredient[]): string[] {
-  const dbMatches = ingredients.map((i) => matchIngredient(i.name).entry).filter(Boolean) as IngredientDBEntry[];
-  const out: string[] = [];
-  if (dbMatches.some((d) => !d.pregnancySafe)) out.push("Беременность / кормление");
-  if (dbMatches.some((d) => d.rating === "bad" || d.category === "surfactant"))
-    out.push("Гиперчувствительная / атопичная кожа");
-  if (dbMatches.some((d) => d.comedogenic && d.comedogenic >= 3)) out.push("Акне-предрасположенная кожа");
-  if (ingredients.some((i) => i.name.toLowerCase().includes("essential oil") || i.name.toLowerCase().includes("fragrance")))
-    out.push("Реакция на ароматизаторы");
-  return out.length ? out : ["Нет явных противопоказаний"];
+function hasActiveInBagItem(
+  item: CosmeticBagItem,
+  activeName: string,
+  dbMap: Map<string, IngredientDBEntry>,
+): boolean {
+  return item.ingredients.some((ing) => {
+    const db = dbMap.get(cleanName(ing.name));
+    return db?.category === "active" && db.name === activeName;
+  });
 }
 
 // ---- Main export: single product analysis ----
@@ -517,15 +307,25 @@ export async function analyzeProductLocally(
   productTypeRu: string,
   profile: UserProfile,
 ): Promise<AnalysisResult> {
+  const { t } = useTranslation(profile.language as Language);
   const rawNames = normalizeInci(rawComposition);
-  const ingredients: Ingredient[] = rawNames.map((name, idx) => buildIngredient(name, idx));
+  const originalTokens = rawComposition
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 2);
+  const dbMap = await resolveIngredientsByNames(rawNames.map(cleanName));
+  const ingredients: Ingredient[] = rawNames.map((name, idx) =>
+    buildIngredient(name, idx, dbMap, originalTokens[idx] ?? name)
+  );
 
-  const { score, breakdown } = calculateOverallScore(ingredients, productType, profile);
-  const structuredReport = generateStructuredReport(ingredients, productType, profile);
-  const productProfile = generateProductProfile(ingredients, productType);
+  const { score, breakdown } = calculateOverallScore(ingredients, productType, profile, dbMap);
+  const structuredReport = generateStructuredReport(ingredients, productType, profile, dbMap);
+  const productProfile = generateProductProfile(ingredients, productType, dbMap);
 
-  // Conflicts / synergies within the product
-  const dbMatches = ingredients.map((i) => matchIngredient(i.name).entry).filter(Boolean) as IngredientDBEntry[];
+  const dbMatches = ingredients
+    .map((i) => dbMap.get(cleanName(i.name)))
+    .filter(Boolean) as IngredientDBEntry[];
+
   const conflicts: string[] = [];
   const synergies: string[] = [];
   const conflictPairs = new Set<string>();
@@ -539,14 +339,14 @@ export async function analyzeProductLocally(
         const pair = [a.name, b.name].sort().join(" + ");
         if (!conflictPairs.has(pair)) {
           conflictPairs.add(pair);
-          conflicts.push(`${a.name} + ${b.name}: ${a.name} конфликтует с ${b.name}`);
+          conflicts.push(`${a.name} + ${b.name}: ${a.name} ${t("localAnalysis.conflictWith")} ${b.name}`);
         }
       }
       if (a.synergies.some((s) => b.name.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(b.name.toLowerCase()))) {
         const pair = [a.name, b.name].sort().join(" + ");
         if (!synergyPairs.has(pair)) {
           synergyPairs.add(pair);
-          synergies.push(`${a.name} + ${b.name}: усиление действия`);
+          synergies.push(`${a.name} + ${b.name}: ${t("localAnalysis.synergyAction")}`);
         }
       }
     }
@@ -554,32 +354,56 @@ export async function analyzeProductLocally(
 
   const comedogenic = ingredients
     .map((i) => {
-      const db = matchIngredient(i.name).entry;
+      const db = dbMap.get(cleanName(i.name));
       return db && db.comedogenic !== null && db.comedogenic > 0
-        ? { name: i.name, rating: db.comedogenic, description: `Комедогенность ${db.comedogenic}/5` }
+        ? { name: i.name, rating: db.comedogenic, description: t("localAnalysis.comedogenicRating", { rating: db.comedogenic }) }
         : null;
     })
     .filter(Boolean) as { name: string; rating: number; description: string }[];
 
   const warnings: string[] = [];
   if (profile.pregnancy && dbMatches.some((d) => !d.pregnancySafe)) {
-    warnings.push("Содержит компоненты, не рекомендуемые при беременности");
+    warnings.push("result.warnPregnancy");
   }
   if (profile.sensitivity === "high" && dbMatches.some((d) => d.rating === "bad" || d.category === "surfactant")) {
-    warnings.push("Высокий риск раздражения для чувствительной кожи");
+    warnings.push("result.warnSensitive");
+  }
+  const comedogenicHigh = dbMatches.filter((d) => d.comedogenic !== null && (d.comedogenic as number) >= 4);
+  if (comedogenicHigh.length > 0) {
+    warnings.push(`result.warnComedogenic:${comedogenicHigh.map((d) => d.name).join(",")}`);
+  }
+  const endocrineList = dbMatches.filter((d) => d.endocrineDisruptor === true);
+  if (endocrineList.length > 0) {
+    warnings.push(`result.warnEndocrine:${endocrineList.map((d) => d.name).join(",")}`);
+  }
+  const allergenList = dbMatches.filter((d) => d.allergenFlag === true);
+  if (allergenList.length > 0) {
+    warnings.push(`result.warnAllergen:${allergenList.map((d) => d.name).join(",")}`);
   }
 
   const marketingIngredients = ingredients.filter((i) => i.isMarketing).map((i) => i.name);
 
+  // Efficacy: weight actives by concentration tier (minEffectivePct) + category bonus
+  const activesForEfficacy = dbMatches.filter((d) => d.category === "active" && d.rating !== "bad");
+  const efficacyScore = Math.min(100, activesForEfficacy.reduce((acc, d) => {
+    // An active with known minimum effective pct scores higher than an unknown one
+    const tierBonus = d.minEffectivePct !== null ? (d.minEffectivePct <= 2 ? 30 : d.minEffectivePct <= 5 ? 22 : 15) : 18;
+    return acc + tierBonus;
+  }, 0));
+
+  // Quality: emollients, humectants, ceramides, peptides — not just moisturizer/emulsifier
+  const qualityCategories = new Set(["emollient", "emulsifier", "moisturizer", "peptide", "humectant"]);
+  const qualityScore = Math.min(100, dbMatches.filter((d) => qualityCategories.has(d.category)).length * 12);
+
   const scales: AnalysisScale[] = [
-    { id: "safety", name: "Безопасность", score: Math.max(0, 100 - dbMatches.filter((d) => d.rating === "bad").length * 20), maxScore: 100, inverted: false, description: "Оценка потенциального раздражения" },
-    { id: "efficacy", name: "Эффективность", score: Math.min(100, dbMatches.filter((d) => d.category === "active").length * 25), maxScore: 100, inverted: false, description: "Наличие активных компонентов" },
-    { id: "quality", name: "Качество базы", score: Math.min(100, dbMatches.filter((d) => d.category === "moisturizer" || d.category === "emulsifier").length * 15), maxScore: 100, inverted: false, description: "Качество вспомогательных компонентов" },
+    { id: "safety", name: "Безопасность", score: Math.max(0, 100 - dbMatches.filter((d) => d.rating === "bad").length * 20), maxScore: 100, inverted: false, description: "Отсутствие критичных ингредиентов" },
+    { id: "efficacy", name: "Эффективность", score: efficacyScore, maxScore: 100, inverted: false, description: "Активные компоненты с учётом концентрации" },
+    { id: "quality", name: "Качество базы", score: qualityScore, maxScore: 100, inverted: false, description: "Эмоленты, увлажнители, пептиды, керамиды" },
     { id: "transparency", name: "Прозрачность", score: Math.round(((ingredients.length - ingredients.filter((i) => i.rating === "unknown").length) / (ingredients.length || 1)) * 100), maxScore: 100, inverted: false, description: "Доля распознанных ингредиентов" },
   ];
 
   return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: crypto.randomUUID(),
     date: new Date().toISOString(),
     productType,
     productTypeRu: productTypeRu || productType,
@@ -602,60 +426,26 @@ export async function analyzeProductLocally(
   };
 }
 
-function generateNextSteps(ingredients: Ingredient[], productType: string, profile: UserProfile): string[] {
-  const steps: string[] = [];
-  const hasRetinoid = ingredients.some((i) => i.name.toLowerCase().includes("retinol") || i.name.toLowerCase().includes("tretinoin") || i.name.toLowerCase().includes("adapalene"));
-  const hasAcid = ingredients.some((i) => i.name.toLowerCase().includes("acid") && !i.name.toLowerCase().includes("hyaluronic") && !i.name.toLowerCase().includes("amino"));
-  const hasSPF = ingredients.some((i) => i.functions.includes("uv_protection"));
-  const hasNiacinamide = ingredients.some((i) => i.name.toLowerCase().includes("niacinamide"));
-
-  if (hasRetinoid) {
-    steps.push("Используйте только вечером");
-    steps.push("Обязательно наносите SPF 30+ утром");
-    steps.push("Начинайте 2–3 раза в неделю, постепенно увеличивая частоту");
-  }
-  if (hasAcid) {
-    steps.push("Используйте вечером — кислоты повышают чувствительность к солнцу");
-    steps.push("Не смешивайте с ретиноидами в одном уходе");
-  }
-  if (productType === "spf" && !hasSPF) {
-    steps.push("В составе не обнаружено UV-фильтров — средство не защищает от солнца");
-  }
-  if (productType === "cleanser" || productType === "face-wash" || productType === "shampoo") {
-    steps.push("Смывайте тёплой водой, не горячей");
-    steps.push("Проверьте, не сухая ли кожа после умывания — сухость = агрессивное средство");
-  }
-  if (hasNiacinamide) {
-    steps.push("Ниацинамид совместим с большинством компонентов — удобный базовый актив");
-  }
-  if (profile.pregnancy && ingredients.some((i) => i.name.toLowerCase().includes("retinol"))) {
-    steps.push("⚠️ Ретиноиды запрещены при беременности — замените на бакучиол или азелаиновую кислоту");
-  }
-  if (steps.length === 0) {
-    steps.push("Включите в рутину последовательно: очищение → увлажнение → SPF (утром)");
-  }
-  return steps;
-}
-
 // ---- Cosmetic bag analysis ----
-export function analyzeCosmeticBagLocally(
+export async function analyzeCosmeticBagLocally(
   items: CosmeticBagItem[],
   profile: UserProfile,
-): CosmeticBagAnalysis {
+): Promise<CosmeticBagAnalysis> {
+  const allNames = items.flatMap((item) => item.ingredients.map((i) => cleanName(i.name)));
+  const dbMap = await resolveIngredientsByNames(allNames);
+
   const allConflicts: RoutineConflict[] = [];
   const allSynergies: RoutineSynergy[] = [];
   const missingSteps: MissingStep[] = [];
   const recommendations: string[] = [];
 
-  // Collect all ingredients from all items
   const itemIngredients = items.map((item) => ({
     item,
     dbEntries: item.ingredients
-      .map((i) => matchIngredient(i.name).entry)
+      .map((i) => dbMap.get(cleanName(i.name)) ?? null)
       .filter(Boolean) as IngredientDBEntry[],
   }));
 
-  // Check time-of-day conflicts
   const amItems = items.filter((i) => i.timeOfDay === "am" || i.timeOfDay === "both");
   const pmItems = items.filter((i) => i.timeOfDay === "pm" || i.timeOfDay === "both");
 
@@ -677,12 +467,10 @@ export function analyzeCosmeticBagLocally(
     }
   }
 
-  // Cross-product conflicts
   for (let i = 0; i < itemIngredients.length; i++) {
     for (let j = i + 1; j < itemIngredients.length; j++) {
       const a = itemIngredients[i];
       const b = itemIngredients[j];
-
       for (const ia of a.dbEntries) {
         for (const ib of b.dbEntries) {
           if (ia.conflicts.some((c) => ib.name.toLowerCase().includes(c.toLowerCase()) || c.toLowerCase().includes(ib.name.toLowerCase()))) {
@@ -705,60 +493,29 @@ export function analyzeCosmeticBagLocally(
     }
   }
 
-  // Missing steps analysis
-  const hasCleanser = items.some((i) => i.productType === "cleanser" || i.productType === "face-wash");
+  const hasCleanser = items.some((i) => i.productType === "cleanser");
   const hasMoisturizer = items.some((i) => i.productType === "cream" || i.productType === "essence");
   const hasSPF = items.some((i) => i.productType === "spf" || i.ingredients.some((ing) => ing.functions.includes("uv_protection")));
   const hasSerum = items.some((i) => i.productType === "serum" || i.productType === "ampoule");
 
   if (!hasCleanser) {
-    missingSteps.push({
-      step: "Очищение",
-      importance: "critical",
-      reason: "Без очищения остальные продукты работают хуже",
-      suggestedProducts: ["Мягкая пенка","Гель для умывания"],
-    });
+    missingSteps.push({ step: "Очищение", importance: "critical", reason: "Без очищения остальные продукты работают хуже", suggestedProducts: ["Мягкая пенка", "Гель для умывания"] });
   }
   if (!hasMoisturizer) {
-    missingSteps.push({
-      step: "Увлажнение / Крем",
-      importance: "critical",
-      reason: "Барьер кожи нуждается в увлажнении",
-      suggestedProducts: ["Увлажняющий крем","Эссенция"],
-    });
+    missingSteps.push({ step: "Увлажнение / Крем", importance: "critical", reason: "Барьер кожи нуждается в увлажнении", suggestedProducts: ["Увлажняющий крем", "Эссенция"] });
   }
   if (!hasSPF) {
-    missingSteps.push({
-      step: "SPF (солнцезащита)",
-      importance: "critical",
-      reason: "Самый эффективный анти-эйдж — SPF каждый день",
-      suggestedProducts: ["SPF 30–50"],
-    });
+    missingSteps.push({ step: "SPF (солнцезащита)", importance: "critical", reason: "Самый эффективный анти-эйдж — SPF каждый день", suggestedProducts: ["SPF 30–50"] });
   }
   if (!hasSerum) {
-    missingSteps.push({
-      step: "Сыворотка / Актив",
-      importance: "recommended",
-      reason: "Для целевого решения проблем кожи",
-      suggestedProducts: ["Сыворотка с ниацинамидом","Витамин C"],
-    });
+    missingSteps.push({ step: "Сыворотка / Актив", importance: "recommended", reason: "Для целевого решения проблем кожи", suggestedProducts: ["Сыворотка с ниацинамидом", "Витамин C"] });
   }
 
-  // Routine order
   const amOrder: RoutineOrderEntry[] = [];
   const pmOrder: RoutineOrderEntry[] = [];
 
   const orderRules: Record<string, number> = {
-    cleanser: 1,
-    "face-wash": 1,
-    toner: 2,
-    essence: 3,
-    serum: 4,
-    ampoule: 4,
-    cream: 5,
-    "eye-cream": 5,
-    mask: 6,
-    spf: 7,
+    cleanser: 1, "face-wash": 1, toner: 2, essence: 3, serum: 4, ampoule: 4, cream: 5, "eye-cream": 5, mask: 6, spf: 7,
   };
 
   for (const item of items) {
@@ -771,7 +528,6 @@ export function analyzeCosmeticBagLocally(
   amOrder.sort((a, b) => a.step - b.step);
   pmOrder.sort((a, b) => a.step - b.step);
 
-  // Duplicate actives
   const activeCounts: Record<string, { count: number; products: string[] }> = {};
   for (const { item, dbEntries } of itemIngredients) {
     for (const db of dbEntries) {
@@ -790,7 +546,6 @@ export function analyzeCosmeticBagLocally(
     recommendations.push(`Дублирующиеся активы: ${duplicateActives.map((d) => d.name).join(", ")}. Рассмотрите чередование, чтобы избежать перегрузки.`);
   }
 
-  // Score calculation
   const conflictPenalty = allConflicts.filter((c) => c.severity === "critical").length * 20 + allConflicts.filter((c) => c.severity === "warning").length * 10;
   const synergyBonus = allSynergies.length * 5;
   const missingPenalty = missingSteps.filter((m) => m.importance === "critical").length * 15;
@@ -803,15 +558,15 @@ export function analyzeCosmeticBagLocally(
   const concernsMissed: string[] = [];
 
   const concernMap: Record<string, string[]> = {
-    brightening: ["brightening","anti_inflammatory"],
-    antiaging: ["anti_aging","cell_renewal","antioxidant"],
-    hydration: ["hydration","barrier_repair"],
-    acne: ["anti_acne","sebum_control","anti_inflammatory"],
-    pore_minimizing: ["pore_care","sebum_control"],
-    barrier_repair: ["barrier_repair","hydration"],
-    even_tone: ["brightening","anti_inflammatory"],
-    soothing: ["soothing","anti_inflammatory"],
-    firming: ["anti_aging","firming"],
+    brightening: ["brightening", "anti_inflammatory"],
+    antiaging: ["anti_aging", "cell_renewal", "antioxidant"],
+    hydration: ["hydration", "barrier_repair"],
+    acne: ["anti_acne", "sebum_control", "anti_inflammatory"],
+    pore_minimizing: ["pore_care", "sebum_control"],
+    barrier_repair: ["barrier_repair", "hydration"],
+    even_tone: ["brightening", "anti_inflammatory"],
+    soothing: ["soothing", "anti_inflammatory"],
+    firming: ["anti_aging", "firming"],
   };
 
   for (const [concern, needed] of Object.entries(concernMap)) {
@@ -831,39 +586,292 @@ export function analyzeCosmeticBagLocally(
     missingSteps,
     routineOrder: { am: amOrder, pm: pmOrder },
     weeklySchedule: [],
-    skinTypeMatch: 80, // simplified
+    skinTypeMatch: (() => {
+      const userSkin = (profile.skinType ?? "normal") as "oily" | "dry" | "sensitive" | "acne" | "normal";
+      const validKeys: Record<string, keyof { oily: number; dry: number; sensitive: number; acne: number }> = {
+        oily: "oily", dry: "dry", sensitive: "sensitive", acne: "acne",
+      };
+      const fitKey = validKeys[userSkin] ?? null;
+      if (!fitKey) return 70;
+      const fitEntries = itemIngredients.flatMap((ii) =>
+        ii.dbEntries.filter((d) => d.skinTypeFit).map((d) => d.skinTypeFit[fitKey] ?? 0)
+      );
+      if (fitEntries.length === 0) return 70;
+      const avgFit = fitEntries.reduce((a, b) => a + b, 0) / fitEntries.length;
+      return Math.round(Math.min(100, Math.max(0, 70 + avgFit * 15)));
+    })(),
     concernsAddressed,
     concernsMissed,
     items,
-    selectedGoal: "hydration" as any,
+    selectedGoal: "hydration" as CosmeticGoal,
     goalLabel: "Увлажнение",
-    missingActives: missingSteps.map((m) => ({
-      name: m.step,
-      importance: m.importance,
-      reason: m.reason,
-    })),
+    missingActives: missingSteps.map((m) => ({ name: m.step, importance: m.importance, reason: m.reason })),
     duplicateActives,
     recommendations,
   };
 }
 
-export function parseRawCompositionLocally(rawComposition: string, productType?: string): { ingredients: Ingredient[]; summary: any } {
+// ---- Raw composition parser (async because it now resolves against DB) ----
+export async function parseRawCompositionLocally(
+  rawComposition: string,
+  productType?: string,
+): Promise<{ ingredients: Ingredient[]; summary: { total: number; known: number } }> {
   const rawNames = normalizeInci(rawComposition);
-  const ingredients: Ingredient[] = rawNames.map((name, idx) => buildIngredient(name, idx));
+  const originalTokens = rawComposition
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 2);
+  const dbMap = await resolveIngredientsByNames(rawNames.map(cleanName));
+  const ingredients: Ingredient[] = rawNames.map((name, idx) =>
+    buildIngredient(name, idx, dbMap, originalTokens[idx] ?? name)
+  );
   return {
     ingredients,
     summary: { total: ingredients.length, known: ingredients.filter((i) => i.rating !== "unknown").length },
   };
 }
 
-export function compareProductsLocally(
+// ---- Inline routine analysis (fast, sync, works on parsed ingredients) ----
+// NOTE: reason/recommendation/step/benefit/mechanism values are i18n keys
+// prefixed with "cosmeticBag." — resolved in the rendering layer via t().
+export function analyzeRoutineInline(
+  items: CosmeticBagItem[],
+): import("../types").InlineRoutineAnalysis {
+  const conflicts: RoutineConflict[] = [];
+  const synergies: RoutineSynergy[] = [];
+  const missingSteps: MissingStep[] = [];
+  const duplicateActivesMap = new Map<string, string[]>();
+
+  // Simple active detection by name heuristics (no DB needed for speed)
+  const activeKeywords = [
+    "retinol", "tretinoin", "adapalene", "tazarotene",
+    "acid", "aha", "bha", "pha", "salicylic", "glycolic", "lactic", "mandelic",
+    "vitamin c", "ascorbic", "niacinamide", "azelaic",
+    "peptide", "bakuchiol", "benzoyl peroxide",
+  ];
+
+  const itemActives = items.map((item) => ({
+    item,
+    actives: item.ingredients
+      .map((i) => i.name.toLowerCase())
+      .filter((name) => activeKeywords.some((kw) => name.includes(kw))),
+  }));
+
+  // Detect conflicts between items
+  for (let i = 0; i < items.length; i++) {
+    for (let j = i + 1; j < items.length; j++) {
+      const a = items[i];
+      const b = items[j];
+      const aNames = a.ingredients.map((ing) => ing.name.toLowerCase());
+      const bNames = b.ingredients.map((ing) => ing.name.toLowerCase());
+
+      // Retinol + Acid
+      const aHasRetinol = aNames.some((n) =>
+        n.includes("retinol") || n.includes("tretinoin") || n.includes("adapalene") || n.includes("tazarotene"),
+      );
+      const bHasAcid = bNames.some((n) =>
+        (n.includes("acid") && !n.includes("hyaluronic") && !n.includes("amino")) ||
+        n.includes("aha") || n.includes("bha") || n.includes("salicylic") || n.includes("glycolic"),
+      );
+      if (aHasRetinol && bHasAcid) {
+        conflicts.push({
+          severity: "warning",
+          products: [a.name, b.name],
+          reason: "cosmeticBag.conflictRetinoidAcidReason",
+          recommendation: "cosmeticBag.conflictRetinoidAcidRec",
+        });
+      }
+
+      // Benzoyl peroxide + Retinol
+      const aHasBPO = aNames.some((n) => n.includes("benzoyl peroxide"));
+      const bHasBPO = bNames.some((n) => n.includes("benzoyl peroxide"));
+      const bHasRetinol = bNames.some((n) =>
+        n.includes("retinol") || n.includes("tretinoin") || n.includes("adapalene"),
+      );
+      if ((aHasBPO && bHasRetinol) || (aHasRetinol && bHasBPO)) {
+        conflicts.push({
+          severity: "warning",
+          products: [a.name, b.name],
+          reason: "cosmeticBag.conflictBpoRetinoidReason",
+          recommendation: "cosmeticBag.conflictBpoRetinoidRec",
+        });
+      }
+
+      // Vitamin C + Niacinamide (mild warning)
+      const aHasVC = aNames.some((n) => n.includes("vitamin c") || n.includes("ascorbic"));
+      const bHasNiacinamide = bNames.some((n) => n.includes("niacinamide"));
+      if (aHasVC && bHasNiacinamide) {
+        conflicts.push({
+          severity: "info",
+          products: [a.name, b.name],
+          reason: "cosmeticBag.conflictVcNiacinamideReason",
+          recommendation: "cosmeticBag.conflictVcNiacinamideRec",
+        });
+      }
+
+      // Synergies
+      const aHasNiacinamide = aNames.some((n) => n.includes("niacinamide"));
+      const bHasHA = bNames.some((n) => n.includes("hyaluronic"));
+      if (aHasNiacinamide && bHasHA) {
+        synergies.push({
+          products: [a.name, b.name],
+          benefit: "cosmeticBag.synergyNiacinamideHaReason",
+          mechanism: "cosmeticBag.synergyNiacinamideHaMechanism",
+        });
+      }
+
+      const aHasPeptide = aNames.some((n) => n.includes("peptide"));
+      const bHasRetinol2 = bNames.some((n) => n.includes("retinol") || n.includes("tretinoin"));
+      if (aHasPeptide && bHasRetinol2) {
+        synergies.push({
+          products: [a.name, b.name],
+          benefit: "cosmeticBag.synergyPeptideRetinolReason",
+          mechanism: "cosmeticBag.synergyPeptideRetinolMechanism",
+        });
+      }
+    }
+  }
+
+  // Duplicate actives
+  for (const { item, actives } of itemActives) {
+    for (const active of actives) {
+      const existing = duplicateActivesMap.get(active) || [];
+      if (!existing.includes(item.name)) {
+        existing.push(item.name);
+      }
+      duplicateActivesMap.set(active, existing);
+    }
+  }
+  const duplicateActives = Array.from(duplicateActivesMap.entries())
+    .filter(([, products]) => products.length > 1)
+    .map(([name, products]) => ({ name, products }));
+
+  // Missing steps
+  const hasCleanser = items.some((i) => i.productType === "cleanser" || i.productType === "face-wash");
+  const hasMoisturizer = items.some((i) => i.productType === "cream" || i.productType === "essence" || i.productType === "moisturizer");
+  const hasSPF = items.some((i) => i.productType === "spf" || i.ingredients.some((ing) => ing.functions?.includes("uv_protection")));
+  const hasSerum = items.some((i) => i.productType === "serum" || i.productType === "ampoule");
+
+  // Hair checks
+  const hasShampoo = items.some((i) => i.productType === "shampoo");
+  const hasConditioner = items.some((i) => i.productType === "conditioner" || i.productType === "hair_mask");
+
+  const hasHairProducts = items.some(i => 
+    ["shampoo", "conditioner", "hair_mask", "hair_oil", "hair_serum", "leave_in", "scalp_care", "hair_spf", "styling", "scalp_scrub"].includes(i.productType)
+  );
+
+  if (!hasCleanser && !hasHairProducts) {
+    missingSteps.push({
+      step: "cosmeticBag.missingCleanserStep",
+      importance: "critical",
+      reason: "cosmeticBag.missingCleanserReason",
+      suggestedProducts: [],
+    });
+  }
+
+  if (hasHairProducts) {
+    if (!hasShampoo) {
+      missingSteps.push({
+        step: "Шампунь",
+        importance: "critical",
+        reason: "Основа ухода за волосами — очищение кожи головы.",
+        suggestedProducts: [],
+      });
+    }
+    if (!hasConditioner) {
+      missingSteps.push({
+        step: "Кондиционер или Маска",
+        importance: "critical",
+        reason: "Необходимо закрывать чешуйки волоса после мытья для предотвращения повреждений.",
+        suggestedProducts: [],
+      });
+    }
+  }
+
+  if (!hasMoisturizer && !hasHairProducts) {
+    missingSteps.push({
+      step: "cosmeticBag.missingMoisturizerStep",
+      importance: "critical",
+      reason: "cosmeticBag.missingMoisturizerReason",
+      suggestedProducts: [],
+    });
+  }
+  if (!hasSPF) {
+    missingSteps.push({
+      step: "cosmeticBag.missingSpfStep",
+      importance: "critical",
+      reason: "cosmeticBag.missingSpfReason",
+      suggestedProducts: ["SPF 30–50"],
+    });
+  }
+  if (!hasSerum) {
+    missingSteps.push({
+      step: "cosmeticBag.missingSerumStep",
+      importance: "recommended",
+      reason: "cosmeticBag.missingSerumReason",
+      suggestedProducts: [],
+    });
+  }
+
+  // Determine health
+  const criticalConflicts = conflicts.filter((c) => c.severity === "critical").length;
+  const warningConflicts = conflicts.filter((c) => c.severity === "warning").length;
+  const hasSynergies = synergies.length > 0;
+  const hasMissingCritical = missingSteps.some((m) => m.importance === "critical");
+
+  let health: "green" | "yellow" | "red" = "green";
+  // healthLabel stores an i18n key + optional count param, resolved by the UI
+  let healthLabel = "cosmeticBag.healthLabelGreen";
+  let healthLabelCount: number | undefined;
+
+  if (criticalConflicts > 0 || hasMissingCritical) {
+    health = "red";
+    if (criticalConflicts > 0) {
+      healthLabel = "cosmeticBag.healthLabelCriticalConflict";
+      healthLabelCount = criticalConflicts;
+    } else {
+      healthLabel = "cosmeticBag.healthLabelMissingSteps";
+    }
+  } else if (warningConflicts > 0 || duplicateActives.length > 0) {
+    health = "yellow";
+    if (warningConflicts > 0) {
+      healthLabel = "cosmeticBag.healthLabelWarnings";
+      healthLabelCount = warningConflicts;
+    } else {
+      healthLabel = "cosmeticBag.healthLabelDuplicates";
+      healthLabelCount = duplicateActives.length;
+    }
+  } else if (hasSynergies) {
+    healthLabel = "cosmeticBag.healthLabelSynergies";
+    healthLabelCount = synergies.length;
+  }
+
+  return {
+    health,
+    healthLabel,
+    healthLabelCount,
+    conflicts,
+    synergies,
+    missingSteps,
+    duplicateActives,
+  };
+}
+
+// ---- Product comparison ----
+export async function compareProductsLocally(
   a: AnalysisResult,
   b: AnalysisResult,
-): import("../types").RoutineComparisonResult {
+): Promise<RoutineComparisonResult> {
+  const allNames = [
+    ...a.ingredients.map((i) => cleanName(i.name)),
+    ...b.ingredients.map((i) => cleanName(i.name)),
+  ];
+  const dbMap = await resolveIngredientsByNames(allNames);
+
   const conflicts: string[] = [];
   const synergies: string[] = [];
-  const aDb = a.ingredients.map((i) => matchIngredient(i.name).entry).filter(Boolean) as IngredientDBEntry[];
-  const bDb = b.ingredients.map((i) => matchIngredient(i.name).entry).filter(Boolean) as IngredientDBEntry[];
+  const aDb = a.ingredients.map((i) => dbMap.get(cleanName(i.name))).filter(Boolean) as IngredientDBEntry[];
+  const bDb = b.ingredients.map((i) => dbMap.get(cleanName(i.name))).filter(Boolean) as IngredientDBEntry[];
 
   for (const ia of aDb) {
     for (const ib of bDb) {
@@ -876,7 +884,6 @@ export function compareProductsLocally(
     }
   }
 
-  // Time-of-day check
   const hasRetinoidA = a.ingredients.some((i) =>
     i.name.toLowerCase().includes("retinol") ||
     i.name.toLowerCase().includes("tretinoin") ||
@@ -910,10 +917,14 @@ export function compareProductsLocally(
   };
 }
 
-export function analyzeHistoryShelfLocally(items: AnalysisResult[]): import("../types").ShelfAnalysisResult {
+// ---- Shelf / history analysis ----
+export async function analyzeHistoryShelfLocally(items: AnalysisResult[]): Promise<ShelfAnalysisResult> {
+  const allNames = items.flatMap((it) => it.ingredients.map((i) => cleanName(i.name)));
+  const dbMap = await resolveIngredientsByNames(allNames);
+
   const allIngredients = items.flatMap((it) => it.ingredients);
   const allFunctions = allIngredients.flatMap((i) => i.functions);
-  const dbEntries = allIngredients.map((i) => matchIngredient(i.name).entry).filter(Boolean) as IngredientDBEntry[];
+  const dbEntries = allIngredients.map((i) => dbMap.get(cleanName(i.name))).filter(Boolean) as IngredientDBEntry[];
 
   const conflicts: string[] = [];
   const synergies: string[] = [];
@@ -921,14 +932,14 @@ export function analyzeHistoryShelfLocally(items: AnalysisResult[]): import("../
 
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
-      const aDb = items[i].ingredients.map((ing) => matchIngredient(ing.name).entry).filter(Boolean) as IngredientDBEntry[];
-      const bDb = items[j].ingredients.map((ing) => matchIngredient(ing.name).entry).filter(Boolean) as IngredientDBEntry[];
+      const aDb = items[i].ingredients.map((ing) => dbMap.get(cleanName(ing.name))).filter(Boolean) as IngredientDBEntry[];
+      const bDb = items[j].ingredients.map((ing) => dbMap.get(cleanName(ing.name))).filter(Boolean) as IngredientDBEntry[];
       for (const ia of aDb) {
         for (const ib of bDb) {
-          if (ia.conflicts.some((c) => ib.name.toLowerCase().includes(c.toLowerCase()))) {
+          if (ia.conflicts.some((c) => ib.name.toLowerCase().includes(c.toLowerCase()) || c.toLowerCase().includes(ib.name.toLowerCase()))) {
             conflicts.push(`${items[i].productTypeRu} + ${items[j].productTypeRu}: ${ia.name} конфликтует с ${ib.name}`);
           }
-          if (ia.synergies.some((s) => ib.name.toLowerCase().includes(s.toLowerCase()))) {
+          if (ia.synergies.some((s) => ib.name.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(ib.name.toLowerCase()))) {
             synergies.push(`${items[i].productTypeRu} + ${items[j].productTypeRu}: ${ia.name} + ${ib.name}`);
           }
         }
@@ -941,11 +952,11 @@ export function analyzeHistoryShelfLocally(items: AnalysisResult[]): import("../
   }
 
   const duplicateActives = Array.from(activeClasses).filter((name) =>
-    items.filter((it) => it.ingredients.some((ing) => ing.name === name)).length > 1,
+    items.filter((it) => hasActiveInAnalysis(it, name, dbMap)).length > 1,
   );
 
   const missingSteps: string[] = [];
-  if (!items.some((i) => i.productType === "cleanser" || i.productType === "face-wash")) missingSteps.push("Очищение");
+  if (!items.some((i) => i.productType === "cleanser")) missingSteps.push("Очищение");
   if (!items.some((i) => i.productType === "spf")) missingSteps.push("SPF");
   if (!items.some((i) => i.productType === "cream" || i.productType === "essence")) missingSteps.push("Увлажнение");
 
@@ -963,12 +974,15 @@ export function analyzeHistoryShelfLocally(items: AnalysisResult[]): import("../
   };
 }
 
-export function analyzeShelfLocally(items: CosmeticBagItem[]): import("../types").ShelfAnalysisResult {
+export async function analyzeShelfLocally(items: CosmeticBagItem[]): Promise<ShelfAnalysisResult> {
+  const allNames = items.flatMap((i) => i.ingredients.map((ing) => cleanName(ing.name)));
+  const dbMap = await resolveIngredientsByNames(allNames);
+
   const allFunctions = items.flatMap((i) => i.ingredients.flatMap((ing) => ing.functions));
   const activeClasses = new Set<string>();
   for (const item of items) {
     for (const ing of item.ingredients) {
-      const db = matchIngredient(ing.name).entry;
+      const db = dbMap.get(cleanName(ing.name));
       if (db && db.category === "active") activeClasses.add(db.name);
     }
   }
@@ -976,18 +990,17 @@ export function analyzeShelfLocally(items: CosmeticBagItem[]): import("../types"
   const conflicts: string[] = [];
   const synergies: string[] = [];
 
-  // simplified cross-conflict
   for (let i = 0; i < items.length; i++) {
     for (let j = i + 1; j < items.length; j++) {
-      const a = items[i].ingredients.map((ing) => matchIngredient(ing.name).entry).filter(Boolean) as IngredientDBEntry[];
-      const b = items[j].ingredients.map((ing) => matchIngredient(ing.name).entry).filter(Boolean) as IngredientDBEntry[];
+      const a = items[i].ingredients.map((ing) => dbMap.get(cleanName(ing.name))).filter(Boolean) as IngredientDBEntry[];
+      const b = items[j].ingredients.map((ing) => dbMap.get(cleanName(ing.name))).filter(Boolean) as IngredientDBEntry[];
       for (const ia of a) {
         for (const ib of b) {
-          if (ia.conflicts.some((c) => ib.name.toLowerCase().includes(c.toLowerCase()))) {
-            conflicts.push(`${items[i].name} + ${items[j].itemName || items[j].name}: ${ia.name} конфликтует с ${ib.name}`);
+          if (ia.conflicts.some((c) => ib.name.toLowerCase().includes(c.toLowerCase()) || c.toLowerCase().includes(ib.name.toLowerCase()))) {
+            conflicts.push(`${items[i].name} + ${items[j].name}: ${ia.name} конфликтует с ${ib.name}`);
           }
-          if (ia.synergies.some((s) => ib.name.toLowerCase().includes(s.toLowerCase()))) {
-            synergies.push(`${items[i].name} + ${items[j].itemName || items[j].name}: ${ia.name} + ${ib.name}`);
+          if (ia.synergies.some((s) => ib.name.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(ib.name.toLowerCase()))) {
+            synergies.push(`${items[i].name} + ${items[j].name}: ${ia.name} + ${ib.name}`);
           }
         }
       }
@@ -995,12 +1008,12 @@ export function analyzeShelfLocally(items: CosmeticBagItem[]): import("../types"
   }
 
   const missingSteps: string[] = [];
-  if (!items.some((i) => i.productType === "cleanser" || i.productType === "face-wash")) missingSteps.push("Очищение");
+  if (!items.some((i) => i.productType === "cleanser")) missingSteps.push("Очищение");
   if (!items.some((i) => i.productType === "spf")) missingSteps.push("SPF");
   if (!items.some((i) => i.productType === "cream" || i.productType === "essence")) missingSteps.push("Увлажнение");
 
   const duplicateActives = Array.from(activeClasses).filter((a) =>
-    items.filter((it) => it.ingredients.some((ing) => ing.name === a)).length > 1,
+    items.filter((it) => hasActiveInBagItem(it, a, dbMap)).length > 1,
   );
 
   return {

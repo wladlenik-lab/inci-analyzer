@@ -1,22 +1,25 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { X, Camera, Image as ImageIcon, Flashlight, ChevronLeft, Loader2, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import { X, Camera, Image as ImageIcon, Flashlight, ChevronLeft, Loader2, CheckCircle2, AlertTriangle, XCircle, Lightbulb, Sun, ScanLine } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx } from 'clsx';
+import { createWorker } from 'tesseract.js';
 import { compressImage } from '../../services';
+import { extractInciList } from '../../utils/inciParser';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 
 interface PhotoScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onRecognized: (base64Image: string) => void;
+  onRecognized?: (base64Image: string) => void;
+  onOcrText?: (text: string) => void;
   intent?: 'inci' | 'front';
   onCameraError?: () => void;
 }
 
 type ScannerState = 'camera' | 'preview' | 'loading' | 'error' | 'unreadable';
 
-export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inci', onCameraError }: PhotoScannerModalProps) {
+export function PhotoScannerModal({ isOpen, onClose, onRecognized, onOcrText, intent = 'inci', onCameraError }: PhotoScannerModalProps) {
   const { profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [state, setState] = useState<ScannerState>('camera');
@@ -26,9 +29,54 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
   const [loadingText, setLoadingText] = useState(t('photoScanner.loading1'));
   const [errorType, setErrorType] = useState<'timeout' | 'network' | 'not_cosmetic' | null>(null);
   const [showHint, setShowHint] = useState(true);
+  const [ocrProgress, setOcrProgress] = useState(0);
+  const [showTips, setShowTips] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(1);
   
+  const [isLowLight, setIsLowLight] = useState(false);
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Analyze brightness from video stream
+  useEffect(() => {
+    if (state !== 'camera' || !stream) return;
+    
+    const interval = setInterval(() => {
+      if (!videoRef.current || !canvasRef.current) return;
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Sample a small area for brightness
+      canvas.width = 100;
+      canvas.height = 100;
+      ctx.drawImage(video, video.videoWidth/2 - 50, video.videoHeight/2 - 50, 100, 100, 0, 0, 100, 100);
+      const imageData = ctx.getImageData(0, 0, 100, 100);
+      const data = imageData.data;
+      
+      let r, g, b, avg;
+      let colorSum = 0;
+      for (let x = 0; x < data.length; x += 4) {
+        r = data[x];
+        g = data[x+1];
+        b = data[x+2];
+        avg = Math.floor((r + g + b) / 3);
+        colorSum += avg;
+      }
+      const brightness = Math.floor(colorSum / (100 * 100));
+      setIsLowLight(brightness < 45); // Threshold for low light
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [state, stream]);
+
+  const scannerTips = [
+    { icon: <Sun size={18} />, text: t('photoScanner.tipLight') || 'Хорошее освещение — ключ к успеху' },
+    { icon: <ScanLine size={18} />, text: t('photoScanner.tipFocus') || 'Держите текст в фокусе и не трясите телефон' },
+    { icon: <X size={18} />, text: t('photoScanner.tipFlat') || 'Разгладьте этикетку, чтобы текст был ровным' },
+  ];
 
   useEffect(() => {
     if (isOpen && state === 'camera') {
@@ -76,7 +124,9 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
         videoRef.current.srcObject = newStream;
       }
     } catch (err) {
-      console.error("Error accessing camera:", err);
+      if (import.meta.env.DEV) {
+        console.error("Error accessing camera:", err);
+      }
       onCameraError?.();
       onClose();
     }
@@ -96,8 +146,53 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
-      ctx?.drawImage(video, 0, 0);
-      const dataUrl = canvas.toDataURL('image/jpeg');
+      if (!ctx) return;
+      
+      ctx.drawImage(video, 0, 0);
+
+      // Apply image enhancement for OCR
+      if (intent === 'inci') {
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+        
+        // 1. Dynamic Contrast Enhancement
+        const factor = isLowLight ? 1.5 : 1.2; 
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = factor * (data[i] - 128) + 128;
+          data[i + 1] = factor * (data[i + 1] - 128) + 128;
+          data[i + 2] = factor * (data[i + 2] - 128) + 128;
+        }
+
+        // 2. Simple Sharpening Convolution (3x3 kernel)
+        // [ 0, -1,  0,
+        //  -1,  5, -1,
+        //   0, -1,  0 ]
+        const sharpenKernel = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+        const sw = canvas.width;
+        const sh = canvas.height;
+        const output = ctx.createImageData(sw, sh);
+        const outData = output.data;
+
+        for (let y = 1; y < sh - 1; y++) {
+          for (let x = 1; x < sw - 1; x++) {
+            for (let c = 0; c < 3; c++) { // RGB
+              let val = 0;
+              for (let ky = 0; ky < 3; ky++) {
+                for (let kx = 0; kx < 3; kx++) {
+                  const idx = ((y + ky - 1) * sw + (x + kx - 1)) * 4 + c;
+                  val += data[idx] * sharpenKernel[ky * 3 + kx];
+                }
+              }
+              const outIdx = (y * sw + x) * 4 + c;
+              outData[outIdx] = Math.min(255, Math.max(0, val));
+            }
+            outData[(y * sw + x) * 4 + 3] = 255; // Alpha
+          }
+        }
+        ctx.putImageData(output, 0, 0);
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       setCapturedImage(dataUrl);
       setState('preview');
       
@@ -128,25 +223,65 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
 
   const recognize = async (retryCount = 0) => {
     if (!capturedImage) return;
-    
+
     setState('loading');
     setErrorType(null);
 
     try {
-      // Convert dataUrl to File-like object for compression
       const res = await fetch(capturedImage);
       const blob = await res.blob();
       const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
-      
+
+      // If parent provided onOcrText, perform local OCR via Tesseract.js
+      if (onOcrText) {
+        setLoadingText(t('photoScanner.ocrLoading') || 'Распознавание…');
+        const imageUrl = URL.createObjectURL(file);
+        let extractedText = '';
+        let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
+        try {
+          setOcrProgress(0);
+          worker = await createWorker('eng+rus', undefined, {
+            logger: (m) => {
+              if (m.status === 'recognizing text') {
+                setOcrProgress(Math.round(m.progress * 100));
+              }
+            }
+          });
+          const result = await worker.recognize(imageUrl);
+          extractedText = result.data.text?.trim() ?? '';
+        } catch (ocrErr: unknown) {
+          if (import.meta.env.DEV) {
+            console.error('OCR worker error:', ocrErr);
+          }
+          setErrorType('network');
+          setState('error');
+          return;
+        } finally {
+          URL.revokeObjectURL(imageUrl);
+          await worker?.terminate();
+        }
+
+        if (extractedText.length > 3) {
+          let outputText = extractedText;
+          if (intent === 'inci') {
+            const inciList = extractInciList(extractedText);
+            if (inciList.length > 0) outputText = inciList.join(', ');
+          }
+          onOcrText(outputText);
+          onClose();
+          return;
+        }
+        // Fall through to image-only path if OCR yielded nothing usable
+      }
+
       const compressedBase64 = await compressImage(file);
-      
-      onRecognized(compressedBase64);
+      onRecognized?.(compressedBase64);
       onClose();
-      
     } catch (err: unknown) {
-      console.error("Recognition error:", err);
+      if (import.meta.env.DEV) {
+        console.error("Recognition error:", err);
+      }
       if (retryCount < 1) {
-        // Auto retry once
         recognize(retryCount + 1);
       } else {
         const errorMessage = err instanceof Error ? err.message : String(err);
@@ -165,7 +300,9 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
         } as any);
         setIsFlashOn(!isFlashOn);
       } catch (err) {
-        console.error("Flash not supported", err);
+        if (import.meta.env.DEV) {
+          console.error("Flash not supported", err);
+        }
       }
     }
   };
@@ -185,24 +322,88 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
             playsInline 
             className="absolute inset-0 w-full h-full object-cover"
           />
+
+          {/* Visual Overlay / Scanning Frame */}
+          <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+            <div className="relative w-72 h-40">
+              {/* Corner borders */}
+              <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-primary rounded-tl-xl" />
+              <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-primary rounded-tr-xl" />
+              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-primary rounded-bl-xl" />
+              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-primary rounded-br-xl" />
+              
+              {/* Animated scanning line */}
+              <motion.div 
+                animate={{ top: ['0%', '100%', '0%'] }}
+                transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                className="absolute left-2 right-2 h-0.5 bg-primary/40 shadow-[0_0_8px_rgba(var(--color-primary),0.6)]"
+              />
+              
+              <div className="absolute -bottom-10 left-0 right-0 text-center">
+                <span className="bg-black/40 backdrop-blur-md text-white text-[11px] px-3 py-1 rounded-full border border-white/10">
+                  {t('photoScanner.hint') || 'Поместите текст состава в эту область'}
+                </span>
+              </div>
+            </div>
+          </div>
           
           {/* Top Panel */}
-          <div className="absolute top-0 left-0 right-0 h-[100px] bg-gradient-to-b from-black/60 to-transparent z-10 px-4 pt-safe">
+          <div className="absolute top-0 left-0 right-0 h-[100px] bg-linear-to-b from-black/60 to-transparent z-10 px-4 pt-safe">
             <div className="flex items-center justify-between h-14">
               <button onClick={onClose} className="w-11 h-11 flex items-center justify-center active:opacity-50">
                 <X size={24} className="text-white" />
               </button>
               <div className="text-center">
                 <h2 className="font-sans font-semibold text-[16px] text-white shadow-sm">
-                  {intent === 'front' ? "Распознавание банки" : t('photoScanner.title')}
+                  {intent === 'front' ? t('photoScanner.recognitionTitle') : t('photoScanner.title')}
                 </h2>
                 <p className="font-sans text-[13px] text-white/80">
-                  {intent === 'front' ? "Сфотографируйте средство" : t('photoScanner.subtitle')}
+                  {intent === 'front' ? t('photoScanner.takePhoto') : t('photoScanner.subtitle')}
                 </p>
               </div>
-              <div className="w-11" /> {/* Spacer */}
+              <button onClick={() => setShowTips(true)} className="w-11 h-11 flex items-center justify-center active:opacity-50">
+                <Lightbulb size={22} className="text-white" />
+              </button>
             </div>
           </div>
+
+          {/* Tips Overlay */}
+          <AnimatePresence>
+            {showTips && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-20 bg-black/80 flex items-center justify-center p-6"
+              >
+                <div className="bg-surface rounded-2xl p-5 w-full max-w-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-sans font-semibold text-[16px] text-text-primary">{t('photoScanner.tipsTitle')}</h3>
+                    <button onClick={() => setShowTips(false)} className="p-1 text-text-tertiary hover:text-text-secondary">
+                      <X size={18} />
+                    </button>
+                  </div>
+                  <ul className="space-y-2">
+                    <li className="flex items-start gap-2 text-[13px] text-text-secondary">
+                      <span className="text-primary mt-0.5">1.</span> {t('photoScanner.tipHold')}
+                    </li>
+                    <li className="flex items-start gap-2 text-[13px] text-text-secondary">
+                      <span className="text-primary mt-0.5">2.</span> {t('photoScanner.tipLight')}
+                    </li>
+                    <li className="flex items-start gap-2 text-[13px] text-text-secondary">
+                      <span className="text-primary mt-0.5">3.</span> {t('photoScanner.tipFocus')}
+                    </li>
+                    <li className="flex items-start gap-2 text-[13px] text-text-secondary">
+                      <span className="text-primary mt-0.5">4.</span> {t('photoScanner.tipShadow')}
+                    </li>
+                  </ul>
+                  <button onClick={() => setShowTips(false)} className="w-full h-11 bg-primary text-white rounded-xl font-medium text-[14px] mt-4 active:scale-95 transition-transform">
+                    {t('photoScanner.gotIt')}
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Central Zone / Frame */}
           <div className="flex-1 flex items-center justify-center p-5">
@@ -229,7 +430,7 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
                   >
                     <p className="font-sans text-[14px] text-white shadow-md">
                       {intent === 'front' 
-                        ? "Наведите камеру на лицевую сторону средства" 
+                        ? t('photoScanner.pointAtFront') 
                         : t('photoScanner.hint')}
                     </p>
                   </motion.div>
@@ -273,17 +474,22 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
             <p className="font-sans text-[12px] text-white/60 mt-4">{t('photoScanner.holdSteady')}</p>
           </div>
 
-          {/* Not Cosmetic Toast */}
+          {/* Not Cosmetic / Low Light Toast */}
           <AnimatePresence>
-            {errorType === 'not_cosmetic' && (
+            {(errorType === 'not_cosmetic' || isLowLight) && (
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 20 }}
-                className="absolute bottom-40 left-4 right-4 bg-orange-500 text-white p-3 rounded-xl flex items-center shadow-lg z-20"
+                className={clsx(
+                  "absolute bottom-40 left-4 right-4 p-3 rounded-xl flex items-center shadow-lg z-20",
+                  isLowLight ? "bg-amber-500 text-white" : "bg-orange-500 text-white"
+                )}
               >
-                <AlertTriangle size={18} className="mr-2" />
-                <span className="font-sans text-[13px]">{t('photoScanner.notCosmetic')}</span>
+                {isLowLight ? <Sun size={18} className="mr-2" /> : <AlertTriangle size={18} className="mr-2" />}
+                <span className="font-sans text-[13px]">
+                  {isLowLight ? (t('photoScanner.lowLightWarning') || 'Слишком темно. Включите фонарик.') : t('photoScanner.notCosmetic')}
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -328,21 +534,29 @@ export function PhotoScannerModal({ isOpen, onClose, onRecognized, intent = 'inc
         <div className="relative flex-1 flex flex-col">
           <img src={capturedImage} className="absolute inset-0 w-full h-full object-cover" alt="Processing" />
           <div className="absolute inset-0 bg-black/82 flex flex-col items-center justify-center">
-            <div className="relative w-[200px] h-1 bg-white/10 rounded-full overflow-hidden mb-8">
-              <motion.div 
-                animate={{ top: ['0%', '100%', '0%'] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute left-0 right-0 h-0.5 bg-[#C8A882] shadow-[0_0_10px_#C8A882]"
-                style={{ position: 'absolute' }}
-              />
-              {/* Better scan line animation */}
-              <motion.div 
-                animate={{ y: [-100, 100, -100] }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                className="w-full h-0.5 bg-[#C8A882] shadow-[0_0_8px_#C8A882]"
-              />
+            <div className="relative w-[200px] h-1 bg-white/10 rounded-full overflow-hidden mb-4">
+              {ocrProgress > 0 ? (
+                <div className="absolute inset-y-0 left-0 bg-[#C8A882] rounded-full transition-all duration-300" style={{ width: `${ocrProgress}%` }} />
+              ) : (
+                <>
+                  <motion.div 
+                    animate={{ top: ['0%', '100%', '0%'] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                    className="absolute left-0 right-0 h-0.5 bg-[#C8A882] shadow-[0_0_10px_#C8A882]"
+                    style={{ position: 'absolute' }}
+                  />
+                  <motion.div 
+                    animate={{ y: [-100, 100, -100] }}
+                    transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+                    className="w-full h-0.5 bg-[#C8A882] shadow-[0_0_8px_#C8A882]"
+                  />
+                </>
+              )}
             </div>
-            
+            {ocrProgress > 0 && (
+              <p className="font-sans text-[12px] text-white/70 mb-4">{ocrProgress}%</p>
+            )}
+
             <AnimatePresence mode="wait">
               <motion.p 
                 key={loadingText}

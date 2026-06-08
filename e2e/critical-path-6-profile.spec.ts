@@ -21,11 +21,11 @@ test.describe('Critical Path 6: Profile Screen', () => {
   test('should display profile sections', async ({ page }) => {
     await page.goto('/profile');
 
-    // Check main sections are visible
-    await expect(page.locator('text=Профиль кожи')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('text=Настройки анализа')).toBeVisible();
-    await expect(page.locator('text=Внешний вид')).toBeVisible();
-    await expect(page.locator('text=Уведомления')).toBeVisible();
+    // Check main sections are visible (using case-insensitive regex for resilience)
+    await expect(page.locator('text=/Мой профиль кожи/i')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('text=/Настройки анализа/i')).toBeVisible();
+    await expect(page.locator('text=/Внешний вид/i')).toBeVisible();
+    await expect(page.locator('text=/Уведомления/i')).toBeVisible();
   });
 
   test('should toggle dark mode', async ({ page }) => {
@@ -51,7 +51,7 @@ test.describe('Critical Path 6: Profile Screen', () => {
     await expect(page.locator('text=Выберите план')).toBeVisible();
   });
 
-  test('should redirect unauthenticated user from profile to login', async ({ page }) => {
+  test('should redirect unauthenticated user from profile to onboarding', async ({ page }) => {
     // Clear any auth state
     await page.evaluate(() => {
       localStorage.removeItem('user');
@@ -60,7 +60,7 @@ test.describe('Critical Path 6: Profile Screen', () => {
 
     await page.goto('/profile');
 
-    // Should redirect to login
-    await expect(page).toHaveURL(/\/login/);
+    // Should redirect to onboarding because onboardingCompleted is false
+    await expect(page).toHaveURL(/\/onboarding/);
   });
 });

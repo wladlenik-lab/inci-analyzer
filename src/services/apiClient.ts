@@ -12,7 +12,8 @@ import {
   SpiritAnswer,
 } from "../types";
 import { supabase } from "../lib/supabase";
-import { INGREDIENTS_DB } from "../data/ingredientsDatabase";
+import { searchIngredientFuzzy } from "./ingredientDbService";
+import { withRetry } from "../utils/retry";
 
 const MIN_WORDS_THRESHOLD = 5;
 
@@ -218,14 +219,19 @@ const getProductTypeId = (subcat: Subcategory): number => {
 };
 
 import { analyzeProductLocally } from "./localAnalysisService";
+import { analyzeProductWithRouter } from "./ProductAnalyzerRouter";
 
 export async function analyzeTextThroughAPI(
   text: string,
   productType: Subcategory,
   profile: UserProfile,
 ) {
-  // Local analysis replaces backend AI
-  return analyzeProductLocally(text, productType.id, productType.title, profile);
+  // Phase 2+: Use specialized analyzers when available, fallback to legacy
+  return analyzeProductWithRouter({
+    rawComposition: text,
+    productType,
+    profile,
+  });
 }
 
 export async function analyzePhotoThroughAPI(
@@ -265,53 +271,38 @@ const spiritCache = new Map<
 function getSpiritClientId() {
   let id = localStorage.getItem(SPIRIT_CLIENT_KEY);
   if (!id) {
-    id = `spirit_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+    id = `spirit_${crypto.randomUUID()}`;
     localStorage.setItem(SPIRIT_CLIENT_KEY, id);
   }
   return id;
 }
 
-function generateLocalSpiritResponse(question: string): string {
-  const lower = question.toLowerCase();
-  // Try to find ingredient mentions
-  for (const ing of INGREDIENTS_DB) {
-    const names = [ing.name, ...(ing.aliases || [])];
-    if (names.some((n) => lower.includes(n.toLowerCase()))) {
-      const safe = ing.pregnancySafe ? "✅ Безопасен при беременности" : "❌ Не рекомендуется при беременности";
-      return `${ing.name}: ${ing.description}\n\nРейтинг: ${ing.rating === "good" ? "👍 Хороший" : ing.rating === "warning" ? "⚠️ Требует внимания" : "👎 Проблемный"}.\n${safe}.\nТипичная концентрация: ${ing.typicalConcentration}.\n\n${ing.notes}`;
-    }
-  }
-
-  // Generic responses for common patterns
-  if (lower.includes("ретинол") || lower.includes("retinol")) {
-    return "Ретинол (витамин A) — золотой стандарт анти-эйджа. Стимулирует коллаген, ускоряет обновление клеток, борется с акне.\n\n⚠️ Важно:\n• Только вечером (фоточувствителен)\n• Нельзя при беременности\n• Не смешивать с кислотами в одной рутине\n• Обязателен SPF 30+ днём\n• Начинайте с 0.1% 2–3 раза в неделю";
-  }
-  if (lower.includes("ниацинамид") || lower.includes("niacinamide")) {
-    return "Ниацинамид (витамин B3) — универсальный актив.\n\n✅ Действие:\n• Укрепляет барьер кожи\n• Регулирует сало\n• Сужает поры\n• Выравнивает тон\n• Антиоксидант\n\n💡 Совместим почти со всем. Не смешивать только с чистой L-Ascorbic Acid в одном продукте. Безопасен при беременности.";
-  }
-  if (lower.includes("кислот") || lower.includes("glycolic") || lower.includes("salicylic")) {
-    return "Кислоты в косметике делятся на:\n\n• AHA (гликолевая, молочная) — отшелушивают поверхность, осветляют. Только вечером.\n• BHA (салициловая) — растворяет в поре, противовоспалительная. Для жирной кожи.\n• PHA (глюконолактон) — самые мягкие, подходят для чувствительной.\n\n⚠️ Не смешивать с ретиноидами в одной рутине. Обязателен SPF.";
-  }
-  if (lower.includes("беремен") || lower.includes("pregnanc")) {
-    return "При беременности избегайте:\n\n❌ Ретиноиды (ретинол, третиноин, адапален)\n❌ Салициловая кислота в высоких концентрациях\n❌ Гидрохинон\n❌ Эфирные масла (особенно розмарин, лаванда)\n\n✅ Безопасны:\n• Ниацинамид\n• Азелаиновая кислота\n• Гиалуроновая кислота\n• Керамиды\n• Витамин C\n• Цинк оксид (физический SPF)";
-  }
-  if (lower.includes("порядок") || lower.includes("слои") || lower.includes("layer")) {
-    return "Правильный порядок нанесения (от жидкого к плотному):\n\n1. Очищение\n2. Тонер / Эссенция\n3. Сыворотка (активы)\n4. Крем (увлажнение)\n5. Масло / SPF (утром)\n\n💡 Подождите 1–2 минуты между слоями. Не смешивайте ретинол и кислоты в одном уходе.";
-  }
-
-  return `Привет! Я Spirit — твой помощник по косметическим ингредиентам.\n\nСейчас я работаю в локальном режиме без подключения к ИИ-серверу. Могу ответить на вопросы о популярных компонентах (ретинол, ниацинамид, кислоты, SPF и др.).\n\nЗадай конкретный вопрос — например, «что такое ниацинамид» или «можно ли ретинол при беременности».`;
+async function generateLocalSpiritResponse(
+  question: string, 
+  profile: UserProfile, 
+  cosmeticBag: any[] = [],
+  seasonalNotes: string[] = [],
+  routineAnalysis: any = null
+): Promise<string> {
+  const isEn = profile.language === 'en';
+  return isEn
+    ? "⚠️ Spirit AI is currently undergoing maintenance and is temporarily unavailable. We apologize for the inconvenience and are working to restore the connection to our AI servers as soon as possible."
+    : "⚠️ К сожалению, Spirit AI временно недоступен в связи с техническими работами. Мы уже работаем над восстановлением связи с ИИ-серверами. Приносим извинения за неудобства!";
 }
 
 export async function askSpiritAssistant(
   question: string,
   profile: UserProfile,
   history: SpiritChatMessage[] = [],
+  cosmeticBag: any[] = [],
+  seasonalNotes: string[] = [],
+  routineAnalysis: any = null,
   onChunk?: (text: string) => void,
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
 
   // Local fallback only (backend removed)
-  const localAnswer = generateLocalSpiritResponse(normalized);
+  const localAnswer = await generateLocalSpiritResponse(normalized, profile, cosmeticBag, seasonalNotes, routineAnalysis);
   if (onChunk) onChunk(localAnswer);
   return { answer: localAnswer, cached: false, source: "fallback" };
 }
@@ -320,7 +311,7 @@ const PROGRESS_CLIENT_KEY = "inci-progress-client-id";
 function getProgressClientId() {
   let id = localStorage.getItem(PROGRESS_CLIENT_KEY);
   if (!id) {
-    id = `client_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+    id = `client_${crypto.randomUUID()}`;
     localStorage.setItem(PROGRESS_CLIENT_KEY, id);
   }
   return id;
@@ -339,6 +330,7 @@ export async function fetchProgressEntries(): Promise<ProgressEntry[]> {
     moodScore: item.mood_score,
     symptomLevel: item.symptom_level,
     note: item.note || "",
+    photoUrl: item.photo_url || undefined,
     createdAt: item.created_at,
   }));
 }
@@ -347,7 +339,8 @@ export async function createProgressEntry(payload: {
   moodScore: number;
   symptomLevel: number;
   note?: string;
-  analysisId?: number;
+  photoUrl?: string;
+  analysisId?: string | number;
 }): Promise<ProgressEntry> {
   const { data, error } = await supabase
     .from("progress_entries")
@@ -357,6 +350,7 @@ export async function createProgressEntry(payload: {
       mood_score: payload.moodScore,
       symptom_level: payload.symptomLevel,
       note: payload.note || "",
+      photo_url: payload.photoUrl || null,
     })
     .select()
     .single();
@@ -368,6 +362,7 @@ export async function createProgressEntry(payload: {
     moodScore: data.mood_score,
     symptomLevel: data.symptom_level,
     note: data.note || "",
+    photoUrl: data.photo_url || undefined,
     createdAt: data.created_at,
   };
 }
@@ -397,7 +392,7 @@ export async function deleteMyAccount(
   _payload: DeleteAccountPayload,
 ): Promise<void> {
   // Call the secure delete-user Edge Function which handles full GDPR deletion
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData } = await withRetry(() => Promise.resolve(supabase.auth.getSession()));
   const accessToken = sessionData.session?.access_token;
 
   if (!accessToken) {
@@ -428,10 +423,13 @@ export async function deleteMyAccount(
  */
 export async function exportMyData(): Promise<void> {
   // Gather local + Supabase data for GDPR export
-  const localState = {
-    history: JSON.parse(localStorage.getItem("inci-analyzer-storage") || "{}"),
-    user: JSON.parse(localStorage.getItem("user") || "null"),
-  };
+  let localState: Record<string, unknown> = { history: [] };
+  try {
+    const raw = localStorage.getItem("inci-analyzer-storage");
+    localState = raw ? JSON.parse(raw) : { history: [] };
+  } catch {
+    localState = { history: [], parseError: true };
+  }
   const { data: progressData, error: progressError } = await supabase
     .from("progress_entries")
     .select("*");

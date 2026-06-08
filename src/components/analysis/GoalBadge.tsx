@@ -1,0 +1,166 @@
+import React from "react";
+import { clsx } from "clsx";
+import {
+  Droplets,
+  Shield,
+  Sparkles,
+  Zap,
+  Target,
+  Sun,
+  FlaskConical,
+  Leaf,
+  Heart,
+  type LucideIcon,
+} from "lucide-react";
+import { useAppStore } from "../../store";
+
+/**
+ * Compact goal badge chip — shows the detected product purpose/archetype
+ * so the user immediately knows what this product is for.
+ */
+
+const GOAL_ICON_MAP: Record<string, LucideIcon> = {
+  увлажн: Droplets,
+  hydrat: Droplets,
+  moisture: Droplets,
+  barrier: Shield,
+  восстан: Shield,
+  repair: Shield,
+  brightening: Sparkles,
+  осветл: Sparkles,
+  radiance: Sparkles,
+  "anti.*aging": Zap,
+  антивозр: Zap,
+  age: Zap,
+  "anti.*acne": Target,
+  acne: Target,
+  пробл: Target,
+  akne: Target,
+  exfoliat: FlaskConical,
+  кислот: FlaskConical,
+  acid: FlaskConical,
+  soothing: Heart,
+  успок: Heart,
+  calm: Heart,
+  spf: Sun,
+  солнц: Sun,
+  sun: Sun,
+  nourish: Leaf,
+  питат: Leaf,
+  rich: Leaf,
+  treatment: FlaskConical,
+  терап: FlaskConical,
+  treat: FlaskConical,
+  gentle: Heart,
+  мягк: Heart,
+  deep: FlaskConical,
+  глубок: FlaskConical,
+  cleanse: FlaskConical,
+  очищ: FlaskConical,
+  makeup: Sparkles,
+  demak: Sparkles,
+  снят: Sparkles,
+  ph: Shield,
+  balance: Shield,
+  баланс: Shield,
+  astringent: Target,
+  суж: Target,
+};
+
+function resolveGoalIcon(archetype: string): LucideIcon {
+  const lower = archetype.toLowerCase();
+  for (const [pattern, icon] of Object.entries(GOAL_ICON_MAP)) {
+    const regex = new RegExp(pattern, "i");
+    if (regex.test(lower)) return icon;
+  }
+  return FlaskConical;
+}
+
+const GOAL_COLORS: Record<string, string> = {
+  увлажн: "bg-sky-100 text-sky-700 border-sky-200",
+  hydrat: "bg-sky-100 text-sky-700 border-sky-200",
+  moisture: "bg-sky-100 text-sky-700 border-sky-200",
+  barrier: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  восстан: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  repair: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  brightening: "bg-amber-100 text-amber-700 border-amber-200",
+  осветл: "bg-amber-100 text-amber-700 border-amber-200",
+  radiance: "bg-amber-100 text-amber-700 border-amber-200",
+  "anti.*aging": "bg-violet-100 text-violet-700 border-violet-200",
+  антивозр: "bg-violet-100 text-violet-700 border-violet-200",
+  age: "bg-violet-100 text-violet-700 border-violet-200",
+  "anti.*acne": "bg-rose-100 text-rose-700 border-rose-200",
+  acne: "bg-rose-100 text-rose-700 border-rose-200",
+  пробл: "bg-rose-100 text-rose-700 border-rose-200",
+  akne: "bg-rose-100 text-rose-700 border-rose-200",
+  exfoliat: "bg-orange-100 text-orange-700 border-orange-200",
+  кислот: "bg-orange-100 text-orange-700 border-orange-200",
+  acid: "bg-orange-100 text-orange-700 border-orange-200",
+  soothing: "bg-teal-100 text-teal-700 border-teal-200",
+  успок: "bg-teal-100 text-teal-700 border-teal-200",
+  calm: "bg-teal-100 text-teal-700 border-teal-200",
+  spf: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  солнц: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  sun: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  nourish: "bg-lime-100 text-lime-700 border-lime-200",
+  питат: "bg-lime-100 text-lime-700 border-lime-200",
+  rich: "bg-lime-100 text-lime-700 border-lime-200",
+  treatment: "bg-indigo-100 text-indigo-700 border-indigo-200",
+  терап: "bg-indigo-100 text-indigo-700 border-indigo-200",
+  treat: "bg-indigo-100 text-indigo-700 border-indigo-200",
+  gentle: "bg-teal-100 text-teal-700 border-teal-200",
+  мягк: "bg-teal-100 text-teal-700 border-teal-200",
+  deep: "bg-blue-100 text-blue-700 border-blue-200",
+  глубок: "bg-blue-100 text-blue-700 border-blue-200",
+  cleanse: "bg-blue-100 text-blue-700 border-blue-200",
+  очищ: "bg-blue-100 text-blue-700 border-blue-200",
+  makeup: "bg-pink-100 text-pink-700 border-pink-200",
+  demak: "bg-pink-100 text-pink-700 border-pink-200",
+  снят: "bg-pink-100 text-pink-700 border-pink-200",
+  ph: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  balance: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  баланс: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  astringent: "bg-orange-100 text-orange-700 border-orange-200",
+  суж: "bg-orange-100 text-orange-700 border-orange-200",
+};
+
+function resolveGoalColors(archetype: string): string {
+  const lower = archetype.toLowerCase();
+  for (const [pattern, colors] of Object.entries(GOAL_COLORS)) {
+    const regex = new RegExp(pattern, "i");
+    if (regex.test(lower)) return colors;
+  }
+  return "bg-gray-100 text-gray-700 border-gray-200";
+}
+
+export function GoalBadge() {
+  const { currentAnalysis, profile } = useAppStore();
+
+  if (!currentAnalysis) return null;
+
+  // Prefer localized archetype based on profile language
+  const isEn = profile.language === 'en';
+  const archetype =
+    (isEn && currentAnalysis.productProfile?.archetypeLabelEn) ||
+    currentAnalysis.productProfile?.archetypeLabelRu ||
+    currentAnalysis.algorithmVerdict;
+
+  if (!archetype) return null;
+
+  const Icon = resolveGoalIcon(archetype);
+  const colorClass = resolveGoalColors(archetype);
+
+  return (
+    <div className="px-4 pt-3 flex justify-center">
+      <div
+        className={clsx(
+          "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] font-semibold shadow-sm",
+          colorClass
+        )}
+      >
+        <Icon size={14} />
+        <span>{archetype}</span>
+      </div>
+    </div>
+  );
+}

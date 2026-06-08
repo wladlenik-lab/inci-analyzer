@@ -10,6 +10,7 @@ interface Props {
   onClearCache: () => void;
   onExportData: () => void;
   onDeleteAccount: () => void;
+  onManagePin: () => void;
 }
 
 /**
@@ -24,9 +25,11 @@ interface Props {
  */
 export function PrivacySection({
   profile,
+  t,
   onClearCache,
   onExportData,
   onDeleteAccount,
+  onManagePin,
 }: Props) {
   const haptic = (ms: number = 10) => {
     if (profile.haptics && navigator.vibrate) navigator.vibrate(ms);
@@ -35,7 +38,7 @@ export function PrivacySection({
   return (
     <div className="mt-6">
       <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
-        Конфиденциальность и данные
+        {t('profile.privacyTitle')}
       </h3>
       <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
         <button
@@ -49,7 +52,7 @@ export function PrivacySection({
           <div className="flex items-center">
             <Download size={18} className="text-primary mr-2.5" />
             <span className="font-sans font-medium text-[15px] text-text-primary">
-              Экспорт данных
+              {t('profile.exportData')}
             </span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />
@@ -66,7 +69,24 @@ export function PrivacySection({
           <div className="flex items-center">
             <Eraser size={18} className="text-primary mr-2.5" />
             <span className="font-sans font-medium text-[15px] text-text-primary">
-              Очистить кэш
+              {t('profile.clearCache')}
+            </span>
+          </div>
+          <ChevronRight size={18} className="text-text-tertiary" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            haptic();
+            onManagePin();
+          }}
+          className="w-full h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left border-b border-[#F5F5F0]"
+        >
+          <div className="flex items-center">
+            <Eraser size={18} className="text-primary mr-2.5" />
+            <span className="font-sans font-medium text-[15px] text-text-primary">
+              {profile.appLockEnabled ? t('profile.changePin') : t('profile.setPin')}
             </span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />
@@ -83,7 +103,7 @@ export function PrivacySection({
           <div className="flex items-center">
             <Trash size={18} className="text-[#C62828] mr-2.5" />
             <span className="font-sans font-medium text-[15px] text-[#C62828]">
-              Удалить аккаунт
+              {t('profile.deleteAccount')}
             </span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />

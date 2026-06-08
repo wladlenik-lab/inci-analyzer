@@ -44,6 +44,11 @@
 
     --color-border-main: #e8e8e4;
     --color-border-light: #f0f0f0;
+
+    --color-surface-peach: #f4e6d6;
+    --color-surface-blue: #e3edf4;
+    --color-text-peach: #c4956a;
+    --color-text-blue: #5a8fae;
 }
 
 .dark {
@@ -80,6 +85,11 @@
 
     --color-border-main: #333333;
     --color-border-light: #2a2a2a;
+
+    --color-surface-peach: #3d352a;
+    --color-surface-blue: #2a353d;
+    --color-text-peach: #d4b896;
+    --color-text-blue: #96b8d4;
 }
 
 @layer base {

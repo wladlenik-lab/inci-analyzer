@@ -1,17 +1,35 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { clsx } from "clsx";
-import { CheckCircle2, AlertTriangle, XCircle, ChevronDown, Check } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, ChevronDown, Check, X, ExternalLink } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import * as Select from '@radix-ui/react-select';
 import { useTranslation } from "../../i18n";
 import { useAppStore } from "../../store";
+import { findIngredientByName } from "../../services/ingredientDbService";
+import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 
 export function IngredientsList() {
   const { currentAnalysis, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
+  const navigate = useNavigate();
 
   const [showIngredients, setShowIngredients] = useState(false);
   const [filter, setFilter] = useState<"all" | "good" | "warning" | "bad" | "unknown">("all");
+  const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
+  const [selectedIngredient, setSelectedIngredient] = useState<IngredientDBEntry | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+
+  useEffect(() => {
+    if (!selectedIngredientName) {
+      setSelectedIngredient(null);
+      return;
+    }
+    setLoadingDetail(true);
+    findIngredientByName(selectedIngredientName)
+      .then((entry) => setSelectedIngredient(entry))
+      .finally(() => setLoadingDetail(false));
+  }, [selectedIngredientName]);
 
   if (!currentAnalysis) return null;
 
@@ -118,8 +136,9 @@ export function IngredientsList() {
               {filteredIngredients.map((ing, idx) => (
                 <div
                   key={idx}
+                  onClick={() => setSelectedIngredientName(ing.name)}
                   className={clsx(
-                    "rounded-xl p-3 border-l-[3px] flex flex-col",
+                    "rounded-xl p-3 border-l-[3px] flex flex-col cursor-pointer active:opacity-90",
                     ing.rating === "good"
                       ? "bg-status-good-light border-status-good"
                       : ing.rating === "warning"
@@ -185,6 +204,136 @@ export function IngredientsList() {
             </div>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {selectedIngredientName ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-70 bg-black/40 flex items-end"
+            onClick={() => setSelectedIngredientName(null)}
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 26, stiffness: 240 }}
+              className="w-full bg-surface rounded-t-3xl p-4 pb-safe max-h-[75vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-sans font-semibold text-[18px] text-text-primary">
+                    {selectedIngredientName}
+                  </h3>
+                  <p className="font-sans text-[12px] text-text-tertiary mt-1">
+                    {selectedIngredient?.category || "ingredient"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIngredientName(null)}
+                  className="w-9 h-9 rounded-xl bg-surface-secondary flex items-center justify-center"
+                >
+                  <X size={16} className="text-text-secondary" />
+                </button>
+              </div>
+
+              {selectedIngredient ? (
+                <>
+                  <p className="mt-3 font-sans text-[14px] text-text-secondary leading-relaxed">
+                    {selectedIngredient.description}
+                  </p>
+
+                  {/* Flags row: allergen / endocrine / fungal */}
+                  {(selectedIngredient.allergenFlag || selectedIngredient.endocrineDisruptor || selectedIngredient.fungalAcneSafe !== undefined) && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {selectedIngredient.allergenFlag && (
+                        <span className="px-2 py-1 rounded-md bg-red-50 text-red-700 text-[11px] font-medium font-sans">
+                          ⚠ {t("cosmeticBag.ingredientDetail.allergen")}
+                        </span>
+                      )}
+                      {selectedIngredient.endocrineDisruptor && (
+                        <span className="px-2 py-1 rounded-md bg-orange-50 text-orange-700 text-[11px] font-medium font-sans">
+                          ⚠ {t("cosmeticBag.ingredientDetail.endocrine")}
+                        </span>
+                      )}
+                      {selectedIngredient.fungalAcneSafe === true && (
+                        <span className="px-2 py-1 rounded-md bg-green-50 text-green-700 text-[11px] font-medium font-sans">
+                          ✓ {t("cosmeticBag.ingredientDetail.fungalSafe")}
+                        </span>
+                      )}
+                      {selectedIngredient.fungalAcneSafe === false && (
+                        <span className="px-2 py-1 rounded-md bg-amber-50 text-amber-700 text-[11px] font-medium font-sans">
+                          ✗ {t("cosmeticBag.ingredientDetail.fungalUnsafe")}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {selectedIngredient.typicalConcentration && (
+                      <span className="px-2 py-1 rounded-md bg-primary-light text-primary text-[12px] font-sans">
+                        {t("cosmeticBag.ingredientDetail.typical")}: {selectedIngredient.typicalConcentration}
+                      </span>
+                    )}
+                    <span className="px-2 py-1 rounded-md bg-surface-secondary text-text-secondary text-[12px] font-sans">
+                      {t("cosmeticBag.ingredientDetail.comedogenic")}:{" "}
+                      {selectedIngredient.comedogenic != null
+                        ? String(t("cosmeticBag.ingredientDetail.comedogenicValue")).replace("{{value}}", String(selectedIngredient.comedogenic))
+                        : t("cosmeticBag.ingredientDetail.comedogenicUnknown")}
+                    </span>
+                    <span className={`px-2 py-1 rounded-md text-[12px] font-sans ${selectedIngredient.pregnancySafe ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
+                      {t("cosmeticBag.ingredientDetail.pregnancy")}:{" "}
+                      {selectedIngredient.pregnancySafe === true
+                        ? t("cosmeticBag.ingredientDetail.pregnancySafe")
+                        : selectedIngredient.pregnancySafe === false
+                          ? t("cosmeticBag.ingredientDetail.pregnancyCaution")
+                          : t("cosmeticBag.ingredientDetail.pregnancyUnknown")}
+                    </span>
+                  </div>
+
+                  {selectedIngredient.functions?.length > 0 && (
+                    <div className="mt-3">
+                      <p className="font-sans text-[12px] text-text-tertiary mb-1">{t("cosmeticBag.ingredientDetail.functions")}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedIngredient.functions.map((f) => (
+                          <span key={f} className="bg-primary/10 text-primary font-sans text-[11px] px-2 py-0.5 rounded-md">
+                            {f}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedIngredient.notes ? (
+                    <p className="mt-3 font-sans text-[13px] text-text-secondary leading-relaxed">
+                      {selectedIngredient.notes}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedIngredientName(null);
+                      navigate(`/ingredient/${encodeURIComponent(selectedIngredientName!)}`);
+                    }}
+                    className="mt-4 w-full h-10 rounded-xl bg-primary text-white font-sans font-medium text-[13px] flex items-center justify-center gap-2 active:opacity-90"
+                  >
+                    <ExternalLink size={14} />
+                    {t("ingredient.moreDetails") || "Подробнее об ингредиенте"}
+                  </button>
+                </>
+              ) : (
+                <p className="mt-3 font-sans text-[13px] text-text-secondary">
+                  {t("cosmeticBag.ingredientDetail.notInDb")}
+                </p>
+              )}
+            </motion.div>
+          </motion.div>
+        ) : null}
       </AnimatePresence>
     </div>
   );

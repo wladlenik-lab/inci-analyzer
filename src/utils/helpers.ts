@@ -99,6 +99,17 @@ export const validatePhoneNumber = (phone: string): boolean => {
   return phoneRegex.test(cleaned);
 };
 
+/**
+ * Generates a random UUID fallback if crypto.randomUUID is not available.
+ */
+export const genSafeUUID = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return Math.random().toString(36).substring(2, 11) + '-' + Math.random().toString(36).substring(2, 11);
+};
+
+
 export const validateUrl = (url: string): boolean => {
   if (!url || typeof url !== 'string') return false;
   
@@ -387,9 +398,13 @@ export const generateId = (length: number = 8): string => {
 };
 
 export const generateUUID = (): string => {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  // Fallback for very old browsers (not cryptographically secure)
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
     const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    const v = c === "x" ? r : (r & 0x3 | 0x8);
     return v.toString(16);
   });
 };
@@ -551,7 +566,9 @@ export const storage = {
         return item as any;
       }
     } catch (error) {
-      console.error('Error reading from localStorage:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error reading from localStorage:', error);
+      }
       return defaultValue || null;
     }
   },
@@ -561,7 +578,9 @@ export const storage = {
       const serialized = typeof value === 'string' ? value : JSON.stringify(value);
       localStorage.setItem(key, serialized);
     } catch (error) {
-      console.error('Error writing to localStorage:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error writing to localStorage:', error);
+      }
     }
   },
   
@@ -569,7 +588,9 @@ export const storage = {
     try {
       localStorage.removeItem(key);
     } catch (error) {
-      console.error('Error removing from localStorage:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error removing from localStorage:', error);
+      }
     }
   },
   
@@ -577,7 +598,9 @@ export const storage = {
     try {
       localStorage.clear();
     } catch (error) {
-      console.error('Error clearing localStorage:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error clearing localStorage:', error);
+      }
     }
   },
   
@@ -594,7 +617,9 @@ export const storage = {
           return item as any;
         }
       } catch (error) {
-        console.error('Error reading from sessionStorage:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error reading from sessionStorage:', error);
+        }
         return defaultValue || null;
       }
     },
@@ -604,7 +629,9 @@ export const storage = {
         const serialized = typeof value === 'string' ? value : JSON.stringify(value);
         sessionStorage.setItem(key, serialized);
       } catch (error) {
-        console.error('Error writing to sessionStorage:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error writing to sessionStorage:', error);
+        }
       }
     },
     
@@ -612,7 +639,9 @@ export const storage = {
       try {
         sessionStorage.removeItem(key);
       } catch (error) {
-        console.error('Error removing from sessionStorage:', error);
+        if (import.meta.env.DEV) {
+          console.error('Error removing from sessionStorage:', error);
+        }
       }
     }
   }
@@ -730,7 +759,9 @@ export const copyToClipboard = async (text: string): Promise<boolean> => {
       return fallbackCopy(text);
     }
   } catch (error) {
-    console.error('Error copying to clipboard:', error);
+    if (import.meta.env.DEV) {
+      console.error('Error copying to clipboard:', error);
+    }
     return false;
   }
 };
@@ -764,7 +795,9 @@ export const readFromClipboard = async (): Promise<string> => {
       return fallbackPaste();
     }
   } catch (error) {
-    console.error('Error reading from clipboard:', error);
+    if (import.meta.env.DEV) {
+      console.error('Error reading from clipboard:', error);
+    }
     return '';
   }
 };

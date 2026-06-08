@@ -40,6 +40,28 @@ export function AppSection({ profile, updateProfile, t }: Props) {
             <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
           </label>
         </div>
+
+        <div className="h-[64px] px-4 flex justify-between items-center border-t border-border-main/70">
+          <div>
+            <span className="font-sans font-medium text-[15px] text-text-primary block">{t('profile.pinTimeoutLabel')}</span>
+            <span className="font-sans text-[12px] text-text-tertiary mt-0.5 block">
+              {t('profile.pinTimeoutSub')}
+            </span>
+          </div>
+
+          <select
+            value={profile.appLockTimeoutMinutes ?? 0}
+            onChange={(e) => {
+              const value = Number(e.target.value) as 0 | 5 | 15;
+              updateProfile({ appLockTimeoutMinutes: value });
+            }}
+            className="h-9 px-3 rounded-lg border border-border-main bg-background text-text-primary font-sans text-[13px]"
+          >
+            <option value={0}>{t('profile.timeoutImmediate')}</option>
+            <option value={5}>{t('profile.timeout5Min')}</option>
+            <option value={15}>{t('profile.timeout15Min')}</option>
+          </select>
+        </div>
       </div>
     </div>
   );

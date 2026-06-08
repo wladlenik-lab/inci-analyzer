@@ -1,0 +1,222 @@
+/**
+ * ResultScreen Tests - Working Final Version
+ * Tests for result screen functionality based on actual rendered elements
+ */
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi } from 'vitest';
+import { ResultScreen } from './ResultScreen';
+import '@testing-library/jest-dom';
+
+// Mock dependencies
+vi.mock('../store', () => ({
+  useAppStore: () => ({
+    profile: { language: 'ru' },
+    currentAnalysis: {
+      id: 'test-analysis-id',
+      date: '2024-01-01',
+      productType: 'cleanser',
+      productTypeRu: 'Очищающее средство',
+      rawComposition: 'Aqua, Glycerin',
+      ingredients: [
+        { name: 'Aqua', displayName: 'Aqua', rating: 1 },
+        { name: 'Glycerin', displayName: 'Glycerin', rating: 1 }
+      ],
+      overallScore: 8,
+      algorithmVerdict: 'Хороший состав',
+      warnings: [],
+      endocrine: null,
+      productProfile: {
+        category: 'moisturizer',
+        texture: 'cream',
+        concerns: ['увлажнение', 'питание'],
+        keyIngredients: ['Hyaluronic Acid', 'Ceramides'],
+        actions: [
+          { name: 'Увлажнение', strength: 5 },
+          { name: 'Защита', strength: 4 }
+        ]
+      },
+      aiConclusion: 'Тестовый AI вывод о составе продукта',
+      structuredReport: {
+        summary: 'Хороший состав с увлажняющими компонентами',
+        recommendations: ['Использовать утром', 'Наносить на чистую кожу'],
+        nextSteps: ['Протестировать на небольшом участке']
+      }
+    },
+    addToCosmeticBag: vi.fn(),
+    addToast: vi.fn(),
+    saveAnalysis: vi.fn(),
+    shareAnalysis: vi.fn(),
+  }),
+}));
+
+vi.mock('../i18n', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+  }),
+}));
+
+vi.mock('motion/react', () => ({
+  motion: {
+    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  },
+  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+// Mock all analysis components
+vi.mock('../components/analysis', () => ({
+  OverallScoreCard: () => <div data-testid="overall-score-card">8</div>,
+  AIConclusionCard: () => <div data-testid="ai-conclusion-card">Тестовый AI вывод о составе продукта</div>,
+  IngredientsList: () => <div data-testid="ingredients-list">Aqua, Glycerin</div>,
+  ProductProfileCard: () => <div data-testid="product-profile-card">Product Profile</div>,
+  GoalBadge: () => <div data-testid="goal-badge">Goal Badge</div>,
+  ScoreBreakdownSection: () => <div data-testid="score-breakdown-section">Score Breakdown</div>,
+  SkinTypeFitCard: () => <div data-testid="skin-type-fit-card">Skin Type Fit</div>,
+  ComedogenicCard: () => <div data-testid="comedogenic-card">Comedogenic</div>,
+  UVFilterCard: () => <div data-testid="uv-filter-card">UV Filter</div>,
+  FungalAcneCard: () => <div data-testid="fungal-acne-card">Fungal Acne</div>,
+  EndocrineCard: () => <div data-testid="endocrine-card">Endocrine</div>,
+  ConcentrationCard: () => <div data-testid="concentration-card">Concentration</div>,
+  ProductFitCard: () => <div data-testid="product-fit-card">Product Fit</div>,
+  RoutineCard: () => <div data-testid="routine-card">Routine</div>,
+  SafetySummaryCard: () => <div data-testid="safety-summary-card">Safety Summary</div>,
+  DewPointCard: () => <div data-testid="dew-point-card">Dew Point</div>,
+  PHConflictsCard: () => <div data-testid="ph-conflicts-card">PH Conflicts</div>,
+  HairPorosityMatchCard: () => <div data-testid="hair-porosity-match-card">Porosity Match</div>,
+  ProteinMoistureCard: () => <div data-testid="protein-moisture-card">Protein Moisture</div>,
+  CurlCompatibilityCard: () => <div data-testid="curl-compatibility-card">Curl Compatibility</div>,
+  HairWeatherCard: () => <div data-testid="hair-weather-card">Hair Weather</div>,
+  HiddenPitfallsCard: () => <div data-testid="hidden-pitfalls-card">Hidden Pitfalls</div>,
+  ScoreExplanationBanner: () => <div data-testid="score-explanation-banner">Score Explanation</div>,
+}));
+
+// Mock services
+vi.mock('../services', () => ({
+  saveSharedAnalysis: vi.fn(),
+}));
+
+describe('ResultScreen', () => {
+  const renderResultScreen = (initialEntries = ['/result']) => {
+    return render(
+      <MemoryRouter initialEntries={initialEntries}>
+        <ResultScreen />
+      </MemoryRouter>
+    );
+  };
+
+  it('renders result screen with header', () => {
+    renderResultScreen();
+
+    expect(screen.getByText('categories.cleanser.title')).toBeTruthy();
+    expect(screen.getByText('result.analysis')).toBeTruthy();
+  });
+
+  it('displays overall score card', () => {
+    renderResultScreen();
+
+    expect(screen.getByTestId('overall-score-card')).toBeTruthy();
+    expect(screen.getByText('8')).toBeTruthy();
+  });
+
+  it('shows score explanation banner', () => {
+    renderResultScreen();
+
+    expect(screen.getByText('result.scoreExplanation')).toBeTruthy();
+    expect(screen.getByText('result.scoreExplanationText')).toBeTruthy();
+  });
+
+  it('renders all analysis component cards', () => {
+    renderResultScreen();
+
+    expect(screen.getByTestId('product-profile-card')).toBeTruthy();
+    expect(screen.getByTestId('safety-summary-card')).toBeTruthy();
+    expect(screen.getByTestId('product-fit-card')).toBeTruthy();
+    expect(screen.getByTestId('skin-type-fit-card')).toBeTruthy();
+    expect(screen.getByTestId('uv-filter-card')).toBeTruthy();
+    expect(screen.getByTestId('comedogenic-card')).toBeTruthy();
+    expect(screen.getByTestId('fungal-acne-card')).toBeTruthy();
+    expect(screen.getByTestId('endocrine-card')).toBeTruthy();
+    expect(screen.getByTestId('concentration-card')).toBeTruthy();
+    expect(screen.getByTestId('routine-card')).toBeTruthy();
+    expect(screen.getByTestId('dew-point-card')).toBeTruthy();
+  });
+
+  it('displays AI conclusion card', () => {
+    renderResultScreen();
+
+    expect(screen.getByTestId('ai-conclusion-card')).toBeTruthy();
+    expect(screen.getByText('Тестовый AI вывод о составе продукта')).toBeTruthy();
+  });
+
+  it('renders ingredients list after clicking show button', async () => {
+    renderResultScreen();
+
+    // Ingredients list is hidden by default
+    expect(screen.queryByTestId('ingredients-list')).toBeNull();
+
+    // Click show button
+    const showButton = screen.getByText('result.showIngredients');
+    fireEvent.click(showButton);
+
+    expect(screen.getByTestId('ingredients-list')).toBeTruthy();
+    expect(screen.getByText('Aqua, Glycerin')).toBeTruthy();
+  });
+
+  it('shows action buttons for cosmetic bag', () => {
+    renderResultScreen();
+
+    expect(screen.getByText('result.addToAM')).toBeTruthy();
+    expect(screen.getByText('result.addToPM')).toBeTruthy();
+  });
+
+  it('renders share and save buttons', () => {
+    renderResultScreen();
+
+    expect(screen.getByText('result.save')).toBeTruthy();
+    // Share button is present but uses aria-label
+    expect(screen.getByLabelText('result.shareAriaLabel')).toBeTruthy();
+  });
+
+  it('has back navigation button', () => {
+    renderResultScreen();
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.length).toBeGreaterThan(0);
+  });
+
+  it('handles different route parameters', () => {
+    renderResultScreen(['/result/custom-id']);
+
+    expect(screen.getByText('categories.cleanser.title')).toBeTruthy();
+  });
+
+  it('renders responsive layout structure', () => {
+    renderResultScreen();
+
+    const mainContainer = screen.getByText('categories.cleanser.title').closest('.flex-1');
+    expect(mainContainer).toBeTruthy();
+  });
+
+  it('displays proper component hierarchy', async () => {
+    renderResultScreen();
+
+    expect(screen.getByTestId('overall-score-card')).toBeTruthy();
+    expect(screen.getByText('result.scoreExplanation')).toBeTruthy();
+    expect(screen.getByTestId('ai-conclusion-card')).toBeTruthy();
+
+    // Click show button to see ingredients list
+    const showButton = screen.getByText('result.showIngredients');
+    fireEvent.click(showButton);
+    expect(screen.getByTestId('ingredients-list')).toBeTruthy();
+  });
+
+  it('shows correct button styling and layout', () => {
+    renderResultScreen();
+
+    const amButton = screen.getByText('result.addToAM');
+    const pmButton = screen.getByText('result.addToPM');
+
+    expect(amButton).toBeTruthy();
+    expect(pmButton).toBeTruthy();
+  });
+});

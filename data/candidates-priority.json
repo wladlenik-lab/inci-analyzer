@@ -1,0 +1,2006 @@
+{
+  "generatedAt": "2026-05-30T09:51:57.589Z",
+  "totalCandidates": 766,
+  "top200": [
+    {
+      "name": "sodium chloride",
+      "frequency": 53,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 610
+    },
+    {
+      "name": "linalool",
+      "frequency": 52,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 600
+    },
+    {
+      "name": "limonene",
+      "frequency": 52,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 600
+    },
+    {
+      "name": "parfum",
+      "frequency": 55,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 580
+    },
+    {
+      "name": "stearic acid",
+      "frequency": 50,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 580
+    },
+    {
+      "name": "geraniol",
+      "frequency": 49,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 570
+    },
+    {
+      "name": "hexyl cinnamal",
+      "frequency": 47,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 550
+    },
+    {
+      "name": "alcohol denat.",
+      "frequency": 47,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 550
+    },
+    {
+      "name": "menthol",
+      "frequency": 46,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 540
+    },
+    {
+      "name": "benzyl salicylate",
+      "frequency": 45,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 530
+    },
+    {
+      "name": "hydrated silica",
+      "frequency": 45,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 530
+    },
+    {
+      "name": "ci 42090",
+      "frequency": 41,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 530
+    },
+    {
+      "name": "citronellol",
+      "frequency": 44,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 520
+    },
+    {
+      "name": "alpha-isomethyl ionone",
+      "frequency": 44,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 520
+    },
+    {
+      "name": "glycol distearate",
+      "frequency": 44,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 520
+    },
+    {
+      "name": "coumarin",
+      "frequency": 44,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 520
+    },
+    {
+      "name": "benzyl benzoate",
+      "frequency": 43,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 510
+    },
+    {
+      "name": "sodium saccharin",
+      "frequency": 43,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 510
+    },
+    {
+      "name": "bht",
+      "frequency": 42,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 500
+    },
+    {
+      "name": "butane",
+      "frequency": 38,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 500
+    },
+    {
+      "name": "sorbitol",
+      "frequency": 47,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 500
+    },
+    {
+      "name": "palmitic acid",
+      "frequency": 41,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 490
+    },
+    {
+      "name": "isobutane",
+      "frequency": 37,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 490
+    },
+    {
+      "name": "aroma",
+      "frequency": 41,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 490
+    },
+    {
+      "name": "sodium fluoride",
+      "frequency": 41,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 490
+    },
+    {
+      "name": "paraffinum liquidum",
+      "frequency": 40,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 480
+    },
+    {
+      "name": "propane",
+      "frequency": 36,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 480
+    },
+    {
+      "name": "citral",
+      "frequency": 40,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 480
+    },
+    {
+      "name": "2-hexanediol",
+      "frequency": 35,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 470
+    },
+    {
+      "name": "eugenol",
+      "frequency": 38,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 460
+    },
+    {
+      "name": "ci 19140",
+      "frequency": 38,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 460
+    },
+    {
+      "name": "magnesium nitrate",
+      "frequency": 34,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 460
+    },
+    {
+      "name": "cellulose gum",
+      "frequency": 38,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 460
+    },
+    {
+      "name": "alcohol",
+      "frequency": 38,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 460
+    },
+    {
+      "name": "aluminum chlorohydrate",
+      "frequency": 33,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 450
+    },
+    {
+      "name": "parfum (fragrance)",
+      "frequency": 37,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 450
+    },
+    {
+      "name": "peg-40 hydrogenated castor oil",
+      "frequency": 42,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 450
+    },
+    {
+      "name": "cocamide mea",
+      "frequency": 36,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 440
+    },
+    {
+      "name": "glyceryl oleate",
+      "frequency": 36,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 440
+    },
+    {
+      "name": "magnesium chloride",
+      "frequency": 32,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 440
+    },
+    {
+      "name": "maltodextrin",
+      "frequency": 32,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 440
+    },
+    {
+      "name": "lecithin",
+      "frequency": 36,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 440
+    },
+    {
+      "name": "hydroxycitronellal",
+      "frequency": 35,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 430
+    },
+    {
+      "name": "benzoic acid",
+      "frequency": 35,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 430
+    },
+    {
+      "name": "hydroxyacetophenone",
+      "frequency": 30,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 420
+    },
+    {
+      "name": "aqua (water)",
+      "frequency": 39,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 420
+    },
+    {
+      "name": "butylphenyl methylpropional",
+      "frequency": 34,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 420
+    },
+    {
+      "name": "potassium hydroxide",
+      "frequency": 34,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 420
+    },
+    {
+      "name": "ci 77891",
+      "frequency": 33,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 410
+    },
+    {
+      "name": "peg-7 glyceryl cocoate",
+      "frequency": 33,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 410
+    },
+    {
+      "name": "parfum.",
+      "frequency": 33,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 410
+    },
+    {
+      "name": "potassium cetyl phosphate",
+      "frequency": 29,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 410
+    },
+    {
+      "name": "calcium carbonate",
+      "frequency": 29,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 410
+    },
+    {
+      "name": "steareth-2",
+      "frequency": 29,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 410
+    },
+    {
+      "name": "linalool.",
+      "frequency": 32,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 400
+    },
+    {
+      "name": "lauric acid",
+      "frequency": 32,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 400
+    },
+    {
+      "name": "sodium cetearyl sulfate",
+      "frequency": 31,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "cera alba",
+      "frequency": 27,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "myristic acid",
+      "frequency": 31,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "paraffin",
+      "frequency": 27,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "dicaprylyl carbonate",
+      "frequency": 27,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "cera microcristallina",
+      "frequency": 27,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "magnesium sulfate",
+      "frequency": 31,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "carrageenan",
+      "frequency": 27,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "glyceryl stearate se",
+      "frequency": 31,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "tetrasodium glutamate diacetate",
+      "frequency": 31,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "tapioca starch",
+      "frequency": 27,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 390
+    },
+    {
+      "name": "sodium salicylate",
+      "frequency": 30,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "helianthus annuus (sunflower) seed oil",
+      "frequency": 35,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "parfum/fragrance",
+      "frequency": 30,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "sucralose",
+      "frequency": 26,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "laureth-4",
+      "frequency": 26,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "sodium lactate",
+      "frequency": 30,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "cetyl palmitate",
+      "frequency": 30,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 380
+    },
+    {
+      "name": "peg-8",
+      "frequency": 29,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "alpha-isomethyl lonone",
+      "frequency": 25,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "sodium xylenesulfonate",
+      "frequency": 29,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "propylene carbonate",
+      "frequency": 25,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "glycine",
+      "frequency": 29,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "sodium sulfate",
+      "frequency": 29,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "glyceryl caprylate",
+      "frequency": 29,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "steareth-21",
+      "frequency": 25,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 370
+    },
+    {
+      "name": "helianthus annuus seed oil",
+      "frequency": 33,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "ci 15985",
+      "frequency": 28,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "tea-dodecylbenzenesulfonate",
+      "frequency": 28,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "trideceth-10",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "&gt",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "charcoal powder",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "cinnamal",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "poloxamer 407",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "laureth-23",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "ci 74160",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "limonene.",
+      "frequency": 28,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "isopropyl alcohol",
+      "frequency": 33,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "sucrose",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "thymol",
+      "frequency": 24,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 360
+    },
+    {
+      "name": "ci 17200",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "dicaprylyl ether",
+      "frequency": 23,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "acrylates copolymer",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "butyrospermum parkii (shea) butter",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "pantolactone",
+      "frequency": 23,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "steareth-20",
+      "frequency": 23,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "ethylhexyl stearate",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "piroctone olamine",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "laureth-7",
+      "frequency": 23,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "hydrolyzed wheat protein",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "linalyl acetate",
+      "frequency": 23,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "cetylpyridinium chloride",
+      "frequency": 23,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 350
+    },
+    {
+      "name": "amyl cinnamal",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "coco-betaine",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "triethylene glycol",
+      "frequency": 22,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "hydrogenated coco-glycerides",
+      "frequency": 22,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "hydrogenated starch hydrolysate",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "caramel",
+      "frequency": 22,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "triethyl citrate",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "trisodium edta",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "cetyl esters",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "sodium bicarbonate",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "phosphoric acid",
+      "frequency": 26,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "trideceth-6",
+      "frequency": 22,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "glycol",
+      "frequency": 22,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 340
+    },
+    {
+      "name": "ethylparaben",
+      "frequency": 25,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "cocamide dea",
+      "frequency": 25,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "histidine",
+      "frequency": 25,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "pentaerythrityl tetra-di-t-butyl hydroxyhydrocinnamate",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "cinnamyl alcohol",
+      "frequency": 25,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "copernicia cerifera cera",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "glucose",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "tetramethyl acetyloctahydronaphthalenes",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "sorbic acid",
+      "frequency": 25,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "anethole",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "dibutyl adipate",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "ci 42090.",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "polyacrylamide",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "maris sal",
+      "frequency": 21,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 330
+    },
+    {
+      "name": "ci 42051",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "aminomethyl propanol",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "zinc citrate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "glycol stearate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "sodium stearate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "sodium gluconate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "sodium cocoamphoacetate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "tetrapotassium pyrophosphate",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "hydrolyzed keratin",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "disodium phosphate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "disodium cocoyl glutamate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "polyisobutene",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "fragrance (parfum)",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "hydroxypropyl methylcellulose",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "vanillin",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "potassium nitrate",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "sorbitan isostearate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "citric acid.",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "water (aqua)",
+      "frequency": 29,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "benzophenone-4",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "saccharide isomerate",
+      "frequency": 20,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "sodium phytate",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "cellulose",
+      "frequency": 24,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 320
+    },
+    {
+      "name": "ppg-5-ceteth-20",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "ethylhexyl palmitate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "polyglyceryl-3 diisostearate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "isoeugenol",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "magnesium stearate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "dicalcium phosphate dihydrate",
+      "frequency": 19,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "sodium c14-16 olefin sulfonate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "sodium monofluorophosphate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "tetrasodium pyrophosphate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "polysorbate 80",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "sorbitan stearate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "serine",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "decylene glycol",
+      "frequency": 19,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "ci 47005",
+      "frequency": 19,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "coco-caprylate/caprate",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "ci 77492",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "ci 77491",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "prunus amygdalus dulcis (sweet almond) oil",
+      "frequency": 28,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "peg-6",
+      "frequency": 23,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 310
+    },
+    {
+      "name": "perfume",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "aqua/water",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "cetearyl glucoside",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "hydrogenated castor oil",
+      "frequency": 27,
+      "missing": {
+        "rating": false,
+        "comedogenic": false,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "isododecane",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "theobroma cacao seed butter",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "magnesium aluminum silicate",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "sodium palmate",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "tetrasodium etidronate",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "sodium palm kernelate",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "laureth-2",
+      "frequency": 18,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "carvone",
+      "frequency": 18,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "trisodium phosphate",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "stannous fluoride",
+      "frequency": 18,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "&quot",
+      "frequency": 18,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "peg-12",
+      "frequency": 22,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "cocamide mipa",
+      "frequency": 18,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "bis-diglyceryl polyacyladipate-2",
+      "frequency": 18,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 300
+    },
+    {
+      "name": "cocamidopropyl hydroxysultaine",
+      "frequency": 21,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 290
+    },
+    {
+      "name": "polyethylene",
+      "frequency": 17,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 290
+    },
+    {
+      "name": "hydroxypropyl starch phosphate",
+      "frequency": 17,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 290
+    },
+    {
+      "name": "arachidic acid",
+      "frequency": 21,
+      "missing": {
+        "rating": false,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 290
+    },
+    {
+      "name": "terpineol",
+      "frequency": 17,
+      "missing": {
+        "rating": true,
+        "comedogenic": true,
+        "skinTypeFit": true
+      },
+      "priority": 290
+    }
+  ]
+}

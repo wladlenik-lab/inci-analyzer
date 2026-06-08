@@ -8,6 +8,8 @@ import {
   CalendarDays,
   ChevronDown,
 } from "lucide-react";
+import { useAppStore } from "../../store";
+import { useTranslation } from "../../i18n";
 import type { RoutineIntelligence } from "../../types";
 
 /**
@@ -35,14 +37,16 @@ const SEVERITY_CLASS = {
   low: "bg-surface-secondary text-text-secondary border-border-light",
 } as const;
 
-function formatWait(seconds: number): string {
-  if (seconds <= 0) return "сразу";
-  if (seconds < 60) return `${seconds} сек`;
+function formatWait(seconds: number, t: (key: string) => any): string {
+  if (seconds <= 0) return t('routineIntelligence.immediately');
+  if (seconds < 60) return t('routineIntelligence.waitSeconds').replace('{{n}}', String(seconds));
   const minutes = Math.round(seconds / 60);
-  return `${minutes} мин`;
+  return t('routineIntelligence.waitMinutes').replace('{{n}}', String(minutes));
 }
 
 export function RoutineIntelligenceCard({ intelligence }: Props) {
+  const { profile } = useAppStore();
+  const { t } = useTranslation(profile.language);
   const [open, setOpen] = useState<"overlap" | "am" | "pm" | "photo" | null>(
     "overlap",
   );
@@ -109,21 +113,21 @@ export function RoutineIntelligenceCard({ intelligence }: Props) {
   return (
     <section
       className="bg-surface border border-border-main rounded-2xl px-4 shadow-sm mt-4"
-      aria-label="Интеллектуальный анализ рутины"
+      aria-label={t('routineIntelligence.ariaLabel')}
     >
       <header className="pt-3 pb-1">
         <h2 className="font-serif text-[18px] text-text-primary">
-          Интеллектуальный разбор
+          {t('routineIntelligence.title')}
         </h2>
         <p className="text-[12px] text-text-tertiary leading-snug">
-          Слои, сочетаемость, фотостабильность и сезонные подсказки
+          {t('routineIntelligence.subtitle')}
         </p>
       </header>
 
       {overlaps.length > 0 && (
         <Section
           id="overlap"
-          title="Дублирование активов"
+          title={t('routineIntelligence.overlapSection')}
           icon={<AlertTriangle size={16} />}
           badge={`${overlaps.length}`}
         >
@@ -134,7 +138,7 @@ export function RoutineIntelligenceCard({ intelligence }: Props) {
                 className={`text-[13px] border rounded-lg p-2 ${SEVERITY_CLASS[o.severity]}`}
               >
                 <div className="font-medium">
-                  {o.labelRu} · {o.products.length} продукта
+                  {o.labelRu} · {t('routineIntelligence.products').replace('{{count}}', String(o.products.length))}
                 </div>
                 <div className="text-[12px] mt-0.5 opacity-80">
                   {o.products.join(" · ")}
@@ -151,29 +155,29 @@ export function RoutineIntelligenceCard({ intelligence }: Props) {
       {amLayering.length > 0 && (
         <Section
           id="am"
-          title="Утренняя последовательность"
+          title={t('routineIntelligence.amSection')}
           icon={<Sun size={16} />}
-          badge={`${amLayering.length} шагов`}
+          badge={t('routineIntelligence.steps').replace('{{count}}', String(amLayering.length))}
         >
-          <LayerList steps={amLayering} />
+          <LayerList steps={amLayering} t={t} />
         </Section>
       )}
 
       {pmLayering.length > 0 && (
         <Section
           id="pm"
-          title="Вечерняя последовательность"
+          title={t('routineIntelligence.pmSection')}
           icon={<Moon size={16} />}
-          badge={`${pmLayering.length} шагов`}
+          badge={t('routineIntelligence.steps').replace('{{count}}', String(pmLayering.length))}
         >
-          <LayerList steps={pmLayering} />
+          <LayerList steps={pmLayering} t={t} />
         </Section>
       )}
 
       {photostabilityWarnings.length > 0 && (
         <Section
           id="photo"
-          title="Фотостабильность и SPF"
+          title={t('routineIntelligence.photoSection')}
           icon={<Layers size={16} />}
           badge={`${photostabilityWarnings.length}`}
         >
@@ -196,7 +200,7 @@ export function RoutineIntelligenceCard({ intelligence }: Props) {
           <CalendarDays size={16} className="text-primary shrink-0 mt-0.5" />
           <div className="flex-1">
             <div className="font-sans font-medium text-[13px] text-text-primary mb-1">
-              Сезонные заметки ({seasonal.season})
+              {t('routineIntelligence.seasonalSection')} ({seasonal.season})
             </div>
             <ul className="text-[12px] text-text-secondary space-y-0.5">
               {seasonal.notes.map((n) => (
@@ -210,7 +214,7 @@ export function RoutineIntelligenceCard({ intelligence }: Props) {
   );
 }
 
-function LayerList({ steps }: { steps: RoutineIntelligence["amLayering"] }) {
+function LayerList({ steps, t }: { steps: RoutineIntelligence["amLayering"]; t: (key: string) => any }) {
   return (
     <ol className="space-y-2">
       {steps.map((s) => (
@@ -235,7 +239,7 @@ function LayerList({ steps }: { steps: RoutineIntelligence["amLayering"] }) {
           {s.waitSeconds > 0 && (
             <span className="inline-flex items-center gap-1 text-[11px] text-text-secondary bg-surface-secondary px-2 py-0.5 rounded-full">
               <Clock size={10} />
-              {formatWait(s.waitSeconds)}
+              {formatWait(s.waitSeconds, t)}
             </span>
           )}
         </li>

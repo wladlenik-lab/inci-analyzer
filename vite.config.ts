@@ -112,10 +112,22 @@ export default defineConfig(({ mode }) => {
             { src: '/cream-icon-256.png', sizes: '256x256', type: 'image/png', purpose: 'any' },
             { src: '/cream-icon-128.png', sizes: '128x128', type: 'image/png', purpose: 'any' },
           ],
-          // FIX: screenshots removed (the referenced PNGs did not exist in
-          // /public). Add them back when you have real captures, e.g.:
-          //   public/screenshot-narrow.png (750x1334)
-          //   public/screenshot-wide.png   (1280x720)
+          screenshots: [
+            {
+              src: '/cream-splash-750x1334.png',
+              sizes: '750x1334',
+              type: 'image/png',
+              form_factor: 'narrow',
+              label: 'Анализ состава в мобильном режиме',
+            },
+            {
+              src: '/cream-splash-1536x2048.png',
+              sizes: '1536x2048',
+              type: 'image/png',
+              form_factor: 'wide',
+              label: 'INCI Analyzer на большом экране',
+            },
+          ],
           shortcuts: [
             {
               name: 'Новый анализ',

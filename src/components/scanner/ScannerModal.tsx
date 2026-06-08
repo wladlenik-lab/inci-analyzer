@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { X, Flashlight, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Html5Qrcode } from 'html5-qrcode';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
+import type { Html5Qrcode as Html5QrcodeType } from 'html5-qrcode';
 
 interface ScannerModalProps {
   isOpen: boolean;
@@ -20,7 +20,9 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
   const [hasTorch, setHasTorch] = useState(false);
   const [isScanning, setIsScanning] = useState(true);
   const [scanSuccess, setScanSuccess] = useState(false);
-  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const [showFallback, setShowFallback] = useState(false);
+  const [manualBarcode, setManualBarcode] = useState('');
+  const scannerRef = useRef<Html5QrcodeType | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -34,6 +36,7 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
           throw new Error("Camera API unavailable in insecure context");
         }
+        const { Html5Qrcode } = await import('html5-qrcode');
         const html5QrCode = new Html5Qrcode("reader");
         scannerRef.current = html5QrCode;
 
@@ -78,6 +81,7 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
         }
       } catch (_err) {
         if (isMounted) {
+          setShowFallback(true);
           onError?.();
         }
       }
@@ -88,7 +92,11 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
     return () => {
       isMounted = false;
       if (scannerRef.current && scannerRef.current.isScanning) {
-        scannerRef.current.stop().catch(console.error);
+        scannerRef.current.stop().catch((err) => {
+          if (import.meta.env.DEV) {
+            console.error(err);
+          }
+        });
       }
     };
   }, [isOpen, onScan]);
@@ -101,7 +109,9 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
         } as any);
         setIsTorchOn(!isTorchOn);
       } catch (err) {
-        console.error("Failed to toggle torch", err);
+        if (import.meta.env.DEV) {
+          console.error("Failed to toggle torch", err);
+        }
       }
     }
   };
@@ -151,6 +161,33 @@ export function ScannerModal({ isOpen, onClose, onScan, onError }: ScannerModalP
           </p>
         </div>
       </div>
+
+      {/* Fallback manual input */}
+      {showFallback && (
+        <div className="absolute inset-0 z-20 bg-black/90 flex flex-col items-center justify-center p-6">
+          <div className="w-full max-w-xs bg-surface rounded-2xl p-5">
+            <h3 className="font-sans font-semibold text-[16px] text-text-primary mb-1">{t('scanner.fallbackTitle')}</h3>
+            <p className="text-[13px] text-text-secondary mb-4">{t('scanner.fallbackDesc')}</p>
+            <input
+              type="text"
+              value={manualBarcode}
+              onChange={(e) => setManualBarcode(e.target.value)}
+              placeholder={t('scanner.manualPlaceholder')}
+              className="w-full px-4 py-3 rounded-xl border border-border-main bg-background text-text-primary text-[14px] focus:outline-none focus:border-primary/50 mb-3"
+            />
+            <button
+              onClick={() => { if (manualBarcode.trim()) { onScan(manualBarcode.trim()); } }}
+              disabled={!manualBarcode.trim()}
+              className="w-full h-11 bg-primary text-white rounded-xl font-medium text-[14px] disabled:opacity-50 active:scale-95 transition-transform"
+            >
+              {t('scanner.searchProduct')}
+            </button>
+            <button onClick={onClose} className="w-full h-11 mt-2 text-[14px] text-text-tertiary font-medium active:opacity-70">
+              {t('scanner.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Footer / Controls */}
       <div className="absolute bottom-0 left-0 right-0 z-10 pb-safe pb-8 pt-4 flex justify-center">

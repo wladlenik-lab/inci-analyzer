@@ -1,5 +1,6 @@
 import React from "react";
 import { clsx } from "clsx";
+import { Sparkles } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { useAppStore } from "../../store";
 
@@ -9,16 +10,20 @@ export function AIConclusionCard() {
 
   if (!currentAnalysis) return null;
 
-  const aiText = currentAnalysis.aiConclusion || null;
+  const aiText = currentAnalysis.structuredReport?.conclusion || currentAnalysis.aiConclusion || null;
   const isFallback = !aiText;
   const isAiLoading = false;
 
   return (
-    <div className="mx-4 mt-3 bg-surface border border-border-main rounded-2xl p-4 shadow-sm">
+    <div className="mx-4 mt-3 bg-surface-secondary/50 border border-primary/10 rounded-2xl p-5 shadow-sm relative overflow-hidden group">
+      <div className="absolute top-0 left-0 w-1 h-full bg-primary/40" />
       <div className="flex justify-between items-center mb-3">
-        <h3 className="font-sans font-semibold text-[14px] text-text-primary">
-          {t("result.expertAnalysis")}
-        </h3>
+        <div className="flex items-center gap-2">
+          <Sparkles size={16} className="text-primary animate-pulse" />
+          <h3 className="font-sans font-bold text-[11px] text-primary uppercase tracking-wider">
+            {t("result.expertAnalysis") || "Вердикт ИИ"}
+          </h3>
+        </div>
         <span
           className={clsx(
             "font-sans font-semibold text-[10px] px-2 py-0.5 rounded-md",
@@ -32,13 +37,13 @@ export function AIConclusionCard() {
       </div>
       {isAiLoading ? (
         <div className="space-y-2 animate-pulse">
-          <div className="h-3.5 bg-gray-200 rounded-full w-full"></div>
-          <div className="h-3.5 bg-gray-200 rounded-full w-11/12"></div>
-          <div className="h-3.5 bg-gray-200 rounded-full w-4/5"></div>
+          <div className="h-3.5 bg-primary/10 rounded-full w-full"></div>
+          <div className="h-3.5 bg-primary/10 rounded-full w-11/12"></div>
+          <div className="h-3.5 bg-primary/10 rounded-full w-4/5"></div>
         </div>
       ) : (
-        <div className="font-sans text-[14px] text-[#333333] leading-[22px] whitespace-pre-line">
-          {aiText}
+        <div className="font-sans text-[15px] font-medium text-text-primary leading-relaxed italic">
+          {aiText ? `«${aiText}»` : t("result.basicAnalysisDesc") || "Анализ состава завершен. Проверьте список ингредиентов ниже."}
         </div>
       )}
     </div>

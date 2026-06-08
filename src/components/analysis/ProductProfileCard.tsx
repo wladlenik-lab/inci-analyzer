@@ -15,6 +15,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ProductProfile, ProductActionAxis } from "../../types";
+import { useTranslation } from "../../i18n";
+import { useAppStore } from "../../store";
 
 /**
  * Top-of-result-screen card answering the only question a non-expert user
@@ -47,7 +49,7 @@ const STRENGTH_DOTS = [
   "●●●",
 ];
 
-const STRENGTH_LABEL = ["—", "слабый", "умеренный", "выраженный"];
+const STRENGTH_LABEL_KEYS = ["cosmeticBag.strengthNone", "cosmeticBag.strengthWeak", "cosmeticBag.strengthModerate", "cosmeticBag.strengthStrong"];
 
 const FLAG_TONE_CLASS: Record<"positive" | "neutral" | "warning", string> = {
   positive: "bg-status-good-light text-status-good border-status-good-border",
@@ -61,6 +63,34 @@ interface Props {
 }
 
 export function ProductProfileCard({ profile }: Props) {
+  if (!profile) return null;
+
+  const { profile: userProfile } = useAppStore();
+  const { t } = useTranslation(userProfile.language);
+
+  const resolveKey = (key: string): string => {
+    if (!key.startsWith("cosmeticBag.")) return key;
+    const subKey = key.slice("cosmeticBag.".length) as any;
+    const result = t(subKey);
+    return typeof result === "string" ? result : key;
+  };
+
+  const strengthLabel = (strength: number): string => {
+    const key = STRENGTH_LABEL_KEYS[strength];
+    if (!key) return "";
+    const subKey = key.replace("cosmeticBag.", "") as any;
+    const result = t(subKey);
+    return typeof result === "string" ? result : ["—", "слабый", "умеренный", "выраженный"][strength] ?? "";
+  };
+
+  const resolveOneLiner = (raw: string): string => {
+    if (raw.startsWith("cosmeticBag.reportOneLiner:")) {
+      const action = raw.slice("cosmeticBag.reportOneLiner:".length);
+      return String(t("cosmeticBag.reportOneLiner" as any)).replace("{{action}}", resolveKey(action));
+    }
+    return resolveKey(raw);
+  };
+
   // Sort actions by strength desc so the dominant axis renders first.
   const visibleActions = useMemo(
     () =>
@@ -80,13 +110,13 @@ export function ProductProfileCard({ profile }: Props) {
       {/* Archetype + one-liner */}
       <header className="space-y-1">
         <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium">
-          Что это за средство
+          {t("cosmeticBag.productProfileWhat" as any) || "Что это за средство"}
         </div>
         <h2 className="font-serif text-[20px] leading-tight text-text-primary">
           {profile.archetypeLabelRu}
         </h2>
         <p className="text-[14px] leading-snug text-text-secondary">
-          {profile.oneLiner}
+          {resolveOneLiner(profile.oneLiner)}
         </p>
       </header>
 
@@ -94,7 +124,7 @@ export function ProductProfileCard({ profile }: Props) {
       {visibleActions.length > 0 && (
         <div>
           <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium mb-2">
-            Что делает
+            {t("cosmeticBag.productProfileDoes" as any) || "Что делает"}
           </div>
           <ul className="space-y-2">
             {visibleActions.map((action) => {
@@ -109,13 +139,13 @@ export function ProductProfileCard({ profile }: Props) {
                     {action.labelRu}
                   </span>
                   <span
-                    aria-label={`Сила: ${STRENGTH_LABEL[action.strength]}`}
+                    aria-label={strengthLabel(action.strength)}
                     className="font-mono text-[13px] text-primary tracking-tighter"
                   >
                     {STRENGTH_DOTS[action.strength]}
                   </span>
                   <span className="text-[11px] text-text-tertiary w-[88px] text-right">
-                    {STRENGTH_LABEL[action.strength]}
+                    {strengthLabel(action.strength)}
                   </span>
                 </li>
               );
@@ -143,7 +173,7 @@ export function ProductProfileCard({ profile }: Props) {
                 ) : (
                   <Info size={11} />
                 )}
-                {flag.labelRu}
+                {resolveKey(flag.labelRu)}
               </span>
             ))}
           </div>
@@ -156,11 +186,11 @@ export function ProductProfileCard({ profile }: Props) {
           {profile.bestFor.length > 0 && (
             <div className="bg-status-good-light border border-status-good-border rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-good font-semibold mb-1">
-                <CheckCircle2 size={12} /> Подойдёт
+                <CheckCircle2 size={12} /> {t("cosmeticBag.productProfileBestFor" as any) || "Подойдёт"}
               </div>
               <ul className="text-[13px] text-text-primary space-y-0.5">
                 {profile.bestFor.map((b) => (
-                  <li key={b}>· {b}</li>
+                  <li key={b}>· {resolveKey(b)}</li>
                 ))}
               </ul>
             </div>
@@ -168,11 +198,11 @@ export function ProductProfileCard({ profile }: Props) {
           {profile.avoidIf.length > 0 && (
             <div className="bg-status-warning-light border border-status-warning-border rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-warning font-semibold mb-1">
-                <AlertTriangle size={12} /> Осторожно если
+                <AlertTriangle size={12} /> {t("cosmeticBag.productProfileAvoidIf" as any) || "Осторожно если"}
               </div>
               <ul className="text-[13px] text-text-primary space-y-0.5">
                 {profile.avoidIf.map((a) => (
-                  <li key={a}>· {a}</li>
+                  <li key={a}>· {resolveKey(a)}</li>
                 ))}
               </ul>
             </div>
@@ -182,11 +212,8 @@ export function ProductProfileCard({ profile }: Props) {
 
       {/* Confidence indicator */}
       <div className="text-[11px] text-text-tertiary border-t border-border-light pt-2 leading-snug">
-        Точность профиля:{" "}
-        <span className="text-text-secondary font-medium">{confidencePct}%</span>{" "}
-        — {confidencePct >= 50
-          ? "доли указаны явно, расчёт точный."
-          : "большинство долей оценены по позиции в составе — это диапазонная оценка, реальные концентрации могут отличаться."}
+        {t("cosmeticBag.productProfileConfidence" as any) || "Точность профиля"}:{" "}
+        <span className="text-text-secondary font-medium">{confidencePct}%</span>
       </div>
     </section>
   );

@@ -26,6 +26,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
   const [name, setName] = useState(product.name);
   const [productType, setProductType] = useState<ProductType>(product.productType);
   const [rawComposition, setRawComposition] = useState(product.rawComposition || '');
+  const [expiryDate, setExpiryDate] = useState(product.expiryDate || '');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleUpdate = async () => {
@@ -39,7 +40,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
       // Если изменился состав, парсим его
       let ingredients = product.ingredients;
       if (rawComposition.trim() && rawComposition !== product.rawComposition) {
-        const result = parseRawCompositionLocally(rawComposition);
+        const result = await parseRawCompositionLocally(rawComposition);
         ingredients = result.ingredients;
       }
 
@@ -48,11 +49,14 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
         productType,
         ingredients,
         rawComposition: rawComposition.trim() || undefined,
+        expiryDate: expiryDate || undefined,
       });
 
       onClose();
     } catch (error) {
-      console.error('Error updating product:', error);
+      if (import.meta.env.DEV) {
+        console.error('Error updating product:', error);
+      }
       alert('Ошибка при обновлении продукта');
     } finally {
       setIsLoading(false);
@@ -106,6 +110,19 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Expiry Date */}
+          <div>
+            <label className="block text-sm font-medium text-primary mb-2">
+              Срок годности
+            </label>
+            <input
+              type="date"
+              value={expiryDate}
+              onChange={(e) => setExpiryDate(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:border-primary bg-white"
+            />
           </div>
 
           {/* Composition */}

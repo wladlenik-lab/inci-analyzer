@@ -11,6 +11,13 @@ export function OverallScoreCard() {
 
   if (!currentAnalysis) return null;
 
+  const resolveKey = (key: string): string => {
+    if (!key.startsWith("cosmeticBag.")) return key;
+    const subKey = key.slice("cosmeticBag.".length) as any;
+    const result = t(subKey);
+    return typeof result === "string" ? result : key;
+  };
+
   const getScoreColor = (score: number) => {
     if (score >= 8) return "text-[#2E7D32]";
     if (score >= 6) return "text-[#E65100]";
@@ -28,7 +35,7 @@ export function OverallScoreCard() {
     <>
       <div
         className={clsx(
-          "mx-4 mt-4 rounded-[20px] p-5 bg-gradient-to-b relative",
+          "mx-4 mt-4 rounded-[20px] p-5 bg-linear-to-b relative",
           getScoreGradient(currentAnalysis.overallScore)
         )}
       >
@@ -40,7 +47,7 @@ export function OverallScoreCard() {
             </span>
           </div>
         )}
-        <h2 className="font-sans font-semibold text-[11px] text-[#666666] tracking-[1.2px] uppercase">
+        <h2 className="font-sans font-semibold text-[11px] text-text-secondary tracking-[1.2px] uppercase">
           {t("result.overallScore")}
         </h2>
         <div className="flex items-end justify-center mt-2">
@@ -52,7 +59,7 @@ export function OverallScoreCard() {
           >
             {currentAnalysis.overallScore}
           </span>
-          <span className="font-sans text-[20px] text-[#999999] mb-2 ml-1">
+          <span className="font-sans text-[20px] text-text-tertiary mb-2 ml-1">
             /10
           </span>
         </div>
@@ -77,7 +84,7 @@ export function OverallScoreCard() {
             getScoreColor(currentAnalysis.overallScore)
           )}
         >
-          {currentAnalysis.algorithmVerdict}
+          {resolveKey(currentAnalysis.algorithmVerdict)}
         </div>
       </div>
 

@@ -11,7 +11,9 @@ import { supabase } from "./lib/supabase";
 import { MobileContainer, BottomTabs } from "./components/layout";
 import { ToastContainer, OfflineBanner } from "./components/common";
 import { usePWA, useIOSKeyboard } from "./hooks";
+import { PinLockScreen } from "./components/auth/PinLockScreen";
 import { RequireAuth } from "./components/auth/RequireAuth";
+import { UpdateBanner } from "./components/pwa/UpdateBanner";
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -32,9 +34,12 @@ const ResultScreen = lazyNamed(() => import("./screens/ResultScreen"), "ResultSc
 const HistoryScreen = lazyNamed(() => import("./screens/HistoryScreen"), "HistoryScreen");
 const ProfileScreen = lazyNamed(() => import("./screens/ProfileScreen"), "ProfileScreen");
 const CosmeticBagScreen = lazyNamed(() => import("./screens/CosmeticBagScreen"), "CosmeticBagScreen");
-const CosmeticBagResultScreen = lazyNamed(() => import("./screens/CosmeticBagResultScreen"), "CosmeticBagResultScreen");
 const ProgressScreen = lazyNamed(() => import("./screens/ProgressScreen"), "ProgressScreen");
 const AdminScreen = lazyNamed(() => import("./screens/AdminScreen"), "AdminScreen");
+const SharedAnalysisScreen = lazyNamed(() => import("./screens/SharedAnalysisScreen"), "SharedAnalysisScreen");
+const SearchScreen = lazyNamed(() => import("./screens/SearchScreen"), "SearchScreen");
+const IngredientDetailScreen = lazyNamed(() => import("./screens/IngredientDetailScreen"), "IngredientDetailScreen");
+const ComparisonScreen = lazyNamed(() => import("./screens/ComparisonScreen"), "ComparisonScreen");
 
 const ScreenFallback = () => (
   <div className="flex-1 flex items-center justify-center bg-background">
@@ -42,45 +47,163 @@ const ScreenFallback = () => (
   </div>
 );
 
+const SESSION_RESTORE_RETRIES = 3;
+const SESSION_RETRY_DELAY_MS = 700;
+const PIN_LAST_ACTIVE_KEY = "inci-pin-last-active";
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getLastPinActivity(): number {
+  const raw = localStorage.getItem(PIN_LAST_ACTIVE_KEY);
+  if (!raw) return 0;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function setLastPinActivity(timestamp: number): void {
+  localStorage.setItem(PIN_LAST_ACTIVE_KEY, String(timestamp));
+}
+
 export default function App() {
   const { onboardingCompleted, profile, isAuthenticated, onLogin } =
     useAppStore();
+  const [isHydrated, setIsHydrated] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { isStandalone, isIOS } = usePWA();
   const { keyboardHeight, isKeyboardVisible } = useIOSKeyboard();
   const [appReady, setAppReady] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [isPinUnlocked, setIsPinUnlocked] = useState(false);
   const sessionRestored = useRef(false);
+
+  // Wait for zustand hydration
+  useEffect(() => {
+    const unsub = useAppStore.persist.onHydrate(() => setIsHydrated(false));
+    const unsubFinish = useAppStore.persist.onFinishHydration(() => setIsHydrated(true));
+    
+    // If already hydrated (e.g. fast refresh)
+    if (useAppStore.persist.hasHydrated()) {
+      setIsHydrated(true);
+    }
+
+    return () => {
+      unsub();
+      unsubFinish();
+    };
+  }, []);
 
   // Restore auth session via Supabase Auth (handles refresh automatically)
   useEffect(() => {
+    if (!isHydrated) return;
+    let cancelled = false;
+
+    const restoreSession = async () => {
+      for (let attempt = 1; attempt <= SESSION_RESTORE_RETRIES; attempt++) {
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session && !cancelled) {
+            await onLogin(
+              session.access_token,
+              session.user as unknown as Record<string, unknown>,
+            );
+          }
+          return;
+        } catch (err) {
+          if (attempt === SESSION_RESTORE_RETRIES) {
+            if (import.meta.env.DEV) {
+              console.error("Auth session restore failed:", err);
+            }
+            return;
+          }
+
+          await wait(SESSION_RETRY_DELAY_MS * attempt);
+        }
+      }
+    };
+
     if (sessionRestored.current || isAuthenticated) return;
     sessionRestored.current = true;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        localStorage.setItem("user", JSON.stringify(session.user));
-        onLogin(session.access_token, session.user).catch(() => {
-          localStorage.removeItem("user");
-        });
-      } else {
-        localStorage.removeItem("user");
-      }
+    restoreSession().catch((err) => {
+      if (import.meta.env.DEV) console.error("Auth session restore failed:", err);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
-        localStorage.setItem("user", JSON.stringify(session.user));
-        onLogin(session.access_token, session.user).catch(() => {
-          localStorage.removeItem("user");
-        });
-      } else {
-        localStorage.removeItem("user");
+        onLogin(session.access_token, session.user as unknown as Record<string, unknown>).catch(() => {});
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const onUpdateAvailable = () => setUpdateAvailable(true);
+    window.addEventListener("pwa-update-available", onUpdateAvailable);
+    return () => {
+      window.removeEventListener("pwa-update-available", onUpdateAvailable);
+    };
+  }, []);
+
+  const isPinRequired =
+    onboardingCompleted &&
+    !!profile.appLockEnabled &&
+    !!profile.appLockPinHash &&
+    location.pathname !== "/login" &&
+    location.pathname !== "/register";
+
+  useEffect(() => {
+    if (!isPinRequired) {
+      setIsPinUnlocked(true);
+      setLastPinActivity(Date.now());
+      return;
+    }
+
+    const timeoutMinutes = profile.appLockTimeoutMinutes ?? 0;
+    if (timeoutMinutes === 0) {
+      setIsPinUnlocked(false);
+      return;
+    }
+
+    const timeoutMs = timeoutMinutes * 60 * 1000;
+    const lastActive = getLastPinActivity();
+    const elapsed = Date.now() - lastActive;
+    setIsPinUnlocked(elapsed < timeoutMs);
+  }, [isPinRequired, profile.appLockTimeoutMinutes]);
+
+  useEffect(() => {
+    if (!isPinRequired || !isPinUnlocked) return;
+
+    const touch = () => setLastPinActivity(Date.now());
+    touch();
+
+    window.addEventListener("pointerdown", touch);
+    window.addEventListener("keydown", touch);
+    window.addEventListener("visibilitychange", touch);
+
+    return () => {
+      window.removeEventListener("pointerdown", touch);
+      window.removeEventListener("keydown", touch);
+      window.removeEventListener("visibilitychange", touch);
+    };
+  }, [isPinRequired, isPinUnlocked]);
+
+  const applyPwaUpdate = async () => {
+    try {
+      if (window.__pwaUpdateSW) {
+        await window.__pwaUpdateSW(true);
+      }
+      window.location.reload();
+    } catch {
+      window.location.reload();
+    }
+  };
 
   // Prevent flash of wrong theme/state
   useEffect(() => {
@@ -111,13 +234,14 @@ export default function App() {
 
   // BottomTabs should only show on main root screens
   const showTabs =
+    isHydrated &&
     onboardingCompleted &&
     !isKeyboardVisible && // Hide tabs when keyboard is open
     ["/", "/history", "/profile", "/cosmeticbag", "/spirit"].includes(
       location.pathname,
     );
 
-  if (!appReady) {
+  if (!isHydrated || !appReady) {
     return (
       <div className="w-full h-screen bg-background flex items-center justify-center">
         <div className="animate-pulse text-primary">Загрузка...</div>
@@ -128,7 +252,7 @@ export default function App() {
   return (
     <div
       className={`
-        w-full min-h-screen bg-background flex items-center justify-center
+        w-full min-h-screen bg-background flex items-center justify-center relative
         text-size-adjust-none
       `}
       style={{
@@ -136,9 +260,24 @@ export default function App() {
         paddingBottom: isIOS && isKeyboardVisible ? 0 : undefined,
       }}
     >
+      {updateAvailable ? (
+        <UpdateBanner
+          onDismiss={() => setUpdateAvailable(false)}
+          onUpdate={applyPwaUpdate}
+        />
+      ) : null}
+      {isPinRequired && !isPinUnlocked ? (
+        <PinLockScreen
+          pinHash={profile.appLockPinHash || ""}
+          onUnlocked={() => {
+            setIsPinUnlocked(true);
+            setLastPinActivity(Date.now());
+          }}
+        />
+      ) : null}
       <MobileContainer>
         <div
-          className="flex-1 flex flex-col overflow-hidden"
+          className="flex-1 min-h-0 flex flex-col overflow-hidden"
           style={{
             // On iOS, adjust content area when keyboard is visible
             marginBottom: isIOS && isKeyboardVisible ? keyboardHeight : 0,
@@ -161,13 +300,16 @@ export default function App() {
                 <Route path="/input" element={<InputScreen />} />
                 <Route path="/result" element={<ResultScreen />} />
                 <Route path="/result/:id" element={<ResultScreen />} />
-                <Route path="/history" element={<RequireAuth><HistoryScreen /></RequireAuth>} />
+                <Route path="/analysis/:id" element={<SharedAnalysisScreen />} />
+                <Route path="/compare" element={<ComparisonScreen />} />
+                <Route path="/history" element={<HistoryScreen />} />
                 {/* FIX #32: /spirit hosts the combined Spirit AI + Progress screen. */}
-                <Route path="/spirit" element={<RequireAuth><ProgressScreen /></RequireAuth>} />
-                <Route path="/progress" element={<RequireAuth><Navigate to="/spirit" replace /></RequireAuth>} />
-                <Route path="/profile" element={<RequireAuth><ProfileScreen /></RequireAuth>} />
-                <Route path="/cosmeticbag" element={<RequireAuth><CosmeticBagScreen /></RequireAuth>} />
-                <Route path="/cosmeticbag-result" element={<RequireAuth><CosmeticBagResultScreen /></RequireAuth>} />
+                <Route path="/spirit" element={<ProgressScreen />} />
+                <Route path="/progress" element={<Navigate to="/spirit" replace />} />
+                <Route path="/profile" element={<ProfileScreen />} />
+                <Route path="/cosmeticbag" element={<CosmeticBagScreen />} />
+                <Route path="/search" element={<SearchScreen />} />
+                <Route path="/ingredient/:name" element={<IngredientDetailScreen />} />
                 <Route path="/admin" element={<RequireAuth adminOnly><AdminScreen /></RequireAuth>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </>

@@ -2,30 +2,41 @@
 
 **PWA-приложение для анализа косметических составов.**
 
-Работает полностью локально: сканируй состав, получай мгновенную оценку ингредиентов, собирай умную косметичку и отслеживай прогресс ухода. Никаких AI-подписок, никакой зависимости от облачных LLM.
+Сканируй состав вручную, через OCR или штрих-код — и получай мгновенную детальную оценку ингредиентов. Собирай умную косметичку с AM/PM-рутиной, отслеживай прогресс ухода и строй персонализированную рутину через встроенный визард. Полная локализация (ru/en).
+
+Никакого бэкенда, никаких AI-подписок — весь анализ работает прямо в браузере.
 
 ---
 
-## Архитектура (кратко)
+## Возможности
+
+- **Анализ состава** — парсинг INCI, скоринг по типу кожи, комедогенный индекс, UV-фильтры, фунгальное акне, эндокринные дизрапторы, детекция концентраций
+- **Structured Report** — `flash_verdict`, findings по ингредиентам, skin_match, conclusion, nextSteps
+- **Product Profile** — функциональные оси (увлажнение, антиоксидант, SPF…), feature flags, bestFor/avoidIf
+- **Умная косметичка** — AM/PM-распределение, архив, срок годности, анализ конфликтов и синергий рутины
+- **Routine Wizard** — подбор рутины по целям и профилю кожи
+- **Weekly Plan** — расписание рутины по дням недели
+- **OCR** — Tesseract.js в браузере, нормализация INCI
+- **Barcode** — сканирование штрих-кодов, fallback на ручной ввод при 404
+- **История** — группировка по дате, поиск, фильтры, bulk-удаление
+- **Дневник прогресса** — дневник ухода + Spirit-чат
+- **PWA** — offline-режим, update banner, installable
+- **Локализация** — полный i18n ru/en (`src/i18n.ts`), 0 хардкодов
+
+---
+
+## Архитектура
 
 | Слой | Технология | Роль |
 |---|---|---|
-| **Frontend** | Vite + React + Tailwind CSS | UI, локальный анализ, PWA |
+| **Frontend** | Vite 6 + React 19 + Tailwind CSS 4 | UI, локальный анализ, PWA |
 | **База данных** | Supabase (PostgreSQL) | Пользователи, история, косметичка, прогресс |
 | **Auth** | Supabase Auth | JWT, OAuth (Telegram, Email) |
 | **Storage** | Supabase Storage | Фото составов |
-| **AI LLM** | Ollama (self-hosted) | Spirit-ассистент и AI-заключения |
+| **OCR** | Tesseract.js (browser) | Распознавание состава с фото |
+| **Ingredient DB** | `src/data/ingredientsDatabase.ts` + Supabase | 604 проверенных записей + pg_trgm fuzzy search |
+| **Analyzer Suite** | TypeScript (чистый, без API) | Skin-type, comedogenic, UV, concentration, fungal acne, endocrine, routine, product-type, structured report |
 | **Платежи** | Telegram Stars | Подписки Free / Pro / Premium |
-
-**Что убрано и почему:**
-
-- ❌ **Groq / Ollama / Gemini** — анализ составов перенесён на фронтенд (`localAnalysisService.ts`). Spirit-ассистент отвечает по правилам из локальной базы.
-- ❌ **Tesseract OCR** — сканирование фото состава отключено. Ввод текста вручную или через буфер обмена.
-- ❌ **ChromaDB / Embeddings** — векторный поиск не нужен при локальной базе ингредиентов.
-- ❌ **Redis + RabbitMQ + Celery** — Supabase сам масштабируется, очереди не нужны.
-- ❌ **Docker Compose** — разработка через `npm run dev` + Supabase CLI (или прямое облако).
-- ❌ **Python FastAPI backend** — полностью удалён. Telegram webhook перенесён в Supabase Edge Functions.
-- ❌ **Admin-frontend** — удалён, admin-функционал встроен в основной frontend.
 
 ---
 
@@ -43,103 +54,58 @@ npm install
 
 1. Создай проект на [supabase.com](https://supabase.com)
 2. Скопируй `URL` и `anon key` из Settings → API
-3. Создай таблицы (SQL Editor → New query):
+3. Применени миграции из `supabase/migrations/`:
+   - `001_create_ingredients.sql` — таблица ингредиентов, pg_trgm, RPC, RLS
+   - `002_create_shared_analysis.sql` — deep links, shared analysis
+
+Минимальный DDL для быстрого старта:
 
 ```sql
--- Пользователи (связь с Supabase Auth)
 create table public.profiles (
   id uuid references auth.users on delete primary key,
-  display_name text,
-  avatar_url text,
-  skin_type text,
-  concerns text[],
-  language text default 'ru',
-  theme text default 'system',
-  haptics boolean default true,
+  display_name text, avatar_url text, skin_type text,
+  concerns text[], language text default 'ru',
+  theme text default 'system', haptics boolean default true,
   created_at timestamptz default now()
 );
 
--- История анализов
 create table public.history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete cascade,
-  text text,
-  category text,
-  result jsonb,
+  text text, category text, result jsonb,
   created_at timestamptz default now()
 );
 
--- Косметичка
 create table public.cosmetic_bag (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete cascade,
-  name text,
-  brand text,
-  product_type text,
-  time_of_day text,
-  composition text,
+  name text, brand text, product_type text,
+  time_of_day text, composition text,
   created_at timestamptz default now()
 );
 
--- Прогресс ухода
 create table public.progress (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete cascade,
-  date date,
-  morning jsonb,
-  evening jsonb,
-  notes text,
+  date date, morning jsonb, evening jsonb, notes text,
   created_at timestamptz default now()
 );
 
--- Подписки
 create table public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references public.profiles(id) on delete cascade,
-  tier text default 'free',
-  expires_at timestamptz,
+  tier text default 'free', expires_at timestamptz,
   created_at timestamptz default now()
 );
 ```
 
-4. Включи Row Level Security (RLS) и политики:
-
-```sql
-alter table public.profiles enable row level security;
-alter table public.history enable row level security;
-alter table public.cosmetic_bag enable row level security;
-alter table public.progress enable row level security;
-alter table public.subscriptions enable row level security;
-
-create policy "Users can read own profile"
-  on public.profiles for select using (auth.uid() = id);
-
-create policy "Users can update own profile"
-  on public.profiles for update using (auth.uid() = id);
-
-create policy "Users can read own history"
-  on public.history for select using (auth.uid() = user_id);
-
-create policy "Users can insert own history"
-  on public.history for insert with check (auth.uid() = user_id);
-
-create policy "Users can read own bag"
-  on public.cosmetic_bag for select using (auth.uid() = user_id);
-
-create policy "Users can manage own bag"
-  on public.cosmetic_bag for all using (auth.uid() = user_id);
-
-create policy "Users can manage own progress"
-  on public.progress for all using (auth.uid() = user_id);
-```
+RLS: см. `supabase/migrations/001_create_ingredients.sql`.
 
 ### 3. Переменные окружения
 
 ```bash
 cp .env.example .env
 ```
-
-Заполни минимум:
 
 ```env
 VITE_SUPABASE_URL=https://xxxx.supabase.co
@@ -154,10 +120,11 @@ TELEGRAM_WEBHOOK_SECRET=...
 ### 4. Запуск
 
 ```bash
-npm run dev
+npm run dev        # http://localhost:5173
+npm run build      # production build → dist/
+npm run lint       # tsc + eslint
+npm test           # vitest (все тесты)
 ```
-
-Откроется на `http://localhost:5173`. Vite проксирует `/ollama` на `http://localhost:11434` для локальной LLM.
 
 ---
 
@@ -165,25 +132,137 @@ npm run dev
 
 ```
 src/
-  data/
-    ingredientsDatabase.ts       # Локальная база 100+ ингредиентов
   screens/
-    HomeScreen.tsx               # Главная — скан, категории, история
-    InputScreen.tsx              # Ввод состава (ручной/буфер обмена)
-    ResultScreen.tsx             # Результат анализа
-    HistoryScreen.tsx            # История с фильтрами
-    CosmeticBagScreen.tsx        # Умная косметичка (AM/PM)
-    CosmeticBagResultScreen.tsx  # Анализ косметички
-    ProfileScreen.tsx            # Профиль + подписки
-    ProgressScreen.tsx           # Spirit чат + прогресс ухода
+    HomeScreen.tsx               # Главная — скан, история, персональные советы
+    InputScreen.tsx              # Ввод состава (ручной / OCR / штрих-код)
+    ResultScreen.tsx             # Результат анализа — score, ингредиенты, отчёт
+    HistoryScreen.tsx            # История с группировкой, фильтрами, bulk-удалением
+    CosmeticBagScreen.tsx        # Умная косметичка (AM/PM), рутина, анализ конфликтов
+    CosmeticBagResultScreen.tsx  # Детальный анализ косметички
+    ProfileScreen.tsx            # Профиль, подписки, PIN, экспорт
+    ProgressScreen.tsx           # Дневник ухода + Spirit-чат
+    OnboardingScreen.tsx         # Онбординг (dots, skip, guest CTA)
+    LoginScreen.tsx              # Вход (email, Telegram, OAuth)
+    SharedAnalysisScreen.tsx     # Shared analysis по deep link
+  components/
+    analysis/                    # Карточки результата: OverallScoreCard, ProductProfileCard,
+    │                            #   SafetySummaryCard, IngredientsList, ComedogenicCard,
+    │                            #   UVFilterCard, FungalAcneCard, EndocrineCard,
+    │                            #   ConcentrationCard, RoutineCard, ProductFitCard, SkinTypeFitCard
+    auth/                        # GuestPrompt, PinLockScreen, RequireAuth
+    common/                      # OfflineBanner, ToastContainer, UpdateBanner, EmptyState
+    layout/                      # MobileContainer, BottomTabs
+    scanner/                     # ScannerModal, PhotoScannerModal (OCR)
+    spirit/                      # SpiritChat, ProgressDiary
+    routine/                     # RoutineBoard, RoutineWizard, WeeklyPlan,
+                                 #   RoutineIntelligenceCard, AddProductModal, EditProductModal
   services/
-    apiClient.ts                 # HTTP-клиент: auth, history, cosmeticBag, progress, spirit
-    localAnalysisService.ts      # Локальный анализ (без AI)
+    apiClient.ts                 # HTTP-клиент: auth, history, cosmeticBag, progress
+    ingredientDbService.ts       # Supabase: batch resolve, fuzzy search, LRU cache
+    localAnalysisService.ts      # Локальный анализ (Analyzer Suite, KNOWN_DB fallback)
+    reportBuilder.ts             # generateStructuredReport, generateProductProfile, generateNextSteps
+    routineProfileAnalysis.ts    # Анализ рутины с учётом профиля + weekly schedule
+    autoDetectProductType.ts     # Автоопределение типа продукта по составу
+    sharedAnalysisService.ts     # Сохранение/загрузка shared analysis
     offlineQueue.ts              # Очередь запросов при офлайн
+  utils/
+    inciParser.ts                # Нормализация OCR → INCI-список
+    retry.ts                     # withRetry для network calls
+  hooks/                         # usePWA, useIOSKeyboard, useOnlineStatus
+  i18n.ts                        # Полная локализация ru/en (все ключи)
   store/
-    appStore.ts                  # Zustand: экраны, профиль, подписка, косметичка
-  types.ts                       # Все TypeScript-типы
-  index.css                      # CSS-переменные, тёмная тема
+    appStore.ts                  # Zustand: экраны, профиль, подписка, косметичка, история
+  types.ts                       # TypeScript-типы всего проекта
+  data/
+    ingredientsDatabase.ts       # 604 проверенных ингредиентов (локальный fallback)
+  constants/
+    legal.ts                     # Privacy policy, Terms of service
+    categories.ts                # FACE_CATEGORIES, HAIR_CATEGORIES
+    tips.ts                      # getTips(language) — советы через i18n
+  supabase/
+    migrations/
+      001_create_ingredients.sql       # Schema + pg_trgm + RPC + RLS
+      002_create_shared_analysis.sql   # Deep links
+scripts/
+  scraper/
+    known-database.ts            # Master KNOWN DB Tier 1 (~604 entries, hand-curated)
+    enricher.ts                  # Pipeline: keyword rules + KNOWN_DB → RawIngredient
+    export-known.ts              # Export → SQL + JSON + stats
+    normalizer.ts                # INCI name normalization
+    analyzer/
+      skin-type.ts               # P1.1: Skin-type scoring
+      comedogenic.ts             # P1.2: Comedogenic analysis
+      uv-filter.ts               # P1.3: UV filter analysis
+      concentration.ts           # P1.4: Concentration detection
+      fungal-acne.ts             # P1.5: Fungal acne safety
+      endocrine.ts               # P1.6: Endocrine disruptor flags
+      routine.ts                 # P1.7: Routine conflicts & synergies
+      product-type.ts            # P1.8: Product-type scoring
+      report.ts                  # P1.9: Structured report generator
+      analyzer.test.ts           # 23 vitest tests, 100% pass
+    tier2/
+      pubchem.ts                 # PubChem PUG REST client
+      cir.ts                     # CIR safety summary scraper
+      enrich-tier2.ts            # Batch Tier 2 enrichment
+```
+
+---
+
+## Ingredient Database
+
+Файл: `scripts/scraper/known-database.ts` + `src/data/ingredientsDatabase.ts`
+
+**604** полностью размеченных, верифицированных ингредиентов с источниками CIR, PubChem, EWG и дерматологической литературы.
+
+| Поле | Описание |
+|---|---|
+| `rating` | `good` / `warning` / `bad` |
+| `category` | active, emollient, humectant, antioxidant, uv_filter, surfactant, silicone, preservative, botanical, peptide, other |
+| `pregnancySafe` | `true` / `false` / `null` |
+| `comedogenic` | 0–5 |
+| `functions` | `brightening`, `sebum_control`, `uv_protection`, `hydration`… |
+| `skinTypeFit` | oily / dry / sensitive / acne: −1..+1 |
+| `fungalAcneSafe` | `true` / `false` |
+| `endocrineDisruptor` | `true` / `false` |
+| `carcinogenFlag` / `allergenFlag` | флаги риска |
+| `typicalConcentration` / `minEffectivePct` / `maxSafePct` | концентрации |
+| `conflicts` / `synergies` | известные взаимодействия |
+
+**Экспорт:**
+```bash
+npx tsx scripts/scraper/export-known.ts
+# → output/known_database_tier1.sql  (Supabase INSERT)
+# → output/known_database_tier1.json (frontend)
+# → output/known_database_stats.json (coverage report)
+```
+
+**Tier 2 enrichment:**
+```bash
+npx tsx scripts/scraper/tier2/enrich-tier2.ts 20
+# Обогащает 20 ингредиентов через PubChem + CIR
+```
+
+---
+
+## Analyzer Suite
+
+Чистый TypeScript, без внешних API.
+
+| Модуль | Файл | Что делает |
+|---|---|---|
+| **Skin-type** | `analyzer/skin-type.ts` | Скоринг по 4 типам кожи (−1..+1), weighted contributors |
+| **Comedogenic** | `analyzer/comedogenic.ts` | Продуктовый индекс 0–5, flagged ingredients |
+| **UV filters** | `analyzer/uv-filter.ts` | UVA/UVB coverage, stability, reef-safe, endocrine risk |
+| **Concentration** | `analyzer/concentration.ts` | Парсер %, ppm, mg/g + валидация диапазонов |
+| **Fungal acne** | `analyzer/fungal-acne.ts` | Безопасность для Malassezia-prone skin |
+| **Endocrine** | `analyzer/endocrine.ts` | Детекция дизрапторов, severity score 0–10 |
+| **Routine** | `analyzer/routine.ts` | Конфликты (retinol+BHA), дубли активов, синергии |
+| **Product-type** | `analyzer/product-type.ts` | Соответствие категории 0–100 |
+| **Report** | `src/services/reportBuilder.ts` | `generateStructuredReport`, `generateProductProfile`, `generateNextSteps` |
+
+```bash
+npm test
+# vitest run — все тесты (73+)
 ```
 
 ---
@@ -192,74 +271,53 @@ src/
 
 | Тариф | Анализов/мес | Косметичка | Spirit чат | Цена |
 |---|---|---|---|---|
-| **Free** | 10 | Да | Локальный | Бесплатно |
-| **Pro** | Безлимит | Да | Локальный | 50 ⭐ / мес |
-| **Premium** | Безлимит | Да + AI-советы | Приоритет | 100 ⭐ / мес |
+| **Free** | 10 | ✓ | Локальный | Бесплатно |
+| **Pro** | Безлимит | ✓ | Локальный | 50 ⭐ / мес |
+| **Premium** | Безлимит | ✓ + AI-советы | Приоритет | 100 ⭐ / мес |
 
-Оплата через **Telegram Stars** — встроенная валюта Telegram. Не требует подключения банковских карт.
+Оплата — **Telegram Stars**. Webhook → Supabase Edge Function (`supabase/functions/telegram-webhook/`).
 
 ---
 
-## Ollama (AI LLM)
+## Офлайн-режим
 
-Единственный LLM-провайдер — **Ollama** (self-hosted). Рекомендуется развернуть на **Oracle Cloud Free Tier VPS** (ARM Ampere A1):
+Если Supabase недоступен — приложение полностью работает офлайн:
 
-1. Создай instance ARM Ampere A1 (4 OCPU, 24 GB RAM — бесплатно).
-2. Установи Ollama и скачай модель:
-   ```bash
-   curl -fsSL https://ollama.com/install.sh | sh
-   ollama pull llama3.1
-   ```
-3. Открой порт 11434 и задай `OLLAMA_HOST=0.0.0.0`.
-4. В `.env` укажи `OLLAMA_URL=https://<your-oracle-ip>:11434`.
-
-Для локальной разработки Ollama доступен по умолчанию на `http://localhost:11434`.
+- **Анализ** — локально через `localAnalysisService.ts` + `KNOWN_DATABASE` (604 entries)
+- **История / Косметичка / Прогресс** — `localStorage` (Zustand persistence)
+- **Очередь** — `offlineQueue.ts` синхронизирует при восстановлении сети
 
 ---
 
 ## Деплой
 
-### Frontend (PWA)
-
-Любой статический хостинг:
-
 ```bash
 npm run build
-# Загрузи содержимое dist/ на Netlify / Vercel / Cloudflare Pages / Telegram WebApp
+# Загрузи dist/ на Netlify / Vercel / Cloudflare Pages / Telegram WebApp
 ```
 
-### Supabase
-
-Проект уже в облаке. Дополнительный деплой не требуется.
-
-### Supabase Edge Functions (Telegram webhook)
-
-Telegram Stars webhook реализован как Supabase Edge Function. См. `supabase/functions/telegram-webhook/`.
-
----
-
-## Локальная разработка без Supabase (офлайн-режим)
-
-В `appStore.ts` данные хранятся в `localStorage`. Если Supabase недоступен, приложение работает в офлайн-режиме:
-- Анализ состава — локально
-- История — в localStorage
-- Косметичка — в localStorage
-- Прогресс — в localStorage
-
-При появлении сети данные синхронизируются через `offlineQueue.ts`.
+Supabase — в облаке, дополнительный деплой не требуется.
 
 ---
 
 ## Технологический стек
 
-- **Vite** — сборка
-- **React 19** + **TypeScript** — UI
-- **Tailwind CSS 4** — стили, CSS-переменные, тёмная тема
-- **Zustand** — глобальное состояние
-- **Supabase JS Client** — БД, Auth, Storage
-- **Lucide React** — иконки
-- **react-router-dom** — навигация
-- **i18next** — локализация (ru/en)
+| | |
+|---|---|
+| **Vite 6** | Сборка, PWA (vite-plugin-pwa), code-splitting |
+| **React 19** + **TypeScript 5.8** | UI + типобезопасность |
+| **Tailwind CSS 4** | Стили, CSS-переменные, тёмная тема |
+| **Zustand 5** | Глобальное состояние (localStorage persistence) |
+| **Supabase JS 2** | БД, Auth, Storage, Edge Functions |
+| **Lucide React** | Иконки (tree-shakeable) |
+| **react-router-dom 6** | Навигация, lazy loading |
+| **Motion 12** | Анимации (onboarding, transitions) |
+| **Tesseract.js 5** | OCR в браузере |
+| **html5-qrcode** | Barcode / QR сканер |
+| **date-fns 4** | Форматирование дат |
+| **Vitest 4** | Юнит-тесты |
+| **Playwright** | E2E тесты |
+| **tsx** | Запуск TypeScript-скриптов |
 
 ---
 

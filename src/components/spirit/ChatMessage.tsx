@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { SpiritChatMessage } from '../../types';
+import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store';
 import { SpiritIcon } from './SpiritIcon';
 import { TypingIndicator } from './TypingIndicator';
-import { Bookmark, Share2, Copy, Check } from 'lucide-react';
+import { Bookmark, Share2, Copy, Check, ExternalLink } from 'lucide-react';
 
 interface ChatMessageProps {
   message: SpiritChatMessage;
@@ -17,14 +20,26 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   onBookmark 
 }) => {
   const isUser = message.role === 'user';
+  const { profile } = useAppStore();
+  const { t } = useTranslation(profile.language);
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(message.content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+    } catch {
+      /* Clipboard write failed silently — non-critical */
+    }
   };
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
 
   const handleBookmark = () => {
     setBookmarked(!bookmarked);
@@ -46,28 +61,64 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     }
   };
 
-  // Format content with sections if it's from assistant
+  const handleDeepLink = (url: string) => {
+    if (url.startsWith('app://')) {
+      const path = url.replace('app://', '/');
+      navigate(path);
+    } else if (url.startsWith('http')) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  // Format content with sections and deep links
   const formatContent = (content: string) => {
     if (isUser) return content;
     
-    // Split by common section headers
-    const sections = content.split(/\n(?=Действие:|Показания:|Противопоказания:|Совместимость:|Концентрации:|Альтернативы:|Совет:)/);
+    // 1. Handle Deep Links [label](app://route)
+    const parts = content.split(/(\[.*?\]\(app:\/\/.*?\))/g);
     
-    if (sections.length <= 1) return content;
-    
-    return sections.map((section, idx) => {
-      const headerMatch = section.match(/^(Действие|Показания|Противопоказания|Совместимость|Концентрации|Альтернативы|Совет):/);
-      if (headerMatch && idx > 0) {
-        const [header, ...rest] = section.split(':');
+    const renderedParts = parts.map((part, i) => {
+      const linkMatch = part.match(/\[(.*?)\]\((app:\/\/.*?)\)/);
+      if (linkMatch) {
+        const [, label, url] = linkMatch;
         return (
-          <div key={idx} className="mt-2">
-            <span className="font-semibold text-primary-dark">{header}:</span>
-            <span className="text-text-primary">{rest.join(':')}</span>
-          </div>
+          <button
+            key={i}
+            onClick={() => handleDeepLink(url)}
+            className="inline-flex items-center gap-1 text-primary font-bold underline decoration-primary/30 underline-offset-4 hover:decoration-primary transition-all mx-1"
+          >
+            {label}
+            <ExternalLink size={12} className="opacity-60" />
+          </button>
         );
       }
-      return <span key={idx}>{section}</span>;
+      return part;
     });
+
+    // 2. Handle Sections (Действие: и т.д.)
+    const contentWithLinks = renderedParts.map((part, i) => {
+      if (typeof part !== 'string') return part;
+      
+      const sections = part.split(/\n(?=Действие:|Показания:|Противопоказания:|Совместимость:|Концентрации:|Альтернативы:|Совет:)/);
+      
+      if (sections.length <= 1) return <span key={i}>{part}</span>;
+      
+      return sections.map((section, idx) => {
+        const headerMatch = section.match(/^(Действие|Показания|Противопоказания|Совместимость|Концентрации|Альтернативы|Совет):/);
+        if (headerMatch && idx > 0) {
+          const [header, ...rest] = section.split(':');
+          return (
+            <div key={`${i}-${idx}`} className="mt-2">
+              <span className="font-semibold text-primary-dark">{header}:</span>
+              <span className="text-text-primary">{rest.join(':')}</span>
+            </div>
+          );
+        }
+        return <span key={`${i}-${idx}`}>{section}</span>;
+      });
+    });
+
+    return contentWithLinks;
   };
 
   return (
@@ -82,7 +133,12 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         {!isUser && !isTyping && (
           <div className="flex items-center gap-2 mb-1">
             <SpiritIcon state="idle" size={20} />
-            <span className="text-[11px] text-text-tertiary font-medium">Спирит</span>
+            <span className="text-[11px] text-text-tertiary font-medium">{t('spirit.chatTitle')}</span>
+            {message.source === 'fallback' && (
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
+                {t('spirit.localModeBadge')}
+              </span>
+            )}
           </div>
         )}
 

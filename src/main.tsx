@@ -2,7 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
+import { ErrorBoundary } from './components/common';
 import './index.css';
+
+declare global {
+  interface Window {
+    __pwaUpdateSW?: (reloadPage?: boolean) => Promise<void>;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Service Worker registration (production only).
@@ -19,10 +26,8 @@ if (import.meta.env.PROD) {
       const updateSW = registerSW({
         immediate: true,
         onNeedRefresh() {
-          // Auto-update so users always get the latest version. We could
-          // surface a toast here instead — kept silent for now to avoid
-          // interrupting an analysis in progress.
-          updateSW(true);
+          window.__pwaUpdateSW = updateSW;
+          window.dispatchEvent(new CustomEvent('pwa-update-available'));
         },
         onOfflineReady() {
           /* PWA is ready to work offline */
@@ -31,11 +36,14 @@ if (import.meta.env.PROD) {
           if (!registration) return;
           // iOS in particular caches aggressively. Poll for updates hourly
           // so a stale standalone install eventually picks up new builds.
-          setInterval(() => {
+          const intervalId = setInterval(() => {
             registration.update().catch(() => {});
           }, 60 * 60 * 1000);
+          // Store for potential cleanup (e.g. during testing)
+          (window as any).__pwaUpdateInterval = intervalId;
         },
       });
+      window.__pwaUpdateSW = updateSW;
     })
     .catch(() => {
       /* SW registration failure is non-fatal */
@@ -70,13 +78,15 @@ setViewportHeight();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter
-      future={{
-        v7_startTransition: true,
-        v7_relativeSplatPath: true,
-      }}
-    >
-      <App />
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter
+        future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true,
+        }}
+      >
+        <App />
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 );

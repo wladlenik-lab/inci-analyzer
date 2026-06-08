@@ -18,11 +18,11 @@ interface Props {
  * surfaces the master switch, which already round-trips through the
  * existing ``notifications_enabled`` profile column.
  */
-export function NotificationsSection({ profile, updateProfile }: Props) {
+export function NotificationsSection({ profile, updateProfile, t }: Props) {
   return (
     <div className="mt-6">
       <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
-        Уведомления
+        {t('profile.notificationsTitle')}
       </h3>
       <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
         <div className="h-[64px] px-4 flex justify-between items-center">
@@ -30,10 +30,10 @@ export function NotificationsSection({ profile, updateProfile }: Props) {
             <Bell size={18} className="text-primary mr-2.5 mt-0.5" />
             <div>
               <span className="font-sans font-medium text-[15px] text-text-primary block">
-                Включить уведомления
+                {t('profile.notificationsEnable')}
               </span>
               <span className="font-sans text-[12px] text-text-tertiary mt-0.5 block">
-                Напоминания о рутине и важные события
+                {t('profile.notificationsEnableSub')}
               </span>
             </div>
           </div>

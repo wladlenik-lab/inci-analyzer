@@ -1,0 +1,41 @@
+{
+  "name": "INCI Analyzer — Сканер состава косметики",
+  "short_name": "INCI Analyzer",
+  "description": "Анализ состава косметики, сканер INCI, дневник кожи и подбор средств ухода",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#C8A882",
+  "background_color": "#FAFAF8",
+  "categories": ["health", "lifestyle", "beauty"],
+  "scope": "/",
+  "icons": [
+    { "src": "/cream-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/cream-icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "/cream-icon-384.png", "sizes": "384x384", "type": "image/png", "purpose": "any" },
+    { "src": "/cream-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-home.png",
+      "sizes": "750x1334",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Главный экран с категориями анализа"
+    },
+    {
+      "src": "/screenshot-result.png",
+      "sizes": "750x1334",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Результат анализа состава"
+    },
+    {
+      "src": "/screenshot-history.png",
+      "sizes": "750x1334",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "История анализов с поиском"
+    }
+  ]
+}

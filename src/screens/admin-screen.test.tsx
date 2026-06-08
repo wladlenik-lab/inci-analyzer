@@ -1,0 +1,61 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { AdminScreen } from './AdminScreen';
+
+const navigate = vi.fn();
+
+vi.mock('../store', () => ({
+  useAppStore: vi.fn(() => ({
+    profile: { language: 'ru' },
+    account: { isAdmin: true },
+  })),
+}));
+vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('react-router-dom', async (orig) => {
+  const actual: any = await orig();
+  return { ...actual, useNavigate: () => navigate };
+});
+
+// Supabase chainable mock
+const mockSelect = vi.fn();
+const mockOrder = vi.fn();
+const mockLimit = vi.fn();
+const mockFrom = vi.fn();
+mockSelect.mockReturnValue({ order: mockOrder, limit: mockLimit });
+mockOrder.mockReturnValue({ limit: mockLimit });
+mockLimit.mockResolvedValue({ data: [], error: null });
+
+const mockSelectCount = vi.fn().mockReturnValue({});
+const mockHead = vi.fn().mockResolvedValue({ count: 0, error: null });
+
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    from: (table: string) => ({
+      select: (...args: any[]) => (table === 'profiles' ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) } : { head: async () => ({ count: 0, error: null }), select: () => ({ head: async () => ({ count: 0, error: null }) }) }),
+      update: () => ({ eq: async () => ({ error: null }) }),
+    }),
+  },
+}));
+
+describe('AdminScreen', () => {
+  beforeEach(() => {
+    navigate.mockClear();
+  });
+
+  it('renders stats and users table', async () => {
+    render(<AdminScreen />);
+    await waitFor(() => {
+      // Header h1 contains text with shield icon; use regex and first occurrence
+      const headers = screen.getAllByText(/Пользователи|Анализов|Premium|Сегодня/);
+      expect(headers.length).toBeGreaterThan(0);
+    });
+  });
+
+  it('redirects non-admin to home', async () => {
+    const { useAppStore } = await import('../store');
+    (useAppStore as any).mockReturnValueOnce({ profile: { language: 'ru' }, account: { isAdmin: false } });
+    render(<AdminScreen />);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replace: true }));
+  });
+});

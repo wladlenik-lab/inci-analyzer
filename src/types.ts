@@ -15,6 +15,19 @@ export type AppScreen =
 export type SkinType = "oily" | "dry" | "sensitive" | "combination" | "normal";
 export type CategoryType = "face" | "hair";
 
+// ═══════════════════════════════════════════════════════════════
+//  HAIR PROFILE TYPES — Phase 4 Professional
+// ═══════════════════════════════════════════════════════════════
+
+export type HairType = "straight" | "wavy" | "curly" | "coily";
+export type HairThickness = "fine" | "medium" | "thick";
+export type HairDensity = "sparse" | "normal" | "dense";
+export type ScalpType = "dry" | "oily" | "normal" | "sensitive" | "dandruff";
+export type HairPorosity = "low" | "medium" | "high";
+/** Curl chart pattern (Andre Walker), used for Phase 5 curl compatibility */
+export type CurlType = "2a" | "2b" | "2c" | "3a" | "3b" | "3c" | "4a" | "4b" | "4c";
+export type HairConcern = "growth" | "dandruff" | "frizz" | "volume" | "breakage" | "oiliness" | "dryness" | "color_protection" | "heat_protection" | "split_ends";
+
 export type SubscriptionTier = "free" | "pro" | "premium";
 
 export interface SubscriptionPlan {
@@ -54,6 +67,7 @@ export interface AnalysisScale {
   maxScore: number;
   inverted: boolean;
   description: string;
+  weight?: number; // adaptive weight applied for goal-driven scoring (0-1)
 }
 
 export interface ScoreBreakdownItem {
@@ -62,6 +76,7 @@ export interface ScoreBreakdownItem {
   score: number;
   impact: "positive" | "mixed" | "negative";
   summary: string;
+  weight?: number; // adaptive weight applied for goal-driven scoring (0-1)
 }
 
 export interface AlternativeBlueprint {
@@ -120,6 +135,7 @@ export interface ProductFlag {
 export interface ProductProfile {
   archetype: string;
   archetypeLabelRu: string;
+  archetypeLabelEn?: string;
   oneLiner: string;
   actions: ProductAction[];
   flags: ProductFlag[];
@@ -127,6 +143,126 @@ export interface ProductProfile {
   avoidIf: string[];
   /** 0..1 — share of ingredients with explicit % concentration. */
   concentrationConfidence: number;
+}
+
+/**
+ * Rich Analyzer Suite Report sections (P1.1-P1.8)
+ * These extend the analysis with detailed section data from the backend analyzers
+ */
+export type SkinTypeScore = {
+  skinType: 'oily' | 'dry' | 'sensitive' | 'acne';
+  score: number; // -1 to +1
+  rating: 'excellent' | 'good' | 'neutral' | 'poor' | 'avoid';
+  contributors: { ingredient: string; impact: number; reason: string }[];
+};
+
+export type SkinTypeFitAnalysis = {
+  oily: SkinTypeScore;
+  dry: SkinTypeScore;
+  sensitive: SkinTypeScore;
+  acne: SkinTypeScore;
+};
+
+export type ComedogenicAnalysis = {
+  productIndex: number; // 0-5
+  riskLevel: 'none' | 'low' | 'moderate' | 'high' | 'very_high';
+  flaggedIngredients: { name: string; rating: number }[];
+  summary: string;
+};
+
+export type UVFilterInfo = {
+  name: string;
+  generation: number;
+  type: 'mineral' | 'chemical';
+  uvb: boolean;
+  uva: boolean;
+  stable: boolean;
+  reefSafe: boolean;
+  endocrineRisk: boolean;
+};
+
+export type UVFilterAnalysis = {
+  hasUVFilters: boolean;
+  filters: UVFilterInfo[];
+  coverage: 'none' | 'uvb_only' | 'uva_only' | 'broad_spectrum' | 'broad_spectrum_mineral';
+  stability: 'stable' | 'unstable' | 'mixed';
+  hasMineral: boolean;
+  hasChemical: boolean;
+  badFilters: string[];
+  summary: string;
+};
+
+export type FungalAcneAnalysis = {
+  isSafe: boolean;
+  flaggedIngredients: { name: string; reason: string }[];
+  summary: string;
+};
+
+export type EndocrineDisruptor = {
+  name: string;
+  severity: 'high' | 'medium' | 'low';
+  note: string;
+};
+
+export type EndocrineAnalysis = {
+  hasDisruptors: boolean;
+  disruptors: EndocrineDisruptor[];
+  severityScore: number; // 0-10
+  summary: string;
+};
+
+export type ParsedConcentration = {
+  ingredient: string;
+  rawValue: string;
+  numericValue: number | null;
+  unit: '%' | 'ppm' | 'mg/g' | 'unknown';
+  confidence: 'high' | 'medium' | 'low';
+};
+
+export type ConcentrationAnalysis = {
+  detected: ParsedConcentration[];
+  keyActives: { name: string; estimatedPct: string; withinRange: boolean | null }[];
+};
+
+export type ProductCategory = 'cleanser' | 'serum' | 'moisturizer' | 'sunscreen' | 'toner' | 'mask' | 'exfoliant' | 'eye cream' | 'other';
+
+export type ProductTypeScore = {
+  category: ProductCategory;
+  fitScore: number; // 0-100
+  requiredPresent: string[];
+  requiredMissing: string[];
+  niceToHavePresent: string[];
+  niceToHaveMissing: string[];
+  redFlags: string[];
+  summary: string;
+};
+
+export type IngredientConflict = {
+  type: 'dangerous' | 'ineffective' | 'irritating' | 'redundant';
+  ingredientsA: string[];
+  ingredientsB: string[];
+  message: string;
+  severity: 'high' | 'medium' | 'low';
+};
+
+export type IngredientSynergy = {
+  ingredients: string[];
+  message: string;
+};
+
+export type IngredientRoutineAnalysis = {
+  conflicts: IngredientConflict[];
+  synergies: IngredientSynergy[];
+  duplicateActives: { ingredient: string; count: number }[];
+  missingSteps: string[];
+  summary: string;
+};
+
+export interface ProductRating {
+  id: string; // analysis_id or catalog_id
+  averageRating: number;
+  totalVotes: number;
+  userVote?: number;
 }
 
 export interface AnalysisResult {
@@ -155,6 +291,47 @@ export interface AnalysisResult {
   alternativeBlueprints?: AlternativeBlueprint[];
   /** New v2 product overview from ProductProfiler. */
   productProfile?: ProductProfile;
+  /** Rich Analyzer Suite sections (P1.1-P1.8) */
+  skinTypeFit?: SkinTypeFitAnalysis;
+  comedogenicAnalysis?: ComedogenicAnalysis;
+  uvProtection?: UVFilterAnalysis;
+  fungalAcne?: FungalAcneAnalysis;
+  endocrine?: EndocrineAnalysis;
+  concentrationAnalysis?: ConcentrationAnalysis;
+  phConflicts?: any[];
+  archetype?: any;
+  productFit?: ProductTypeScore;
+  routineAnalysis?: IngredientRoutineAnalysis;
+  /** Phase 5: Dew point weather context for hair products */
+  weatherContext?: {
+    tempF: number;
+    humidity: number;
+    dewPoint: number;
+    category: 'very_dry' | 'optimal' | 'high_humidity' | 'very_humid';
+    warnings: string[];
+    recommendations: string[];
+    source: 'api' | 'seasonal_estimate';
+  };
+  /** Phase 5: Protein vs moisture balance */
+  proteinMoistureAnalysis?: {
+    ratio: number;
+    category: 'protein_heavy' | 'balanced' | 'moisture_heavy';
+    risk: 'low' | 'medium' | 'high';
+    proteinIngredients: string[];
+    moistureIngredients: string[];
+    explanation?: string;
+    schedule?: string;
+  };
+  /** Phase 5: Curl type compatibility (when profile has curl/wavy/curly/coily) */
+  curlCompatibility?: {
+    userCurlType: string;
+    compatibleTypes: string[];
+    score: number;
+    warnings: string[];
+    recommendations: string[];
+  };
+  /** Phase H3: porosity fit from hair analyzer (-1..+1 per level) */
+  hairPorosityMatch?: { low: number; medium: number; high: number };
 }
 
 export interface RoutineComparisonResult {
@@ -179,10 +356,11 @@ export interface ShelfAnalysisResult {
 export interface ProgressEntry {
   id: number;
   clientId: string;
-  analysisId?: number;
+  analysisId?: string;
   moodScore: number;
   symptomLevel: number;
   note: string;
+  photoUrl?: string;
   createdAt: string;
 }
 
@@ -191,6 +369,7 @@ export interface SpiritChatMessage {
   role: "user" | "assistant";
   content: string;
   createdAt: string;
+  source?: "backend" | "fallback";
 }
 
 export interface ChatMessage {
@@ -234,19 +413,35 @@ export interface UserProfile {
   allergies?: string[];
   pregnancy: boolean;
   strictMode: boolean;
-  hairType?: string;
-  hairConcerns?: string[];
+  // ═══════════════════════════════════════════════════════════════
+  //  HAIR PROFILE FIELDS — Phase 4 Professional
+  // ═══════════════════════════════════════════════════════════════
+  hairType?: HairType;
+  hairThickness?: HairThickness;
+  hairDensity?: HairDensity;
+  scalpType?: ScalpType;
+  hairPorosity?: HairPorosity;
+  /** Curl chart type (2A–4C); inferred from hairType if omitted */
+  curlType?: CurlType;
+  colorTreated?: boolean;
+  hairConcerns?: HairConcern[];
+  // ═══════════════════════════════════════════════════════════════
   showUnknownIngredients: boolean;
   // FIX #28: aligned with backend VALID_CONCENTRATION_UNITS.
   // 'percent' kept for backward-compat with persisted localStorage state;
   // backend also accepts it after the users.py patch in Block 7.
   concentrationUnit: "percent" | "percentage" | "ratio" | "ppm";
   showConflicts: boolean;
-  // FIX #29: aligned with backend VALID_LANGUAGES = ['ru','en','de','fr','es']
-  language: "ru" | "en" | "de" | "fr" | "es";
+  // Only ru/en translations are currently available
+  language: "ru" | "en";
   theme: "light" | "dark" | "system";
   notificationsEnabled: boolean;
   haptics?: boolean;
+  appLockEnabled?: boolean;
+  appLockPinHash?: string;
+  appLockTimeoutMinutes?: 0 | 5 | 15;
+  /** Syncable cosmetic bag (Phase 1 migration) */
+  cosmeticBag?: CosmeticBagItem[];
 }
 
 export type AuthProvider = "email" | "google" | "telegram" | "apple";
@@ -279,8 +474,18 @@ export type ProductType =
   | "eye_cream"
   | "essence"
   | "ampoule"
+  | "shampoo"
+  | "conditioner"
+  | "hair_mask"
+  | "hair_oil"
+  | "hair_serum"
+  | "leave_in"
+  | "scalp_care"
+  | "hair_spf"
+  | "styling"
+  | "scalp_scrub"
   | "other";
-export type RoutineType = "am" | "pm";
+export type RoutineType = "am" | "pm" | "shelf";
 
 export type CosmeticGoal =
   | "brightening"
@@ -302,8 +507,11 @@ export interface CosmeticBagItem {
   isFromCatalog?: boolean;
   catalogProductId?: string;
   addedAt: string;
-  timeOfDay: "am" | "pm" | "both"; // когда использовать
+  timeOfDay: "am" | "pm" | "both" | "shelf"; // когда использовать
   position?: number; // позиция в рутине для drag&drop
+  isPlaceholder?: boolean; // заглушка из шаблона
+  archived?: boolean; // помечен как закончившийся
+  expiryDate?: string; // срок годности ISO
 }
 
 // Conflict between products
@@ -342,6 +550,14 @@ export interface WeeklyScheduleEntry {
   am: string[];
   pm: string[];
   notes?: string;
+}
+
+// Routine scenarios — separate routine folders, each with its own products
+export interface RoutineScenario {
+  id: string;
+  name: string;
+  items: CosmeticBagItem[];
+  createdAt: string;
 }
 
 // Usage tracking for progress
@@ -391,6 +607,17 @@ export interface RoutineIntelligence {
   seasonal: SeasonalAdvice | null;
 }
 
+// Inline analysis result for the live cosmetic bag view
+export interface InlineRoutineAnalysis {
+  health: "green" | "yellow" | "red";
+  healthLabel: string;
+  healthLabelCount?: number;
+  conflicts: RoutineConflict[];
+  synergies: RoutineSynergy[];
+  missingSteps: MissingStep[];
+  duplicateActives: { name: string; products: string[] }[];
+}
+
 export interface CosmeticBagAnalysis {
   // Core scores
   overallScore: number;
@@ -433,3 +660,9 @@ export interface CosmeticBagAnalysis {
   recommendations: string[];
   aiConclusion?: string;
 }
+
+// ═══════════════════════════════════════════════════════════════
+//  PRODUCT ANALYSIS ARCHITECTURE (Phase 2+)
+// ═══════════════════════════════════════════════════════════════
+
+export * from './types/productAnalysis';

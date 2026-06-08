@@ -1,4 +1,103 @@
+export type IngredientCategory =
+  | "active"
+  | "emollient"
+  | "surfactant"
+  | "uv_filter"
+  | "antioxidant"
+  | "soothing"
+  | "humectant"
+  | "peptide"
+  | "protein"
+  | "amino_acid"
+  | "botanical"
+  | "preservative"
+  | "emulsifier"
+  | "fragrance"
+  | "silicone"
+  | "additive"
+  | "moisturizer"
+  | "other";
+
+export type IngredientRating = "good" | "warning" | "bad" | "unknown";
+
+export interface SkinTypeFit {
+  oily: number;      // +1 = beneficial, 0 = neutral, -1 = harmful
+  dry: number;
+  sensitive: number;
+  acne: number;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HAIR-SPECIFIC FIT INTERFACES — Phase 4 Professional
+// ═══════════════════════════════════════════════════════════════
+
+export interface HairPorosityFit {
+  low: number;       // -1 to +1
+  medium: number;
+  high: number;
+}
+
+export interface HairTypeFit {
+  straight: number;  // -1 to +1
+  wavy: number;
+  curly: number;
+  coily: number;
+}
+
+export interface ScalpTypeFit {
+  dry: number;       // -1 to +1
+  oily: number;
+  normal: number;
+  sensitive: number;
+  dandruff: number;
+}
+
 export interface IngredientDBEntry {
+  id?: string;
+  name: string;
+  aliases: string[];
+  category: IngredientCategory;
+  rating: IngredientRating;
+  pregnancySafe: boolean | null;
+  comedogenic: number | null;       // 0–5 scale
+  functions: string[];
+  conflicts: string[];
+  synergies: string[];
+  skinTypeFit: SkinTypeFit;
+  uvFilterGeneration: number | null; // 1=legacy, 2=acceptable, 3=modern
+  minEffectivePct: number | null;   // minimum % for efficacy
+  maxSafePct: number | null;         // safety ceiling %
+  typicalConcentration: string;
+  fungalAcneSafe: boolean | null;
+  endocrineDisruptor: boolean | null;
+  carcinogenFlag: boolean | null;
+  allergenFlag: boolean | null;
+  
+  // ═══════════════════════════════════════════════════════════════
+  //  HAIR-SPECIFIC FIELDS — Phase 4 Professional
+  // ═══════════════════════════════════════════════════════════════
+  hairFunctions?: string[];           // 'cleansing', 'conditioning', 'moisturizing', etc.
+  scalpIrritant?: boolean;             // Раздражает кожу головы?
+  hairPorosityFit?: HairPorosityFit;  // Совместимость с пористостью
+  hairTypeFit?: HairTypeFit;          // Совместимость с типом волос
+  scalpTypeFit?: ScalpTypeFit;        // Совместимость с типом кожи головы
+  sulfateFree?: boolean;              // Sulfate-free?
+  waterSoluble?: boolean;             // Водорастворимый?
+  filmForming?: boolean;              // Образует плёнку?
+  dhtBlocker?: boolean;               // Блокирует DHT?
+  proteinSensitive?: boolean;         // Чувствителен к протеинам?
+  fungalScalpSafe?: boolean;          // Безопасен для грибковой кожи?
+  
+  description: string;
+  notes: string;
+  source: string;
+  tier: number;                       // 1=master, 2=rule, 3=raw
+  verified: boolean;
+}
+
+// For backward compatibility during migration
+export interface LegacyIngredientDBEntry {
+  id?: string;
   name: string;
   rating: "good" | "warning" | "bad";
   category: string;
@@ -11,171 +110,4 @@ export interface IngredientDBEntry {
   typicalConcentration: string;
   notes: string;
   aliases?: string[];
-}
-
-export const INGREDIENTS_DB: IngredientDBEntry[] = [
-  // ACTIVES
-  { name: "Niacinamide", rating: "good", category: "active", description: "Витамин B3. Укрепляет барьер, регулирует сало, выравнивает тон, сужает поры.", functions: ["barrier_repair","sebum_control","brightening","pore_care"], pregnancySafe: true, comedogenic: 0, conflicts: ["Vitamin C (L-Ascorbic Acid)","AHA (Glycolic Acid)"], synergies: ["Zinc PCA","Hyaluronic Acid","Retinol","Ceramides"], typicalConcentration: "2–10%", notes: "При >10% может раздражать. Не смешивать с чистой L-AA.", aliases: ["Nicotinamide","Vitamin B3","Niacin"]},
-  { name: "Retinol", rating: "good", category: "active", description: "Витамин A. Стимулирует коллаген, сокращает морщины, борется с акне.", functions: ["anti_aging","anti_acne","cell_renewal"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Benzoyl Peroxide","Vitamin C (L-Ascorbic Acid)"], synergies: ["Niacinamide","Peptides","Hyaluronic Acid","Ceramides"], typicalConcentration: "0.1–1%", notes: "Только на ночь. Обязателен SPF днём. Начинайте с 0.1%.", aliases: ["Vitamin A","Retinoid"]},
-  { name: "Vitamin C (L-Ascorbic Acid)", rating: "good", category: "active", description: "Мощный антиоксидант. Осветляет пигментацию, стимулирует коллаген.", functions: ["antioxidant","brightening","anti_aging"], pregnancySafe: true, comedogenic: 0, conflicts: ["Retinol","Niacinamide","Copper Peptides"], synergies: ["Vitamin E","Ferulic Acid","Sunscreen"], typicalConcentration: "10–20%", notes: "Нестабилен — ищите стабилизированные формы. Лучше утром под SPF.", aliases: ["L-Ascorbic Acid","Ascorbic Acid"]},
-  { name: "AHA (Glycolic Acid)", rating: "good", category: "active", description: "Альфа-гидроксикислота. Отшелушивает, стимулирует обновление, осветляет.", functions: ["exfoliation","brightening","anti_aging"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","Benzoyl Peroxide","Vitamin C (L-Ascorbic Acid)"], synergies: ["Hyaluronic Acid","Niacinamide"], typicalConcentration: "5–10%", notes: "Повышает чувствительность к солнцу. Только вечером.", aliases: ["Glycolic Acid","AHA"]},
-  { name: "BHA (Salicylic Acid)", rating: "good", category: "active", description: "Бета-гидроксикислота. Растворяет себум, очищает поры, противовоспалительная.", functions: ["exfoliation","pore_care","anti_acne","anti_inflammatory"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","Benzoyl Peroxide"], synergies: ["Niacinamide","Zinc PCA"], typicalConcentration: "0.5–2%", notes: "Отлично для жирной и проблемной кожи.", aliases: ["Salicylic Acid","BHA"]},
-  { name: "Azelaic Acid", rating: "good", category: "active", description: "Дицарбоновая кислота. Против акне, росацеа и пигментации.", functions: ["anti_acne","brightening","anti_inflammatory","anti_rosacea"], pregnancySafe: true, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Retinol"], synergies: ["Niacinamide","Ceramides"], typicalConcentration: "10–20%", notes: "Безопасна при беременности. Может зудеть первые недели.", aliases: ["Azelaic"]},
-  { name: "Hyaluronic Acid", rating: "good", category: "active", description: "Мощное увлажняющее вещество. Удерживает влагу в коже.", functions: ["hydration","plumping","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Retinol","Ceramides","Vitamin C"], typicalConcentration: "0.1–2%", notes: "На сухой коже работает только под окклюзивным кремом.", aliases: ["HA","Sodium Hyaluronate"]},
-  { name: "Ceramides", rating: "good", category: "active", description: "Липиды кожного барьера. Восстанавливают защитную мантию.", functions: ["barrier_repair","hydration","soothing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Cholesterol","Fatty Acids","Niacinamide"], typicalConcentration: "1–5%", notes: "Ключевой компонент для чувствительной кожи.", aliases: ["Ceramide NP","Ceramide AP","Ceramide EOP"]},
-  { name: "Peptides", rating: "good", category: "active", description: "Белковые фрагменты. Стимулируют коллаген, разглаживают морщины.", functions: ["anti_aging","firming","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)"], synergies: ["Retinol","Niacinamide","Hyaluronic Acid"], typicalConcentration: "1–5%", notes: "Мягкие, редко раздражают. Работают медленнее ретиноидов.", aliases: ["Polypeptide","Oligopeptide"]},
-  { name: "Bakuchiol", rating: "good", category: "active", description: "Растительная альтернатива ретинолу. Антиэйдж без раздражения.", functions: ["anti_aging","anti_acne","brightening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "0.5–1%", notes: "Безопасен при беременности и кормлении.", aliases: ["Psoralea Corylifolia"]},
-  { name: "Tranexamic Acid", rating: "good", category: "active", description: "Блокирует меланин. Эффективно против пигментации и постакне.", functions: ["brightening","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Vitamin C"], typicalConcentration: "2–5%", notes: "Безопасен и хорошо переносится.", aliases: ["TXA"]},
-  { name: "Adapalene", rating: "good", category: "active", description: "Ретиноид 3-го поколения. Менее раздражающий, чем третиноин.", functions: ["anti_acne","anti_aging","cell_renewal"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Benzoyl Peroxide"], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "0.1–0.3%", notes: "Безрецептурный в некоторых странах.", aliases: ["Differin"]},
-  { name: "Benzoyl Peroxide", rating: "good", category: "active", description: "Антибактериальное. Убивает Propionibacterium acnes.", functions: ["anti_acne","antibacterial"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","AHA (Glycolic Acid)","BHA (Salicylic Acid)","Vitamin C (L-Ascorbic Acid)"], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "2.5–10%", notes: "2.5% эффективнее 10% с меньшим раздражением. Отбеливает ткани.", aliases: ["BPO"]},
-  { name: "Centella Asiatica", rating: "good", category: "active", description: "Восстанавливающее растение. Успокаивает, заживляет, укрепляет сосуды.", functions: ["soothing","barrier_repair","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Ceramides"], typicalConcentration: "extract", notes: "Отлично для чувствительной и куперозной кожи.", aliases: ["Cica","Gotu Kola","Madecassoside"]},
-  { name: "Tea Tree Oil", rating: "good", category: "active", description: "Натуральный антисептик. Против акне и грибка.", functions: ["anti_acne","antibacterial","anti_fungal"], pregnancySafe: true, comedogenic: 0, conflicts: ["Benzoyl Peroxide"], synergies: ["Niacinamide","Zinc PCA"], typicalConcentration: "0.5–5%", notes: "Может раздражать чувствительную кожу. Не наносить в чистом виде.", aliases: ["Melaleuca Alternifolia"]},
-  { name: "Zinc PCA", rating: "good", category: "active", description: "Себорегулятор. Уменьшает жирность без пересушивания.", functions: ["sebum_control","anti_acne","hydration"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","BHA (Salicylic Acid)"], typicalConcentration: "1–3%", notes: "", aliases: ["Zinc"]},
-  { name: "Vitamin E", rating: "good", category: "active", description: "Антиоксидант, увлажняет и защищает кожный барьер.", functions: ["antioxidant","moisturizing","barrier_repair"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: ["Vitamin C (L-Ascorbic Acid)","Ferulic Acid"], typicalConcentration: "0.5–1%", notes: "", aliases: ["Tocopherol","Tocopheryl Acetate"]},
-  { name: "Ferulic Acid", rating: "good", category: "active", description: "Усиливает действие витаминов C и E, антиоксидант.", functions: ["antioxidant","stabilizer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Vitamin C (L-Ascorbic Acid)","Vitamin E"], typicalConcentration: "0.5%", notes: "Классический компонент антиоксидантных сывороток.", aliases: []},
-  // MOISTURIZERS
-  { name: "Glycerin", rating: "good", category: "moisturizer", description: "Классический увлажнитель. Притягивает влагу.", functions: ["hydration","humectant"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Hyaluronic Acid","Ceramides","Urea"], typicalConcentration: "2–10%", notes: "Безопасен во всех концентрациях.", aliases: ["Glycerol"]},
-  { name: "Squalane", rating: "good", category: "moisturizer", description: "Насыщенный углеводород. Лёгкий, не забивает поры.", functions: ["emollient","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Ceramides","Niacinamide"], typicalConcentration: "1–10%", notes: "Подходит для всех типов кожи, включая жирную.", aliases: ["Squalene (hydrogenated)"]},
-  { name: "Shea Butter", rating: "good", category: "moisturizer", description: "Питательное масло. Богато жирными кислотами.", functions: ["emollient","barrier_repair","soothing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Ceramides","Vitamin E"], typicalConcentration: "1–5%", notes: "Может быть тяжеловат для жирной кожи.", aliases: ["Butyrospermum Parkii"]},
-  { name: "Dimethicone", rating: "good", category: "moisturizer", description: "Силикон. Создаёт дышащую плёнку, разглаживает.", functions: ["occlusive","smoothing","barrier_repair"], pregnancySafe: true, comedogenic: 1, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Retinol"], synergies: [], typicalConcentration: "1–5%", notes: "Не забивает поры. Наносить последним.", aliases: ["Silicone"]},
-  { name: "Petrolatum", rating: "good", category: "moisturizer", description: "Сильнейший окклюзив. Запечатывает влагу.", functions: ["occlusive","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Retinol"], synergies: ["Glycerin","Hyaluronic Acid"], typicalConcentration: "1–30%", notes: "Косметический класс очищен. Безопасен.", aliases: ["Petroleum Jelly","Vaseline"]},
-  { name: "Propylene Glycol", rating: "warning", category: "moisturizer", description: "Увлажнитель и проводник. Может раздражать.", functions: ["humectant","penetration_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Часто раздражает при экземе.", aliases: ["PG"]},
-  // SURFACTANTS
-  { name: "Sodium Lauryl Sulfate", rating: "bad", category: "surfactant", description: "Агрессивный ПАВ. Сильно сушит и раздражает.", functions: ["cleansing","foaming"], pregnancySafe: true, comedogenic: 5, conflicts: [], synergies: ["Cocamidopropyl Betaine"], typicalConcentration: "10–20%", notes: "Избегайте в уходовой косметике.", aliases: ["SLS","Sodium Dodecyl Sulfate"]},
-  { name: "Sodium Laureth Sulfate", rating: "warning", category: "surfactant", description: "Более мягкий аналог SLS, но всё ещё может сушить.", functions: ["cleansing","foaming"], pregnancySafe: true, comedogenic: 3, conflicts: [], synergies: ["Cocamidopropyl Betaine"], typicalConcentration: "10–20%", notes: "При выборе между SLS и SLES — выбирайте SLES.", aliases: ["SLES"]},
-  { name: "Cocamidopropyl Betaine", rating: "good", category: "surfactant", description: "Мягкий амфотерный ПАВ. Снижает агрессию анионных ПАВ.", functions: ["cleansing","foaming","mildness_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Sodium Laureth Sulfate","Sodium Cocoyl Isethionate"], typicalConcentration: "3–10%", notes: "", aliases: ["CAPB"]},
-  { name: "Sodium Cocoyl Isethionate", rating: "good", category: "surfactant", description: "Очень мягкий ПАВ из кокоса. 'Baby foam'.", functions: ["cleansing","foaming"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Cocamidopropyl Betaine"], typicalConcentration: "5–15%", notes: "Золотой стандарт мягкого очищения.", aliases: ["SCI"]},
-  { name: "Decyl Glucoside", rating: "good", category: "surfactant", description: "Нежный ПАВ на основе глюкозы.", functions: ["cleansing","foaming"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "5–15%", notes: "Менее пенящийся, но очень мягкий.", aliases: []},
-  // SUNSCREENS
-  { name: "Zinc Oxide", rating: "good", category: "sunscreen", description: "Физический UV-фильтр. Блокирует UVA и UVB. Успокаивает.", functions: ["uv_protection","soothing","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Titanium Dioxide","Niacinamide"], typicalConcentration: "5–25%", notes: "Безопасен. Может оставлять белый след.", aliases: ["ZnO"]},
-  { name: "Titanium Dioxide", rating: "good", category: "sunscreen", description: "Физический UVB-фильтр. Менее эффективен в UVA.", functions: ["uv_protection"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Zinc Oxide"], typicalConcentration: "2–10%", notes: "Идеально в комбинации с Zinc Oxide.", aliases: ["TiO2"]},
-  { name: "Avobenzone", rating: "warning", category: "sunscreen", description: "Химический UVA-фильтр. Нестабилен без стабилизаторов.", functions: ["uv_protection"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Octocrylene","Mexoryl SX"], typicalConcentration: "2–3%", notes: "Требует стабилизации.", aliases: ["Butyl Methoxydibenzoylmethane"]},
-  { name: "Oxybenzone", rating: "bad", category: "sunscreen", description: "Химический UV-фильтр. Эндокринный дизраптор.", functions: ["uv_protection"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "3–6%", notes: "Запрещён в некоторых странах. Избегайте.", aliases: ["Benzophenone-3"]},
-  { name: "Homosalate", rating: "warning", category: "sunscreen", description: "Химический UVB-фильтр. Накапливается в организме.", functions: ["uv_protection"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "5–10%", notes: "Под вопросом для беременных.", aliases: []},
-  // PRESERVATIVES
-  { name: "Phenoxyethanol", rating: "good", category: "preservative", description: "Широкоспектральный консервант. Безопасен до 1%.", functions: ["preservative"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–1%", notes: "Стандарт современной косметики.", aliases: []},
-  { name: "Sodium Benzoate", rating: "good", category: "preservative", description: "Консервант. Безопасен в кислой среде.", functions: ["preservative"], pregnancySafe: true, comedogenic: 0, conflicts: ["Vitamin C (L-Ascorbic Acid)"], synergies: [], typicalConcentration: "0.1–0.5%", notes: "В комбинации с Vitamin C может образовывать бензол.", aliases: []},
-  { name: "Parfum (Fragrance)", rating: "warning", category: "additive", description: "Ароматизатор. Может быть аллергеном.", functions: ["fragrance"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "Может содержать до 3000 химикатов. Частый раздражитель.", aliases: ["Fragrance","Perfume"]},
-  { name: "Essential Oils", rating: "warning", category: "additive", description: "Натуральные ароматические масла. Часто аллергены.", functions: ["fragrance","antimicrobial"], pregnancySafe: false, comedogenic: null, conflicts: ["Retinol","AHA (Glycolic Acid)","BHA (Salicylic Acid)"], synergies: [], typicalConcentration: "0.1–2%", notes: "Опасны при беременности. Фотосенсибилизаторы.", aliases: ["Essential Oil","Lavender Oil","Rosemary Oil"]},
-  { name: "Alcohol Denat", rating: "bad", category: "additive", description: "Денатурированный спирт. Сушит, нарушает барьер.", functions: ["solvent","preservative","texture_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "5–40%", notes: "В тониках >10% — пересушивает. В кремах избегать.", aliases: ["Denatured Alcohol","Alcohol","Ethanol"]},
-  { name: "Isopropyl Alcohol", rating: "bad", category: "additive", description: "Растворитель. Агрессивно сушит.", functions: ["solvent"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–10%", notes: "Избегайте в уходовой косметике.", aliases: ["Isopropanol","IPA"]},
-  // HAIR
-  { name: "Silicones", rating: "warning", category: "hair", description: "Силиконы разглаживают волосы, но могут накапливаться.", functions: ["smoothing","heat_protection","shine"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Нерастворимые силиконы требуют сульфатных шампуней.", aliases: ["Dimethicone","Cyclopentasiloxane","Amodimethicone"]},
-  { name: "Coconut Oil", rating: "warning", category: "hair", description: "Проникает в стержень волоса. Утяжеляет тонкие волосы.", functions: ["moisturizing","protein_protection"], pregnancySafe: true, comedogenic: 4, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Комедогенен для кожи. Для тонких волос утяжеляет.", aliases: ["Cocos Nucifera Oil"]},
-  { name: "Panthenol", rating: "good", category: "hair", description: "Про-витамин B5. Увлажняет и заживляет кожу головы и волосы.", functions: ["moisturizing","soothing","repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Keratin","Niacinamide"], typicalConcentration: "0.5–5%", notes: "Отлично для кожи головы.", aliases: ["Pro-Vitamin B5","Pantothenic Acid"]},
-  { name: "Keratin", rating: "good", category: "hair", description: "Белок волоса. Восстанавливает повреждённые участки.", functions: ["repair","strengthening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Panthenol","Arginine"], typicalConcentration: "0.5–2%", notes: "", aliases: ["Hydrolyzed Keratin"]},
-  { name: "Minoxidil", rating: "good", category: "hair", description: "Стимулятор роста волос. Открывает калиевые каналы.", functions: ["growth_stimulation"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: ["Finasteride"], typicalConcentration: "2–5%", notes: "Требует постоянного использования. Эффект через 3–6 мес.", aliases: []},
-  { name: "Caffeine", rating: "good", category: "hair", description: "Стимулирует микроциркуляцию кожи головы. Против выпадения.", functions: ["growth_stimulation","microcirculation"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Arginine"], typicalConcentration: "0.2–1%", notes: "Эффективен при локальном нанесении.", aliases: []},
-  // BODY
-  { name: "Urea", rating: "good", category: "body", description: "Отшелушивает и увлажняет. Натуральный увлажняющий фактор.", functions: ["hydration","exfoliation","keratolytic"], pregnancySafe: true, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)"], synergies: ["Glycerin","Hyaluronic Acid"], typicalConcentration: "5–20%", notes: "10%+ для кератоза пиларис.", aliases: ["Carbamide"]},
-  { name: "Lactic Acid", rating: "good", category: "body", description: "Мягкая AHA. Отшелушивает и увлажняет одновременно.", functions: ["exfoliation","moisturizing","brightening"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","Benzoyl Peroxide"], synergies: ["Hyaluronic Acid","Ceramides"], typicalConcentration: "5–12%", notes: "Подходит для сухой кожи.", aliases: ["Milk Acid"]},
-  { name: "Aluminum Chlorohydrate", rating: "warning", category: "body", description: "Антиперспирант. Блокирует потовые железы.", functions: ["antiperspirant"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "10–25%", notes: "Безопасен в косметических дозах.", aliases: ["ACH"]},
-  { name: "Triclosan", rating: "bad", category: "body", description: "Антибактериальное. Эндокринный дизраптор.", functions: ["antibacterial"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–0.3%", notes: "Запрещён в ЕС и США. Избегайте.", aliases: []},
-  // OTHER COMMON
-  { name: "Allantoin", rating: "good", category: "soothing", description: "Успокаивает, заживляет, смягчает.", functions: ["soothing","healing","keratolytic"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Panthenol","Centella Asiatica"], typicalConcentration: "0.1–1%", notes: "", aliases: []},
-  { name: "Green Tea Extract", rating: "good", category: "antioxidant", description: "Мощный антиоксидант. Противовоспалительный.", functions: ["antioxidant","anti_inflammatory","sebum_control"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Vitamin C"], typicalConcentration: "extract", notes: "Ищите EGCG в составе.", aliases: ["Camellia Sinensis","EGCG"]},
-  { name: "Collagen", rating: "warning", category: "moisturizer", description: "Увлажняет, но не проникает в глубокие слои.", functions: ["hydration","plumping"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "Молекула слишком велика. Маркетинговый компонент.", aliases: ["Hydrolyzed Collagen"]},
-  { name: "Snail Mucin", rating: "good", category: "moisturizer", description: "Восстанавливает, увлажняет, заживляет.", functions: ["barrier_repair","hydration","healing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Centella Asiatica"], typicalConcentration: "extract", notes: "Популярен в корейской косметике.", aliases: ["Snail Secretion Filtrate"]},
-  { name: "Propolis", rating: "good", category: "soothing", description: "Пчелиный клей. Антибактериальный, заживляющий.", functions: ["anti_acne","healing","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Tea Tree Oil","Niacinamide"], typicalConcentration: "extract", notes: "", aliases: []},
-  { name: "Mugwort Extract", rating: "good", category: "soothing", description: "Успокаивает, снимает воспаление.", functions: ["soothing","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Centella Asiatica","Allantoin"], typicalConcentration: "extract", notes: "Популярен в корейской косметике.", aliases: ["Artemisia Princeps"]},
-  { name: "Rice Extract", rating: "good", category: "soothing", description: "Осветляет, успокаивает, питает.", functions: ["brightening","soothing","hydration"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Arbutin"], typicalConcentration: "extract", notes: "", aliases: ["Oryza Sativa"]},
-  { name: "Arbutin", rating: "good", category: "active", description: "Предшественник гидрохинона. Безопаснее.", functions: ["brightening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Vitamin C","Niacinamide"], typicalConcentration: "1–7%", notes: "Безопасная альтернатива гидрохинону.", aliases: ["Alpha-Arbutin","Beta-Arbutin"]},
-  { name: "Kojic Acid", rating: "warning", category: "active", description: "Отбеливающий агент. Ингибирует тирозиназу.", functions: ["brightening"], pregnancySafe: true, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)"], synergies: ["Vitamin C","Niacinamide"], typicalConcentration: "1–4%", notes: "Может вызывать контактный дерматит.", aliases: []},
-  { name: "Hydroquinone", rating: "warning", category: "active", description: "Отбеливающий агент. Ингибирует тирозиназу.", functions: ["brightening"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Retinol"], synergies: ["Vitamin C","Tretinoin"], typicalConcentration: "2–4%", notes: "Рецептурный в ЕС. Потенциальный канцероген.", aliases: []},
-  { name: "Adenosine", rating: "good", category: "anti_aging", description: "Улучшает микроциркуляцию. Против морщин.", functions: ["anti_aging","soothing","microcirculation"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Retinol","Peptides"], typicalConcentration: "0.04–0.1%", notes: "", aliases: []},
-  { name: "Ectoin", rating: "good", category: "soothing", description: "Аминокислота. Защищает от стресса и загрязнений.", functions: ["cell_protection","anti_pollution","soothing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Ceramides"], typicalConcentration: "0.5–2%", notes: "Антипуллюшн компонент.", aliases: []},
-  { name: "CBD", rating: "good", category: "soothing", description: "Каннабидиол. Мощное противовоспалительное.", functions: ["anti_inflammatory","soothing","sebum_control"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Centella Asiatica"], typicalConcentration: "0.1–1%", notes: "", aliases: ["Cannabidiol"]},
-  { name: "Cetearyl Alcohol", rating: "good", category: "emulsifier", description: "Эмульгатор и стабилизатор. Жирный спирт — увлажняет.", functions: ["emulsifier","thickener","emollient"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "", aliases: ["Cetyl Stearyl Alcohol"]},
-  { name: "Carbomer", rating: "good", category: "additive", description: "Загуститель. Безопасен.", functions: ["thickener","stabilizer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "", aliases: []},
-  { name: "Butylene Glycol", rating: "good", category: "moisturizer", description: "Увлажнитель и проводник. Мягче пропиленгликоль.", functions: ["humectant","penetration_enhancer","solvent"], pregnancySafe: true, comedogenic: 1, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "", aliases: ["BG"]},
-  { name: "1,2-Hexanediol", rating: "good", category: "preservative", description: "Увлажнитель с консервирующими свойствами.", functions: ["humectant","preservative_booster"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "Xanthan Gum", rating: "good", category: "additive", description: "Натуральный загуститель.", functions: ["thickener","stabilizer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "", aliases: []},
-  { name: "Tocopheryl Acetate", rating: "good", category: "active", description: "Стабильная форма витамина E. Антиоксидант.", functions: ["antioxidant","moisturizing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Vitamin C","Ferulic Acid"], typicalConcentration: "0.5–2%", notes: "", aliases: ["Vitamin E Acetate"]},
-  { name: "Ascorbyl Glucoside", rating: "good", category: "active", description: "Стабильная форма витамина C. Осветляет.", functions: ["brightening","antioxidant"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Vitamin E"], typicalConcentration: "2%", notes: "", aliases: ["AA2G"]},
-  { name: "Retinaldehyde", rating: "good", category: "active", description: "Ретиноид. Между ретинолом и ретиноевой кислотой.", functions: ["anti_aging","anti_acne","cell_renewal"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Benzoyl Peroxide"], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "0.05–0.1%", notes: "Более эффективен, чем ретинол, с меньшим раздражением.", aliases: ["Retinal"]},
-  { name: "Hydroxypinacolone Retinoate", rating: "good", category: "active", description: "Эфир ретиноевой кислоты. Работает без конвертации.", functions: ["anti_aging","anti_acne"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)"], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "0.2–1%", notes: "Granactive Retinoid. Менее раздражающий.", aliases: ["HPR","Granactive Retinoid"]},
-  { name: "Tretinoin", rating: "good", category: "active", description: "Прямой ретиноид. Самый мощный антиэйдж.", functions: ["anti_aging","anti_acne","cell_renewal"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Benzoyl Peroxide","Vitamin C (L-Ascorbic Acid)"], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "0.025–0.1%", notes: "Только по рецепту. Много побочных эффектов на старте.", aliases: ["Retinoic Acid"]},
-  { name: "Caprylic/Capric Triglyceride", rating: "good", category: "moisturizer", description: "Лёгкий эмолент из кокоса.", functions: ["emollient","texture_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–10%", notes: "", aliases: ["CCTG"]},
-  { name: "Betaine", rating: "good", category: "moisturizer", description: "Увлажнитель из свёклы. Снижает раздражение.", functions: ["hydration","soothing","osmoprotectant"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Glycerin","Hyaluronic Acid"], typicalConcentration: "1–5%", notes: "", aliases: []},
-  { name: "Licorice Extract", rating: "good", category: "soothing", description: "Успокаивает, осветляет. Глицирретиновая кислота.", functions: ["soothing","brightening","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Vitamin C"], typicalConcentration: "extract", notes: "", aliases: ["Glycyrrhiza Glabra","Dipotassium Glycyrrhizate"]},
-  { name: "Aloe Vera", rating: "good", category: "soothing", description: "Увлажняет, заживляет, успокаивает.", functions: ["soothing","hydration","healing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Allantoin","Panthenol"], typicalConcentration: "extract", notes: "Ищите чистый экстракт, а не порошок на 99% воды.", aliases: ["Aloe Barbadensis"]},
-  { name: "Sodium Chloride", rating: "warning", category: "additive", description: "Соль. Загуститель и вязкостный агент.", functions: ["thickener","texture_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–2%", notes: "Может сушить кожу в высоких концентрациях.", aliases: ["Salt","Table Salt"]},
-  { name: "Disodium EDTA", rating: "warning", category: "additive", description: "Хелатирующий агент. Стабилизатор.", functions: ["chelator","stabilizer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–0.5%", notes: "", aliases: ["EDTA"]},
-  { name: "Mineral Oil", rating: "warning", category: "hair", description: "Разглаживает, но не питает. Может утяжелять.", functions: ["smoothing","occlusive"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Косметический класс безопасен. Не лечит, только маскирует.", aliases: ["Paraffinum Liquidum"]},
-  { name: "Behentrimonium Chloride", rating: "warning", category: "hair", description: "Катионный кондиционирующий агент.", functions: ["conditioning","detangling"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Cetrimonium Chloride"], typicalConcentration: "1–5%", notes: "", aliases: []},
-  { name: "Polyquaternium-10", rating: "good", category: "hair", description: "Катионный полимер. Облегчает расчёсывание.", functions: ["conditioning","detangling","anti_frizz"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "Saw Palmetto Extract", rating: "good", category: "hair", description: "Блокирует DHT. Против андрогенного выпадения.", functions: ["growth_stimulation","dht_blocker"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Caffeine","Niacinamide"], typicalConcentration: "extract", notes: "", aliases: ["Serenoa Serrulata"]},
-  { name: "Biotin", rating: "warning", category: "hair", description: "Витамин B7. Популярен, но доказательства слабые.", functions: ["strengthening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "Маркетинговый компонент для ухода.", aliases: ["Vitamin B7","Vitamin H"]},
-  { name: "Finasteride", rating: "good", category: "hair", description: "Блокирует 5-альфа-редуктазу. Против выпадения.", functions: ["dht_blocker","growth_stimulation"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: ["Minoxidil"], typicalConcentration: "1mg (oral)", notes: "Только для мужчин. Женщинам — противопоказан.", aliases: ["Propecia"]},
-  { name: "PHA (Gluconolactone)", rating: "good", category: "active", description: "Полигидроксикислота. Мягкое отшелушивание + увлажнение.", functions: ["exfoliation","hydration","antioxidant"], pregnancySafe: true, comedogenic: 0, conflicts: ["Retinol"], synergies: ["Niacinamide","Ceramides"], typicalConcentration: "5–10%", notes: "Подходит для чувствительной кожи.", aliases: ["Gluconolactone","PHA"]},
-  { name: "Mandelic Acid", rating: "good", category: "active", description: "Мягкая AHA. Проникает медленнее, меньше раздражает.", functions: ["exfoliation","brightening","anti_acne"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","Benzoyl Peroxide"], synergies: ["Hyaluronic Acid","Niacinamide"], typicalConcentration: "5–10%", notes: "Отлична для начинающих.", aliases: []},
-  { name: "Rosa Canina Oil", rating: "good", category: "moisturizer", description: "Масло шиповника. Богато витамином C.", functions: ["emollient","brightening","barrier_repair"], pregnancySafe: true, comedogenic: 1, conflicts: [], synergies: ["Vitamin C","Vitamin E"], typicalConcentration: "0.5–2%", notes: "", aliases: ["Rosehip Oil"]},
-  { name: "Borage Seed Oil", rating: "good", category: "moisturizer", description: "Масло огуречника. Богато GLA (омега-6).", functions: ["emollient","anti_inflammatory","barrier_repair"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: ["Ceramides","Niacinamide"], typicalConcentration: "0.5–2%", notes: "Отлично для экземы.", aliases: ["Borago Officinalis"]},
-  { name: "Chamomile Extract", rating: "good", category: "soothing", description: "Успокаивает, снимает покраснение.", functions: ["soothing","anti_inflammatory"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Allantoin","Bisabolol"], typicalConcentration: "extract", notes: "", aliases: ["Matricaria Chamomilla","Bisabolol"]},
-  { name: "Bisabolol", rating: "good", category: "soothing", description: "Актив из ромашки. Мощное противовоспалительное.", functions: ["soothing","anti_inflammatory","brightening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Allantoin","Centella Asiatica"], typicalConcentration: "0.1–1%", notes: "", aliases: ["Alpha-Bisabolol"]},
-  { name: "Resveratrol", rating: "good", category: "antioxidant", description: "Антиоксидант из винограда. Антиэйдж.", functions: ["antioxidant","anti_aging","brightening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Vitamin C","Vitamin E"], typicalConcentration: "0.5–1%", notes: "", aliases: []},
-  { name: "EGCG", rating: "good", category: "antioxidant", description: "Активный компонент зелёного чая.", functions: ["antioxidant","anti_inflammatory","sebum_control"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Niacinamide","Vitamin C"], typicalConcentration: "0.1–1%", notes: "", aliases: ["Epigallocatechin Gallate"]},
-  { name: "Astaxanthin", rating: "good", category: "antioxidant", description: "Мощнейший каротиноид. Антиоксидантная сила > витамина C.", functions: ["antioxidant","anti_aging","uv_protection"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Vitamin C","Vitamin E"], typicalConcentration: "0.01–0.1%", notes: "Окрашивает продукт в оранжевый.", aliases: []},
-  { name: "Acetyl Hexapeptide-8", rating: "good", category: "active", description: "Пептид 'Ботокс в баночке'. Расслабляет мимические морщины.", functions: ["anti_aging","firming"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Retinol","Vitamin C"], typicalConcentration: "5–10%", notes: "", aliases: ["Argireline"]},
-  { name: "Copper Peptides", rating: "good", category: "active", description: "Стимулируют заживление и коллаген.", functions: ["anti_aging","healing","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: ["Vitamin C (L-Ascorbic Acid)"], synergies: ["Niacinamide","Hyaluronic Acid"], typicalConcentration: "0.1–1%", notes: "Не смешивать с чистым витамином C.", aliases: ["Copper Tripeptide-1","GHK-Cu"]},
-  { name: "Clindamycin", rating: "good", category: "active", description: "Антибиотик. Против акне.", functions: ["anti_acne","antibacterial"], pregnancySafe: true, comedogenic: 0, conflicts: ["Benzoyl Peroxide"], synergies: ["Niacinamide","Adapalene"], typicalConcentration: "1%", notes: "Только по рецепту. Не долго — резистентность.", aliases: ["Cleocin"]},
-  { name: "Dapsone", rating: "good", category: "active", description: "Антибактериальное и противовоспалительное. Для взрослого акне.", functions: ["anti_acne","anti_inflammatory"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "5%", notes: "Только по рецепту.", aliases: ["Aczone"]},
-  { name: "Azelaic Acid (Prescription)", rating: "good", category: "active", description: "20% — рецептурная сила.", functions: ["anti_acne","brightening","anti_inflammatory","anti_rosacea"], pregnancySafe: true, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)","Retinol"], synergies: ["Niacinamide","Ceramides"], typicalConcentration: "20%", notes: "Рецептурная сила. Безопасна при беременности.", aliases: ["Azelaic 20%","Skinoren"]},
-  { name: "Sodium Hyaluronate", rating: "good", category: "active", description: "Солевая форма гиалуроновой кислоты. Лучше проникновение.", functions: ["hydration","plumping","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Hyaluronic Acid","Ceramides","Niacinamide"], typicalConcentration: "0.1–2%", notes: "", aliases: ["SH"]},
-  { name: "Trehalose", rating: "good", category: "moisturizer", description: "Дисахарид. Удерживает влагу и защищает клетки.", functions: ["hydration","cell_protection"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Glycerin","Hyaluronic Acid"], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "Hexylene Glycol", rating: "warning", category: "additive", description: "Сольвент и вязкостный агент.", functions: ["solvent","texture_enhancer"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: [], typicalConcentration: "0.1–3%", notes: "Может раздражать чувствительную кожу.", aliases: []},
-  { name: "Glyceryl Stearate", rating: "good", category: "emulsifier", description: "Эмульгатор и эмолент.", functions: ["emulsifier","emollient","thickener"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "", aliases: ["GMS"]},
-  { name: "PEG-40 Hydrogenated Castor Oil", rating: "warning", category: "emulsifier", description: "Эмульгатор. Может содержать примеси.", functions: ["emulsifier","solubilizer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–3%", notes: "PEG-derivatives могут содержать примеси.", aliases: []},
-  { name: "Polysorbate 20", rating: "warning", category: "emulsifier", description: "Эмульгатор и сольвилизатор.", functions: ["emulsifier","solubilizer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–3%", notes: "", aliases: []},
-  { name: "Lecithin", rating: "good", category: "emulsifier", description: "Натуральный эмульгатор. Проникает в липидный барьер.", functions: ["emulsifier","penetration_enhancer","moisturizing"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "Hydrogenated Lecithin", rating: "good", category: "emulsifier", description: "Стабилизированный лецитин. Барьерный компонент.", functions: ["emulsifier","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Ceramides","Cholesterol"], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "Inositol", rating: "good", category: "moisturizer", description: "Увлажнитель. Часть витаминоподобных веществ.", functions: ["hydration"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "Squalene (Olive)", rating: "good", category: "moisturizer", description: "Предшественник сквалана. Быстро окисляется.", functions: ["emollient"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Сквален нестабилен — ищите сквалан (hydrogenated).", aliases: ["Olive Squalane"]},
-  { name: "Evening Primrose Oil", rating: "good", category: "moisturizer", description: "Масло энотеры. GLA для барьера и против воспаления.", functions: ["emollient","anti_inflammatory","barrier_repair"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: ["Ceramides","Niacinamide"], typicalConcentration: "0.5–2%", notes: "", aliases: ["Oenothera Biennis"]},
-  { name: "Hemp Seed Oil", rating: "good", category: "moisturizer", description: "Масло конопли. Богато омега-3 и 6.", functions: ["emollient","anti_inflammatory","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Ceramides","Niacinamide"], typicalConcentration: "0.5–2%", notes: "", aliases: ["Cannabis Sativa Seed Oil"]},
-  { name: "Dutasteride", rating: "good", category: "hair", description: "Более мощный блокатор DHT, чем финастерид.", functions: ["dht_blocker","growth_stimulation"], pregnancySafe: false, comedogenic: 0, conflicts: [], synergies: ["Minoxidil"], typicalConcentration: "0.5mg (oral)", notes: "Только по рецепту.", aliases: ["Avodart"]},
-  { name: "Niacinamide (Hair)", rating: "good", category: "hair", description: "Укрепляет волосы, регулирует кожу головы.", functions: ["strengthening","sebum_control"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Caffeine","Panthenol"], typicalConcentration: "2–5%", notes: "", aliases: []},
-  { name: "Salicylic Acid (Body)", rating: "good", category: "body", description: "BHA для тела. Против кератоза пиларис.", functions: ["exfoliation","pore_care","anti_acne"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","AHA (Glycolic Acid)"], synergies: ["Urea","Niacinamide"], typicalConcentration: "2%", notes: "", aliases: []},
-  { name: "Glycolic Acid (Body)", rating: "good", category: "body", description: "AHA для тела. Отшелушивает и осветляет.", functions: ["exfoliation","brightening"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","BHA (Salicylic Acid)"], synergies: ["Urea","Niacinamide"], typicalConcentration: "5–10%", notes: "", aliases: []},
-  { name: "Shea Butter (Body)", rating: "good", category: "body", description: "Интенсивное питание для тела.", functions: ["emollient","barrier_repair"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: ["Ceramides","Vitamin E"], typicalConcentration: "1–5%", notes: "", aliases: []},
-  { name: "Cocoa Butter", rating: "warning", category: "body", description: "Питательное масло. Комедогенен.", functions: ["emollient","barrier_repair"], pregnancySafe: true, comedogenic: 4, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Комедогенен для лица. Для тела — нормально.", aliases: ["Theobroma Cacao"]},
-  { name: "Lanolin", rating: "warning", category: "body", description: "Натуральный воск. Увлажняет, но аллерген.", functions: ["emollient","occlusive"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Частый аллерген.", aliases: ["Wool Fat"]},
-  { name: "Beeswax", rating: "warning", category: "body", description: "Натуральный эмульгатор. Комедогенен.", functions: ["emulsifier","occlusive"], pregnancySafe: true, comedogenic: 2, conflicts: [], synergies: [], typicalConcentration: "1–3%", notes: "Комедогенен для лица.", aliases: ["Cera Alba"]},
-  { name: "Cocoa Butter (Body)", rating: "warning", category: "body", description: "Питательное масло. Комедогенен.", functions: ["emollient","barrier_repair"], pregnancySafe: true, comedogenic: 4, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "Комедогенен для лица. Для тела — нормально.", aliases: ["Theobroma Cacao"]},
-  { name: "Collagen", rating: "warning", category: "moisturizer", description: "Увлажняет, но не проникает в глубокие слои.", functions: ["hydration","plumping"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "Молекула слишком велика. Маркетинговый компонент.", aliases: ["Hydrolyzed Collagen"]},
-  { name: "Gold", rating: "warning", category: "additive", description: "Декоративный компонент. Нет доказанной пользы.", functions: ["luxury_ingredient"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "trace", notes: "Маркетинг.", aliases: ["Colloidal Gold"]},
-  { name: "Pearl Extract", rating: "warning", category: "additive", description: "Экстракт жемчуга. Осветляет, но доказательства слабые.", functions: ["brightening"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "extract", notes: "Маркетинговый компонент.", aliases: []},
-  { name: "Mica", rating: "warning", category: "additive", description: "Минерал. Добавляет блеск и сияние.", functions: ["shine","texture_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "trace", notes: "Нет уходовой пользы.", aliases: []},
-  { name: "Talc", rating: "warning", category: "additive", description: "Минерал. Абсорбент и текстурный агент.", functions: ["absorbent","texture_enhancer"], pregnancySafe: true, comedogenic: 1, conflicts: [], synergies: [], typicalConcentration: "1–10%", notes: "Контроверсия о канцерогенности при ингаляции.", aliases: []},
-  { name: "Retinyl Palmitate", rating: "warning", category: "active", description: "Слабый ретиноид. Практически неэффективен.", functions: ["anti_aging"], pregnancySafe: false, comedogenic: 0, conflicts: ["AHA (Glycolic Acid)","BHA (Salicylic Acid)"], synergies: [], typicalConcentration: "0.1–1%", notes: "Маркетинговый компонент.", aliases: ["Vitamin A Palmitate"]},
-  { name: "Erythromycin", rating: "warning", category: "active", description: "Антибиотик. Устарел, высокая резистентность.", functions: ["anti_acne","antibacterial"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "2%", notes: "Бактерии развили резистентность.", aliases: []},
-  { name: "Marine Collagen", rating: "warning", category: "moisturizer", description: "Коллаген из морских источников. Увлажняет, но не проникает.", functions: ["hydration"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.1–1%", notes: "Маркетинговый компонент.", aliases: []},
-  { name: "Placenta Extract", rating: "warning", category: "moisturizer", description: "Экстракт плаценты. Спорная эффективность.", functions: ["hydration"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "extract", notes: "Нет научных доказательств.", aliases: []},
-  { name: "Diamond Powder", rating: "warning", category: "additive", description: "Декоративный компонент. Отшелушивает механически.", functions: ["physical_exfoliant"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "trace", notes: "Маркетинг.", aliases: []},
-  { name: "Cetyl Palmitate", rating: "warning", category: "emulsifier", description: "Эмульгатор и эмолент.", functions: ["emulsifier","emollient"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "", aliases: []},
-  { name: "Caprylyl Glycol", rating: "good", category: "preservative", description: "Увлажнитель и консервант.", functions: ["humectant","preservative_booster"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "0.5–2%", notes: "", aliases: []},
-  { name: "AHA (Lactic Acid)", rating: "good", category: "active", description: "Более мягкая AHA, отшелушивает и увлажняет.", functions: ["exfoliation","moisturizing","brightening"], pregnancySafe: false, comedogenic: 0, conflicts: ["Retinol","Benzoyl Peroxide"], synergies: ["Hyaluronic Acid","Ceramides"], typicalConcentration: "5–12%", notes: "Подходит для сухой и чувствительной кожи.", aliases: ["Lactic Acid"]},
-  { name: "Propylene Glycol (Body)", rating: "warning", category: "body", description: "Увлажнитель и проводник. Может раздражать.", functions: ["humectant","penetration_enhancer"], pregnancySafe: true, comedogenic: 0, conflicts: [], synergies: [], typicalConcentration: "1–5%", notes: "", aliases: []},
-];
-
-export function findIngredientByName(name: string): IngredientDBEntry | null {
-  const clean = name.trim().toLowerCase();
-  for (const entry of INGREDIENTS_DB) {
-    if (entry.name.toLowerCase() === clean) return entry;
-    if (entry.aliases) {
-      for (const alias of entry.aliases) {
-        if (alias.toLowerCase() === clean) return entry;
-      }
-    }
-  }
-  // fuzzy partial
-  for (const entry of INGREDIENTS_DB) {
-    if (entry.name.toLowerCase().includes(clean)) return entry;
-    if (entry.aliases) {
-      for (const alias of entry.aliases) {
-        if (alias.toLowerCase().includes(clean)) return entry;
-      }
-    }
-  }
-  return null;
 }

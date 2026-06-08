@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User, Info } from 'lucide-react';
 import { useAppStore } from '../store';
+import { GuestPrompt } from '../components/auth/GuestPrompt';
+import { hashPin, normalizePin } from '../components/auth/pin';
 import { useTranslation } from '../i18n';
 import { deleteMyAccount, exportMyData } from '../services';
 import {
   AccountSection,
   SkinProfileSection,
+  HairProfileSection,
   AnalysisSettingsSection,
   NotificationsSection,
   AppearanceSection,
@@ -37,6 +41,7 @@ import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans'
  * clear cache + delete) and the ``DeleteAccountModal`` flow.
  */
 export function ProfileScreen() {
+  const navigate = useNavigate();
   const { profile, account, updateProfile, addToast, onLogout, setScreen } = useAppStore();
   const { t } = useTranslation(profile.language);
 
@@ -47,6 +52,10 @@ export function ProfileScreen() {
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinValue, setPinValue] = useState('');
+  const [pinConfirm, setPinConfirm] = useState('');
+  const [pinError, setPinError] = useState('');
 
   // Apply the chosen theme to the document root so the rest of the
   // app (and any tailwind ``dark:`` variants) react to changes
@@ -75,10 +84,10 @@ export function ProfileScreen() {
   const handleExportData = async () => {
     try {
       await exportMyData();
-      addToast('Экспорт начат — файл сохранён в загрузках.', 'success');
+      addToast(t('profile.exportStarted'), 'success');
     } catch (e) {
       addToast(
-        e instanceof Error ? e.message : 'Не удалось экспортировать данные',
+        e instanceof Error ? e.message : t('profile.exportError'),
         'error',
       );
     }
@@ -90,7 +99,7 @@ export function ProfileScreen() {
   }) => {
     await deleteMyAccount(payload);
     setDeleteAccountOpen(false);
-    addToast('Аккаунт удалён', 'success');
+    addToast(t('profile.accountDeleted'), 'success');
     onLogout();
     setScreen('onboarding');
   };
@@ -103,7 +112,39 @@ export function ProfileScreen() {
       /* private mode, etc. */
     }
     setClearCacheOpen(false);
-    addToast('Кэш очищен', 'success');
+    addToast(t('profile.cacheCleared'), 'success');
+  };
+
+  const handleOpenPinModal = () => {
+    setPinValue('');
+    setPinConfirm('');
+    setPinError('');
+    setPinModalOpen(true);
+  };
+
+  const handleSavePin = async () => {
+    const nextPin = normalizePin(pinValue);
+    const confirmPin = normalizePin(pinConfirm);
+
+    if (nextPin.length !== 4) {
+      setPinError(t('profile.pinErrorLength'));
+      return;
+    }
+    if (nextPin !== confirmPin) {
+      setPinError(t('profile.pinErrorMatch'));
+      return;
+    }
+
+    const pinHash = await hashPin(nextPin);
+    updateProfile({ appLockEnabled: true, appLockPinHash: pinHash });
+    addToast(t('profile.pinSaved'), 'success');
+    setPinModalOpen(false);
+  };
+
+  const handleDisablePin = () => {
+    updateProfile({ appLockEnabled: false, appLockPinHash: '' });
+    addToast(t('profile.pinDisabled'), 'success');
+    setPinModalOpen(false);
   };
 
   return (
@@ -118,9 +159,21 @@ export function ProfileScreen() {
         </div>
       </div>
 
+      {/* Profile value tooltip */}
+      <div className="mx-4 mt-3 p-3 rounded-xl bg-primary/5 border border-primary/10 flex items-start gap-2">
+        <Info size={16} className="text-primary shrink-0 mt-0.5" />
+        <p className="text-[12px] text-text-secondary leading-relaxed">
+          <span className="font-semibold text-text-primary">{t('profile.profileValueTitle')}</span>{' '}
+          {t('profile.profileValueDesc')}
+        </p>
+      </div>
+
+      <GuestPrompt context="profile" dismissible={false} />
+
       <AccountSection
         account={account}
         t={t}
+        onLogin={() => navigate('/login')}
         onExportData={handleExportData}
         onDeleteAccount={() => setDeleteAccountOpen(true)}
       />
@@ -130,6 +183,14 @@ export function ProfileScreen() {
         updateProfile={updateProfile}
         t={t}
         onAddProblems={() => setProblemsModalOpen(true)}
+      />
+
+      <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
+
+      <HairProfileSection
+        profile={profile}
+        updateProfile={updateProfile}
+        t={t}
       />
 
       <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
@@ -154,9 +215,8 @@ export function ProfileScreen() {
         onExportData={handleExportData}
         onClearCache={() => setClearCacheOpen(true)}
         onDeleteAccount={() => setDeleteAccountOpen(true)}
+        onManagePin={handleOpenPinModal}
       />
-
-      <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
 
       <VersionFooter t={t} />
 
@@ -167,7 +227,7 @@ export function ProfileScreen() {
               onClick={() => setPlansOpen(false)}
               className="m-4 px-4 py-2 bg-surface border border-border-main rounded-xl text-text-primary font-sans text-[14px]"
             >
-              Назад
+              {t('profile.back')}
             </button>
           </div>
           <SubscriptionPlans onClose={() => setPlansOpen(false)} />
@@ -212,6 +272,77 @@ export function ProfileScreen() {
         onConfirm={handleDeleteAccountConfirm}
         t={t}
       />
+
+      {pinModalOpen ? (
+        <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center px-4">
+          <div className="w-full max-w-sm bg-surface rounded-2xl border border-border-main p-4">
+            <h3 className="font-sans font-semibold text-[18px] text-text-primary mb-1">
+              {profile.appLockEnabled ? t('profile.pinChangeTitle') : t('profile.pinSetTitle')}
+            </h3>
+            <p className="font-sans text-[13px] text-text-secondary mb-3">
+              {t('profile.pinUse')}
+            </p>
+
+            <input
+              value={pinValue}
+              onChange={(e) => {
+                setPinError('');
+                setPinValue(normalizePin(e.target.value));
+              }}
+              inputMode="numeric"
+              type="password"
+              maxLength={4}
+              placeholder={t('profile.pinNew')}
+              className="w-full h-11 rounded-xl border border-border-main bg-background px-3 text-[14px] text-text-primary mb-2 outline-none focus:border-primary"
+            />
+            <input
+              value={pinConfirm}
+              onChange={(e) => {
+                setPinError('');
+                setPinConfirm(normalizePin(e.target.value));
+              }}
+              inputMode="numeric"
+              type="password"
+              maxLength={4}
+              placeholder={t('profile.pinConfirm')}
+              className="w-full h-11 rounded-xl border border-border-main bg-background px-3 text-[14px] text-text-primary mb-2 outline-none focus:border-primary"
+            />
+
+            {pinError ? (
+              <p className="font-sans text-[12px] text-status-danger mb-2">{pinError}</p>
+            ) : null}
+
+            <div className="flex gap-2 mt-3">
+              <button
+                type="button"
+                onClick={() => setPinModalOpen(false)}
+                className="flex-1 h-10 rounded-xl bg-surface-secondary text-text-secondary font-sans text-[13px]"
+              >
+                {t('profile.pinCancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleSavePin();
+                }}
+                className="flex-1 h-10 rounded-xl bg-primary text-white font-sans font-semibold text-[13px]"
+              >
+                {t('profile.pinSave')}
+              </button>
+            </div>
+
+            {profile.appLockEnabled ? (
+              <button
+                type="button"
+                onClick={handleDisablePin}
+                className="w-full h-10 mt-2 rounded-xl bg-status-danger-light text-status-danger font-sans font-medium text-[13px]"
+              >
+                {t('profile.pinDisable')}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

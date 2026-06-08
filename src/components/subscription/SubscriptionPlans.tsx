@@ -1,63 +1,50 @@
 import React from "react";
 import { Check, Star } from "lucide-react";
 import { useAppStore } from "../../store";
+import { useTranslation } from "../../i18n";
 import type { SubscriptionPlan, SubscriptionTier } from "../../types";
 
-const PLANS: SubscriptionPlan[] = [
-  {
-    tier: "free",
-    label: "Базовый",
-    priceStars: 0,
-    priceLabel: "Бесплатно",
-    description: "Для начинающих. 5 анализов в день.",
-    features: [
-      "5 анализов состава в день",
-      "Базовая оценка ингредиентов",
-      "История анализов",
-      "Режим беременности",
-    ],
-  },
-  {
-    tier: "pro",
-    label: "Pro",
-    priceStars: 100,
-    priceLabel: "100 ★",
-    description: "Для энтузиастов. Безлимитные анализы.",
-    features: [
-      "Безлимитные анализы",
-      "Детальные рекомендации",
-      "Проверка косметички",
-      "Сравнение продуктов",
-    ],
-    highlighted: true,
-  },
-  {
-    tier: "premium",
-    label: "Premium",
-    priceStars: 250,
-    priceLabel: "250 ★",
-    description: "Всё включено. AI-ассистент.",
-    features: [
-      "Всё из Pro",
-      "AI-ассистент Spirit",
-      "Персональные рутины",
-      "Приоритетная поддержка",
-    ],
-  },
-];
-
 export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
-  const { subscriptionTier, setSubscriptionTier, addToast } = useAppStore();
+  const { subscriptionTier, setSubscriptionTier, addToast, profile } = useAppStore();
+  const { t } = useTranslation(profile.language);
+
+  const PLANS: SubscriptionPlan[] = [
+    {
+      tier: "free",
+      label: t('profile.tierFree'),
+      priceStars: 0,
+      priceLabel: t('plans.free'),
+      description: t('plans.freeDesc'),
+      features: [t('plans.freeF1'), t('plans.freeF2'), t('plans.freeF3'), t('plans.freeF4')],
+    },
+    {
+      tier: "pro",
+      label: "Pro",
+      priceStars: 100,
+      priceLabel: "100 ★",
+      description: t('plans.proDesc'),
+      features: [t('plans.proF1'), t('plans.proF2'), t('plans.proF3'), t('plans.proF4')],
+      highlighted: true,
+    },
+    {
+      tier: "premium",
+      label: "Premium",
+      priceStars: 250,
+      priceLabel: "250 ★",
+      description: t('plans.premiumDesc'),
+      features: [t('plans.premiumF1'), t('plans.premiumF2'), t('plans.premiumF3'), t('plans.premiumF4')],
+    },
+  ];
 
   const handleSelect = (tier: SubscriptionTier) => {
     if (tier === "free") {
       setSubscriptionTier("free");
-      addToast("Базовый тариф активирован", "success");
+      addToast(t('plans.freeActivated'), "success");
       onClose();
       return;
     }
     // Simulate Telegram Stars purchase flow
-    addToast(`Откройте Telegram Stars для оплаты ${tier}`, "info");
+    addToast(t('plans.openStars').replace('{{tier}}', tier), "info");
     // In production: call Bot API invoice or deep link
     setSubscriptionTier(tier, new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());
     onClose();
@@ -66,8 +53,8 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
   return (
     <div className="flex-1 overflow-y-auto momentum-scroll bg-background pb-24 min-h-0">
       <div className="pt-safe pt-6 px-5">
-        <h2 className="font-serif font-bold text-[24px] text-text-primary">Подписки</h2>
-        <p className="font-sans text-[14px] text-text-secondary mt-1">Выберите тариф, который подходит вам</p>
+        <h2 className="font-serif font-bold text-[24px] text-text-primary">{t('plans.title')}</h2>
+        <p className="font-sans text-[14px] text-text-secondary mt-1">{t('plans.subtitle')}</p>
       </div>
 
       <div className="mt-6 px-5 space-y-4">
@@ -84,7 +71,7 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
             >
               {plan.highlighted && (
                 <div className="absolute -top-3 left-5 bg-primary text-white text-[11px] font-semibold px-3 py-1 rounded-full uppercase tracking-wide">
-                  Популярный
+                  {t('plans.popular')}
                 </div>
               )}
               <div className="flex items-start justify-between">
@@ -117,7 +104,7 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
                       : "bg-surface-secondary text-text-primary border border-border-main"
                 }`}
               >
-                {isActive ? "Активно" : "Выбрать"}
+                {isActive ? t('plans.active') : t('plans.select')}
               </button>
             </div>
           );

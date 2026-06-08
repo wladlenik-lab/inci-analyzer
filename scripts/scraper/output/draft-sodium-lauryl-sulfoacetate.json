@@ -1,0 +1,57 @@
+{
+  "name": "sodium lauryl sulfoacetate",
+  "displayName": "Sodium Lauryl Sulfoacetate",
+  "aliases": [
+    "lathanol",
+    "lathanol lal",
+    "nacconol lal",
+    "lathanol-lal 70",
+    "dodecyl sodium sulfoacetate",
+    "sulfoacetic acid dodecyl ester s-sodium salt",
+    "hsdb 7256",
+    "dodecyl sulfoacetate s-sodium salt"
+  ],
+  "category": "unknown",
+  "rating": null,
+  "comedogenic": null,
+  "fungalAcneSafe": null,
+  "pregnancySafe": null,
+  "endocrineDisruptor": null,
+  "carcinogenFlag": null,
+  "allergenFlag": null,
+  "skinTypeFit": {
+    "oily": 0,
+    "dry": 0,
+    "sensitive": 0,
+    "acne": 0
+  },
+  "hairPorosityFit": {
+    "low": 0,
+    "medium": 0,
+    "high": 0
+  },
+  "scalpTypeFit": {
+    "dry": 0,
+    "oily": 0,
+    "sensitive": 0,
+    "dandruff": 0
+  },
+  "hairTypeFit": {
+    "fine": 0,
+    "medium": 0,
+    "thick": 0,
+    "curly": 0,
+    "color_treated": 0,
+    "damaged": 0
+  },
+  "hairFunctions": [],
+  "sulfateFree": null,
+  "proteinSensitive": null,
+  "filmForming": null,
+  "waterSoluble": null,
+  "description": "Sodium Lauryl Sulfoacetate",
+  "notes": "DRAFT — verify CIR/EWG/comedogenic before merge",
+  "source": "pubchem_draft",
+  "tier": 1,
+  "verified": false
+}

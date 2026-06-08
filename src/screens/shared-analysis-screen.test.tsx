@@ -1,0 +1,55 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import * as Services from '../services';
+import { SharedAnalysisScreen } from './SharedAnalysisScreen';
+
+vi.mock('../store', () => ({
+  useAppStore: vi.fn(() => ({
+    history: [],
+    setCurrentAnalysis: vi.fn(),
+    isAuthenticated: false,
+    profile: { language: 'ru' },
+  })),
+}));
+vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('../services', () => ({ getSharedAnalysisById: vi.fn(async () => null) }));
+
+const navigate = vi.fn();
+const params: Record<string, string> = { id: 'abc' };
+const searchParams = new URLSearchParams();
+
+vi.mock('react-router-dom', async (orig) => {
+  const actual: any = await orig();
+  return {
+    ...actual,
+    useNavigate: () => navigate,
+    useParams: () => params,
+    useSearchParams: () => [searchParams],
+  };
+});
+
+const getSharedAnalysisById = Services.getSharedAnalysisById as unknown as ReturnType<typeof vi.fn>;
+
+describe('SharedAnalysisScreen', () => {
+  beforeEach(() => {
+    (getSharedAnalysisById as any).mockClear?.();
+    navigate.mockClear();
+  });
+
+  it('shows loading then not found when remote returns null', async () => {
+    render(<SharedAnalysisScreen />);
+    expect(screen.getByText('result.sharedLoading')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByText('result.sharedNotFound')).toBeTruthy();
+    });
+  });
+
+  it('navigates to result when remote resolves', async () => {
+    (getSharedAnalysisById as any).mockResolvedValueOnce({ id: 'abc' });
+    render(<SharedAnalysisScreen />);
+    await waitFor(() => {
+      expect(navigate).toHaveBeenCalledWith('/result/abc', { replace: true });
+    });
+  });
+});

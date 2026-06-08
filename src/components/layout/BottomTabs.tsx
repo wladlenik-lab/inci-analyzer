@@ -61,20 +61,20 @@ export function BottomTabs() {
                 !isCenter && isActive && "bg-primary-soft"
               )}>
                 {isCenter ? (
-                  <SpiritIcon 
-                    state={isActive ? 'active' : 'idle'} 
+                  <SpiritIcon
+                    state={isActive ? 'active' : 'idle'}
                     size={26}
                   />
-                ) : (
-                  <Icon 
-                    size={20} 
+                ) : Icon ? (
+                  <Icon
+                    size={20}
                     className={clsx(
                       'shrink-0 transition-colors duration-200',
                       isActive ? 'text-primary' : 'text-text-tertiary'
-                    )} 
-                    strokeWidth={isActive ? 2.5 : 2} 
+                    )}
+                    strokeWidth={isActive ? 2.5 : 2}
                   />
-                )}
+                ) : null}
               </div>
 
               <span className={clsx(

@@ -38,10 +38,13 @@ test.describe('Critical Path 2: History', () => {
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
     
     // Navigate to history screen
-    await page.click('text=История');
+    // Wait for hydration and navigation
+    await page.waitForTimeout(1000);
+    await page.click('text=/История/i');
+    await expect(page).toHaveURL(/\/history/);
     
     // Wait for history screen
-    await expect(page.locator('text=История анализов')).toBeVisible();
+    await expect(page.locator('h1')).toContainText(/История/i);
     
     // Check that the analysis is saved in history
     await expect(page.locator('text=Niacinamide')).toBeVisible();

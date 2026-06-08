@@ -34,7 +34,7 @@ export function AboutSection({ profile, t, onOpenLegal, onOpenFeedback, onOpenRa
             haptic();
             onOpenLegal('privacy');
           }}
-          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-[#F5F5F0]"
+          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-border-light"
         >
           <div className="flex items-center">
             <Shield size={18} className="text-primary mr-2.5" />
@@ -48,7 +48,7 @@ export function AboutSection({ profile, t, onOpenLegal, onOpenFeedback, onOpenRa
             haptic();
             onOpenLegal('terms');
           }}
-          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-[#F5F5F0]"
+          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-border-light"
         >
           <div className="flex items-center">
             <FileText size={18} className="text-primary mr-2.5" />
@@ -62,7 +62,7 @@ export function AboutSection({ profile, t, onOpenLegal, onOpenFeedback, onOpenRa
             haptic();
             onOpenFeedback();
           }}
-          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-[#F5F5F0]"
+          className="h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors cursor-pointer border-b border-border-light"
         >
           <div className="flex items-center">
             <MessageSquare size={18} className="text-primary mr-2.5" />

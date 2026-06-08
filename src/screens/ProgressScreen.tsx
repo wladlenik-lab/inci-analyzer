@@ -1,18 +1,18 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
-import { Send, ChevronLeft } from 'lucide-react';
+import { Send, ChevronLeft, BookOpen } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store';
-import { askSpiritAssistant } from '../services';
+import { askSpiritAssistant, analyzeRoutineWithProfile } from '../services';
 import { SpiritChatMessage } from '../types';
 import { useTranslation } from '../i18n';
 import { SpiritIcon } from '../components/spirit/SpiritIcon';
 import { ChatMessage } from '../components/spirit/ChatMessage';
 import { QuickPrompts } from '../components/spirit/QuickPrompts';
 import { ProgressDiary } from '../components/spirit/ProgressDiary';
-import { BookOpen } from 'lucide-react';
+import { GuestPrompt } from '../components/auth/GuestPrompt';
 
 export function ProgressScreen() {
-  const { profile, addToast } = useAppStore();
+  const { profile, cosmeticBag, addToast, isAuthenticated } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -20,6 +20,30 @@ export function ProgressScreen() {
   const [lastSentAt, setLastSentAt] = useState(0);
   const [messages, setMessages] = useState<SpiritChatMessage[]>([]);
   const viewportRef = useRef<HTMLDivElement>(null);
+  
+  const [routineAnalysis, setRoutineAnalysis] = useState<any>(null);
+
+  useEffect(() => {
+    if (cosmeticBag.length > 0) {
+      analyzeRoutineWithProfile(cosmeticBag, profile).then(setRoutineAnalysis);
+    }
+  }, [cosmeticBag, profile]);
+
+  // Seasonal context calculation (Sync with routineProfileAnalysis)
+  const seasonalNotes = useMemo(() => {
+    const month = new Date().getMonth();
+    const notes: string[] = [];
+    if (month === 11 || month === 0 || month === 1) {
+      notes.push(t("cosmeticBag.seasonalWinterDryness"), t("cosmeticBag.seasonalWinterBarrier"));
+    } else if (month >= 2 && month <= 4) {
+      notes.push(t("cosmeticBag.seasonalSpringUv"), t("cosmeticBag.seasonalSpringTexture"));
+    } else if (month >= 5 && month <= 7) {
+      notes.push(t("cosmeticBag.seasonalSummerProtection"), t("cosmeticBag.seasonalSummerAntioxidants"));
+    } else {
+      notes.push(t("cosmeticBag.seasonalAutumnRecovery"), t("cosmeticBag.seasonalAutumnActives"));
+    }
+    return notes;
+  }, [t]);
 
   const [spiritState, setSpiritState] = useState<'idle' | 'active' | 'typing' | 'thinking'>('idle');
   const [activeTab, setActiveTab] = useState<'spirit' | 'diary'>('spirit');
@@ -80,6 +104,9 @@ export function ProgressScreen() {
         prompt, 
         profile, 
         messages, // Send history
+        cosmeticBag,
+        seasonalNotes,
+        routineAnalysis,
         (chunkText) => {
           setMessages((prev) => {
             const newMessages = [...prev];
@@ -95,8 +122,15 @@ export function ProgressScreen() {
           }, 10);
         }
       );
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId ? { ...m, source: result.source } : m,
+        ),
+      );
     } catch (e) {
-      console.error(e);
+      if (import.meta.env.DEV) {
+        console.error(e);
+      }
       addToast(t('spirit.error'), 'error');
       // Remove the empty assistant message on error
       setMessages((prev) => prev.filter(m => m.id !== assistantId));
@@ -150,9 +184,17 @@ export function ProgressScreen() {
                 }`}
               >
                 <BookOpen size={14} />
-                Дневник
+                {t('spirit.diaryTab')}
               </button>
             </div>
+
+            <GuestPrompt context="diary" dismissible={false} />
+
+            {activeTab === 'spirit' && (
+              <div className="mx-5 mt-3 mb-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-900 leading-relaxed">
+                {t('spirit.localModeBanner')}
+              </div>
+            )}
 
             {activeTab === 'diary' ? (
               <ProgressDiary />
@@ -222,7 +264,7 @@ export function ProgressScreen() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed inset-0 bg-background z-[100] flex flex-col"
+            className="fixed inset-0 bg-background z-100 flex flex-col"
           >
             {/* Header */}
             <div className="h-14 px-4 border-b border-border-main/60 flex items-center justify-between bg-surface/50 backdrop-blur-sm">
@@ -240,8 +282,8 @@ export function ProgressScreen() {
                       {t('spirit.chatTitle') || 'Спирит'}
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-text-tertiary">
-                      <span className="w-1.5 h-1.5 rounded-full bg-status-good animate-pulse" />
-                      {t('spirit.chatSubtitle') || 'онлайн'}
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                      {t('spirit.chatSubtitleLocal')}
                     </div>
                   </div>
                 </div>
@@ -265,7 +307,10 @@ export function ProgressScreen() {
                     <span className="font-semibold text-text-primary">{t('spirit.welcomeTitle') || 'Привет!'}</span>
                   </div>
                   <p className="text-[13px] text-text-secondary leading-relaxed">
-                    {t('spirit.welcome') || 'Я помогу разобраться в составах косметики. Спроси меня об ингредиентах, совместимости или подборе под твой тип кожи.'}
+                    {t('spirit.welcome')}
+                  </p>
+                  <p className="mt-2 text-[12px] text-text-tertiary leading-relaxed">
+                    {t('spirit.localModeTopics')}
                   </p>
                   <QuickPrompts 
                     onSelect={handleQuickPrompt}
@@ -280,7 +325,7 @@ export function ProgressScreen() {
                   key={msg.id} 
                   message={msg}
                   onBookmark={(content) => {
-                    addToast('Сохранено в избранное', 'success');
+                    addToast(t('spirit.savedFavorite'), 'success');
                     // TODO: Implement bookmark storage
                   }}
                 />
@@ -329,7 +374,7 @@ export function ProgressScreen() {
                 </motion.button>
               </div>
               <p className="mt-2 text-[10px] text-text-tertiary text-center">
-                Спирит отвечает только на вопросы о косметике и ингредиентах
+                {t('spirit.disclaimer')}
               </p>
             </div>
           </motion.div>

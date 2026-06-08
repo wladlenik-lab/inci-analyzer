@@ -39,6 +39,9 @@ test.describe('Critical Path 1: Text Analysis', () => {
     
     // Wait for result screen
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
+
+    // Expand ingredients list
+    await page.click('button:has-text("Показать полный состав")');
     
     // Check that Niacinamide is in the ingredient list
     await expect(page.locator('text=Niacinamide')).toBeVisible();

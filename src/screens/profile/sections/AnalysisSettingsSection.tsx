@@ -31,7 +31,7 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
       </h3>
       <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
         {/* Strict mode */}
-        <div className="h-[64px] px-4 flex justify-between items-center border-b border-[#F5F5F0]">
+        <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
           <div className="flex-1 flex items-start">
             <Shield size={18} className="text-primary mr-2.5 mt-0.5" />
             <div>
@@ -54,7 +54,7 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
         </div>
 
         {/* Unknown ingredients */}
-        <div className="h-[64px] px-4 flex justify-between items-center border-b border-[#F5F5F0]">
+        <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
           <div className="flex-1 flex items-start">
             <HelpCircle size={18} className="text-primary mr-2.5 mt-0.5" />
             <div>

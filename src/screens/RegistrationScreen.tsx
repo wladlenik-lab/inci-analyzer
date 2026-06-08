@@ -6,29 +6,15 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 
 // Password requirements — must match Supabase Auth validation
-const PASSWORD_RULES = [
-  {
-    id: "length",
-    label: "Минимум 8 символов",
-    test: (p: string) => p.length >= 8,
-  },
-  {
-    id: "upper",
-    label: "Заглавная буква (A–Z)",
-    test: (p: string) => /[A-Z]/.test(p),
-  },
-  {
-    id: "lower",
-    label: "Строчная буква (a–z)",
-    test: (p: string) => /[a-z]/.test(p),
-  },
-  { id: "digit", label: "Цифра (0–9)", test: (p: string) => /\d/.test(p) },
-  {
-    id: "special",
-    label: "Спецсимвол (!@#$%^&*...)",
-    test: (p: string) => /[!@#$%^&*(),.?":{}|<>]/.test(p),
-  },
-];
+function buildPasswordRules(t: (key: string) => string) {
+  return [
+    { id: "length", label: t("auth.passwordRuleLength"), test: (p: string) => p.length >= 8 },
+    { id: "upper",  label: t("auth.passwordRuleUpper"),  test: (p: string) => /[A-Z]/.test(p) },
+    { id: "lower",  label: t("auth.passwordRuleLower"),  test: (p: string) => /[a-z]/.test(p) },
+    { id: "digit",  label: t("auth.passwordRuleDigit"),  test: (p: string) => /\d/.test(p) },
+    { id: "special",label: t("auth.passwordRuleSpecial"),test: (p: string) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
+  ];
+}
 
 export function RegistrationScreen() {
   const { profile, addToast, onLogin } = useAppStore();
@@ -44,8 +30,8 @@ export function RegistrationScreen() {
   // FIX #30: Real-time password rule validation
   const passwordRules = useMemo(
     () =>
-      PASSWORD_RULES.map((rule) => ({ ...rule, passed: rule.test(password) })),
-    [password],
+      buildPasswordRules(t).map((rule) => ({ ...rule, passed: rule.test(password) })),
+    [password, t],
   );
   const allRulesPassed = passwordRules.every((r) => r.passed);
 
@@ -58,7 +44,7 @@ export function RegistrationScreen() {
     }
 
     if (!allRulesPassed) {
-      addToast("Пароль не соответствует требованиям безопасности", "error");
+      addToast(t("auth.passwordInvalid"), "error");
       return;
     }
 
@@ -73,7 +59,7 @@ export function RegistrationScreen() {
       if (error) throw new Error(error.message);
       if (!data.session) throw new Error("No session returned");
 
-      await onLogin(data.session.access_token, data.session.user);
+      await onLogin(data.session.access_token, data.session.user as unknown as Record<string, unknown>);
 
       addToast(t("auth.registerSuccess"), "success");
       navigate("/home");
@@ -90,7 +76,7 @@ export function RegistrationScreen() {
         <h1 className="font-serif font-bold text-[28px] text-text-primary leading-tight">
           {t("auth.registerTitle")}
         </h1>
-        <p className="font-sans text-[15px] text-[#666666] mt-2">
+        <p className="font-sans text-[15px] text-text-secondary mt-2">
           {t("auth.registerSubtitle")}
         </p>
       </div>
@@ -98,13 +84,13 @@ export function RegistrationScreen() {
       <form onSubmit={handleRegister} className="mt-8 px-5 space-y-4">
         {/* Email */}
         <div>
-          <label className="font-sans text-[13px] text-[#666666] mb-2 block">
+          <label className="font-sans text-[13px] text-text-secondary mb-2 block">
             {t("auth.email")}
           </label>
           <div className="relative">
             <Mail
               size={20}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#999999]"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-text-tertiary"
             />
             <input
               type="email"
@@ -120,13 +106,13 @@ export function RegistrationScreen() {
 
         {/* Password */}
         <div>
-          <label className="font-sans text-[13px] text-[#666666] mb-2 block">
+          <label className="font-sans text-[13px] text-text-secondary mb-2 block">
             {t("auth.password")}
           </label>
           <div className="relative">
             <Lock
               size={20}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#999999]"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-text-tertiary"
             />
             <input
               type="password"
@@ -152,7 +138,7 @@ export function RegistrationScreen() {
                   )}
                   <span
                     className={`font-sans text-[12px] ${
-                      rule.passed ? "text-green-600" : "text-[#999999]"
+                      rule.passed ? "text-green-600" : "text-text-tertiary"
                     }`}
                   >
                     {rule.label}
@@ -165,13 +151,13 @@ export function RegistrationScreen() {
 
         {/* Confirm Password */}
         <div>
-          <label className="font-sans text-[13px] text-[#666666] mb-2 block">
+          <label className="font-sans text-[13px] text-text-secondary mb-2 block">
             {t("auth.confirmPassword")}
           </label>
           <div className="relative">
             <Lock
               size={20}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#999999]"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-text-tertiary"
             />
             <input
               type="password"
@@ -190,7 +176,7 @@ export function RegistrationScreen() {
           {/* Mismatch hint */}
           {confirmPassword && confirmPassword !== password && (
             <p className="mt-1.5 font-sans text-[12px] text-red-500 px-1">
-              Пароли не совпадают
+              {t("auth.passwordMismatch")}
             </p>
           )}
         </div>
@@ -213,7 +199,7 @@ export function RegistrationScreen() {
           Re-enable when GOOGLE_CLIENT_ID and GOOGLE_REDIRECT_URI are configured. */}
 
       <div className="mt-8 px-5 text-center">
-        <p className="font-sans text-[14px] text-[#666666]">
+        <p className="font-sans text-[14px] text-text-secondary">
           {t("auth.hasAccount")}{" "}
           <button
             onClick={() => navigate("/login")}

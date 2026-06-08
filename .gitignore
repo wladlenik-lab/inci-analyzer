@@ -9,6 +9,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .coverage
+coverage*.xml
  
 # Node
 node_modules/
@@ -44,6 +45,6 @@ Thumbs.db
 
 # Env (оставляем example)
 .env
-.env.local
-.env.*.local
+.env.*
+.env.backup
 !.env.example
