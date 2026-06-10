@@ -22,7 +22,7 @@ import {
   RoutineOrderEntry,
 } from "../types";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { resolveIngredientsByNames } from "./ingredientDbService";
+import { resolveIngredientsByNamesSync } from "./ingredientDbService";
 import { normalizeInci } from "../utils/inciParser";
 import { generateStructuredReport, generateProductProfile, generateNextSteps } from "./reportBuilder";
 import { useTranslation, Language } from "../i18n";
@@ -313,7 +313,7 @@ export async function analyzeProductLocally(
     .split(/[,;\n]/)
     .map((s) => s.trim())
     .filter((s) => s.length > 2);
-  const dbMap = await resolveIngredientsByNames(rawNames.map(cleanName));
+  const dbMap = resolveIngredientsByNamesSync(rawNames.map(cleanName));
   const ingredients: Ingredient[] = rawNames.map((name, idx) =>
     buildIngredient(name, idx, dbMap, originalTokens[idx] ?? name)
   );
@@ -432,7 +432,7 @@ export async function analyzeCosmeticBagLocally(
   profile: UserProfile,
 ): Promise<CosmeticBagAnalysis> {
   const allNames = items.flatMap((item) => item.ingredients.map((i) => cleanName(i.name)));
-  const dbMap = await resolveIngredientsByNames(allNames);
+  const dbMap = resolveIngredientsByNamesSync(allNames);
 
   const allConflicts: RoutineConflict[] = [];
   const allSynergies: RoutineSynergy[] = [];
@@ -621,7 +621,7 @@ export async function parseRawCompositionLocally(
     .split(/[,;\n]/)
     .map((s) => s.trim())
     .filter((s) => s.length > 2);
-  const dbMap = await resolveIngredientsByNames(rawNames.map(cleanName));
+  const dbMap = resolveIngredientsByNamesSync(rawNames.map(cleanName));
   const ingredients: Ingredient[] = rawNames.map((name, idx) =>
     buildIngredient(name, idx, dbMap, originalTokens[idx] ?? name)
   );
@@ -866,7 +866,7 @@ export async function compareProductsLocally(
     ...a.ingredients.map((i) => cleanName(i.name)),
     ...b.ingredients.map((i) => cleanName(i.name)),
   ];
-  const dbMap = await resolveIngredientsByNames(allNames);
+  const dbMap = resolveIngredientsByNamesSync(allNames);
 
   const conflicts: string[] = [];
   const synergies: string[] = [];
@@ -920,7 +920,7 @@ export async function compareProductsLocally(
 // ---- Shelf / history analysis ----
 export async function analyzeHistoryShelfLocally(items: AnalysisResult[]): Promise<ShelfAnalysisResult> {
   const allNames = items.flatMap((it) => it.ingredients.map((i) => cleanName(i.name)));
-  const dbMap = await resolveIngredientsByNames(allNames);
+  const dbMap = resolveIngredientsByNamesSync(allNames);
 
   const allIngredients = items.flatMap((it) => it.ingredients);
   const allFunctions = allIngredients.flatMap((i) => i.functions);
@@ -976,7 +976,7 @@ export async function analyzeHistoryShelfLocally(items: AnalysisResult[]): Promi
 
 export async function analyzeShelfLocally(items: CosmeticBagItem[]): Promise<ShelfAnalysisResult> {
   const allNames = items.flatMap((i) => i.ingredients.map((ing) => cleanName(ing.name)));
-  const dbMap = await resolveIngredientsByNames(allNames);
+  const dbMap = resolveIngredientsByNamesSync(allNames);
 
   const allFunctions = items.flatMap((i) => i.ingredients.flatMap((ing) => ing.functions));
   const activeClasses = new Set<string>();
