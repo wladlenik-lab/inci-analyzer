@@ -67,7 +67,7 @@ function setLastPinActivity(timestamp: number): void {
 }
 
 export default function App() {
-  const { onboardingCompleted, profile, isAuthenticated, onLogin } =
+  const { onboardingCompleted, profile, isAuthenticated, onLogin, initHistoryFromDB } =
     useAppStore();
   const [isHydrated, setIsHydrated] = useState(false);
   const location = useLocation();
@@ -142,6 +142,12 @@ export default function App() {
       subscription.unsubscribe();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load analysis history metadata from IndexedDB on app mount
+  useEffect(() => {
+    if (!isHydrated) return;
+    initHistoryFromDB().catch(() => {});
+  }, [isHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onUpdateAvailable = () => setUpdateAvailable(true);

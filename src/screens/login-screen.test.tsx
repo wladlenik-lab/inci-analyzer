@@ -54,15 +54,15 @@ describe('LoginScreen', () => {
     expect(screen.getByPlaceholderText('auth.emailPlaceholder')).toBeTruthy();
     expect(screen.getByPlaceholderText('auth.passwordPlaceholder')).toBeTruthy();
     expect(screen.getByText('auth.loginButton')).toBeTruthy();
-    expect(screen.getByText('Забыли пароль?')).toBeTruthy();
+    expect(screen.getByText('auth.forgotPassword')).toBeTruthy();
   });
 
   it('renders social login buttons', () => {
     renderLoginScreen();
 
-    expect(screen.getByText('Войти через Google')).toBeTruthy();
-    expect(screen.getByText('Войти через Apple')).toBeTruthy();
-    expect(screen.getByText('или')).toBeTruthy();
+    expect(screen.getByText('auth.loginWithGoogle')).toBeTruthy();
+    expect(screen.getByText('auth.loginWithApple')).toBeTruthy();
+    expect(screen.getByText('auth.or')).toBeTruthy();
   });
 
   it('renders no account section with translation key', () => {
@@ -112,7 +112,7 @@ describe('LoginScreen', () => {
   it('renders forgot password link', () => {
     renderLoginScreen();
 
-    const forgotPasswordLink = screen.getByText('Забыли пароль?');
+    const forgotPasswordLink = screen.getByText('auth.forgotPassword');
     expect(forgotPasswordLink).toBeTruthy();
     expect(forgotPasswordLink.closest('button')).toBeTruthy();
   });
@@ -139,8 +139,8 @@ describe('LoginScreen', () => {
   it('displays social login buttons with proper styling', () => {
     renderLoginScreen();
 
-    const googleButton = screen.getByText('Войти через Google');
-    const appleButton = screen.getByText('Войти через Apple');
+    const googleButton = screen.getByText('auth.loginWithGoogle');
+    const appleButton = screen.getByText('auth.loginWithApple');
 
     expect(googleButton.closest('button')).toBeTruthy();
     expect(appleButton.closest('button')).toBeTruthy();
@@ -153,9 +153,9 @@ describe('LoginScreen', () => {
     expect(screen.getByPlaceholderText('auth.emailPlaceholder')).toBeTruthy();
     expect(screen.getByPlaceholderText('auth.passwordPlaceholder')).toBeTruthy();
     expect(screen.getByText('auth.loginButton')).toBeTruthy();
-    expect(screen.getByText('Забыли пароль?')).toBeTruthy();
-    expect(screen.getByText('Войти через Google')).toBeTruthy();
-    expect(screen.getByText('Войти через Apple')).toBeTruthy();
+    expect(screen.getByText('auth.forgotPassword')).toBeTruthy();
+    expect(screen.getByText('auth.loginWithGoogle')).toBeTruthy();
+    expect(screen.getByText('auth.loginWithApple')).toBeTruthy();
     expect(screen.getByText('auth.noAccount')).toBeTruthy();
     expect(screen.getByText('auth.registerButton')).toBeTruthy();
   });

@@ -96,48 +96,19 @@ export function AdminScreen() {
       const totalUsers = userList.length;
       const premiumUsers = userList.filter((u) => u.is_premium).length;
 
-      // Fetch analyses count
-      const { count: analysesCount, error: analysesError } = await supabase
-        .from('analysis_history')
-        .select('*', { count: 'exact', head: true });
-
-      if (analysesError) throw analysesError;
-
-      // Today's analyses
-      const today = new Date().toISOString().split('T')[0];
-      const { count: todayCount, error: todayError } = await supabase
-        .from('analysis_history')
-        .select('*', { count: 'exact', head: true })
-        .gte('created_at', today);
-
-      if (todayError) throw todayError;
-
+      // Stats: analyses are now stored locally (not in Supabase) — show static or skip
+      const totalAnalyses = 0; // Local storage only — no Supabase count available
+      const todayAnalyses = 0; // Local storage only
+      
       setStats({
         totalUsers,
-        totalAnalyses: analysesCount || 0,
+        totalAnalyses,
         premiumUsers,
-        todayAnalyses: todayCount || 0,
+        todayAnalyses,
       });
 
-      // Fetch Unknown Ingredients
-      const { data: unknownData } = await supabase
-        .from('unknown_ingredients')
-        .select('name, count')
-        .order('count', { ascending: false })
-        .limit(10);
-      
-      if (unknownData) {
-        setUnknownIngredients(unknownData);
-      } else {
-        // Fallback mock data
-        setUnknownIngredients([
-          { name: "Centella Asiatica Leaf Water", count: 42 },
-          { name: "Snail Secretion Filtrate", count: 38 },
-          { name: "Galactomyces Ferment Filtrate", count: 25 },
-          { name: "Bifida Ferment Lysate", count: 19 },
-          { name: "Panax Ginseng Root Extract", count: 12 },
-        ]);
-      }
+      // Unknown ingredients: not tracked in Supabase (COSING 2026 covers 36k+ ingredients)
+      setUnknownIngredients([]);
     } catch (err: any) {
       setError(err.message || 'Failed to load admin data');
     } finally {

@@ -46,8 +46,8 @@ describe('AdminScreen', () => {
   it('renders stats and users table', async () => {
     render(<AdminScreen />);
     await waitFor(() => {
-      // Header h1 contains text with shield icon; use regex and first occurrence
-      const headers = screen.getAllByText(/Пользователи|Анализов|Premium|Сегодня/);
+      // Component uses i18n keys: admin.users, admin.analyses, admin.premium, admin.today
+      const headers = screen.getAllByText(/admin\.(users|analyses|premium|today|title|subtitle)/);
       expect(headers.length).toBeGreaterThan(0);
     });
   });

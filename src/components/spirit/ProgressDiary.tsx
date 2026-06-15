@@ -7,7 +7,7 @@ import { Smile, Frown, Meh, TrendingUp, Calendar, Save, Camera, Download, Link2 
 import { EmptyState } from '../common';
 
 export function ProgressDiary() {
-  const { addToast, history, profile } = useAppStore();
+  const { addToast, historyMeta, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [entries, setEntries] = useState<ProgressEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -210,7 +210,7 @@ export function ProgressDiary() {
             className="w-full px-3 py-2 rounded-xl bg-background border border-border-main text-[13px] text-text-primary focus:outline-none focus:border-primary/50"
           >
             <option value="">{t('progress.noAnalysisSelected')}</option>
-            {history.map((a) => (
+            {historyMeta.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.productTypeRu || a.productType || t('progress.analysisLabel')} ({new Date(a.date).toLocaleDateString(locale, { day: 'numeric', month: 'short' })})
               </option>
@@ -241,7 +241,7 @@ export function ProgressDiary() {
 
         {photoUrl ? (
           <div className="mb-3 rounded-xl overflow-hidden border border-border-main">
-            <img src={photoUrl} alt={t('progress.photoAlt')} className="w-full h-[140px] object-cover" />
+            <img src={photoUrl} alt={t('progress.photoAlt')} className="w-full h-35 object-cover" />
           </div>
         ) : null}
 
@@ -274,7 +274,7 @@ export function ProgressDiary() {
 
           {chartData ? (
             <div className="relative">
-              <svg viewBox={`0 0 ${chartData.width} ${chartData.height}`} className="w-full h-[130px]">
+              <svg viewBox={`0 0 ${chartData.width} ${chartData.height}`} className="w-full h-32.5">
                 {/* Grid Lines */}
                 {[0, 2.5, 5, 7.5, 10].map((val) => {
                   const y = chartData.height - 8 - (val / 10) * (chartData.height - 16);
@@ -450,7 +450,7 @@ export function ProgressDiary() {
                   <img
                     src={entry.photoUrl}
                     alt={t('progress.photoAlt')}
-                    className="mt-2 w-full h-[130px] object-cover rounded-lg border border-border-main"
+                    className="mt-2 w-full h-32.5 object-cover rounded-lg border border-border-main"
                   />
                 ) : null}
               </div>

@@ -3,9 +3,10 @@ import type { ProductRating } from "../types";
 
 /**
  * Service to handle community ratings for analyzed products.
+ * Uses product_hash (SHA-256 of composition) as identifier per migration 012
  */
 
-export async function getProductRating(id: string): Promise<ProductRating> {
+export async function getProductRating(hash: string): Promise<ProductRating> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -13,13 +14,13 @@ export async function getProductRating(id: string): Promise<ProductRating> {
     const { data: stats, error: statsError } = await supabase
       .from('product_ratings')
       .select('rating')
-      .eq('product_id', id);
+      .eq('product_hash', hash);
 
     if (statsError) throw statsError;
 
     const totalVotes = stats?.length || 0;
-    const averageRating = totalVotes > 0 
-      ? stats.reduce((acc, curr) => acc + curr.rating, 0) / totalVotes 
+    const averageRating = totalVotes > 0
+      ? stats.reduce((acc, curr) => acc + curr.rating, 0) / totalVotes
       : 0;
 
     // Fetch user's own rating if authenticated
@@ -28,17 +29,17 @@ export async function getProductRating(id: string): Promise<ProductRating> {
       const { data: userRating, error: userError } = await supabase
         .from('product_ratings')
         .select('rating')
-        .eq('product_id', id)
+        .eq('product_hash', hash)
         .eq('user_id', user.id)
         .maybeSingle();
-      
+
       if (!userError && userRating) {
         userVote = userRating.rating;
       }
     }
 
     return {
-      id,
+      id: hash,
       averageRating: Number(averageRating.toFixed(1)),
       totalVotes,
       userVote
@@ -47,11 +48,11 @@ export async function getProductRating(id: string): Promise<ProductRating> {
     if (import.meta.env.DEV) {
       console.error('Failed to fetch product rating:', err);
     }
-    return { id, averageRating: 0, totalVotes: 0 };
+    return { id: hash, averageRating: 0, totalVotes: 0 };
   }
 }
 
-export async function rateProduct(id: string, rating: number): Promise<boolean> {
+export async function rateProduct(hash: string, rating: number): Promise<boolean> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return false;
@@ -59,12 +60,12 @@ export async function rateProduct(id: string, rating: number): Promise<boolean> 
     const { error } = await supabase
       .from('product_ratings')
       .upsert({
-        product_id: id,
+        product_hash: hash,
         user_id: user.id,
         rating: rating,
         updated_at: new Date().toISOString()
       }, {
-        onConflict: 'product_id,user_id'
+        onConflict: 'product_hash,user_id'
       });
 
     if (error) throw error;

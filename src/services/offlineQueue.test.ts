@@ -15,7 +15,15 @@ vi.mock('localforage', () => ({
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: { getUser: vi.fn() },
-    from: vi.fn(() => ({ insert: vi.fn(() => ({ error: null })), upsert: vi.fn(() => ({ error: null })) })),
+    from: vi.fn(() => ({
+      insert: vi.fn(() => ({ error: null })),
+      upsert: vi.fn(() => ({ error: null })),
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn(() => Promise.resolve({ data: null, error: null })),
+        })),
+      })),
+    })),
   },
 }));
 

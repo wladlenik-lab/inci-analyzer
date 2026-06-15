@@ -14,6 +14,16 @@ const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   mask: 'Маска',
   spf: 'SPF',
   other: 'Другое',
+  shampoo: 'Шампунь',
+  conditioner: 'Кондиционер',
+  hair_mask: 'Маска для волос',
+  hair_oil: 'Масло для волос',
+  hair_serum: 'Сыворотка для волос',
+  leave_in: 'Несмываемый уход',
+  scalp_care: 'Уход за кожей головы',
+  hair_spf: 'SPF для волос',
+  styling: 'Стайлинг',
+  scalp_scrub: 'Скраб для кожи головы',
 };
 
 interface EditProductModalProps {

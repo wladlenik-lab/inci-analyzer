@@ -29,3 +29,6 @@ export {
   CurlCompatibilityCard,
   HairPorosityMatchCard,
 } from './DewPointCard';
+
+// Phase 6: Expert Article Tips
+export { ExpertTipCard } from './ExpertTipCard';

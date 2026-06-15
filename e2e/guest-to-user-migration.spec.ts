@@ -58,7 +58,7 @@ test.describe('Guest to User Migration', () => {
       const mergedBagMap = new Map();
       
       cloudBag.forEach((item) => mergedBagMap.set(item.name, item));
-      localBag.forEach((item) => mergedBagMap.set(item.name, item));
+      localBag.forEach((item: any) => mergedBagMap.set(item.name, item));
       
       state.cosmeticBag = Array.from(mergedBagMap.values());
       state.profile = { ...state.profile, ...cloudProfile, skinType: cloudProfile.skin_type };

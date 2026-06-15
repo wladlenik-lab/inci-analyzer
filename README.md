@@ -30,11 +30,12 @@
 | Слой | Технология | Роль |
 |---|---|---|
 | **Frontend** | Vite 6 + React 19 + Tailwind CSS 4 | UI, локальный анализ, PWA |
-| **База данных** | Supabase (PostgreSQL) | Пользователи, история, косметичка, прогресс |
+| **Ingredient DB** | COSING 2026 (EU Commission) | 36,518 ингредиентов, локально в PWA-бандле |
+| **База данных** | Supabase (PostgreSQL) | Auth, профили, история, косметичка, прогресс |
 | **Auth** | Supabase Auth | JWT, OAuth (Telegram, Email) |
 | **Storage** | Supabase Storage | Фото составов |
 | **OCR** | Tesseract.js (browser) | Распознавание состава с фото |
-| **Ingredient DB** | `src/data/ingredientsDatabase.ts` + Supabase | 604 проверенных записей + pg_trgm fuzzy search |
+| **Annex Data** | COSING Annexes II–VI (2026) | 2,429 запрещённых, 969 ограниченных, 252 красителя, 175 консервантов, 33 UV-фильтра |
 | **Analyzer Suite** | TypeScript (чистый, без API) | Skin-type, comedogenic, UV, concentration, fungal acne, endocrine, routine, product-type, structured report |
 | **Платежи** | Telegram Stars | Подписки Free / Pro / Premium |
 
@@ -158,7 +159,8 @@ src/
                                  #   RoutineIntelligenceCard, AddProductModal, EditProductModal
   services/
     apiClient.ts                 # HTTP-клиент: auth, history, cosmeticBag, progress
-    ingredientDbService.ts       # Supabase: batch resolve, fuzzy search, LRU cache
+    cosingResolver.ts            # COSING 2026: batch resolve, fuzzy search, conflicts, synergies
+    ingredientDbService.ts       # Thin wrapper → cosingResolver (обратная совместимость)
     localAnalysisService.ts      # Локальный анализ (Analyzer Suite, KNOWN_DB fallback)
     reportBuilder.ts             # generateStructuredReport, generateProductProfile, generateNextSteps
     routineProfileAnalysis.ts    # Анализ рутины с учётом профиля + weekly schedule
@@ -174,32 +176,23 @@ src/
     appStore.ts                  # Zustand: экраны, профиль, подписка, косметичка, история
   types.ts                       # TypeScript-типы всего проекта
   data/
-    ingredientsDatabase.ts       # 604 проверенных ингредиентов (локальный fallback)
+    cosing.json                  # 36,518 COSING 2026 ингредиентов (compact format, ~10.4 MB)
+    cosing-index.json            # 49,859 index entries (names + aliases + CAS)
+    annexes.json                 # COSING Annexes II–VI (284 KB)
+    ingredientsDatabase.ts       # 604 hand-curated ингредиентов (legacy fallback)
   constants/
     legal.ts                     # Privacy policy, Terms of service
     categories.ts                # FACE_CATEGORIES, HAIR_CATEGORIES
     tips.ts                      # getTips(language) — советы через i18n
-  supabase/
-    migrations/
-      001_create_ingredients.sql       # Schema + pg_trgm + RPC + RLS
-      002_create_shared_analysis.sql   # Deep links
 scripts/
+  build-cosing-json.ts           # Build COSING 2026 compact JSON from raw API data
+  build-annexes-json.ts          # Build annexes.json from COSING Annex CSV exports
   scraper/
     known-database.ts            # Master KNOWN DB Tier 1 (~604 entries, hand-curated)
     enricher.ts                  # Pipeline: keyword rules + KNOWN_DB → RawIngredient
     export-known.ts              # Export → SQL + JSON + stats
     normalizer.ts                # INCI name normalization
-    analyzer/
-      skin-type.ts               # P1.1: Skin-type scoring
-      comedogenic.ts             # P1.2: Comedogenic analysis
-      uv-filter.ts               # P1.3: UV filter analysis
-      concentration.ts           # P1.4: Concentration detection
-      fungal-acne.ts             # P1.5: Fungal acne safety
-      endocrine.ts               # P1.6: Endocrine disruptor flags
-      routine.ts                 # P1.7: Routine conflicts & synergies
-      product-type.ts            # P1.8: Product-type scoring
-      report.ts                  # P1.9: Structured report generator
-      analyzer.test.ts           # 23 vitest tests, 100% pass
+    analyzer/                    # Legacy analyzer modules (skin-type, comedogenic, etc.)
     tier2/
       pubchem.ts                 # PubChem PUG REST client
       cir.ts                     # CIR safety summary scraper
@@ -208,38 +201,50 @@ scripts/
 
 ---
 
-## Ingredient Database
+## Ingredient Database (COSING 2026)
 
-Файл: `scripts/scraper/known-database.ts` + `src/data/ingredientsDatabase.ts`
+**Источник:** EU Commission COSING Database (2026) — загружено через Search API + Annex CSV exports.
 
-**604** полностью размеченных, верифицированных ингредиентов с источниками CIR, PubChem, EWG и дерматологической литературы.
+| Файл | Размер | Записей | Описание |
+|---|---|---|---|
+| `src/data/cosing.json` | 10.4 MB | 36,518 | Компактный формат (short keys: n, cas, fn, cat, rat, ann, mc, alg, edc, cmd, psa, dsc) |
+| `src/data/cosing-index.json` | 1.8 MB | 49,859 | Index: INCI name + aliases + CAS → array index (primary name protection) |
+| `src/data/annexes.json` | 284 KB | 3,858 | Annex II–VI: запрещённые, ограниченные, красители, консерванты, UV-фильтры |
 
-| Поле | Описание |
-|---|---|
-| `rating` | `good` / `warning` / `bad` |
-| `category` | active, emollient, humectant, antioxidant, uv_filter, surfactant, silicone, preservative, botanical, peptide, other |
-| `pregnancySafe` | `true` / `false` / `null` |
-| `comedogenic` | 0–5 |
-| `functions` | `brightening`, `sebum_control`, `uv_protection`, `hydration`… |
-| `skinTypeFit` | oily / dry / sensitive / acne: −1..+1 |
-| `fungalAcneSafe` | `true` / `false` |
-| `endocrineDisruptor` | `true` / `false` |
-| `carcinogenFlag` / `allergenFlag` | флаги риска |
-| `typicalConcentration` / `minEffectivePct` / `maxSafePct` | концентрации |
-| `conflicts` / `synergies` | известные взаимодействия |
+### Resolution Pipeline
 
-**Экспорт:**
-```bash
-npx tsx scripts/scraper/export-known.ts
-# → output/known_database_tier1.sql  (Supabase INSERT)
-# → output/known_database_tier1.json (frontend)
-# → output/known_database_stats.json (coverage report)
+```
+INCI name → normalize (lowercase, trim) → exact index match → fuzzy match (Levenshtein ≤2/3) → null
 ```
 
-**Tier 2 enrichment:**
+- **Exact match**: O(1) lookup in `cosing-index.json`
+- **Fuzzy fallback**: Levenshtein distance (max 2 for short names, 3 for longer), confidence 0.7
+- **Alias protection**: Primary INCI names never overwritten by aliases from other entries (AQUA/WATER fix)
+- **Zero network requests**: All resolution is client-side via `cosingResolver.ts`
+
+### Rating Logic
+
+| Rating | Rules |
+|---|---|
+| **bad** | Annex II (prohibited), endocrine disruptors, mercury, hydroquinone |
+| **warning** | Annex III (restricted), EU fragrance allergens, harsh surfactants, fragrance-only ingredients |
+| **good** | Everything else (humectants, emollients, antioxidants, etc.) |
+
+### Conflict & Synergy Rules
+
+- **8 conflict rules**: Retinoids + Acids, Vitamin C + Niacinamide, BPO + Retinoids, Copper Peptides + Actives, etc.
+- **10 synergy rules**: Niacinamide + HA, Vitamin C + E + Ferulic, Ceramide + Cholesterol, Retinol + Peptides, etc.
+
+### Build Scripts
+
 ```bash
-npx tsx scripts/scraper/tier2/enrich-tier2.ts 20
-# Обогащает 20 ингредиентов через PubChem + CIR
+# Build compact COSING JSON from raw API data
+npx tsx scripts/build-cosing-json.ts
+# → src/data/cosing.json + src/data/cosing-index.json
+
+# Build Annexes JSON from COSING Annex CSV exports
+npx tsx scripts/build-annexes-json.ts
+# → src/data/annexes.json
 ```
 
 ---
@@ -281,10 +286,12 @@ npm test
 
 ## Офлайн-режим
 
-Если Supabase недоступен — приложение полностью работает офлайн:
+INCI-анализ работает полностью офлайн — вся база из 36,518 ингредиентов хранится в PWA-бандле:
 
-- **Анализ** — локально через `localAnalysisService.ts` + `KNOWN_DATABASE` (604 entries)
+- **Анализ** — локальный через `cosingResolver.ts` (36,518 COSING записей + 8 конфликтов + 10 синергий)
+- **Annex-проверка** — `annexes.json` (запрещённые, ограниченные, красители, консерванты, UV-фильтры)
 - **История / Косметичка / Прогресс** — `localStorage` (Zustand persistence)
+- **Supabase** — только для auth и синхронизации пользовательских данных
 - **Очередь** — `offlineQueue.ts` синхронизирует при восстановлении сети
 
 ---
@@ -318,6 +325,18 @@ Supabase — в облаке, дополнительный деплой не т�
 | **Vitest 4** | Юнит-тесты |
 | **Playwright** | E2E тесты |
 | **tsx** | Запуск TypeScript-скриптов |
+
+---
+
+## Roadmap
+
+| Квартал | Статус | Ключевые фичи |
+|---|---|---|
+| **Q3 2024** | 🚧 В работе | **Routine Intelligence 2.0:** анализ конфликтов/синергий на уровне продуктов, а не только ингредиентов; умные подсказки по замене и добавлению средств. |
+| **Q4 2024** | 📅 В планах | **Расширение OCR:** поддержка распознавания составов на 5+ языках (DE, FR, ES, IT, PL); улучшение точности на сложных поверхностях. |
+| **Q4 2024** | 📅 В планах | **Barcode DB Fallback:** интеграция с Open Food Facts и другими открытыми базами для расширения покрытия штрих-кодов. |
+| **Q1 2025** | 💡 Идея | **Веб-версия и Desktop PWA:** полноценный десктопный клиент с синхронизацией через Supabase для удобного анализа с большого экрана. |
+| **Q1 2025** | 💡 Идея | **AI-powered Spirit Chat (Premium):** интеграция с LLM для более глубоких персонализированных советов по уходу и разбора сложных случаев. |
 
 ---
 

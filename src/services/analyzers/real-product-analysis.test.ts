@@ -197,6 +197,22 @@ vi.mock('../ingredientDbService', () => ({
     }
     return map;
   }),
+  resolveIngredientsByNamesSync: vi.fn((names: string[]) => {
+    const map = new Map<string, IngredientDBEntry>();
+    for (const name of names) {
+      const key = name.toLowerCase().trim();
+      const entry = MOCK_DB_ENTRIES.find(e => e.name.toLowerCase() === key || e.aliases?.some(a => a.toLowerCase() === key));
+      if (entry) {
+        map.set(name, entry);
+        map.set(key, entry); // lowercase key for cleanName lookups
+      }
+    }
+    return map;
+  }),
+  searchIngredientFuzzy: vi.fn(async () => []),
+  findIngredientByName: vi.fn(async () => null),
+  advancedSearchIngredients: vi.fn(async () => []),
+  clearCache: vi.fn(),
 }));
 
 vi.mock('../../lib/supabase', () => ({

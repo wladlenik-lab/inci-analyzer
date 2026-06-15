@@ -1,4 +1,48 @@
 /**
+ * Extract declared concentration from a raw INCI token.
+ * Handles: "Niacinamide 10%", "=10%", "10000ppm", "(5%)", "Citric Acid = 10000ppm"
+ * Returns empty string if no concentration found.
+ */
+export function extractConcentration(raw: string): string {
+  const s = raw.trim();
+
+  // PPM: 10000ppm, 10000 ppm, = 10000 ppm (case-insensitive)
+  const ppmMatch = s.match(/(?:=\s*)?(\d[\d,.]*)\s*(?:ppm)\b/i);
+  if (ppmMatch) {
+    const val = parseFloat(ppmMatch[1].replace(/,/g, '.'));
+    if (!Number.isNaN(val)) return `${val}ppm`;
+  }
+
+  // Percent: 10%, 10.5%, =10%, (5%), "5 %" — try to match at end of string or after =
+  const pctMatch = s.match(/(?:=\s*|\(\s*)(\d[\d,.]*)\s*%\s*\)?|\b(\d[\d,.]*)\s*%\s*$/);
+  if (pctMatch) {
+    const val = parseFloat((pctMatch[1] || pctMatch[2]).replace(/,/g, '.'));
+    if (!Number.isNaN(val)) return `${val}%`;
+  }
+
+  return '';
+}
+
+/**
+ * Convert declared concentration string to estimated percentage.
+ * "10%" → 10, "10000ppm" → 1, "500ppm" → 0.05
+ * Returns null if not parseable.
+ */
+export function parseDeclaredConcentration(declared: string): number | null {
+  if (!declared) return null;
+  const s = declared.trim().toLowerCase();
+  if (s.endsWith('%')) {
+    const val = parseFloat(s.replace('%', '').replace(/,/g, '.'));
+    return Number.isNaN(val) ? null : val;
+  }
+  if (s.endsWith('ppm')) {
+    const val = parseFloat(s.replace('ppm', '').replace(/,/g, '.'));
+    return Number.isNaN(val) ? null : val / 10000; // 10000 ppm = 1%
+  }
+  return null;
+}
+
+/**
  * Resolve slash-separated INCI synonyms to the canonical (first) name.
  * e.g. "Aqua/Water/Eau" → "Aqua"
  * e.g. "Butyrospermum Parkii Butter/Shea Butter" → "Butyrospermum Parkii Butter"

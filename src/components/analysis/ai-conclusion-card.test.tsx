@@ -58,7 +58,7 @@ describe('AIConclusionCard', () => {
     render(<AIConclusionCard />);
     
     expect(screen.getByText('result.expertAnalysis')).toBeTruthy();
-    expect(screen.getByText('This is an AI-generated analysis text with detailed insights.')).toBeTruthy();
+    expect(screen.getByText(/This is an AI-generated analysis text with detailed insights/)).toBeTruthy();
     expect(screen.getByText('AI')).toBeTruthy();
   });
 
@@ -132,8 +132,8 @@ describe('AIConclusionCard', () => {
 
     const { container } = render(<AIConclusionCard />);
     
-    // Check the container has the correct class
-    const textElement = container.querySelector('.whitespace-pre-line');
+    // Check the container has the text with line breaks preserved
+    const textElement = container.querySelector('.italic');
     expect(textElement).toBeTruthy();
     
     // Check the text content contains all lines
@@ -155,8 +155,7 @@ describe('AIConclusionCard', () => {
     // Main card container
     const card = container.querySelector('.rounded-2xl');
     expect(card).toBeTruthy();
-    expect(card?.classList.contains('bg-surface')).toBe(true);
-    expect(card?.classList.contains('border-border-main')).toBe(true);
+    expect(card?.classList.contains('bg-surface-secondary/50')).toBe(true);
     
     // Header section
     const header = container.querySelector('.flex.justify-between');
@@ -180,10 +179,10 @@ describe('AIConclusionCard', () => {
 
     const { container } = render(<AIConclusionCard />);
     
-    // Should not show loading skeleton
-    expect(container.querySelector('.animate-pulse')).toBeNull();
+    // Should not show loading skeleton (Sparkles icon has animate-pulse but not the skeleton)
+    expect(container.querySelector('.space-y-2.animate-pulse')).toBeNull();
     
     // Should show the actual text
-    expect(screen.getByText('Test analysis')).toBeTruthy();
+    expect(screen.getByText(/Test analysis/)).toBeTruthy();
   });
 });

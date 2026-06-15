@@ -30,13 +30,26 @@ vi.mock('./ingredientDbService', () => ({
     const map = new Map();
     for (const n of names) {
       const key = n.toLowerCase();
-      if (mockDb[key]) map.set(n, mockDb[key]);
+      if (mockDb[key]) map.set(key, mockDb[key]);
+    }
+    return map;
+  }),
+  resolveIngredientsByNamesSync: vi.fn((names: string[]) => {
+    const map = new Map();
+    for (const n of names) {
+      const key = n.toLowerCase();
+      if (mockDb[key]) map.set(key, mockDb[key]);
     }
     return map;
   }),
   searchIngredientFuzzy: vi.fn(async () => []),
   findIngredientByName: vi.fn(async () => null),
   bulkInsertIngredients: vi.fn(async () => ({ inserted: 0, errors: [] })),
+}));
+
+vi.mock('./cosingLoader', () => ({
+  isCosingLoaded: vi.fn(() => true),
+  loadCosingData: vi.fn(async () => {}),
 }));
 
 const defaultProfile: UserProfile = {

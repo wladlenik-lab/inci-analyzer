@@ -1,5 +1,6 @@
 import localforage from "localforage";
 import { supabase } from "../lib/supabase";
+import { saveProfileToSupabase } from "./profileSyncService";
 import type { AnalysisResult } from "../types";
 
 interface QueueItem {
@@ -118,37 +119,14 @@ export class OfflineQueue {
       }
 
       if (item.type === "analysis") {
-        const { error } = await supabase.from("analysis_history").insert({
-          analysis_data: item.data,
-          user_id: user.id,
-        });
-        return !error;
+        // Analysis is stored locally via Zustand persist — no Supabase sync needed
+        return true;
       } else if (item.type === "profile") {
-        const { data: remoteProfile } = await supabase
-          .from("profiles")
-          .select("updated_at")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        const remoteUpdatedAt = remoteProfile?.updated_at ? new Date(remoteProfile.updated_at).getTime() : 0;
-        const localUpdatedAt = (item.data as any).updated_at ? new Date((item.data as any).updated_at).getTime() : item.timestamp;
-
-        if (remoteUpdatedAt > localUpdatedAt) {
-          if (import.meta.env.DEV) {
-            console.log("Remote profile is newer than offline update, skipping sync to avoid overwriting.");
-          }
-          return true; // Mark as done without overwriting
-        }
-
-        const payload = {
-          ...(item.data as Record<string, unknown>),
-          id: user.id,
-          updated_at: new Date().toISOString(),
-        };
-        const { error } = await supabase
-          .from("profiles")
-          .upsert(payload);
-        return !error;
+        // Re-sync current profile state from Zustand via profileSyncService.
+        // This uses the correct camelCase → snake_case serialization and
+        // writes to `user_profiles` table with proper `user_id` lookup.
+        const result = await saveProfileToSupabase(item.data as any);
+        return result.success;
       }
       return false;
     } catch (error) {

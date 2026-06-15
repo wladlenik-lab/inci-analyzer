@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   Search,
   Trash2,
@@ -21,7 +21,7 @@ const FACE_PRODUCT_TYPE_IDS = new Set(FACE_CATEGORIES.map((c) => c.id));
 const HAIR_PRODUCT_TYPE_IDS = new Set(HAIR_CATEGORIES.map((c) => c.id));
 
 export function HistoryScreen() {
-  const { history, clearHistory, setCurrentAnalysis, profile, addToast } = useAppStore();
+  const { historyMeta, clearHistory, loadAnalysis, profile, addToast } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -33,7 +33,7 @@ export function HistoryScreen() {
   const [filter, setFilter] = useState<'all' | 'face' | 'hair'>('all');
 
   const filteredHistory = useMemo(() => {
-    return history
+    return historyMeta
       .filter((item) => {
         const title = t(`categories.${item.productType}.title`).toLowerCase();
         const composition = item.rawComposition?.toLowerCase() || '';
@@ -45,7 +45,12 @@ export function HistoryScreen() {
         return matchesSearch;
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [history, searchQuery, filter, t]);
+  }, [historyMeta, searchQuery, filter, t]);
+
+  const handleViewDetails = useCallback(async (id: string) => {
+    await loadAnalysis(id);
+    navigate(`/result/${id}`);
+  }, [loadAnalysis, navigate]);
 
   return (
     <div className="flex-1 flex flex-col bg-background overflow-hidden">
@@ -59,11 +64,11 @@ export function HistoryScreen() {
             <div>
               <h1 className="font-serif font-bold text-[22px] text-text-primary leading-tight">{t("history.title")}</h1>
               <p className="text-[12px] text-text-tertiary">
-                {formatAnalysesCount(history.length, profile.language)}
+                {formatAnalysesCount(historyMeta.length, profile.language)}
               </p>
             </div>
           </div>
-          {history.length > 0 && (
+          {historyMeta.length > 0 && (
             <button
               onClick={() => {
                 if (window.confirm(t("history.clearConfirm"))) clearHistory();
@@ -152,7 +157,7 @@ export function HistoryScreen() {
 
               <div className="flex justify-between items-center pt-3 border-t border-border-main/50">
                 <div className="flex gap-2">
-                  {history.length >= 2 && (
+                  {historyMeta.length >= 2 && (
                     <button
                       onClick={() => {
                         if (mode === 'compare' && sourceId) {
@@ -179,10 +184,7 @@ export function HistoryScreen() {
                   )}
                 </div>
                 <button
-                  onClick={() => {
-                    setCurrentAnalysis(item);
-                    navigate(`/result/${item.id}`);
-                  }}
+                  onClick={() => handleViewDetails(item.id)}
                   className="flex items-center gap-1 px-3 py-1.5 bg-primary/5 text-primary rounded-lg text-[12px] font-bold active:scale-95 transition-all"
                 >
                   {t('history.details') || 'Детали'}

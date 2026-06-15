@@ -87,7 +87,7 @@ describe('OverallScoreCard', () => {
     render(<OverallScoreCard />);
 
     expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('scoreExcellent')).toBeTruthy();
+    expect(screen.getByText('cosmeticBag.scoreExcellent')).toBeTruthy();
     expect(screen.getByText('result.overallScore')).toBeTruthy();
     expect(screen.getByText('/10')).toBeTruthy();
   });
@@ -176,7 +176,7 @@ describe('OverallScoreCard', () => {
     render(<OverallScoreCard />);
     
     expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('scoreExcellent')).toBeTruthy();
+    expect(screen.getByText('cosmeticBag.scoreExcellent')).toBeTruthy();
   });
 
   it('handles missing algorithm verdict gracefully', () => {
@@ -204,7 +204,7 @@ describe('OverallScoreCard', () => {
     expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1);
     
     // Verdict
-    expect(screen.getByText('scoreExcellent')).toBeTruthy();
+    expect(screen.getByText('cosmeticBag.scoreExcellent')).toBeTruthy();
   });
 
   it('uses translation keys', () => {

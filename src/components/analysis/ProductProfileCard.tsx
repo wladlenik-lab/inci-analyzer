@@ -69,18 +69,16 @@ export function ProductProfileCard({ profile }: Props) {
   const { t } = useTranslation(userProfile.language);
 
   const resolveKey = (key: string): string => {
-    if (!key.startsWith("cosmeticBag.")) return key;
-    const subKey = key.slice("cosmeticBag.".length) as any;
-    const result = t(subKey);
-    return typeof result === "string" ? result : key;
+    if (!key) return key;
+    const result = t(key);
+    return typeof result === "string" && result !== key ? result : key;
   };
 
   const strengthLabel = (strength: number): string => {
     const key = STRENGTH_LABEL_KEYS[strength];
     if (!key) return "";
-    const subKey = key.replace("cosmeticBag.", "") as any;
-    const result = t(subKey);
-    return typeof result === "string" ? result : ["—", "слабый", "умеренный", "выраженный"][strength] ?? "";
+    const result = t(key);
+    return typeof result === "string" && result !== key ? result : ["—", "слабый", "умеренный", "выраженный"][strength] ?? "";
   };
 
   const resolveOneLiner = (raw: string): string => {

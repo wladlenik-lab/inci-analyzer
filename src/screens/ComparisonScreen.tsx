@@ -1,12 +1,13 @@
-import React, { useMemo } from "react";
-import { ChevronLeft, Scale, ArrowRight, CheckCircle2, AlertTriangle, Info } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, Scale, ArrowRight, CheckCircle2, AlertTriangle, Info, Sparkles } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
-import { compareProductsLocally } from "../services/localAnalysisService";
+import { getAnalysis } from "../services/analysisDb";
+import type { AnalysisResult } from "../types";
 
 export function ComparisonScreen() {
-  const { profile, history } = useAppStore();
+  const { profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const location = useLocation();
@@ -16,8 +17,26 @@ export function ComparisonScreen() {
   const idA = params.get("a");
   const idB = params.get("b");
 
-  const productA = useMemo(() => history.find(h => h.id === idA), [history, idA]);
-  const productB = useMemo(() => history.find(h => h.id === idB), [history, idB]);
+  const [productA, setProductA] = useState<AnalysisResult | null>(null);
+  const [productB, setProductB] = useState<AnalysisResult | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const results = await Promise.all([
+        idA ? getAnalysis(idA) : Promise.resolve(null),
+        idB ? getAnalysis(idB) : Promise.resolve(null),
+      ]);
+      if (!cancelled) {
+        setProductA(results[0]);
+        setProductB(results[1]);
+        setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [idA, idB]);
 
   const comparison = useMemo(() => {
     if (!productA || !productB) return null;
@@ -32,6 +51,14 @@ export function ComparisonScreen() {
       synergies: [],
     };
   }, [productA, productB]);
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 bg-background">
+        <div className="animate-pulse text-primary">Загрузка…</div>
+      </div>
+    );
+  }
 
   if (!productA || !productB) {
     return (
@@ -64,7 +91,7 @@ export function ComparisonScreen() {
         {/* Side-by-Side Header */}
         <div className="flex gap-4">
           <div className="flex-1 p-4 rounded-2xl bg-surface border border-border-main flex flex-col items-center text-center">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-2 ${productA.overallScore >= 70 ? 'bg-green-500' : productA.overallScore >= 40 ? 'bg-amber-500' : 'bg-red-500'}`}>
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-2 ${productA.overallScore >= 7 ? 'bg-green-500' : productA.overallScore >= 4 ? 'bg-amber-500' : 'bg-red-500'}`}>
               {productA.overallScore}
             </div>
             <p className="text-[12px] font-semibold text-text-primary line-clamp-2">{productA.productTypeRu}</p>
@@ -76,7 +103,7 @@ export function ComparisonScreen() {
           </div>
 
           <div className="flex-1 p-4 rounded-2xl bg-surface border border-border-main flex flex-col items-center text-center">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-2 ${productB.overallScore >= 70 ? 'bg-green-500' : productB.overallScore >= 40 ? 'bg-amber-500' : 'bg-red-500'}`}>
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-lg mb-2 ${productB.overallScore >= 7 ? 'bg-green-500' : productB.overallScore >= 4 ? 'bg-amber-500' : 'bg-red-500'}`}>
               {productB.overallScore}
             </div>
             <p className="text-[12px] font-semibold text-text-primary line-clamp-2">{productB.productTypeRu}</p>
@@ -156,10 +183,3 @@ export function ComparisonScreen() {
     </div>
   );
 }
-
-const Sparkles = ({ size, className }: { size: number; className: string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-    <path d="M5 3v4"/><path d="M3 5h4"/><path d="M21 17v4"/><path d="M19 19h4"/>
-  </svg>
-);

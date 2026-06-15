@@ -10,15 +10,24 @@ import { ProgressScreen } from './ProgressScreen';
 vi.mock('../store', () => ({
   useAppStore: vi.fn(() => ({
     profile: { language: 'ru', skinType: 'сухая' },
+    cosmeticBag: [],
     isAuthenticated: true,
     addToast: vi.fn(),
   })),
 }));
 vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('../services', () => ({
-  askSpiritAssistant: vi.fn(async (_q: string, _p: any, _h: any, onChunk?: (t: string)=>void) => {
-    onChunk?.('Ответ');
-    return { answer: 'Ответ', cached: false, source: 'fallback' };
+  askSpiritAssistant: vi.fn(async (
+    _q: string,
+    _p: any,
+    _h: any,
+    _cb?: any,
+    _sn?: any,
+    _ra?: any,
+    onChunk?: (t: string) => void,
+  ) => {
+    onChunk?.('\u041e\u0442\u0432\u0435\u0442');
+    return { answer: '\u041e\u0442\u0432\u0435\u0442', cached: false, source: 'fallback' };
   }),
 }));
 
@@ -95,12 +104,12 @@ describe('ProgressScreen', () => {
 
     await waitFor(() => expect(mockedAskSpiritAssistant).toHaveBeenCalledTimes(1));
 
-    // Verify the arguments passed to askSpiritAssistant
-    expect(mockedAskSpiritAssistant).toHaveBeenCalledWith(
-      'Ниацинамид — что это?',
-      expect.any(Object),
-      expect.any(Array),
-      expect.any(Function),
-    );
+    // Verify the first argument (question) passed to askSpiritAssistant
+    expect(mockedAskSpiritAssistant).toHaveBeenCalled();
+    const callArgs = mockedAskSpiritAssistant.mock.calls[0];
+    expect(callArgs[0]).toBe('\u041d\u0438\u0430\u0446\u0438\u043d\u0430\u043c\u0438\u0434 \u2014 \u0447\u0442\u043e \u044d\u0442\u043e?');
+    expect(callArgs[1]).toEqual(expect.any(Object));  // profile
+    expect(Array.isArray(callArgs[2])).toBe(true);     // history
+    expect(typeof callArgs[callArgs.length - 1]).toBe('function'); // onChunk callback
   });
 });

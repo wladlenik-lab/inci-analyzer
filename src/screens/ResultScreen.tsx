@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ChevronLeft, Share2, Info, Scale, Zap, Sparkles, Plus } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { saveSharedAnalysis } from "../services";
 import type { CosmeticBagItem } from "../types";
 
@@ -30,14 +30,25 @@ import {
   HiddenPitfallsCard,
   ProductRatingSection,
   AIConclusionCard,
+  ExpertTipCard,
 } from "../components/analysis";
 
 export function ResultScreen() {
-  const { currentAnalysis, saveAnalysis, profile, addToast, addToCosmeticBag } = useAppStore();
+  const { currentAnalysis, saveAnalysis, loadAnalysis, profile, addToast, addToCosmeticBag } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const { id: routeId } = useParams();
+  const [isLoading, setIsLoading] = useState(false);
   const [showFullInci, setShowFullInci] = useState(false);
   const [expertMode, setExpertMode] = useState(false);
+
+  // Load analysis from IndexedDB when navigating via /result/:id
+  useEffect(() => {
+    if (routeId && (!currentAnalysis || currentAnalysis.id !== routeId)) {
+      setIsLoading(true);
+      loadAnalysis(routeId).finally(() => setIsLoading(false));
+    }
+  }, [routeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCompare = () => {
     if (currentAnalysis) {
@@ -70,6 +81,14 @@ export function ResultScreen() {
       saveAnalysis(currentAnalysis);
     }
   }, [currentAnalysis, saveAnalysis]);
+
+  if (isLoading) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary">Загрузка…</div>
+      </div>
+    );
+  }
 
   if (!currentAnalysis) return null;
 
@@ -206,6 +225,8 @@ export function ResultScreen() {
 
       <AIConclusionCard />
 
+      <ExpertTipCard analysis={currentAnalysis} />
+
       <GoalBadge />
 
       <div className="px-4 pt-2">
@@ -268,9 +289,9 @@ export function ResultScreen() {
       {/* Safety Summary — Overall safety rating from P1.9 report */}
       <SafetySummaryCard
         overallRating={currentAnalysis.structuredReport ? 
-          (currentAnalysis.overallScore >= 80 ? 'excellent' : 
-           currentAnalysis.overallScore >= 60 ? 'good' : 
-           currentAnalysis.overallScore >= 40 ? 'moderate' : 'poor') : undefined}
+          (currentAnalysis.overallScore >= 8 ? 'excellent' : 
+           currentAnalysis.overallScore >= 6 ? 'good' : 
+           currentAnalysis.overallScore >= 4 ? 'moderate' : 'poor') : undefined}
         pregnancySafe={currentAnalysis.warnings.some(w => w.includes('беременности')) ? false : undefined}
         endocrine={currentAnalysis.endocrine}
         warnings={currentAnalysis.warnings}
@@ -317,10 +338,7 @@ export function ResultScreen() {
         productType={currentAnalysis.productType}
       />
 
-      {/* AI Conclusion — only shown if aiConclusion is present */}
-      <AIConclusionCard />
-
-      <HiddenPitfallsCard ingredients={currentAnalysis.ingredients} />
+      <HiddenPitfallsCard />
 
       {/* Ingredients list — collapsible */}
       <div className="px-4 mt-4">

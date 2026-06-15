@@ -9,19 +9,39 @@ import {
   Subcategory,
   CosmeticBagItem,
   RoutineScenario,
-  CosmeticGoal,
 } from "../types";
 import { offlineQueue } from "../services/offlineQueue";
 import { supabase } from "../lib/supabase";
 import { 
   saveProfileToSupabase, 
   loadProfileFromSupabase,
-  syncProfile 
 } from "../services/profileSyncService";
-import { translations } from "../i18n";
 import { CURRENT_PRIVACY_VERSION } from "../constants/legal";
+import {
+  type HistoryMeta,
+  initAnalysisDB,
+  saveAnalysis as idbSave,
+  getAnalysis as idbGet,
+  getAllMeta as idbGetAllMeta,
+  deleteAnalysis as idbDelete,
+  deleteAllAnalyses as idbDeleteAll,
+  pruneEntries as idbPrune,
+  migrateFromLocalStorage as idbMigrate,
+  toMeta,
+} from "../services/analysisDb";
 
 const DEFAULT_SCENARIO_NAME = "Основная";
+
+// ═══════════════════════════════════════════════════════════════
+//  HISTORY RETENTION POLICY
+//  Full records in IndexedDB, metadata in Zustand persist.
+//  Auto-prune to prevent unbounded growth.
+// ═══════════════════════════════════════════════════════════════
+const HISTORY_MAX_ENTRIES = 50;
+const HISTORY_TTL_DAYS = 30;
+
+// Re-export for consumer screens
+export type { HistoryMeta } from "../services/analysisDb";
 
 function syncScenarioItems(
   scenarios: RoutineScenario[],
@@ -106,7 +126,7 @@ interface AppState {
   onboardingCompleted: boolean;
   selectedCategory: CategoryType | null;
   selectedSubcategory: Subcategory | null;
-  history: AnalysisResult[];
+  historyMeta: HistoryMeta[];
   profile: UserProfile;
   account: AccountInfo | null;
   currentAnalysis: AnalysisResult | null;
@@ -138,6 +158,8 @@ interface AppState {
   saveAnalysis: (analysis: AnalysisResult) => void;
   deleteAnalysis: (id: string) => void;
   clearHistory: () => void;
+  loadAnalysis: (id: string) => Promise<void>;
+  initHistoryFromDB: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => void;
   setAccount: (account: AccountInfo | null) => void;
 
@@ -180,7 +202,7 @@ export const useAppStore = create<AppState>()(
       onboardingCompleted: false,
       selectedCategory: null,
       selectedSubcategory: null,
-      history: [],
+      historyMeta: [],
       currentAnalysis: null,
       profile: DEFAULT_PROFILE,
       account: null,
@@ -234,17 +256,42 @@ export const useAppStore = create<AppState>()(
           currentScreen: sub ? "input" : "home",
         }),
       setCurrentAnalysis: (analysis) => set({ currentAnalysis: analysis }),
-      saveAnalysis: (analysis) =>
+      saveAnalysis: (analysis) => {
         set((state) => {
-          const exists = state.history.find((a) => a.id === analysis.id);
+          const exists = state.historyMeta.some((m) => m.id === analysis.id);
           if (exists) return state;
-          return { history: [analysis, ...state.history] };
-        }),
-      deleteAnalysis: (id) =>
+          const meta = toMeta(analysis);
+          const prunedMeta = state.historyMeta.slice(0, HISTORY_MAX_ENTRIES - 1);
+          return { historyMeta: [meta, ...prunedMeta] };
+        });
+        // Fire-and-forget: write full record to IndexedDB
+        idbSave(analysis).then(() =>
+          idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS).catch(() => {}),
+        ).catch(() => {});
+      },
+      deleteAnalysis: (id) => {
         set((state) => ({
-          history: state.history.filter((a) => a.id !== id),
-        })),
-      clearHistory: () => set({ history: [] }),
+          historyMeta: state.historyMeta.filter((m) => m.id !== id),
+        }));
+        idbDelete(id).catch(() => {});
+      },
+      clearHistory: () => {
+        set({ historyMeta: [] });
+        idbDeleteAll().catch(() => {});
+      },
+      loadAnalysis: async (id: string) => {
+        const result = await idbGet(id);
+        if (result) {
+          set({ currentAnalysis: result });
+        }
+      },
+      initHistoryFromDB: async () => {
+        await initAnalysisDB();
+        const meta = await idbGetAllMeta();
+        // Prune stale entries on every init
+        await idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS);
+        set({ historyMeta: meta });
+      },
       updateProfile: (updates) => {
         set((state) => ({
           profile: { ...state.profile, ...updates },
@@ -281,7 +328,7 @@ export const useAppStore = create<AppState>()(
         set({
           isAuthenticated: false,
           account: null,
-          history: [],
+          historyMeta: [],
           profile: DEFAULT_PROFILE,
           cosmeticBag: [],
           scenarios: [],
@@ -384,48 +431,11 @@ export const useAppStore = create<AppState>()(
             }
           }
 
-          // Merge history: local + backend, deduplicate by id, keep local items if conflict
-          let historyQuery = supabase
-            .from("analysis_history")
-            .select("analysis_data")
-            .order("created_at", { ascending: false });
-          if (profileData?.id) {
-            historyQuery = historyQuery.eq("user_id", profileData.id);
-          }
-          const { data: historyData, error: historyError } = await historyQuery;
-          if (historyError) throw historyError;
-
-          const backendHistory = (historyData || []).map(
-            (item: { analysis_data: AnalysisResult }) => item.analysis_data,
-          );
-
-          const localHistory = stateBefore.history || [];
-          const mergedMap = new Map<string, AnalysisResult>();
-
-          // Local items first (guest data wins if conflict)
-          localHistory.forEach((item) => mergedMap.set(item.id, item));
-          // Then backend items
-          backendHistory.forEach((item) => mergedMap.set(item.id, item));
-
-          const mergedHistory = Array.from(mergedMap.values()).sort(
-            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-          );
-
-          set({ history: mergedHistory });
-
-          // Push any local-only items to backend (migration from guest to registered)
-          const backendIds = new Set(backendHistory.map((h) => h.id));
-          const localOnly = localHistory.filter((h) => !backendIds.has(h.id));
-          for (const analysis of localOnly) {
-            await get().syncAnalysisToBackend(analysis);
-          }
-
-          if (localOnly.length > 0) {
-            get().addToast(
-              `Синхронизировано ${localOnly.length} анализа(ов) из локального хранилища`,
-              "success",
-            );
-          }
+          // History is local-only (IndexedDB).
+          // Prune stale entries on every hydration.
+          await idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS);
+          const meta = await idbGetAllMeta();
+          set({ historyMeta: meta });
         } catch (error) {
           if (import.meta.env.DEV) {
             console.error("Failed to hydrate from Supabase:", error);
@@ -433,36 +443,9 @@ export const useAppStore = create<AppState>()(
         }
       },
 
-      syncAnalysisToBackend: async (analysis) => {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) {
-          await offlineQueue.addItem("analysis", analysis);
-          return;
-        }
-
-        if (!offlineQueue.isOnline()) {
-          await offlineQueue.addItem("analysis", analysis);
-          const _tr = (translations as any)[get().profile.language] ?? translations.ru;
-          get().addToast(_tr.offline.analysisSavedLocally, "info");
-          return;
-        }
-
-        try {
-          const { error } = await supabase.from("analysis_history").insert({
-            analysis_data: analysis,
-            user_id: user.id,
-          });
-          if (error) throw new Error(error.message);
-        } catch (error) {
-          if (import.meta.env.DEV) {
-            console.error("Failed to sync analysis to Supabase:", error);
-          }
-          await offlineQueue.addItem("analysis", analysis);
-          const _tr2 = (translations as any)[get().profile.language] ?? translations.ru;
-          get().addToast(_tr2.offline.analysisSyncError, "warning");
-        }
+      syncAnalysisToBackend: async (_analysis: AnalysisResult) => {
+        // NO-OP: analysis history is now stored locally via Zustand persist
+        // This function is kept for API compatibility
       },
 
       syncProfileToBackend: async () => {
@@ -470,65 +453,6 @@ export const useAppStore = create<AppState>()(
         const result = await saveProfileToSupabase(state.profile);
         if (!result.success && import.meta.env.DEV) {
           console.error("Profile sync to Supabase failed:", result.error);
-        }
-      },
-
-      // ═══════════════════════════════════════════════════════════════
-      //  LEGACY: старый syncProfileToBackend заменён на Supabase
-      //  Старый код оставлен для совместимости:
-      // ═══════════════════════════════════════════════════════════════
-      _legacySyncProfileToBackend: async () => {
-        const state = get();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) {
-          return;
-        }
-
-        const profilePayload = {
-          id: user.id,
-          first_name: state.profile.firstName,
-          last_name: state.profile.lastName,
-          age: state.profile.age,
-          gender: state.profile.gender,
-          skin_type: state.profile.skinType,
-          sensitivity: state.profile.sensitivity,
-          concerns: state.profile.concerns,
-          allergies: state.profile.allergies,
-          pregnancy: state.profile.pregnancy,
-          strict_mode: state.profile.strictMode,
-          hair_type: state.profile.hairType,
-          hair_concerns: state.profile.hairConcerns,
-          show_unknown_ingredients: state.profile.showUnknownIngredients,
-          concentration_unit: state.profile.concentrationUnit,
-          show_conflicts: state.profile.showConflicts,
-          language: state.profile.language,
-          theme: state.profile.theme,
-          notifications_enabled: state.profile.notificationsEnabled,
-          app_lock_timeout_minutes: state.profile.appLockTimeoutMinutes ?? 0,
-        };
-
-        if (!offlineQueue.isOnline()) {
-          await offlineQueue.addItem("profile", profilePayload as Record<string, unknown>);
-          const _tr3 = (translations as any)[get().profile.language] ?? translations.ru;
-          get().addToast(_tr3.offline.profileSavedLocally, "info");
-          return;
-        }
-
-        try {
-          const { error } = await supabase
-            .from("profiles")
-            .upsert(profilePayload);
-          if (error) throw new Error(error.message);
-        } catch (error) {
-          if (import.meta.env.DEV) {
-            console.error("Failed to sync profile to backend:", error);
-          }
-          // FIX: Reuse profilePayload — no more duplicate field listing
-          await offlineQueue.addItem("profile", profilePayload as Record<string, unknown>);
-          const _tr4 = (translations as any)[get().profile.language] ?? translations.ru;
-          get().addToast(_tr4.offline.profileSyncError, "warning");
         }
       },
 
@@ -773,7 +697,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "inci-analyzer-storage",
-      version: 3,
+      version: 4,
       migrate: (persistedState: unknown) => {
         const state = (persistedState as Partial<AppState>) || {};
         let scenarios = (state.scenarios || []).map((scenario) => {
@@ -810,8 +734,28 @@ export const useAppStore = create<AppState>()(
           cosmeticBag = scenarios[0].items?.length ? scenarios[0].items : cosmeticBag;
         }
 
+        // Migrate old localStorage history → IndexedDB (one-time)
+        const rawHistory = ((state as any).history || []) as AnalysisResult[];
+        if (rawHistory.length > 0) {
+          // Fire-and-forget: migrate full records to IDB
+          idbMigrate(rawHistory).catch(() => {});
+        }
+        // Build meta from old history for immediate availability
+        const historyMeta = rawHistory
+          .map((r) => ({
+            id: r.id,
+            date: r.date,
+            productType: r.productType ?? "",
+            productTypeRu: r.productTypeRu ?? "",
+            overallScore: r.overallScore ?? 0,
+            algorithmVerdict: r.algorithmVerdict ?? "",
+            rawComposition: r.rawComposition ?? "",
+          }))
+          .slice(0, HISTORY_MAX_ENTRIES);
+
         return {
           ...state,
+          historyMeta,
           scenarios,
           activeScenarioId,
           cosmeticBag,
@@ -824,14 +768,14 @@ export const useAppStore = create<AppState>()(
       },
       partialize: (state) => ({
         onboardingCompleted: state.onboardingCompleted,
-        history: state.history,
-        profile: state.profile,
+        historyMeta: state.historyMeta,
+        profile: { ...state.profile, cosmeticBag: state.profile.cosmeticBag ?? [] },
         privacyAccepted: state.privacyAccepted,
         privacyAcceptedDate: state.privacyAcceptedDate,
         privacyVersion: state.privacyVersion,
         cosmeticBag: state.cosmeticBag,
         scenarios: state.scenarios,
-        activeScenarioId: state.activeScenarioId,
+        activeScenarioId: state.activeScenarioId ?? '',
         subscriptionTier: state.subscriptionTier,
         subscriptionExpiry: state.subscriptionExpiry,
       }),

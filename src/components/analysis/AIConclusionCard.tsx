@@ -10,9 +10,29 @@ export function AIConclusionCard() {
 
   if (!currentAnalysis) return null;
 
-  const aiText = currentAnalysis.structuredReport?.conclusion || currentAnalysis.aiConclusion || null;
-  const isFallback = !aiText;
+  const rawConclusion = currentAnalysis.structuredReport?.conclusion || currentAnalysis.aiConclusion || null;
+  const isFallback = !rawConclusion;
   const isAiLoading = false;
+
+  // Resolve i18n keys in conclusion (e.g. "cosmeticBag.reportConclusionBad:3")
+  const resolveConclusion = (text: string | null): string | null => {
+    if (!text) return text;
+    if (!text.startsWith("cosmeticBag.")) return text;
+    const colonIdx = text.indexOf(":", "cosmeticBag.".length);
+    if (colonIdx === -1) {
+      const resolved = t(text);
+      return typeof resolved === "string" && resolved !== text ? resolved : text;
+    }
+    const key = text.slice(0, colonIdx);
+    const param = text.slice(colonIdx + 1);
+    const template = t(key);
+    if (typeof template !== "string" || template === key) return text;
+    return template
+      .replace("{{count}}", param)
+      .replace("{{productType}}", param);
+  };
+
+  const aiText = resolveConclusion(rawConclusion);
 
   return (
     <div className="mx-4 mt-3 bg-surface-secondary/50 border border-primary/10 rounded-2xl p-5 shadow-sm relative overflow-hidden group">

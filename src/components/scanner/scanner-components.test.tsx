@@ -348,8 +348,9 @@ describe('PhotoScannerModal', () => {
   it('shows tips and hints', () => {
     render(<PhotoScannerModal {...mockProps} />);
 
-    // Should show helpful tips
-    expect(screen.getByText('photoScanner.hint')).toBeTruthy();
+    // Should show helpful tips (may appear more than once)
+    const hints = screen.getAllByText('photoScanner.hint');
+    expect(hints.length).toBeGreaterThanOrEqual(1);
   });
 
   it('has proper styling classes', () => {

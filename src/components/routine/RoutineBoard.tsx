@@ -21,11 +21,23 @@ const PRODUCT_TYPE_META: Record<ProductType, { bg: string; text: string; border:
   mask:      { bg: 'bg-emerald-50',text:'text-emerald-700',border:'border-emerald-200',dot: 'bg-emerald-400' },
   spf:       { bg: 'bg-orange-50',text:'text-orange-700',border:'border-orange-200', dot: 'bg-orange-400' },
   other:     { bg: 'bg-gray-50',  text: 'text-gray-700',  border: 'border-gray-200',  dot: 'bg-gray-400' },
+  shampoo:     { bg: 'bg-teal-50', text: 'text-teal-700', border: 'border-teal-200', dot: 'bg-teal-400' },
+  conditioner: { bg: 'bg-lime-50', text: 'text-lime-700', border: 'border-lime-200', dot: 'bg-lime-400' },
+  hair_mask:   { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-400' },
+  hair_oil:    { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200', dot: 'bg-yellow-400' },
+  hair_serum:  { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200', dot: 'bg-indigo-400' },
+  leave_in:    { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', dot: 'bg-purple-400' },
+  scalp_care:  { bg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200', dot: 'bg-pink-400' },
+  hair_spf:    { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200', dot: 'bg-red-400' },
+  styling:     { bg: 'bg-stone-50', text: 'text-stone-700', border: 'border-stone-200', dot: 'bg-stone-400' },
+  scalp_scrub: { bg: 'bg-zinc-50', text: 'text-zinc-700', border: 'border-zinc-200', dot: 'bg-zinc-400' },
 };
 
 const ROUTINE_ORDER: Record<ProductType, number> = {
   cleanser: 1, toner: 2, essence: 3, ampoule: 4, serum: 5,
   eye_cream: 6, mask: 7, cream: 8, spf: 9, other: 10,
+  shampoo: 1, conditioner: 2, hair_mask: 3, hair_oil: 4, hair_serum: 5,
+  leave_in: 6, scalp_care: 7, hair_spf: 8, styling: 9, scalp_scrub: 0,
 };
 
 interface Props { routineType: RoutineType; onAddProduct: () => void; lang: string; }
@@ -96,7 +108,7 @@ export function RoutineBoard({ routineType, onAddProduct, lang }: Props) {
 
   const waitTime = (idx: number): string => {
     if (idx === 0) return String(t('cosmeticBag.boardWaitZero'));
-    const mins: Record<ProductType, number> = { cleanser:0, toner:1, essence:2, ampoule:2, serum:3, eye_cream:2, mask:5, cream:2, spf:5, other:2 };
+    const mins: Record<ProductType, number> = { cleanser:0, toner:1, essence:2, ampoule:2, serum:3, eye_cream:2, mask:5, cream:2, spf:5, other:2, shampoo:0, conditioner:1, hair_mask:3, hair_oil:0, hair_serum:0, leave_in:0, scalp_care:0, hair_spf:0, styling:0, scalp_scrub:0 };
     const m = mins[items[idx]?.productType] ?? 2;
     if (m === 0) return String(t('cosmeticBag.boardWaitZero'));
     return String(t('cosmeticBag.boardWaitTime')).replace('{{min}}', String(m));

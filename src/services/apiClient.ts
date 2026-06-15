@@ -436,7 +436,7 @@ export async function exportMyData(): Promise<void> {
   if (progressError) throw new Error(`Failed to fetch progress: ${progressError.message}`);
 
   const { data: profileData, error: profileError } = await supabase
-    .from("profiles")
+    .from("user_profiles")
     .select("*");
   if (profileError) throw new Error(`Failed to fetch profile: ${profileError.message}`);
 
@@ -444,7 +444,7 @@ export async function exportMyData(): Promise<void> {
     exportedAt: new Date().toISOString(),
     localState,
     progressEntries: progressData || [],
-    profiles: profileData || [],
+    userProfiles: profileData || [],
   };
 
   const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });

@@ -4,6 +4,16 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/common';
 import './index.css';
+import { loadCosingData } from './services/cosingLoader';
+import { initAnalysisDB } from './services/analysisDb';
+
+// Start loading the COSING ingredient database immediately.
+// It loads asynchronously in the background — by the time the user
+// reaches the analysis screen, the 100k-entry cache is ready.
+loadCosingData();
+
+// Initialize IndexedDB for analysis history (non-blocking).
+initAnalysisDB().catch(() => {});
 
 declare global {
   interface Window {

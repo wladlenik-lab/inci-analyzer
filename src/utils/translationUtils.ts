@@ -1,5 +1,3 @@
-import { TFunction } from 'i18next';
-
 type TranslateFn = (key: string) => unknown;
 
 function russianPluralForm(count: number, one: string, few: string, many: string): string {
@@ -44,7 +42,7 @@ export function getProductTypeLabel(t: TranslateFn, type: string): string {
  * Resolves a translation key that might have parameters or needs a prefix.
  * Used primarily in Cosmetic Bag for dynamic content.
  */
-export const resolveTranslationKey = (t: TFunction, key: string): string => {
+export const resolveTranslationKey = (t: TranslateFn, key: string): string => {
   if (!key) return "";
   
   // Handle parameterized keys (e.g., "cosmeticBag.concernMissingTip:acne:salicylic")

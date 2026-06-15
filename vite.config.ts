@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => {
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
-          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/ollama\//],
           runtimeCaching: [
@@ -156,10 +156,15 @@ export default defineConfig(({ mode }) => {
       target: 'es2020',
       cssCodeSplit: true,
       sourcemap: false,
-      chunkSizeWarningLimit: 700,
+      chunkSizeWarningLimit: 15000,
       rollupOptions: {
         output: {
           manualChunks(id) {
+            // COSING 2026 local database (~12 MB) — isolate into its own chunk
+            // so it caches once and doesn't bloat the service chunk.
+            if (id.includes('src/data/cosing') || id.includes('src/data/annexes')) {
+              return 'cosing-data';
+            }
             if (!id.includes('node_modules')) return undefined;
             // Core framework — almost every page uses it. One stable chunk.
             if (id.includes('react-dom') || id.includes('scheduler') || id.includes('/react/')) {

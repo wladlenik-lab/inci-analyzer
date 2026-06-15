@@ -52,7 +52,7 @@ export interface Ingredient {
   name: string;
   russianName?: string;
   englishName?: string;
-  rating: "good" | "warning" | "bad" | "unknown";
+  rating: "good" | "warning" | "bad" | "unknown" | "neutral";
   functions: string[];
   functionsEn?: string[];
   concentration: string;

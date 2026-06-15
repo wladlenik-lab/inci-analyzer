@@ -66,17 +66,13 @@ Deno.serve(async (req) => {
     const { error: progressErr } = await adminClient.from('progress_entries').delete().eq('user_id', user.id);
     if (progressErr) errors.push(`progress_entries: ${progressErr.message}`);
 
-    // Delete analysis history
-    const { error: historyErr } = await adminClient.from('analysis_history').delete().eq('user_id', user.id);
-    if (historyErr) errors.push(`analysis_history: ${historyErr.message}`);
+    // Delete shared analyses
+    const { error: sharedErr } = await adminClient.from('shared_analysis').delete().eq('created_by', user.id);
+    if (sharedErr) errors.push(`shared_analysis: ${sharedErr.message}`);
 
-    // Delete payments
-    const { error: paymentsErr } = await adminClient.from('payments').delete().eq('user_id', user.id);
-    if (paymentsErr) errors.push(`payments: ${paymentsErr.message}`);
-
-    // Delete profile
-    const { error: profileErr } = await adminClient.from('profiles').delete().eq('id', user.id);
-    if (profileErr) errors.push(`profiles: ${profileErr.message}`);
+    // Delete user profile
+    const { error: profileErr } = await adminClient.from('user_profiles').delete().eq('user_id', user.id);
+    if (profileErr) errors.push(`user_profiles: ${profileErr.message}`);
 
     // If any data deletions failed, do NOT delete the auth user —
     // this preserves the ability to retry and ensures GDPR compliance

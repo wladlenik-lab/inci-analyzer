@@ -18,7 +18,7 @@ export type IngredientCategory =
   | "moisturizer"
   | "other";
 
-export type IngredientRating = "good" | "warning" | "bad" | "unknown";
+export type IngredientRating = "good" | "warning" | "bad" | "unknown" | "neutral";
 
 export interface SkinTypeFit {
   oily: number;      // +1 = beneficial, 0 = neutral, -1 = harmful
@@ -42,6 +42,7 @@ export interface HairTypeFit {
   wavy: number;
   curly: number;
   coily: number;
+  damaged?: number;  // optional for protein treatment
 }
 
 export interface ScalpTypeFit {
@@ -110,4 +111,12 @@ export interface LegacyIngredientDBEntry {
   typicalConcentration: string;
   notes: string;
   aliases?: string[];
+}
+
+export interface SearchFilters {
+  category?: IngredientCategory;
+  pregnancySafe?: boolean;
+  fungalAcneSafe?: boolean;
+  comedogenicMax?: number;
+  rating?: IngredientRating;
 }

@@ -72,18 +72,31 @@ vi.mock('./components/pwa/UpdateBanner', () => ({
 }));
 
 // Mock store
-vi.mock('./store', () => ({
-  useAppStore: () => ({
-    onboardingCompleted: true,
-    profile: {
-      appLockEnabled: false,
-      appLockPinHash: '',
-      appLockTimeoutMinutes: 0,
-    },
-    isAuthenticated: false,
-    onLogin: vi.fn(),
-  }),
-}));
+vi.mock('./store', () => {
+  const persist = {
+    onHydrate: vi.fn(() => vi.fn()),
+    onFinishHydration: vi.fn(() => vi.fn()),
+    setOptions: vi.fn(),
+    rehydrate: vi.fn(),
+    hasHydrated: vi.fn(() => true),
+  };
+  return {
+    useAppStore: Object.assign(
+      () => ({
+        onboardingCompleted: true,
+        profile: {
+          appLockEnabled: false,
+          appLockPinHash: '',
+          appLockTimeoutMinutes: 0,
+        },
+        isAuthenticated: false,
+        onLogin: vi.fn(),
+        initHistoryFromDB: vi.fn().mockResolvedValue(undefined),
+      }),
+      { persist },
+    ),
+  };
+});
 
 // Mock hooks
 vi.mock('./hooks', () => ({

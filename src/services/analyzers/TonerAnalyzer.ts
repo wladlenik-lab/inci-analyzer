@@ -259,10 +259,15 @@ function analyzeTonerType(ingredients: Ingredient[]): {
   };
   
   // Проверяем каждый тип
-  const hasAcids = ingredients.some(ing => 
-    TONER_TYPES.exfoliating.keywords.some(k => ing.name.toLowerCase().includes(k))
-  );
-  
+  // True exfoliating acids (AHA/BHA/PHA) — not pH buffers like citric acid
+  const hasTrueExfoliatingAcids = ingredients.some(ing => {
+    const name = ing.name.toLowerCase();
+    return ['glycolic', 'salicylic', 'lactic', 'mandelic', 'aha', 'bha', 'pha'].some(k => name.includes(k));
+  });
+  const hasCitricAcid = ingredients.some(ing => ing.name.toLowerCase().includes('citric acid'));
+  // Citric acid alone = pH buffer, not exfoliating
+  const hasAcids = hasTrueExfoliatingAcids || (hasCitricAcid && hasTrueExfoliatingAcids);
+
   const hasHydrators = ingredients.filter(ing => 
     TONER_TYPES.hydrating.keywords.some(k => ing.name.toLowerCase().includes(k))
   ).length;
@@ -275,7 +280,7 @@ function analyzeTonerType(ingredients: Ingredient[]): {
     TONER_TYPES.soothing.keywords.some(k => ing.name.toLowerCase().includes(k))
   );
   
-  result.isExfoliating = hasAcids;
+  result.isExfoliating = hasTrueExfoliatingAcids;
   result.isHydrating = hasHydrators >= 2;
   result.isAstringent = hasAstringent;
   result.isSoothing = hasSoothers;
@@ -284,11 +289,13 @@ function analyzeTonerType(ingredients: Ingredient[]): {
   const hasPhBalancing = ingredients.some(ing =>
     TONER_TYPES.ph_balancing.keywords.some(k => ing.name.toLowerCase().includes(k))
   );
-  result.isPhBalancing = hasPhBalancing;
+  result.isPhBalancing = hasPhBalancing || hasCitricAcid;
 
   // Определяем primary
-  if (hasAcids) {
+  if (hasTrueExfoliatingAcids) {
     result.primary = 'exfoliating';
+  } else if (hasCitricAcid && !hasTrueExfoliatingAcids) {
+    result.primary = 'ph_balancing'; // Citric acid alone = pH buffer
   } else if (hasAstringent) {
     result.primary = 'astringent';
   } else if (hasSoothers && !result.isHydrating) {

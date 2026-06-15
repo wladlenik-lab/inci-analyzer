@@ -48,3 +48,16 @@ Thumbs.db
 .env.*
 .env.backup
 !.env.example
+
+# Screenshots and temp images
+screenshot-*.png
+cosing-page*.png
+
+# Temp data dumps
+data/cosing-raw-*.json
+data/.cache-obf-*.json
+
+# Temp outputs
+cov*.txt
+test-results.txt
+TASK*.md

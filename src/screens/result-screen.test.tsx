@@ -46,6 +46,7 @@ vi.mock('../store', () => ({
     addToCosmeticBag: vi.fn(),
     addToast: vi.fn(),
     saveAnalysis: vi.fn(),
+    loadAnalysis: vi.fn().mockResolvedValue(undefined),
     shareAnalysis: vi.fn(),
   }),
 }));
@@ -88,11 +89,17 @@ vi.mock('../components/analysis', () => ({
   HairWeatherCard: () => <div data-testid="hair-weather-card">Hair Weather</div>,
   HiddenPitfallsCard: () => <div data-testid="hidden-pitfalls-card">Hidden Pitfalls</div>,
   ScoreExplanationBanner: () => <div data-testid="score-explanation-banner">Score Explanation</div>,
+  ProductRatingSection: () => <div data-testid="product-rating-section">Product Rating</div>,
+  ExpertTipCard: () => <div data-testid="expert-tip-card">Expert Tip</div>,
 }));
 
 // Mock services
 vi.mock('../services', () => ({
   saveSharedAnalysis: vi.fn(),
+}));
+
+vi.mock('../services/analysisDb', () => ({
+  getAnalysis: vi.fn().mockResolvedValue(null),
 }));
 
 describe('ResultScreen', () => {

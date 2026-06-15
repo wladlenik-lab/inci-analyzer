@@ -6,7 +6,6 @@ import { SharedAnalysisScreen } from './SharedAnalysisScreen';
 
 vi.mock('../store', () => ({
   useAppStore: vi.fn(() => ({
-    history: [],
     setCurrentAnalysis: vi.fn(),
     isAuthenticated: false,
     profile: { language: 'ru' },
@@ -14,6 +13,9 @@ vi.mock('../store', () => ({
 }));
 vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('../services', () => ({ getSharedAnalysisById: vi.fn(async () => null) }));
+vi.mock('../services/analysisDb', () => ({
+  getAnalysis: vi.fn().mockResolvedValue(null),
+}));
 
 const navigate = vi.fn();
 const params: Record<string, string> = { id: 'abc' };

@@ -15,7 +15,7 @@ export function IngredientsList() {
   const navigate = useNavigate();
 
   const [showIngredients, setShowIngredients] = useState(false);
-  const [filter, setFilter] = useState<"all" | "good" | "warning" | "bad" | "unknown">("all");
+  const [filter, setFilter] = useState<"all" | "good" | "warning" | "bad" | "unknown" | "neutral">("all");
   const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
   const [selectedIngredient, setSelectedIngredient] = useState<IngredientDBEntry | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -46,6 +46,7 @@ export function IngredientsList() {
     warning: visibleIngredients.filter((i) => i.rating === "warning").length,
     bad: visibleIngredients.filter((i) => i.rating === "bad").length,
     unknown: visibleIngredients.filter((i) => i.rating === "unknown").length,
+    neutral: visibleIngredients.filter((i) => i.rating === "neutral").length,
   };
 
   return (
@@ -85,10 +86,16 @@ export function IngredientsList() {
                 <XCircle size={12} className="mr-1" /> {stats.bad}{" "}
                 {t("result.bad")}
               </div>
+              {(stats.unknown > 0 || stats.neutral > 0) && (
+                <div className="bg-status-unknown-light text-[#666666] px-2 py-1 rounded-md font-sans text-[12px] flex items-center">
+                  <span className="mr-1">?</span> {stats.unknown + stats.neutral}{" "}
+                  {t("result.unknown")}
+                </div>
+              )}
             </div>
 
             <div className="mb-3">
-              <Select.Root value={filter} onValueChange={(v: "all" | "good" | "warning" | "bad" | "unknown") => setFilter(v)}>
+              <Select.Root value={filter} onValueChange={(v: "all" | "good" | "warning" | "bad" | "unknown" | "neutral") => setFilter(v)}>
                 <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-[15px] text-[13px] leading-none h-[35px] gap-[5px] bg-white text-primary shadow-[0_2px_10px] shadow-black/10 hover:bg-gray-50 focus:shadow-[0_0_0_2px] focus:shadow-black data-[placeholder]:text-primary outline-none">
                   <Select.Value placeholder={t("result.filterAll")} />
                   <Select.Icon className="text-primary">
@@ -101,7 +108,7 @@ export function IngredientsList() {
                       <ChevronDown size={14} className="rotate-180" />
                     </Select.ScrollUpButton>
                     <Select.Viewport className="p-[5px]">
-                      {["all", "good", "warning", "bad", "unknown"].map((f) => (
+                      {["all", "good", "warning", "bad", "unknown", "neutral"].map((f) => (
                         <Select.Item
                           key={f}
                           value={f}
@@ -116,6 +123,8 @@ export function IngredientsList() {
                               ? t("result.filterWarning")
                               : f === "bad"
                               ? t("result.filterBad")
+                              : f === "neutral"
+                              ? t("result.filterNeutral") || "Neutral"
                               : t("result.filterUnknown")}
                           </Select.ItemText>
                           <Select.ItemIndicator className="absolute left-[0] w-[25px] inline-flex items-center justify-center">

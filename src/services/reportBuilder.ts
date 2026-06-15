@@ -34,6 +34,8 @@ export function generateStructuredReport(
 ): StructuredReport {
   const findings: StructuredReportFinding[] = [];
   const dbMatches = ingredients.map((i) => dbMap.get(cleanNameLocal(i.name)) ?? null);
+  const overallScore = ingredients.reduce((acc, ing) => acc + (ing.rating === 'good' ? 1 : ing.rating === 'bad' ? -2 : 0), 0) / ingredients.length;
+
 
   // 1. Actives & Findings
   const actives = dbMatches.filter((db) => db && db.category === "active" && db.rating === "good");
@@ -77,7 +79,7 @@ export function generateStructuredReport(
   }
 
   const irritants = dbMatches.filter((db) => db && (db.rating === "bad" || db.category === "surfactant"));
-  if (irritants.length > 0) {
+  if (irritants.length > 0 && overallScore < 0.5) {
     findings.push({
       icon: "❌",
       name: "cosmeticBag.reportIrritants",
@@ -86,7 +88,7 @@ export function generateStructuredReport(
   }
 
   const warns = dbMatches.filter((db) => db && db.rating === "warning");
-  if (warns.length > 0) {
+  if (warns.length > 2 && overallScore < 0.7) {
     findings.push({
       icon: "⚠️",
       name: "cosmeticBag.reportWarnings",
@@ -243,9 +245,26 @@ export function generateProductProfile(
   ).length;
   const totalKnown = dbMatches.length || 1;
 
+  // Build a descriptive archetype label from detected actions
+  const actionLabels = actions.map(a => a.labelRu);
+  const primaryAction = actionLabels[0] || '';
+  const archetypeMap: Record<string, string> = {
+    serum: primaryAction ? `Сыворотка: ${primaryAction}` : 'Активная сыворотка',
+    cream: primaryAction ? `Крем: ${primaryAction}` : 'Увлажняющий крем',
+    toner: primaryAction ? `Тонер: ${primaryAction}` : 'Балансирующий тонер',
+    spf: 'Солнцезащитное средство',
+    mask: primaryAction ? `Маска: ${primaryAction}` : 'Интенсивная маска',
+    eye_cream: 'Крем для контура глаз',
+    cleanser: 'Очищающее средство',
+    exfoliant: 'Отшелушивающее средство',
+    essence: primaryAction ? `Эссенция: ${primaryAction}` : 'Активная эссенция',
+    retinol: 'Ретинол-средство',
+  };
+  const archetypeLabel = archetypeMap[productType] || (primaryAction ? `${productType}: ${primaryAction}` : productType);
+
   return {
-    archetype: productType,
-    archetypeLabelRu: productType,
+    archetype: archetypeLabel,
+    archetypeLabelRu: archetypeLabel,
     oneLiner: actions.length > 0 ? `cosmeticBag.reportOneLiner:${actions[0].labelRu}` : "cosmeticBag.reportUniversal",
     actions,
     flags,
@@ -295,7 +314,7 @@ export function generateNextSteps(ingredients: Ingredient[], productType: string
   const hasAcid = ingredients.some(
     (i) => i.name.toLowerCase().includes("acid") && !i.name.toLowerCase().includes("hyaluronic") && !i.name.toLowerCase().includes("amino"),
   );
-  const hasSPF = ingredients.some((i) => i.functions.includes("uv_protection"));
+  const hasSPF = ingredients.some((i) => (i.functions || []).includes("uv_protection"));
   const hasNiacinamide = ingredients.some((i) => i.name.toLowerCase().includes("niacinamide"));
 
   if (hasRetinoid) {

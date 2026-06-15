@@ -12,10 +12,9 @@ export function OverallScoreCard() {
   if (!currentAnalysis) return null;
 
   const resolveKey = (key: string): string => {
-    if (!key.startsWith("cosmeticBag.")) return key;
-    const subKey = key.slice("cosmeticBag.".length) as any;
-    const result = t(subKey);
-    return typeof result === "string" ? result : key;
+    if (!key) return key;
+    const result = t(key);
+    return typeof result === "string" && result !== key ? result : key;
   };
 
   const getScoreColor = (score: number) => {

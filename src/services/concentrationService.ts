@@ -8,6 +8,7 @@
  */
 
 import { Ingredient } from "../types";
+import { parseDeclaredConcentration } from "../utils/inciParser";
 
 export interface EstimatedConcentration {
   ingredient: string;
@@ -18,10 +19,8 @@ export interface EstimatedConcentration {
 }
 
 /**
- * Оценка концентрации по позиции в списке
- * 
- * @param ingredients Список ингредиентов
- * @param totalCount Общее количество ингредиентов
+ * Оценка концентрации ингредиентов.
+ * Приоритет: 1) явно заявленная концентрация из состава, 2) позиция в INCI-списке
  */
 export function estimateConcentrationByPosition(
   ingredients: Ingredient[],
@@ -33,7 +32,27 @@ export function estimateConcentrationByPosition(
     let confidence: 'high' | 'medium' | 'low' = 'low';
     let range = '';
 
-    // Базовая эвристика для косметических продуктов
+    // 1. Если есть явно заявленная концентрация — используем её (высокая точность)
+    const declared = parseDeclaredConcentration(ing.concentration);
+    if (declared !== null) {
+      estimatedPct = declared;
+      confidence = 'high';
+      // Build range from value
+      if (declared >= 50) range = '>50%';
+      else if (declared >= 10) range = '10-30%';
+      else if (declared >= 3) range = '3-10%';
+      else if (declared >= 1) range = '1-5%';
+      else range = '<1%';
+      return {
+        ingredient: ing.name,
+        position: ing.position,
+        estimatedPct,
+        confidence,
+        range,
+      };
+    }
+
+    // 2. Fallback: эвристика по позиции в INCI-списке
     if (pos === 1) {
       estimatedPct = 70; // Обычно вода или основной растворитель
       confidence = 'high';

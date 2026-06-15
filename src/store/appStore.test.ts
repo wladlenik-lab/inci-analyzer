@@ -41,6 +41,26 @@ vi.mock('../services/profileSyncService', () => ({
   syncProfile: vi.fn(),
 }));
 
+vi.mock('../services/analysisDb', () => ({
+  initAnalysisDB: vi.fn().mockResolvedValue(undefined),
+  saveAnalysis: vi.fn().mockResolvedValue(undefined),
+  getAnalysis: vi.fn().mockResolvedValue(null),
+  getAllMeta: vi.fn().mockResolvedValue([]),
+  deleteAnalysis: vi.fn().mockResolvedValue(undefined),
+  deleteAllAnalyses: vi.fn().mockResolvedValue(undefined),
+  pruneEntries: vi.fn().mockResolvedValue([]),
+  migrateFromLocalStorage: vi.fn().mockResolvedValue(undefined),
+  toMeta: (r: any) => ({
+    id: r.id,
+    date: r.date,
+    productType: r.productType,
+    productTypeRu: r.productTypeRu ?? '',
+    overallScore: r.overallScore,
+    algorithmVerdict: r.algorithmVerdict ?? '',
+    rawComposition: r.rawComposition ?? '',
+  }),
+}));
+
 import { useAppStore } from './appStore';
 
 describe('appStore — basic actions', () => {
@@ -93,35 +113,35 @@ describe('appStore — basic actions', () => {
     expect(useAppStore.getState().currentScreen).toBe('input');
   });
 
-  it('saveAnalysis adds to history', () => {
-    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', overallScore: 8 } as any;
+  it('saveAnalysis adds to historyMeta', () => {
+    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
     useAppStore.getState().saveAnalysis(analysis);
-    expect(useAppStore.getState().history.length).toBe(1);
-    expect(useAppStore.getState().history[0].id).toBe('a1');
+    expect(useAppStore.getState().historyMeta.length).toBe(1);
+    expect(useAppStore.getState().historyMeta[0].id).toBe('a1');
   });
 
   it('saveAnalysis does not duplicate same id', () => {
-    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', overallScore: 8 } as any;
+    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
     useAppStore.getState().saveAnalysis(analysis);
     useAppStore.getState().saveAnalysis(analysis);
-    expect(useAppStore.getState().history.length).toBe(1);
+    expect(useAppStore.getState().historyMeta.length).toBe(1);
   });
 
   it('deleteAnalysis removes by id', () => {
-    const a1 = { id: 'a1', date: new Date().toISOString(), productType: 'serum', overallScore: 8 } as any;
-    const a2 = { id: 'a2', date: new Date().toISOString(), productType: 'cream', overallScore: 7 } as any;
+    const a1 = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
+    const a2 = { id: 'a2', date: new Date().toISOString(), productType: 'cream', productTypeRu: 'Крем', overallScore: 7 } as any;
     useAppStore.getState().saveAnalysis(a1);
     useAppStore.getState().saveAnalysis(a2);
     useAppStore.getState().deleteAnalysis('a1');
-    expect(useAppStore.getState().history.length).toBe(1);
-    expect(useAppStore.getState().history[0].id).toBe('a2');
+    expect(useAppStore.getState().historyMeta.length).toBe(1);
+    expect(useAppStore.getState().historyMeta[0].id).toBe('a2');
   });
 
-  it('clearHistory empties history', () => {
-    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', overallScore: 8 } as any;
+  it('clearHistory empties historyMeta', () => {
+    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
     useAppStore.getState().saveAnalysis(analysis);
     useAppStore.getState().clearHistory();
-    expect(useAppStore.getState().history.length).toBe(0);
+    expect(useAppStore.getState().historyMeta.length).toBe(0);
   });
 
   it('updateProfile merges updates', () => {

@@ -170,8 +170,8 @@ Deno.serve(async (req) => {
 
         // Find user by telegram_id
         const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select('id, subscription_expiry')
+          .from('user_profiles')
+          .select('user_id, subscription_expiry')
           .eq('telegram_id', telegramUserId)
           .single();
 
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
           console.error('Supabase profile lookup error:', profileError.message);
         }
 
-        const userId = profileData?.id;
+        const userId = profileData?.user_id;
 
         if (userId) {
           // Grant premium based on invoice_payload
@@ -196,12 +196,12 @@ Deno.serve(async (req) => {
           const expiry = new Date(baseDate);
           expiry.setMonth(expiry.getMonth() + monthsToAdd);
 
-          const { error: updateError } = await supabase.from('profiles').update({
+          const { error: updateError } = await supabase.from('user_profiles').update({
             is_premium: true,
             subscription_tier: payload.includes('premium') ? 'premium' : 'pro',
             subscription_expiry: expiry.toISOString(),
             updated_at: nowIso,
-          }).eq('id', userId);
+          }).eq('user_id', userId);
 
           if (updateError) {
             console.error('Supabase profile update error:', updateError.message);

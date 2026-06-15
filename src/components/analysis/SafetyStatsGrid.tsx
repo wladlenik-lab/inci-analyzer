@@ -16,7 +16,7 @@ export function SafetyStatsGrid() {
     good: visibleIngredients.filter((i) => i.rating === "good").length,
     warning: visibleIngredients.filter((i) => i.rating === "warning").length,
     bad: visibleIngredients.filter((i) => i.rating === "bad").length,
-    unknown: visibleIngredients.filter((i) => i.rating === "unknown").length,
+    unknown: visibleIngredients.filter((i) => i.rating === "unknown" || i.rating === "neutral").length,
   };
 
   return (

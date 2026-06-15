@@ -16,7 +16,7 @@ vi.mock('../../store', () => ({
   useAppStore: vi.fn(() => ({
     profile: { language: 'ru' },
     currentAnalysis: null,
-    history: [],
+    historyMeta: [],
     cosmeticBag: [],
   })),
 }));

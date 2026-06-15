@@ -24,7 +24,7 @@ const fetchProgressEntries = Services.fetchProgressEntries as unknown as ReturnT
 const baseProfile = { language: 'ru' } as any;
 const baseStore = {
   addToast: vi.fn(),
-  history: [
+  historyMeta: [
     { id: 'a1', productTypeRu: 'Крем', date: new Date().toISOString() },
   ],
   profile: baseProfile,

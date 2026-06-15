@@ -61,7 +61,7 @@ export interface SearchFilters {
   fungalAcneSafe?: boolean;
   spiritApproved?: boolean;
   comedogenicMax?: number;
-  rating?: "good" | "warning" | "bad";
+  rating?: "good" | "warning" | "bad" | "unknown" | "neutral";
 }
 
 export async function advancedSearchIngredients(

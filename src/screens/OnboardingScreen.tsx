@@ -5,7 +5,7 @@ import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../constants/legal';
-import { HairType, HairThickness, HairPorosity, ScalpType, SkinType, HairConcern } from '../types';
+import { HairType, HairThickness, HairDensity, HairPorosity, ScalpType, SkinType, HairConcern } from '../types';
 
 // Component to render legal document with proper formatting
 function LegalDocument({ content }: { content: string }) {
