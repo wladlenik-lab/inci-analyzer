@@ -33,22 +33,20 @@ describe('OnboardingScreen', () => {
   });
 
   it('skips to last slide and enforces acceptance before finishing', () => {
-    const { container } = render(<OnboardingScreen />);
+    render(<OnboardingScreen />);
 
-    // Skip to last slide — the skip button has absolute positioning at top-right
-    const skipBtn = container.querySelector('button.absolute.right-4');
-    if (!skipBtn) throw new Error('Skip button not found');
-    fireEvent.click(skipBtn);
+    // Skip to last slide
+    fireEvent.click(screen.getByText('onboarding.skip'));
 
-    // Try to finish without checkboxes
-    fireEvent.click(screen.getByText('onboarding.next'));
+    // On the last slide the CTA reads "start"; try to finish without checkboxes
+    fireEvent.click(screen.getByText('onboarding.start'));
     expect(addToast).toHaveBeenCalledWith('onboarding.acceptTermsAlert', 'warning');
 
     // Check all 3 checkboxes
     const boxes = screen.getAllByRole('checkbox');
     boxes.forEach((box) => fireEvent.click(box));
 
-    fireEvent.click(screen.getByText('onboarding.next'));
+    fireEvent.click(screen.getByText('onboarding.start'));
     expect(completeOnboarding).toHaveBeenCalled();
   });
 
