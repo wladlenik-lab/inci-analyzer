@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ChevronDown, Check, Scissors, Heart, AlertCircle, Plus, X } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
+import { HairConcernsModal } from '../modals/HairConcernsModal';
 import type {
   UserProfile,
   HairType,
@@ -48,6 +50,7 @@ function curlOptionsForHairType(hairType?: HairType): CurlType[] {
  * color treated toggle, hair concerns chips.
  */
 export function HairProfileSection({ profile, updateProfile, t }: Props) {
+  const [concernsModalOpen, setConcernsModalOpen] = useState(false);
   const curlOptions = curlOptionsForHairType(profile.hairType);
   const showCurlType = curlOptions.length > 0;
 
@@ -379,17 +382,8 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             ))}
             <button
               onClick={() => {
-                // Открыть модал для выбора проблем
-                const availableConcerns = Object.keys(HAIR_CONCERN_LABELS).filter(
-                  c => !(profile.hairConcerns || []).includes(c as HairConcern)
-                ) as HairConcern[];
-                
-                if (availableConcerns.length > 0) {
-                  // Добавляем первую доступную проблему (в реальном UI будет модал)
-                  updateProfile({
-                    hairConcerns: [...(profile.hairConcerns || []), availableConcerns[0]]
-                  });
-                }
+                if (navigator.vibrate) navigator.vibrate(10);
+                setConcernsModalOpen(true);
               }}
               className="border-[1.5px] border-dashed border-primary rounded-full px-3 py-1.5 flex items-center gap-1 active:bg-primary-light transition-colors hover:bg-primary-light/50"
             >
@@ -402,6 +396,17 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
         </div>
 
       </div>
+
+      <HairConcernsModal
+        open={concernsModalOpen}
+        onClose={() => setConcernsModalOpen(false)}
+        initialConcerns={profile.hairConcerns || []}
+        onSave={(hairConcerns) => {
+          updateProfile({ hairConcerns });
+          setConcernsModalOpen(false);
+        }}
+        t={t}
+      />
     </div>
   );
 }
