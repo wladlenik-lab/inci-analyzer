@@ -27,8 +27,9 @@ export interface WeeklyDay {
 }
 
 const PREGNANCY_UNSAFE = [
-  "retinol", "tretinoin", "adapalene", "tazarotene", "isotretinoin",
-  "salicylic acid", "benzoyl peroxide", "hydroquinone", "avobenzone",
+  "retinol", "retinal", "retinaldehyde", "retinyl", "retinoic acid",
+  "tretinoin", "adapalene", "tazarotene", "isotretinoin",
+  "salicylic acid", "benzoyl peroxide", "hydroquinone",
 ];
 
 const CONFLICT_PAIRS = [
@@ -111,7 +112,10 @@ function checkPregnancy(items: CosmeticBagItem[], pregnancy: boolean): ProfileWa
   if (!pregnancy) return [];
   const warnings: ProfileWarning[] = [];
   for (const item of items) {
-    const raw = (item.rawComposition || "").toLowerCase();
+    const raw = [
+      item.rawComposition || "",
+      ...item.ingredients.map(ing => ing.name),
+    ].join(" ").toLowerCase();
     for (const unsafe of PREGNANCY_UNSAFE) {
       if (raw.includes(unsafe)) {
         warnings.push({
