@@ -12,14 +12,23 @@ interface QuickPromptsProps {
   skinType?: string;
 }
 
-export const QuickPrompts: React.FC<QuickPromptsProps> = ({ 
+const SKIN_TYPE_GENITIVE: Record<string, string> = {
+  oily: 'жирной',
+  dry: 'сухой',
+  sensitive: 'чувствительной',
+  combination: 'комбинированной',
+  normal: 'нормальной',
+};
+
+export const QuickPrompts: React.FC<QuickPromptsProps> = ({
   onSelect,
-  skinType = 'не указан'
+  skinType,
 }) => {
+  const skinLabel = (skinType && SKIN_TYPE_GENITIVE[skinType]) ?? 'вашей';
   const prompts: QuickPrompt[] = [
     { id: '1', label: 'Ниацинамид — что это?', icon: '💧' },
     { id: '2', label: 'Совместимость компонентов', icon: '🧪' },
-    { id: '3', label: `Для ${skinType} кожи`, icon: '✨' },
+    { id: '3', label: `Для ${skinLabel} кожи`, icon: '✨' },
     { id: '4', label: 'Безопасно при беременности?', icon: '🤰' },
   ];
 
