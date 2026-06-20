@@ -2,7 +2,7 @@
  * ProfileScreen Tests
  * Tests for profile screen functionality with all sections and modals
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { ProfileScreen } from './ProfileScreen';

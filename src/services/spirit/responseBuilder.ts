@@ -9,10 +9,7 @@ import { IntentResult, IntentType } from './intentClassifier';
 import { ExtractedEntities } from './entityExtractor';
 import {
   EnrichedIngredient,
-  getEnrichedIngredient,
   getEnrichedIngredients,
-  KnowledgeConflict,
-  KnowledgeSynergy,
 } from './knowledgeOverlay';
 
 // ─── Context types ─────────────────────────────────────────────────────────────

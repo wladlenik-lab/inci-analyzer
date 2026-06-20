@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, AlertTriangle, Zap, CheckCircle2, Copy, X, Lightbulb } from 'lucide-react';
-import type { IngredientRoutineAnalysis, IngredientConflict, IngredientSynergy } from '../../types';
+import type { IngredientRoutineAnalysis } from '../../types';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 

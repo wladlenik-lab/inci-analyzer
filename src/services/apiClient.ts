@@ -6,7 +6,6 @@ import {
   AnalysisScale,
   ScoreBreakdownItem,
   AlternativeBlueprint,
-  ShelfAnalysisResult,
   ProgressEntry,
   SpiritChatMessage,
   SpiritAnswer,
@@ -218,7 +217,6 @@ const getProductTypeId = (subcat: Subcategory): number => {
   return map[subcat.id] || 11;
 };
 
-import { analyzeProductLocally } from "./localAnalysisService";
 import { analyzeProductWithRouter } from "./ProductAnalyzerRouter";
 
 export async function analyzeTextThroughAPI(

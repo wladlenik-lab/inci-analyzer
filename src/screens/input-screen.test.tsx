@@ -1,7 +1,7 @@
 /**
  * InputScreen Tests - Simplified Version
  */
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { InputScreen } from './InputScreen';

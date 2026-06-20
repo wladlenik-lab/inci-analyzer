@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { ComedogenicAnalysis } from '../../types';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';

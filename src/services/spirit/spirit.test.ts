@@ -5,8 +5,8 @@
  * response builder, and end-to-end spirit service.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { classifyIntent, IntentType } from './intentClassifier';
+import { describe, it, expect, vi } from 'vitest';
+import { classifyIntent } from './intentClassifier';
 
 // Mock cosingResolver globally (used by entityExtractor, knowledgeOverlay, responseBuilder)
 vi.mock('../cosingResolver', () => ({

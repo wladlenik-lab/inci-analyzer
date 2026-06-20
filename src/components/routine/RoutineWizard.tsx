@@ -9,7 +9,6 @@ import {
   Sun,
   Moon,
   Sparkles,
-  ChevronRight,
   Plus,
   CheckCircle,
   AlertTriangle,

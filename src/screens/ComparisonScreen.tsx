@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Scale, ArrowRight, CheckCircle2, AlertTriangle, Info, Sparkles } from "lucide-react";
+import { ChevronLeft, Scale, Sparkles } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";

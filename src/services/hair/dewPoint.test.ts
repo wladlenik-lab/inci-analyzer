@@ -22,8 +22,8 @@ import {
   isHairProductType,
 } from './curlAnalysisService';
 import type { UserProfile } from '../../types';
-import { analyzeConditioner, ConditionerAnalysisInput } from '../analyzers/ConditionerAnalyzer';
-import { analyzeLeaveIn, LeaveInAnalysisInput } from '../analyzers/LeaveInAnalyzer';
+import { analyzeConditioner } from '../analyzers/ConditionerAnalyzer';
+import { analyzeLeaveIn } from '../analyzers/LeaveInAnalyzer';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 
 // ─── Helpers ───
