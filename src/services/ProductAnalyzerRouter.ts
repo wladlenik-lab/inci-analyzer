@@ -6,7 +6,8 @@
  * пока не реализованы все специфичные анализаторы.
  */
 
-import { Ingredient, UserProfile, Subcategory, AnalysisResult, ProductAction, ProductActionAxis } from "../types";
+import { Ingredient, UserProfile, Subcategory, AnalysisResult, ProductAction } from "../types";
+import { computeProductActions } from "./productActions";
 import { buildUVAnalysis } from "./uvAnalysis";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
 import { analyzeSerum, SerumAnalysisInput, analyzeRetinol, RetinolAnalysisInput, analyzeExfoliant, ExfoliantAnalysisInput, analyzeSPF, SPFAnalysisInput, analyzeCleanser, CleanserAnalysisInput, analyzeEyeCream, EyeCreamAnalysisInput, analyzeToner, TonerAnalysisInput, analyzeFaceOil, FaceOilAnalysisInput, analyzeSpotTreatment, SpotTreatmentAnalysisInput, analyzeMask, MaskAnalysisInput, analyzeCream, CreamAnalysisInput, analyzeEssence, EssenceAnalysisInput, analyzeShampoo, ShampooAnalysisInput, analyzeConditioner, ConditionerAnalysisInput, analyzeHairMask, HairMaskAnalysisInput, analyzeHairOil, HairOilAnalysisInput, analyzeHairSerum, HairSerumAnalysisInput, analyzeLeaveIn, LeaveInAnalysisInput, analyzeScalpCare, ScalpCareAnalysisInput, analyzeHairSPF, HairSPFAnalysisInput, analyzeStyling, StylingAnalysisInput, analyzeScalpScrub, ScalpScrubAnalysisInput } from "./analyzers";
@@ -97,7 +98,7 @@ export async function analyzeProductWithRouter(
   
   const estimatedConcentrations = estimateConcentrationByPosition(ingredients, totalCount);
   const phConflicts = checkPHConflicts(ingredients, dbMap);
-  const archetype = determineProductArchetype(productType.title, ingredients, dbMap);
+  const archetype = determineProductArchetype(productType.id, ingredients, dbMap, cleanName, productType.title);
   
   // ═══════════════════════════════════════════════════════════════
   //  РОУТИНГ ПО ТИПУ ПРОДУКТА (Phase 2+ архитектура)
@@ -646,36 +647,11 @@ function convertToLegacyResult(
     }
   }
 
-  // Build weighted product actions from ingredient functions + DB (mirrors reportBuilder logic)
-  const AXIS_LABEL_RU: Record<string, string> = {
-    hydration: "Увлажнение", barrier: "Восстановление барьера", antioxidant: "Антиоксидантная защита",
-    soothing: "Успокоение", brightening: "Осветление", exfoliation: "Отшелушивание",
-    anti_aging: "Анти-эйдж", sebum_control: "Контроль жирности", sun_protection: "Солнцезащита",
-    anti_acne: "Против акне",
-  };
-  const axisWeights: Record<string, { contributors: Set<string>; weight: number }> = {};
-  if (dbMap) {
-    for (const ing of ingredients) {
-      const db = dbMap.get(cleanName(ing.name));
-      if (!db) continue;
-      const w = ing.position < 3 ? 3 : ing.position < 6 ? 2 : ing.position < 10 ? 1 : 0.3;
-      const allFns = [...(db.functions || []), ...(db.hairFunctions || [])];
-      for (const fn of allFns) {
-        if (AXIS_LABEL_RU[fn]) {
-          if (!axisWeights[fn]) axisWeights[fn] = { contributors: new Set(), weight: 0 };
-          axisWeights[fn].contributors.add(db.name);
-          axisWeights[fn].weight += w;
-        }
-      }
-    }
-  }
-  const computedActions: ProductAction[] = Object.entries(axisWeights).map(([axis, data]) => {
-    let strength: ProductAction['strength'] = 0;
-    if (data.weight >= 0.8) strength = 1;
-    if (data.weight >= 2.5) strength = 2;
-    if (data.weight >= 5) strength = 3;
-    return { axis: axis as ProductActionAxis, labelRu: AXIS_LABEL_RU[axis], strength, contributors: Array.from(data.contributors) };
-  });
+  // Build weighted product actions via the shared single-source-of-truth helper
+  // (fixes the previous barrier_repair / uv_protection key mismatch).
+  const computedActions: ProductAction[] = dbMap
+    ? computeProductActions(ingredients, dbMap, cleanName)
+    : [];
 
   return {
     id: crypto.randomUUID(),

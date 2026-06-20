@@ -10,12 +10,14 @@ import {
   StructuredReportFinding,
   StructuredReportSkinMatch,
   ProductProfile,
-  ProductAction,
-  ProductActionAxis,
   ProductFlag,
   UserProfile,
 } from "../types";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
+// `useTranslation` is a pure (language) -> { t } factory, not a React hook;
+// aliased so it can be used in these plain report-builder functions.
+import { useTranslation as createTranslator } from "../i18n";
+import { computeProductActions } from "./productActions";
 
 function cleanNameLocal(name: string): string {
   return name
@@ -25,13 +27,6 @@ function cleanNameLocal(name: string): string {
     .trim();
 }
 
-function getIngredientWeight(position: number): number {
-  if (position < 3) return 3;
-  if (position < 6) return 2;
-  if (position < 10) return 1;
-  return 0.3;
-}
-
 // ---- Structured report generation ----
 export function generateStructuredReport(
   ingredients: Ingredient[],
@@ -39,9 +34,17 @@ export function generateStructuredReport(
   profile: UserProfile,
   dbMap: Map<string, IngredientDBEntry>,
 ): StructuredReport {
+  const { t } = createTranslator(profile.language);
+  const tr = (key: string, params?: Record<string, string | number>): string => {
+    const value = t(key, params);
+    return typeof value === "string" ? value : key;
+  };
+
   const findings: StructuredReportFinding[] = [];
   const dbMatches = ingredients.map((i) => dbMap.get(cleanNameLocal(i.name)) ?? null);
-  const overallScore = ingredients.reduce((acc, ing) => acc + (ing.rating === 'good' ? 1 : ing.rating === 'bad' ? -2 : 0), 0) / ingredients.length;
+  const overallScore = ingredients.length
+    ? ingredients.reduce((acc, ing) => acc + (ing.rating === 'good' ? 1 : ing.rating === 'bad' ? -2 : 0), 0) / ingredients.length
+    : 0;
 
 
   // 1. Actives & Findings
@@ -49,8 +52,8 @@ export function generateStructuredReport(
   if (actives.length > 0) {
     findings.push({
       icon: "✅",
-      name: "cosmeticBag.reportActivesFound",
-      note: actives.map((a) => a!.name).join(", ") + ". cosmeticBag.reportActivesNote",
+      name: tr("cosmeticBag.reportActivesFound"),
+      note: `${actives.map((a) => a!.name).join(", ")}. ${tr("cosmeticBag.reportActivesNote")}`,
     });
   }
 
@@ -80,8 +83,8 @@ export function generateStructuredReport(
   if (conflictsFound.length > 0) {
     findings.push({
       icon: "⚠️",
-      name: "cosmeticBag.reportConflictsFound",
-      note: `Обнаружены потенциально несовместимые пары: ${conflictsFound.join(", ")}. Рекомендуется использовать в разное время дня.`
+      name: tr("cosmeticBag.reportConflictsFound"),
+      note: `${conflictsFound.join(", ")}. ${tr("cosmeticBag.reportConflictsNote")}`,
     });
   }
 
@@ -89,8 +92,8 @@ export function generateStructuredReport(
   if (irritants.length > 0 && overallScore < 0.5) {
     findings.push({
       icon: "❌",
-      name: "cosmeticBag.reportIrritants",
-      note: irritants.map((i) => i!.name).join(", ") + ". cosmeticBag.reportIrritantsNote",
+      name: tr("cosmeticBag.reportIrritants"),
+      note: `${irritants.map((i) => i!.name).join(", ")}. ${tr("cosmeticBag.reportIrritantsNote")}`,
     });
   }
 
@@ -98,8 +101,8 @@ export function generateStructuredReport(
   if (warns.length > 2 && overallScore < 0.7) {
     findings.push({
       icon: "⚠️",
-      name: "cosmeticBag.reportWarnings",
-      note: warns.map((w) => w!.name).join(", ") + ". cosmeticBag.reportWarningsNote",
+      name: tr("cosmeticBag.reportWarnings"),
+      note: `${warns.map((w) => w!.name).join(", ")}. ${tr("cosmeticBag.reportWarningsNote")}`,
     });
   }
 
@@ -107,8 +110,8 @@ export function generateStructuredReport(
   if (marketing.length > 0) {
     findings.push({
       icon: "💡",
-      name: "cosmeticBag.reportMarketing",
-      note: `cosmeticBag.reportMarketingNote:${marketing.length}`,
+      name: tr("cosmeticBag.reportMarketing"),
+      note: tr("cosmeticBag.reportMarketingNote", { count: marketing.length }),
     });
   }
 
@@ -171,7 +174,7 @@ export function generateStructuredReport(
 
   return {
     flash_verdict: badCount > 2 ? "cosmeticBag.reportVerdictBad" : goodCount > 3 ? "cosmeticBag.reportVerdictGood" : "cosmeticBag.reportVerdictAverage",
-    findings: findings.length ? findings : [{ icon: "💡", name: "cosmeticBag.reportNoData", note: "cosmeticBag.reportNoDataNote" }],
+    findings: findings.length ? findings : [{ icon: "💡", name: tr("cosmeticBag.reportNoData"), note: tr("cosmeticBag.reportNoDataNote") }],
     skin_match: skinMatch,
     conclusion,
   };
@@ -187,61 +190,7 @@ export function generateProductProfile(
     .map((i) => dbMap.get(cleanNameLocal(i.name)))
     .filter(Boolean) as IngredientDBEntry[];
 
-  const actions: ProductAction[] = [];
-  const axisMap: Record<string, { labelRu: string; contributors: Set<string>; weight: number }> = {};
-
-  for (const ing of ingredients) {
-    const db = dbMap.get(cleanNameLocal(ing.name));
-    if (!db) continue;
-    const allIngredientFunctions = [...(db.functions || []), ...(db.hairFunctions || [])];
-    
-    const weight = getIngredientWeight(ing.position);
-    
-    for (const fn of allIngredientFunctions) {
-      const map: Record<string, string> = {
-        hydration: "Увлажнение",
-        barrier_repair: "Восстановление барьера",
-        antioxidant: "Антиоксидантная защита",
-        soothing: "Успокоение",
-        brightening: "Осветление",
-        exfoliation: "Отшелушивание",
-        anti_aging: "Анти-эйдж",
-        sebum_control: "Контроль жирности",
-        uv_protection: "Солнцезащита",
-        anti_acne: "Против акне",
-        pore_care: "Уход за порами",
-        anti_inflammatory: "Противовоспалительное",
-        // Hair mapping
-        cleansing: "Очищение (волосы)",
-        conditioning: "Кондиционирование",
-        smoothing: "Разглаживание",
-        strengthening: "Укрепление",
-        dandruff_control: "Против перхоти",
-        scalp_soothing: "Успокоение кожи головы",
-        film_forming: "Защитная пленка",
-        volume: "Объем",
-      };
-      if (map[fn]) {
-        if (!axisMap[fn]) axisMap[fn] = { labelRu: map[fn], contributors: new Set(), weight: 0 };
-        axisMap[fn].contributors.add(db.name);
-        axisMap[fn].weight += weight;
-      }
-    }
-  }
-
-  for (const [axis, data] of Object.entries(axisMap)) {
-    let strength: ProductAction["strength"] = 0;
-    if (data.weight >= 0.8) strength = 1;
-    if (data.weight >= 2.5) strength = 2;
-    if (data.weight >= 5) strength = 3;
-    
-    actions.push({
-      axis: axis as ProductActionAxis,
-      labelRu: data.labelRu,
-      strength,
-      contributors: Array.from(data.contributors),
-    });
-  }
+  const actions = computeProductActions(ingredients, dbMap, cleanNameLocal);
 
   const flags: ProductFlag[] = [];
   const badOnes = dbMatches.filter((d) => d.rating === "bad");

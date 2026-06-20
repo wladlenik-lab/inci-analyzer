@@ -17,6 +17,7 @@ import {
 import type { ProductProfile, ProductActionAxis } from "../../types";
 import { useTranslation } from "../../i18n";
 import { useAppStore } from "../../store";
+import { sortActions } from "../../services/productActions";
 
 /**
  * Top-of-result-screen card answering the only question a non-expert user
@@ -89,12 +90,10 @@ export function ProductProfileCard({ profile }: Props) {
     return resolveKey(raw);
   };
 
-  // Sort actions by strength desc so the dominant axis renders first.
+  // Sort actions by weight desc (deterministic) so the dominant axis renders first.
   const visibleActions = useMemo(
     () =>
-      profile.actions
-        .filter((a) => a.strength > 0)
-        .slice(0, 6),
+      sortActions(profile.actions.filter((a) => a.strength > 0)).slice(0, 6),
     [profile.actions],
   );
 

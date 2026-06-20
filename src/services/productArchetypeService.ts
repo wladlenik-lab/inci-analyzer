@@ -7,6 +7,7 @@
 
 import { Ingredient } from "../types";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
+import { cleanIngredientName } from "./productActions";
 
 export interface ProductArchetype {
   id: string;
@@ -29,15 +30,18 @@ function getIngredientWeight(position: number): number {
 export function determineProductArchetype(
   productType: string,
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
+  cleanFn: (name: string) => string = cleanIngredientName,
+  displayLabel?: string,
 ): ProductArchetype {
   const type = productType.toLowerCase();
+  const label = displayLabel ?? productType;
   const goals: string[] = [];
   
   // Собираем функции всех ингредиентов с весом по позиции
   const functionScores: Record<string, number> = {};
   ingredients.forEach(ing => {
-    const db = dbMap.get(ing.name.toLowerCase());
+    const db = dbMap.get(cleanFn(ing.name));
     if (!db?.functions) return;
     const weight = getIngredientWeight(ing.position);
     db.functions.forEach(f => {
@@ -50,12 +54,15 @@ export function determineProductArchetype(
   let primaryGoal = '';
 
   if (type.includes('serum')) {
+    // Order matters as a deterministic tie-break (mirrors AXIS_PRIORITY in
+    // productActions.ts): treatment goals rank above generic anti-aging so a
+    // vitamin-C serum surfaces "Осветляющая", not "Антивозрастная".
     const serumGoals = [
-      { key: 'anti_aging', name: 'Антивозрастная сыворотка', goal: 'Борьба с признаками старения' },
-      { key: 'brightening', name: 'Осветляющая сыворотка', goal: 'Выравнивание тона кожи' },
-      { key: 'hydration', name: 'Увлажняющая сыворотка', goal: 'Глубокое увлажнение' },
       { key: 'anti_acne', name: 'Противовоспалительная сыворотка', goal: 'Борьба с воспалениями' },
+      { key: 'brightening', name: 'Осветляющая сыворотка', goal: 'Выравнивание тона кожи' },
+      { key: 'anti_aging', name: 'Антивозрастная сыворотка', goal: 'Борьба с признаками старения' },
       { key: 'barrier_repair', name: 'Восстанавливающая сыворотка', goal: 'Восстановление барьера' },
+      { key: 'hydration', name: 'Увлажняющая сыворотка', goal: 'Глубокое увлажнение' },
     ];
     serumGoals.sort((a, b) => (functionScores[b.key] || 0) - (functionScores[a.key] || 0));
     const best = serumGoals[0];
@@ -94,14 +101,14 @@ export function determineProductArchetype(
       primaryGoal = 'Питание и защита';
     }
   } else {
-    mainName = `Средство: ${productType}`;
+    mainName = `Средство: ${label}`;
     primaryGoal = 'Уход за кожей';
   }
 
   // Collect all unique functions across ingredients for secondary goal detection
   const allFunctions = new Set<string>();
   ingredients.forEach(ing => {
-    const db = dbMap.get(ing.name.toLowerCase());
+    const db = dbMap.get(cleanFn(ing.name));
     if (db?.functions) db.functions.forEach(f => allFunctions.add(f));
   });
 
