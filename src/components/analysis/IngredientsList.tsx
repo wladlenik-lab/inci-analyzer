@@ -59,7 +59,7 @@ export function IngredientsList() {
           {showIngredients
             ? t("result.hideIngredients")
             : t("result.showIngredients").replace(
-                "{count}",
+                "{{count}}",
                 visibleIngredients.length.toString()
               )}
         </span>
