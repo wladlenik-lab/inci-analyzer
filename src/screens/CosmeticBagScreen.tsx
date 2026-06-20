@@ -54,9 +54,14 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
   const topWarning = analysis.profileWarnings[0] || analysis.conflicts[0];
   const status = analysis.health;
 
+  const healthLabelKey =
+    analysis.healthLabelCount != null
+      ? `${analysis.healthLabel}:${analysis.healthLabelCount}`
+      : analysis.healthLabel;
+
   const message = topWarning
     ? resolveKey((topWarning as any).title ?? (topWarning as any).reason ?? "")
-    : resolveKey(analysis.healthLabel);
+    : resolveKey(healthLabelKey);
 
   const rawDetail = topWarning
     ? resolveKey((topWarning as any).detail ?? (topWarning as any).recommendation ?? "")
