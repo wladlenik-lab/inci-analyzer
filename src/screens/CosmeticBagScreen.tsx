@@ -16,7 +16,6 @@ import {
   Clock,
   Sparkles,
   Archive,
-  Droplets,
   Zap,
   Wind,
   Crown,
