@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Info } from 'lucide-react';
+import { User, Info, ChevronLeft } from 'lucide-react';
 import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { hashPin, normalizePin } from '../components/auth/pin';
@@ -221,12 +221,13 @@ export function ProfileScreen() {
       <VersionFooter t={t} />
 
       {plansOpen && (
-        <div className="fixed inset-0 z-50 bg-background">
-          <div className="absolute top-0 left-0 right-0 pt-safe">
+        <div className="fixed inset-0 z-50 bg-background flex flex-col">
+          <div className="pt-safe shrink-0 px-3 py-2.5 flex items-center border-b border-border-main bg-surface">
             <button
               onClick={() => setPlansOpen(false)}
-              className="m-4 px-4 py-2 bg-surface border border-border-main rounded-xl text-text-primary font-sans text-[14px]"
+              className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-text-secondary font-sans text-[14px] active:opacity-60"
             >
+              <ChevronLeft size={18} />
               {t('profile.back')}
             </button>
           </div>
