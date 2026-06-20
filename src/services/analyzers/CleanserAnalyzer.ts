@@ -462,7 +462,7 @@ function analyzeSurfactants(ingredients: Ingredient[], dbMap: Map<string, Ingred
 function analyzeCleanserPH(
   ingredients: Ingredient[],
   claimedPh: number | undefined,
-  surfactantAnalysis: ReturnType<typeof analyzeSurfactants>
+  _surfactantAnalysis: ReturnType<typeof analyzeSurfactants>
 ): {
   score: number;
   estimatedPh: number | null;

@@ -388,7 +388,7 @@ function analyzeActivesCompatibility(
   });
   
   // Проверяем конфликты и синергии по DB
-  actives.forEach((active, i) => {
+  actives.forEach((active, _i) => {
     const name = cleanName(active.name);
     const db = dbMap.get(name);
     if (!db) return;
@@ -458,7 +458,7 @@ function analyzeActivesCompatibility(
 
 function analyzePenetrationSupport(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  _dbMap: Map<string, IngredientDBEntry>
 ): SerumProfile["penetrationSupport"] {
   const enhancersFound: string[] = [];
   
@@ -489,7 +489,7 @@ function analyzePenetrationSupport(
 function analyzeFormulaStability(
   actives: Ingredient[],
   allIngredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  _dbMap: Map<string, IngredientDBEntry>
 ): SerumProfile["formulaStability"] {
   const unstableActives: string[] = [];
   const stabilizersFound: string[] = [];
@@ -735,7 +735,7 @@ function generateSerumRecommendations(
   compatibility: SerumProfile["activesCompatibility"],
   stability: SerumProfile["formulaStability"],
   penetration: SerumProfile["penetrationSupport"],
-  redFlags: RedFlag[]
+  _redFlags: RedFlag[]
 ): string[] {
   const recommendations: string[] = [];
   

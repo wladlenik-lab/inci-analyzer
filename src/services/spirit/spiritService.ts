@@ -28,10 +28,10 @@ export type { SpiritChatMessage };
 export async function askSpirit(
   question: string,
   profile: UserProfile,
-  history: SpiritChatMessage[] = [],
+  _history: SpiritChatMessage[] = [],
   cosmeticBag: any[] = [],
   seasonalNotes: string[] = [],
-  routineAnalysis: any = null,
+  _routineAnalysis: any = null,
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
   if (!normalized) {

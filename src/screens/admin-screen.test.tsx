@@ -32,7 +32,7 @@ const mockHead = vi.fn().mockResolvedValue({ count: 0, error: null });
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
-      select: (...args: any[]) => (table === 'profiles' ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) } : { head: async () => ({ count: 0, error: null }), select: () => ({ head: async () => ({ count: 0, error: null }) }) }),
+      select: (..._args: any[]) => (table === 'profiles' ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) } : { head: async () => ({ count: 0, error: null }), select: () => ({ head: async () => ({ count: 0, error: null }) }) }),
       update: () => ({ eq: async () => ({ error: null }) }),
     }),
   },

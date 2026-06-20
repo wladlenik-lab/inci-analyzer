@@ -293,7 +293,7 @@ export function ProgressScreen() {
                 <ChatMessage 
                   key={msg.id} 
                   message={msg}
-                  onBookmark={(content) => {
+                  onBookmark={(_content) => {
                     addToast(t('expert.savedFavorite'), 'success');
                     // TODO: Implement bookmark storage
                   }}

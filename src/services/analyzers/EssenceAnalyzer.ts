@@ -255,7 +255,7 @@ function analyzeEssenceTexture(ingredients: Ingredient[]) {
 
 function collectEssenceRedFlags(
   textureAnalysis: ReturnType<typeof analyzeEssenceTexture>,
-  ingredients: Ingredient[]
+  _ingredients: Ingredient[]
 ): RedFlag[] {
   const flags: RedFlag[] = [];
   
@@ -317,7 +317,7 @@ function generateEssenceVerdict(
 function generateEssenceRecommendations(
   fermentationAnalysis: ReturnType<typeof analyzeFermentation>,
   penetrationAnalysis: ReturnType<typeof analyzePenetration>,
-  profile: UserProfile
+  _profile: UserProfile
 ): string[] {
   const recs: string[] = [];
   

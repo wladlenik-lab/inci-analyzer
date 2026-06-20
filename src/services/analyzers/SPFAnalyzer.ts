@@ -530,7 +530,7 @@ function generateSPFVerdict(
   coverage: ReturnType<typeof analyzeCoverage>,
   stability: ReturnType<typeof analyzeStability>,
   safety: ReturnType<typeof analyzeSafety>,
-  dimensions: ProductDimension[]
+  _dimensions: ProductDimension[]
 ): DetailedProductAnalysis["verdict"] {
   
   let category: string;
