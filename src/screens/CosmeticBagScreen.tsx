@@ -30,6 +30,22 @@ import { getProductTypeLabel, resolveTranslationKey } from '../utils/translation
 
 type TabId = "am" | "pm" | "products";
 
+/* Map known profile concern keys to localized goal labels */
+const CONCERN_LABEL_KEYS: Record<string, string> = {
+  acne: "onboarding.goalAcne",
+  anti_aging: "onboarding.goalAntiAging",
+  hydration: "onboarding.goalHydration",
+  brightening: "onboarding.goalBrightening",
+  sensitive: "onboarding.goalSoothing",
+  barrier: "onboarding.goalBarrier",
+};
+
+function concernLabel(t: (k: string) => string, concern: string): string {
+  const key = CONCERN_LABEL_KEYS[concern.toLowerCase()];
+  if (key) return t(key);
+  return concern.charAt(0).toUpperCase() + concern.slice(1);
+}
+
 /* ── Smart Health Bar: profile-aware analysis with expandable details ── */
 function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBagItem[]; activeTab: TabId; profile: UserProfile; isPremium: boolean }) {
   const { t } = useTranslation(profile.language);
@@ -98,10 +114,10 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
           {!isPremium && (
             <div className="absolute inset-0 z-10 bg-surface-secondary/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center">
               <Crown size={32} className="text-amber-500 mb-2" />
-              <h4 className="text-[14px] font-bold text-text-primary mb-1">Глубокий анализ доступен в Premium</h4>
-              <p className="text-[11px] text-text-secondary mb-3">Узнайте о скрытых конфликтах и получите персональные рекомендации.</p>
+              <h4 className="text-[14px] font-bold text-text-primary mb-1">{t("cosmeticBag.premiumDeepTitle")}</h4>
+              <p className="text-[11px] text-text-secondary mb-3">{t("cosmeticBag.premiumDeepDesc")}</p>
               <button onClick={() => navigate('/profile')} className="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-[12px] font-bold shadow-sm active:scale-95 transition-transform">
-                Подробнее
+                {t("cosmeticBag.premiumDeepCta")}
               </button>
             </div>
           )}
@@ -112,12 +128,12 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
           {analysis.hairRoutine && analysis.hairRoutine.recommendations.length > 0 && (
             <div className="space-y-2 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
               <p className="text-[11px] font-semibold text-blue-800 uppercase tracking-wide flex items-center gap-1.5">
-                <Sparkles size={12} /> Анализ ухода за волосами
+                <Sparkles size={12} /> {t("cosmeticBag.hairRoutineTitle")}
               </p>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="text-text-secondary flex items-center gap-1.5">
-                    <Zap size={12} className="text-amber-500" /> Баланс протеинов:
+                    <Zap size={12} className="text-amber-500" /> {t("cosmeticBag.hairProteinBalance")}
                   </span>
                   <span className={`font-medium ${analysis.hairRoutine.proteinMoistureBalance.risk === 'high' ? 'text-red-600' : 'text-green-600'}`}>
                     {analysis.hairRoutine.proteinMoistureBalance.explanation}
@@ -125,10 +141,10 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
                 </div>
                 <div className="flex items-center justify-between text-[12px]">
                   <span className="text-text-secondary flex items-center gap-1.5">
-                    <Wind size={12} className="text-blue-500" /> Риск накопления:
+                    <Wind size={12} className="text-blue-500" /> {t("cosmeticBag.hairBuildupRisk")}
                   </span>
                   <span className={`font-medium ${analysis.hairRoutine.siliconeBuildupRisk === 'high' ? 'text-red-600' : 'text-green-600'}`}>
-                    {analysis.hairRoutine.siliconeBuildupRisk === 'high' ? 'Высокий' : analysis.hairRoutine.siliconeBuildupRisk === 'medium' ? 'Средний' : 'Низкий'}
+                    {analysis.hairRoutine.siliconeBuildupRisk === 'high' ? t("cosmeticBag.severityHigh") : analysis.hairRoutine.siliconeBuildupRisk === 'medium' ? t("cosmeticBag.severityMedium") : t("cosmeticBag.severityLow")}
                   </span>
                 </div>
                 {analysis.hairRoutine.recommendations.map((rec, idx) => (
@@ -179,7 +195,7 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
               <p className="text-[11px] font-semibold text-text-tertiary uppercase tracking-wide">{t("cosmeticBag.concernsTitle")}</p>
               {analysis.concernCoverage.filter(c => !c.addressed).map((c, idx) => (
                 <div key={idx} className="text-[12px] text-text-secondary">
-                  <span className="font-medium">{c.concern}</span> — {String(t("cosmeticBag.concernMissing")).replace("{{items}}", c.missing.slice(0, 2).join(", "))}
+                  <span className="font-medium">{concernLabel(t, c.concern)}</span> — {String(t("cosmeticBag.concernMissing")).replace("{{items}}", c.missing.slice(0, 2).join(", "))}
                 </div>
               ))}
             </div>
@@ -317,7 +333,7 @@ function ProductRow({ item, onEdit, onArchive, onMove, lang }: {
 }
 
 export function CosmeticBagScreen() {
-  const { cosmeticBag, removeFromCosmeticBag: _removeFromCosmeticBag, archiveCosmeticBagItem, moveItemTimeOfDay, clearCosmeticBag, profile, account } = useAppStore();
+  const { cosmeticBag, archiveCosmeticBagItem, moveItemTimeOfDay, clearCosmeticBag, profile, account } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [activeTab, setActiveTab] = useState<TabId>("am");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -398,6 +414,7 @@ export function CosmeticBagScreen() {
           {(["am", "pm", "products"] as TabId[]).map(tabId => {
             const Icon = tabId === "am" ? Sun : tabId === "pm" ? Moon : Package;
             const label = tabId === "am" ? t("cosmeticBag.tabAm") : tabId === "pm" ? t("cosmeticBag.tabPm") : t("cosmeticBag.tabAll");
+            const count = counts[tabId];
             const isActive = activeTab === tabId;
             return (
               <button
@@ -408,14 +425,21 @@ export function CosmeticBagScreen() {
                 }`}
               >
                 <Icon size={16} className={isActive ? "text-primary" : "text-text-tertiary"} />
-                <span>{label}</span>
+                <span className="flex items-center gap-1">
+                  {label}
+                  {count > 0 && (
+                    <span className={`min-w-[16px] px-1 h-4 inline-flex items-center justify-center rounded-full text-[10px] leading-none ${isActive ? "bg-primary/15 text-primary" : "bg-surface text-text-tertiary"}`}>
+                      {count}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
         </div>
         <div className="flex justify-between items-center mt-3 px-1">
           <span className="text-[11px] font-bold text-text-tertiary uppercase tracking-widest">
-            {activeTab === 'products' ? t("cosmeticBag.allProducts") || 'Все продукты' : t("cosmeticBag.routine") || 'Ваша рутина'}
+            {activeTab === 'products' ? t("cosmeticBag.allProducts") : t("cosmeticBag.routineMine")}
           </span>
           <button
             onClick={() => setShowArchived(!showArchived)}
