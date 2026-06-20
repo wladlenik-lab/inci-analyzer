@@ -146,7 +146,7 @@ function calculateAdaptiveWeights(goal: 'hair_treatment' | 'hair_serum', hasTrea
   };
 }
 
-function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>, profile: UserProfile): RedFlag[] {
+function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>, _profile: UserProfile): RedFlag[] {
   const flags: RedFlag[] = [];
 
   // 1. Sensitizers / fragrance / allergens — detect by DB category, allergen flag, or name

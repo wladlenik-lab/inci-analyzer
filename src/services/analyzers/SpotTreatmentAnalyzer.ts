@@ -298,8 +298,8 @@ function analyzePIHPrevention(ingredients: Ingredient[]): {
 function collectSpotRedFlags(
   activeAnalysis: ReturnType<typeof analyzeSpotActives>,
   dryingAnalysis: ReturnType<typeof analyzeDryingRisk>,
-  ingredients: Ingredient[],
-  profile: UserProfile
+  _ingredients: Ingredient[],
+  _profile: UserProfile
 ): RedFlag[] {
   const flags: RedFlag[] = [];
   

@@ -1,10 +1,10 @@
 import React, { useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, ChevronDown, Check, Sparkles } from "lucide-react";
+import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, Sparkles } from "lucide-react";
 import { useTranslation } from "../i18n";
 import { useAppStore } from "../store";
 import { searchIngredientFuzzy, advancedSearchIngredients, SearchFilters } from "../services/ingredientDbService";
-import { IngredientDBEntry, IngredientCategory } from "../data/ingredientsDatabase";
+import { IngredientDBEntry } from "../data/ingredientsDatabase";
 import { EmptyState } from "../components/common";
 import { clsx } from "clsx";
 

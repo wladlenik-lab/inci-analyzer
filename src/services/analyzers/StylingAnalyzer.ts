@@ -175,7 +175,7 @@ function detectRedFlags(analysis: ReturnType<typeof _analyzeStylingIngredients>,
   return flags;
 }
 
-function generateVerdict(analysis: ReturnType<typeof _analyzeStylingIngredients>, profile: UserProfile) {
+function generateVerdict(analysis: ReturnType<typeof _analyzeStylingIngredients>, _profile: UserProfile) {
   const parts: string[] = [];
   if (analysis.holdPolymers.length > 0) parts.push(`Фиксация: ${analysis.holdLevel} (${analysis.holdPolymers.length} полимеров).`);
   if (analysis.volumizers.length > 0) parts.push(`${analysis.volumizers.length} компонентов для объёма.`);

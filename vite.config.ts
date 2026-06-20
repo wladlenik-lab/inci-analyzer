@@ -176,7 +176,6 @@ export default defineConfig(({ mode }) => {
             // Heavy, route-specific deps — split out so they only download
             // when the user opens the relevant screen.
             if (id.includes('motion') || id.includes('framer-motion')) return 'vendor-motion';
-            if (id.includes('html5-qrcode')) return 'vendor-qrcode';
             if (id.includes('localforage')) return 'vendor-storage';
             if (id.includes('@radix-ui')) return 'vendor-radix';
             if (id.includes('date-fns')) return 'vendor-date';

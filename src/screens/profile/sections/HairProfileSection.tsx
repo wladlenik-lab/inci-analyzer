@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { ChevronDown, Check, Scissors, Heart, AlertCircle, Plus, X } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
+import { HairConcernsModal } from '../modals/HairConcernsModal';
 import type {
   UserProfile,
   HairType,
@@ -11,6 +13,8 @@ import type {
 } from '../../../types';
 
 type Translator = (key: string) => any;
+
+const NONE = '__none__';
 
 interface Props {
   profile: UserProfile;
@@ -48,6 +52,7 @@ function curlOptionsForHairType(hairType?: HairType): CurlType[] {
  * color treated toggle, hair concerns chips.
  */
 export function HairProfileSection({ profile, updateProfile, t }: Props) {
+  const [concernsModalOpen, setConcernsModalOpen] = useState(false);
   const curlOptions = curlOptionsForHairType(profile.hairType);
   const showCurlType = curlOptions.length > 0;
 
@@ -81,7 +86,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.hairType || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              const hairType = value as HairType;
+              const hairType = value === NONE ? undefined : (value as HairType);
               const nextCurl = curlOptionsForHairType(hairType);
               updateProfile({
                 hairType,
@@ -102,7 +107,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -137,7 +142,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.hairThickness || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ hairThickness: value as HairThickness });
+              updateProfile({ hairThickness: value === NONE ? undefined : (value as HairThickness) });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -150,7 +155,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -185,7 +190,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.hairPorosity || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ hairPorosity: value as HairPorosity });
+              updateProfile({ hairPorosity: value === NONE ? undefined : (value as HairPorosity) });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -198,7 +203,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -283,7 +288,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.scalpType || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ scalpType: value as ScalpType });
+              updateProfile({ scalpType: value === NONE ? undefined : (value as ScalpType) });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -296,7 +301,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -379,17 +384,8 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             ))}
             <button
               onClick={() => {
-                // Открыть модал для выбора проблем
-                const availableConcerns = Object.keys(HAIR_CONCERN_LABELS).filter(
-                  c => !(profile.hairConcerns || []).includes(c as HairConcern)
-                ) as HairConcern[];
-                
-                if (availableConcerns.length > 0) {
-                  // Добавляем первую доступную проблему (в реальном UI будет модал)
-                  updateProfile({
-                    hairConcerns: [...(profile.hairConcerns || []), availableConcerns[0]]
-                  });
-                }
+                if (navigator.vibrate) navigator.vibrate(10);
+                setConcernsModalOpen(true);
               }}
               className="border-[1.5px] border-dashed border-primary rounded-full px-3 py-1.5 flex items-center gap-1 active:bg-primary-light transition-colors hover:bg-primary-light/50"
             >
@@ -402,6 +398,17 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
         </div>
 
       </div>
+
+      <HairConcernsModal
+        open={concernsModalOpen}
+        onClose={() => setConcernsModalOpen(false)}
+        initialConcerns={profile.hairConcerns || []}
+        onSave={(hairConcerns) => {
+          updateProfile({ hairConcerns });
+          setConcernsModalOpen(false);
+        }}
+        t={t}
+      />
     </div>
   );
 }

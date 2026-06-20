@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { AdminScreen } from './AdminScreen';
 
 const navigate = vi.fn();
@@ -32,7 +32,7 @@ const mockHead = vi.fn().mockResolvedValue({ count: 0, error: null });
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: (table: string) => ({
-      select: (...args: any[]) => (table === 'profiles' ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) } : { head: async () => ({ count: 0, error: null }), select: () => ({ head: async () => ({ count: 0, error: null }) }) }),
+      select: (..._args: any[]) => (table === 'profiles' ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) } : { head: async () => ({ count: 0, error: null }), select: () => ({ head: async () => ({ count: 0, error: null }) }) }),
       update: () => ({ eq: async () => ({ error: null }) }),
     }),
   },

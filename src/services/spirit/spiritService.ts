@@ -9,6 +9,7 @@ import { UserProfile, SpiritChatMessage, SpiritAnswer } from '../../types';
 import { classifyIntent } from './intentClassifier';
 import { extractEntities } from './entityExtractor';
 import { buildResponse, ResponseContext } from './responseBuilder';
+import { isCosingLoaded, loadCosingData } from '../cosingLoader';
 
 export type { SpiritAnswer };
 
@@ -27,10 +28,10 @@ export type { SpiritChatMessage };
 export async function askSpirit(
   question: string,
   profile: UserProfile,
-  history: SpiritChatMessage[] = [],
+  _history: SpiritChatMessage[] = [],
   cosmeticBag: any[] = [],
   seasonalNotes: string[] = [],
-  routineAnalysis: any = null,
+  _routineAnalysis: any = null,
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
   if (!normalized) {
@@ -39,6 +40,11 @@ export async function askSpirit(
       cached: false,
       source: 'local-expert',
     };
+  }
+
+  // Ensure the ingredient database is ready so entity extraction can resolve names
+  if (!isCosingLoaded()) {
+    await loadCosingData();
   }
 
   // 1. Classify intent

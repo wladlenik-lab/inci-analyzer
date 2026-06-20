@@ -5,13 +5,19 @@
  * response builder, and end-to-end spirit service.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { classifyIntent, IntentType } from './intentClassifier';
+import { describe, it, expect, vi } from 'vitest';
+import { classifyIntent } from './intentClassifier';
 
 // Mock cosingResolver globally (used by entityExtractor, knowledgeOverlay, responseBuilder)
 vi.mock('../cosingResolver', () => ({
   findIngredientByName: vi.fn().mockResolvedValue(null),
   searchIngredientFuzzy: vi.fn().mockResolvedValue([]),
+}));
+
+// Mock cosingLoader so askSpirit doesn't try to load the full COSING dataset
+vi.mock('../cosingLoader', () => ({
+  isCosingLoaded: vi.fn(() => true),
+  loadCosingData: vi.fn(async () => {}),
 }));
 
 // ─── Intent Classifier ─────────────────────────────────────────────────────────

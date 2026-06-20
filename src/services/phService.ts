@@ -36,7 +36,7 @@ export const PH_MAP: Record<string, { min: number; max: number; label: string }>
  */
 export function checkPHConflicts(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  _dbMap: Map<string, IngredientDBEntry>
 ): PHConflict[] {
   const conflicts: PHConflict[] = [];
   const foundActivesWithPH: Array<{ name: string; ph: { min: number; max: number; label: string } }> = [];

@@ -9,10 +9,7 @@ import { IntentResult, IntentType } from './intentClassifier';
 import { ExtractedEntities } from './entityExtractor';
 import {
   EnrichedIngredient,
-  getEnrichedIngredient,
   getEnrichedIngredients,
-  KnowledgeConflict,
-  KnowledgeSynergy,
 } from './knowledgeOverlay';
 
 // ─── Context types ─────────────────────────────────────────────────────────────
@@ -52,21 +49,21 @@ async function buildForIntent(
 ): Promise<string> {
   switch (intent) {
     case 'INGREDIENT_INFO':
-      return buildIngredientInfo(entities);
+      return buildIngredientInfo(entities, context);
     case 'INGREDIENT_SAFETY':
       return buildIngredientSafety(entities, context);
     case 'INGREDIENT_CONCENTRATION':
-      return buildIngredientConcentration(entities);
+      return buildIngredientConcentration(entities, context);
     case 'INGREDIENT_COMPARE':
-      return buildIngredientCompare(entities);
+      return buildIngredientCompare(entities, context);
     case 'INGREDIENT_COMBINE':
-      return buildIngredientCombine(entities);
+      return buildIngredientCombine(entities, context);
     case 'USAGE_TIMING':
       return buildUsageTiming(entities);
     case 'ROUTINE_ANALYSIS':
       return buildRoutineAnalysis(entities, context);
     case 'CATEGORY_SEARCH':
-      return buildCategorySearch(entities);
+      return buildCategorySearch(entities, context);
     case 'SEASONAL_ADVICE':
       return buildSeasonalAdvice(context);
     case 'GENERAL_SKINCARE':
@@ -80,11 +77,14 @@ async function buildForIntent(
 
 // ─── INGREDIENT_INFO ───────────────────────────────────────────────────────────
 
-async function buildIngredientInfo(entities: ExtractedEntities): Promise<string> {
+async function buildIngredientInfo(
+  entities: ExtractedEntities,
+  context: ResponseContext = {},
+): Promise<string> {
   const ingredients = await getEnrichedFromEntities(entities);
 
   if (ingredients.length === 0) {
-    return buildNoIngredientFound();
+    return buildSmartFallback(entities, context);
   }
 
   const parts = ingredients.map(ing => formatIngredientCard(ing, 'full'));
@@ -194,7 +194,7 @@ async function buildIngredientSafety(
   context: ResponseContext,
 ): Promise<string> {
   const ingredients = await getEnrichedFromEntities(entities);
-  if (ingredients.length === 0) return buildNoIngredientFound();
+  if (ingredients.length === 0) return buildSmartFallback(entities, context);
 
   const parts = ingredients.map(ing => {
     const lines: string[] = [];
@@ -226,9 +226,12 @@ async function buildIngredientSafety(
 
 // ─── INGREDIENT_CONCENTRATION ──────────────────────────────────────────────────
 
-async function buildIngredientConcentration(entities: ExtractedEntities): Promise<string> {
+async function buildIngredientConcentration(
+  entities: ExtractedEntities,
+  context: ResponseContext = {},
+): Promise<string> {
   const ingredients = await getEnrichedFromEntities(entities);
-  if (ingredients.length === 0) return buildNoIngredientFound();
+  if (ingredients.length === 0) return buildSmartFallback(entities, context);
 
   const parts = ingredients.map(ing => formatIngredientCard(ing, 'concentration'));
   return parts.join('\n\n---\n\n');
@@ -236,14 +239,18 @@ async function buildIngredientConcentration(entities: ExtractedEntities): Promis
 
 // ─── INGREDIENT_COMPARE ────────────────────────────────────────────────────────
 
-async function buildIngredientCompare(entities: ExtractedEntities): Promise<string> {
+async function buildIngredientCompare(
+  entities: ExtractedEntities,
+  context: ResponseContext = {},
+): Promise<string> {
   const ingredients = await getEnrichedFromEntities(entities);
 
   if (ingredients.length < 2) {
     if (ingredients.length === 1) {
       return `Для сравнения укажите два ингредиента. Например: *«ретинол и ниацинамид»*.\n\n---\n\n${formatIngredientCard(ingredients[0], 'full')}`;
     }
-    return buildNoIngredientFound();
+    // "что лучше для увлажнения" and similar — route to topical advice instead of a dead end
+    return buildSmartFallback(entities, context);
   }
 
   const [a, b] = ingredients;
@@ -310,7 +317,10 @@ async function buildIngredientCompare(entities: ExtractedEntities): Promise<stri
 
 // ─── INGREDIENT_COMBINE ────────────────────────────────────────────────────────
 
-async function buildIngredientCombine(entities: ExtractedEntities): Promise<string> {
+async function buildIngredientCombine(
+  entities: ExtractedEntities,
+  context: ResponseContext = {},
+): Promise<string> {
   const ingredients = await getEnrichedFromEntities(entities);
 
   if (ingredients.length < 2) {
@@ -335,7 +345,7 @@ async function buildIngredientCombine(entities: ExtractedEntities): Promise<stri
       }
       return lines.join('\n');
     }
-    return buildNoIngredientFound();
+    return buildSmartFallback(entities, context);
   }
 
   const [a, b] = ingredients;
@@ -507,15 +517,18 @@ async function buildRoutineAnalysis(
 
 // ─── CATEGORY_SEARCH ───────────────────────────────────────────────────────────
 
-async function buildCategorySearch(entities: ExtractedEntities): Promise<string> {
-  // If user mentioned a concern, search ingredients that are "best for" that concern
+async function buildCategorySearch(
+  entities: ExtractedEntities,
+  context: ResponseContext = {},
+): Promise<string> {
+  // If user mentioned a concern, give concrete ingredient recommendations
   if (entities.concerns.length > 0) {
-    return `Поиск ингредиентов для: ${entities.concerns.map(c => CONCERN_LABELS_RU[c] ?? c).join(', ')}.\n\nВведите название ингредиента — и я расскажу, подходит ли он для вашей цели.`;
+    return buildGeneralSkincare(entities, context);
   }
 
-  // If user mentioned a product type
+  // If user mentioned a product type, explain what to look for
   if (entities.productTypes.length > 0) {
-    return `Поиск по типу продукта: ${entities.productTypes.join(', ')}.\n\nУточните, какие ингредиенты вас интересуют — и я дам подробную информацию.`;
+    return buildProductTypeAdvice(entities.productTypes[0]);
   }
 
   return 'Что ищем? Уточните:\n- Название ингредиента (напр. *«ретинол»*)\n- Тип проблемы (напр. *«акне»*, *«морщины»*)\n- Категорию (напр. *«антиоксиданты»*, *«UV фильтры»*)';
@@ -580,10 +593,28 @@ function buildSeasonalAdvice(context: ResponseContext): string {
 // ─── GENERAL_SKINCARE ──────────────────────────────────────────────────────────
 
 function buildGeneralSkincare(entities: ExtractedEntities, context: ResponseContext): string {
-  const q = entities.rawIngredientTerms.join(' ').toLowerCase();
+  const q = `${entities.rawQuestion ?? ''} ${entities.rawIngredientTerms.join(' ')}`.toLowerCase();
+  const concerns = entities.concerns;
+
+  // Pregnancy
+  if (/беремен|pregnan|лактац|кормл|гв\b|breastfeed/i.test(q)) {
+    return [
+      '**Уход во время беременности и ГВ**\n',
+      'Безопасны и эффективны:',
+      '• **Азелаиновая кислота** — против акне, розацеа и пигментации',
+      '• **Ниацинамид** — барьер, себум, тон',
+      '• **Гиалуроновая кислота, глицерин, пантенол** — увлажнение',
+      '• **Витамин C** — антиоксидант и сияние',
+      '• **Минеральный SPF** (zinc oxide, titanium dioxide)',
+      '',
+      '**Избегайте:** ретиноиды (ретинол, адапален, третиноин), высокие дозы салициловой кислоты, гидрохинон.',
+      '',
+      '💡 *При сомнениях по конкретному средству спросите меня — например «ретинол при беременности».*',
+    ].join('\n');
+  }
 
   // SPF-related
-  if (/spf|солнц|sun|защит/i.test(q) || entities.concerns.includes('photodamage')) {
+  if (/spf|солнц|sun|защит|загар/i.test(q) || concerns.includes('photodamage')) {
     return [
       '**SPF-защита: что нужно знать**\n',
       '• **SPF 15** блокирует ~93% UVB, **SPF 30** — ~97%, **SPF 50** — ~98%',
@@ -599,7 +630,7 @@ function buildGeneralSkincare(entities: ExtractedEntities, context: ResponseCont
   }
 
   // Acne-related
-  if (/акне|acne|прыщ|breakout/i.test(q) || entities.concerns.includes('acne')) {
+  if (/акне|acne|прыщ|breakout|высыпан/i.test(q) || concerns.includes('acne')) {
     return [
       '**Борьба с акне: стратегия**\n',
       '• **Салициловая кислота (BHA 1-2%)** — очищает поры изнутри',
@@ -614,8 +645,42 @@ function buildGeneralSkincare(entities: ExtractedEntities, context: ResponseCont
     ].join('\n');
   }
 
+  // Oily / sebum
+  if (/жирн|себум|sebum|oily|блеск|лоснит/i.test(q) || concerns.includes('oily')) {
+    return [
+      '**Уход за жирной кожей**\n',
+      '• **Ниацинамид (5%)** — снижает выработку себума и сужает поры',
+      '• **Салициловая кислота (BHA 1-2%)** — растворяет себум внутри пор',
+      '• **Цинк (Zinc PCA)** — матирует и успокаивает',
+      '• **Лёгкое увлажнение** — гель/флюид с гиалуроновой кислотой (не пропускайте!)',
+      '• **Матирующий SPF** без жирной плёнки',
+      '',
+      '**Избегайте:** агрессивного очищения и спирта — они усиливают жирность в ответ.',
+      '',
+      '💡 *Жирная кожа тоже нуждается в увлажнении — обезвоженность провоцирует ещё больше себума.*',
+    ].join('\n');
+  }
+
+  // Sensitive / redness
+  if (/чувствительн|раздраж|покрасн|sensitive|redness|купероз|розацеа/i.test(q) ||
+      concerns.includes('sensitive') || concerns.includes('redness') ||
+      concerns.includes('rosacea') || concerns.includes('couperose')) {
+    return [
+      '**Уход за чувствительной кожей**\n',
+      '• **Минимализм** — короткая рутина из мягких средств',
+      '• **Успокаивающие:** центелла, пантенол, аллантоин, бета-глюкан',
+      '• **Барьер:** церамиды, сквалан, холестерин',
+      '• **Ниацинамид (2-5%)** — укрепляет барьер, снижает реактивность',
+      '• **Минеральный SPF** — мягче для реактивной кожи',
+      '',
+      '**Избегайте:** отдушек, эфирных масел, высоких концентраций кислот и спирта.',
+      '',
+      '💡 *Вводите по одному средству и делайте патч-тест — так легко найти триггер.*',
+    ].join('\n');
+  }
+
   // Moisturization
-  if (/увлажн|moistur|сух|dry|dehydrat/i.test(q) || entities.concerns.includes('dry')) {
+  if (/увлажн|moistur|сух|dry|dehydrat|шелуш|стянут/i.test(q) || concerns.includes('dry') || concerns.includes('dehydrated')) {
     return [
       '**Увлажнение кожи: как это работает**\n',
       'Три типа увлажняющих ингредиентов:',
@@ -629,8 +694,25 @@ function buildGeneralSkincare(entities: ExtractedEntities, context: ResponseCont
     ].join('\n');
   }
 
+  // Hyperpigmentation
+  if (/пигмент|пятн|тон\b|осветл|brighten|pigment|dark spot/i.test(q) ||
+      concerns.includes('hyperpigmentation')) {
+    return [
+      '**Борьба с пигментацией и неровным тоном**\n',
+      '• **Витамин C (10-20%)** — антиоксидант, осветляет и выравнивает тон',
+      '• **Ниацинамид (5%)** — тормозит перенос меланина',
+      '• **Азелаиновая кислота (10-20%)** — безопасна при беременности',
+      '• **Альфа-арбутин, транексамовая кислота** — точечно по пятнам',
+      '• **AHA-кислоты** — ускоряют обновление и сходят пост-акне',
+      '',
+      '**Главное правило:** ежедневный SPF — без него пигментация возвращается.',
+      '',
+      '💡 *Результат по пигментации виден через 8-12 недель — наберитесь терпения.*',
+    ].join('\n');
+  }
+
   // Aging
-  if (/морщин|wrinkl|старен|aging|омолож/i.test(q) || entities.concerns.includes('aging')) {
+  if (/морщин|wrinkl|старен|aging|омолож|возрастн/i.test(q) || concerns.includes('aging') || concerns.includes('wrinkles')) {
     return [
       '**Антивозрастной уход: что реально работает**\n',
       '**Доказанная эффективность:**',
@@ -647,19 +729,44 @@ function buildGeneralSkincare(entities: ExtractedEntities, context: ResponseCont
   }
 
   // Default general response
-  return [
+  const lines = [
     '**Общие рекомендации по уходу за кожей:**\n',
     '• Очищение → тонер → сыворотка → увлажнение → SPF (утро)',
     '• Очищение → тонер → активы → увлажнение (вечер)',
     '• Вводите новые продукты по одному, с интервалом 2 недели',
     '• Патч-тест перед первым использованием',
+  ];
+  const personal = profileHint(context);
+  if (personal) {
+    lines.push('', personal);
+  }
+  lines.push(
     '',
     'Задайте мне конкретный вопрос — например:',
     '• *«что делает ретинол?»*',
     '• *«можно ли мешать AHA и витамин C?»*',
     '• *«как бороться с акне?»*',
     '• *«SPF 30 vs 50»*',
-  ].join('\n');
+  );
+  return lines.join('\n');
+}
+
+/** Short personalised line based on the user's profile, if available. */
+function profileHint(context: ResponseContext): string | null {
+  const p = context.profile;
+  if (!p) return null;
+  const bits: string[] = [];
+  if (p.skinType) {
+    const label = CONCERN_LABELS_RU[p.skinType] ?? p.skinType;
+    bits.push(`тип кожи: ${label}`);
+  }
+  if (p.isPregnant) bits.push('беременность');
+  if (p.isSensitive) bits.push('чувствительность');
+  if (p.concerns && p.concerns.length > 0) {
+    bits.push(p.concerns.map(c => CONCERN_LABELS_RU[c] ?? c).slice(0, 3).join(', '));
+  }
+  if (bits.length === 0) return null;
+  return `С учётом вашего профиля (${bits.join('; ')}) могу подобрать активы — спросите «что подойдёт для…».`;
 }
 
 // ─── HELP ──────────────────────────────────────────────────────────────────────
@@ -705,6 +812,106 @@ function humanizeLabel(key: string): string {
 
 function buildNoIngredientFound(): string {
   return 'Не удалось найти ингредиент по вашему запросу. Попробуйте:\n- Ввести название на английском (напр. *«Retinol»*)\n- Использовать другое написание\n- Написать *«помощь»* для списка команд';
+}
+
+// Greeting / small-talk detection. JS \b is ASCII-only and breaks on Cyrillic,
+// so we match prefixes for longer words and exact tokens for short ones.
+const GREETING_PREFIXES = ['привет', 'здравствуй', 'добрый день', 'доброе утро', 'добрый вечер', 'спасибо', 'благодар', 'hello', 'thank'];
+const GREETING_EXACT = new Set(['хай', 'hi', 'hey', 'yo', 'ок', 'окей', 'ok', 'thanks']);
+
+function isGreeting(q: string): boolean {
+  const s = q.toLowerCase().replace(/[!,.?…]+$/, '').trim();
+  if (!s) return false;
+  if (GREETING_EXACT.has(s)) return true;
+  return GREETING_PREFIXES.some(g => s === g || s.startsWith(g + ' '));
+}
+
+/**
+ * Context-aware fallback when no specific ingredient was resolved.
+ * Routes the user to genuinely useful advice instead of a dead end.
+ */
+function buildSmartFallback(entities: ExtractedEntities, context: ResponseContext): string {
+  const q = (entities.rawQuestion ?? '').trim();
+
+  // Greeting / small talk
+  if (isGreeting(q)) {
+    return [
+      'Привет! Я помогу разобраться с косметикой и уходом. 🌿\n',
+      'Спросите меня, например:',
+      '• *«что такое ниацинамид?»*',
+      '• *«можно ли сочетать ретинол и витамин C?»*',
+      '• *«уход для жирной кожи»*',
+      '• *«анализ моей рутины»*',
+    ].join('\n');
+  }
+
+  // Concern mentioned (e.g. "как избавиться от прыщей", "сухая кожа") → topical advice
+  if (entities.concerns.length > 0) {
+    return buildGeneralSkincare(entities, context);
+  }
+
+  // Product type mentioned (e.g. "какой крем выбрать") → what to look for
+  if (entities.productTypes.length > 0) {
+    return buildProductTypeAdvice(entities.productTypes[0]);
+  }
+
+  // User typed something that looked like an ingredient name but nothing matched
+  if (entities.rawIngredientTerms.length > 0) {
+    return buildNoIngredientFound();
+  }
+
+  // Truly generic — give a helpful general answer (better than an error)
+  return buildGeneralSkincare(entities, context);
+}
+
+const PRODUCT_TYPE_LABELS_RU: Record<string, string> = {
+  cream: 'крем', serum: 'сыворотка', toner: 'тонер', gel: 'гель',
+  lotion: 'лосьон', mask: 'маска', scrub: 'скраб', peel: 'пилинг',
+  cleanser: 'очищающее средство', shampoo: 'шампунь', conditioner: 'кондиционер',
+  balm: 'бальзам', oil: 'масло', spray: 'спрей', essence: 'эссенция',
+  moisturizer: 'увлажняющий крем', sunscreen: 'солнцезащита', spf: 'SPF', soap: 'мыло',
+};
+
+function buildProductTypeAdvice(type: string): string {
+  const label = PRODUCT_TYPE_LABELS_RU[type] ?? type;
+  const specifics: Record<string, string[]> = {
+    cream: [
+      '• **Для сухой кожи:** церамиды, сквалан, масла, мочевина',
+      '• **Для жирной кожи:** лёгкий гель-крем, ниацинамид, без тяжёлых масел',
+      '• **Для чувствительной:** пантенол, центелла, без отдушек',
+    ],
+    cleanser: [
+      '• **Для сухой/чувствительной:** мягкие ПАВ, кремовая текстура, без SLS',
+      '• **Для жирной:** гель, может содержать салициловую кислоту',
+      '• Не должно быть ощущения стянутости после умывания',
+    ],
+    serum: [
+      '• **Сияние/тон:** витамин C, ниацинамид',
+      '• **Увлажнение:** гиалуроновая кислота, пантенол',
+      '• **Анти-эйдж:** ретинол, пептиды (вечер)',
+    ],
+    sunscreen: [
+      '• **SPF 30-50**, защита широкого спектра (UVA+UVB)',
+      '• **Минеральные** (zinc/titanium) — для чувствительной кожи',
+      '• Наносите за 15-20 минут, обновляйте каждые 2 часа на солнце',
+    ],
+    spf: [
+      '• **SPF 30-50**, защита широкого спектра (UVA+UVB)',
+      '• **Минеральные** (zinc/titanium) — для чувствительной кожи',
+      '• Наносите за 15-20 минут, обновляйте каждые 2 часа на солнце',
+    ],
+  };
+  const tips = specifics[type] ?? [
+    '• Ориентируйтесь на свой тип кожи и цель ухода',
+    '• Изучите состав: активы должны быть в начале списка',
+    '• Избегайте отдушек, если кожа реактивна',
+  ];
+  return [
+    `**Как выбрать: ${label}**\n`,
+    ...tips,
+    '',
+    'Назовите конкретный продукт или ингредиент — и я разберу состав подробнее.',
+  ].join('\n');
 }
 
 async function getEnrichedFromEntities(entities: ExtractedEntities): Promise<EnrichedIngredient[]> {

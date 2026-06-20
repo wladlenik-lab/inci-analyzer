@@ -1,7 +1,7 @@
 /**
  * InputScreen Tests - Simplified Version
  */
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { InputScreen } from './InputScreen';
@@ -20,17 +20,11 @@ vi.mock('../store', () => ({
 vi.mock('../services', () => ({
   analyzeTextThroughAPI: vi.fn(),
   analyzeProductLocally: vi.fn(),
-  fetchBarcodeProduct: vi.fn(),
-  resolveIngredientsByNames: vi.fn(),
 }));
 
 vi.mock('../utils/inciParser', () => ({
   extractInciList: vi.fn(),
   MAX_INCI_LENGTH: 10_000,
-}));
-
-vi.mock('tesseract.js', () => ({
-  createWorker: vi.fn(),
 }));
 
 vi.mock('../hooks', () => ({
@@ -39,11 +33,6 @@ vi.mock('../hooks', () => ({
     isKeyboardVisible: false,
     scrollIntoView: vi.fn(),
   }),
-}));
-
-vi.mock('../components/scanner', () => ({
-  ScannerModal: () => null,
-  PhotoScannerModal: () => null,
 }));
 
 // Mock localStorage
@@ -79,7 +68,6 @@ describe('InputScreen - Simple', () => {
     expect(screen.getByText('Очищающее средство')).toBeTruthy();
     expect(screen.getByText('Вставить')).toBeTruthy();
     expect(screen.getByText('Очистить')).toBeTruthy();
-    expect(screen.getByText('Сканер')).toBeTruthy();
   });
 
   it('shows character count', () => {

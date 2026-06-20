@@ -216,7 +216,7 @@ function analyzeMaskIntensity(ingredients: Ingredient[]): {
 
 function analyzeOcclusion(
   ingredients: Ingredient[],
-  maskType: string
+  _maskType: string
 ): {
   score: number;
   hasOcclusion: boolean;
@@ -248,7 +248,7 @@ function collectMaskRedFlags(
   maskType: string,
   intensityAnalysis: ReturnType<typeof analyzeMaskIntensity>,
   ingredients: Ingredient[],
-  profile: UserProfile
+  _profile: UserProfile
 ): RedFlag[] {
   const flags: RedFlag[] = [];
   
@@ -342,7 +342,7 @@ function generateMaskVerdict(
 function generateMaskRecommendations(
   maskType: string,
   intensityAnalysis: ReturnType<typeof analyzeMaskIntensity>,
-  profile: UserProfile
+  _profile: UserProfile
 ): string[] {
   const recs: string[] = [];
   

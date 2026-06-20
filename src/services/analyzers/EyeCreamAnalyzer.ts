@@ -473,7 +473,7 @@ function collectEyeCreamRedFlags(
   ocularSafety: ReturnType<typeof analyzeOcularSafety>,
   textureAnalysis: ReturnType<typeof analyzeEyeTexture>,
   ingredients: Ingredient[],
-  profile: UserProfile
+  _profile: UserProfile
 ): RedFlag[] {
   const flags: RedFlag[] = [];
   
@@ -611,7 +611,7 @@ function generateEyeCreamRecommendations(
   puffinessAnalysis: ReturnType<typeof analyzePuffinessActives>,
   antiAgingAnalysis: ReturnType<typeof analyzeAntiAgingActives>,
   textureAnalysis: ReturnType<typeof analyzeEyeTexture>,
-  profile: UserProfile
+  _profile: UserProfile
 ): string[] {
   const recs: string[] = [];
   

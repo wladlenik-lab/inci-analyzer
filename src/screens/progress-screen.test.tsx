@@ -1,7 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { askSpiritAssistant } from '../services';
 import { ProgressScreen } from './ProgressScreen';
@@ -32,9 +31,6 @@ vi.mock('../services', () => ({
 }));
 
 // Mock child components that have their own complex dependencies
-vi.mock('../components/spirit/ProgressDiary', () => ({
-  ProgressDiary: () => <div data-testid="progress-diary">ProgressDiary</div>,
-}));
 vi.mock('../components/auth/GuestPrompt', () => ({
   GuestPrompt: () => null,
 }));
@@ -57,18 +53,16 @@ describe('ProgressScreen', () => {
     }
   });
 
-  it('renders landing with tabs and opens diary tab', () => {
+  it('renders expert landing without diary tab', () => {
     render(
       <MemoryRouter>
         <ProgressScreen />
       </MemoryRouter>
     );
-    // Tabs present
-    expect(screen.getByText('expert.diaryTab')).toBeTruthy();
-    // Switch to diary
-    fireEvent.click(screen.getByText('expert.diaryTab'));
-    // ProgressDiary mock renders
-    expect(screen.getByTestId('progress-diary')).toBeTruthy();
+    // Diary tab is removed
+    expect(screen.queryByText('expert.diaryTab')).toBeNull();
+    // Expert landing CTA present
+    expect(screen.getByText('expert.openChat')).toBeTruthy();
   });
 
   it('opens chat and sends a question via button', async () => {

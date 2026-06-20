@@ -134,6 +134,7 @@ export const translations = {
       search: 'Поиск...',
       selectProblems: 'Выберите проблемы',
       selectProblemsSub: 'Выберите всё что актуально',
+      selectHairConcerns: 'Проблемы волос',
       clearCacheTitle: 'Очистить кэш?',
       clearCacheDesc: 'Сохранённые данные будут удалены.\nИстория анализов сохранится.\nСледующие загрузки будут медленнее.',
       clear: 'Очистить',
@@ -627,7 +628,7 @@ export const translations = {
         basicAnalysis: 'Базовый анализ',
         metrics: 'Показатели',
         hideIngredients: '▲ Скрыть состав',
-        showIngredients: '▼ Показать полный состав ({count})',
+        showIngredients: '▼ Показать полный состав ({{count}})',
         good: 'хороших',
         warning: 'спорных',
         bad: 'плохих',
@@ -792,6 +793,14 @@ export const translations = {
         missingStepsTitle: 'Недостающие шаги',
         concernsTitle: 'Незакрытые потребности',
         concernMissing: 'Не хватает: {{items}}',
+        allProducts: 'Все продукты',
+        routineMine: 'Ваша рутина',
+        premiumDeepTitle: 'Глубокий анализ доступен в Premium',
+        premiumDeepDesc: 'Узнайте о скрытых конфликтах и получите персональные рекомендации.',
+        premiumDeepCta: 'Подробнее',
+        hairRoutineTitle: 'Анализ ухода за волосами',
+        hairProteinBalance: 'Баланс протеинов:',
+        hairBuildupRisk: 'Риск накопления:',
       seasonalWinterDryness: 'Зима: кожа требует усиленной защиты от ветра и холода.',
       seasonalWinterBarrier: 'Фокус на восстановление барьера: ищите церамиды и жирные кислоты.',
       seasonalSpringUv: 'Весна: УФ-индекс растет, не забывайте про SPF.',
@@ -1070,7 +1079,10 @@ export const translations = {
         tapToRead: 'Открыть'
       },
       common: {
-        close: 'Закрыть'
+        close: 'Закрыть',
+        add: 'Добавить',
+        delete: 'Удалить',
+        search: 'Поиск'
       },
       scanner: {
         success: 'Штрихкод считан!',
@@ -1484,6 +1496,7 @@ export const translations = {
       search: 'Search...',
       selectProblems: 'Select concerns',
       selectProblemsSub: 'Select all that apply',
+      selectHairConcerns: 'Hair concerns',
       clearCacheTitle: 'Clear cache?',
       clearCacheDesc: 'Saved data will be cleared.\nAnalysis history will be kept.\nNext loads will be slower.',
       clear: 'Clear',
@@ -1821,7 +1834,7 @@ export const translations = {
         basicAnalysis: 'Basic Analysis',
         metrics: 'Metrics',
         hideIngredients: '▲ Hide ingredients',
-        showIngredients: '▼ Show all ingredients ({count})',
+        showIngredients: '▼ Show all ingredients ({{count}})',
         good: 'good',
         warning: 'warning',
         bad: 'bad',
@@ -1984,6 +1997,14 @@ export const translations = {
         missingStepsTitle: 'Missing steps',
         concernsTitle: 'Unmet concerns',
         concernMissing: 'Missing: {{items}}',
+        allProducts: 'All products',
+        routineMine: 'Your routine',
+        premiumDeepTitle: 'Deep analysis available in Premium',
+        premiumDeepDesc: 'Discover hidden conflicts and get personalized recommendations.',
+        premiumDeepCta: 'Learn more',
+        hairRoutineTitle: 'Hair care analysis',
+        hairProteinBalance: 'Protein balance:',
+        hairBuildupRisk: 'Buildup risk:',
       seasonalWinterDryness: 'Winter is here: skin needs more protection from wind and cold.',
       seasonalWinterBarrier: 'Focus on barrier repair: look for ceramides and fatty acids.',
       seasonalSpringUv: 'UV index is rising: ensure your SPF is up to date.',
@@ -2262,7 +2283,10 @@ export const translations = {
         tapToRead: 'Open'
       },
       common: {
-        close: 'Close'
+        close: 'Close',
+        add: 'Add',
+        delete: 'Delete',
+        search: 'Search'
       },
       scanner: {
         success: 'Barcode scanned!',

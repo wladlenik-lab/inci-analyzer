@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Waves, AlertTriangle, Shield, CheckCircle2 } from 'lucide-react';
+import { Sun, Waves, AlertTriangle, Shield } from 'lucide-react';
 import type { UVFilterAnalysis } from '../../types';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';

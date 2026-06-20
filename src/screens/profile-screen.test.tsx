@@ -2,7 +2,7 @@
  * ProfileScreen Tests
  * Tests for profile screen functionality with all sections and modals
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { ProfileScreen } from './ProfileScreen';
@@ -67,17 +67,17 @@ vi.mock('./profile', () => ({
   PrivacySection: () => <div data-testid="privacy-section">Privacy Section</div>,
   SubscriptionSection: () => <div data-testid="subscription-section">Subscription Section</div>,
   VersionFooter: () => <div data-testid="version-footer">Version Footer</div>,
-  LegalModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => 
+  LegalModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
     isOpen ? <div data-testid="legal-modal">Legal Modal</div> : null,
-  FeedbackModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => 
+  FeedbackModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
     isOpen ? <div data-testid="feedback-modal">Feedback Modal</div> : null,
-  RatingModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => 
+  RatingModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
     isOpen ? <div data-testid="rating-modal">Rating Modal</div> : null,
-  ProblemsModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => 
+  ProblemsModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
     isOpen ? <div data-testid="problems-modal">Problems Modal</div> : null,
-  ClearCacheModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => 
+  ClearCacheModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
     isOpen ? <div data-testid="clear-cache-modal">Clear Cache Modal</div> : null,
-  DeleteAccountModal: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => 
+  DeleteAccountModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
     isOpen ? <div data-testid="delete-account-modal">Delete Account Modal</div> : null,
 }));
 

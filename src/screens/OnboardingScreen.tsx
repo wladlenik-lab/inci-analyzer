@@ -5,7 +5,7 @@ import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../constants/legal';
-import { HairType, HairThickness, HairDensity, HairPorosity, ScalpType, SkinType, HairConcern } from '../types';
+import { HairType, HairThickness, HairDensity, HairPorosity, ScalpType, HairConcern } from '../types';
 
 // Component to render legal document with proper formatting
 function LegalDocument({ content }: { content: string }) {
@@ -186,68 +186,83 @@ export function OnboardingScreen() {
   };
 
   const SlideIcon = SLIDES[currentSlide].icon;
+  const isFormSlide =
+    currentSlide === PERSONALIZATION_SLIDE ||
+    currentSlide === HAIR_SLIDE ||
+    currentSlide === HAIR_CONCERNS_SLIDE ||
+    currentSlide === SLIDES.length - 1;
 
   return (
     <div className="flex flex-col h-full bg-background relative">
-      {currentSlide > 0 && (
-        <button 
-          onClick={() => setCurrentSlide(prev => prev - 1)}
-          className="absolute top-safe pt-4 left-4 text-text-tertiary font-sans text-sm z-10 flex items-center space-x-1"
-        >
-          <ChevronLeft size={16} />
-          <span>{t('onboarding.back')}</span>
-        </button>
-      )}
-      {currentSlide < SLIDES.length - 1 && (
-        <button 
-          onClick={() => setCurrentSlide(SLIDES.length - 1)}
-          className="absolute top-safe pt-4 right-4 text-text-tertiary font-sans text-sm z-10"
-        >
-          {t('onboarding.skip')}
-        </button>
-      )}
-
-      <div className="flex-1 flex flex-col items-center justify-center px-8 text-center">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentSlide}
-            initial={{ opacity: 0, scale: 0.92, x: 40 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.92, x: -40 }}
-            transition={{
-              duration: 0.35,
-              ease: [0.25, 0.1, 0.25, 1]
-            }}
-            className="flex flex-col items-center"
+      {/* Top bar: back / skip */}
+      <div className="relative shrink-0 h-12 pt-safe">
+        {currentSlide > 0 && (
+          <button
+            onClick={() => setCurrentSlide(prev => prev - 1)}
+            className="absolute left-3 top-1/2 -translate-y-1/2 px-2 py-1 text-text-tertiary font-sans text-sm flex items-center space-x-1 active:opacity-60"
           >
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05, duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
-            >
-              <SlideIcon size={80} className="text-primary mb-8" />
-            </motion.div>
-            <motion.h1
-              className="font-serif font-bold text-[26px] text-text-primary mb-4 leading-tight"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08, duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
-            >
-              {SLIDES[currentSlide].title}
-            </motion.h1>
-            <motion.p
-              className="font-sans text-[15px] text-text-secondary whitespace-pre-line"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.11, duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
-            >
-              {SLIDES[currentSlide].subtitle}
-            </motion.p>
-          </motion.div>
-        </AnimatePresence>
+            <ChevronLeft size={16} />
+            <span>{t('onboarding.back')}</span>
+          </button>
+        )}
+        {currentSlide < SLIDES.length - 1 && (
+          <button
+            onClick={() => setCurrentSlide(SLIDES.length - 1)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-1 text-text-tertiary font-sans text-sm active:opacity-60"
+          >
+            {t('onboarding.skip')}
+          </button>
+        )}
       </div>
 
-      <div className="pb-safe pb-8 px-4 flex flex-col items-center">
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto px-6">
+        <div className={clsx('min-h-full flex flex-col', !isFormSlide && 'justify-center')}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentSlide}
+              initial={{ opacity: 0, scale: 0.96, x: 30 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              exit={{ opacity: 0, scale: 0.96, x: -30 }}
+              transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
+              className="flex flex-col items-center text-center"
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.04, duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
+              >
+                <SlideIcon
+                  size={isFormSlide ? 44 : 76}
+                  className={clsx('text-primary', isFormSlide ? 'mt-2 mb-4' : 'mb-8')}
+                />
+              </motion.div>
+              <motion.h1
+                className={clsx(
+                  'font-serif font-bold text-text-primary leading-tight',
+                  isFormSlide ? 'text-[22px] mb-2' : 'text-[26px] mb-4',
+                )}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.07, duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
+              >
+                {SLIDES[currentSlide].title}
+              </motion.h1>
+              <motion.p
+                className={clsx(
+                  'font-sans text-text-secondary whitespace-pre-line',
+                  isFormSlide ? 'text-[14px] mb-5' : 'text-[15px]',
+                )}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1, duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
+              >
+                {SLIDES[currentSlide].subtitle}
+              </motion.p>
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="w-full pb-6">
         {currentSlide === 0 && (
           <button
             type="button"
@@ -738,13 +753,23 @@ export function OnboardingScreen() {
           </div>
         )}
 
-        <div className="flex space-x-2 mb-6">
+          </div>
+        </div>
+      </div>
+
+      {/* Sticky footer */}
+      <div className="shrink-0 px-5 pt-3 pb-safe pb-6 bg-surface/90 backdrop-blur-sm border-t border-border-main/60 flex flex-col items-center">
+        <div className="flex space-x-2 mb-4">
           {SLIDES.map((_, idx) => (
-            <div
+            <button
               key={idx}
+              type="button"
+              aria-label={`${t('onboarding.next')} ${idx + 1}`}
+              onClick={() => idx < currentSlide && setCurrentSlide(idx)}
               className={clsx(
                 'h-1.5 rounded-full transition-all duration-300',
-                idx === currentSlide ? 'w-5 bg-primary' : 'w-1.5 bg-border-main'
+                idx === currentSlide ? 'w-5 bg-primary' : 'w-1.5 bg-border-main',
+                idx < currentSlide && 'cursor-pointer',
               )}
             />
           ))}
@@ -759,7 +784,7 @@ export function OnboardingScreen() {
               : "bg-primary text-white active:scale-95"
           )}
         >
-          {t('onboarding.next')}
+          {currentSlide === SLIDES.length - 1 ? t('onboarding.start') : t('onboarding.next')}
         </button>
       </div>
 

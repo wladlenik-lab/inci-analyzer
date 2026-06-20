@@ -326,7 +326,7 @@ function analyzeIrritants(
 
 function analyzeRetinolConflicts(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  _dbMap: Map<string, IngredientDBEntry>
 ): { score: number; conflictsFound: string[]; summary: string } {
   
   const conflictsFound: string[] = [];

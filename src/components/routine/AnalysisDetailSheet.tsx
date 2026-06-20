@@ -114,7 +114,11 @@ export function AnalysisDetailSheet({ analysis, onClose, onAddProduct }: Props) 
             <Icon size={22} className={healthMeta.text + " shrink-0 mt-0.5"} />
             <div>
               <p className={`font-sans font-semibold text-[15px] ${healthMeta.text}`}>{healthMeta.label}</p>
-              <p className="font-sans text-[13px] text-text-secondary mt-1">{analysis.healthLabel}</p>
+              <p className="font-sans text-[13px] text-text-secondary mt-1">
+                {analysis.healthLabelCount != null
+                  ? String(t(analysis.healthLabel)).replace('{{count}}', String(analysis.healthLabelCount))
+                  : t(analysis.healthLabel)}
+              </p>
             </div>
           </div>
 

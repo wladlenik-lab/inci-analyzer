@@ -438,7 +438,7 @@ function generateFaceOilVerdict(
   oilAnalysis: ReturnType<typeof analyzeOils>,
   stabilityAnalysis: ReturnType<typeof analyzeOilStability>,
   comedogenicAnalysis: ReturnType<typeof analyzeComedogenicity>,
-  skinTypeMatch: ReturnType<typeof analyzeSkinTypeCompatibility>
+  _skinTypeMatch: ReturnType<typeof analyzeSkinTypeCompatibility>
 ): DetailedProductAnalysis["verdict"] {
   
   let category: string;

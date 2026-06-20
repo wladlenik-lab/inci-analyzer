@@ -153,7 +153,7 @@ function detectRedFlags(analysis: ReturnType<typeof _analyzeScalpCareIngredients
   return flags;
 }
 
-function generateVerdict(analysis: ReturnType<typeof _analyzeScalpCareIngredients>, profile: UserProfile) {
+function generateVerdict(analysis: ReturnType<typeof _analyzeScalpCareIngredients>, _profile: UserProfile) {
   const parts: string[] = [];
   if (analysis.soothing.length > 0) parts.push(`${analysis.soothing.length} успокаивающих ингредиентов.`);
   if (analysis.antimicrobial.length > 0) parts.push(`${analysis.antimicrobial.length} антимикробных агентов.`);

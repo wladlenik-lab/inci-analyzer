@@ -6,7 +6,6 @@ import {
   AnalysisScale,
   ScoreBreakdownItem,
   AlternativeBlueprint,
-  ShelfAnalysisResult,
   ProgressEntry,
   SpiritChatMessage,
   SpiritAnswer,
@@ -18,7 +17,7 @@ import { withRetry } from "../utils/retry";
 const MIN_WORDS_THRESHOLD = 5;
 
 export const detectTextInImage = async (
-  imageData: string,
+  _imageData: string,
 ): Promise<{ hasText: boolean; wordCount: number }> => {
   // Client-side OCR validation removed to reduce PWA bundle size.
   // Validation is fully handled on the backend via Tesseract/pytesseract.
@@ -218,7 +217,6 @@ const getProductTypeId = (subcat: Subcategory): number => {
   return map[subcat.id] || 11;
 };
 
-import { analyzeProductLocally } from "./localAnalysisService";
 import { analyzeProductWithRouter } from "./ProductAnalyzerRouter";
 
 export async function analyzeTextThroughAPI(
