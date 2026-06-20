@@ -123,6 +123,8 @@ export interface ProductAction {
   axis: ProductActionAxis;
   labelRu: string;
   strength: 0 | 1 | 2 | 3;
+  /** Continuous accumulated weight, used for deterministic dominant-axis sort. */
+  weight?: number;
   contributors: string[];
 }
 

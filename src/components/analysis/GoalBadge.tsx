@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAppStore } from "../../store";
 import type { ProductActionAxis } from "../../types";
+import { getDominantAction } from "../../services/productActions";
 
 /**
  * Compact goal badge chip — shows the dominant product action axis
@@ -166,13 +167,14 @@ export function GoalBadge() {
 
   if (!currentAnalysis) return null;
 
-  // 1. Prefer dominant action axis from productProfile.actions (ground truth)
-  const actions = currentAnalysis.productProfile?.actions
-    ?.filter((a) => a.strength > 0)
-    ?.sort((a, b) => b.strength - a.strength);
+  // 1. Prefer dominant action axis from productProfile.actions (ground truth).
+  // Deterministic selection by continuous weight (see productActions.ts) so a
+  // vitamin-C serum surfaces "Осветление" rather than an arbitrary tied axis.
+  const dominant = currentAnalysis.productProfile
+    ? getDominantAction(currentAnalysis.productProfile.actions)
+    : null;
 
-  if (actions && actions.length > 0) {
-    const dominant = actions[0];
+  if (dominant) {
     const Icon = AXIS_ICON_MAP[dominant.axis] || FlaskConical;
     const colorClass = AXIS_COLOR_MAP[dominant.axis] || "bg-gray-100 text-gray-700 border-gray-200";
     return (
