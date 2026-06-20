@@ -14,6 +14,8 @@ import type {
 
 type Translator = (key: string) => any;
 
+const NONE = '__none__';
+
 interface Props {
   profile: UserProfile;
   updateProfile: (updates: Partial<UserProfile>) => void;
@@ -84,7 +86,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.hairType || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              const hairType = value as HairType;
+              const hairType = value === NONE ? undefined : (value as HairType);
               const nextCurl = curlOptionsForHairType(hairType);
               updateProfile({
                 hairType,
@@ -105,7 +107,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -140,7 +142,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.hairThickness || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ hairThickness: value as HairThickness });
+              updateProfile({ hairThickness: value === NONE ? undefined : (value as HairThickness) });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -153,7 +155,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -188,7 +190,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.hairPorosity || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ hairPorosity: value as HairPorosity });
+              updateProfile({ hairPorosity: value === NONE ? undefined : (value as HairPorosity) });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -201,7 +203,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
@@ -286,7 +288,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
             value={profile.scalpType || undefined}
             onValueChange={(value) => {
               if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ scalpType: value as ScalpType });
+              updateProfile({ scalpType: value === NONE ? undefined : (value as ScalpType) });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -299,7 +301,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
                 <Select.Viewport className="p-1">
                   <Select.Item
-                    value={undefined as any}
+                    value={NONE}
                     className="text-[14px] text-text-tertiary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
                   >
                     <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>

@@ -1079,7 +1079,10 @@ export const translations = {
         tapToRead: 'Открыть'
       },
       common: {
-        close: 'Закрыть'
+        close: 'Закрыть',
+        add: 'Добавить',
+        delete: 'Удалить',
+        search: 'Поиск'
       },
       scanner: {
         success: 'Штрихкод считан!',
@@ -2280,7 +2283,10 @@ export const translations = {
         tapToRead: 'Open'
       },
       common: {
-        close: 'Close'
+        close: 'Close',
+        add: 'Add',
+        delete: 'Delete',
+        search: 'Search'
       },
       scanner: {
         success: 'Barcode scanned!',
