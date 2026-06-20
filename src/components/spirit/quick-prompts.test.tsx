@@ -12,12 +12,12 @@ vi.mock('framer-motion', () => ({
 describe('QuickPrompts', () => {
   it('renders default prompts and invokes onSelect', () => {
     const onSelect = vi.fn();
-    render(<QuickPrompts onSelect={onSelect} skinType="сухая" />);
+    render(<QuickPrompts onSelect={onSelect} skinType="dry" />);
 
     // Prompt labels
     expect(screen.getByText('Ниацинамид — что это?')).toBeTruthy();
     expect(screen.getByText('Совместимость компонентов')).toBeTruthy();
-    expect(screen.getByText('Для сухая кожи')).toBeTruthy();
+    expect(screen.getByText('Для сухой кожи')).toBeTruthy();
 
     // Click first prompt
     fireEvent.click(screen.getByText('Ниацинамид — что это?'));

@@ -92,7 +92,7 @@ import { PinLockScreen } from './auth/PinLockScreen';
 describe('QuickPrompts', () => {
   it('renders prompts and triggers onSelect', () => {
     const onSelect = vi.fn();
-    render(<QuickPrompts onSelect={onSelect} skinType="жирной" />);
+    render(<QuickPrompts onSelect={onSelect} skinType="oily" />);
     expect(screen.getByText('Ниацинамид — что это?')).toBeTruthy();
     expect(screen.getByText('Для жирной кожи')).toBeTruthy();
     fireEvent.click(screen.getByText('Ниацинамид — что это?'));
