@@ -99,7 +99,7 @@ export function saveProfileToLocalStorage(profile: UserProfile): void {
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(profile));
   } catch (e) {
-    console.warn('Failed to save profile to localStorage:', e);
+    if (import.meta.env.DEV) console.warn('Failed to save profile to localStorage:', e);
   }
 }
 
@@ -113,7 +113,7 @@ export function loadProfileFromLocalStorage(): Partial<UserProfile> | null {
       return JSON.parse(stored);
     }
   } catch (e) {
-    console.warn('Failed to load profile from localStorage:', e);
+    if (import.meta.env.DEV) console.warn('Failed to load profile from localStorage:', e);
   }
   return null;
 }
@@ -127,7 +127,7 @@ export async function loadProfileFromSupabase(): Promise<Partial<UserProfile> | 
     const { data: { user } } = await supabase.auth.getUser();
     
     if (!user) {
-      console.log('No authenticated user, skipping Supabase load');
+      if (import.meta.env.DEV) console.log('No authenticated user, skipping Supabase load');
       return null;
     }
 
@@ -140,7 +140,7 @@ export async function loadProfileFromSupabase(): Promise<Partial<UserProfile> | 
     if (error) {
       if (error.code === 'PGRST116') {
         // Профиль не найден — это нормально для новых пользователей
-        console.log('Profile not found in Supabase, will create on first save');
+        if (import.meta.env.DEV) console.log('Profile not found in Supabase, will create on first save');
         return null;
       }
       throw error;
@@ -155,7 +155,7 @@ export async function loadProfileFromSupabase(): Promise<Partial<UserProfile> | 
 
     return null;
   } catch (error) {
-    console.error('Error loading profile from Supabase:', error);
+    if (import.meta.env.DEV) console.error('Error loading profile from Supabase:', error);
     // В случае ошибки пытаемся загрузить из localStorage
     return loadProfileFromLocalStorage();
   }
@@ -173,7 +173,7 @@ export async function saveProfileToSupabase(profile: UserProfile): Promise<{ suc
     const { data: { user } } = await supabase.auth.getUser();
     
     if (!user) {
-      console.log('No authenticated user, saved only to localStorage');
+      if (import.meta.env.DEV) console.log('No authenticated user, saved only to localStorage');
       return { success: true }; // Успех, т.к. сохранили локально
     }
 
@@ -191,14 +191,14 @@ export async function saveProfileToSupabase(profile: UserProfile): Promise<{ suc
       });
 
     if (error) {
-      console.error('Error saving profile to Supabase:', error);
+      if (import.meta.env.DEV) console.error('Error saving profile to Supabase:', error);
       return { success: false, error: error.message };
     }
 
-    console.log('Profile saved to Supabase successfully');
+    if (import.meta.env.DEV) console.log('Profile saved to Supabase successfully');
     return { success: true };
   } catch (error: any) {
-    console.error('Error in saveProfileToSupabase:', error);
+    if (import.meta.env.DEV) console.error('Error in saveProfileToSupabase:', error);
     // Даже при ошибке Supabase, профиль сохранён в localStorage
     return { success: true, error: error.message };
   }
@@ -231,14 +231,14 @@ export async function createInitialProfile(userId: string, email: string): Promi
       });
 
     if (error) {
-      console.error('Error creating initial profile:', error);
+      if (import.meta.env.DEV) console.error('Error creating initial profile:', error);
       return false;
     }
 
-    console.log('Initial profile created in Supabase');
+    if (import.meta.env.DEV) console.log('Initial profile created in Supabase');
     return true;
   } catch (error) {
-    console.error('Error in createInitialProfile:', error);
+    if (import.meta.env.DEV) console.error('Error in createInitialProfile:', error);
     return false;
   }
 }

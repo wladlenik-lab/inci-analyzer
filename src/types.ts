@@ -369,7 +369,7 @@ export interface SpiritChatMessage {
   role: "user" | "assistant";
   content: string;
   createdAt: string;
-  source?: "backend" | "fallback";
+  source?: "backend" | "fallback" | "local-expert";
 }
 
 export interface ChatMessage {
@@ -391,7 +391,7 @@ export interface User {
 export interface SpiritAnswer {
   answer: string;
   cached: boolean;
-  source: "backend" | "fallback";
+  source: "backend" | "fallback" | "local-expert";
 }
 
 export interface FrontScanResult {

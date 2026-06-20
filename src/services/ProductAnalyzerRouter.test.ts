@@ -61,7 +61,37 @@ vi.mock('./localAnalysisService', () => ({
 }));
 
 vi.mock('../utils/inciParser', () => ({
-  normalizeInci: vi.fn((text: string) => text.split(',').map(s => s.trim()).filter(Boolean)),
+  normalizeInci: vi.fn((text: string) => text.split(',').map((s: string) => s.trim()).filter(Boolean)),
+  extractConcentration: vi.fn(() => ''),
+}));
+
+vi.mock('./cosingLoader', () => ({
+  isCosingLoaded: vi.fn(() => true),
+  loadCosingData: vi.fn(async () => {}),
+}));
+
+vi.mock('./concentrationService', () => ({
+  estimateConcentrationByPosition: vi.fn(() => []),
+}));
+
+vi.mock('./phService', () => ({
+  checkPHConflicts: vi.fn(() => []),
+}));
+
+vi.mock('./productArchetypeService', () => ({
+  determineProductArchetype: vi.fn(() => 'basic'),
+}));
+
+vi.mock('./hair', () => ({
+  buildHairPhase5Extras: vi.fn(() => ({
+    extraWarnings: [],
+    proteinMoisture: { balance: 'balanced', score: 50, recommendation: '' },
+    proteinMoistureExplanation: '',
+    schedule: null,
+    curlCompatibility: null,
+    humectantAnalysis: { weatherContext: null, humectantsFound: [] },
+  })),
+  isHairProductType: vi.fn((type: string) => ['shampoo','conditioner','hair_mask','hair_oil','hair_serum','leave_in','scalp_care','hair_spf','styling','scalp_scrub'].includes(type)),
 }));
 
 function makeType(id: string, title: string = 'Test'): Subcategory {
@@ -252,6 +282,22 @@ describe('ProductAnalyzerRouter — Hair Products', () => {
   });
 
   it('attaches Phase 5 hair extras for conditioner with curly profile', async () => {
+    // For this test, override the hair mock to return curl data
+    const { buildHairPhase5Extras } = await import('./hair');
+    (buildHairPhase5Extras as any).mockReturnValueOnce({
+      extraWarnings: [],
+      proteinMoisture: { balance: 'protein-heavy', score: 40, recommendation: 'Add moisture' },
+      proteinMoistureExplanation: 'High porosity hair needs protein balance',
+      schedule: null,
+      curlCompatibility: {
+        userCurlType: '3c',
+        compatibleTypes: ['3a', '3b', '3c', '4a'],
+        score: 85,
+        warnings: [],
+        recommendations: ['Use lightweight oils'],
+      },
+      humectantAnalysis: { weatherContext: null, humectantsFound: ['Glycerin'] },
+    });
     const result = await analyzeProductWithRouter({
       rawComposition: 'Water, Glycerin, Hydrolyzed Keratin, Behentrimonium Chloride',
       productType: makeType('conditioner', 'Кондиционер'),

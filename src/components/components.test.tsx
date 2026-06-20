@@ -27,7 +27,7 @@ vi.mock('../../i18n', () => ({
       const map: Record<string, string> = {
         'tabs.analysis': 'Анализ',
         'tabs.bag': 'Косметичка',
-        'tabs.spirit': 'Spirit',
+        'tabs.spirit': 'Эксперт',
         'tabs.history': 'История',
         'tabs.profile': 'Профиль',
         'result.safetySummary': 'Безопасность',
@@ -66,7 +66,7 @@ describe('BottomTabs', () => {
     render(<BottomTabs />);
     expect(screen.getByText('Анализ')).toBeTruthy();
     expect(screen.getByText('Косметичка')).toBeTruthy();
-    expect(screen.getByText('Spirit')).toBeTruthy();
+    expect(screen.getByText('Эксперт')).toBeTruthy();
     expect(screen.getByText('История')).toBeTruthy();
     expect(screen.getByText('Профиль')).toBeTruthy();
   });

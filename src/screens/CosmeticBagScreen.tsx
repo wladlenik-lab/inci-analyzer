@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppStore } from "../store";
 import { useTranslation, Language } from "../i18n";
 import {
@@ -32,6 +33,7 @@ type TabId = "am" | "pm" | "products";
 /* ── Smart Health Bar: profile-aware analysis with expandable details ── */
 function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBagItem[]; activeTab: TabId; profile: UserProfile; isPremium: boolean }) {
   const { t } = useTranslation(profile.language);
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [analysis, setAnalysis] = useState<ProfileAwareAnalysis | null>(null);
 
@@ -93,7 +95,7 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
               <Crown size={32} className="text-amber-500 mb-2" />
               <h4 className="text-[14px] font-bold text-text-primary mb-1">Глубокий анализ доступен в Premium</h4>
               <p className="text-[11px] text-text-secondary mb-3">Узнайте о скрытых конфликтах и получите персональные рекомендации.</p>
-              <button className="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-[12px] font-bold shadow-sm active:scale-95 transition-transform">
+              <button onClick={() => navigate('/profile')} className="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-[12px] font-bold shadow-sm active:scale-95 transition-transform">
                 Подробнее
               </button>
             </div>

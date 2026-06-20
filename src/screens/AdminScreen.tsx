@@ -43,7 +43,7 @@ interface UnknownIngredient {
 }
 
 export function AdminScreen() {
-  const { profile, account } = useAppStore();
+  const { profile, account, addToast } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
 
@@ -110,7 +110,7 @@ export function AdminScreen() {
       // Unknown ingredients: not tracked in Supabase (COSING 2026 covers 36k+ ingredients)
       setUnknownIngredients([]);
     } catch (err: any) {
-      setError(err.message || 'Failed to load admin data');
+      setError('Failed to load admin data. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -129,7 +129,7 @@ export function AdminScreen() {
         )
       );
     } catch (err: any) {
-      setError(err.message);
+      setError('Failed to update user. Please try again.');
     }
   };
 
@@ -338,7 +338,7 @@ export function AdminScreen() {
                         {t('admin.occurrences') || 'Встречается'}: <span className="text-primary font-bold">{ing.count}</span> раз
                       </div>
                     </div>
-                    <button className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors">
+                    <button onClick={() => window.open(`https://www.google.com/search?q=${encodeURIComponent(ing.name + ' INCI cosmetic ingredient')}`, '_blank')} className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors">
                       <ArrowRight size={18} />
                     </button>
                   </div>
@@ -346,8 +346,11 @@ export function AdminScreen() {
               </div>
             </div>
             
-            <button className="w-full py-4 bg-primary text-white rounded-2xl font-bold text-[15px] shadow-sm active:scale-[0.98] transition-transform">
-              {t('admin.exportQueue') || 'Экспортировать список для ChatGPT'}
+            <button onClick={() => {
+              const list = unknownIngredients.map(i => `${i.name} (${i.count})`).join('\n');
+              navigator.clipboard.writeText(list).then(() => addToast('Список скопирован', 'success')).catch(() => addToast('Не удалось скопировать', 'error'));
+            }} className="w-full py-4 bg-primary text-white rounded-2xl font-bold text-[15px] shadow-sm active:scale-[0.98] transition-transform">
+              {t('admin.exportQueue') || 'Экспортировать список'}
             </button>
           </div>
         )}

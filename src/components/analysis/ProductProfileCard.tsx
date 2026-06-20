@@ -108,7 +108,7 @@ export function ProductProfileCard({ profile }: Props) {
       {/* Archetype + one-liner */}
       <header className="space-y-1">
         <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium">
-          {t("cosmeticBag.productProfileWhat" as any) || "Что это за средство"}
+          {t("cosmeticBag.productProfileWhat") || "Что это за средство"}
         </div>
         <h2 className="font-serif text-[20px] leading-tight text-text-primary">
           {profile.archetypeLabelRu}
@@ -122,7 +122,7 @@ export function ProductProfileCard({ profile }: Props) {
       {visibleActions.length > 0 && (
         <div>
           <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium mb-2">
-            {t("cosmeticBag.productProfileDoes" as any) || "Что делает"}
+            {t("cosmeticBag.productProfileDoes") || "Что делает"}
           </div>
           <ul className="space-y-2">
             {visibleActions.map((action) => {
@@ -184,7 +184,7 @@ export function ProductProfileCard({ profile }: Props) {
           {profile.bestFor.length > 0 && (
             <div className="bg-status-good-light border border-status-good-border rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-good font-semibold mb-1">
-                <CheckCircle2 size={12} /> {t("cosmeticBag.productProfileBestFor" as any) || "Подойдёт"}
+                <CheckCircle2 size={12} /> {t("cosmeticBag.productProfileBestFor") || "Подойдёт"}
               </div>
               <ul className="text-[13px] text-text-primary space-y-0.5">
                 {profile.bestFor.map((b) => (
@@ -196,7 +196,7 @@ export function ProductProfileCard({ profile }: Props) {
           {profile.avoidIf.length > 0 && (
             <div className="bg-status-warning-light border border-status-warning-border rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-warning font-semibold mb-1">
-                <AlertTriangle size={12} /> {t("cosmeticBag.productProfileAvoidIf" as any) || "Осторожно если"}
+                <AlertTriangle size={12} /> {t("cosmeticBag.productProfileAvoidIf") || "Осторожно если"}
               </div>
               <ul className="text-[13px] text-text-primary space-y-0.5">
                 {profile.avoidIf.map((a) => (
@@ -210,7 +210,7 @@ export function ProductProfileCard({ profile }: Props) {
 
       {/* Confidence indicator */}
       <div className="text-[11px] text-text-tertiary border-t border-border-light pt-2 leading-snug">
-        {t("cosmeticBag.productProfileConfidence" as any) || "Точность профиля"}:{" "}
+        {t("cosmeticBag.productProfileConfidence") || "Точность профиля"}:{" "}
         <span className="text-text-secondary font-medium">{confidencePct}%</span>
       </div>
     </section>

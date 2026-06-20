@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType } from '../../types';
 import { parseRawCompositionLocally, autoDetectProductType } from '../../services';
+import { MAX_INCI_LENGTH } from '../../utils/inciParser';
 import { Sparkles, AlertCircle } from 'lucide-react';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
@@ -43,6 +44,7 @@ export function AddProductModal({ onClose }: AddProductModalProps) {
   const [expiryDate, setExpiryDate] = useState('');
 
   const handleCompositionChange = useCallback((value: string) => {
+    if (value.length > MAX_INCI_LENGTH) return; // silently ignore oversized input
     setRawComposition(value);
     setParseError('');
     if (value.trim().length > 20) {
@@ -73,7 +75,7 @@ export function AddProductModal({ onClose }: AddProductModalProps) {
       }
     } catch (error: unknown) {
       const errorMessage = error instanceof Error ? error.message : String(error);
-      setParseError(`Ошибка парсинга: ${errorMessage}`);
+      setParseError('Не удалось распознать состав. Проверьте формат и попробуйте снова.');
     } finally {
       setIsParsing(false);
     }
@@ -152,6 +154,7 @@ export function AddProductModal({ onClose }: AddProductModalProps) {
             <textarea
               value={rawComposition}
               onChange={(e) => handleCompositionChange(e.target.value)}
+              maxLength={MAX_INCI_LENGTH}
               placeholder="Aqua, Niacinamide, Zinc PCA, Glycerin..."
               rows={6}
               className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary resize-none text-sm bg-background text-text-primary"

@@ -62,7 +62,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
           : { emailConfirmation: emailConfirmation.trim() },
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось удалить аккаунт');
+      setError('Не удалось удалить аккаунт. Попробуйте позже.');
       setSubmitting(false);
     }
   };

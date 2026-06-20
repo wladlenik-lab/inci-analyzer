@@ -10,6 +10,7 @@
 
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
+import { parseDeclaredConcentration } from "../../utils/inciParser";
 import { 
   SerumProfile, 
   RedFlag, 
@@ -25,6 +26,29 @@ function cleanName(name: string): string {
     .replace(/\*/g, "")
     .trim()
     .toLowerCase();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  POSITION / CONCENTRATION WEIGHTING
+// ═══════════════════════════════════════════════════════════════
+
+function getPositionWeight(position: number, concentration?: string): number {
+  let weight = 0.3;
+  if (position < 3) weight = 3;
+  else if (position < 6) weight = 2;
+  else if (position < 10) weight = 1;
+
+  if (concentration) {
+    const declared = parseDeclaredConcentration(concentration);
+    if (declared !== null) {
+      if (declared >= 50) weight *= 2.5;
+      else if (declared >= 10) weight *= 1.8;
+      else if (declared >= 1) weight *= 1.3;
+      else if (declared >= 0.1) weight *= 0.8;
+    }
+  }
+
+  return weight;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -103,17 +127,21 @@ interface SerumWeights {
   baselineBonus: number; // 0–15 points added to overall
 }
 
-function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): SerumGoal {
-  const cleanedNames = ingredients.map(ing => cleanName(ing.name));
-  
+interface GoalScores {
+  goal: SerumGoal;
+  scores: Record<string, number>;
+}
+
+function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): GoalScores {
   const scores: Record<string, number> = {};
   
   for (const [goal, markers] of Object.entries(GOAL_MARKERS)) {
     scores[goal] = 0;
     for (const marker of markers) {
-      for (const name of cleanedNames) {
+      for (const ing of ingredients) {
+        const name = cleanName(ing.name);
         if (name.includes(marker)) {
-          scores[goal] += 1;
+          scores[goal] += getPositionWeight(ing.position, ing.concentration);
         }
       }
     }
@@ -124,11 +152,11 @@ function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, Ingred
       const funcs = (db.functions || []).map(f => f.toLowerCase());
       const name = cleanName(ing.name);
       
-      if (goal === 'anti_aging' && (funcs.some(f => f.includes('anti_aging') || f.includes('collagen') || f.includes('wrinkle')))) scores[goal] += 1.5;
-      if (goal === 'anti_acne' && (funcs.some(f => f.includes('acne') || f.includes('antimicrobial')))) scores[goal] += 1.5;
-      if (goal === 'brightening' && (funcs.some(f => f.includes('brightening') || f.includes('pigment')))) scores[goal] += 1.5;
-      if (goal === 'barrier_repair' && (funcs.some(f => f.includes('barrier') || f.includes('repair')))) scores[goal] += 1.5;
-      if (goal === 'hydration' && (funcs.some(f => f.includes('hydration') || f.includes('humectant')))) scores[goal] += 1.5;
+      if (goal === 'anti_aging' && (funcs.some(f => f.includes('anti_aging') || f.includes('collagen') || f.includes('wrinkle')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
+      if (goal === 'anti_acne' && (funcs.some(f => f.includes('acne') || f.includes('antimicrobial')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
+      if (goal === 'brightening' && (funcs.some(f => f.includes('brightening') || f.includes('pigment')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
+      if (goal === 'barrier_repair' && (funcs.some(f => f.includes('barrier') || f.includes('repair')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
+      if (goal === 'hydration' && (funcs.some(f => f.includes('hydration') || f.includes('humectant')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
     }
   }
   
@@ -142,7 +170,10 @@ function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, Ingred
     }
   }
   
-  return bestScore >= 1.5 ? bestGoal : 'general';
+  return {
+    goal: bestScore >= 1.5 ? bestGoal : 'general',
+    scores,
+  };
 }
 
 function calculateSerumWeights(goal: SerumGoal): SerumWeights {
@@ -202,7 +233,9 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
   );
   
   // Определяем цель продукта и адаптивные веса
-  const goal = determineSerumGoal(ingredients, dbMap);
+  const goalResult = determineSerumGoal(ingredients, dbMap);
+  const goal = goalResult.goal;
+  const goalScores = goalResult.scores;
   const weights = calculateSerumWeights(goal);
 
   // 6. Формируем измерения (dimensions)
@@ -257,7 +290,8 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
     activesConcentration, 
     activesCompatibility, 
     formulaStability,
-    redFlags
+    redFlags,
+    goalScores
   );
   
   // 9. Рекомендации
@@ -568,7 +602,11 @@ function collectSerumRedFlags(
   }
 
   // BHT — спорный синтетический антиоксидант
-  const bht = ingredients.find(ing => cleanName(ing.name) === 'bht');
+  // Detect all INCI variants: "BHT", "Butylated Hydroxytoluene", "Butylhydroxytoluene"
+  const bht = ingredients.find(ing => {
+    const name = cleanName(ing.name);
+    return name === 'bht' || name.includes('butylated hydroxytoluene') || name.includes('butylhydroxytoluene');
+  });
   if (bht) {
     const bhtPosition = bht.position;
     const isHighConcentration = bhtPosition !== undefined && bhtPosition < 5;
@@ -606,7 +644,8 @@ function generateSerumVerdict(
   concentration: SerumProfile["activesConcentration"],
   compatibility: SerumProfile["activesCompatibility"],
   stability: SerumProfile["formulaStability"],
-  redFlags: RedFlag[]
+  redFlags: RedFlag[],
+  goalScores?: Record<string, number>
 ): DetailedProductAnalysis["verdict"] {
   const criticalFlags = redFlags.filter(f => f.severity === "critical");
   const warningFlags = redFlags.filter(f => f.severity === "warning");
@@ -653,18 +692,26 @@ function generateSerumVerdict(
   
   const detailedExplanation = parts.join(" ") || "Базовая увлажняющая сыворотка.";
   
-  // Best for / avoid if
+  // Best for / avoid if — weighted by position/concentration
   const bestFor: string[] = [];
   const avoidIf: string[] = [];
   
-  if (actives.some(a => a.functions.includes("anti_aging"))) {
+  const threshold = 3; // minimum weighted score to claim a benefit
+  
+  if (goalScores && (goalScores['anti_aging'] || 0) >= threshold) {
     bestFor.push("Антивозрастной уход");
   }
-  if (actives.some(a => a.functions.includes("brightening"))) {
+  if (goalScores && (goalScores['brightening'] || 0) >= threshold) {
     bestFor.push("Осветление пигментации");
   }
-  if (actives.some(a => a.functions.includes("anti_acne"))) {
+  if (goalScores && (goalScores['anti_acne'] || 0) >= threshold) {
     bestFor.push("Противовоспалительный уход");
+  }
+  if (goalScores && (goalScores['hydration'] || 0) >= threshold) {
+    bestFor.push("Увлажнение");
+  }
+  if (goalScores && (goalScores['barrier_repair'] || 0) >= threshold) {
+    bestFor.push("Восстановление барьера");
   }
   
   if (criticalFlags.length > 0) {

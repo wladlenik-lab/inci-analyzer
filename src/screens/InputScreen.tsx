@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, Camera, Image as ImageIcon, ScanLine, AlertCircle } from 'lucide-react';
 import { useAppStore } from '../store';
 import { analyzeTextThroughAPI, analyzeProductLocally, fetchBarcodeProduct, resolveIngredientsByNames } from '../services';
-import { extractInciList } from '../utils/inciParser';
+import { extractInciList, MAX_INCI_LENGTH } from '../utils/inciParser';
 import { createWorker } from 'tesseract.js';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
@@ -54,7 +54,7 @@ export function InputScreen() {
       setPasteError(false);
       // Fallback for browsers with strict Clipboard API permissions (like Safari/Firefox in some modes)
       if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
-        throw new Error('Clipboard API unavailable');
+        throw new Error('Clipboard access blocked');
       }
       const clipboardText = await navigator.clipboard.readText();
       if (clipboardText) {
@@ -76,12 +76,21 @@ export function InputScreen() {
   const insertTextAtCursor = (insertedText: string) => {
     const el = textareaRef.current;
     if (!el) {
-      setText(prev => prev + insertedText);
+      const next = text + insertedText;
+      if (next.length > MAX_INCI_LENGTH) {
+        addToast(t('input.tooLong', { max: MAX_INCI_LENGTH.toLocaleString() }), 'warning');
+        return;
+      }
+      setText(next);
       return;
     }
     const start = el.selectionStart ?? text.length;
     const end = el.selectionEnd ?? text.length;
     const nextValue = text.slice(0, start) + insertedText + text.slice(end);
+    if (nextValue.length > MAX_INCI_LENGTH) {
+      addToast(t('input.tooLong', { max: MAX_INCI_LENGTH.toLocaleString() }), 'warning');
+      return;
+    }
     setText(nextValue);
     
     // Restore focus and selection
@@ -107,7 +116,7 @@ export function InputScreen() {
     setIsActionSheetOpen(true);
   };
 
-  const startBarcodeScanner = async () => {
+  const startBarcodeScanner = () => {
     setIsActionSheetOpen(false);
     if (!navigator.onLine) {
       addToast(t('input.noInternetScanner'), "error");
@@ -116,7 +125,7 @@ export function InputScreen() {
     setIsScannerOpen(true);
   };
 
-  const startPhotoScanner = async () => {
+  const startPhotoScanner = () => {
     setIsActionSheetOpen(false);
     setIsPhotoScannerOpen(true);
   };
@@ -148,7 +157,14 @@ export function InputScreen() {
       if (extractedText.length > 3) {
         const inciList = extractInciList(extractedText);
         const displayText = inciList.length > 0 ? inciList.join(', ') : extractedText;
-        setText(prev => (prev ? prev + '\n' + displayText : displayText));
+        setText(prev => {
+          const next = prev ? prev + '\n' + displayText : displayText;
+          if (next.length > MAX_INCI_LENGTH) {
+            addToast(t('input.tooLong', { max: MAX_INCI_LENGTH.toLocaleString() }), 'warning');
+            return prev;
+          }
+          return next;
+        });
 
         if (inciList.length > 0) {
           const resolved = await resolveIngredientsByNames(inciList);
@@ -177,7 +193,14 @@ export function InputScreen() {
   const handlePhotoOcrText = async (ocrText: string) => {
     const inciList = extractInciList(ocrText);
     const displayText = inciList.length > 0 ? inciList.join(', ') : ocrText;
-    setText(prev => (prev ? prev + '\n' + displayText : displayText));
+    setText(prev => {
+      const next = prev ? prev + '\n' + displayText : displayText;
+      if (next.length > MAX_INCI_LENGTH) {
+        addToast(t('input.tooLong', { max: MAX_INCI_LENGTH.toLocaleString() }), 'warning');
+        return prev;
+      }
+      return next;
+    });
 
     if (inciList.length > 0) {
       const resolved = await resolveIngredientsByNames(inciList);
@@ -200,7 +223,11 @@ export function InputScreen() {
       
       if (result) {
         if (result.ingredients_text && result.ingredients_text.trim() !== '') {
-          setText(result.ingredients_text);
+          if (result.ingredients_text.length > MAX_INCI_LENGTH) {
+            addToast(t('input.tooLong', { max: MAX_INCI_LENGTH.toLocaleString() }), 'warning');
+          } else {
+            setText(result.ingredients_text);
+          }
           addToast(t('input.productFound', { name: result.product_name || '' }), "success");
         } else {
           addToast(t('input.noIngredients'), "warning");
@@ -257,7 +284,7 @@ export function InputScreen() {
         if (import.meta.env.DEV) {
           console.error("Analysis Error:", err);
         }
-        addToast(err.message || t('input.analysisError'), "error");
+        addToast(t('input.analysisError'), "error");
     } finally {
         clearInterval(timer);
         setIsAnalyzing(false);
@@ -309,8 +336,14 @@ export function InputScreen() {
           <motion.textarea
             ref={textareaRef}
             value={text}
+            maxLength={MAX_INCI_LENGTH}
             onChange={(e) => {
-              setText(e.target.value);
+              const v = e.target.value;
+              if (v.length > MAX_INCI_LENGTH) {
+                addToast(t('input.tooLong', { max: MAX_INCI_LENGTH.toLocaleString() }), 'warning');
+                return;
+              }
+              setText(v);
             }}
             onFocus={() => {
               if (isIOS) {

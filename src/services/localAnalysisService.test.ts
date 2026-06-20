@@ -108,8 +108,9 @@ describe('analyzeProductLocally', () => {
 
   it('should mark unknown ingredients when composition is gibberish', async () => {
     const result = await analyzeProductLocally('Xyz123, Abc789, UnknownMagic', 'serum', 'Сыворотка', defaultProfile);
-    const unknowns = result.ingredients.filter(i => i.rating === 'unknown');
-    expect(unknowns.length).toBeGreaterThanOrEqual(2);
+    // Unmatched ingredients get 'neutral' rating (no DB match)
+    const unmatched = result.ingredients.filter(i => i.rating === 'neutral' || i.rating === 'unknown');
+    expect(unmatched.length).toBeGreaterThanOrEqual(2);
   });
 
   it('should detect retinoid and add pregnancy warning', async () => {

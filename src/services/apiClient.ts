@@ -12,7 +12,7 @@ import {
   SpiritAnswer,
 } from "../types";
 import { supabase } from "../lib/supabase";
-import { searchIngredientFuzzy } from "./ingredientDbService";
+import { askSpirit } from "./spirit/spiritService";
 import { withRetry } from "../utils/retry";
 
 const MIN_WORDS_THRESHOLD = 5;
@@ -234,15 +234,15 @@ export async function analyzeTextThroughAPI(
   });
 }
 
+// Photo OCR is handled locally in PhotoScannerModal.tsx via Tesseract.js.
+// This function is kept as a no-op stub for backward compatibility.
 export async function analyzePhotoThroughAPI(
-  base64Image: string,
-  productType: Subcategory,
-  profile: UserProfile,
+  _base64Image: string,
+  _productType: Subcategory,
+  _profile: UserProfile,
 ) {
-  // Local-only mode: photo OCR requires backend AI which has been removed.
-  // Prompt user to type the composition manually.
   throw new Error(
-    "Анализ фото временно недоступен без сервера. Пожалуйста, введите состав вручную или используйте сканер штрих-кода.",
+    "Photo analysis is handled locally via the camera scanner. Please use the photo scan button on the input screen.",
   );
 }
 
@@ -252,7 +252,7 @@ export async function fetchBarcodeProduct(barcode: string) {
       `https://world.openbeautyfacts.org/api/v2/product/${barcode}.json`,
     );
     if (!response.ok) {
-      throw new Error(`Open Beauty Facts returned ${response.status}`);
+      throw new Error('Product not found');
     }
     return await response.json();
   } catch (err: any) {
@@ -277,19 +277,6 @@ function getSpiritClientId() {
   return id;
 }
 
-async function generateLocalSpiritResponse(
-  question: string, 
-  profile: UserProfile, 
-  cosmeticBag: any[] = [],
-  seasonalNotes: string[] = [],
-  routineAnalysis: any = null
-): Promise<string> {
-  const isEn = profile.language === 'en';
-  return isEn
-    ? "⚠️ Spirit AI is currently undergoing maintenance and is temporarily unavailable. We apologize for the inconvenience and are working to restore the connection to our AI servers as soon as possible."
-    : "⚠️ К сожалению, Spirit AI временно недоступен в связи с техническими работами. Мы уже работаем над восстановлением связи с ИИ-серверами. Приносим извинения за неудобства!";
-}
-
 export async function askSpiritAssistant(
   question: string,
   profile: UserProfile,
@@ -301,10 +288,10 @@ export async function askSpiritAssistant(
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
 
-  // Local fallback only (backend removed)
-  const localAnswer = await generateLocalSpiritResponse(normalized, profile, cosmeticBag, seasonalNotes, routineAnalysis);
-  if (onChunk) onChunk(localAnswer);
-  return { answer: localAnswer, cached: false, source: "fallback" };
+  // Delegate to Spirit AI Expert System (rule-based, local)
+  const result = await askSpirit(normalized, profile, history, cosmeticBag, seasonalNotes, routineAnalysis);
+  if (onChunk) onChunk(result.answer);
+  return result;
 }
 
 const PROGRESS_CLIENT_KEY = "inci-progress-client-id";
@@ -322,7 +309,7 @@ export async function fetchProgressEntries(): Promise<ProgressEntry[]> {
     .from("progress_entries")
     .select("*")
     .order("created_at", { ascending: false });
-  if (error) throw new Error(`Cannot fetch progress: ${error.message}`);
+  if (error) throw new Error('Unable to load your progress');
   return (data || []).map((item: any) => ({
     id: item.id,
     clientId: item.client_id,
@@ -354,7 +341,7 @@ export async function createProgressEntry(payload: {
     })
     .select()
     .single();
-  if (error) throw new Error(`Cannot save progress: ${error.message}`);
+  if (error) throw new Error('Unable to save your progress');
   return {
     id: data.id,
     clientId: data.client_id,
@@ -372,7 +359,7 @@ export async function deleteProgressEntries(): Promise<number> {
     .from("progress_entries")
     .delete()
     .neq("id", 0); // delete all rows for current user (RLS handles scope)
-  if (error) throw new Error(`Cannot delete progress: ${error.message}`);
+  if (error) throw new Error('Unable to delete progress entries');
   return 0; // Supabase delete does not return rows count directly
 }
 
@@ -396,7 +383,7 @@ export async function deleteMyAccount(
   const accessToken = sessionData.session?.access_token;
 
   if (!accessToken) {
-    throw new Error('Not authenticated');
+    throw new Error('Please sign in to continue');
   }
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -410,7 +397,7 @@ export async function deleteMyAccount(
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
-    throw new Error(err.error || `Delete failed: ${response.status}`);
+    throw new Error(err.error || 'Unable to delete account');
   }
 
   // Sign out after successful deletion
@@ -433,12 +420,12 @@ export async function exportMyData(): Promise<void> {
   const { data: progressData, error: progressError } = await supabase
     .from("progress_entries")
     .select("*");
-  if (progressError) throw new Error(`Failed to fetch progress: ${progressError.message}`);
+  if (progressError) throw new Error('Unable to load your data');
 
   const { data: profileData, error: profileError } = await supabase
     .from("user_profiles")
     .select("*");
-  if (profileError) throw new Error(`Failed to fetch profile: ${profileError.message}`);
+  if (profileError) throw new Error('Unable to load your profile');
 
   const exportPayload = {
     exportedAt: new Date().toISOString(),

@@ -50,7 +50,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Спирит — ответ',
+          title: 'INCI Expert — ответ',
           text: message.content,
         });
       } catch {
@@ -129,14 +129,14 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3`}
     >
       <div className={`max-w-[85%] ${isUser ? 'ml-auto' : 'mr-auto'}`}>
-        {/* Avatar row for Spirit */}
+        {/* Avatar row for Expert */}
         {!isUser && !isTyping && (
           <div className="flex items-center gap-2 mb-1">
             <SpiritIcon state="idle" size={20} />
-            <span className="text-[11px] text-text-tertiary font-medium">{t('spirit.chatTitle')}</span>
+            <span className="text-[11px] text-text-tertiary font-medium">{t('expert.chatTitle')}</span>
             {message.source === 'fallback' && (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
-                {t('spirit.localModeBadge')}
+                {t('expert.localModeBadge') ?? t('expert.chatSubtitle')}
               </span>
             )}
           </div>
@@ -159,7 +159,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           )}
         </div>
 
-        {/* Action buttons for Spirit messages */}
+        {/* Action buttons for Expert messages */}
         {!isUser && !isTyping && (
           <motion.div 
             initial={{ opacity: 0 }}

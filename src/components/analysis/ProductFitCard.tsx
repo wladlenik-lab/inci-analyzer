@@ -135,6 +135,14 @@ export function ProductFitCard({ productFit }: ProductFitCardProps) {
             </div>
           )}
 
+          {/* Seasonal Advice — non-critical contextual tips */}
+          {warnings.filter(w => /^[\u2600\u2744\uFE0F]/.test(w)).map((w, i) => (
+            <div key={`season-${i}`} className="flex items-start gap-2 p-2.5 rounded-lg bg-sky-50 border border-sky-200">
+              <span className="text-sm shrink-0">{w[0]}</span>
+              <span className="text-xs font-medium text-sky-800">{w.slice(2)}</span>
+            </div>
+          ))}
+
           {/* Required Functions */}
           {(requiredPresent.length > 0 || requiredMissing.length > 0) && (
             <div>

@@ -156,13 +156,15 @@ export default defineConfig(({ mode }) => {
       target: 'es2020',
       cssCodeSplit: true,
       sourcemap: false,
-      chunkSizeWarningLimit: 15000,
+      // 500 KB = industry-standard threshold. Catches bloat early without
+      // flagging the COSING data chunk (~5.7 MB, isolated via manualChunks).
+      chunkSizeWarningLimit: 500,
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // COSING 2026 local database (~12 MB) — isolate into its own chunk
+            // COSING 2026 local database (~5.7 MB) — isolate into its own chunk
             // so it caches once and doesn't bloat the service chunk.
-            if (id.includes('src/data/cosing') || id.includes('src/data/annexes')) {
+            if (id.includes('src/data/cosing')) {
               return 'cosing-data';
             }
             if (!id.includes('node_modules')) return undefined;

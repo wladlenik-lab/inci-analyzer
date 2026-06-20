@@ -21,7 +21,7 @@ export class ErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      errorMessage: error.message || "Неизвестная ошибка",
+      errorMessage: error.message || "Что-то пошло не так",
     };
   }
 
@@ -44,7 +44,7 @@ export class ErrorBoundary extends React.Component<
               Что-то пошло не так
             </h1>
             <p className="font-sans text-[14px] text-text-secondary leading-relaxed mb-5">
-              Произошла критическая ошибка интерфейса. Перезапустите приложение.
+              Произошла ошибка. Попробуйте перезапустить приложение.
             </p>
             {import.meta.env.DEV && this.state.errorMessage ? (
               <p className="font-mono text-[11px] text-status-danger mb-4 break-all">

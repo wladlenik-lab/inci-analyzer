@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
-import { Send, ChevronLeft, BookOpen } from 'lucide-react';
+import { Send, ChevronLeft, BookOpen, Microscope } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store';
 import { askSpiritAssistant, analyzeRoutineWithProfile } from '../services';
@@ -46,7 +46,7 @@ export function ProgressScreen() {
   }, [t]);
 
   const [spiritState, setSpiritState] = useState<'idle' | 'active' | 'typing' | 'thinking'>('idle');
-  const [activeTab, setActiveTab] = useState<'spirit' | 'diary'>('spirit');
+  const [activeTab, setActiveTab] = useState<'expert' | 'diary'>('expert');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-resize textarea
@@ -74,7 +74,7 @@ export function ProgressScreen() {
 
     const now = Date.now();
     if (now - lastSentAt < 1200) {
-      addToast(t('spirit.tooFast'), 'warning');
+      addToast(t('expert.tooFast'), 'warning');
       return;
     }
     setLastSentAt(now);
@@ -131,7 +131,7 @@ export function ProgressScreen() {
       if (import.meta.env.DEV) {
         console.error(e);
       }
-      addToast(t('spirit.error'), 'error');
+      addToast(t('expert.error'), 'error');
       // Remove the empty assistant message on error
       setMessages((prev) => prev.filter(m => m.id !== assistantId));
     } finally {
@@ -166,14 +166,15 @@ export function ProgressScreen() {
             {/* Tabs */}
             <div className="flex items-center justify-center gap-2 pt-6 pb-2 px-6">
               <button
-                onClick={() => setActiveTab('spirit')}
-                className={`px-4 py-2 rounded-xl text-[13px] font-medium transition-all ${
-                  activeTab === 'spirit'
+                onClick={() => setActiveTab('expert')}
+                className={`px-4 py-2 rounded-xl text-[13px] font-medium transition-all flex items-center gap-1.5 ${
+                  activeTab === 'expert'
                     ? 'bg-primary text-white shadow-md shadow-primary/20'
                     : 'bg-surface text-text-secondary border border-border-main'
                 }`}
               >
-                Spirit AI
+                <Microscope size={14} />
+                {t('expert.tabLabel')}
               </button>
               <button
                 onClick={() => setActiveTab('diary')}
@@ -184,15 +185,15 @@ export function ProgressScreen() {
                 }`}
               >
                 <BookOpen size={14} />
-                {t('spirit.diaryTab')}
+                {t('expert.diaryTab')}
               </button>
             </div>
 
             <GuestPrompt context="diary" dismissible={false} />
 
-            {activeTab === 'spirit' && (
+            {activeTab === 'expert' && (
               <div className="mx-5 mt-3 mb-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-900 leading-relaxed">
-                {t('spirit.localModeBanner')}
+                {t('expert.localModeBanner')}
               </div>
             )}
 
@@ -201,7 +202,7 @@ export function ProgressScreen() {
             ) : (
               <div className="flex-1 flex items-center justify-center px-6">
                 <div className="w-full max-w-[320px] flex flex-col items-center text-center">
-                  {/* Animated Spirit Icon */}
+                  {/* Animated Expert Icon */}
                   <motion.div
                     className="relative mb-6"
                     animate={{
@@ -221,10 +222,10 @@ export function ProgressScreen() {
                   </motion.div>
 
                   <h1 className="text-[26px] font-bold text-text-primary font-serif">
-                    {t('spirit.title')}
+                    {t('expert.title')}
                   </h1>
                   <p className="mt-3 text-[14px] text-text-secondary leading-relaxed max-w-[280px]">
-                    {t('spirit.subtitle') || 'Твой персональный консультант по косметическим ингредиентам'}
+                    {t('expert.subtitle')}
                   </p>
 
                   {/* Quick Prompts on Landing */}
@@ -243,11 +244,11 @@ export function ProgressScreen() {
                              flex items-center gap-3 active:opacity-90 w-full justify-center shadow-lg shadow-primary/20"
                   >
                     <SpiritIcon state="active" size={22} />
-                    {t('spirit.openChat') || 'Начать диалог'}
+                    {t('expert.openChat')}
                   </motion.button>
 
                   <p className="mt-4 text-[11px] text-text-tertiary max-w-[260px] leading-relaxed">
-                    {t('spirit.disclaimer') || 'Спирит отвечает только на вопросы о косметике и ингредиентах. Не заменяет консультацию врача.'}
+                    {t('expert.disclaimer')}
                   </p>
                 </div>
               </div>
@@ -279,11 +280,11 @@ export function ProgressScreen() {
                   <SpiritIcon state={spiritState} size={24} />
                   <div>
                     <div className="text-[15px] font-semibold text-text-primary">
-                      {t('spirit.chatTitle') || 'Спирит'}
+                      {t('expert.chatTitle')}
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-text-tertiary">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                      {t('spirit.chatSubtitleLocal')}
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      {t('expert.chatSubtitle')}
                     </div>
                   </div>
                 </div>
@@ -304,13 +305,13 @@ export function ProgressScreen() {
                 >
                   <div className="flex items-center gap-2 mb-3">
                     <SpiritIcon state="active" size={20} />
-                    <span className="font-semibold text-text-primary">{t('spirit.welcomeTitle') || 'Привет!'}</span>
+                    <span className="font-semibold text-text-primary">{t('expert.welcomeTitle')}</span>
                   </div>
                   <p className="text-[13px] text-text-secondary leading-relaxed">
-                    {t('spirit.welcome')}
+                    {t('expert.welcome')}
                   </p>
                   <p className="mt-2 text-[12px] text-text-tertiary leading-relaxed">
-                    {t('spirit.localModeTopics')}
+                    {t('expert.topicsHint')}
                   </p>
                   <QuickPrompts 
                     onSelect={handleQuickPrompt}
@@ -325,7 +326,7 @@ export function ProgressScreen() {
                   key={msg.id} 
                   message={msg}
                   onBookmark={(content) => {
-                    addToast(t('spirit.savedFavorite'), 'success');
+                    addToast(t('expert.savedFavorite'), 'success');
                     // TODO: Implement bookmark storage
                   }}
                 />
@@ -354,7 +355,7 @@ export function ProgressScreen() {
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={t('spirit.inputPlaceholder') || 'Спроси об ингредиентах...'}
+                  placeholder={t('expert.inputPlaceholder')}
                   rows={1}
                   className="flex-1 min-h-[44px] max-h-[120px] px-4 py-3 rounded-xl border border-border-main 
                            bg-background text-[14px] text-text-primary resize-none focus:outline-none 
@@ -374,7 +375,7 @@ export function ProgressScreen() {
                 </motion.button>
               </div>
               <p className="mt-2 text-[10px] text-text-tertiary text-center">
-                {t('spirit.disclaimer')}
+                {t('expert.disclaimer')}
               </p>
             </div>
           </motion.div>

@@ -29,7 +29,7 @@ export function LoginScreen() {
 
       if (error) throw error;
     } catch (err: any) {
-      addToast(err?.message || t("auth.loginError"), "error");
+      addToast(t("auth.loginError"), "error");
       setOauthLoadingProvider(null);
     }
   };
@@ -44,15 +44,15 @@ export function LoginScreen() {
         password,
       });
 
-      if (error) throw new Error(error.message);
-      if (!data.session) throw new Error("No session returned");
+      if (error) throw error;
+      if (!data.session) throw new Error('no_session');
 
       await onLogin(data.session.access_token, data.session.user as unknown as Record<string, unknown>);
 
       addToast(t("auth.loginSuccess"), "success");
-      navigate("/home");
+      navigate("/");
     } catch (error: any) {
-      addToast(error.message || t("auth.loginError"), "error");
+      addToast(t("auth.loginError"), "error");
     } finally {
       setIsLoading(false);
     }
@@ -73,7 +73,7 @@ export function LoginScreen() {
       setResetSent(true);
       addToast(t("auth.resetSent"), "success");
     } catch (err: any) {
-      addToast(err.message || t("auth.resetError"), "error");
+      addToast(t("auth.resetError"), "error");
     } finally {
       setIsLoading(false);
     }

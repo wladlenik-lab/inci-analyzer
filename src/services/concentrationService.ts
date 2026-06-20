@@ -54,7 +54,7 @@ export function estimateConcentrationByPosition(
 
     // 2. Fallback: эвристика по позиции в INCI-списке
     if (pos === 1) {
-      estimatedPct = 70; // Обычно вода или основной растворитель
+      estimatedPct = 80; // Основной ингредиент (обычно вода 80–95%)
       confidence = 'high';
       range = '>50%';
     } else if (pos === 2) {

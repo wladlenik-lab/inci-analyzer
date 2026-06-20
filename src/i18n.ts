@@ -135,7 +135,7 @@ export const translations = {
       selectProblems: 'Выберите проблемы',
       selectProblemsSub: 'Выберите всё что актуально',
       clearCacheTitle: 'Очистить кэш?',
-      clearCacheDesc: 'Кэш API запросов будет удалён.\nИстория анализов сохранится.\nСледующие запросы будут медленнее.',
+      clearCacheDesc: 'Сохранённые данные будут удалены.\nИстория анализов сохранится.\nСледующие загрузки будут медленнее.',
       clear: 'Очистить',
       feedbackTitle: 'Ваше мнение важно',
       feedbackTopic: 'Тема обращения *',
@@ -151,18 +151,18 @@ export const translations = {
       ratingYes: '😊 Да!',
       kbTitle: 'Источники данных',
       kbOBFDesc1: '• 200,000+ косметических продуктов',
-      kbOBFDesc2: '• Открытая база данных (CC BY-SA)',
-      kbCosIngDesc1: '• 34,000+ официальных INCI ингредиентов',
+      kbOBFDesc2: '• Открытая международная база данных',
+      kbCosIngDesc1: '• 34,000+ проверенных ингредиентов',
       kbCosIngDesc2: '• Официальная база Евросоюза',
       kbGroqDesc1: '• AI заключения',
-      kbGroqDesc2: 'Языковая модель Meta через Groq',
+      kbGroqDesc2: 'Искусственный интеллект',
       kbFooter: 'База обновляется автоматически.\nПоследнее обновление: 15 апреля 2026',
       kbSuggest: 'Предложить ингредиент',
       whatsNewTitle: 'Что нового',
       whatsNewDate: '15 апреля 2026',
       whatsNewItem1: 'Запуск приложения INCI Analyzer',
       whatsNewItem2: 'Анализ 22 типов косметических средств',
-      whatsNewItem3: 'Умное AI заключение на базе Llama 3.1',
+      whatsNewItem3: 'Умный анализ с помощью ИИ',
       whatsNewItem4: 'Фото-сканер составов с распознаванием текста',
       whatsNewItem5: 'Персонализация анализа под тип кожи и проблемы',
       openSite: 'Открыть сайт →',
@@ -171,8 +171,8 @@ export const translations = {
       leavingAppDesc: 'Вы будете перенаправлены на внешний сайт',
       leavingAppContinue: 'Продолжить',
       leavingAppCancel: 'Отмена',
-      versionText: 'INCI Analyzer 1.0.0 (build 1)',
-      sourcesText: 'Данные: Open Beauty Facts · CosIng · Groq',
+      versionText: 'INCI Analyzer 1.0.0',
+      sourcesText: 'Данные: международные базы ингредиентов',
       skinTypes: {
         normal: 'Нормальная',
         dry: 'Сухая',
@@ -360,7 +360,7 @@ export const translations = {
     tabs: {
         analysis: 'Анализ',
         bag: 'Косметичка',
-        spirit: 'Spirit',
+        spirit: 'Эксперт',
         history: 'История',
         profile: 'Профиль',
         routine: 'Симбиоз',
@@ -484,6 +484,7 @@ export const translations = {
         charCount: '{{count}} символов',
         recognizedFromPhoto: '📷 Распознано с фото · Проверьте точность',
         pasteError: 'Браузер блокирует доступ к буферу. Пожалуйста, вставьте текст вручную (Ctrl+V / Cmd+V).',
+        tooLong: 'Состав слишком длинный. Максимум {{max}} символов.',
         analyzing: 'Анализируем...',
         pleaseWait: 'Это займет несколько секунд',
         paste: 'Вставить',
@@ -508,7 +509,7 @@ export const translations = {
         offlineFallback: 'Нет связи с сервером — использован локальный анализ',
         productFound: 'Продукт найден! {{name}}',
         noIngredients: 'Продукт найден, но состав отсутствует в базе. Введите состав вручную.',
-        barcodeNotFound: 'Штрихкод не найден в базе Open Beauty Facts.',
+        barcodeNotFound: 'Штрихкод не найден. Попробуйте ввести состав вручную.',
         scanAgain: 'Сканировать снова',
         enterManually: 'Ввести состав вручную',
         searchError: 'Ошибка при поиске продукта. Попробуйте позже.',
@@ -566,7 +567,7 @@ export const translations = {
           },
           {
             title: 'База реальных ингредиентов',
-            subtitle: 'Данные из открытой международной\nбазы Open Beauty Facts'
+            subtitle: 'Данные из открытой международной\nбазы ингредиентов'
           },
           {
             title: 'Честные оценки',
@@ -687,6 +688,8 @@ export const translations = {
         communityRating: 'Рейтинг сообщества',
         yourRating: 'Ваша оценка: ',
         ratePrompt: 'Оцените этот продукт',
+        expertModeOn: 'Профессиональный режим: ВКЛ',
+        expertModeOff: 'Включить экспертный разбор',
       },
       cosmeticBag: {
         title: 'Моя косметичка',
@@ -1152,6 +1155,25 @@ export const translations = {
         localModeFallback: 'Я работаю в локальном режиме без ИИ-сервера. Могу ответить на вопросы о популярных ингредиентах (ретинол, ниацинамид, кислоты, SPF), проанализировать косметичку («что в моей рутине?») или дать сезонный совет.',
         localModeTopics: 'Попробуйте спросить: «что в моей рутине?», «ретинол», «совет на этот сезон».'
       },
+      expert: {
+        tabLabel: 'Эксперт',
+        title: 'INCI Эксперт',
+        subtitle: 'Справочник по косметическим ингредиентам. Спросите о составе, совместимости, концентрациях и безопасности.',
+        openChat: 'Задать вопрос',
+        disclaimer: 'Отвечает только на вопросы о косметике и ингредиентах. Не заменяет консультацию врача.',
+        chatTitle: 'INCI Эксперт',
+        chatSubtitle: 'офлайн-справочник',
+        welcomeTitle: 'Добро пожаловать!',
+        welcome: 'Я помогу разобраться в ингредиентах косметики. Напишите название ингредиента или задайте вопрос — получите подробную информацию из базы 36 000+ компонентов.',
+        topicsHint: 'Спросите: «что такое ниацинамид?», «можно ли сочетать ретинол и витамин C?», «анализ моей рутины».',
+        inputPlaceholder: 'Спросите об ингредиентах...',
+        tooFast: 'Слишком быстро. Подождите секунду.',
+        error: 'Не удалось получить ответ. Попробуйте ещё раз.',
+        savedFavorite: 'Сохранено в избранное',
+        localModeBanner: 'Все ответы генерируются локально из базы ингредиентов и экспертного справочника — без подключения к ИИ.',
+        localModeBadge: 'Локальный режим',
+        diaryTab: 'Дневник',
+      },
       progress: {
         title: 'Прогресс кожи',
         subtitle: 'Ежедневный трекер состояния',
@@ -1205,9 +1227,9 @@ export const translations = {
         noteRequired: 'Добавьте заметку'
       },
       photoScanner: {
-        loading1: 'Gemini читает состав...',
+        loading1: 'Читаю состав...',
         loading2: 'Распознаю ингредиенты...',
-        loading3: 'Извлекаю INCI список...',
+        loading3: 'Распознаю ингредиенты...',
         ocrLoading: 'Распознавание текста…',
         title: 'Сфотографируйте состав',
         subtitle: 'Наведите на список ингредиентов',
@@ -1303,11 +1325,14 @@ export const translations = {
       noUsersFound: 'Пользователи не найдены',
       free: 'Free',
       verification: 'Верификация',
-      verificationHint: 'Эти ингредиенты часто встречаются в составах пользователей, но отсутствуют в базе Tier 1. Рекомендуется добавить их в первую очередь.',
+      verificationHint: 'Эти ингредиенты часто встречаются в составах пользователей, но отсутствуют в базе. Рекомендуется добавить их в первую очередь.',
       priorityQueue: 'Очередь верификации',
       occurrences: 'Встречается',
-      exportQueue: 'Экспортировать список для ChatGPT',
-    }
+      exportQueue: 'Скопировать список',
+    },
+    analysis: {
+      concentration: 'Концентрация компонентов',
+    },
   },
   en: {
     expertTips: {
@@ -1390,6 +1415,9 @@ export const translations = {
       noUsersFound: 'No users found',
       free: 'Free',
     },
+    analysis: {
+      concentration: 'Ingredient Concentrations',
+    },
     profile: {
       title: 'Profile',
       subtitle: 'Customize your analysis',
@@ -1457,7 +1485,7 @@ export const translations = {
       selectProblems: 'Select concerns',
       selectProblemsSub: 'Select all that apply',
       clearCacheTitle: 'Clear cache?',
-      clearCacheDesc: 'API request cache will be deleted.\nAnalysis history will be kept.\nNext requests will be slower.',
+      clearCacheDesc: 'Saved data will be cleared.\nAnalysis history will be kept.\nNext loads will be slower.',
       clear: 'Clear',
       feedbackTitle: 'Your opinion matters',
       feedbackTopic: 'Topic *',
@@ -1473,18 +1501,18 @@ export const translations = {
       ratingYes: '😊 Yes!',
       kbTitle: 'Data Sources',
       kbOBFDesc1: '• 200,000+ cosmetic products',
-      kbOBFDesc2: '• Open database (CC BY-SA)',
-      kbCosIngDesc1: '• 34,000+ official INCI ingredients',
+      kbOBFDesc2: '• Open international database',
+      kbCosIngDesc1: '• 34,000+ verified ingredients',
       kbCosIngDesc2: '• Official EU database',
       kbGroqDesc1: '• AI conclusions',
-      kbGroqDesc2: 'Meta language model via Groq',
+      kbGroqDesc2: 'Artificial intelligence',
       kbFooter: 'Database updates automatically.\nLast update: April 15, 2026',
       kbSuggest: 'Suggest ingredient',
       whatsNewTitle: 'What\'s new',
       whatsNewDate: 'April 15, 2026',
       whatsNewItem1: 'INCI Analyzer app launch',
       whatsNewItem2: 'Analysis of 22 types of cosmetics',
-      whatsNewItem3: 'Smart AI conclusion powered by Llama 3.1',
+      whatsNewItem3: 'Smart AI-powered analysis',
       whatsNewItem4: 'Photo composition scanner with text recognition',
       whatsNewItem5: 'Personalized analysis for skin type and concerns',
       openSite: 'Open site →',
@@ -1493,8 +1521,8 @@ export const translations = {
       leavingAppDesc: 'You will be redirected to an external site',
       leavingAppContinue: 'Continue',
       leavingAppCancel: 'Cancel',
-      versionText: 'INCI Analyzer 1.0.0 (build 1)',
-      sourcesText: 'Data: Open Beauty Facts · CosIng · Groq',
+      versionText: 'INCI Analyzer 1.0.0',
+      sourcesText: 'Sources: international ingredient databases',
       skinTypes: {
         normal: 'Normal',
         dry: 'Dry',
@@ -1577,7 +1605,7 @@ export const translations = {
     tabs: {
         analysis: 'Analysis',
         bag: 'Bag',
-        spirit: 'Spirit',
+        spirit: 'Expert',
         history: 'History',
         profile: 'Profile',
         routine: 'Symbiosis',
@@ -1659,6 +1687,7 @@ export const translations = {
         charCount: '{{count}} characters',
         recognizedFromPhoto: '📷 Recognized from photo · Check accuracy',
         pasteError: 'Browser blocks clipboard access. Please paste manually (Ctrl+V / Cmd+V).',
+        tooLong: 'Composition too long. Maximum {{max}} characters allowed.',
         paste: 'Paste',
         clear: 'Clear',
         searching: 'Searching product...',
@@ -1681,7 +1710,7 @@ export const translations = {
         offlineFallback: 'Server unavailable — using local analysis',
         productFound: 'Product found! {{name}}',
         noIngredients: 'Product found, but ingredients are missing in database. Enter manually.',
-        barcodeNotFound: 'Barcode not found in database. Try entering manually.',
+        barcodeNotFound: 'Barcode not found. Try entering ingredients manually.',
         scanAgain: 'Scan again',
         searchError: 'Error searching product. Try again later.',
         step1: 'Recognizing ingredients...',
@@ -1728,11 +1757,11 @@ export const translations = {
         slides: [
           {
             title: 'Know what you apply',
-            subtitle: 'Analyze ingredients of any cosmetics\nhonestly and without marketing'
+            subtitle: 'Analyze any cosmetics\nhonestly and without marketing'
           },
           {
             title: 'Real ingredients database',
-            subtitle: 'Data from open international\nOpen Beauty Facts database'
+            subtitle: 'Data from open international\ningredient database'
           },
           {
             title: 'Honest scores',
@@ -1851,6 +1880,8 @@ export const translations = {
         ratingError: 'Error saving rating',
         yourRating: 'Your rating: ',
         ratePrompt: 'Rate this product',
+        expertModeOn: 'Expert Mode: ON',
+        expertModeOff: 'Enable Expert Analysis',
       },
       cosmeticBag: {
         title: 'My Cosmetic Bag',
@@ -2318,6 +2349,25 @@ export const translations = {
         localModeFallback: 'I run in local mode without an AI server. I can answer questions about common ingredients (retinol, niacinamide, acids, SPF), analyze your bag ("what\'s in my routine?"), or give seasonal tips.',
         localModeTopics: 'Try asking: "what\'s in my routine?", "retinol", or "seasonal tip".'
       },
+      expert: {
+        tabLabel: 'Expert',
+        title: 'INCI Expert',
+        subtitle: 'Cosmetic ingredient reference. Ask about composition, compatibility, concentrations and safety.',
+        openChat: 'Ask a question',
+        disclaimer: 'Only answers questions about cosmetics and ingredients. Does not replace medical advice.',
+        chatTitle: 'INCI Expert',
+        chatSubtitle: 'offline reference',
+        welcomeTitle: 'Welcome!',
+        welcome: 'I\'ll help you understand cosmetic ingredients. Type an ingredient name or ask a question — get detailed info from our database of 36,000+ components.',
+        topicsHint: 'Try asking: "what is niacinamide?", "can I combine retinol and vitamin C?", "analyze my routine".',
+        inputPlaceholder: 'Ask about ingredients...',
+        tooFast: 'Too fast. Please wait a second.',
+        error: 'Failed to get response. Please try again.',
+        savedFavorite: 'Saved to favorites',
+        localModeBanner: 'All answers are generated locally from the ingredient database and expert reference — no AI server connection.',
+        localModeBadge: 'Local mode',
+        diaryTab: 'Diary',
+      },
       progress: {
         title: 'Skin Progress',
         subtitle: 'Daily condition tracker',
@@ -2371,9 +2421,9 @@ export const translations = {
         noteRequired: 'Add a note'
       },
       photoScanner: {
-        loading1: 'Gemini is reading ingredients...',
+        loading1: 'Reading ingredients...',
         loading2: 'Recognizing ingredients...',
-        loading3: 'Extracting INCI list...',
+        loading3: 'Identifying ingredients...',
         ocrLoading: 'Recognizing text…',
         title: 'Take a photo of ingredients',
         subtitle: 'Point at the ingredients list',

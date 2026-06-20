@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ErrorBoundary } from 'react-error-boundary';
 import {
   Routes,
   Route,
@@ -50,6 +51,35 @@ const ScreenFallback = () => (
 const SESSION_RESTORE_RETRIES = 3;
 const SESSION_RETRY_DELAY_MS = 700;
 const PIN_LAST_ACTIVE_KEY = "inci-pin-last-active";
+
+// ---- Global Error Boundary fallback ----
+function ErrorFallback({ error, resetErrorBoundary }: { error: unknown; resetErrorBoundary: () => void }) {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <div className="max-w-md w-full bg-surface rounded-2xl border border-border-main p-6 shadow-lg">
+        <div className="text-4xl mb-4">⚠️</div>
+        <h2 className="text-xl font-bold text-text-primary mb-2">
+          Что-то пошло не так
+        </h2>
+        <p className="text-sm text-text-secondary mb-1">
+          Произошла непредвиденная ошибка. Попробуйте перезагрузить приложение.
+        </p>
+        {import.meta.env.DEV && (
+          <pre className="text-xs text-red-500 bg-red-50 rounded p-2 mb-4 overflow-auto max-h-32">
+            {message}
+          </pre>
+        )}
+        <button
+          onClick={resetErrorBoundary}
+          className="w-full py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 active:scale-[0.98] transition-all"
+        >
+          Обновить приложение
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -256,6 +286,27 @@ export default function App() {
   }
 
   return (
+    <ErrorBoundary
+      FallbackComponent={ErrorFallback}
+      onReset={() => window.location.reload()}
+      onError={(error, info) => {
+        if (import.meta.env.DEV) console.error('App crashed:', error, info);
+        // Log to Supabase in production (fire-and-forget, non-blocking)
+        if (import.meta.env.PROD) {
+          const msg = error instanceof Error ? error.message : String(error);
+          const stack = error instanceof Error ? error.stack : undefined;
+          Promise.resolve(
+            supabase.from('error_logs').insert({
+              message: msg,
+              stack,
+              component_stack: info.componentStack,
+              url: window.location.href,
+              user_agent: navigator.userAgent,
+            })
+          ).then(() => {}).catch(() => {});
+        }
+      }}
+    >
     <div
       className={`
         w-full min-h-screen bg-background flex items-center justify-center relative
@@ -328,5 +379,6 @@ export default function App() {
         </div>
       </MobileContainer>
     </div>
+    </ErrorBoundary>
   );
 }

@@ -3,8 +3,28 @@ import type { ProductRating } from "../types";
 
 /**
  * Service to handle community ratings for analyzed products.
- * Uses product_hash (SHA-256 of composition) as identifier per migration 012
+ * Uses a deterministic SHA-256 hash of (rawComposition + productType) as product identifier.
+ *
+ * Design rationale:
+ * - Hashing the RAW (unnormalized) composition ensures "Water, SLES" vs "Aqua, SLES"
+ *   produce different hashes — they are different brand products.
+ * - Including productType prevents cross-category collisions (same INCI in shampoo vs cream).
+ * - Trimming + lowercasing eliminates trivial differences (trailing spaces, casing).
  */
+
+/**
+ * Generate a deterministic SHA-256 hash for a product.
+ * Identical raw composition + product type → same hash (ratings aggregate).
+ * Different raw text or product type → different hash (no collisions).
+ */
+export async function hashProduct(rawComposition: string, productType: string): Promise<string> {
+  const input = `${rawComposition.trim().toLowerCase()}::${productType.trim().toLowerCase()}`;
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 export async function getProductRating(hash: string): Promise<ProductRating> {
   try {

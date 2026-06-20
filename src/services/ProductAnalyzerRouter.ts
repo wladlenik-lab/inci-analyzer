@@ -6,11 +6,12 @@
  * пока не реализованы все специфичные анализаторы.
  */
 
-import { Ingredient, UserProfile, Subcategory, AnalysisResult, UVFilterAnalysis, UVFilterInfo } from "../types";
+import { Ingredient, UserProfile, Subcategory, AnalysisResult, ProductAction, ProductActionAxis } from "../types";
+import { buildUVAnalysis } from "./uvAnalysis";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
 import { analyzeSerum, SerumAnalysisInput, analyzeRetinol, RetinolAnalysisInput, analyzeExfoliant, ExfoliantAnalysisInput, analyzeSPF, SPFAnalysisInput, analyzeCleanser, CleanserAnalysisInput, analyzeEyeCream, EyeCreamAnalysisInput, analyzeToner, TonerAnalysisInput, analyzeFaceOil, FaceOilAnalysisInput, analyzeSpotTreatment, SpotTreatmentAnalysisInput, analyzeMask, MaskAnalysisInput, analyzeCream, CreamAnalysisInput, analyzeEssence, EssenceAnalysisInput, analyzeShampoo, ShampooAnalysisInput, analyzeConditioner, ConditionerAnalysisInput, analyzeHairMask, HairMaskAnalysisInput, analyzeHairOil, HairOilAnalysisInput, analyzeHairSerum, HairSerumAnalysisInput, analyzeLeaveIn, LeaveInAnalysisInput, analyzeScalpCare, ScalpCareAnalysisInput, analyzeHairSPF, HairSPFAnalysisInput, analyzeStyling, StylingAnalysisInput, analyzeScalpScrub, ScalpScrubAnalysisInput } from "./analyzers";
 import { analyzeProductLocally } from "./localAnalysisService";
-import { normalizeInci, extractConcentration } from "../utils/inciParser";
+import { normalizeInci, extractConcentration, parseDeclaredConcentration } from "../utils/inciParser";
 import { resolveIngredientsByNames } from "./ingredientDbService";
 import { getCurrentWeatherData } from "./hair/weatherService";
 import { buildHairPhase5Extras, isHairProductType } from "./hair";
@@ -391,18 +392,32 @@ export async function analyzeProductWithRouter(
       detailedAnalysis.phConflicts = phConflicts;
       detailedAnalysis.archetype = archetype;
       detailedAnalysis.concentrationAnalysis = {
-        detected: [], // Could be parsed from raw text if needed
+        detected: ingredients
+          .filter(ing => ing.concentration && ing.concentration.length > 0)
+          .map(ing => {
+            const declared = parseDeclaredConcentration(ing.concentration);
+            const unit = ing.concentration.toLowerCase().endsWith('ppm') ? 'ppm' as const : '%' as const;
+            return {
+              ingredient: ing.name,
+              rawValue: ing.concentration,
+              numericValue: declared,
+              unit,
+              confidence: 'high' as const,
+            };
+          }),
         keyActives: estimatedConcentrations
           .filter(ec => {
             const db = dbMap.get(cleanName(ec.ingredient));
-            return db?.category === 'active' && db.minEffectivePct !== null;
+            // Include if: declared concentration present, OR top-5 position, OR active with known minEffective
+            return ec.confidence === 'high' || ec.position < 5 || (db?.category === 'active' && db.minEffectivePct !== null);
           })
           .map(ec => {
-            const db = dbMap.get(cleanName(ec.ingredient))!;
+            const db = dbMap.get(cleanName(ec.ingredient));
+            const minEffective = db?.minEffectivePct ?? null;
             return {
               name: ec.ingredient,
               estimatedPct: ec.range,
-              withinRange: ec.estimatedPct >= (db.minEffectivePct || 0),
+              withinRange: minEffective !== null ? ec.estimatedPct >= minEffective : null,
             };
           })
       };
@@ -630,7 +645,38 @@ function convertToLegacyResult(
       }
     }
   }
-  
+
+  // Build weighted product actions from ingredient functions + DB (mirrors reportBuilder logic)
+  const AXIS_LABEL_RU: Record<string, string> = {
+    hydration: "Увлажнение", barrier: "Восстановление барьера", antioxidant: "Антиоксидантная защита",
+    soothing: "Успокоение", brightening: "Осветление", exfoliation: "Отшелушивание",
+    anti_aging: "Анти-эйдж", sebum_control: "Контроль жирности", sun_protection: "Солнцезащита",
+    anti_acne: "Против акне",
+  };
+  const axisWeights: Record<string, { contributors: Set<string>; weight: number }> = {};
+  if (dbMap) {
+    for (const ing of ingredients) {
+      const db = dbMap.get(cleanName(ing.name));
+      if (!db) continue;
+      const w = ing.position < 3 ? 3 : ing.position < 6 ? 2 : ing.position < 10 ? 1 : 0.3;
+      const allFns = [...(db.functions || []), ...(db.hairFunctions || [])];
+      for (const fn of allFns) {
+        if (AXIS_LABEL_RU[fn]) {
+          if (!axisWeights[fn]) axisWeights[fn] = { contributors: new Set(), weight: 0 };
+          axisWeights[fn].contributors.add(db.name);
+          axisWeights[fn].weight += w;
+        }
+      }
+    }
+  }
+  const computedActions: ProductAction[] = Object.entries(axisWeights).map(([axis, data]) => {
+    let strength: ProductAction['strength'] = 0;
+    if (data.weight >= 0.8) strength = 1;
+    if (data.weight >= 2.5) strength = 2;
+    if (data.weight >= 5) strength = 3;
+    return { axis: axis as ProductActionAxis, labelRu: AXIS_LABEL_RU[axis], strength, contributors: Array.from(data.contributors) };
+  });
+
   return {
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
@@ -677,7 +723,7 @@ function convertToLegacyResult(
       archetype: detailed.verdict.category,
       archetypeLabelRu: detailed.verdict.category,
       oneLiner: detailed.verdict.oneLiner,
-      actions: [], // Заполняется из functions
+      actions: computedActions,
       flags: detailed.redFlags.map(f => ({
         code: f.id.toUpperCase(),
         labelRu: f.message || '',
@@ -739,72 +785,6 @@ export function getAnalyzerMigrationStatus(): {
   };
 }
 
-/**
- * Helper: Build UVFilterAnalysis from ingredients + DB.
- * Scans for UV filter entries and constructs the analysis structure.
- */
-function buildUVAnalysis(
-  ingredients: Ingredient[],
-  dbMap?: Map<string, IngredientDBEntry>,
-): UVFilterAnalysis | undefined {
-  if (!dbMap) return undefined;
-
-  const filters: UVFilterInfo[] = [];
-  const badFilters: string[] = [];
-  let hasMineral = false;
-  let hasChemical = false;
-
-  for (const ing of ingredients) {
-    const db = dbMap.get(cleanName(ing.name));
-    if (!db || db.category !== 'uv_filter') continue;
-
-    const gen = db.uvFilterGeneration ?? 2;
-    const isMineral = db.name.toLowerCase().includes('zinc') || db.name.toLowerCase().includes('titanium');
-    const filterType: 'mineral' | 'chemical' = isMineral ? 'mineral' : 'chemical';
-
-    if (isMineral) hasMineral = true;
-    else hasChemical = true;
-
-    // Determine UVA/UVB coverage from filter generation and name
-    const nameLower = db.name.toLowerCase();
-    const isUVB = gen <= 1 || ['octinoxate', 'octisalate', 'octocrylene', 'homosalate', 'ensulizole'].some(n => nameLower.includes(n));
-    const isUVA = gen >= 2 || ['avobenzone', 'zinc oxide', 'tinosorb', 'mexoryl', 'uva plus'].some(n => nameLower.includes(n));
-
-    filters.push({
-      name: db.name,
-      generation: gen,
-      type: filterType,
-      uvb: isUVB || (isMineral && nameLower.includes('zinc')),
-      uva: isUVA || (isMineral && nameLower.includes('zinc')),
-      stable: gen >= 2 || isMineral,
-      reefSafe: !['oxybenzone', 'octinoxate', 'octocrylene'].some(n => nameLower.includes(n)),
-      endocrineRisk: ['oxybenzone', 'benzophenone-3', '4-methylbenzylidene camphor'].some(n => nameLower.includes(n)),
-    });
-
-    if (['oxybenzone', 'octinoxate'].some(n => nameLower.includes(n))) {
-      badFilters.push(db.name);
-    }
-  }
-
-  if (filters.length === 0) {
-    return { hasUVFilters: false, filters: [], coverage: 'none', stability: 'stable', hasMineral: false, hasChemical: false, badFilters: [], summary: 'UV-фильтры не обнаружены' };
-  }
-
-  const hasUVB = filters.some(f => f.uvb);
-  const hasUVA = filters.some(f => f.uva);
-  const allMineral = filters.every(f => f.type === 'mineral');
-  let coverage: UVFilterAnalysis['coverage'] = 'none';
-  if (hasUVB && hasUVA) coverage = allMineral ? 'broad_spectrum_mineral' : 'broad_spectrum';
-  else if (hasUVB) coverage = 'uvb_only';
-  else if (hasUVA) coverage = 'uva_only';
-
-  const unstableCount = filters.filter(f => !f.stable).length;
-  const stability: UVFilterAnalysis['stability'] = unstableCount === 0 ? 'stable' : unstableCount === filters.length ? 'unstable' : 'mixed';
-
-  const summary = `${filters.length} фильтр(ов): ${coverage === 'broad_spectrum' || coverage === 'broad_spectrum_mineral' ? 'широкий спектр' : coverage}. ${stability === 'stable' ? 'Фотостабильные' : 'Есть нестабильные'}.`;
-
-  return { hasUVFilters: true, filters, coverage, stability, hasMineral, hasChemical, badFilters, summary };
-}
 
 /**
  * Helper: Calculate skin verdict based on DB weights

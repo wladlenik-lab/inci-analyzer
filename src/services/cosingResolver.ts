@@ -93,7 +93,7 @@ export async function searchIngredientFuzzy(
   const normalized = query.toLowerCase();
   const results: IngredientDBEntry[] = [];
 
-  // Simple substring search
+  // Collect all matching entries (no early break — we need to rank them)
   for (const entry of ingredientsCache.values()) {
     if (
       entry.name.toLowerCase().includes(normalized) ||
@@ -101,11 +101,34 @@ export async function searchIngredientFuzzy(
       entry.description.toLowerCase().includes(normalized)
     ) {
       results.push(entry);
-      if (results.length >= limit) break;
     }
   }
 
-  return results;
+  // Rank results: prefer exact matches and simple (short, single-ingredient) names
+  results.sort((a, b) => {
+    const aName = a.name.toLowerCase();
+    const bName = b.name.toLowerCase();
+
+    // 1. Exact name match is the best
+    if (aName === normalized && bName !== normalized) return -1;
+    if (bName === normalized && aName !== normalized) return 1;
+
+    // 2. Fewer slashes = simpler ingredient (compound INCI names have many /)
+    const aSlashes = (a.name.match(/\//g) || []).length;
+    const bSlashes = (b.name.match(/\//g) || []).length;
+    if (aSlashes !== bSlashes) return aSlashes - bSlashes;
+
+    // 3. Shorter name = usually more relevant
+    if (a.name.length !== b.name.length) return a.name.length - b.name.length;
+
+    // 4. Name starts with query is better
+    if (aName.startsWith(normalized) && !bName.startsWith(normalized)) return -1;
+    if (bName.startsWith(normalized) && !aName.startsWith(normalized)) return 1;
+
+    return 0;
+  });
+
+  return results.slice(0, limit);
 }
 
 /**

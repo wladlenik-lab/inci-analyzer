@@ -32,7 +32,7 @@ interface EditProductModalProps {
 }
 
 export function EditProductModal({ product, onClose }: EditProductModalProps) {
-  const { updateCosmeticBag } = useAppStore();
+  const { updateCosmeticBag, addToast } = useAppStore();
   const [name, setName] = useState(product.name);
   const [productType, setProductType] = useState<ProductType>(product.productType);
   const [rawComposition, setRawComposition] = useState(product.rawComposition || '');
@@ -41,7 +41,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
 
   const handleUpdate = async () => {
     if (!name.trim()) {
-      alert('Введите название продукта');
+      addToast('Введите название продукта', 'warning');
       return;
     }
 
@@ -67,7 +67,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
       if (import.meta.env.DEV) {
         console.error('Error updating product:', error);
       }
-      alert('Ошибка при обновлении продукта');
+      addToast('Ошибка при обновлении продукта. Попробуйте снова.', 'error');
     } finally {
       setIsLoading(false);
     }

@@ -64,7 +64,7 @@ function openDB(): Promise<IDBDatabase> {
 
 // ─── Helpers ─────────────────────────────────────────────────────
 function tx(mode: IDBTransactionMode): IDBObjectStore {
-  if (!_db) throw new Error("analysisDb: DB not open");
+  if (!_db) throw new Error("Unable to access saved analyses");
   const transaction = _db.transaction(STORE_NAME, mode);
   return transaction.objectStore(STORE_NAME);
 }

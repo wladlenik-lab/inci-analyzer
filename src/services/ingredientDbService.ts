@@ -97,6 +97,6 @@ export function findIngredientByName(
 export async function bulkInsertIngredients(
   _entries: IngredientDBEntry[],
 ): Promise<{ inserted: number; errors: string[] }> {
-  console.warn('bulkInsertIngredients is deprecated — ingredients are now stored locally in COSING JSON');
+  if (import.meta.env.DEV) console.warn('bulkInsertIngredients is deprecated — ingredients are now stored locally in COSING JSON');
   return { inserted: 0, errors: ['Ingredients are now stored locally, not in Supabase'] };
 }

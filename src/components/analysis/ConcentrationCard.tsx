@@ -14,6 +14,12 @@ const rangeConfig = {
   null: { icon: XCircle, color: 'text-gray-500', bg: 'bg-gray-50', border: 'border-gray-200', label: 'Нет данных о диапазоне' },
 };
 
+function getRangeConfig(withinRange: boolean | null | undefined) {
+  if (withinRange === true) return rangeConfig.true;
+  if (withinRange === false) return rangeConfig.false;
+  return rangeConfig.null;
+}
+
 export function ConcentrationCard({ concentrationAnalysis }: ConcentrationCardProps) {
   const { profile } = useAppStore();
   const { t } = useTranslation(profile.language);
@@ -30,7 +36,7 @@ export function ConcentrationCard({ concentrationAnalysis }: ConcentrationCardPr
           <div className="px-4 py-3 border-b border-gray-200">
             <div className="flex items-center gap-2">
               <Beaker size={18} className="text-gray-500" />
-              <span className="text-sm font-semibold text-gray-700">{t('analysis.concentration') || 'Концентрация компонентов'}</span>
+              <span className="text-sm font-semibold text-gray-700">{t('analysis.concentration')}</span>
             </div>
           </div>
           <div className="p-4">
@@ -49,7 +55,7 @@ export function ConcentrationCard({ concentrationAnalysis }: ConcentrationCardPr
         <div className="px-4 py-3 border-b border-border-light bg-surface-secondary/50">
           <div className="flex items-center gap-2">
             <Beaker size={18} className="text-primary" />
-            <span className="text-sm font-semibold text-text-primary">{t('analysis.concentration') || 'Концентрация компонентов'}</span>
+            <span className="text-sm font-semibold text-text-primary">{t('analysis.concentration')}</span>
           </div>
         </div>
 
@@ -86,7 +92,7 @@ export function ConcentrationCard({ concentrationAnalysis }: ConcentrationCardPr
               </div>
               <div className="space-y-2">
                 {keyActives.map((active, idx) => {
-                  const range = rangeConfig[String(active.withinRange) as keyof typeof rangeConfig];
+                  const range = getRangeConfig(active.withinRange);
                   const Icon = range.icon;
                   return (
                     <div key={idx} className={`p-3 rounded-lg border ${range.bg} ${range.border}`}>

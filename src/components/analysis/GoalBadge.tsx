@@ -13,12 +13,40 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAppStore } from "../../store";
+import type { ProductActionAxis } from "../../types";
 
 /**
- * Compact goal badge chip — shows the detected product purpose/archetype
- * so the user immediately knows what this product is for.
+ * Compact goal badge chip — shows the dominant product action axis
+ * so the user immediately knows what this product actually does.
  */
 
+const AXIS_ICON_MAP: Record<ProductActionAxis, LucideIcon> = {
+  hydration: Droplets,
+  barrier: Shield,
+  antioxidant: Leaf,
+  soothing: Heart,
+  brightening: Sparkles,
+  exfoliation: FlaskConical,
+  anti_aging: Zap,
+  sebum_control: Target,
+  sun_protection: Sun,
+  anti_acne: Target,
+};
+
+const AXIS_COLOR_MAP: Record<ProductActionAxis, string> = {
+  hydration: "bg-sky-100 text-sky-700 border-sky-200",
+  barrier: "bg-emerald-100 text-emerald-700 border-emerald-200",
+  antioxidant: "bg-lime-100 text-lime-700 border-lime-200",
+  soothing: "bg-teal-100 text-teal-700 border-teal-200",
+  brightening: "bg-amber-100 text-amber-700 border-amber-200",
+  exfoliation: "bg-orange-100 text-orange-700 border-orange-200",
+  anti_aging: "bg-violet-100 text-violet-700 border-violet-200",
+  sebum_control: "bg-rose-100 text-rose-700 border-rose-200",
+  sun_protection: "bg-yellow-100 text-yellow-700 border-yellow-200",
+  anti_acne: "bg-rose-100 text-rose-700 border-rose-200",
+};
+
+// Fallback regex-based maps for when actions are unavailable
 const GOAL_ICON_MAP: Record<string, LucideIcon> = {
   увлажн: Droplets,
   hydrat: Droplets,
@@ -138,7 +166,31 @@ export function GoalBadge() {
 
   if (!currentAnalysis) return null;
 
-  // Prefer localized archetype based on profile language
+  // 1. Prefer dominant action axis from productProfile.actions (ground truth)
+  const actions = currentAnalysis.productProfile?.actions
+    ?.filter((a) => a.strength > 0)
+    ?.sort((a, b) => b.strength - a.strength);
+
+  if (actions && actions.length > 0) {
+    const dominant = actions[0];
+    const Icon = AXIS_ICON_MAP[dominant.axis] || FlaskConical;
+    const colorClass = AXIS_COLOR_MAP[dominant.axis] || "bg-gray-100 text-gray-700 border-gray-200";
+    return (
+      <div className="px-4 pt-3 flex justify-center">
+        <div
+          className={clsx(
+            "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[13px] font-semibold shadow-sm",
+            colorClass
+          )}
+        >
+          <Icon size={14} />
+          <span>{dominant.labelRu}</span>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. Fallback: localized archetype string
   const isEn = profile.language === 'en';
   const archetype =
     (isEn && currentAnalysis.productProfile?.archetypeLabelEn) ||

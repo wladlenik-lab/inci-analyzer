@@ -87,7 +87,7 @@ export function ProfileScreen() {
       addToast(t('profile.exportStarted'), 'success');
     } catch (e) {
       addToast(
-        e instanceof Error ? e.message : t('profile.exportError'),
+        t('profile.exportError'),
         'error',
       );
     }

@@ -14,10 +14,173 @@
  *   u=uvFilterGeneration, g=allergenFlag, t=typicalConcentration
  */
 
-import { IngredientDBEntry, SkinTypeFit } from "../data/ingredientsDatabase";
+import { IngredientDBEntry, IngredientCategory, SkinTypeFit } from "../data/ingredientsDatabase";
 import { initializeIngredientsCache } from "./cosingResolver";
 
 const DEFAULT_SKIN_FIT: SkinTypeFit = { oily: 0, dry: 0, sensitive: 0, acne: 0 };
+
+// ── Knowledge overlay types (ingredient-knowledge.json) ──────────────────────
+
+interface KnowledgeOverlayEntry {
+  workingConcentrations?: { min: number | null; max: number | null; typical: string };
+  comedogenic?: number;
+  pregnancySafe?: boolean;
+  conflicts?: Array<{ with: string; reason: string; severity?: string }>;
+  synergies?: Array<{ with: string; reason: string }>;
+}
+
+/**
+ * Merge ingredient-knowledge.json overlay into COSING entries:
+ * - Sets minEffectivePct / maxSafePct from workingConcentrations
+ * - Supplements conflicts/synergies with knowledge data
+ * - Creates synthetic entries for popular ingredients not in COSING
+ */
+function applyKnowledgeOverlay(
+  entries: IngredientDBEntry[],
+  overlay: Record<string, KnowledgeOverlayEntry>,
+): IngredientDBEntry[] {
+  // Build name → entry index for O(1) lookup
+  const entryByName = new Map<string, IngredientDBEntry>();
+  for (const e of entries) entryByName.set(e.name.toLowerCase(), e);
+
+  const processed = new Set<string>();
+
+  // Part A: Enrich existing COSING entries
+  for (const [key, knowledge] of Object.entries(overlay)) {
+    const entry = entryByName.get(key.toLowerCase());
+    if (!entry) continue;
+    processed.add(key.toLowerCase());
+
+    // minEffectivePct from workingConcentrations.min (COSING always has null)
+    if (knowledge.workingConcentrations?.min != null && entry.minEffectivePct == null) {
+      entry.minEffectivePct = knowledge.workingConcentrations.min;
+    }
+    if (knowledge.workingConcentrations?.max != null && entry.maxSafePct == null) {
+      entry.maxSafePct = knowledge.workingConcentrations.max;
+    }
+    if (knowledge.workingConcentrations?.typical && !entry.typicalConcentration) {
+      entry.typicalConcentration = knowledge.workingConcentrations.typical;
+    }
+    // pregnancySafe: prefer knowledge if COSING is null
+    if (knowledge.pregnancySafe != null && entry.pregnancySafe == null) {
+      entry.pregnancySafe = knowledge.pregnancySafe;
+    }
+    // comedogenic: prefer knowledge if COSING is null
+    if (knowledge.comedogenic != null && entry.comedogenic == null) {
+      entry.comedogenic = knowledge.comedogenic;
+    }
+    // Supplement conflicts/synergies (merge, don't replace)
+    if (knowledge.conflicts?.length && entry.conflicts.length === 0) {
+      entry.conflicts = knowledge.conflicts.map(c => c.with);
+    }
+    if (knowledge.synergies?.length && entry.synergies.length === 0) {
+      entry.synergies = knowledge.synergies.map(s => s.with);
+    }
+  }
+
+  // Part B: Create synthetic entries for knowledge-only ingredients (not in COSING)
+  const synthetic: IngredientDBEntry[] = [];
+  for (const [key, knowledge] of Object.entries(overlay)) {
+    if (processed.has(key.toLowerCase())) continue;
+    synthetic.push(buildSyntheticEntry(key, knowledge));
+  }
+
+  return [...entries, ...synthetic];
+}
+
+/** Infer category from ingredient name for synthetic entries. */
+function inferCategory(name: string): IngredientCategory {
+  const n = name.toLowerCase();
+  if (/oil|butter|squalane|lanolin/.test(n)) return 'emollient';
+  if (/extract|mucin|propolis|mugwort|willow bark|licorice|rice|aloe/.test(n)) return 'botanical';
+  if (/peptide|copper/.test(n)) return 'peptide';
+  if (/fragrance|parfum/.test(n)) return 'fragrance';
+  if (/zinc oxide|titanium/.test(n)) return 'uv_filter';
+  if (/alcohol denat/.test(n)) return 'other';
+  return 'active';
+}
+
+function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): IngredientDBEntry {
+  const prettyName = name.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  return {
+    name: prettyName,
+    aliases: [name],
+    category: inferCategory(name),
+    rating: 'good',
+    pregnancySafe: k.pregnancySafe ?? null,
+    comedogenic: k.comedogenic ?? null,
+    functions: [],
+    conflicts: k.conflicts?.map(c => c.with) ?? [],
+    synergies: k.synergies?.map(s => s.with) ?? [],
+    skinTypeFit: SKIN_FIT_OVERRIDES[name.toLowerCase()] ?? DEFAULT_SKIN_FIT,
+    uvFilterGeneration: null,
+    minEffectivePct: k.workingConcentrations?.min ?? null,
+    maxSafePct: k.workingConcentrations?.max ?? null,
+    typicalConcentration: k.workingConcentrations?.typical ?? '',
+    fungalAcneSafe: null,
+    endocrineDisruptor: null,
+    carcinogenFlag: null,
+    allergenFlag: null,
+    description: '',
+    notes: 'synthetic entry from knowledge overlay',
+    source: 'knowledge',
+    tier: 3,
+    verified: false,
+  };
+}
+
+// Hardcoded overrides for popular ingredients so skin-type fit is not always neutral.
+const SKIN_FIT_OVERRIDES: Record<string, SkinTypeFit> = {
+  'niacinamide': { oily: 1, dry: 1, sensitive: 1, acne: 1 },
+  'hyaluronic acid': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'sodium hyaluronate': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'retinol': { oily: 1, dry: 1, sensitive: -1, acne: 1 },
+  'glycerin': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'squalane': { oily: 1, dry: 1, sensitive: 1, acne: 1 },
+  'ceramide np': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'ceramide ap': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'ceramide eop': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'panthenol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'centella asiatica extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'madecassoside': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'salicylic acid': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
+  'benzoyl peroxide': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
+  'alcohol denat.': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
+  'alcohol': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
+  'fragrance': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  'parfum': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  'mineral oil': { oily: -1, dry: 1, sensitive: 1, acne: -1 },
+  'coconut oil': { oily: -1, dry: 1, sensitive: 1, acne: -1 },
+  'melaleuca alternifolia leaf oil': { oily: 1, dry: 0, sensitive: 0, acne: 1 },
+  'tea tree oil': { oily: 1, dry: 0, sensitive: 0, acne: 1 },
+  'ascorbic acid': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
+  'l-ascorbic acid': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
+  'glycolic acid': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
+  'lactic acid': { oily: 1, dry: 1, sensitive: -1, acne: 1 },
+  'allantoin': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'bisabolol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'zinc oxide': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'zinc pca': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'urea': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'collagen': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
+  'peptide': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'titanium dioxide': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'avobenzone': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  'octinoxate': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  'bht': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  'dimethicone': { oily: -1, dry: 1, sensitive: 0, acne: 0 },
+  'cetearyl alcohol': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
+  'cetyl alcohol': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
+  'stearyl alcohol': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
+  'cholesterol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'phytosphingosine': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  'camellia sinensis leaf extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'green tea extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'epigallocatechin gallate': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'adenosine': { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+  'dipotassium glycyrrhizate': { oily: 0, dry: 0, sensitive: 1, acne: 1 },
+};
+
 
 /** Compact entry as stored in cosing-compiled.json */
 interface CompactEntry {
@@ -46,7 +209,7 @@ function decodeCompact(e: CompactEntry): IngredientDBEntry {
     functions: e.f || [],
     conflicts: e.x || [],
     synergies: e.s || [],
-    skinTypeFit: DEFAULT_SKIN_FIT,
+    skinTypeFit: SKIN_FIT_OVERRIDES[e.n.toLowerCase()] ?? DEFAULT_SKIN_FIT,
     uvFilterGeneration: e.u ?? null,
     minEffectivePct: null,
     maxSafePct: null,
@@ -74,13 +237,28 @@ export async function loadCosingData(): Promise<void> {
   if (initialized) return;
 
   try {
-    const mod = await import("../data/cosing-compiled.json");
-    const data = (mod.default ?? mod) as unknown as CompactEntry[];
-    const entries = data.map(decodeCompact);
+    const [cosingMod, knowledgeMod] = await Promise.all([
+      import("../data/cosing-compiled.json"),
+      import("../data/ingredient-knowledge.json").catch(() => null),
+    ]);
+
+    const data = (cosingMod.default ?? cosingMod) as unknown as CompactEntry[];
+    let entries = data.map(decodeCompact);
+
+    // Enrich COSING entries with ingredient-knowledge.json overlay
+    if (knowledgeMod) {
+      const overlay = (knowledgeMod.default ?? knowledgeMod) as Record<string, KnowledgeOverlayEntry>;
+      entries = applyKnowledgeOverlay(entries, overlay);
+    }
+
     initializeIngredientsCache(entries);
     initialized = true;
     if (import.meta.env.DEV) {
-      console.log(`[COSING 2026] Loaded ${entries.length.toLocaleString()} verified ingredients`);
+      const syntheticCount = entries.filter(e => e.source === 'knowledge').length;
+      console.log(
+        `[COSING 2026] Loaded ${entries.length.toLocaleString()} ingredients` +
+        (syntheticCount ? ` (+${syntheticCount} from knowledge overlay)` : ''),
+      );
     }
   } catch (err) {
     if (import.meta.env.DEV) {

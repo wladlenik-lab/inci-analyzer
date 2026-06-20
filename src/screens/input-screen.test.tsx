@@ -26,6 +26,7 @@ vi.mock('../services', () => ({
 
 vi.mock('../utils/inciParser', () => ({
   extractInciList: vi.fn(),
+  MAX_INCI_LENGTH: 10_000,
 }));
 
 vi.mock('tesseract.js', () => ({

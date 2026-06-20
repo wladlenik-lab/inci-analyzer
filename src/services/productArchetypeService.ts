@@ -1,4 +1,4 @@
-/**
+ /**
  * Product Archetype Service — Phase 4.3
  * 
  * Анализирует состав и тип продукта для определения его "архетипа" (назначения).
@@ -19,6 +19,13 @@ export interface ProductArchetype {
 /**
  * Определение архетипа продукта
  */
+function getIngredientWeight(position: number): number {
+  if (position < 3) return 3;
+  if (position < 6) return 2;
+  if (position < 10) return 1;
+  return 0.3;
+}
+
 export function determineProductArchetype(
   productType: string,
   ingredients: Ingredient[],
@@ -27,48 +34,61 @@ export function determineProductArchetype(
   const type = productType.toLowerCase();
   const goals: string[] = [];
   
-  // Собираем функции всех ингредиентов
-  const allFunctions = new Set<string>();
+  // Собираем функции всех ингредиентов с весом по позиции
+  const functionScores: Record<string, number> = {};
   ingredients.forEach(ing => {
     const db = dbMap.get(ing.name.toLowerCase());
-    if (db?.functions) {
-      db.functions.forEach(f => allFunctions.add(f));
-    }
+    if (!db?.functions) return;
+    const weight = getIngredientWeight(ing.position);
+    db.functions.forEach(f => {
+      functionScores[f] = (functionScores[f] || 0) + weight;
+    });
   });
 
-  // Логика определения архетипа
+  // Логика определения архетипа — сортируем по суммарному весу
   let mainName = '';
   let primaryGoal = '';
 
   if (type.includes('serum')) {
-    if (allFunctions.has('anti_aging')) {
-      mainName = 'Антивозрастная сыворотка';
-      primaryGoal = 'Борьба с признаками старения';
-    } else if (allFunctions.has('brightening')) {
-      mainName = 'Осветляющая сыворотка';
-      primaryGoal = 'Выравнивание тона кожи';
-    } else if (allFunctions.has('hydration')) {
-      mainName = 'Увлажняющая сыворотка';
-      primaryGoal = 'Глубокое увлажнение';
+    const serumGoals = [
+      { key: 'anti_aging', name: 'Антивозрастная сыворотка', goal: 'Борьба с признаками старения' },
+      { key: 'brightening', name: 'Осветляющая сыворотка', goal: 'Выравнивание тона кожи' },
+      { key: 'hydration', name: 'Увлажняющая сыворотка', goal: 'Глубокое увлажнение' },
+      { key: 'anti_acne', name: 'Противовоспалительная сыворотка', goal: 'Борьба с воспалениями' },
+      { key: 'barrier_repair', name: 'Восстанавливающая сыворотка', goal: 'Восстановление барьера' },
+    ];
+    serumGoals.sort((a, b) => (functionScores[b.key] || 0) - (functionScores[a.key] || 0));
+    const best = serumGoals[0];
+    if ((functionScores[best.key] || 0) >= 3) {
+      mainName = best.name;
+      primaryGoal = best.goal;
     } else {
       mainName = 'Активная сыворотка';
       primaryGoal = 'Целенаправленный уход';
     }
   } else if (type.includes('toner')) {
-    if (allFunctions.has('exfoliation')) {
-      mainName = 'Отшелушивающий тонер';
-      primaryGoal = 'Обновление кожи';
-    } else if (allFunctions.has('soothing')) {
-      mainName = 'Успокаивающий тонер';
-      primaryGoal = 'Снятие раздражения';
+    const tonerGoals = [
+      { key: 'exfoliation', name: 'Отшелушивающий тонер', goal: 'Обновление кожи' },
+      { key: 'soothing', name: 'Успокаивающий тонер', goal: 'Снятие раздражения' },
+    ];
+    tonerGoals.sort((a, b) => (functionScores[b.key] || 0) - (functionScores[a.key] || 0));
+    const best = tonerGoals[0];
+    if ((functionScores[best.key] || 0) >= 3) {
+      mainName = best.name;
+      primaryGoal = best.goal;
     } else {
       mainName = 'Базовый тонер';
       primaryGoal = 'Подготовка кожи';
     }
   } else if (type.includes('cream') || type.includes('moisturizer')) {
-    if (allFunctions.has('barrier_repair')) {
-      mainName = 'Восстанавливающий крем';
-      primaryGoal = 'Укрепление барьера';
+    const creamGoals = [
+      { key: 'barrier_repair', name: 'Восстанавливающий крем', goal: 'Укрепление барьера' },
+    ];
+    creamGoals.sort((a, b) => (functionScores[b.key] || 0) - (functionScores[a.key] || 0));
+    const best = creamGoals[0];
+    if ((functionScores[best.key] || 0) >= 3) {
+      mainName = best.name;
+      primaryGoal = best.goal;
     } else {
       mainName = 'Увлажняющий крем';
       primaryGoal = 'Питание и защита';
@@ -77,6 +97,13 @@ export function determineProductArchetype(
     mainName = `Средство: ${productType}`;
     primaryGoal = 'Уход за кожей';
   }
+
+  // Collect all unique functions across ingredients for secondary goal detection
+  const allFunctions = new Set<string>();
+  ingredients.forEach(ing => {
+    const db = dbMap.get(ing.name.toLowerCase());
+    if (db?.functions) db.functions.forEach(f => allFunctions.add(f));
+  });
 
   // Дополнительные цели
   const secondaryGoals: string[] = [];

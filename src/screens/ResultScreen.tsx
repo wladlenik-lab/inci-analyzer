@@ -4,6 +4,7 @@ import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { useNavigate, useParams } from "react-router-dom";
 import { saveSharedAnalysis } from "../services";
+import { hashProduct } from "../services/ratingService";
 import type { CosmeticBagItem } from "../types";
 
 import {
@@ -41,6 +42,15 @@ export function ResultScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [showFullInci, setShowFullInci] = useState(false);
   const [expertMode, setExpertMode] = useState(false);
+  const [productHash, setProductHash] = useState<string>('');
+
+  // Compute deterministic product hash for community ratings
+  useEffect(() => {
+    if (currentAnalysis) {
+      hashProduct(currentAnalysis.rawComposition, currentAnalysis.productType)
+        .then(setProductHash);
+    }
+  }, [currentAnalysis]);
 
   // Load analysis from IndexedDB when navigating via /result/:id
   useEffect(() => {
@@ -58,6 +68,7 @@ export function ResultScreen() {
 
   const normalizeBagProductType = (value: string): CosmeticBagItem["productType"] => {
     switch (value) {
+      // Direct matches — already valid ProductType values
       case "cleanser":
       case "toner":
       case "serum":
@@ -66,10 +77,33 @@ export function ResultScreen() {
       case "spf":
       case "essence":
       case "ampoule":
+      case "eye_cream":
+      case "shampoo":
+      case "conditioner":
+      case "hair_mask":
+      case "hair_oil":
+      case "hair_serum":
+      case "leave_in":
+      case "scalp_care":
+      case "hair_spf":
+      case "styling":
+      case "scalp_scrub":
       case "other":
         return value;
+      // Aliases → nearest semantic ProductType
       case "eye-cream":
         return "eye_cream";
+      case "face-wash":
+        return "cleanser";
+      case "moisturizer":
+        return "cream";
+      case "retinol":
+      case "spot_treatment":
+        return "serum";
+      case "exfoliant":
+        return "toner";
+      case "face_oil":
+        return "other";
       default:
         return "other";
     }
@@ -221,7 +255,7 @@ export function ResultScreen() {
 
       <OverallScoreCard />
 
-      <ProductRatingSection productId={currentAnalysis.id} />
+      <ProductRatingSection productId={productHash} />
 
       <AIConclusionCard />
 
@@ -250,7 +284,7 @@ export function ResultScreen() {
           <div className="flex items-center gap-2">
             <Zap size={18} className={expertMode ? 'text-primary' : 'text-text-tertiary'} />
             <span className="text-[13px] font-semibold">
-              {expertMode ? 'Профессиональный режим: ВКЛ' : 'Включить экспертный разбор'}
+              {expertMode ? t('result.expertModeOn') : t('result.expertModeOff')}
             </span>
           </div>
           <div className={`w-8 h-4 rounded-full relative transition-colors ${expertMode ? 'bg-primary' : 'bg-text-tertiary/30'}`}>

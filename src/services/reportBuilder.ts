@@ -25,6 +25,13 @@ function cleanNameLocal(name: string): string {
     .trim();
 }
 
+function getIngredientWeight(position: number): number {
+  if (position < 3) return 3;
+  if (position < 6) return 2;
+  if (position < 10) return 1;
+  return 0.3;
+}
+
 // ---- Structured report generation ----
 export function generateStructuredReport(
   ingredients: Ingredient[],
@@ -181,11 +188,14 @@ export function generateProductProfile(
     .filter(Boolean) as IngredientDBEntry[];
 
   const actions: ProductAction[] = [];
-  const axisMap: Record<string, { labelRu: string; contributors: Set<string> }> = {};
+  const axisMap: Record<string, { labelRu: string; contributors: Set<string>; weight: number }> = {};
 
-  for (const db of dbMatches) {
-    // Combine face and hair functions for the profile actions
+  for (const ing of ingredients) {
+    const db = dbMap.get(cleanNameLocal(ing.name));
+    if (!db) continue;
     const allIngredientFunctions = [...(db.functions || []), ...(db.hairFunctions || [])];
+    
+    const weight = getIngredientWeight(ing.position);
     
     for (const fn of allIngredientFunctions) {
       const map: Record<string, string> = {
@@ -212,17 +222,23 @@ export function generateProductProfile(
         volume: "Объем",
       };
       if (map[fn]) {
-        if (!axisMap[fn]) axisMap[fn] = { labelRu: map[fn], contributors: new Set() };
+        if (!axisMap[fn]) axisMap[fn] = { labelRu: map[fn], contributors: new Set(), weight: 0 };
         axisMap[fn].contributors.add(db.name);
+        axisMap[fn].weight += weight;
       }
     }
   }
 
   for (const [axis, data] of Object.entries(axisMap)) {
+    let strength: ProductAction["strength"] = 0;
+    if (data.weight >= 0.8) strength = 1;
+    if (data.weight >= 2.5) strength = 2;
+    if (data.weight >= 5) strength = 3;
+    
     actions.push({
       axis: axis as ProductActionAxis,
       labelRu: data.labelRu,
-      strength: Math.min(3, data.contributors.size) as ProductAction["strength"],
+      strength,
       contributors: Array.from(data.contributors),
     });
   }

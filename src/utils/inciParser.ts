@@ -9,7 +9,7 @@ export function extractConcentration(raw: string): string {
   // PPM: 10000ppm, 10000 ppm, = 10000 ppm (case-insensitive)
   const ppmMatch = s.match(/(?:=\s*)?(\d[\d,.]*)\s*(?:ppm)\b/i);
   if (ppmMatch) {
-    const val = parseFloat(ppmMatch[1].replace(/,/g, '.'));
+    const val = parseFloat(ppmMatch[1].replace(/,/g, '')); // comma = thousands separator
     if (!Number.isNaN(val)) return `${val}ppm`;
   }
 
@@ -36,7 +36,7 @@ export function parseDeclaredConcentration(declared: string): number | null {
     return Number.isNaN(val) ? null : val;
   }
   if (s.endsWith('ppm')) {
-    const val = parseFloat(s.replace('ppm', '').replace(/,/g, '.'));
+    const val = parseFloat(s.replace('ppm', '').replace(/,/g, ''));
     return Number.isNaN(val) ? null : val / 10000; // 10000 ppm = 1%
   }
   return null;
@@ -154,10 +154,19 @@ export function extractInciList(rawOcrText: string): string[] {
   return cleaned;
 }
 
+/** Maximum allowed length for raw INCI input to prevent DoS / browser freeze. */
+export const MAX_INCI_LENGTH = 10_000;
+
 /**
  * Normalise raw INCI text typed by user (not OCR).
+ * Throws if input exceeds MAX_INCI_LENGTH to prevent browser freeze on oversized input.
  */
 export function normalizeInci(raw: string): string[] {
+  if (raw.length > MAX_INCI_LENGTH) {
+    throw new Error(
+      `Composition too long (${raw.length} chars). Maximum ${MAX_INCI_LENGTH.toLocaleString()} characters allowed.`,
+    );
+  }
   return raw
     .split(/[,;\n]/)
     .map((s) => normalizeToken(s))

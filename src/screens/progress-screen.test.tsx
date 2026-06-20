@@ -64,9 +64,9 @@ describe('ProgressScreen', () => {
       </MemoryRouter>
     );
     // Tabs present
-    expect(screen.getByText('spirit.diaryTab')).toBeTruthy();
+    expect(screen.getByText('expert.diaryTab')).toBeTruthy();
     // Switch to diary
-    fireEvent.click(screen.getByText('spirit.diaryTab'));
+    fireEvent.click(screen.getByText('expert.diaryTab'));
     // ProgressDiary mock renders
     expect(screen.getByTestId('progress-diary')).toBeTruthy();
   });
@@ -79,7 +79,7 @@ describe('ProgressScreen', () => {
     );
 
     // Open chat
-    fireEvent.click(screen.getByText('spirit.openChat'));
+    fireEvent.click(screen.getByText('expert.openChat'));
 
     // Use quick prompt to trigger sendQuestion (it calls setTimeout(sendQuestion, 100))
     const quickPrompt = screen.getByText(/Ниацинамид/);
@@ -96,7 +96,7 @@ describe('ProgressScreen', () => {
         <ProgressScreen />
       </MemoryRouter>
     );
-    fireEvent.click(screen.getByText('spirit.openChat'));
+    fireEvent.click(screen.getByText('expert.openChat'));
 
     // Use quick prompt to trigger sendQuestion
     const quickPrompt = screen.getByText(/Ниацинамид/);

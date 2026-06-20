@@ -56,15 +56,15 @@ export function RegistrationScreen() {
         password,
       });
 
-      if (error) throw new Error(error.message);
-      if (!data.session) throw new Error("No session returned");
+      if (error) throw error;
+      if (!data.session) throw new Error('no_session');
 
       await onLogin(data.session.access_token, data.session.user as unknown as Record<string, unknown>);
 
       addToast(t("auth.registerSuccess"), "success");
-      navigate("/home");
+      navigate("/");
     } catch (error: any) {
-      addToast(error.message || t("auth.registerError"), "error");
+      addToast(t("auth.registerError"), "error");
     } finally {
       setIsLoading(false);
     }
@@ -96,7 +96,7 @@ export function RegistrationScreen() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
+              className="w-full h-14 bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
               placeholder={t("auth.emailPlaceholder")}
               required
               autoComplete="email"
@@ -119,7 +119,7 @@ export function RegistrationScreen() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onFocus={() => setPasswordTouched(true)}
-              className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
+              className="w-full h-14 bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
               placeholder={t("auth.passwordPlaceholder")}
               required
               autoComplete="new-password"
@@ -163,7 +163,7 @@ export function RegistrationScreen() {
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className={`w-full h-[56px] bg-surface border rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none ${
+              className={`w-full h-14 bg-surface border rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none ${
                 confirmPassword && confirmPassword !== password
                   ? "border-red-400 focus:border-red-400"
                   : "border-[#E8E8E4] focus:border-[#4A90E2]"
@@ -186,7 +186,7 @@ export function RegistrationScreen() {
           disabled={
             isLoading || !allRulesPassed || password !== confirmPassword
           }
-          className="w-full h-[56px] bg-[#4A90E2] rounded-2xl flex items-center justify-center shadow-[0_2px_8px_rgba(74,144,226,0.3)] active:scale-95 transition-transform disabled:opacity-50 disabled:active:scale-100"
+          className="w-full h-14 bg-[#4A90E2] rounded-2xl flex items-center justify-center shadow-[0_2px_8px_rgba(74,144,226,0.3)] active:scale-95 transition-transform disabled:opacity-50 disabled:active:scale-100"
         >
           <span className="font-sans font-semibold text-[16px] text-white">
             {isLoading ? t("auth.loading") : t("auth.registerButton")}
