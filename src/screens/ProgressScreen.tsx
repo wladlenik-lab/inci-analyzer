@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
-import { Send, ChevronLeft, BookOpen, Microscope } from 'lucide-react';
+import { Send, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store';
 import { askSpiritAssistant, analyzeRoutineWithProfile } from '../services';
@@ -8,11 +8,10 @@ import { useTranslation } from '../i18n';
 import { SpiritIcon } from '../components/spirit/SpiritIcon';
 import { ChatMessage } from '../components/spirit/ChatMessage';
 import { QuickPrompts } from '../components/spirit/QuickPrompts';
-import { ProgressDiary } from '../components/spirit/ProgressDiary';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 
 export function ProgressScreen() {
-  const { profile, cosmeticBag, addToast, isAuthenticated } = useAppStore();
+  const { profile, cosmeticBag, addToast } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -46,7 +45,6 @@ export function ProgressScreen() {
   }, [t]);
 
   const [spiritState, setSpiritState] = useState<'idle' | 'active' | 'typing' | 'thinking'>('idle');
-  const [activeTab, setActiveTab] = useState<'expert' | 'diary'>('expert');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-resize textarea
@@ -163,44 +161,15 @@ export function ProgressScreen() {
             exit={{ opacity: 0, y: -20 }}
             className="h-full flex flex-col"
           >
-            {/* Tabs */}
-            <div className="flex items-center justify-center gap-2 pt-6 pb-2 px-6">
-              <button
-                onClick={() => setActiveTab('expert')}
-                className={`px-4 py-2 rounded-xl text-[13px] font-medium transition-all flex items-center gap-1.5 ${
-                  activeTab === 'expert'
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'bg-surface text-text-secondary border border-border-main'
-                }`}
-              >
-                <Microscope size={14} />
-                {t('expert.tabLabel')}
-              </button>
-              <button
-                onClick={() => setActiveTab('diary')}
-                className={`px-4 py-2 rounded-xl text-[13px] font-medium transition-all flex items-center gap-1.5 ${
-                  activeTab === 'diary'
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'bg-surface text-text-secondary border border-border-main'
-                }`}
-              >
-                <BookOpen size={14} />
-                {t('expert.diaryTab')}
-              </button>
+            <div className="pt-6" />
+
+            <GuestPrompt context="general" dismissible={false} />
+
+            <div className="mx-5 mt-3 mb-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-900 leading-relaxed">
+              {t('expert.localModeBanner')}
             </div>
 
-            <GuestPrompt context="diary" dismissible={false} />
-
-            {activeTab === 'expert' && (
-              <div className="mx-5 mt-3 mb-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-900 leading-relaxed">
-                {t('expert.localModeBanner')}
-              </div>
-            )}
-
-            {activeTab === 'diary' ? (
-              <ProgressDiary />
-            ) : (
-              <div className="flex-1 flex items-center justify-center px-6">
+            <div className="flex-1 flex items-center justify-center px-6">
                 <div className="w-full max-w-[320px] flex flex-col items-center text-center">
                   {/* Animated Expert Icon */}
                   <motion.div
@@ -251,8 +220,7 @@ export function ProgressScreen() {
                     {t('expert.disclaimer')}
                   </p>
                 </div>
-              </div>
-            )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
