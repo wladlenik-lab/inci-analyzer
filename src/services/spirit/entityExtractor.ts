@@ -13,6 +13,7 @@ export interface ExtractedEntities {
   productTypes: string[];
   concerns: string[];
   rawIngredientTerms: string[]; // original terms from question (for display)
+  rawQuestion?: string; // original (trimmed) question text
 }
 
 // ─── Known product types (RU + EN) ─────────────────────────────────────────────
@@ -183,8 +184,24 @@ export async function extractEntities(question: string): Promise<ExtractedEntiti
   // 3. Extract ingredient names (async — uses COSING fuzzy search)
   const { ingredients, rawIngredientTerms } = await extractIngredients(q);
 
-  return { ingredients, productTypes, concerns, rawIngredientTerms };
+  return { ingredients, productTypes, concerns, rawIngredientTerms, rawQuestion: q };
 }
+
+// ─── Concern stems (Russian declensions / EN) ──────────────────────────────────
+// Matched as substrings so we catch declined forms ("прыщей", "сухой", "жирная").
+const CONCERN_STEMS: Array<[string, string]> = [
+  ['прыщ', 'acne'], ['угр', 'acne'], ['акне', 'acne'], ['высыпан', 'acne'],
+  ['жирн', 'oily'], ['себум', 'oily'], ['жирност', 'oily'],
+  ['сух', 'dry'], ['шелуш', 'dry'], ['стянут', 'dry'],
+  ['обезвож', 'dehydrated'],
+  ['чувствительн', 'sensitive'], ['реактивн', 'sensitive'],
+  ['комбинир', 'combination'], ['смешанн', 'combination'],
+  ['пигмент', 'hyperpigmentation'], ['пятн', 'hyperpigmentation'],
+  ['морщин', 'wrinkles'], ['старен', 'aging'], ['омолож', 'aging'], ['возрастн', 'aging'],
+  ['покрасн', 'redness'], ['раздраж', 'irritation'],
+  ['тускл', 'dull'], ['расширенн', 'pores'], ['черн', 'blackheads'], ['чёрн', 'blackheads'],
+  ['купероз', 'couperose'], ['розацеа', 'rosacea'], ['розаце', 'rosacea'],
+];
 
 function extractProductTypes(qLower: string): string[] {
   const found: string[] = [];
@@ -206,6 +223,12 @@ function extractConcerns(qLower: string): string[] {
       if (!found.includes(concern)) {
         found.push(concern);
       }
+    }
+  }
+  // Stem matching for Russian declensions
+  for (const [stem, concern] of CONCERN_STEMS) {
+    if (qLower.includes(stem) && !found.includes(concern)) {
+      found.push(concern);
     }
   }
   return found;

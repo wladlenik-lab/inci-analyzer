@@ -14,6 +14,12 @@ vi.mock('../cosingResolver', () => ({
   searchIngredientFuzzy: vi.fn().mockResolvedValue([]),
 }));
 
+// Mock cosingLoader so askSpirit doesn't try to load the full COSING dataset
+vi.mock('../cosingLoader', () => ({
+  isCosingLoaded: vi.fn(() => true),
+  loadCosingData: vi.fn(async () => {}),
+}));
+
 // ─── Intent Classifier ─────────────────────────────────────────────────────────
 
 describe('Intent Classifier', () => {
