@@ -750,6 +750,66 @@ function buildAnalysisScales(
   ];
 }
 
+// ---- Product-level comedogenic index calculation ----
+function calculateProductComedogenicIndex(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+): number {
+  let totalWeight = 0;
+  let maxWeight = 0;
+  
+  // Analyze first 10 ingredients (highest concentration)
+  for (const ing of ingredients.slice(0, 10)) {
+    const db = dbMap.get(cleanName(ing.name));
+    if (!db || db.comedogenic === null || db.comedogenic === undefined) continue;
+    
+    // Position-based weight: earlier = more concentration
+    const positionWeight = ing.position < 3 ? 3 : ing.position < 6 ? 2 : 1;
+    totalWeight += db.comedogenic * positionWeight;
+    maxWeight += 5 * positionWeight;
+  }
+  
+  return maxWeight > 0 ? Math.round((totalWeight / maxWeight) * 5 * 10) / 10 : 0;
+}
+
+function classifyComedogenicRisk(
+  index: number,
+): 'none' | 'low' | 'moderate' | 'high' | 'very_high' {
+  if (index <= 1) return 'none';
+  if (index <= 2) return 'low';
+  if (index <= 3) return 'moderate';
+  if (index <= 4) return 'high';
+  return 'very_high';
+}
+
+function generateScoreExplanation(
+  score: number,
+  productProfile: any,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+): string {
+  const badCount = ingredients.filter(i => i.rating === 'bad').length;
+  const goodCount = ingredients.filter(i => i.rating === 'good').length;
+  const archetype = productProfile?.archetypeLabelRu || 'средство';
+  
+  // Ensure score is within valid range
+  const validScore = Math.max(0, Math.min(10, score));
+  
+  if (validScore >= 9) {
+    return `Отличное ${archetype} с ${goodCount} полезными компонентами и научно доказанной эффективностью`;
+  }
+  if (validScore >= 7) {
+    return `Хорошее ${archetype} с качественным составом, подходит для ежедневного использования`;
+  }
+  if (validScore >= 5) {
+    return `Среднее ${archetype}: есть полезные компоненты, но найдено ${badCount} проблемных`;
+  }
+  if (validScore >= 3) {
+    return `Слабое ${archetype}: ${badCount} вредных ингредиентов, есть более качественные аналоги`;
+  }
+  return `Плохое ${archetype}: ${badCount} критичных компонентов, рекомендуется заменить`;
+}
+
 // ---- Main export: single product analysis ----
 export async function analyzeProductLocally(
   rawComposition: string,
@@ -784,6 +844,14 @@ export async function analyzeProductLocally(
   const warnings = buildWarnings(ingredients, allDbMatches, dbMap, profile, productType);
   const marketingIngredients = ingredients.filter((i) => i.isMarketing).map((i) => i.name);
   const scales = buildAnalysisScales(ingredients, allDbMatches);
+  
+  // Calculate new fields
+  const comedogenicIndex = calculateProductComedogenicIndex(ingredients, dbMap);
+  const comedogenicRisk = classifyComedogenicRisk(comedogenicIndex);
+  const scoreExplanation = generateScoreExplanation(score, productProfile, ingredients, dbMap);
+  
+  // Ensure comedogenicIndex is always a valid number
+  const safeComedogenicIndex = Number.isFinite(comedogenicIndex) ? comedogenicIndex : 0;
 
   return {
     id: crypto.randomUUID(),
@@ -807,6 +875,9 @@ export async function analyzeProductLocally(
     nextSteps: generateNextSteps(ingredients, productType, profile),
     productProfile,
     uvProtection: buildUVAnalysis(ingredients, dbMap),
+    comedogenicIndex: safeComedogenicIndex,
+    comedogenicRisk,
+    scoreExplanation,
   };
 }
 

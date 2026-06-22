@@ -343,7 +343,7 @@ const COMMON_ALIASES: Record<string, string[]> = {
 
 const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: string[] }> = {
   // Vitamins / actives
-  "niacinamide":                { category: "active", functions: ["brightening", "sebum_control", "barrier_repair", "anti_aging"] },
+  "niacinamide":                { category: "active", functions: ["brightening", "sebum_control", "barrier_repair"] },
   "retinol":                    { category: "active", functions: ["anti_aging", "cell_renewal", "exfoliation"] },
   "retinyl palmitate":          { category: "active", functions: ["anti_aging", "cell_renewal"] },
   "retinyl acetate":            { category: "active", functions: ["anti_aging", "cell_renewal"] },
@@ -369,11 +369,21 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
   "butylene glycol":            { category: "humectant", functions: ["hydration", "solvent"] },
   "panthenol":                  { category: "active",    functions: ["soothing", "barrier_repair", "hydration"] },
   "allantoin":                  { category: "soothing",  functions: ["soothing", "barrier_repair"] },
+  // Additional humectants
+  "biosaccharide gum-1":        { category: "humectant", functions: ["hydration", "soothing"] },
+  "fructan":                    { category: "humectant", functions: ["hydration"] },
+  "propanediol":                { category: "humectant", functions: ["hydration", "solvent"] },
+  "methylpropanediol":          { category: "humectant", functions: ["hydration", "solvent"] },
+  "pentylene glycol":           { category: "humectant", functions: ["hydration", "solvent"] },
+  "ethylhexylglycerin":         { category: "humectant", functions: ["hydration", "preservative"] },
   // Ceramides
   "ceramide np":                { category: "emollient", functions: ["barrier_repair", "emollient"] },
   "ceramide ap":                { category: "emollient", functions: ["barrier_repair", "emollient"] },
   "ceramide eop":               { category: "emollient", functions: ["barrier_repair", "emollient"] },
   "ceramide ns":                { category: "emollient", functions: ["barrier_repair", "emollient"] },
+  // UV filters that may be misclassified
+  "butyl methoxydibenzoylmethane": { category: "uv_filter", functions: ["uv_protection"] },
+  "1-(4-tert-butylphenyl)-3-(4-methoxyphenyl) propane-1,3-dione": { category: "uv_filter", functions: ["uv_protection"] },
 };
 
 // ─── Fragrance allergens ──────────────────────────────────────────────────

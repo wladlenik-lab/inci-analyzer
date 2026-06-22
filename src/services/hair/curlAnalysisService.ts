@@ -7,6 +7,7 @@
 
 import { Ingredient, UserProfile } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { cleanIngredientName } from '../productActions';
 import type {
   CurlTypeCompatibility,
   HumectantAnalysis,
@@ -169,7 +170,7 @@ export function analyzeProteinMoistureBalance(
   
   for (const ingredient of ingredients) {
     const name = ingredient.name.toLowerCase();
-    const dbEntry = dbMap.get(name);
+    const dbEntry = dbMap.get(cleanIngredientName(ingredient.name));
     
     // Check for proteins
     if (PROTEIN_KEYWORDS.some(kw => name.includes(kw))) {
@@ -293,7 +294,7 @@ export function analyzeCurlTypeCompatibility(
     
     for (const ingredient of ingredients) {
       const name = ingredient.name.toLowerCase();
-      const dbEntry = dbMap.get(name) as (IngredientDBEntry & {
+      const dbEntry = dbMap.get(cleanIngredientName(ingredient.name)) as (IngredientDBEntry & {
         hairPorosityFit?: { low: number; medium: number; high: number };
         hairTypeFit?: { fine: number; medium: number; thick: number };
         waterSoluble?: boolean;

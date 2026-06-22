@@ -139,7 +139,7 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   const stability = analyzeStability(ingredients, uva1Filters);
   
   // 4. Безопасность
-  const safety = analyzeSafety(ingredients, uvaFilters);
+  const safety = analyzeSafety(ingredients, allUvaFilters);
   
   // 5. Антиоксиданты
   const antioxidants = findUVBoostingAntioxidants(ingredients);
@@ -200,9 +200,9 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
       uvaScore: dimensions[1].score,
     },
     filterTypes: {
-      chemical: uvaFilters.filter(f => f.type === 'chemical').length,
-      physical: uvaFilters.filter(f => f.type === 'physical').length,
-      hybrid: uvaFilters.some(f => f.type === 'chemical') && uvaFilters.some(f => f.type === 'physical'),
+      chemical: allUvaFilters.filter(f => f.type === 'chemical').length,
+      physical: allUvaFilters.filter(f => f.type === 'physical').length,
+      hybrid: allUvaFilters.some(f => f.type === 'chemical') && allUvaFilters.some(f => f.type === 'physical'),
     },
     photostability: {
       score: stability.score,
@@ -297,7 +297,7 @@ function findUVA2Filters(ingredients: Ingredient[], dbMap: Map<string, Ingredien
   return found.filter((v, i, a) => a.findIndex(t => t.name === v.name) === i);
 }
 
-const uvaFilters: { name: string; type: string; details: any }[] = [];
+
 
 function analyzeCoverage(
   uvb: ReturnType<typeof findUVBFilters>,

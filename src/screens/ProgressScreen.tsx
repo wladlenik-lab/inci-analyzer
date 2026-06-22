@@ -23,9 +23,13 @@ export function ProgressScreen() {
   const [routineAnalysis, setRoutineAnalysis] = useState<any>(null);
 
   useEffect(() => {
+    let isMounted = true;
     if (cosmeticBag.length > 0) {
-      analyzeRoutineWithProfile(cosmeticBag, profile).then(setRoutineAnalysis);
+      analyzeRoutineWithProfile(cosmeticBag, profile).then(res => {
+        if (isMounted) setRoutineAnalysis(res);
+      });
     }
+    return () => { isMounted = false; };
   }, [cosmeticBag, profile]);
 
   // Seasonal context calculation (Sync with routineProfileAnalysis)
@@ -228,12 +232,13 @@ export function ProgressScreen() {
       {/* Chat Interface */}
       <AnimatePresence>
         {isChatOpen && (
+          <div className="fixed inset-0 z-100 flex justify-center">
           <motion.div 
             initial={{ opacity: 0, x: '100%' }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed inset-0 bg-background z-100 flex flex-col"
+            className="w-full sm:max-w-md bg-background flex flex-col h-full shadow-2xl"
           >
             {/* Header */}
             <div className="h-14 px-4 border-b border-border-main/60 flex items-center justify-between bg-surface/50 backdrop-blur-sm">
@@ -315,7 +320,7 @@ export function ProgressScreen() {
             </div>
 
             {/* Input Area */}
-            <div className="border-t border-border-main/60 p-3 bg-surface">
+            <div className="border-t border-border-main/60 p-3 pb-safe bg-surface">
               <div className="flex items-end gap-2">
                 {/* Text Input */}
                 <textarea
@@ -347,6 +352,7 @@ export function ProgressScreen() {
               </p>
             </div>
           </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

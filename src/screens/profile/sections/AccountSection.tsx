@@ -1,5 +1,6 @@
 import { Mail, Download, Trash2, ChevronRight, Star, LogIn } from 'lucide-react';
 import type { AccountInfo } from '../../../types';
+import { useAppStore } from '../../../store';
 
 type Translator = (key: string) => any;
 
@@ -30,11 +31,12 @@ const AUTH_PROVIDER_LABELS: Record<string, string> = {
  * — the user is signed in locally only, with no remote account yet.
  */
 export function AccountSection({ account, t, onExportData, onDeleteAccount, onLogin }: Props) {
+  const { profile } = useAppStore();
   const formattedDate = (() => {
     if (!account?.createdAt) return null;
     try {
       const d = new Date(account.createdAt);
-      const lang = (t('profile.analysisLanguage') === 'Analysis Language') ? 'en-US' : 'ru-RU';
+      const lang = profile.language === 'en' ? 'en-US' : 'ru-RU';
       return d.toLocaleDateString(lang, {
         day: '2-digit',
         month: 'long',

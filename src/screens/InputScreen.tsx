@@ -60,9 +60,14 @@ export function InputScreen() {
       }
       setPasteError(true);
       textareaRef.current?.focus();
-      setTimeout(() => setPasteError(false), 8000);
     }
   };
+
+  useEffect(() => {
+    if (!pasteError) return;
+    const timer = setTimeout(() => setPasteError(false), 8000);
+    return () => clearTimeout(timer);
+  }, [pasteError]);
 
   const insertTextAtCursor = (insertedText: string) => {
     const el = textareaRef.current;

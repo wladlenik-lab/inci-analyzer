@@ -1,11 +1,6 @@
 import {
-  AnalysisResult,
   UserProfile,
   Subcategory,
-  Ingredient,
-  AnalysisScale,
-  ScoreBreakdownItem,
-  AlternativeBlueprint,
   ProgressEntry,
   SpiritChatMessage,
   SpiritAnswer,
@@ -13,6 +8,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { askSpirit } from "./spirit/spiritService";
 import { withRetry } from "../utils/retry";
+import { analyzeProductWithRouter } from "./ProductAnalyzerRouter";
 
 const MIN_WORDS_THRESHOLD = 5;
 
@@ -58,167 +54,6 @@ export const compressImage = async (
   });
 };
 
-function mapBackendResponseToAnalysisResult(
-  data: any,
-  rawTextOrImage: string,
-  productType: Subcategory,
-  isPhoto: boolean,
-): AnalysisResult {
-  const getRating = (
-    score: number | null,
-  ): "good" | "warning" | "bad" | "unknown" => {
-    if (score === null || score === undefined) return "unknown";
-    if (score >= 8) return "good";
-    if (score >= 4) return "warning";
-    return "bad";
-  };
-
-  const ingredients: Ingredient[] = (data.parsed_ingredients || []).map(
-    (ping: any) => ({
-      name: ping.inci_name || ping.raw_text,
-      rating: getRating(ping.safety_score),
-      functions: ping.functions || [],
-      concentration: ping.concentration_tier || "unknown",
-      isMarketing: ping.concentration_tier === "trace",
-      position: ping.position || 0,
-    }),
-  );
-
-  const scales: AnalysisScale[] = [
-    {
-      id: "safety",
-      name: "Безопасность",
-      score: Number((data.safety_score || 0).toFixed(1)),
-      maxScore: 10,
-      inverted: false,
-      description: "Отсутствие критичных ингредиентов",
-    },
-    {
-      id: "efficacy",
-      name: "Эффективность",
-      score: Number((data.efficacy_score || 0).toFixed(1)),
-      maxScore: 10,
-      inverted: false,
-      description: "Наличие рабочих активов",
-    },
-    {
-      id: "quality",
-      name: "Качество базы",
-      score: Number((data.quality_score || 0).toFixed(1)),
-      maxScore: 10,
-      inverted: false,
-      description: "Уровень компонентов основы",
-    },
-  ];
-  if (typeof data.product_fit_score === "number") {
-    scales.push({
-      id: "product_fit",
-      name: "Соответствие типу средства",
-      score: Number(data.product_fit_score.toFixed(1)),
-      maxScore: 10,
-      inverted: false,
-      description:
-        "Насколько формула соответствует задачам выбранного типа продукта",
-    });
-  }
-
-  const scoreBreakdown: ScoreBreakdownItem[] = (data.score_breakdown || []).map(
-    (item: any) => ({
-      id: item.id,
-      title: item.title,
-      score: Number((item.score || 0).toFixed(1)),
-      impact: item.impact || "mixed",
-      summary: item.summary || "",
-    }),
-  );
-
-  const alternativeBlueprints: AlternativeBlueprint[] = (
-    data.alternative_blueprints || []
-  ).map((item: any) => ({
-    title: item.title || "",
-    why: item.why || "",
-    traits: item.traits || [],
-  }));
-
-  // v2: Product profile (archetype/actions/flags) — null on legacy analyses.
-  const pp = data.product_profile;
-  const productProfile = pp
-    ? {
-        archetype: pp.archetype || "generic",
-        archetypeLabelRu: pp.archetype_label_ru || "Общий уход",
-        oneLiner: pp.one_liner || "",
-        actions: (pp.actions || []).map((a: any) => ({
-          axis: a.axis,
-          labelRu: a.label_ru,
-          strength: Math.max(0, Math.min(3, Number(a.strength || 0))) as 0 | 1 | 2 | 3,
-          contributors: a.contributors || [],
-        })),
-        flags: (pp.flags || []).map((f: any) => ({
-          code: f.code,
-          labelRu: f.label_ru,
-          tone: f.tone === "positive" || f.tone === "warning" ? f.tone : "neutral",
-        })),
-        bestFor: pp.best_for || [],
-        avoidIf: pp.avoid_if || [],
-        concentrationConfidence: Number(pp.concentration_confidence || 0),
-      }
-    : undefined;
-
-  return {
-    id: data.analysis_id?.toString() || Date.now().toString(),
-    date: new Date().toISOString(),
-    productType: productType.id,
-    productTypeRu: productType.title,
-    rawComposition: data.extracted_text || rawTextOrImage,
-    overallScore: Number((data.final_score || 0).toFixed(1)),
-    algorithmVerdict: data.score_label || "Анализ завершен",
-    ingredients,
-    scales,
-    comedogenic: [],
-    warnings: [
-      ...(data.top_concerns || []),
-      ...(data.product_fit_observations || []),
-    ],
-    conflicts: data.conflicts || [],
-    synergies: data.synergies || [],
-    hasMarketingDoses:
-      (data.marketing_dose_count || 0) > 0 ||
-      ingredients.some((i) => i.isMarketing),
-    // Новые поля: маркетинговые дозы
-    marketingIngredients: data.marketing_ingredients || [],
-    marketingDoseCount: data.marketing_dose_count || 0,
-    // Два формата заключения: legacy + новый структурированный
-    aiConclusion: data.report_summary || "",
-    structuredReport: data.structured_report || undefined,
-    isFromPhoto: isPhoto,
-    scoreBreakdown,
-    nextSteps: data.next_steps || [],
-    alternativeBlueprints,
-    productProfile,
-  };
-}
-
-// Ensure product category is purely matched to backend IDs (1 to 11 range in your default seed)
-const getProductTypeId = (subcat: Subcategory): number => {
-  // 1: Cleanser, 2: Toner, 3: Serum, 4: Moisturizer, 5: Sunscreen, 6: Mask, 7: Exfoliant, 8: Shampoo, 9: Conditioner, 10: Hair Treatment, 11: Other
-  const map: Record<string, number> = {
-    cleanser: 1,
-    toner: 2,
-    serum: 3,
-    moisturizer: 4,
-    sunscreen: 5,
-    mask: 6,
-    peeling: 7,
-    shampoo: 8,
-    conditioner: 9,
-    mask_hair: 10,
-    universal: 11,
-  };
-  return map[subcat.id] || 11;
-};
-
-import { analyzeProductWithRouter } from "./ProductAnalyzerRouter";
-
 export async function analyzeTextThroughAPI(
   text: string,
   productType: Subcategory,
@@ -258,22 +93,6 @@ export async function fetchBarcodeProduct(barcode: string) {
   }
 }
 
-
-const SPIRIT_CACHE_TTL_MS = 15 * 60 * 1000;
-const SPIRIT_CLIENT_KEY = "inci-spirit-client-id";
-const spiritCache = new Map<
-  string,
-  { expireAt: number; value: SpiritAnswer }
->();
-
-function getSpiritClientId() {
-  let id = localStorage.getItem(SPIRIT_CLIENT_KEY);
-  if (!id) {
-    id = `spirit_${crypto.randomUUID()}`;
-    localStorage.setItem(SPIRIT_CLIENT_KEY, id);
-  }
-  return id;
-}
 
 export async function askSpiritAssistant(
   question: string,

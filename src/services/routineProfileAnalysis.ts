@@ -339,7 +339,7 @@ function buildWeeklySchedule(items: CosmeticBagItem[], profile: UserProfile): We
 
     // 2. Vitamin C in the morning (Antioxidant boost)
     if (hasVitaminC && idx % 2 === 0) {
-      notes = notes ? `${notes} + Vitamin C AM` : "cosmeticBag.weeklyNoteVitCDay";
+      notes = notes ? `${notes} ☀️ VitC` : "cosmeticBag.weeklyNoteVitCDay";
     }
 
     // 3. Rest days for sensitive skin

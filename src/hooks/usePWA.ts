@@ -145,58 +145,6 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
   return { ...state, install };
 }
 
-// Hook for handling iOS keyboard visibility changes
-export function useIOSKeyboard() {
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-
-  useEffect(() => {
-    // iOS keyboard handling
-    const handleResize = () => {
-      const windowHeight = window.innerHeight;
-      const screenHeight = window.screen.height;
-      
-      // Rough estimate - if window is significantly smaller than screen, keyboard is likely open
-      const heightDiff = screenHeight - windowHeight;
-      
-      if (heightDiff > 150) {
-        setKeyboardHeight(heightDiff);
-        setIsKeyboardVisible(true);
-      } else {
-        setKeyboardHeight(0);
-        setIsKeyboardVisible(false);
-      }
-    };
-
-    // Visual Viewport API for more accurate keyboard detection on iOS
-    const visualViewport = window.visualViewport;
-    if (visualViewport) {
-      const handleVisualViewportChange = () => {
-        if (visualViewport) {
-          const heightDiff = window.innerHeight - visualViewport.height;
-          if (heightDiff > 150) {
-            setKeyboardHeight(heightDiff);
-            setIsKeyboardVisible(true);
-          } else {
-            setKeyboardHeight(0);
-            setIsKeyboardVisible(false);
-          }
-        }
-      };
-
-      visualViewport.addEventListener('resize', handleVisualViewportChange);
-      return () => {
-        visualViewport.removeEventListener('resize', handleVisualViewportChange);
-      };
-    } else {
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }
-  }, []);
-
-  return { keyboardHeight, isKeyboardVisible };
-}
-
 /**
  * Tracks online/offline state via navigator.onLine + the `online`/`offline`
  * events. `navigator.onLine` lies on some platforms (it only checks if the

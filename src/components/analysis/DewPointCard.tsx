@@ -82,7 +82,7 @@ export function DewPointCard({ weatherContext, productType }: DewPointCardProps)
             </div>
             <div className="bg-white/60 rounded-xl p-2.5 text-center">
               <Wind size={16} className="mx-auto mb-1 text-text-tertiary" />
-              <div className="text-lg font-bold text-text-primary">{Math.round(weatherContext.dewPoint)}°F</div>
+              <div className="text-lg font-bold text-text-primary">{Math.round((weatherContext.dewPoint - 32) * 5 / 9)}°C</div>
               <div className="text-[10px] text-text-tertiary uppercase tracking-wide">Dew Point</div>
             </div>
           </div>

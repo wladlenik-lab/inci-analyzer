@@ -105,7 +105,7 @@ export function LoginScreen() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
+                className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#2A9D8F]"
                 placeholder={t("auth.emailPlaceholder")}
                 required
                 autoComplete="email"
@@ -126,7 +126,7 @@ export function LoginScreen() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
+                className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#2A9D8F]"
                 placeholder={t("auth.passwordPlaceholder")}
                 required
                 autoComplete="current-password"
@@ -136,7 +136,7 @@ export function LoginScreen() {
               <button
                 type="button"
                 onClick={() => setForgotMode(true)}
-                className="font-sans text-[13px] text-[#4A90E2] font-medium"
+                className="font-sans text-[13px] text-[#2A9D8F] font-medium"
               >
                 {t("auth.forgotPassword")}
               </button>
@@ -146,7 +146,7 @@ export function LoginScreen() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-[56px] bg-[#4A90E2] rounded-2xl flex items-center justify-center shadow-[0_2px_8px_rgba(74,144,226,0.3)] active:scale-95 transition-transform disabled:opacity-50 disabled:active:scale-100"
+            className="w-full h-[56px] bg-[#2A9D8F] rounded-2xl flex items-center justify-center shadow-[0_2px_8px_rgba(74,144,226,0.3)] active:scale-95 transition-transform disabled:opacity-50 disabled:active:scale-100"
           >
             <span className="font-sans font-semibold text-[16px] text-white">
               {isLoading ? t("auth.loading") : t("auth.loginButton")}
@@ -169,7 +169,7 @@ export function LoginScreen() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#4A90E2]"
+                className="w-full h-[56px] bg-surface border border-[#E8E8E4] rounded-2xl pl-12 pr-4 font-sans text-[16px] text-text-primary focus:outline-none focus:border-[#2A9D8F]"
                 placeholder={t("auth.emailPlaceholder")}
                 required
                 autoComplete="email"
@@ -187,7 +187,7 @@ export function LoginScreen() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full h-[56px] bg-[#4A90E2] rounded-2xl flex items-center justify-center shadow-[0_2px_8px_rgba(74,144,226,0.3)] active:scale-95 transition-transform disabled:opacity-50 disabled:active:scale-100"
+              className="w-full h-[56px] bg-[#2A9D8F] rounded-2xl flex items-center justify-center shadow-[0_2px_8px_rgba(74,144,226,0.3)] active:scale-95 transition-transform disabled:opacity-50 disabled:active:scale-100"
             >
               <span className="font-sans font-semibold text-[16px] text-white">
                 {isLoading ? t("auth.sending") : t("auth.sendResetLink")}
@@ -198,7 +198,7 @@ export function LoginScreen() {
           <button
             type="button"
             onClick={() => { setForgotMode(false); setResetSent(false); }}
-            className="w-full h-[48px] text-[#4A90E2] font-sans font-medium text-[14px]"
+            className="w-full h-[48px] text-[#2A9D8F] font-sans font-medium text-[14px]"
           >
             {t("auth.backToLogin")}
           </button>
@@ -241,7 +241,7 @@ export function LoginScreen() {
           {t("auth.noAccount")}{" "}
           <button
             onClick={() => navigate("/register")}
-            className="text-[#4A90E2] font-semibold"
+            className="text-[#2A9D8F] font-semibold"
           >
             {t("auth.registerButton")}
           </button>
@@ -250,3 +250,4 @@ export function LoginScreen() {
     </div>
   );
 }
+

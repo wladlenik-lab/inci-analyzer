@@ -1,12 +1,13 @@
 /**
  * Extract declared concentration from a raw INCI token.
- * Handles: "Niacinamide 10%", "=10%", "10000ppm", "(5%)", "Citric Acid = 10000ppm"
+ * Handles: "Niacinamide 10%", "=10%", "10000ppm", "770,000ppm", "(5%)", "Citric Acid = 10000ppm"
  * Returns empty string if no concentration found.
  */
 export function extractConcentration(raw: string): string {
   const s = raw.trim();
 
-  // PPM: 10000ppm, 10000 ppm, = 10000 ppm (case-insensitive)
+  // PPM: 10000ppm, 770,000ppm, 10000 ppm, = 10000 ppm (case-insensitive)
+  // Capture digits with optional comma/dot separators (e.g. "770,000")
   const ppmMatch = s.match(/(?:=\s*)?(\d[\d,.]*)\s*(?:ppm)\b/i);
   if (ppmMatch) {
     const val = parseFloat(ppmMatch[1].replace(/,/g, '')); // comma = thousands separator
@@ -114,10 +115,12 @@ export function extractInciList(rawOcrText: string): string[] {
   // 2. Split by common delimiters
   // INCI lists use commas, semicolons, or newlines.
   // Some labels use periods between items — handle with care.
+  // Smart comma split: preserve commas between digits (e.g. "770,000ppm")
+  // but split on commas followed by whitespace or non-digits
   const parts = text
     .replace(/\r\n/g, "\n")
     .replace(/\.{3,}/g, ",") // ellipsis used as delimiter
-    .split(/[,;\n]+/);
+    .split(/[;\n]+|,(?=\s)|,(?!\d)/);
 
   // 3. Clean each fragment
   const cleaned: string[] = [];
@@ -160,6 +163,9 @@ export const MAX_INCI_LENGTH = 10_000;
 /**
  * Normalise raw INCI text typed by user (not OCR).
  * Throws if input exceeds MAX_INCI_LENGTH to prevent browser freeze on oversized input.
+ *
+ * Smart split: commas between digits (e.g. "770,000ppm") are preserved as
+ * thousands separators, while all other commas act as ingredient delimiters.
  */
 export function normalizeInci(raw: string): string[] {
   if (raw.length > MAX_INCI_LENGTH) {
@@ -168,7 +174,12 @@ export function normalizeInci(raw: string): string[] {
     );
   }
   return raw
-    .split(/[,;\n]/)
+    // Split on semicolons, newlines, and commas — but NOT commas inside numbers.
+    // Strategy: comma followed by whitespace OR comma NOT followed by digits.
+    // - "770,000ppm" → comma followed by digit → preserved (thousands separator)
+    // - "Tripeptide-1, Acetyl" → comma followed by space → split (ingredient delimiter)
+    // - "Water,Glycerin" → comma followed by letter → split (delimiter, no space)
+    .split(/[;\n]+|,(?=\s)|,(?!\d)/)
     .map((s) => normalizeToken(s))
     .filter((s) => s.length > 2);
 }

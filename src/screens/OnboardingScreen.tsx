@@ -663,7 +663,7 @@ export function OnboardingScreen() {
                 className="w-full bg-linear-to-r from-[#EAF4FC] to-[#E3EDF4] rounded-xl p-3 flex items-center shadow-sm active:scale-98 transition-transform text-left"
               >
                 <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm mr-3">
-                  <ShieldCheck size={18} className="text-[#4A90E2]" />
+                  <ShieldCheck size={18} className="text-[#2A9D8F]" />
                 </div>
                 <div className="flex-1">
                   <span className="font-sans font-medium text-[14px] text-text-primary block">
@@ -815,3 +815,4 @@ export function OnboardingScreen() {
     </div>
   );
 }
+

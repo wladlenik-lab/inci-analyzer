@@ -115,7 +115,7 @@ function HealthBar({ items, activeTab, profile, isPremium }: { items: CosmeticBa
               <Crown size={32} className="text-amber-500 mb-2" />
               <h4 className="text-[14px] font-bold text-text-primary mb-1">{t("cosmeticBag.premiumDeepTitle")}</h4>
               <p className="text-[11px] text-text-secondary mb-3">{t("cosmeticBag.premiumDeepDesc")}</p>
-              <button onClick={() => navigate('/profile')} className="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-[12px] font-bold shadow-sm active:scale-95 transition-transform">
+              <button onClick={() => navigate('/profile', { state: { openPlans: true } })} className="px-4 py-1.5 bg-amber-500 text-white rounded-lg text-[12px] font-bold shadow-sm active:scale-95 transition-transform">
                 {t("cosmeticBag.premiumDeepCta")}
               </button>
             </div>

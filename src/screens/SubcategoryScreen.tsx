@@ -99,7 +99,7 @@ export function SubcategoryScreen() {
               selectSubcategory({ id: 'universal', title: t('subcategory.universalAnalysis'), description: '', icon: '', type: selectedCategory || 'face' });
               navigate('/input');
             }}
-            className="font-sans font-medium text-[15px] text-[#C8A882] active:opacity-50 transition-opacity"
+            className="font-sans font-medium text-[15px] text-[#2A9D8F] active:opacity-50 transition-opacity"
           >
             {t('subcategory.otherProduct')} &rarr; {t('subcategory.universalAnalysis')}
           </button>
@@ -108,3 +108,4 @@ export function SubcategoryScreen() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+﻿import React, { useState, useRef, useEffect } from "react";
 import { FolderPlus, MoreHorizontal, Pencil, Trash2, X, Check } from "lucide-react";
 import { useAppStore } from "../../store";
 import { useTranslation } from "../../i18n";
@@ -24,6 +24,8 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
   const [newName, setNewName] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const menuButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   React.useEffect(() => {
     ensureDefaultScenario();
@@ -63,7 +65,33 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
     if (!window.confirm(message)) return;
     deleteScenario(scenario.id);
     setMenuId(null);
+    setMenuPosition(null);
   };
+
+  const toggleMenu = (scenarioId: string, buttonElement: HTMLButtonElement) => {
+    if (menuId === scenarioId) {
+      setMenuId(null);
+      setMenuPosition(null);
+    } else {
+      const rect = buttonElement.getBoundingClientRect();
+      setMenuPosition({
+        top: rect.bottom + 8,
+        left: rect.left,
+      });
+      setMenuId(scenarioId);
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuId && !(e.target as HTMLElement).closest('[data-scenario-menu-button]') && !(e.target as HTMLElement).closest('[data-scenario-menu]')) {
+        setMenuId(null);
+        setMenuPosition(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [menuId]);
 
   return (
     <div className="px-4 pb-2" data-testid="scenario-switcher">
@@ -110,23 +138,38 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
               {isActive && (
                 <button
                   type="button"
-                  onClick={() => setMenuId(menuId === scenario.id ? null : scenario.id)}
-                  className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-surface border border-border-main flex items-center justify-center text-text-tertiary"
+                  data-testid={`scenario-menu-${scenario.id}`}
+                  data-scenario-menu-button
+                  ref={(el) => {
+                    if (el) menuButtonRefs.current.set(scenario.id, el);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleMenu(scenario.id, e.currentTarget);
+                  }}
+                  className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-surface border border-border-main flex items-center justify-center text-text-tertiary hover:text-primary z-20 shadow-sm"
                   aria-label={String(t("cosmeticBag.scenarios.manage"))}
                 >
                   <MoreHorizontal size={10} />
                 </button>
               )}
-              {menuId === scenario.id && (
+              {menuId === scenario.id && menuPosition && (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setMenuId(null)} />
-                  <div className="absolute top-full left-0 mt-1 z-50 bg-surface border border-border-main rounded-xl shadow-lg py-1 min-w-[140px]">
-                    <button type="button" onClick={() => startRename(scenario)} className="w-full text-left px-3 py-2 text-[12px] hover:bg-surface-secondary flex items-center gap-2">
-                      <Pencil size={12} /> {t("cosmeticBag.scenarios.rename")}
+                  <div className="fixed inset-0 z-40" onClick={() => { setMenuId(null); setMenuPosition(null); }} />
+                  <div 
+                    data-scenario-menu
+                    className="fixed z-50 bg-surface border border-border-main rounded-xl shadow-xl py-1 min-w-[160px]"
+                    style={{
+                      top: `${menuPosition.top}px`,
+                      left: `${menuPosition.left}px`,
+                    }}
+                  >
+                    <button type="button" onClick={() => startRename(scenario)} className="w-full text-left px-3 py-2 text-[13px] hover:bg-surface-secondary flex items-center gap-2 text-text-primary">
+                      <Pencil size={13} /> {t("cosmeticBag.scenarios.rename")}
                     </button>
                     {scenarios.length > 1 && (
-                      <button type="button" onClick={() => handleDelete(scenario)} className="w-full text-left px-3 py-2 text-[12px] text-status-danger hover:bg-red-50 flex items-center gap-2">
-                        <Trash2 size={12} /> {t("cosmeticBag.scenarios.delete")}
+                      <button type="button" onClick={() => handleDelete(scenario)} className="w-full text-left px-3 py-2 text-[13px] text-status-danger hover:bg-red-50 flex items-center gap-2">
+                        <Trash2 size={13} /> {t("cosmeticBag.scenarios.delete")}
                       </button>
                     )}
                   </div>

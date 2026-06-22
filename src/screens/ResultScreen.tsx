@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ChevronLeft, Share2, Info, Scale, Zap, Sparkles, Plus } from "lucide-react";
+import { ChevronLeft, Share2, Scale, Zap, ChevronDown, Plus } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { useNavigate, useParams } from "react-router-dom";
@@ -8,12 +8,14 @@ import { hashProduct } from "../services/ratingService";
 import type { CosmeticBagItem } from "../types";
 
 import {
-  OverallScoreCard,
   IngredientsList,
   ProductProfileCard,
-  GoalBadge,
-  ScoreBreakdownSection,
-  // Analyzer Suite v2 components
+  // Redesign v2 — consolidated components
+  ResultHeroCard,
+  ProductIdentityCard,
+  SafetyCompatGrid,
+  SmartMetricsPanel,
+  // Analyzer Suite v2 components (used in expert mode)
   SkinTypeFitCard,
   ComedogenicCard,
   UVFilterCard,
@@ -22,14 +24,13 @@ import {
   ConcentrationCard,
   ProductFitCard,
   RoutineCard,
-  SafetySummaryCard,
   PHConflictsCard,
   DewPointCard,
   ProteinMoistureCard,
   CurlCompatibilityCard,
   HairPorosityMatchCard,
   HiddenPitfallsCard,
-  ProductRatingSection,
+  ScoreBreakdownSection,
   AIConclusionCard,
   ExpertTipCard,
 } from "../components/analysis";
@@ -253,128 +254,109 @@ export function ResultScreen() {
         </div>
       </div>
 
-      <OverallScoreCard />
+      {/* ===== Section 1: Hero ===== */}
+      <ResultHeroCard />
 
-      <ProductRatingSection productId={productHash} />
-
+      {/* ===== Section 2: AI Verdict ===== */}
       <AIConclusionCard />
 
       <ExpertTipCard analysis={currentAnalysis} />
 
-      <GoalBadge />
+      {/* ===== Section 3: Smart Metrics (adaptive) ===== */}
+      <SmartMetricsPanel />
 
-      <div className="px-4 pt-2">
-        <div className="flex items-start gap-2 p-3 rounded-xl bg-primary/5 border border-primary/10">
-          <Info size={14} className="text-primary shrink-0 mt-0.5" />
-          <p className="text-[11px] text-text-secondary leading-relaxed">
-            <span className="font-semibold text-text-primary">{t("result.scoreExplanation")}</span>{' '}
-            {t("result.scoreExplanationText")}
-          </p>
-        </div>
-      </div>
+      {/* ===== Section 4: Product Identity (visible to all) ===== */}
+      {currentAnalysis.productProfile && (
+        <ProductIdentityCard profile={currentAnalysis.productProfile} />
+      )}
 
-      <ScoreBreakdownSection />
+      {/* ===== Section 5: Safety & Compatibility ===== */}
+      <SafetyCompatGrid
+        warnings={currentAnalysis.warnings}
+        endocrine={currentAnalysis.endocrine}
+        skinTypeFit={currentAnalysis.skinTypeFit}
+        uvProtection={currentAnalysis.uvProtection}
+        productFit={currentAnalysis.productFit}
+        isSPF={
+          currentAnalysis.productType === "spf" ||
+          currentAnalysis.productTypeRu?.toLowerCase().includes("spf") ||
+          currentAnalysis.productTypeRu?.toLowerCase().includes("солнц")
+        }
+      />
 
-      {/* Expert Mode Toggle */}
+      {/* ===== Section 6: Expert Details Toggle ===== */}
       <div className="px-4 pt-4">
-        <button 
+        <button
           onClick={() => setExpertMode(!expertMode)}
           className={`w-full py-3 px-4 rounded-2xl border flex items-center justify-between transition-all ${expertMode ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-surface border-border-main text-text-secondary'}`}
         >
           <div className="flex items-center gap-2">
             <Zap size={18} className={expertMode ? 'text-primary' : 'text-text-tertiary'} />
             <span className="text-[13px] font-semibold">
-              {expertMode ? t('result.expertModeOn') : t('result.expertModeOff')}
+              {expertMode ? (t('result.expertModeOn') || 'Подробный анализ') : (t('result.expertModeOff') || 'Подробный анализ')}
             </span>
           </div>
-          <div className={`w-8 h-4 rounded-full relative transition-colors ${expertMode ? 'bg-primary' : 'bg-text-tertiary/30'}`}>
-            <div className={`absolute top-0.5 w-3 h-3 bg-white rounded-full transition-all ${expertMode ? 'right-0.5' : 'left-0.5'}`} />
-          </div>
+          <ChevronDown
+            size={18}
+            className={`transition-transform duration-300 ${expertMode ? 'rotate-180' : ''}`}
+          />
         </button>
       </div>
 
-      {/* Expert Only: Archetype Profile */}
+      {/* Expert mode content */}
       {expertMode && (
-        <div className="px-4 pt-4">
-          <div className="bg-surface rounded-2xl border border-border-main overflow-hidden">
-            <div className="p-4 border-b border-border-light flex items-center gap-2 bg-primary/5">
-              <Sparkles size={16} className="text-primary" />
-              <span className="text-[13px] font-bold text-primary uppercase tracking-wider">Профиль архетипа</span>
+        <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+          <ScoreBreakdownSection />
+
+          {currentAnalysis.productProfile && (
+            <div className="px-4 pt-3">
+              <ProductProfileCard profile={currentAnalysis.productProfile} />
             </div>
-            <div className="p-4">
-              <p className="text-[14px] font-bold text-text-primary mb-1">
-                {(currentAnalysis as any).archetype?.name || 'Универсальное средство'}
-              </p>
-              <p className="text-[12px] text-text-secondary leading-relaxed">
-                {(currentAnalysis as any).archetype?.description || 'Базовое средство для ежедневного ухода.'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+          )}
 
-      {currentAnalysis.productProfile && (
-        <div className="px-4 pt-3">
-          <ProductProfileCard profile={currentAnalysis.productProfile} />
-        </div>
-      )}
+          {!isHairProduct && (
+            <>
+              <SkinTypeFitCard skinTypeFit={currentAnalysis.skinTypeFit} />
+              <UVFilterCard
+                uvAnalysis={currentAnalysis.uvProtection}
+                isSPF={
+                  currentAnalysis.productType === "spf" ||
+                  currentAnalysis.productTypeRu?.toLowerCase().includes("spf") ||
+                  currentAnalysis.productTypeRu?.toLowerCase().includes("солнц")
+                }
+              />
+              <ComedogenicCard comedogenicAnalysis={currentAnalysis.comedogenicAnalysis} />
+              <FungalAcneCard fungalAcne={currentAnalysis.fungalAcne} />
+              <EndocrineCard endocrine={currentAnalysis.endocrine} />
+              <ConcentrationCard concentrationAnalysis={currentAnalysis.concentrationAnalysis} />
+              <PHConflictsCard />
+              <RoutineCard routineAnalysis={currentAnalysis.routineAnalysis} />
+            </>
+          )}
 
-      {/* Analyzer Suite v2 — Rich Report Sections */}
-      {/* Safety Summary — Overall safety rating from P1.9 report */}
-      <SafetySummaryCard
-        overallRating={currentAnalysis.structuredReport ? 
-          (currentAnalysis.overallScore >= 8 ? 'excellent' : 
-           currentAnalysis.overallScore >= 6 ? 'good' : 
-           currentAnalysis.overallScore >= 4 ? 'moderate' : 'poor') : undefined}
-        pregnancySafe={currentAnalysis.warnings.some(w => w.includes('беременности')) ? false : undefined}
-        endocrine={currentAnalysis.endocrine}
-        warnings={currentAnalysis.warnings}
-      />
-
-      {/* Product Type Fit — P1.8 */}
-      <ProductFitCard productFit={currentAnalysis.productFit} />
-
-      {!isHairProduct && (
-        <>
-          <SkinTypeFitCard skinTypeFit={currentAnalysis.skinTypeFit} />
-          <UVFilterCard
-            uvAnalysis={currentAnalysis.uvProtection}
-            isSPF={
-              currentAnalysis.productType === "spf" ||
-              currentAnalysis.productTypeRu?.toLowerCase().includes("spf") ||
-              currentAnalysis.productTypeRu?.toLowerCase().includes("солнц")
-            }
+          {/* Hair analysis cards */}
+          <HairPorosityMatchCard
+            porosityMatch={currentAnalysis.hairPorosityMatch}
+            productType={currentAnalysis.productType}
           />
-          <ComedogenicCard comedogenicAnalysis={currentAnalysis.comedogenicAnalysis} />
-          <FungalAcneCard fungalAcne={currentAnalysis.fungalAcne} />
-          <EndocrineCard endocrine={currentAnalysis.endocrine} />
-          <ConcentrationCard concentrationAnalysis={currentAnalysis.concentrationAnalysis} />
-          <PHConflictsCard />
-          <RoutineCard routineAnalysis={currentAnalysis.routineAnalysis} />
-        </>
+          <ProteinMoistureCard
+            analysis={currentAnalysis.proteinMoistureAnalysis}
+            productType={currentAnalysis.productType}
+          />
+          <CurlCompatibilityCard
+            curlCompatibility={currentAnalysis.curlCompatibility}
+            productType={currentAnalysis.productType}
+          />
+          <DewPointCard
+            weatherContext={currentAnalysis.weatherContext}
+            productType={currentAnalysis.productType}
+          />
+
+          <HiddenPitfallsCard />
+        </div>
       )}
 
-      {/* Phase 5 + H3: Professional hair analysis */}
-      <HairPorosityMatchCard
-        porosityMatch={currentAnalysis.hairPorosityMatch}
-        productType={currentAnalysis.productType}
-      />
-      <ProteinMoistureCard
-        analysis={currentAnalysis.proteinMoistureAnalysis}
-        productType={currentAnalysis.productType}
-      />
-      <CurlCompatibilityCard
-        curlCompatibility={currentAnalysis.curlCompatibility}
-        productType={currentAnalysis.productType}
-      />
-      <DewPointCard
-        weatherContext={currentAnalysis.weatherContext}
-        productType={currentAnalysis.productType}
-      />
-
-      <HiddenPitfallsCard />
-
-      {/* Ingredients list — collapsible */}
+      {/* ===== Section 7: Ingredients + Actions ===== */}
       <div className="px-4 mt-4">
         <button
           onClick={() => setShowFullInci(!showFullInci)}
@@ -382,10 +364,10 @@ export function ResultScreen() {
         >
           {showFullInci ? t('result.hideIngredients') : t('result.showIngredients').replace('{{count}}', String(currentAnalysis.ingredients.length))}
         </button>
-        
+
         {showFullInci && (
           <div className="mt-4 animate-in fade-in slide-in-from-top-2 duration-300">
-            <IngredientsList />
+            <IngredientsList defaultExpanded />
           </div>
         )}
       </div>

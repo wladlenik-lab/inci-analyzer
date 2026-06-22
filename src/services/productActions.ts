@@ -46,6 +46,7 @@ const FUNCTION_TO_AXIS: Record<string, string> = {
   pore_care: "sebum_control",
   uv_protection: "sun_protection",
   anti_acne: "anti_acne",
+  antimicrobial: "anti_acne",
   // Hair
   cleansing: "cleansing",
   conditioning: "conditioning",
@@ -119,8 +120,8 @@ function positionWeight(position: number): number {
 }
 
 function strengthBucket(weight: number): ProductAction["strength"] {
-  if (weight >= 5) return 3;
-  if (weight >= 2.5) return 2;
+  if (weight >= 4) return 3;  // Was 5 - lowered for better sensitivity
+  if (weight >= 2) return 2;  // Was 2.5 - lowered for better sensitivity
   if (weight >= 0.8) return 1;
   return 0;
 }

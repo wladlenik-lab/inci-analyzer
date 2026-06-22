@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { User, Info, ChevronLeft } from 'lucide-react';
 import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
@@ -42,6 +42,7 @@ import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans'
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { profile, account, updateProfile, addToast, onLogout, setScreen } = useAppStore();
   const { t } = useTranslation(profile.language);
 
@@ -56,6 +57,16 @@ export function ProfileScreen() {
   const [pinValue, setPinValue] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
+
+  // Open plans automatically if navigated with state { openPlans: true }
+  useEffect(() => {
+    const state = location.state as { openPlans?: boolean } | null;
+    if (state?.openPlans) {
+      setPlansOpen(true);
+      // Clear the state so a re-visit doesn't re-open
+      window.history.replaceState({}, '');
+    }
+  }, [location.state]);
 
   // Apply the chosen theme to the document root so the rest of the
   // app (and any tailwind ``dark:`` variants) react to changes
@@ -221,7 +232,8 @@ export function ProfileScreen() {
       <VersionFooter t={t} />
 
       {plansOpen && (
-        <div className="fixed inset-0 z-50 bg-background flex flex-col">
+        <div className="fixed inset-0 z-50 flex justify-center bg-black/30">
+        <div className="w-full sm:max-w-md bg-background flex flex-col h-full shadow-2xl">
           <div className="pt-safe shrink-0 px-3 py-2.5 flex items-center border-b border-border-main bg-surface">
             <button
               onClick={() => setPlansOpen(false)}
@@ -232,6 +244,7 @@ export function ProfileScreen() {
             </button>
           </div>
           <SubscriptionPlans onClose={() => setPlansOpen(false)} />
+        </div>
         </div>
       )}
 

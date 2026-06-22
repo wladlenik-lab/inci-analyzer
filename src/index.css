@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap");
 @import "tailwindcss";
 
 /* iOS: Dynamic viewport height */
@@ -11,85 +10,103 @@
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
     --font-serif: "Playfair Display", ui-serif, Georgia, serif;
 
-    --color-primary: #c8a882;
-    --color-primary-dark: #a6896a;
-    --color-primary-light: #f5ede0;
+    /* Primary brand color - teal/turquoise */
+    --color-primary: #2A9D8F;
+    --color-primary-dark: #1E7268;
+    --color-primary-light: #E8F4F0;
 
-    --color-background: #fafaf8;
-    --color-surface: #ffffff;
-    --color-surface-secondary: #f5f5f0;
+    /* Background colors - warm cream */
+    --color-background: #F5F5F0;
+    --color-surface: #FFFFFF;
+    --color-surface-secondary: #F5F5F0;
 
-    --color-text-primary: #1a1a1a;
-    --color-text-secondary: #666666;
-    --color-text-tertiary: #999999;
-    --color-text-on-primary: #ffffff;
+    /* Text colors - dark blue/graphite */
+    --color-text-primary: #2C3E50;
+    --color-text-secondary: #7F8C8D;
+    --color-text-tertiary: #95A5A6;
+    --color-text-on-primary: #FFFFFF;
 
-    --color-status-good: #4caf50;
-    --color-status-good-light: #e8f5e9;
-    --color-status-good-border: #a5d6a7;
+    /* Status colors */
+    --color-status-good: #7CB342;
+    --color-status-good-light: #E8F5E9;
+    --color-status-good-border: #A5D6A7;
 
-    --color-status-warning: #ff9800;
-    --color-status-warning-light: #fff3e0;
-    --color-status-warning-border: #ffcc80;
+    --color-status-warning: #F4D03F;
+    --color-status-warning-light: #FFF8E1;
+    --color-status-warning-border: #FFE082;
 
-    --color-status-danger: #f44336;
-    --color-status-danger-light: #ffebee;
-    --color-status-danger-border: #ef9a9a;
+    --color-status-danger: #E74C3C;
+    --color-status-danger-light: #FFEBEE;
+    --color-status-danger-border: #EF9A9A;
 
-    --color-status-info: #2196f3;
-    --color-status-info-light: #e3f2fd;
+    --color-status-info: #3498DB;
+    --color-status-info-light: #E3F2FD;
 
-    --color-status-unknown: #9e9e9e;
-    --color-status-unknown-light: #f5f5f5;
+    --color-status-unknown: #9E9E9E;
+    --color-status-unknown-light: #F5F5F5;
 
-    --color-border-main: #e8e8e4;
-    --color-border-light: #f0f0f0;
+    /* Border colors */
+    --color-border-main: #E8E8E4;
+    --color-border-light: #F0F0F0;
 
-    --color-surface-peach: #f4e6d6;
-    --color-surface-blue: #e3edf4;
-    --color-text-peach: #c4956a;
-    --color-text-blue: #5a8fae;
+    /* Category card colors */
+    --color-surface-mint: #E8F4F0;
+    --color-surface-peach: #FDF6E3;
+    --color-surface-blue: #E3EDF4;
+
+    /* Accent colors */
+    --color-accent-green: #7CB342;
+    --color-accent-yellow: #F4D03F;
 }
 
 .dark {
-    --color-primary: #d4b896;
-    --color-primary-dark: #b89a7a;
-    --color-primary-light: #3d352a;
+    /* Primary brand color - lighter for dark mode */
+    --color-primary: #3BC4B3;
+    --color-primary-dark: #2A9D8F;
+    --color-primary-light: #1A3D38;
 
+    /* Background colors - dark */
     --color-background: #121212;
-    --color-surface: #1e1e1e;
-    --color-surface-secondary: #2a2a2a;
+    --color-surface: #1E1E1E;
+    --color-surface-secondary: #2A2A2A;
 
-    --color-text-primary: #f0f0f0;
-    --color-text-secondary: #a0a0a0;
-    --color-text-tertiary: #707070;
+    /* Text colors */
+    --color-text-primary: #F0F0F0;
+    --color-text-secondary: #B0B0B0;
+    --color-text-tertiary: #808080;
     --color-text-on-primary: #121212;
 
-    --color-status-good: #66bb6a;
-    --color-status-good-light: #1b2e1c;
-    --color-status-good-border: #2e5c30;
+    /* Status colors - slightly lighter for dark mode */
+    --color-status-good: #8BC34A;
+    --color-status-good-light: #1B2E1C;
+    --color-status-good-border: #4CAF50;
 
-    --color-status-warning: #ffa726;
-    --color-status-warning-light: #2e220a;
-    --color-status-warning-border: #5c4510;
+    --color-status-warning: #FFD54F;
+    --color-status-warning-light: #2E220A;
+    --color-status-warning-border: #F4D03F;
 
-    --color-status-danger: #ef5350;
-    --color-status-danger-light: #2e0a0a;
-    --color-status-danger-border: #5c1515;
+    --color-status-danger: #EF5350;
+    --color-status-danger-light: #2E0A0A;
+    --color-status-danger-border: #E74C3C;
 
-    --color-status-info: #42a5f5;
-    --color-status-info-light: #0a1e2e;
+    --color-status-info: #5DADE2;
+    --color-status-info-light: #0A1E2E;
 
-    --color-status-unknown: #bdbdbd;
-    --color-status-unknown-light: #2a2a2a;
+    --color-status-unknown: #BDBDBD;
+    --color-status-unknown-light: #2A2A2A;
 
+    /* Border colors */
     --color-border-main: #333333;
-    --color-border-light: #2a2a2a;
+    --color-border-light: #2A2A2A;
 
-    --color-surface-peach: #3d352a;
-    --color-surface-blue: #2a353d;
-    --color-text-peach: #d4b896;
-    --color-text-blue: #96b8d4;
+    /* Category card colors - dark variants */
+    --color-surface-mint: #1A3D38;
+    --color-surface-peach: #3D352A;
+    --color-surface-blue: #2A353D;
+
+    /* Accent colors */
+    --color-accent-green: #8BC34A;
+    --color-accent-yellow: #FFD54F;
 }
 
 @layer base {

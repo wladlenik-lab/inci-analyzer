@@ -22,7 +22,7 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
       case 'thinking':
         return 'url(#typingGradient)';
       case 'offline':
-        return '#9E9E9E';
+        return '#7F8C8D';
       default:
         return 'url(#idleGradient)';
     }
@@ -47,18 +47,18 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
     >
       <defs>
         <linearGradient id="idleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#C8A882" />
-          <stop offset="100%" stopColor="#A6896A" />
+          <stop offset="0%" stopColor="#2A9D8F" />
+          <stop offset="100%" stopColor="#1E7268" />
         </linearGradient>
         <linearGradient id="activeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#D4B896" />
-          <stop offset="50%" stopColor="#C8A882" />
-          <stop offset="100%" stopColor="#B89872" />
+          <stop offset="0%" stopColor="#3BC4B3" />
+          <stop offset="50%" stopColor="#2A9D8F" />
+          <stop offset="100%" stopColor="#1E7268" />
         </linearGradient>
         <linearGradient id="typingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#E8D5C4" />
-          <stop offset="50%" stopColor="#C8A882" />
-          <stop offset="100%" stopColor="#A6896A" />
+          <stop offset="0%" stopColor="#E8F4F0" />
+          <stop offset="50%" stopColor="#2A9D8F" />
+          <stop offset="100%" stopColor="#1E7268" />
         </linearGradient>
         <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
@@ -76,7 +76,7 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
           cy="20"
           r="18"
           fill="none"
-          stroke="#C8A882"
+          stroke="#2A9D8F"
           strokeWidth="0.5"
           initial={{ opacity: 0.3 }}
           animate={{
@@ -120,7 +120,7 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
         <>
           <motion.path
             d="M26 10L27 12L29 13L27 14L26 16L25 14L23 13L25 12L26 10Z"
-            fill="#F5EDE0"
+            fill="#E8F4F0"
             animate={{
               opacity: [0.6, 1, 0.6],
               scale: [1, 1.2, 1],
@@ -134,7 +134,7 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
           />
           <motion.path
             d="M12 14L13 15L14 16L13 17L12 18L11 17L10 16L11 15L12 14Z"
-            fill="#F5EDE0"
+            fill="#E8F4F0"
             animate={{
               opacity: [0.4, 0.9, 0.4],
               scale: [1, 1.15, 1],

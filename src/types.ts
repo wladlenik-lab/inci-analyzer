@@ -334,6 +334,15 @@ export interface AnalysisResult {
   };
   /** Phase H3: porosity fit from hair analyzer (-1..+1 per level) */
   hairPorosityMatch?: { low: number; medium: number; high: number };
+  
+  /** Computed product-level comedogenic index (0-5) */
+  comedogenicIndex: number;
+  
+  /** Comedogenic risk level based on index */
+  comedogenicRisk: 'none' | 'low' | 'moderate' | 'high' | 'very_high';
+  
+  /** Smart explanation for overall score */
+  scoreExplanation: string;
 }
 
 export interface RoutineComparisonResult {

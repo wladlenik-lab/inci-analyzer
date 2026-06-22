@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { extractInciList, normalizeInci } from './inciParser';
+import { extractInciList, normalizeInci, extractConcentration } from './inciParser';
 
 describe('normalizeInci', () => {
   it('splits by commas', () => {
@@ -86,6 +86,52 @@ describe('normalizeInci', () => {
   it('handles malformed input gracefully', () => {
     const result = normalizeInci(',,, Water ,,, Glycerin ,,,,');
     expect(result).toEqual(['Water', 'Glycerin']);
+  });
+
+  it('preserves commas between digits in PPM values (770,000ppm)', () => {
+    const result = normalizeInci('Melaleuca Alternifolia Leaf Extract 770,000ppm, Water, Glycerin');
+    expect(result).toEqual([
+      'Melaleuca Alternifolia Leaf Extract 770,000ppm',
+      'Water',
+      'Glycerin'
+    ]);
+  });
+
+  it('preserves commas in large numbers like 1,000,000ppm', () => {
+    const result = normalizeInci('Niacinamide 1,000,000ppm, Aqua');
+    expect(result).toContain('Niacinamide 1,000,000ppm');
+    expect(result).toContain('Aqua');
+  });
+});
+
+describe('extractConcentration', () => {
+  it('extracts simple PPM value', () => {
+    expect(extractConcentration('10000ppm')).toBe('10000ppm');
+  });
+
+  it('extracts PPM with comma thousands separator', () => {
+    expect(extractConcentration('770,000ppm')).toBe('770000ppm');
+  });
+
+  it('extracts PPM with multiple comma separators', () => {
+    expect(extractConcentration('1,000,000ppm')).toBe('1000000ppm');
+  });
+
+  it('extracts PPM with space before unit', () => {
+    expect(extractConcentration('500 ppm')).toBe('500ppm');
+  });
+
+  it('extracts percentage value', () => {
+    expect(extractConcentration('Niacinamide 10%')).toBe('10%');
+  });
+
+  it('extracts percentage from equals syntax', () => {
+    expect(extractConcentration('Citric Acid = 5%')).toBe('5%');
+  });
+
+  it('returns empty for non-concentration tokens', () => {
+    expect(extractConcentration('Water')).toBe('');
+    expect(extractConcentration('Glycerin')).toBe('');
   });
 });
 

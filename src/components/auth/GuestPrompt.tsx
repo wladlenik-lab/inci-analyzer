@@ -67,8 +67,8 @@ export function GuestPrompt({ context = 'general', onDismiss, dismissible = true
         className="mx-5 mt-4 mb-2 rounded-2xl overflow-hidden border border-[#E8D5C1] bg-gradient-to-br from-[#FDF6F0] to-[#F4E6D6]"
       >
         <div className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#C8A882]/20 flex items-center justify-center shrink-0">
-            <Cloud size={20} className="text-[#A6896A]" />
+          <div className="w-10 h-10 rounded-xl bg-[#2A9D8F]/20 flex items-center justify-center shrink-0">
+            <Cloud size={20} className="text-[#1E7268]" />
           </div>
           <div className="flex-1 min-w-0">
             <h4 className="font-sans font-semibold text-[14px] text-[#5C4033] leading-tight">
@@ -83,7 +83,7 @@ export function GuestPrompt({ context = 'general', onDismiss, dismissible = true
                   setVisible(false);
                   navigate('/login');
                 }}
-                className="px-4 py-2 bg-[#C8A882] text-white rounded-xl font-sans text-[13px] font-medium active:opacity-90 transition-opacity flex items-center gap-1.5"
+                className="px-4 py-2 bg-[#2A9D8F] text-white rounded-xl font-sans text-[13px] font-medium active:opacity-90 transition-opacity flex items-center gap-1.5"
               >
                 <LogIn size={14} />
                 Войти
@@ -105,9 +105,9 @@ export function GuestPrompt({ context = 'general', onDismiss, dismissible = true
                 setVisible(false);
                 onDismiss();
               }}
-              className="p-1 rounded-full hover:bg-[#C8A882]/10 active:opacity-60 transition-opacity shrink-0"
+              className="p-1 rounded-full hover:bg-[#2A9D8F]/10 active:opacity-60 transition-opacity shrink-0"
             >
-              <X size={16} className="text-[#A6896A]" />
+              <X size={16} className="text-[#1E7268]" />
             </button>
           )}
         </div>
@@ -115,3 +115,5 @@ export function GuestPrompt({ context = 'general', onDismiss, dismissible = true
     </AnimatePresence>
   );
 }
+
+

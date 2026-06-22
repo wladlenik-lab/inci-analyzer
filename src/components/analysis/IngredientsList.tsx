@@ -9,12 +9,12 @@ import { useAppStore } from "../../store";
 import { findIngredientByName } from "../../services/ingredientDbService";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 
-export function IngredientsList() {
+export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?: boolean }) {
   const { currentAnalysis, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
 
-  const [showIngredients, setShowIngredients] = useState(false);
+  const [showIngredients, setShowIngredients] = useState(defaultExpanded);
   const [filter, setFilter] = useState<"all" | "good" | "warning" | "bad" | "unknown" | "neutral">("all");
   const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
   const [selectedIngredient, setSelectedIngredient] = useState<IngredientDBEntry | null>(null);
@@ -63,6 +63,7 @@ export function IngredientsList() {
                 visibleIngredients.length.toString()
               )}
         </span>
+        <ChevronDown size={18} className={`text-text-tertiary transition-transform ${showIngredients ? 'rotate-180' : ''}`} />
       </button>
 
       <AnimatePresence>

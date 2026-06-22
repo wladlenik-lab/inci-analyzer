@@ -3,7 +3,6 @@ export { ComedogenicSection } from './ComedogenicSection';
 export { GoalBadge } from './GoalBadge';
 export { HiddenPitfallsCard } from './HiddenPitfallsCard';
 export { IngredientsList } from './IngredientsList';
-export { OverallScoreCard } from './OverallScoreCard';
 export { ProductProfileCard } from './ProductProfileCard';
 export { SafetyStatsGrid } from './SafetyStatsGrid';
 export { ScoreBreakdownSection } from './ScoreBreakdownSection';
@@ -20,7 +19,6 @@ export { ProductFitCard } from './ProductFitCard';
 export { RoutineCard } from './RoutineCard';
 export { SafetySummaryCard } from './SafetySummaryCard';
 export { PHConflictsCard } from './PHConflictsCard';
-export { ProductRatingSection } from './ProductRatingSection';
 
 // Phase 5: Professional hair analysis
 export {
@@ -32,3 +30,9 @@ export {
 
 // Phase 6: Expert Article Tips
 export { ExpertTipCard } from './ExpertTipCard';
+
+// Redesign v2 — consolidated layout components
+export { ResultHeroCard } from './ResultHeroCard';
+export { ProductIdentityCard } from './ProductIdentityCard';
+export { SafetyCompatGrid } from './SafetyCompatGrid';
+export { SmartMetricsPanel } from './SmartMetricsPanel';

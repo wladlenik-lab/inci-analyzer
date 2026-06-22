@@ -181,7 +181,7 @@ export function HomeScreen() {
                   className="w-full shrink-0 px-5"
                 >
                   <article className="bg-[#EAF4FC] rounded-2xl p-5 flex items-start space-x-4 border border-[#D8EAF9]">
-                    <Lightbulb size={22} className="text-[#4A90E2] mt-0.5 shrink-0" />
+                    <Lightbulb size={22} className="text-[#2A9D8F] mt-0.5 shrink-0" />
                     <div className="flex-1">
                       <p className="font-sans text-[15px] text-text-primary leading-normal">{tip}</p>
                       <p className="font-sans text-[11px] text-[#6E94B8] mt-3">
@@ -223,7 +223,7 @@ export function HomeScreen() {
             <button
               key={i}
               onClick={() => setActiveTipIndex(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${i === activeTipIndex ? "w-5 bg-[#4A90E2]" : "w-1.5 bg-[#BFD9F0]"}`}
+              className={`h-1.5 rounded-full transition-all duration-300 ${i === activeTipIndex ? "w-5 bg-[#2A9D8F]" : "w-1.5 bg-[#BFD9F0]"}`}
             />
           ))}
         </div>
@@ -231,3 +231,4 @@ export function HomeScreen() {
     </div>
   );
 }
+

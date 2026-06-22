@@ -108,7 +108,14 @@ export async function getAnalysis(id: string): Promise<AnalysisResult | null> {
   await openDB();
   const store = tx("readonly");
   const result = await promisify(store.get(id));
-  return (result as AnalysisResult) ?? null;
+  const analysis = (result as AnalysisResult) ?? null;
+  
+  // Migrate old analysis records on-the-fly when loaded
+  if (analysis && needsMigration(analysis)) {
+    return migrateAnalysis(analysis);
+  }
+  
+  return analysis;
 }
 
 /**
@@ -204,4 +211,85 @@ export async function getAnalysisCount(): Promise<number> {
   await openDB();
   const store = tx("readonly");
   return promisify(store.count());
+}
+
+// ─── Migration helpers ───────────────────────────────────────────
+
+/** Check if an analysis record needs migration (missing new fields). */
+function needsMigration(analysis: AnalysisResult): boolean {
+  // Check if structured fields are missing or incomplete
+  return (
+    !analysis.skinTypeFit ||
+    !analysis.comedogenicAnalysis ||
+    !analysis.uvProtection ||
+    !analysis.fungalAcne ||
+    !analysis.endocrine ||
+    !analysis.concentrationAnalysis
+  );
+}
+
+/** Migrate an old analysis record by re-analyzing with current logic. */
+async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult> {
+  try {
+    // Import analyzer functions dynamically to avoid circular deps
+    const { analyzeProductWithRouter } = await import("./ProductAnalyzerRouter");
+    
+    // Re-run analysis with current version
+    const updatedAnalysis = await analyzeProductWithRouter({
+      rawComposition: analysis.rawComposition,
+      productType: {
+        id: analysis.productType,
+        title: analysis.productTypeRu || analysis.productType,
+        description: '',
+        icon: '',
+        type: 'face' as const,
+      },
+      profile: {
+        skinType: 'normal',
+        sensitivity: 'low',
+        concerns: [],
+        allergies: [],
+        pregnancy: false,
+        strictMode: false,
+        language: 'ru',
+        showUnknownIngredients: true,
+        concentrationUnit: 'percent',
+        showConflicts: true,
+      } as any,
+    });
+    
+    // Preserve original metadata
+    const migrated = {
+      ...analysis,
+      // Update with new analysis results
+      overallScore: updatedAnalysis.overallScore,
+      algorithmVerdict: updatedAnalysis.algorithmVerdict,
+      ingredients: updatedAnalysis.ingredients,
+      scales: updatedAnalysis.scales,
+      warnings: updatedAnalysis.warnings,
+      conflicts: updatedAnalysis.conflicts,
+      synergies: updatedAnalysis.synergies,
+      // Add new fields
+      skinTypeFit: updatedAnalysis.skinTypeFit,
+      comedogenicAnalysis: updatedAnalysis.comedogenicAnalysis,
+      uvProtection: updatedAnalysis.uvProtection,
+      fungalAcne: updatedAnalysis.fungalAcne,
+      endocrine: updatedAnalysis.endocrine,
+      concentrationAnalysis: updatedAnalysis.concentrationAnalysis,
+      phConflicts: updatedAnalysis.phConflicts,
+      routineAnalysis: updatedAnalysis.routineAnalysis,
+      structuredReport: updatedAnalysis.structuredReport,
+      productProfile: updatedAnalysis.productProfile,
+      scoreBreakdown: updatedAnalysis.scoreBreakdown,
+    } as AnalysisResult;
+    
+    // Save migrated version back to IndexedDB
+    await saveAnalysis(migrated);
+    
+    return migrated;
+  } catch (error) {
+    // If migration fails, return original analysis
+    console.warn('Failed to migrate analysis:', error);
+    return analysis;
+  }
 }

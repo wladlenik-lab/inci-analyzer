@@ -19,6 +19,35 @@ import { initializeIngredientsCache } from "./cosingResolver";
 
 const DEFAULT_SKIN_FIT: SkinTypeFit = { oily: 0, dry: 0, sensitive: 0, acne: 0 };
 
+/**
+ * COSING function overrides for known misclassifications.
+ * The official COSING 2026 registry assigns incorrect/missing functions
+ * to some popular botanical ingredients. These overrides correct them
+ * at load time so analysis results are accurate.
+ */
+const FUNCTION_OVERRIDES: Record<string, string[]> = {
+  'melaleuca alternifolia leaf extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
+  'melaleuca alternifolia leaf oil': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
+  'melaleuca alternifolia extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
+  'melaleuca alternifolia flower/leaf/stem extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
+  // Green tea extract is an antioxidant — NOT a UV filter
+  'camellia sinensis leaf extract': ['antioxidant', 'soothing', 'astringent', 'barrier_repair'],
+};
+
+/**
+ * COSING category overrides for entries where the official category is wrong.
+ * Tea tree extract is classified as "emollient" in COSING — it should be "botanical".
+ * Camellia sinensis leaf extract is incorrectly tagged as "uv_filter" — it's a botanical antioxidant.
+ */
+const CATEGORY_OVERRIDES: Record<string, import('../data/ingredientsDatabase').IngredientCategory> = {
+  'melaleuca alternifolia leaf extract': 'botanical',
+  'melaleuca alternifolia extract': 'botanical',
+  'melaleuca alternifolia flower/leaf/stem extract': 'botanical',
+  'camellia sinensis leaf extract': 'botanical',
+  'lactobacillus/camellia sinensis catechins/gelidium crinale/laminaria japonica/monostroma nitidum/resveratrol ferment fitrate': 'active',
+  'pseudozyma epicola/camellia sinensis seed oil/glucose/malt extract/soybean flour/yeast extract ferment filtrate': 'botanical',
+};
+
 // ── Knowledge overlay types (ingredient-knowledge.json) ──────────────────────
 
 interface KnowledgeOverlayEntry {
@@ -152,7 +181,10 @@ const SKIN_FIT_OVERRIDES: Record<string, SkinTypeFit> = {
   'mineral oil': { oily: -1, dry: 1, sensitive: 1, acne: -1 },
   'coconut oil': { oily: -1, dry: 1, sensitive: 1, acne: -1 },
   'melaleuca alternifolia leaf oil': { oily: 1, dry: 0, sensitive: 0, acne: 1 },
+  'melaleuca alternifolia leaf extract': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
+  'melaleuca alternifolia extract': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
   'tea tree oil': { oily: 1, dry: 0, sensitive: 0, acne: 1 },
+  'tea tree extract': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
   'ascorbic acid': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
   'l-ascorbic acid': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
   'glycolic acid': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
@@ -199,18 +231,19 @@ interface CompactEntry {
 }
 
 function decodeCompact(e: CompactEntry): IngredientDBEntry {
+  const nameLower = e.n.toLowerCase();
   return {
     name: e.n,
     aliases: e.a || [],
-    category: e.c as IngredientDBEntry["category"],
+    category: CATEGORY_OVERRIDES[nameLower] ?? (e.c as IngredientDBEntry["category"]),
     rating: e.r as IngredientDBEntry["rating"],
     pregnancySafe: e.p ?? null,
     comedogenic: e.d ?? null,
-    functions: e.f || [],
+    functions: FUNCTION_OVERRIDES[nameLower] ?? (e.f || []),
     conflicts: e.x || [],
     synergies: e.s || [],
     skinTypeFit: SKIN_FIT_OVERRIDES[e.n.toLowerCase()] ?? DEFAULT_SKIN_FIT,
-    uvFilterGeneration: e.u ?? null,
+    uvFilterGeneration: CATEGORY_OVERRIDES[nameLower] ? null : (e.u ?? null),
     minEffectivePct: null,
     maxSafePct: null,
     typicalConcentration: e.t || "",
