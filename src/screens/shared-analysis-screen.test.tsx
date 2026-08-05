@@ -21,7 +21,7 @@ const navigate = vi.fn();
 const params: Record<string, string> = { id: 'abc' };
 const searchParams = new URLSearchParams();
 
-vi.mock('react-router-dom', async (orig) => {
+vi.mock('react-router', async (orig) => {
   const actual: any = await orig();
   return {
     ...actual,

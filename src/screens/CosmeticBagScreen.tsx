@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../store";
 import { useTranslation, Language } from "../i18n";

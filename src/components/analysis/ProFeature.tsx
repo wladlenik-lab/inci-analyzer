@@ -2,7 +2,7 @@ import React from 'react';
 import { Zap, Lock, ArrowRight, Sparkles, ShieldCheck, Target, BarChart3 } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { useSubscriptionFeatures } from '../../hooks';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useAppStore } from '../../store/appStore';
 
 interface ProFeatureProps {

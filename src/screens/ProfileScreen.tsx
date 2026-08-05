@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router';
 import { User, Info, ChevronLeft } from 'lucide-react';
 import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';

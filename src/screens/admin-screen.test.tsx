@@ -12,7 +12,7 @@ vi.mock('../store', () => ({
   })),
 }));
 vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-router-dom', async (orig) => {
+vi.mock('react-router', async (orig) => {
   const actual: any = await orig();
   return { ...actual, useNavigate: () => navigate };
 });

@@ -21,7 +21,7 @@ Object.defineProperty(window, 'matchMedia', {
 });
 
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router', () => ({
   Navigate: ({ to }: { to: string }) => <div data-testid={`nav-${to}`} />,
   useLocation: () => ({ pathname: '/test' }),
   useNavigate: () => mockNavigate,

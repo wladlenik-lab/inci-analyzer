@@ -7,7 +7,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 
 // ---- Mocks ----
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router', () => ({
   useLocation: vi.fn().mockReturnValue({ pathname: '/' }),
   useNavigate: () => mockNavigate,
 }));

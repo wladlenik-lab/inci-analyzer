@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { supabase } from '../lib/supabase';

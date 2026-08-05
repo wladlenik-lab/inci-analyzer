@@ -8,7 +8,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 const mockNavigate = vi.fn();
 const mockSelectSubcategory = vi.fn();
 
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
 }));
 

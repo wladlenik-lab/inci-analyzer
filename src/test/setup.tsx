@@ -4,8 +4,8 @@
  */
 import { vi, beforeAll, afterAll } from 'vitest';
 
-// Mock react-router-dom
-vi.mock('react-router-dom', () => ({
+// Mock react-router
+vi.mock('react-router', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
   useParams: () => ({}),

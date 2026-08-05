@@ -22,7 +22,7 @@ vi.mock('../../i18n', async (importOriginal) => ({
   }),
 }));
 
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router', () => ({
   useNavigate: () => vi.fn(),
 }));
 

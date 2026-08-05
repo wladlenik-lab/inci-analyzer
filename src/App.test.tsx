@@ -3,7 +3,7 @@
  * Covers routing, authentication flow, and basic app functionality
  */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import App from './App';
 import '@testing-library/jest-dom';

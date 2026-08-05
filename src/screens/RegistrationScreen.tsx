@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Mail, Lock, ArrowRight, Check, X } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { supabase } from "../lib/supabase";
 
 // Password requirements — must match Supabase Auth validation

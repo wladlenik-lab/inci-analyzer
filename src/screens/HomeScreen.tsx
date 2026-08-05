@@ -4,7 +4,7 @@ import { useAppStore } from "../store";
 import { concernsToGoals } from "../store/appStore";
 import { concernLabel, useTranslation } from "../i18n";
 import { buildDailyTips, getDaySeed } from "../utils/tipsRotation";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 export function HomeScreen() {
   const { selectCategory, selectSubcategory, profile } = useAppStore();

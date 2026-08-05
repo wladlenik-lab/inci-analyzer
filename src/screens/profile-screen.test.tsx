@@ -3,7 +3,7 @@
  * Tests for profile screen functionality with all sections and modals
  */
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi } from 'vitest';
 import { ProfileScreen } from './ProfileScreen';
 import '@testing-library/jest-dom';

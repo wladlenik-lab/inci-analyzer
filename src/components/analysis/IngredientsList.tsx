@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { clsx } from "clsx";
 import { CheckCircle2, AlertTriangle, XCircle, ChevronDown, Check, X, ExternalLink, Beaker, Droplets, FlaskConical, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";

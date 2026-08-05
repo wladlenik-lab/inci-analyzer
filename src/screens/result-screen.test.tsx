@@ -3,7 +3,7 @@
  * Tests for result screen functionality based on actual rendered elements
  */
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi } from 'vitest';
 import { ResultScreen } from './ResultScreen';
 import '@testing-library/jest-dom';

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ChevronLeft, Scale, Sparkles, Check, AlertTriangle, Zap, XCircle, Trophy } from "lucide-react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router";
 import { getAnalysis } from "../services/analysisDb";
 import { ComparisonResult, GoalVerdict, compareTwoProducts } from '../services/comparisonService';
 import type { AnalysisResult, CosmeticBagItem, ProductType } from "../types";

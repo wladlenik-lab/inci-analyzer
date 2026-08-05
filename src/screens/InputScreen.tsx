@@ -6,7 +6,7 @@ import { MAX_INCI_LENGTH } from '../utils/inciParser';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { useIOSKeyboard } from '../hooks';
 
 export function InputScreen() {

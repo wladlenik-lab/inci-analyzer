@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Share2, Scale, Zap, ChevronDown, Plus, Lightbulb } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import { saveSharedAnalysis } from "../services";
 import { getProAnalysis } from "../services/proAnalysisService";
 import type { CosmeticBagItem } from "../types";

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { FlaskConical, Star, Calendar, LogIn } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";

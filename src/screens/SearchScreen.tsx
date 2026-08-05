@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, Sparkles } from "lucide-react";
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from "../i18n";
 import { useAppStore } from "../store";

@@ -22,7 +22,7 @@ import {
 import { useAppStore } from '../store';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
 import { useTranslation } from '../i18n';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 // PERF FIX: previously this file did `import * as Icons from 'lucide-react'`
 // which pulled the ENTIRE lucide library (~800KB minified) into the chunk

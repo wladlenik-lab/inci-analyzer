@@ -6,7 +6,7 @@ import {
   Navigate,
   useLocation,
   useNavigate,
-} from "react-router-dom";
+} from "react-router";
 import { useAppStore } from "./store";
 import { supabase } from "./lib/supabase";
 import { MobileContainer, BottomTabs } from "./components/layout";

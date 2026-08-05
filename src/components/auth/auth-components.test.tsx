@@ -3,7 +3,7 @@
  * Tests for RequireAuth and GuestPrompt components
  */
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RequireAuth } from './RequireAuth';
 import { GuestPrompt } from './GuestPrompt';

@@ -3,7 +3,7 @@
  * Tests for history screen functionality based on actual rendered content
  */
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi } from 'vitest';
 import { HistoryScreen } from './HistoryScreen';
 import '@testing-library/jest-dom';
