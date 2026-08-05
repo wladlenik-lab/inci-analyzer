@@ -65,36 +65,50 @@ vi.mock('motion/react', () => ({
 }));
 
 // Mock all analysis components
-vi.mock('../components/analysis', () => ({
-  // Redesign v2 consolidated components
-  ResultHeroCard: () => <div data-testid="result-hero-card">8</div>,
-  CharacteristicsPanel: () => <div data-testid="characteristics-panel">Characteristics</div>,
-  ProductIdentityCard: () => <div data-testid="product-identity-card">Product Identity</div>,
-  SafetyCompatGrid: () => <div data-testid="safety-compat-grid">Safety Compat</div>,
-  // Existing components still used
-  AIConclusionCard: () => <div data-testid="ai-conclusion-card">Тестовый AI вывод о составе продукта</div>,
-  IngredientsList: () => <div data-testid="ingredients-list">Aqua, Glycerin</div>,
-  ProductProfileCard: () => <div data-testid="product-profile-card">Product Profile</div>,
-  ScoreBreakdownSection: () => <div data-testid="score-breakdown-section">Score Breakdown</div>,
-  SkinTypeFitCard: () => <div data-testid="skin-type-fit-card">Skin Type Fit</div>,
-  ComedogenicCard: () => <div data-testid="comedogenic-card">Comedogenic</div>,
-  UVFilterCard: () => <div data-testid="uv-filter-card">UV Filter</div>,
-  FungalAcneCard: () => <div data-testid="fungal-acne-card">Fungal Acne</div>,
-  EndocrineCard: () => <div data-testid="endocrine-card">Endocrine</div>,
-  ConcentrationCard: () => <div data-testid="concentration-card">Concentration</div>,
-  ProductFitCard: () => <div data-testid="product-fit-card">Product Fit</div>,
-  RoutineCard: () => <div data-testid="routine-card">Routine</div>,
-  DewPointCard: () => <div data-testid="dew-point-card">Dew Point</div>,
-  PHConflictsCard: () => <div data-testid="ph-conflicts-card">PH Conflicts</div>,
-  HairPorosityMatchCard: () => <div data-testid="hair-porosity-match-card">Porosity Match</div>,
-  ProteinMoistureCard: () => <div data-testid="protein-moisture-card">Protein Moisture</div>,
-  CurlCompatibilityCard: () => <div data-testid="curl-compatibility-card">Curl Compatibility</div>,
-  HiddenPitfallsCard: () => <div data-testid="hidden-pitfalls-card">Hidden Pitfalls</div>,
-  ProductRatingSection: () => <div data-testid="product-rating-section">Product Rating</div>,
-  ExpertTipCard: () => <div data-testid="expert-tip-card">Expert Tip</div>,
-}));
+vi.mock('../components/analysis', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../components/analysis')>();
+  return {
+    ...actual,
+    ProFeature: ({ children }: any) => <div data-testid="pro-feature-mock">{children}</div>,
+    // Redesign v2 consolidated components
+    ResultHeroCard: () => <div data-testid="result-hero-card">8</div>,
+    CharacteristicsPanel: () => <div data-testid="characteristics-panel">Characteristics</div>,
+    ProductIdentityCard: () => <div data-testid="product-identity-card">Product Identity</div>,
+    SmartMetricsPanel: () => <div data-testid="smart-metrics-panel">Smart Metrics</div>,
+    ProductSummaryCard: () => <div data-testid="product-summary-card">categories.cleanser.title</div>,
+    QuickGlanceStrip: () => <div data-testid="quick-glance-strip">Quick Glance</div>,
+    SafetyCompatGrid: () => <div data-testid="safety-compat-grid">Safety Compat</div>,
+    // Existing components still used
+    AIConclusionCard: () => <div data-testid="ai-conclusion-card">Тестовый AI вывод о составе продукта</div>,
+    IngredientsList: () => <div data-testid="ingredients-list">Aqua, Glycerin</div>,
+    ProductProfileCard: () => <div data-testid="product-profile-card">Product Profile</div>,
+    ScoreBreakdownSection: () => <div data-testid="score-breakdown-section">Score Breakdown</div>,
+    SkinTypeFitCard: () => <div data-testid="skin-type-fit-card">Skin Type Fit</div>,
+    ComedogenicCard: () => <div data-testid="comedogenic-card">Comedogenic</div>,
+    UVFilterCard: () => <div data-testid="uv-filter-card">UV Filter</div>,
+    FungalAcneCard: () => <div data-testid="fungal-acne-card">Fungal Acne</div>,
+    EndocrineCard: () => <div data-testid="endocrine-card">Endocrine</div>,
+    ConcentrationCard: () => <div data-testid="concentration-card">Concentration</div>,
+    ProductFitCard: () => <div data-testid="product-fit-card">Product Fit</div>,
+    RoutineCard: () => <div data-testid="routine-card">Routine</div>,
+    DewPointCard: () => <div data-testid="dew-point-card">Dew Point</div>,
+    PHConflictsCard: () => <div data-testid="ph-conflicts-card">PH Conflicts</div>,
+    HairPorosityMatchCard: () => <div data-testid="hair-porosity-match-card">Porosity Match</div>,
+    ProteinMoistureCard: () => <div data-testid="protein-moisture-card">Protein Moisture</div>,
+    CurlCompatibilityCard: () => <div data-testid="curl-compatibility-card">Curl Compatibility</div>,
+    HiddenPitfallsCard: () => <div data-testid="hidden-pitfalls-card">Hidden Pitfalls</div>,
+    ProductRatingSection: () => <div data-testid="product-rating-section">Product Rating</div>,
+    ExpertTipCard: () => <div data-testid="expert-tip-card">Expert Tip</div>,
+  };
+});
 
 // Mock services
+vi.mock('../hooks', () => ({
+  useSubscriptionFeatures: () => ({
+    hasActiveProSubscription: true,
+  }),
+}));
+
 vi.mock('../services', () => ({
   saveSharedAnalysis: vi.fn(),
 }));
@@ -188,13 +202,14 @@ describe('ResultScreen', () => {
   it('handles different route parameters', () => {
     renderResultScreen(['/result/custom-id']);
 
-    expect(screen.getByText('categories.cleanser.title')).toBeTruthy();
+    expect(screen.getAllByText('categories.cleanser.title').length).toBeGreaterThan(0);
   });
 
   it('renders responsive layout structure', () => {
     renderResultScreen();
 
-    const mainContainer = screen.getByText('categories.cleanser.title').closest('.flex-1');
+    const elements = screen.getAllByText('categories.cleanser.title');
+    const mainContainer = elements[0]?.closest('.flex-1');
     expect(mainContainer).toBeTruthy();
   });
 
@@ -213,18 +228,18 @@ describe('ResultScreen', () => {
   it('shows expert detail cards when toggle is clicked', () => {
     renderResultScreen();
 
-    // Expert cards hidden initially
+    // Overlapping single cards were consolidated into SafetyCompatGrid
+    // (visible by default) — the expert block now holds only deep Pro cards.
     expect(screen.queryByTestId('comedogenic-card')).toBeNull();
 
     // Click the expert toggle
     const toggleButton = screen.getByText(/result\.expertMode/);
     fireEvent.click(toggleButton);
 
-    // Expert cards now visible
-    expect(screen.getByTestId('comedogenic-card')).toBeTruthy();
-    expect(screen.getByTestId('fungal-acne-card')).toBeTruthy();
-    expect(screen.getByTestId('endocrine-card')).toBeTruthy();
+    // Deep Pro cards now visible
+    expect(screen.getByTestId('smart-metrics-panel')).toBeTruthy();
     expect(screen.getByTestId('score-breakdown-section')).toBeTruthy();
+    expect(screen.getByTestId('hidden-pitfalls-card')).toBeTruthy();
   });
 
   it('shows correct button styling and layout', () => {

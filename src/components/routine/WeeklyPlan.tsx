@@ -1,136 +1,273 @@
-import React, { useState, useEffect } from "react";
-import { Sun, Moon, Calendar, ChevronDown, ChevronUp } from "lucide-react";
-import type { CosmeticBagItem, UserProfile } from "../../types";
-import { analyzeRoutineWithProfile, ProfileAwareAnalysis } from "../../services/routineProfileAnalysis";
+import React, { useState, useMemo } from "react";
+import { Sun, Moon, Calendar, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
+import type { CosmeticBagItem } from "../../types";
+import type { RoutinePlan, WeeklyDayPlan } from "../../services/routine";
 import { useTranslation } from "../../i18n";
-import { formatWeeklyPlanProductName } from "../../utils/translationUtils";
+import { resolvePlanText } from "./planUtils";
 
 interface WeeklyPlanProps {
-  items: CosmeticBagItem[];
-  profile: UserProfile;
+  plan: RoutinePlan;
+  /** Средства карточки — для подстановки имён по id из weekly. */
+  bag: CosmeticBagItem[];
+  language: "ru" | "en";
+  /** Выбранный день (Пн=0..Вс=6); без него показывается «сегодня». */
+  selectedDayIdx?: number;
+  /** Клик по ячейке дня. Без пропа ячейки некликабельны по смыслу. */
+  onSelectDay?: (idx: number) => void;
+  /** Смещение отображаемой недели (0 = текущая). Чисто UI-состояние:
+   *  ротация движка одинакова для любой недели, пересчёт плана не нужен. */
+  weekOffset?: number;
+  onWeekOffsetChange?: (offset: number) => void;
 }
 
-export function WeeklyPlan({ items, profile }: WeeklyPlanProps) {
-  const { t } = useTranslation(profile.language);
+const EVENING_STYLES: Record<WeeklyDayPlan["eveningKind"], { chip: string; dot: string; labelKey: string }> = {
+  retinoid:  { chip: "bg-violet-50 text-violet-700", dot: "bg-violet-400",  labelKey: "cosmeticBag.cards.eveningKind.retinoid" },
+  exfoliant: { chip: "bg-orange-50 text-orange-700", dot: "bg-orange-400",  labelKey: "cosmeticBag.cards.eveningKind.exfoliant" },
+  support:   { chip: "bg-green-50 text-green-700",   dot: "bg-green-400",   labelKey: "cosmeticBag.cards.eveningKind.support" },
+  rest:      { chip: "bg-gray-100 text-gray-600",     dot: "bg-gray-300",    labelKey: "cosmeticBag.cards.eveningKind.rest" },
+};
+
+/**
+ * «План на неделю» из результата buildRoutinePlan: 7 дней, тип вечера
+ * (retinoid/exfoliant/support/rest) и заметка наставника на день.
+ */
+export function WeeklyPlan({ plan, bag, language, selectedDayIdx, onSelectDay, weekOffset, onWeekOffsetChange }: WeeklyPlanProps) {
+  const { t } = useTranslation(language);
   const [open, setOpen] = useState(false);
-  const [analysis, setAnalysis] = useState<ProfileAwareAnalysis | null>(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    analyzeRoutineWithProfile(items, profile).then(res => {
-      if (isMounted) setAnalysis(res);
-    });
-    return () => { isMounted = false; };
-  }, [items, profile]);
+  const schedule = plan.weekly;
+  if (!schedule || schedule.length === 0) return null;
 
-  if (items.length === 0 || !analysis) return null;
+  const namesById = new Map(bag.map((i) => [i.id, i.name]));
+  const typesById = useMemo(() => new Map(bag.map((i) => [i.id, i.productType])), [bag]);
+  const nameOf = (id: string) => namesById.get(id) ?? "";
 
-  const resolveKey = (key: string): string => {
-    if (!key) return "";
-    
-    // Обычный ключ
-    const translated = t(key as any);
-    if (translated !== key) return String(translated);
-
-    // Попробуем с префиксом cosmeticBag.
-    if (!key.startsWith("cosmeticBag.")) {
-      const withPrefix = t(`cosmeticBag.${key}` as any);
-      if (withPrefix !== `cosmeticBag.${key}`) return String(withPrefix);
-    }
-
-    return key;
-  };
-  const schedule = analysis.weeklySchedule || [];
+  const offset = weekOffset ?? 0;
   const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1; // Mon=0, Sun=6
-  const today = schedule[todayIdx];
+  const showToday = offset === 0;
+  const displayIdx = selectedDayIdx ?? todayIdx;
+  const displayDay = schedule[displayIdx] ?? schedule[0];
+  const displayStyle = EVENING_STYLES[displayDay.eveningKind] ?? EVENING_STYLES.rest;
 
-  if (items.length === 0 || !today) return null;
+  const restDayCount = schedule.filter((d) => d.restDay).length;
 
-  const placeholderSuffix = String(t("cosmeticBag.boardPlaceholderSuffix"));
-  const formatName = (name: string) => formatWeeklyPlanProductName(name, placeholderSuffix);
+  const locale = language === "en" ? "en-GB" : "ru-RU";
+  /* Календарная дата ячейки: соответствующий день текущей недели + 7·offset. */
+  const dateFor = (idx: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + (idx - todayIdx) + 7 * offset);
+    return d;
+  };
+
+  const subtitleKey = selectedDayIdx != null ? "cosmeticBag.weeklyPlanSelected" : "cosmeticBag.weeklyPlanToday";
+
+  /* AM/PM detail with product type badge for each product. */
+  const renderPhaseDetail = (ids: string[], phase: "am" | "pm") => {
+    const icon = phase === "am"
+      ? <Sun size={14} className="text-amber-500" />
+      : <Moon size={14} className="text-indigo-500" />;
+    const label = phase === "am" ? t("cosmeticBag.weeklyPlanAm") : t("cosmeticBag.weeklyPlanPm");
+    const pillCls = phase === "am"
+      ? "bg-amber-50 text-amber-700 border border-amber-100"
+      : "bg-indigo-50 text-indigo-700 border border-indigo-100";
+    const stepCount = String(t("cosmeticBag.weeklyStepCount")).replace("{{count}}", String(ids.length));
+
+    if (ids.length === 0) {
+      return (
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            {icon}
+            <span className="text-[13px] font-semibold text-text-primary">{label}</span>
+            <span className="text-[10px] text-text-tertiary">· {stepCount}</span>
+          </div>
+          <p className="text-[12px] text-text-tertiary italic">{t("cosmeticBag.weeklyPlanNoProducts")}</p>
+        </div>
+      );
+    }
+    return (
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          {icon}
+          <span className="text-[13px] font-semibold text-text-primary">{label}</span>
+          <span className="text-[10px] text-text-tertiary">· {stepCount}</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {ids.map((id, i) => {
+            const pType = typesById.get(id);
+            return (
+              <span key={`${id}-${i}`} className={`inline-flex items-center gap-1 text-[12px] px-2 py-1 rounded-lg ${pillCls}`}>
+                {pType && <span className="text-[9px] font-bold uppercase opacity-60">{pType.slice(0, 3)}</span>}
+                {nameOf(id)}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
-    <div className="mx-4 mt-3 rounded-xl border border-border-main bg-surface overflow-hidden">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full px-4 py-3 flex items-center gap-3 hover:bg-surface-secondary transition-colors"
-      >
-        <Calendar size={18} className="text-primary" />
-        <div className="flex-1 text-left">
-          <p className="text-[14px] font-semibold text-text-primary">
-            {String(t("cosmeticBag.weeklyPlanToday")).replace("{{day}}", resolveKey(today.day))}
-          </p>
-          <p className="text-[12px] text-text-secondary mt-0.5">
-            {String(t("cosmeticBag.weeklyPlanAmSteps")).replace("{{count}}", String(today.am.length))} · {String(t("cosmeticBag.weeklyPlanPmSteps")).replace("{{count}}", String(today.pm.length))}
-          </p>
-        </div>
-        {today.notes && (
-          <span className="text-[11px] px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
-            {resolveKey(today.notes)}
-          </span>
-        )}
-        {open ? <ChevronUp size={16} className="text-text-tertiary" /> : <ChevronDown size={16} className="text-text-tertiary" />}
-      </button>
-
-      {open && (
-        <div className="px-4 pb-4 border-t border-border-main">
-          {/* Today's detail */}
-          <div className="pt-3 space-y-3">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Sun size={14} className="text-amber-500" />
-                <span className="text-[13px] font-semibold text-text-primary">{t("cosmeticBag.weeklyPlanAm")}</span>
-              </div>
-              {today.am.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {today.am.map((name, i) => (
-                    <span key={i} className="text-[12px] px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">{formatName(name)}</span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[12px] text-text-tertiary italic">{t("cosmeticBag.weeklyPlanNoProducts")}</p>
-              )}
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Moon size={14} className="text-indigo-500" />
-                <span className="text-[13px] font-semibold text-text-primary">{t("cosmeticBag.weeklyPlanPm")}</span>
-              </div>
-              {today.pm.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {today.pm.map((name, i) => (
-                    <span key={i} className="text-[12px] px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100">{formatName(name)}</span>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[12px] text-text-tertiary italic">{t("cosmeticBag.weeklyPlanNoProducts")}</p>
+    <div className="mx-4 mt-3 rounded-xl border border-border-main bg-surface overflow-hidden" data-testid="weekly-plan">
+      {/* ── Collapsed header ── */}
+      <div className="flex items-center gap-1 pr-2">
+        <button
+          onClick={() => setOpen(!open)}
+          className="flex-1 min-w-0 px-4 py-3 flex items-center gap-3 hover:bg-surface-secondary transition-colors"
+        >
+          <Calendar size={18} className="text-primary shrink-0" />
+          <div className="flex-1 text-left min-w-0">
+            <p className="text-[14px] font-semibold text-text-primary">{t("cosmeticBag.cards.weekTitle")}</p>
+            <div className="flex items-center gap-2 mt-0.5">
+              <p className="text-[12px] text-text-secondary">
+                {String(t(subtitleKey)).replace("{{day}}", String(t(displayDay.dayKey)))}
+              </p>
+              {restDayCount > 0 && (
+                <span className="text-[10px] font-medium text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-full">
+                  {String(t("cosmeticBag.weeklyRestDays")).replace("{{count}}", String(restDayCount))}
+                </span>
               )}
             </div>
           </div>
+          {open ? <ChevronUp size={16} className="text-text-tertiary shrink-0" /> : <ChevronDown size={16} className="text-text-tertiary shrink-0" />}
+        </button>
+      </div>
 
-          {/* Weekly grid */}
+      {/* ── Compact 7-day strip (always visible) ── */}
+      <div className="px-4 pb-3">
+        <div className="flex items-center gap-1.5">
+          {schedule.map((day, idx) => {
+            const style = EVENING_STYLES[day.eveningKind] ?? EVENING_STYLES.rest;
+            const isToday = showToday && idx === todayIdx;
+            const isSelected = selectedDayIdx === idx;
+            return (
+              <button
+                key={day.dayKey}
+                type="button"
+                onClick={onSelectDay ? () => onSelectDay(idx) : open ? undefined : () => setOpen(true)}
+                className={`flex flex-col items-center gap-0.5 flex-1 py-1.5 rounded-lg text-[10px] font-medium transition-all ${
+                  isSelected
+                    ? "bg-primary text-white"
+                    : isToday
+                      ? "bg-primary/10 text-primary ring-1 ring-primary/30"
+                      : day.restDay
+                        ? "bg-background text-text-tertiary"
+                        : "bg-surface-secondary text-text-secondary"
+                } ${onSelectDay ? "hover:ring-1 hover:ring-primary/30 cursor-pointer" : "cursor-pointer"}`}
+                title={day.note ? resolvePlanText(t, day.note) : String(t(style.labelKey))}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${isSelected ? "bg-white" : style.dot}`} />
+                <span>{String(t(day.dayKey))}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Week navigation — shown below the strip so the user can page without expanding. */}
+        {onWeekOffsetChange && (
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <button
+              type="button"
+              data-testid="weekly-prev"
+              aria-label={t("cosmeticBag.weekPrev")}
+              onClick={() => onWeekOffsetChange(offset - 1)}
+              className="p-1 rounded-md text-text-tertiary hover:text-primary hover:bg-surface-secondary transition-colors"
+            >
+              <ChevronLeft size={14} />
+            </button>
+            {offset !== 0 && (
+              <button
+                type="button"
+                onClick={() => onWeekOffsetChange(0)}
+                className="text-[10px] font-medium text-primary hover:underline"
+              >
+                {t("cosmeticBag.weeklyPlanToday")}
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="weekly-next"
+              aria-label={t("cosmeticBag.weekNext")}
+              onClick={() => onWeekOffsetChange(offset + 1)}
+              className="p-1 rounded-md text-text-tertiary hover:text-primary hover:bg-surface-secondary transition-colors"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        )}
+
+        {offset !== 0 && (
+          <p className="text-center text-[11px] text-text-tertiary italic mt-1" data-testid="weekly-preliminary">
+            {t("cosmeticBag.weeklyPreliminary")}
+          </p>
+        )}
+      </div>
+
+      {/* ── Expanded detail ── */}
+      {open && (
+        <div className="px-4 pb-4 border-t border-border-main">
+          {/* Detail for the displayed day (today, or the selected day) */}
+          <div className="pt-3 space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${displayStyle.chip}`}>
+                {t(displayStyle.labelKey)}
+              </span>
+            </div>
+
+            {renderPhaseDetail(displayDay.am, "am")}
+            {renderPhaseDetail(displayDay.pm, "pm")}
+
+            {displayDay.note && (
+              <p className="text-[12px] text-text-secondary bg-surface-secondary rounded-lg p-2.5 leading-relaxed">
+                {resolvePlanText(t, displayDay.note)}
+              </p>
+            )}
+          </div>
+
+          {/* Weekly grid — full-size with dates */}
           <div className="mt-4 pt-3 border-t border-border-light">
             <p className="text-[11px] font-semibold text-text-tertiary uppercase tracking-wide mb-2">{t("cosmeticBag.weeklyPlanWeek")}</p>
             <div className="grid grid-cols-7 gap-1">
-              {schedule.map((d, idx) => {
-                const isToday = idx === todayIdx;
+              {schedule.map((day, idx) => {
+                const isSelected = selectedDayIdx === idx;
+                const isToday = showToday && idx === todayIdx && !isSelected;
+                const style = EVENING_STYLES[day.eveningKind] ?? EVENING_STYLES.rest;
+                const date = dateFor(idx);
+                const ariaLabel = `${String(t(day.dayKey))} ${date.toLocaleDateString(locale, { day: "numeric", month: "long" })}`;
                 return (
-                  <div
-                    key={d.day}
-                    className={`text-center py-2 rounded-lg text-[11px] font-medium ${
-                      isToday
+                  <button
+                    key={day.dayKey}
+                    type="button"
+                    data-testid={`weekly-day-${idx}`}
+                    aria-label={ariaLabel}
+                    aria-pressed={onSelectDay ? isSelected : undefined}
+                    onClick={onSelectDay ? () => onSelectDay(idx) : undefined}
+                    className={`text-center py-2 rounded-lg text-[11px] font-medium transition-colors ${
+                      isSelected
                         ? "bg-primary text-white"
-                        : d.notes
-                        ? "bg-surface-secondary text-text-secondary"
-                        : "bg-background text-text-tertiary"
-                    }`}
-                    title={d.notes ? resolveKey(d.notes) : ""}
+                        : isToday
+                          ? onSelectDay
+                            ? "bg-primary/10 text-primary ring-1 ring-primary/40"
+                            : "bg-primary text-white"
+                          : day.restDay
+                            ? "bg-background text-text-tertiary"
+                            : "bg-surface-secondary text-text-secondary"
+                    } ${onSelectDay ? "hover:ring-1 hover:ring-primary/40" : "cursor-default"}`}
+                    title={day.note ? resolvePlanText(t, day.note) : String(t(style.labelKey))}
                   >
-                    {resolveKey(d.day)}
-                  </div>
+                    {String(t(day.dayKey))}
+                    {weekOffset !== undefined && (
+                      <span className="block text-[9px] font-normal opacity-70 leading-tight">{date.getDate()}</span>
+                    )}
+                  </button>
                 );
               })}
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {(Object.keys(EVENING_STYLES) as WeeklyDayPlan["eveningKind"][]).map((kind) => (
+                <span key={kind} className={`text-[10px] px-2 py-0.5 rounded-full ${EVENING_STYLES[kind].chip}`}>
+                  {t(EVENING_STYLES[kind].labelKey)}
+                </span>
+              ))}
             </div>
           </div>
         </div>

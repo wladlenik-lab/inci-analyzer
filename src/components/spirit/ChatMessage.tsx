@@ -70,55 +70,112 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     }
   };
 
-  // Format content with sections and deep links
+  // ── Lightweight markdown renderer (no external lib) ──────────────────────────
+  // Supports: **bold**, *italic*, [label](app://route) deep links, and simple
+  // pipe tables. Everything else renders as plain text (whitespace preserved).
+
+  const renderInline = (text: string): React.ReactNode => {
+    if (!text) return text;
+    const nodes: React.ReactNode[] = [];
+    const re = /(\[[^\]]+\]\(app:\/\/[^)]*\))|(\*\*[^*]+\*\*)|(\*[^*]+\*)/g;
+    let lastIndex = 0;
+    let k = 0;
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(text)) !== null) {
+      if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
+      const token = match[0];
+      if (token.startsWith('[')) {
+        const linkMatch = token.match(/\[([^\]]+)\]\((app:\/\/[^)]*)\)/);
+        if (linkMatch) {
+          const [, label, url] = linkMatch;
+          nodes.push(
+            <button
+              key={`l${k++}`}
+              onClick={() => handleDeepLink(url)}
+              className="inline-flex items-center gap-1 text-primary font-bold underline decoration-primary/30 underline-offset-4 hover:decoration-primary transition-all mx-1"
+            >
+              {label}
+              <ExternalLink size={12} className="opacity-60" />
+            </button>,
+          );
+        } else {
+          nodes.push(token);
+        }
+      } else if (token.startsWith('**')) {
+        nodes.push(
+          <strong key={`b${k++}`} className="font-semibold">{token.slice(2, -2)}</strong>,
+        );
+      } else {
+        nodes.push(<em key={`i${k++}`}>{token.slice(1, -1)}</em>);
+      }
+      lastIndex = re.lastIndex;
+    }
+    if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+    return nodes;
+  };
+
+  const renderTable = (tableLines: string[], key: number): React.ReactNode => {
+    const rows = tableLines
+      .map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
+      .filter(cells => !cells.every(c => /^:?-{2,}:?$/.test(c))); // drop |----| separators
+    if (rows.length === 0) return null;
+    return (
+      <div key={key} className="my-2 overflow-x-auto whitespace-normal">
+        <table className="w-full text-[13px] border-collapse">
+          <tbody>
+            {rows.map((cells, ri) => (
+              <tr key={ri} className={ri === 0 ? 'border-b border-border-main' : ''}>
+                {cells.map((c, ci) =>
+                  ri === 0 ? (
+                    <th key={ci} className="text-left font-semibold py-1 pr-3 align-top">
+                      {renderInline(c)}
+                    </th>
+                  ) : (
+                    <td key={ci} className="py-1 pr-3 align-top text-text-secondary">
+                      {renderInline(c)}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
   const formatContent = (content: string) => {
     if (isUser) return content;
-    
-    // 1. Handle Deep Links [label](app://route)
-    const parts = content.split(/(\[.*?\]\(app:\/\/.*?\))/g);
-    
-    const renderedParts = parts.map((part, i) => {
-      const linkMatch = part.match(/\[(.*?)\]\((app:\/\/.*?)\)/);
-      if (linkMatch) {
-        const [, label, url] = linkMatch;
-        return (
-          <button
-            key={i}
-            onClick={() => handleDeepLink(url)}
-            className="inline-flex items-center gap-1 text-primary font-bold underline decoration-primary/30 underline-offset-4 hover:decoration-primary transition-all mx-1"
-          >
-            {label}
-            <ExternalLink size={12} className="opacity-60" />
-          </button>
-        );
-      }
-      return part;
-    });
 
-    // 2. Handle Sections (Действие: и т.д.)
-    const contentWithLinks = renderedParts.map((part, i) => {
-      if (typeof part !== 'string') return part;
-      
-      const sections = part.split(/\n(?=Действие:|Показания:|Противопоказания:|Совместимость:|Концентрации:|Альтернативы:|Совет:)/);
-      
-      if (sections.length <= 1) return <span key={i}>{part}</span>;
-      
-      return sections.map((section, idx) => {
-        const headerMatch = section.match(/^(Действие|Показания|Противопоказания|Совместимость|Концентрации|Альтернативы|Совет):/);
-        if (headerMatch && idx > 0) {
-          const [header, ...rest] = section.split(':');
-          return (
-            <div key={`${i}-${idx}`} className="mt-2">
-              <span className="font-semibold text-primary-dark">{header}:</span>
-              <span className="text-text-primary">{rest.join(':')}</span>
-            </div>
-          );
+    const lines = content.split('\n');
+    const blocks: React.ReactNode[] = [];
+    let i = 0;
+    let key = 0;
+    while (i < lines.length) {
+      if (lines[i].trimStart().startsWith('|')) {
+        const tableLines: string[] = [];
+        while (i < lines.length && lines[i].trimStart().startsWith('|')) {
+          tableLines.push(lines[i]);
+          i++;
         }
-        return <span key={`${i}-${idx}`}>{section}</span>;
-      });
-    });
-
-    return contentWithLinks;
+        const table = renderTable(tableLines, key++);
+        if (table) blocks.push(table);
+      } else if (lines[i].trim() === '---') {
+        blocks.push(<hr key={key++} className="my-2 border-border-main" />);
+        i++;
+      } else {
+        const line = lines[i];
+        blocks.push(
+          line.trim() === '' ? (
+            <div key={key++} className="h-2" />
+          ) : (
+            <div key={key++}>{renderInline(line)}</div>
+          ),
+        );
+        i++;
+      }
+    }
+    return <>{blocks}</>;
   };
 
   return (

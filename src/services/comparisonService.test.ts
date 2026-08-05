@@ -1,0 +1,535 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { AnalysisResult, CosmeticBagItem } from '../types';
+import { compareTwoProducts } from './comparisonService';
+
+vi.mock('./cosingResolver', () => ({
+  getIngredientsCache: () =>
+    new Map([
+      [
+        'retinol',
+        {
+          name: 'Retinol',
+          aliases: [],
+          category: 'active',
+          rating: 'good',
+          pregnancySafe: false,
+          comedogenic: 0,
+          functions: ['anti_aging'],
+          conflicts: ['Glycolic Acid'],
+          synergies: ['Ceramide NP'],
+          skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+          uvFilterGeneration: null,
+          minEffectivePct: 0.1,
+          maxSafePct: null,
+          typicalConcentration: '',
+          fungalAcneSafe: true,
+          endocrineDisruptor: false,
+          carcinogenFlag: false,
+          allergenFlag: false,
+          description: '',
+          notes: '',
+          source: 'test',
+          tier: 1,
+          verified: true,
+        },
+      ],
+      [
+        'ceramide np',
+        {
+          name: 'Ceramide NP',
+          aliases: [],
+          category: 'active',
+          rating: 'good',
+          pregnancySafe: true,
+          comedogenic: 0,
+          functions: ['barrier_repair'],
+          conflicts: [],
+          synergies: ['Retinol'],
+          skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+          uvFilterGeneration: null,
+          minEffectivePct: 0.1,
+          maxSafePct: null,
+          typicalConcentration: '',
+          fungalAcneSafe: true,
+          endocrineDisruptor: false,
+          carcinogenFlag: false,
+          allergenFlag: false,
+          description: '',
+          notes: '',
+          source: 'test',
+          tier: 1,
+          verified: true,
+        },
+      ],
+      [
+        'glycolic acid',
+        {
+          name: 'Glycolic Acid',
+          aliases: [],
+          category: 'active',
+          rating: 'good',
+          pregnancySafe: true,
+          comedogenic: 0,
+          functions: ['exfoliation'],
+          conflicts: ['Retinol'],
+          synergies: [],
+          skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+          uvFilterGeneration: null,
+          minEffectivePct: 4,
+          maxSafePct: null,
+          typicalConcentration: '',
+          fungalAcneSafe: true,
+          endocrineDisruptor: false,
+          carcinogenFlag: false,
+          allergenFlag: false,
+          description: '',
+          notes: '',
+          source: 'test',
+          tier: 1,
+          verified: true,
+        },
+      ],
+    ]),
+}));
+
+function makeAnalysis(overrides: Partial<AnalysisResult> = {}): AnalysisResult {
+  return {
+    id: 'analysis',
+    date: new Date().toISOString(),
+    productType: 'serum',
+    productTypeRu: 'Сыворотка',
+    rawComposition: '',
+    overallScore: 7,
+    algorithmVerdict: '',
+    ingredients: [],
+    scales: [],
+    comedogenic: [],
+    warnings: [],
+    conflicts: [],
+    synergies: [],
+    hasMarketingDoses: false,
+    marketingIngredients: [],
+    marketingDoseCount: 0,
+    comedogenicIndex: 0,
+    ...overrides,
+  } as AnalysisResult;
+}
+
+function makeBagItem(name: string, ingredients: CosmeticBagItem['ingredients']): CosmeticBagItem {
+  return {
+    id: name,
+    name,
+    productType: 'serum',
+    ingredients,
+    addedAt: new Date().toISOString(),
+    timeOfDay: 'both',
+  };
+}
+
+describe('comparisonService', () => {
+  it('compares products by active support and goal-driven actions', () => {
+    const productA = makeBagItem('Retinol Serum', [
+      { name: 'Retinol', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false },
+      { name: 'Ceramide NP', position: 1, rating: 'good', functions: [], concentration: '', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Acid Serum', [
+      { name: 'Glycolic Acid', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false },
+    ]);
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: {
+        archetype: 'retinol',
+        archetypeLabelRu: 'Ретиноловая сыворотка',
+        oneLiner: '',
+        actions: [
+          { axis: 'anti_aging', labelRu: 'Антивозрастной уход', strength: 3, contributors: ['Retinol'] },
+          { axis: 'barrier', labelRu: 'Восстановление барьера', strength: 2, contributors: ['Ceramide NP'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+      concentrationAnalysis: {
+        detected: [],
+        keyActives: [
+          {
+            name: 'Retinol',
+            concentrationLabel: '0.5%',
+            source: 'declared_by_brand',
+            confidence: 'high',
+            verdict: 'above_effective_threshold',
+            note: 'Процент заявлен брендом.',
+            minEffectivePct: 0.1,
+            estimatedPctValue: 0.5,
+          },
+          {
+            name: 'Ceramide NP',
+            concentrationLabel: '1%',
+            source: 'declared_by_brand',
+            confidence: 'high',
+            verdict: 'above_effective_threshold',
+            note: 'Процент заявлен брендом.',
+            minEffectivePct: 0.1,
+            estimatedPctValue: 1,
+          },
+        ],
+        confidenceScore: 1,
+      },
+    });
+
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      overallScore: 6,
+      productProfile: {
+        archetype: 'acid',
+        archetypeLabelRu: 'Кислотная сыворотка',
+        oneLiner: '',
+        actions: [
+          { axis: 'exfoliation', labelRu: 'Обновление', strength: 3, contributors: ['Glycolic Acid'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 0.8,
+      },
+      concentrationAnalysis: {
+        detected: [],
+        keyActives: [
+          {
+            name: 'Glycolic Acid',
+            concentrationLabel: '2%',
+            source: 'declared_by_brand',
+            confidence: 'high',
+            verdict: 'below_likely_threshold',
+            note: 'Процент заявлен брендом, но ниже рабочего уровня.',
+            minEffectivePct: 4,
+            estimatedPctValue: 2,
+          },
+        ],
+        confidenceScore: 1,
+      },
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    expect(result.sideBySide.activeSupport.winner).toBe('A');
+    expect(result.activeEffectiveness.winner).toBe('A');
+    expect(result.goalWinners.some((item) => item.axis === 'anti_aging' && item.winner === 'A')).toBe(true);
+    expect(result.layeringConflicts.some((item) => item.reason.toLowerCase().includes('retinol'))).toBe(true);
+    expect(result.recommendation.winner).toBe('A');
+  });
+
+  it('produces goalVerdicts with rich verdict text', () => {
+    const productA = makeBagItem('Hydra Serum', [
+      { name: 'Hyaluronic Acid', position: 0, rating: 'good', functions: [], concentration: '2%', isMarketing: false },
+      { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Barrier Cream', [
+      { name: 'Ceramide NP', position: 0, rating: 'good', functions: [], concentration: '1%', isMarketing: false },
+      { name: 'Squalane', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+    ]);
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: {
+        archetype: 'hydration',
+        archetypeLabelRu: 'Увлажняющая сыворотка',
+        oneLiner: '',
+        actions: [
+          { axis: 'hydration', labelRu: 'Увлажнение', strength: 3, contributors: ['Hyaluronic Acid'] },
+          { axis: 'brightening', labelRu: 'Осветление', strength: 2, contributors: ['Niacinamide'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: {
+        archetype: 'barrier',
+        archetypeLabelRu: 'Барьерный крем',
+        oneLiner: '',
+        actions: [
+          { axis: 'barrier', labelRu: 'Барьер', strength: 3, contributors: ['Ceramide NP'] },
+          { axis: 'soothing', labelRu: 'Успокаивающее действие', strength: 1, contributors: ['Squalane'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    // Goal verdicts should be produced
+    expect(result.goalVerdicts.length).toBeGreaterThan(0);
+
+    // Hydration should be won by A
+    const hydrationVerdict = result.goalVerdicts.find(v => v.goal === 'hydration');
+    expect(hydrationVerdict).toBeDefined();
+    expect(hydrationVerdict!.winner).toBe('A');
+    expect(hydrationVerdict!.verdictRu).toContain('Hydra Serum');
+    expect(hydrationVerdict!.verdictRu.length).toBeGreaterThan(20);
+
+    // Barrier should be won by B
+    const barrierVerdict = result.goalVerdicts.find(v => v.goal === 'barrier');
+    expect(barrierVerdict).toBeDefined();
+    expect(barrierVerdict!.winner).toBe('B');
+    expect(barrierVerdict!.verdictRu).toContain('Barrier Cream');
+
+    // EN verdicts should also be populated
+    expect(hydrationVerdict!.verdictEn.length).toBeGreaterThan(10);
+    expect(hydrationVerdict!.labelEn).toBe('Hydration');
+  });
+
+  it('detects pattern-based goals from ingredient names', () => {
+    const productA = makeBagItem('Anti-Pigment Serum', [
+      { name: 'Arbutin', position: 0, rating: 'good', functions: [], concentration: '2%', isMarketing: false },
+      { name: 'Tranexamic Acid', position: 1, rating: 'good', functions: [], concentration: '3%', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Basic Moisturizer', [
+      { name: 'Glycerin', position: 0, rating: 'good', functions: [], concentration: '10%', isMarketing: false },
+    ]);
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: {
+        archetype: 'brightening',
+        archetypeLabelRu: 'Осветляющая сыворотка',
+        oneLiner: '',
+        actions: [
+          { axis: 'brightening', labelRu: 'Осветление', strength: 3, contributors: ['Arbutin'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: {
+        archetype: 'hydration',
+        archetypeLabelRu: 'Увлажняющий крем',
+        oneLiner: '',
+        actions: [
+          { axis: 'hydration', labelRu: 'Увлажнение', strength: 2, contributors: ['Glycerin'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    // Pattern-based hyperpigmentation goal should be detected
+    const hyperVerdict = result.goalVerdicts.find(v => v.goal === 'hyperpigmentation');
+    expect(hyperVerdict).toBeDefined();
+    expect(hyperVerdict!.winner).toBe('A');
+    expect(hyperVerdict!.contributorsA.length).toBeGreaterThan(0);
+  });
+
+  it('bestFor array provides quick-reference goal mapping', () => {
+    const productA = makeBagItem('Product A', [
+      { name: 'Niacinamide', position: 0, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Product B', [
+      { name: 'Centella Asiatica', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false },
+    ]);
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: {
+        archetype: 'serum',
+        archetypeLabelRu: 'Сыворотка',
+        oneLiner: '',
+        actions: [
+          { axis: 'brightening', labelRu: 'Осветление', strength: 3, contributors: ['Niacinamide'] },
+          { axis: 'sebum_control', labelRu: 'Контроль себума', strength: 2, contributors: ['Niacinamide'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: {
+        archetype: 'serum',
+        archetypeLabelRu: 'Сыворотка',
+        oneLiner: '',
+        actions: [
+          { axis: 'soothing', labelRu: 'Успокаивающее действие', strength: 3, contributors: ['Centella'] },
+          { axis: 'barrier', labelRu: 'Барьер', strength: 2, contributors: ['Centella'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    // bestFor should have entries for non-tie goals
+    expect(result.bestFor.length).toBeGreaterThan(0);
+
+    // A should be best for brightening
+    const brightBest = result.bestFor.find(b => b.goal === 'brightening');
+    expect(brightBest?.winner).toBe('A');
+
+    // B should be best for soothing
+    const soothingBest = result.bestFor.find(b => b.goal === 'soothing');
+    expect(soothingBest?.winner).toBe('B');
+  });
+
+  it('summary text uses goal-based language when products differ by goals', () => {
+    const productA = makeBagItem('Hydra Plus', [
+      { name: 'Hyaluronic Acid', position: 0, rating: 'good', functions: [], concentration: '2%', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Calm Serum', [
+      { name: 'Centella Asiatica', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false },
+    ]);
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: {
+        archetype: 'hydration',
+        archetypeLabelRu: '',
+        oneLiner: '',
+        actions: [
+          { axis: 'hydration', labelRu: 'Увлажнение', strength: 3, contributors: ['Hyaluronic Acid'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: {
+        archetype: 'soothing',
+        archetypeLabelRu: '',
+        oneLiner: '',
+        actions: [
+          { axis: 'soothing', labelRu: 'Успокаивающее действие', strength: 3, contributors: ['Centella'] },
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 1,
+      },
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    // Summary should mention both products and their strengths
+    expect(result.summary).toContain('Hydra Plus');
+    expect(result.summary).toContain('Calm Serum');
+  });
+
+  it('goal verdicts cover all action-based goals with proper structure', () => {
+    const productA = makeBagItem('Multi-Action A', [
+      { name: 'Retinol', position: 0, rating: 'good', functions: [], concentration: '0.3%', isMarketing: false },
+      { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Multi-Action B', [
+      { name: 'Ceramide NP', position: 0, rating: 'good', functions: [], concentration: '1%', isMarketing: false },
+      { name: 'Glycolic Acid', position: 1, rating: 'good', functions: [], concentration: '8%', isMarketing: false },
+    ]);
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: {
+        archetype: 'serum', archetypeLabelRu: '', oneLiner: '',
+        actions: [
+          { axis: 'anti_aging', labelRu: 'Антивозрастной уход', strength: 3, contributors: ['Retinol'] },
+          { axis: 'brightening', labelRu: 'Осветление', strength: 2, contributors: ['Niacinamide'] },
+          { axis: 'sebum_control', labelRu: 'Контроль себума', strength: 2, contributors: ['Niacinamide'] },
+        ],
+        flags: [], bestFor: [], avoidIf: [], concentrationConfidence: 1,
+      },
+    });
+
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: {
+        archetype: 'serum', archetypeLabelRu: '', oneLiner: '',
+        actions: [
+          { axis: 'barrier', labelRu: 'Барьер', strength: 3, contributors: ['Ceramide NP'] },
+          { axis: 'exfoliation', labelRu: 'Отшелушивание', strength: 3, contributors: ['Glycolic Acid'] },
+        ],
+        flags: [], bestFor: [], avoidIf: [], concentrationConfidence: 1,
+      },
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    // Each goal verdict should have all required fields
+    for (const verdict of result.goalVerdicts) {
+      expect(verdict.goal).toBeTruthy();
+      expect(verdict.labelRu).toBeTruthy();
+      expect(verdict.labelEn).toBeTruthy();
+      expect(verdict.verdictRu.length).toBeGreaterThan(5);
+      expect(verdict.verdictEn.length).toBeGreaterThan(5);
+      expect(['A', 'B', 'Tie']).toContain(verdict.winner);
+      expect(verdict.strengthA).toBeGreaterThanOrEqual(0);
+      expect(verdict.strengthB).toBeGreaterThanOrEqual(0);
+      expect(verdict.strengthA).toBeLessThanOrEqual(3);
+      expect(verdict.strengthB).toBeLessThanOrEqual(3);
+    }
+
+    // All action-based goals should be present
+    const goals = result.goalVerdicts.map(v => v.goal);
+    expect(goals).toContain('anti_aging');
+    expect(goals).toContain('brightening');
+    expect(goals).toContain('barrier');
+    expect(goals).toContain('exfoliation');
+  });
+
+  it('produces tie verdicts when both products are equal on a goal', () => {
+    const productA = makeBagItem('Serum A', [
+      { name: 'Niacinamide', position: 0, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+    ]);
+    const productB = makeBagItem('Serum B', [
+      { name: 'Niacinamide', position: 0, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+    ]);
+
+    const makeProfile = () => ({
+      archetype: 'serum', archetypeLabelRu: '', oneLiner: '',
+      actions: [
+        { axis: 'brightening' as const, labelRu: 'Осветление', strength: 2 as const, contributors: ['Niacinamide'] },
+      ],
+      flags: [], bestFor: [], avoidIf: [], concentrationConfidence: 1,
+    });
+
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: makeProfile(),
+    });
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: makeProfile(),
+    });
+
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+
+    const brightVerdict = result.goalVerdicts.find(v => v.goal === 'brightening');
+    expect(brightVerdict).toBeDefined();
+    expect(brightVerdict!.winner).toBe('Tie');
+    expect(brightVerdict!.strengthA).toBe(brightVerdict!.strengthB);
+  });
+});

@@ -19,6 +19,7 @@ import {
   clearCache as clearCosingCache
 } from './cosingResolver';
 import { IngredientDBEntry, IngredientCategory } from "../data/ingredientsDatabase";
+import { normalizeIngredientName } from "../data/ingestRegistry";
 
 // ---- In-memory cache is now handled by cosingResolver ----
 
@@ -38,7 +39,8 @@ export function clearCache() {
 export function resolveIngredientsByNamesSync(
   rawNames: string[],
 ): Map<string, IngredientDBEntry> {
-  return cosingResolveSync(rawNames) as unknown as Map<string, IngredientDBEntry>;
+  const normalizedNames = rawNames.map(n => normalizeIngredientName(n)).filter(n => n.length > 0);
+  return cosingResolveSync(normalizedNames) as unknown as Map<string, IngredientDBEntry>;
 }
 
 /**
@@ -49,7 +51,8 @@ export async function resolveIngredientsByNames(
   rawNames: string[],
 ): Promise<Map<string, IngredientDBEntry>> {
   // Delegate to local COSING resolver — no Supabase needed!
-  return cosingResolveByNames(rawNames);
+  const normalizedNames = rawNames.map(n => normalizeIngredientName(n)).filter(n => n.length > 0);
+  return cosingResolveByNames(normalizedNames);
 }
 
 // ---------------------------------------------------------------------------
@@ -88,7 +91,8 @@ export function searchIngredientFuzzy(
 export function findIngredientByName(
   name: string,
 ): Promise<IngredientDBEntry | null> {
-  return cosingFindByName(name);
+  const searchName = normalizeIngredientName(name);
+  return cosingFindByName(searchName);
 }
 
 // ---------------------------------------------------------------------------

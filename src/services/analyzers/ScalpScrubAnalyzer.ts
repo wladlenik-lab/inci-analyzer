@@ -12,6 +12,8 @@
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildHairVerdict, createHairVerdictList } from "./hairVerdictBuilder";
 
 export interface ScalpScrubAnalysisInput {
   ingredients: Ingredient[];
@@ -31,7 +33,8 @@ const PHYSICAL_ABRASIVES = [
   "apricot seed powder", "prunus armeniaca seed powder",
   "walnut shell powder", "juglans regia shell powder",
   "bamboo powder", "bambusa vulgaris",
-  "pumice", "volcanic ash"
+  "pumice", "volcanic ash",
+  "charcoal powder", "charcoal", "activated charcoal"
 ];
 
 const CHEMICAL_EXFOLIANTS = [
@@ -151,10 +154,10 @@ function detectRedFlags(analysis: ReturnType<typeof analyzeScrub>, profile: User
 }
 
 function generateVerdict(analysis: ReturnType<typeof analyzeScrub>) {
-  const parts: string[] = [];
-  if (analysis.physicalAbrasives.length > 0) parts.push(`${analysis.physicalAbrasives.length} физических абразивов.`);
-  if (analysis.chemicalExfoliants.length > 0) parts.push(`${analysis.chemicalExfoliants.length} химических эксфолиантов.`);
-  if (analysis.cleansingSurfactants.length > 0) parts.push(`${analysis.cleansingSurfactants.length} моющих ПАВ.`);
+  const parts = createHairVerdictList()
+    .addWhen(analysis.physicalAbrasives.length > 0, `${analysis.physicalAbrasives.length} физических абразивов.`)
+    .addWhen(analysis.chemicalExfoliants.length > 0, `${analysis.chemicalExfoliants.length} химических эксфолиантов.`)
+    .addWhen(analysis.cleansingSurfactants.length > 0, `${analysis.cleansingSurfactants.length} моющих ПАВ.`);
 
   const category = analysis.harshnessLevel === "high" ? "Интенсивный скраб для кожи головы" : "Мягкий скраб для кожи головы";
   const oneLiner = analysis.chemicalExfoliants.length > 0 && analysis.physicalAbrasives.length > 0
@@ -163,20 +166,21 @@ function generateVerdict(analysis: ReturnType<typeof analyzeScrub>) {
       ? "Химический пилинг для кожи головы"
       : "Физический скраб для кожи головы";
 
-  const bestFor = ["Глубокое очищение", "Отшелушивание"];
-  if (analysis.chemicalExfoliants.some(e => e.includes("salicylic"))) bestFor.push("Жирная кожа / перхоть");
-  if (analysis.soothing.length > 0) bestFor.push("Успокоение после скрабинга");
+  const bestFor = createHairVerdictList("Глубокое очищение", "Отшелушивание")
+    .addWhen(analysis.chemicalExfoliants.some(e => e.includes("salicylic")), "Жирная кожа / перхоть")
+    .addWhen(analysis.soothing.length > 0, "Успокоение после скрабинга");
 
-  const avoidIf = ["Открытые раны", "Сильное раздражение"];
-  if (analysis.harshnessLevel === "high") avoidIf.push("Чувствительная кожа");
+  const avoidIf = createHairVerdictList("Открытые раны", "Сильное раздражение")
+    .addWhen(analysis.harshnessLevel === "high", "Чувствительная кожа");
 
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Скраб для глубокого очищения кожи головы.",
-    bestFor,
-    avoidIf
-  };
+  return buildHairVerdict({
+    scenario: { category, oneLiner },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: "Скраб для глубокого очищения кожи головы.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Глубокое очищение", "Отшелушивание"],
+  });
 }
 
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
@@ -185,12 +189,12 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
   const { ingredients, profile } = input;
   const analysis = analyzeScrub(ingredients);
 
-  const overallScore = Math.round(
-    analysis.exfoliationScore * 0.35 +
-    analysis.cleansingScore * 0.25 +
-    analysis.soothingScore * 0.20 +
-    analysis.moisturizingScore * 0.20
-  );
+  const overallScore = calculateScoreFromManifest('scalp_scrub', 'default', [
+    { id: 'exfoliation', score: analysis.exfoliationScore },
+    { id: 'cleansing', score: analysis.cleansingScore },
+    { id: 'soothing', score: analysis.soothingScore },
+    { id: 'moisturizing', score: analysis.moisturizingScore },
+  ]).overallScore;
 
   const redFlags = detectRedFlags(analysis, profile);
   const verdict = generateVerdict(analysis);

@@ -37,7 +37,6 @@ const mockProfile = {
   concentrationUnit: 'percent' as const,
   showConflicts: false,
   theme: 'light' as const,
-  notificationsEnabled: true,
 };
 
 const mockProductProfile: ProductProfile = {
@@ -96,6 +95,18 @@ describe('ProductProfileCard', () => {
     expect(screen.queryByText('brightening')).toBeNull();
     expect(screen.queryByText('exfoliation')).toBeNull();
     expect(screen.queryByText('sun_protection')).toBeNull();
+  });
+
+  it('shows weak actions when they have positive continuous weight', () => {
+    const profileWithWeakAction = {
+      ...mockProductProfile,
+      actions: [{ axis: 'anti_aging', labelRu: 'Антивозрастной', strength: 0, weight: 0.3, contributors: ['Adenosine'] }] as ProductAction[],
+    };
+
+    render(<ProductProfileCard profile={profileWithWeakAction} />);
+
+    expect(screen.getByText('Антивозрастной')).toBeTruthy();
+    expect(screen.getByText('●○○')).toBeTruthy();
   });
 
   it('displays feature flags', () => {

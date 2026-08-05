@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, Sparkles } from "lucide-react";
-import { useTranslation } from "../i18n";
+import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from "../i18n";
 import { useAppStore } from "../store";
 import { searchIngredientFuzzy, advancedSearchIngredients, SearchFilters } from "../services/ingredientDbService";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
@@ -242,7 +242,7 @@ export function SearchScreen() {
                         : "bg-surface border-border-main text-text-secondary"
                     )}
                   >
-                    {cat}
+                    {ingredientCategoryLabel(profile.language, cat)}
                   </button>
                 ))}
               </div>
@@ -292,7 +292,7 @@ export function SearchScreen() {
                           key={f}
                           className="px-1.5 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-sans"
                         >
-                          {f}
+                          {ingredientFunctionLabel(profile.language, f)}
                         </span>
                       ))}
                       {ing.functions.length > 3 && (

@@ -18,6 +18,9 @@ export {
 export {
   getCurrentWeatherData,
   getSeasonalWeatherSync,
+  getUvIndex,
+  estimateSeasonalUvIndex,
+  clearWeatherCache,
   type WeatherData,
 } from './weatherService';
 

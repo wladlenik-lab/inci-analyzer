@@ -1,21 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { seedAppState, baseSeedState, waitForAppBoot } from './helpers';
 
 test.describe('Critical Path 8: PWA & Offline Behavior', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem('inci-analyzer-storage', JSON.stringify({
-        state: {
-          onboardingCompleted: true,
-          privacyAccepted: true,
-          privacyVersion: '1.0',
-          privacyAcceptedDate: new Date().toISOString(),
-          profile: { language: 'ru' },
-          history: []
-        }
-      }));
-    });
-    await page.reload();
+    // Seed onboarding-completed state (versioned envelope, race-proof).
+    await seedAppState(page, baseSeedState());
   });
 
   test('should have PWA manifest link', async ({ page }) => {
@@ -36,11 +25,21 @@ test.describe('Critical Path 8: PWA & Offline Behavior', () => {
   test('should show offline banner when network is offline', async ({ page, context }) => {
     await page.goto('/');
 
-    // Simulate offline
+    // The webServer runs `npm run dev`, where the service worker is NOT
+    // registered (main.tsx registers it only in PROD). Reloading while
+    // offline therefore fails with ERR_INTERNET_DISCONNECTED, so we rely on
+    // the `offline` event instead: OfflineBanner (useOnlineStatus) listens to
+    // it directly and renders without a navigation.
+    //
+    // Wait for a FULL boot first: cutting the network while lazy chunks are
+    // still importing crashes the app into the ErrorBoundary ("Importing a
+    // module script failed") instead of showing the banner — seen on the
+    // slower mobile projects.
+    await waitForAppBoot(page);
     await context.setOffline(true);
 
-    // Check offline banner appears
-    await expect(page.locator('text=офлайн')).toBeVisible({ timeout: 5000 });
+    // Banner copy: 'Нет сети — приложение работает в офлайн-режиме'.
+    await expect(page.getByText(/офлайн-режиме|Нет сети/)).toBeVisible({ timeout: 5000 });
 
     // Restore online
     await context.setOffline(false);

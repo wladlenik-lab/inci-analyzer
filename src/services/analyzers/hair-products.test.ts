@@ -37,8 +37,7 @@ const defaultProfile: UserProfile = {
   scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system',
-  notificationsEnabled: true, haptics: true,
+  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
   appLockEnabled: false, appLockPinHash: '',
 };
 
@@ -200,6 +199,38 @@ describe('Hair Product Analyzers — Real Products', () => {
       });
       expect(result).toBeDefined();
     });
+
+    it('keeps soothing dandruff shampoo honest without antifungal support', () => {
+      const dandruffProfile: UserProfile = {
+        ...defaultProfile,
+        scalpType: 'dandruff',
+        hairConcerns: ['dandruff'],
+      };
+      const result = analyzeShampoo({
+        ingredients: buildIngredients(['Water', 'Sodium Cocoyl Isethionate', 'Cocamidopropyl Betaine', 'Aloe Vera', 'Panthenol']),
+        dbMap: buildDbMap(['Water', 'Sodium Cocoyl Isethionate', 'Cocamidopropyl Betaine', 'Aloe Vera', 'Panthenol']),
+        profile: dandruffProfile,
+      });
+
+      expect(result.verdict.detailedExplanation.toLowerCase()).toContain('anti-dandruff');
+      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('anti-dandruff');
+    });
+
+    it('recognizes anti-dandruff shampoo when antifungal actives are present', () => {
+      const dandruffProfile: UserProfile = {
+        ...defaultProfile,
+        scalpType: 'dandruff',
+        hairConcerns: ['dandruff'],
+      };
+      const result = analyzeShampoo({
+        ingredients: buildIngredients(['Water', 'Ketoconazole', 'Piroctone Olamine', 'Cocamidopropyl Betaine']),
+        dbMap: buildDbMap(['Water', 'Ketoconazole', 'Piroctone Olamine', 'Cocamidopropyl Betaine']),
+        profile: dandruffProfile,
+      });
+
+      expect(result.verdict.category.toLowerCase()).toContain('anti-dandruff');
+      expect(result.verdict.oneLiner.toLowerCase()).toContain('противогриб');
+    });
   });
 
   describe('ConditionerAnalyzer', () => {
@@ -280,6 +311,37 @@ describe('Hair Product Analyzers — Real Products', () => {
       const proteinFlag = result.redFlags.find(r => r.title?.includes('протеин'));
       expect(proteinFlag).toBeDefined();
     });
+
+    it('labels protein-led conditioner as repair-focused instead of generic hydration', () => {
+      const result = analyzeConditioner({
+        ingredients: buildIngredients(['Water', 'Behentrimonium Methosulfate', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Citric Acid']),
+        dbMap: buildDbMap(['Water', 'Behentrimonium Methosulfate', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Citric Acid']),
+        profile: defaultProfile,
+      });
+
+      expect(result.verdict.category.toLowerCase()).toContain('восстанавлива');
+      expect(result.verdict.oneLiner.toLowerCase()).toContain('поврежден');
+    });
+
+    it('downgrades humectant-heavy conditioner in very humid weather', () => {
+      const result = analyzeConditioner({
+        ingredients: buildIngredients(['Water', 'Behentrimonium Chloride', 'Glycerin', 'Panthenol', 'Aloe Vera', 'Sorbitol', 'Sodium Hyaluronate']),
+        dbMap: buildDbMap(['Water', 'Behentrimonium Chloride', 'Glycerin', 'Panthenol', 'Aloe Vera', 'Sorbitol', 'Sodium Hyaluronate']),
+        profile: defaultProfile,
+        weatherData: {
+          tempF: 86,
+          tempC: 30,
+          humidity: 90,
+          dewPoint: 78,
+          dewPointAnalysis: analyzeDewPoint(86, 90),
+          location: 'Test',
+          source: 'api',
+        },
+      });
+
+      expect(result.verdict.category.toLowerCase()).toContain('климат');
+      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('погод');
+    });
   });
 
   describe('HairMaskAnalyzer', () => {
@@ -291,6 +353,34 @@ describe('Hair Product Analyzers — Real Products', () => {
       });
       expect(result).toBeDefined();
       expect(result.verdict.category).toBeDefined();
+    });
+
+    it('does not present rich nourishing mask as full repair without protein-lipid support', () => {
+      const lowPorosityProfile: UserProfile = {
+        ...defaultProfile,
+        hairPorosity: 'low',
+      };
+      const result = analyzeHairMask({
+        ingredients: buildIngredients(['Water', 'Shea Butter', 'Mango Butter', 'Cupuacu Butter', 'Coconut Oil', 'Babassu Oil', 'Argan Oil', 'Glycerin']),
+        dbMap: buildDbMap(['Water', 'Shea Butter', 'Mango Butter', 'Cupuacu Butter', 'Coconut Oil', 'Babassu Oil', 'Argan Oil', 'Glycerin']),
+        profile: lowPorosityProfile,
+      });
+
+      expect(result.verdict.category.toLowerCase()).toContain('питатель');
+      expect(result.verdict.detailedExplanation.toLowerCase()).toContain('не равна');
+      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('repair');
+      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('buildup');
+    });
+
+    it('recognizes repair mask when proteins and ceramides are present', () => {
+      const result = analyzeHairMask({
+        ingredients: buildIngredients(['Water', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Ceramide NP', 'Cholesterol', 'Glycerin']),
+        dbMap: buildDbMap(['Water', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Ceramide NP', 'Cholesterol', 'Glycerin']),
+        profile: defaultProfile,
+      });
+
+      expect(result.verdict.category.toLowerCase()).toContain('repair');
+      expect(result.verdict.oneLiner.toLowerCase()).toContain('поврежден');
     });
   });
 
@@ -318,37 +408,39 @@ describe('Hair Product Analyzers — Real Products', () => {
     });
 
     // ─── Goal-Driven Scoring Tests (Phase 2 Audit) ───
-    it('hair_treatment goal gets high score for concentrated growth actives (+10 bonus)', () => {
+    it('clinical hair treatment scores above supportive serum when evidence is stronger', () => {
       const result = analyzeHairSerum({
-        ingredients: buildIngredients(['Water', 'Caffeine', 'Arginine', 'Niacinamide', 'Panthenol']),
-        dbMap: buildDbMap(['Water', 'Caffeine', 'Arginine', 'Niacinamide', 'Panthenol']),
+        ingredients: buildIngredients(['Water', 'Aminexil', 'Caffeine', 'Arginine', 'Panthenol']),
+        dbMap: buildDbMap(['Water', 'Aminexil', 'Caffeine', 'Arginine', 'Panthenol']),
         profile: defaultProfile,
       });
-      // Treatment products get higher growth weight (0.45) and treatment bonus (+10)
       expect(result.overallScore).toBeGreaterThanOrEqual(5);
+      expect(/курс|tritment|тритмент|Леч|Клинически/i.test(result.verdict.category)).toBe(true);
+      expect(result.verdict.oneLiner.toLowerCase()).toContain('против выпадения');
     });
 
-    it('hair_serum goal gets lower score for basic conditioning', () => {
+    it('supportive serum without growth actives keeps growth dimension low', () => {
       const result = analyzeHairSerum({
-        ingredients: buildIngredients(['Water', 'Dimethicone', 'Cyclopentasiloxane', 'Fragrance']),
-        dbMap: buildDbMap(['Water', 'Dimethicone', 'Cyclopentasiloxane', 'Fragrance']),
+        ingredients: buildIngredients(['Water', 'Glycerin', 'Panthenol', 'Niacinamide']),
+        dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Niacinamide']),
         profile: defaultProfile,
       });
-      expect(result.overallScore).toBeGreaterThanOrEqual(0);
+      const growthDimension = result.dimensions.find(d => d.id === 'growth_stimulation');
+      expect(growthDimension?.score || 0).toBeLessThan(30);
+      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('стимуляции роста');
     });
 
-    it('applies higher growth weight for treatment goal vs serum', () => {
+    it('clinical treatment outranks supportive scalp serum', () => {
       const treatmentResult = analyzeHairSerum({
-        ingredients: buildIngredients(['Water', 'Caffeine', 'Arginine', 'Niacinamide']),
-        dbMap: buildDbMap(['Water', 'Caffeine', 'Arginine', 'Niacinamide']),
+        ingredients: buildIngredients(['Water', 'Aminexil', 'Caffeine', 'Arginine', 'Panthenol']),
+        dbMap: buildDbMap(['Water', 'Aminexil', 'Caffeine', 'Arginine', 'Panthenol']),
         profile: defaultProfile,
       });
       const serumResult = analyzeHairSerum({
-        ingredients: buildIngredients(['Water', 'Dimethicone', 'Glycerin', 'Panthenol']),
-        dbMap: buildDbMap(['Water', 'Dimethicone', 'Glycerin', 'Panthenol']),
+        ingredients: buildIngredients(['Water', 'Niacinamide', 'Panthenol', 'Glycerin', 'Green Tea']),
+        dbMap: buildDbMap(['Water', 'Niacinamide', 'Panthenol', 'Glycerin', 'Green Tea']),
         profile: defaultProfile,
       });
-      // Treatment should score higher due to 0.45 growth weight + 10 bonus
       expect(treatmentResult.overallScore).toBeGreaterThan(serumResult.overallScore);
     });
   });
@@ -394,6 +486,32 @@ describe('Hair Product Analyzers — Real Products', () => {
       // Check that humectantAnalysis with weather context is present
       expect(result.typeSpecificProfile).toBeDefined();
     });
+
+    it('downgrades humectant-heavy leave-in in very humid weather versus dry weather', () => {
+      const humidResult = analyzeLeaveIn({
+        ingredients: buildIngredients(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        profile: defaultProfile,
+        weatherData: {
+          tempF: 86, tempC: 30, humidity: 90, dewPoint: 78,
+          dewPointAnalysis: analyzeDewPoint(86, 90),
+          location: 'Test', source: 'api',
+        },
+      });
+      const dryResult = analyzeLeaveIn({
+        ingredients: buildIngredients(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        profile: defaultProfile,
+        weatherData: {
+          tempF: 40, tempC: 4, humidity: 40, dewPoint: 20,
+          dewPointAnalysis: analyzeDewPoint(40, 40),
+          location: 'Test', source: 'api',
+        },
+      });
+
+      expect(humidResult.overallScore).toBeLessThan(dryResult.overallScore);
+      expect(humidResult.verdict.oneLiner.toLowerCase()).toContain('влаж');
+    });
   });
 
   describe('ScalpCareAnalyzer', () => {
@@ -405,6 +523,41 @@ describe('Hair Product Analyzers — Real Products', () => {
       });
       expect(result).toBeDefined();
       expect(result.verdict.category).toBeDefined();
+    });
+
+    it('anti-dandruff scenario rewards antimicrobial actives over soothing-only formula', () => {
+      const dandruffProfile = { ...defaultProfile, scalpType: 'dandruff' as const, hairConcerns: ['dandruff' as const] };
+      const therapeutic = analyzeScalpCare({
+        ingredients: buildIngredients(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
+        dbMap: buildDbMap(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
+        profile: dandruffProfile,
+      });
+      const soothingOnly = analyzeScalpCare({
+        ingredients: buildIngredients(['Water', 'Aloe Vera', 'Panthenol', 'Glycerin']),
+        dbMap: buildDbMap(['Water', 'Aloe Vera', 'Panthenol', 'Glycerin']),
+        profile: dandruffProfile,
+      });
+
+      expect(therapeutic.overallScore).toBeGreaterThan(soothingOnly.overallScore);
+      const soothingAntimicrobial = soothingOnly.dimensions.find(d => d.id === 'antimicrobial');
+      expect(soothingAntimicrobial?.score || 0).toBe(0);
+      expect(soothingOnly.verdict.avoidIf.join(' ').toLowerCase()).toContain('anti-dandruff');
+    });
+
+    it('sensitive scalp scenario rewards soothing barrier support over harsh reset formula', () => {
+      const sensitiveProfile = { ...defaultProfile, scalpType: 'sensitive' as const };
+      const soothing = analyzeScalpCare({
+        ingredients: buildIngredients(['Water', 'Aloe Vera', 'Panthenol', 'Allantoin', 'Glycerin']),
+        dbMap: buildDbMap(['Water', 'Aloe Vera', 'Panthenol', 'Allantoin', 'Glycerin']),
+        profile: sensitiveProfile,
+      });
+      const harsh = analyzeScalpCare({
+        ingredients: buildIngredients(['Water', 'Salicylic Acid', 'Glycolic Acid', 'Menthol', 'Fragrance']),
+        dbMap: buildDbMap(['Water', 'Salicylic Acid', 'Glycolic Acid', 'Menthol', 'Fragrance']),
+        profile: sensitiveProfile,
+      });
+
+      expect(soothing.overallScore).toBeGreaterThan(harsh.overallScore);
     });
   });
 
@@ -418,6 +571,20 @@ describe('Hair Product Analyzers — Real Products', () => {
       expect(result).toBeDefined();
       expect(result.verdict.category).toBeDefined();
     });
+
+    it('keeps meaningful verdict fallback when UV evidence is weak', () => {
+      const ingredients = ['Water', 'Glycerin'];
+      const result = analyzeHairSPF({
+        ingredients: buildIngredients(ingredients),
+        dbMap: buildDbMap(ingredients),
+        profile: defaultProfile,
+      });
+
+      expect(result.verdict.detailedExplanation.length).toBeGreaterThan(0);
+      expect(result.verdict.detailedExplanation.toLowerCase()).not.toContain('undefined');
+      expect(result.verdict.bestFor).toEqual(['Защита от солнца', 'Пляж', 'Плавание']);
+      expect(result.verdict.avoidIf).toContain('Интенсивное UV-A воздействие (возможно выцветание)');
+    });
   });
 
   describe('StylingAnalyzer', () => {
@@ -429,6 +596,19 @@ describe('Hair Product Analyzers — Real Products', () => {
       });
       expect(result).toBeDefined();
       expect(result.verdict.category).toBeDefined();
+    });
+
+    it('falls back to shared default verdict copy for minimal styling formula', () => {
+      const ingredients = ['Water'];
+      const result = analyzeStyling({
+        ingredients: buildIngredients(ingredients),
+        dbMap: buildDbMap(ingredients),
+        profile: defaultProfile,
+      });
+
+      expect(result.verdict.detailedExplanation).toBe('Базовое средство для укладки волос.');
+      expect(result.verdict.bestFor).toEqual(['Укладка', 'Фиксация']);
+      expect(result.verdict.avoidIf).toEqual([]);
     });
   });
 
@@ -442,6 +622,64 @@ describe('Hair Product Analyzers — Real Products', () => {
       expect(result).toBeDefined();
       expect(result.verdict.category).toBeDefined();
     });
+
+    it('preserves scalp-specific base bestFor and avoidIf through shared builder', () => {
+      const ingredients = ['Water', 'Glycerin'];
+      const result = analyzeScalpScrub({
+        ingredients: buildIngredients(ingredients),
+        dbMap: buildDbMap(ingredients),
+        profile: defaultProfile,
+      });
+
+      expect(result.verdict.detailedExplanation).toBe('Скраб для глубокого очищения кожи головы.');
+      expect(result.verdict.bestFor).toEqual(['Глубокое очищение', 'Отшелушивание']);
+      expect(result.verdict.avoidIf).toEqual(['Открытые раны', 'Сильное раздражение']);
+    });
+  });
+});
+
+describe('HairSerumAnalyzer — Goal Stability', () => {
+  it('does not downgrade treatment-like scalp serum only because the INCI is longer', () => {
+    const focusedCompact = [
+      'Water',
+      'Caffeine',
+      'Biotin',
+      'Arginine',
+      'Zinc PCA',
+      'Propanediol',
+      'Panthenol',
+    ];
+    const focusedLong = [
+      ...focusedCompact,
+      'Glycerin',
+      'Butylene Glycol',
+      'Phenoxyethanol',
+      'Ethylhexylglycerin',
+      'Citric Acid',
+      'Disodium EDTA',
+      'Sodium Benzoate',
+      'Potassium Sorbate',
+      'Hydroxyethylcellulose',
+      'PEG-40 Hydrogenated Castor Oil',
+      'Caprylyl Glycol',
+      '1,2-Hexanediol',
+      'Acrylates/C10-30 Alkyl Acrylate Crosspolymer',
+    ];
+
+    const compactResult = analyzeHairSerum({
+      ingredients: buildIngredients(focusedCompact),
+      dbMap: buildDbMap(focusedCompact),
+      profile: oilyScalpProfile,
+    });
+    const longResult = analyzeHairSerum({
+      ingredients: buildIngredients(focusedLong),
+      dbMap: buildDbMap(focusedLong),
+      profile: oilyScalpProfile,
+    });
+
+    expect(compactResult.verdict.category.toLowerCase()).toContain('тритмент');
+    expect(longResult.verdict.category.toLowerCase()).toContain('тритмент');
+    expect(Math.abs(compactResult.overallScore - longResult.overallScore)).toBeLessThanOrEqual(12);
   });
 });
 

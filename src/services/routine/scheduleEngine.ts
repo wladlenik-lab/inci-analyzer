@@ -1,0 +1,851 @@
+/**
+ * scheduleEngine.ts — детерминированный движок «Косметичка-наставник».
+ *
+ * buildRoutinePlan(input) собирает из СОБСТВЕННЫХ средств пользователя:
+ *  - AM/PM-слоты по целям карточки (getGoalSlots из goalSynergy);
+ *  - недельную частотную матрицу (ретиноиды PM ≤3 р/нед, кислоты/энзимы
+ *    2–3 р/нед и не в один вечер с ретинолом, витамин C утром, дни
+ *    восстановления при высокой чувствительности);
+ *  - разбор конфликтов (портированы из routineProfileAnalysis.CONFLICT_PAIRS),
+ *    беременности и UV (входной параметр, weatherService не вызывается).
+ *
+ * Функция чистая: одинаковый вход → одинаковый выход.
+ */
+
+import type { CosmeticBagItem, CosmeticGoal, ProductType } from "../../types";
+import { getGoalSlots, validateGoalCombo, type GoalSlot } from "../../data/goalSynergy";
+import { classifyBag, EXFOLIANT_TAGS, PREGNANCY_UNSAFE_TAGS } from "./ingredientTags";
+import { RETINOID_PATTERNS } from "../retinoids";
+import { checkSpfGuard } from "./spfGuard";
+import type {
+  ActiveTag,
+  PlanMessage,
+  PlanSlot,
+  RoutinePlan,
+  RoutinePlanInput,
+  SlotReason,
+  WeeklyDayPlan,
+} from "./types";
+
+export const MENTOR_I18N = "cosmeticBag.mentor";
+
+/** i18n-ключи дней недели (переиспользуем существующие cosmeticBag.day*). */
+export const DAY_KEYS = [
+  "cosmeticBag.dayMon",
+  "cosmeticBag.dayTue",
+  "cosmeticBag.dayWed",
+  "cosmeticBag.dayThu",
+  "cosmeticBag.dayFri",
+  "cosmeticBag.daySat",
+  "cosmeticBag.daySun",
+] as const;
+
+export type EveningKind = WeeklyDayPlan["eveningKind"];
+
+/** Типы продуктов, участвующие в уходе за лицом (волосы — вне плана). */
+const FACE_TYPES = new Set<ProductType>([
+  "cleanser",
+  "toner",
+  "serum",
+  "cream",
+  "mask",
+  "spf",
+  "eye_cream",
+  "essence",
+  "ampoule",
+  "other",
+]);
+
+/** Словарь GOAL_PLANS-активов → теги движка. */
+const ACTIVE_NAME_TO_TAG: Record<string, ActiveTag> = {
+  "ascorbic acid": "vitamin_c",
+  "vitamin c": "vitamin_c",
+  retinol: "retinoid",
+  tretinoin: "retinoid",
+  adapalene: "retinoid",
+  "salicylic acid": "bha",
+  "azelaic acid": "azelaic",
+  niacinamide: "niacinamide",
+  "hyaluronic acid": "hyaluronic",
+  panthenol: "panthenol",
+  arbutin: "arbutin",
+  "tranexamic acid": "tranexamic",
+  peptide: "peptide",
+  ceramide: "ceramide",
+  cholesterol: "ceramide",
+  madecassoside: "centella",
+  centella: "centella",
+};
+
+/** Активы, которые применяются только вечером. */
+const PM_ONLY_TAGS: ReadonlySet<ActiveTag> = new Set<ActiveTag>(["retinoid", "aha", "bha", "enzyme"]);
+
+/** Активы, допустимые ежедневно (в неконтрольные дни). */
+const DAILY_SAFE_TAGS: ReadonlySet<ActiveTag> = new Set<ActiveTag>(["niacinamide", "tea_tree"]);
+
+/** Порядок типов внутри фазы (меньше = раньше). */
+const TYPE_RANK: Record<string, number> = {
+  cleansing_oil: 0,
+  cleanser: 1,
+  toner: 2,
+  essence: 3,
+  ampoule: 4,
+  serum: 5,
+  exfoliant: 5,
+  eye_cream: 6,
+  cream: 7,
+  mask: 8,
+  spf: 9,
+};
+
+/** Ранги синтетических типов по фазам. */
+function slotRank(slotType: string, phase: "am" | "pm"): number {
+  if (phase === "am" && slotType === "spf") return 9;
+  return TYPE_RANK[slotType] ?? 99;
+}
+
+interface EngineSlot {
+  slotKey: string;
+  timeOfDay: "am" | "pm";
+  productType: ProductType;
+  wantedTags: ActiveTag[];
+  goals: CosmeticGoal[];
+  required: boolean;
+  /** Слот принимает любой тип продукта (например, pm:exfoliant). */
+  flexibleType: boolean;
+  /** Создан по инвентарю, а не по целям (не порождает missingSlot). */
+  synthetic: boolean;
+  rank: number;
+  /** Стабильный порядковый номер создания — для детерминированной сортировки. */
+  createdIdx: number;
+}
+
+interface InternalContext {
+  warnings: PlanMessage[];
+  tips: PlanMessage[];
+  tagsByItem: Map<string, ActiveTag[]>;
+  candidates: CosmeticBagItem[];
+  excluded: Map<string, string>; // itemId → причина (i18n-ключ)
+  overrides: Record<string, string>;
+  sensitivity: "low" | "medium" | "high";
+}
+
+// ---------------------------------------------------------------------------
+// Недельная матрица: какие вечера под какие активы
+// ---------------------------------------------------------------------------
+
+/**
+ * Тип каждого из 7 вечеров (Пн..Вс).
+ * - Ретиноиды: ≤3 вечеров/нед; при sensitivity=high — лесенка (2 вечера).
+ * - Эксфолианты: 2–3 р/нед и НИКОГДА в один вечер с ретинолом.
+ * - При sensitivity=high — на 1–2 дня больше восстановления.
+ */
+export function getWeekNightKinds(sensitivity: "low" | "medium" | "high"): EveningKind[] {
+  if (sensitivity === "high") {
+    // Пн/Чт — ретинол (лесенка), Вт/Сб — кислоты/энзимы, Ср/Вс — восстановление
+    return ["retinoid", "exfoliant", "rest", "retinoid", "support", "exfoliant", "rest"];
+  }
+  // Пн/Ср/Пт — ретинол, Вт/Чт/Сб — кислоты/энзимы, Вс — восстановление
+  return ["retinoid", "exfoliant", "retinoid", "exfoliant", "retinoid", "exfoliant", "rest"];
+}
+
+// ---------------------------------------------------------------------------
+// Подготовка кандидатов
+// ---------------------------------------------------------------------------
+
+function timeOfDayFits(item: CosmeticBagItem, phase: "am" | "pm"): boolean {
+  return item.timeOfDay === phase || item.timeOfDay === "both";
+}
+
+function prepareCandidates(input: RoutinePlanInput, tagsByItem: Map<string, ActiveTag[]>): InternalContext {
+  const ctx: InternalContext = {
+    warnings: [],
+    tips: [],
+    tagsByItem,
+    candidates: [],
+    excluded: new Map(),
+    overrides: input.overrides ?? {},
+    sensitivity: input.profile.sensitivity,
+  };
+
+  const allergies = (input.profile.allergies ?? []).map((a) => a.toLowerCase()).filter(Boolean);
+
+  for (const item of input.bag) {
+    if (item.archived || item.isPlaceholder) continue;
+    if (!FACE_TYPES.has(item.productType)) continue;
+
+    const tags = tagsByItem.get(item.id) ?? [];
+
+    // Беременность: unsafe-теги (ретиноиды, гидрохинон, высокие BHA, BPO) вне плана.
+    if (input.profile.pregnancy) {
+      const unsafe = tags.filter((t) => PREGNANCY_UNSAFE_TAGS.includes(t));
+      if (unsafe.length > 0) {
+        ctx.excluded.set(item.id, `${MENTOR_I18N}.pregnancyExcluded`);
+        ctx.warnings.push({
+          key: `${MENTOR_I18N}.pregnancyExcluded`,
+          params: { product: item.name, actives: unsafe.join(", ") },
+          severity: "critical",
+        });
+        continue;
+      }
+    }
+
+    // Аллергии профиля.
+    if (allergies.length > 0) {
+      const hit = (item.ingredients ?? []).find((ing) =>
+        allergies.some((a) => ing.name.toLowerCase().includes(a)),
+      );
+      if (hit) {
+        ctx.excluded.set(item.id, `${MENTOR_I18N}.allergyExcluded`);
+        ctx.warnings.push({
+          key: `${MENTOR_I18N}.allergyExcluded`,
+          params: { product: item.name, ingredient: hit.name },
+          severity: "critical",
+        });
+        continue;
+      }
+    }
+
+    ctx.candidates.push(item);
+  }
+
+  return ctx;
+}
+
+// ---------------------------------------------------------------------------
+// Слоты
+// ---------------------------------------------------------------------------
+
+function expandGoalSlots(goals: CosmeticGoal[]): EngineSlot[] {
+  const { required, optional } = getGoalSlots(goals);
+  const merged: GoalSlot[] = [...required, ...optional];
+  const slots: EngineSlot[] = [];
+  let createdIdx = 0;
+
+  for (const gs of merged) {
+    const mappedTags: ActiveTag[] = [];
+    for (const active of gs.actives) {
+      const tag = ACTIVE_NAME_TO_TAG[active.toLowerCase()];
+      if (tag && !mappedTags.includes(tag)) mappedTags.push(tag);
+    }
+
+    if (mappedTags.length > 0) {
+      // Активный слот разворачивается в под-слот на каждый актив.
+      for (const tag of mappedTags) {
+        slots.push({
+          slotKey: `${gs.timeOfDay}:${gs.productType}:${tag}`,
+          timeOfDay: gs.timeOfDay,
+          productType: gs.productType,
+          wantedTags: [tag],
+          goals: [...gs.goals],
+          required: gs.required,
+          flexibleType: false,
+          synthetic: false,
+          rank: slotRank(gs.productType, gs.timeOfDay),
+          createdIdx: createdIdx++,
+        });
+      }
+    } else {
+      slots.push({
+        slotKey: `${gs.timeOfDay}:${gs.productType}`,
+        timeOfDay: gs.timeOfDay,
+        productType: gs.productType,
+        wantedTags: [],
+        goals: [...gs.goals],
+        required: gs.required,
+        flexibleType: false,
+        synthetic: false,
+        rank: slotRank(gs.productType, gs.timeOfDay),
+        createdIdx: createdIdx++,
+      });
+    }
+  }
+
+  return slots;
+}
+
+/** Синтетические слоты по инвентарю: гидрофильное масло + эксфолиант. */
+function addSyntheticPmSlots(slots: EngineSlot[], ctx: InternalContext): void {
+  let createdIdx = 1000;
+
+  const hasCleansingOil = ctx.candidates.some((i) => (ctx.tagsByItem.get(i.id) ?? []).includes("cleansing_oil"));
+  if (hasCleansingOil) {
+    slots.push({
+      slotKey: "pm:cleansing_oil",
+      timeOfDay: "pm",
+      productType: "cleanser",
+      wantedTags: ["cleansing_oil"],
+      goals: [],
+      required: false,
+      flexibleType: false,
+      synthetic: true,
+      rank: slotRank("cleansing_oil", "pm"),
+      createdIdx: createdIdx++,
+    });
+  }
+
+  const hasExfoliant = ctx.candidates.some((i) =>
+    (ctx.tagsByItem.get(i.id) ?? []).some((t) => EXFOLIANT_TAGS.includes(t)),
+  );
+  if (hasExfoliant) {
+    slots.push({
+      slotKey: "pm:exfoliant",
+      timeOfDay: "pm",
+      productType: "serum",
+      wantedTags: [...EXFOLIANT_TAGS],
+      goals: [],
+      required: false,
+      flexibleType: true,
+      synthetic: true,
+      rank: slotRank("exfoliant", "pm"),
+      createdIdx: createdIdx++,
+    });
+  }
+}
+
+/** Поддерживающие слоты для ежедневных активов, не закрытых целями. */
+function addSupportSlots(
+  slots: EngineSlot[],
+  assignedItemIds: Set<string>,
+  ctx: InternalContext,
+  amHasVitaminC: () => boolean,
+): void {
+  let createdIdx = 2000;
+  for (const item of ctx.candidates) {
+    if (assignedItemIds.has(item.id)) continue;
+    const tags = ctx.tagsByItem.get(item.id) ?? [];
+    const dailyTag = tags.find((t) => DAILY_SAFE_TAGS.has(t));
+    if (!dailyTag) continue;
+    if (!timeOfDayFits(item, "pm") && !timeOfDayFits(item, "am")) continue;
+
+    // Витамин C предпочтительно утром; ниацинамид с ним в один слот не ставим.
+    let phase: "am" | "pm" = "pm";
+    if (item.timeOfDay === "am") {
+      phase = "am";
+      if (dailyTag === "niacinamide" && amHasVitaminC()) {
+        ctx.warnings.push({
+          key: `${MENTOR_I18N}.conflictVitCNiacinamide`,
+          params: { product: item.name },
+          severity: "warning",
+        });
+      }
+    }
+
+    slots.push({
+      slotKey: `${phase}:serum:${dailyTag}:${item.id}`,
+      timeOfDay: phase,
+      productType: item.productType,
+      wantedTags: [dailyTag],
+      goals: [],
+      required: false,
+      flexibleType: true,
+      synthetic: true,
+      rank: slotRank("serum", phase),
+      createdIdx: createdIdx++,
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Матчинг средств
+// ---------------------------------------------------------------------------
+
+function scoreCandidate(
+  item: CosmeticBagItem,
+  slot: EngineSlot,
+  ctx: InternalContext,
+  hasExfoliantSlot: boolean,
+  hasCleansingOilSlot: boolean,
+): number | null {
+  if (!timeOfDayFits(item, slot.timeOfDay)) return null;
+  const tags = ctx.tagsByItem.get(item.id) ?? [];
+  let score = 0;
+
+  if (slot.wantedTags.length > 0) {
+    const overlap = slot.wantedTags.filter((t) => tags.includes(t)).length;
+    // Активный слот принимает ТОЛЬКО средство с совпадающим тегом
+    // (flexibleType разрешает лишь другой тип продукта, не другой актив).
+    if (overlap === 0) return null;
+    score += overlap * 3;
+  }
+
+  if (item.productType === slot.productType) {
+    score += slot.wantedTags.length > 0 ? 1 : 4;
+  } else if (slot.wantedTags.length === 0) {
+    // Типовой слот без активов требует совпадения типа.
+    return null;
+  }
+
+  // Анти-смещение: эксфолианты и гидрофильное масло не должны занимать
+  // «обычные» слоты очищения, для них есть свои слоты.
+  if (slot.slotKey === `${slot.timeOfDay}:cleanser`) {
+    if (hasExfoliantSlot && tags.some((t) => EXFOLIANT_TAGS.includes(t))) score -= 5;
+    if (hasCleansingOilSlot && tags.includes("cleansing_oil")) score -= 5;
+  }
+
+  return score;
+}
+
+/** Детерминированный порядок кандидатов: position → addedAt → id. */
+function sortCandidatesDeterministically(items: CosmeticBagItem[]): CosmeticBagItem[] {
+  return [...items].sort((a, b) => {
+    const pa = a.position ?? 999;
+    const pb = b.position ?? 999;
+    if (pa !== pb) return pa - pb;
+    if (a.addedAt !== b.addedAt) return a.addedAt < b.addedAt ? -1 : 1;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+}
+
+function pickBest(
+  slot: EngineSlot,
+  used: Set<string>,
+  ctx: InternalContext,
+  hasExfoliantSlot: boolean,
+  hasCleansingOilSlot: boolean,
+): CosmeticBagItem | null {
+  let best: CosmeticBagItem | null = null;
+  let bestScore = -Infinity;
+
+  for (const item of sortCandidatesDeterministically(ctx.candidates)) {
+    if (used.has(item.id)) continue;
+    const score = scoreCandidate(item, slot, ctx, hasExfoliantSlot, hasCleansingOilSlot);
+    if (score === null) continue;
+    // Кандидаты уже отсортированы детерминированно — берём первый максимум.
+    if (score > bestScore) {
+      best = item;
+      bestScore = score;
+    }
+  }
+
+  return best;
+}
+
+function resolveOverride(
+  slot: EngineSlot,
+  ctx: InternalContext,
+  used: Set<string>,
+): CosmeticBagItem | null {
+  const itemId = ctx.overrides[slot.slotKey];
+  if (!itemId) return null;
+  const item = ctx.candidates.find((i) => i.id === itemId);
+  // Override игнорируется (с warning), если средство: не найдено среди
+  // кандидатов, не подходит фазе по timeOfDay или уже занято другим слотом.
+  // Тихое принятие дублировало бы средство в am/pm и weekly.
+  if (!item || !timeOfDayFits(item, slot.timeOfDay) || used.has(item.id)) {
+    ctx.warnings.push({
+      key: `${MENTOR_I18N}.overrideIgnored`,
+      params: { slot: slot.slotKey },
+      severity: "warning",
+    });
+    return null;
+  }
+  return item;
+}
+
+// ---------------------------------------------------------------------------
+// Сборка фазы (AM или PM)
+// ---------------------------------------------------------------------------
+
+function buildPhaseSlots(
+  phase: "am" | "pm",
+  allSlots: EngineSlot[],
+  ctx: InternalContext,
+  bagHasExfoliant: boolean,
+  bagHasCleansingOil: boolean,
+): PlanSlot[] {
+  const phaseSlots = allSlots
+    .filter((s) => s.timeOfDay === phase)
+    .sort((a, b) => a.rank - b.rank || a.createdIdx - b.createdIdx);
+
+  // Анти-смещение считается по всей косметичке, а не по слотам фазы:
+  // эксфолиант/масло не должны занимать обычный cleanser-слот ни в AM, ни в PM.
+  const hasExfoliantSlot = bagHasExfoliant;
+  const hasCleansingOilSlot = bagHasCleansingOil;
+  const used = new Set<string>();
+  const assigned: Array<{ slot: EngineSlot; item: CosmeticBagItem | null; overridden: boolean }> = [];
+
+  // Pass 1: активные/специальные слоты (с wantedTags) — им нужнее дефицитные средства.
+  const activeSlots = phaseSlots.filter((s) => s.wantedTags.length > 0);
+  const typeSlots = phaseSlots.filter((s) => s.wantedTags.length === 0);
+
+  for (const slot of activeSlots) {
+    const overriddenItem = resolveOverride(slot, ctx, used);
+    let item = overriddenItem;
+    if (!item) {
+      item = pickBest(slot, used, ctx, hasExfoliantSlot, hasCleansingOilSlot);
+    }
+    if (item) used.add(item.id);
+    assigned.push({ slot, item, overridden: Boolean(overriddenItem) });
+  }
+
+  for (const slot of typeSlots) {
+    const overriddenItem = resolveOverride(slot, ctx, used);
+    let item = overriddenItem;
+    if (!item) {
+      item = pickBest(slot, used, ctx, hasExfoliantSlot, hasCleansingOilSlot);
+    }
+    if (item) used.add(item.id);
+    assigned.push({ slot, item, overridden: Boolean(overriddenItem) });
+  }
+
+  const frequency = computeFrequencyHints(ctx.sensitivity);
+
+  return assigned
+    .sort((a, b) => a.slot.rank - b.slot.rank || a.slot.createdIdx - b.slot.createdIdx)
+    .map((entry, idx) => toPlanSlot(entry.slot, entry.item, entry.overridden, idx, ctx, frequency));
+}
+
+function computeFrequencyHints(sensitivity: "low" | "medium" | "high"): Record<string, number> {
+  const kinds = getWeekNightKinds(sensitivity);
+  return {
+    retinoid: kinds.filter((k) => k === "retinoid").length,
+    exfoliant: kinds.filter((k) => k === "exfoliant").length,
+    support: kinds.filter((k) => k !== "rest").length,
+  };
+}
+
+function toPlanSlot(
+  slot: EngineSlot,
+  item: CosmeticBagItem | null,
+  overridden: boolean,
+  order: number,
+  ctx: InternalContext,
+  frequency: Record<string, number>,
+): PlanSlot {
+  const reasons: SlotReason[] = [];
+
+  if (item) {
+    const tags = ctx.tagsByItem.get(item.id) ?? [];
+    if (overridden) {
+      reasons.push({ key: `${MENTOR_I18N}.reasonOverride`, params: { product: item.name } });
+    } else {
+      reasons.push({
+        key: `${MENTOR_I18N}.reasonChosen`,
+        params: { product: item.name, goals: slot.goals.join(", ") },
+      });
+    }
+    const matchedTag = slot.wantedTags.find((t) => tags.includes(t));
+    if (matchedTag) {
+      reasons.push({
+        key: `${MENTOR_I18N}.reasonActive`,
+        params: { product: item.name, active: matchedTag },
+      });
+    }
+    const freqKey = slot.slotKey.includes(":retinoid")
+      ? "retinoid"
+      : slot.slotKey === "pm:exfoliant" || slot.wantedTags.some((t) => EXFOLIANT_TAGS.includes(t))
+        ? "exfoliant"
+        : DAILY_SAFE_TAGS.has(slot.wantedTags[0] ?? "")
+          ? "support"
+          : null;
+    if (freqKey) {
+      reasons.push({
+        key: `${MENTOR_I18N}.reasonFrequency`,
+        params: { product: item.name, timesPerWeek: frequency[freqKey] },
+      });
+    }
+
+    return { slotKey: slot.slotKey, order, item, reasons, tags };
+  }
+
+  // Средство не найдено — «что докупить»: только для несинтетических слотов,
+  // которые обязательны либо требуют конкретный актив.
+  const shouldEmitMissing = !slot.synthetic && (slot.required || slot.wantedTags.length > 0);
+  const missingSlot = shouldEmitMissing
+    ? { type: slot.productType, wantedActives: [...slot.wantedTags] }
+    : undefined;
+  if (missingSlot) {
+    reasons.push(
+      slot.wantedTags.length > 0
+        ? {
+            key: `${MENTOR_I18N}.reasonMissing`,
+            params: { type: slot.productType, actives: slot.wantedTags.join(", ") },
+          }
+        : { key: `${MENTOR_I18N}.reasonMissingPlain`, params: { type: slot.productType } },
+    );
+  }
+
+  return { slotKey: slot.slotKey, order, missingSlot, reasons, tags: [...slot.wantedTags] };
+}
+
+// ---------------------------------------------------------------------------
+// Недельная матрица
+// ---------------------------------------------------------------------------
+
+type NightCategory = "retinoid" | "exfoliant" | "peptide" | "copper" | "support" | "daily" | "base";
+
+function categorizePmItem(tags: ActiveTag[]): NightCategory {
+  if (tags.includes("retinoid")) return "retinoid";
+  if (tags.some((t) => EXFOLIANT_TAGS.includes(t))) return "exfoliant";
+  if (tags.includes("copper")) return "copper";
+  if (tags.includes("peptide")) return "peptide";
+  if (tags.some((t) => DAILY_SAFE_TAGS.has(t))) return "support";
+  return "daily";
+}
+
+const NIGHT_ALLOW: Record<EveningKind, NightCategory[]> = {
+  retinoid: ["retinoid", "support", "peptide", "daily"],
+  exfoliant: ["exfoliant", "support", "daily"],
+  support: ["support", "peptide", "copper", "daily"],
+  rest: [],
+};
+
+const NIGHT_NOTE_KEY: Record<EveningKind, string> = {
+  retinoid: `${MENTOR_I18N}.noteRetinoidNight`,
+  exfoliant: `${MENTOR_I18N}.noteExfoliantNight`,
+  support: `${MENTOR_I18N}.noteSupportNight`,
+  rest: `${MENTOR_I18N}.restDayNote`,
+};
+
+function buildWeekly(
+  amSlots: PlanSlot[],
+  pmSlots: PlanSlot[],
+  ctx: InternalContext,
+): WeeklyDayPlan[] {
+  const kinds = getWeekNightKinds(ctx.sensitivity);
+
+  // AM-база: каждый день одинаковая (витамин C предпочтительно утром).
+  const amIds = amSlots.filter((s) => s.item).map((s) => s.item!.id);
+
+  // PM: базовые шаги + активы по категориям.
+  const pmBase: string[] = [];
+  const pmActives: Array<{ id: string; category: NightCategory }> = [];
+  let creamId: string | null = null;
+
+  // Категоризация идёт ПО ТЕГАМ средства, а не по ключу слота: эксфолиант
+  // в toner-слоте всё равно остаётся эксфолиантом и не попадает в ретиноловые
+  // вечера; к «базе» относятся только нейтральные категории.
+  const CONTROLLED: NightCategory[] = ["retinoid", "exfoliant", "peptide", "copper", "support"];
+
+  for (const slot of pmSlots) {
+    if (!slot.item) continue;
+    const tags = ctx.tagsByItem.get(slot.item.id) ?? [];
+    if (slot.slotKey === "pm:cream") {
+      creamId = slot.item.id;
+      continue;
+    }
+    const category = categorizePmItem(tags);
+    if (CONTROLLED.includes(category)) {
+      pmActives.push({ id: slot.item.id, category });
+    } else {
+      pmBase.push(slot.item.id);
+    }
+  }
+
+  return kinds.map((kind, idx) => {
+    const allowed = NIGHT_ALLOW[kind];
+    // День восстановления: активный слот пуст — только базовые шаги.
+    const actives = kind === "rest" ? [] : pmActives.filter((a) => allowed.includes(a.category)).map((a) => a.id);
+
+    // База → активы → крем (активы всегда до крема).
+    const pm = [...pmBase, ...actives];
+    if (creamId) pm.push(creamId);
+
+    return {
+      dayKey: DAY_KEYS[idx],
+      am: [...amIds],
+      pm,
+      eveningKind: kind,
+      restDay: kind === "rest",
+      note: { key: NIGHT_NOTE_KEY[kind], severity: "info" as const },
+    };
+  });
+}
+
+/** Валидация конфликтов на готовой матрице (последняя линия защиты). */
+function validateWeeklyConflicts(weekly: WeeklyDayPlan[], ctx: InternalContext): void {
+  for (const day of weekly) {
+    const tags = day.pm.flatMap((id) => ctx.tagsByItem.get(id) ?? []);
+    const has = (t: ActiveTag) => tags.includes(t);
+
+    if (has("retinoid") && tags.some((t) => EXFOLIANT_TAGS.includes(t))) {
+      ctx.warnings.push({ key: `${MENTOR_I18N}.conflictRetinoidExfoliant`, severity: "warning" });
+    }
+    if (has("peptide") && tags.some((t) => EXFOLIANT_TAGS.includes(t))) {
+      ctx.warnings.push({ key: `${MENTOR_I18N}.conflictPeptideExfoliant`, severity: "warning" });
+    }
+    if (has("copper") && has("vitamin_c")) {
+      ctx.warnings.push({ key: `${MENTOR_I18N}.conflictCopperVitC`, severity: "warning" });
+    }
+    if (has("benzoyl_peroxide") && has("retinoid")) {
+      ctx.warnings.push({ key: `${MENTOR_I18N}.conflictBpoRetinoid`, severity: "critical" });
+    }
+  }
+
+  // Витамин C + ниацинамид в одной фазе (AM).
+  for (const day of weekly) {
+    const amTags = day.am.flatMap((id) => ctx.tagsByItem.get(id) ?? []);
+    if (amTags.includes("vitamin_c") && amTags.includes("niacinamide")) {
+      ctx.warnings.push({ key: `${MENTOR_I18N}.conflictVitCNiacinamide`, severity: "warning" });
+      break;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Конфликты «цели карточки vs добавленное средство»
+// ---------------------------------------------------------------------------
+
+/**
+ * Сила ретиноида по концентрации: рецептурные формы (третиноин, адапален)
+ * всегда считаем «высокой концентрацией».
+ */
+function retinoidStrength(item: CosmeticBagItem): number {
+  let max = 0;
+  for (const ing of item.ingredients ?? []) {
+    const name = ing.name.toLowerCase();
+    if (!RETINOID_PATTERNS.some((p) => p.test(name))) continue;
+    if (/tretinoin|adapalene|tazarotene/.test(name)) return 1;
+    const m = String(ing.concentration ?? "").match(/(\d+(?:[.,]\d+)?)/);
+    if (m) max = Math.max(max, parseFloat(m[1].replace(",", ".")));
+  }
+  return max;
+}
+
+/**
+ * Проверяет косметичку против целей карточки: если пользователь добавил в
+ * «успокоение/восстановление барьера» ретиноид или кислоты, наставник
+ * предупреждает, что цели разнятся. Высокая концентрация ретиноида — critical.
+ */
+function addGoalConflictWarnings(
+  input: RoutinePlanInput,
+  ctx: InternalContext,
+  tagsByItem: Map<string, ActiveTag[]>,
+): void {
+  const hasCalmGoal = input.goals.some((g) => g === "soothing" || g === "barrier_repair");
+  if (!hasCalmGoal) return;
+
+  for (const item of ctx.candidates) {
+    const tags = tagsByItem.get(item.id) ?? [];
+    if (tags.includes("retinoid")) {
+      ctx.warnings.push({
+        key: `${MENTOR_I18N}.goalConflictRetinoid`,
+        params: { product: item.name },
+        severity: retinoidStrength(item) >= 0.5 ? "critical" : "warning",
+      });
+    } else if (tags.some((t) => EXFOLIANT_TAGS.includes(t))) {
+      ctx.warnings.push({
+        key: `${MENTOR_I18N}.goalConflictExfoliant`,
+        params: { product: item.name },
+        severity: "warning",
+      });
+    }
+  }
+}
+
+/** Публичный маппинг имени актива из GOAL_PLANS → тег движка (для UI-экскурса). */
+export function tagForActiveName(name: string): ActiveTag | undefined {
+  return ACTIVE_NAME_TO_TAG[name.toLowerCase()];
+}
+
+// ---------------------------------------------------------------------------
+// Главная функция
+// ---------------------------------------------------------------------------
+
+export function buildRoutinePlan(input: RoutinePlanInput): RoutinePlan {
+  const tagsByItem = classifyBag(input.bag);
+  const ctx = prepareCandidates(input, tagsByItem);
+
+  // Валидация комбинации целей (не блокирует сборку — UI решает раньше).
+  // Пустой набор целей — карточка ещё не настроена, валидировать нечего:
+  // экран встретит пользователя интро-блоком, а не предупреждением.
+  if (input.goals.length > 0) {
+    const goalValidation = validateGoalCombo(input.goals);
+    if (!goalValidation.valid) {
+      ctx.warnings.push({ key: goalValidation.reasonKey, severity: "warning" });
+    }
+  }
+
+  // Конфликты целей карточки с добавленными средствами (ретинол в «успокоении» и т.п.).
+  addGoalConflictWarnings(input, ctx, tagsByItem);
+
+  // --- Слоты ---
+  const slots = expandGoalSlots(input.goals);
+  addSyntheticPmSlots(slots, ctx);
+
+  const bagHasExfoliant = ctx.candidates.some((i) =>
+    (ctx.tagsByItem.get(i.id) ?? []).some((t) => EXFOLIANT_TAGS.includes(t)),
+  );
+  const bagHasCleansingOil = ctx.candidates.some((i) =>
+    (ctx.tagsByItem.get(i.id) ?? []).includes("cleansing_oil"),
+  );
+
+  const amSlotsPass1 = buildPhaseSlots("am", slots, ctx, bagHasExfoliant, bagHasCleansingOil);
+  const usedIdsSoFar = new Set<string>(amSlotsPass1.filter((s) => s.item).map((s) => s.item!.id));
+
+  // Поддерживающие слоты: ниацинамид/чайное дерево, не закрытые целями.
+  const amHasVitaminC = () => amSlotsPass1.some((s) => (s.tags ?? []).includes("vitamin_c"));
+  addSupportSlots(slots, usedIdsSoFar, ctx, amHasVitaminC);
+
+  // PM собирается после AM, чтобы учитывать занятые средства при необходимости;
+  // однако одно средство МОЖЕТ работать в обеих фазах (гель, тонер, крем).
+  const pmSlots = buildPhaseSlots("pm", slots, ctx, bagHasExfoliant, bagHasCleansingOil);
+  const amSlots = buildPhaseSlots("am", slots, ctx, bagHasExfoliant, bagHasCleansingOil);
+
+  // --- Недельная матрица ---
+  const weekly = buildWeekly(amSlots, pmSlots, ctx);
+  validateWeeklyConflicts(weekly, ctx);
+
+  // --- SPF-страж (UV — входной параметр) ---
+  // Теги берём ТОЛЬКО у активных лицевых кандидатов (ctx.candidates): архивные
+  // и волосяные «SPF»-средства из всей сумки не должны закрывать страж.
+  const candidateTags = new Map<string, ActiveTag[]>(
+    ctx.candidates.map((item) => [item.id, tagsByItem.get(item.id) ?? []]),
+  );
+  ctx.warnings.push(...checkSpfGuard(candidateTags, input.uv));
+
+  // --- Менторские подсказки ---
+  const frequency = computeFrequencyHints(ctx.sensitivity);
+  const pmHasRetinoid = pmSlots.some((s) => s.item && (ctx.tagsByItem.get(s.item.id) ?? []).includes("retinoid"));
+  const pmHasExfoliant = pmSlots.some((s) => s.item && (ctx.tagsByItem.get(s.item.id) ?? []).some((t) => EXFOLIANT_TAGS.includes(t)));
+  const amHasVitC = amSlots.some((s) => s.item && (ctx.tagsByItem.get(s.item.id) ?? []).includes("vitamin_c"));
+  const supportScheduled = [...amSlots, ...pmSlots].some(
+    (s) => s.item && (ctx.tagsByItem.get(s.item.id) ?? []).some((t) => DAILY_SAFE_TAGS.has(t)),
+  );
+
+  if (pmHasRetinoid) {
+    ctx.tips.push({
+      key: `${MENTOR_I18N}.retinoidLadderTip`,
+      params: { timesPerWeek: frequency.retinoid },
+      severity: "info",
+    });
+  }
+  if (pmHasExfoliant) {
+    ctx.tips.push({
+      key: `${MENTOR_I18N}.exfoliantLimitTip`,
+      params: { timesPerWeek: frequency.exfoliant },
+      severity: "info",
+    });
+  }
+  if (amHasVitC) {
+    ctx.tips.push({ key: `${MENTOR_I18N}.vitcMorningTip`, severity: "info" });
+  }
+  if (supportScheduled) {
+    ctx.tips.push({ key: `${MENTOR_I18N}.niacinamideDailyTip`, severity: "info" });
+  }
+  if (ctx.sensitivity === "high") {
+    const restCount = weekly.filter((d) => d.restDay).length;
+    ctx.tips.push({ key: `${MENTOR_I18N}.restDayTip`, params: { count: restCount }, severity: "info" });
+  }
+
+  // Детерминированный порядок сообщений + dedupe по ключу/параметрам.
+  const severityRank: Record<string, number> = { critical: 0, warning: 1, info: 2 };
+  const seen = new Set<string>();
+  const warnings = ctx.warnings
+    .filter((w) => {
+      const key = `${w.key}|${JSON.stringify(w.params ?? {})}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
+
+  return {
+    am: amSlots,
+    pm: pmSlots,
+    weekly,
+    warnings,
+    tips: ctx.tips,
+  };
+}

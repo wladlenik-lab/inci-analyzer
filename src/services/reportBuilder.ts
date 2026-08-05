@@ -18,14 +18,10 @@ import { IngredientDBEntry } from "../data/ingredientsDatabase";
 // aliased so it can be used in these plain report-builder functions.
 import { useTranslation as createTranslator } from "../i18n";
 import { computeProductActions } from "./productActions";
+import { normalizeIngredientFunctions } from "../data/ingestRegistry";
+import { isPregnancyUnsafeIngredient, isRetinoid } from "./retinoids";
 
-function cleanNameLocal(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .replace(/[.,;]+$/, "")
-    .trim();
-}
+import { normalizeIngredientName as cleanNameLocal } from "../data/ingestRegistry";
 
 // ---- Structured report generation ----
 export function generateStructuredReport(
@@ -124,7 +120,7 @@ export function generateStructuredReport(
     { type: "cosmeticBag.reportSkinNormal", concerns: ["hydration", "antioxidant"], unwanted: [] },
   ];
 
-  const allFunctions = ingredients.flatMap((i) => i.functions);
+  const allFunctions = ingredients.flatMap((i) => normalizeIngredientFunctions(i.functions));
   for (const st of skinTypes) {
     const typeKey = st.type.split('.').pop()?.replace('reportSkin', '').toLowerCase() || '';
     
@@ -195,7 +191,9 @@ export function generateProductProfile(
   const flags: ProductFlag[] = [];
   const badOnes = dbMatches.filter((d) => d.rating === "bad");
   const warnOnes = dbMatches.filter((d) => d.rating === "warning");
-  const pregnancyUnsafe = dbMatches.filter((d) => !d.pregnancySafe);
+  const pregnancyUnsafe = ingredients.filter((i) =>
+    isPregnancyUnsafeIngredient(i.name, dbMap.get(cleanNameLocal(i.name))),
+  );
 
   if (badOnes.length > 0) flags.push({ code: "IRRITANTS", labelRu: "cosmeticBag.reportFlagIrritants", tone: "warning" });
   if (warnOnes.length > 0) flags.push({ code: "WARNINGS", labelRu: "cosmeticBag.reportFlagWarnings", tone: "neutral" });
@@ -225,7 +223,9 @@ export function generateProductProfile(
     essence: primaryAction ? `Эссенция: ${primaryAction}` : 'Активная эссенция',
     retinol: 'Ретинол-средство',
   };
-  const archetypeLabel = archetypeMap[productType] || (primaryAction ? `${productType}: ${primaryAction}` : productType);
+  // Unknown product types must not leak the raw type token (e.g. "universal: ...")
+  // into the UI — fall back to the localized primary action or the bare type.
+  const archetypeLabel = archetypeMap[productType] || (primaryAction || productType);
 
   return {
     archetype: archetypeLabel,
@@ -240,7 +240,7 @@ export function generateProductProfile(
 }
 
 function profileBasedBestFor(ingredients: Ingredient[]): string[] {
-  const fns = new Set(ingredients.flatMap((i) => i.functions));
+  const fns = new Set(ingredients.flatMap((i) => normalizeIngredientFunctions(i.functions)));
   const out: string[] = [];
   if (fns.has("anti_acne") || fns.has("sebum_control")) out.push("cosmeticBag.reportBestForOily");
   if (fns.has("hydration") || fns.has("barrier_repair")) out.push("cosmeticBag.reportBestForDry");
@@ -259,7 +259,13 @@ function profileBasedAvoidIf(
     .map((i) => dbMap.get(cleanNameLocal(i.name)))
     .filter(Boolean) as IngredientDBEntry[];
   const out: string[] = [];
-  if (dbMatches.some((d) => !d.pregnancySafe)) out.push("cosmeticBag.reportAvoidPregnancy");
+  if (
+    ingredients.some((i) =>
+      isPregnancyUnsafeIngredient(i.name, dbMap.get(cleanNameLocal(i.name))),
+    )
+  ) {
+    out.push("cosmeticBag.reportAvoidPregnancy");
+  }
   if (dbMatches.some((d) => d.rating === "bad" || d.category === "surfactant"))
     out.push("cosmeticBag.reportAvoidHypersensitive");
   if (dbMatches.some((d) => d.comedogenic && d.comedogenic >= 3)) out.push("cosmeticBag.reportAvoidAcneProne");
@@ -269,13 +275,14 @@ function profileBasedAvoidIf(
 }
 
 // ---- Next steps generation ----
-export function generateNextSteps(ingredients: Ingredient[], productType: string, profile: UserProfile): string[] {
+export function generateNextSteps(ingredients: Ingredient[], productType: string, profile: UserProfile, dbMap?: Map<string, IngredientDBEntry>): string[] {
   const steps: string[] = [];
-  const hasRetinoid = ingredients.some((i) =>
-    i.name.toLowerCase().includes("retinol") ||
-    i.name.toLowerCase().includes("tretinoin") ||
-    i.name.toLowerCase().includes("adapalene"),
-  );
+  
+  // Проверка на ретиноиды с использованием нового модуля
+  const hasRetinoid = ingredients.some((i) => {
+    const dbEntry = dbMap?.get(cleanNameLocal(i.name));
+    return isRetinoid(i.name, dbEntry);
+  });
   const hasAcid = ingredients.some(
     (i) => i.name.toLowerCase().includes("acid") && !i.name.toLowerCase().includes("hyaluronic") && !i.name.toLowerCase().includes("amino"),
   );
@@ -301,7 +308,11 @@ export function generateNextSteps(ingredients: Ingredient[], productType: string
   if (hasNiacinamide) {
     steps.push("cosmeticBag.nextStepNiacinamide");
   }
-  if (profile.pregnancy && ingredients.some((i) => i.name.toLowerCase().includes("retinol"))) {
+  // Проверка на ретиноиды для беременных с использованием нового модуля
+  if (profile.pregnancy && ingredients.some((i) => {
+    const dbEntry = dbMap?.get(cleanNameLocal(i.name));
+    return isRetinoid(i.name, dbEntry);
+  })) {
     steps.push("cosmeticBag.nextStepPregnancyRetinol");
   }
   if (steps.length === 0) {

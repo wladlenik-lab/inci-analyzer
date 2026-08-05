@@ -61,3 +61,10 @@ data/.cache-obf-*.json
 cov*.txt
 test-results.txt
 TASK*.md
+
+# Debug artifacts & agent cache
+.dbg/
+.qoder/
+
+# E2E screenshots (test artifacts)
+e2e-*.png

@@ -12,7 +12,11 @@
 
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { normalizeIngredientName } from "../../data/ingestRegistry";
+import { DetailedProductAnalysis, RedFlag, ProductDimension } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { calculateHeadroomScaledBonus } from "../scoring/calibration";
+import { buildHairVerdict, createHairScenario, createHairVerdictList, selectHairVerdictScenario } from "./hairVerdictBuilder";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -103,10 +107,6 @@ const PH_BALANCERS = [
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==========================================
 
-function normalizeName(name: string): string {
-  return name.toLowerCase().trim();
-}
-
 function findByCategory(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
@@ -115,11 +115,12 @@ function findByCategory(
   const found: Array<{ name: string; category: string; dbEntry?: IngredientDBEntry }> = [];
   
   for (const ing of ingredients) {
-    const normalized = normalizeName(ing.name);
+    const normalized = normalizeIngredientName(ing.name);
     const dbEntry = dbMap.get(normalized);
+    const searchString = (ing.name + ' ' + (dbEntry?.aliases?.join(' ') || '')).toLowerCase();
     
     for (const catItem of categoryList) {
-      if (normalized.includes(catItem.toLowerCase())) {
+      if (searchString.includes(catItem.toLowerCase())) {
         found.push({ name: ing.name, category: catItem, dbEntry });
         break;
       }
@@ -361,69 +362,105 @@ function generateMaskVerdict(
   deepConditioningScore: number,
   nourishmentScore: number,
   proteins: Array<{ name: string }>,
+  ceramides: Array<{ name: string }>,
   butters: Array<{ name: string }>,
+  penetratingOils: Array<{ name: string }>,
+  sealingOils: Array<{ name: string }>,
   humectants: Array<{ name: string }>,
   profile: UserProfile
 ): any {
-  let category: string;
-  let oneLiner: string;
-  let detailedExplanation: string;
-  const bestFor: string[] = [];
-  const avoidIf: string[] = [];
-  
-  // Category
-  if (overallScore >= 85) category = 'Премиум восстанавливающая маска';
-  else if (overallScore >= 70) category = 'Хорошая питательная маска';
-  else if (overallScore >= 55) category = 'Базовая увлажняющая маска';
-  else category = 'Лёгкая маска для поддержания';
-  
-  // One-liner
-  if (repairScore > 80 && deepConditioningScore > 75) {
-    oneLiner = 'Интенсивная восстанавливающая маска для повреждённых волос';
-  } else if (repairScore > 70) {
-    oneLiner = 'Восстанавливающая маска с протеинами';
-  } else if (deepConditioningScore > 75) {
-    oneLiner = 'Глубоко увлажняющая маска для сухих волос';
-  } else if (butters.length > 0) {
-    oneLiner = 'Питательная маска с маслами и баттерами';
-  } else {
-    oneLiner = 'Базовая маска для поддержания здоровья волос';
-  }
-  
-  // Detailed explanation
-  const parts: string[] = [];
+  const bestFor = createHairVerdictList();
+  const avoidIf = createHairVerdictList();
+  const hasStrongRepair = repairScore >= 75 && (proteins.length > 0 || ceramides.length > 0);
+  const isRichNourishing = nourishmentScore >= 78 && (butters.length > 0 || sealingOils.length > 0);
+  const isDeepMoisture = deepConditioningScore >= 78 && humectants.length > 0;
+
+  const scenario = selectHairVerdictScenario([
+    createHairScenario(
+      hasStrongRepair,
+      {
+        category: 'Восстанавливающая маска с repair-опорой',
+        oneLiner: 'Главная сила формулы — поддержка поврежденной длины через протеины и липидное восстановление, а не просто мягкость после смывания.',
+      }
+    ),
+    createHairScenario(
+      isDeepMoisture && !isRichNourishing,
+      {
+        category: 'Глубоко увлажняющая маска для сухой длины',
+        oneLiner: 'Формула прежде всего работает на насыщение волос влагой и более эластичное полотно.',
+      }
+    ),
+    createHairScenario(
+      isRichNourishing,
+      {
+        category: 'Питательная маска для сухих и пористых волос',
+        oneLiner: 'Основная роль формулы — плотное питание и смягчение длины, а не легкий универсальный уход.',
+      }
+    ),
+    createHairScenario(
+      proteins.length > 0,
+      {
+        category: 'Маска с ограниченным repair-фокусом',
+        oneLiner: 'В формуле есть восстанавливающее направление, но она не выглядит максимально сильной mask-реконструкцией.',
+      }
+    ),
+  ], {
+    category: overallScore >= 65 ? 'Сбалансированная маска для регулярного ухода' : 'Базовая маска для поддержания длины',
+    oneLiner: 'Это маска для поддерживающего weekly-care без узкой сильной специализации.',
+  });
+
+  const parts = createHairVerdictList();
   if (proteins.length > 0) {
-    parts.push(`${proteins.length} восстанавливающих протеинов. `);
+    parts.add(`Найдено ${proteins.length} восстанавливающих протеинов/аминокислот, которые поддерживают repair-направление.`);
+  }
+  if (ceramides.length > 0) {
+    parts.add(`${ceramides.length} керамидов и липидных компонентов помогают восстановительному профилю.`);
   }
   if (butters.length > 0) {
-    parts.push(`${butters.length} баттеров для интенсивного питания. `);
+    parts.add(`${butters.length} баттеров дают плотное питание и более тяжелый эмолентный слой.`);
+  }
+  if (penetratingOils.length > 0 || sealingOils.length > 0) {
+    parts.add(`${penetratingOils.length + sealingOils.length} масел поддерживают смягчение и защиту длины.`);
   }
   if (humectants.length > 0) {
-    parts.push(`${humectants.length} увлажняющих агентов. `);
+    parts.add(`${humectants.length} увлажняющих компонентов отвечают за moisture-слой.`);
   }
-  detailedExplanation = parts.join('') + 'Маска предназначена для глубокого ухода 1-2 раза в неделю.';
-  
-  // Best for
-  if (repairScore > 70) bestFor.push('Восстановление повреждений');
-  if (deepConditioningScore > 70) bestFor.push('Глубокое увлажнение');
-  if (butters.length > 1) bestFor.push('Интенсивное питание');
-  if (proteins.length > 2) bestFor.push('Протеиновый уход');
-  
-  // Avoid if
+
+  if (!hasStrongRepair && proteins.length > 0) {
+    parts.add('При этом белковая опора здесь ограниченная, поэтому маску не стоит переоценивать как полноценный интенсивный repair-курс.');
+  }
+  if (isRichNourishing && proteins.length === 0 && ceramides.length === 0) {
+    parts.add('Это важное ограничение: насыщенность по маслам и баттерам не равна реальному восстановлению поврежденных связей.');
+  }
   if (profile.hairThickness === 'fine' && butters.length > 2) {
-    avoidIf.push('Может быть слишком тяжёлой для тонких волос');
+    parts.add('Для тонких волос формула может оказаться тяжеловатой и быстрее съедать объем.');
   }
   if (profile.hairPorosity === 'low' && butters.length > 1) {
-    avoidIf.push('Может накапливаться на волосах с низкой пористостью');
+    parts.add('Для низкой пористости есть риск пленки и накопления, особенно при частом использовании.');
   }
-  
-  return {
-    category,
-    oneLiner,
-    detailedExplanation,
-    bestFor: bestFor.length > 0 ? bestFor : ['Все типы волос'],
-    avoidIf
-  };
+
+  bestFor
+    .addWhen(hasStrongRepair, 'Поврежденные волосы')
+    .addWhen(deepConditioningScore >= 70, 'Глубокое увлажнение длины')
+    .addWhen(isRichNourishing, 'Интенсивное питание и смягчение')
+    .addWhen(proteins.length > 2 || ceramides.length > 0, 'Поддержка ломких и пористых волос')
+    .addWhen(profile.hairPorosity === 'high' && (isRichNourishing || hasStrongRepair), 'Высокая пористость');
+
+  avoidIf
+    .addWhen(profile.hairThickness === 'fine' && butters.length > 2, 'Тонкие волосы без риска утяжеления')
+    .addWhen(profile.hairPorosity === 'low' && butters.length > 1, 'Низкая пористость с быстрым buildup')
+    .addWhen(!hasStrongRepair && (proteins.length > 0 || nourishmentScore >= 75), 'Ожидание полноценного интенсивного repair-эффекта')
+    .addWhen(isRichNourishing, 'Ожидание легкой ежедневной маски без насыщенного остаточного слоя');
+
+  return buildHairVerdict({
+    scenario,
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: 'Базовая маска для поддерживающего ухода за длиной.',
+    detailSuffix: 'Маска предназначена для глубокого ухода 1-2 раза в неделю.',
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ['Все типы волос'],
+  });
 }
 
 function generateMaskNextSteps(
@@ -492,12 +529,46 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
   );
   
   // 3. ОБЩАЯ ОЦЕНКА
-  const overallScore = Math.round(
-    (repairAnalysis.score * 0.30) +
-    (conditioningAnalysis.score * 0.35) +
-    (nourishmentAnalysis.score * 0.25) +
-    (antioxidants.length > 0 ? 10 : 0)
-  );
+  const dimensionsList: ProductDimension[] = [
+    {
+      id: "conditioning",
+      name: "Глубокое увлажнение",
+      score: conditioningAnalysis.score,
+      maxScore: 100,
+      description: `Уровень: ${conditioningAnalysis.hydrationLevel}. ${humectants.length} увлажняющих агентов.`,
+      impact: conditioningAnalysis.score > 70 ? "positive" : "neutral"
+    },
+    {
+      id: "repair",
+      name: "Восстановление",
+      score: repairAnalysis.score,
+      maxScore: 100,
+      description: `${proteins.length} протеинов, ${ceramides.length} керамидов. Уровень: ${repairAnalysis.level}.`,
+      impact: repairAnalysis.score > 60 ? "positive" : "neutral"
+    },
+    {
+      id: "nourishment",
+      name: "Питание",
+      score: nourishmentAnalysis.score,
+      maxScore: 100,
+      description: `${butters.length} баттеров, ${penetratingOils.length + sealingOils.length} масел. Насыщенность: ${nourishmentAnalysis.richness}.`,
+      impact: nourishmentAnalysis.score > 60 ? "positive" : "neutral"
+    }
+  ];
+
+  const { overallScore: baseScore } = calculateScoreFromManifest('hair_mask', 'default', [
+    { id: 'repair', score: repairAnalysis.score },
+    { id: 'conditioning', score: conditioningAnalysis.score },
+    { id: 'nourishment', score: nourishmentAnalysis.score }
+  ]);
+  
+  const protectionBonus = antioxidants.length > 0
+    ? calculateHeadroomScaledBonus(baseScore, antioxidants.length * 2, {
+        maxBonus: 4,
+        headroomFraction: 0.18,
+      })
+    : 0;
+  const overallScore = Math.min(100, baseScore + protectionBonus);
   
   // 4. СОВМЕСТИМОСТЬ
   const porosityFit = calculatePorosityFit(
@@ -529,7 +600,10 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     conditioningAnalysis.score,
     nourishmentAnalysis.score,
     proteins,
+    ceramides,
     butters,
+    penetratingOils,
+    sealingOils,
     humectants,
     profile
   );
@@ -538,30 +612,7 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     productType: "hair_mask",
     overallScore,
     dimensions: [
-      {
-        id: "deep_conditioning",
-        name: "Глубокое увлажнение",
-        score: conditioningAnalysis.score,
-        maxScore: 100,
-        description: `Уровень: ${conditioningAnalysis.hydrationLevel}. ${humectants.length} увлажняющих агентов.`,
-        impact: conditioningAnalysis.score > 70 ? "positive" : "neutral"
-      },
-      {
-        id: "repair",
-        name: "Восстановление",
-        score: repairAnalysis.score,
-        maxScore: 100,
-        description: `${proteins.length} протеинов, ${ceramides.length} керамидов. Уровень: ${repairAnalysis.level}.`,
-        impact: repairAnalysis.score > 60 ? "positive" : "neutral"
-      },
-      {
-        id: "nourishment",
-        name: "Питание",
-        score: nourishmentAnalysis.score,
-        maxScore: 100,
-        description: `${butters.length} баттеров, ${penetratingOils.length + sealingOils.length} масел. Насыщенность: ${nourishmentAnalysis.richness}.`,
-        impact: nourishmentAnalysis.score > 60 ? "positive" : "neutral"
-      },
+      ...dimensionsList,
       {
         id: "protection",
         name: "Защита",
@@ -622,4 +673,3 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     nextSteps: generateMaskNextSteps(profile, processingTime, conditioningAnalysis.hydrationLevel, proteins.length)
   };
 }
-

@@ -5,6 +5,7 @@
  * профили анализа для каждого типа продукта.
  */
 
+import { MetricConfidence, ComedogenicAnalysis, SkinTypeFitAnalysis, EndocrineAnalysis, FungalAcneAnalysis } from '../types';
 
 // ═══════════════════════════════════════════════════════════════
 //  БАЗОВЫЕ ИНТЕРФЕЙСЫ
@@ -600,12 +601,15 @@ export interface DetailedProductAnalysis {
   };
   
   // Новые поля Phase 4
-  concentrationAnalysis?: {
-    detected: any[];
-    keyActives: any[];
-  };
+  concentrationAnalysis?: import('../types').ConcentrationAnalysis;
   phConflicts?: any[];
   archetype?: any;
+  
+  // Универсальные анализы
+  comedogenicAnalysis?: ComedogenicAnalysis;
+  skinTypeFit?: SkinTypeFitAnalysis;
+  endocrine?: EndocrineAnalysis;
+  fungalAcne?: FungalAcneAnalysis;
   
   // Рекомендации
   nextSteps: string[];

@@ -6,6 +6,7 @@ import {
   analyzeCosmeticBagLocally,
   analyzeHistoryShelfLocally,
 } from './localAnalysisService';
+import { getProAnalysis } from './proAnalysisService';
 import type { UserProfile, AnalysisResult, CosmeticBagItem } from '../types';
 
 const mockDb: Record<string, any> = {
@@ -75,7 +76,6 @@ const defaultProfile: UserProfile = {
   showConflicts: true,
   language: 'ru',
   theme: 'system',
-  notificationsEnabled: true,
   haptics: true,
   appLockEnabled: false,
   appLockPinHash: '',
@@ -113,6 +113,17 @@ describe('analyzeProductLocally', () => {
     expect(unmatched.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('should penalize low-confidence unknown compositions in overall score and transparency scale', async () => {
+    const result = await analyzeProductLocally('Xyz123, Abc789, UnknownMagic', 'serum', 'Сыворотка', defaultProfile);
+    const transparencyScale = result.scales.find(scale => scale.id === 'transparency');
+
+    // Ф8: оффлайн-ветка переиспользует computeUniversalOverallScore (один INCI —
+    // один балл, типонезависимо). Полностью неизвестный состав по-прежнему
+    // штрафуется, но базовый универсальный скор даёт 4/10 вместо прежних ≤2.
+    expect(result.overallScore).toBeLessThanOrEqual(4);
+    expect(transparencyScale?.score).toBeLessThanOrEqual(10);
+  });
+
   it('should detect retinoid and add pregnancy warning', async () => {
     const composition = 'Retinol, Water, Glycerin';
     const result = await analyzeProductLocally(composition, 'serum', 'Сыворотка', pregnancyProfile);
@@ -120,10 +131,53 @@ describe('analyzeProductLocally', () => {
     expect(result.nextSteps?.length).toBeGreaterThan(0);
   });
 
+  it('should catch unresolved retinoid names in pregnancy safety fallback', async () => {
+    const composition = 'Retinoic Acid, Water, Glycerin';
+    const result = await analyzeProductLocally(composition, 'serum', 'Сыворотка', pregnancyProfile);
+
+    expect(result.pregnancySafety).toBe('unsafe');
+    expect(result.warnings.join(' ')).toMatch(/беремен.*нельз/i);
+    expect(result.nextSteps?.length).toBeGreaterThan(0);
+  });
+
+  it('should catch hydroquinone in pregnancy safety fallback', async () => {
+    const composition = 'Hydroquinone, Water, Glycerin';
+    const result = await analyzeProductLocally(composition, 'serum', 'Сыворотка', pregnancyProfile);
+
+    expect(result.pregnancySafety).toBe('unsafe');
+    expect(result.pregnancyUnsafeIngredients?.some((name) => /hydroquinone/i.test(name))).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/беремен.*нельз/i);
+  });
+
+  it('should mark salicylic acid as pregnancy unknown (no data)', async () => {
+    const composition = 'Salicylic Acid, Water, Glycerin';
+    const result = await analyzeProductLocally(composition, 'exfoliant', 'Пилинг', pregnancyProfile);
+
+    expect(result.pregnancySafety).toBe('unknown');
+    expect(result.warnings.join(' ')).toMatch(/беремен.*нет данных/i);
+  });
+
+  it('should mark benzoyl peroxide as pregnancy unknown (no data)', async () => {
+    const composition = 'Benzoyl Peroxide, Water, Glycerin';
+    const result = await analyzeProductLocally(composition, 'spot', 'Точечное средство', pregnancyProfile);
+
+    expect(result.pregnancySafety).toBe('unknown');
+    expect(result.warnings.join(' ')).toMatch(/беремен.*нет данных/i);
+  });
+
   it('should flag high-sensitivity irritants', async () => {
     const composition = 'Sodium Laureth Sulfate, Water, Alcohol Denat.';
     const result = await analyzeProductLocally(composition, 'toner', 'Тоник', sensitiveProfile);
     expect(result.warnings.length).toBeGreaterThan(0);
+  });
+
+  it('should not mark warning-heavy formulas as perfectly safe', async () => {
+    const composition = 'Water, Sodium Laureth Sulfate, Glycerin';
+    const result = await analyzeProductLocally(composition, 'cleanser', 'Очищающее средство', defaultProfile);
+    const safetyScale = result.scales.find(scale => scale.id === 'safety');
+
+    expect(safetyScale).toBeDefined();
+    expect((safetyScale?.score ?? 100)).toBeLessThan(100);
   });
 
   it('should detect conflicts between retinol and acids', async () => {
@@ -164,6 +218,18 @@ describe('analyzeProductLocally', () => {
     expect(result.nextSteps?.length).toBeGreaterThan(0);
   });
 
+  it('should build concentration analysis for legacy local path', async () => {
+    const composition = 'Water, Niacinamide 5%, Glycerin';
+    const result = await analyzeProductLocally(composition, 'serum', 'Сыворотка', defaultProfile);
+
+    expect(result.concentrationAnalysis).toBeDefined();
+    expect(result.concentrationAnalysis?.detected.some(item => item.ingredient === 'Niacinamide')).toBe(true);
+    expect((result.analysisConfidence?.score ?? 0)).toBeGreaterThan(0);
+    expect(getProAnalysis(result).activeCoverage?.recognizedActives ?? 0).toBeGreaterThan(0);
+    expect(result.productProfile?.bestFor.join(' ')).toMatch(/пост-акне|барьер|жирн|обезвож/i);
+    expect(result.productProfile?.oneLiner.startsWith('cosmeticBag.')).toBe(false);
+  });
+
   it('should score within valid range for all product types', async () => {
     const composition = 'Water, Glycerin, Sodium Hyaluronate';
     const types = ['cleanser', 'cream', 'serum', 'spf', 'toner', 'mask'];
@@ -172,6 +238,14 @@ describe('analyzeProductLocally', () => {
       expect(result.overallScore).toBeGreaterThanOrEqual(0);
       expect(result.overallScore).toBeLessThanOrEqual(100);
     }
+  });
+
+  it('should keep score breakdown on a real 10-point display scale', async () => {
+    const composition = 'Water, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycerin';
+    const result = await analyzeProductLocally(composition, 'cleanser', 'Очищающее средство', defaultProfile);
+
+    expect(result.scoreBreakdown?.length).toBeGreaterThan(0);
+    expect(result.scoreBreakdown?.every(item => item.score >= 0 && item.score <= 10)).toBe(true);
   });
 });
 
@@ -204,6 +278,7 @@ describe('compareProductsLocally', () => {
       hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
       structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
       scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+      comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: '',
       ...rest,
     };
   }
@@ -440,6 +515,7 @@ describe('analyzeHistoryShelfLocally', () => {
         hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
         structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
         scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+        comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: ''
       },
       {
         id: '2', date: new Date().toISOString(), productType: 'toner', productTypeRu: 'Тоник',
@@ -451,6 +527,7 @@ describe('analyzeHistoryShelfLocally', () => {
         hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
         structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
         scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+        comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: ''
       },
     ];
     const result = await analyzeHistoryShelfLocally(items);
@@ -471,6 +548,7 @@ describe('analyzeHistoryShelfLocally', () => {
         hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
         structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
         scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+        comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: ''
       },
     ];
     const result = await analyzeHistoryShelfLocally(items);
@@ -498,6 +576,7 @@ describe('analyzeHistoryShelfLocally', () => {
         hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
         structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
         scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+        comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: ''
       },
       {
         id: '2', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка',
@@ -509,6 +588,7 @@ describe('analyzeHistoryShelfLocally', () => {
         hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
         structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
         scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+        comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: ''
       },
       {
         id: '3', date: new Date().toISOString(), productType: 'cream', productTypeRu: 'Крем',
@@ -520,6 +600,7 @@ describe('analyzeHistoryShelfLocally', () => {
         hasMarketingDoses: false, marketingIngredients: [], marketingDoseCount: 0,
         structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
         scoreBreakdown: [], nextSteps: [], productProfile: undefined as any,
+        comedogenicIndex: 0, comedogenicRisk: 'none', scoreExplanation: ''
       },
     ];
     const result = await analyzeHistoryShelfLocally(items);

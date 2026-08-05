@@ -14,6 +14,8 @@
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildHairVerdict, createHairVerdictList } from "./hairVerdictBuilder";
 
 export interface StylingAnalysisInput {
   ingredients: Ingredient[];
@@ -176,11 +178,11 @@ function detectRedFlags(analysis: ReturnType<typeof _analyzeStylingIngredients>,
 }
 
 function generateVerdict(analysis: ReturnType<typeof _analyzeStylingIngredients>, _profile: UserProfile) {
-  const parts: string[] = [];
-  if (analysis.holdPolymers.length > 0) parts.push(`Фиксация: ${analysis.holdLevel} (${analysis.holdPolymers.length} полимеров).`);
-  if (analysis.volumizers.length > 0) parts.push(`${analysis.volumizers.length} компонентов для объёма.`);
-  if (analysis.matteAgents.length > 0) parts.push(`${analysis.matteAgents.length} текстурных агентов.`);
-  if (analysis.shineAgents.length > 0) parts.push(`${analysis.shineAgents.length} для глянцевого финиша.`);
+  const parts = createHairVerdictList()
+    .addWhen(analysis.holdPolymers.length > 0, `Фиксация: ${analysis.holdLevel} (${analysis.holdPolymers.length} полимеров).`)
+    .addWhen(analysis.volumizers.length > 0, `${analysis.volumizers.length} компонентов для объёма.`)
+    .addWhen(analysis.matteAgents.length > 0, `${analysis.matteAgents.length} текстурных агентов.`)
+    .addWhen(analysis.shineAgents.length > 0, `${analysis.shineAgents.length} для глянцевого финиша.`);
 
   const category = analysis.holdLevel === "extreme" ? "Экстремальный стайлинг" :
                    analysis.holdLevel === "strong" ? "Сильная фиксация" :
@@ -192,22 +194,23 @@ function generateVerdict(analysis: ReturnType<typeof _analyzeStylingIngredients>
       ? `Глянцевый стайлинг с ${analysis.holdLevel} фиксацией`
       : `Стайлинг с ${analysis.holdLevel} фиксацией`;
 
-  const bestFor = ["Укладка", "Фиксация"];
-  if (analysis.volumizers.length > 0) bestFor.push("Объём");
-  if (analysis.matteAgents.length > 0) bestFor.push("Текстура / матовость");
-  if (analysis.shineAgents.length > 0) bestFor.push("Глянцевый финиш");
+  const bestFor = createHairVerdictList("Укладка", "Фиксация")
+    .addWhen(analysis.volumizers.length > 0, "Объём")
+    .addWhen(analysis.matteAgents.length > 0, "Текстура / матовость")
+    .addWhen(analysis.shineAgents.length > 0, "Глянцевый финиш");
 
-  const avoidIf: string[] = [];
-  if (analysis.holdLevel === "extreme") avoidIf.push("Мягкие/тонкие волосы (может быть слишком жёстким)");
-  if (!analysis.isWaterSoluble) avoidIf.push("Повседневное использование без clarifying шампуня");
+  const avoidIf = createHairVerdictList()
+    .addWhen(analysis.holdLevel === "extreme", "Мягкие/тонкие волосы (может быть слишком жёстким)")
+    .addWhen(!analysis.isWaterSoluble, "Повседневное использование без clarifying шампуня");
 
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Базовое средство для укладки волос.",
-    bestFor,
-    avoidIf
-  };
+  return buildHairVerdict({
+    scenario: { category, oneLiner },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: "Базовое средство для укладки волос.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Укладка", "Фиксация"],
+  });
 }
 
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
@@ -216,13 +219,13 @@ export function analyzeStyling(input: StylingAnalysisInput): DetailedProductAnal
   const { ingredients, profile } = input;
   const analysis = _analyzeStylingIngredients(ingredients);
 
-  const overallScore = Math.round(
-    analysis.holdScore * 0.30 +
-    analysis.volumeScore * 0.20 +
-    analysis.textureScore * 0.20 +
-    analysis.humidityResistance * 0.15 +
-    analysis.conditioningScore * 0.15
-  );
+  const overallScore = calculateScoreFromManifest('styling', 'default', [
+    { id: 'hold', score: analysis.holdScore },
+    { id: 'volume', score: analysis.volumeScore },
+    { id: 'texture', score: analysis.textureScore },
+    { id: 'humidityResistance', score: analysis.humidityResistance },
+    { id: 'conditioning', score: analysis.conditioningScore },
+  ]).overallScore;
 
   const redFlags = detectRedFlags(analysis, profile);
   const verdict = generateVerdict(analysis, profile);

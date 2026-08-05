@@ -5,7 +5,6 @@ import {
   Baby,
   AlertOctagon,
   AlertTriangle,
-  Sparkles,
   Sun,
   Target,
   Droplets,
@@ -80,6 +79,52 @@ function CompactRow({
   );
 }
 
+/**
+ * Ф3г: детальная разбивка беременности (списки компонентов, дисклеймер)
+ * живёт ТОЛЬКО в ProductSummaryCard. Здесь — компактная строка статуса
+ * без дублирующей разбивки; терминология значений — единая с чипом
+ * (analysis.pregnancyValue*, Ф3в).
+ */
+function buildPregnancyRow(
+  safety: "safe" | "unsafe" | "unknown",
+  checkedCount: number,
+  unknownList: string[],
+  unsafeList: string[],
+  t: (key: string, params?: Record<string, unknown>) => string,
+) {
+  const hasEvidence = checkedCount > 0 || unknownList.length > 0 || unsafeList.length > 0;
+
+  const value =
+    safety === "unsafe"
+      ? t("analysis.pregnancyValueNo")
+      : safety === "unknown"
+        ? hasEvidence
+          ? t("analysis.pregnancyValuePartial")
+          : t("analysis.pregnancyValueNoData")
+        : t("analysis.pregnancyValueYes");
+  const status: "good" | "warn" | "bad" | "neutral" =
+    safety === "unsafe" ? "bad" : safety === "unknown" ? (hasEvidence ? "warn" : "neutral") : "good";
+  const detail =
+    safety === "unsafe"
+      ? unsafeList.slice(0, 3).join(", ")
+      : safety === "unknown" && hasEvidence
+        ? t("result.pregnancyBreakdown", { checked: checkedCount, unknown: unknownList.length })
+        : safety === "safe"
+          ? t("result.pregnancyChecked", { count: checkedCount })
+          : undefined;
+
+  return (
+    <CompactRow
+      key="pregnancy"
+      icon={Baby}
+      label={t("analysis.pregnancyLabel")}
+      value={value}
+      status={status}
+      detail={detail}
+    />
+  );
+}
+
 export function SafetyCompatGrid({
   warnings = [],
   endocrine,
@@ -88,7 +133,7 @@ export function SafetyCompatGrid({
   productFit,
   isSPF = false,
 }: SafetyCompatGridProps) {
-  const { profile } = useAppStore();
+  const { profile, currentAnalysis } = useAppStore();
   const { t } = useTranslation(profile.language);
 
   // Detect BHT / Alcohol from warnings
@@ -97,20 +142,26 @@ export function SafetyCompatGrid({
     const l = w.toLowerCase();
     return l.includes("алкогол") || l.includes("спирт") || l.includes("alcohol") || l.includes("denat");
   });
-  const pregnancyWarning = warnings.some((w) => /беремен|pregnan/i.test(w));
+  const pregnancySafety = currentAnalysis?.pregnancySafety ?? "unknown";
+  const pregnancyUnknownList = currentAnalysis?.pregnancyUnknownIngredients ?? [];
+  const pregnancyUnsafeList = currentAnalysis?.pregnancyUnsafeIngredients ?? [];
+  const pregnancyCheckedCount = Math.max(
+    0,
+    (currentAnalysis?.ingredients?.length ?? 0) - pregnancyUnknownList.length - pregnancyUnsafeList.length,
+  );
 
   // Build rows
   const rows: React.ReactNode[] = [];
 
   // --- Safety rows ---
   rows.push(
-    <CompactRow
-      key="pregnancy"
-      icon={Baby}
-      label={t("analysis.pregnancySafe") || "Безопасно при беременности"}
-      value={pregnancyWarning ? "Нет" : "Да"}
-      status={pregnancyWarning ? "warn" : "good"}
-    />
+    buildPregnancyRow(
+      pregnancySafety,
+      pregnancyCheckedCount,
+      pregnancyUnknownList,
+      pregnancyUnsafeList,
+      t as (key: string, params?: Record<string, unknown>) => string,
+    ),
   );
 
   if (endocrine) {
@@ -154,7 +205,7 @@ export function SafetyCompatGrid({
 
   // --- Compatibility rows ---
   if (skinTypeFit && profile.skinType) {
-    const userScore = skinTypeFit[profile.skinType as keyof typeof skinTypeFit];
+    const userScore = skinTypeFit[profile.skinType as keyof Omit<SkinTypeFitAnalysis, 'confidence'>];
     if (userScore) {
       const ratingMap: Record<string, { value: string; status: "good" | "warn" | "bad" | "neutral" }> = {
         excellent: { value: "Отлично", status: "good" },

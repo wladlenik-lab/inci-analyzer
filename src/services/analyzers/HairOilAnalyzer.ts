@@ -7,9 +7,13 @@
  * 3. Придают блеск, снижают пушистость и защищают от повреждений
  */
 
-import { Ingredient, UserProfile } from "../../types";
+import { Ingredient, UserProfile, AnalysisResult, Subcategory } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { normalizeIngredientName, hasNormalizedFunction } from "../../data/ingestRegistry";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { calculateHeadroomScaledBonus } from "../scoring/calibration";
+import { buildHairVerdict, createHairVerdictList } from "./hairVerdictBuilder";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -77,10 +81,6 @@ const MINERAL_OIL_ALIASES = ["mineral oil", "paraffinum liquidum", "petrolatum"]
 // ХЕЛПЕРЫ
 // ==========================================
 
-function normalize(name: string): string {
-  return name.toLowerCase().trim();
-}
-
 function findByCategory(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
@@ -88,13 +88,14 @@ function findByCategory(
 ): string[] {
   const found: string[] = [];
   for (const ing of ingredients) {
-    const n = normalize(ing.name);
-    if (catalog.some(cat => n.includes(cat))) {
+    const n = normalizeIngredientName(ing.name);
+    const db = dbMap.get(n);
+    const searchString = (ing.name + ' ' + (db?.aliases?.join(' ') || '')).toLowerCase();
+    if (catalog.some(cat => searchString.includes(cat))) {
       found.push(ing.name);
       continue;
     }
-    const db = dbMap.get(n);
-    if (db?.hairFunctions?.some(fn => catalog.some(cat => fn.toLowerCase().includes(cat)))) {
+    if (catalog.some(cat => hasNormalizedFunction(db?.hairFunctions, cat))) {
       found.push(ing.name);
     }
   }
@@ -169,7 +170,7 @@ function analyzeScalpBenefits(
   dbMap: Map<string, IngredientDBEntry>
 ) {
   const stimulators = findByCategory(ingredients, dbMap, GROWTH_OILS);
-  const dhtBlockers = ingredients.filter(i => normalize(i.name).includes("pumpkin seed") || normalize(i.name).includes("saw palmetto"));
+  const dhtBlockers = ingredients.filter(i => normalizeIngredientName(i.name).includes("pumpkin seed") || normalizeIngredientName(i.name).includes("saw palmetto"));
   return {
     stimulatesGrowth: stimulators.length > 0,
     growthIngredients: stimulators,
@@ -240,7 +241,7 @@ function detectRedFlags(
     });
   }
 
-  const mineralOil = ingredients.find(i => MINERAL_OIL_ALIASES.some(alias => normalize(i.name).includes(alias)));
+  const mineralOil = ingredients.find(i => MINERAL_OIL_ALIASES.some(alias => normalizeIngredientName(i.name).includes(alias)));
   if (mineralOil) {
     flags.push({
       id: genId(),
@@ -287,16 +288,20 @@ function generateVerdict(
     explanationParts.push(`Шайн-бустеры: ${shine.boosters.join(", ")}.`);
   }
 
-  const detailedExplanation = explanationParts.join(" ") || "Универсальное масло для поддержания мягкости и блеска.";
+  const bestFor = createHairVerdictList("Запечатывание влаги", "Сухие кончики")
+    .addWhen(penetration.penetrating.length > 0, "Глубокое питание")
+    .addWhen(shine.shineScore > 70, "Блеск и антифриз");
+  const avoidIf = createHairVerdictList()
+    .addWhen(weight.overall === "very_heavy", "Тонкие/низкопористые волосы");
 
-  const bestFor = ["Запечатывание влаги", "Сухие кончики"];
-  if (penetration.penetrating.length > 0) bestFor.push("Глубокое питание");
-  if (shine.shineScore > 70) bestFor.push("Блеск и антифриз");
-
-  const avoidIf: string[] = [];
-  if (weight.overall === "very_heavy") avoidIf.push("Тонкие/низкопористые волосы");
-
-  return { category, oneLiner, detailedExplanation, bestFor, avoidIf };
+  return buildHairVerdict({
+    scenario: { category, oneLiner },
+    parts: explanationParts,
+    fallbackDetailedExplanation: "Универсальное масло для поддержания мягкости и блеска.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Запечатывание влаги", "Сухие кончики"],
+  });
 }
 
 function generateNextSteps(
@@ -337,14 +342,20 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
   const porosityFit = analyzePorosityFit(weight, penetration);
   const hairTypeFit = analyzeHairTypeFit(weight);
 
-  const overallScore = Math.round(
-    penetration.score * 0.3 +
-    shine.shineScore * 0.2 +
-    shine.frizzScore * 0.2 +
-    heatProtection.score * 0.15 +
-    antioxidantProtection.uvProtectionScore * 0.1 +
-    5 * Math.max(0, porosityFit.bestFor === "all" ? 1 : 0)
-  );
+  const { overallScore: baseScore } = calculateScoreFromManifest('hair_oil', 'default', [
+    { id: 'penetration', score: penetration.score },
+    { id: 'shine', score: shine.shineScore },
+    { id: 'frizzControl', score: shine.frizzScore },
+    { id: 'heatProtection', score: heatProtection.score },
+    { id: 'uvAntioxidant', score: antioxidantProtection.uvProtectionScore },
+  ]);
+  const versatilityBonus = porosityFit.bestFor === "all"
+    ? calculateHeadroomScaledBonus(baseScore, 4, {
+        maxBonus: 3,
+        headroomFraction: 0.15,
+      })
+    : 0;
+  const overallScore = Math.min(100, baseScore + versatilityBonus);
 
   const redFlags = detectRedFlags(ingredients, profile, weight);
   const verdict = generateVerdict(overallScore, penetration, shine, weight);

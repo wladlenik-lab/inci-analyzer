@@ -212,8 +212,7 @@ describe('Dew Point Integration with Analyzers', () => {
     scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
     hairConcerns: [] as string[],
     showUnknownIngredients: true, concentrationUnit: 'percent' as const,
-    showConflicts: true, language: 'ru' as const, theme: 'system' as const,
-    notificationsEnabled: true, haptics: true,
+    showConflicts: true, language: 'ru' as const, theme: 'system' as const, haptics: true,
     appLockEnabled: false, appLockPinHash: '',
   } as UserProfile;
 
@@ -274,7 +273,6 @@ describe('Phase 5 — buildHairPhase5Extras', () => {
     showConflicts: true,
     language: 'ru',
     theme: 'system',
-    notificationsEnabled: true,
     hairType: 'curly',
     hairPorosity: 'high',
   };

@@ -13,8 +13,10 @@
  * on the order of `db.functions`.
  */
 
-import { Ingredient, ProductAction, ProductActionAxis } from "../types";
+import { ActiveEvidenceSignal, Ingredient, ProductAction, ProductActionAxis } from "../types";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
+import { isKnownUvFilter } from "./uvAnalysis";
+import { normalizeIngredientFunctions } from "../data/ingestRegistry";
 
 /** Unified ingredient-name cleaner (used for DB-map lookups). */
 export function cleanIngredientName(name: string): string {
@@ -35,6 +37,8 @@ export function cleanIngredientName(name: string): string {
 const FUNCTION_TO_AXIS: Record<string, string> = {
   // Skin
   hydration: "hydration",
+  humectant: "hydration",
+  moisturizing: "hydration",
   barrier_repair: "barrier",
   antioxidant: "antioxidant",
   soothing: "soothing",
@@ -91,10 +95,10 @@ const AXIS_PRIORITY: string[] = [
   "exfoliation",
   "brightening",
   "anti_aging",
+  "soothing",
   "sebum_control",
   "barrier",
   "antioxidant",
-  "soothing",
   "hydration",
   // hair
   "dandruff_control",
@@ -113,16 +117,17 @@ function priorityIndex(axis: string): number {
 }
 
 function positionWeight(position: number): number {
-  if (position < 3) return 3;
-  if (position < 6) return 2;
-  if (position < 10) return 1;
-  return 0.3;
+  if (position === 0) return 4.5; // Base/Solvent (usually Water)
+  if (position < 3) return 3.5;
+  if (position < 6) return 2.5;
+  if (position < 10) return 1.5;
+  return 0.5;
 }
 
 function strengthBucket(weight: number): ProductAction["strength"] {
-  if (weight >= 4) return 3;  // Was 5 - lowered for better sensitivity
-  if (weight >= 2) return 2;  // Was 2.5 - lowered for better sensitivity
-  if (weight >= 0.8) return 1;
+  if (weight >= 4.5) return 3; 
+  if (weight >= 2.5) return 2; 
+  if (weight >= 1.0) return 1;
   return 0;
 }
 
@@ -148,6 +153,125 @@ export function getDominantAction(actions: ProductAction[]): ProductAction | nul
 }
 
 /**
+ * UI fallback for low-signal but explicit evidence.
+ * If an axis has a positive continuous weight but did not clear the coarse
+ * strength bucket threshold yet, still render it as a weak signal instead of
+ * hiding it completely.
+ */
+export function getActionDisplayStrength(
+  action: Pick<ProductAction, "strength" | "weight">,
+): ProductAction["strength"] {
+  if (action.strength > 0) return action.strength;
+  return (action.weight ?? 0) > 0 ? 1 : 0;
+}
+
+function roundMetricScore(score: number): number {
+  return Math.round(score * 10) / 10;
+}
+
+function weightToMetricScore(weight: number): number {
+  const clamped = Math.max(0, Math.min(weight, 4));
+  if (clamped <= 0.8) {
+    return roundMetricScore((clamped / 0.8) * 3.3);
+  }
+  if (clamped <= 2) {
+    return roundMetricScore(3.3 + ((clamped - 0.8) / 1.2) * 3.4);
+  }
+  return roundMetricScore(6.7 + ((clamped - 2) / 2) * 3.3);
+}
+
+/**
+ * Converts continuous action weight into the 0..10 Smart Metrics score.
+ * Preserves existing bucket anchors:
+ * - 0.8 weight => ~3.3/10
+ * - 2.0 weight => ~6.7/10
+ * - 4.0 weight => 10/10
+ */
+export function getActionMetricScore(
+  action: Pick<ProductAction, "strength" | "weight"> | undefined,
+): number {
+  if (!action) return 0;
+  if ((action.weight ?? 0) > 0) {
+    return weightToMetricScore(action.weight ?? 0);
+  }
+  return roundMetricScore((getActionDisplayStrength(action) / 3) * 10);
+}
+
+const POTENT_ACTIVES = [
+  // Anti-aging & Exfoliants
+  'retinol', 'retinal', 'retinyl', 'bakuchiol', 'adenosine', 'hydrolyzed sponge', 'bha', 'salicylic acid', 'hydrolyzed elastin',
+  // Barrier Repair
+  'ceramide', 'phytosphingosine',
+  // Soothing & Healing
+  'centella', 'madecassoside', 'asiaticoside', 'asiatic acid', 'madecassic acid', 'allantoin', 'bisabolol', 'panthenol',
+  // Brightening
+  'tranexamic acid', 'arbutin', 'kojic acid', 'ascorbic', 'niacinamide', 'glutathione', 'azelaic',
+  // Antioxidants
+  'ferulic acid', 'resveratrol', 'ubiquinone', 'astaxanthin', 'tocopherol',
+  // Anti-acne
+  'zinc pca', 'tea tree', 'benzoyl peroxide'
+];
+
+function isPotentActive(name: string, category?: string): boolean {
+  const lower = name.toLowerCase();
+  if (category === 'peptide') return true;
+  return POTENT_ACTIVES.some(p => lower.includes(p));
+}
+
+function isTreatmentAxis(axis: string): boolean {
+  return ['anti_aging', 'brightening', 'anti_acne', 'exfoliation', 'sun_protection'].includes(axis);
+}
+
+/**
+ * Доля полного веса, которую многоосевой ингредиент отдаёт вторичным осям
+ * (главная ось получает 100%).
+ */
+const SECONDARY_AXIS_SHARE = 0.4;
+
+/**
+ * Бонус оси за бренд-заявленную рабочую дозу: declared_by_brand +
+ * above_effective_threshold — самое сильное доказательство того, что ось
+ * является ОПРЕДЕЛЯЮЩЕЙ для продукта (напр. центелла 30 000 ppm → soothing
+ * должен доминировать над фоновой гидратацией глицерина).
+ */
+const DECLARED_WORKING_DOSE_AXIS_BOOST = 1.5;
+
+function buildSignalActionWeight(
+  signal: ActiveEvidenceSignal,
+  axis: string,
+  category?: string,
+): number {
+  const roleWeight =
+    signal.role === 'core' ? 3.2 :
+    signal.role === 'supportive' ? 2.1 :
+    signal.role === 'weak' ? 1.1 :
+    0.45;
+  const verdictBonus =
+    signal.verdict === 'above_effective_threshold' ? 0.6 :
+    signal.verdict === 'possible_working_range' ? 0.25 :
+    0;
+  const confidenceBonus =
+    signal.confidence === 'high' ? 0.2 :
+    signal.confidence === 'medium' ? 0.08 :
+    0;
+  const potencyBonus =
+    isTreatmentAxis(axis) && (category === 'peptide' || category === 'active')
+      ? 0.25
+      : 0;
+
+  let weight = roleWeight + verdictBonus + confidenceBonus + potencyBonus;
+
+  if (signal.verdict === 'below_likely_threshold' && signal.source !== 'declared_by_brand') {
+    weight *= 0.72;
+  }
+  if (signal.role === 'trace' && !signal.dbBacked) {
+    weight *= 0.75;
+  }
+
+  return Math.max(0.2, Math.min(weight, 4.2));
+}
+
+/**
  * Computes the weighted functional action axes for a product.
  * Accumulates by canonical axis (so related functions like `pore_care` and
  * `sebum_control` merge), then returns actions sorted deterministically.
@@ -156,20 +280,113 @@ export function computeProductActions(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
   cleanFn: (name: string) => string = cleanIngredientName,
+  isHairProduct: boolean = false,
+  activeSignals?: ActiveEvidenceSignal[],
 ): ProductAction[] {
   const axisMap: Record<string, { contributors: Set<string>; weight: number }> = {};
+  const signalMap = new Map(
+    (activeSignals || []).map((signal) => [cleanFn(signal.name), signal]),
+  );
+  const useSignalDrivenWeights = signalMap.size > 0;
 
   for (const ing of ingredients) {
-    const db = dbMap.get(cleanFn(ing.name));
-    if (!db) continue;
-    const fns = [...(db.functions || []), ...(db.hairFunctions || [])];
+    const cleanName = cleanFn(ing.name);
+    const db = dbMap.get(cleanName);
+    const signal = signalMap.get(cleanName);
+
+    // Ф5: в signal-driven режиме пропускаем ингредиенты без сигнала, НО
+    // оставляем известные UV-фильтры и potent-активы: иначе фильтр/ретинол/
+    // кислота без записи в БД/без declared-дозы обнуляет соответствующую ось.
+    if (useSignalDrivenWeights && !signal && !isKnownUvFilter(ing.name) && !isPotentActive(db?.name || ing.name, db?.category)) {
+      continue;
+    }
+    
+    // Get functions from DB: only include hairFunctions if it's a hair product
+    let fns: string[] = [];
+    if (db) {
+      fns = normalizeIngredientFunctions([...(db.functions || [])]);
+      if (isHairProduct) {
+        fns = normalizeIngredientFunctions([...fns, ...(db.hairFunctions || [])]);
+      }
+    }
+    
+    // Fallback: manually inject 'uv_protection' for known UV filters 
+    // even if they are not in the database or missing the function
+    if (isKnownUvFilter(ing.name) && !fns.includes('uv_protection')) {
+      fns.push('uv_protection');
+    }
+
+    if (fns.length === 0) continue;
+
+    const axes = Array.from(new Set(
+      fns
+        .map((fn) => FUNCTION_TO_AXIS[fn])
+        .filter((axis): axis is string => !!axis),
+    ));
+
+    if (axes.length === 0) continue;
+
     const w = positionWeight(ing.position);
-    for (const fn of fns) {
-      const axis = FUNCTION_TO_AXIS[fn];
-      if (!axis) continue;
+
+    // Bonus weight for explicit concentration.
+    // Применяется в обеих ветках (и position-driven, и signal-driven):
+    // явно заявленный брендом % / ppm — прямое доказательство, и signal-ветка
+    // не должна его терять.
+    let concentrationBonus = 0;
+    if (ing.concentration) {
+      const lowerConc = ing.concentration.toLowerCase();
+      if (lowerConc.includes('%')) {
+        const val = parseFloat(lowerConc);
+        if (!isNaN(val)) {
+          // If > 1%, it's definitely significant
+          if (val >= 5) concentrationBonus = 2.5;
+          else if (val >= 1) concentrationBonus = 1.5;
+          else if (val >= 0.1) concentrationBonus = 0.5;
+        }
+      } else if (lowerConc.includes('ppm')) {
+        const val = parseFloat(lowerConc.replace(/,/g, ''));
+        if (!isNaN(val)) {
+          // 10,000 ppm = 1%
+          if (val >= 50000) concentrationBonus = 2.5;
+          else if (val >= 10000) concentrationBonus = 1.5;
+          else if (val >= 1000) concentrationBonus = 0.5;
+        }
+      }
+    }
+
+    for (let axisIdx = 0; axisIdx < axes.length; axisIdx++) {
+      const axis = axes[axisIdx];
       if (!axisMap[axis]) axisMap[axis] = { contributors: new Set(), weight: 0 };
-      axisMap[axis].weight += w;
-      axisMap[axis].contributors.add(db.name);
+      
+      let actualWeight: number;
+      if (useSignalDrivenWeights && signal) {
+        actualWeight = buildSignalActionWeight(signal, axis, db?.category) + concentrationBonus;
+        if (
+          signal.source === 'declared_by_brand' &&
+          signal.verdict === 'above_effective_threshold'
+        ) {
+          actualWeight += DECLARED_WORKING_DOSE_AXIS_BOOST;
+        }
+      } else {
+        // Bonus weight for UV filters since they are critical and often in later positions
+        actualWeight = w + concentrationBonus;
+        if (axis === 'sun_protection') {
+          actualWeight = Math.max(actualWeight, 1.5); // Minimum 1.5 weight for any UV filter
+        } else if (isPotentActive(db?.name || ing.name, db?.category)) {
+          actualWeight = Math.max(actualWeight, 1.2); // Minimum 1.2 weight for potent actives
+        }
+      }
+
+      // Multifunctional ingredient should not fully duplicate its full weight into every axis.
+      // Главная ось (первая по порядку FUNCTION_TO_AXIS из functions ингредиента)
+      // получает полный вес; вторичные оси — уменьшенную долю, чтобы
+      // 3-осевая центелла не размывала свой soothing-вклад до трети.
+      const distributedWeight = axisIdx === 0
+        ? actualWeight
+        : actualWeight * SECONDARY_AXIS_SHARE;
+
+      axisMap[axis].weight += distributedWeight;
+      axisMap[axis].contributors.add(db?.name || ing.name);
     }
   }
 

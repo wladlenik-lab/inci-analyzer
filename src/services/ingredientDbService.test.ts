@@ -87,7 +87,7 @@ describe('resolveIngredientsByNames', () => {
     const result = await resolveIngredientsByNames(['Niacinamide']);
     expect(result.size).toBe(1);
     expect(result.get('niacinamide')?.name).toBe('Niacinamide');
-    expect(cosingResolveByNames).toHaveBeenCalledWith(['Niacinamide']);
+    expect(cosingResolveByNames).toHaveBeenCalledWith(['niacinamide']);
   });
 
   it('returns empty map when resolver finds nothing', async () => {
@@ -112,7 +112,7 @@ describe('resolveIngredientsByNamesSync', () => {
 
     const result = resolveIngredientsByNamesSync(['Water']);
     expect(result.size).toBe(1);
-    expect(cosingResolveSync).toHaveBeenCalledWith(['Water']);
+    expect(cosingResolveSync).toHaveBeenCalledWith(['water']);
   });
 });
 

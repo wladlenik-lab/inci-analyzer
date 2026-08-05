@@ -1,0 +1,402 @@
+/**
+ * Localization for the Spirit AI Expert System.
+ *
+ * The expert chat answers in the user's language (`profile.language`). When the
+ * language is not provided we auto-detect it from the question text (Cyrillic →
+ * ru, otherwise en). All user-facing strings produced by the response builder
+ * live here so the engine stays language-agnostic.
+ */
+
+export type Lang = 'ru' | 'en';
+
+/**
+ * Detect the language of a free-text question.
+ * Cyrillic letters → Russian, otherwise English. Used as a fallback when the
+ * user profile does not specify a language.
+ */
+export function detectLang(text: string, fallback: Lang = 'ru'): Lang {
+  if (!text) return fallback;
+  let cyr = 0;
+  let lat = 0;
+  for (const ch of text) {
+    if (/[\u0400-\u04FF]/.test(ch)) cyr++;
+    else if (/[a-z]/i.test(ch)) lat++;
+  }
+  if (cyr === 0 && lat === 0) return fallback;
+  return cyr >= lat ? 'ru' : 'en';
+}
+
+/** Resolve the response language from an explicit profile language + question text. */
+export function resolveLang(profileLang: string | undefined, question: string): Lang {
+  if (profileLang === 'ru' || profileLang === 'en') return profileLang;
+  return detectLang(question);
+}
+
+// ─── Short UI labels ─────────────────────────────────────────────────────────
+
+export interface LabelSet {
+  functions: string;
+  workingConcentration: string;
+  from: string;
+  to: string;
+  typically: (v: string) => string;
+  whenToApply: string;
+  safety: string;
+  pregnancySafe: string;
+  pregnancyUnsafe: string;
+  comedogenicScore: (n: number) => string;
+  nonComedogenic: string;
+  bestFor: string;
+  avoidIf: string;
+  conflicts: string;
+  synergies: string;
+  alternatives: string;
+  // compare
+  category: string;
+  rating: string;
+  concentration: string;
+  pregnancy: string;
+  comedogenicity: string;
+  yes: string;
+  no: string;
+  unknown: string;
+  conflictLabel: string;
+  noDirectConflicts: string;
+  commonFunctions: string;
+  needTwoToCompare: string;
+  // combine
+  compatibilityOf: (name: string) => string;
+  avoidCombiningWith: string;
+  noKnownConflicts: string;
+  bestPairings: string;
+  compatibilityAB: (a: string, b: string) => string;
+  greatCombo: string;
+  notRecommendedCombo: string;
+  doNotUseTogether: string;
+  recommendationAltTiming: string;
+  canCombine: string;
+  // timing
+  whenToApplyTitle: (name: string) => string;
+  noSpecificTiming: string;
+  doNotPairWith: string;
+  // routine
+  emptyBag: string;
+  routineTitle: (n: number) => string;
+  ingredientsCount: (n: number) => string;
+  noName: string;
+  detectedConflicts: string;
+  noConflictsBetweenProducts: string;
+  summary: (good: number, warn: number, bad: number) => string;
+  pregnancyNotRecommended: (names: string) => string;
+  // safety personal
+  notRecommendedDuringPregnancy: (name: string) => string;
+  safeAlternatives: (names: string) => string;
+  highComedogenic: (n: number) => string;
+  // how-to / routine building
+  howToTitle: (name: string) => string;
+  routineBuildTitle: (goal: string) => string;
+  routineForSensitiveAcne: string;
+  // fallback / misc
+  noIngredientFound: string;
+  emptyPrompt: string;
+  yourNotes: string;
+  // format adaptation
+  yesAnswer: string;
+  noAnswer: string;
+  dependsAnswer: string;
+  briefHint: string;
+}
+
+const RU_LABELS: LabelSet = {
+  functions: 'Функции',
+  workingConcentration: 'Рабочая концентрация',
+  from: 'от',
+  to: 'до',
+  typically: v => `(обычно ${v})`,
+  whenToApply: 'Когда наносить',
+  safety: 'Безопасность',
+  pregnancySafe: 'Безопасен при беременности',
+  pregnancyUnsafe: '**Не** безопасен при беременности',
+  comedogenicScore: n => `Комедогенность: ${n}/5`,
+  nonComedogenic: 'Не комедогенен',
+  bestFor: 'Подходит для',
+  avoidIf: 'Избегать при',
+  conflicts: 'Конфликты',
+  synergies: 'Синергии',
+  alternatives: 'Альтернативы',
+  category: 'Категория',
+  rating: 'Рейтинг',
+  concentration: 'Концентрация',
+  pregnancy: 'Беременность',
+  comedogenicity: 'Комедогенность',
+  yes: 'Безопасен',
+  no: 'Нет',
+  unknown: '?',
+  conflictLabel: 'Конфликт',
+  noDirectConflicts: '✅ Прямых конфликтов не обнаружено.',
+  commonFunctions: 'Общие функции',
+  needTwoToCompare: 'Для сравнения укажите два ингредиента. Например: *«ретинол и ниацинамид»*.',
+  compatibilityOf: name => `**${name} — совместимость**\n`,
+  avoidCombiningWith: '⚠️ **Избегайте сочетания с:**',
+  noKnownConflicts: '✅ Нет известных конфликтов — можно сочетать с большинством ингредиентов.',
+  bestPairings: '✨ **Лучшие сочетания:**',
+  compatibilityAB: (a, b) => `**Совместимость: ${a} + ${b}**\n`,
+  greatCombo: '✅ **Отличное сочетание!**',
+  notRecommendedCombo: '⚠️ **Не рекомендуется сочетать:**',
+  doNotUseTogether: '**Не используйте вместе!** Это может привести к раздражению или инактивации активов.',
+  recommendationAltTiming: '💡 **Рекомендация:** Используйте в разное время суток или через день.',
+  canCombine: '✅ **Можно сочетать.** Прямых конфликтов не обнаружено.',
+  whenToApplyTitle: name => `**${name} — когда наносить**\n`,
+  noSpecificTiming: 'Нет специфических рекомендаций по времени.',
+  doNotPairWith: '⚠️ **Не сочетайте с:**',
+  emptyBag: 'В вашей косметичке пока нет продуктов. Добавьте продукты через анализ фото или ручной ввод — и я смогу проанализировать вашу рутину!',
+  routineTitle: n => `**Анализ вашей рутины** (${n} продуктов)\n`,
+  ingredientsCount: n => `${n} ингредиентов`,
+  noName: 'Без названия',
+  detectedConflicts: '**Обнаруженные конфликты:**',
+  noConflictsBetweenProducts: '✅ Конфликтов между продуктами не обнаружено.',
+  summary: (good, warn, bad) => `**Сводка:** ${good} хороших, ${warn} спорных, ${bad} проблемных ингредиентов`,
+  pregnancyNotRecommended: names => `⚠️ **При беременности не рекомендуется:** ${names}`,
+  notRecommendedDuringPregnancy: name => `⚠️ **${name} не рекомендуется при беременности.**`,
+  safeAlternatives: names => `Безопасные альтернативы: ${names}`,
+  highComedogenic: n => `⚠️ Высокая комедогенность (${n}/5) — может забивать поры.`,
+  howToTitle: name => `**${name} — как правильно применять**\n`,
+  routineBuildTitle: goal => `**Рутина: ${goal}**\n`,
+  routineForSensitiveAcne: 'Уход для чувствительной кожи, склонной к акне',
+  noIngredientFound: 'Не удалось найти ингредиент по вашему запросу. Попробуйте:\n- Ввести название на английском (напр. *«Retinol»*)\n- Использовать другое написание\n- Написать *«помощь»* для списка команд',
+  emptyPrompt: 'Напишите ваш вопрос — например, *«что такое ретинол?»* или *«анализ моей рутины»*. Напишите *«помощь»* для полного списка команд.',
+  yourNotes: '**Ваши заметки:**',
+  yesAnswer: '✅ **Да**',
+  noAnswer: '❌ **Нет**',
+  dependsAnswer: '🔶 **Зависит от контекста**',
+  briefHint: '\n\n*Спросите подробнее для полного разбора*',
+};
+
+const EN_LABELS: LabelSet = {
+  functions: 'Functions',
+  workingConcentration: 'Working concentration',
+  from: 'from',
+  to: 'up to',
+  typically: v => `(typically ${v})`,
+  whenToApply: 'When to apply',
+  safety: 'Safety',
+  pregnancySafe: 'Pregnancy-safe',
+  pregnancyUnsafe: '**Not** pregnancy-safe',
+  comedogenicScore: n => `Comedogenicity: ${n}/5`,
+  nonComedogenic: 'Non-comedogenic',
+  bestFor: 'Best for',
+  avoidIf: 'Avoid if',
+  conflicts: 'Conflicts',
+  synergies: 'Synergies',
+  alternatives: 'Alternatives',
+  category: 'Category',
+  rating: 'Rating',
+  concentration: 'Concentration',
+  pregnancy: 'Pregnancy',
+  comedogenicity: 'Comedogenicity',
+  yes: 'Safe',
+  no: 'No',
+  unknown: '?',
+  conflictLabel: 'Conflict',
+  noDirectConflicts: '✅ No direct conflicts found.',
+  commonFunctions: 'Shared functions',
+  needTwoToCompare: 'Name two ingredients to compare. For example: *“retinol and niacinamide”*.',
+  compatibilityOf: name => `**${name} — compatibility**\n`,
+  avoidCombiningWith: '⚠️ **Avoid combining with:**',
+  noKnownConflicts: '✅ No known conflicts — pairs well with most ingredients.',
+  bestPairings: '✨ **Best pairings:**',
+  compatibilityAB: (a, b) => `**Compatibility: ${a} + ${b}**\n`,
+  greatCombo: '✅ **Great combination!**',
+  notRecommendedCombo: '⚠️ **Not recommended to combine:**',
+  doNotUseTogether: '**Do not use together!** This can cause irritation or inactivate the actives.',
+  recommendationAltTiming: '💡 **Recommendation:** Use at different times of day or on alternating days.',
+  canCombine: '✅ **Safe to combine.** No direct conflicts found.',
+  whenToApplyTitle: name => `**${name} — when to apply**\n`,
+  noSpecificTiming: 'No specific timing recommendations.',
+  doNotPairWith: '⚠️ **Do not pair with:**',
+  emptyBag: 'Your cosmetic bag is empty for now. Add products via photo analysis or manual entry — and I will analyze your routine!',
+  routineTitle: n => `**Your routine analysis** (${n} products)\n`,
+  ingredientsCount: n => `${n} ingredients`,
+  noName: 'Untitled',
+  detectedConflicts: '**Detected conflicts:**',
+  noConflictsBetweenProducts: '✅ No conflicts found between products.',
+  summary: (good, warn, bad) => `**Summary:** ${good} good, ${warn} questionable, ${bad} problematic ingredients`,
+  pregnancyNotRecommended: names => `⚠️ **Not recommended during pregnancy:** ${names}`,
+  notRecommendedDuringPregnancy: name => `⚠️ **${name} is not recommended during pregnancy.**`,
+  safeAlternatives: names => `Safe alternatives: ${names}`,
+  highComedogenic: n => `⚠️ High comedogenicity (${n}/5) — may clog pores.`,
+  howToTitle: name => `**${name} — how to use it properly**\n`,
+  routineBuildTitle: goal => `**Routine: ${goal}**\n`,
+  routineForSensitiveAcne: 'Routine for sensitive, acne-prone skin',
+  noIngredientFound: 'Could not find an ingredient matching your query. Try:\n- A different spelling\n- The INCI (English) name\n- Type *“help”* for the list of commands',
+  emptyPrompt: 'Type your question — for example, *“what is retinol?”* or *“analyze my routine”*. Type *“help”* for the full list of commands.',
+  yourNotes: '**Your notes:**',
+  yesAnswer: '✅ **Yes**',
+  noAnswer: '❌ **No**',
+  dependsAnswer: '🔶 **It depends**',
+  briefHint: '\n\n*Ask in detail for a full breakdown*',
+};
+
+export function labels(lang: Lang): LabelSet {
+  return lang === 'en' ? EN_LABELS : RU_LABELS;
+}
+
+// ─── Category / function / concern maps ────────────────────────────────────────
+
+const CATEGORY_RU: Record<string, string> = {
+  active: 'активный компонент', humectant: 'увлажнитель', emollient: 'эмолент',
+  occlusive: 'окклюзив', surfactant: 'ПАВ', emulsifier: 'эмульгатор',
+  preservative: 'консервант', fragrance: 'отдушка', solvent: 'растворитель',
+  uv_filter: 'УФ-фильтр', thickener: 'загуститель', antioxidant: 'антиоксидант',
+  pH_adjuster: 'регулятор pH', colorant: 'краситель', chelating: 'хелатирующий агент',
+  antimicrobial: 'антимикробный агент', botanical: 'растительный экстракт',
+  silicone: 'силикон', peptide: 'пептид', protein: 'протеин', amino_acid: 'аминокислота',
+  soothing: 'успокаивающий компонент', moisturizer: 'увлажняющий компонент',
+  additive: 'добавка', other: 'ингредиент', unknown: 'ингредиент',
+};
+
+const CATEGORY_EN: Record<string, string> = {
+  active: 'active', humectant: 'humectant', emollient: 'emollient',
+  occlusive: 'occlusive', surfactant: 'surfactant', emulsifier: 'emulsifier',
+  preservative: 'preservative', fragrance: 'fragrance', solvent: 'solvent',
+  uv_filter: 'UV filter', thickener: 'thickener', antioxidant: 'antioxidant',
+  pH_adjuster: 'pH adjuster', colorant: 'colorant', chelating: 'chelating agent',
+  antimicrobial: 'antimicrobial', botanical: 'botanical extract',
+  silicone: 'silicone', peptide: 'peptide', protein: 'protein', amino_acid: 'amino acid',
+  soothing: 'soothing agent', moisturizer: 'moisturizer',
+  additive: 'additive', other: 'ingredient', unknown: 'ingredient',
+};
+
+const FUNCTION_RU: Record<string, string> = {
+  hydration: 'увлажнение', moisturizing: 'увлажнение', barrier_repair: 'восстановление барьера',
+  anti_aging: 'антивозрастное', exfoliation: 'отшелушивание', brightening: 'осветление',
+  sebum_control: 'контроль себума', cell_renewal: 'обновление клеток', antioxidant: 'антиоксидант',
+  soothing: 'успокоение', anti_inflammatory: 'противовоспалительное', cleansing: 'очищение',
+  conditioning: 'кондиционирование', film_forming: 'плёнкообразование', UV_protection: 'УФ-защита',
+  preservative: 'консервация', emulsifying: 'эмульгирование', fragrance: 'ароматизация',
+  thickening: 'загущение', pH_adjusting: 'регулирование pH', chelating: 'хелатирование',
+  antimicrobial: 'антимикробное', antistatic: 'антистатик', skin_conditioning: 'кондиционирование кожи',
+  emollient: 'смягчение', keratolytic: 'кератолитик', buffering: 'буферизация pH',
+  opacifying: 'матирование', viscosity_controlling: 'контроль вязкости', masking: 'маскировка запаха',
+  perfuming: 'ароматизация', hair_conditioning: 'кондиционирование волос', anti_acne: 'против акне',
+  astringent: 'вяжущее', absorbent: 'абсорбент', denaturant: 'денатурант',
+  skin_protecting: 'защита кожи', humectant: 'увлажнение', tonic: 'тонизирование',
+  plasticizer: 'пластификатор', depilatory: 'депиляция', antidandruff: 'против перхоти',
+  uv_protection: 'УФ-защита', ph_adjuster: 'регулирование pH', solvent: 'растворитель',
+  binding: 'связывание', thickener: 'загуститель', abrasive: 'абразив',
+  antiperspirant: 'антиперспирант', bulking: 'наполнитель', colorant: 'краситель',
+  deodorant: 'дезодорант', detangling: 'распутывание волос', epilating: 'эпиляция',
+  firming: 'повышение упругости', foaming: 'пенообразование', gelling: 'гелеобразование',
+  hair_dyeing: 'окрашивание волос', hair_fixing: 'фиксация волос', oral_care: 'уход за полостью рта',
+  oxidising: 'окислитель', pearlescent: 'перламутровый эффект', pore_care: 'уход за порами',
+  reducing: 'восстановитель', tanning: 'для загара', penetration_enhancer: 'проводник активов',
+  scalp_soothing: 'успокоение кожи головы', dandruff_control: 'против перхоти',
+  growth_stimulation: 'стимуляция роста', heat_protection: 'термозащита',
+  frizz_control: 'контроль пушистости', bond_repair: 'восстановление связей',
+};
+
+const FUNCTION_EN: Record<string, string> = {
+  hydration: 'hydration', moisturizing: 'moisturizing', barrier_repair: 'barrier repair',
+  anti_aging: 'anti-aging', exfoliation: 'exfoliation', brightening: 'brightening',
+  sebum_control: 'sebum control', cell_renewal: 'cell renewal', antioxidant: 'antioxidant',
+  soothing: 'soothing', anti_inflammatory: 'anti-inflammatory', cleansing: 'cleansing',
+  conditioning: 'conditioning', film_forming: 'film forming', UV_protection: 'UV protection',
+  preservative: 'preservative', emulsifying: 'emulsifying', fragrance: 'fragrance',
+  thickening: 'thickening', pH_adjusting: 'pH adjusting', chelating: 'chelating',
+  antimicrobial: 'antimicrobial', antistatic: 'antistatic', skin_conditioning: 'skin conditioning',
+  emollient: 'emollient', keratolytic: 'keratolytic', buffering: 'buffering',
+  opacifying: 'opacifying', viscosity_controlling: 'viscosity controlling', masking: 'masking',
+  perfuming: 'perfuming', hair_conditioning: 'hair conditioning', anti_acne: 'anti-acne',
+  astringent: 'astringent', absorbent: 'absorbent', denaturant: 'denaturant',
+  skin_protecting: 'skin protecting', humectant: 'humectant', tonic: 'tonic',
+  plasticizer: 'plasticizer', depilatory: 'depilatory', antidandruff: 'anti-dandruff',
+  uv_protection: 'UV protection', ph_adjuster: 'pH adjusting', solvent: 'solvent',
+  binding: 'binding', thickener: 'thickener', abrasive: 'abrasive',
+  antiperspirant: 'antiperspirant', bulking: 'bulking', colorant: 'colorant',
+  deodorant: 'deodorant', detangling: 'detangling', epilating: 'epilating',
+  firming: 'firming', foaming: 'foaming', gelling: 'gelling',
+  hair_dyeing: 'hair dyeing', hair_fixing: 'hair fixing', oral_care: 'oral care',
+  oxidising: 'oxidising', pearlescent: 'pearlescent', pore_care: 'pore care',
+  reducing: 'reducing', tanning: 'tanning', penetration_enhancer: 'penetration enhancer',
+  scalp_soothing: 'scalp soothing', dandruff_control: 'anti-dandruff',
+  growth_stimulation: 'growth stimulation', heat_protection: 'heat protection',
+  frizz_control: 'frizz control', bond_repair: 'bond repair',
+};
+
+const CONCERN_RU: Record<string, string> = {
+  oily: 'жирная кожа', dry: 'сухая кожа', sensitive: 'чувствительная кожа',
+  combination: 'комбинированная', normal: 'нормальная кожа', acne: 'акне',
+  hyperpigmentation: 'гиперпигментация', aging: 'возрастные изменения', wrinkles: 'морщины',
+  pores: 'расширенные поры', 'dark spots': 'тёмные пятна', dehydrated: 'обезвоженная',
+  'dull skin': 'тусклая кожа', dull: 'тусклая кожа', redness: 'покраснения', irritation: 'раздражение',
+  'damaged barrier': 'повреждённый барьер', eczema: 'экзема', rosacea: 'розацеа',
+  pregnancy: 'беременность', blackheads: 'чёрные точки', texture: 'неровная текстура',
+  photodamage: 'фотостарение', scars: 'рубцы', 'eye area': 'зона вокруг глаз',
+  puffiness: 'отёчность', 'dark circles': 'тёмные круги', 'very dry': 'очень сухая',
+  'rough skin': 'грубая кожа', keratosis: 'кератоз', melasma: 'мелазма',
+  'acne-prone': 'склонная к акне', 'all skin types': 'все типы кожи', winter: 'зимний уход',
+  slugging: 'слаггинг', couperose: 'купероз', 'very sensitive': 'очень чувствительная',
+  hydration: 'увлажнение', breastfeeding: 'грудное вскармливание',
+};
+
+const CONCERN_EN: Record<string, string> = {
+  oily: 'oily skin', dry: 'dry skin', sensitive: 'sensitive skin',
+  combination: 'combination skin', normal: 'normal skin', acne: 'acne',
+  hyperpigmentation: 'hyperpigmentation', aging: 'aging', wrinkles: 'wrinkles',
+  pores: 'enlarged pores', 'dark spots': 'dark spots', dehydrated: 'dehydrated skin',
+  'dull skin': 'dull skin', dull: 'dull skin', redness: 'redness', irritation: 'irritation',
+  'damaged barrier': 'damaged barrier', eczema: 'eczema', rosacea: 'rosacea',
+  pregnancy: 'pregnancy', blackheads: 'blackheads', texture: 'uneven texture',
+  photodamage: 'photodamage', scars: 'scars', 'eye area': 'eye area',
+  puffiness: 'puffiness', 'dark circles': 'dark circles', 'very dry': 'very dry skin',
+  'rough skin': 'rough skin', keratosis: 'keratosis', melasma: 'melasma',
+  'acne-prone': 'acne-prone skin', 'all skin types': 'all skin types', winter: 'winter care',
+  slugging: 'slugging', couperose: 'couperose', 'very sensitive': 'very sensitive skin',
+  hydration: 'hydration', breastfeeding: 'breastfeeding',
+};
+
+function humanize(key: string): string {
+  return key.replace(/_/g, ' ');
+}
+
+export function categoryLabel(lang: Lang, key: string): string {
+  const map = lang === 'en' ? CATEGORY_EN : CATEGORY_RU;
+  return map[key] ?? humanize(key);
+}
+
+export function functionLabel(lang: Lang, key: string): string {
+  const map = lang === 'en' ? FUNCTION_EN : FUNCTION_RU;
+  return map[key] ?? humanize(key);
+}
+
+export function concernLabel(lang: Lang, key: string): string {
+  const map = lang === 'en' ? CONCERN_EN : CONCERN_RU;
+  return map[key] ?? humanize(key);
+}
+
+export const RATING_EMOJI: Record<string, string> = {
+  good: '✅', warning: '⚠️', bad: '🔴', neutral: '⚪', unknown: '❓',
+};
+
+// ─── Product-type labels ───────────────────────────────────────────────────────
+
+const PRODUCT_TYPE_RU: Record<string, string> = {
+  cream: 'крем', serum: 'сыворотка', toner: 'тонер', gel: 'гель', lotion: 'лосьон',
+  mask: 'маска', scrub: 'скраб', peel: 'пилинг', cleanser: 'очищающее средство',
+  shampoo: 'шампунь', conditioner: 'кондиционер', balm: 'бальзам', oil: 'масло',
+  spray: 'спрей', essence: 'эссенция', moisturizer: 'увлажняющий крем',
+  sunscreen: 'солнцезащита', spf: 'SPF', soap: 'мыло',
+};
+
+const PRODUCT_TYPE_EN: Record<string, string> = {
+  cream: 'cream', serum: 'serum', toner: 'toner', gel: 'gel', lotion: 'lotion',
+  mask: 'mask', scrub: 'scrub', peel: 'peel', cleanser: 'cleanser',
+  shampoo: 'shampoo', conditioner: 'conditioner', balm: 'balm', oil: 'oil',
+  spray: 'spray', essence: 'essence', moisturizer: 'moisturizer',
+  sunscreen: 'sunscreen', spf: 'SPF', soap: 'soap',
+};
+
+export function productTypeLabel(lang: Lang, key: string): string {
+  const map = lang === 'en' ? PRODUCT_TYPE_EN : PRODUCT_TYPE_RU;
+  return map[key] ?? key;
+}

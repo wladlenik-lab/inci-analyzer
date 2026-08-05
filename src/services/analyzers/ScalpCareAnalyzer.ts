@@ -12,6 +12,8 @@
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildHairVerdict, createHairScenario, createHairVerdictList, pickHairVerdictCopy, selectHairVerdictScenario } from "./hairVerdictBuilder";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -21,6 +23,8 @@ export interface ScalpCareAnalysisInput {
   profile: UserProfile;
   productName?: string;
 }
+
+type ScalpCareMode = 'default' | 'anti_dandruff' | 'barrier_reset' | 'oil_control' | 'growth_support';
 
 // ===== КАТЕГОРИИ ИНГРЕДИЕНТОВ =====
 
@@ -93,16 +97,38 @@ function _analyzeScalpCareIngredients(ingredients: Ingredient[]) {
   const irritants = find(ingredients, IRRITANTS);
   const phAdjusters = find(ingredients, PH_ADJUSTERS);
 
-  const soothingScore = Math.min(100, 30 + soothing.length * 12);
-  const antimicrobialScore = Math.min(100, 25 + antimicrobial.length * 15);
-  const exfoliatingScore = Math.min(100, 20 + exfoliating.length * 15);
-  const growthScore = Math.min(100, 20 + growthStimulants.length * 12);
-  const moisturizingScore = Math.min(100, 25 + moisturizing.length * 10);
+  const soothingScore = soothing.length === 0 ? 18 : Math.min(100, 22 + soothing.length * 16);
+  const antimicrobialScore = antimicrobial.length === 0 ? 0 : Math.min(100, 30 + antimicrobial.length * 18);
+  const exfoliatingScore = exfoliating.length === 0 ? 8 : Math.min(100, 24 + exfoliating.length * 18);
+  const growthScore = growthStimulants.length === 0 ? 0 : Math.min(100, 24 + growthStimulants.length * 16);
+  const moisturizingScore = moisturizing.length === 0 ? 15 : Math.min(100, 20 + moisturizing.length * 12);
 
   return {
     soothing, antimicrobial, exfoliating, growthStimulants, moisturizing, irritants, phAdjusters,
     soothingScore, antimicrobialScore, exfoliatingScore, growthScore, moisturizingScore
   };
+}
+
+function determineScalpCareMode(
+  analysis: ReturnType<typeof _analyzeScalpCareIngredients>,
+  profile: UserProfile
+): ScalpCareMode {
+  const concerns = profile.hairConcerns || [];
+
+  if (profile.scalpType === 'dandruff' || concerns.includes('dandruff') || analysis.antimicrobial.length >= 2) {
+    return 'anti_dandruff';
+  }
+  if (profile.scalpType === 'sensitive' || profile.scalpType === 'dry') {
+    return 'barrier_reset';
+  }
+  if (concerns.includes('growth') || analysis.growthStimulants.length >= 2) {
+    return 'growth_support';
+  }
+  if (profile.scalpType === 'oily' || concerns.includes('oiliness') || analysis.exfoliating.length >= 2) {
+    return 'oil_control';
+  }
+
+  return 'default';
 }
 
 function detectRedFlags(analysis: ReturnType<typeof _analyzeScalpCareIngredients>, profile: UserProfile): RedFlag[] {
@@ -153,36 +179,107 @@ function detectRedFlags(analysis: ReturnType<typeof _analyzeScalpCareIngredients
   return flags;
 }
 
-function generateVerdict(analysis: ReturnType<typeof _analyzeScalpCareIngredients>, _profile: UserProfile) {
-  const parts: string[] = [];
-  if (analysis.soothing.length > 0) parts.push(`${analysis.soothing.length} успокаивающих ингредиентов.`);
-  if (analysis.antimicrobial.length > 0) parts.push(`${analysis.antimicrobial.length} антимикробных агентов.`);
-  if (analysis.exfoliating.length > 0) parts.push(`${analysis.exfoliating.length} отшелушивающих компонентов.`);
-  if (analysis.growthStimulants.length > 0) parts.push(`${analysis.growthStimulants.length} стимуляторов роста.`);
+function generateVerdict(
+  analysis: ReturnType<typeof _analyzeScalpCareIngredients>,
+  profile: UserProfile,
+  mode: ScalpCareMode,
+  overallScore: number
+) {
+  const parts = createHairVerdictList()
+    .addWhen(analysis.soothing.length > 0, `${analysis.soothing.length} успокаивающих ингредиентов.`)
+    .addWhen(analysis.antimicrobial.length > 0, `${analysis.antimicrobial.length} антимикробных агентов.`)
+    .addWhen(analysis.exfoliating.length > 0, `${analysis.exfoliating.length} отшелушивающих компонентов.`)
+    .addWhen(analysis.growthStimulants.length > 0, `${analysis.growthStimulants.length} стимуляторов роста.`);
 
-  const category = analysis.antimicrobial.length > 0 ? "Терапевтический уход за кожей головы" : "Базовый уход за кожей головы";
-  const oneLiner = analysis.exfoliating.length > 0
-    ? "Отшелушивающий уход для обновления кожи головы"
-    : analysis.antimicrobial.length > 0
-      ? "Антимикробный уход для проблемной кожи головы"
-      : "Успокаивающий уход для кожи головы";
+  const scenario = selectHairVerdictScenario([
+    createHairScenario(
+      mode === 'anti_dandruff',
+      pickHairVerdictCopy(
+        analysis.antimicrobial.length > 0,
+        {
+          category: "Anti-dandruff уход для кожи головы",
+          oneLiner: "Главная сила формулы — антимикробная и противогрибковая поддержка кожи головы.",
+        },
+        {
+          category: "Успокаивающий уход, но не полноценный anti-dandruff продукт",
+          oneLiner: "Формула может смягчать кожу головы, но без антимикробной опоры ее нельзя честно считать сильным средством против перхоти.",
+        }
+      )
+    ),
+    createHairScenario(
+      mode === 'barrier_reset',
+      pickHairVerdictCopy(
+        analysis.soothing.length > 0,
+        {
+          category: "Успокаивающий barrier-reset уход",
+          oneLiner: "Формула ориентирована на снижение дискомфорта и восстановление более спокойного состояния кожи головы.",
+        },
+        {
+          category: "Успокаивающий barrier-reset уход",
+          oneLiner: "Средство заявляет мягкий сценарий, но не показывает сильной soothing-опоры.",
+        }
+      )
+    ),
+    createHairScenario(
+      mode === 'oil_control',
+      pickHairVerdictCopy(
+        analysis.exfoliating.length > 0 || analysis.antimicrobial.length > 0,
+        {
+          category: "Очищающий scalp-care для контроля себума",
+          oneLiner: "Формула больше про очищение, обновление и контроль жирности, чем про мягкий barrier-care.",
+        },
+        {
+          category: "Очищающий scalp-care для контроля себума",
+          oneLiner: "Это легкий scalp-care для жирной кожи головы, но без сильной очищающей специализации.",
+        }
+      )
+    ),
+    createHairScenario(
+      mode === 'growth_support',
+      pickHairVerdictCopy(
+        analysis.growthStimulants.length > 0,
+        {
+          category: "Поддерживающий growth-care для кожи головы",
+          oneLiner: "Основная роль формулы — поддержка среды кожи головы под рост, а не только успокоение.",
+        },
+        {
+          category: "Scalp-care с ограниченной growth-поддержкой",
+          oneLiner: "Средство может улучшать комфорт кожи головы, но не выглядит сильной формулой именно под рост волос.",
+        }
+      )
+    ),
+  ], {
+    category: "Базовый уход за кожей головы",
+    oneLiner: "Формула поддерживает общее состояние кожи головы, но без узкой выраженной специализации.",
+  });
 
-  const bestFor = ["Здоровье кожи головы"];
-  if (analysis.soothing.length > 0) bestFor.push("Чувствительная кожа");
-  if (analysis.antimicrobial.length > 0) bestFor.push("Перхоть");
-  if (analysis.exfoliating.length > 0) bestFor.push("Очищение");
-  if (analysis.growthStimulants.length > 0) bestFor.push("Стимуляция роста");
+  if (mode === 'anti_dandruff' && analysis.antimicrobial.length === 0) {
+    parts.add("При сценарии перхоти это ключевое ограничение: успокаивающий уход здесь не заменяет антимикробную терапевтическую опору.");
+  }
+  if (mode === 'barrier_reset' && analysis.irritants.length > 0) {
+    parts.add("При этом присутствуют потенциальные раздражители, поэтому мягкость сценария ограничена.");
+  }
 
-  const avoidIf: string[] = [];
-  if (analysis.irritants.length > 2) avoidIf.push("Чувствительная кожа (много раздражителей)");
+  const bestFor = createHairVerdictList("Здоровье кожи головы")
+    .addWhen(mode === 'anti_dandruff' && analysis.antimicrobial.length > 0, "Перхоть")
+    .addWhen(mode === 'barrier_reset' || analysis.soothing.length > 0, "Чувствительная кожа головы")
+    .addWhen(mode === 'oil_control' || analysis.exfoliating.length > 0, "Контроль жирности и buildup")
+    .addWhen(mode === 'growth_support' && analysis.growthStimulants.length > 0, "Поддержка роста")
+    .addWhen(analysis.moisturizing.length > 0, "Поддержка гидратации кожи головы");
 
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Базовый уход для поддержания здоровья кожи головы.",
-    bestFor,
-    avoidIf
-  };
+  const avoidIf = createHairVerdictList()
+    .addWhen(analysis.irritants.length > 2, "Чувствительная кожа головы с низкой переносимостью раздражителей")
+    .addWhen(mode === 'anti_dandruff' && analysis.antimicrobial.length === 0, "Ожидание выраженного anti-dandruff эффекта")
+    .addWhen(mode === 'growth_support' && analysis.growthStimulants.length === 0, "Ожидание заметной стимуляции роста");
+
+  return buildHairVerdict({
+    scenario,
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: `Базовый уход для поддержания здоровья кожи головы${profile.scalpType ? ` (${profile.scalpType})` : ''}.`,
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Здоровье кожи головы"],
+  });
 }
 
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
@@ -190,17 +287,24 @@ function generateVerdict(analysis: ReturnType<typeof _analyzeScalpCareIngredient
 export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProductAnalysis {
   const { ingredients, profile } = input;
   const analysis = _analyzeScalpCareIngredients(ingredients);
+  const modeId = determineScalpCareMode(analysis, profile);
+  const { overallScore: weightedScore, weightsUsed } = calculateScoreFromManifest('scalp_care', modeId, [
+    { id: 'soothing', score: analysis.soothingScore },
+    { id: 'antimicrobial', score: analysis.antimicrobialScore },
+    { id: 'exfoliating', score: analysis.exfoliatingScore },
+    { id: 'growth', score: analysis.growthScore },
+    { id: 'moisturizing', score: analysis.moisturizingScore },
+  ]);
 
-  const overallScore = Math.round(
-    analysis.soothingScore * 0.25 +
-    analysis.antimicrobialScore * 0.25 +
-    analysis.exfoliatingScore * 0.15 +
-    analysis.growthScore * 0.15 +
-    analysis.moisturizingScore * 0.20
-  );
+  const scenarioCap =
+    modeId === 'anti_dandruff' && analysis.antimicrobial.length === 0 ? 48 :
+    modeId === 'growth_support' && analysis.growthStimulants.length === 0 ? 52 :
+    modeId === 'barrier_reset' && analysis.soothing.length === 0 ? 55 :
+    100;
+  const overallScore = Math.min(weightedScore, scenarioCap);
 
   const redFlags = detectRedFlags(analysis, profile);
-  const verdict = generateVerdict(analysis, profile);
+  const verdict = generateVerdict(analysis, profile, modeId, overallScore);
 
   return {
     productType: "scalp_care",
@@ -212,7 +316,8 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
         score: analysis.soothingScore,
         maxScore: 100,
         description: analysis.soothing.length > 0 ? `Успокаивающие: ${analysis.soothing.join(", ")}` : "Без успокаивающих компонентов",
-        impact: analysis.soothingScore > 60 ? "positive" : "neutral"
+        impact: analysis.soothingScore > 60 ? "positive" : "neutral",
+        weight: weightsUsed.soothing,
       },
       {
         id: "antimicrobial",
@@ -220,7 +325,8 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
         score: analysis.antimicrobialScore,
         maxScore: 100,
         description: analysis.antimicrobial.length > 0 ? `Антимикробные: ${analysis.antimicrobial.join(", ")}` : "Без антимикробных агентов",
-        impact: analysis.antimicrobialScore > 60 ? "positive" : "neutral"
+        impact: analysis.antimicrobialScore > 60 ? "positive" : "neutral",
+        weight: weightsUsed.antimicrobial,
       },
       {
         id: "exfoliation",
@@ -228,7 +334,8 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
         score: analysis.exfoliatingScore,
         maxScore: 100,
         description: analysis.exfoliating.length > 0 ? `Отшелушивающие: ${analysis.exfoliating.join(", ")}` : "Без отшелушивания",
-        impact: analysis.exfoliatingScore > 60 ? "positive" : "neutral"
+        impact: analysis.exfoliatingScore > 60 ? "positive" : "neutral",
+        weight: weightsUsed.exfoliating,
       },
       {
         id: "growth_stimulation",
@@ -236,7 +343,8 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
         score: analysis.growthScore,
         maxScore: 100,
         description: analysis.growthStimulants.length > 0 ? `Стимуляторы: ${analysis.growthStimulants.join(", ")}` : "Без стимуляторов роста",
-        impact: analysis.growthScore > 60 ? "positive" : "neutral"
+        impact: analysis.growthScore > 60 ? "positive" : "neutral",
+        weight: weightsUsed.growth,
       },
       {
         id: "moisturizing",
@@ -244,7 +352,8 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
         score: analysis.moisturizingScore,
         maxScore: 100,
         description: analysis.moisturizing.length > 0 ? `Увлажнители: ${analysis.moisturizing.join(", ")}` : "Без увлажнителей",
-        impact: analysis.moisturizingScore > 50 ? "positive" : "neutral"
+        impact: analysis.moisturizingScore > 50 ? "positive" : "neutral",
+        weight: weightsUsed.moisturizing,
       }
     ],
     redFlags,

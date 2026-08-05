@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { ArrowRight, Lightbulb, Flower2, Wind, Search } from "lucide-react";
+import { ArrowRight, Lightbulb, Sprout, Wheat } from "lucide-react";
 import { useAppStore } from "../store";
-import { useTranslation } from "../i18n";
+import { concernsToGoals } from "../store/appStore";
+import { concernLabel, useTranslation } from "../i18n";
+import { buildDailyTips, getDaySeed } from "../utils/tipsRotation";
 import { useNavigate } from "react-router-dom";
 
 export function HomeScreen() {
@@ -10,39 +12,29 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const [activeTipIndex, setActiveTipIndex] = useState(0);
 
-  // Shuffle array using Fisher-Yates algorithm with seed
-  const shuffleArray = (array: string[], seed: number) => {
-    const shuffled = [...array];
-    let currentIndex = shuffled.length;
-
-    const seededRandom = () => {
-      seed = (seed * 9301 + 49297) % 233280;
-      return seed / 233280;
-    };
-
-    while (currentIndex > 0) {
-      const randomIndex = Math.floor(seededRandom() * currentIndex);
-      currentIndex--;
-      [shuffled[currentIndex], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[currentIndex]];
-    }
-
-    return shuffled;
-  };
-
   const visibleTips = useMemo(() => {
     const allTips = t("tips") as string[];
-    if (!Array.isArray(allTips) || allTips.length <= 8) return allTips || [];
+    if (!Array.isArray(allTips) || allTips.length === 0) return [];
 
-    const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 1000 / 60 / 60 / 24);
-    const shuffled = shuffleArray(allTips, dayOfYear);
-    return shuffled.slice(0, 8);
-  }, [t]);
+    // Contextual pools from the profile: care goals + skin type.
+    const contextPools: string[][] = [];
+    for (const goal of concernsToGoals(profile.concerns)) {
+      const pool = t(`tipsContext.byGoal.${goal}`);
+      if (Array.isArray(pool) && pool.length > 0) contextPools.push(pool as string[]);
+    }
+    if (profile.skinType) {
+      const pool = t(`tipsContext.bySkinType.${profile.skinType}`);
+      if (Array.isArray(pool) && pool.length > 0) contextPools.push(pool as string[]);
+    }
+
+    return buildDailyTips(allTips, contextPools, getDaySeed());
+  }, [t, profile.concerns, profile.skinType]);
 
   const personalizedNotes = useMemo(() => {
     const notes: { type: "good" | "warning"; text: string }[] = [];
 
     if (profile.skinType && profile.skinType !== "normal") {
-      const text = t(`home.notes.${profile.skinType}` as any);
+      const text = t(`home.notes.${profile.skinType}`);
       if (text && text !== `home.notes.${profile.skinType}`) {
         notes.push({ type: "good", text });
       }
@@ -53,7 +45,7 @@ export function HomeScreen() {
         type: "good",
         text: (t("home.notes.concerns") as string).replace(
           "{{concerns}}",
-          profile.concerns.slice(0, 3).join(", ")
+          profile.concerns.slice(0, 3).map((c) => concernLabel(t, c)).join(", ")
         ),
       });
     }
@@ -83,24 +75,17 @@ export function HomeScreen() {
           <h1 className="font-serif font-bold text-[28px] text-text-primary leading-tight">INCI Analyzer</h1>
           <p className="font-sans text-[15px] text-text-secondary mt-0.5">{t("home.welcome")}</p>
         </div>
-        <button
-          onClick={() => navigate("/search")}
-          className="w-10 h-10 rounded-xl bg-surface-secondary border border-border-main flex items-center justify-center text-text-secondary active:opacity-70"
-          aria-label={(t("common.search") as string) || "Поиск"}
-        >
-          <Search size={20} />
-        </button>
       </div>
 
       {/* Categories — Two big cards */}
       <div className="mt-8 px-5 flex space-x-4">
-        {/* Peach card — Face care */}
+        {/* Mint card — Face care */}
         <button
           onClick={() => { selectCategory("face"); navigate("/subcategory"); }}
-          className="flex-1 rounded-[20px] p-4 bg-surface-peach shadow-sm flex flex-col items-start active:scale-95 transition-transform"
+          className="flex-1 rounded-[20px] p-4 bg-[#E8F4F0] border border-[#D8E9E0] shadow-sm flex flex-col items-start active:scale-95 transition-transform"
         >
           <div className="mb-3">
-            <Flower2 size={32} className="text-text-peach" strokeWidth={1.5} />
+            <Sprout size={32} className="text-[#2A9D8F]" strokeWidth={1.5} />
           </div>
           <h2 className="font-sans font-semibold text-[17px] text-text-primary leading-tight text-left">
             {t("home.faceCare")}
@@ -110,13 +95,13 @@ export function HomeScreen() {
           </p>
         </button>
 
-        {/* Blue card — Hair care */}
+        {/* Peach card — Hair care */}
         <button
           onClick={() => { selectCategory("hair"); navigate("/subcategory"); }}
-          className="flex-1 rounded-[20px] p-4 bg-surface-blue shadow-sm flex flex-col items-start active:scale-95 transition-transform"
+          className="flex-1 rounded-[20px] p-4 bg-[#FDF6E3] border border-[#F7E8C7] shadow-sm flex flex-col items-start active:scale-95 transition-transform"
         >
           <div className="mb-3">
-            <Wind size={32} className="text-text-blue" strokeWidth={1.5} />
+            <Wheat size={32} className="text-[#E6A723]" strokeWidth={1.5} />
           </div>
           <h2 className="font-sans font-semibold text-[17px] text-text-primary leading-tight text-left">
             {t("home.hairCare")}
@@ -136,10 +121,10 @@ export function HomeScreen() {
               selectSubcategory({ id: "universal", title: t("home.universalAnalysis") as string, description: "", icon: "", type: "face" });
               navigate("/input");
             }}
-            className="w-full h-[56px] bg-surface border border-border-main rounded-2xl px-5 flex items-center justify-between shadow-[0_2px_8px_rgba(0,0,0,0.04)] active:scale-95 transition-transform"
+            className="w-full h-[56px] bg-[#2A9D8F] text-white rounded-2xl px-5 flex items-center justify-between shadow-sm active:scale-95 transition-transform"
           >
-            <span className="font-sans font-medium text-[16px] text-text-primary">{t("home.universalAnalysis")}</span>
-            <ArrowRight size={20} className="text-text-tertiary" />
+            <span className="font-sans font-medium text-[16px]">{t("home.universalAnalysis")}</span>
+            <ArrowRight size={20} className="text-white" />
           </button>
         </div>
       </div>
@@ -180,7 +165,7 @@ export function HomeScreen() {
                   key={`${index}-${tip.slice(0, 24)}`}
                   className="w-full shrink-0 px-5"
                 >
-                  <article className="bg-[#EAF4FC] rounded-2xl p-5 flex items-start space-x-4 border border-[#D8EAF9]">
+                  <article className="bg-white rounded-2xl p-5 flex items-start space-x-4 border border-[#E8E8E4] shadow-sm">
                     <Lightbulb size={22} className="text-[#2A9D8F] mt-0.5 shrink-0" />
                     <div className="flex-1">
                       <p className="font-sans text-[15px] text-text-primary leading-normal">{tip}</p>

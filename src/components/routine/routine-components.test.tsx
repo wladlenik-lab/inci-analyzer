@@ -1,241 +1,180 @@
 /**
- * Routine Components Tests - Working Version
- * Tests for routine components functionality based on actual rendered content
+ * Routine Components Tests — engine-based WeeklyPlan + card ScenarioSwitcher.
  */
+import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { WeeklyPlan } from './WeeklyPlan';
-import { analyzeRoutineWithProfile } from '../../services/routineProfileAnalysis';
+import { ScenarioSwitcher } from './ScenarioSwitcher';
+import type { RoutinePlan } from '../../services/routine';
 import '@testing-library/jest-dom';
 
 // Mock dependencies
-vi.mock('../../store', () => ({
-  useAppStore: () => ({
-    profile: { language: 'ru' },
-  }),
-}));
-
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (k: string) => k,
   }),
 }));
 
-vi.mock('../../services/routineProfileAnalysis', () => ({
-  analyzeRoutineWithProfile: vi.fn().mockResolvedValue({
-    weeklySchedule: Array(7).fill(null).map((_, i) => ({
-      day: `cosmeticBag.${['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][i]}`,
-      am: i === 0 ? [{ name: 'Product 1', waitTime: 30 }] : [],
-      pm: i === 0 ? [{ name: 'Product 2', waitTime: 60 }] : [],
-      notes: null
-    })),
-    health: 'green',
-    healthLabel: 'ok',
-    conflicts: [],
-    routineAnalysis: { score: 100, warnings: [], synergies: [] },
-    profileWarnings: [],
-    concernCoverage: [],
-    skinTypeTips: []
-  }),
-}));
-
-describe('WeeklyPlan', () => {
-  const mockItems = [
-    {
-      id: '1',
-      name: 'Test Product',
-      productType: 'cleanser' as const,
-      ingredients: [],
-      addedAt: '2024-01-01',
-      timeOfDay: 'am' as const,
-    }
-  ];
-
-  const mockProfile = {
-    language: 'ru' as const,
-    skinType: 'normal' as const,
-    sensitivity: 'low' as const,
-    concerns: [],
-    pregnancy: false,
-    strictMode: false,
-    showUnknownIngredients: false,
-    concentrationUnit: 'percent' as const,
-    showConflicts: false,
-    theme: 'light' as const,
-    notificationsEnabled: true,
+const switcherMocks = vi.hoisted(() => {
+  const state = {
+    scenarios: [
+      { id: 's1', name: 'Основная', items: [], createdAt: '2024-01-01', goals: ['hydration', 'barrier_repair'], manualOverrides: {} },
+      { id: 's2', name: 'Вечер', items: [], createdAt: '2024-01-01', goals: [], manualOverrides: {} },
+    ],
+    activeScenarioId: 's1',
+    switchScenario: vi.fn(),
+    deleteScenario: vi.fn(),
+    updateScenario: vi.fn(),
+    ensureDefaultScenario: vi.fn(),
+    createScenario: vi.fn(),
   };
+  return { state };
+});
+
+vi.mock('../../store', () => ({
+  useAppStore: Object.assign(() => switcherMocks.state, { getState: () => switcherMocks.state }),
+}));
+
+const makePlan = (weekly: RoutinePlan['weekly']): RoutinePlan => ({
+  am: [],
+  pm: [],
+  weekly,
+  warnings: [],
+  tips: [],
+});
+
+const makeWeek = (): RoutinePlan['weekly'] =>
+  ['cosmeticBag.dayMon', 'cosmeticBag.dayTue', 'cosmeticBag.dayWed', 'cosmeticBag.dayThu', 'cosmeticBag.dayFri', 'cosmeticBag.daySat', 'cosmeticBag.daySun'].map(
+    (dayKey, i) => ({
+      dayKey,
+      am: i === 0 ? ['1'] : [],
+      pm: i === 0 ? ['2'] : [],
+      eveningKind: i % 2 === 0 ? ('retinoid' as const) : ('rest' as const),
+      restDay: i % 2 === 1,
+      note: { key: 'cosmeticBag.mentor.noteRetinoidNight', severity: 'info' as const },
+    }),
+  );
+
+const bag = [
+  { id: '1', name: 'Cleanser A', productType: 'cleanser' as const, ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' as const },
+  { id: '2', name: 'Retinol B', productType: 'serum' as const, ingredients: [], addedAt: '2024-01-01', timeOfDay: 'pm' as const },
+];
+
+describe('WeeklyPlan (engine output)', () => {
+  it('renders null when weekly is empty', () => {
+    const { container } = render(<WeeklyPlan plan={makePlan([])} bag={[]} language="ru" />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('renders week title and today summary', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    expect(screen.getByText('cosmeticBag.cards.weekTitle')).toBeTruthy();
+    expect(screen.getByTestId('weekly-plan')).toBeTruthy();
+  });
+
+  it('shows evening kind chip for today', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    // The expanded detail shows eveningKind labels; the collapsed header
+    // uses coloured dots for compactness.  Open the component first.
+    fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
+    expect(screen.getAllByText(/cosmeticBag.cards.eveningKind./).length).toBeGreaterThan(0);
+  });
+
+  it('expands to show 7-day grid and product names', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    // Click the header to expand — multiple buttons exist now (day strip + toggle).
+    fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
+
+    // 7 days in the expanded grid (day labels appear both in strip and grid)
+    expect(screen.getAllByText('cosmeticBag.dayMon').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('cosmeticBag.daySun').length).toBeGreaterThanOrEqual(1);
+    // Day-note from the engine
+    expect(screen.getByText('cosmeticBag.mentor.noteRetinoidNight')).toBeTruthy();
+  });
+
+  it('resolves product names from bag ids', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
+    const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+    if (todayIdx === 0) {
+      expect(screen.getByText('Cleanser A')).toBeTruthy();
+      expect(screen.getByText('Retinol B')).toBeTruthy();
+    } else {
+      expect(screen.getAllByText('cosmeticBag.weeklyPlanNoProducts').length).toBeGreaterThan(0);
+    }
+  });
+
+  it('compact day strip renders 7 day buttons in the collapsed state', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    // Day labels are visible without expanding (compact strip).
+    expect(screen.getAllByText('cosmeticBag.dayMon').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('cosmeticBag.daySun').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows rest-day count badge when there are rest days', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    // makeWeek produces rest days on odd indices (1,3,5) = 3 rest days.
+    expect(screen.getByText(/weeklyRestDays/)).toBeTruthy();
+  });
+
+  it('clicking a day in the compact strip calls onSelectDay', () => {
+    const onSelectDay = vi.fn();
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" onSelectDay={onSelectDay} />);
+    // Expand first, then click the second day button in the expanded grid.
+    fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
+    fireEvent.click(screen.getByTestId('weekly-day-1'));
+    expect(onSelectDay).toHaveBeenCalledWith(1);
+  });
+
+  it('expanded detail shows product type badges', () => {
+    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
+    fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
+    // Product type abbreviations rendered as uppercase badges.
+    // "cle" for cleanser, "ser" for serum.
+    const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+    if (todayIdx === 0) {
+      expect(screen.getByText('CLE')).toBeTruthy();
+      expect(screen.getByText('SER')).toBeTruthy();
+    }
+  });
+});
+
+describe('ScenarioSwitcher (card switcher)', () => {
+  const state = switcherMocks.state;
+  const switchScenario = state.switchScenario;
+  const ensureDefaultScenario = state.ensureDefaultScenario;
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    switchScenario.mockClear();
+    ensureDefaultScenario.mockClear();
   });
 
-  it('renders null when no items', () => {
-    const { container } = render(
-      <WeeklyPlan items={[]} profile={mockProfile} />
-    );
-
-    expect(container.firstChild).toBeNull();
+  it('renders card tabs with goal chips', () => {
+    render(<ScenarioSwitcher language="ru" />);
+    expect(screen.getByTestId('scenario-tab-s1')).toBeTruthy();
+    expect(screen.getByTestId('scenario-tab-s2')).toBeTruthy();
+    // Goal chips use existing cosmeticBag.goal* labels
+    expect(screen.getByText('cosmeticBag.goalHydration')).toBeTruthy();
+    expect(screen.getByText('cosmeticBag.goalBarrierRepair')).toBeTruthy();
   });
 
-  it('renders weekly plan with items', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    expect(await screen.findByText('cosmeticBag.weeklyPlanToday')).toBeTruthy();
+  it('switches card on click', () => {
+    render(<ScenarioSwitcher language="ru" />);
+    fireEvent.click(screen.getByTestId('scenario-tab-s2'));
+    expect(switchScenario).toHaveBeenCalledWith('s2');
   });
 
-  it('displays calendar icon', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    await screen.findByText('cosmeticBag.weeklyPlanToday');
-    const calendarIcon = document.querySelector('svg');
-    expect(calendarIcon).toBeTruthy();
+  it('create button instantly creates an empty card (no wizard)', () => {
+    render(<ScenarioSwitcher language="ru" />);
+    fireEvent.click(screen.getByTestId('scenario-create'));
+    expect(state.createScenario).toHaveBeenCalledTimes(1);
+    expect(state.createScenario).toHaveBeenCalledWith('cosmeticBag.scenarios.untitledCard');
   });
 
-  it('shows expandable content', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-    const expandButton = await screen.findByRole('button');
-    expect(expandButton).toBeTruthy();
-  });
-
-  it('handles expand/collapse', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    const expandButton = await screen.findByRole('button');
-
-    fireEvent.click(expandButton);
-    expect(screen.getByText('cosmeticBag.monday')).toBeTruthy();
-  });
-
-  it('shows proper structure with items', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    const button = await screen.findByRole('button');
-    expect(button).toBeTruthy();
-    expect(button).toHaveTextContent('cosmeticBag.weeklyPlanToday');
-  });
-
-  it('handles click interactions', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    const button = await screen.findByRole('button');
-    fireEvent.click(button);
-
-    expect(screen.getByText('cosmeticBag.monday')).toBeTruthy();
-  });
-
-  it('displays chevron icon for expand/collapse', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    await screen.findByRole('button');
-    const chevronIcon = document.querySelector('.lucide-chevron-down');
-    expect(chevronIcon).toBeTruthy();
-  });
-
-  it('has proper styling classes', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    await screen.findByRole('button');
-    const planContainer = document.querySelector('.rounded-xl');
-    expect(planContainer).toBeTruthy();
-  });
-
-  it('displays weekly schedule information', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    // Should show the weekly plan today text
-    expect(await screen.findByText('cosmeticBag.weeklyPlanToday')).toBeTruthy();
-  });
-
-  it('handles multiple items', async () => {
-    const manyItems = [
-      ...mockItems,
-      { ...mockItems[0], id: '2', name: 'Product 2' }
-    ];
-    render(
-      <WeeklyPlan items={manyItems} profile={mockProfile} />
-    );
-
-    expect(await screen.findByText('cosmeticBag.weeklyPlanToday')).toBeTruthy();
-  });
-
-  it('has proper button structure', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    const button = await screen.findByRole('button');
-    expect(button).toHaveClass('w-full', 'px-4', 'py-3');
-  });
-
-  it('displays proper layout structure', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    await screen.findByRole('button');
-    const calendarIcon = document.querySelector('.lucide-calendar');
-    const chevronIcon = document.querySelector('.lucide-chevron-down');
-
-    expect(calendarIcon).toBeTruthy();
-    expect(chevronIcon).toBeTruthy();
-  });
-
-  it('handles profile language correctly', async () => {
-    const enProfile = { ...mockProfile, language: 'en' as const };
-    render(
-      <WeeklyPlan items={mockItems} profile={enProfile} />
-    );
-
-    // Should still render with translation keys
-    expect(await screen.findByText('cosmeticBag.weeklyPlanToday')).toBeTruthy();
-  });
-
-  it('shows responsive design elements', async () => {
-    render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    const button = await screen.findByRole('button');
-    expect(button).toHaveClass('hover:bg-surface-secondary', 'transition-colors');
-  });
-
-  it('handles empty schedule gracefully', async () => {
-    // Return empty schedule
-    vi.mocked(analyzeRoutineWithProfile).mockResolvedValueOnce({
-      weeklySchedule: [],
-      health: 'green',
-      healthLabel: 'ok',
-      conflicts: [],
-      routineAnalysis: { score: 100, warnings: [], synergies: [] },
-      profileWarnings: [],
-      concernCoverage: [],
-      skinTypeTips: []
-    } as any);
-
-    const { container } = render(
-      <WeeklyPlan items={mockItems} profile={mockProfile} />
-    );
-
-    // Should render null when schedule is empty (no today plan)
-    expect(container.firstChild).toBeNull();
+  it('ensures a default card on mount', () => {
+    render(<ScenarioSwitcher language="ru" />);
+    expect(ensureDefaultScenario).toHaveBeenCalled();
   });
 });
 

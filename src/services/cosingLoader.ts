@@ -16,6 +16,17 @@
 
 import { IngredientDBEntry, IngredientCategory, SkinTypeFit } from "../data/ingredientsDatabase";
 import { initializeIngredientsCache } from "./cosingResolver";
+import { normalizeIngredientFunctions } from "../data/ingestRegistry";
+import { findUvFilter } from "../data/uvRegistry";
+import {
+  getFamilyKnowledgeOverlayEntry,
+} from "./ingredientFamilyDossiers";
+import {
+  getIngredientFamilyCategory as getSignalFamilyCategory,
+  getIngredientFamilyFunctions as getSignalFamilyFunctions,
+  getIngredientFamilySkinFit as getSignalFamilySkinFit,
+  getKnowledgeOverlayFamilyKey as getSignalKnowledgeOverlayFamilyKey,
+} from "./ingredientSignalFamilies";
 
 const DEFAULT_SKIN_FIT: SkinTypeFit = { oily: 0, dry: 0, sensitive: 0, acne: 0 };
 
@@ -32,6 +43,37 @@ const FUNCTION_OVERRIDES: Record<string, string[]> = {
   'melaleuca alternifolia flower/leaf/stem extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
   // Green tea extract is an antioxidant — NOT a UV filter
   'camellia sinensis leaf extract': ['antioxidant', 'soothing', 'astringent', 'barrier_repair'],
+  // COSING raw export incorrectly marks cholesterol as a UV filter.
+  'cholesterol': ['barrier_repair', 'emollient', 'emulsifying'],
+  // Popular extracts and ferments misclassified in raw COSING
+  'centella asiatica extract': ['soothing', 'barrier_repair', 'antioxidant'],
+  'asiatic acid': ['soothing', 'barrier_repair', 'antioxidant'],
+  'madecassic acid': ['soothing', 'barrier_repair', 'antioxidant'],
+  'asiaticoside': ['soothing', 'barrier_repair', 'antioxidant'],
+  'madecassoside': ['soothing', 'barrier_repair', 'antioxidant'],
+  'rosmarinus officinalis leaf extract': ['antioxidant', 'soothing', 'antimicrobial'],
+  'aloe barbadensis leaf juice': ['soothing', 'hydration', 'barrier_repair'],
+  'snail secretion filtrate': ['soothing', 'hydration', 'barrier_repair', 'anti_aging'],
+  'bifida ferment lysate': ['barrier_repair', 'soothing', 'anti_aging'],
+  'galactomyces ferment filtrate': ['hydration', 'brightening', 'sebum_control'],
+  'palmitoyl grapevine shoot extract': ['antioxidant', 'brightening', 'soothing'],
+  'microcrystalline cellulose': ['absorbent', 'viscosity_controlling'],
+  // Peptides and anti-aging actives
+  'tripeptide-1': ['anti_aging'],
+  'palmitoyl tripeptide-1': ['anti_aging'],
+  'nonapeptide-1': ['anti_aging'],
+  'hexapeptide-9': ['anti_aging'],
+  'dipeptide-2': ['anti_aging'],
+  'copper tripeptide-1': ['anti_aging', 'barrier_repair'],
+  'acetyl tetrapeptide-5': ['anti_aging'],
+  'acetyl hexapeptide-8': ['anti_aging'],
+  'palmitoyl pentapeptide-4': ['anti_aging'],
+  'adenosine': ['anti_aging'],
+  'hydrolyzed sponge': ['anti_aging', 'exfoliation', 'cell_renewal'],
+  'hydrolyzed elastin': ['anti_aging', 'hydration'],
+  'tocopherol': ['antioxidant'],
+  // Squalane: COSING only lists 'emollient'+'conditioning', missing key skin functions
+  'squalane': ['moisturizing', 'barrier_repair', 'emollient'],
 };
 
 /**
@@ -44,8 +86,35 @@ const CATEGORY_OVERRIDES: Record<string, import('../data/ingredientsDatabase').I
   'melaleuca alternifolia extract': 'botanical',
   'melaleuca alternifolia flower/leaf/stem extract': 'botanical',
   'camellia sinensis leaf extract': 'botanical',
+  'cholesterol': 'emollient',
   'lactobacillus/camellia sinensis catechins/gelidium crinale/laminaria japonica/monostroma nitidum/resveratrol ferment fitrate': 'active',
   'pseudozyma epicola/camellia sinensis seed oil/glucose/malt extract/soybean flour/yeast extract ferment filtrate': 'botanical',
+  'centella asiatica extract': 'botanical',
+  'asiatic acid': 'active',
+  'madecassic acid': 'active',
+  'asiaticoside': 'active',
+  'madecassoside': 'active',
+  'rosmarinus officinalis leaf extract': 'botanical',
+  'aloe barbadensis leaf juice': 'botanical',
+  'snail secretion filtrate': 'active',
+  'bifida ferment lysate': 'active',
+  'galactomyces ferment filtrate': 'active',
+  'palmitoyl grapevine shoot extract': 'botanical',
+  'microcrystalline cellulose': 'other',
+  // Peptides
+  'tripeptide-1': 'peptide',
+  'palmitoyl tripeptide-1': 'peptide',
+  'nonapeptide-1': 'peptide',
+  'hexapeptide-9': 'peptide',
+  'dipeptide-2': 'peptide',
+  'copper tripeptide-1': 'peptide',
+  'acetyl tetrapeptide-5': 'peptide',
+  'acetyl hexapeptide-8': 'peptide',
+  'palmitoyl pentapeptide-4': 'peptide',
+  'adenosine': 'active',
+  'hydrolyzed sponge': 'active',
+  'hydrolyzed elastin': 'active',
+  'tocopherol': 'antioxidant',
 };
 
 // ── Knowledge overlay types (ingredient-knowledge.json) ──────────────────────
@@ -58,6 +127,83 @@ interface KnowledgeOverlayEntry {
   synergies?: Array<{ with: string; reason: string }>;
 }
 
+/** INCI names that should inherit another knowledge-overlay entry. */
+const KNOWLEDGE_OVERLAY_ALIASES: Record<string, string> = {
+  'ascorbic acid': 'l-ascorbic acid',
+};
+
+const GENERIC_OVERLAY_ONLY_KEYS = new Set([
+  'peptides',
+  'copper peptide',
+  'growth factors',
+  'postbiotic ferments',
+]);
+
+function resolveKnowledgeOverlayKey(
+  nameLower: string,
+  overlay: Record<string, KnowledgeOverlayEntry>,
+): string | undefined {
+  const exactAlias = KNOWLEDGE_OVERLAY_ALIASES[nameLower];
+  if (exactAlias && overlay[exactAlias]) {
+    return exactAlias;
+  }
+
+  const familyKey = getSignalKnowledgeOverlayFamilyKey(nameLower);
+  if (familyKey && overlay[familyKey]) {
+    return familyKey;
+  }
+
+  return undefined;
+}
+
+function resolveFunctions(nameLower: string, fallback: string[]): string[] {
+  if (FUNCTION_OVERRIDES[nameLower]) {
+    return sanitizeFunctions(nameLower, FUNCTION_OVERRIDES[nameLower]);
+  }
+
+  const familyFunctions = getSignalFamilyFunctions(nameLower);
+  if (familyFunctions.length > 0) {
+    return sanitizeFunctions(nameLower, [...familyFunctions, ...fallback]);
+  }
+
+  return sanitizeFunctions(nameLower, fallback);
+}
+
+function resolveCategory(
+  nameLower: string,
+  fallback: IngredientCategory,
+): IngredientCategory {
+  return CATEGORY_OVERRIDES[nameLower] ?? getSignalFamilyCategory(nameLower) ?? fallback;
+}
+
+function resolveSkinFit(nameLower: string): SkinTypeFit {
+  return SKIN_FIT_OVERRIDES[nameLower] ?? getSignalFamilySkinFit(nameLower) ?? DEFAULT_SKIN_FIT;
+}
+
+function mergeKnowledgeIntoEntry(entry: IngredientDBEntry, knowledge: KnowledgeOverlayEntry): void {
+  if (knowledge.workingConcentrations?.min != null && entry.minEffectivePct == null) {
+    entry.minEffectivePct = knowledge.workingConcentrations.min;
+  }
+  if (knowledge.workingConcentrations?.max != null && entry.maxSafePct == null) {
+    entry.maxSafePct = knowledge.workingConcentrations.max;
+  }
+  if (knowledge.workingConcentrations?.typical && !entry.typicalConcentration) {
+    entry.typicalConcentration = knowledge.workingConcentrations.typical;
+  }
+  if (knowledge.pregnancySafe != null && entry.pregnancySafe == null) {
+    entry.pregnancySafe = knowledge.pregnancySafe;
+  }
+  if (knowledge.comedogenic != null && entry.comedogenic == null) {
+    entry.comedogenic = knowledge.comedogenic;
+  }
+  if (knowledge.conflicts?.length) {
+    entry.conflicts = [...new Set([...entry.conflicts, ...knowledge.conflicts.map((c) => c.with)])];
+  }
+  if (knowledge.synergies?.length) {
+    entry.synergies = [...new Set([...entry.synergies, ...knowledge.synergies.map((s) => s.with)])];
+  }
+}
+
 /**
  * Merge ingredient-knowledge.json overlay into COSING entries:
  * - Sets minEffectivePct / maxSafePct from workingConcentrations
@@ -68,48 +214,48 @@ function applyKnowledgeOverlay(
   entries: IngredientDBEntry[],
   overlay: Record<string, KnowledgeOverlayEntry>,
 ): IngredientDBEntry[] {
-  // Build name → entry index for O(1) lookup
-  const entryByName = new Map<string, IngredientDBEntry>();
-  for (const e of entries) entryByName.set(e.name.toLowerCase(), e);
-
   const processed = new Set<string>();
 
-  // Part A: Enrich existing COSING entries
-  for (const [key, knowledge] of Object.entries(overlay)) {
-    const entry = entryByName.get(key.toLowerCase());
-    if (!entry) continue;
-    processed.add(key.toLowerCase());
+  // Part A: Enrich existing COSING entries, allowing family aliases for
+  // peptides / growth factors / beneficial ferments.
+  for (const entry of entries) {
+    const nameLower = entry.name.toLowerCase();
+    const familyKnowledge = getFamilyKnowledgeOverlayEntry(nameLower);
+    const knowledge =
+      overlay[nameLower] ??
+      (() => {
+        const aliasKey = resolveKnowledgeOverlayKey(nameLower, overlay);
+        return aliasKey ? overlay[aliasKey] : undefined;
+      })() ??
+      familyKnowledge;
 
-    // minEffectivePct from workingConcentrations.min (COSING always has null)
-    if (knowledge.workingConcentrations?.min != null && entry.minEffectivePct == null) {
-      entry.minEffectivePct = knowledge.workingConcentrations.min;
+    if (!knowledge) continue;
+
+    processed.add(nameLower);
+    const aliasKey = resolveKnowledgeOverlayKey(nameLower, overlay);
+    if (aliasKey) {
+      processed.add(aliasKey.toLowerCase());
     }
-    if (knowledge.workingConcentrations?.max != null && entry.maxSafePct == null) {
-      entry.maxSafePct = knowledge.workingConcentrations.max;
+    // Сначала конкретная запись оверлея (приоритет), затем семейное досье
+    // добирает поля, которых в ней нет (merge пишет только в null).
+    mergeKnowledgeIntoEntry(entry, knowledge);
+    if (familyKnowledge && familyKnowledge !== knowledge) {
+      mergeKnowledgeIntoEntry(entry, familyKnowledge);
     }
-    if (knowledge.workingConcentrations?.typical && !entry.typicalConcentration) {
-      entry.typicalConcentration = knowledge.workingConcentrations.typical;
-    }
-    // pregnancySafe: prefer knowledge if COSING is null
-    if (knowledge.pregnancySafe != null && entry.pregnancySafe == null) {
-      entry.pregnancySafe = knowledge.pregnancySafe;
-    }
-    // comedogenic: prefer knowledge if COSING is null
-    if (knowledge.comedogenic != null && entry.comedogenic == null) {
-      entry.comedogenic = knowledge.comedogenic;
-    }
-    // Supplement conflicts/synergies (merge, don't replace)
-    if (knowledge.conflicts?.length && entry.conflicts.length === 0) {
-      entry.conflicts = knowledge.conflicts.map(c => c.with);
-    }
-    if (knowledge.synergies?.length && entry.synergies.length === 0) {
-      entry.synergies = knowledge.synergies.map(s => s.with);
-    }
+  }
+
+  for (const [alias, canonicalKey] of Object.entries(KNOWLEDGE_OVERLAY_ALIASES)) {
+    const entry = entries.find((item) => item.name.toLowerCase() === alias.toLowerCase());
+    const knowledge = overlay[canonicalKey];
+    if (!entry || !knowledge) continue;
+    mergeKnowledgeIntoEntry(entry, knowledge);
+    processed.add(canonicalKey.toLowerCase());
   }
 
   // Part B: Create synthetic entries for knowledge-only ingredients (not in COSING)
   const synthetic: IngredientDBEntry[] = [];
   for (const [key, knowledge] of Object.entries(overlay)) {
+    if (GENERIC_OVERLAY_ONLY_KEYS.has(key.toLowerCase())) continue;
     if (processed.has(key.toLowerCase())) continue;
     synthetic.push(buildSyntheticEntry(key, knowledge));
   }
@@ -131,17 +277,18 @@ function inferCategory(name: string): IngredientCategory {
 
 function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): IngredientDBEntry {
   const prettyName = name.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  const nameLower = name.toLowerCase();
   return {
     name: prettyName,
     aliases: [name],
-    category: inferCategory(name),
+    category: resolveCategory(nameLower, inferCategory(name)),
     rating: 'good',
     pregnancySafe: k.pregnancySafe ?? null,
     comedogenic: k.comedogenic ?? null,
-    functions: [],
+    functions: resolveFunctions(nameLower, []),
     conflicts: k.conflicts?.map(c => c.with) ?? [],
     synergies: k.synergies?.map(s => s.with) ?? [],
-    skinTypeFit: SKIN_FIT_OVERRIDES[name.toLowerCase()] ?? DEFAULT_SKIN_FIT,
+    skinTypeFit: resolveSkinFit(nameLower),
     uvFilterGeneration: null,
     minEffectivePct: k.workingConcentrations?.min ?? null,
     maxSafePct: k.workingConcentrations?.max ?? null,
@@ -171,6 +318,9 @@ const SKIN_FIT_OVERRIDES: Record<string, SkinTypeFit> = {
   'ceramide eop': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'panthenol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'centella asiatica extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'asiatic acid': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'madecassic acid': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  'asiaticoside': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'madecassoside': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'salicylic acid': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
   'benzoyl peroxide': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
@@ -230,20 +380,32 @@ interface CompactEntry {
   t: string;
 }
 
+function sanitizeFunctions(nameLower: string, functions: string[]): string[] {
+  const normalized = normalizeIngredientFunctions(functions);
+
+  if (!normalized.includes("uv_protection")) {
+    return normalized;
+  }
+
+  return findUvFilter(nameLower) ? normalized : normalized.filter((fn) => fn !== "uv_protection");
+}
+
 function decodeCompact(e: CompactEntry): IngredientDBEntry {
   const nameLower = e.n.toLowerCase();
+  const functions = resolveFunctions(nameLower, e.f || []);
+
   return {
     name: e.n,
     aliases: e.a || [],
-    category: CATEGORY_OVERRIDES[nameLower] ?? (e.c as IngredientDBEntry["category"]),
+    category: resolveCategory(nameLower, e.c as IngredientDBEntry["category"]),
     rating: e.r as IngredientDBEntry["rating"],
     pregnancySafe: e.p ?? null,
     comedogenic: e.d ?? null,
-    functions: FUNCTION_OVERRIDES[nameLower] ?? (e.f || []),
+    functions,
     conflicts: e.x || [],
     synergies: e.s || [],
-    skinTypeFit: SKIN_FIT_OVERRIDES[e.n.toLowerCase()] ?? DEFAULT_SKIN_FIT,
-    uvFilterGeneration: CATEGORY_OVERRIDES[nameLower] ? null : (e.u ?? null),
+    skinTypeFit: resolveSkinFit(e.n.toLowerCase()),
+    uvFilterGeneration: resolveCategory(nameLower, e.c as IngredientDBEntry["category"]) !== (e.c as IngredientDBEntry["category"]) ? null : (e.u ?? null),
     minEffectivePct: null,
     maxSafePct: null,
     typicalConcentration: e.t || "",
@@ -286,7 +448,7 @@ export async function loadCosingData(): Promise<void> {
 
     initializeIngredientsCache(entries);
     initialized = true;
-    if (import.meta.env.DEV) {
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) {
       const syntheticCount = entries.filter(e => e.source === 'knowledge').length;
       console.log(
         `[COSING 2026] Loaded ${entries.length.toLocaleString()} ingredients` +
@@ -294,7 +456,7 @@ export async function loadCosingData(): Promise<void> {
       );
     }
   } catch (err) {
-    if (import.meta.env.DEV) {
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) {
       console.error("[COSING] Failed to load ingredient database:", err);
     }
   }

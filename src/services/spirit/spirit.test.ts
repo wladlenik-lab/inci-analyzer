@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { classifyIntent } from './intentClassifier';
+import { classifyIntent, classifyQuestionFormat } from './intentClassifier';
 
 // Mock cosingResolver globally (used by entityExtractor, knowledgeOverlay, responseBuilder)
 vi.mock('../cosingResolver', () => ({
@@ -241,6 +241,77 @@ describe('Intent Classifier', () => {
       expect(r.confidence).toBeGreaterThan(0);
     });
   });
+
+  // ─── Question Format Classifier ─────────────────────────────────────────────
+
+  describe('classifyQuestionFormat', () => {
+    it('returns "brief" for bare ingredient name (1 word)', () => {
+      expect(classifyQuestionFormat('retinol')).toBe('brief');
+    });
+
+    it('returns "brief" for 2-word question', () => {
+      expect(classifyQuestionFormat('ретинол ниацинамид')).toBe('brief');
+    });
+
+    it('returns "brief" for 3-word question', () => {
+      expect(classifyQuestionFormat('что такое ретинол')).toBe('brief');
+    });
+
+    it('returns "yesNo" for "можно ли" pattern', () => {
+      expect(classifyQuestionFormat('можно ли ретинол?')).toBe('yesNo');
+    });
+
+    it('returns "yesNo" for "безопасен ли" pattern', () => {
+      expect(classifyQuestionFormat('безопасен ли ретинол?')).toBe('yesNo');
+    });
+
+    it('returns "yesNo" for "вреден ли" pattern', () => {
+      expect(classifyQuestionFormat('вреден ли парабен?')).toBe('yesNo');
+    });
+
+    it('returns "yesNo" for English "is it safe" pattern', () => {
+      expect(classifyQuestionFormat('is it safe to use retinol?')).toBe('yesNo');
+    });
+
+    it('returns "yesNo" for English "can I use" pattern', () => {
+      expect(classifyQuestionFormat('can I use retinol daily?')).toBe('yesNo');
+    });
+
+    it('returns "yesNo" for English "should I avoid" pattern', () => {
+      expect(classifyQuestionFormat('should I avoid retinol?')).toBe('yesNo');
+    });
+
+    it('returns "yesNo" for question ending with ?', () => {
+      expect(classifyQuestionFormat('ретинол при беременности?')).toBe('yesNo');
+    });
+
+    it('returns "detailed" for open-ended question >8 words', () => {
+      expect(classifyQuestionFormat('расскажи подробно о функциях ретинола и его влиянии на кожу?')).toBe('detailed');
+    });
+
+    it('returns "detailed" for long how-to question', () => {
+      expect(classifyQuestionFormat('как правильно использовать ретинол в вечерней рутине ухода за кожей?')).toBe('detailed');
+    });
+
+    it('returns "detailed" for empty string', () => {
+      expect(classifyQuestionFormat('')).toBe('detailed');
+    });
+
+    it('questionFormat is included in IntentResult', () => {
+      const r = classifyIntent('retinol');
+      expect(r.questionFormat).toBe('brief');
+    });
+
+    it('questionFormat yesNo is included in IntentResult', () => {
+      const r = classifyIntent('безопасен ли ретинол?');
+      expect(r.questionFormat).toBe('yesNo');
+    });
+
+    it('questionFormat detailed for long question', () => {
+      const r = classifyIntent('расскажи подробно о функциях и безопасности ретинола');
+      expect(r.questionFormat).toBe('detailed');
+    });
+  });
 });
 
 // ─── Knowledge Overlay ─────────────────────────────────────────────────────────
@@ -412,6 +483,27 @@ describe('Response Builder', () => {
     expect(response).toContain('Сочетание');
     expect(response).toContain('Когда наносить');
   });
+
+  // ─── Format Adaptation ───────────────────────────────────────────────────────
+
+  it('brief format: questionFormat propagates through buildResponse', async () => {
+    const { buildResponse } = await import('./responseBuilder');
+    // Construct a synthetic intent with brief format
+    const intent = {
+      intent: 'HELP' as const,
+      confidence: 1,
+      isCompound: false,
+      questionFormat: 'brief' as const,
+    };
+    const response = await buildResponse(intent, {
+      ingredients: [],
+      productTypes: [],
+      concerns: [],
+      rawIngredientTerms: [],
+    }, {});
+    // HELP doesn't adapt to format, but pipeline should not crash
+    expect(response.length).toBeGreaterThan(10);
+  });
 });
 
 // ─── Spirit Service (integration) ──────────────────────────────────────────────
@@ -484,5 +576,25 @@ describe('Spirit Service', () => {
     const { askSpirit } = await import('./spiritService');
     const result = await askSpirit('порядок нанесения продуктов', mockProfile);
     expect(result.answer).toContain('Порядок нанесения');
+  });
+
+  // ─── Format Adaptation (e2e through askSpirit) ──────────────────────────────
+
+  it('brief question classifies as brief format end-to-end', async () => {
+    const { askSpirit } = await import('./spiritService');
+    const result = await askSpirit('niacinamide', mockProfile);
+    // Brief format should produce shorter output with briefHint
+    expect(result.answer.length).toBeGreaterThan(0);
+    expect(result.source).toBe('local-expert');
+  });
+
+  it('yes/no question includes direct answer prefix', async () => {
+    const { askSpirit } = await import('./spiritService');
+    const result = await askSpirit('безопасен ли niacinamide?', mockProfile);
+    // Should contain one of the direct answer markers
+    const hasDirectAnswer = result.answer.includes('✅') ||
+      result.answer.includes('❌') ||
+      result.answer.includes('🔶');
+    expect(hasDirectAnswer).toBe(true);
   });
 });

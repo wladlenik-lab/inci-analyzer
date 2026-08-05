@@ -1,327 +1,193 @@
 import React from "react";
 import { clsx } from "clsx";
 import {
-  Shield,
-  Zap,
+  BarChart3,
   Droplets,
-  AlertTriangle,
-  Sparkles,
   FlaskConical,
-  Target,
   Heart,
   Info,
+  Shield,
+  Sparkles,
   Sun,
-  ShieldCheck,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Weight,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslation } from "../../i18n";
 import { useAppStore } from "../../store";
-import {
-  getHydrationExplanation,
-  getAntiAgeExplanation,
-  getBarrierRepairExplanation,
-  getBrighteningExplanation,
-  getSoothingExplanation,
-  getSebumControlExplanation,
-  getExfoliationExplanation,
-  getSafetyExplanation,
-  getComedogenicExplanation,
-  getAntiAcneExplanation,
-  getAntioxidantExplanation,
-  getSunProtectionExplanation,
-  getDandruffControlExplanation,
-  getStrengtheningExplanation,
-} from "../../services/metricExplanations";
+import type { AnalysisResult, ScoreBreakdownItem } from "../../types";
 
 interface SmartMetric {
   id: string;
   label: string;
   score: number;
   maxScore: number;
-  inverted?: boolean;
-  icon: LucideIcon;
   explanation: string;
+  impact: "positive" | "mixed" | "negative";
+  weight?: number;
+  icon: LucideIcon;
 }
 
-const METRIC_ICONS: Record<string, LucideIcon> = {
+const SCORE_ICON_MAP: Record<string, LucideIcon> = {
+  overall: BarChart3,
   safety: Shield,
-  comedogenic: AlertTriangle,
+  efficacy: Sparkles,
+  quality: Droplets,
+  transparency: Info,
+  concentration: FlaskConical,
+  actives_concentration: FlaskConical,
+  actives_compatibility: Sparkles,
+  penetration: Target,
+  stability: Shield,
   hydration: Droplets,
-  anti_aging: Zap,
   barrier: Shield,
-  brightening: Sparkles,
+  barrier_repair: Shield,
+  brightening: Sun,
   soothing: Heart,
-  sebum_control: Target,
   exfoliation: FlaskConical,
-  anti_acne: Target,
-  antioxidant: Sun,
+  anti_aging: Sparkles,
+  sebum_control: Target,
   sun_protection: Sun,
-  dandruff_control: ShieldCheck,
-  strengthening: ShieldCheck,
 };
 
-function getBarColor(score: number, maxScore: number, inverted: boolean) {
-  const ratio = score / maxScore;
-  const effectiveRatio = inverted ? 1 - ratio : ratio;
-  
-  if (effectiveRatio >= 0.7) return { bar: "bg-emerald-500", text: "text-emerald-600", bg: "bg-emerald-50" };
-  if (effectiveRatio >= 0.4) return { bar: "bg-amber-500", text: "text-amber-600", bg: "bg-amber-50" };
-  return { bar: "bg-rose-500", text: "text-rose-600", bg: "bg-rose-50" };
+const impactConfig: Record<SmartMetric["impact"], { bar: string; text: string; bg: string; icon: LucideIcon }> = {
+  positive: { bar: "bg-emerald-500", text: "text-emerald-600", bg: "bg-emerald-50", icon: TrendingUp },
+  mixed: { bar: "bg-amber-500", text: "text-amber-600", bg: "bg-amber-50", icon: Info },
+  negative: { bar: "bg-rose-500", text: "text-rose-600", bg: "bg-rose-50", icon: TrendingDown },
+};
+
+function inferImpact(score: number, maxScore: number): SmartMetric["impact"] {
+  const ratio = maxScore > 0 ? score / maxScore : 0;
+  if (ratio >= 0.7) return "positive";
+  if (ratio >= 0.4) return "mixed";
+  return "negative";
 }
 
-function detectRelevantMetrics(): SmartMetric[] {
-  const { currentAnalysis, profile } = useAppStore.getState();
-  if (!currentAnalysis) return [];
-
-  const metrics: SmartMetric[] = [];
-  const actions = currentAnalysis.productProfile?.actions || [];
-
-  // ALWAYS show: Safety (calculate if not in scales)
-  let safetyScore = currentAnalysis.scales?.find(s => s.id === 'safety')?.score;
-  
-  // Calculate safety score if not available
-  if (safetyScore === undefined) {
-    const badCount = currentAnalysis.ingredients.filter(i => i.rating === 'bad').length;
-    const warningCount = currentAnalysis.ingredients.filter(i => i.rating === 'warning').length;
-    safetyScore = Math.max(0, 100 - badCount * 20 - warningCount * 10);
-  }
-  
-  metrics.push({
-    id: 'safety',
-    label: 'Безопасность',
-    score: safetyScore,
-    maxScore: 100,
-    icon: METRIC_ICONS.safety,
-    explanation: getSafetyExplanation(currentAnalysis),
+function sortMetrics(items: SmartMetric[]): SmartMetric[] {
+  return [...items].sort((left, right) => {
+    const leftWeight = left.weight ?? 0;
+    const rightWeight = right.weight ?? 0;
+    if (rightWeight !== leftWeight) {
+      return rightWeight - leftWeight;
+    }
+    if (right.score !== left.score) {
+      return right.score - left.score;
+    }
+    return left.label.localeCompare(right.label);
   });
-
-  // ALWAYS show: Comedogenic (0-5 scale, inverted - lower is better)
-  const comedogenicScore = currentAnalysis.comedogenicIndex ?? 0;
-  metrics.push({
-    id: 'comedogenic',
-    label: 'Комедоногенность',
-    score: comedogenicScore,
-    maxScore: 5,
-    inverted: true,
-    icon: METRIC_ICONS.comedogenic,
-    explanation: getComedogenicExplanation(currentAnalysis),
-  });
-
-  // ADAPTIVE: Show based on detected actions
-  const hasAction = (axis: string, minStrength: number = 1) => 
-    actions.some(a => a.axis === axis && a.strength >= minStrength);
-
-  if (hasAction('hydration')) {
-    metrics.push({
-      id: 'hydration',
-      label: 'Увлажнение',
-      score: calculateMetricScore(currentAnalysis, 'hydration'),
-      maxScore: 10,
-      icon: METRIC_ICONS.hydration,
-      explanation: getHydrationExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('anti_aging')) {
-    metrics.push({
-      id: 'anti_aging',
-      label: 'Anti-Age эффект',
-      score: calculateMetricScore(currentAnalysis, 'anti_aging'),
-      maxScore: 10,
-      icon: METRIC_ICONS.anti_aging,
-      explanation: getAntiAgeExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('barrier')) {
-    metrics.push({
-      id: 'barrier',
-      label: 'Восстановление барьера',
-      score: calculateMetricScore(currentAnalysis, 'barrier'),
-      maxScore: 10,
-      icon: METRIC_ICONS.barrier,
-      explanation: getBarrierRepairExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('brightening')) {
-    metrics.push({
-      id: 'brightening',
-      label: 'Осветление',
-      score: calculateMetricScore(currentAnalysis, 'brightening'),
-      maxScore: 10,
-      icon: METRIC_ICONS.brightening,
-      explanation: getBrighteningExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('soothing')) {
-    metrics.push({
-      id: 'soothing',
-      label: 'Успокоение',
-      score: calculateMetricScore(currentAnalysis, 'soothing'),
-      maxScore: 10,
-      icon: METRIC_ICONS.soothing,
-      explanation: getSoothingExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('sebum_control')) {
-    metrics.push({
-      id: 'sebum_control',
-      label: 'Контроль жирности',
-      score: calculateMetricScore(currentAnalysis, 'sebum_control'),
-      maxScore: 10,
-      icon: METRIC_ICONS.sebum_control,
-      explanation: getSebumControlExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('exfoliation')) {
-    metrics.push({
-      id: 'exfoliation',
-      label: 'Отшелушивание',
-      score: calculateMetricScore(currentAnalysis, 'exfoliation'),
-      maxScore: 10,
-      icon: METRIC_ICONS.exfoliation,
-      explanation: getExfoliationExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('anti_acne')) {
-    metrics.push({
-      id: 'anti_acne',
-      label: 'Против акне',
-      score: calculateMetricScore(currentAnalysis, 'anti_acne'),
-      maxScore: 10,
-      icon: METRIC_ICONS.anti_acne,
-      explanation: getAntiAcneExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('sun_protection')) {
-    metrics.push({
-      id: 'sun_protection',
-      label: 'Солнцезащита',
-      score: calculateMetricScore(currentAnalysis, 'sun_protection'),
-      maxScore: 10,
-      icon: METRIC_ICONS.sun_protection,
-      explanation: getSunProtectionExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('dandruff_control')) {
-    metrics.push({
-      id: 'dandruff_control',
-      label: 'Против перхоти',
-      score: calculateMetricScore(currentAnalysis, 'dandruff_control'),
-      maxScore: 10,
-      icon: METRIC_ICONS.dandruff_control,
-      explanation: getDandruffControlExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('strengthening')) {
-    metrics.push({
-      id: 'strengthening',
-      label: 'Укрепление',
-      score: calculateMetricScore(currentAnalysis, 'strengthening'),
-      maxScore: 10,
-      icon: METRIC_ICONS.strengthening,
-      explanation: getStrengtheningExplanation(currentAnalysis),
-    });
-  }
-
-  if (hasAction('antioxidant')) {
-    metrics.push({
-      id: 'antioxidant',
-      label: 'Антиоксидантная защита',
-      score: calculateMetricScore(currentAnalysis, 'antioxidant'),
-      maxScore: 10,
-      icon: METRIC_ICONS.antioxidant,
-      explanation: getAntioxidantExplanation(currentAnalysis),
-    });
-  }
-
-  return metrics;
 }
 
-function calculateMetricScore(analysis: any, axis: string): number {
-  const actions = analysis.productProfile?.actions || [];
-  const action = actions.find((a: any) => a.axis === axis);
-  
-  if (!action || !action.strength) return 0;
-  
-  // Convert strength (0-3) to 0-10 scale
-  const score = Math.round((action.strength / 3) * 10 * 10) / 10;
-  
-  // Clamp to valid range
-  return Math.max(0, Math.min(10, score));
+function buildMetricsFromBreakdown(items: ScoreBreakdownItem[]): SmartMetric[] {
+  return items
+    .filter((item) => item.id !== "overall")
+    .map((item) => ({
+      id: item.id,
+      label: item.title,
+      score: item.score,
+      maxScore: 10,
+      explanation: item.summary,
+      impact: item.impact,
+      weight: item.weight,
+      icon: SCORE_ICON_MAP[item.id] ?? BarChart3,
+    }));
+}
+
+function buildMetricsFromScales(analysis: AnalysisResult): SmartMetric[] {
+  return (analysis.scales || []).map((scale) => ({
+    id: scale.id,
+    label: scale.name,
+    score: Math.round(scale.score),
+    maxScore: scale.maxScore || 10,
+    explanation: scale.description,
+    impact: inferImpact(scale.score, scale.maxScore || 10),
+    weight: scale.weight,
+    icon: SCORE_ICON_MAP[scale.id] ?? BarChart3,
+  }));
+}
+
+function buildMetrics(analysis: AnalysisResult | null | undefined): SmartMetric[] {
+  if (!analysis) return [];
+
+  const breakdownMetrics = analysis.scoreBreakdown?.length
+    ? buildMetricsFromBreakdown(analysis.scoreBreakdown)
+    : [];
+
+  const source = breakdownMetrics.length > 0 ? breakdownMetrics : buildMetricsFromScales(analysis);
+  return sortMetrics(source).slice(0, 4);
 }
 
 export function SmartMetricsPanel() {
   const { profile, currentAnalysis } = useAppStore();
   const { t } = useTranslation(profile.language);
 
-  const metrics = detectRelevantMetrics();
-  
-  // DEBUG: Log detected metrics
-  console.log('🔍 SmartMetricsPanel - Detected metrics:', metrics.map(m => ({id: m.id, label: m.label, score: m.score})));
-  console.log('🔍 SmartMetricsPanel - Actions:', currentAnalysis?.productProfile?.actions?.map(a => ({axis: a.axis, strength: a.strength})));
-  
+  const metrics = buildMetrics(currentAnalysis);
+
   if (metrics.length === 0) return null;
 
   return (
     <div className="px-4 pt-4">
       <div className="bg-surface border border-border-main rounded-2xl overflow-hidden">
-        {/* Header */}
         <div className="px-4 py-3 border-b border-border-light flex items-center gap-2">
-          <Zap size={16} className="text-primary" />
-          <span className="text-[14px] font-semibold text-text-primary">
-            {t("result.smartMetrics") || "Что делает это средство"}
-          </span>
+          <BarChart3 size={16} className="text-primary" />
+          <div className="min-w-0">
+            <span className="text-[14px] font-semibold text-text-primary block">
+              {t("result.keyScores") || "Ключевые оценки"}
+            </span>
+            <span className="text-[11px] text-text-tertiary block">
+              {t("result.keyScoresSubtitle") || "Это параметры, которые формируют итоговую оценку."}
+            </span>
+          </div>
         </div>
 
-        {/* Metrics */}
         <div className="p-4 space-y-4">
           {metrics.map((metric) => {
-            const Icon = metric.icon;
-            const colors = getBarColor(metric.score, metric.maxScore, metric.inverted || false);
-            const pct = Math.round((metric.score / metric.maxScore) * 100);
+            const colors = impactConfig[metric.impact];
+            const StatusIcon = colors.icon;
+            const MetricIcon = metric.icon;
+            const percent = Math.round((metric.score / metric.maxScore) * 100);
+            const hasWeight = metric.weight !== undefined && metric.weight > 0;
 
             return (
               <div key={metric.id} className="space-y-1.5">
-                {/* Row: icon + name ... score */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className={clsx("w-7 h-7 rounded-lg flex items-center justify-center", colors.bg)}>
-                      <Icon size={14} className={colors.text} />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className={clsx("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", colors.bg)}>
+                      <MetricIcon size={14} className={colors.text} />
                     </div>
-                    <span className="font-sans font-medium text-[14px] text-text-primary">
-                      {metric.label}
-                    </span>
-                    {metric.inverted && (
-                      <Info size={12} className="text-text-tertiary" aria-label="Меньше = лучше" />
-                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-sans font-medium text-[14px] text-text-primary truncate">
+                          {metric.label}
+                        </span>
+                        <StatusIcon size={12} className={colors.text} />
+                        {hasWeight && (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] text-text-tertiary bg-gray-100 px-1.5 py-0.5 rounded shrink-0">
+                            <Weight size={9} />
+                            {Math.round(metric.weight! * 100)}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <span className={clsx("font-sans font-bold text-[15px]", colors.text)}>
+
+                  <span className={clsx("font-sans font-bold text-[15px] shrink-0", colors.text)}>
                     {metric.score}
                     <span className="text-text-tertiary font-normal text-[12px]">/{metric.maxScore}</span>
                   </span>
                 </div>
 
-                {/* Horizontal progress bar */}
                 <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
-                    animate={{ width: `${pct}%` }}
+                    animate={{ width: `${percent}%` }}
                     transition={{ duration: 0.7, ease: "easeOut" }}
                     className={clsx("h-full rounded-full", colors.bar)}
                   />
                 </div>
 
-                {/* Smart explanation */}
                 {metric.explanation && (
                   <p className="text-[12px] text-text-tertiary leading-snug">
                     {metric.explanation}
@@ -330,6 +196,12 @@ export function SmartMetricsPanel() {
               </div>
             );
           })}
+
+          <div className="rounded-xl border border-border-light bg-surface-secondary/40 px-3 py-2">
+            <p className="text-[11px] text-text-tertiary leading-snug">
+              {t("result.keyScoresFootnote") || "Блок показывает не общие обещания средства, а реальные измерения, из которых собрана итоговая оценка."}
+            </p>
+          </div>
         </div>
       </div>
     </div>

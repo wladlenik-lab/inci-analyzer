@@ -17,25 +17,14 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { normalizeIngredientName } from "../../data/ingestRegistry";
+import { isRetinoid } from "../retinoids";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА (Fallback)
 // ═══════════════════════════════════════════════════════════════
-
-/** @deprecated Используйте dbEntry.category === 'active' && dbEntry.functions.includes('anti_aging') */
-const RETINOL_FORMS = [
-  'retinol',
-  'retinal',
-  'retinaldehyde', 
-  'retinyl palmitate',
-  'retinyl acetate',
-  'hydroxypinacolone retinoate',
-  'hpr',
-  'tretinoin',
-  'adapalene',
-  'tazarotene',
-  'isotretinoin'
-];
 
 /** @deprecated Используйте dbEntry.category === 'antioxidant' */
 const RETINOL_STABILIZERS = [
@@ -83,14 +72,6 @@ const IRRITANTS = [
   'eugenol'
 ];
 
-/** @deprecated Используйте dbEntry.functions.includes('penetration_enhancer') */
-const PENETRATION_ENHANCERS = [
-  'dimethyl isosorbide',
-  'propylene glycol',
-  'ethylhexylglycerin',
-  'lecithin'
-];
-
 export interface RetinolAnalysisInput {
   ingredients: Ingredient[];
   dbMap: Map<string, IngredientDBEntry>;
@@ -99,7 +80,7 @@ export interface RetinolAnalysisInput {
 }
 
 export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. Находим форму ретинола и оцениваем концентрацию
   const retinolInfo = findRetinolForm(ingredients, dbMap);
@@ -113,10 +94,7 @@ export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnal
   // 4. Проверяем конфликты
   const conflicts = analyzeRetinolConflicts(ingredients, dbMap);
   
-  // 5. Проверяем пенетранты
-  const penetration = analyzePenetration(ingredients);
-  
-  // 6. Собираем red flags
+  // 5. Собираем red flags
   const redFlags = collectRetinolRedFlags(
     retinolInfo,
     stabilization,
@@ -148,7 +126,7 @@ export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnal
     {
       id: "gentleness",
       name: "Мягкость формулы",
-      score: 100 - irritantLevel.score, // Инвертируем - чем меньше раздражителей, тем лучше
+      score: irritantLevel.score, // Уже правильно посчитано
       maxScore: 100,
       description: irritantLevel.irritantsFound.length === 0 
         ? "Нет раздражителей — отлично для чувствительной кожи"
@@ -166,12 +144,25 @@ export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnal
   ];
 
   // 8. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.30 + // Концентрация
-    dimensions[1].score * 0.25 +   // Стабилизация
-    dimensions[2].score * 0.25 +   // Мягкость
-    dimensions[3].score * 0.20    // Совместимость
-  );
+  const { overallScore: baseScore } = calculateScoreFromManifest('retinol', 'default', [
+    { id: 'concentration', score: dimensions[0].score },
+    { id: 'stabilization', score: dimensions[1].score },
+    { id: 'gentleness', score: dimensions[2].score },
+    { id: 'compatibility', score: dimensions[3].score },
+  ]);
+  
+  let overallScore = baseScore;
+
+  // Капы (штрафы)
+  if ((retinolInfo.estimatedLevel === 'high' || retinolInfo.estimatedLevel === 'very_high') && irritantLevel.soothingFound.length === 0) {
+    overallScore = Math.min(overallScore, 65); // Харш ретинол без поддержки
+  }
+  if (!irritantLevel.alcoholFree && retinolInfo.estimatedLevel === 'high') {
+    overallScore = Math.min(overallScore, 70);
+  }
+  if (conflicts.conflictsFound.length > 0) {
+    overallScore = Math.min(overallScore, 80);
+  }
 
   // 9. Формируем профиль
   const typeSpecificProfile: RetinolProfile = {
@@ -230,13 +221,9 @@ function findRetinolForm(
   
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
-    const dbEntry = dbMap.get(name);
+    const dbEntry = dbMap.get(normalizeIngredientName(name));
     
-    const isRetinoid = RETINOL_FORMS.some(rf => name.includes(rf)) || 
-                      (dbEntry?.category === 'active' && dbEntry?.functions?.includes('anti_aging') && 
-                       (name.includes('retin') || name.includes('hpr') || name.includes('tretinoin')));
-    
-    if (isRetinoid) {
+    if (isRetinoid(ing.name, dbEntry)) {
       const form = dbEntry?.name || name;
       // Оценка концентрации по позиции в составе
       const pos = ing.position;
@@ -298,9 +285,10 @@ function analyzeStabilization(
 function analyzeIrritants(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>
-): { score: number; irritantsFound: string[]; fragranceFree: boolean; alcoholFree: boolean } {
+): { score: number; irritantsFound: string[]; fragranceFree: boolean; alcoholFree: boolean; soothingFound: string[] } {
   
   const irritantsFound: string[] = [];
+  const soothingFound: string[] = [];
   
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
@@ -309,9 +297,18 @@ function analyzeIrritants(
     if (IRRITANTS.some(irr => name.includes(irr)) || dbEntry?.category === 'fragrance' || dbEntry?.scalpIrritant) {
       irritantsFound.push(ing.name);
     }
+    
+    if (['allantoin', 'panthenol', 'bisabolol', 'centella', 'ceramide', 'cholesterol'].some(s => name.includes(s)) || dbEntry?.category === 'soothing' || dbEntry?.functions.includes('soothing')) {
+      soothingFound.push(ing.name);
+    }
   }
   
-  const score = Math.min(100, irritantsFound.length * 15);
+  // Если много успокаивающих, они частично компенсируют раздражители
+  let penalty = irritantsFound.length * 15;
+  penalty -= soothingFound.length * 5;
+  penalty = Math.max(0, penalty);
+  
+  const score = Math.max(0, 100 - penalty);
   
   const fragranceFree = !ingredients.some(i => 
     ['parfum', 'fragrance', 'perfume'].some(f => i.name.toLowerCase().includes(f))
@@ -321,7 +318,7 @@ function analyzeIrritants(
     i.name.toLowerCase().includes('alcohol denat') || i.name.toLowerCase().includes('sd alcohol')
   );
   
-  return { score, irritantsFound, fragranceFree, alcoholFree };
+  return { score, irritantsFound, fragranceFree, alcoholFree, soothingFound };
 }
 
 function analyzeRetinolConflicts(
@@ -345,28 +342,6 @@ function analyzeRetinolConflicts(
     : `${conflictsFound.length} конфликта: ${conflictsFound.slice(0, 3).join(', ')} — используйте в разное время`;
   
   return { score, conflictsFound, summary };
-}
-
-function analyzePenetration(ingredients: Ingredient[]): {
-  hasPenetrationEnhancers: boolean;
-  enhancersFound: string[];
-  summary: string;
-} {
-  const enhancersFound: string[] = [];
-  
-  for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
-    if (PENETRATION_ENHANCERS.some(pe => name.includes(pe))) {
-      enhancersFound.push(ing.name);
-    }
-  }
-  
-  const hasPenetrationEnhancers = enhancersFound.length > 0;
-  const summary = hasPenetrationEnhancers
-    ? `Пенетранты: ${enhancersFound.join(', ')}`
-    : "Нет пенетрантов — наносите на влажную кожу";
-  
-  return { hasPenetrationEnhancers, enhancersFound, summary };
 }
 
 function hasEncapsulation(ingredients: Ingredient[]): boolean {
@@ -477,60 +452,48 @@ function generateRetinolVerdict(
   irritantLevel: { irritantsFound: string[]; fragranceFree: boolean },
   conflicts: { conflictsFound: string[] }
 ): DetailedProductAnalysis["verdict"] {
-  
   if (!retinolInfo.form) {
-    return {
-      category: "Не ретиноловое средство",
-      oneLiner: "В составе не обнаружен ретинол или его производные",
-      detailedExplanation: "Продукт не содержит ретиноидов. Для антивозрастного эффекта добавьте ретинол в рутину отдельно.",
-      bestFor: ["Базовый уход без активов"],
-      avoidIf: ["Ожидание антивозрастного эффекта ретинола"],
-    };
+    return buildFaceVerdict({
+      scenario: {
+        category: "Не ретиноловое средство",
+        oneLiner: "В составе не обнаружен ретинол или его производные",
+      },
+      fallbackDetailedExplanation: "Продукт не содержит ретиноидов. Для антивозрастного эффекта добавьте ретинол в рутину отдельно.",
+      bestFor: createFaceVerdictList("Базовый уход без активов").toArray(),
+      avoidIf: createFaceVerdictList("Ожидание антивозрастного эффекта ретинола").toArray(),
+    });
   }
-  
-  let category: string;
-  let oneLiner: string;
-  
+
   const concentrationLabel = retinolInfo.estimatedLevel === 'low' ? 'мягкий' :
                               retinolInfo.estimatedLevel === 'medium' ? 'средний' :
                               retinolInfo.estimatedLevel === 'high' ? 'сильный' : 'очень сильный';
-  
-  category = `Ретинол ${concentrationLabel}`;
-  oneLiner = `${retinolInfo.form} — ${concentrationLabel} антивозрастной уход`;
-  
-  // Детальное описание
-  const parts: string[] = [];
-  parts.push(`Содержит ${retinolInfo.form}.`);
-  
-  if (stabilization.stabilizersFound.length > 0) {
-    parts.push(`Защищен стабилизаторами.`);
-  }
-  
-  if (irritantLevel.fragranceFree) {
-    parts.push(`Без отдушек — подходит для чувствительной кожи.`);
-  }
-  
-  if (conflicts.conflictsFound.length > 0) {
-    parts.push(`Требует осторожности при совместном использовании.`);
-  }
-  
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" "),
-    bestFor: [
-      "Антивозрастной уход",
-      "Сокращение морщин",
-      "Выравнивание тона",
-      retinolInfo.estimatedLevel === 'low' ? "Начинающие с ретинолом" : "Опытные пользователи"
-    ],
-    avoidIf: [
-      "Беременность",
-      "Кормление грудью",
-      conflicts.conflictsFound.length > 0 ? "Одновременное использование с кислотами" : "",
-      retinolInfo.estimatedLevel === 'high' ? "Новички без адаптации" : ""
-    ].filter(Boolean),
-  };
+
+  const parts = createFaceVerdictList(`Содержит ${retinolInfo.form}.`)
+    .addWhen(stabilization.stabilizersFound.length > 0, "Защищен стабилизаторами.")
+    .addWhen(irritantLevel.fragranceFree, "Без отдушек — подходит для чувствительной кожи.")
+    .addWhen(conflicts.conflictsFound.length > 0, "Требует осторожности при совместном использовании.");
+  const bestFor = createFaceVerdictList(
+    "Антивозрастной уход",
+    "Сокращение морщин",
+    "Выравнивание тона"
+  ).add(retinolInfo.estimatedLevel === 'low' ? "Начинающие с ретинолом" : "Опытные пользователи");
+  const avoidIf = createFaceVerdictList(
+    "Беременность",
+    "Кормление грудью"
+  )
+    .addWhen(conflicts.conflictsFound.length > 0, "Одновременное использование с кислотами")
+    .addWhen(retinolInfo.estimatedLevel === 'high', "Новички без адаптации");
+
+  return buildFaceVerdict({
+    scenario: {
+      category: `Ретинол ${concentrationLabel}`,
+      oneLiner: `${retinolInfo.form} — ${concentrationLabel} антивозрастной уход`,
+    },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: `Содержит ${retinolInfo.form}.`,
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -579,4 +542,4 @@ function generateRetinolRecommendations(
   return recommendations;
 }
 
-export { RETINOL_FORMS, RETINOL_STABILIZERS, RETINOL_CONFLICTS };
+export { RETINOL_STABILIZERS, RETINOL_CONFLICTS };

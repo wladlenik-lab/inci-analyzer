@@ -49,7 +49,7 @@ const fakeIngredients = [
   { name: 'Fragrance', position: 7, rating: 'good' as const, functions: [], concentration: '', isMarketing: false, russianName: 'Fragrance' },
 ];
 
-const concs = estimateConcentrationByPosition(fakeIngredients, fakeIngredients.length);
+const concs = estimateConcentrationByPosition(fakeIngredients, fakeIngredients.length, new Map(), (name: string) => name.trim().toLowerCase());
 concs.forEach((c) => {
   const ing = fakeIngredients.find(i => i.name === c.ingredient);
   const declared = ing?.concentration || '';
@@ -74,8 +74,7 @@ const profile: UserProfile = {
   scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system',
-  notificationsEnabled: true, haptics: true,
+  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
   appLockEnabled: false, appLockPinHash: '',
 };
 
@@ -108,8 +107,8 @@ tonerResult.dimensions.forEach((d) => {
 
 console.log('\n4️⃣  Shea Butter alias в build-cosing-only.ts\n');
 
-const fs = require('fs');
-const buildScript = fs.readFileSync('./scripts/build-cosing-only.ts', 'utf8');
+import { readFileSync } from 'fs';
+const buildScript = readFileSync('./scripts/build-cosing-only.ts', 'utf8');
 const hasSheaAlias = buildScript.includes('shea butter') && buildScript.includes('BUTYROSPERMUM PARKII BUTTER');
 console.log(`   ${hasSheaAlias ? '✅' : '❌'} Shea Butter alias добавлен в COMMON_ALIASES`);
 

@@ -17,7 +17,6 @@ vi.mock('../store', () => ({
       email: 'test@example.com',
       skinType: 'normal',
       hairType: 'normal',
-      notificationsEnabled: true,
       theme: 'light'
     },
     account: { 
@@ -60,7 +59,6 @@ vi.mock('./profile', () => ({
   SkinProfileSection: () => <div data-testid="skin-profile-section">Skin Profile Section</div>,
   HairProfileSection: () => <div data-testid="hair-profile-section">Hair Profile Section</div>,
   AnalysisSettingsSection: () => <div data-testid="analysis-settings-section">Analysis Settings Section</div>,
-  NotificationsSection: () => <div data-testid="notifications-section">Notifications Section</div>,
   AppearanceSection: () => <div data-testid="appearance-section">Appearance Section</div>,
   AppSection: () => <div data-testid="app-section">App Section</div>,
   AboutSection: () => <div data-testid="about-section">About Section</div>,
@@ -105,7 +103,6 @@ describe('ProfileScreen', () => {
     expect(screen.getByTestId('skin-profile-section')).toBeTruthy();
     expect(screen.getByTestId('hair-profile-section')).toBeTruthy();
     expect(screen.getByTestId('analysis-settings-section')).toBeTruthy();
-    expect(screen.getByTestId('notifications-section')).toBeTruthy();
     expect(screen.getByTestId('appearance-section')).toBeTruthy();
     expect(screen.getByTestId('app-section')).toBeTruthy();
     expect(screen.getByTestId('about-section')).toBeTruthy();
@@ -132,13 +129,6 @@ describe('ProfileScreen', () => {
     
     const appearanceSection = screen.getByTestId('appearance-section');
     expect(appearanceSection).toBeTruthy();
-  });
-
-  it('handles notification settings', () => {
-    renderProfileScreen();
-    
-    const notificationsSection = screen.getByTestId('notifications-section');
-    expect(notificationsSection).toBeTruthy();
   });
 
   it('handles skin profile configuration', () => {

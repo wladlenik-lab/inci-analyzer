@@ -31,7 +31,6 @@ const mockProfile = {
   concentrationUnit: 'percent' as const,
   showConflicts: false,
   theme: 'light' as const,
-  notificationsEnabled: true,
 };
 
 describe('AIConclusionCard', () => {
@@ -51,6 +50,7 @@ describe('AIConclusionCard', () => {
     mockUseAppStore.mockReturnValue({
       currentAnalysis: {
         aiConclusion: 'This is an AI-generated analysis text with detailed insights.',
+        analysisConfidence: { level: 'medium', source: 'database', score: 68, reason: 'Test confidence' },
       },
       profile: mockProfile,
     });
@@ -59,7 +59,7 @@ describe('AIConclusionCard', () => {
     
     expect(screen.getByText('result.expertAnalysis')).toBeTruthy();
     expect(screen.getByText(/This is an AI-generated analysis text with detailed insights/)).toBeTruthy();
-    expect(screen.getByText('AI')).toBeTruthy();
+    expect(screen.getByText(/68\/100/)).toBeTruthy();
   });
 
   it('renders fallback when no AI conclusion', () => {
@@ -100,9 +100,10 @@ describe('AIConclusionCard', () => {
 
     const { container } = render(<AIConclusionCard />);
     
-    const aiBadge = container.querySelector('.bg-primary');
-    expect(aiBadge).toBeTruthy();
-    expect(aiBadge?.classList.contains('text-white')).toBe(true);
+    // The previous implementation used an AI badge with .bg-primary
+    // But now we just use a stylized card, so we test for card classes instead.
+    const card = container.querySelector('.rounded-2xl');
+    expect(card).toBeTruthy();
   });
 
   it('applies correct styling for fallback badge', () => {
@@ -155,7 +156,8 @@ describe('AIConclusionCard', () => {
     // Main card container
     const card = container.querySelector('.rounded-2xl');
     expect(card).toBeTruthy();
-    expect(card?.classList.contains('bg-surface-secondary/50')).toBe(true);
+    // Verify it has the dynamic background class based on score (e.g. bg-rose-50 for score 0)
+    expect(card?.className).toMatch(/bg-(emerald|amber|rose)-50/);
     
     // Header section
     const header = container.querySelector('.flex.justify-between');
@@ -163,10 +165,6 @@ describe('AIConclusionCard', () => {
     
     // Title
     expect(screen.getByText('result.expertAnalysis')).toBeTruthy();
-    
-    // Badge
-    const badge = container.querySelector('.rounded-md');
-    expect(badge).toBeTruthy();
   });
 
   it('never shows loading state (isAiLoading is always false)', () => {

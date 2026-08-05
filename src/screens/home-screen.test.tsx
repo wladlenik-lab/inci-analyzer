@@ -12,15 +12,18 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
+const mockUseAppStore = vi.fn();
 vi.mock('../store', () => ({
-  useAppStore: vi.fn(() => ({
-    profile: { language: 'ru' },
-    selectCategory: mockSelectCategory,
-    selectSubcategory: mockSelectSubcategory,
-  })),
+  useAppStore: (...args: unknown[]) => mockUseAppStore(...args),
 }));
 
-vi.mock('../i18n', () => ({
+// 14 general tips so the seeded daily rotation (limit 10) kicks in.
+const { GENERAL_TIPS } = vi.hoisted(() => ({
+  GENERAL_TIPS: Array.from({ length: 14 }, (_, i) => `Tip ${i + 1}`),
+}));
+
+vi.mock('../i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n')>()),
   useTranslation: () => ({
     t: (key: string) => {
       const map: Record<string, any> = {
@@ -34,8 +37,13 @@ vi.mock('../i18n', () => ({
         'home.tipOfDay': 'Tip of the Day',
         'home.tipToday': 'Today',
         'home.tipSwipe': 'Swipe',
+        'home.personalizedTips': 'Personalized Tips',
+        'home.notes.oily': 'Oily skin note',
+        'home.notes.concerns': 'We consider your goals: {{concerns}}.',
         'common.search': 'Search',
-        'tips': ['Tip 1', 'Tip 2', 'Tip 3'],
+        'tips': GENERAL_TIPS,
+        'tipsContext.byGoal.acne': ['Acne context tip A', 'Acne context tip B', 'Acne context tip C'],
+        'tipsContext.bySkinType.oily': ['Oily context tip A', 'Oily context tip B', 'Oily context tip C'],
       };
       return map[key] ?? key;
     },
@@ -44,11 +52,18 @@ vi.mock('../i18n', () => ({
 
 import { HomeScreen } from './HomeScreen';
 
+const defaultStore = {
+  profile: { language: 'ru' },
+  selectCategory: mockSelectCategory,
+  selectSubcategory: mockSelectSubcategory,
+};
+
 describe('HomeScreen', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
     mockSelectCategory.mockClear();
     mockSelectSubcategory.mockClear();
+    mockUseAppStore.mockReturnValue(defaultStore);
   });
 
   it('renders header and categories', () => {
@@ -75,9 +90,33 @@ describe('HomeScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/input');
   });
 
-  it('renders tips carousel', () => {
-    render(<HomeScreen />);
-    expect(screen.getByText('Tip 1')).toBeTruthy();
+  it('renders tips carousel with a daily selection of 10', () => {
+    const { container } = render(<HomeScreen />);
+    expect(screen.getByText('Tip of the Day')).toBeTruthy();
     expect(screen.getByText('Today')).toBeTruthy();
+    // Only 10 of the 14 general tips are shown per day.
+    const shown = GENERAL_TIPS.filter((tip) => screen.queryByText(tip));
+    expect(shown).toHaveLength(10);
+    // Pagination dots match the visible tips count.
+    const dots = container.querySelectorAll('.justify-center button');
+    expect(dots).toHaveLength(10);
+  });
+
+  it('mixes contextual tips into the carousel when profile has concerns/skinType', () => {
+    mockUseAppStore.mockReturnValue({
+      ...defaultStore,
+      profile: { language: 'ru', skinType: 'oily', concerns: ['acne'] },
+    });
+    render(<HomeScreen />);
+    const contextTips = [
+      'Acne context tip A', 'Acne context tip B', 'Acne context tip C',
+      'Oily context tip A', 'Oily context tip B', 'Oily context tip C',
+    ];
+    const shownContext = contextTips.filter((tip) => screen.queryByText(tip));
+    expect(shownContext.length).toBeGreaterThanOrEqual(2);
+    expect(shownContext.length).toBeLessThanOrEqual(3);
+    // Total carousel size stays at 10.
+    const shownGeneral = GENERAL_TIPS.filter((tip) => screen.queryByText(tip));
+    expect(shownGeneral.length + shownContext.length).toBe(10);
   });
 });

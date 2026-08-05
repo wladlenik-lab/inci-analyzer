@@ -9,16 +9,7 @@ import { supabase } from "../lib/supabase";
 import { askSpirit } from "./spirit/spiritService";
 import { withRetry } from "../utils/retry";
 import { analyzeProductWithRouter } from "./ProductAnalyzerRouter";
-
-const MIN_WORDS_THRESHOLD = 5;
-
-export const detectTextInImage = async (
-  _imageData: string,
-): Promise<{ hasText: boolean; wordCount: number }> => {
-  // Client-side OCR validation removed to reduce PWA bundle size.
-  // Validation is fully handled on the backend via Tesseract/pytesseract.
-  return { hasText: true, wordCount: MIN_WORDS_THRESHOLD };
-};
+import { buildProfileAnalysisContext } from "./profileContextAnalysis";
 
 export const compressImage = async (
   file: File,
@@ -60,37 +51,24 @@ export async function analyzeTextThroughAPI(
   profile: UserProfile,
 ) {
   // Phase 2+: Use specialized analyzers when available, fallback to legacy
+  // Профильный контекст (pregnancy / analysisFocus / strictMode / аллергии)
+  // прокидывается из профиля стора, чтобы реально влиять на анализ.
   return analyzeProductWithRouter({
     rawComposition: text,
     productType,
     profile,
+    profileContext: buildProfileAnalysisContext(profile),
   });
 }
 
-// Photo OCR is handled locally in PhotoScannerModal.tsx via Tesseract.js.
-// This function is kept as a no-op stub for backward compatibility.
-export async function analyzePhotoThroughAPI(
-  _base64Image: string,
-  _productType: Subcategory,
-  _profile: UserProfile,
-) {
-  throw new Error(
-    "Photo analysis is handled locally via the camera scanner. Please use the photo scan button on the input screen.",
-  );
-}
-
 export async function fetchBarcodeProduct(barcode: string) {
-  try {
-    const response = await fetch(
-      `https://world.openbeautyfacts.org/api/v2/product/${barcode}.json`,
-    );
-    if (!response.ok) {
-      throw new Error('Product not found');
-    }
-    return await response.json();
-  } catch (err: any) {
-    throw err;
+  const response = await fetch(
+    `https://world.openbeautyfacts.org/api/v2/product/${barcode}.json`,
+  );
+  if (!response.ok) {
+    throw new Error('Product not found');
   }
+  return await response.json();
 }
 
 
@@ -172,7 +150,7 @@ export async function createProgressEntry(payload: {
 }
 
 export async function deleteProgressEntries(): Promise<number> {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("progress_entries")
     .delete()
     .neq("id", 0); // delete all rows for current user (RLS handles scope)

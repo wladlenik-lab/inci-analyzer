@@ -16,6 +16,8 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ
@@ -127,13 +129,13 @@ export function analyzeEssence(input: EssenceAnalysisInput): DetailedProductAnal
     },
   ];
 
-  // 7. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.25 +
-    dimensions[1].score * 0.30 +
-    dimensions[2].score * 0.20 +
-    dimensions[3].score * 0.25
-  );
+  // 7. Общий score через единый manifest/scoring engine
+  const { overallScore } = calculateScoreFromManifest('essence', 'default', [
+    { id: 'fermentation', score: fermentationAnalysis.score },
+    { id: 'actives', score: activesAnalysis.score },
+    { id: 'penetration', score: penetrationAnalysis.score },
+    { id: 'texture', score: textureAnalysis.score },
+  ]);
 
   // 8. Профиль
   const typeSpecificProfile: LightweightActiveProfile = {
@@ -295,19 +297,20 @@ function generateEssenceVerdict(
     oneLiner = "Увлажнение и подготовка кожи";
   }
   
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: `Эссенция с ${activesAnalysis.found.length} активами и ${fermentationAnalysis.found.length} ферментами.`,
-    bestFor: [
-      'Все типы кожи',
-      fermentationAnalysis.found.length > 0 ? 'Тусклая кожа (сияние)' : '',
-      activesAnalysis.found.length > 2 ? 'Целевой уход' : '',
-    ].filter(Boolean),
-    avoidIf: [
-      textureAnalysis.hasHeavy ? 'Для layering (тяжелая)' : '',
-    ].filter(Boolean),
-  };
+  const bestFor = createFaceVerdictList("Все типы кожи")
+    .addWhen(fermentationAnalysis.found.length > 0, "Тусклая кожа (сияние)")
+    .addWhen(activesAnalysis.found.length > 2, "Целевой уход");
+  const avoidIf = createFaceVerdictList()
+    .addWhen(textureAnalysis.hasHeavy, "Для layering (тяжелая)");
+
+  return buildFaceVerdict({
+    scenario: { category, oneLiner },
+    fallbackDetailedExplanation: "Эссенция для увлажнения и подготовки кожи.",
+    detailSuffix: `Эссенция с ${activesAnalysis.found.length} активами и ${fermentationAnalysis.found.length} ферментами.`,
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Все типы кожи"],
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════

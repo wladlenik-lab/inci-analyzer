@@ -1,16 +1,14 @@
-import React, { useState, useRef } from 'react';
-import { useAppStore } from '../../store';
-import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
-import { useTranslation } from '../../i18n';
-import { getProductTypeLabel } from '../../utils/translationUtils';
-import {
-  Plus, Clock, ChevronRight, Edit, Trash2, GripVertical,
-  MoreVertical, Copy, AlertCircle, Sun, Moon, Package, SunMoon, Archive
-} from 'lucide-react';
-import { EditProductModal } from './EditProductModal';
+import React from "react";
+import { Sun, Moon, Plus, ShoppingBag, AlertTriangle, AlertCircle, Info, PackageCheck, Pencil, Trash2, ChevronUp, ChevronDown } from "lucide-react";
+import { classifyItem } from "../../services/routine";
+import type { PlanMessage, PlanSeverity, PlanSlot } from "../../services/routine";
+import type { CosmeticBagItem, ProductType } from "../../types";
+import { useTranslation } from "../../i18n";
+import { getProductTypeLabel } from "../../utils/translationUtils";
+import { resolvePlanText, translateActiveTag } from "./planUtils";
 
-
-const PRODUCT_TYPE_META: Record<ProductType, { bg: string; text: string; border: string; dot: string }> = {
+/* Цвета типов продуктов — общая визуальная система приложения. */
+export const PRODUCT_TYPE_META: Record<ProductType, { bg: string; text: string; border: string; dot: string }> = {
   cleanser:  { bg: 'bg-cyan-50',  text: 'text-cyan-700',  border: 'border-cyan-200',  dot: 'bg-cyan-400' },
   toner:     { bg: 'bg-sky-50',   text: 'text-sky-700',   border: 'border-sky-200',   dot: 'bg-sky-400' },
   serum:     { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', dot: 'bg-amber-400' },
@@ -33,179 +31,281 @@ const PRODUCT_TYPE_META: Record<ProductType, { bg: string; text: string; border:
   scalp_scrub: { bg: 'bg-zinc-50', text: 'text-zinc-700', border: 'border-zinc-200', dot: 'bg-zinc-400' },
 };
 
-const ROUTINE_ORDER: Record<ProductType, number> = {
-  cleanser: 1, toner: 2, essence: 3, ampoule: 4, serum: 5,
-  eye_cream: 6, mask: 7, cream: 8, spf: 9, other: 10,
-  shampoo: 1, conditioner: 2, hair_mask: 3, hair_oil: 4, hair_serum: 5,
-  leave_in: 6, scalp_care: 7, hair_spf: 8, styling: 9, scalp_scrub: 0,
+const SEVERITY_STYLES: Record<PlanSeverity, { box: string; icon: React.ReactNode }> = {
+  critical: { box: "bg-red-50 border-red-100 text-red-700", icon: <AlertTriangle size={14} className="text-red-500" /> },
+  warning: { box: "bg-amber-50 border-amber-100 text-amber-700", icon: <AlertCircle size={14} className="text-amber-500" /> },
+  info: { box: "bg-blue-50 border-blue-100 text-blue-700", icon: <Info size={14} className="text-blue-500" /> },
 };
 
-interface Props { routineType: RoutineType; onAddProduct: () => void; lang: string; }
-
-function ContextMenu({ item, onClose, onEdit, onDup, onArchive, onMove, t }: {
-  item: CosmeticBagItem; onClose: () => void; onEdit: () => void;
-  onDup: () => void; onArchive: () => void; onMove: (to: "am" | "pm" | "both" | "shelf") => void;
-  t: (key: any) => any;
+/**
+ * Карточки предупреждений/подсказок движка (critical/warning/info).
+ * Используется и на экране косметички, и в предпросмотре мастера.
+ */
+export function PlanMessages({ messages, lang, titleKey }: {
+  messages: PlanMessage[];
+  lang: "ru" | "en";
+  titleKey?: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  React.useEffect(() => {
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); };
-    document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h);
-  }, [onClose]);
+  const { t } = useTranslation(lang);
+  if (messages.length === 0) return null;
   return (
-    <div ref={ref} className="absolute right-0 top-8 bg-surface rounded-xl border border-border-main shadow-xl z-30 py-1 w-44">
-      {item.timeOfDay !== 'am' && item.timeOfDay !== 'both' && (
-        <button onClick={() => { onMove('am'); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-secondary hover:bg-surface-secondary flex items-center gap-2"><Sun size={14} /> {t('cosmeticBag.boardMoveAm')}</button>
+    <div className="space-y-2" data-testid="plan-messages">
+      {titleKey && (
+        <p className="text-[11px] font-bold text-text-tertiary uppercase tracking-widest">{t(titleKey)}</p>
       )}
-      {item.timeOfDay !== 'pm' && item.timeOfDay !== 'both' && (
-        <button onClick={() => { onMove('pm'); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-secondary hover:bg-surface-secondary flex items-center gap-2"><Moon size={14} /> {t('cosmeticBag.boardMovePm')}</button>
-      )}
-      {item.timeOfDay !== 'both' && (
-        <button onClick={() => { onMove('both'); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-secondary hover:bg-surface-secondary flex items-center gap-2"><SunMoon size={14} /> {t('cosmeticBag.boardMoveBoth')}</button>
-      )}
-      {item.timeOfDay !== 'shelf' && (
-        <button onClick={() => { onMove('shelf'); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-secondary hover:bg-surface-secondary flex items-center gap-2"><Package size={14} /> {t('cosmeticBag.boardMoveShelf')}</button>
-      )}
-      <div className="border-t border-border-light my-1" />
-      <button onClick={() => { onEdit(); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-secondary hover:bg-surface-secondary flex items-center gap-2"><Edit size={14} /> {t('cosmeticBag.boardEdit')}</button>
-      <button onClick={() => { onDup(); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-secondary hover:bg-surface-secondary flex items-center gap-2"><Copy size={14} /> {t('cosmeticBag.boardDuplicate')}</button>
-      <div className="border-t border-border-light my-1" />
-      <button onClick={() => { onArchive(); onClose(); }} className="w-full text-left px-4 py-2 text-[13px] text-text-tertiary hover:bg-surface-secondary flex items-center gap-2"><Archive size={14} /> {t('cosmeticBag.boardArchive')}</button>
+      {messages.map((message, idx) => {
+        const style = SEVERITY_STYLES[message.severity] ?? SEVERITY_STYLES.info;
+        return (
+          <div key={`${message.key}-${idx}`} className={`flex items-start gap-2 rounded-xl p-3 border text-[12px] leading-relaxed ${style.box}`}>
+            <span className="shrink-0 mt-0.5">{style.icon}</span>
+            <span>{resolvePlanText(t, message)}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-export function RoutineBoard({ routineType, onAddProduct, lang }: Props) {
-  const { cosmeticBag, archiveCosmeticBagItem, updateCosmeticBag, moveItemTimeOfDay, duplicateCosmeticBagItem } = useAppStore();
-  const { t } = useTranslation(lang as any);
+/**
+ * Ищем на полке (timeOfDay === 'shelf') средство, которое подошло бы в
+ * недостающий слот: по совпадению типа средства или по пересечению тегов
+ * активных компонентов (classifyItem — read-only, семантику shelf не меняем).
+ */
+function findFittingShelfItem(
+  shelfItems: CosmeticBagItem[],
+  slotType: ProductType,
+  wantedActives: string[],
+): CosmeticBagItem | null {
+  const active = shelfItems.filter((item) => !item.archived);
+  const byType = active.find((item) => item.productType === slotType);
+  if (byType) return byType;
+  if (wantedActives.length === 0) return null;
+  const wanted = new Set(wantedActives);
+  return (
+    active.find((item) => {
+      try {
+        return classifyItem(item).some((tag) => wanted.has(tag));
+      } catch {
+        return false;
+      }
+    }) ?? null
+  );
+}
 
-  const productTypeLabel = (type: ProductType): string => getProductTypeLabel(t, type);
-  const [draggedItem, setDraggedItem] = useState<CosmeticBagItem | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const [editingItem, setEditingItem] = useState<CosmeticBagItem | null>(null);
-  const [menuItem, setMenuItem] = useState<string | null>(null);
-  const dragCounter = useRef(0);
+/**
+ * Пер-slot действия, которые пробрасываются из RoutineBoard в PlanSlotList.
+ * Все колбэки опциональны: если их нет, кнопки не рендерятся — компонент
+ * остаётся чистым презентационным.
+ */
+export interface SlotActions {
+  onEdit?: (item: CosmeticBagItem) => void;
+  onRemove?: (item: CosmeticBagItem) => void;
+  onReorder?: (item: CosmeticBagItem, direction: "up" | "down") => void;
+}
 
-  const items = cosmeticBag
-    .filter(i => routineType === 'shelf' ? i.timeOfDay === 'shelf' : (i.timeOfDay === routineType || i.timeOfDay === 'both'))
-    .sort((a, b) => (a.position || ROUTINE_ORDER[a.productType]) - (b.position || ROUTINE_ORDER[b.productType]));
+/**
+ * Список слотов фазы (AM или PM) из результата buildRoutinePlan:
+ * свои средства с причинами выбора + missingSlot как «что докупить».
+ */
+export function PlanSlotList({ slots, lang, emptyTextKey, shelfItems, actions }: {
+  slots: PlanSlot[];
+  lang: "ru" | "en";
+  emptyTextKey?: string;
+  shelfItems?: CosmeticBagItem[];
+  actions?: SlotActions;
+}) {
+  const { t } = useTranslation(lang);
 
-  const isShelf = routineType === 'shelf';
-
-  const onDragStart = (e: React.DragEvent, item: CosmeticBagItem) => { setDraggedItem(item); e.dataTransfer.effectAllowed = 'move'; };
-  const onDragEnd = () => { setDraggedItem(null); setDragOverIndex(null); dragCounter.current = 0; };
-  const onDragOver = (e: React.DragEvent, i: number) => { e.preventDefault(); if (draggedItem) setDragOverIndex(i); };
-  const onDragEnter = () => { dragCounter.current++; };
-  const onDragLeave = () => { dragCounter.current--; if (dragCounter.current === 0) setDragOverIndex(null); };
-  const onDrop = (e: React.DragEvent, dropIdx: number) => {
-    e.preventDefault(); dragCounter.current = 0; setDragOverIndex(null);
-    if (!draggedItem) return;
-    const dragIdx = items.findIndex(i => i.id === draggedItem.id);
-    if (dragIdx === dropIdx) return;
-    const next = [...items]; next.splice(dragIdx, 1); next.splice(dropIdx, 0, draggedItem);
-    next.forEach((it, idx) => updateCosmeticBag(it.id, { position: idx }));
-  };
-
-  const waitTime = (idx: number): string => {
-    if (idx === 0) return String(t('cosmeticBag.boardWaitZero'));
-    const mins: Record<ProductType, number> = { cleanser:0, toner:1, essence:2, ampoule:2, serum:3, eye_cream:2, mask:5, cream:2, spf:5, other:2, shampoo:0, conditioner:1, hair_mask:3, hair_oil:0, hair_serum:0, leave_in:0, scalp_care:0, hair_spf:0, styling:0, scalp_scrub:0 };
-    const m = mins[items[idx]?.productType] ?? 2;
-    if (m === 0) return String(t('cosmeticBag.boardWaitZero'));
-    return String(t('cosmeticBag.boardWaitTime')).replace('{{min}}', String(m));
-  };
-
-  if (isShelf) {
+  if (slots.length === 0) {
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-2 gap-3 pb-24">
-        {items.map(item => {
-          const m = PRODUCT_TYPE_META[item.productType];
-          return (
-            <div key={item.id} className={`relative bg-surface rounded-2xl p-4 border ${m.border} shadow-sm hover:shadow-md transition-all ${item.isPlaceholder ? 'opacity-60 border-dashed' : ''}`}>
-              <div className="flex items-start justify-between mb-3">
-                <div className={`w-9 h-9 rounded-xl ${m.bg} flex items-center justify-center`}>
-                  <div className={`w-3 h-3 rounded-full ${m.dot}`} />
-                </div>
-                <div className="relative">
-                  <button onClick={() => setMenuItem(menuItem === item.id ? null : item.id)} className="p-1.5 text-text-tertiary hover:text-text-secondary rounded-lg hover:bg-surface-secondary"><MoreVertical size={16} /></button>
-                  {menuItem === item.id && (
-                    <ContextMenu item={item} onClose={() => setMenuItem(null)} onEdit={() => setEditingItem(item)} onDup={() => duplicateCosmeticBagItem(item.id)} onArchive={() => archiveCosmeticBagItem(item.id)} onMove={(to) => moveItemTimeOfDay(item.id, to)} t={t} />
-                  )}
-                </div>
-              </div>
-              <h3 className="font-sans font-bold text-[14px] text-text-primary leading-tight">{item.name}</h3>
-              <span className={`text-[11px] font-medium ${m.text} mt-1.5 inline-block`}>{productTypeLabel(item.productType)}</span>
-              {item.isPlaceholder && (
-                <div className="mt-2 text-[12px] text-status-warning flex items-center gap-1"><AlertCircle size={12} /><span>{t('cosmeticBag.boardFillComposition')}</span></div>
-              )}
-            </div>
-          );
-        })}
-        <button onClick={onAddProduct} className="rounded-2xl border-2 border-dashed border-border-light p-4 flex flex-col items-center justify-center text-text-tertiary hover:border-primary hover:text-primary transition-colors min-h-[130px]">
-          <Plus size={28} className="mb-1" />
-          <span className="text-[13px] font-medium">{t('cosmeticBag.boardAddProduct')}</span>
-        </button>
-      </div>
+      <p className="text-[12px] text-text-tertiary italic px-1" data-testid="plan-slots-empty">
+        {t(emptyTextKey ?? "cosmeticBag.cards.emptyPlan")}
+      </p>
     );
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 pb-24">
-      {items.map((item, index) => {
-        const m = PRODUCT_TYPE_META[item.productType];
-        const isLast = index === items.length - 1;
-        return (
-          <div key={item.id} className="relative">
-            {index < items.length - 1 && <div className="absolute left-[22px] top-10 bottom-[-12px] w-[2px] bg-border-light rounded-full" />}
+    <div className="space-y-2">
+      {slots.map((slot, index) => {
+        if (slot.item) {
+          const meta = PRODUCT_TYPE_META[slot.item.productType] ?? PRODUCT_TYPE_META.other;
+          const canMoveUp = slots.slice(0, index).some((s) => s.item);
+          const canMoveDown = slots.slice(index + 1).some((s) => s.item);
+          return (
             <div
-              draggable onDragStart={e => onDragStart(e, item)} onDragEnd={onDragEnd}
-              onDragOver={e => onDragOver(e, index)} onDragEnter={onDragEnter} onDragLeave={onDragLeave}
-              onDrop={e => onDrop(e, index)}
-              className={`relative bg-surface rounded-2xl p-4 border shadow-sm hover:shadow-md transition-all duration-200 cursor-move ${dragOverIndex === index ? 'ring-2 ring-primary/30' : ''} ${draggedItem?.id === item.id ? 'opacity-40' : ''} ${item.isPlaceholder ? 'border-dashed border-amber-300' : 'border-border-main'}`}
+              key={slot.slotKey}
+              data-testid="plan-slot-item"
+              className="group relative flex items-start gap-3 rounded-xl p-3 border border-border-main bg-surface shadow-sm"
             >
-              <div className="absolute left-2 top-1/2 -translate-y-1/2 text-text-tertiary/50 hover:text-primary transition-colors"><GripVertical size={16} /></div>
-              <div className="flex items-center pl-5">
-                <div className={`w-9 h-9 rounded-full ${m.bg} ${m.text} flex items-center justify-center font-bold text-[13px] mr-3 shrink-0 ${item.isPlaceholder ? 'opacity-50' : ''}`}>
-                  {index + 1}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md ${m.bg} ${m.text}`}>
-                      {productTypeLabel(item.productType)}
+              <div className={`w-8 h-8 rounded-full ${meta.bg} ${meta.text} flex items-center justify-center font-bold text-[12px] shrink-0`}>
+                {index + 1}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                  <span className={`text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md ${meta.bg} ${meta.text}`}>
+                    {getProductTypeLabel(t, slot.item.productType)}
+                  </span>
+                  {slot.tags.map((tag) => (
+                    <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                      {translateActiveTag(t, tag)}
                     </span>
-                    {item.timeOfDay === 'both' && (
-                      <span className="text-[11px] text-text-tertiary bg-surface-secondary px-2 py-0.5 rounded-md">
-                        {String(t('cosmeticBag.boardAlsoBoth')).replace('{{other}}', String(t(routineType === 'am' ? 'cosmeticBag.boardAlsoEvening' : 'cosmeticBag.boardAlsoMorning')))}
-                      </span>
-                    )}
+                  ))}
+                </div>
+                <p className="text-[14px] font-medium text-text-primary">{slot.item.name}</p>
+                {slot.reasons.length > 0 && (
+                  <div className="mt-1 space-y-0.5">
+                    {slot.reasons.map((reason, rIdx) => (
+                      <p key={rIdx} className="text-[11px] text-text-secondary leading-relaxed">
+                        {resolvePlanText(t, reason)}
+                      </p>
+                    ))}
                   </div>
-                  <h3 className={`font-sans font-bold text-[15px] ${item.isPlaceholder ? 'text-amber-600' : 'text-text-primary'}`}>
-                    {item.name}{item.isPlaceholder && <span className="font-normal text-text-tertiary ml-1">{t('cosmeticBag.boardPlaceholderLabel')}</span>}
-                  </h3>
-                  {!isLast && (
-                    <div className="flex items-center mt-1.5 text-[12px] text-text-tertiary">
-                      <Clock size={12} className="mr-1" />
-                      <span>{waitTime(index)}</span>
-                    </div>
+                )}
+              </div>
+              {/* Inline-действия редактирования шаблона. Скрываются по
+                  умолчанию и появляются при hover/фокусе на карточке —
+                  визуальный шум минимален, но все кнопки под рукой. */}
+              {actions && (actions.onEdit || actions.onRemove || actions.onReorder) && (
+                <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                  {actions.onReorder && (
+                    <button
+                      onClick={() => actions.onReorder!(slot.item!, "up")}
+                      disabled={!canMoveUp}
+                      aria-label={t("cosmeticBag.slotMoveUp")}
+                      data-testid="plan-slot-move-up"
+                      className="p-1 rounded-md text-text-tertiary hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                    >
+                      <ChevronUp size={14} />
+                    </button>
+                  )}
+                  {actions.onEdit && (
+                    <button
+                      onClick={() => actions.onEdit!(slot.item!)}
+                      aria-label={t("cosmeticBag.slotEdit")}
+                      data-testid="plan-slot-edit"
+                      className="p-1 rounded-md text-text-tertiary hover:text-primary hover:bg-primary/10 transition-colors"
+                    >
+                      <Pencil size={14} />
+                    </button>
+                  )}
+                  {actions.onRemove && (
+                    <button
+                      onClick={() => actions.onRemove!(slot.item!)}
+                      aria-label={t("cosmeticBag.slotRemove")}
+                      data-testid="plan-slot-remove"
+                      className="p-1 rounded-md text-text-tertiary hover:text-status-danger hover:bg-status-danger/10 transition-colors"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                  {actions.onReorder && (
+                    <button
+                      onClick={() => actions.onReorder!(slot.item!, "down")}
+                      disabled={!canMoveDown}
+                      aria-label={t("cosmeticBag.slotMoveDown")}
+                      data-testid="plan-slot-move-down"
+                      className="p-1 rounded-md text-text-tertiary hover:text-primary hover:bg-primary/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                    >
+                      <ChevronDown size={14} />
+                    </button>
                   )}
                 </div>
-                <div className="relative ml-2">
-                  <button onClick={() => setMenuItem(menuItem === item.id ? null : item.id)} className="p-2 text-text-tertiary hover:text-text-secondary hover:bg-surface-secondary rounded-xl transition-all"><MoreVertical size={18} /></button>
-                  {menuItem === item.id && (
-                    <ContextMenu item={item} onClose={() => setMenuItem(null)} onEdit={() => setEditingItem(item)} onDup={() => duplicateCosmeticBagItem(item.id)} onArchive={() => archiveCosmeticBagItem(item.id)} onMove={(to) => moveItemTimeOfDay(item.id, to)} t={t} />
-                  )}
-                </div>
+              )}
+            </div>
+          );
+        }
+
+        if (slot.missingSlot) {
+          const shelfMatch = shelfItems && shelfItems.length > 0
+            ? findFittingShelfItem(shelfItems, slot.missingSlot.type, slot.missingSlot.wantedActives)
+            : null;
+          return (
+            <div
+              key={slot.slotKey}
+              data-testid="plan-slot-missing"
+              className="flex items-start gap-3 rounded-xl p-3 border border-dashed border-amber-300 bg-amber-50/50"
+            >
+              <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                <ShoppingBag size={15} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-semibold text-text-primary">
+                  {getProductTypeLabel(t, slot.missingSlot.type)}
+                </p>
+                {slot.missingSlot.wantedActives.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {slot.missingSlot.wantedActives.map((tag) => (
+                      <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                        {translateActiveTag(t, tag)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {slot.reasons.map((reason, rIdx) => (
+                  <p key={rIdx} className="text-[11px] text-text-secondary leading-relaxed mt-1">
+                    {resolvePlanText(t, reason)}
+                  </p>
+                ))}
+                {shelfMatch && (
+                  <div className="mt-2 flex items-start gap-1.5 rounded-lg bg-emerald-50 border border-emerald-100 px-2.5 py-2" data-testid="plan-slot-shelf-hint">
+                    <PackageCheck size={13} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <p className="text-[11px] text-emerald-700 leading-relaxed">
+                      {t("cosmeticBag.shelfMatchHint", { name: shelfMatch.name })}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
-            {!isLast && (
-              <div className="flex items-center justify-center mt-1 mb-1">
-                <ChevronRight size={14} className="text-border-light" />
-                <span className="text-[11px] text-text-tertiary ml-1">{waitTime(index)}</span>
-              </div>
-            )}
-          </div>
-        );
+          );
+        }
+
+        return null;
       })}
-      {editingItem && <EditProductModal product={editingItem} onClose={() => setEditingItem(null)} />}
+    </div>
+  );
+}
+
+interface RoutineBoardProps {
+  phase: "am" | "pm";
+  slots: PlanSlot[];
+  lang: "ru" | "en";
+  onAddProduct: () => void;
+  shelfItems?: CosmeticBagItem[];
+  /**
+   * Опциональные действия редактирования шаблона (редактировать / удалить /
+   * переставить). Если переданы — каждый слот рендерит inline-кнопки,
+   * позволяя пользователю править содержимое активной карточки напрямую.
+   */
+  slotActions?: SlotActions;
+}
+
+/**
+ * Рендер AM/PM-плана дня из результата движка. Презентационный компонент:
+ * стор не читает — слоты приходят пропом из useRoutinePlan.
+ */
+export function RoutineBoard({ phase, slots, lang, onAddProduct, shelfItems, slotActions }: RoutineBoardProps) {
+  const { t } = useTranslation(lang);
+  const isAm = phase === "am";
+
+  return (
+    <div className="rounded-2xl border border-border-main bg-surface p-4" data-testid={`routine-board-${phase}`}>
+      <div className="flex items-center gap-2 mb-3">
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isAm ? "bg-amber-50" : "bg-indigo-50"}`}>
+          {isAm ? <Sun size={16} className="text-amber-500" /> : <Moon size={16} className="text-indigo-500" />}
+        </div>
+        <h3 className="font-serif font-bold text-[16px] text-text-primary">
+          {t(isAm ? "cosmeticBag.wizardAmRoutine" : "cosmeticBag.wizardPmRoutine")}
+        </h3>
+      </div>
+
+      <PlanSlotList slots={slots} lang={lang} shelfItems={shelfItems} actions={slotActions} />
+
+      <button
+        onClick={onAddProduct}
+        className="mt-3 w-full rounded-xl border border-dashed border-border-light px-3 py-2.5 flex items-center justify-center gap-1.5 text-text-tertiary hover:border-primary hover:text-primary transition-colors text-[12px] font-medium"
+      >
+        <Plus size={14} /> {t("cosmeticBag.boardAddProduct")}
+      </button>
     </div>
   );
 }

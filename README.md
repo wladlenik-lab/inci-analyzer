@@ -150,8 +150,7 @@ src/
     ingredientDbService.ts       # Thin wrapper → cosingResolver (backward compat)
     localAnalysisService.ts      # Local analysis orchestrator (Analyzer Suite)
     reportBuilder.ts             # Structured report, product profile, next steps
-    routineProfileAnalysis.ts    # Routine analysis with user profile + weekly schedule
-    hairRoutineAnalysis.ts       # Hair-specific routine analysis
+    profileContextAnalysis.ts    # Profile-aware product/context analysis (goals, pregnancy, focus)
     autoDetectProductType.ts     # Auto-detect product type from composition
     sharedAnalysisService.ts     # Save/load shared analysis via deep links
     offlineQueue.ts              # Queues requests when offline, syncs on reconnect
@@ -161,6 +160,10 @@ src/
     phService.ts                 # pH-related analysis
     productArchetypeService.ts   # Product archetype classification
     analysisDb.ts                # Analysis persistence layer
+    routine/                     # Mentor routine planning engine
+    │   scheduleEngine.ts        #   buildRoutinePlan: AM/PM slots, weekly plan, warnings, tips
+    │   ingredientTags.ts        #   Active-ingredient tagging (classifyItem/classifyBag)
+    │   spfGuard.ts              #   UV-index aware SPF checks
     hair/                        # Hair-specific services
     │   curlAnalysisService.ts   #   Curl pattern analysis
     │   dewPointService.ts       #   Dew point / humidity advisor
@@ -169,7 +172,8 @@ src/
   utils/
     inciParser.ts                # INCI string normalization and parsing
     retry.ts                     # withRetry wrapper for network calls
-  hooks/                         # usePWA, useIOSKeyboard, useOnlineStatus
+    tipsRotation.ts              # Deterministic daily tips rotation (day-of-year pools)
+  hooks/                         # usePWA, useIOSKeyboard, useOnlineStatus, useRoutinePlan
   i18n.ts                        # Full RU/EN localization
   store/
     appStore.ts                  # Zustand: screens, profile, subscription, cosmetic bag, history
@@ -177,6 +181,7 @@ src/
   data/
     cosing-compiled.json         # 36,492 COSING 2026 ingredients (compact format, ~5.7 MB)
     ingredient-knowledge.json    # 73 curated expert entries (conflicts, synergies, timing)
+    goalSynergy.ts               # Goal synergy/conflict knowledge base for the mentor engine
     ingredientsDatabase.ts       # TypeScript type definitions for ingredient data
     wizardData.ts                # Onboarding wizard options and steps
 

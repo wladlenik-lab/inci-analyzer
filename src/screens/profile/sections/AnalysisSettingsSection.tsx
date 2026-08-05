@@ -1,4 +1,4 @@
-import { ChevronDown, Check, Shield, HelpCircle, Globe } from 'lucide-react';
+import { ChevronDown, Check, Shield, HelpCircle, Globe, Target } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
 import type { UserProfile } from '../../../types';
 
@@ -30,6 +30,54 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
         {t('profile.analysisSettings')}
       </h3>
       <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
+        {/* Analysis Focus */}
+        <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
+          <div className="flex items-center flex-1">
+            <Target size={18} className="text-primary mr-2.5" />
+            <div>
+              <span className="font-sans font-medium text-[15px] text-text-primary block">{t('analysisSettings.focusTitle')}</span>
+              <span className="font-sans text-[12px] text-text-tertiary mt-0.5 block">{t('analysisSettings.focusSubtitle')}</span>
+            </div>
+          </div>
+          <Select.Root
+            value={profile.analysisFocus || 'balanced'}
+            onValueChange={(value) => {
+              if (navigator.vibrate) navigator.vibrate(10);
+              updateProfile({ analysisFocus: value as any });
+            }}
+          >
+            <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main min-w-[120px]">
+              <Select.Value />
+              <Select.Icon>
+                <ChevronDown size={14} />
+              </Select.Icon>
+            </Select.Trigger>
+            <Select.Portal>
+              <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
+                <Select.Viewport className="p-1">
+                  {[
+                    { key: 'balanced', label: t('analysisSettings.focusBalanced') },
+                    { key: 'anti-age', label: t('analysisSettings.focusAntiAge') },
+                    { key: 'acne-prone', label: t('analysisSettings.focusAcneProne') },
+                    { key: 'sensitive-skin', label: t('analysisSettings.focusSensitive') },
+                  ].map((item) => (
+                    <Select.Item
+                      key={item.key}
+                      value={item.key}
+                      className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                    >
+                      <Select.ItemText>{item.label}</Select.ItemText>
+                      <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
+                        <Check size={14} className="text-primary" />
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
+        </div>
+
         {/* Strict mode */}
         <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
           <div className="flex-1 flex items-start">

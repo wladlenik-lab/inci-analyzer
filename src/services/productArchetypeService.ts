@@ -27,6 +27,8 @@ function getIngredientWeight(position: number): number {
   return 0.3;
 }
 
+import { normalizeCategory } from "../data/ingestRegistry";
+
 export function determineProductArchetype(
   productType: string,
   ingredients: Ingredient[],
@@ -34,7 +36,7 @@ export function determineProductArchetype(
   cleanFn: (name: string) => string = cleanIngredientName,
   displayLabel?: string,
 ): ProductArchetype {
-  const type = productType.toLowerCase();
+  const type = normalizeCategory(productType);
   const label = displayLabel ?? productType;
   const goals: string[] = [];
   

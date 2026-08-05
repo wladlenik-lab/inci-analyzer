@@ -6,6 +6,7 @@
  */
 
 import { IngredientDBEntry, SearchFilters } from "../data/ingredientsDatabase";
+import { translateRuIngredientQuery } from "./ruIngredientNames";
 
 // In-memory cache of ingredient database
 let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
@@ -91,15 +92,23 @@ export async function searchIngredientFuzzy(
   limit = 5
 ): Promise<IngredientDBEntry[]> {
   const normalized = query.toLowerCase();
+  // COSING stores INCI (English) names — translate Cyrillic queries
+  // ("ретинол" → "retinol") so Russian search works too.
+  const translated = translateRuIngredientQuery(normalized);
+  const terms = translated && translated !== normalized
+    ? [translated, normalized]
+    : [normalized];
   const results: IngredientDBEntry[] = [];
 
   // Collect all matching entries (no early break — we need to rank them)
   for (const entry of ingredientsCache.values()) {
-    if (
-      entry.name.toLowerCase().includes(normalized) ||
-      entry.aliases.some(alias => alias.toLowerCase().includes(normalized)) ||
-      entry.description.toLowerCase().includes(normalized)
-    ) {
+    const nameLower = entry.name.toLowerCase();
+    const hit = terms.some(term =>
+      nameLower.includes(term) ||
+      entry.aliases.some(alias => alias.toLowerCase().includes(term)) ||
+      entry.description.toLowerCase().includes(term)
+    );
+    if (hit) {
       results.push(entry);
     }
   }
@@ -110,8 +119,8 @@ export async function searchIngredientFuzzy(
     const bName = b.name.toLowerCase();
 
     // 1. Exact name match is the best
-    if (aName === normalized && bName !== normalized) return -1;
-    if (bName === normalized && aName !== normalized) return 1;
+    if (terms.some(t => aName === t) && !terms.some(t => bName === t)) return -1;
+    if (terms.some(t => bName === t) && !terms.some(t => aName === t)) return 1;
 
     // 2. Fewer slashes = simpler ingredient (compound INCI names have many /)
     const aSlashes = (a.name.match(/\//g) || []).length;
@@ -122,8 +131,8 @@ export async function searchIngredientFuzzy(
     if (a.name.length !== b.name.length) return a.name.length - b.name.length;
 
     // 4. Name starts with query is better
-    if (aName.startsWith(normalized) && !bName.startsWith(normalized)) return -1;
-    if (bName.startsWith(normalized) && !aName.startsWith(normalized)) return 1;
+    if (terms.some(t => aName.startsWith(t)) && !terms.some(t => bName.startsWith(t))) return -1;
+    if (terms.some(t => bName.startsWith(t)) && !terms.some(t => aName.startsWith(t))) return 1;
 
     return 0;
   });
@@ -159,14 +168,19 @@ export async function advancedSearchIngredients(
   limit = 20
 ): Promise<IngredientDBEntry[]> {
   const normalized = query.toLowerCase();
+  const translated = translateRuIngredientQuery(normalized);
+  const terms = translated && translated !== normalized
+    ? [translated, normalized]
+    : [normalized];
   const results: IngredientDBEntry[] = [];
 
   for (const entry of ingredientsCache.values()) {
     // Text match
-    if (
-      !entry.name.toLowerCase().includes(normalized) &&
-      !entry.description.toLowerCase().includes(normalized)
-    ) {
+    const nameLower = entry.name.toLowerCase();
+    if (!terms.some(term =>
+      nameLower.includes(term) ||
+      entry.description.toLowerCase().includes(term)
+    )) {
       continue;
     }
 
@@ -190,4 +204,11 @@ export async function advancedSearchIngredients(
 export function clearCache(): void {
   ingredientsCache.clear();
   ingredientsByNameIndex.clear();
+}
+
+/**
+ * Get the full ingredients cache (for Pro features only).
+ */
+export function getIngredientsCache(): Map<string, IngredientDBEntry> {
+  return ingredientsCache;
 }

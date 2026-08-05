@@ -12,6 +12,9 @@
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { normalizeIngredientName } from "../../data/ingestRegistry";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildHairVerdict, createHairVerdictList } from "./hairVerdictBuilder";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -80,20 +83,22 @@ const WATER_RESISTANT_AGENTS = [
 
 // ===== ХЕЛПЕРЫ =====
 
-function normalize(name: string): string { return name.toLowerCase().trim(); }
-
-function find(ingredients: Ingredient[], catalog: string[]): string[] {
+function find(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>, catalog: string[]): string[] {
   const found: string[] = [];
   for (const ing of ingredients) {
-    const n = normalize(ing.name);
-    if (catalog.some(cat => n.includes(cat))) found.push(ing.name);
+    const n = normalizeIngredientName(ing.name);
+    const dbEntry = dbMap.get(n);
+    const searchString = (ing.name + ' ' + (dbEntry?.aliases?.join(' ') || '')).toLowerCase();
+    if (catalog.some(cat => searchString.includes(cat))) {
+      found.push(ing.name);
+    }
   }
   return Array.from(new Set(found));
 }
 
-function analyzeUVProtection(ingredients: Ingredient[]) {
-  const chemicalFilters = find(ingredients, UV_FILTERS);
-  const physicalBlockers = find(ingredients, PHYSICAL_UV_BLOCKERS);
+function analyzeUVProtection(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+  const chemicalFilters = find(ingredients, dbMap, UV_FILTERS);
+  const physicalBlockers = find(ingredients, dbMap, PHYSICAL_UV_BLOCKERS);
   const totalFilters = [...chemicalFilters, ...physicalBlockers];
 
   const hasBroadSpectrum = chemicalFilters.some(f =>
@@ -108,9 +113,9 @@ function analyzeUVProtection(ingredients: Ingredient[]) {
   return { chemicalFilters, physicalBlockers, totalFilters, hasBroadSpectrum, score };
 }
 
-function analyzeColorProtection(ingredients: Ingredient[]) {
-  const colorProtectants = find(ingredients, COLOR_PROTECTANTS);
-  const antiFade = find(ingredients, ANTI_FADE_AGENTS);
+function analyzeColorProtection(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+  const colorProtectants = find(ingredients, dbMap, COLOR_PROTECTANTS);
+  const antiFade = find(ingredients, dbMap, ANTI_FADE_AGENTS);
 
   let score = 25;
   score += colorProtectants.length * 12;
@@ -120,37 +125,37 @@ function analyzeColorProtection(ingredients: Ingredient[]) {
   return { colorProtectants, antiFade, score };
 }
 
-function analyzeMoistureRetention(ingredients: Ingredient[]) {
-  const moisture = find(ingredients, MOISTURE_AGENTS);
+function analyzeMoistureRetention(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+  const moisture = find(ingredients, dbMap, MOISTURE_AGENTS);
   const score = Math.min(100, 30 + moisture.length * 12);
   return { moisture, score };
 }
 
-function analyzeWaterResistance(ingredients: Ingredient[]) {
-  const resistant = find(ingredients, WATER_RESISTANT_AGENTS);
+function analyzeWaterResistance(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+  const resistant = find(ingredients, dbMap, WATER_RESISTANT_AGENTS);
   const score = Math.min(100, 20 + resistant.length * 20);
   return { resistant, isWaterResistant: resistant.length > 0, score };
 }
 
-function analyzeAntioxidantBoost(ingredients: Ingredient[]) {
-  const antioxidants = find(ingredients, UV_ANTIOXIDANTS);
+function analyzeAntioxidantBoost(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+  const antioxidants = find(ingredients, dbMap, UV_ANTIOXIDANTS);
   const score = Math.min(100, 25 + antioxidants.length * 10);
   return { antioxidants, score };
 }
 
-function analyzeHeatProtection(ingredients: Ingredient[]) {
-  const protectants = find(ingredients, HEAT_PROTECTANTS);
+function analyzeHeatProtection(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+  const protectants = find(ingredients, dbMap, HEAT_PROTECTANTS);
   const score = Math.min(100, 30 + protectants.length * 12);
   return { hasHeatProtection: protectants.length > 0, protectants, score };
 }
 
-function detectRedFlags(ingredients: Ingredient[], profile: UserProfile): RedFlag[] {
+function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>, profile: UserProfile): RedFlag[] {
   const flags: RedFlag[] = [];
 
   const alcohol = ingredients.filter(i =>
-    normalize(i.name) === "alcohol" ||
-    normalize(i.name) === "ethanol" ||
-    normalize(i.name).includes("sd alcohol")
+    normalizeIngredientName(i.name) === "alcohol" ||
+    normalizeIngredientName(i.name) === "ethanol" ||
+    normalizeIngredientName(i.name).includes("sd alcohol")
   );
   if (alcohol.length > 0) {
     flags.push({
@@ -163,7 +168,7 @@ function detectRedFlags(ingredients: Ingredient[], profile: UserProfile): RedFla
     });
   }
 
-  const uv = analyzeUVProtection(ingredients);
+  const uv = analyzeUVProtection(ingredients, dbMap);
   if (uv.totalFilters.length === 0) {
     flags.push({
       id: genId(),
@@ -186,7 +191,7 @@ function detectRedFlags(ingredients: Ingredient[], profile: UserProfile): RedFla
     });
   }
 
-  const silicones = find(ingredients, ["dimethicone", "silicone"]);
+  const silicones = find(ingredients, dbMap, ["dimethicone", "silicone"]);
   if (silicones.length > 2 && profile.hairType === "coily") {
     flags.push({
       id: genId(),
@@ -220,47 +225,52 @@ function generateVerdict(
       ? "UV-защита с фокусом на UV-B"
       : "Увлажняющий продукт с лёгкой защитой";
 
-  const parts: string[] = [];
-  if (uv.totalFilters.length > 0) parts.push(`${uv.totalFilters.length} UV-фильтров.`);
-  if (uv.physicalBlockers.length > 0) parts.push(`${uv.physicalBlockers.length} минеральных блокираторов.`);
-  if (color.antiFade.length > 0) parts.push(`${color.antiFade.length} антифейд-агентов.`);
-  if (moisture.moisture.length > 0) parts.push(`${moisture.moisture.length} увлажняющих компонентов.`);
-  if (waterRes.isWaterResistant) parts.push("Водостойкая формула.");
+  const parts = createHairVerdictList()
+    .addWhen(uv.totalFilters.length > 0, `${uv.totalFilters.length} UV-фильтров.`)
+    .addWhen(uv.physicalBlockers.length > 0, `${uv.physicalBlockers.length} минеральных блокираторов.`)
+    .addWhen(color.antiFade.length > 0, `${color.antiFade.length} антифейд-агентов.`)
+    .addWhen(moisture.moisture.length > 0, `${moisture.moisture.length} увлажняющих компонентов.`)
+    .addWhen(waterRes.isWaterResistant, "Водостойкая формула.");
 
-  const detailedExplanation = parts.join(" ") || "Продукт для базовой защиты волос от воздействия окружающей среды.";
+  const bestFor = createHairVerdictList("Защита от солнца", "Пляж", "Плавание")
+    .addWhen(color.colorProtectants.length > 0, "Окрашенные волосы")
+    .addWhen(waterRes.isWaterResistant, "Водостойкость");
 
-  const bestFor = ["Защита от солнца", "Пляж", "Плавание"];
-  if (color.colorProtectants.length > 0) bestFor.push("Окрашенные волосы");
-  if (waterRes.isWaterResistant) bestFor.push("Водостойкость");
+  const avoidIf = createHairVerdictList()
+    .addWhen(!uv.hasBroadSpectrum, "Интенсивное UV-A воздействие (возможно выцветание)");
 
-  const avoidIf: string[] = [];
-  if (!uv.hasBroadSpectrum) avoidIf.push("Интенсивное UV-A воздействие (возможно выцветание)");
-
-  return { category, oneLiner, detailedExplanation, bestFor, avoidIf };
+  return buildHairVerdict({
+    scenario: { category, oneLiner },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: "Продукт для базовой защиты волос от воздействия окружающей среды.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Защита от солнца", "Пляж", "Плавание"],
+  });
 }
 
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
 
 export function analyzeHairSPF(input: HairSPFAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, profile } = input;
+  const { ingredients, dbMap, profile } = input;
 
-  const uv = analyzeUVProtection(ingredients);
-  const color = analyzeColorProtection(ingredients);
-  const moisture = analyzeMoistureRetention(ingredients);
-  const waterRes = analyzeWaterResistance(ingredients);
-  const antioxidant = analyzeAntioxidantBoost(ingredients);
-  const heat = analyzeHeatProtection(ingredients);
+  const uv = analyzeUVProtection(ingredients, dbMap);
+  const color = analyzeColorProtection(ingredients, dbMap);
+  const moisture = analyzeMoistureRetention(ingredients, dbMap);
+  const waterRes = analyzeWaterResistance(ingredients, dbMap);
+  const antioxidant = analyzeAntioxidantBoost(ingredients, dbMap);
+  const heat = analyzeHeatProtection(ingredients, dbMap);
 
-  const overallScore = Math.round(
-    uv.score * 0.35 +
-    color.score * 0.20 +
-    moisture.score * 0.15 +
-    waterRes.score * 0.10 +
-    antioxidant.score * 0.10 +
-    heat.score * 0.10
-  );
+  const overallScore = calculateScoreFromManifest('hair_spf', 'default', [
+    { id: 'uv', score: uv.score },
+    { id: 'color', score: color.score },
+    { id: 'moisture', score: moisture.score },
+    { id: 'waterResistance', score: waterRes.score },
+    { id: 'antioxidant', score: antioxidant.score },
+    { id: 'heat', score: heat.score },
+  ]).overallScore;
 
-  const redFlags = detectRedFlags(ingredients, profile);
+  const redFlags = detectRedFlags(ingredients, dbMap, profile);
   const verdict = generateVerdict(overallScore, uv, color, moisture, waterRes);
 
   return {
@@ -306,6 +316,16 @@ export function analyzeHairSPF(input: HairSPFAnalysisInput): DetailedProductAnal
           ? `Водостойкая формула (${waterRes.resistant.length} агентов)`
           : "Не водостойкая",
         impact: waterRes.isWaterResistant ? "positive" : "neutral"
+      },
+      {
+        id: "antioxidant_boost",
+        name: "Антиоксидантная поддержка",
+        score: antioxidant.score,
+        maxScore: 100,
+        description: antioxidant.antioxidants.length > 0
+          ? `${antioxidant.antioxidants.length} антиоксидантов`
+          : "Без антиоксидантной поддержки",
+        impact: antioxidant.score > 55 ? "positive" : "neutral"
       },
       {
         id: "heat_protection",
@@ -360,4 +380,3 @@ export function analyzeHairSPF(input: HairSPFAnalysisInput): DetailedProductAnal
     ]
   };
 }
-

@@ -12,6 +12,10 @@
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
+import { normalizeIngredientName, hasNormalizedFunction } from "../../data/ingestRegistry";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { calculateHeadroomScaledBonus } from "../scoring/calibration";
+import { buildHairVerdict, createHairScenario, createHairVerdictList, selectHairVerdictScenario } from "./hairVerdictBuilder";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -21,6 +25,8 @@ export interface HairSerumAnalysisInput {
   profile: UserProfile;
   productName?: string;
 }
+
+type HairSerumMode = 'hair_treatment' | 'hair_serum';
 
 // ===== КАТЕГОРИИ АКТИВОВ =====
 
@@ -34,6 +40,11 @@ const GROWTH_ACTIVES = [
 
 const TREATMENT_ACTIVES = [
   "diaminopyrimidine oxide", "minoxidil", "finasteride", "aminexil"
+];
+
+const CLINICAL_TREATMENT_SIGNATURES = [
+  ...TREATMENT_ACTIVES,
+  "redensyl", "procapil", "capixyl"
 ];
 
 const SCALP_SOOTHING = [
@@ -77,15 +88,14 @@ const SENSITIZERS = [
 
 // ===== ХЕЛПЕРЫ =====
 
-function n(name: string): string { return name.toLowerCase().trim(); }
-
 function find(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>, catalog: string[]): string[] {
   const found: string[] = [];
   for (const ing of ingredients) {
-    const name = n(ing.name);
-    if (catalog.some(cat => name.includes(cat))) { found.push(ing.name); continue; }
+    const name = normalizeIngredientName(ing.name);
     const db = dbMap.get(name);
-    if (db?.hairFunctions?.some(fn => catalog.some(cat => fn.toLowerCase().includes(cat)))) found.push(ing.name);
+    const searchString = (ing.name + ' ' + (db?.aliases?.join(' ') || '')).toLowerCase();
+    if (catalog.some(cat => searchString.includes(cat))) { found.push(ing.name); continue; }
+    if (catalog.some(cat => hasNormalizedFunction(db?.hairFunctions, cat))) found.push(ing.name);
   }
   return Array.from(new Set(found));
 }
@@ -102,47 +112,107 @@ function analyzePorosityFit(ingredients: Ingredient[], profile: UserProfile, dbM
   return { low, medium: med, high, bestFor: high > low ? "high" : low > high ? "low" : "all" };
 }
 
-function determineProductGoal(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): 'hair_treatment' | 'hair_serum' {
-  // Клинические активы по имени (Aminexil, Minoxidil, Finasteride)
-  const hasTreatmentByName = ingredients.some(ing => {
-    const name = n(ing.name);
-    return TREATMENT_ACTIVES.some(t => name.includes(t));
-  });
+function countClinicalTreatmentSignatures(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>
+): number {
+  return find(ingredients, dbMap, CLINICAL_TREATMENT_SIGNATURES).length;
+}
 
-  // Growth-стимуляторы по hairFunctions (пептиды, кофеин, пиридоксин и др.)
-  const hasGrowthStimulator = ingredients.some(ing => {
-    const db = dbMap.get(n(ing.name));
-    return db?.hairFunctions?.some(fn => fn.toLowerCase().includes('growth stimulation'));
-  });
+function buildDetectedSignalSet(names: string[]): Set<string> {
+  return new Set(names.map((name) => normalizeIngredientName(name)));
+}
 
-  const treatmentCount = find(ingredients, dbMap, TREATMENT_ACTIVES).length;
+function scoreDetectedSignals(ingredients: Ingredient[], matchedNames: string[]): number {
+  const detected = buildDetectedSignalSet(matchedNames);
+  let score = 0;
 
-  // Лечебная ампула/концентрат: клинический актив в концентрированной формуле (< 25 ингредиентов)
-  // ИЛИ growth-стимулятор в очень концентрированной формуле (< 20 ингредиентов) — характерно для ампул
-  if (hasTreatmentByName && ingredients.length < 25) return 'hair_treatment';
-  if (hasGrowthStimulator && ingredients.length < 20) return 'hair_treatment';
-  if (treatmentCount >= 1 && ingredients.length < 20) return 'hair_treatment';
+  for (const ingredient of ingredients) {
+    if (!detected.has(normalizeIngredientName(ingredient.name))) continue;
+
+    // WHY: режим treatment должен определяться не числом ингредиентов в INCI,
+    // а тем, насколько заметно ключевые scalp/growth сигналы стоят в формуле.
+    if (ingredient.position < 3) score += 1.8;
+    else if (ingredient.position < 6) score += 1.3;
+    else if (ingredient.position < 10) score += 0.8;
+    else score += 0.45;
+  }
+
+  return score;
+}
+
+function determineProductGoal(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+  growth: string[],
+  dht: string[],
+  soothing: string[],
+  enhancers: string[],
+): HairSerumMode {
+  const clinicalSignatureCount = countClinicalTreatmentSignatures(ingredients, dbMap);
+  const growthEvidence = scoreDetectedSignals(ingredients, growth);
+  const dhtEvidence = scoreDetectedSignals(ingredients, dht);
+  const scalpEvidence = scoreDetectedSignals(ingredients, soothing);
+  const enhancerEvidence = scoreDetectedSignals(ingredients, enhancers);
+  const focusedScalpProgram = dhtEvidence > 0 || scalpEvidence > 0 || enhancerEvidence > 0;
+  const treatmentEvidence =
+    growthEvidence * 1.0 +
+    dhtEvidence * 1.15 +
+    enhancerEvidence * 0.35 +
+    scalpEvidence * 0.35;
+
+  if (clinicalSignatureCount > 0) return 'hair_treatment';
+  if (growth.length >= 3 && focusedScalpProgram && treatmentEvidence >= 4.4) return 'hair_treatment';
+  if (growth.length >= 2 && dht.length > 0 && treatmentEvidence >= 3.8) return 'hair_treatment';
+  if (treatmentEvidence >= 5.6 && (dhtEvidence > 0 || enhancerEvidence > 0)) return 'hair_treatment';
+
   return 'hair_serum';
 }
 
-function calculateAdaptiveWeights(goal: 'hair_treatment' | 'hair_serum', hasTreatmentActives: boolean): Record<string, number> {
-  if (goal === 'hair_treatment' || hasTreatmentActives) {
-    return {
-      growth: 0.45,
-      scalp: 0.15,
-      dht: 0.10,
-      antioxidant: 0.10,
-      protein: 0.10,
-      moisture: 0.10,
-    };
-  }
+function buildHairSerumScenarioScores(
+  mode: HairSerumMode,
+  growth: string[],
+  soothing: string[],
+  dht: string[],
+  antioxidants: string[],
+  proteins: string[],
+  moisture: string[],
+  enhancers: string[],
+  clinicalSignatureCount: number,
+) {
+  const isTreatment = mode === 'hair_treatment';
+  const growthScore = growth.length === 0
+    ? 0
+    : Math.min(
+        100,
+        (isTreatment ? 26 : 18) +
+        growth.length * (isTreatment ? 18 : 13) +
+        clinicalSignatureCount * 10 +
+        (enhancers.length > 0 ? 6 : 0),
+      );
+  const scalpScore = soothing.length === 0
+    ? (isTreatment ? 12 : 15)
+    : Math.min(100, 18 + soothing.length * 15 + (isTreatment && enhancers.length > 0 ? 4 : 0));
+  const dhtScore = dht.length === 0
+    ? 0
+    : Math.min(100, (isTreatment ? 30 : 20) + dht.length * (isTreatment ? 20 : 15));
+  const antioxidantScore = antioxidants.length === 0
+    ? 8
+    : Math.min(100, 14 + antioxidants.length * 11);
+  const proteinScore = proteins.length === 0
+    ? 8
+    : Math.min(100, 16 + proteins.length * 11);
+  const moistureScore = moisture.length === 0
+    ? 10
+    : Math.min(100, 16 + moisture.length * 11 + (!isTreatment && enhancers.length > 0 ? 4 : 0));
+
   return {
-    growth: 0.20,
-    scalp: 0.20,
-    dht: 0.15,
-    antioxidant: 0.15,
-    protein: 0.15,
-    moisture: 0.15,
+    growthScore,
+    scalpScore,
+    dhtScore,
+    antioxidantScore,
+    proteinScore,
+    moistureScore,
   };
 }
 
@@ -151,7 +221,7 @@ function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, Ingredient
 
   // 1. Sensitizers / fragrance / allergens — detect by DB category, allergen flag, or name
   const sensitizers = ingredients.filter(ing => {
-    const name = n(ing.name);
+    const name = normalizeIngredientName(ing.name);
     const db = dbMap.get(name);
     if (db?.category === 'fragrance' || db?.allergenFlag === true) return true;
     if (SENSITIZERS.some(s => name.includes(s))) return true;
@@ -168,7 +238,7 @@ function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, Ingredient
 
   // 2. Drying alcohols — severity depends on position in formula
   const dryingAlcohols = ingredients.filter(i => {
-    const name = n(i.name);
+    const name = normalizeIngredientName(i.name);
     return name === "alcohol" || name === "ethanol" || name === "denatured alcohol" || name.includes("sd alcohol") || name.includes("alcohol denat");
   });
   if (dryingAlcohols.length > 0) {
@@ -186,7 +256,7 @@ function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, Ingredient
   }
 
   // 2b. BHT — спорный антиоксидант/консервант
-  const bht = ingredients.find(i => n(i.name) === 'bht');
+  const bht = ingredients.find(i => normalizeIngredientName(i.name) === 'bht');
   if (bht) {
     const bhtPosition = bht.position;
     const isHighConcentration = bhtPosition !== undefined && bhtPosition < 5;
@@ -203,7 +273,7 @@ function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, Ingredient
   }
 
   // 3. Silicones without water-soluble cleansers
-  const silicones = ingredients.filter(i => n(i.name).includes("dimethicone") || n(i.name).includes("amodimethicone") || n(i.name).includes("cyclopentasiloxane"));
+  const silicones = ingredients.filter(i => normalizeIngredientName(i.name).includes("dimethicone") || normalizeIngredientName(i.name).includes("amodimethicone") || normalizeIngredientName(i.name).includes("cyclopentasiloxane"));
   if (silicones.length > 0) {
     flags.push({
       id: genId(), type: "info", severity: "low",
@@ -214,7 +284,7 @@ function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, Ingredient
   }
 
   // 4. Mineral oils
-  const mineralOils = ingredients.filter(i => n(i.name).includes("mineral oil") || n(i.name).includes("paraffinum liquidum"));
+  const mineralOils = ingredients.filter(i => normalizeIngredientName(i.name).includes("mineral oil") || normalizeIngredientName(i.name).includes("paraffinum liquidum"));
   if (mineralOils.length > 0) {
     flags.push({
       id: genId(), type: "info", severity: "low",
@@ -227,22 +297,104 @@ function detectRedFlags(ingredients: Ingredient[], dbMap: Map<string, Ingredient
   return flags;
 }
 
-function generateVerdict(score: number, growth: string[], scalp: string[], dht: string[], antioxidants: string[], goal?: 'hair_treatment' | 'hair_serum') {
-  const isTreatment = goal === 'hair_treatment';
-  const category = score >= 75
-    ? (isTreatment ? "Клинически эффективное средство против выпадения" : "Премиум сыворотка для роста")
-    : score >= 55
-      ? (isTreatment ? "Целевое лечебное средство" : "Эффективная укрепляющая сыворотка")
-      : (isTreatment ? "Лечебный концентрат базового уровня" : "Базовый уход для кожи головы");
-  const oneLiner = isTreatment
-    ? "Концентрированное лечебное средство с клинически активными компонентами"
-    : growth.length > 0 ? "Сыворотка с активными стимуляторами роста" : antioxidants.length > 0 ? "Антиоксидантная сыворотка для защиты" : "Укрепляющий уход для волос";
-  const parts: string[] = [];
-  if (growth.length > 0) parts.push(`${growth.length} активных компонентов для стимуляции роста.`);
-  if (scalp.length > 0) parts.push(`${scalp.length} успокаивающих ингредиентов.`);
-  if (dht.length > 0) parts.push(`${dht.length} DHT-блокаторов.`);
-  if (antioxidants.length > 0) parts.push(`${antioxidants.length} антиоксидантов.`);
-  return { category, oneLiner, detailedExplanation: parts.join(" ") || (isTreatment ? "Лечебный концентрат для профилактики выпадения волос." : "Базовая сыворотка для поддержания здоровья волос."), bestFor: ["Кожа головы", "Корни волос"], avoidIf: [] };
+function generateVerdict(params: {
+  score: number;
+  mode: HairSerumMode;
+  growth: string[];
+  scalp: string[];
+  dht: string[];
+  antioxidants: string[];
+  proteins: string[];
+  moisture: string[];
+  clinicalSignatureCount: number;
+}) {
+  const {
+    score,
+    mode,
+    growth,
+    scalp,
+    dht,
+    antioxidants,
+    proteins,
+    moisture,
+    clinicalSignatureCount,
+  } = params;
+
+  const isTreatment = mode === 'hair_treatment';
+  const strongGrowthSupport = growth.length >= 2 || dht.length > 0;
+  const strongScalpSupport = scalp.length >= 2 || moisture.length >= 2;
+
+  const scenario = selectHairVerdictScenario([
+    createHairScenario(
+      isTreatment && clinicalSignatureCount > 0 && score >= 75,
+      {
+        category: "Сильный курс против выпадения волос",
+        oneLiner: "Формула делает ставку на реальные anti-hair-loss активы, а не только на общий тонизирующий уход.",
+      }
+    ),
+    createHairScenario(
+      isTreatment && score >= 58,
+      {
+        category: "Поддерживающий scalp-тритмент",
+        oneLiner: "Это поддерживающий anti-hair-loss уход для кожи головы и корней, но не максимально сильный курс против выпадения.",
+      }
+    ),
+    createHairScenario(
+      isTreatment,
+      {
+        category: "Базовый тритмент для кожи головы",
+        oneLiner: "Это скорее поддерживающий уход за кожей головы, чем по-настоящему сильный курс против выпадения.",
+      }
+    ),
+    createHairScenario(
+      strongGrowthSupport && score >= 62,
+      {
+        category: "Стимулирующая сыворотка для кожи головы",
+        oneLiner: "Главная роль формулы — поддержка роста и состояния корней, а не просто косметическое увлажнение.",
+      }
+    ),
+    createHairScenario(
+      strongScalpSupport,
+      {
+        category: "Поддерживающая scalp-сыворотка",
+        oneLiner: "Формула больше про комфорт кожи головы и базовую поддержку корней, чем про агрессивный growth-эффект.",
+      }
+    ),
+  ], {
+    category: "Легкая сыворотка для базового ухода",
+    oneLiner: "Средство выглядит как мягкий повседневный уход без сильной специализации на росте волос.",
+  });
+
+  const parts = createHairVerdictList()
+    .addWhen(growth.length > 0, `${growth.length} компонентов работают на стимуляцию роста.`)
+    .addWhen(dht.length > 0, `${dht.length} компонента поддерживают anti-DHT направление.`)
+    .addWhen(scalp.length > 0, `${scalp.length} ингредиента поддерживают комфорт кожи головы.`)
+    .addWhen(moisture.length > 0, `${moisture.length} компонента дают базовое увлажнение.`)
+    .addWhen(proteins.length > 0, `${proteins.length} протеинов/аминокислот поддерживают полотно волос.`)
+    .addWhen(antioxidants.length > 0, `${antioxidants.length} антиоксиданта помогают защитному профилю формулы.`);
+  if (isTreatment && clinicalSignatureCount === 0) {
+    parts.add("При этом в формуле нет сильной клинической treatment-опоры, поэтому ее не стоит переоценивать как полноценный курс против выпадения.");
+  }
+
+  const bestFor = createHairVerdictList("Кожа головы", "Корни волос")
+    .addWhen(isTreatment, "Курс против выпадения")
+    .addWhen(!isTreatment && strongGrowthSupport, "Поддержка роста")
+    .addWhen(strongScalpSupport, "Комфорт кожи головы");
+
+  const avoidIf = createHairVerdictList()
+    .addWhen(isTreatment && clinicalSignatureCount === 0, "Ожидание максимально сильного anti-hair-loss эффекта без клинических активов")
+    .addWhen(!strongGrowthSupport, "Ожидание выраженной стимуляции роста");
+
+  return buildHairVerdict({
+    scenario,
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: isTreatment
+      ? "Формула ориентирована на уход за кожей головы, но без сильной treatment-опоры."
+      : "Сыворотка дает мягкую базовую поддержку кожи головы.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ["Кожа головы", "Корни волос"],
+  });
 }
 
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
@@ -257,51 +409,75 @@ export function analyzeHairSerum(input: HairSerumAnalysisInput): DetailedProduct
   const moisture = find(ingredients, dbMap, MOISTURE_AGENTS);
   const enhancers = find(ingredients, dbMap, PENETRATION_ENHANCERS);
 
-  const goal = determineProductGoal(ingredients, dbMap);
-  const hasTreatmentActives = find(ingredients, dbMap, TREATMENT_ACTIVES).length > 0;
-  const isTreatment = goal === 'hair_treatment' || hasTreatmentActives;
+  const clinicalSignatureCount = countClinicalTreatmentSignatures(ingredients, dbMap);
+  const goal = determineProductGoal(ingredients, dbMap, growth, dht, soothing, enhancers);
+  const isTreatment = goal === 'hair_treatment';
+  const {
+    growthScore,
+    scalpScore,
+    dhtScore,
+    antioxidantScore,
+    proteinScore,
+    moistureScore,
+  } = buildHairSerumScenarioScores(
+    goal,
+    growth,
+    soothing,
+    dht,
+    antioxidants,
+    proteins,
+    moisture,
+    enhancers,
+    clinicalSignatureCount,
+  );
 
-  // Для лечебных ампул growth-активы имеют повышенный вес и baseline
-  const growthWeight = isTreatment ? 25 : 15;
-  const growthBaseline = isTreatment ? 45 : 30;
-  const growthScore = Math.min(100, countScore(growth, growthWeight) + growthBaseline);
-
-  const scalpScore = Math.min(100, countScore(soothing, 12) + 30);
-  const dhtScore = Math.min(100, countScore(dht, 25) + 15);
-  const antioxidantScore = Math.min(100, countScore(antioxidants, 10) + 25);
-  const proteinScore = Math.min(100, countScore(proteins, 10) + 20);
-  const moistureScore = Math.min(100, countScore(moisture, 10) + 25);
-
-  const weights = calculateAdaptiveWeights(goal, hasTreatmentActives);
-
-  // Базовый взвешенный score
-  const baseScore =
-    growthScore * weights.growth +
-    scalpScore * weights.scalp +
-    dhtScore * weights.dht +
-    antioxidantScore * weights.antioxidant +
-    proteinScore * weights.protein +
-    moistureScore * weights.moisture;
+  const { overallScore: baseScore, weightsUsed } = calculateScoreFromManifest('hair_serum', goal, [
+    { id: 'growth', score: growthScore },
+    { id: 'scalp', score: scalpScore },
+    { id: 'dht', score: dhtScore },
+    { id: 'antioxidant', score: antioxidantScore },
+    { id: 'protein', score: proteinScore },
+    { id: 'moisture', score: moistureScore },
+  ]);
 
   // Бонус за концентрированную лечебную формулу: ампулы оцениваются по эффективности
   // ключевых активов, а не по широте состава
-  const treatmentBonus = isTreatment ? 10 : 0;
+  const treatmentBonus = isTreatment
+    ? calculateHeadroomScaledBonus(baseScore, 6, {
+        maxBonus: 5,
+        headroomFraction: 0.18,
+      })
+    : 0;
 
-  const overallScore = Math.min(100, Math.round(baseScore + treatmentBonus));
+  const lowEvidenceTreatmentCap =
+    isTreatment && clinicalSignatureCount === 0 && dht.length === 0
+      ? 74
+      : 100;
+  const overallScore = Math.min(100, baseScore + treatmentBonus, lowEvidenceTreatmentCap);
 
   const porosityFit = analyzePorosityFit(ingredients, profile, dbMap);
   const redFlags = detectRedFlags(ingredients, dbMap, profile);
-  const verdict = generateVerdict(overallScore, growth, soothing, dht, antioxidants, goal);
+  const verdict = generateVerdict({
+    score: overallScore,
+    mode: goal,
+    growth,
+    scalp: soothing,
+    dht,
+    antioxidants,
+    proteins,
+    moisture,
+    clinicalSignatureCount,
+  });
 
   return {
     productType: "hair_serum",
     overallScore,
     dimensions: [
-      { id: "growth_stimulation", name: "Стимуляция роста", score: growthScore, maxScore: 100, description: growth.length > 0 ? `Активы: ${growth.join(", ")}` : "Без стимуляторов роста", impact: growthScore > 60 ? "positive" : "neutral" },
-      { id: "scalp_health", name: "Здоровье кожи головы", score: scalpScore, maxScore: 100, description: soothing.length > 0 ? `Успокаивающие: ${soothing.join(", ")}` : "Без успокаивающих компонентов", impact: scalpScore > 60 ? "positive" : "neutral" },
-      { id: "hair_strength", name: "Укрепление", score: proteinScore, maxScore: 100, description: proteins.length > 0 ? `${proteins.length} протеинов/аминокислот` : "Без протеинов", impact: proteinScore > 50 ? "positive" : "neutral" },
-      { id: "antioxidant_protection", name: "Антиоксидантная защита", score: antioxidantScore, maxScore: 100, description: antioxidants.length > 0 ? `${antioxidants.length} антиоксидантов` : "Без антиоксидантов", impact: antioxidantScore > 50 ? "positive" : "neutral" },
-      { id: "hydration", name: "Увлажнение", score: moistureScore, maxScore: 100, description: moisture.length > 0 ? `${moisture.length} увлажняющих агентов` : "Без увлажнителей", impact: moistureScore > 50 ? "positive" : "neutral" }
+      { id: "growth_stimulation", name: "Стимуляция роста", score: growthScore, maxScore: 100, description: growth.length > 0 ? `Активы: ${growth.join(", ")}` : "Без стимуляторов роста", impact: growthScore > 60 ? "positive" : "neutral", weight: weightsUsed.growth },
+      { id: "scalp_health", name: "Здоровье кожи головы", score: scalpScore, maxScore: 100, description: soothing.length > 0 ? `Успокаивающие: ${soothing.join(", ")}` : "Без успокаивающих компонентов", impact: scalpScore > 60 ? "positive" : "neutral", weight: weightsUsed.scalp },
+      { id: "hair_strength", name: "Укрепление", score: proteinScore, maxScore: 100, description: proteins.length > 0 ? `${proteins.length} протеинов/аминокислот` : "Без протеинов", impact: proteinScore > 50 ? "positive" : "neutral", weight: weightsUsed.protein },
+      { id: "antioxidant_protection", name: "Антиоксидантная защита", score: antioxidantScore, maxScore: 100, description: antioxidants.length > 0 ? `${antioxidants.length} антиоксидантов` : "Без антиоксидантов", impact: antioxidantScore > 50 ? "positive" : "neutral", weight: weightsUsed.antioxidant },
+      { id: "hydration", name: "Увлажнение", score: moistureScore, maxScore: 100, description: moisture.length > 0 ? `${moisture.length} увлажняющих агентов` : "Без увлажнителей", impact: moistureScore > 50 ? "positive" : "neutral", weight: weightsUsed.moisture }
     ],
     redFlags,
     typeSpecificProfile: {
@@ -321,4 +497,3 @@ export function analyzeHairSerum(input: HairSerumAnalysisInput): DetailedProduct
     ]
   };
 }
-

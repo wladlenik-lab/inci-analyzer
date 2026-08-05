@@ -15,7 +15,8 @@ vi.mock('../../store', () => ({
   useAppStore: vi.fn(),
 }));
 
-vi.mock('../../i18n', () => ({
+vi.mock('../../i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../i18n')>()),
   useTranslation: () => ({
     t: (key: string) => key,
   }),
@@ -76,7 +77,6 @@ const mockProfile = {
   concentrationUnit: 'percent' as const,
   showConflicts: false,
   theme: 'light' as const,
-  notificationsEnabled: true,
 };
 
 const mockCurrentAnalysis = {
@@ -239,6 +239,30 @@ describe('IngredientsList', () => {
     await waitFor(() => {
       expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
     });
+  });
+
+  it('shows pregnancy unknown with neutral styling in ingredient details', async () => {
+    mockFindIngredientByName.mockResolvedValue({
+      ...mockIngredientDetail,
+      pregnancySafe: null,
+    } as IngredientDBEntry);
+
+    render(<IngredientsList />);
+
+    const button = screen.getByText(/result.showIngredients/);
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(screen.getByText('Glycerin')).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByText('Glycerin'));
+
+    const badge = await screen.findByText((content) =>
+      content.includes('cosmeticBag.ingredientDetail.pregnancyUnknown')
+    );
+    expect(badge).toBeTruthy();
+    expect(badge.closest('span')?.className).toContain('text-text-secondary');
   });
 
   it('handles ingredient detail loading state', async () => {

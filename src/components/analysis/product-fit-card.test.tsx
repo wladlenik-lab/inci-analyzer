@@ -21,7 +21,6 @@ vi.mock('../../store', () => ({
       concentrationUnit: 'percent' as const,
       showConflicts: false,
       theme: 'light' as const,
-      notificationsEnabled: true,
     },
   }),
 }));

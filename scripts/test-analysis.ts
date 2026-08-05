@@ -23,7 +23,6 @@ const mockProfile: UserProfile = {
   showConflicts: true,
   language: 'ru',
   theme: 'light',
-  notificationsEnabled: true
 } as any;
 
 const products = [

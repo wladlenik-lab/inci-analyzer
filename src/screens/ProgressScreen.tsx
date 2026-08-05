@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { Send, ChevronLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppStore } from '../store';
-import { askSpiritAssistant, analyzeRoutineWithProfile } from '../services';
+import { askSpiritAssistant } from '../services';
 import { SpiritChatMessage } from '../types';
 import { useTranslation } from '../i18n';
 import { SpiritIcon } from '../components/spirit/SpiritIcon';
@@ -19,20 +19,8 @@ export function ProgressScreen() {
   const [lastSentAt, setLastSentAt] = useState(0);
   const [messages, setMessages] = useState<SpiritChatMessage[]>([]);
   const viewportRef = useRef<HTMLDivElement>(null);
-  
-  const [routineAnalysis, setRoutineAnalysis] = useState<any>(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    if (cosmeticBag.length > 0) {
-      analyzeRoutineWithProfile(cosmeticBag, profile).then(res => {
-        if (isMounted) setRoutineAnalysis(res);
-      });
-    }
-    return () => { isMounted = false; };
-  }, [cosmeticBag, profile]);
-
-  // Seasonal context calculation (Sync with routineProfileAnalysis)
+  // Seasonal context calculation (kept in sync with the routine engine)
   const seasonalNotes = useMemo(() => {
     const month = new Date().getMonth();
     const notes: string[] = [];
@@ -108,16 +96,15 @@ export function ProgressScreen() {
         messages, // Send history
         cosmeticBag,
         seasonalNotes,
-        routineAnalysis,
+        null,
         (chunkText) => {
-          setMessages((prev) => {
-            const newMessages = [...prev];
-            const lastMessage = newMessages[newMessages.length - 1];
-            if (lastMessage && lastMessage.id === assistantId) {
-              lastMessage.content += chunkText;
-            }
-            return newMessages;
-          });
+          // Immutable update: mutating the shared message object inside the
+          // updater double-appends under React StrictMode.
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, content: m.content + chunkText } : m,
+            ),
+          );
           setSpiritState('typing');
           setTimeout(() => {
             viewportRef.current?.scrollTo({ top: viewportRef.current.scrollHeight, behavior: 'smooth' });

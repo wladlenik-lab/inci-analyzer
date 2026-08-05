@@ -27,7 +27,6 @@ const mockProfile = {
   concentrationUnit: 'percent' as const,
   showConflicts: false,
   theme: 'light' as const,
-  notificationsEnabled: true,
 };
 
 import type { AnalysisResult } from '../../types';
@@ -70,7 +69,7 @@ describe('DewPointCard', () => {
     render(<DewPointCard weatherContext={mockWeatherContext} productType="shampoo" />);
     expect(screen.getByText('22°C')).toBeTruthy(); // (72-32)*5/9 rounded
     expect(screen.getByText('65%')).toBeTruthy();
-    expect(screen.getByText('60°F')).toBeTruthy();
+    expect(screen.getByText('16°C')).toBeTruthy(); // Dew point in C (60F -> 16C)
   });
 
   it('displays warnings when present', () => {

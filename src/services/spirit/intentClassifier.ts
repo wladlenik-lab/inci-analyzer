@@ -3,6 +3,12 @@
  *
  * Uses keyword patterns + regex to classify user questions into intents.
  * Supports both Russian and English. Handles compound questions.
+ *
+ * Notes:
+ * - JS `\b` is ASCII-only, so Cyrillic word boundaries are expressed with
+ *   explicit character-class lookarounds where needed.
+ * - Weak signals ("или" / "or" alone) are scored at low priority so they do
+ *   not hijack ingredient questions into comparisons.
  */
 
 export type IntentType =
@@ -11,6 +17,8 @@ export type IntentType =
   | 'INGREDIENT_CONCENTRATION'
   | 'INGREDIENT_COMPARE'
   | 'INGREDIENT_COMBINE'
+  | 'HOW_TO_USAGE'
+  | 'ROUTINE_BUILD'
   | 'USAGE_TIMING'
   | 'ROUTINE_ANALYSIS'
   | 'CATEGORY_SEARCH'
@@ -18,11 +26,15 @@ export type IntentType =
   | 'GENERAL_SKINCARE'
   | 'HELP';
 
+export type QuestionFormat = 'brief' | 'yesNo' | 'detailed';
+
 export interface IntentResult {
   intent: IntentType;
   confidence: number; // 0-1
   secondaryIntent?: IntentType;
   isCompound: boolean;
+  /** How the question is phrased — drives response depth. */
+  questionFormat: QuestionFormat;
 }
 
 // ─── Pattern definitions ───────────────────────────────────────────────────────
@@ -35,7 +47,62 @@ interface IntentPattern {
 }
 
 const INTENT_PATTERNS: IntentPattern[] = [
-  // ── USAGE_TIMING (higher priority — specific question type) ──
+  // ── INGREDIENT_CONCENTRATION (very specific — highest priority) ──
+  {
+    intent: 'INGREDIENT_CONCENTRATION',
+    patterns: [
+      /концентрац/i,
+      /процент/i,
+      /\b%\b/,
+      /сколько\s*%/i,
+      /working\s*conc/i,
+      /effective\s*(conc|dose|amount)/i,
+      /what\s*(%|percent|concentration)/i,
+      /дозировк/i,
+    ],
+    priority: 90,
+  },
+
+  // ── HOW_TO_USAGE (introduction protocols, application technique) ──
+  {
+    intent: 'HOW_TO_USAGE',
+    patterns: [
+      /как\s*(правильно\s*)?(начать|ввести|вводить|начинать)\s/i,
+      /как\s*(правильно\s*)?(пользоваться|применять|использовать|наносить)\s/i,
+      /с\s*чего\s*начать/i,
+      /чтобы\s*не\s*(сжечь|раздраж|сходил|обжег)/i,
+      /без\s*(раздражени|ожог|шелушен|побочк)/i,
+      /правильн(о|ый|ая)\s*(ввод|применен|использован)/i,
+      /как\s*ввести\s/i,
+      /how\s*(do\s*i|to|should\s*i)\s*(start|begin|introduce|use|apply)/i,
+      /without\s*(burning|irritation|peeling)/i,
+      /proper\s*way\s*to/i,
+    ],
+    priority: 88,
+  },
+
+  // ── ROUTINE_BUILD (assemble a routine for a goal/skin type) ──
+  {
+    intent: 'ROUTINE_BUILD',
+    patterns: [
+      /(подбери|подберите|подобрать|подбор)\s.{0,20}(уход|рутину|рутин|средств|план)/i,
+      /(составь|составьте|составить|собери|соберите|собрать|построй|построить|создай)\s.{0,20}(уход|рутину|рутин|план)/i,
+      /(уход|рутина|рутину|рутин)\s.{0,20}(для|под|на)\s/i,
+      /(подбери|составь|собери|построй)\s*рутину/i,
+      /построить\s*уход/i,
+      /собери\s*мне/i,
+      /какая\s*рутина/i,
+      // bare nominative "рутина" ("анти-эйдж рутина", "моя идеальная рутина")
+      /(^|[^а-яеёa-z])рутина([^а-яеёa-z]|$)/i,
+      /build\s*(me\s*)?(a\s*)?routine/i,
+      /routine\s*(for|to)\s/i,
+      /create\s*(a\s*)?(routine|skincare\s*plan)/i,
+      /put\s*together\s*(a\s*)?routine/i,
+    ],
+    priority: 87,
+  },
+
+  // ── USAGE_TIMING (when to apply / order of application) ──
   {
     intent: 'USAGE_TIMING',
     patterns: [
@@ -48,9 +115,7 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /am\s*or\s*pm/i,
       /order\s*of\s*application/i,
       /порядок\s*нанес/i,
-      /(состав|собра|постро|подбор|подобрат).{0,12}рутин/i,
-      /рутин.{0,12}(состав|собра|постро|подобрат)/i,
-      /build.{0,12}routine/i,
+      /в\s*каком\s*порядке/i,
     ],
     priority: 85,
   },
@@ -59,35 +124,17 @@ const INTENT_PATTERNS: IntentPattern[] = [
   {
     intent: 'INGREDIENT_COMBINE',
     patterns: [
-      /можно\s*(ли\s*)?(сочет|комбинир|смеш|использ.*вмест)/i,
+      /можно\s*(ли\s*)?(сочет|комбинир|смеш|использ.{0,10}вмест)/i,
       /совместим/i,
       /mix\s*(with|and|\w+\s+and)/i,
       /combine\s*(with|and|\w+\s+and)/i,
       /use\s*together/i,
-      /use\s*with/i,
       /can\s*i\s*(use|combine|mix|apply)/i,
       /сочета/i,
       /комбиниру/i,
+      /\w+\s*\+\s*\w+/,
     ],
     priority: 82,
-  },
-
-  // ── INGREDIENT_CONCENTRATION (higher priority — more specific) ──
-  {
-    intent: 'INGREDIENT_CONCENTRATION',
-    patterns: [
-      /концентрац/i,
-      /процент/i,
-      /\b%\b/,
-      /сколько\s*%/i,
-      /working\s*conc/i,
-      /effective\s*(conc|dose|amount)/i,
-      /what\s*(%|percent|concentration)/i,
-      /минимальн/i,
-      /max.*safe/i,
-      /дозировк/i,
-    ],
-    priority: 90,
   },
 
   // ── INGREDIENT_SAFETY ──
@@ -101,8 +148,8 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /опасн/i,
       /токсич/i,
       /при беремен/i,
-      /беремен.*можн/i,
-      /можно.*беремен/i,
+      /беремен.{0,20}можн/i,
+      /можно.{0,20}беремен/i,
       /safe\b/i,
       /harmful/i,
       /dangerous/i,
@@ -111,46 +158,52 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /pregnant/i,
       /allerg/i,
       /аллерг/i,
-      /раздраж/i,
-      /irritat/i,
       /comedogen/i,
       /комедоген/i,
     ],
     priority: 80,
   },
 
-  // ── INGREDIENT_COMPARE ──
+  // ── INGREDIENT_COMPARE (strong signals only; "или"/"or" scored weakly) ──
   {
     intent: 'INGREDIENT_COMPARE',
     patterns: [
       /\bvs\b/i,
-      /или\b/i,
       /\bversus\b/i,
       /сравн/i,
       /разниц/i,
-      /лучше.*чем/i,
+      /отличи[ея]|отличаются|различие/i,
+      /лучше.{0,15}чем/i,
+      /что\s*лучше/i,
       /difference\s*between/i,
       /compare/i,
-      /что\s*лучше/i,
       /what.s\s*better/i,
+      /чем\s*отличается/i,
+      /в\s*чем\s*разница/i,
     ],
-    priority: 75,
+    priority: 78,
+  },
+  {
+    intent: 'INGREDIENT_COMPARE',
+    patterns: [
+      /(^|\s)или(\s|$)/,
+      /(^|\s)or(\s|$)/,
+    ],
+    priority: 35,
   },
 
-  // ── ROUTINE_ANALYSIS ──
+  // ── ROUTINE_ANALYSIS (analyze MY products/bag) ──
   {
     intent: 'ROUTINE_ANALYSIS',
     patterns: [
       /мо[ея]\s*(рутин|средств|косметичк|сумк)/i,
       /my\s*(routine|bag|products|shelf)/i,
-      /анализ.*рутин/i,
-      /analyze.*routine/i,
+      /анализ.{0,15}рутин/i,
+      /analyze.{0,15}routine/i,
       /что\s*в\s*(моей|моем)/i,
       /what.s\s*in\s*my/i,
-      /конфликт/i,
-      /conflict/i,
-      /совместим/i,
-      /compatib/i,
+      /конфликт.{0,15}(в|моей|моем)/i,
+      /conflicts?\s*in\s*my/i,
     ],
     priority: 70,
   },
@@ -164,7 +217,7 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /покаж\b/i,
       /список/i,
       /\blist\b/i,
-      /\bshow\b.*\b(all|me)\b/i,
+      /\bshow\b.{0,10}\b(all|me)\b/i,
       /\bfind\b/i,
       /\bsearch\b/i,
       /антиоксидант/i,
@@ -201,9 +254,9 @@ const INTENT_PATTERNS: IntentPattern[] = [
   {
     intent: 'GENERAL_SKINCARE',
     patterns: [
-      /как\s*(защит|ухажив|правильн|избеж)/i,
-      /how\s*to\s*(protect|care|avoid|use)/i,
-      /совет.*(?:кож|лиц|spf|солнц)/i,
+      /как\s*(защит|ухажив|избеж)/i,
+      /how\s*to\s*(protect|care|avoid)/i,
+      /совет.{0,15}(?:кож|лиц|spf|солнц)/i,
       /\bspf\b/i,
       /солнц/i,
       /\bsun\b/i,
@@ -215,8 +268,6 @@ const INTENT_PATTERNS: IntentPattern[] = [
       /wrinkl/i,
       /поры/i,
       /\bpores?\b/i,
-      /способ/i,
-      /метод/i,
     ],
     priority: 40,
   },
@@ -227,11 +278,11 @@ const INTENT_PATTERNS: IntentPattern[] = [
     patterns: [
       /что\s*такое/i,
       /что\s*это/i,
-      /расскажи.*(?:о|про)/i,
+      /расскажи.{0,10}(?:о|про)/i,
       /опиши/i,
       /что\s*делает/i,
       /для\s*чего/i,
-      /зачем\s*нужен/i,
+      /зачем\s*нуж/i,
       /what\s*is\b/i,
       /tell\s*me\s*about/i,
       /describe/i,
@@ -259,13 +310,51 @@ const INTENT_PATTERNS: IntentPattern[] = [
 ];
 
 /**
+ * Classify how the question is phrased: brief (1–3 words), yes/no, or detailed.
+ * Used by the response builder to adapt answer depth.
+ */
+export function classifyQuestionFormat(question: string): QuestionFormat {
+  const q = question.trim();
+  if (!q) return 'detailed';
+
+  // Yes/No patterns (both languages)
+  const yesNoPatterns = [
+    /^можно\s*ли/i,
+    /^безопас(ен|на|но)\s*ли/i,
+    /^вреден\s*ли/i,
+    /^опасен\s*ли/i,
+    /^подходит\s*ли/i,
+    /^(is|are)\s+it\s+(safe|harmful|dangerous|ok|okay|compatible|suitable)/i,
+    /^can\s+i\s+(use|apply|combine|mix)/i,
+    /^should\s+i\s+(use|apply|avoid)/i,
+    /^do\s+i\s+need/i,
+    /\?$/,
+  ];
+
+  // Check yes/no — only when the question is short enough that the `?`
+  // actually signals a yes/no question (not an open-ended one).
+  const wordCount = q.split(/\s+/).length;
+  if (wordCount <= 8) {
+    for (const p of yesNoPatterns) {
+      if (p.test(q)) return 'yesNo';
+    }
+  }
+
+  // Brief: very short questions (1–3 words, or a bare ingredient name)
+  if (wordCount <= 3) return 'brief';
+
+  // Everything else is detailed
+  return 'detailed';
+}
+
+/**
  * Classify a user question into an intent.
  */
 export function classifyIntent(question: string): IntentResult {
   const q = question.trim().toLowerCase();
 
   if (!q || q.length < 2) {
-    return { intent: 'HELP', confidence: 1, isCompound: false };
+    return { intent: 'HELP', confidence: 1, isCompound: false, questionFormat: 'detailed' };
   }
 
   // Score each intent
@@ -279,17 +368,19 @@ export function classifyIntent(question: string): IntentResult {
       }
     }
     if (matchCount > 0) {
-      scores.set(intent, {
-        score: matchCount,
-        priority,
-      });
+      const prev = scores.get(intent);
+      // Keep the highest-priority entry per intent (an intent may appear twice,
+      // e.g. COMPARE strong + weak signals)
+      if (!prev || priority > prev.priority) {
+        scores.set(intent, { score: matchCount, priority });
+      }
     }
   }
 
   if (scores.size === 0) {
     // No intent matched — if question contains words that look like ingredient names,
     // default to INGREDIENT_INFO (user probably just typed an ingredient name)
-    return { intent: 'INGREDIENT_INFO', confidence: 0.4, isCompound: false };
+    return { intent: 'INGREDIENT_INFO', confidence: 0.4, isCompound: false, questionFormat: classifyQuestionFormat(question) };
   }
 
   // Sort by priority * matchCount (weighted)
@@ -299,7 +390,15 @@ export function classifyIntent(question: string): IntentResult {
 
   const primary = sorted[0];
   const secondary = sorted.length > 1 ? sorted[1] : undefined;
-  const isCompound = sorted.length > 1 && (secondary?.[1].priority ?? 0) >= 50;
+  // Compound answers only for strong secondary intents, and only for
+  // ingredient-centric pairs — otherwise the bot "talks to itself".
+  const secondaryPriority = secondary?.[1].priority ?? 0;
+  const compoundPair =
+    secondary &&
+    (primary[0] === 'INGREDIENT_INFO' || secondary[0] === 'INGREDIENT_INFO') &&
+    (primary[0] === 'INGREDIENT_COMBINE' || secondary[0] === 'INGREDIENT_COMBINE' ||
+     primary[0] === 'INGREDIENT_SAFETY' || secondary[0] === 'INGREDIENT_SAFETY');
+  const isCompound = sorted.length > 1 && secondaryPriority >= 70 && Boolean(compoundPair);
 
   // Confidence based on how strongly the primary matched
   const maxPossibleScore = INTENT_PATTERNS.find(p => p.intent === primary[0])?.patterns.length ?? 1;
@@ -310,5 +409,6 @@ export function classifyIntent(question: string): IntentResult {
     confidence: Math.round(confidence * 100) / 100,
     secondaryIntent: isCompound ? secondary?.[0] : undefined,
     isCompound,
+    questionFormat: classifyQuestionFormat(question),
   };
 }

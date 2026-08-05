@@ -7,9 +7,10 @@
 
 import { UserProfile, SpiritChatMessage, SpiritAnswer } from '../../types';
 import { classifyIntent } from './intentClassifier';
-import { extractEntities } from './entityExtractor';
+import { extractEntities, ExtractedEntities } from './entityExtractor';
 import { buildResponse, ResponseContext } from './responseBuilder';
 import { isCosingLoaded, loadCosingData } from '../cosingLoader';
+import { resolveLang, labels, Lang } from './labels';
 
 export type { SpiritAnswer };
 
@@ -20,7 +21,7 @@ export type { SpiritChatMessage };
  *
  * @param question - User's question
  * @param profile - User profile (skin type, concerns, etc.)
- * @param history - Previous chat messages
+ * @param history - Previous chat messages (used for follow-up questions)
  * @param cosmeticBag - User's cosmetic products
  * @param seasonalNotes - User's seasonal notes
  * @param routineAnalysis - Optional routine analysis data
@@ -28,15 +29,17 @@ export type { SpiritChatMessage };
 export async function askSpirit(
   question: string,
   profile: UserProfile,
-  _history: SpiritChatMessage[] = [],
+  history: SpiritChatMessage[] = [],
   cosmeticBag: any[] = [],
   seasonalNotes: string[] = [],
   _routineAnalysis: any = null,
 ): Promise<SpiritAnswer> {
   const normalized = question.trim();
+  const lang: Lang = resolveLang(profile?.language, normalized);
+
   if (!normalized) {
     return {
-      answer: buildEmptyResponse(),
+      answer: labels(lang).emptyPrompt,
       cached: false,
       source: 'local-expert',
     };
@@ -51,13 +54,18 @@ export async function askSpirit(
   const intent = classifyIntent(normalized);
 
   // 2. Extract entities (ingredients, product types, concerns)
-  const entities = await extractEntities(normalized);
+  let entities = await extractEntities(normalized);
+
+  // 2b. Dialog context: follow-ups like "а он безопасен?" / "is it safe?"
+  // carry no ingredient of their own — inherit from the previous question.
+  entities = await inheritFromHistory(entities, history);
 
   // 3. Build response context from profile + cosmetic bag
   const context: ResponseContext = {
     cosmeticBag: mapCosmeticBag(cosmeticBag),
     profile: mapProfile(profile),
     seasonalNotes,
+    lang,
   };
 
   // 4. Build formatted response
@@ -68,6 +76,50 @@ export async function askSpirit(
     cached: false,
     source: 'local-expert',
   };
+}
+
+// ─── Dialog context ────────────────────────────────────────────────────────────
+
+/**
+ * If the current question mentions no ingredient, re-extract entities from the
+ * most recent user question that did — enables follow-ups ("а с чем его можно
+ * сочетать?", "when should I apply it?").
+ */
+async function inheritFromHistory(
+  entities: ExtractedEntities,
+  history: SpiritChatMessage[],
+): Promise<ExtractedEntities> {
+  const hasIngredient =
+    entities.ingredients.length > 0 ||
+    (entities.canonicalTerms?.length ?? 0) > 0 ||
+    entities.rawIngredientTerms.length > 0;
+  if (hasIngredient || history.length === 0) return entities;
+
+  // Walk history backwards, only user messages
+  for (let i = history.length - 1; i >= 0; i--) {
+    const msg = history[i];
+    if (msg.role !== 'user') continue;
+    const prev = (msg.content ?? '').trim();
+    if (!prev) continue;
+    const prevEntities = await extractEntities(prev);
+    const prevHasIngredient =
+      prevEntities.ingredients.length > 0 ||
+      (prevEntities.canonicalTerms?.length ?? 0) > 0 ||
+      prevEntities.rawIngredientTerms.length > 0;
+    if (prevHasIngredient) {
+      // Pronoun follow-ups ("а он безопасен?", "is it safe?") refer to a
+      // single ingredient — keep only the first (primary topic) one.
+      const singular = /(^|[^а-яеёa-z])(он|она|оно|его|её|ей|им|it|its|he|she)([^а-яеёa-z]|$)/i.test(entities.rawQuestion ?? '');
+      const cut = singular ? 1 : Infinity;
+      return {
+        ...entities,
+        ingredients: prevEntities.ingredients.slice(0, cut),
+        canonicalTerms: prevEntities.canonicalTerms?.slice(0, cut),
+        rawIngredientTerms: prevEntities.rawIngredientTerms.slice(0, cut),
+      };
+    }
+  }
+  return entities;
 }
 
 // ─── Context mappers ───────────────────────────────────────────────────────────
@@ -87,8 +139,4 @@ function mapCosmeticBag(bag: any[]): ResponseContext['cosmeticBag'] {
     name: item.name ?? item.productName ?? 'Без названия',
     ingredients: item.ingredients ?? item.ingredientList ?? [],
   }));
-}
-
-function buildEmptyResponse(): string {
-  return 'Напишите ваш вопрос — например, *«что такое ретинол?»* или *«анализ моей рутины»*. Напишите *«помощь»* для полного списка команд.';
 }

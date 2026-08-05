@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import type { IngredientDBEntry } from "../data/ingredientsDatabase";
+import ingredientKnowledge from "../data/ingredient-knowledge.json";
+import {
+  classifyIngredientPregnancySafety,
+  classifyProductPregnancySafety,
+} from "./pregnancySafety";
+
+const cleanName = (name: string) => name.trim().toLowerCase();
+
+const knowledge = ingredientKnowledge as Record<string, { pregnancySafe?: boolean }>;
+
+/** dbMap из реального knowledge-оверлея (как после merge в cosingLoader). */
+function knowledgeDbMap(names: string[]): Map<string, IngredientDBEntry> {
+  return new Map(
+    names
+      .filter((name) => knowledge[cleanName(name)])
+      .map((name) => [
+        cleanName(name),
+        makeDbEntry({ name, pregnancySafe: knowledge[cleanName(name)].pregnancySafe ?? null }),
+      ]),
+  );
+}
+
+function makeDbEntry(partial: Partial<IngredientDBEntry>): IngredientDBEntry {
+  return {
+    name: partial.name ?? "Ingredient",
+    aliases: partial.aliases ?? [],
+    category: partial.category ?? "other",
+    description: partial.description ?? "",
+    functions: partial.functions ?? [],
+    rating: partial.rating ?? "good",
+    pregnancySafe: partial.pregnancySafe ?? null,
+    comedogenic: partial.comedogenic ?? 0,
+    conflicts: partial.conflicts ?? [],
+    synergies: partial.synergies ?? [],
+    typicalConcentration: partial.typicalConcentration ?? "",
+    notes: partial.notes ?? "",
+    minEffectivePct: partial.minEffectivePct ?? null,
+    skinTypeFit: partial.skinTypeFit ?? {
+      oily: 0,
+      dry: 0,
+      sensitive: 0,
+      acne: 0,
+    },
+    uvFilterGeneration: partial.uvFilterGeneration ?? null,
+    maxSafePct: partial.maxSafePct ?? null,
+    fungalAcneSafe: partial.fungalAcneSafe ?? null,
+    endocrineDisruptor: partial.endocrineDisruptor ?? null,
+    carcinogenFlag: partial.carcinogenFlag ?? null,
+    allergenFlag: partial.allergenFlag ?? null,
+    source: partial.source ?? "test",
+    tier: partial.tier ?? 1,
+    verified: partial.verified ?? true,
+  };
+}
+
+describe("pregnancySafety", () => {
+  it("uses DB-first safe classification for known-safe ingredients", () => {
+    const dbEntry = makeDbEntry({
+      name: "Azelaic Acid",
+      category: "active",
+      pregnancySafe: true,
+    });
+
+    expect(classifyIngredientPregnancySafety("Azelaic Acid", dbEntry)).toBe("safe");
+  });
+
+  it("keeps hydroquinone unsafe even without DB resolution", () => {
+    expect(classifyIngredientPregnancySafety("Hydroquinone", null)).toBe("unsafe");
+  });
+
+  it("marks unresolved salicylic acid as unknown rather than unsafe", () => {
+    expect(classifyIngredientPregnancySafety("Salicylic Acid", null)).toBe("unknown");
+  });
+
+  it("returns unknown at product level when no pregnancy evidence exists", () => {
+    const dbMap = new Map<string, IngredientDBEntry>([
+      ["water", makeDbEntry({ name: "Water", pregnancySafe: true })],
+    ]);
+
+    const result = classifyProductPregnancySafety(
+      [{ name: "Water" }, { name: "Mystery Complex" }],
+      dbMap,
+      cleanName,
+    );
+
+    expect(result.status).toBe("unknown");
+    expect(result.unsafe).toEqual([]);
+    expect(result.unknown).toContain("Mystery Complex");
+  });
+
+  it("classifies the reference soothing toner fully as safe (knowledge overlay)", () => {
+    const names = [
+      "Water",
+      "Glycerin",
+      "Butylene Glycol",
+      "Centella Asiatica Extract",
+      "1,2-Hexanediol",
+      "Cellulose Gum",
+      "Ethylhexylglycerin",
+    ];
+
+    // Данные: все 7 ключей обязаны быть pregnancySafe: true в knowledge-оверлее
+    for (const name of names) {
+      expect(knowledge[cleanName(name)]?.pregnancySafe, name).toBe(true);
+    }
+
+    const result = classifyProductPregnancySafety(
+      names.map((name) => ({ name })),
+      knowledgeDbMap(names),
+      cleanName,
+    );
+
+    expect(result.status).toBe("safe");
+    expect(result.unsafe).toEqual([]);
+    expect(result.unknown).toEqual([]);
+  });
+
+  it("classifies retinol as unsafe", () => {
+    expect(classifyIngredientPregnancySafety("Retinol", null)).toBe("unsafe");
+
+    const result = classifyProductPregnancySafety(
+      [{ name: "Water" }, { name: "Retinol" }],
+      knowledgeDbMap(["Water", "Retinol"]),
+      cleanName,
+    );
+
+    expect(result.status).toBe("unsafe");
+    expect(result.unsafe).toContain("Retinol");
+  });
+
+  it("does not drop the status for unknown ingredients in the trace tail (position >= 10)", () => {
+    const head = Array.from({ length: 9 }, (_, i) => ({ name: `Known Safe ${i}` }));
+    const dbMap = new Map<string, IngredientDBEntry>(
+      head.map((ing) => [
+        cleanName(ing.name),
+        makeDbEntry({ name: ing.name, pregnancySafe: true }),
+      ]),
+    );
+
+    const result = classifyProductPregnancySafety(
+      [...head, { name: "Mystery Extract" }, { name: "Another Mystery" }],
+      dbMap,
+      cleanName,
+    );
+
+    // Позиции 10 и 11 — следовой хвост: статус не падает в unknown,
+    // но сами ингредиенты остаются в списке для UI.
+    expect(result.status).toBe("safe");
+    expect(result.unknown).toEqual(["Mystery Extract", "Another Mystery"]);
+  });
+
+  it("keeps product status unknown when an unknown ingredient sits in the significant part", () => {
+    const dbMap = new Map<string, IngredientDBEntry>([
+      ["water", makeDbEntry({ name: "Water", pregnancySafe: true })],
+      ["glycerin", makeDbEntry({ name: "Glycerin", pregnancySafe: true })],
+    ]);
+
+    const result = classifyProductPregnancySafety(
+      [
+        { name: "Water" },
+        { name: "Mystery Active" }, // позиция 2 — значимая часть состава
+        { name: "Glycerin" },
+      ],
+      dbMap,
+      cleanName,
+    );
+
+    expect(result.status).toBe("unknown");
+    expect(result.unknown).toContain("Mystery Active");
+  });
+});

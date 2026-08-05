@@ -1,22 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { seedAppState, baseSeedState } from './helpers';
 
 test.describe('Critical Path 9: Ingredient Search', () => {
   test.beforeEach(async ({ page }) => {
-    // Set onboarding as completed
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem('inci-analyzer-storage', JSON.stringify({
-        state: {
-          onboardingCompleted: true,
-          privacyAccepted: true,
-          privacyVersion: '1.0',
-          privacyAcceptedDate: new Date().toISOString(),
-          profile: { language: 'ru' },
-          history: []
-        }
-      }));
-    });
-    await page.reload();
+    // Seed onboarding-completed state (versioned envelope, race-proof).
+    await seedAppState(page, baseSeedState());
   });
 
   test('should open search screen from home', async ({ page }) => {

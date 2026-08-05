@@ -1,12 +1,13 @@
 import React from 'react';
 import { Shield, AlertTriangle, AlertOctagon, Baby, Sparkles } from 'lucide-react';
 import type { EndocrineAnalysis } from '../../types';
+import type { PregnancySafetyStatus } from '../../services/pregnancySafety';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 
 interface SafetySummaryCardProps {
   overallRating?: 'excellent' | 'good' | 'moderate' | 'poor';
-  pregnancySafe?: boolean | null;
+  pregnancySafety?: PregnancySafetyStatus;
   endocrine?: EndocrineAnalysis;
   carcinogenRisk?: boolean;
   allergenRisk?: boolean;
@@ -23,7 +24,7 @@ const ratingConfig = {
 
 export function SafetySummaryCard({
   overallRating = 'good',
-  pregnancySafe,
+  pregnancySafety = 'unknown',
   endocrine,
   carcinogenRisk,
   allergenRisk,
@@ -42,7 +43,21 @@ export function SafetySummaryCard({
     return lower.includes('алкогол') || lower.includes('спирт') || lower.includes('alcohol') || lower.includes('denat');
   });
 
-  const hasRisks = pregnancySafe === false || endocrine?.hasDisruptors || carcinogenRisk || allergenRisk || !!bhtWarning || !!alcoholWarning;
+  const hasRisks = pregnancySafety === 'unsafe' || endocrine?.hasDisruptors || carcinogenRisk || allergenRisk || !!bhtWarning || !!alcoholWarning;
+
+  const getPregnancyConfig = (status: PregnancySafetyStatus) => {
+    switch (status) {
+      case 'safe':
+        return { bg: 'bg-emerald-100', text: 'text-emerald-700', iconColor: 'text-emerald-600', label: t('cosmeticBag.ingredientDetail.pregnancySafe') || '✅ Безопасно при беременности' };
+      case 'unsafe':
+        return { bg: 'bg-red-100', text: 'text-red-700', iconColor: 'text-red-600', label: t('cosmeticBag.wizardUnsafePregnancy') || '❌ Небезопасно при беременности' };
+      case 'unknown':
+      default:
+        return { bg: 'bg-gray-100', text: 'text-gray-600', iconColor: 'text-gray-500', label: t('cosmeticBag.ingredientDetail.pregnancyUnknown') || '❓ Нет данных о беременности' };
+    }
+  };
+
+  const pregnancyConfig = getPregnancyConfig(pregnancySafety);
 
   return (
     <div className="px-4 pt-4">
@@ -71,10 +86,10 @@ export function SafetySummaryCard({
           {/* Risk Flags */}
           <div className="space-y-2">
             {/* Pregnancy */}
-            <div className={`flex items-center gap-2 p-2 rounded-lg ${pregnancySafe === false ? 'bg-red-100' : pregnancySafe === true ? 'bg-emerald-100' : 'bg-gray-100'}`}>
-              <Baby size={14} className={pregnancySafe === false ? 'text-red-600' : pregnancySafe === true ? 'text-emerald-600' : 'text-gray-500'} />
-              <span className={`text-xs ${pregnancySafe === false ? 'text-red-700' : pregnancySafe === true ? 'text-emerald-700' : 'text-gray-600'}`}>
-                {pregnancySafe === false ? '❌ Не безопасно при беременности' : pregnancySafe === true ? '✓ Безопасно при беременности' : '? Нет данных о беременности'}
+            <div className={`flex items-center gap-2 p-2 rounded-lg ${pregnancyConfig.bg}`}>
+              <Baby size={14} className={pregnancyConfig.iconColor} />
+              <span className={`text-xs ${pregnancyConfig.text}`}>
+                {pregnancyConfig.label}
               </span>
             </div>
 

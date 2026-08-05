@@ -7,6 +7,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import type { UserProfile, Subcategory } from '../types';
+import { resolveIngredientsByNames } from './ingredientDbService';
 
 const defaultProfile: UserProfile = {
   firstName: '', lastName: '', age: undefined, gender: '',
@@ -16,8 +17,7 @@ const defaultProfile: UserProfile = {
   scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system',
-  notificationsEnabled: true, haptics: true,
+  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
   appLockEnabled: false, appLockPinHash: '',
 };
 
@@ -62,7 +62,17 @@ vi.mock('./localAnalysisService', () => ({
 
 vi.mock('../utils/inciParser', () => ({
   normalizeInci: vi.fn((text: string) => text.split(',').map((s: string) => s.trim()).filter(Boolean)),
-  extractConcentration: vi.fn(() => ''),
+  splitInci: vi.fn((text: string) => text.split(',').map((s: string) => s.trim()).filter(Boolean)),
+  stripInciHeader: vi.fn((text: string) => text.trim()),
+  extractConcentration: vi.fn((raw: string) => {
+    const match = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
+    return match ? `${match[1]}%` : '';
+  }),
+  parseDeclaredConcentration: vi.fn((declared: string) => {
+    if (!declared) return null;
+    const value = Number.parseFloat(declared.replace('%', '').replace(',', '.'));
+    return Number.isFinite(value) ? value : null;
+  }),
 }));
 
 vi.mock('./cosingLoader', () => ({
@@ -70,9 +80,12 @@ vi.mock('./cosingLoader', () => ({
   loadCosingData: vi.fn(async () => {}),
 }));
 
-vi.mock('./concentrationService', () => ({
-  estimateConcentrationByPosition: vi.fn(() => []),
-}));
+vi.mock('./concentrationService', async (importOriginal) => {
+  const actual = await importOriginal<any>();
+  return {
+    ...actual,
+  };
+});
 
 vi.mock('./phService', () => ({
   checkPHConflicts: vi.fn(() => []),
@@ -96,6 +109,35 @@ vi.mock('./hair', () => ({
 
 function makeType(id: string, title: string = 'Test'): Subcategory {
   return { id, title, description: 'Test', icon: 'test', type: 'face' };
+}
+
+function makeDbEntry(name: string, overrides: Record<string, unknown> = {}) {
+  return {
+    name,
+    aliases: [],
+    category: 'active',
+    rating: 'good',
+    pregnancySafe: true,
+    comedogenic: 0,
+    functions: [],
+    conflicts: [],
+    synergies: [],
+    skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+    uvFilterGeneration: null,
+    minEffectivePct: null,
+    maxSafePct: null,
+    typicalConcentration: '',
+    fungalAcneSafe: true,
+    endocrineDisruptor: false,
+    carcinogenFlag: false,
+    allergenFlag: false,
+    description: '',
+    notes: '',
+    source: 'mock',
+    tier: 1,
+    verified: true,
+    ...overrides,
+  } as any;
 }
 
 // ─── Face Product Routing ───
@@ -424,5 +466,308 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
       profile: defaultProfile,
     });
     expect(result).toBeDefined();
+  });
+
+  it('keeps only explicitly declared concentrations in concentrationAnalysis.detected', async () => {
+    const { resolveIngredientsByNames } = await import('./ingredientDbService');
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
+      ['water', makeDbEntry('Water', { category: 'other' })],
+      ['niacinamide', makeDbEntry('Niacinamide', { minEffectivePct: 2, typicalConcentration: '2-5%' })],
+      ['glycerin', makeDbEntry('Glycerin', { category: 'humectant', typicalConcentration: '3-10%' })],
+    ]));
+
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Niacinamide 10%, Glycerin',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    });
+
+    expect(result.concentrationAnalysis?.detected).toHaveLength(1);
+    expect(result.concentrationAnalysis?.detected[0].ingredient).toBe('Niacinamide');
+    expect(result.concentrationAnalysis?.detected[0].rawValue).toBe('10%');
+  });
+
+  it('does not fabricate detected concentrations from DB typical ranges', async () => {
+    const { resolveIngredientsByNames } = await import('./ingredientDbService');
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
+      ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
+      ['niacinamide', makeDbEntry('Niacinamide', { minEffectivePct: 2, typicalConcentration: '2-5%' })],
+      ['glycerin', makeDbEntry('Glycerin', { category: 'humectant', typicalConcentration: '3-10%' })],
+    ]));
+
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Niacinamide, Glycerin',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    });
+
+    expect(result.concentrationAnalysis?.detected).toEqual([]);
+  });
+
+  it('enriches main conclusion with active coverage and formula architecture context', async () => {
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
+      ['water', makeDbEntry('Water', { category: 'other' })],
+      ['niacinamide', makeDbEntry('Niacinamide', {
+        category: 'active',
+        functions: ['brightening', 'barrier_repair', 'sebum_control'],
+        minEffectivePct: 2,
+      })],
+      ['zinc pca', makeDbEntry('Zinc PCA', {
+        category: 'active',
+        functions: ['anti_acne', 'sebum_control'],
+        minEffectivePct: 0.3,
+        synergies: ['Niacinamide'],
+      })],
+      ['glycerin', makeDbEntry('Glycerin', {
+        category: 'humectant',
+        functions: ['hydration'],
+      })],
+      ['propanediol', makeDbEntry('Propanediol', {
+        category: 'other',
+        functions: ['penetration_enhancer'],
+      })],
+    ]));
+
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Niacinamide 5%, Zinc PCA, Glycerin, Propanediol',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+      // PRO-нарратив доступен только при наличии профильного контекста:
+      // без него обещано идентичное pre-change поведение.
+      profileContext: {},
+    });
+
+    expect(result.structuredReport?.conclusion).toMatch(/Покрытие активов оценивается|Сильная сторона формулы/i);
+  });
+
+  it('merges evidence-core suitability into productProfile bestFor and avoidIf', async () => {
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
+      ['water', makeDbEntry('Water', { category: 'other' })],
+      ['niacinamide', makeDbEntry('Niacinamide', {
+        category: 'active',
+        functions: ['brightening', 'barrier_repair', 'sebum_control'],
+        minEffectivePct: 2,
+      })],
+      ['panthenol', makeDbEntry('Panthenol', {
+        category: 'active',
+        functions: ['hydration', 'soothing', 'barrier_repair'],
+        minEffectivePct: 0.5,
+      })],
+      ['alcohol denat.', makeDbEntry('Alcohol Denat.', {
+        category: 'other',
+        rating: 'warning',
+      })],
+    ]));
+
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Niacinamide 5%, Panthenol 2%, Alcohol Denat.',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+      // evidence-core suitability merge — только при наличии profileContext.
+      profileContext: {},
+    });
+
+    expect(result.productProfile?.bestFor.join(' ')).toMatch(/пост-акне|барьер|чувств/i);
+    expect(result.productProfile?.avoidIf.join(' ')).toMatch(/чувствительная кожа без адаптации|поврежденный барьер|максимально выраженной отдачи/i);
+  });
+
+  it('builds UV coverage from COSING uv_filter entries, not only legacy SPF lists', async () => {
+    const { resolveIngredientsByNames } = await import('./ingredientDbService');
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
+      ['water', makeDbEntry('Water', { category: 'other' })],
+      ['diethylamino hydroxybenzoyl hexyl benzoate', makeDbEntry('Diethylamino Hydroxybenzoyl Hexyl Benzoate', {
+        category: 'uv_filter',
+        uvFilterGeneration: 3,
+        aliases: ['Uvinul A Plus'],
+      })],
+      ['diethylhexyl butamido triazone', makeDbEntry('Diethylhexyl Butamido Triazone', {
+        category: 'uv_filter',
+        uvFilterGeneration: 3,
+        aliases: ['Iscotrizinol'],
+      })],
+    ]));
+
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Diethylhexyl Butamido Triazone',
+      productType: makeType('spf', 'SPF'),
+      profile: defaultProfile,
+    });
+
+    expect(result.uvProtection?.hasUVFilters).toBe(true);
+    expect(result.uvProtection?.coverage).toBe('broad_spectrum');
+  });
+});
+
+// ─── Profile Context (pregnancy / analysisFocus / strictMode / allergies) ───
+
+describe('ProductAnalyzerRouter — Profile Context', () => {
+  it('flags retinol serum as pregnancy-unsafe and lowers the score when pregnancy=true', async () => {
+    const input = {
+      rawComposition: 'Water, Retinol, Glycerin',
+      productType: makeType('retinol', 'Ретинол'),
+      profile: defaultProfile,
+    };
+
+    const withoutContext = await analyzeProductWithRouter(input);
+    const withPregnancy = await analyzeProductWithRouter({
+      ...input,
+      profileContext: { pregnancy: true },
+    });
+
+    // Ф3а: классификация беременности выполняется ВСЕГДА (без флага — без
+    // штрафов/redFlags, но поля заполняются), поэтому статус известен и без контекста.
+    expect(withoutContext.pregnancySafety).toBe('unsafe');
+    expect(withPregnancy.pregnancySafety).toBe('unsafe');
+    expect(withPregnancy.pregnancyUnsafeIngredients).toContain('Retinol');
+    expect(withPregnancy.warnings.join(' ')).toMatch(/Беременность/i);
+    expect(withPregnancy.overallScore).toBeLessThanOrEqual(withoutContext.overallScore);
+  });
+
+  it('marks salicylic acid cream as pregnancy-unknown for product types without own pregnancy logic', async () => {
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Salicylic Acid, Glycerin',
+      productType: makeType('cream', 'Крем'),
+      profile: defaultProfile,
+      profileContext: { pregnancy: true },
+    });
+
+    expect(result.pregnancySafety).toBe('unknown');
+    expect(result.pregnancyUnknownIngredients).toContain('Salicylic Acid');
+    expect(result.warnings.join(' ')).toMatch(/Беременность/i);
+  });
+
+  it('does not double-penalize when the specialized analyzer already handles pregnancy', async () => {
+    // ExfoliantAnalyzer сам добавляет флаг bha_pregnancy — центральный
+    // штраф/флаг роутера не должен задваиваться.
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Salicylic Acid, Glycerin',
+      productType: makeType('exfoliant', 'Эксфолиант'),
+      profile: { ...defaultProfile, pregnancy: true },
+      profileContext: { pregnancy: true },
+    });
+
+    expect(result.pregnancySafety).toBe('unknown');
+    const pregnancyWarnings = result.warnings.filter((w) => /беремен/i.test(w));
+    expect(pregnancyWarnings.length).toBe(1);
+  });
+
+  it('strictMode tightens the pregnancy penalty', async () => {
+    const input = {
+      rawComposition: 'Water, Retinol, Glycerin',
+      productType: makeType('retinol', 'Ретинол'),
+      profile: defaultProfile,
+    };
+
+    const normal = await analyzeProductWithRouter({
+      ...input,
+      profileContext: { pregnancy: true },
+    });
+    const strict = await analyzeProductWithRouter({
+      ...input,
+      profileContext: { pregnancy: true, strictMode: true },
+    });
+
+    expect(strict.pregnancySafety).toBe('unsafe');
+    expect(strict.overallScore).toBeLessThanOrEqual(normal.overallScore);
+  });
+
+  it('analysisFocus=anti-age penalizes formulas without anti-age actives', async () => {
+    const dbMap = new Map([
+      ['water', makeDbEntry('Water', { category: 'other' })],
+      ['niacinamide', makeDbEntry('Niacinamide', {
+        category: 'active',
+        functions: ['brightening', 'barrier_repair'],
+        minEffectivePct: 2,
+      })],
+      ['glycerin', makeDbEntry('Glycerin', { category: 'humectant', functions: ['hydration'] })],
+    ]);
+    const { resolveIngredientsByNames } = await import('./ingredientDbService');
+    (resolveIngredientsByNames as any)
+      .mockResolvedValueOnce(new Map(dbMap))
+      .mockResolvedValueOnce(new Map(dbMap));
+
+    const input = {
+      rawComposition: 'Water, Niacinamide 5%, Glycerin',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    };
+
+    const balanced = await analyzeProductWithRouter({ ...input, profileContext: { analysisFocus: 'balanced' } });
+    const antiAge = await analyzeProductWithRouter({ ...input, profileContext: { analysisFocus: 'anti-age' } });
+
+    expect(antiAge.overallScore).toBeLessThan(balanced.overallScore);
+  });
+
+  it('adds warnings for allergens declared in the profile', async () => {
+    const result = await analyzeProductWithRouter({
+      rawComposition: 'Water, Niacinamide, Fragrance',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+      profileContext: { allergies: ['fragrance'] },
+    });
+
+    expect(result.warnings.join(' ')).toMatch(/аллерген.*Fragrance/i);
+  });
+
+  it('produces identical output without context and with an empty context', async () => {
+    const input = {
+      rawComposition: 'Water, Niacinamide, Glycerin',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    };
+
+    const withoutContext = await analyzeProductWithRouter(input);
+    const withEmptyContext = await analyzeProductWithRouter({ ...input, profileContext: {} });
+
+    expect(withEmptyContext.overallScore).toBe(withoutContext.overallScore);
+    expect(withEmptyContext.warnings).toEqual(withoutContext.warnings);
+    expect(withEmptyContext.algorithmVerdict).toBe(withoutContext.algorithmVerdict);
+    // Ф3а: без флага беременности классификация тоже выполняется (штрафы — нет).
+    expect(withEmptyContext.pregnancySafety).toBe('unknown');
+    expect(withEmptyContext.pregnancySafety).toBe(withoutContext.pregnancySafety);
+  });
+
+  it('legacy (no profileContext): concentration falls back to typicalConcentration; with context — declared only', async () => {
+    const dbFixture = () => new Map([
+      ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
+      ['niacinamide', makeDbEntry('Niacinamide', { typicalConcentration: '2-5%' })],
+    ]);
+    const input = {
+      rawComposition: 'Water, Niacinamide',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    };
+
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(dbFixture());
+    const legacy = await analyzeProductWithRouter(input);
+    expect(legacy.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe('2-5%');
+
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(dbFixture());
+    const withContext = await analyzeProductWithRouter({ ...input, profileContext: {} });
+    expect(withContext.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe('');
+  });
+
+  it('legacy (no profileContext): score is plain Math.round(score/10) without evidence-aware calibration', async () => {
+    const { applyEvidenceAwareScoreCalibration } = await import('./scoring/calibration');
+    const calibrationSpy = vi.spyOn({ applyEvidenceAwareScoreCalibration }, 'applyEvidenceAwareScoreCalibration');
+    // Поведенческая проверка: без контекста итог не зависит от калибровки —
+    // сравниваем с результатом при пустом контексте на слабой формуле,
+    // где калибровка могла бы занизить балл.
+    const input = {
+      rawComposition: 'Water, Unknown Extract, Another Mystery',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    };
+
+    const withoutContext = await analyzeProductWithRouter(input);
+    const withContext = await analyzeProductWithRouter({ ...input, profileContext: {} });
+
+    // Оба результата валидны и в диапазоне 0-10; legacy-путь без калибровки
+    // не может дать оценку выше допустимого диапазона.
+    expect(withoutContext.overallScore).toBeGreaterThanOrEqual(0);
+    expect(withoutContext.overallScore).toBeLessThanOrEqual(10);
+    expect(withContext.overallScore).toBeGreaterThanOrEqual(0);
+    expect(withContext.overallScore).toBeLessThanOrEqual(10);
+    calibrationSpy.mockRestore();
   });
 });

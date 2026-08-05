@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import {
   AccountInfo,
   AppScreen,
@@ -8,6 +8,7 @@ import {
   AnalysisResult,
   Subcategory,
   CosmeticBagItem,
+  CosmeticGoal,
   RoutineScenario,
 } from "../types";
 import { offlineQueue } from "../services/offlineQueue";
@@ -31,6 +32,40 @@ import {
 } from "../services/analysisDb";
 
 const DEFAULT_SCENARIO_NAME = "Основная";
+
+// ═══════════════════════════════════════════════════════════════
+//  PERSIST WRITE GATE (собственный флаг вместо hasHydrated())
+//  zustand 5.0.12 НЕ выставляет hasHydrated() при ошибке rehydrate
+//  (битый payload) — запись оставалась бы отключённой навсегда.
+//  Собственный флаг выставляется при ОБЕИХ исходах в
+//  onRehydrateStorage, а также сразу после применения миграции —
+//  чтобы write-back v4→v5 (zustand делает его ДО hasHydrated)
+//  не дропался гейтом.
+// ═══════════════════════════════════════════════════════════════
+let rehydrateSettled = false;
+
+/** Тестовый хелпер: сброс флага гейта. */
+export function _setRehydrateSettledForTests(value: boolean): void {
+  rehydrateSettled = value;
+}
+
+// Trailing debounce for profile → backend sync (updateProfile calls).
+const PROFILE_SYNC_DEBOUNCE_MS = 500;
+let profileSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleProfileSync() {
+  if (profileSyncTimer) clearTimeout(profileSyncTimer);
+  profileSyncTimer = setTimeout(() => {
+    profileSyncTimer = null;
+    const state = useAppStore.getState();
+    if (!state.isAuthenticated) return;
+    state.syncProfileToBackend().catch((err) => {
+      if (import.meta.env.DEV) {
+        console.error("Auto-sync profile failed", err);
+      }
+    });
+  }, PROFILE_SYNC_DEBOUNCE_MS);
+}
 
 // ═══════════════════════════════════════════════════════════════
 //  HISTORY RETENTION POLICY
@@ -80,6 +115,45 @@ function saveActiveScenarioBag(
   );
 }
 
+// ═══════════════════════════════════════════════════════════════
+//  CONCERN → COSMETIC GOAL MAPPING (persist migration v4→v5)
+//  profile.concerns are free-form strings coming from the onboarding
+//  goal picker and the "Main Concerns" modal (PROBLEMS_LIST). Unknown
+//  values are dropped — goals stay opt-in and lossless.
+// ═══════════════════════════════════════════════════════════════
+export const CONCERN_TO_GOAL: Record<string, CosmeticGoal> = {
+  // onboarding goal picker
+  anti_aging: "antiaging",
+  hydration: "hydration",
+  brightening: "brightening",
+  acne: "acne",
+  sensitive: "soothing",
+  barrier: "barrier_repair",
+  // PROBLEMS_LIST (profile concerns modal)
+  aging: "antiaging",
+  dryness: "hydration",
+  dullness: "brightening",
+  postacne: "even_tone",
+  pigmentation: "even_tone",
+  pores: "pore_minimizing",
+  blackheads: "pore_minimizing",
+  oiliness: "acne",
+  redness: "soothing",
+  rosacea: "soothing",
+  couperose: "soothing",
+  atopic: "barrier_repair",
+};
+
+/** Map profile concern strings to CosmeticGoal[], dropping unknowns. */
+export function concernsToGoals(concerns: string[] | undefined): CosmeticGoal[] {
+  const goals = new Set<CosmeticGoal>();
+  for (const concern of concerns ?? []) {
+    const goal = CONCERN_TO_GOAL[concern];
+    if (goal) goals.add(goal);
+  }
+  return Array.from(goals);
+}
+
 const DEFAULT_PROFILE: UserProfile = {
   firstName: "",
   lastName: "",
@@ -103,7 +177,6 @@ const DEFAULT_PROFILE: UserProfile = {
   showConflicts: true,
   language: "ru",
   theme: "system",
-  notificationsEnabled: true,
   haptics: true,
   appLockEnabled: false,
   appLockPinHash: "",
@@ -172,7 +245,6 @@ interface AppState {
   onLogin: (accessToken: string, user: Record<string, unknown>) => Promise<void>;
   onLogout: () => void;
   hydrateFromBackend: () => Promise<void>;
-  syncAnalysisToBackend: (analysis: AnalysisResult) => Promise<void>;
   syncProfileToBackend: () => Promise<void>;
 
   // Cosmetic Bag methods (AM/PM routines)
@@ -181,18 +253,131 @@ interface AppState {
   removeFromCosmeticBag: (id: string) => void;
   updateCosmeticBag: (id: string, updates: Partial<CosmeticBagItem>) => void;
   moveItemTimeOfDay: (id: string, timeOfDay: "am" | "pm" | "both" | "shelf") => void;
+  /* Перестановка позиции средства в активной карточке (шаблоне). Сдвиг на
+     одну ячейку вверх или вниз — операция меняет порядок в cosmeticBag и
+     автоматически синхронизируется с scenario.items через
+     withCosmeticBagUpdate. На границах (первый / последний) — no-op. */
+  reorderCosmeticBagItem: (id: string, direction: "up" | "down") => void;
   clearCosmeticBag: () => void;
   duplicateCosmeticBagItem: (id: string) => void;
   archiveCosmeticBagItem: (id: string) => void;
+  unarchiveCosmeticBagItem: (id: string) => void;
 
   // Scenarios
   ensureDefaultScenario: () => void;
-  createScenario: (name: string) => void;
+  createScenario: (name: string, goals?: CosmeticGoal[]) => void;
   switchScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
   addScenario: (scenario: RoutineScenario) => void;
   removeScenario: (id: string) => void;
   updateScenario: (id: string, updates: Partial<RoutineScenario>) => void;
+
+  // Routine card actions (Phase 2)
+  setCardGoals: (id: string, goals: CosmeticGoal[]) => void;
+  setCardOverride: (id: string, slot: string, itemId: string) => void;
+  clearCardOverrides: (id: string) => void;
+  markCardAssembled: (id: string) => void;
+}
+
+/**
+ * Persist migration v<4 → v4 (legacy): normalizes scenario items, ensures a
+ * default scenario, migrates old localStorage history to IndexedDB metadata.
+ */
+export function migrateLegacyToV4(persistedState: unknown): Partial<AppState> {
+  const state = (persistedState as Partial<AppState>) || {};
+  let scenarios = (state.scenarios || []).map((scenario) => {
+    const items = Array.isArray(scenario.items) ? scenario.items : [];
+    const isLegacySubset =
+      items.length > 0 &&
+      typeof items[0] === "object" &&
+      items[0] !== null &&
+      "productId" in items[0];
+    return {
+      ...scenario,
+      items: isLegacySubset ? [] : (items as CosmeticBagItem[]),
+    };
+  });
+  let cosmeticBag = state.cosmeticBag || [];
+  let activeScenarioId = state.activeScenarioId ?? null;
+
+  if (scenarios.length === 0) {
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : "default-scenario";
+    scenarios = [
+      {
+        id,
+        name: DEFAULT_SCENARIO_NAME,
+        items: cosmeticBag,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+    activeScenarioId = id;
+  } else if (!activeScenarioId) {
+    activeScenarioId = scenarios[0].id;
+    cosmeticBag = scenarios[0].items?.length ? scenarios[0].items : cosmeticBag;
+  }
+
+  // Migrate old localStorage history → IndexedDB (one-time)
+  const rawHistory = ((state as any).history || []) as AnalysisResult[];
+  if (rawHistory.length > 0) {
+    // Fire-and-forget: migrate full records to IDB
+    idbMigrate(rawHistory).catch(() => {});
+  }
+  // Build meta from old history for immediate availability
+  const historyMeta = rawHistory
+    .map((r) => ({
+      id: r.id,
+      date: r.date,
+      productType: r.productType ?? "",
+      productTypeRu: r.productTypeRu ?? "",
+      overallScore: r.overallScore ?? 0,
+      algorithmVerdict: r.algorithmVerdict ?? "",
+      rawComposition: r.rawComposition ?? "",
+    }))
+    .slice(0, HISTORY_MAX_ENTRIES);
+
+  return {
+    ...state,
+    historyMeta,
+    scenarios,
+    activeScenarioId,
+    cosmeticBag,
+    profile: {
+      ...DEFAULT_PROFILE,
+      ...(state.profile || {}),
+      cosmeticBag,
+    },
+  };
+}
+
+/**
+ * Persist migration v4 → v5 (Phase 2 routine cards): every scenario gains
+ * `goals`, `manualOverrides`, `autoAssembledAt`. The default card (active,
+ * or first when none is active) inherits goals mapped from profile.concerns;
+ * unknown concerns are dropped. Items stay owned by the cards (the shared
+ * inventory migration happens in the UI phase).
+ */
+export function migrateV4ToV5(persistedState: unknown): Partial<AppState> {
+  const state = (persistedState as Partial<AppState>) || {};
+  const scenarios = Array.isArray(state.scenarios) ? state.scenarios : [];
+  const defaultGoals = concernsToGoals(state.profile?.concerns);
+  const defaultCardId = state.activeScenarioId || scenarios[0]?.id || null;
+
+  return {
+    ...state,
+    scenarios: scenarios.map((scenario) => ({
+      ...scenario,
+      goals: Array.isArray(scenario.goals)
+        ? scenario.goals
+        : scenario.id === defaultCardId
+          ? defaultGoals
+          : [],
+      manualOverrides: scenario.manualOverrides ?? {},
+      autoAssembledAt: scenario.autoAssembledAt,
+    })),
+  };
 }
 
 export const useAppStore = create<AppState>()(
@@ -296,16 +481,9 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           profile: { ...state.profile, ...updates },
         }));
-        // Automatically sync changes to backend if authenticated
-        const state = get();
-        if (state.isAuthenticated) {
-          state
-            .syncProfileToBackend()
-            .catch((err) => {
-              if (import.meta.env.DEV) {
-                console.error("Auto-sync profile failed", err);
-              }
-            });
+        // Automatically sync changes to backend (debounced ~500ms trailing)
+        if (get().isAuthenticated) {
+          scheduleProfileSync();
         }
       },
       setAccount: (account) => set({ account }),
@@ -323,6 +501,10 @@ export const useAppStore = create<AppState>()(
       },
 
       onLogout: async () => {
+        if (profileSyncTimer) {
+          clearTimeout(profileSyncTimer);
+          profileSyncTimer = null;
+        }
         await supabase.auth.signOut({ scope: "global" });
         await offlineQueue.clearQueue();
         set({
@@ -338,98 +520,161 @@ export const useAppStore = create<AppState>()(
 
       hydrateFromBackend: async () => {
         try {
-          // Загружаем профиль из Supabase через profileSyncService (с hair-полями)
-          const supabaseProfile = await loadProfileFromSupabase();
-          
-          if (supabaseProfile) {
-            // Обновляем профиль в store данными из Supabase
-            set((state) => ({
-              profile: {
-                ...state.profile,
-                ...supabaseProfile,
-              },
-            }));
-          }
-
-          // Загружаем историю анализов (используем старую логику)
           const { data: { user } } = await supabase.auth.getUser();
-          
+
           if (!user) {
             console.log('No user authenticated, skipping history sync');
             return;
           }
 
-          const { data: profileData, error: profileError } = await supabase
-            .from("user_profiles")
-            .select("*")
-            .single();
-          if (profileError) throw profileError;
+          // Единый путь загрузки профиля — profileSyncService фильтрует по
+          // user_id и корректно обрабатывает отсутствие строки (PGRST116).
+          const supabaseProfile = await loadProfileFromSupabase();
 
           const stateBefore = get();
 
-          if (profileData) {
-            set({
-              account: {
-                id: profileData.id,
-                email: profileData.email ?? null,
-                authProvider: profileData.auth_provider || "email",
-                isPremium: !!profileData.is_premium,
-                isAdmin: !!profileData.is_admin,
-                createdAt: profileData.created_at ?? null,
-              },
-            });
+          if (supabaseProfile) {
             // Merge: backend wins, but local fills empty fields (guest → registered migration)
             set((state) => ({
               profile: {
                 ...state.profile,
-                firstName: profileData.first_name || state.profile.firstName || "",
-                lastName: profileData.last_name || state.profile.lastName || "",
-                age: profileData.age ?? state.profile.age,
-                gender: profileData.gender || state.profile.gender || "",
-                skinType: profileData.skin_type || state.profile.skinType || "normal",
-                sensitivity: profileData.sensitivity || state.profile.sensitivity || "low",
-                concerns: profileData.concerns ?? state.profile.concerns ?? [],
-                allergies: profileData.allergies ?? state.profile.allergies ?? [],
-                pregnancy: profileData.pregnancy ?? state.profile.pregnancy ?? false,
-                strictMode: profileData.strict_mode ?? state.profile.strictMode ?? false,
-                hairType: profileData.hair_type || state.profile.hairType,
-                hairThickness: profileData.hair_thickness ?? state.profile.hairThickness,
-                hairDensity: profileData.hair_density ?? state.profile.hairDensity,
-                scalpType: profileData.scalp_type ?? state.profile.scalpType,
-                hairPorosity: profileData.hair_porosity ?? state.profile.hairPorosity,
-                curlType: profileData.curl_type ?? state.profile.curlType,
-                colorTreated: profileData.color_treated ?? state.profile.colorTreated,
-                hairConcerns: profileData.hair_concerns ?? state.profile.hairConcerns ?? [],
+                firstName: supabaseProfile.firstName || state.profile.firstName || "",
+                lastName: supabaseProfile.lastName || state.profile.lastName || "",
+                age: supabaseProfile.age ?? state.profile.age,
+                gender: supabaseProfile.gender || state.profile.gender || "",
+                skinType: supabaseProfile.skinType || state.profile.skinType || "normal",
+                sensitivity: supabaseProfile.sensitivity || state.profile.sensitivity || "low",
+                concerns: supabaseProfile.concerns ?? state.profile.concerns ?? [],
+                allergies: supabaseProfile.allergies ?? state.profile.allergies ?? [],
+                pregnancy: supabaseProfile.pregnancy ?? state.profile.pregnancy ?? false,
+                strictMode: supabaseProfile.strictMode ?? state.profile.strictMode ?? false,
+                hairType: supabaseProfile.hairType ?? state.profile.hairType,
+                hairThickness: supabaseProfile.hairThickness ?? state.profile.hairThickness,
+                hairDensity: supabaseProfile.hairDensity ?? state.profile.hairDensity,
+                scalpType: supabaseProfile.scalpType ?? state.profile.scalpType,
+                hairPorosity: supabaseProfile.hairPorosity ?? state.profile.hairPorosity,
+                curlType: supabaseProfile.curlType ?? state.profile.curlType,
+                colorTreated: supabaseProfile.colorTreated ?? state.profile.colorTreated,
+                hairConcerns: supabaseProfile.hairConcerns ?? state.profile.hairConcerns ?? [],
                 showUnknownIngredients:
-                  profileData.show_unknown_ingredients ?? state.profile.showUnknownIngredients ?? true,
+                  supabaseProfile.showUnknownIngredients ?? state.profile.showUnknownIngredients ?? true,
                 concentrationUnit:
-                  profileData.concentration_unit || state.profile.concentrationUnit || "percent",
-                showConflicts: profileData.show_conflicts ?? state.profile.showConflicts ?? true,
-                language: profileData.language || state.profile.language || "ru",
-                theme: profileData.theme || state.profile.theme || "system",
-                notificationsEnabled:
-                  profileData.notifications_enabled ?? state.profile.notificationsEnabled ?? true,
+                  supabaseProfile.concentrationUnit || state.profile.concentrationUnit || "percent",
+                showConflicts: supabaseProfile.showConflicts ?? state.profile.showConflicts ?? true,
+                language: supabaseProfile.language || state.profile.language || "ru",
+                theme: supabaseProfile.theme || state.profile.theme || "system",
+                analysisFocus: supabaseProfile.analysisFocus ?? state.profile.analysisFocus,
                 appLockTimeoutMinutes:
-                  profileData.app_lock_timeout_minutes ?? state.profile.appLockTimeoutMinutes ?? 0,
+                  supabaseProfile.appLockTimeoutMinutes ?? state.profile.appLockTimeoutMinutes ?? 0,
               },
             }));
-
-            // Merge Cosmetic Bag: local (guest) + cloud, deduplicate by product name
-            const cloudBag = profileData.cosmetic_bag || [];
-            const localBag = stateBefore.cosmeticBag || [];
-            const mergedBagMap = new Map<string, CosmeticBagItem>();
-            
-            cloudBag.forEach((item: CosmeticBagItem) => mergedBagMap.set(item.name, item));
-            localBag.forEach((item: CosmeticBagItem) => mergedBagMap.set(item.name, item));
-            
-            const mergedBag = Array.from(mergedBagMap.values());
-            set({ cosmeticBag: mergedBag });
-            
-            // Critical: Trigger a sync back to backend if guest data was merged
-            if (localBag.length > 0) {
-              get().syncProfileToBackend().catch(err => console.error("Final sync after login failed:", err));
-            }
           }
+
+          // Merge Cosmetic Bag: local (guest) + cloud, deduplicate by name.
+          // Выполняется и когда серверного профиля ещё нет (guest → user).
+          const cloudBag: CosmeticBagItem[] = supabaseProfile?.cosmeticBag ?? [];
+          const localBag = stateBefore.cosmeticBag || [];
+          if (cloudBag.length > 0 || localBag.length > 0) {
+            const mergedBagMap = new Map<string, CosmeticBagItem>();
+            cloudBag.forEach((item) => mergedBagMap.set(item.name, item));
+            localBag.forEach((item) => mergedBagMap.set(item.name, item));
+            const mergedBag = Array.from(mergedBagMap.values());
+            set((state) => ({
+              cosmeticBag: mergedBag,
+              // profile.cosmeticBag обязан отслеживать тот же merged bag:
+              // иначе immediate re-sync (localBag.length > 0) шлёт на сервер
+              // локальную копию и затирает облачные-only элементы.
+              profile: { ...state.profile, cosmeticBag: mergedBag },
+            }));
+          }
+
+          // Merge routine cards: server wins по id, локально-новые сохраняются.
+          const serverCards = supabaseProfile?.routineCards;
+          let hasLocalOnlyCards = false;
+          if (serverCards && serverCards.length > 0) {
+            set((state) => {
+              const byId = new Map<string, RoutineScenario>();
+              serverCards.forEach((card) => byId.set(card.id, card));
+              const localOnly: RoutineScenario[] = [];
+              state.scenarios.forEach((card) => {
+                if (byId.has(card.id)) return;
+                localOnly.push(card);
+              });
+              hasLocalOnlyCards = localOnly.length > 0;
+              let merged = [...serverCards, ...localOnly];
+              const activeId =
+                state.activeScenarioId &&
+                merged.some((c) => c.id === state.activeScenarioId)
+                  ? state.activeScenarioId
+                  : merged[0]?.id ?? null;
+
+              // Orphan-предметы: есть в локальном bag, но отсутствуют во ВСЕХ
+              // merged-карточках (например, гостевые средства, добавленные с
+              // ResultScreen при scenarios: []). Прицепляем их к активной
+              // карточке, иначе безоговорочная замена bag на active.items
+              // потеряет их локально и затрёт в облаке при re-sync.
+              const cardItemNames = new Set<string>(
+                merged.flatMap((c) => (c.items ?? []).map((i) => i.name)),
+              );
+              const orphans = localBag.filter((i) => !cardItemNames.has(i.name));
+
+              let active: RoutineScenario;
+              if (activeId) {
+                active = merged.find((c) => c.id === activeId)!;
+                if (orphans.length > 0) {
+                  active = { ...active, items: [...active.items, ...orphans] };
+                  merged = merged.map((c) => (c.id === active.id ? active : c));
+                }
+              } else {
+                // Карточек нет вовсе — заводим дефолтную с orphan-предметами.
+                active = {
+                  id:
+                    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                      ? crypto.randomUUID()
+                      : "default-scenario",
+                  name: DEFAULT_SCENARIO_NAME,
+                  items: orphans,
+                  createdAt: new Date().toISOString(),
+                  goals: [],
+                  manualOverrides: {},
+                };
+                merged = [active];
+              }
+
+              return {
+                scenarios: merged,
+                activeScenarioId: active.id,
+                cosmeticBag: active.items,
+                profile: { ...state.profile, cosmeticBag: active.items },
+              };
+            });
+          } else {
+            hasLocalOnlyCards = stateBefore.scenarios.length > 0;
+          }
+
+          // Critical: push merged guest data back to backend
+          if (localBag.length > 0 || hasLocalOnlyCards) {
+            get().syncProfileToBackend().catch(err => console.error("Final sync after login failed:", err));
+          }
+
+          // Account: флаги берём из строки профиля (если есть), email — из auth.
+          const { data: profileRow } = await supabase
+            .from("user_profiles")
+            .select("id, is_premium, is_admin, created_at, auth_provider")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+          set({
+            account: {
+              id: profileRow?.id ?? (user.id as unknown as number),
+              email: user.email ?? null,
+              authProvider:
+                ((profileRow?.auth_provider || user.app_metadata?.provider || "email") as import("../types").AuthProvider),
+              isPremium: !!profileRow?.is_premium,
+              isAdmin: !!profileRow?.is_admin,
+              createdAt: profileRow?.created_at ?? user.created_at ?? null,
+            },
+          });
 
           // History is local-only (IndexedDB).
           // Prune stale entries on every hydration.
@@ -443,14 +688,9 @@ export const useAppStore = create<AppState>()(
         }
       },
 
-      syncAnalysisToBackend: async (_analysis: AnalysisResult) => {
-        // NO-OP: analysis history is now stored locally via Zustand persist
-        // This function is kept for API compatibility
-      },
-
       syncProfileToBackend: async () => {
         const state = get();
-        const result = await saveProfileToSupabase(state.profile);
+        const result = await saveProfileToSupabase(state.profile, state.scenarios);
         if (!result.success && import.meta.env.DEV) {
           console.error("Profile sync to Supabase failed:", result.error);
         }
@@ -486,66 +726,27 @@ export const useAppStore = create<AppState>()(
 
       moveItemTimeOfDay: (id, timeOfDay) =>
         set((state) => {
-          const item = state.cosmeticBag.find((i) => i.id === id);
-          if (!item) return state;
-
-          // Moving to "both" from a non-both state: duplicate the other routine
-          if (timeOfDay === "both" && item.timeOfDay !== "both") {
-            const otherTime: "am" | "pm" | undefined = item.timeOfDay === "am" ? "pm" : item.timeOfDay === "pm" ? "am" : undefined;
-            if (otherTime) {
-              const duplicate: CosmeticBagItem = {
-                ...item,
-                id: crypto.randomUUID(),
-                timeOfDay: otherTime,
-                addedAt: new Date().toISOString(),
-                position: undefined,
-              };
-              const newBag = state.cosmeticBag.map((i) =>
-                i.id === id ? { ...i, timeOfDay: "both" as const } : i,
-              ).concat(duplicate) as CosmeticBagItem[];
-              return withCosmeticBagUpdate(state, newBag);
-            }
-            // from shelf to both: create am + pm copies, remove original
-            const amCopy = {
-              ...item,
-              id: crypto.randomUUID(),
-              timeOfDay: "am" as const,
-              addedAt: new Date().toISOString(),
-              position: undefined,
-            } as CosmeticBagItem;
-            const pmCopy = {
-              ...item,
-              id: crypto.randomUUID(),
-              timeOfDay: "pm" as const,
-              addedAt: new Date().toISOString(),
-              position: undefined,
-            } as CosmeticBagItem;
-            const newBag = state.cosmeticBag.filter((i) => i.id !== id).concat(amCopy, pmCopy) as CosmeticBagItem[];
-            return withCosmeticBagUpdate(state, newBag);
-          }
-
-          // Moving from "both" to am/pm: keep the other routine by duplicating
-          if (item.timeOfDay === "both" && timeOfDay !== "both") {
-            const otherTime: "am" | "pm" | undefined = timeOfDay === "am" ? "pm" : timeOfDay === "pm" ? "am" : undefined;
-            if (otherTime) {
-              const duplicate: CosmeticBagItem = {
-                ...item,
-                id: crypto.randomUUID(),
-                timeOfDay: otherTime,
-                addedAt: new Date().toISOString(),
-                position: undefined,
-              };
-              const newBag = state.cosmeticBag.map((i) =>
-                i.id === id ? { ...i, timeOfDay: timeOfDay as "am" | "pm" | "both" | "shelf" } : i,
-              ).concat(duplicate) as CosmeticBagItem[];
-              return withCosmeticBagUpdate(state, newBag);
-            }
-          }
-
+          // Перенос между am/pm/both/shelf просто меняет поле timeOfDay
+          // у одного элемента — без создания копий.
           const newBag = state.cosmeticBag.map((i) =>
             i.id === id ? { ...i, timeOfDay } : i,
           );
           return withCosmeticBagUpdate(state, newBag);
+        }),
+
+      reorderCosmeticBagItem: (id, direction) =>
+        set((state) => {
+          const idx = state.cosmeticBag.findIndex((i) => i.id === id);
+          if (idx < 0) return state;
+          const swap = direction === "up" ? idx - 1 : idx + 1;
+          if (swap < 0 || swap >= state.cosmeticBag.length) return state;
+          const newBag = [...state.cosmeticBag];
+          [newBag[idx], newBag[swap]] = [newBag[swap], newBag[idx]];
+          // Assign explicit positions so the engine (which sorts by
+          // position → addedAt → id) respects the user-chosen order
+          // within the same productType rank.
+          const positioned = newBag.map((item, i) => ({ ...item, position: i }));
+          return withCosmeticBagUpdate(state, positioned);
         }),
 
       clearCosmeticBag: () =>
@@ -574,6 +775,14 @@ export const useAppStore = create<AppState>()(
           return withCosmeticBagUpdate(state, newBag);
         }),
 
+      unarchiveCosmeticBagItem: (id) =>
+        set((state) => {
+          const newBag = state.cosmeticBag.map((item) =>
+            item.id === id ? { ...item, archived: false } : item,
+          );
+          return withCosmeticBagUpdate(state, newBag);
+        }),
+
       ensureDefaultScenario: () => {
         const state = get();
         if (state.scenarios.length > 0) {
@@ -593,6 +802,8 @@ export const useAppStore = create<AppState>()(
           name: DEFAULT_SCENARIO_NAME,
           items: state.cosmeticBag,
           createdAt: new Date().toISOString(),
+          goals: [],
+          manualOverrides: {},
         };
         set({
           scenarios: [scenario],
@@ -600,7 +811,7 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      createScenario: (name) =>
+      createScenario: (name, goals) =>
         set((state) => {
           const savedScenarios = saveActiveScenarioBag(
             state.scenarios,
@@ -613,6 +824,8 @@ export const useAppStore = create<AppState>()(
             name: name.trim() || DEFAULT_SCENARIO_NAME,
             items: [],
             createdAt: new Date().toISOString(),
+            goals: goals ?? [],
+            manualOverrides: {},
           };
           return {
             scenarios: [...savedScenarios, scenario],
@@ -655,6 +868,8 @@ export const useAppStore = create<AppState>()(
               name: DEFAULT_SCENARIO_NAME,
               items: [],
               createdAt: new Date().toISOString(),
+              goals: [],
+              manualOverrides: {},
             };
             return {
               scenarios: [scenario],
@@ -689,82 +904,95 @@ export const useAppStore = create<AppState>()(
           ),
         })),
 
-      setSubscriptionTier: (tier, expiry) =>
+      // Routine card actions (Phase 2)
+      setCardGoals: (id, goals) => {
+        get().updateScenario(id, { goals });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      setCardOverride: (id, slot, itemId) => {
+        const card = get().scenarios.find((s) => s.id === id);
+        if (!card) return;
+        get().updateScenario(id, {
+          manualOverrides: { ...(card.manualOverrides ?? {}), [slot]: itemId },
+        });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      clearCardOverrides: (id) => {
+        get().updateScenario(id, { manualOverrides: {} });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      markCardAssembled: (id) => {
+        get().updateScenario(id, { autoAssembledAt: new Date().toISOString() });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      setSubscriptionTier: (tier, expiry) => {
+        const isPaid = tier === "pro" || tier === "premium";
+        const current = get().account;
         set({
           subscriptionTier: tier,
           subscriptionExpiry: expiry || null,
-        }),
+          /* Зеркалим премиум-статус в `account`, чтобы любой компонент,
+             читающий `account.isPremium` (например, AccountSection или
+             бейдж возле e-mail), видел тот же результат, что и
+             `subscriptionTier` — канонический источник локально. */
+          account: current ? { ...current, isPremium: isPaid } : current,
+        });
+      },
     }),
     {
       name: "inci-analyzer-storage",
-      version: 4,
-      migrate: (persistedState: unknown) => {
-        const state = (persistedState as Partial<AppState>) || {};
-        let scenarios = (state.scenarios || []).map((scenario) => {
-          const items = Array.isArray(scenario.items) ? scenario.items : [];
-          const isLegacySubset =
-            items.length > 0 &&
-            typeof items[0] === "object" &&
-            items[0] !== null &&
-            "productId" in items[0];
-          return {
-            ...scenario,
-            items: isLegacySubset ? [] : (items as CosmeticBagItem[]),
-          };
-        });
-        let cosmeticBag = state.cosmeticBag || [];
-        let activeScenarioId = state.activeScenarioId ?? null;
-
-        if (scenarios.length === 0) {
-          const id =
-            typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-              ? crypto.randomUUID()
-              : "default-scenario";
-          scenarios = [
-            {
-              id,
-              name: DEFAULT_SCENARIO_NAME,
-              items: cosmeticBag,
-              createdAt: new Date().toISOString(),
-            },
-          ];
-          activeScenarioId = id;
-        } else if (!activeScenarioId) {
-          activeScenarioId = scenarios[0].id;
-          cosmeticBag = scenarios[0].items?.length ? scenarios[0].items : cosmeticBag;
+      version: 5,
+      // Hydration race fix: do NOT auto-rehydrate on store creation. Early
+      // writers (initHistoryFromDB, completeOnboarding, ensureDefaultScenario)
+      // could otherwise persist in-memory defaults before the async rehydrate
+      // finishes, clobbering the user's saved state. Hydration is started
+      // explicitly in main.tsx before ReactDOM.createRoot().
+      skipHydration: true,
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) {
+          // Never crash the app on a corrupted persisted payload — log in DEV.
+          if (import.meta.env.DEV) {
+            console.error("[persist] rehydrate failed:", error);
+          }
+          // Битый payload удаляем, чтобы следующие записи (уже чистого
+          // состояния) снова сохранялись вместо вечного молчания гейта.
+          useAppStore.persist.clearStorage();
         }
-
-        // Migrate old localStorage history → IndexedDB (one-time)
-        const rawHistory = ((state as any).history || []) as AnalysisResult[];
-        if (rawHistory.length > 0) {
-          // Fire-and-forget: migrate full records to IDB
-          idbMigrate(rawHistory).catch(() => {});
+        // Флаг выставляется при ОБЕИХ исходах: после ошибки приложение
+        // продолжает работать с дефолтным состоянием и должно его писать.
+        rehydrateSettled = true;
+      },
+      // Write gate for the same race: zustand v5 calls storage.setItem on
+      // EVERY set(), so gating partialize alone is not enough. Until
+      // rehydrate() finishes the in-memory state is pure defaults — drop
+      // those writes entirely instead of persisting an empty/default state
+      // over the user's saved data. Используется СОБСТВЕННЫЙ флаг
+      // rehydrateSettled: hasHydrated() в zustand 5.0.12 не выставляется
+      // при ошибке rehydrate и не успевают до write-back миграции.
+      storage: createJSONStorage(() => ({
+        getItem: (name) => localStorage.getItem(name),
+        setItem: (name, value) => {
+          if (!rehydrateSettled) return;
+          localStorage.setItem(name, value);
+        },
+        removeItem: (name) => localStorage.removeItem(name),
+      })),
+      migrate: (persistedState: unknown, version: number) => {
+        let state: unknown = persistedState;
+        if (version < 4) {
+          state = migrateLegacyToV4(state);
         }
-        // Build meta from old history for immediate availability
-        const historyMeta = rawHistory
-          .map((r) => ({
-            id: r.id,
-            date: r.date,
-            productType: r.productType ?? "",
-            productTypeRu: r.productTypeRu ?? "",
-            overallScore: r.overallScore ?? 0,
-            algorithmVerdict: r.algorithmVerdict ?? "",
-            rawComposition: r.rawComposition ?? "",
-          }))
-          .slice(0, HISTORY_MAX_ENTRIES);
-
-        return {
-          ...state,
-          historyMeta,
-          scenarios,
-          activeScenarioId,
-          cosmeticBag,
-          profile: {
-            ...DEFAULT_PROFILE,
-            ...(state.profile || {}),
-            cosmeticBag,
-          },
-        };
+        if (version < 5) {
+          state = migrateV4ToV5(state);
+        }
+        // Миграция применена: zustand сразу после этого делает write-back
+        // мигрированного состояния (ещё ДО hasHydrated) — разрешаем его.
+        rehydrateSettled = true;
+        return state as Partial<AppState>;
       },
       partialize: (state) => ({
         onboardingCompleted: state.onboardingCompleted,

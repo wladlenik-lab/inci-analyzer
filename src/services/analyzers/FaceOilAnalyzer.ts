@@ -17,6 +17,7 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
 
 // ═══════════════════════════════════════════════════════════════
 //  МАСЛА И ИХ ХАРАКТЕРИСТИКИ
@@ -67,7 +68,7 @@ const OIL_STABILIZERS = [
 
 // Проблемные для жирной кожи масла (высоко-комедогенные)
 const ACNE_RISKY_OILS = [
-  'coconut oil', 'cocoa butter', 'palm oil', 'wheat germ oil'
+  'coconut oil', 'cocoa butter', 'palm oil', 'wheat germ oil', 'isopropyl myristate', 'cocoa seed butter', 'cocos nucifera'
 ];
 
 // Масла для чувствительной кожи (anti-inflammatory)
@@ -100,7 +101,7 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
   const stabilityAnalysis = analyzeOilStability(ingredients);
   
   // 3. Проверка комедогенности
-  const comedogenicAnalysis = analyzeComedogenicity(ingredients, oilAnalysis);
+  const comedogenicAnalysis = analyzeComedogenicity(ingredients, oilAnalysis, dbMap);
   
   // 4. Совместимость с типом кожи
   const skinTypeMatch = analyzeSkinTypeCompatibility(oilAnalysis, profile);
@@ -152,13 +153,18 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
     },
   ];
 
-  // 7. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.25 +
-    dimensions[1].score * 0.25 +
-    dimensions[2].score * 0.25 +
-    dimensions[3].score * 0.25
-  );
+  // 7. Общий score через единый manifest/scoring engine
+  let overallScore = calculateScoreFromManifest('face_oil', 'default', [
+    { id: 'fattyAcidBalance', score: oilAnalysis.balanceScore },
+    { id: 'oxidationStability', score: stabilityAnalysis.score },
+    { id: 'comedogenicity', score: 100 - comedogenicAnalysis.score },
+    { id: 'absorption', score: oilAnalysis.absorptionScore },
+  ]).overallScore;
+
+  // Капы
+  if (comedogenicAnalysis.comedogenicOils >= 2) {
+    overallScore = Math.min(overallScore, 50); // Heavily comedogenic
+  }
 
   // 8. Формируем профиль
   const typeSpecificProfile: FaceOilProfile = {
@@ -317,7 +323,8 @@ function analyzeOilStability(ingredients: Ingredient[]): {
 
 function analyzeComedogenicity(
   ingredients: Ingredient[],
-  oilAnalysis: ReturnType<typeof analyzeOils>
+  oilAnalysis: ReturnType<typeof analyzeOils>,
+  dbMap: Map<string, IngredientDBEntry>
 ): {
   score: number;
   isSafeForAcne: boolean;
@@ -327,7 +334,8 @@ function analyzeComedogenicity(
   
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
-    if (ACNE_RISKY_OILS.some(o => name.includes(o))) {
+    const dbEntry = dbMap.get(name);
+    if (ACNE_RISKY_OILS.some(o => name.includes(o)) || (dbEntry && dbEntry.comedogenic !== null && dbEntry.comedogenic >= 4)) {
       comedogenicCount++;
     }
   }

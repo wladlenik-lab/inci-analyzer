@@ -1,57 +1,47 @@
-import React, { useEffect, useState } from "react";
-import { ChevronLeft, Share2, Scale, Zap, ChevronDown, Plus } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, Share2, Scale, Zap, ChevronDown, Plus, Lightbulb } from "lucide-react";
 import { useAppStore } from "../store";
 import { useTranslation } from "../i18n";
 import { useNavigate, useParams } from "react-router-dom";
 import { saveSharedAnalysis } from "../services";
-import { hashProduct } from "../services/ratingService";
+import { getProAnalysis } from "../services/proAnalysisService";
 import type { CosmeticBagItem } from "../types";
+import { useSubscriptionFeatures } from "../hooks";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 
 import {
   IngredientsList,
-  ProductProfileCard,
   // Redesign v2 — consolidated components
   ResultHeroCard,
   ProductIdentityCard,
+  ProductSummaryCard,
   SafetyCompatGrid,
   SmartMetricsPanel,
-  // Analyzer Suite v2 components (used in expert mode)
-  SkinTypeFitCard,
-  ComedogenicCard,
-  UVFilterCard,
-  FungalAcneCard,
-  EndocrineCard,
-  ConcentrationCard,
-  ProductFitCard,
-  RoutineCard,
-  PHConflictsCard,
-  DewPointCard,
+  QuickGlanceStrip,
+  // Deep-dive Pro cards (expert mode)
+  HairPorosityMatchCard,
   ProteinMoistureCard,
   CurlCompatibilityCard,
-  HairPorosityMatchCard,
+  DewPointCard,
   HiddenPitfallsCard,
   ScoreBreakdownSection,
   AIConclusionCard,
   ExpertTipCard,
+  ProFeature,
+  ProConcentrationAnalysis,
+  ProFormulaQuality,
+  ProSynergiesConflicts,
 } from "../components/analysis";
 
 export function ResultScreen() {
   const { currentAnalysis, saveAnalysis, loadAnalysis, profile, addToast, addToCosmeticBag } = useAppStore();
   const { t } = useTranslation(profile.language);
+  const { hasActiveProSubscription } = useSubscriptionFeatures();
   const navigate = useNavigate();
   const { id: routeId } = useParams();
   const [isLoading, setIsLoading] = useState(false);
   const [showFullInci, setShowFullInci] = useState(false);
   const [expertMode, setExpertMode] = useState(false);
-  const [productHash, setProductHash] = useState<string>('');
-
-  // Compute deterministic product hash for community ratings
-  useEffect(() => {
-    if (currentAnalysis) {
-      hashProduct(currentAnalysis.rawComposition, currentAnalysis.productType)
-        .then(setProductHash);
-    }
-  }, [currentAnalysis]);
 
   // Load analysis from IndexedDB when navigating via /result/:id
   useEffect(() => {
@@ -117,6 +107,29 @@ export function ResultScreen() {
     }
   }, [currentAnalysis, saveAnalysis]);
 
+  const proSummary = useMemo(() => {
+    if (!currentAnalysis || !hasActiveProSubscription) return null;
+
+    try {
+      const proAnalysis = getProAnalysis(currentAnalysis);
+      if (!proAnalysis || !proAnalysis.weakSignals || !proAnalysis.formulaQuality) {
+        return null;
+      }
+      const weakSignals = proAnalysis.weakSignals.slice(0, 2);
+      return {
+        coverage: proAnalysis.activeCoverage,
+        weakSignals,
+        formulaQualityTop: [...proAnalysis.formulaQuality].sort((left, right) => right.score - left.score)[0],
+        suitability: proAnalysis.suitability,
+      };
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error("Failed to compute proSummary:", error);
+      }
+      return null;
+    }
+  }, [currentAnalysis, hasActiveProSubscription]);
+
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-background">
@@ -127,11 +140,10 @@ export function ResultScreen() {
 
   if (!currentAnalysis) return null;
 
-  const hairProductTypes = [
-    "shampoo", "conditioner", "hair_mask", "hair_oil", "hair_serum",
-    "leave_in", "scalp_care", "hair_spf", "styling", "scalp_scrub",
-  ];
-  const isHairProduct = hairProductTypes.includes(currentAnalysis.productType);
+  const isSPF =
+    currentAnalysis.productType === "spf" ||
+    currentAnalysis.productTypeRu?.toLowerCase().includes("spf") ||
+    currentAnalysis.productTypeRu?.toLowerCase().includes("солнц");
 
   const handleAddToBag = (timeOfDay: "am" | "pm") => {
     const bagItem: CosmeticBagItem = {
@@ -212,6 +224,36 @@ export function ResultScreen() {
     }
   };
 
+  // Contextual tip of the day: by product type first, then profile analysis focus.
+  const FOCUS_TO_GOAL: Record<string, string> = {
+    "anti-age": "antiaging",
+    "acne-prone": "acne",
+    "sensitive-skin": "soothing",
+    balanced: "hydration",
+  };
+  let contextTip: string | null = null;
+  const byTypeKey = `tipsContext.byProductType.${currentAnalysis.productType ?? "other"}`;
+  const byType = t(byTypeKey);
+  if (typeof byType === "string" && byType !== byTypeKey) {
+    contextTip = byType;
+  } else {
+    const goal = profile.analysisFocus ? FOCUS_TO_GOAL[profile.analysisFocus] : undefined;
+    if (goal) {
+      const pool = t(`tipsContext.byGoal.${goal}`);
+      if (Array.isArray(pool) && pool.length > 0) {
+        const dayOfYear = Math.floor(
+          (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 1000 / 60 / 60 / 24,
+        );
+        contextTip = pool[dayOfYear % pool.length];
+      }
+    }
+    if (!contextTip) {
+      const otherKey = "tipsContext.byProductType.other";
+      const otherTip = t(otherKey);
+      if (typeof otherTip === "string" && otherTip !== otherKey) contextTip = otherTip;
+    }
+  }
+
   return (
     <div className="flex-1 flex flex-col bg-background relative overflow-y-auto pb-24 min-h-0">
       {/* Sticky Header */}
@@ -223,11 +265,18 @@ export function ResultScreen() {
           <ChevronLeft size={24} className="text-text-primary" />
         </button>
         <div className="flex-1 text-center">
+          {/* Neutral h1: the category title already lives in the hero/summary
+              cards — duplicating it here breaks single-source-of-truth. */}
           <h1 className="font-sans font-semibold text-[16px] text-text-primary">
-            {t(`categories.${currentAnalysis.productType}.title`)}
+            {t("result.analysis")}
           </h1>
           <p className="font-sans text-[13px] text-text-secondary">
-            {t("result.analysis")}
+            {(() => {
+              const d = new Date(currentAnalysis.date);
+              return isNaN(d.getTime())
+                ? currentAnalysis.date
+                : d.toLocaleDateString(profile.language === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' });
+            })()}
           </p>
         </div>
         <div className="absolute right-3 flex items-center gap-2">
@@ -254,47 +303,77 @@ export function ResultScreen() {
         </div>
       </div>
 
+      {/* ===== Section 0: Quick Glance Strip ===== */}
+      <QuickGlanceStrip />
+
       {/* ===== Section 1: Hero ===== */}
       <ResultHeroCard />
 
-      {/* ===== Section 2: AI Verdict ===== */}
+      {/* ===== Section 2: Key Summary (Consolidated) ===== */}
+      <ProductSummaryCard />
+
+      {/* ===== Section 3: Verdict — visible by default, no Pro gate ===== */}
       <AIConclusionCard />
 
-      <ExpertTipCard analysis={currentAnalysis} />
-
-      {/* ===== Section 3: Smart Metrics (adaptive) ===== */}
-      <SmartMetricsPanel />
-
-      {/* ===== Section 4: Product Identity (visible to all) ===== */}
+      {/* ===== Section 4: Product identity (what it does) ===== */}
       {currentAnalysis.productProfile && (
         <ProductIdentityCard profile={currentAnalysis.productProfile} />
       )}
 
-      {/* ===== Section 5: Safety & Compatibility ===== */}
+      {/* ===== Section 5: Safety & compatibility — single source of truth ===== */}
       <SafetyCompatGrid
         warnings={currentAnalysis.warnings}
         endocrine={currentAnalysis.endocrine}
         skinTypeFit={currentAnalysis.skinTypeFit}
         uvProtection={currentAnalysis.uvProtection}
         productFit={currentAnalysis.productFit}
-        isSPF={
-          currentAnalysis.productType === "spf" ||
-          currentAnalysis.productTypeRu?.toLowerCase().includes("spf") ||
-          currentAnalysis.productTypeRu?.toLowerCase().includes("солнц")
-        }
+        isSPF={isSPF}
       />
 
-      {/* ===== Section 6: Expert Details Toggle ===== */}
+      {/* ===== Section 6: Expert Tip (Contextual) ===== */}
+      {!expertMode && <ExpertTipCard analysis={currentAnalysis} />}
+
+      {/* ===== Section 4: Compact PRO teaser ===== */}
+      {proSummary?.coverage && !expertMode && (
+        <div className="mx-4 mt-3 rounded-2xl border border-primary/15 bg-linear-to-br from-primary/5 to-white p-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                {t("result.coverageChip", { score: proSummary.coverage.coverageScore })}
+              </span>
+              {proSummary.formulaQualityTop && (
+                <span className="text-[11px] text-text-secondary truncate">
+                  {proSummary.formulaQualityTop.comment}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== Section 5: Expert Details Toggle ===== */}
       <div className="px-4 pt-4">
         <button
-          onClick={() => setExpertMode(!expertMode)}
-          className={`w-full py-3 px-4 rounded-2xl border flex items-center justify-between transition-all ${expertMode ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-surface border-border-main text-text-secondary'}`}
+          onClick={() => {
+            if (hasActiveProSubscription) {
+              setExpertMode(!expertMode);
+            } else {
+              // Show subscription prompt
+              addToast(t('result.proRequired') || 'Эта функция доступна в подписке Pro', 'info');
+              // Navigate to profile to show subscription plans
+              navigate('/profile');
+            }
+          }}
+          className={`w-full py-3 px-4 rounded-2xl border flex items-center justify-between transition-all ${expertMode ? 'bg-primary/10 border-primary/20 text-primary shadow-sm' : 'bg-surface border-border-main text-text-secondary'}`}
         >
           <div className="flex items-center gap-2">
             <Zap size={18} className={expertMode ? 'text-primary' : 'text-text-tertiary'} />
             <span className="text-[13px] font-semibold">
-              {expertMode ? (t('result.expertModeOn') || 'Подробный анализ') : (t('result.expertModeOff') || 'Подробный анализ')}
+              {expertMode ? (t('result.expertModeOn') || 'Свернуть подробности') : (t('result.expertModeButton') || 'Экспертный разбор (Pro)')}
             </span>
+            {!hasActiveProSubscription && (
+              <span className="bg-primary/10 text-primary text-[10px] px-2 py-0.5 rounded-full ml-2">Pro</span>
+            )}
           </div>
           <ChevronDown
             size={18}
@@ -303,58 +382,51 @@ export function ResultScreen() {
         </button>
       </div>
 
-      {/* Expert mode content */}
-      {expertMode && (
-        <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-          <ScoreBreakdownSection />
+      {/* Expert mode content with REALLY UNIQUE Pro features */}
+      <ErrorBoundary>
+        <ProFeature featureType="analysis">
+          {expertMode && hasActiveProSubscription && (
+            <div className="animate-in fade-in slide-in-from-top-2 duration-300 space-y-0">
+              {/* Deep dive metrics moved here to reduce noise from the main screen */}
+              <SmartMetricsPanel />
 
-          {currentAnalysis.productProfile && (
-            <div className="px-4 pt-3">
-              <ProductProfileCard profile={currentAnalysis.productProfile} />
+              {/* Unique Pro: Concentration Analysis */}
+              <ProConcentrationAnalysis />
+
+              {/* Unique Pro: Formula Quality */}
+              <ProFormulaQuality />
+
+              {/* Unique Pro: Synergies & Conflicts */}
+              <ProSynergiesConflicts />
+
+              {/* Additional deep dives for Pro */}
+              <div className="px-4 pt-4">
+                <ScoreBreakdownSection />
+              </div>
+
+              {/* Hair analysis cards */}
+              <HairPorosityMatchCard
+                porosityMatch={currentAnalysis.hairPorosityMatch}
+                productType={currentAnalysis.productType}
+              />
+              <ProteinMoistureCard
+                analysis={currentAnalysis.proteinMoistureAnalysis}
+                productType={currentAnalysis.productType}
+              />
+              <CurlCompatibilityCard
+                curlCompatibility={currentAnalysis.curlCompatibility}
+                productType={currentAnalysis.productType}
+              />
+              <DewPointCard
+                weatherContext={currentAnalysis.weatherContext}
+                productType={currentAnalysis.productType}
+              />
+
+              <HiddenPitfallsCard />
             </div>
           )}
-
-          {!isHairProduct && (
-            <>
-              <SkinTypeFitCard skinTypeFit={currentAnalysis.skinTypeFit} />
-              <UVFilterCard
-                uvAnalysis={currentAnalysis.uvProtection}
-                isSPF={
-                  currentAnalysis.productType === "spf" ||
-                  currentAnalysis.productTypeRu?.toLowerCase().includes("spf") ||
-                  currentAnalysis.productTypeRu?.toLowerCase().includes("солнц")
-                }
-              />
-              <ComedogenicCard comedogenicAnalysis={currentAnalysis.comedogenicAnalysis} />
-              <FungalAcneCard fungalAcne={currentAnalysis.fungalAcne} />
-              <EndocrineCard endocrine={currentAnalysis.endocrine} />
-              <ConcentrationCard concentrationAnalysis={currentAnalysis.concentrationAnalysis} />
-              <PHConflictsCard />
-              <RoutineCard routineAnalysis={currentAnalysis.routineAnalysis} />
-            </>
-          )}
-
-          {/* Hair analysis cards */}
-          <HairPorosityMatchCard
-            porosityMatch={currentAnalysis.hairPorosityMatch}
-            productType={currentAnalysis.productType}
-          />
-          <ProteinMoistureCard
-            analysis={currentAnalysis.proteinMoistureAnalysis}
-            productType={currentAnalysis.productType}
-          />
-          <CurlCompatibilityCard
-            curlCompatibility={currentAnalysis.curlCompatibility}
-            productType={currentAnalysis.productType}
-          />
-          <DewPointCard
-            weatherContext={currentAnalysis.weatherContext}
-            productType={currentAnalysis.productType}
-          />
-
-          <HiddenPitfallsCard />
-        </div>
-      )}
+        </ProFeature>
+      </ErrorBoundary>
 
       {/* ===== Section 7: Ingredients + Actions ===== */}
       <div className="px-4 mt-4">
@@ -371,6 +443,23 @@ export function ResultScreen() {
           </div>
         )}
       </div>
+
+      {/* ===== Contextual Tip of the Day ===== */}
+      {contextTip && (
+        <div className="px-4 mt-4">
+          <div className="rounded-2xl border border-[#E8E8E4] bg-white p-4 flex items-start gap-3 shadow-sm">
+            <Lightbulb size={18} className="text-[#2A9D8F] mt-0.5 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1px] uppercase">
+                {t("tipsContext.resultTitle")}
+              </p>
+              <p className="font-sans text-[13px] text-text-primary leading-relaxed mt-1">
+                {contextTip}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="px-4 mt-6 mb-8 grid grid-cols-2 gap-3">
         <button

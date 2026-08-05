@@ -1,21 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { seedAppState, baseSeedState } from './helpers';
 
 test.describe('Critical Path 5: Spirit AI & Progress Diary', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem('inci-analyzer-storage', JSON.stringify({
-        state: {
-          onboardingCompleted: true,
-          privacyAccepted: true,
-          privacyVersion: '1.0',
-          privacyAcceptedDate: new Date().toISOString(),
-          profile: { language: 'ru', skinType: 'normal' },
-          history: []
-        }
-      }));
-    });
-    await page.reload();
+    // Seed onboarding-completed state (versioned envelope, race-proof).
+    await seedAppState(page, baseSeedState({ profile: { language: 'ru', skinType: 'normal' } }));
   });
 
   test('should show Spirit landing page with local mode notice', async ({ page }) => {

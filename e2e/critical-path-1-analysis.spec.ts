@@ -1,23 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { seedAppState, baseSeedState } from './helpers';
 
 test.describe('Critical Path 1: Text Analysis', () => {
   test.beforeEach(async ({ page }) => {
-    // Set onboarding as completed in localStorage
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem('inci-analyzer-storage', JSON.stringify({
-        state: {
-          onboardingCompleted: true,
-          privacyAccepted: true,
-          privacyVersion: '1.0',
-          privacyAcceptedDate: new Date().toISOString(),
-          profile: { language: 'ru' },
-          history: []
-        }
-      }));
-    });
-    // Reload to apply the storage state
-    await page.reload();
+    // Seed onboarding-completed state (versioned envelope, race-proof).
+    await seedAppState(page, baseSeedState());
   });
 
   test('should analyze text and show result with Niacinamide', async ({ page }) => {
@@ -43,10 +30,13 @@ test.describe('Critical Path 1: Text Analysis', () => {
     // Expand ingredients list
     await page.click('button:has-text("Показать полный состав")');
     
-    // Check that Niacinamide is in the ingredient list
-    await expect(page.locator('text=Niacinamide')).toBeVisible();
-    
-    // Check that overall score is displayed
-    await expect(page.locator('[class*="score"]')).toBeVisible();
+    // Check that Niacinamide is in the ingredient list. The redesigned
+    // result screen renders the INCI name in several places (score card,
+    // expert block, expanded list), so pin the expanded-list entry and use
+    // .first() to avoid a strict-mode violation.
+    await expect(page.getByText('NIACINAMIDE', { exact: true }).first()).toBeVisible();
+
+    // Check that overall score is displayed (Итоговая оценка heading).
+    await expect(page.getByText('Итоговая оценка')).toBeVisible();
   });
 });

@@ -6,6 +6,17 @@ import { ErrorBoundary } from './components/common';
 import './index.css';
 import { loadCosingData } from './services/cosingLoader';
 import { initAnalysisDB } from './services/analysisDb';
+import { useAppStore } from './store';
+
+// Controlled persist hydration (skipHydration: true): rehydrate explicitly
+// BEFORE createRoot so the saved state is restored before any component or
+// effect (initHistoryFromDB, onboarding redirects) can write to the store.
+// Until hydration finishes, partialize() returns {} so early writes cannot
+// clobber the user's persisted data. A corrupted payload must never crash
+// boot — errors are logged in DEV only.
+Promise.resolve(useAppStore.persist.rehydrate()).catch((err: unknown) => {
+  if (import.meta.env.DEV) console.error('[persist] rehydrate failed:', err);
+});
 
 // Start loading the COSING ingredient database immediately.
 // It loads asynchronously in the background — by the time the user

@@ -35,10 +35,8 @@ vi.mock('../utils/retry', () => ({
 }));
 
 import {
-  detectTextInImage,
   compressImage,
   analyzeTextThroughAPI,
-  analyzePhotoThroughAPI,
   fetchBarcodeProduct,
   askSpiritAssistant,
   fetchProgressEntries,
@@ -56,18 +54,9 @@ const mockProfile: import('../types').UserProfile = {
   concerns: [], allergies: [], pregnancy: false,
   strictMode: false,
   showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system',
-  notificationsEnabled: true, haptics: true,
+  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
   appLockEnabled: false, appLockPinHash: '',
 };
-
-describe('detectTextInImage', () => {
-  it('returns hasText=true stub', async () => {
-    const result = await detectTextInImage('data:image/png;base64,abc');
-    expect(result.hasText).toBe(true);
-    expect(result.wordCount).toBeGreaterThanOrEqual(5);
-  });
-});
 
 describe('compressImage', () => {
   it('resolves base64 string for a valid file', async () => {
@@ -88,12 +77,6 @@ describe('analyzeTextThroughAPI', () => {
   });
 });
 
-describe('analyzePhotoThroughAPI', () => {
-  it('throws local-only error', async () => {
-    await expect(analyzePhotoThroughAPI('base64', mockSubcategory, mockProfile)).rejects.toThrow('Photo analysis is handled locally');
-  });
-});
-
 describe('fetchBarcodeProduct', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
@@ -111,7 +94,7 @@ describe('fetchBarcodeProduct', () => {
       ok: false,
       status: 404,
     } as any);
-    await expect(fetchBarcodeProduct('000')).rejects.toThrow('404');
+    await expect(fetchBarcodeProduct('000')).rejects.toThrow('Product not found');
   });
 });
 
@@ -184,7 +167,7 @@ describe('Progress CRUD', () => {
         order: vi.fn().mockResolvedValue({ data: null, error: { message: 'db fail' } }),
       })),
     });
-    await expect(fetchProgressEntries()).rejects.toThrow('db fail');
+    await expect(fetchProgressEntries()).rejects.toThrow('Unable to load your progress');
   });
 
   it('createProgressEntry inserts and returns entry', async () => {
@@ -215,7 +198,7 @@ describe('deleteMyAccount', () => {
 
   it('throws if no session', async () => {
     (supabase.auth.getSession as any).mockResolvedValue({ data: { session: null } });
-    await expect(deleteMyAccount({})).rejects.toThrow('Not authenticated');
+    await expect(deleteMyAccount({})).rejects.toThrow('Please sign in to continue');
   });
 
   it('calls edge function and signs out', async () => {
@@ -235,7 +218,7 @@ describe('exportMyData', () => {
       }
       return { select: vi.fn().mockResolvedValue({ data: [], error: null }) };
     });
-    await expect(exportMyData()).rejects.toThrow('fail');
+    await expect(exportMyData()).rejects.toThrow('Unable to load your data');
   });
 
   it('exports data successfully', async () => {

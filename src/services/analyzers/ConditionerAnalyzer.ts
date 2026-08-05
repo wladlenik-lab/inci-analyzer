@@ -16,9 +16,12 @@
 
 import { Ingredient, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import { DetailedProductAnalysis, ProductVerdict, RedFlag } from "../../types/productAnalysis";
+import { normalizeIngredientName, hasNormalizedFunction } from "../../data/ingestRegistry";
+import { DetailedProductAnalysis, ProductVerdict, RedFlag, ProductDimension } from "../../types/productAnalysis";
 import { WeatherData } from "../../services/hair/weatherService";
 import { checkProductWeatherCompatibility } from "../../services/hair/dewPointService";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildHairVerdict, createHairScenario, createHairVerdictList, pickHairVerdictCopy, selectHairVerdictScenario } from "./hairVerdictBuilder";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -140,11 +143,6 @@ const FATTY_ALCOHOLS = [
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==========================================
 
-/** Нормализация имени ингредиента */
-function normalizeIngredientName(name: string): string {
-  return name.toLowerCase().trim();
-}
-
 /** Поиск ингредиентов по категории */
 function findIngredientsByCategory(
   ingredients: Ingredient[],
@@ -166,7 +164,7 @@ function findIngredientsByCategory(
     }
 
     // 2. Check by DB Hair Function
-    if (hairFunction && dbEntry?.hairFunctions?.includes(hairFunction)) {
+    if (hairFunction && hasNormalizedFunction(dbEntry?.hairFunctions, hairFunction)) {
       found.push({ name: ing.name, category: hairFunction, dbEntry });
       continue;
     }
@@ -178,8 +176,9 @@ function findIngredientsByCategory(
     }
 
     // 4. Check by name match (fallback)
+    const searchString = (ing.name + ' ' + (dbEntry?.aliases?.join(' ') || '')).toLowerCase();
     for (const catItem of categoryList) {
-      if (normalizedName.includes(catItem.toLowerCase())) {
+      if (searchString.includes(catItem.toLowerCase())) {
         found.push({ name: ing.name, category: catItem, dbEntry });
         break;
       }
@@ -656,87 +655,138 @@ function generateVerdict(
   overallScore: number,
   detanglingScore: number,
   moistureScore: number,
+  nourishmentScore: number,
+  repairScore: number,
   cationicSurfactants: Array<{ name: string }>,
+  humectants: Array<{ name: string }>,
   allSilicones: Array<{ name: string }>,
+  nonSolubleSilicones: Array<{ name: string }>,
   allOils: Array<{ name: string }>,
+  heavyOils: Array<{ name: string }>,
   proteins: Array<{ name: string }>,
+  proteinMoistureCategory: 'protein_heavy' | 'moisture_heavy' | 'balanced',
   profile: UserProfile,
   weatherData?: WeatherData
 ): ProductVerdict {
-  let category: string;
-  let oneLiner: string;
-  let detailedExplanation: string;
-  const bestFor: string[] = [];
-  const avoidIf: string[] = [];
-  
-  // Определение категории кондиционера
-  if (overallScore >= 85) {
-    category = 'Премиум кондиционер';
-  } else if (overallScore >= 70) {
-    category = 'Хороший кондиционер';
-  } else if (overallScore >= 50) {
-    category = 'Средний кондиционер';
-  } else {
-    category = 'Базовый кондиционер';
-  }
-  
-  // One-liner на основе сильных сторон
-  if (detanglingScore > 80 && moistureScore > 75) {
-    oneLiner = 'Отличный увлажняющий кондиционер с мощным распутыванием';
-  } else if (detanglingScore > 75) {
-    oneLiner = 'Хороший кондиционер для лёгкого расчёсывания';
-  } else if (moistureScore > 75) {
-    oneLiner = 'Увлажняющий кондиционер для сухих волос';
-  } else if (proteins.length > 0) {
-    oneLiner = 'Восстанавливающий кондиционер с протеинами';
-  } else {
-    oneLiner = 'Базовый кондиционер для ежедневного ухода';
-  }
-  
-  // Детальное объяснение
-  const parts: string[] = [];
-  
+  const weatherCompat = weatherData
+    ? checkProductWeatherCompatibility(
+        humectants.map(h => h.name),
+        weatherData.tempF,
+        weatherData.humidity
+      )
+    : null;
+  const hasWeatherMismatch = Boolean(weatherData && weatherCompat && !weatherCompat.isCompatible);
+  const hasHeavyBuildupRisk = nonSolubleSilicones.length > 0 || heavyOils.length > 0;
+
+  const bestFor = createHairVerdictList();
+  const avoidIf = createHairVerdictList();
+
+  const scenario = selectHairVerdictScenario([
+    createHairScenario(
+      repairScore >= 75 && proteins.length > 0,
+      {
+        category: 'Восстанавливающий кондиционер с протеиновой опорой',
+        oneLiner: 'Главная сила формулы — поддержка поврежденной длины и уплотнение полотна, а не просто базовое смягчение.',
+      }
+    ),
+    createHairScenario(
+      moistureScore >= 78 && proteinMoistureCategory === 'moisture_heavy',
+      pickHairVerdictCopy(
+        hasWeatherMismatch,
+        {
+          category: 'Увлажняющий кондиционер с климатическим ограничением',
+          oneLiner: 'Формула действительно увлажняющая, но текущая влажность может ослабить ожидаемый anti-frizz результат.',
+        },
+        {
+          category: 'Увлажняющий кондиционер для сухой длины',
+          oneLiner: 'Основная роль формулы — дать сухой длине влагу, мягкость и более эластичное полотно.',
+        }
+      )
+    ),
+    createHairScenario(
+      detanglingScore >= 80 && cationicSurfactants.length > 0,
+      {
+        category: allSilicones.length > 0
+          ? 'Сглаживающий кондиционер для распутывания'
+          : 'Кондиционер для распутывания и мягкости',
+        oneLiner: 'Формула сильнее всего раскрывается на slip, сглаживании и облегчении расчесывания.',
+      }
+    ),
+    createHairScenario(
+      nourishmentScore >= 75 && allOils.length > 0,
+      {
+        category: 'Питательный кондиционер для сухой и пористой длины',
+        oneLiner: 'Формула больше про питание и смягчение сухой длины, чем про легкий универсальный daily-conditioner.',
+      }
+    ),
+    createHairScenario(
+      proteins.length > 0,
+      {
+        category: 'Кондиционер с ограниченным repair-фокусом',
+        oneLiner: 'В формуле есть восстанавливающий вектор, но она не выглядит максимально сильным реконструирующим кондиционером.',
+      }
+    ),
+  ], {
+    category: overallScore >= 70
+      ? 'Сбалансированный кондиционер для регулярного ухода'
+      : 'Базовый кондиционер для ежедневного ухода',
+    oneLiner: 'Формула дает базовое кондиционирование и мягкость без узкой выраженной специализации.',
+  });
+
+  const parts = createHairVerdictList();
   if (cationicSurfactants.length > 0) {
-    parts.push(`Содержит ${cationicSurfactants.length} катионных ПАВ для распутывания.`);
+    parts.add(`Содержит ${cationicSurfactants.length} катионных ПАВ для распутывания.`);
+  } else {
+    parts.add('Для кондиционера это важное ограничение: выраженной кондиционирующей базы почти нет, поэтому сильного slip-эффекта ждать не стоит.');
   }
-  
+  if (humectants.length > 0) {
+    parts.add(`${humectants.length} увлажняющих компонента(ов) формируют moisture-слой.`);
+  }
   if (allSilicones.length > 0) {
-    parts.push(`${allSilicones.length} силиконов для гладкости.`);
+    parts.add(`${allSilicones.length} силикон(а/ов) работают на гладкость и анти-фризз эффект.`);
   }
-  
   if (allOils.length > 0) {
-    parts.push(`${allOils.length} масел для питания.`);
+    parts.add(`${allOils.length} масел поддерживают питание и смягчение длины.`);
   }
-  
   if (proteins.length > 0) {
-    parts.push(`${proteins.length} протеинов для восстановления.`);
+    parts.add(`${proteins.length} протеиновых компонента(ов) дают repair-направление.`);
   }
-  
-  detailedExplanation = parts.join(' ') || 'Базовая формула кондиционера.';
-  
-  // Best for
-  if (detanglingScore > 75) bestFor.push('Лёгкое расчёсывание');
-  if (moistureScore > 70) bestFor.push('Увлажнение');
-  if (proteins.length > 1) bestFor.push('Восстановление');
-  if (allOils.length > 2) bestFor.push('Питание');
-  
-  // Avoid if
-  if (profile.hairThickness === 'fine' && allOils.length > 2) {
-    avoidIf.push('Может утяжелять тонкие волосы');
+
+  if (repairScore < 75 && proteins.length > 0) {
+    parts.add('При этом белковая опора здесь умеренная, поэтому кондиционер не стоит переоценивать как полноценный интенсивный реконструктор.');
   }
-  if (profile.hairPorosity === 'low' && allOils.some(o => 
-    HEAVY_OILS.some(ho => o.name.toLowerCase().includes(ho.toLowerCase()))
-  )) {
-    avoidIf.push('Масла могут накапливаться на волосах с низкой пористостью');
+  if (hasWeatherMismatch) {
+    parts.add('Текущая погода частично конфликтует с humectant-профилем формулы, поэтому сейчас сглаживание и контроль пушистости будут слабее ожидаемого.');
   }
-  
-  return {
-    category,
-    oneLiner,
-    detailedExplanation,
-    bestFor: bestFor.length > 0 ? bestFor : ['Все типы волос'],
-    avoidIf
-  };
+  if (profile.hairPorosity === 'low' && heavyOils.length > 0) {
+    parts.add('Для низкой пористости это ограничение: тяжелые масла могут быстрее давать пленку и ощущение перегруза.');
+  }
+  if (profile.hairThickness === 'fine' && hasHeavyBuildupRisk) {
+    parts.add('Для тонких волос формула может оказаться тяжеловатой по ощущению и объему.');
+  }
+
+  bestFor
+    .addWhen(detanglingScore >= 75, 'Легкое расчесывание и slip')
+    .addWhen(moistureScore >= 70, 'Сухая и обезвоженная длина')
+    .addWhen(repairScore >= 75, 'Поврежденные волосы')
+    .addWhen(allOils.length > 0 && nourishmentScore >= 70, 'Смягчение и питание длины')
+    .addWhen(profile.hairPorosity === 'high' && (proteins.length > 0 || heavyOils.length > 0), 'Высокая пористость');
+
+  avoidIf
+    .addWhen(profile.hairThickness === 'fine' && hasHeavyBuildupRisk, 'Очень тонкие волосы без аккуратной дозировки')
+    .addWhen(profile.hairPorosity === 'low' && heavyOils.length > 0, 'Низкая пористость с быстрым buildup от тяжелых масел')
+    .addWhen(nonSolubleSilicones.length > 0, 'Строгий CG-метод')
+    .addWhen(proteins.length > 0 && repairScore < 75, 'Ожидание полноценного интенсивного repair-эффекта')
+    .addWhen(hasWeatherMismatch, 'Очень влажная или очень сухая погода без корректировки количества средства');
+
+  return buildHairVerdict({
+    scenario,
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: 'Базовая формула кондиционера.',
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+    defaultBestFor: ['Все типы волос'],
+  });
 }
 
 /** Генерация рекомендаций по использованию */
@@ -871,23 +921,29 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
   const redFlags = detectRedFlags(ingredients, dbMap, profile, input.weatherData);
   
   // 8. ОБЩАЯ ОЦЕНКА (взвешенное среднее)
-  const overallScore = Math.round(
-    (detanglingScore * 0.25) +
-    (moistureScore * 0.25) +
-    (nourishmentScore * 0.20) +
-    (repairScore * 0.15) +
-    (siliconeAnalysis.score * 0.15)
-  );
+  const { overallScore } = calculateScoreFromManifest('conditioner', 'default', [
+    { id: 'detangling', score: detanglingScore },
+    { id: 'moisture', score: moistureScore },
+    { id: 'nourishment', score: nourishmentScore },
+    { id: 'repair', score: repairScore },
+    { id: 'siliconeBalance', score: siliconeAnalysis.score }
+  ]);
   
   // 9. ГЕНЕРАЦИЯ ВЕРДИКТА
   const verdict = generateVerdict(
     overallScore,
     detanglingScore,
     moistureScore,
+    nourishmentScore,
+    repairScore,
     cationicSurfactants,
+    humectants,
     allSilicones,
+    nonSolubleSilicones,
     allOils,
+    heavyOils,
     proteins,
+    proteinMoistureAnalysis.category,
     profile,
     input.weatherData
   );

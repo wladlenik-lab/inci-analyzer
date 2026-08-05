@@ -96,7 +96,9 @@ export function ResultHeroCard() {
   return (
     <div
       className={clsx(
-        "mx-4 mt-4 rounded-[20px] bg-linear-to-b relative overflow-hidden",
+        // shrink-0: inside the flex-col scroll container, overflow-hidden resets
+        // the automatic minimum height to 0 and the card would collapse entirely.
+        "mx-4 mt-4 rounded-[20px] bg-linear-to-b relative overflow-hidden shrink-0",
         getScoreGradient(currentAnalysis.overallScore)
       )}
     >
@@ -111,17 +113,20 @@ export function ResultHeroCard() {
       )}
 
       <div className="p-5">
-        {/* Top row: goal badge + score label */}
+        {/* Top row: compact goal indicator (color + axis icon, no text —
+            the goal label lives once in the summary card) + score label */}
         <div className="flex items-center justify-between mb-2">
           {dominant ? (
             <div
+              role="img"
+              aria-label={dominant.labelRu}
+              title={dominant.labelRu}
               className={clsx(
-                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[12px] font-semibold shadow-sm",
+                "inline-flex items-center justify-center w-7 h-7 rounded-full border shadow-sm",
                 goalColor
               )}
             >
-              <GoalIcon size={13} />
-              <span>{dominant.labelRu}</span>
+              <GoalIcon size={14} />
             </div>
           ) : (
             <div className="w-1" />
@@ -166,33 +171,14 @@ export function ResultHeroCard() {
         {/* Verdict */}
         <div
           className={clsx(
-            "font-sans font-bold text-[16px] uppercase tracking-[0.5px] text-center mt-3",
+            "font-sans font-bold text-[18px] uppercase tracking-[0.5px] text-center mt-3",
             getVerdictColor(currentAnalysis.overallScore)
           )}
         >
           {resolveKey(currentAnalysis.algorithmVerdict)}
         </div>
 
-        {/* Smart explanation */}
-        {currentAnalysis.scoreExplanation && (
-          <p className="text-[13px] text-text-secondary text-center mt-2 leading-snug">
-            {currentAnalysis.scoreExplanation}
-          </p>
-        )}
-
-        {/* Archetype + one-liner */}
-        {archetypeLabel && (
-          <div className="mt-4 pt-3 border-t border-black/10 text-center">
-            <h3 className="font-serif text-[18px] font-semibold text-text-primary leading-tight">
-              {archetypeLabel}
-            </h3>
-            {oneLiner && (
-              <p className="text-[13px] text-text-secondary mt-1 leading-snug">
-                {oneLiner}
-              </p>
-            )}
-          </div>
-        )}
+        {/* Smart explanation - removed to reduce noise as it's in the summary now */}
       </div>
     </div>
   );

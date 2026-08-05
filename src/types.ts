@@ -163,6 +163,7 @@ export type SkinTypeFitAnalysis = {
   dry: SkinTypeScore;
   sensitive: SkinTypeScore;
   acne: SkinTypeScore;
+  confidence?: MetricConfidence;
 };
 
 export type ComedogenicAnalysis = {
@@ -170,6 +171,7 @@ export type ComedogenicAnalysis = {
   riskLevel: 'none' | 'low' | 'moderate' | 'high' | 'very_high';
   flaggedIngredients: { name: string; rating: number }[];
   summary: string;
+  confidence?: MetricConfidence;
 };
 
 export type UVFilterInfo = {
@@ -198,6 +200,7 @@ export type FungalAcneAnalysis = {
   isSafe: boolean;
   flaggedIngredients: { name: string; reason: string }[];
   summary: string;
+  confidence?: MetricConfidence;
 };
 
 export type EndocrineDisruptor = {
@@ -211,19 +214,95 @@ export type EndocrineAnalysis = {
   disruptors: EndocrineDisruptor[];
   severityScore: number; // 0-10
   summary: string;
+  confidence?: MetricConfidence;
 };
+
+export type EvidenceSource =
+  | 'database'
+  | 'declared_by_brand'
+  | 'inci_position_estimate'
+  | 'heuristic'
+  | 'unknown';
+
+export type ConfidenceLevel = 'high' | 'medium' | 'low';
+
+export type MetricConfidence = {
+  level: ConfidenceLevel;
+  source: EvidenceSource;
+  score: number; // 0-100 (e.g., percentage of recognized ingredients)
+  reason?: string;
+};
+
+export type ConcentrationThresholdVerdict =
+  | 'above_effective_threshold'
+  | 'possible_working_range'
+  | 'below_likely_threshold'
+  | 'insufficient_data';
 
 export type ParsedConcentration = {
   ingredient: string;
   rawValue: string;
   numericValue: number | null;
   unit: '%' | 'ppm' | 'mg/g' | 'unknown';
-  confidence: 'high' | 'medium' | 'low';
+  confidence: ConfidenceLevel;
+  source: EvidenceSource;
+  note?: string;
+};
+
+export type KeyActiveConcentration = {
+  name: string;
+  concentrationLabel: string;
+  source: EvidenceSource;
+  confidence: ConfidenceLevel;
+  verdict: ConcentrationThresholdVerdict;
+  note: string;
+  minEffectivePct: number | null;
+  estimatedPctValue: number | null;
+};
+
+export type ActiveSignalRole = 'core' | 'supportive' | 'weak' | 'trace';
+
+export type ActiveEvidenceSignal = {
+  name: string;
+  concentrationLabel: string;
+  source: EvidenceSource;
+  confidence: ConfidenceLevel;
+  verdict: ConcentrationThresholdVerdict;
+  note: string;
+  minEffectivePct: number | null;
+  estimatedPctValue: number | null;
+  overallEvidenceScore: number; // 0-32 ranked evidence score
+  categoryRelevanceScore: number; // 0-1
+  concentrationEvidenceScore: number; // 0-1
+  functionalEvidenceScore: number; // 0-1
+  prominenceScore: number; // 0-1
+  confidenceComponentScore: number; // 0-1
+  role: ActiveSignalRole;
+  tier: 'high' | 'medium' | 'low' | 'unsupported';
+  lowDoseActive: boolean;
+  dbBacked: boolean;
+  whyIncluded: string;
+  whyLimited?: string;
+};
+
+export type ActiveCoverageSummary = {
+  recognizedActives: number;
+  evidenceBackedActives: number;
+  workingRangeActives: number;
+  supportiveActives: number;
+  weakSignals: number;
+  coverageScore: number; // 0-100
+  coverageLabel: 'strong' | 'moderate' | 'limited' | 'minimal';
+  gaps: string[];
+  summary: string;
 };
 
 export type ConcentrationAnalysis = {
   detected: ParsedConcentration[];
-  keyActives: { name: string; estimatedPct: string; withinRange: boolean | null }[];
+  keyActives: KeyActiveConcentration[];
+  activeSignals?: ActiveEvidenceSignal[];
+  coverage?: ActiveCoverageSummary;
+  confidenceScore: number;
 };
 
 export type ProductCategory = 'cleanser' | 'serum' | 'moisturizer' | 'sunscreen' | 'toner' | 'mask' | 'exfoliant' | 'eye cream' | 'other';
@@ -300,6 +379,7 @@ export interface AnalysisResult {
   fungalAcne?: FungalAcneAnalysis;
   endocrine?: EndocrineAnalysis;
   concentrationAnalysis?: ConcentrationAnalysis;
+  analysisConfidence?: MetricConfidence;
   phConflicts?: any[];
   archetype?: any;
   productFit?: ProductTypeScore;
@@ -343,6 +423,10 @@ export interface AnalysisResult {
   
   /** Smart explanation for overall score */
   scoreExplanation: string;
+
+  pregnancySafety?: 'safe' | 'unsafe' | 'unknown';
+  pregnancyUnsafeIngredients?: string[];
+  pregnancyUnknownIngredients?: string[];
 }
 
 export interface RoutineComparisonResult {
@@ -446,11 +530,15 @@ export interface UserProfile {
   // Only ru/en translations are currently available
   language: "ru" | "en";
   theme: "light" | "dark" | "system";
-  notificationsEnabled: boolean;
   haptics?: boolean;
   appLockEnabled?: boolean;
   appLockPinHash?: string;
   appLockTimeoutMinutes?: 0 | 5 | 15;
+  /**
+   * Analysis Focus: 'balanced', 'anti-age', 'acne-prone', 'sensitive-skin'
+   * Affects scoring weights and highlighting.
+   */
+  analysisFocus?: 'balanced' | 'anti-age' | 'acne-prone' | 'sensitive-skin';
   /** Syncable cosmetic bag (Phase 1 migration) */
   cosmeticBag?: CosmeticBagItem[];
 }
@@ -563,12 +651,20 @@ export interface WeeklyScheduleEntry {
   notes?: string;
 }
 
-// Routine scenarios — separate routine folders, each with its own products
+// Routine scenarios — separate routine folders, each with its own products.
+// Phase 2: a scenario is also a "routine card" — it carries cosmetic goals,
+// manual slot overrides and the auto-assembly timestamp.
 export interface RoutineScenario {
   id: string;
   name: string;
   items: CosmeticBagItem[];
   createdAt: string;
+  /** Cosmetic goals the card is assembled for (empty = no goals yet). */
+  goals?: CosmeticGoal[];
+  /** Manual overrides: routine slot → CosmeticBagItem id. */
+  manualOverrides?: Record<string, string>;
+  /** ISO timestamp of the last auto-assembly run (undefined = never assembled). */
+  autoAssembledAt?: string;
 }
 
 // Usage tracking for progress

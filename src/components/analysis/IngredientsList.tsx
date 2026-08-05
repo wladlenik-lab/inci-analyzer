@@ -1,13 +1,53 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { clsx } from "clsx";
-import { CheckCircle2, AlertTriangle, XCircle, ChevronDown, Check, X, ExternalLink } from "lucide-react";
+import { CheckCircle2, AlertTriangle, XCircle, ChevronDown, Check, X, ExternalLink, Beaker, Droplets, FlaskConical, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import * as Select from '@radix-ui/react-select';
-import { useTranslation } from "../../i18n";
+import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from "../../i18n";
 import { useAppStore } from "../../store";
 import { findIngredientByName } from "../../services/ingredientDbService";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
+
+/** Infer ingredient role from available data. */
+function inferRole(ing: { position: number; functions: string[]; rating: string; concentration: string }): { label: string; color: string; icon: React.ReactNode } {
+  const fns = Array.isArray(ing.functions) ? ing.functions : [];
+  const hasActiveFunction = fns.some(f =>
+    /anti_aging|brightening|exfoliation|soothing|antioxidant|sun_protection|anti_acne|sebum_control/i.test(f)
+  );
+  const isPreservative = fns.some(f => /preservative|antimicrobial/i.test(f));
+  const isBase = ing.position <= 3 || fns.some(f => /solvent|emollient|humectant|viscosity/i.test(f));
+  const concStr = ing.concentration ? String(ing.concentration) : '';
+  const hasConcentration = concStr !== '' && concStr !== '-';
+
+  if (isPreservative) return { label: 'preservative', color: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400', icon: <Shield size={9} /> };
+  if (hasActiveFunction || (ing.rating === 'good' && hasConcentration && ing.position <= 10)) return { label: 'active', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300', icon: <Beaker size={9} /> };
+  if (isBase) return { label: 'base', color: 'bg-sky-50 text-sky-600 dark:bg-sky-950/30 dark:text-sky-300', icon: <Droplets size={9} /> };
+  return { label: 'supporting', color: 'bg-violet-50 text-violet-600 dark:bg-violet-950/30 dark:text-violet-300', icon: <FlaskConical size={9} /> };
+}
+
+/** Parse ppm from concentration string. */
+function parsePpm(concentration: string | number | undefined): string | null {
+  if (!concentration) return null;
+  const str = String(concentration);
+  const match = str.match(/(\d+(?:\.\d+)?)\s*ppm/i);
+  return match ? `${match[1]} ppm` : null;
+}
+
+/** Check if concentration looks like a working percentage. */
+function parseWorkingPct(concentration: string | number | undefined): number | null {
+  if (!concentration) return null;
+  const str = String(concentration);
+  const match = str.match(/(\d+(?:\.\d+)?)\s*%/);
+  return match ? parseFloat(match[1]) : null;
+}
+
+const ROLE_LABELS: Record<string, { ru: string; en: string }> = {
+  active: { ru: 'Актив', en: 'Active' },
+  supporting: { ru: 'Вспом.', en: 'Support' },
+  base: { ru: 'Основа', en: 'Base' },
+  preservative: { ru: 'Консерв.', en: 'Preserv.' },
+};
 
 export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?: boolean }) {
   const { currentAnalysis, profile } = useAppStore();
@@ -30,6 +70,20 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
       .then((entry) => setSelectedIngredient(entry))
       .finally(() => setLoadingDetail(false));
   }, [selectedIngredientName]);
+
+  // Build contributor set from product profile actions for highlighting
+  const contributorNames = useMemo(() => {
+    const names = new Set<string>();
+    const actions = currentAnalysis?.productProfile?.actions ?? [];
+    for (const action of actions) {
+      for (const c of action.contributors ?? []) {
+        names.add(c.toLowerCase());
+      }
+    }
+    return names;
+  }, [currentAnalysis?.productProfile?.actions]);
+
+  const lang = profile.language === 'en' ? 'en' : 'ru';
 
   if (!currentAnalysis) return null;
 
@@ -143,13 +197,23 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
             </div>
 
             <div className="space-y-1.5">
-              {filteredIngredients.map((ing, idx) => (
+              {filteredIngredients.map((ing, idx) => {
+                const role = inferRole(ing);
+                const isContributor = contributorNames.has(ing.name.toLowerCase());
+                const ppm = parsePpm(ing.concentration);
+                const pct = parseWorkingPct(ing.concentration);
+                const concStr = ing.concentration ? String(ing.concentration) : '';
+                const hasConc = concStr !== '' && concStr !== '-';
+
+                return (
                 <div
                   key={idx}
                   onClick={() => setSelectedIngredientName(ing.name)}
                   className={clsx(
-                    "rounded-xl p-3 border-l-[3px] flex flex-col cursor-pointer active:opacity-90",
-                    ing.rating === "good"
+                    "rounded-xl p-3 border-l-[3px] flex flex-col cursor-pointer active:opacity-90 transition-all",
+                    isContributor
+                      ? "bg-primary/5 border-l-primary ring-1 ring-primary/10"
+                      : ing.rating === "good"
                       ? "bg-status-good-light border-status-good"
                       : ing.rating === "warning"
                       ? "bg-status-warning-light border-status-warning"
@@ -159,10 +223,10 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center flex-1">
+                    <div className="flex items-center flex-1 min-w-0">
                       <div
                         className={clsx(
-                          "w-2 h-2 rounded-full mr-2",
+                          "w-2 h-2 rounded-full mr-2 shrink-0",
                           ing.rating === "good"
                             ? "bg-status-good"
                             : ing.rating === "warning"
@@ -175,10 +239,24 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                       <span className="font-sans font-semibold text-[14px] text-text-primary truncate">
                         {ing.name}
                       </span>
+                      {isContributor && (
+                        <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-bold shrink-0">
+                          ★
+                        </span>
+                      )}
                     </div>
-                    <span className="font-sans text-[12px] text-[#999999] ml-2">
-                      #{ing.position}
-                    </span>
+                    <div className="flex items-center gap-1.5 ml-2 shrink-0">
+                      <span className={clsx(
+                        "font-sans text-[10px] px-1.5 py-0.5 rounded-full font-medium inline-flex items-center gap-0.5",
+                        role.color
+                      )}>
+                        {role.icon}
+                        {ROLE_LABELS[role.label]?.[lang] || role.label}
+                      </span>
+                      <span className="font-sans text-[11px] text-[#999999]">
+                        #{ing.position}
+                      </span>
+                    </div>
                   </div>
                   {profile.language === "ru"
                     ? ing.russianName && (
@@ -191,18 +269,39 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                           {ing.englishName}
                         </div>
                       )}
+
+                  {/* Concentration display - prominent when available */}
+                  {hasConc && (
+                    <div className="mt-1.5 ml-4 flex items-center gap-1.5">
+                      <span className={clsx(
+                        "font-sans text-[12px] font-bold px-2 py-0.5 rounded-md",
+                        pct !== null && pct >= 1
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
+                          : pct !== null
+                            ? "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
+                            : ppm
+                              ? "bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300"
+                              : "bg-surface-secondary text-text-secondary"
+                      )}>
+                        {ppm || concStr}
+                      </span>
+                      {pct !== null && ppm && (
+                        <span className="font-sans text-[10px] text-blue-600 dark:text-blue-400">
+                          ({ppm})
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   <div className="flex flex-wrap gap-1.5 mt-2 ml-4">
-                    {ing.functions.map((f) => (
+                    {(Array.isArray(ing.functions) ? ing.functions : []).map((f) => (
                       <span
                         key={f}
                         className="bg-primary/10 text-primary font-sans text-[11px] px-2 py-0.5 rounded-md"
                       >
-                        {f}
+                        {ingredientFunctionLabel(profile.language, f)}
                       </span>
                     ))}
-                    <span className="bg-surface text-text-secondary font-sans text-[11px] px-2 py-0.5 rounded-md border border-border-main">
-                      {ing.concentration}
-                    </span>
                     {ing.isMarketing && (
                       <span className="bg-status-danger-light text-status-danger font-sans text-[11px] px-2 py-0.5 rounded-md">
                         {t("result.marketingDose")}
@@ -210,7 +309,8 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </motion.div>
         )}
@@ -239,7 +339,9 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                     {selectedIngredientName}
                   </h3>
                   <p className="font-sans text-[12px] text-text-tertiary mt-1">
-                    {selectedIngredient?.category || "ingredient"}
+                    {selectedIngredient?.category
+                      ? ingredientCategoryLabel(profile.language, selectedIngredient.category)
+                      : t("ingredient.categoryUnknown") || "Ингредиент"}
                   </p>
                 </div>
                 <button
@@ -295,7 +397,15 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                         ? String(t("cosmeticBag.ingredientDetail.comedogenicValue")).replace("{{value}}", String(selectedIngredient.comedogenic))
                         : t("cosmeticBag.ingredientDetail.comedogenicUnknown")}
                     </span>
-                    <span className={`px-2 py-1 rounded-md text-[12px] font-sans ${selectedIngredient.pregnancySafe ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
+                    <span
+                      className={`px-2 py-1 rounded-md text-[12px] font-sans ${
+                        selectedIngredient.pregnancySafe === true
+                          ? "bg-green-50 text-green-700"
+                          : selectedIngredient.pregnancySafe === false
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-surface-secondary text-text-secondary"
+                      }`}
+                    >
                       {t("cosmeticBag.ingredientDetail.pregnancy")}:{" "}
                       {selectedIngredient.pregnancySafe === true
                         ? t("cosmeticBag.ingredientDetail.pregnancySafe")
@@ -311,7 +421,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                       <div className="flex flex-wrap gap-1.5">
                         {selectedIngredient.functions.map((f) => (
                           <span key={f} className="bg-primary/10 text-primary font-sans text-[11px] px-2 py-0.5 rounded-md">
-                            {f}
+                            {ingredientFunctionLabel(profile.language, f)}
                           </span>
                         ))}
                       </div>

@@ -68,8 +68,7 @@ const profile: UserProfile = {
   scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system',
-  notificationsEnabled: true, haptics: true,
+  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
   appLockEnabled: false, appLockPinHash: '',
 };
 

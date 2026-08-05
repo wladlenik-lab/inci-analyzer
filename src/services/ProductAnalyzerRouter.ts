@@ -6,38 +6,67 @@
  * пока не реализованы все специфичные анализаторы.
  */
 
+import { buildComedogenicAnalysis, buildSkinTypeFitAnalysis, buildEndocrineAnalysis, buildFungalAcneAnalysis } from "./unifiedAnalysis";
 import { Ingredient, UserProfile, Subcategory, AnalysisResult, ProductAction } from "../types";
 import { computeProductActions } from "./productActions";
 import { buildUVAnalysis } from "./uvAnalysis";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
 import { analyzeSerum, SerumAnalysisInput, analyzeRetinol, RetinolAnalysisInput, analyzeExfoliant, ExfoliantAnalysisInput, analyzeSPF, SPFAnalysisInput, analyzeCleanser, CleanserAnalysisInput, analyzeEyeCream, EyeCreamAnalysisInput, analyzeToner, TonerAnalysisInput, analyzeFaceOil, FaceOilAnalysisInput, analyzeSpotTreatment, SpotTreatmentAnalysisInput, analyzeMask, MaskAnalysisInput, analyzeCream, CreamAnalysisInput, analyzeEssence, EssenceAnalysisInput, analyzeShampoo, ShampooAnalysisInput, analyzeConditioner, ConditionerAnalysisInput, analyzeHairMask, HairMaskAnalysisInput, analyzeHairOil, HairOilAnalysisInput, analyzeHairSerum, HairSerumAnalysisInput, analyzeLeaveIn, LeaveInAnalysisInput, analyzeScalpCare, ScalpCareAnalysisInput, analyzeHairSPF, HairSPFAnalysisInput, analyzeStyling, StylingAnalysisInput, analyzeScalpScrub, ScalpScrubAnalysisInput } from "./analyzers";
 import { analyzeProductLocally } from "./localAnalysisService";
-import { normalizeInci, extractConcentration, parseDeclaredConcentration } from "../utils/inciParser";
+import { normalizeInci, extractConcentration, splitInci, stripInciHeader } from "../utils/inciParser";
 import { resolveIngredientsByNames } from "./ingredientDbService";
 import { getCurrentWeatherData } from "./hair/weatherService";
 import { buildHairPhase5Extras, isHairProductType } from "./hair";
 import type { WeatherData } from "./hair/weatherService";
-import { estimateConcentrationByPosition } from "./concentrationService";
+import { buildConcentrationAnalysis } from "./concentrationService";
+import { getProAnalysis } from "./proAnalysisService";
 import { checkPHConflicts } from "./phService";
 import { determineProductArchetype } from "./productArchetypeService";
+import { buildAnalysisConfidence } from "./analysisConfidence";
 import { isCosingLoaded, loadCosingData } from "./cosingLoader";
+import { normalizeIngredientFunctions } from "../data/ingestRegistry";
+import { applyEvidenceAwareScoreCalibration, getFlashVerdictForScore, getScoreExplanationForBand } from "./scoring/calibration";
+import { computeUniversalOverallScore } from "./scoring/universalScore";
+import { assembleProductProfile } from "./productProfileAssembly";
+import { applyProfileContextToAnalysis, type ProfileAnalysisContext } from "./profileContextAnalysis";
+import type { DetailedProductAnalysis } from "../types/productAnalysis";
+
+import { normalizeCategory, normalizeIngredientName as cleanName } from "../data/ingestRegistry";
+import { classifyProductPregnancySafety } from "./pregnancySafety";
+import { useTranslation, Language } from "../i18n";
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
-// Локальная копия cleanName
-function cleanName(name: string): string {
-  return name
-    .replace(/\([^)]*\)/g, "")
-    .replace(/\d+[\.,]?\d*\s*%/g, "")
-    .replace(/\*$/, "")
-    .trim()
-    .toLowerCase();
+function getFormulaAxisLabel(category: string): string {
+  switch (category) {
+    case 'active_backbone': return 'активное ядро';
+    case 'support_system': return 'система поддержки';
+    case 'tolerance': return 'переносимость';
+    case 'delivery': return 'система доставки';
+    default: return 'архитектура формулы';
+  }
+}
+
+function getCoverageLabel(label: string | undefined): string {
+  switch (label) {
+    case 'strong': return 'сильным';
+    case 'moderate': return 'умеренным';
+    case 'limited': return 'ограниченным';
+    case 'minimal': return 'минимальным';
+    default: return 'неполным';
+  }
 }
 
 interface AnalyzeProductInput {
   rawComposition: string;
   productType: Subcategory;
   profile: UserProfile;
+  /**
+   * Опциональный профильный контекст (pregnancy / analysisFocus / strictMode /
+   * allergies / sensitivity). Без него поведение полностью идентично старому —
+   * специализированные анализаторы получают только profile, как и раньше.
+   */
+  profileContext?: ProfileAnalysisContext;
 }
 
 /**
@@ -48,7 +77,7 @@ interface AnalyzeProductInput {
 export async function analyzeProductWithRouter(
   input: AnalyzeProductInput
 ): Promise<AnalysisResult> {
-  const { rawComposition, productType, profile } = input;
+  const { rawComposition, productType, profile, profileContext } = input;
   
   // Ensure COSING ingredient database is loaded before resolving
   if (!isCosingLoaded()) {
@@ -57,11 +86,14 @@ export async function analyzeProductWithRouter(
 
   // Парсим состав
   const rawNames = normalizeInci(rawComposition);
-  const totalCount = rawNames.length;
-  const originalTokens = rawComposition
-    .split(/[,;\n]/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 2);
+  // ВАЖНО: используем тот же «умный» сплит, что и normalizeInci (понимает
+  // «30,000 ppm», «1,2-Hexanediol», скобки), чтобы индексы rawNames и
+  // originalTokens совпадали 1:1 для extractConcentration / isMarketing.
+  // Ф4: фильтруем originalTokens тем же предикатом, что и normalizeInci
+  // (выбрасываем токены, чья нормализованная форма ≤ 2 символов, напр. «(Aqua)» → «»),
+  // иначе индексы rawNames и originalTokens рассинхронизируются.
+  const originalTokens = splitInci(stripInciHeader(rawComposition).replace(/[•·]+/g, ','))
+    .filter((token) => cleanName(token).length > 2);
   
   // Разрешаем ингредиенты
   const dbMap = await resolveIngredientsByNames(rawNames.map(cleanName));
@@ -85,8 +117,14 @@ export async function analyzeProductWithRouter(
       name: entry?.name || name.trim(),
       russianName: name.trim(),
       rating: entry?.rating || "unknown",
-      functions: entry?.functions || [],
-      concentration: extractConcentration(originalTokens[idx] ?? name) || entry?.typicalConcentration || "",
+      functions: normalizeIngredientFunctions(entry?.functions || []),
+      // Keep only product-declared concentrations here.
+      // Typical DB ranges are knowledge metadata, not evidence from this formula.
+      // Исключение — режим без profileContext: поведение должно быть идентично
+      // pre-change, где typicalConcentration использовалась как fallback.
+      concentration:
+        extractConcentration(originalTokens[idx] ?? name) ||
+        (profileContext === undefined ? entry?.typicalConcentration || "" : ""),
       isMarketing,
       position: idx,
     };
@@ -96,24 +134,30 @@ export async function analyzeProductWithRouter(
   //  PHASE 4 IMPROVEMENTS (Concentration, pH, Archetype)
   // ═══════════════════════════════════════════════════════════════
   
-  const estimatedConcentrations = estimateConcentrationByPosition(ingredients, totalCount);
   const phConflicts = checkPHConflicts(ingredients, dbMap);
   const archetype = determineProductArchetype(productType.id, ingredients, dbMap, cleanName, productType.title);
+  const concentrationAnalysis = buildConcentrationAnalysis(
+    ingredients,
+    originalTokens,
+    dbMap,
+    cleanName,
+    productType.id,
+  );
   
   // ═══════════════════════════════════════════════════════════════
   //  РОУТИНГ ПО ТИПУ ПРОДУКТА (Phase 2+ архитектура)
   // ═══════════════════════════════════════════════════════════════
   
-  const typeId = productType.id.toLowerCase();
+  const typeId = normalizeCategory(productType.id);
 
   // Получаем текущие погодные данные для dew point анализа (async)
-  const weatherData = await getCurrentWeatherData();
+  const weatherData = await getCurrentWeatherData(); // кэш внутри weatherService (in-memory ~1ч + localStorage) — повторных запросов к Open-Meteo нет
   
   // Проверяем, есть ли специфичный анализатор для этого типа (Phase 3+ expands this list)
-  const hasSpecializedAnalyzer = ['serum', 'retinol', 'exfoliant', 'spf', 'cleanser', 'eye_cream', 'toner', 'face_oil', 'spot_treatment', 'mask', 'cream', 'essence', 'ampoule', 'face-wash', 'moisturizer', 'shampoo', 'conditioner', 'hair_mask', 'hair_oil', 'hair_serum', 'leave_in', 'scalp_care', 'hair_spf', 'styling', 'scalp_scrub'].includes(typeId);
+  const hasSpecializedAnalyzer = ['serum', 'retinol', 'exfoliant', 'spf', 'cleanser', 'eye_cream', 'toner', 'face_oil', 'spot_treatment', 'mask', 'cream', 'essence', 'shampoo', 'conditioner', 'hair_mask', 'hair_oil', 'hair_serum', 'leave_in', 'scalp_care', 'hair_spf', 'styling', 'scalp_scrub'].includes(typeId);
   
   if (hasSpecializedAnalyzer) {
-    let detailedAnalysis: any;
+    let detailedAnalysis: DetailedProductAnalysis | null = null;
     
     switch (typeId) {
       case 'serum': {
@@ -122,6 +166,7 @@ export async function analyzeProductWithRouter(
           dbMap,
           profile,
           productName: productType.title,
+          concentrationAnalysis,
         };
         detailedAnalysis = analyzeSerum(serumInput);
         break;
@@ -144,6 +189,7 @@ export async function analyzeProductWithRouter(
           dbMap,
           profile,
           productName: productType.title,
+          concentrationAnalysis,
         };
         detailedAnalysis = analyzeExfoliant(exfoliantInput);
         break;
@@ -237,8 +283,7 @@ export async function analyzeProductWithRouter(
         break;
       }
       
-      case 'essence':
-      case 'ampoule': {
+      case 'essence': {
         const essenceInput: EssenceAnalysisInput = {
           ingredients,
           dbMap,
@@ -248,29 +293,7 @@ export async function analyzeProductWithRouter(
         detailedAnalysis = analyzeEssence(essenceInput);
         break;
       }
-      
-      case 'face-wash': {
-        const faceWashInput: CleanserAnalysisInput = {
-          ingredients,
-          dbMap,
-          profile,
-          productName: productType.title,
-        };
-        detailedAnalysis = analyzeCleanser(faceWashInput);
-        break;
-      }
-      
-      case 'moisturizer': {
-        const moisturizerInput: CreamAnalysisInput = {
-          ingredients,
-          dbMap,
-          profile,
-          productName: productType.title,
-        };
-        detailedAnalysis = analyzeCream(moisturizerInput);
-        break;
-      }
-      
+
       // ═══════════════════════════════════════════════════════════════
       //  HAIR CARE ANALYZERS — Phase 4
       // ═══════════════════════════════════════════════════════════════
@@ -388,40 +411,45 @@ export async function analyzeProductWithRouter(
       }
     }
 
+    if (!detailedAnalysis) {
+      throw new Error(`Specialized analyzer not configured for type: ${typeId}`);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  УНИФИКАЦИЯ СКОРИНГА (Блок 2): один INCI → один балл.
+    //  Типоспецифичные dimension-баллы остаются информационными
+    //  (scoreBreakdown/scales/warnings/keyFindings не трогаются),
+    //  а overallScore считается единым типонезависимым скорером —
+    //  одинаково для legacy-ветки и для режима с profileContext.
+    // ═══════════════════════════════════════════════════════════════
+    detailedAnalysis.overallScore = computeUniversalOverallScore(ingredients, dbMap, {
+      declaredConcentrations: originalTokens.map((token) => extractConcentration(token) || null),
+    });
+
+    // Wash-off discount: beneficial ingredients in rinse-off products
+    // (cleansers, shampoos) wash off the skin, so their contribution is
+    // overstated by the type-independent universal score.
+    const WASH_OFF_TYPES = new Set(['cleanser', 'shampoo']);
+    const PARTIAL_WASH_OFF_TYPES = new Set(['mask', 'conditioner']);
+    if (WASH_OFF_TYPES.has(typeId)) {
+      // 18% flat discount for rinse-off products
+      detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.82));
+    } else if (PARTIAL_WASH_OFF_TYPES.has(typeId)) {
+      // 10% discount for semi-rinse-off products
+      detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.90));
+    }
+
     if (detailedAnalysis) {
       // Enrich with Phase 4 data
       detailedAnalysis.phConflicts = phConflicts;
       detailedAnalysis.archetype = archetype;
-      detailedAnalysis.concentrationAnalysis = {
-        detected: ingredients
-          .filter(ing => ing.concentration && ing.concentration.length > 0)
-          .map(ing => {
-            const declared = parseDeclaredConcentration(ing.concentration);
-            const unit = ing.concentration.toLowerCase().endsWith('ppm') ? 'ppm' as const : '%' as const;
-            return {
-              ingredient: ing.name,
-              rawValue: ing.concentration,
-              numericValue: declared,
-              unit,
-              confidence: 'high' as const,
-            };
-          }),
-        keyActives: estimatedConcentrations
-          .filter(ec => {
-            const db = dbMap.get(cleanName(ec.ingredient));
-            // Include if: declared concentration present, OR top-5 position, OR active with known minEffective
-            return ec.confidence === 'high' || ec.position < 5 || (db?.category === 'active' && db.minEffectivePct !== null);
-          })
-          .map(ec => {
-            const db = dbMap.get(cleanName(ec.ingredient));
-            const minEffective = db?.minEffectivePct ?? null;
-            return {
-              name: ec.ingredient,
-              estimatedPct: ec.range,
-              withinRange: minEffective !== null ? ec.estimatedPct >= minEffective : null,
-            };
-          })
-      };
+      detailedAnalysis.concentrationAnalysis = concentrationAnalysis;
+      
+      // Add unified analyses
+      detailedAnalysis.comedogenicAnalysis = buildComedogenicAnalysis(ingredients, dbMap);
+      detailedAnalysis.skinTypeFit = buildSkinTypeFitAnalysis(ingredients, dbMap);
+      detailedAnalysis.endocrine = buildEndocrineAnalysis(ingredients, dbMap);
+      detailedAnalysis.fungalAcne = buildFungalAcneAnalysis(ingredients, dbMap);
 
       // Add pH conflicts to redFlags if not already present
       phConflicts.forEach(conflict => {
@@ -434,7 +462,31 @@ export async function analyzeProductWithRouter(
         });
       });
 
-      return convertToLegacyResult(detailedAnalysis, ingredients, productType, rawComposition, dbMap, profile, weatherData ?? undefined);
+      // Профильный контекст (беременность / analysisFocus / strictMode /
+      // аллергии) применяется централизованно ДО калибровки scores,
+      // дополняя — а не дублируя — pregnancy-логику самих анализаторов.
+      const contextOutcome = profileContext
+        ? applyProfileContextToAnalysis(detailedAnalysis, profileContext, {
+            ingredients,
+            dbMap,
+            cleanNameFn: cleanName,
+            productTypeId: typeId,
+            concentrationAnalysis,
+          })
+        : undefined;
+
+      const legacyResult = convertToLegacyResult(detailedAnalysis, ingredients, productType, rawComposition, dbMap, profile, weatherData ?? undefined, profileContext);
+
+      // Ф3а: классифицируем беременность ВСЕГДА — без флага чип не должен
+      // показывать глухое «Нет данных». Штрафы/redFlags остаются условными
+      // от context.pregnancy внутри applyProfileContextToAnalysis.
+      const pregnancyOutcome =
+        contextOutcome?.pregnancy ?? classifyProductPregnancySafety(ingredients, dbMap, cleanName);
+      legacyResult.pregnancySafety = pregnancyOutcome.status;
+      legacyResult.pregnancyUnsafeIngredients = pregnancyOutcome.unsafe;
+      legacyResult.pregnancyUnknownIngredients = pregnancyOutcome.unknown;
+
+      return legacyResult;
     }
   }
   
@@ -458,8 +510,16 @@ function convertToLegacyResult(
   rawComposition: string,
   dbMap?: Map<string, IngredientDBEntry>,
   profile?: UserProfile,
-  weatherData?: WeatherData
+  weatherData?: WeatherData,
+  profileContext?: ProfileAnalysisContext
 ): AnalysisResult {
+  // Обещание ревью-фикса: БЕЗ profileContext вывод идентичен pre-change —
+  // без evidence-aware калибровки, со старыми порогами вердикта и legacy
+  // структурой scoreBreakdown/actions (fallback typicalConcentration —
+  // в analyzeProductWithRouter).
+  const isLegacyMode = profileContext === undefined;
+  const legacyFlashVerdict = (detailed.overallScore > 75 ? "Хороший продукт" :
+                    detailed.overallScore > 50 ? "Средний продукт" : "Требует внимания") as "Хороший продукт" | "Средний продукт" | "Требует внимания";
   // Преобразуем dimensions в scales (propagate adaptive weight)
   const scales = detailed.dimensions.map(dim => ({
     id: dim.id,
@@ -562,11 +622,11 @@ function convertToLegacyResult(
     const criticalFlag = detailed.redFlags.find(f => f.severity === 'critical');
     
     if (detailed.overallScore > 80) {
-      aiConclusion = `Отличный продукт на основе ${topActives}. Состав сбалансирован и не содержит агрессивных компонентов. Рекомендуем для вашего типа кожи.`;
+      aiConclusion = `Состав выглядит сильным: в формуле заметны ${topActives}. По текущим данным продукт выглядит хорошо собранным, но итог зависит от реальных концентраций и индивидуальной реакции кожи.`;
     } else if (detailed.overallScore > 50) {
-      aiConclusion = `Базовый продукт с ${topActives}. ${criticalFlag ? 'Обратите внимание на ' + criticalFlag.message + '.' : 'В целом безопасен, но не содержит высокой концентрации активов.'}`;
+      aiConclusion = `Базовый продукт с ${topActives}. ${criticalFlag ? 'Есть фактор риска: ' + criticalFlag.message + '.' : 'Состав выглядит рабочим, но без явных признаков особенно высокой эффективности.'}`;
     } else {
-      aiConclusion = `Продукт требует осторожности. Обнаружены критические нюансы: ${detailed.redFlags.map(f => f.message).slice(0, 2).join(' и ')}. Попробуйте поискать более мягкую альтернативу.`;
+      aiConclusion = `Продукт требует осторожности. Обнаружены заметные нюансы: ${detailed.redFlags.map(f => f.message).slice(0, 2).join(' и ')}. Оценка основана на составе и может быть ограниченно надежной при неполных данных о концентрациях.`;
     }
   }
 
@@ -574,8 +634,9 @@ function convertToLegacyResult(
   const dbMatches = ingredients.map(i => dbMap?.get(cleanName(i.russianName ?? i.name)) || dbMap?.get(cleanName(i.name)) || null);
 
   const structuredReport = {
-    flash_verdict: detailed.overallScore > 75 ? "Хороший продукт" : 
-                    detailed.overallScore > 50 ? "Средний продукт" : "Требует внимания" as "Хороший продукт" | "Средний продукт" | "Требует внимания",
+    flash_verdict: isLegacyMode
+      ? legacyFlashVerdict
+      : getFlashVerdictForScore(detailed.overallScore),
     findings: detailed.redFlags.map(flag => ({
       icon: (flag.severity === 'critical' ? '❌' : flag.severity === 'warning' ? '⚠️' : '💡') as "❌" | "⚠️" | "💡" | "✅",
       name: flag.message || '',
@@ -649,18 +710,137 @@ function convertToLegacyResult(
 
   // Build weighted product actions via the shared single-source-of-truth helper
   // (fixes the previous barrier_repair / uv_protection key mismatch).
-  const computedActions: ProductAction[] = dbMap
-    ? computeProductActions(ingredients, dbMap, cleanName)
-    : [];
+  const computedActions: ProductAction[] = !dbMap
+    ? []
+    : isLegacyMode
+      // pre-change: 3-арг вызов без hair-флага и activeSignals
+      ? computeProductActions(ingredients, dbMap, cleanName)
+      : computeProductActions(
+          ingredients,
+          dbMap,
+          cleanName,
+          isHairProductType(productType.id),
+          detailed.concentrationAnalysis?.activeSignals,
+        );
 
-  return {
+  // Calculate product-level comedogenic index and risk for compatibility
+  let comedogenicIndex: number = 0;
+  let comedogenicRisk: "none" | "low" | "moderate" | "high" | "very_high" = "none";
+  if (detailed.comedogenicAnalysis) {
+    comedogenicIndex = detailed.comedogenicAnalysis.productIndex;
+    comedogenicRisk = detailed.comedogenicAnalysis.riskLevel;
+  } else if (dbMap) {
+    // Fallback to legacy calculation
+    let totalWeight = 0;
+    let maxWeight = 0;
+    for (const ing of ingredients.slice(0, 10)) {
+      const db = dbMap.get(cleanName(ing.name));
+      if (!db || db.comedogenic === null || db.comedogenic === undefined) continue;
+      const positionWeight = ing.position < 3 ? 3 : ing.position < 6 ? 2 : 1;
+      totalWeight += db.comedogenic * positionWeight;
+      maxWeight += 5 * positionWeight;
+    }
+    comedogenicIndex = maxWeight > 0 ? Math.round((totalWeight / maxWeight) * 5 * 10) / 10 : 0;
+    if (comedogenicIndex <= 1) comedogenicRisk = "none";
+    else if (comedogenicIndex <= 2) comedogenicRisk = "low";
+    else if (comedogenicIndex <= 3) comedogenicRisk = "moderate";
+    else if (comedogenicIndex <= 4) comedogenicRisk = "high";
+    else comedogenicRisk = "very_high";
+  }
+
+  const analysisConfidence = buildAnalysisConfidence(
+    ingredients,
+    dbMap ?? new Map<string, IngredientDBEntry>(),
+    detailed.concentrationAnalysis,
+  );
+  
+  const calibratedScore = isLegacyMode
+    ? null
+    : applyEvidenceAwareScoreCalibration(
+        detailed.overallScore,
+        analysisConfidence,
+        productType.id,
+      );
+  // pre-change: Math.round(score / 10) без какой-либо калибровки
+  const finalTenPointScore = calibratedScore
+    ? Math.max(0, Math.min(10, Math.round(calibratedScore.score / 10)))
+    : Math.round(detailed.overallScore / 10);
+  structuredReport.flash_verdict = calibratedScore
+    ? getFlashVerdictForScore(calibratedScore.score)
+    : legacyFlashVerdict;
+
+  // Calculate score explanation
+  const badCount = ingredients.filter(i => i.rating === 'bad').length;
+  const goodCount = ingredients.filter(i => i.rating === 'good').length;
+  const validScore = finalTenPointScore;
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- useTranslation is a pure translator factory here, not a real React hook
+  const { t: translateText } = useTranslation((profile?.language ?? 'ru') as Language);
+  // Ф9: короткая одноцелевая формула с declared-концентрацией и сильным
+  // доминирующим аксисом — не «плохая», а целенаправленное рабочее средство
+  // (та же логика, что в legacy-ветке localAnalysisService).
+  const dominantAction = computedActions[0];
+  const isFocusedWorkingFormula =
+    (detailed.concentrationAnalysis?.activeSignals ?? []).some((signal) => signal.source === 'declared_by_brand') &&
+    (dominantAction?.weight ?? 0) >= 2;
+  let scoreExplanation: string;
+  if (isFocusedWorkingFormula && validScore < 5 && dominantAction?.labelRu) {
+    scoreExplanation = translateText('scoreExplanation.workingFormulaForGoal', { goal: dominantAction.labelRu });
+  } else {
+    scoreExplanation = getScoreExplanationForBand(validScore, 'ten_point');
+    if (validScore >= 8) {
+      scoreExplanation += ` В составе ${goodCount} полезных компонентов, но финальный эффект все равно зависит от реальных концентраций и переносимости.`;
+    } else if (validScore >= 4) {
+      scoreExplanation += ` Сейчас видно ${badCount} проблемных или спорных моментов, которые ограничивают итоговую оценку.`;
+    } else {
+      scoreExplanation += ` Формула выглядит рискованной: проблемных компонентов найдено ${badCount}.`;
+    }
+  }
+  if (calibratedScore?.note) {
+    scoreExplanation += ` ${calibratedScore.note}`;
+  }
+
+  const overallBreakdownItem = {
+    id: "overall",
+    title: "Общая оценка",
+    score: validScore,
+    impact: validScore >= 7 ? "positive" : validScore >= 4 ? "mixed" : "negative",
+    summary: scoreExplanation,
+    weight: 1,
+  } as const;
+
+  const dimensionBreakdownItems = scales.map(s => {
+    const hasConflict = detailed.redFlags.some(f => f.id.includes('conflict') || f.id.includes('incompatible'));
+    let impact: 'positive' | 'mixed' | 'negative';
+    if (s.id === 'actives_compatibility' && hasConflict) {
+      impact = 'negative';
+    } else if (s.score < 4) {
+      impact = 'negative';
+    } else if (s.score < 7) {
+      impact = 'mixed';
+    } else {
+      impact = 'positive';
+    }
+
+    return {
+      id: s.id,
+      title: s.name,
+      score: s.score,
+      impact,
+      summary: s.description,
+      weight: s.weight,
+    };
+  });
+
+  const result: AnalysisResult = {
     id: crypto.randomUUID(),
     date: new Date().toISOString(),
     productType: productType.id,
     productTypeRu: productType.title,
     rawComposition,
-    overallScore: Math.round(detailed.overallScore / 10), // 0-100 → 0-10
-    algorithmVerdict: structuredReport.flash_verdict,
+    overallScore: finalTenPointScore, // 0-100 → 0-10
+    algorithmVerdict: calibratedScore
+      ? getFlashVerdictForScore(calibratedScore.score)
+      : legacyFlashVerdict,
     ingredients,
     scales,
     comedogenic,
@@ -671,29 +851,8 @@ function convertToLegacyResult(
     marketingIngredients: ingredients.filter(i => i.isMarketing).map(i => i.name),
     marketingDoseCount: ingredients.filter(i => i.isMarketing).length,
     structuredReport,
-    scoreBreakdown: scales.map(s => {
-      // Determine impact by score: <4 negative, 4-6 mixed, >6 positive
-      // Override for known conflicts
-      const hasConflict = detailed.redFlags.some(f => f.id.includes('conflict') || f.id.includes('incompatible'));
-      let impact: 'positive' | 'mixed' | 'negative';
-      if (s.id === 'actives_compatibility' && hasConflict) {
-        impact = 'negative';
-      } else if (s.score < 4) {
-        impact = 'negative';
-      } else if (s.score < 7) {
-        impact = 'mixed';
-      } else {
-        impact = 'positive';
-      }
-      return {
-        id: s.id,
-        title: s.name,
-        score: s.score,
-        impact,
-        summary: s.description,
-        weight: s.weight,
-      };
-    }),
+    // pre-change: scoreBreakdown строился только по dimension-шкалам
+    scoreBreakdown: isLegacyMode ? dimensionBreakdownItems : [overallBreakdownItem, ...dimensionBreakdownItems],
     nextSteps: detailed.nextSteps,
     productProfile: {
       archetype: detailed.verdict.category,
@@ -707,7 +866,7 @@ function convertToLegacyResult(
       })),
       bestFor: detailed.verdict.bestFor,
       avoidIf: detailed.verdict.avoidIf,
-      concentrationConfidence: 0.7,
+      concentrationConfidence: isLegacyMode ? 0.7 : (detailed.concentrationAnalysis?.confidenceScore ?? 0),
     },
     weatherContext,
     proteinMoistureAnalysis,
@@ -717,7 +876,101 @@ function convertToLegacyResult(
     archetype: detailed.archetype,
     concentrationAnalysis: detailed.concentrationAnalysis,
     uvProtection: buildUVAnalysis(ingredients, dbMap),
+    comedogenicAnalysis: detailed.comedogenicAnalysis,
+    skinTypeFit: detailed.skinTypeFit,
+    endocrine: detailed.endocrine,
+    fungalAcne: detailed.fungalAcne,
+    analysisConfidence,
+    comedogenicIndex,
+    comedogenicRisk,
+    scoreExplanation,
   };
+
+  // Legacy-режим (без profileContext): возвращаем результат как есть,
+  // без PRO-нарратива и пересборки productProfile — так было pre-change.
+  if (isLegacyMode) {
+    // Ключевой факт о рабочих дозах активов должен быть виден и в legacy-ветке:
+    // структура возврата не меняется, лишь дополняется conclusion.
+    const workingActives = (result.concentrationAnalysis?.activeSignals ?? []).filter(
+      (signal) =>
+        signal.verdict === 'above_effective_threshold' ||
+        signal.verdict === 'possible_working_range',
+    ).length;
+    const activeFinding = 'активов в достаточной концентрации';
+    if (
+      workingActives > 0 &&
+      result.structuredReport &&
+      !result.structuredReport.conclusion.toLowerCase().includes(activeFinding)
+    ) {
+      // Ф7: согласованное число — «обнаружено N активов», а не «обнаружены активов».
+      result.structuredReport.conclusion = `${result.structuredReport.conclusion} В формуле обнаружено ${workingActives} ${activeFinding}: заявленная эффективность подкреплена рабочими дозами.`.trim();
+    }
+    return result;
+  }
+
+  // WHY: главный экспертный вывод должен объяснять рейтинг тем же evidence-core,
+  // что уже питает PRO-разбор, иначе экран результата и PRO-карточки начинают
+  // рассказывать разные истории об одной и той же формуле.
+  const proAnalysis = getProAnalysis(result);
+  const coverage = proAnalysis.activeCoverage;
+  const strongestAxis = [...proAnalysis.formulaQuality].sort((left, right) => right.score - left.score)[0];
+  const weakestAxis = [...proAnalysis.formulaQuality].sort((left, right) => left.score - right.score)[0];
+  const weakSignals = proAnalysis.weakSignals.slice(0, 2).map((item) => item.ingredient);
+  const proNarrativeParts: string[] = [];
+
+  if (coverage) {
+    proNarrativeParts.push(`Покрытие активов выглядит ${getCoverageLabel(coverage.coverageLabel)}: ${coverage.summary.toLowerCase()} (${coverage.coverageScore}/100).`);
+    if (coverage.gaps[0]) {
+      proNarrativeParts.push(`Именно это сейчас сильнее всего ограничивает рейтинг по уверенности: ${coverage.gaps[0]}`);
+    }
+  }
+
+  if (strongestAxis) {
+    const strongestIngredients = strongestAxis.ingredients.slice(0, 2).join(', ');
+    proNarrativeParts.push(
+      `Сильная сторона формулы — ${getFormulaAxisLabel(strongestAxis.category)}: ${strongestAxis.comment}${strongestIngredients ? ` Ключевые опоры: ${strongestIngredients}.` : ''}`,
+    );
+  }
+
+  if (weakestAxis && weakestAxis.score <= 6) {
+    const weakestIngredients = weakestAxis.ingredients.slice(0, 2).join(', ');
+    proNarrativeParts.push(
+      `Слабее всего выглядит ${getFormulaAxisLabel(weakestAxis.category)}: ${weakestAxis.comment}${weakestIngredients ? ` Сейчас этот слой в основном держится на ${weakestIngredients}.` : ''}`,
+    );
+  }
+
+  if (weakSignals.length > 0) {
+    proNarrativeParts.push(`Слабые, но потенциально полезные сигналы: ${weakSignals.join(', ')}.`);
+  }
+
+  if (proNarrativeParts.length > 0) {
+    const existingStructuredReport = result.structuredReport ?? {
+      flash_verdict: getFlashVerdictForScore(calibratedScore ? calibratedScore.score : detailed.overallScore),
+      findings: [],
+      skin_match: [],
+      conclusion: '',
+    };
+    result.structuredReport = {
+      ...existingStructuredReport,
+      conclusion: `${existingStructuredReport.conclusion || aiConclusion} ${proNarrativeParts.join(' ')}`.trim(),
+    };
+  }
+
+  if (result.productProfile && dbMap) {
+    result.productProfile = assembleProductProfile({
+      fallbackProfile: result.productProfile,
+      ingredients,
+      dbMap,
+      isHairProduct: isHairProductType(productType.id),
+      activeSignals: detailed.concentrationAnalysis?.activeSignals,
+      activeCoverage: proAnalysis.activeCoverage,
+      suitability: proAnalysis.suitability,
+      preferFallbackOneLiner: true,
+      language: profile?.language,
+    });
+  }
+
+  return result;
 }
 
 /**

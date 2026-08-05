@@ -8,7 +8,7 @@
  * 4. Стабильность формулы
  */
 
-import { Ingredient, UserProfile } from "../../types";
+import { ConcentrationAnalysis, Ingredient, KeyActiveConcentration, UserProfile } from "../../types";
 import { IngredientDBEntry } from "../../data/ingredientsDatabase";
 import { parseDeclaredConcentration } from "../../utils/inciParser";
 import { 
@@ -17,16 +17,14 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { calculateHeadroomScaledBonus } from "../scoring/calibration";
+import { isLowDosePerformanceActive, scoreActiveEvidence, isFormulaBaseIngredient } from "../scoring/activeEvidenceScoring";
+import { isRetinoid } from "../retinoids";
+import { normalizeIngredientFunctions } from "../../data/ingestRegistry";
+import { getFamilyBestForLabels } from "../ingredientFamilyDossiers";
 
-// Локальная копия cleanName для избежания циклических зависимостей
-function cleanName(name: string): string {
-  return name
-    .replace(/\([^)]*\)/g, "")
-    .replace(/\d+[\.,]?\d*\s*%/g, "")
-    .replace(/\*/g, "")
-    .trim()
-    .toLowerCase();
-}
+import { normalizeIngredientName as cleanName } from "../../data/ingestRegistry";
 
 // ═══════════════════════════════════════════════════════════════
 //  POSITION / CONCENTRATION WEIGHTING
@@ -113,27 +111,233 @@ type SerumGoal = 'anti_aging' | 'anti_acne' | 'brightening' | 'barrier_repair' |
 
 const GOAL_MARKERS: Record<string, string[]> = {
   anti_aging: ['retinol', 'retinal', 'retinyl palmitate', 'granactive retinoid', 'hpr', 'peptide', 'matrixyl', 'argireline', 'copper peptide', 'growth factor', 'bakuchiol', 'adenosine'],
-  anti_acne: ['salicylic acid', 'bha', 'benzoyl peroxide', 'azelaic acid', 'tea tree', 'zinc pca', 'sulfur'],
+  anti_acne: ['salicylic acid', 'bha', 'benzoyl peroxide', 'azelaic acid', 'tea tree', 'zinc pca', 'sulfur', 'centella'],
   brightening: ['vitamin c', 'ascorbic acid', 'niacinamide', 'alpha arbutin', 'tranexamic acid', 'kojic acid', 'licorice', 'azelaic acid'],
   barrier_repair: ['ceramide', 'squalane', 'panthenol', 'cholesterol', 'phytosphingosine', 'fatty acid', 'centella', 'madecassoside', 'allantoin'],
   hydration: ['hyaluronic acid', 'glycerin', 'beta-glucan', 'urea', 'sodium pca', 'polyglutamic acid', 'panthenol'],
 };
-
-interface SerumWeights {
-  concentration: number;
-  compatibility: number;
-  penetration: number;
-  stability: number;
-  baselineBonus: number; // 0–15 points added to overall
-}
 
 interface GoalScores {
   goal: SerumGoal;
   scores: Record<string, number>;
 }
 
-function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): GoalScores {
+type SerumSignal = NonNullable<ConcentrationAnalysis["activeSignals"]>[number];
+type SerumEvidenceItem = KeyActiveConcentration | SerumSignal;
+
+function getStructuredSignals(concentrationAnalysis?: ConcentrationAnalysis): SerumSignal[] {
+  return concentrationAnalysis?.activeSignals || [];
+}
+
+function buildSignalMap(concentrationAnalysis?: ConcentrationAnalysis): Map<string, SerumSignal> {
+  return new Map(getStructuredSignals(concentrationAnalysis).map((item) => [cleanName(item.name), item]));
+}
+
+function buildEvidenceMap(concentrationAnalysis?: ConcentrationAnalysis): Map<string, SerumEvidenceItem> {
+  const evidenceMap = new Map<string, SerumEvidenceItem>();
+
+  for (const item of concentrationAnalysis?.keyActives || []) {
+    evidenceMap.set(cleanName(item.name), item);
+  }
+
+  // WHY: structured activeSignals are the richer evidence-core source and must win
+  // over legacy keyActives whenever both are present for the same ingredient.
+  for (const item of getStructuredSignals(concentrationAnalysis)) {
+    evidenceMap.set(cleanName(item.name), item);
+  }
+
+  return evidenceMap;
+}
+
+function getSignalSupportWeight(signal?: SerumSignal): number {
+  if (!signal) return 1;
+  if (signal.role === 'core') return 1.65;
+  if (signal.role === 'supportive') return 1.28;
+  if (signal.role === 'weak') return 1.08;
+  return 0.8;
+}
+
+function getSignalSupportLevel(signal?: SerumSignal): 'high' | 'medium' | 'low' {
+  if (!signal) return 'low';
+  if (signal.role === 'core' || signal.overallEvidenceScore >= 24) return 'high';
+  if (signal.role === 'supportive' || signal.overallEvidenceScore >= 15) return 'medium';
+  return 'low';
+}
+
+function isDeliverySensitiveActive(
+  ingredient: Ingredient,
+  dbEntry: IngredientDBEntry | undefined,
+  signal?: SerumSignal,
+): boolean {
+  if (signal?.role === 'trace') return false;
+
+  const normalizedName = cleanName(ingredient.name);
+  const functions = (dbEntry?.functions || []).map((fn) => fn.toLowerCase());
+
+  return (
+    isRetinoid(ingredient.name, dbEntry) ||
+    dbEntry?.category === 'peptide' ||
+    normalizedName.includes('ascorbic acid') ||
+    normalizedName.includes('vitamin c') ||
+    normalizedName.includes('bakuchiol') ||
+    functions.some((fn) =>
+      ['anti_aging', 'cell_renewal', 'brightening', 'anti_acne'].some((marker) => fn.includes(marker)),
+    )
+  );
+}
+
+function dedupeStrings(items: string[]): string[] {
+  return [...new Set(items)];
+}
+
+function getVerdictSignalWeight(signal?: SerumSignal): number {
+  if (!signal) return 0;
+
+  const roleWeight =
+    signal.role === "core"
+      ? 2.4
+      : signal.role === "supportive"
+        ? 1.7
+        : signal.role === "weak"
+          ? 0.8
+          : 0.35;
+  const verdictWeight =
+    signal.verdict === "above_effective_threshold"
+      ? 0.8
+      : signal.verdict === "possible_working_range"
+        ? 0.35
+        : 0;
+  const confidenceWeight =
+    signal.confidence === "high"
+      ? 0.25
+      : signal.confidence === "medium"
+        ? 0.1
+        : 0;
+
+  return roleWeight + verdictWeight + confidenceWeight;
+}
+
+function getSerumBestForLabel(normalizedFunction: string): string | null {
+  if (normalizedFunction.includes("anti_aging") || normalizedFunction.includes("wrinkle") || normalizedFunction.includes("firming")) {
+    return "Антивозрастной уход";
+  }
+  if (normalizedFunction.includes("brightening") || normalizedFunction.includes("pigment")) {
+    return "Тусклый тон и пост-акне";
+  }
+  if (normalizedFunction.includes("anti_acne") || normalizedFunction.includes("sebum")) {
+    return "Жирная кожа и воспаления";
+  }
+  if (normalizedFunction.includes("hydration") || normalizedFunction.includes("humectant")) {
+    return "Обезвоженная кожа";
+  }
+  if (normalizedFunction.includes("barrier")) {
+    return "Ослабленный барьер";
+  }
+  if (normalizedFunction.includes("soothing") || normalizedFunction.includes("anti_inflammatory")) {
+    return "Чувствительная кожа";
+  }
+  if (normalizedFunction.includes("exfoliation") || normalizedFunction.includes("cell_renewal")) {
+    return "Тусклый тон и неровный рельеф";
+  }
+
+  return null;
+}
+
+function buildVerdictBestFor(
+  actives: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+  concentrationAnalysis?: ConcentrationAnalysis,
+  goalScores?: Record<string, number>,
+): string[] {
+  const supportedSignals = getStructuredSignals(concentrationAnalysis).filter(
+    (signal) => signal.role === "core" || signal.role === "supportive",
+  );
+  const weightedLabels = new Map<string, number>();
+  const addLabel = (label: string | null, weight: number) => {
+    if (!label || weight <= 0) return;
+    weightedLabels.set(label, (weightedLabels.get(label) ?? 0) + weight);
+  };
+
+  for (const signal of supportedSignals) {
+    const dbEntry = dbMap.get(cleanName(signal.name));
+    const signalWeight = getVerdictSignalWeight(signal);
+
+    for (const familyLabel of getFamilyBestForLabels(signal.name, dbEntry)) {
+      addLabel(familyLabel, signalWeight + 0.2);
+    }
+
+    for (const normalizedFunction of normalizeIngredientFunctions(dbEntry?.functions || [])) {
+      addLabel(getSerumBestForLabel(normalizedFunction), signalWeight);
+    }
+  }
+
+  const sortedEvidenceLabels = Array.from(weightedLabels.entries()).sort((left, right) => right[1] - left[1]);
+  const targetedBestFor: string[] = [];
+  const supportBestFor: string[] = [];
+
+  for (const [label, weight] of sortedEvidenceLabels) {
+    const isTargetedLabel =
+      label === "Антивозрастной уход" ||
+      label === "Упругость и мелкие морщины" ||
+      label === "Тусклый тон и пост-акне" ||
+      label === "Жирная кожа и воспаления" ||
+      label === "Тусклый тон и неровный рельеф";
+    const isSupportLabel =
+      label === "Обезвоженная кожа" ||
+      label === "Ослабленный барьер" ||
+      label === "Чувствительная кожа";
+
+    if (isTargetedLabel && weight >= 1.8) {
+      targetedBestFor.push(label);
+    } else if (isSupportLabel && weight >= 1.4) {
+      supportBestFor.push(label);
+    }
+  }
+
+  const bestForFromEvidence = [...targetedBestFor, ...supportBestFor];
+  if (bestForFromEvidence.length > 0) {
+    return dedupeStrings(bestForFromEvidence).slice(0, 4);
+  }
+
+  const fallbackBestFor: string[] = [];
+  const threshold = 3;
+
+  if (goalScores && (goalScores["anti_aging"] || 0) >= threshold) {
+    fallbackBestFor.push("Антивозрастной уход");
+  }
+  if (goalScores && (goalScores["brightening"] || 0) >= threshold) {
+    fallbackBestFor.push("Осветление пигментации");
+  }
+  if (goalScores && (goalScores["anti_acne"] || 0) >= threshold) {
+    fallbackBestFor.push("Противовоспалительный уход");
+  }
+  if (goalScores && (goalScores["hydration"] || 0) >= threshold) {
+    fallbackBestFor.push("Увлажнение");
+  }
+  if (goalScores && (goalScores["barrier_repair"] || 0) >= threshold) {
+    fallbackBestFor.push("Восстановление барьера");
+  }
+
+  if (fallbackBestFor.length > 0) {
+    return fallbackBestFor;
+  }
+
+  if (actives.some((item) => normalizeIngredientFunctions(item.functions || []).includes("anti_aging"))) {
+    return ["Антивозрастной уход"];
+  }
+
+  return ["Универсальный уход"];
+}
+
+function determineSerumGoal(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+  concentrationAnalysis?: ConcentrationAnalysis,
+): GoalScores {
   const scores: Record<string, number> = {};
+  const evidenceByName = new Map(
+    (concentrationAnalysis?.activeSignals || []).map((item) => [cleanName(item.name), item]),
+  );
   
   for (const [goal, markers] of Object.entries(GOAL_MARKERS)) {
     scores[goal] = 0;
@@ -141,22 +345,34 @@ function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, Ingred
       for (const ing of ingredients) {
         const name = cleanName(ing.name);
         if (name.includes(marker)) {
-          scores[goal] += getPositionWeight(ing.position, ing.concentration);
+          const signal = evidenceByName.get(name);
+          const evidenceWeight =
+            signal?.role === 'core' ? 1.7 :
+            signal?.role === 'supportive' ? 1.35 :
+            signal?.role === 'weak' ? 1.1 :
+            1;
+          scores[goal] += getPositionWeight(ing.position, ing.concentration) * evidenceWeight;
         }
       }
     }
     // Also check dbMap category/functions for additional hits
     for (const ing of ingredients) {
+      if (!dbMap) continue;
       const db = dbMap.get(cleanName(ing.name));
       if (!db) continue;
       const funcs = (db.functions || []).map(f => f.toLowerCase());
-      const name = cleanName(ing.name);
+      const signal = evidenceByName.get(cleanName(ing.name));
+      const evidenceWeight =
+        signal?.role === 'core' ? 1.6 :
+        signal?.role === 'supportive' ? 1.25 :
+        signal?.role === 'weak' ? 1.05 :
+        1;
       
-      if (goal === 'anti_aging' && (funcs.some(f => f.includes('anti_aging') || f.includes('collagen') || f.includes('wrinkle')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
-      if (goal === 'anti_acne' && (funcs.some(f => f.includes('acne') || f.includes('antimicrobial')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
-      if (goal === 'brightening' && (funcs.some(f => f.includes('brightening') || f.includes('pigment')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
-      if (goal === 'barrier_repair' && (funcs.some(f => f.includes('barrier') || f.includes('repair')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
-      if (goal === 'hydration' && (funcs.some(f => f.includes('hydration') || f.includes('humectant')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5;
+      if (goal === 'anti_aging' && (funcs.some(f => f.includes('anti_aging') || f.includes('collagen') || f.includes('wrinkle')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5 * evidenceWeight;
+      if (goal === 'anti_acne' && (funcs.some(f => f.includes('acne') || f.includes('antimicrobial')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5 * evidenceWeight;
+      if (goal === 'brightening' && (funcs.some(f => f.includes('brightening') || f.includes('pigment')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5 * evidenceWeight;
+      if (goal === 'barrier_repair' && (funcs.some(f => f.includes('barrier') || f.includes('repair')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5 * evidenceWeight;
+      if (goal === 'hydration' && (funcs.some(f => f.includes('hydration') || f.includes('humectant')))) scores[goal] += getPositionWeight(ing.position, ing.concentration) * 1.5 * evidenceWeight;
     }
   }
   
@@ -176,51 +392,56 @@ function determineSerumGoal(ingredients: Ingredient[], dbMap: Map<string, Ingred
   };
 }
 
-function calculateSerumWeights(goal: SerumGoal): SerumWeights {
-  switch (goal) {
-    case 'anti_aging':
-      return { concentration: 0.35, compatibility: 0.10, penetration: 0.30, stability: 0.25, baselineBonus: 5 };
-    case 'anti_acne':
-      return { concentration: 0.35, compatibility: 0.20, penetration: 0.25, stability: 0.20, baselineBonus: 5 };
-    case 'brightening':
-      return { concentration: 0.35, compatibility: 0.15, penetration: 0.25, stability: 0.25, baselineBonus: 5 };
-    case 'barrier_repair':
-      return { concentration: 0.20, compatibility: 0.30, penetration: 0.15, stability: 0.35, baselineBonus: 5 };
-    case 'hydration':
-      return { concentration: 0.25, compatibility: 0.25, penetration: 0.15, stability: 0.35, baselineBonus: 5 };
-    case 'general':
-    default:
-      return { concentration: 0.35, compatibility: 0.30, penetration: 0.20, stability: 0.15, baselineBonus: 0 };
-  }
-}
+// calculateSerumWeights удалена в пользу analyzerManifest
 
 export interface SerumAnalysisInput {
   ingredients: Ingredient[];
   dbMap: Map<string, IngredientDBEntry>;
   profile: UserProfile;
   productName?: string;
+  concentrationAnalysis?: ConcentrationAnalysis;
 }
 
 export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, concentrationAnalysis } = input;
   
   // Находим все активы
   const actives = ingredients.filter(ing => {
     const db = dbMap.get(cleanName(ing.name));
-    return db?.category === "active" && db.rating !== "bad";
+    if (isFormulaBaseIngredient(db, ing.name)) return false;
+    if (!db || db.rating === "bad") return false;
+
+    const category = db.category?.toLowerCase?.() || "";
+    const functions = (db.functions || []).map((fn) => fn.toLowerCase());
+    const isEvidenceBackedFunctional = db.minEffectivePct != null && functions.some((fn) =>
+      [
+        "anti_aging",
+        "brightening",
+        "anti_acne",
+        "exfoliation",
+        "cell_renewal",
+        "firming",
+        "anti_inflammatory",
+        "barrier_repair",
+        "hydration",
+        "soothing",
+      ].some((marker) => fn.includes(marker))
+    );
+
+    return ["active", "peptide", "antioxidant", "soothing", "botanical"].includes(category) || isEvidenceBackedFunctional;
   });
   
   // 1. Анализ концентрации активов
-  const activesConcentration = analyzeActivesConcentration(actives, dbMap);
+  const activesConcentration = analyzeActivesConcentration(actives, dbMap, concentrationAnalysis);
   
   // 2. Анализ совместимости активов
-  const activesCompatibility = analyzeActivesCompatibility(actives, dbMap);
+  const activesCompatibility = analyzeActivesCompatibility(actives, dbMap, concentrationAnalysis);
   
   // 3. Анализ пенетрантов
-  const penetrationSupport = analyzePenetrationSupport(ingredients, dbMap);
+  const penetrationSupport = analyzePenetrationSupport(ingredients, dbMap, concentrationAnalysis);
   
   // 4. Анализ стабильности
-  const formulaStability = analyzeFormulaStability(actives, ingredients, dbMap);
+  const formulaStability = analyzeFormulaStability(actives, ingredients, dbMap, concentrationAnalysis);
   
   // 5. Сбор red flags
   const redFlags = collectSerumRedFlags(
@@ -233,10 +454,9 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
   );
   
   // Определяем цель продукта и адаптивные веса
-  const goalResult = determineSerumGoal(ingredients, dbMap);
+  const goalResult = determineSerumGoal(ingredients, dbMap, concentrationAnalysis);
   const goal = goalResult.goal;
   const goalScores = goalResult.scores;
-  const weights = calculateSerumWeights(goal);
 
   // 6. Формируем измерения (dimensions)
   const dimensions: ProductDimension[] = [
@@ -275,23 +495,35 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
   ];
   
   // 7. Общий score (взвешенный, goal-driven)
-  const rawScore = Math.round(
-    activesConcentration.score * weights.concentration +
-    activesCompatibility.score * weights.compatibility +
-    penetrationSupport.score * weights.penetration +
-    formulaStability.score * weights.stability +
-    weights.baselineBonus
-  );
-  const overallScore = Math.min(100, rawScore);
+  const { overallScore: rawScore } = calculateScoreFromManifest('serum', goal, [
+    { id: 'concentration', score: activesConcentration.score },
+    { id: 'compatibility', score: activesCompatibility.score },
+    { id: 'penetration', score: penetrationSupport.score },
+    { id: 'stability', score: formulaStability.score },
+  ]);
+  const concentrationBonus =
+    activesConcentration.score >= 80
+      ? 5
+      : activesConcentration.score >= 70
+        ? 3
+        : 0;
+  const scaledConcentrationBonus = calculateHeadroomScaledBonus(rawScore, concentrationBonus, {
+    maxBonus: 4,
+    headroomFraction: 0.2,
+  });
+  const overallScore = Math.min(100, rawScore + scaledConcentrationBonus);
   
   // 8. Формируем вердикт
   const verdict = generateSerumVerdict(
     actives, 
     activesConcentration, 
     activesCompatibility, 
+    penetrationSupport,
     formulaStability,
     redFlags,
-    goalScores
+    goalScores,
+    concentrationAnalysis,
+    dbMap,
   );
   
   // 9. Рекомендации
@@ -308,6 +540,7 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
     overallScore,
     dimensions,
     redFlags,
+    concentrationAnalysis,
     typeSpecificProfile: {
       activesConcentration,
       activesCompatibility,
@@ -321,50 +554,88 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
 
 function analyzeActivesConcentration(
   actives: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
+  concentrationAnalysis?: ConcentrationAnalysis
 ): SerumProfile["activesConcentration"] {
   const activesFound: string[] = [];
   const activesBelowThreshold: string[] = [];
+  const stronglySupported: string[] = [];
   
   let totalScore = 0;
+
+  const evidenceByName = buildEvidenceMap(concentrationAnalysis);
   
   actives.forEach(active => {
     const db = dbMap.get(cleanName(active.name));
     if (!db) return;
     
     activesFound.push(db.name);
-    
-    // Проверяем концентрацию
-    // В реальности здесь должен быть анализ позиции в составе + typicalConcentration
-    // Сейчас упрощённая версия: если minEffectivePct указан и позиция высокая — ок
-    if (db.minEffectivePct !== null && db.minEffectivePct !== undefined) {
-      // Если актив в первых 5 позициях, считаем что концентрация достаточная
-      const position = active.position;
-      const likelyConcentration = position < 3 ? 5 : position < 6 ? 2 : 1;
-      
-      if (likelyConcentration >= db.minEffectivePct) {
-        totalScore += 25; // Полный балл за этот актив
-      } else {
-        totalScore += 10; // Частичный балл
-        activesBelowThreshold.push(`${db.name} (нужно ${db.minEffectivePct}%, вероятно меньше)`);
+
+    const evidence = evidenceByName.get(cleanName(active.name));
+    if (evidence) {
+      const evidenceScore = scoreActiveEvidence(evidence, db);
+      const structuredSignal = 'overallEvidenceScore' in evidence ? evidence : undefined;
+      totalScore += Math.max(evidenceScore.points, structuredSignal?.overallEvidenceScore ?? 0);
+
+      if (
+        evidenceScore.tier === "high" ||
+        evidenceScore.tier === "medium" ||
+        structuredSignal?.role === 'core' ||
+        structuredSignal?.role === 'supportive'
+      ) {
+        stronglySupported.push(db.name);
       }
-    } else {
-      // Если minEffectivePct неизвестен, даём средний балл
-      totalScore += 15;
+
+      if (evidence.verdict === "below_likely_threshold") {
+        activesBelowThreshold.push(
+          evidence.source === "declared_by_brand" && evidence.estimatedPctValue != null && evidence.minEffectivePct != null
+            ? `${db.name} (${evidence.estimatedPctValue}% при минимуме ${evidence.minEffectivePct}%)`
+            : `${db.name} (${evidence.concentrationLabel}, вероятно ниже рабочего порога${evidence.minEffectivePct != null ? ` ${evidence.minEffectivePct}%` : ""})`
+        );
+      }
+
+      return;
     }
+
+    const declaredPct = parseDeclaredConcentration(active.concentration);
+    if (declaredPct !== null) {
+      if (db.minEffectivePct != null && declaredPct < db.minEffectivePct) {
+        totalScore += declaredPct >= db.minEffectivePct * 0.5 ? 12 : 7;
+        activesBelowThreshold.push(`${db.name} (${declaredPct}% при минимуме ${db.minEffectivePct}%)`);
+        return;
+      }
+
+      totalScore += declaredPct >= 1 ? 18 : 12;
+      stronglySupported.push(db.name);
+      return;
+    }
+
+    // Если structured evidence нет и порог в базе не задан, не раздуваем score.
+    // Low-dose классы получают умеренный кредит, прочие — минимальный.
+    totalScore += db.minEffectivePct != null ? 8 : isLowDosePerformanceActive(db) ? 9 : 4;
   });
   
-  // Нормализуем score к 0-100
-  const maxPossibleScore = actives.length * 25 || 100;
-  const normalizedScore = Math.min(100, Math.round((totalScore / maxPossibleScore) * 100));
+  let normalizedScore = 19;
+  if (actives.length === 0) {
+    normalizedScore = 15;
+  } else {
+    normalizedScore += totalScore + Math.min(14, stronglySupported.length * 4);
+    // Несколько подтверждённых активов без «ниже порога» — типичный паттерн сильной сыворотки.
+    if (activesBelowThreshold.length === 0 && stronglySupported.length >= 2) {
+      normalizedScore += Math.min(14, stronglySupported.length * 6);
+    }
+  }
+  normalizedScore = Math.min(100, normalizedScore);
   
   let summary: string;
   if (actives.length === 0) {
     summary = "Активные компоненты не обнаружены";
   } else if (activesBelowThreshold.length === 0) {
-    summary = `${actives.length} активов в достаточной концентрации`;
+    summary = stronglySupported.length > 0
+      ? `${stronglySupported.length} активов получают рабочую evidence-поддержку по порогам, роли и источнику`
+      : `${actives.length} активов обнаружено, но без сильного подтверждения рабочих концентраций`;
   } else {
-    summary = `${actives.length} активов, ${activesBelowThreshold.length} ниже оптимальной концентрации`;
+    summary = `${actives.length} активов, из них ${activesBelowThreshold.length} выглядят ниже рабочего порога`;
   }
   
   return {
@@ -377,75 +648,84 @@ function analyzeActivesConcentration(
 
 function analyzeActivesCompatibility(
   actives: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
+  concentrationAnalysis?: ConcentrationAnalysis,
 ): SerumProfile["activesCompatibility"] {
   const conflicts: string[] = [];
   const synergies: string[] = [];
-  
-  const activeNames = actives.map(a => {
-    const db = dbMap.get(cleanName(a.name));
-    return db?.name?.toLowerCase() || a.name.toLowerCase();
-  });
-  
-  // Проверяем конфликты и синергии по DB
-  actives.forEach((active, _i) => {
-    const name = cleanName(active.name);
-    const db = dbMap.get(name);
-    if (!db) return;
 
-    // Синергии из БД
-    if (db.synergies) {
-      db.synergies.forEach(synergy => {
-        if (activeNames.some(an => an.includes(synergy.toLowerCase()) || synergy.toLowerCase().includes(an))) {
-          synergies.push(`${db.name} + ${synergy} (усиление из БД)`);
-        }
-      });
-    }
+  const signalMap = buildSignalMap(concentrationAnalysis);
+  let conflictPenalty = 0;
+  let synergyBonus = 0;
 
-    // Конфликты из БД
-    if (db.conflicts) {
-      db.conflicts.forEach(conflict => {
-        if (activeNames.some(an => an.includes(conflict.toLowerCase()) || conflict.toLowerCase().includes(an))) {
-          conflicts.push(`${db.name} + ${conflict} (конфликт из БД)`);
-        }
-      });
-    }
-  });
+  for (let i = 0; i < actives.length; i++) {
+    for (let j = i + 1; j < actives.length; j++) {
+      const left = actives[i];
+      const right = actives[j];
+      const leftName = cleanName(left.name);
+      const rightName = cleanName(right.name);
+      const leftDb = dbMap.get(leftName);
+      const rightDb = dbMap.get(rightName);
+      const leftDisplay = leftDb?.name || left.name;
+      const rightDisplay = rightDb?.name || right.name;
+      const pairSupport = Math.max(
+        getSignalSupportWeight(signalMap.get(leftName)),
+        getSignalSupportWeight(signalMap.get(rightName)),
+      );
 
-  // Fallback на жесткие списки
-  activeNames.forEach((name1, i) => {
-    activeNames.forEach((name2, j) => {
-      if (i >= j) return;
-      
-      if (ACTIVES_CONFLICTS[name1]?.includes(name2) || ACTIVES_CONFLICTS[name2]?.includes(name1)) {
-        conflicts.push(`${name1} + ${name2} (legacy)`);
+      const dbConflict =
+        leftDb?.conflicts?.find((item) => rightName.includes(cleanName(item)) || cleanName(item).includes(rightName)) ||
+        rightDb?.conflicts?.find((item) => leftName.includes(cleanName(item)) || cleanName(item).includes(leftName));
+      if (dbConflict) {
+        conflicts.push(`${leftDisplay} + ${rightDisplay} (конфликт из БД)`);
+        conflictPenalty += 18 * pairSupport;
+        continue;
       }
-      
-      if (ACTIVES_SYNERGIES[name1]?.includes(name2) || ACTIVES_SYNERGIES[name2]?.includes(name1)) {
-        synergies.push(`${name1} + ${name2} (legacy усиление)`);
+
+      const dbSynergy =
+        leftDb?.synergies?.find((item) => rightName.includes(cleanName(item)) || cleanName(item).includes(rightName)) ||
+        rightDb?.synergies?.find((item) => leftName.includes(cleanName(item)) || cleanName(item).includes(leftName));
+      if (dbSynergy) {
+        synergies.push(`${leftDisplay} + ${rightDisplay} (синергия из БД)`);
+        synergyBonus += 11 * pairSupport;
+        continue;
       }
-    });
-  });
-  
-  // Удаляем дубли
-  const uniqueConflicts = [...new Set(conflicts)];
-  const uniqueSynergies = [...new Set(synergies)];
-  
-  // Score: каждый конфликт -20, каждая синергия +15
-  let score = 70; // Базовый score
-  score -= uniqueConflicts.length * 20;
-  score += uniqueSynergies.length * 15;
+
+      // WHY: legacy lists остаются только как safety net, когда БД или overlay еще
+      // не покрывают конкретную пару. Основной источник истины — DB/structured evidence.
+      if (ACTIVES_CONFLICTS[leftName]?.includes(rightName) || ACTIVES_CONFLICTS[rightName]?.includes(leftName)) {
+        conflicts.push(`${leftDisplay} + ${rightDisplay} (legacy fallback)`);
+        conflictPenalty += 14 * pairSupport;
+        continue;
+      }
+
+      if (ACTIVES_SYNERGIES[leftName]?.includes(rightName) || ACTIVES_SYNERGIES[rightName]?.includes(leftName)) {
+        synergies.push(`${leftDisplay} + ${rightDisplay} (legacy fallback)`);
+        synergyBonus += 9 * pairSupport;
+      }
+    }
+  }
+
+  const uniqueConflicts = dedupeStrings(conflicts);
+  const uniqueSynergies = dedupeStrings(synergies);
+
+  let score = 64;
+  score -= Math.round(conflictPenalty);
+  score += Math.round(synergyBonus);
+  if (uniqueConflicts.length === 0 && actives.length > 0) {
+    score += 6;
+  }
   score = Math.max(0, Math.min(100, score));
   
   let summary: string;
   if (uniqueConflicts.length === 0 && uniqueSynergies.length === 0) {
-    summary = "Нет явных конфликтов или усилений между активами";
+    summary = "Явных конфликтов между активами не видно, а совместимость формулы выглядит нормальной.";
   } else if (uniqueConflicts.length === 0) {
-    summary = `${uniqueSynergies.length} усилений между активами`;
+    summary = `${uniqueSynergies.length} синергий между активами поддерживают задачу сыворотки.`;
   } else if (uniqueSynergies.length === 0) {
-    summary = `${uniqueConflicts.length} конфликтов между активами`;
+    summary = `${uniqueConflicts.length} конфликтов между активами ограничивают стройность формулы.`;
   } else {
-    summary = `${uniqueConflicts.length} конфликтов, ${uniqueSynergies.length} усилений`;
+    summary = `${uniqueConflicts.length} конфликтов и ${uniqueSynergies.length} синергий одновременно: формула активная, но не идеально собранная.`;
   }
   
   return {
@@ -458,30 +738,54 @@ function analyzeActivesCompatibility(
 
 function analyzePenetrationSupport(
   ingredients: Ingredient[],
-  _dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
+  concentrationAnalysis?: ConcentrationAnalysis,
 ): SerumProfile["penetrationSupport"] {
   const enhancersFound: string[] = [];
+  const signalMap = buildSignalMap(concentrationAnalysis);
+  const deliverySensitiveActives: string[] = [];
   
   ingredients.forEach(ing => {
     const name = ing.name.toLowerCase();
-    if (PENETRATION_ENHANCERS.some(pe => name.includes(pe))) {
+    const db = dbMap.get(cleanName(ing.name));
+    const hasDbEnhancer = (db?.functions || []).some(fn =>
+      fn === 'penetration_enhancer' || fn === 'penetration enhancer'
+    );
+    const signal = signalMap.get(cleanName(ing.name));
+
+    if (PENETRATION_ENHANCERS.some(pe => name.includes(pe)) || hasDbEnhancer) {
       enhancersFound.push(ing.name);
+    }
+
+    if (db && isDeliverySensitiveActive(ing, db, signal)) {
+      deliverySensitiveActives.push(db.name);
     }
   });
   
-  const hasPenetrationEnhancers = enhancersFound.length > 0;
+  const uniqueEnhancers = dedupeStrings(enhancersFound);
+  const uniqueDeliverySensitiveActives = dedupeStrings(deliverySensitiveActives);
+  const hasPenetrationEnhancers = uniqueEnhancers.length > 0;
+  const needsDeliverySupport = uniqueDeliverySensitiveActives.length > 0;
   
-  // Score: есть пенетранты = 85, нет = 50
-  const score = hasPenetrationEnhancers ? 85 : 50;
+  let score = 58;
+  if (hasPenetrationEnhancers) score += 22;
+  if (uniqueEnhancers.length > 1) score += 6;
+  if (needsDeliverySupport && hasPenetrationEnhancers) score += 8;
+  if (needsDeliverySupport && !hasPenetrationEnhancers) score -= 18;
+  score = Math.max(0, Math.min(100, score));
   
   const summary = hasPenetrationEnhancers 
-    ? `Пенетранты найдены: ${enhancersFound.join(", ")}`
-    : "Пенетранты не обнаружены — актины могут работать поверхностно";
+    ? needsDeliverySupport
+      ? `Есть поддержка доставки (${uniqueEnhancers.join(", ")}), что полезно для активов вроде ${uniqueDeliverySensitiveActives.slice(0, 2).join(", ")}.`
+      : `Пенетранты найдены: ${uniqueEnhancers.join(", ")}.`
+    : needsDeliverySupport
+      ? `Явной поддержки доставки не видно, хотя формула содержит активы, которым это полезно: ${uniqueDeliverySensitiveActives.slice(0, 2).join(", ")}.`
+      : "Явной системы усиления проникновения не видно, но для этой формулы это не выглядит критичным.";
   
   return {
     score,
     hasPenetrationEnhancers,
-    enhancersFound,
+    enhancersFound: uniqueEnhancers,
     summary,
   };
 }
@@ -489,14 +793,19 @@ function analyzePenetrationSupport(
 function analyzeFormulaStability(
   actives: Ingredient[],
   allIngredients: Ingredient[],
-  _dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
+  concentrationAnalysis?: ConcentrationAnalysis,
 ): SerumProfile["formulaStability"] {
   const unstableActives: string[] = [];
   const stabilizersFound: string[] = [];
+  const signalMap = buildSignalMap(concentrationAnalysis);
+  let stabilityPenalty = 0;
+  let stabilitySupport = 0;
   
   // Проверяем нестабильные активы
   actives.forEach(active => {
-    const name = active.name.toLowerCase();
+    const name = cleanName(active.name);
+    const signal = signalMap.get(name);
     const unstableEntry = Object.entries(UNSTABLE_ACTIVES).find(
       ([key]) => name.includes(key)
     );
@@ -504,40 +813,48 @@ function analyzeFormulaStability(
     if (unstableEntry) {
       const [activeName, data] = unstableEntry;
       unstableActives.push(activeName);
+      stabilityPenalty += getSignalSupportLevel(signal) === 'high' ? 28 : getSignalSupportLevel(signal) === 'medium' ? 20 : 12;
       
       // Ищем стабилизаторы
       allIngredients.forEach(ing => {
-        const ingName = ing.name.toLowerCase();
-        if (data.stabilizers.some(stab => ingName.includes(stab))) {
+        const ingName = cleanName(ing.name);
+        const dbEntry = dbMap.get(ingName);
+        const hasDbAntioxidantSupport =
+          dbEntry?.category === 'antioxidant' ||
+          (dbEntry?.functions || []).some((fn) => fn.toLowerCase().includes('antioxidant'));
+        if (data.stabilizers.some(stab => ingName.includes(stab)) || hasDbAntioxidantSupport) {
           stabilizersFound.push(`${ing.name} (для ${activeName})`);
+          stabilitySupport += hasDbAntioxidantSupport ? 10 : 8;
         }
       });
     }
   });
   
-  // Score: нет нестабильных = 90, есть но со стабилизаторами = 75, есть без стабилизаторов = 40
+  const uniqueUnstableActives = dedupeStrings(unstableActives);
+  const uniqueStabilizers = dedupeStrings(stabilizersFound);
   let score: number;
   if (unstableActives.length === 0) {
-    score = 90;
-  } else if (stabilizersFound.length > 0) {
-    score = 75;
+    score = 82;
+  } else if (uniqueStabilizers.length > 0) {
+    score = 70 + Math.min(10, Math.round(stabilitySupport * 0.25));
   } else {
-    score = 40;
+    score = 82 - stabilityPenalty;
   }
+  score = Math.max(0, Math.min(100, score));
   
   let summary: string;
   if (unstableActives.length === 0) {
-    summary = "Нестабильных активов не обнаружено";
-  } else if (stabilizersFound.length > 0) {
-    summary = `${unstableActives.length} нестабильных активов со стабилизаторами`;
+    summary = "Нестабильных активов с выраженным evidence-сигналом не видно.";
+  } else if (uniqueStabilizers.length > 0) {
+    summary = `${uniqueUnstableActives.length} потенциально нестабильных активов выглядят частично защищенными стабилизаторами и антиоксидантами.`;
   } else {
-    summary = `${unstableActives.length} нестабильных активов без стабилизаторов — риск окисления`;
+    summary = `${uniqueUnstableActives.length} нестабильных активов выглядят уязвимыми: явной системы стабилизации почти не видно.`;
   }
   
   return {
     score,
-    unstableActives,
-    stabilizersFound,
+    unstableActives: uniqueUnstableActives,
+    stabilizersFound: uniqueStabilizers,
     summary,
   };
 }
@@ -643,76 +960,110 @@ function generateSerumVerdict(
   actives: Ingredient[],
   concentration: SerumProfile["activesConcentration"],
   compatibility: SerumProfile["activesCompatibility"],
+  penetration: SerumProfile["penetrationSupport"],
   stability: SerumProfile["formulaStability"],
   redFlags: RedFlag[],
-  goalScores?: Record<string, number>
+  goalScores?: Record<string, number>,
+  concentrationAnalysis?: ConcentrationAnalysis,
+  dbMap?: Map<string, IngredientDBEntry>,
 ): DetailedProductAnalysis["verdict"] {
   const criticalFlags = redFlags.filter(f => f.severity === "critical");
   const warningFlags = redFlags.filter(f => f.severity === "warning");
   
   let category: string;
-  let oneLiner: string;
+  
+  // One-liner options by situation
+  const oneLinerOptions: Record<string, string[]> = {
+    critical: [
+      "Сыворотка содержит конфликтующие активы",
+      "Формула с несовместимыми компонентами",
+      "Некоторые активы могут конфликтовать",
+    ],
+    noActives: [
+      "Базовая увлажняющая сыворотка без активов",
+      "Легкая сыворотка для ежедневного увлажнения",
+      "Простая увлажняющая формула",
+    ],
+    singleActive: [
+      `Целевая сыворотка с ${actives[0]?.name}`,
+      `Направленный уход с ${actives[0]?.name}`,
+      `Эффективная сыворотка с ${actives[0]?.name}`,
+    ],
+    synergies: [
+      `Многофункциональная сыворотка с ${actives.length} активами`,
+      `Комплексная сыворотка с синергиями`,
+      `Усиленная формула с ${actives.length} активами`,
+    ],
+    default: [
+      `Сыворотка с ${actives.length} активными компонентами`,
+      `Активная формула с ${actives.length} компонентами`,
+      `Направленная сыворотка с ${actives.length} активами`,
+    ],
+  };
+  
+  let key: string;
+  if (criticalFlags.length > 0) key = 'critical';
+  else if (actives.length === 0) key = 'noActives';
+  else if (actives.length === 1) key = 'singleActive';
+  else if (compatibility.synergies.length > 0 && warningFlags.length === 0) key = 'synergies';
+  else key = 'default';
+  
+  const options = oneLinerOptions[key];
   
   if (criticalFlags.length > 0) {
     category = "Проблемная формула";
-    oneLiner = "Сыворотка содержит конфликтующие активы";
   } else if (actives.length === 0) {
     category = "Увлажняющая сыворотка";
-    oneLiner = "Базовая увлажняющая сыворотка без активов";
   } else if (actives.length === 1) {
     const activeName = actives[0].name;
     category = `Сыворотка с ${activeName}`;
-    oneLiner = `Целевая сыворотка с ${activeName}`;
   } else if (compatibility.synergies.length > 0 && warningFlags.length === 0) {
     category = "Комплексная сыворотка";
-    oneLiner = `Многофункциональная сыворотка с ${actives.length} активами`;
   } else {
     category = "Активная сыворотка";
-    oneLiner = `Сыворотка с ${actives.length} активными компонентами`;
   }
+  
+  // WHY: вердикт должен быть детерминированным. Случайный выбор фразы мешает
+  // регрессионным тестам и делает экран результата менее честным и повторяемым.
+  const oneLiner = options[0];
   
   // Detailed explanation
   const parts: string[] = [];
   
   if (actives.length > 0) {
-    parts.push(`Содержит ${actives.length} активных компонентов.`);
+    parts.push(`Содержит ${actives.length} активных компонентов, а концентрационный слой оценивается так: ${concentration.summary.toLowerCase()}.`);
   }
   
   if (concentration.activesBelowThreshold.length > 0) {
-    parts.push(`${concentration.activesBelowThreshold.length} активов ниже оптимальной концентрации.`);
+    parts.push(`${concentration.activesBelowThreshold.length} активов выглядят ниже оптимального рабочего уровня.`);
   }
   
   if (compatibility.synergies.length > 0) {
-    parts.push(`Обнаружены усиления между ${compatibility.synergies.length} парами активов.`);
+    parts.push(`Есть ${compatibility.synergies.length} синергии, которые делают формулу более цельной.`);
+  }
+
+  if (compatibility.conflicts.length > 0) {
+    parts.push(`${compatibility.conflicts.length} конфликтов между активами ограничивают стройность формулы.`);
   }
   
   if (stability.unstableActives.length > 0) {
-    parts.push(`${stability.unstableActives.length} нестабильных активов ${stability.stabilizersFound.length > 0 ? 'защищены стабилизаторами' : 'требуют особых условий хранения'}.`);
+    parts.push(`${stability.unstableActives.length} нестабильных активов ${stability.stabilizersFound.length > 0 ? 'получают частичную стабилизацию' : 'выглядят уязвимыми к окислению'}.`);
+  }
+
+  if (!penetration.hasPenetrationEnhancers && compatibility.conflicts.length === 0 && actives.length > 0) {
+    parts.push("При этом у формулы ограничена система доставки, поэтому часть активов может работать мягче ожидаемого.");
   }
   
   const detailedExplanation = parts.join(" ") || "Базовая увлажняющая сыворотка.";
   
   // Best for / avoid if — weighted by position/concentration
-  const bestFor: string[] = [];
+  const bestFor = buildVerdictBestFor(
+    actives,
+    dbMap || new Map<string, IngredientDBEntry>(),
+    concentrationAnalysis,
+    goalScores,
+  );
   const avoidIf: string[] = [];
-  
-  const threshold = 3; // minimum weighted score to claim a benefit
-  
-  if (goalScores && (goalScores['anti_aging'] || 0) >= threshold) {
-    bestFor.push("Антивозрастной уход");
-  }
-  if (goalScores && (goalScores['brightening'] || 0) >= threshold) {
-    bestFor.push("Осветление пигментации");
-  }
-  if (goalScores && (goalScores['anti_acne'] || 0) >= threshold) {
-    bestFor.push("Противовоспалительный уход");
-  }
-  if (goalScores && (goalScores['hydration'] || 0) >= threshold) {
-    bestFor.push("Увлажнение");
-  }
-  if (goalScores && (goalScores['barrier_repair'] || 0) >= threshold) {
-    bestFor.push("Восстановление барьера");
-  }
   
   if (criticalFlags.length > 0) {
     avoidIf.push("Использование всех активов одновременно");
@@ -725,7 +1076,7 @@ function generateSerumVerdict(
     category,
     oneLiner,
     detailedExplanation,
-    bestFor: bestFor.length > 0 ? bestFor : ["Универсальный уход"],
+    bestFor,
     avoidIf: avoidIf.length > 0 ? avoidIf : ["Нет специфических противопоказаний"],
   };
 }

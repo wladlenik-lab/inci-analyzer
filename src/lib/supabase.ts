@@ -6,7 +6,20 @@ const supabaseAnonKey = (typeof import.meta.env !== 'undefined' ? import.meta.en
 
 if (!supabaseUrl || !supabaseAnonKey) {
   if (typeof import.meta.env !== 'undefined' && import.meta.env.DEV) {
-    console.warn('Supabase URL or Anon Key not found. Auth and data sync will be unavailable.')
+    // Заметное предупреждение вместо тихой подстановки заглушек:
+    // без .env авторизация и синхронизация работать не будут.
+    console.warn(
+      '\n\n' +
+        '╔════════════════════════════════════════════════════════════╗\n' +
+        '║  ⚠️  SUPABASE CONFIG MISSING — AUTH & SYNC DISABLED  ⚠️      ║\n' +
+        '╚════════════════════════════════════════════════════════════╝\n' +
+        `  Missing: ${[!supabaseUrl && 'VITE_SUPABASE_URL', !supabaseAnonKey && 'VITE_SUPABASE_ANON_KEY'].filter(Boolean).join(', ')}\n` +
+        '  Создайте файл .env в корне проекта (шаблон — .env.example):\n' +
+        '    VITE_SUPABASE_URL=https://<project>.supabase.co\n' +
+        '    VITE_SUPABASE_ANON_KEY=<anon key из Supabase Dashboard>\n' +
+        '  и перезапустите dev-сервер. Приложение продолжит работать\n' +
+        '  в локальном (offline) режиме, но login/sync вернут ошибки.\n',
+    );
   }
 }
 

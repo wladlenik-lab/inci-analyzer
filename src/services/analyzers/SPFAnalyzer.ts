@@ -19,83 +19,14 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { detectUvFilterProfile } from "../uvAnalysis";
+import { findUvFilter } from "../../data/uvRegistry";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  UV ФИЛЬТРЫ (Fallback)
 // ═══════════════════════════════════════════════════════════════
-
-/** @deprecated Используйте dbEntry.category === 'uv_filter' */
-// UVB фильтры (290-320 nm) — отвечают за SPF
-const UVB_FILTERS = [
-  { name: 'octinoxate', type: 'chemical', safety: 'controversial', region: 'restricted_in_some' },
-  { name: 'octyl methoxycinnamate', type: 'chemical', alias: 'octinoxate' },
-  { name: 'ethylhexyl methoxycinnamate', type: 'chemical', alias: 'octinoxate' },
-  { name: 'homosalate', type: 'chemical', safety: 'safe', note: 'USA: limited to 15%' },
-  { name: 'octisalate', type: 'chemical', safety: 'safe', note: 'often combined with avobenzone' },
-  { name: 'octyl salicylate', type: 'chemical', alias: 'octisalate' },
-  { name: 'ethylhexyl salicylate', type: 'chemical', alias: 'octisalate' },
-  { name: 'octocrylene', type: 'chemical', safety: 'safe', stabilizes_avobenzone: true },
-  { name: 'ensulizole', type: 'chemical', safety: 'safe', note: 'water-soluble, non-greasy' },
-  { name: 'phenylbenzimidazole sulfonic acid', type: 'chemical', alias: 'ensulizole' },
-  { name: 'padimate o', type: 'chemical', safety: 'controversial', region: 'EU_restricted' },
-  { name: 'isoamyl p-methoxycinnamate', type: 'chemical', safety: 'safe', region: 'EU_only' },
-  { name: 'zinc oxide', type: 'physical', safety: 'reef_safe', uva_coverage: true },
-  { name: 'titanium dioxide', type: 'physical', safety: 'reef_safe', uva_coverage: 'partial' },
-];
-
-/** @deprecated Используйте dbEntry.category === 'uv_filter' */
-// UVA I фильтры (340-400 nm) — long UVA
-const UVA1_FILTERS = [
-  { name: 'avobenzone', type: 'chemical', safety: 'safe', note: 'requires stabilizers', stability: 'unstable_alone' },
-  { name: 'butyl methoxydibenzoylmethane', type: 'chemical', alias: 'avobenzone' },
-  { name: 'parsol 1789', type: 'chemical', alias: 'avobenzone' },
-  { name: 'tinosorb s', type: 'chemical', safety: 'safe', region: 'EU_asia', stability: 'very_stable', broad_spectrum: true },
-  { name: 'bisoctrizole', type: 'chemical', alias: 'tinosorb s' },
-  { name: 'methylene bis-benzotriazolyl tetramethylbutylphenol', type: 'chemical', alias: 'tinosorb s' },
-  { name: 'tinosorb m', type: 'chemical', safety: 'safe', region: 'EU_asia', note: 'microfine, can leave white cast' },
-  { name: 'bisoctrizole', type: 'chemical', alias: 'tinosorb m' },
-  { name: 'mexoryl xl', type: 'chemical', safety: 'safe', region: 'EU', stability: 'stable', note: 'Loreal patent' },
-  { name: 'drometrizole trisiloxane', type: 'chemical', alias: 'mexoryl xl' },
-  { name: 'mexoryl sx', type: 'chemical', safety: 'safe', region: 'EU', note: 'water-soluble' },
-  { name: 'ecamsule', type: 'chemical', alias: 'mexoryl sx' },
-  { name: 'terephthalylidene dicamphor sulfonic acid', type: 'chemical', alias: 'mexoryl sx' },
-  { name: 'uva plus', type: 'chemical', safety: 'safe', region: 'asia' },
-  { name: 'diethylamino hydroxybenzoyl hexyl benzoate', type: 'chemical', alias: 'uva plus' },
-  { name: 'uva screen', type: 'chemical', safety: 'safe', region: 'asia' },
-  { name: 'ethylhexyl triazone', type: 'chemical', safety: 'safe', uvb_strong: true },
-  { name: 'tinosorb a2b', type: 'chemical', safety: 'safe', region: 'EU' },
-];
-
-/** @deprecated Используйте dbEntry.category === 'uv_filter' */
-// UVA II фильтры (320-340 nm) — short UVA
-const UVA2_FILTERS = [
-  { name: 'zinc oxide', type: 'physical', coverage: 'broad' },
-  { name: 'titanium dioxide', type: 'physical', coverage: 'partial' },
-  { name: 'avobenzone', type: 'chemical', coverage: 'full' },
-  { name: 'tinosorb s', type: 'chemical', coverage: 'broad' },
-  { name: 'tinosorb m', type: 'chemical', coverage: 'broad' },
-];
-
-/** @deprecated Используйте dbEntry.synergies */
-// Стабилизаторы для авобензона
-const AVOBENZONE_STABILIZERS = [
-  'octocrylene', 'tinosorb s', 'tinosorb m', 'mexoryl xl'
-];
-
-/** @deprecated Используйте dbEntry.notes или rating */
-// Фильтры с ограничениями
-const RESTRICTED_FILTERS = [
-  { name: 'octinoxate', region: 'Hawaii, Palau, US Virgin Islands', reason: 'coral_bleaching' },
-  { name: 'oxybenzone', region: 'Hawaii, Palau, Key West', reason: 'coral_bleaching, hormone_disruption' },
-  { name: 'benzophenone-3', alias: 'oxybenzone' },
-  { name: '4-methylbenzylidene camphor', region: 'Thailand, Palau', reason: 'environmental_concerns' },
-];
-
-/** @deprecated Используйте dbEntry.verified && dbEntry.uvFilterGeneration === 3 */
-// Reef-safe фильтры (физические + новые химические)
-const REEF_SAFE_FILTERS = [
-  'non-nano zinc oxide', 'non-nano titanium dioxide', 'tinosorb s', 'tinosorb m'
-];
 
 /** @deprecated Используйте dbEntry.category === 'antioxidant' */
 // Антиоксиданты для усиления защиты
@@ -133,13 +64,16 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   
   // 2. Анализ покрытия
   const allUvaFilters = [...uva1Filters, ...uva2Filters];
+  const allFilters = [...uvbFilters, ...allUvaFilters].filter(
+    (filter, index, array) => array.findIndex(item => item.name.toLowerCase() === filter.name.toLowerCase()) === index
+  );
   const coverage = analyzeCoverage(uvbFilters, uva1Filters, uva2Filters);
   
   // 3. Фотостабильность
   const stability = analyzeStability(ingredients, uva1Filters);
   
   // 4. Безопасность
-  const safety = analyzeSafety(ingredients, allUvaFilters);
+  const safety = analyzeSafety(ingredients, allUvaFilters, dbMap);
   
   // 5. Антиоксиданты
   const antioxidants = findUVBoostingAntioxidants(ingredients);
@@ -184,12 +118,33 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   ];
 
   // 8. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.30 + // UVB критично
-    dimensions[1].score * 0.25 +   // UVA важно
-    dimensions[2].score * 0.25 + // Стабильность важна
-    dimensions[3].score * 0.20    // Безопасность
-  );
+  const { overallScore: baseScore } = calculateScoreFromManifest('spf', 'default', [
+    { id: 'uvb', score: dimensions[0].score },
+    { id: 'uva', score: dimensions[1].score },
+    { id: 'photostability', score: dimensions[2].score },
+    { id: 'safety', score: dimensions[3].score },
+  ]);
+  
+  let overallScore = baseScore;
+
+  // Жесткий штраф за плохой профиль безопасности (плохой состав базы)
+  if (dimensions[3].score < 50) {
+    overallScore = Math.min(overallScore, 65);
+  }
+  if (dimensions[3].score < 20) {
+    overallScore = Math.min(overallScore, 45);
+  }
+
+  // Калибровка: жесткие капы за критические проблемы
+  if (stability.hasUnstableAvobenzone) {
+    overallScore = Math.min(overallScore, 55); // Не выше 5/10 если нестабилен
+  }
+  if (!coverage.hasBroadSpectrum) {
+    overallScore = Math.min(overallScore, 65); // Не выше 6/10 если нет широкого спектра
+  }
+  if (!coverage.hasUVA) {
+    overallScore = Math.min(overallScore, 45); // Не выше 4/10 если вообще нет UVA
+  }
 
   // 9. Формируем профиль
   const typeSpecificProfile: SPFProfile = {
@@ -200,9 +155,9 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
       uvaScore: dimensions[1].score,
     },
     filterTypes: {
-      chemical: allUvaFilters.filter(f => f.type === 'chemical').length,
-      physical: allUvaFilters.filter(f => f.type === 'physical').length,
-      hybrid: allUvaFilters.some(f => f.type === 'chemical') && allUvaFilters.some(f => f.type === 'physical'),
+      chemical: allFilters.filter(f => f.type === 'chemical').length,
+      physical: allFilters.filter(f => f.type === 'physical').length,
+      hybrid: allFilters.some(f => f.type === 'chemical') && allFilters.some(f => f.type === 'physical'),
     },
     photostability: {
       score: stability.score,
@@ -243,13 +198,13 @@ function findUVBFilters(ingredients: Ingredient[], dbMap: Map<string, Ingredient
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
     const dbEntry = dbMap.get(name);
+    const detected = detectUvFilterProfile(ing.name, dbEntry);
 
-    if (dbEntry?.category === 'uv_filter' || UVB_FILTERS.some(f => name.includes(f.name))) {
-      const filterFromList = UVB_FILTERS.find(f => name.includes(f.name));
+    if (detected?.uvb) {
       found.push({
-        name: dbEntry?.name || filterFromList?.name || name,
-        type: filterFromList?.type || (name.includes('zinc') || name.includes('titanium') ? 'physical' : 'chemical'),
-        details: filterFromList || { name: dbEntry?.name, type: 'chemical' },
+        name: detected.name,
+        type: detected.type === 'mineral' ? 'physical' : 'chemical',
+        details: detected,
       });
     }
   }
@@ -263,13 +218,13 @@ function findUVA1Filters(ingredients: Ingredient[], dbMap: Map<string, Ingredien
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
     const dbEntry = dbMap.get(name);
+    const detected = detectUvFilterProfile(ing.name, dbEntry);
 
-    if ((dbEntry?.category === 'uv_filter' && (dbEntry.uvFilterGeneration || 0) >= 2) || UVA1_FILTERS.some(f => name.includes(f.name))) {
-      const filterFromList = UVA1_FILTERS.find(f => name.includes(f.name));
+    if (detected?.uva1) {
       found.push({
-        name: dbEntry?.name || filterFromList?.name || name,
-        type: filterFromList?.type || (name.includes('zinc') || name.includes('titanium') ? 'physical' : 'chemical'),
-        details: filterFromList || { name: dbEntry?.name, type: 'chemical' },
+        name: detected.name,
+        type: detected.type === 'mineral' ? 'physical' : 'chemical',
+        details: detected,
       });
     }
   }
@@ -283,13 +238,13 @@ function findUVA2Filters(ingredients: Ingredient[], dbMap: Map<string, Ingredien
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
     const dbEntry = dbMap.get(name);
+    const detected = detectUvFilterProfile(ing.name, dbEntry);
 
-    if (dbEntry?.category === 'uv_filter' || UVA2_FILTERS.some(f => name.includes(f.name))) {
-      const filterFromList = UVA2_FILTERS.find(f => name.includes(f.name));
+    if (detected?.uva2) {
       found.push({
-        name: dbEntry?.name || filterFromList?.name || name,
-        type: filterFromList?.type || (name.includes('zinc') || name.includes('titanium') ? 'physical' : 'chemical'),
-        details: filterFromList || { name: dbEntry?.name, type: 'chemical' },
+        name: detected.name,
+        type: detected.type === 'mineral' ? 'physical' : 'chemical',
+        details: detected,
       });
     }
   }
@@ -320,13 +275,16 @@ function analyzeStability(
   uva1Filters: ReturnType<typeof findUVA1Filters>
 ): { score: number; hasUnstableAvobenzone: boolean; stabilizersFound: string[]; summary: string } {
   // Проверяем наличие авобензона без стабилизаторов
-  const hasAvobenzone = uva1Filters.some(f => f.name === 'avobenzone');
+  const hasAvobenzone = uva1Filters.some(f => {
+    const reg = findUvFilter(f.name);
+    return reg?.id === 'avobenzone' || reg?.stability?.needsStabilizer;
+  });
   
   const stabilizersFound: string[] = [];
   for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
-    if (AVOBENZONE_STABILIZERS.some(s => name.includes(s))) {
-      stabilizersFound.push(ing.name);
+    const reg = findUvFilter(ing.name);
+    if (reg?.stability?.stabilizesAvobenzone) {
+      stabilizersFound.push(reg.canonicalName);
     }
   }
   
@@ -342,7 +300,7 @@ function analyzeStability(
   } else if (hasUnstableAvobenzone) {
     summary = "Авобензон без стабилизаторов — деградация на солнце!";
   } else {
-    summary = `Авобензон стабилизирован: ${stabilizersFound.join(', ')}`;
+    summary = `Авобензон стабилизирован: ${[...new Set(stabilizersFound)].join(', ')}`;
   }
   
   return { score: Math.min(100, score), hasUnstableAvobenzone, stabilizersFound, summary };
@@ -350,45 +308,53 @@ function analyzeStability(
 
 function analyzeSafety(
   ingredients: Ingredient[],
-  allFilters: { name: string; type: string; details: any }[]
+  allFilters: { name: string; type: string; details: any }[],
+  dbMap: Map<string, IngredientDBEntry>
 ): { score: number; hasReefSafeFilters: boolean; hasReefHarmfulFilters: boolean; hasRestrictedFilters: boolean; hasPregnancyRiskFilters: boolean; hasIrritatingFilters: boolean; summary: string } {
   let score = 100;
   
   // Проверяем риф-безопасность
-  const hasReefSafeFilters = allFilters.some(f => 
-    REEF_SAFE_FILTERS.some(rf => f.name.includes(rf))
-  );
-  
-  const reefHarmful = ['oxybenzone', 'octinoxate', 'octocrylene'];
-  const hasReefHarmfulFilters = allFilters.some(f => 
-    reefHarmful.some(rh => f.name.includes(rh))
-  );
+  const hasReefSafeFilters = allFilters.some(f => f.details?.reefSafe);
+  const hasReefHarmfulFilters = allFilters.some(f => f.details && !f.details.reefSafe);
   
   if (hasReefHarmfulFilters) score -= 20;
   
   // Ограниченные фильтры
-  const restrictedFound = RESTRICTED_FILTERS.filter(rf => 
-    ingredients.some(ing => ing.name.toLowerCase().includes(rf.name))
-  );
+  const restrictedFound = allFilters.filter(f => {
+    const reg = findUvFilter(f.name);
+    return reg?.regionRestrictions && reg.regionRestrictions.length > 0;
+  });
   const hasRestrictedFilters = restrictedFound.length > 0;
   if (hasRestrictedFilters) score -= 15;
   
-  // Риск для беременности (высокие концентрации химических)
-  const chemicalCount = allFilters.filter(f => f.type === 'chemical').length;
-  const hasPregnancyRiskFilters = chemicalCount > 3; // Много химических фильтров
+  // Риск для беременности (эндокринные нарушители)
+  const hasPregnancyRiskFilters = allFilters.some(f => f.details?.endocrineRisk);
   if (hasPregnancyRiskFilters) score -= 10;
   
   // Раздражение
-  const irritants = ['avobenzone', 'oxybenzone'];
-  const hasIrritatingFilters = allFilters.some(f => 
-    irritants.some(i => f.name.includes(i))
-  );
+  const hasIrritatingFilters = allFilters.some(f => {
+    const reg = findUvFilter(f.name);
+    return reg?.safety?.irritantRisk;
+  });
   if (hasIrritatingFilters) score -= 10;
+
+  // Общие плохие ингредиенты из базы (спирт, BHT, и т.д.)
+  let badIngredientsCount = 0;
+  let warningIngredientsCount = 0;
+  for (const ing of ingredients) {
+    const db = dbMap.get(ing.name.toLowerCase().trim());
+    if (db?.rating === 'bad') badIngredientsCount++;
+    else if (db?.rating === 'warning') warningIngredientsCount++;
+  }
+  
+  if (badIngredientsCount > 0) score -= badIngredientsCount * 15;
+  if (warningIngredientsCount > 0) score -= warningIngredientsCount * 5;
   
   const summaryParts: string[] = [];
   if (hasReefSafeFilters && !hasReefHarmfulFilters) summaryParts.push("Reef-safe ✓");
   if (hasReefHarmfulFilters) summaryParts.push("⚠️ Не reef-safe");
   if (restrictedFound.length > 0) summaryParts.push(`Ограничен: ${restrictedFound[0].name}`);
+  if (badIngredientsCount > 0) summaryParts.push(`Критичных компонентов: ${badIngredientsCount}`);
   
   return {
     score: Math.max(0, score),
@@ -444,7 +410,7 @@ function calculateUVAScore(uva1: ReturnType<typeof findUVA1Filters>, uva2: Retur
   
   // Бонус за Tinosorb или Mexoryl (лучшие UVA фильтры)
   const premiumUVA = [...uva1, ...uva2].filter(f => 
-    ['tinosorb', 'mexoryl'].some(p => f.name.includes(p))
+    ['tinosorb', 'mexoryl'].some(p => f.name.toLowerCase().includes(p))
   ).length;
   score += premiumUVA * 15;
   
@@ -558,21 +524,22 @@ function generateSPFVerdict(
     parts.push("Reef-safe фильтры.");
   }
   
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Солнцезащитный продукт.",
-    bestFor: [
-      coverage.hasBroadSpectrum ? "Ежедневная защита" : "Защита от ожогов",
-      safety.hasReefSafeFilters ? "Экологичный выбор" : "",
-      "Антивозрастной уход (при UVA)",
-    ].filter(Boolean),
-    avoidIf: [
-      !coverage.hasUVA ? "Для антивозрастной защиты (нет UVA)" : "",
-      safety.hasPregnancyRiskFilters ? "Беременность (много химических)" : "",
-      safety.hasIrritatingFilters ? "Очень чувствительная кожа" : "",
-    ].filter(Boolean),
-  };
+  const bestFor = createFaceVerdictList(
+    coverage.hasBroadSpectrum ? "Ежедневная защита" : "Защита от ожогов",
+    "Антивозрастной уход (при UVA)",
+  ).addWhen(safety.hasReefSafeFilters, "Экологичный выбор");
+  const avoidIf = createFaceVerdictList()
+    .addWhen(!coverage.hasUVA, "Для антивозрастной защиты (нет UVA)")
+    .addWhen(safety.hasPregnancyRiskFilters, "Беременность (много химических)")
+    .addWhen(safety.hasIrritatingFilters, "Очень чувствительная кожа");
+
+  return buildFaceVerdict({
+    scenario: { category, oneLiner },
+    parts,
+    fallbackDetailedExplanation: "Солнцезащитный продукт.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -620,10 +587,4 @@ function generateSPFRecommendations(
   return recs;
 }
 
-// Экспорты
-export {
-  UVB_FILTERS,
-  UVA1_FILTERS,
-  REEF_SAFE_FILTERS,
-  AVOBENZONE_STABILIZERS,
-};
+// Конец файла

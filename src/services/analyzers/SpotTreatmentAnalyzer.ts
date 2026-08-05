@@ -16,6 +16,8 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  АКТИВЫ ДЛЯ ТОЧЕЧНОГО ЛЕЧЕНИЯ
@@ -77,7 +79,7 @@ export function analyzeSpotTreatment(input: SpotTreatmentAnalysisInput): Detaile
   const { ingredients, dbMap, profile, productName } = input;
 
   // 1. Анализ активных компонентов
-  const activeAnalysis = analyzeSpotActives(ingredients);
+  const activeAnalysis = analyzeSpotActives(ingredients, dbMap);
   
   // 2. Анализ сушки
   const dryingAnalysis = analyzeDryingRisk(ingredients);
@@ -133,13 +135,13 @@ export function analyzeSpotTreatment(input: SpotTreatmentAnalysisInput): Detaile
     },
   ];
 
-  // 7. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.35 + // Актив — самое важное
-    dimensions[1].score * 0.25 +
-    dimensions[2].score * 0.20 +
-    dimensions[3].score * 0.20
-  );
+  // 7. Общий score через единый manifest/scoring engine
+  const overallScore = calculateScoreFromManifest('spot_treatment', 'default', [
+    { id: 'activeStrength', score: activeAnalysis.strengthScore },
+    { id: 'dryingRisk', score: 100 - dryingAnalysis.dryingScore },
+    { id: 'antiInflammatory', score: antiInflammatoryAnalysis.score },
+    { id: 'scarPrevention', score: pihAnalysis.score },
+  ]).overallScore;
 
   // 8. Формируем профиль
   const typeSpecificProfile: SpotTreatmentProfile = {
@@ -187,7 +189,7 @@ export function analyzeSpotTreatment(input: SpotTreatmentAnalysisInput): Detaile
 //  АНАЛИЗАТОРЫ
 // ═══════════════════════════════════════════════════════════════
 
-function analyzeSpotActives(ingredients: Ingredient[]): {
+function analyzeSpotActives(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): {
   found: string[];
   primaryActive: string | null;
   primaryStrength: string;
@@ -199,8 +201,11 @@ function analyzeSpotActives(ingredients: Ingredient[]): {
   
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
+    const russianName = ing.russianName?.toLowerCase() || '';
+    const dbEntry = dbMap.get(name);
+    
     for (const active of ACNE_ACTIVES) {
-      if (name.includes(active.name)) {
+      if (name.includes(active.name) || russianName.includes(active.name) || dbEntry?.aliases?.some(a => a.toLowerCase().includes(active.name))) {
         found.push(active.name);
         const strengthScore = { mild: 40, medium: 70, strong: 100, prescription: 100 }[active.strength] || 50;
         if (!strongestActive || strengthScore > strongestActive.score) {
@@ -374,27 +379,27 @@ function generateSpotVerdict(
     oneLiner = "Мягкое действие для чувствительной кожи";
   }
   
-  const parts: string[] = [];
-  if (activeAnalysis.hasStrongActive) parts.push("Эффективный актив против воспалений.");
-  if (antiInflammatoryAnalysis.score > 50) parts.push("Успокаивает воспаление.");
-  if (pihAnalysis.found.length > 0) parts.push("Профилактика темных пятен.");
-  if (dryingAnalysis.isHighDrying) parts.push("Высокий риск сушки — используйте точечно.");
-  
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Точечное средство для борьбы с воспалениями.",
-    bestFor: [
-      activeAnalysis.hasStrongActive ? "Активные воспаления, прыщи" : "",
-      activeAnalysis.primaryActive === 'tea tree oil' ? "Чувствительная кожа, легкие высыпания" : "",
-      dryingAnalysis.isHighDrying ? "Жирная кожа (с осторожностью)" : "Все типы кожи",
-    ].filter(Boolean),
-    avoidIf: [
-      dryingAnalysis.isHighDrying ? "Сухая/поврежденная кожа" : "",
-      activeAnalysis.primaryActive === 'benzoyl peroxide' ? "Беременность (консультация врача)" : "",
-      activeAnalysis.primaryStrength === 'prescription' ? "Без назначения врача" : "",
-    ].filter(Boolean),
-  };
+  const parts = createFaceVerdictList()
+    .addWhen(activeAnalysis.hasStrongActive, "Эффективный актив против воспалений.")
+    .addWhen(antiInflammatoryAnalysis.score > 50, "Успокаивает воспаление.")
+    .addWhen(pihAnalysis.found.length > 0, "Профилактика темных пятен.")
+    .addWhen(dryingAnalysis.isHighDrying, "Высокий риск сушки — используйте точечно.");
+  const bestFor = createFaceVerdictList()
+    .addWhen(activeAnalysis.hasStrongActive, "Активные воспаления, прыщи")
+    .addWhen(activeAnalysis.primaryActive === 'tea tree oil', "Чувствительная кожа, легкие высыпания")
+    .add(dryingAnalysis.isHighDrying ? "Жирная кожа (с осторожностью)" : "Все типы кожи");
+  const avoidIf = createFaceVerdictList()
+    .addWhen(dryingAnalysis.isHighDrying, "Сухая/поврежденная кожа")
+    .addWhen(activeAnalysis.primaryActive === 'benzoyl peroxide', "Беременность (консультация врача)")
+    .addWhen(activeAnalysis.primaryStrength === 'prescription', "Без назначения врача");
+
+  return buildFaceVerdict({
+    scenario: { category, oneLiner },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: "Точечное средство для борьбы с воспалениями.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════

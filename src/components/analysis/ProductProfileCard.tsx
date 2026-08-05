@@ -17,7 +17,8 @@ import {
 import type { ProductProfile, ProductActionAxis } from "../../types";
 import { useTranslation } from "../../i18n";
 import { useAppStore } from "../../store";
-import { sortActions } from "../../services/productActions";
+import { getActionDisplayStrength, sortActions } from "../../services/productActions";
+import { getProAnalysis } from "../../services/proAnalysisService";
 
 /**
  * Top-of-result-screen card answering the only question a non-expert user
@@ -66,7 +67,7 @@ interface Props {
 export function ProductProfileCard({ profile }: Props) {
   if (!profile) return null;
 
-  const { profile: userProfile } = useAppStore();
+  const { profile: userProfile, currentAnalysis } = useAppStore();
   const { t } = useTranslation(userProfile.language);
 
   const resolveKey = (key: string): string => {
@@ -93,11 +94,22 @@ export function ProductProfileCard({ profile }: Props) {
   // Sort actions by weight desc (deterministic) so the dominant axis renders first.
   const visibleActions = useMemo(
     () =>
-      sortActions(profile.actions.filter((a) => a.strength > 0)).slice(0, 6),
+      sortActions(profile.actions.filter((a) => getActionDisplayStrength(a) > 0)).slice(0, 6),
     [profile.actions],
   );
 
   const confidencePct = Math.round((profile.concentrationConfidence || 0) * 100);
+  const suitability = useMemo(() => {
+    if (!currentAnalysis) {
+      return { bestFor: profile.bestFor, avoidIf: profile.avoidIf };
+    }
+
+    const proAnalysis = getProAnalysis(currentAnalysis);
+    return {
+      bestFor: proAnalysis.suitability.bestFor.length > 0 ? proAnalysis.suitability.bestFor : profile.bestFor,
+      avoidIf: proAnalysis.suitability.avoidIf.length > 0 ? proAnalysis.suitability.avoidIf : profile.avoidIf,
+    };
+  }, [currentAnalysis, profile.avoidIf, profile.bestFor]);
 
   return (
     <section
@@ -126,6 +138,7 @@ export function ProductProfileCard({ profile }: Props) {
           <ul className="space-y-2">
             {visibleActions.map((action) => {
               const Icon = AXIS_ICON[action.axis] ?? Sparkles;
+              const displayStrength = getActionDisplayStrength(action);
               return (
                 <li
                   key={action.axis}
@@ -136,13 +149,13 @@ export function ProductProfileCard({ profile }: Props) {
                     {action.labelRu}
                   </span>
                   <span
-                    aria-label={strengthLabel(action.strength)}
+                    aria-label={strengthLabel(displayStrength)}
                     className="font-mono text-[13px] text-primary tracking-tighter"
                   >
-                    {STRENGTH_DOTS[action.strength]}
+                    {STRENGTH_DOTS[displayStrength]}
                   </span>
                   <span className="text-[11px] text-text-tertiary w-[88px] text-right">
-                    {strengthLabel(action.strength)}
+                    {strengthLabel(displayStrength)}
                   </span>
                 </li>
               );
@@ -178,27 +191,27 @@ export function ProductProfileCard({ profile }: Props) {
       )}
 
       {/* Eligibility */}
-      {(profile.bestFor.length > 0 || profile.avoidIf.length > 0) && (
+      {(suitability.bestFor.length > 0 || suitability.avoidIf.length > 0) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {profile.bestFor.length > 0 && (
+          {suitability.bestFor.length > 0 && (
             <div className="bg-status-good-light border border-status-good-border rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-good font-semibold mb-1">
                 <CheckCircle2 size={12} /> {t("cosmeticBag.productProfileBestFor") || "Подойдёт"}
               </div>
               <ul className="text-[13px] text-text-primary space-y-0.5">
-                {profile.bestFor.map((b) => (
+                {suitability.bestFor.map((b) => (
                   <li key={b}>· {resolveKey(b)}</li>
                 ))}
               </ul>
             </div>
           )}
-          {profile.avoidIf.length > 0 && (
+          {suitability.avoidIf.length > 0 && (
             <div className="bg-status-warning-light border border-status-warning-border rounded-lg p-3">
               <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-warning font-semibold mb-1">
                 <AlertTriangle size={12} /> {t("cosmeticBag.productProfileAvoidIf") || "Осторожно если"}
               </div>
               <ul className="text-[13px] text-text-primary space-y-0.5">
-                {profile.avoidIf.map((a) => (
+                {suitability.avoidIf.map((a) => (
                   <li key={a}>· {resolveKey(a)}</li>
                 ))}
               </ul>

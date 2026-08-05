@@ -1,0 +1,555 @@
+/**
+ * Унифицированный (типонезависимый) overallScore — Блок 2 «один INCI → один балл».
+ *
+ * WHY: раньше один и тот же состав получал разные баллы в зависимости от типа
+ * продукта (toner=10, serum=7), потому что каждый специализированный анализатор
+ * считал overallScore по своему набору осей/весов манифеста, а evidence-калибровка
+ * применяла тип-зависимые капы. Медицинская оценка состава не должна зависеть от
+ * маркетинговой категории.
+ *
+ * HOW: балл считается ТОЛЬКО по фактам формулы (позиции, категории/рейтинги БД,
+ * жёсткие ПАВ, UV-фильтры и их стабильность, комедогенность, спирт, отдушки,
+ * аллергены) — без какого-либо входа типа продукта. Поэтому toner/serum/cream
+ * гарантированно дают идентичный overallScore на идентичном INCI.
+ *
+ * Типоспецифичные dimension-баллы специализированных анализаторов остаются как
+ * ИНФОРМАЦИОННЫЕ (scoreBreakdown / scales / warnings / keyFindings не трогаются).
+ */
+
+import type { Ingredient } from '../../types';
+import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
+import { buildUVAnalysis } from '../uvAnalysis';
+
+// ═══════════════════════════════════════════════════════════════
+//  Справочники фактов формулы (тип-независимые)
+// ═══════════════════════════════════════════════════════════════
+
+/** Жёсткие анионные ПАВ (консенсус дерматологии: SLS — высокий риск, SLES — средний). */
+const HARSH_SURFACTANTS: Record<string, 'high' | 'medium'> = {
+  'sodium lauryl sulfate': 'high',
+  'sls': 'high',
+  'ammonium lauryl sulfate': 'high',
+  'sodium laureth sulfate': 'medium',
+  'sles': 'medium',
+  'ammonium laureth sulfate': 'medium',
+  'tea-lauryl sulfate': 'medium',
+  'sodium coco sulfate': 'medium',
+};
+
+/** Мягкие/амфотерные ПАВ — признак щадящей моющей системы. */
+const MILD_SURFACTANT_MARKERS = [
+  'sodium cocoyl isethionate',
+  'sodium lauroyl sarcosinate',
+  'sodium cocoyl glutamate',
+  'sodium lauroyl methyl isethionate',
+  'sodium methyl cocoyl taurate',
+  'sodium cocoyl taurate',
+  'sodium lauroyl oat amino acids',
+  'potassium cocoate',
+  'sodium olivate',
+  'cocamidopropyl betaine',
+  'cocamidopropyl hydroxysultaine',
+  'cocobetaine',
+  'coco-betaine',
+  'lauryl betaine',
+  'decyl glucoside',
+  'coco-glucoside',
+  'lauryl glucoside',
+  'caprylyl/capryl glucoside',
+  'behentrimonium methosulfate',
+];
+
+/** Катионные кондиционирующие ПАВ — функциональное ядро rinse-off кондиционеров/масок. */
+const CATIONIC_CONDITIONER_MARKERS = [
+  'behentrimonium chloride',
+  'behentrimonium methosulfate',
+  'cetrimonium chloride',
+  'steartrimonium chloride',
+];
+
+/**
+ * «Hero»-активы с сильной доказательной базой: ретинол, ниацинамид, витамин C,
+ * AHA/BHA-кислоты. Их высокая позиция в списке — сильный сигнал рабочей формулы.
+ */
+const HERO_ACTIVE_MARKERS = [
+  'retinol',
+  'retinal',
+  'niacinamide',
+  'ascorbic acid',
+  'glycolic acid',
+  'lactic acid',
+  'salicylic acid',
+  'mandelic acid',
+  'azelaic acid',
+  'tranexamic acid',
+];
+const HERO_ACTIVE_PREFIXES = ['ascorbyl', 'retinyl'];
+
+/**
+ * Гиалуроновая кислота/гидролизаты и пантенол — гидрататоры/успокаивающие, а не
+ * «активы концентрации»: поддержка базы, но не повод давать бонус активов.
+ * (Sodium Hyaluronate намеренно НЕ в списке: в эталонах это рабочий актив/
+ * увлажнитель, и его отрицание занижало балл реальных HA-формул.) Вода никогда
+ * не оценивается. Эти имена пропускают бонус активов, но считаются поддержкой базы.
+ */
+const ACTIVE_DENY_NAMES = [
+  'water',
+  'aqua',
+  'panthenol',
+  'hyaluronic acid',
+  'hydrolyzed hyaluronic acid',
+];
+
+/** AHA/BHA-кислоты для правила «кислота без буфера/успокаивающих». */
+const ACID_MARKERS = ['glycolic acid', 'salicylic acid', 'lactic acid', 'mandelic acid'];
+
+const SOOTHER_MARKERS = ['panthenol', 'allantoin', 'bisabolol', 'madecassoside'];
+
+/** Ограниченные/запрещённые ингредиенты (ZPT запрещён в ЕС с 2022, репротоксичен). */
+const RESTRICTED_MARKERS = ['zinc pyrithione', 'piritione zinc'];
+
+const ALCOHOL_DENAT_NAMES = ['alcohol denat', 'denatured alcohol', 'isopropyl alcohol', 'sd alcohol'];
+const FRAGRANCE_NAMES = ['fragrance', 'parfum', 'perfume', 'aroma'];
+
+const SUPPORT_CATEGORIES = new Set([
+  'humectant',
+  'emollient',
+  'soothing',
+  'botanical',
+  'antioxidant',
+]);
+const ACTIVE_CATEGORIES = new Set(['active', 'peptide', 'vitamin']);
+
+// ═══════════════════════════════════════════════════════════════
+//  Константы скоринга
+// ═══════════════════════════════════════════════════════════════
+
+const BASE_SCORE = 50;
+
+/**
+ * Ф11: позиция ≤ 3 (0-based, т.е. первая ЧЕТВЁРКА INCI-листа) считается
+ * «высокой» для бонуса активов. Осознанно шире, чем «первая тройка»
+ * (position ≤ 2) в штрафах за спирт/кислоты/ретинол ниже: актив чуть
+ * дальше от начала всё ещё сильный сигнал, а раздражитель в четвёртой
+ * позиции уже не считается агрессивной связкой.
+ */
+const ACTIVE_EARLY_POS = 3;
+const ACTIVE_EARLY_BONUS = 12;
+const ACTIVE_LATE_BONUS = 6;
+const ACTIVE_BONUS_CAP = 24;
+const ACTIVE_DIVERSITY_BONUS = 6; // ≥3 добротных активов
+const HERO_ACTIVE_BONUS = 8; // раз на формулу
+/** Штраф за «разбавление»: ≥5 активов конкурируют за одну долю — каждый лишний снижает сигнал. */
+const ACTIVE_DILUTION_PENALTY_PER_EXTRA = 3;
+
+const SUPPORT_BONUS_BY_TIER = [6, 6, 4]; // pos≤2 / pos≤6 / остальные
+const SUPPORT_BONUS_CAP = 14;
+
+const CERAMIDE_BONUS = 5;
+const CERAMIDE_BONUS_CAP = 12;
+const CHOLESTEROL_BONUS = 3;
+const PROTEIN_BONUS = 6; // гидролизованные протеины (раз на формулу)
+const PROTEIN_OVERLOAD_PENALTY = 8; // ≥3 протеинов без липидной фазы — несбалансированно
+
+/**
+ * Маркеры настоящей липидной фазы (масла/баттеры/эмоленты-эфиры/сквалан).
+ * Категория «emollient» в COSING слишком широка (гидролизованные протеины тоже
+ * бывают emollient), поэтому «есть ли в формуле жировая фаза» определяется по
+ * явным маркерам, а не по категории.
+ */
+const OIL_PHASE_MARKERS = [
+  'triglyceride',
+  'seed oil',
+  'fruit oil',
+  'kernel oil',
+  'nut oil',
+  'butter',
+  'squalane',
+  'argania spinosa',
+  'simmondsia chinensis',
+  'persea gratissima',
+  'olea europaea',
+  'helianthus annuus',
+  'cocos nucifera',
+  'macadamia',
+];
+const CATIONIC_BONUS = 6; // раз на формулу
+const MILD_SYSTEM_BONUS = 8; // моющая система без жёстких ПАВ
+
+const UV_MIN_FILTERS_FOR_BONUS = 2; // одиночный ZnO в не-SPF — не солнцезащита
+const UV_BROAD_BONUS = 20;
+const UV_PARTIAL_BONUS = 12;
+const UV_STABLE_BONUS = 5;
+const USTABILIZED_AVOBENZONE_PENALTY = 30;
+
+const HARSH_HIGH_PENALTY = 25;
+const HARSH_MEDIUM_PENALTY = 14;
+const ALCOHOL_BEFORE_ACTIVE_PENALTY = 10;
+/** Богатая активная база (≥3) частично компенсирует спирт перед активами. */
+const ALCOHOL_BEFORE_ACTIVE_WITH_ACTIVES_PENALTY = 8;
+const ALCOHOL_EARLY_PENALTY = 10;
+const ALCOHOL_EARLY_WITH_ACTIVES_PENALTY = 8; // ≥3 активов частично компенсируют
+const ALCOHOL_POS3_PENALTY = 8;
+const ALCOHOL_LATE_PENALTY = 5;
+/** Спирт + кислота оба в первой тройке без успокаивающих — агрессивная формула. */
+const ACID_ALCOHOL_COMBO_PENALTY = 18;
+/** Ретинол в первой тройке без успокаивающих/барьерной поддержки. */
+const RETINOL_NO_SOOTHER_PENALTY = 12;
+const FRAGRANCE_PENALTY = 5;
+const ALLERGEN_PENALTY = 2;
+const ALLERGEN_PENALTY_CAP = 6;
+const WARNING_PENALTY = 6;
+const WARNING_PENALTY_CAP = 18;
+const COMEDOGENIC_PENALTY = 10; // comedogenic ≥4 в первой шестёрке
+const COMEDOGENIC_PENALTY_CAP = 20;
+const UNKNOWN_PENALTY = 1;
+const UNKNOWN_PENALTY_CAP = 6;
+/** Общий кап на «сырьевые» раздражители; структурные связки (combo) идут сверх капа. */
+const IRRITANT_POOL_CAP = 23;
+/** Жёсткий потолок при наличии ограниченных/запрещённых ингредиентов. */
+const RESTRICTED_SCORE_CAP = 65;
+
+/** Порог суммарных бонусов, выше которого включается сжатие (бонус-stacking penalty). */
+const BONUS_COMPRESSION_THRESHOLD = 22;
+/** Коэффициент сжатия избыточных бонусов (0.6 = 40% cut). */
+const BONUS_COMPRESSION_FACTOR = 0.6;
+/** Штраф за кислотную перегрузку: ≥3 кислот без ≥2 успокаивающих. */
+const ACID_OVERLOAD_PENALTY = 10;
+
+export interface UniversalScoreOptions {
+  /** Заявленные концентрации из исходного текста (напр. "30000ppm", "2%") по позициям. */
+  declaredConcentrations?: (string | null | undefined)[];
+}
+
+export interface UniversalScoreBreakdown {
+  score: number;
+  parts: Record<string, number>;
+  notes: string[];
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function parseDeclaredPct(raw?: string | null): number | null {
+  if (!raw) return null;
+  const value = raw.trim().toLowerCase();
+  const ppm = value.match(/^([\d.]+)\s*ppm$/);
+  if (ppm) return parseFloat(ppm[1]) / 10000;
+  const pct = value.match(/^([\d.]+)\s*%$/);
+  if (pct) return parseFloat(pct[1]);
+  return null;
+}
+
+function isMarketingEntry(entry: IngredientDBEntry | null | undefined): boolean {
+  return Boolean(entry?.rating === 'warning' && entry?.notes?.includes('Маркетинг'));
+}
+
+function matchesAny(name: string, markers: string[]): boolean {
+  return markers.some((marker) => name.includes(marker));
+}
+
+function isHeroActive(name: string): boolean {
+  return (
+    HERO_ACTIVE_MARKERS.includes(name) ||
+    HERO_ACTIVE_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
+}
+
+/**
+ * Считает типонезависимый overallScore (0-100) по фактам формулы.
+ * Детерминированная функция от (ingredients, dbMap) — тип продукта не участвует.
+ */
+export function computeUniversalOverallScoreBreakdown(
+  ingredients: Ingredient[],
+  dbMap?: Map<string, IngredientDBEntry>,
+  options?: UniversalScoreOptions,
+): UniversalScoreBreakdown {
+  const parts: Record<string, number> = { base: BASE_SCORE };
+  const notes: string[] = [];
+
+  if (!dbMap || ingredients.length === 0) {
+    return { score: BASE_SCORE, parts, notes: ['no-db-or-empty'] };
+  }
+
+  const resolved = ingredients.map((ing) => {
+    const key = cleanName(ing.name);
+    const entry = dbMap.get(key) ?? null;
+    return { ing, entry, name: key, position: ing.position };
+  });
+
+  // ── Активы ────────────────────────────────────────────────────
+  let activeBonus = 0;
+  let activeCount = 0;
+  let heroBonus = 0;
+  let firstActivePosition: number | null = null;
+
+  for (const { entry, name, position, ing } of resolved) {
+    if (!entry || ing.isMarketing || isMarketingEntry(entry)) continue;
+    // Вода не оценивается; гидрататоры/успокаивающие идут в поддержку базы.
+    if (name === 'water' || name === 'aqua') continue;
+    if (ACTIVE_DENY_NAMES.includes(name)) continue;
+
+    const isActive =
+      ACTIVE_CATEGORIES.has(entry.category) && entry.rating !== 'bad' && entry.rating !== 'warning';
+    if (isActive) {
+      activeBonus += position <= ACTIVE_EARLY_POS ? ACTIVE_EARLY_BONUS : ACTIVE_LATE_BONUS;
+      activeCount += 1;
+      if (firstActivePosition === null) firstActivePosition = position;
+      if (heroBonus === 0 && isHeroActive(name) && position <= 2) {
+        heroBonus = HERO_ACTIVE_BONUS;
+        notes.push(`hero-active: ${name}`);
+      }
+      continue;
+    }
+
+    // Заявленная концентрация ≥ минимально эффективной — рабочий актив независимо от категории.
+    const declaredPct = parseDeclaredPct(options?.declaredConcentrations?.[position]);
+    if (
+      declaredPct != null &&
+      entry.minEffectivePct != null &&
+      declaredPct >= entry.minEffectivePct
+    ) {
+      activeBonus += ACTIVE_EARLY_BONUS;
+      activeCount += 1;
+      if (firstActivePosition === null) firstActivePosition = position;
+      notes.push(`declared-active: ${name} ${declaredPct}%`);
+    }
+  }
+
+  activeBonus = Math.min(activeBonus, ACTIVE_BONUS_CAP);
+  // Diminishing returns: ≥5 активов → штраф за разбавление (каждый лишний −3)
+  const dilutionPenalty = activeCount >= 5 ? (activeCount - 4) * ACTIVE_DILUTION_PENALTY_PER_EXTRA : 0;
+  const diversityBonus = activeCount >= 3 ? ACTIVE_DIVERSITY_BONUS : 0;
+  parts.actives = Math.max(0, activeBonus + diversityBonus + heroBonus - dilutionPenalty);
+
+  // ── Поддержка базы (увлажнители/эмоленты/успокаивающие/ботаника/антиоксиданты/мягкие ПАВ) ──
+  let supportBonus = 0;
+  for (const { entry, name, position, ing } of resolved) {
+    if (!entry || ing.isMarketing || isMarketingEntry(entry)) continue;
+    if (name === 'water' || name === 'aqua') continue;
+    const isSupport =
+      (SUPPORT_CATEGORIES.has(entry.category) && entry.rating !== 'bad') ||
+      ACTIVE_DENY_NAMES.includes(name) ||
+      MILD_SURFACTANT_MARKERS.includes(name);
+    if (!isSupport) continue;
+    const tier = position <= 2 ? 0 : position <= 6 ? 1 : 2;
+    supportBonus += SUPPORT_BONUS_BY_TIER[tier];
+  }
+  parts.support = Math.min(supportBonus, SUPPORT_BONUS_CAP);
+
+  // ── Барьерные липиды / протеины / катионные кондиционеры ─────
+  let barrierBonus = 0;
+  let proteinCount = 0;
+  let hasCationic = false;
+  let hasOilPhase = false;
+  for (const { name } of resolved) {
+    if (name.startsWith('ceramide')) barrierBonus += CERAMIDE_BONUS;
+    if (name === 'cholesterol') barrierBonus += CHOLESTEROL_BONUS;
+    if (name.startsWith('hydrolyzed')) proteinCount += 1;
+    if (CATIONIC_CONDITIONER_MARKERS.includes(name)) hasCationic = true;
+    if (matchesAny(name, OIL_PHASE_MARKERS)) hasOilPhase = true;
+  }
+  const proteinOverload = proteinCount >= 3 && !hasOilPhase ? PROTEIN_OVERLOAD_PENALTY : 0;
+  parts.barrier =
+    Math.min(barrierBonus, CERAMIDE_BONUS_CAP) +
+    (proteinCount > 0 ? PROTEIN_BONUS : 0) +
+    (hasCationic ? CATIONIC_BONUS : 0);
+
+  // ── Моющая система: мягкая без жёстких ПАВ ───────────────────
+  let harshPenalty = 0;
+  const harshPenalizedNames = new Set<string>();
+  let hasSurfactant = false;
+  let hasMild = false;
+  for (const { entry, name } of resolved) {
+    const isSurfactant = entry?.category === 'surfactant' || MILD_SURFACTANT_MARKERS.includes(name);
+    if (isSurfactant) hasSurfactant = true;
+    if (MILD_SURFACTANT_MARKERS.includes(name)) hasMild = true;
+    const harshness = HARSH_SURFACTANTS[name];
+    if (harshness === 'high') {
+      harshPenalty += HARSH_HIGH_PENALTY;
+      harshPenalizedNames.add(name);
+    } else if (harshness === 'medium') {
+      harshPenalty += HARSH_MEDIUM_PENALTY;
+      harshPenalizedNames.add(name);
+    }
+  }
+  parts.mildSystem = hasSurfactant && hasMild && harshPenalty === 0 ? MILD_SYSTEM_BONUS : 0;
+
+  // ── UV-фильтры: покрытие и стабильность ──────────────────────
+  let uvBonus = 0;
+  let uvPenalty = 0;
+  const uv = buildUVAnalysis(ingredients, dbMap);
+  if (uv?.hasUVFilters && uv.filters.length >= UV_MIN_FILTERS_FOR_BONUS) {
+    const hasUvb = uv.filters.some((f) => f.uvb);
+    const hasUva = uv.filters.some((f) => f.uva);
+    uvBonus += hasUvb && hasUva ? UV_BROAD_BONUS : UV_PARTIAL_BONUS;
+    const allStableOrMineral = uv.filters.every((f) => f.stable || f.type === 'mineral');
+    if (allStableOrMineral) uvBonus += UV_STABLE_BONUS;
+
+    const hasAvobenzone = uv.filters.some(
+      (f) => f.name.toLowerCase() === 'avobenzone' && !f.stable,
+    );
+    const hasStabilizer = resolved.some(({ name }) => name === 'octocrylene');
+    if (hasAvobenzone && !hasStabilizer) {
+      uvPenalty = USTABILIZED_AVOBENZONE_PENALTY;
+      notes.push('unstabilized avobenzone');
+    }
+  }
+  parts.uv = uvBonus;
+
+  // ── Бонус-сжатие: когда формула набирает слишком много бонусов из разных категорий ──
+  const rawBonusTotal =
+    parts.actives + parts.support + parts.barrier + parts.mildSystem + parts.uv;
+  const bonusExcess = Math.max(0, rawBonusTotal - BONUS_COMPRESSION_THRESHOLD);
+  const bonusCompression = Math.round(bonusExcess * (1 - BONUS_COMPRESSION_FACTOR));
+
+  // ── Штрафы за раздражители ───────────────────────────────────
+  let alcoholPenalty = 0;
+  let fragrancePenalty = 0;
+  let allergenPenalty = 0;
+  let warningPenalty = 0;
+  let comedogenicPenalty = 0;
+  let unknownPenalty = 0;
+  let comboPenalty = 0;
+
+  const hasSoother = resolved.some(({ name }) => SOOTHER_MARKERS.includes(name));
+  const hasCeramide = resolved.some(({ name }) => name.startsWith('ceramide'));
+  const earlyAcid = resolved.some(
+    ({ name, position }) => ACID_MARKERS.includes(name) && position <= 2,
+  );
+  const earlyAlcohol = resolved.some(
+    ({ name, position }) => ALCOHOL_DENAT_NAMES.includes(name) && position <= 2,
+  );
+  // Спирт + кислота в первой тройке без успокаивающих — агрессивная связка.
+  if (earlyAcid && earlyAlcohol && !hasSoother) {
+    comboPenalty = ACID_ALCOHOL_COMBO_PENALTY;
+    notes.push('acid + early alcohol without soothers');
+  }
+  // Ретинол в первой тройке без успокаивающей/барьерной поддержки И без
+  // спиртового растворителя — «чистый ретинол в масле», самый агрессивный кейс.
+  const hasAlcoholDenat = resolved.some(({ name }) => ALCOHOL_DENAT_NAMES.includes(name));
+  const hasEarlyRetinol = resolved.some(
+    ({ name, position }) => (name === 'retinol' || name === 'retinal') && position <= 2,
+  );
+  if (hasEarlyRetinol && !hasSoother && !hasCeramide && !hasAlcoholDenat) {
+    comboPenalty += RETINOL_NO_SOOTHER_PENALTY;
+    notes.push('early retinol without soothers');
+  }
+  // Кислотная перегрузка: ≥3 кислот без ≥2 успокаивающих — агрессивная формула.
+  const acidCount = resolved.filter(
+    ({ name }) => ACID_MARKERS.includes(name) || name === 'gluconolactone',
+  ).length;
+  const sootherCount = resolved.filter(({ name }) => SOOTHER_MARKERS.includes(name)).length;
+  if (acidCount >= 3 && sootherCount < 3) {
+    comboPenalty += ACID_OVERLOAD_PENALTY;
+    notes.push(`acid overload: ${acidCount} acids, ${sootherCount} soothers`);
+  }
+
+  for (const { entry, name, position, ing } of resolved) {
+    // Спирт
+    if (ALCOHOL_DENAT_NAMES.includes(name)) {
+      if (firstActivePosition !== null && position < firstActivePosition) {
+        alcoholPenalty =
+          activeCount >= 3 ? ALCOHOL_BEFORE_ACTIVE_WITH_ACTIVES_PENALTY : ALCOHOL_BEFORE_ACTIVE_PENALTY;
+      } else if (position <= 2) {
+        // Спирт после hero-актива — частично оправдан как растворитель.
+        if (heroBonus > 0 && firstActivePosition !== null) {
+          alcoholPenalty = ALCOHOL_EARLY_WITH_ACTIVES_PENALTY;
+        } else {
+          alcoholPenalty =
+            activeCount >= 3 ? ALCOHOL_EARLY_WITH_ACTIVES_PENALTY : ALCOHOL_EARLY_PENALTY;
+        }
+      } else if (position === 3) {
+        alcoholPenalty = ALCOHOL_POS3_PENALTY;
+      } else {
+        alcoholPenalty = ALCOHOL_LATE_PENALTY;
+      }
+      continue;
+    }
+
+    if (FRAGRANCE_NAMES.includes(name)) {
+      fragrancePenalty = FRAGRANCE_PENALTY;
+      continue;
+    }
+
+    if (!entry) {
+      unknownPenalty += UNKNOWN_PENALTY;
+      continue;
+    }
+
+    if (entry.allergenFlag === true && !FRAGRANCE_NAMES.includes(name)) {
+      allergenPenalty += ALLERGEN_PENALTY;
+    }
+
+    // Комедогенность в верхней части списка
+    if ((entry.comedogenic ?? 0) >= 4 && position <= 5) {
+      comedogenicPenalty += COMEDOGENIC_PENALTY;
+    }
+
+    // Warning-рейтинг (консерванты типа феноксиэтанола не штрафуем — они стандарт;
+    // жёсткие ПАВ уже наказаны по списку harsh — без двойного счёта).
+    if (
+      entry.rating === 'warning' &&
+      entry.category !== 'preservative' &&
+      !ing.isMarketing &&
+      !harshPenalizedNames.has(name)
+    ) {
+      warningPenalty += WARNING_PENALTY;
+    }
+  }
+
+  allergenPenalty = Math.min(allergenPenalty, ALLERGEN_PENALTY_CAP);
+  warningPenalty = Math.min(warningPenalty, WARNING_PENALTY_CAP);
+  comedogenicPenalty = Math.min(comedogenicPenalty, COMEDOGENIC_PENALTY_CAP);
+  unknownPenalty = Math.min(unknownPenalty, UNKNOWN_PENALTY_CAP);
+
+  const rawIrritant =
+    harshPenalty +
+    alcoholPenalty +
+    fragrancePenalty +
+    allergenPenalty +
+    warningPenalty +
+    comedogenicPenalty +
+    proteinOverload;
+  // Структурные связки (combo) учитываются сверх капа: это не «набор» раздражителей,
+  // а целостный признак агрессивной архитектуры формулы.
+  parts.irritants = -(Math.min(rawIrritant, IRRITANT_POOL_CAP) + comboPenalty);
+  parts.unknown = -unknownPenalty;
+  parts.uvPenalty = -uvPenalty;
+  parts.bonusCompression = -bonusCompression;
+
+  let score =
+    parts.base +
+    parts.actives +
+    parts.support +
+    parts.barrier +
+    parts.mildSystem +
+    parts.uv +
+    parts.irritants +
+    parts.unknown +
+    parts.uvPenalty +
+    parts.bonusCompression;
+
+  // Ограниченные/запрещённые ингредиенты ставят жёсткий потолок.
+  if (resolved.some(({ name }) => matchesAny(name, RESTRICTED_MARKERS))) {
+    score = Math.min(score, RESTRICTED_SCORE_CAP);
+    notes.push('restricted ingredient cap');
+  }
+
+  score = clamp(Math.round(score), 0, 95); // 95 = near-perfect; 100 reserved for impossible perfection
+  return { score, parts, notes };
+}
+
+/**
+ * Типонезависимый overallScore (0-100). ЕДИНСТВЕННЫЙ источник общего балла
+ * для всех типов продукта: один и тот же INCI всегда даёт один и тот же балл.
+ */
+export function computeUniversalOverallScore(
+  ingredients: Ingredient[],
+  dbMap?: Map<string, IngredientDBEntry>,
+  options?: UniversalScoreOptions,
+): number {
+  return computeUniversalOverallScoreBreakdown(ingredients, dbMap, options).score;
+}

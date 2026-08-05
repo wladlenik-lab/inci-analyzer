@@ -8,18 +8,23 @@
 
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { findIngredientByName, searchIngredientFuzzy } from '../cosingResolver';
+import { getFamilyKnowledgeOverlayEntry } from '../ingredientFamilyDossiers';
+import { Lang } from './labels';
 
 // ─── Overlay data types ────────────────────────────────────────────────────────
 
 export interface KnowledgeConflict {
   with: string;
   reason: string;
+  /** English reason (falls back to `reason` when absent). */
+  reasonEn?: string;
   severity: 'low' | 'medium' | 'high';
 }
 
 export interface KnowledgeSynergy {
   with: string;
   reason: string;
+  reasonEn?: string;
 }
 
 export interface KnowledgeConcentration {
@@ -93,7 +98,10 @@ async function loadOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
  * Get an enriched ingredient record by name.
  * Merges COSING data with the static overlay (overlay takes priority).
  */
-export async function getEnrichedIngredient(name: string): Promise<EnrichedIngredient | null> {
+export async function getEnrichedIngredient(
+  name: string,
+  lang: Lang = 'ru',
+): Promise<EnrichedIngredient | null> {
   const [cosing, overlayMap] = await Promise.all([
     findIngredientByName(name),
     loadOverlay(),
@@ -101,17 +109,42 @@ export async function getEnrichedIngredient(name: string): Promise<EnrichedIngre
 
   // Also try overlay by normalized name
   const normalized = name.toLowerCase().trim();
-  const overlay = overlayMap.get(normalized) ?? null;
+  const overlay =
+    overlayMap.get(normalized) ??
+    normalizeFamilyOverlay(getFamilyKnowledgeOverlayEntry(name, cosing ?? undefined)) ??
+    null;
 
   // If neither COSING nor overlay has this ingredient, return null
   if (!cosing && !overlay) {
     // Last resort: fuzzy search COSING
     const fuzzy = await searchIngredientFuzzy(name, 1);
     if (fuzzy.length === 0 && !overlay) return null;
-    return buildEnriched(fuzzy[0] ?? null, overlay, name);
+    return buildEnriched(fuzzy[0] ?? null, overlay, name, lang);
   }
 
-  return buildEnriched(cosing, overlay, name);
+  return buildEnriched(cosing, overlay, name, lang);
+}
+
+/** Title-case an INCI-ish term: "salicylic acid" → "Salicylic Acid". */
+function titleCase(term: string): string {
+  return term.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1));
+}
+
+function normalizeFamilyOverlay(
+  overlay: ReturnType<typeof getFamilyKnowledgeOverlayEntry> | null | undefined,
+): KnowledgeOverlayEntry | null {
+  if (!overlay) return null;
+
+  return {
+    ...overlay,
+    conflicts: overlay.conflicts?.map((item) => ({
+      ...item,
+      severity:
+        item.severity === 'low' || item.severity === 'medium' || item.severity === 'high'
+          ? item.severity
+          : 'medium',
+    })),
+  };
 }
 
 /**
@@ -119,8 +152,9 @@ export async function getEnrichedIngredient(name: string): Promise<EnrichedIngre
  */
 export async function getEnrichedIngredients(
   names: string[],
+  lang: Lang = 'ru',
 ): Promise<EnrichedIngredient[]> {
-  const results = await Promise.all(names.map(n => getEnrichedIngredient(n)));
+  const results = await Promise.all(names.map(n => getEnrichedIngredient(n, lang)));
   return results.filter((r): r is EnrichedIngredient => r !== null);
 }
 
@@ -145,9 +179,23 @@ function buildEnriched(
   cosing: IngredientDBEntry | null,
   overlay: KnowledgeOverlayEntry | null,
   name: string,
+  lang: Lang = 'ru',
 ): EnrichedIngredient {
-  // Base values from COSING
-  const baseName = cosing?.name ?? name;
+  // Base values from COSING. When the overlay knows this ingredient but the
+  // COSING name is an unrelated chemical synonym (e.g. query "salicylic acid"
+  // resolving to "Benzoic acid, 2-hydroxy-"), prefer the clean requested name.
+  let baseName = cosing?.name ?? name;
+  if (overlay && cosing) {
+    const query = name.toLowerCase().trim();
+    const cosingLower = cosing.name.toLowerCase();
+    if (cosingLower !== query && !cosingLower.includes(query)) {
+      baseName = titleCase(query);
+    }
+  }
+  // COSING stores some INCI names in ALL CAPS ("RETINOL") — normalize for display
+  if (baseName.length > 3 && baseName === baseName.toUpperCase() && /[a-zа-яеё]/i.test(baseName)) {
+    baseName = titleCase(baseName.toLowerCase());
+  }
   const category = cosing?.category ?? 'unknown';
   const rating = cosing?.rating ?? 'unknown';
   const functions = cosing?.functions ?? [];
@@ -163,7 +211,7 @@ function buildEnriched(
   const usageTiming = overlay?.usageTiming ?? null;
 
   // Build human-readable description
-  const description = buildDescription(cosing, overlay);
+  const description = buildDescription(cosing, overlay, lang);
 
   return {
     cosing,
@@ -188,15 +236,26 @@ function buildEnriched(
 function buildDescription(
   cosing: IngredientDBEntry | null,
   overlay: KnowledgeOverlayEntry | null,
+  lang: Lang = 'ru',
 ): string {
-  // Prefer overlay descriptions
-  if (overlay?.descriptionRu) return overlay.descriptionRu;
-  if (overlay?.descriptionEn) return overlay.descriptionEn;
+  // Prefer overlay descriptions in the requested language
+  if (lang === 'en') {
+    if (overlay?.descriptionEn) return overlay.descriptionEn;
+    if (overlay?.descriptionRu) return overlay.descriptionRu;
+  } else {
+    if (overlay?.descriptionRu) return overlay.descriptionRu;
+    if (overlay?.descriptionEn) return overlay.descriptionEn;
+  }
 
   // Fallback: generate from COSING category + functions
   if (cosing) {
     const catLabel = CATEGORY_LABELS[cosing.category] ?? cosing.category;
     const funcLabels = cosing.functions.slice(0, 4).map(f => FUNCTION_LABELS[f] ?? f).join(', ');
+    if (lang === 'en') {
+      return funcLabels
+        ? `${cosing.name} — ${cosing.category.replace(/_/g, ' ')}. Main functions: ${funcLabels}.`
+        : `${cosing.name} — ${cosing.category.replace(/_/g, ' ')}.`;
+    }
     if (funcLabels) {
       return `${cosing.name} — ${catLabel}. Основные функции: ${funcLabels}.`;
     }
@@ -204,6 +263,14 @@ function buildDescription(
   }
 
   return '';
+}
+
+/** Pick the localized reason of a conflict/synergy entry. */
+export function localizedReason(
+  item: { reason: string; reasonEn?: string },
+  lang: Lang,
+): string {
+  return lang === 'en' ? (item.reasonEn ?? item.reason) : item.reason;
 }
 
 // ─── Human-readable labels ─────────────────────────────────────────────────────

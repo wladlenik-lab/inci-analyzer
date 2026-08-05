@@ -6,18 +6,18 @@
 export function extractConcentration(raw: string): string {
   const s = raw.trim();
 
-  // PPM: 10000ppm, 770,000ppm, 10000 ppm, = 10000 ppm (case-insensitive)
-  // Capture digits with optional comma/dot separators (e.g. "770,000")
-  const ppmMatch = s.match(/(?:=\s*)?(\d[\d,.]*)\s*(?:ppm)\b/i);
+  // 1. Match PPM: 10000ppm, 770,000ppm, 10000 ppm
+  // Looking for number + ppm (optional space, optional parens)
+  const ppmMatch = s.match(/(\d[\d,.]*)\s*ppm\b/i);
   if (ppmMatch) {
-    const val = parseFloat(ppmMatch[1].replace(/,/g, '')); // comma = thousands separator
+    const val = parseFloat(ppmMatch[1].replace(/,/g, ''));
     if (!Number.isNaN(val)) return `${val}ppm`;
   }
 
-  // Percent: 10%, 10.5%, =10%, (5%), "5 %" — try to match at end of string or after =
-  const pctMatch = s.match(/(?:=\s*|\(\s*)(\d[\d,.]*)\s*%\s*\)?|\b(\d[\d,.]*)\s*%\s*$/);
+  // 2. Match Percent: 10%, 10.5%
+  const pctMatch = s.match(/(\d[\d,.]*)\s*%/);
   if (pctMatch) {
-    const val = parseFloat((pctMatch[1] || pctMatch[2]).replace(/,/g, '.'));
+    const val = parseFloat(pctMatch[1].replace(/,/g, '.'));
     if (!Number.isNaN(val)) return `${val}%`;
   }
 
@@ -43,21 +43,6 @@ export function parseDeclaredConcentration(declared: string): number | null {
   return null;
 }
 
-/**
- * Resolve slash-separated INCI synonyms to the canonical (first) name.
- * e.g. "Aqua/Water/Eau" → "Aqua"
- * e.g. "Butyrospermum Parkii Butter/Shea Butter" → "Butyrospermum Parkii Butter"
- *
- * Exception: chemical numerals like "1,2-Hexanediol" must NOT be split here —
- * those are handled earlier in the pipeline before slashes are processed.
- */
-function resolveSlashAlias(name: string): string {
-  if (!name.includes('/')) return name;
-  // Preserve numeric fractions like C10/30, PEG/PPG-10/1 — they contain digits around slash
-  if (/\d\/\d/.test(name)) return name;
-  const parts = name.split('/');
-  return parts[0].trim();
-}
 
 /**
  * Normalise a single raw INCI token:
@@ -67,23 +52,8 @@ function resolveSlashAlias(name: string): string {
  * - Resolve slash-aliases ("Aqua/Water/Eau" → "Aqua")
  */
 function normalizeToken(raw: string): string {
-  let s = raw.trim();
-
-  // Strip trailing dot(s) that are NOT part of an abbreviation like "Ext."
-  // Safe rule: strip only if the last segment before dot is a full word > 3 chars
-  s = s.replace(/\.$/, "").trim();
-
-  // Strip parenthetical content at end: "Water (Aqua)" → "Water"
-  // But keep "(CI 77891)" style colour codes — skip if content looks like a CI number
-  s = s.replace(/\s*\((?!CI\s*\d)([^)]*)\)\s*$/, "").trim();
-
-  // Strip percentage suffixes
-  s = s.replace(/\s+\d+[.,]?\d*\s*%\s*$/, "").trim();
-
-  // Resolve slash-aliases
-  s = resolveSlashAlias(s);
-
-  return s;
+  // Use the canonical registry logic for name normalization
+  return normalizeIngredientName(raw);
 }
 
 /**
@@ -112,15 +82,8 @@ export function extractInciList(rawOcrText: string): string[] {
     }
   }
 
-  // 2. Split by common delimiters
-  // INCI lists use commas, semicolons, or newlines.
-  // Some labels use periods between items — handle with care.
-  // Smart comma split: preserve commas between digits (e.g. "770,000ppm")
-  // but split on commas followed by whitespace or non-digits
-  const parts = text
-    .replace(/\r\n/g, "\n")
-    .replace(/\.{3,}/g, ",") // ellipsis used as delimiter
-    .split(/[;\n]+|,(?=\s)|,(?!\d)/);
+  // 2. Use smart split
+  const parts = splitInci(text.replace(/\r\n/g, "\n").replace(/\.{3,}/g, ","));
 
   // 3. Clean each fragment
   const cleaned: string[] = [];
@@ -160,12 +123,54 @@ export function extractInciList(rawOcrText: string): string[] {
 /** Maximum allowed length for raw INCI input to prevent DoS / browser freeze. */
 export const MAX_INCI_LENGTH = 10_000;
 
+export function stripInciHeader(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^\s*(ingredients|inci|composition|formula|состав|ingredientes)\s*[:\-]?\s*/i, "");
+}
+
+import { normalizeIngredientName } from "../data/ingestRegistry";
+
+/**
+ * Smart split: commas between digits (e.g. "770,000ppm") are preserved as
+ * thousands separators, while all other commas act as ingredient delimiters.
+ * Also preserves commas inside parentheses.
+ */
+export function splitInci(text: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let parenDepth = 0;
+  
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    
+    if (char === '(') parenDepth++;
+    else if (char === ')') parenDepth--;
+    
+    // Split on semicolon, newline, or comma (if not inside parens or between digits)
+    const isDelimiter = (char === ';' || char === '\n' || (char === ',' && parenDepth === 0 && !isDigitCommaDigit(text, i)));
+    
+    if (isDelimiter) {
+      if (current.trim().length > 0) result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  
+  if (current.trim().length > 0) result.push(current.trim());
+  return result;
+}
+
+function isDigitCommaDigit(text: string, index: number): boolean {
+  if (text[index] !== ',') return false;
+  if (index === 0 || index === text.length - 1) return false;
+  return /\d/.test(text[index - 1]) && /\d/.test(text[index + 1]);
+}
+
 /**
  * Normalise raw INCI text typed by user (not OCR).
  * Throws if input exceeds MAX_INCI_LENGTH to prevent browser freeze on oversized input.
- *
- * Smart split: commas between digits (e.g. "770,000ppm") are preserved as
- * thousands separators, while all other commas act as ingredient delimiters.
  */
 export function normalizeInci(raw: string): string[] {
   if (raw.length > MAX_INCI_LENGTH) {
@@ -173,13 +178,9 @@ export function normalizeInci(raw: string): string[] {
       `Composition too long (${raw.length} chars). Maximum ${MAX_INCI_LENGTH.toLocaleString()} characters allowed.`,
     );
   }
-  return raw
-    // Split on semicolons, newlines, and commas — but NOT commas inside numbers.
-    // Strategy: comma followed by whitespace OR comma NOT followed by digits.
-    // - "770,000ppm" → comma followed by digit → preserved (thousands separator)
-    // - "Tripeptide-1, Acetyl" → comma followed by space → split (ingredient delimiter)
-    // - "Water,Glycerin" → comma followed by letter → split (delimiter, no space)
-    .split(/[;\n]+|,(?=\s)|,(?!\d)/)
-    .map((s) => normalizeToken(s))
+  const cleanedRaw = stripInciHeader(raw).replace(/[•·]+/g, ',');
+
+  return splitInci(cleanedRaw)
+    .map((s) => normalizeIngredientName(s))
     .filter((s) => s.length > 2);
 }

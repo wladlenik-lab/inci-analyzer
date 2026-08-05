@@ -48,11 +48,13 @@ export function getHydrationExplanation(analysis: AnalysisResult): string {
 export function getAntiAgeExplanation(analysis: AnalysisResult): string {
   const antiAgeIngredients = analysis.ingredients.filter(ing => {
     const name = ing.name.toLowerCase();
+    const db = resolveIngredientsByNamesSync([cleanIngredientName(ing.name)]).get(cleanIngredientName(ing.name));
     return ing.functions.includes('anti_aging') ||
+           (db && db.functions.includes('anti_aging')) ||
            name.includes('retinol') ||
            name.includes('peptide') ||
-           name.includes('ascorbic') ||
-           (name.includes('acid') && !name.includes('hyaluronic'));
+           name.includes('ascorbic acid') ||
+           name.includes('bakuchiol');
   });
   
   if (antiAgeIngredients.length === 0) return 'Anti-age компоненты не обнаружены';
@@ -87,11 +89,14 @@ export function getBarrierRepairExplanation(analysis: AnalysisResult): string {
  */
 export function getBrighteningExplanation(analysis: AnalysisResult): string {
   const brighteningIngredients = analysis.ingredients.filter(ing => {
+    const name = ing.name.toLowerCase();
+    const db = resolveIngredientsByNamesSync([cleanIngredientName(ing.name)]).get(cleanIngredientName(ing.name));
     return ing.functions.includes('brightening') ||
-           ing.name.toLowerCase().includes('niacinamide') ||
-           ing.name.toLowerCase().includes('ascorbic') ||
-           ing.name.toLowerCase().includes('arbutin') ||
-           ing.name.toLowerCase().includes('kojic');
+           (db && db.functions.includes('brightening')) ||
+           name.includes('niacinamide') ||
+           name.includes('ascorbic acid') ||
+           name.includes('arbutin') ||
+           name.includes('kojic');
   });
   
   if (brighteningIngredients.length === 0) return 'Осветляющие компоненты не обнаружены';
@@ -141,11 +146,14 @@ export function getSebumControlExplanation(analysis: AnalysisResult): string {
  */
 export function getExfoliationExplanation(analysis: AnalysisResult): string {
   const exfoliants = analysis.ingredients.filter(ing => {
+    const name = ing.name.toLowerCase();
     return ing.functions.includes('exfoliation') ||
-           (ing.name.toLowerCase().includes('acid') && 
-            !ing.name.toLowerCase().includes('hyaluronic') &&
-            !ing.name.toLowerCase().includes('amino')) ||
-           ing.name.toLowerCase().includes('retinol');
+           name.includes('salicylic acid') ||
+           name.includes('glycolic acid') ||
+           name.includes('lactic acid') ||
+           name.includes('mandelic acid') ||
+           name.includes('retinol') ||
+           name.includes('gluconolactone');
   });
   
   if (exfoliants.length === 0) return 'Отшелушивающие компоненты не обнаружены';
@@ -182,21 +190,14 @@ export function getSafetyExplanation(analysis: AnalysisResult): string {
  * Comedogenic explanation - based on comedogenic ingredients
  */
 export function getComedogenicExplanation(analysis: AnalysisResult): string {
-  const comedogenicIngredients = analysis.ingredients
-    .filter(ing => {
-      // We need to check from comedogenic array
-      return analysis.comedogenic.some(c => c.name === ing.name);
-    })
-    .slice(0, 3);
-  
-  if (comedogenicIngredients.length === 0) {
+  if (!analysis.comedogenic || analysis.comedogenic.length === 0) {
     return 'Комедогенные компоненты не обнаружены';
   }
   
-  const items = comedogenicIngredients.map(ing => {
-    const comedoData = analysis.comedogenic.find(c => c.name === ing.name);
-    return comedoData ? `${ing.name} (${comedoData.rating}/5)` : ing.name;
-  }).join(', ');
+  const sorted = [...analysis.comedogenic].sort((a, b) => b.rating - a.rating);
+  const comedogenicIngredients = sorted.slice(0, 3);
+  
+  const items = comedogenicIngredients.map(c => `${c.name} (${c.rating}/5)`).join(', ');
   
   return `Содержит комедогенные компоненты: ${items}`;
 }
@@ -212,18 +213,20 @@ export function getSkinCompatibilityExplanation(analysis: AnalysisResult, skinTy
   const skinTypeKey = skinType as keyof typeof analysis.skinTypeFit;
   const fit = analysis.skinTypeFit[skinTypeKey];
   
-  if (!fit) return 'Нет данных для вашего типа кожи';
+  if (!fit || skinTypeKey === 'confidence') return 'Нет данных для вашего типа кожи';
   
-  if (fit.rating === 'excellent') {
-    return `Идеально подходит для ${skinType} кожи: ${fit.contributors.slice(0, 2).map(c => c.ingredient).join(', ')}`;
+  const scoreFit = fit as import('../types').SkinTypeScore;
+  
+  if (scoreFit.rating === 'excellent') {
+    return `Идеально подходит для ${skinType} кожи: ${scoreFit.contributors.slice(0, 2).map((c: any) => c.ingredient).join(', ')}`;
   }
-  if (fit.rating === 'good') {
+  if (scoreFit.rating === 'good') {
     return `Хорошо подходит для ${skinType} кожи`;
   }
-  if (fit.rating === 'neutral') {
+  if (scoreFit.rating === 'neutral') {
     return `Нейтрально для ${skinType} кожи`;
   }
-  if (fit.rating === 'poor') {
+  if (scoreFit.rating === 'poor') {
     return `Может не подойти для ${skinType} кожи`;
   }
   return `Не рекомендуется для ${skinType} кожи`;

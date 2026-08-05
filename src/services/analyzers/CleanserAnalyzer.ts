@@ -18,6 +18,9 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { normalizeIngredientName, hasNormalizedFunction } from "../../data/ingestRegistry";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  ПАВ (Поверхностно-активные вещества) (Fallback)
@@ -156,26 +159,7 @@ function determineCleanserGoal(ingredients: Ingredient[]): CleanserGoal {
   return 'general';
 }
 
-function calculateCleanserWeights(goal: CleanserGoal): {
-  efficacy: number;
-  ph: number;
-  gentleness: number;
-  postCleanse: number;
-  baselineBonus: number;
-} {
-  switch (goal) {
-    case 'gentle_cleanse':
-      return { efficacy: 0.05, ph: 0.25, gentleness: 0.50, postCleanse: 0.20, baselineBonus: 5 };
-    case 'deep_cleanse':
-      return { efficacy: 0.50, ph: 0.20, gentleness: 0.10, postCleanse: 0.20, baselineBonus: 0 };
-    case 'makeup_removal':
-      return { efficacy: 0.40, ph: 0.15, gentleness: 0.15, postCleanse: 0.30, baselineBonus: 3 };
-    case 'acne_control':
-      return { efficacy: 0.35, ph: 0.20, gentleness: 0.25, postCleanse: 0.20, baselineBonus: 3 };
-    default:
-      return { efficacy: 0.25, ph: 0.30, gentleness: 0.25, postCleanse: 0.20, baselineBonus: 0 };
-  }
-}
+// Функция calculateCleanserWeights удалена в пользу analyzerManifest
 
 // ═══════════════════════════════════════════════════════════════
 //  ГЛАВНАЯ ФУНКЦИЯ АНАЛИЗА
@@ -186,7 +170,6 @@ export function analyzeCleanser(input: CleanserAnalysisInput): DetailedProductAn
 
   // 0. Определение цели продукта
   const goal = determineCleanserGoal(ingredients);
-  const weights = calculateCleanserWeights(goal);
 
   // 1. Анализ типа очищения
   const cleansingType = analyzeCleansingType(ingredients, dbMap);
@@ -261,13 +244,20 @@ export function analyzeCleanser(input: CleanserAnalysisInput): DetailedProductAn
   }
 
   // 10. Общий score с goal-driven весами
-  let overallScore = Math.round(
-    dimensions[0].score * weights.efficacy +
-    dimensions[1].score * weights.ph +
-    dimensions[2].score * weights.gentleness +
-    dimensions[3].score * weights.postCleanse +
-    weights.baselineBonus
-  );
+  const { overallScore: baseScore } = calculateScoreFromManifest('cleanser', goal, [
+    { id: 'efficacy', score: dimensions[0].score },
+    { id: 'ph', score: dimensions[1].score },
+    { id: 'gentleness', score: dimensions[2].score },
+    { id: 'postCleanse', score: dimensions[3].score },
+  ]);
+  
+  let overallScore = baseScore;
+  
+  // Калибровка: штраф за экстремальную жесткость
+  if (surfactantAnalysis.harshSurfactants > 0 && dimensions[2].score < 30) {
+    overallScore = Math.min(overallScore, 45); // Не выше 4-5 из 10
+  }
+  
   overallScore = Math.min(100, Math.max(0, overallScore));
 
   // 10. Формируем профиль
@@ -351,11 +341,12 @@ function analyzeCleansingType(ingredients: Ingredient[], dbMap: Map<string, Ingr
   );
   
   // Проверяем масляное очищение
-  const oilIndicators = ['oil', 'butter', 'jojoba', 'squalane', 'caprylic/capric'];
+  // Use only explicit oil/butter name patterns — NOT dbEntry.category === 'emollient',
+  // which incorrectly flags ceramides, fatty alcohols, and cholesterol as "oils".
+  const oilNamePatterns = ['oil', 'butter', 'jojoba', 'squalane', 'caprylic/capric', 'triglyceride', 'mineral oil', 'lanolin'];
   const oilCount = ingredients.filter(ing => {
     const name = ing.name.toLowerCase();
-    const dbEntry = dbMap.get(name);
-    return oilIndicators.some(o => name.includes(o)) || dbEntry?.category === 'emollient';
+    return oilNamePatterns.some(o => name.includes(o));
   }).length;
   result.isOilBased = oilCount >= 3;
   
@@ -364,7 +355,7 @@ function analyzeCleansingType(ingredients: Ingredient[], dbMap: Map<string, Ingr
     const name = ing.name.toLowerCase();
     const dbEntry = dbMap.get(name);
     return CLEANSING_ENZYMES.some(e => name.includes(e.name)) || 
-           (dbEntry?.category === 'active' && dbEntry?.functions?.includes('exfoliating'));
+           (dbEntry?.category === 'active' && hasNormalizedFunction(dbEntry?.functions, 'exfoliating'));
   });
   
   // Проверяем мыло (saponified oils)
@@ -809,21 +800,23 @@ function generateCleanserVerdict(
   if (surfactantAnalysis.gentlenessScore > 70) parts.push("Мягкие ПАВ не повреждают барьер.");
   if (hydrationAnalysis.score > 60) parts.push("Хороший уход после очищения.");
   
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Очищающее средство.",
-    bestFor: [
-      cleansingType.mechanism === 'oil' ? "Снятие макияжа и SPF" : "Ежедневное очищение",
-      phAnalysis.isOptimal ? "Поддержание кислотного мантла" : "",
-      surfactantAnalysis.gentlenessScore > 70 ? "Чувствительная кожа" : "Нормальная кожа",
-    ].filter(Boolean),
-    avoidIf: [
-      cleansingType.mechanism === 'soap' ? "Для лица (щелочное)" : "",
-      surfactantAnalysis.harshSurfactants > 0 ? "Сухая/чувствительная кожа" : "",
-      phAnalysis.isTooHigh ? "Поврежденный барьер" : "",
-    ].filter(Boolean),
-  };
+  const bestFor = createFaceVerdictList(
+    cleansingType.mechanism === 'oil' ? "Снятие макияжа и SPF" : "Ежедневное очищение",
+  )
+    .addWhen(phAnalysis.isOptimal, "Поддержание кислотного мантла")
+    .add(surfactantAnalysis.gentlenessScore > 70 ? "Чувствительная кожа" : "Нормальная кожа");
+  const avoidIf = createFaceVerdictList()
+    .addWhen(cleansingType.mechanism === 'soap', "Для лица (щелочное)")
+    .addWhen(surfactantAnalysis.harshSurfactants > 0, "Сухая/чувствительная кожа")
+    .addWhen(phAnalysis.isTooHigh, "Поврежденный барьер");
+
+  return buildFaceVerdict({
+    scenario: { category, oneLiner },
+    parts,
+    fallbackDetailedExplanation: "Очищающее средство.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════

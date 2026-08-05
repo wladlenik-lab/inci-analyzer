@@ -43,7 +43,7 @@ describe('RegistrationScreen', () => {
     await waitFor(() => expect(signUp).toHaveBeenCalled());
     expect(onLogin).toHaveBeenCalled();
     expect(addToast).toHaveBeenCalledWith('auth.registerSuccess', 'success');
-    expect(navigate).toHaveBeenCalledWith('/home');
+    expect(navigate).toHaveBeenCalledWith('/');
   });
 
   it('shows mismatch error', async () => {

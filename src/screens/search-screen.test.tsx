@@ -16,7 +16,8 @@ vi.mock('../store', () => ({
   })),
 }));
 
-vi.mock('../i18n', () => ({
+vi.mock('../i18n', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n')>()),
   useTranslation: () => ({
     t: (key: string) => {
       const map: Record<string, string> = {

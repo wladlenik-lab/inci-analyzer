@@ -2,7 +2,7 @@
  * appStore (Zustand) Tests
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // ---- Mocks ----
 const mockLocalStorage: Record<string, string> = {};
@@ -19,7 +19,11 @@ vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: { getUser: vi.fn(), getSession: vi.fn(), signOut: vi.fn() },
     from: vi.fn(() => ({
-      select: vi.fn(() => ({ eq: vi.fn(), order: vi.fn(), single: vi.fn() })),
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({ maybeSingle: vi.fn().mockResolvedValue({ data: null }), single: vi.fn() })),
+        order: vi.fn(),
+        single: vi.fn(),
+      })),
       insert: vi.fn(() => ({ select: vi.fn(() => ({ single: vi.fn() })) })),
       upsert: vi.fn(() => ({ error: null })),
       delete: vi.fn(() => ({ neq: vi.fn() })),
@@ -61,7 +65,9 @@ vi.mock('../services/analysisDb', () => ({
   }),
 }));
 
-import { useAppStore } from './appStore';
+import { useAppStore, migrateV4ToV5, concernsToGoals } from './appStore';
+import { supabase } from '../lib/supabase';
+import { loadProfileFromSupabase } from '../services/profileSyncService';
 
 describe('appStore — basic actions', () => {
   beforeEach(() => {
@@ -74,7 +80,7 @@ describe('appStore — basic actions', () => {
       skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
       pregnancy: false, strictMode: false, showUnknownIngredients: true,
       concentrationUnit: 'percent', showConflicts: true, language: 'ru',
-      theme: 'system', notificationsEnabled: true, haptics: true,
+      theme: 'system', haptics: true,
       appLockEnabled: false, appLockPinHash: '', appLockTimeoutMinutes: 0,
     });
     store.setAccount(null);
@@ -235,6 +241,64 @@ describe('appStore — cosmetic bag', () => {
     expect((useAppStore.getState().cosmeticBag[0] as any).archived).toBe(true);
   });
 
+  it('unarchiveCosmeticBagItem restores archived=false and keeps timeOfDay as shelf', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().archiveCosmeticBagItem('c1');
+    expect(useAppStore.getState().cosmeticBag[0].archived).toBe(true);
+    useAppStore.getState().unarchiveCosmeticBagItem('c1');
+    expect(useAppStore.getState().cosmeticBag[0].archived).toBe(false);
+    // timeOfDay stays "shelf" — the user must explicitly move it back to AM/PM.
+    expect(useAppStore.getState().cosmeticBag[0].timeOfDay).toBe('shelf');
+  });
+
+  it('reorderCosmeticBagItem down swaps with the next item', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c3'));
+    useAppStore.getState().reorderCosmeticBagItem('c1', 'down');
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c2', 'c1', 'c3']);
+    // Active scenario items stay in sync via withCosmeticBagUpdate.
+    const activeId = useAppStore.getState().activeScenarioId;
+    const active = useAppStore.getState().scenarios.find((s) => s.id === activeId);
+    expect(active!.items.map((i) => i.id)).toEqual(['c2', 'c1', 'c3']);
+  });
+
+  it('reorderCosmeticBagItem up swaps with the previous item', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c3'));
+    useAppStore.getState().reorderCosmeticBagItem('c3', 'up');
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1', 'c3', 'c2']);
+  });
+
+  it('reorderCosmeticBagItem is a no-op at boundaries (first up, last down)', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
+    useAppStore.getState().reorderCosmeticBagItem('c1', 'up');
+    useAppStore.getState().reorderCosmeticBagItem('c2', 'down');
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1', 'c2']);
+  });
+
+  it('reorderCosmeticBagItem ignores unknown id without mutating state', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
+    useAppStore.getState().reorderCosmeticBagItem('unknown', 'down');
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1', 'c2']);
+  });
+
+  it('reorderCosmeticBagItem assigns explicit positions so the engine respects user order', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
+    useAppStore.getState().addToCosmeticBag(makeItem('c3'));
+    useAppStore.getState().reorderCosmeticBagItem('c1', 'down');
+    const bag = useAppStore.getState().cosmeticBag;
+    expect(bag.map((i) => ({ id: i.id, position: i.position }))).toEqual([
+      { id: 'c2', position: 0 },
+      { id: 'c1', position: 1 },
+      { id: 'c3', position: 2 },
+    ]);
+  });
+
   it('clearCosmeticBag empties active scenario items only', () => {
     useAppStore.getState().addToCosmeticBag(makeItem('c1'));
     useAppStore.getState().clearCosmeticBag();
@@ -295,6 +359,160 @@ describe('appStore — subscription', () => {
     expect(useAppStore.getState().subscriptionTier).toBe('premium');
     expect(useAppStore.getState().subscriptionExpiry).toBe('2025-12-31');
   });
+
+  it('mirrors premium status into account.isPremium so consumers of either source agree', () => {
+    useAppStore.getState().setAccount({
+      id: 1,
+      email: 'test@example.com',
+      authProvider: 'email',
+      isPremium: false,
+      createdAt: '2024-01-01',
+    });
+    expect(useAppStore.getState().account!.isPremium).toBe(false);
+
+    useAppStore.getState().setSubscriptionTier('premium', '2099-12-31');
+    expect(useAppStore.getState().account!.isPremium).toBe(true);
+
+    useAppStore.getState().setSubscriptionTier('pro');
+    expect(useAppStore.getState().account!.isPremium).toBe(true);
+
+    useAppStore.getState().setSubscriptionTier('free');
+    expect(useAppStore.getState().account!.isPremium).toBe(false);
+  });
+
+  it('does not crash when account is null (guest user)', () => {
+    useAppStore.getState().setAccount(null);
+    useAppStore.getState().setSubscriptionTier('premium');
+    expect(useAppStore.getState().account).toBeNull();
+    expect(useAppStore.getState().subscriptionTier).toBe('premium');
+    useAppStore.getState().setSubscriptionTier('free');
+  });
+});
+
+describe('persist migration v4 → v5 (routine cards)', () => {
+  const v4Scenario = (id: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name: `Card ${id}`,
+    items: [{ id: `i-${id}`, name: `Item ${id}`, addedAt: '2026-01-01T00:00:00.000Z', timeOfDay: 'am' }],
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...extra,
+  });
+
+  it('enriches every scenario with goals/manualOverrides/autoAssembledAt', () => {
+    const v4Payload = {
+      scenarios: [v4Scenario('a'), v4Scenario('b')],
+      activeScenarioId: 'a',
+      cosmeticBag: [],
+      profile: { concerns: ['acne', 'dryness'] },
+    };
+    const migrated = migrateV4ToV5(v4Payload) as any;
+
+    // active (default) card inherits profile.concerns → goals
+    expect(migrated.scenarios[0].goals).toEqual(['acne', 'hydration']);
+    // non-default card gets empty goals
+    expect(migrated.scenarios[1].goals).toEqual([]);
+    for (const card of migrated.scenarios) {
+      expect(card.manualOverrides).toEqual({});
+      expect(card.autoAssembledAt).toBeUndefined();
+      expect(card.items).toHaveLength(1); // items stay card-owned
+    }
+  });
+
+  it('drops unknown concerns and dedupes goals', () => {
+    expect(concernsToGoals(['wrinkles_magic', 'acne', 'oiliness'])).toEqual(['acne']);
+    expect(concernsToGoals(undefined)).toEqual([]);
+    expect(concernsToGoals(['anti_aging', 'aging'])).toEqual(['antiaging']);
+  });
+
+  it('uses the first scenario as default when activeScenarioId is missing', () => {
+    const migrated = migrateV4ToV5({
+      scenarios: [v4Scenario('first'), v4Scenario('second')],
+      activeScenarioId: null,
+      profile: { concerns: ['barrier'] },
+    }) as any;
+    expect(migrated.scenarios[0].goals).toEqual(['barrier_repair']);
+    expect(migrated.scenarios[1].goals).toEqual([]);
+  });
+
+  it('handles empty scenarios payload', () => {
+    const migrated = migrateV4ToV5({ scenarios: [], profile: { concerns: ['acne'] } }) as any;
+    expect(migrated.scenarios).toEqual([]);
+  });
+
+  it('preserves existing goals and manualOverrides', () => {
+    const migrated = migrateV4ToV5({
+      scenarios: [
+        v4Scenario('a', {
+          goals: ['firming'],
+          manualOverrides: { serum: 'item-x' },
+          autoAssembledAt: '2026-05-05T00:00:00.000Z',
+        }),
+      ],
+      activeScenarioId: 'a',
+      profile: { concerns: ['acne'] },
+    }) as any;
+    expect(migrated.scenarios[0].goals).toEqual(['firming']);
+    expect(migrated.scenarios[0].manualOverrides).toEqual({ serum: 'item-x' });
+    expect(migrated.scenarios[0].autoAssembledAt).toBe('2026-05-05T00:00:00.000Z');
+  });
+});
+
+describe('appStore — routine card actions', () => {
+  beforeEach(() => {
+    resetBagAndScenarios();
+    useAppStore.getState().ensureDefaultScenario();
+  });
+
+  it('createScenario accepts optional goals', () => {
+    useAppStore.getState().createScenario('Glow', ['brightening', 'hydration']);
+    const created = useAppStore.getState().scenarios.at(-1)!;
+    expect(created.goals).toEqual(['brightening', 'hydration']);
+    expect(created.manualOverrides).toEqual({});
+  });
+
+  it('createScenario defaults goals to []', () => {
+    useAppStore.getState().createScenario('Plain');
+    expect(useAppStore.getState().scenarios.at(-1)!.goals).toEqual([]);
+  });
+
+  it('setCardGoals replaces goals', () => {
+    const id = useAppStore.getState().activeScenarioId!;
+    useAppStore.getState().setCardGoals(id, ['acne', 'soothing']);
+    expect(useAppStore.getState().scenarios[0].goals).toEqual(['acne', 'soothing']);
+  });
+
+  it('setCardOverride merges slot → itemId', () => {
+    const id = useAppStore.getState().activeScenarioId!;
+    useAppStore.getState().setCardOverride(id, 'cleanser', 'item-1');
+    useAppStore.getState().setCardOverride(id, 'serum', 'item-2');
+    expect(useAppStore.getState().scenarios[0].manualOverrides).toEqual({
+      cleanser: 'item-1',
+      serum: 'item-2',
+    });
+  });
+
+  it('clearCardOverrides resets overrides', () => {
+    const id = useAppStore.getState().activeScenarioId!;
+    useAppStore.getState().setCardOverride(id, 'cleanser', 'item-1');
+    useAppStore.getState().clearCardOverrides(id);
+    expect(useAppStore.getState().scenarios[0].manualOverrides).toEqual({});
+  });
+
+  it('markCardAssembled stamps autoAssembledAt', () => {
+    const id = useAppStore.getState().activeScenarioId!;
+    expect(useAppStore.getState().scenarios[0].autoAssembledAt).toBeUndefined();
+    useAppStore.getState().markCardAssembled(id);
+    const stamp = useAppStore.getState().scenarios[0].autoAssembledAt;
+    expect(typeof stamp).toBe('string');
+    expect(new Date(stamp!).getTime()).not.toBeNaN();
+  });
+
+  it('card actions are no-ops for unknown ids', () => {
+    const before = useAppStore.getState().scenarios;
+    useAppStore.getState().setCardOverride('missing', 'slot', 'item');
+    useAppStore.getState().setCardGoals('missing', ['acne']);
+    expect(useAppStore.getState().scenarios).toEqual(before);
+  });
 });
 
 describe('appStore — analysis', () => {
@@ -314,5 +532,191 @@ describe('appStore — auth', () => {
     const store = useAppStore.getState();
     await store.onLogin('token', { id: 'u1' });
     expect(useAppStore.getState().isAuthenticated).toBe(true);
+  });
+});
+
+describe('appStore — persist hydration race (skipHydration)', () => {
+  const STORAGE_KEY = 'inci-analyzer-storage';
+  const seededItem = {
+    id: 'seed-item-1',
+    name: 'Seeded Serum',
+    productType: 'serum',
+    ingredients: [{ name: 'Niacinamide' }],
+    rawComposition: 'Aqua, Niacinamide',
+    addedAt: '2026-01-01T00:00:00.000Z',
+    timeOfDay: 'am',
+  };
+  const seedPayload = {
+    state: {
+      onboardingCompleted: true,
+      historyMeta: [],
+      profile: {
+        firstName: 'Seed',
+        lastName: 'User',
+        skinType: 'oily',
+        concerns: ['acne'],
+        language: 'ru',
+      },
+      privacyAccepted: true,
+      privacyAcceptedDate: '2026-01-01T00:00:00.000Z',
+      privacyVersion: '1.0',
+      cosmeticBag: [seededItem],
+      scenarios: [
+        {
+          id: 'seed-scenario',
+          name: 'Основная',
+          items: [seededItem],
+          goals: ['acne'],
+          manualOverrides: {},
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      activeScenarioId: 'seed-scenario',
+      subscriptionTier: 'free',
+      subscriptionExpiry: null,
+    },
+    version: 5,
+  };
+
+  afterEach(() => {
+    delete mockLocalStorage[STORAGE_KEY];
+  });
+
+  it('does not auto-hydrate on import: seed stays unread until rehydrate()', () => {
+    mockLocalStorage[STORAGE_KEY] = JSON.stringify(seedPayload);
+    expect(useAppStore.persist.hasHydrated()).toBe(false);
+    // The seeded bag item must NOT leak into the in-memory state implicitly.
+    expect(
+      useAppStore.getState().cosmeticBag.some((i) => i.id === 'seed-item-1'),
+    ).toBe(false);
+  });
+
+  it('early writes before rehydrate do not clobber the seed; rehydrate restores it', async () => {
+    mockLocalStorage[STORAGE_KEY] = JSON.stringify(seedPayload);
+
+    // Simulate the app's early writers firing before hydration completes
+    // (initHistoryFromDB / completeOnboarding / ensureDefaultScenario chain).
+    useAppStore.getState().updateProfile({ skinType: 'normal', firstName: '' });
+    useAppStore.getState().ensureDefaultScenario();
+
+    // The in-memory defaults must NOT reach localStorage...
+    expect(JSON.parse(mockLocalStorage[STORAGE_KEY])).toEqual(seedPayload);
+
+    await useAppStore.persist.rehydrate();
+    expect(useAppStore.persist.hasHydrated()).toBe(true);
+
+    // ...and after hydration the seeded payload wins over the defaults.
+    const s = useAppStore.getState();
+    expect(s.onboardingCompleted).toBe(true);
+    expect(s.cosmeticBag.map((i) => i.id)).toEqual(['seed-item-1']);
+    expect(s.profile.firstName).toBe('Seed');
+    expect(s.profile.skinType).toBe('oily');
+    expect(s.scenarios.map((sc) => sc.id)).toEqual(['seed-scenario']);
+    expect(s.activeScenarioId).toBe('seed-scenario');
+
+    // After hydration, writes are persisted normally again.
+    useAppStore.getState().updateProfile({ firstName: 'AfterHydration' });
+    const persisted = JSON.parse(mockLocalStorage[STORAGE_KEY]);
+    expect(persisted.state.profile.firstName).toBe('AfterHydration');
+    expect(persisted.state.cosmeticBag.map((i: any) => i.id)).toEqual(['seed-item-1']);
+  });
+
+  it('corrupted payload: rehydrate resolves without throwing', async () => {
+    mockLocalStorage[STORAGE_KEY] = '{not-json';
+    await expect(
+      Promise.resolve(useAppStore.persist.rehydrate()),
+    ).resolves.toBeUndefined();
+  });
+
+  it('corrupted payload: битый payload удаляется, запись разблокируется (fix rehydrate-gate)', async () => {
+    mockLocalStorage[STORAGE_KEY] = '{not-json';
+    await useAppStore.persist.rehydrate();
+
+    // Битый payload удалён (clearStorage в onRehydrateStorage при ошибке)
+    expect(mockLocalStorage[STORAGE_KEY]).toBeUndefined();
+
+    // Запись больше не заблокирована forever
+    useAppStore.getState().updateProfile({ firstName: 'Recovered' });
+    expect(mockLocalStorage[STORAGE_KEY]).toBeDefined();
+    expect(JSON.parse(mockLocalStorage[STORAGE_KEY]).state.profile.firstName).toBe('Recovered');
+  });
+});
+
+describe('appStore — hydrateFromBackend merge', () => {
+  const cloudItem = {
+    id: 'cloud-1',
+    name: 'Cloud Cream',
+    productType: 'cream' as const,
+    ingredients: [],
+    addedAt: '2026-01-01T00:00:00.000Z',
+    timeOfDay: 'am',
+  };
+  const localItem = {
+    id: 'local-1',
+    name: 'Local Serum',
+    productType: 'serum' as const,
+    ingredients: [],
+    addedAt: '2026-01-02T00:00:00.000Z',
+    timeOfDay: 'pm' as const,
+  };
+  const orphanItem = {
+    id: 'orphan-1',
+    name: 'Guest Mist',
+    productType: 'other' as const,
+    ingredients: [],
+    scenarios: [],
+    addedAt: '2026-01-03T00:00:00.000Z',
+    timeOfDay: 'am' as const,
+  };
+
+  beforeEach(() => {
+    (supabase.auth.getUser as any).mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+  });
+
+  it('merged bag пишется и в cosmeticBag, и в profile.cosmeticBag (иначе re-sync затирает облако)', async () => {
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      cosmeticBag: [cloudItem],
+    });
+    useAppStore.setState({
+      cosmeticBag: [localItem],
+      scenarios: [],
+      activeScenarioId: null,
+    });
+
+    await useAppStore.getState().hydrateFromBackend();
+
+    const s = useAppStore.getState();
+    expect(s.cosmeticBag.map((i) => i.name).sort()).toEqual(['Cloud Cream', 'Local Serum']);
+    // profile.cosmeticBag обязан совпадать с merged bag
+    expect(s.profile.cosmeticBag).toEqual(s.cosmeticBag);
+  });
+
+  it('orphan-предметы без карточек прицепляются к активной карточке, а не теряются', async () => {
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      cosmeticBag: [],
+      routineCards: [
+        {
+          id: 'srv-card',
+          name: 'Основная',
+          items: [cloudItem],
+          goals: ['hydration'],
+          manualOverrides: {},
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    });
+    useAppStore.setState({
+      cosmeticBag: [orphanItem],
+      scenarios: [],
+      activeScenarioId: null,
+    });
+
+    await useAppStore.getState().hydrateFromBackend();
+
+    const s = useAppStore.getState();
+    expect(s.scenarios).toHaveLength(1);
+    expect(s.scenarios[0].items.map((i) => i.name).sort()).toEqual(['Cloud Cream', 'Guest Mist']);
+    expect(s.cosmeticBag.map((i) => i.name).sort()).toEqual(['Cloud Cream', 'Guest Mist']);
+    expect(s.profile.cosmeticBag).toEqual(s.cosmeticBag);
   });
 });

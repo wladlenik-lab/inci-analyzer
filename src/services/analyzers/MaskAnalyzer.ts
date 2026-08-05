@@ -16,6 +16,8 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ МАСОК
@@ -117,13 +119,15 @@ export function analyzeMask(input: MaskAnalysisInput): DetailedProductAnalysis {
     },
   ];
 
-  // 6. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.30 +
-    dimensions[1].score * 0.25 +
-    dimensions[2].score * 0.25 +
-    dimensions[3].score * 0.20
-  );
+  // 6. Общий score через единый manifest/scoring engine
+  const treatmentTimeScore = maskType === 'sleeping' ? 100 : maskType === 'wash_off_clay' ? 60 : 70;
+  const gentlenessScore = 100 - (intensityAnalysis.hasStrongActives && intensityAnalysis.count > 3 ? 20 : 0);
+  const { overallScore } = calculateScoreFromManifest('mask', 'default', [
+    { id: 'intensity', score: intensityAnalysis.score },
+    { id: 'occlusion', score: occlusionAnalysis.score },
+    { id: 'treatmentTime', score: treatmentTimeScore },
+    { id: 'gentleness', score: gentlenessScore },
+  ]);
 
   // 7. Формируем профиль
   const typeSpecificProfile: MaskProfile = {
@@ -313,26 +317,29 @@ function generateMaskVerdict(
     sheet: 'Экспресс-увлажнение',
   };
   
-  const parts: string[] = [];
-  if (intensityAnalysis.hasStrongActives) parts.push("Высокая концентрация активов.");
-  if (occlusionAnalysis.hasOcclusion) parts.push("Окклюзия усиливает проникновение.");
-  if (intensityAnalysis.count > 4) parts.push("Богатый состав — может раздражать чувствительную кожу.");
-  
-  return {
-    category: typeNames[maskType] || 'Маска',
-    oneLiner: oneLiners[maskType] || 'Интенсивный уход',
-    detailedExplanation: parts.join(" ") || "Маска для усиленного ухода.",
-    bestFor: [
-      maskType === 'sleeping' ? "Все типы кожи (ночной уход)" : "",
-      maskType === 'wash_off_clay' ? "Жирная, проблемная кожа" : "",
-      maskType === 'sheet' ? "Экспресс-увлажнение перед мероприятием" : "",
-      intensityAnalysis.hasStrongActives ? "Зрелая кожа с явными проблемами" : "Базовый уход",
-    ].filter(Boolean),
-    avoidIf: [
-      maskType === 'wash_off_clay' && profile.skinType === 'dry' ? "Сухая кожа (может пересушить)" : "",
-      intensityAnalysis.count > 5 ? "Чувствительная кожа (слишком много активов)" : "",
-    ].filter(Boolean),
-  };
+  const parts = createFaceVerdictList()
+    .addWhen(intensityAnalysis.hasStrongActives, "Высокая концентрация активов.")
+    .addWhen(occlusionAnalysis.hasOcclusion, "Окклюзия усиливает проникновение.")
+    .addWhen(intensityAnalysis.count > 4, "Богатый состав — может раздражать чувствительную кожу.");
+  const bestFor = createFaceVerdictList()
+    .addWhen(maskType === 'sleeping', "Все типы кожи (ночной уход)")
+    .addWhen(maskType === 'wash_off_clay', "Жирная, проблемная кожа")
+    .addWhen(maskType === 'sheet', "Экспресс-увлажнение перед мероприятием")
+    .add(intensityAnalysis.hasStrongActives ? "Зрелая кожа с явными проблемами" : "Базовый уход");
+  const avoidIf = createFaceVerdictList()
+    .addWhen(maskType === 'wash_off_clay' && profile.skinType === 'dry', "Сухая кожа (может пересушить)")
+    .addWhen(intensityAnalysis.count > 5, "Чувствительная кожа (слишком много активов)");
+
+  return buildFaceVerdict({
+    scenario: {
+      category: typeNames[maskType] || 'Маска',
+      oneLiner: oneLiners[maskType] || 'Интенсивный уход',
+    },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: "Маска для усиленного ухода.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════

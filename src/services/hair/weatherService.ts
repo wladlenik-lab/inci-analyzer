@@ -1,13 +1,21 @@
 /**
- * Weather Service — получение текущей погоды для dew point анализа
+ * Weather Service — получение текущей погоды для dew point анализа и UV index
  *
  * Использует Open-Meteo API (бесплатно, без API key):
  * https://open-meteo.com/
  *
  * Flow:
  * 1. Запрашиваем геолокацию пользователя (если разрешено)
- * 2. Запрашиваем текущую температуру и влажность по координатам
+ * 2. Запрашиваем текущую температуру, влажность и UV index по координатам
  * 3. Конвертируем °C → °F и возвращаем
+ *
+ * Кэширование (offline-first PWA):
+ * - In-memory кэш с TTL ~1 час — повторные вызовы (в т.ч. из роутера
+ *   анализа) не делают повторных запросов к API.
+ * - Последняя погода (включая uvIndex) сохраняется в localStorage —
+ *   при сетевой ошибке читаем её.
+ * - При полном отсутствии данных — сезонная оценка UV по широте/месяцу
+ *   (isEstimated: true, чтобы правила деградировали до info-уровня).
  */
 
 import { analyzeDewPoint, type DewPointAnalysis } from './dewPointService';
@@ -20,16 +28,106 @@ export interface WeatherData {
   dewPointAnalysis: DewPointAnalysis;
   location?: string;
   source: 'api' | 'seasonal_estimate' | 'none';
+  /** Текущий UV index (0-11+). null/undefined если данных нет. */
+  uvIndex?: number | null;
+  /**
+   * true если uvIndex (и прочие значения) получены из сезонной оценки,
+   * а не из API/кэша. Правила должны деградировать до info-уровня.
+   */
+  isEstimated?: boolean;
 }
 
 const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
+
+/** TTL in-memory кэша — ~1 час */
+const WEATHER_CACHE_TTL_MS = 60 * 60 * 1000;
+/** Ключ localStorage для последней погоды (offline fallback) */
+const WEATHER_STORAGE_KEY = 'inci_weather_last';
+/** Широта по умолчанию для сезонной оценки UV, если геолокация недоступна */
+const DEFAULT_FALLBACK_LATITUDE = 45;
+
+interface CachedWeather {
+  data: WeatherData;
+  savedAt: number;
+}
+
+interface StoredWeather {
+  data: WeatherData;
+  lat: number | null;
+  savedAt: number;
+}
+
+let memoryCache: CachedWeather | null = null;
+
+/**
+ * Сбросить in-memory кэш (используется в тестах и при принудительном
+ * обновлении погоды). localStorage при этом НЕ очищается.
+ */
+export function clearWeatherCache(): void {
+  memoryCache = null;
+}
+
+/**
+ * Выбрать актуальный UV index из ответа Open-Meteo.
+ *
+ * Приоритет: hourly-значение, совпадающее с current.time (оба в таймзоне
+ * локации) → ближайшее к текущему моменту hourly-значение → daily[0].
+ */
+function pickCurrentUvIndex(data: {
+  current?: { time?: string };
+  hourly?: { time?: string[]; uv_index?: Array<number | null> };
+  daily?: { uv_index?: Array<number | null> };
+}): number | null {
+  const times = data.hourly?.time;
+  const values = data.hourly?.uv_index;
+
+  if (Array.isArray(times) && Array.isArray(values)) {
+    // Точное совпадение с current.time (одна таймзона, часовой шаг)
+    const currentTime = data.current?.time;
+    if (typeof currentTime === 'string') {
+      const idx = times.indexOf(currentTime.slice(0, 13) + ':00');
+      const v = idx >= 0 ? values[idx] : undefined;
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+    }
+
+    // Ближайшее к текущему моменту значение.
+    // null-значения пропускаются БЕЗ продвижения bestDelta, иначе null-час
+    // маскирует валидные соседние значения и берётся завышенный daily[0].
+    const now = Date.now();
+    let best: number | null = null;
+    let bestDelta = Infinity;
+    for (let i = 0; i < times.length; i++) {
+      const t = Date.parse(times[i]);
+      if (Number.isNaN(t)) continue;
+      const v = values[i];
+      if (typeof v !== 'number' || !Number.isFinite(v)) continue;
+      const delta = Math.abs(t - now);
+      if (delta < bestDelta) {
+        bestDelta = delta;
+        best = v;
+      }
+    }
+    if (best !== null) return best;
+  }
+
+  // Fallback на дневной UV index (первый = сегодня)
+  const daily = data.daily?.uv_index;
+  if (Array.isArray(daily)) {
+    const v = daily.find((x) => typeof x === 'number' && Number.isFinite(x));
+    if (typeof v === 'number') return v;
+  }
+
+  return null;
+}
 
 /**
  * Получить текущую погоду через Open-Meteo API
  */
 async function fetchWeatherFromApi(lat: number, lon: number): Promise<WeatherData | null> {
   try {
-    const url = `${OPEN_METEO_URL}?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m`;
+    const url = `${OPEN_METEO_URL}?latitude=${lat}&longitude=${lon}` +
+      `&current=temperature_2m,relative_humidity_2m` +
+      `&hourly=uv_index&daily=uv_index&timezone=auto`;
     const res = await fetch(url, { method: 'GET' });
     if (!res.ok) return null;
 
@@ -49,7 +147,49 @@ async function fetchWeatherFromApi(lat: number, lon: number): Promise<WeatherDat
       dewPoint: dewPointAnalysis.currentDewPoint,
       dewPointAnalysis,
       source: 'api',
+      uvIndex: pickCurrentUvIndex(data),
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Сезонная оценка пикового UV index по широте и дате.
+ *
+ * Упрощённая модель ясного неба: склонение солнца по дню года,
+ * зенитный угол в полдень = |широта − склонение|, UVI ≈ 11·cos(зенит).
+ */
+export function estimateSeasonalUvIndex(lat: number, date: Date = new Date()): number {
+  const startOfYear = Date.UTC(date.getFullYear(), 0, 0);
+  const now = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayOfYear = Math.floor((now - startOfYear) / 86400000);
+
+  const declination = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
+  const zenithRad = (Math.abs(lat - declination) * Math.PI) / 180;
+  const uvi = Math.max(0, 11 * Math.cos(zenithRad));
+
+  return Math.round(uvi * 10) / 10;
+}
+
+function writeStoredWeather(entry: StoredWeather): void {
+  try {
+    localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify(entry));
+  } catch {
+    // localStorage может быть недоступен (private mode, quota) — не критично
+  }
+}
+
+function readStoredWeather(): StoredWeather | null {
+  try {
+    const raw = localStorage.getItem(WEATHER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredWeather;
+    if (!parsed || typeof parsed !== 'object' || !parsed.data) return null;
+    if (typeof parsed.data.tempF !== 'number' || typeof parsed.data.humidity !== 'number') {
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -74,31 +214,51 @@ function getUserLocation(): Promise<{ lat: number; lon: number } | null> {
 }
 
 /**
- * Получить текущие погодные данные для dew point анализа.
+ * Получить текущие погодные данные для dew point анализа и UV index.
  *
  * Priority:
- * 1. Open-Meteo API по геолокации (если разрешено)
- * 2. Сезонная оценка по умолчанию (без API call)
+ * 1. In-memory кэш (TTL ~1 час) — повторных запросов к API нет
+ * 2. Open-Meteo API по геолокации (если разрешено) → сохраняется в кэш и localStorage
+ * 3. Последняя сохранённая погода из localStorage (offline / сетевая ошибка)
+ * 4. Сезонная оценка (isEstimated: true, включая сезонный UV по широте/месяцу)
  *
- * Возвращает null если пользователь отключил геолокацию и seasonal estimate
- * не нужна (можно определить по source === 'none').
+ * Возвращает null только если useSeasonalFallback = false и данных нет.
  */
 export async function getCurrentWeatherData(
   useSeasonalFallback = true
 ): Promise<WeatherData | null> {
-  // Пробуем геолокацию + API
+  // 1. In-memory кэш
+  if (memoryCache && Date.now() - memoryCache.savedAt < WEATHER_CACHE_TTL_MS) {
+    return memoryCache.data;
+  }
+
+  // 2. Геолокация + API
   const location = await getUserLocation();
   if (location) {
     const apiData = await fetchWeatherFromApi(location.lat, location.lon);
-    if (apiData) return apiData;
+    if (apiData) {
+      memoryCache = { data: apiData, savedAt: Date.now() };
+      writeStoredWeather({ data: apiData, lat: location.lat, savedAt: Date.now() });
+      return apiData;
+    }
   }
 
-  // Fallback — сезонная оценка (winter default)
+  // 3. Offline fallback — последняя сохранённая погода (включая uvIndex)
+  const stored = readStoredWeather();
+  if (stored) {
+    memoryCache = { data: stored.data, savedAt: Date.now() };
+    return stored.data;
+  }
+
+  // 4. Сезонная оценка (winter default + сезонный UV)
   if (useSeasonalFallback) {
     const month = new Date().getMonth();
     const tempF = month >= 11 || month <= 2 ? 35 : month >= 6 && month <= 8 ? 75 : 55;
     const humidity = month >= 11 || month <= 2 ? 65 : month >= 6 && month <= 8 ? 75 : 60;
     const dewPointAnalysis = analyzeDewPoint(tempF, humidity);
+    // Если геолокация была получена, но API упал — используем реальную
+    // широту; иначе широта по умолчанию
+    const uvLatitude = location?.lat ?? DEFAULT_FALLBACK_LATITUDE;
 
     return {
       tempF,
@@ -107,10 +267,30 @@ export async function getCurrentWeatherData(
       dewPoint: dewPointAnalysis.currentDewPoint,
       dewPointAnalysis,
       source: 'seasonal_estimate',
+      uvIndex: estimateSeasonalUvIndex(uvLatitude),
+      isEstimated: true,
     };
   }
 
   return null;
+}
+
+/**
+ * Удобный доступ к текущему UV index.
+ *
+ * Использует общий кэш weatherService: не делает повторных запросов к API
+ * и не запрашивает геолокацию заново.
+ *
+ * @returns { value, estimated } — estimated=true при сезонной оценке;
+ *          null если UV index получить невозможно (useSeasonalFallback
+ *          отключён и нет ни API, ни кэша).
+ */
+export async function getUvIndex(): Promise<{ value: number; estimated: boolean } | null> {
+  const weather = await getCurrentWeatherData(true);
+  if (!weather || typeof weather.uvIndex !== 'number' || !Number.isFinite(weather.uvIndex)) {
+    return null;
+  }
+  return { value: weather.uvIndex, estimated: weather.isEstimated === true };
 }
 
 /**
@@ -130,5 +310,7 @@ export function getSeasonalWeatherSync(): WeatherData {
     dewPoint: dewPointAnalysis.currentDewPoint,
     dewPointAnalysis,
     source: 'seasonal_estimate',
+    uvIndex: estimateSeasonalUvIndex(DEFAULT_FALLBACK_LATITUDE),
+    isEstimated: true,
   };
 }

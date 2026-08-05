@@ -352,6 +352,7 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
   "ascorbyl glucoside":         { category: "antioxidant", functions: ["brightening", "antioxidant"] },
   "tocopherol":                 { category: "antioxidant", functions: ["antioxidant", "barrier_repair"] },
   "tocopheryl acetate":         { category: "antioxidant", functions: ["antioxidant", "barrier_repair"] },
+  "cholesterol":                { category: "emollient", functions: ["barrier_repair", "emollient", "emulsifying"] },
   // Acids / exfoliants
   "salicylic acid":             { category: "active", functions: ["anti_acne", "exfoliation", "pore_care"] },
   "glycolic acid":              { category: "active", functions: ["exfoliation", "brightening", "anti_aging"] },
@@ -362,7 +363,17 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
   // Peptides
   "palmitoyl pentapeptide-4":   { category: "peptide",   functions: ["anti_aging", "firming"] },
   "acetyl hexapeptide-3":       { category: "peptide",   functions: ["anti_aging"] },
+  "acetyl hexapeptide-8":       { category: "peptide",   functions: ["anti_aging"] },
+  "tripeptide-1":               { category: "peptide",   functions: ["anti_aging"] },
+  "palmitoyl tripeptide-1":       { category: "peptide",   functions: ["anti_aging"] },
+  "nonapeptide-1":               { category: "peptide",   functions: ["anti_aging"] },
+  "hexapeptide-9":               { category: "peptide",   functions: ["anti_aging"] },
+  "dipeptide-2":               { category: "peptide",   functions: ["anti_aging"] },
   "copper tripeptide-1":        { category: "peptide",   functions: ["anti_aging", "barrier_repair"] },
+  "acetyl tetrapeptide-5":        { category: "peptide",   functions: ["anti_aging"] },
+  "adenosine":                   { category: "active",   functions: ["anti_aging"] },
+  "hydrolyzed sponge":           { category: "active",   functions: ["anti_aging", "exfoliation", "cell_renewal"] },
+  "hydrolyzed elastin":          { category: "active",   functions: ["anti_aging", "hydration"] },
   // Humectants often under-classified
   "glycerin":                   { category: "humectant", functions: ["hydration", "barrier_repair"] },
   "propylene glycol":           { category: "humectant", functions: ["hydration", "solvent"] },
@@ -376,6 +387,12 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
   "methylpropanediol":          { category: "humectant", functions: ["hydration", "solvent"] },
   "pentylene glycol":           { category: "humectant", functions: ["hydration", "solvent"] },
   "ethylhexylglycerin":         { category: "humectant", functions: ["hydration", "preservative"] },
+  // Centella derivatives misclassified in COSING raw export
+  "centella asiatica extract":  { category: "botanical", functions: ["soothing", "barrier_repair", "antioxidant"] },
+  "asiatic acid":               { category: "active", functions: ["soothing", "barrier_repair", "antioxidant"] },
+  "madecassic acid":            { category: "active", functions: ["soothing", "barrier_repair", "antioxidant"] },
+  "asiaticoside":               { category: "active", functions: ["soothing", "barrier_repair", "antioxidant"] },
+  "madecassoside":              { category: "active", functions: ["soothing", "barrier_repair", "antioxidant"] },
   // Ceramides
   "ceramide np":                { category: "emollient", functions: ["barrier_repair", "emollient"] },
   "ceramide ap":                { category: "emollient", functions: ["barrier_repair", "emollient"] },
@@ -384,6 +401,8 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
   // UV filters that may be misclassified
   "butyl methoxydibenzoylmethane": { category: "uv_filter", functions: ["uv_protection"] },
   "1-(4-tert-butylphenyl)-3-(4-methoxyphenyl) propane-1,3-dione": { category: "uv_filter", functions: ["uv_protection"] },
+  "palmitoyl grapevine shoot extract": { category: "botanical", functions: ["antioxidant", "brightening", "soothing"] },
+  "microcrystalline cellulose": { category: "other", functions: ["absorbent", "viscosity_controlling"] },
 };
 
 // ─── Fragrance allergens ──────────────────────────────────────────────────

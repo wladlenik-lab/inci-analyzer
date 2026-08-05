@@ -12,7 +12,7 @@ import {
   Shield,
   Info,
 } from "lucide-react";
-import { useTranslation } from "../i18n";
+import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from "../i18n";
 import { useAppStore } from "../store";
 import { findIngredientByName } from "../services/ingredientDbService";
 import { IngredientDBEntry } from "../data/ingredientsDatabase";
@@ -102,6 +102,17 @@ export function IngredientDetailScreen() {
   };
 
   const rc = ratingConfig[ingredient.rating] || ratingConfig.unknown;
+  const pregnancyItem =
+    ingredient.pregnancySafe === true ? {
+      label: t("cosmeticBag.ingredientDetail.pregnancy") || "Беременность",
+      value: <span className="text-emerald-600 flex items-center gap-1"><Baby size={12} /> {t("cosmeticBag.ingredientDetail.pregnancySafe")}</span>,
+    } : ingredient.pregnancySafe === false ? {
+      label: t("cosmeticBag.ingredientDetail.pregnancy") || "Беременность",
+      value: <span className="text-amber-600 flex items-center gap-1"><AlertTriangle size={12} /> {t("cosmeticBag.ingredientDetail.pregnancyCaution")}</span>,
+    } : {
+      label: t("cosmeticBag.ingredientDetail.pregnancy") || "Беременность",
+      value: <span className="text-text-secondary flex items-center gap-1"><Info size={12} /> {t("cosmeticBag.ingredientDetail.pregnancyUnknown")}</span>,
+    };
 
   const sections: { title: string; items: { label: string; value: string | React.ReactNode }[] }[] = [];
 
@@ -109,7 +120,7 @@ export function IngredientDetailScreen() {
   sections.push({
     title: t("ingredient.basicInfo") || "Основная информация",
     items: [
-      { label: t("ingredient.category") || "Категория", value: ingredient.category },
+      { label: t("ingredient.category") || "Категория", value: ingredientCategoryLabel(profile.language, ingredient.category) },
       ...(ingredient.typicalConcentration ? [{ label: t("cosmeticBag.ingredientDetail.typical") || "Типичная концентрация", value: ingredient.typicalConcentration }] : []),
       ...(ingredient.comedogenic != null ? [{ label: t("cosmeticBag.ingredientDetail.comedogenic") || "Комедогенность", value: `${ingredient.comedogenic}/5` }] : []),
     ],
@@ -119,8 +130,7 @@ export function IngredientDetailScreen() {
   sections.push({
     title: t("ingredient.safety") || "Безопасность",
     items: [
-      ...(ingredient.pregnancySafe === true ? [{ label: t("cosmeticBag.ingredientDetail.pregnancy") || "Беременность", value: <span className="text-emerald-600 flex items-center gap-1"><Baby size={12} /> {t("cosmeticBag.ingredientDetail.pregnancySafe")}</span> }] : []),
-      ...(ingredient.pregnancySafe === false ? [{ label: t("cosmeticBag.ingredientDetail.pregnancy") || "Беременность", value: <span className="text-amber-600 flex items-center gap-1"><AlertTriangle size={12} /> {t("cosmeticBag.ingredientDetail.pregnancyCaution")}</span> }] : []),
+      pregnancyItem,
       ...(ingredient.allergenFlag ? [{ label: t("cosmeticBag.ingredientDetail.allergen") || "Аллерген", value: <span className="text-red-600 flex items-center gap-1"><AlertTriangle size={12} /> Да</span> }] : []),
       ...(ingredient.endocrineDisruptor ? [{ label: t("cosmeticBag.ingredientDetail.endocrine") || "Эндокринный", value: <span className="text-amber-600 flex items-center gap-1"><AlertTriangle size={12} /> Да</span> }] : []),
       ...(ingredient.carcinogenFlag ? [{ label: t("ingredient.carcinogen") || "Канцероген", value: <span className="text-red-600 flex items-center gap-1"><XCircle size={12} /> Да</span> }] : []),
@@ -213,7 +223,7 @@ export function IngredientDetailScreen() {
                   key={f}
                   className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-[12px] font-sans"
                 >
-                  {f}
+                  {ingredientFunctionLabel(profile.language, f)}
                 </span>
               ))}
             </div>

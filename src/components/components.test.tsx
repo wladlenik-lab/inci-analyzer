@@ -12,37 +12,22 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock('../../store', () => ({
-  useAppStore: vi.fn(() => ({
-    profile: { language: 'ru' },
-    currentAnalysis: null,
-    historyMeta: [],
-    cosmeticBag: [],
-  })),
+vi.mock('../../hooks', () => ({
+  useOnlineStatus: vi.fn().mockReturnValue({ isOnline: true, wasOffline: false }),
 }));
 
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({
     t: (key: string) => {
       const map: Record<string, string> = {
-        'tabs.analysis': 'Анализ',
-        'tabs.bag': 'Косметичка',
-        'tabs.spirit': 'Эксперт',
-        'tabs.history': 'История',
-        'tabs.profile': 'Профиль',
-        'result.safetySummary': 'Безопасность',
-        'result.safetySummaryDesc': 'Описание',
-        'result.good': 'хорошо',
-        'result.warning': 'внимание',
-        'result.bad': 'плохо',
+        'analysis.safetySummary': 'Сводка безопасности',
+        'cosmeticBag.ingredientDetail.pregnancySafe': 'безопасно',
+        'cosmeticBag.ingredientDetail.pregnancyUnknown': 'нет данных',
+        'cosmeticBag.wizardUnsafePregnancy': 'Небезопасно при беременности',
       };
-      return map[key] || key;
+      return map[key] ?? key;
     },
   }),
-}));
-
-vi.mock('../../hooks', () => ({
-  useOnlineStatus: vi.fn().mockReturnValue({ isOnline: true, wasOffline: false }),
 }));
 
 vi.mock('../../services/ingredientDbService', () => ({
@@ -89,16 +74,17 @@ describe('OfflineBanner', () => {
 
 describe('SafetySummaryCard', () => {
   it('renders with default good rating', () => {
-    render(<SafetySummaryCard overallRating="good" pregnancySafe={true} safetyNotes={[]} />);
+    render(<SafetySummaryCard overallRating="good" pregnancySafety="safe" safetyNotes={[]} />);
     expect(screen.getByText('Хороший профиль безопасности')).toBeTruthy();
-    expect(screen.getByText('✓ Безопасно при беременности')).toBeTruthy();
+    const pregnancyBadge = screen.getByText('безопасно');
+    expect(pregnancyBadge).toBeTruthy();
   });
 
   it('renders poor rating with risks', () => {
     render(
       <SafetySummaryCard
         overallRating="poor"
-        pregnancySafe={false}
+        pregnancySafety="unsafe"
         endocrine={{ hasDisruptors: true, severityScore: 7, disruptors: [], summary: 'High risk' }}
         carcinogenRisk={true}
         allergenRisk={true}
@@ -106,7 +92,9 @@ describe('SafetySummaryCard', () => {
       />
     );
     expect(screen.getByText('Выявлены серьёзные риски')).toBeTruthy();
-    expect(screen.getByText('❌ Не безопасно при беременности')).toBeTruthy();
+    const pregnancyBadge = screen.getByText('Небезопасно при беременности');
+    expect(pregnancyBadge).toBeTruthy();
+    expect(pregnancyBadge.className).toContain('text-red-700');
     expect(screen.getByText('❌ Обнаружены потенциальные канцерогены')).toBeTruthy();
     expect(screen.getByText('⚠️ Потенциальные аллергены')).toBeTruthy();
     expect(screen.getByText('Contains parabens')).toBeTruthy();

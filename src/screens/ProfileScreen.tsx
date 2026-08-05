@@ -11,7 +11,6 @@ import {
   SkinProfileSection,
   HairProfileSection,
   AnalysisSettingsSection,
-  NotificationsSection,
   AppearanceSection,
   AppSection,
   AboutSection,
@@ -36,9 +35,10 @@ import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans'
  * theme application effect; the visual children are pure.
  *
  * PR-J added: ``AccountSection`` (e-mail / auth provider / GDPR
- * actions), ``NotificationsSection`` (master toggle), ``AppearanceSection``
+ * actions), ``AppearanceSection``
  * (light / dark / system theme picker), ``PrivacySection`` (export +
  * clear cache + delete) and the ``DeleteAccountModal`` flow.
+ * The notifications section was removed in Phase 1.
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
@@ -205,8 +205,6 @@ export function ProfileScreen() {
       />
 
       <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
-
-      <NotificationsSection profile={profile} updateProfile={updateProfile} t={t} />
 
       <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
 

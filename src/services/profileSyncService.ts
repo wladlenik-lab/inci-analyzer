@@ -1,21 +1,93 @@
 /**
  * Profile Sync Service — синхронизация профиля пользователя с Supabase
- * 
+ *
  * Задачи:
  * - Загрузка профиля из Supabase
  * - Сохранение профиля в Supabase
- * - Синхронизация с localStorage (offline-first)
+ *
+ * Примечание: локальное состояние профиля ведёт Zustand persist
+ * (ключ inci-analyzer-storage); дублирующая копия в localStorage
+ * ключе inci_analyzer_profile удалена.
  */
 
 import { supabase } from '../lib/supabase';
-import type { UserProfile } from '../types';
-
-const LOCAL_STORAGE_KEY = 'inci_analyzer_profile';
+import type { CosmeticGoal, RoutineScenario, UserProfile } from '../types';
+import { ALL_GOALS } from '../data/goalSynergy';
 
 /**
- * Преобразует UserProfile в формат для Supabase
+ * «column does not exist» на уровне Postgres (42703) или PostgREST-схемы
+ * (PGRST204) — колонки из ещё не применённых миграций 002/003.
  */
-function toSupabaseFormat(profile: UserProfile): Record<string, any> {
+function isMissingColumnError(error: { code?: string; message?: string }): boolean {
+  const code = error.code ?? '';
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    code.startsWith('427') ||
+    /column .+ does not exist/i.test(error.message ?? '')
+  );
+}
+
+/**
+ * Shape of a single entry inside the ``routine_cards`` JSONB column.
+ * Cards are synced FULLY (including items) — ``cosmetic_bag`` stays as-is
+ * for backward compatibility with the active-bag consumers.
+ */
+export interface RoutineCardRecord {
+  id: string;
+  name: string;
+  goals: CosmeticGoal[];
+  manualOverrides: Record<string, string>;
+  autoAssembledAt?: string;
+  createdAt: string;
+  items: RoutineScenario['items'];
+}
+
+/** Преобразует карточку (сценарий) в запись для routine_cards JSONB. */
+export function scenarioToRoutineCard(scenario: RoutineScenario): RoutineCardRecord {
+  return {
+    id: scenario.id,
+    name: scenario.name,
+    goals: scenario.goals ?? [],
+    manualOverrides: scenario.manualOverrides ?? {},
+    autoAssembledAt: scenario.autoAssembledAt,
+    createdAt: scenario.createdAt,
+    items: Array.isArray(scenario.items) ? scenario.items : [],
+  };
+}
+
+/** Обратное преобразование записи routine_cards в RoutineScenario. */
+export function routineCardToScenario(card: Partial<RoutineCardRecord> & { id: string }): RoutineScenario {
+  return {
+    id: card.id,
+    name: card.name ?? '',
+    // Серверный JSONB может содержать неизвестные цели (старые/будущие
+    // версии) — фильтруем, чтобы getGoalSlots не падал с TypeError.
+    goals: Array.isArray(card.goals)
+      ? card.goals.filter((goal): goal is CosmeticGoal => (ALL_GOALS as string[]).includes(goal))
+      : [],
+    manualOverrides:
+      card.manualOverrides && typeof card.manualOverrides === 'object'
+        ? card.manualOverrides
+        : {},
+    autoAssembledAt: card.autoAssembledAt,
+    createdAt: card.createdAt ?? new Date(0).toISOString(),
+    items: Array.isArray(card.items) ? card.items : [],
+  };
+}
+
+/**
+ * Преобразует UserProfile в формат для Supabase.
+ *
+ * ВАЖНО (деплой-безопасность): базовый upsert НЕ содержит колонки
+ * analysis_focus и routine_cards (миграции 002/003 могут быть не применены
+ * на проде — тогда PostgREST роняет ВЕСЬ upsert). Эти колонки пишутся
+ * отдельным update-запросом с изолированным catch (см. saveProfileToSupabase).
+ */
+export function toSupabaseFormat(
+  profile: UserProfile,
+  _scenarios?: RoutineScenario[],
+): Record<string, any> {
   return {
     first_name: profile.firstName,
     last_name: profile.lastName,
@@ -43,7 +115,6 @@ function toSupabaseFormat(profile: UserProfile): Record<string, any> {
     show_conflicts: profile.showConflicts,
     language: profile.language,
     theme: profile.theme,
-    notifications_enabled: profile.notificationsEnabled,
     haptics: profile.haptics,
     app_lock_enabled: profile.appLockEnabled,
     app_lock_pin_hash: profile.appLockPinHash,
@@ -53,9 +124,34 @@ function toSupabaseFormat(profile: UserProfile): Record<string, any> {
 }
 
 /**
- * Преобразует данные из Supabase в UserProfile
+ * Колонки из миграций 002/003 (analysis_focus, routine_cards) — пишутся
+ * ОТДЕЛЬНЫМ запросом, чтобы их отсутствие на проде не роняло сохранение
+ * профиля. undefined-ключи дропаются JSON-сериализацией.
  */
-function fromSupabaseFormat(data: Record<string, any>): Partial<UserProfile> {
+export function toSupabasePhase2Format(
+  profile: UserProfile,
+  scenarios?: RoutineScenario[],
+): Record<string, any> {
+  const payload: Record<string, any> = {};
+  if (profile.analysisFocus !== undefined) {
+    payload.analysis_focus = profile.analysisFocus;
+  }
+  if (scenarios) {
+    payload.routine_cards = scenarios.map(scenarioToRoutineCard);
+  }
+  return payload;
+}
+
+/**
+ * Преобразует данные из Supabase в UserProfile (+ routine cards).
+ *
+ * Серверный null остаётся undefined (НЕ подставляем продуктовые дефолты):
+ * так в merge `supabaseProfile.X ?? localProfile.X` побеждает локальное
+ * значение, а не «дефолт из ниоткуда».
+ */
+export function fromSupabaseFormat(
+  data: Record<string, any>,
+): Partial<UserProfile> & { routineCards?: RoutineScenario[] } {
   return {
     firstName: data.first_name,
     lastName: data.last_name,
@@ -64,9 +160,9 @@ function fromSupabaseFormat(data: Record<string, any>): Partial<UserProfile> {
     gender: data.gender,
     skinType: data.skin_type,
     sensitivity: data.sensitivity,
-    concerns: data.concerns || [],
-    allergies: data.allergies || [],
-    pregnancy: data.pregnancy || false,
+    concerns: data.concerns ?? undefined,
+    allergies: data.allergies ?? undefined,
+    pregnancy: data.pregnancy ?? undefined,
     // Hair profile
     hairType: data.hair_type,
     hairThickness: data.hair_thickness,
@@ -74,55 +170,37 @@ function fromSupabaseFormat(data: Record<string, any>): Partial<UserProfile> {
     scalpType: data.scalp_type,
     hairPorosity: data.hair_porosity,
     curlType: data.curl_type,
-    colorTreated: data.color_treated || false,
-    hairConcerns: data.hair_concerns || [],
+    colorTreated: data.color_treated ?? undefined,
+    hairConcerns: data.hair_concerns ?? undefined,
     // Settings
-    strictMode: data.strict_mode || false,
-    showUnknownIngredients: data.show_unknown_ingredients ?? true,
-    concentrationUnit: data.concentration_unit || 'percent',
-    showConflicts: data.show_conflicts ?? true,
-    language: data.language || 'ru',
-    theme: data.theme || 'system',
-    notificationsEnabled: data.notifications_enabled ?? true,
-    haptics: data.haptics ?? true,
-    appLockEnabled: data.app_lock_enabled || false,
+    strictMode: data.strict_mode ?? undefined,
+    showUnknownIngredients: data.show_unknown_ingredients ?? undefined,
+    concentrationUnit: data.concentration_unit ?? undefined,
+    showConflicts: data.show_conflicts ?? undefined,
+    language: data.language ?? undefined,
+    theme: data.theme ?? undefined,
+    analysisFocus: data.analysis_focus,
+    haptics: data.haptics ?? undefined,
+    appLockEnabled: data.app_lock_enabled ?? undefined,
     appLockPinHash: data.app_lock_pin_hash,
-    appLockTimeoutMinutes: data.app_lock_timeout_minutes ?? 5,
-    cosmeticBag: data.cosmetic_bag || [],
+    appLockTimeoutMinutes: data.app_lock_timeout_minutes ?? undefined,
+    cosmeticBag: data.cosmetic_bag ?? [],
+    routineCards:
+      Array.isArray(data.routine_cards) && data.routine_cards.length > 0
+        ? data.routine_cards
+            .filter((card: any) => card && typeof card.id === 'string')
+            .map((card: any) => routineCardToScenario(card))
+        : undefined,
   };
-}
-
-/**
- * Сохраняет профиль в localStorage (для offline-режима)
- */
-export function saveProfileToLocalStorage(profile: UserProfile): void {
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(profile));
-  } catch (e) {
-    if (import.meta.env.DEV) console.warn('Failed to save profile to localStorage:', e);
-  }
-}
-
-/**
- * Загружает профиль из localStorage
- */
-export function loadProfileFromLocalStorage(): Partial<UserProfile> | null {
-  try {
-    const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch (e) {
-    if (import.meta.env.DEV) console.warn('Failed to load profile from localStorage:', e);
-  }
-  return null;
 }
 
 /**
  * Загружает профиль из Supabase
  * Возвращает профиль или null, если пользователь не авторизован или профиль не найден
  */
-export async function loadProfileFromSupabase(): Promise<Partial<UserProfile> | null> {
+export async function loadProfileFromSupabase(): Promise<
+  (Partial<UserProfile> & { routineCards?: RoutineScenario[] }) | null
+> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     
@@ -147,39 +225,37 @@ export async function loadProfileFromSupabase(): Promise<Partial<UserProfile> | 
     }
 
     if (data) {
-      // Сохраняем в localStorage для offline-режима
-      const profile = fromSupabaseFormat(data);
-      saveProfileToLocalStorage(profile as UserProfile);
-      return profile;
+      return fromSupabaseFormat(data);
     }
 
     return null;
   } catch (error) {
     if (import.meta.env.DEV) console.error('Error loading profile from Supabase:', error);
-    // В случае ошибки пытаемся загрузить из localStorage
-    return loadProfileFromLocalStorage();
+    return null;
   }
 }
 
 /**
  * Сохраняет профиль в Supabase
- * Если пользователь не авторизован — сохраняет только в localStorage
+ * Если пользователь не авторизован — no-op (профиль живёт в Zustand persist)
  */
-export async function saveProfileToSupabase(profile: UserProfile): Promise<{ success: boolean; error?: string }> {
+export async function saveProfileToSupabase(
+  profile: UserProfile,
+  scenarios?: RoutineScenario[],
+): Promise<{ success: boolean; error?: string }> {
   try {
-    // Всегда сохраняем в localStorage (offline-first)
-    saveProfileToLocalStorage(profile);
-
     const { data: { user } } = await supabase.auth.getUser();
     
     if (!user) {
-      if (import.meta.env.DEV) console.log('No authenticated user, saved only to localStorage');
-      return { success: true }; // Успех, т.к. сохранили локально
+      if (import.meta.env.DEV) console.log('No authenticated user, profile stays local (Zustand persist)');
+      return { success: true };
     }
 
-    const supabaseData = toSupabaseFormat(profile);
+    const supabaseData = toSupabaseFormat(profile, scenarios);
 
-    // Используем upsert для создания или обновления
+    // Используем upsert для создания или обновления.
+    // БЕЗ колонок analysis_focus/routine_cards: если миграции 002/003 не
+    // применены на проде, PostgREST уронил бы весь upsert профиля.
     const { error } = await supabase
       .from('user_profiles')
       .upsert({
@@ -195,12 +271,35 @@ export async function saveProfileToSupabase(profile: UserProfile): Promise<{ suc
       return { success: false, error: error.message };
     }
 
+    // Phase-2 колонки — отдельным запросом с ИЗОЛИРОВАННЫМ catch: падение
+    // карточек/focus не должно ломать сохранение профиля.
+    const phase2Data = toSupabasePhase2Format(profile, scenarios);
+    if (Object.keys(phase2Data).length > 0) {
+      try {
+        const { error: phase2Error } = await supabase
+          .from('user_profiles')
+          .update(phase2Data)
+          .eq('user_id', user.id);
+        if (phase2Error) {
+          if (isMissingColumnError(phase2Error)) {
+            // Миграции 002/003 ещё не применены — тихо пропускаем.
+            if (import.meta.env.DEV) {
+              console.log('Phase-2 profile columns not available yet, skipping:', phase2Error.code);
+            }
+          } else if (import.meta.env.DEV) {
+            console.error('Error saving phase-2 profile columns:', phase2Error);
+          }
+        }
+      } catch (phase2Error) {
+        if (import.meta.env.DEV) console.error('Error in phase-2 profile update:', phase2Error);
+      }
+    }
+
     if (import.meta.env.DEV) console.log('Profile saved to Supabase successfully');
     return { success: true };
   } catch (error: any) {
     if (import.meta.env.DEV) console.error('Error in saveProfileToSupabase:', error);
-    // Даже при ошибке Supabase, профиль сохранён в localStorage
-    return { success: true, error: error.message };
+    return { success: false, error: error.message };
   }
 }
 
@@ -224,7 +323,6 @@ export async function createInitialProfile(userId: string, email: string): Promi
         show_conflicts: true,
         language: 'ru',
         theme: 'system',
-        notifications_enabled: true,
         haptics: true,
         app_lock_enabled: false,
         app_lock_timeout_minutes: 5,
@@ -241,22 +339,4 @@ export async function createInitialProfile(userId: string, email: string): Promi
     if (import.meta.env.DEV) console.error('Error in createInitialProfile:', error);
     return false;
   }
-}
-
-/**
- * Синхронизирует профиль между localStorage и Supabase
- * Загружает с сервера, если есть авторизация, иначе использует localStorage
- */
-export async function syncProfile(): Promise<Partial<UserProfile> | null> {
-  // Сначала пробуем загрузить из Supabase
-  const supabaseProfile = await loadProfileFromSupabase();
-  
-  if (supabaseProfile) {
-    // Обновляем localStorage актуальными данными
-    saveProfileToLocalStorage(supabaseProfile as UserProfile);
-    return supabaseProfile;
-  }
-  
-  // Если не удалось из Supabase — берём из localStorage
-  return loadProfileFromLocalStorage();
 }

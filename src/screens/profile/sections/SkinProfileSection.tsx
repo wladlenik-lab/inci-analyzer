@@ -1,6 +1,7 @@
 import { ChevronDown, Check, Droplet, Heart, AlertCircle, Plus, X } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
 import type { UserProfile } from '../../../types';
+import { concernLabel } from '../../../i18n';
 
 type Translator = (key: string) => any;
 
@@ -131,7 +132,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
                 key={c}
                 className="bg-primary-light border border-primary/20 rounded-full px-3 py-1.5 flex items-center gap-1.5"
               >
-                <span className="font-sans font-medium text-[12px] text-primary">{t(`problems.${c}`)}</span>
+                <span className="font-sans font-medium text-[12px] text-primary">{concernLabel(t, c)}</span>
                 <button
                   onClick={() => {
                     if (navigator.vibrate) navigator.vibrate(10);

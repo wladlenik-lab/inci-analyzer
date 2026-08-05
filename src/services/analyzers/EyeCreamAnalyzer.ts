@@ -17,6 +17,8 @@ import {
   DetailedProductAnalysis,
   ProductDimension 
 } from "../../types/productAnalysis";
+import { calculateScoreFromManifest } from "../scoring/scoringEngine";
+import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА
@@ -137,6 +139,19 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
   
   // 5. Совместимость с типом кожи
   const skinMatch = analyzeEyeSkinMatch(ingredients, profile);
+
+  const activeGentlenessScore = Math.min(
+    100,
+    50 +
+      (antiAgingAnalysis.hasRetinoid ? -10 : 10) +
+      (ingredients.some(i => i.name.toLowerCase().includes('bisabolol')) ? 20 : 0),
+  );
+  const targetConcernsCoverage = Math.round(
+    (darkCircleAnalysis.found.length > 0 ? 25 : 0) +
+    (puffinessAnalysis.found.length > 0 ? 25 : 0) +
+    (antiAgingAnalysis.found.length > 0 ? 25 : 0) +
+    (hydrationAnalysis.hasHydrators ? 25 : 0),
+  );
   
   // 6. Red flags
   const redFlags = collectEyeCreamRedFlags(ocularSafety, textureAnalysis, ingredients, profile);
@@ -193,14 +208,14 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
     },
   ];
 
-  // 8. Общий score
-  const overallScore = Math.round(
-    dimensions[0].score * 0.30 + // Окулярная безопасность критична
-    dimensions[1].score * 0.15 +
-    dimensions[2].score * 0.15 +
-    dimensions[3].score * 0.20 +
-    dimensions[4].score * 0.20
-  );
+  // 8. Общий score через единый manifest/scoring engine
+  const { overallScore } = calculateScoreFromManifest('eye_cream', 'default', [
+    { id: 'ocularSafety', score: ocularSafety.score },
+    { id: 'activeGentleness', score: activeGentlenessScore },
+    { id: 'targetConcerns', score: targetConcernsCoverage },
+    { id: 'hydration', score: hydrationAnalysis.score },
+    { id: 'texture', score: textureAnalysis.score },
+  ]);
 
   // 9. Формируем профиль
   const typeSpecificProfile: EyeCreamProfile = {
@@ -228,8 +243,7 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
           i.name.toLowerCase().includes(g)
         ))
         .map(i => i.name),
-      score: Math.min(100, 50 + (antiAgingAnalysis.hasRetinoid ? -10 : 10) + 
-        (ingredients.some(i => i.name.toLowerCase().includes('bisabolol')) ? 20 : 0)),
+      score: activeGentlenessScore,
     },
     targetConcerns: {
       darkCircles: darkCircleAnalysis.found,
@@ -237,12 +251,7 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
       fineLines: antiAgingAnalysis.found.filter(a => 
         ['retinol', 'peptide', 'matrixyl', 'argireline'].some(p => a.toLowerCase().includes(p))
       ),
-      coverage: Math.round(
-        (darkCircleAnalysis.found.length > 0 ? 25 : 0) +
-        (puffinessAnalysis.found.length > 0 ? 25 : 0) +
-        (antiAgingAnalysis.found.length > 0 ? 25 : 0) +
-        (hydrationAnalysis.hasHydrators ? 25 : 0)
-      ),
+      coverage: targetConcernsCoverage,
     },
   };
 
@@ -577,28 +586,32 @@ function generateEyeCreamVerdict(
     oneLiner = "Увлажнение без специфичных активов";
   }
   
-  const parts: string[] = [];
-  if (ocularSafety.isSafe) parts.push("Безопасная формула для глаз.");
-  if (darkCircleAnalysis.hasCaffeine) parts.push("Кофеин улучшает микроциркуляцию.");
-  if (antiAgingAnalysis.hasPeptide) parts.push("Пептиды стимулируют коллаген.");
-  if (!textureAnalysis.isAppropriate) parts.push("Тяжелая текстура может давать отеки.");
-  
-  return {
-    category,
-    oneLiner,
-    detailedExplanation: parts.join(" ") || "Крем для области вокруг глаз.",
-    bestFor: [
-      hasDarkCircleTreatment ? "Темные круги" : "",
-      hasPuffinessTreatment ? "Утренние отеки" : "",
-      hasAntiAging ? "Морщины и профилактика" : "",
-      !hasDarkCircleTreatment && !hasPuffinessTreatment && !hasAntiAging ? "Базовое увлажнение" : "",
-    ].filter(Boolean),
-    avoidIf: [
-      !ocularSafety.isSafe ? "ВСЕ — небезопасно для глаз" : "",
-      !textureAnalysis.isAppropriate ? "Склонность к отекам" : "",
-      antiAgingAnalysis.hasRetinoid ? "Беременность (ретиноиды)" : "",
-    ].filter(Boolean),
-  };
+  const parts = createFaceVerdictList()
+    .addWhen(ocularSafety.isSafe, "Безопасная формула для глаз.")
+    .addWhen(darkCircleAnalysis.hasCaffeine, "Кофеин улучшает микроциркуляцию.")
+    .addWhen(antiAgingAnalysis.hasPeptide, "Пептиды стимулируют коллаген.")
+    .addWhen(
+      antiAgingAnalysis.found.length === 0,
+      "Anti-age активов нет: для работы против морщин ищите в составе пептиды или ретинол.",
+    )
+    .addWhen(!textureAnalysis.isAppropriate, "Тяжелая текстура может давать отеки.");
+  const bestFor = createFaceVerdictList()
+    .addWhen(hasDarkCircleTreatment, "Темные круги")
+    .addWhen(hasPuffinessTreatment, "Утренние отеки")
+    .addWhen(hasAntiAging, "Морщины и профилактика")
+    .addWhen(!hasDarkCircleTreatment && !hasPuffinessTreatment && !hasAntiAging, "Базовое увлажнение");
+  const avoidIf = createFaceVerdictList()
+    .addWhen(!ocularSafety.isSafe, "ВСЕ — небезопасно для глаз")
+    .addWhen(!textureAnalysis.isAppropriate, "Склонность к отекам")
+    .addWhen(antiAgingAnalysis.hasRetinoid, "Беременность (ретиноиды)");
+
+  return buildFaceVerdict({
+    scenario: { category, oneLiner },
+    parts: parts.toArray(),
+    fallbackDetailedExplanation: "Крем для области вокруг глаз.",
+    bestFor: bestFor.toArray(),
+    avoidIf: avoidIf.toArray(),
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════

@@ -228,13 +228,20 @@ function needsMigration(analysis: AnalysisResult): boolean {
   );
 }
 
-/** Migrate an old analysis record by re-analyzing with current logic. */
+/**
+ * Migrate an old analysis record by filling MISSING structured sections only.
+ *
+ * Важно: сохранённые overallScore / algorithmVerdict / ingredients / scales
+ * НЕ пересчитываются — повторный прогон анализатора текущей версией меняет
+ * оценку и ломает пользовательскую историю. Дописываются только секции,
+ * которых не было на момент сохранения.
+ */
 async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult> {
   try {
     // Import analyzer functions dynamically to avoid circular deps
     const { analyzeProductWithRouter } = await import("./ProductAnalyzerRouter");
     
-    // Re-run analysis with current version
+    // Re-run analysis to obtain the missing structured sections
     const updatedAnalysis = await analyzeProductWithRouter({
       rawComposition: analysis.rawComposition,
       productType: {
@@ -258,29 +265,21 @@ async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult
       } as any,
     });
     
-    // Preserve original metadata
+    // Preserve stored scores/ingredients; only add missing sections
     const migrated = {
       ...analysis,
-      // Update with new analysis results
-      overallScore: updatedAnalysis.overallScore,
-      algorithmVerdict: updatedAnalysis.algorithmVerdict,
-      ingredients: updatedAnalysis.ingredients,
-      scales: updatedAnalysis.scales,
-      warnings: updatedAnalysis.warnings,
-      conflicts: updatedAnalysis.conflicts,
-      synergies: updatedAnalysis.synergies,
-      // Add new fields
-      skinTypeFit: updatedAnalysis.skinTypeFit,
-      comedogenicAnalysis: updatedAnalysis.comedogenicAnalysis,
-      uvProtection: updatedAnalysis.uvProtection,
-      fungalAcne: updatedAnalysis.fungalAcne,
-      endocrine: updatedAnalysis.endocrine,
-      concentrationAnalysis: updatedAnalysis.concentrationAnalysis,
-      phConflicts: updatedAnalysis.phConflicts,
-      routineAnalysis: updatedAnalysis.routineAnalysis,
-      structuredReport: updatedAnalysis.structuredReport,
-      productProfile: updatedAnalysis.productProfile,
-      scoreBreakdown: updatedAnalysis.scoreBreakdown,
+      skinTypeFit: analysis.skinTypeFit ?? updatedAnalysis.skinTypeFit,
+      comedogenicAnalysis: analysis.comedogenicAnalysis ?? updatedAnalysis.comedogenicAnalysis,
+      uvProtection: analysis.uvProtection ?? updatedAnalysis.uvProtection,
+      fungalAcne: analysis.fungalAcne ?? updatedAnalysis.fungalAcne,
+      endocrine: analysis.endocrine ?? updatedAnalysis.endocrine,
+      concentrationAnalysis: analysis.concentrationAnalysis ?? updatedAnalysis.concentrationAnalysis,
+      analysisConfidence: analysis.analysisConfidence ?? updatedAnalysis.analysisConfidence,
+      phConflicts: analysis.phConflicts ?? updatedAnalysis.phConflicts,
+      routineAnalysis: analysis.routineAnalysis ?? updatedAnalysis.routineAnalysis,
+      structuredReport: analysis.structuredReport ?? updatedAnalysis.structuredReport,
+      productProfile: analysis.productProfile ?? updatedAnalysis.productProfile,
+      scoreBreakdown: analysis.scoreBreakdown ?? updatedAnalysis.scoreBreakdown,
     } as AnalysisResult;
     
     // Save migrated version back to IndexedDB
