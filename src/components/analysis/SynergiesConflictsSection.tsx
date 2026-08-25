@@ -1,7 +1,7 @@
-import React from "react";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store";
+import React from 'react';
+import { CheckCircle2, XCircle } from 'lucide-react';
+import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store';
 
 export function SynergiesConflictsSection() {
   const { currentAnalysis, profile } = useAppStore();
@@ -17,15 +17,14 @@ export function SynergiesConflictsSection() {
   return (
     <div className="mx-4 mt-3 space-y-3">
       {hasSynergies && (
-        <div className="bg-surface border border-[#C8E6C9] rounded-2xl p-4">
-          <h3 className="font-sans font-semibold text-[15px] text-[#2E7D32] mb-2 flex items-center">
-            <CheckCircle2 size={16} className="mr-1.5" />{" "}
-            {t("result.synergy")}
+        <div className="bg-surface rounded-2xl border border-[#C8E6C9] p-4">
+          <h3 className="mb-2 flex items-center font-sans text-[15px] font-semibold text-[#2E7D32]">
+            <CheckCircle2 size={16} className="mr-1.5" /> {t('result.synergy')}
           </h3>
           {currentAnalysis.synergies.map((syn, i) => (
             <div
               key={i}
-              className="font-sans text-[13px] text-text-primary mb-1.5 border-l-2 border-[#2E7D32] pl-2"
+              className="text-text-primary mb-1.5 border-l-2 border-[#2E7D32] pl-2 font-sans text-[13px]"
             >
               {syn}
             </div>
@@ -34,14 +33,14 @@ export function SynergiesConflictsSection() {
       )}
 
       {hasConflicts && (
-        <div className="bg-surface border border-[#FFCDD2] rounded-2xl p-4">
-          <h3 className="font-sans font-semibold text-[15px] text-[#C62828] mb-2 flex items-center">
-            <XCircle size={16} className="mr-1.5" /> {t("result.conflict")}
+        <div className="bg-surface rounded-2xl border border-[#FFCDD2] p-4">
+          <h3 className="mb-2 flex items-center font-sans text-[15px] font-semibold text-[#C62828]">
+            <XCircle size={16} className="mr-1.5" /> {t('result.conflict')}
           </h3>
           {currentAnalysis.conflicts.map((con, i) => (
             <div
               key={i}
-              className="font-sans text-[13px] text-text-primary mb-1.5 border-l-2 border-[#C62828] pl-2"
+              className="text-text-primary mb-1.5 border-l-2 border-[#C62828] pl-2 font-sans text-[13px]"
             >
               {con}
             </div>

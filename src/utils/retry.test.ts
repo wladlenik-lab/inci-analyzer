@@ -14,7 +14,8 @@ describe('withRetry', () => {
   });
 
   it('retries on failure then succeeds', async () => {
-    const fn = vi.fn()
+    const fn = vi
+      .fn()
       .mockRejectedValueOnce(new Error('fail 1'))
       .mockRejectedValueOnce(new Error('fail 2'))
       .mockResolvedValue('success');
@@ -31,7 +32,8 @@ describe('withRetry', () => {
 
   it('uses exponential backoff', async () => {
     vi.useFakeTimers();
-    const fn = vi.fn()
+    const fn = vi
+      .fn()
       .mockRejectedValueOnce(new Error('fail 1'))
       .mockRejectedValueOnce(new Error('fail 2'))
       .mockResolvedValue('success');

@@ -9,6 +9,7 @@
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { findIngredientByName, searchIngredientFuzzy } from '../cosingResolver';
 import { getFamilyKnowledgeOverlayEntry } from '../ingredientFamilyDossiers';
+import { supabase } from '../../lib/supabase';
 import { Lang } from './labels';
 
 // ─── Overlay data types ────────────────────────────────────────────────────────
@@ -36,6 +37,10 @@ export interface KnowledgeConcentration {
 export interface KnowledgeOverlayEntry {
   descriptionRu?: string;
   descriptionEn?: string;
+  mechanismRu?: string;
+  mechanismEn?: string;
+  /** Функции для ингредиентов, которых нет в COSING (переопределяют cosing.functions). */
+  functions?: string[];
   workingConcentrations?: KnowledgeConcentration;
   comedogenic?: number;
   pregnancySafe?: boolean;
@@ -47,6 +52,12 @@ export interface KnowledgeOverlayEntry {
   funFactEn?: string;
   alternatives?: string[];
   usageTiming?: string;
+  /** В каких типах средств встречается ингредиент (шаг 10-1, фидбек аудита). */
+  foundInRu?: string;
+  foundInEn?: string;
+  /** Практическая рекомендация «что делать» (шаг 10-1). */
+  actionRu?: string;
+  actionEn?: string;
 }
 
 export interface EnrichedIngredient {
@@ -94,22 +105,62 @@ async function loadOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
   }
 }
 
+// ─── Custom knowledge overlay (runtime, из БД; шаг 13) ─────────────────────────
+
+let customCache: Map<string, KnowledgeOverlayEntry> | null = null;
+let customCacheAt = 0;
+const CUSTOM_TTL_MS = 10 * 60 * 1000;
+
+/** Сброс кэша custom-слоя (вызывается админкой после публикации). */
+export function invalidateCustomOverlayCache(): void {
+  customCache = null;
+  customCacheAt = 0;
+}
+
+/**
+ * Читает ingredient_knowledge_custom (публичное чтение). Защитно: битые
+ * записи игнорируются; при offline/ошибке — пустая карта (фолбэк на JSON-сид).
+ */
+async function loadCustomOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
+  if (customCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return customCache;
+
+  const map = new Map<string, KnowledgeOverlayEntry>();
+  try {
+    const { data } = await supabase.from('ingredient_knowledge_custom').select('name,data');
+    for (const row of (data ?? []) as Array<{ name: string; data: unknown }>) {
+      if (row.data && typeof row.data === 'object' && !Array.isArray(row.data)) {
+        map.set(row.name.toLowerCase(), row.data as KnowledgeOverlayEntry);
+      }
+    }
+  } catch {
+    // offline или таблица отсутствует — работаем без custom-слоя
+  }
+  customCache = map;
+  customCacheAt = Date.now();
+  return map;
+}
+
 /**
  * Get an enriched ingredient record by name.
  * Merges COSING data with the static overlay (overlay takes priority).
+ * Приоритет слоёв (шаг 13): custom (БД) > JSON-оверлей > семейные досье.
+ * Safety-паттерны беременности (retinoids.ts) применяются выше всех слоёв
+ * в pregnancySafety-классификаторе и не переопределяются записями БД.
  */
 export async function getEnrichedIngredient(
   name: string,
   lang: Lang = 'ru',
 ): Promise<EnrichedIngredient | null> {
-  const [cosing, overlayMap] = await Promise.all([
+  const [cosing, overlayMap, customMap] = await Promise.all([
     findIngredientByName(name),
     loadOverlay(),
+    loadCustomOverlay(),
   ]);
 
   // Also try overlay by normalized name
   const normalized = name.toLowerCase().trim();
   const overlay =
+    customMap.get(normalized) ??
     overlayMap.get(normalized) ??
     normalizeFamilyOverlay(getFamilyKnowledgeOverlayEntry(name, cosing ?? undefined)) ??
     null;
@@ -127,7 +178,7 @@ export async function getEnrichedIngredient(
 
 /** Title-case an INCI-ish term: "salicylic acid" → "Salicylic Acid". */
 function titleCase(term: string): string {
-  return term.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1));
+  return term.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1));
 }
 
 function normalizeFamilyOverlay(
@@ -154,7 +205,7 @@ export async function getEnrichedIngredients(
   names: string[],
   lang: Lang = 'ru',
 ): Promise<EnrichedIngredient[]> {
-  const results = await Promise.all(names.map(n => getEnrichedIngredient(n, lang)));
+  const results = await Promise.all(names.map((n) => getEnrichedIngredient(n, lang)));
   return results.filter((r): r is EnrichedIngredient => r !== null);
 }
 
@@ -198,7 +249,8 @@ function buildEnriched(
   }
   const category = cosing?.category ?? 'unknown';
   const rating = cosing?.rating ?? 'unknown';
-  const functions = cosing?.functions ?? [];
+  // Overlay-функции важнее COSING: для новых ингредиентов COSING пуст.
+  const functions = overlay?.functions?.length ? overlay.functions : (cosing?.functions ?? []);
 
   // Merged fields (overlay overrides COSING)
   const pregnancySafe = overlay?.pregnancySafe ?? cosing?.pregnancySafe ?? null;
@@ -250,7 +302,10 @@ function buildDescription(
   // Fallback: generate from COSING category + functions
   if (cosing) {
     const catLabel = CATEGORY_LABELS[cosing.category] ?? cosing.category;
-    const funcLabels = cosing.functions.slice(0, 4).map(f => FUNCTION_LABELS[f] ?? f).join(', ');
+    const funcLabels = cosing.functions
+      .slice(0, 4)
+      .map((f) => FUNCTION_LABELS[f] ?? f)
+      .join(', ');
     if (lang === 'en') {
       return funcLabels
         ? `${cosing.name} — ${cosing.category.replace(/_/g, ' ')}. Main functions: ${funcLabels}.`
@@ -266,10 +321,7 @@ function buildDescription(
 }
 
 /** Pick the localized reason of a conflict/synergy entry. */
-export function localizedReason(
-  item: { reason: string; reasonEn?: string },
-  lang: Lang,
-): string {
+export function localizedReason(item: { reason: string; reasonEn?: string }, lang: Lang): string {
   return lang === 'en' ? (item.reasonEn ?? item.reason) : item.reason;
 }
 
@@ -285,10 +337,10 @@ const CATEGORY_LABELS: Record<string, string> = {
   preservative: 'консервант',
   fragrance: 'отдушка',
   solvent: 'растворитель',
-  'uv_filter': 'УФ-фильтр',
+  uv_filter: 'УФ-фильтр',
   thickener: 'загуститель',
   antioxidant: 'антиоксидант',
-  'pH_adjuster': 'регулятор pH',
+  pH_adjuster: 'регулятор pH',
   colorant: 'краситель',
   chelating: 'хелатирующий агент',
   antimicrobial: 'антимикробный агент',
@@ -308,16 +360,16 @@ const FUNCTION_LABELS: Record<string, string> = {
   cell_renewal: 'обновление клеток',
   antioxidant: 'антиоксидантная защита',
   soothing: 'успокоение',
-  'anti_inflammatory': 'противовоспалительное',
+  anti_inflammatory: 'противовоспалительное',
   cleansing: 'очищение',
   conditioning: 'кондиционирование',
   film_forming: 'плёнкообразование',
-  'UV_protection': 'УФ-защита',
+  UV_protection: 'УФ-защита',
   preservative: 'консервация',
   emulsifying: 'эмульгирование',
   fragrance: 'ароматизация',
   thickening: 'загущение',
-  'pH_adjusting': 'регулирование pH',
+  pH_adjusting: 'регулирование pH',
   chelating: 'хелатирование',
   antimicrobial: 'антимикробное действие',
 };

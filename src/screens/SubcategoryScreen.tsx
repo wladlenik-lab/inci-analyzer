@@ -55,23 +55,23 @@ export function SubcategoryScreen() {
   const title = selectedCategory === 'face' ? t('subcategory.faceCare') : t('subcategory.hairCare');
 
   return (
-    <div className="flex-1 flex flex-col bg-background min-h-0">
+    <div className="bg-background flex min-h-0 flex-1 flex-col">
       {/* Header */}
-      <div className="pt-4 px-2 flex items-center relative h-14 shrink-0">
-        <button 
+      <div className="relative flex h-14 shrink-0 items-center px-2 pt-4">
+        <button
           onClick={() => navigate('/')}
-          className="w-11 h-11 flex items-center justify-center active:opacity-50 absolute left-2 z-10"
+          className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center active:opacity-50"
         >
           <ChevronLeft size={24} className="text-text-primary" />
         </button>
         <div className="flex-1 text-center">
-          <h1 className="font-sans font-semibold text-[18px] text-text-primary">{title}</h1>
-          <p className="font-sans text-[13px] text-text-secondary">{t('subcategory.selectType')}</p>
+          <h1 className="text-text-primary font-sans text-[18px] font-semibold">{title}</h1>
+          <p className="text-text-secondary font-sans text-[13px]">{t('subcategory.selectType')}</p>
         </div>
       </div>
 
       {/* Grid */}
-      <div className="flex-1 overflow-y-auto p-4 pb-12 min-h-0">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-12">
         <div className="grid grid-cols-2 gap-3">
           {categories.map((cat) => {
             const Icon = ICON_MAP[cat.icon] || HelpCircle;
@@ -82,11 +82,15 @@ export function SubcategoryScreen() {
                   selectSubcategory(cat);
                   navigate('/input');
                 }}
-                className="h-[110px] bg-surface border border-border-main rounded-2xl p-4 shadow-sm flex flex-col items-start text-left active:scale-95 transition-transform"
+                className="bg-surface border-border-main flex h-27.5 flex-col items-start rounded-2xl border p-4 text-left shadow-sm transition-transform active:scale-95"
               >
                 <Icon size={28} className="text-primary mb-2" />
-                <h3 className="font-sans font-semibold text-[15px] text-text-primary mb-1 leading-tight">{t(`categories.${cat.id}.title` as any)}</h3>
-                <p className="font-sans text-[12px] text-primary leading-tight">{t(`categories.${cat.id}.description` as any)}</p>
+                <h3 className="text-text-primary mb-1 font-sans text-[15px] leading-tight font-semibold">
+                  {t(`categories.${cat.id}.title` as any)}
+                </h3>
+                <p className="text-primary font-sans text-[12px] leading-tight">
+                  {t(`categories.${cat.id}.description` as any)}
+                </p>
               </button>
             );
           })}
@@ -96,10 +100,16 @@ export function SubcategoryScreen() {
         <div className="mt-10 mb-6 flex justify-center">
           <button
             onClick={() => {
-              selectSubcategory({ id: 'universal', title: t('subcategory.universalAnalysis'), description: '', icon: '', type: selectedCategory || 'face' });
+              selectSubcategory({
+                id: 'universal',
+                title: t('subcategory.universalAnalysis'),
+                description: '',
+                icon: '',
+                type: selectedCategory || 'face',
+              });
               navigate('/input');
             }}
-            className="font-sans font-medium text-[15px] text-[#2A9D8F] active:opacity-50 transition-opacity"
+            className="text-primary font-sans text-[15px] font-medium transition-opacity active:opacity-50"
           >
             {t('subcategory.otherProduct')} &rarr; {t('subcategory.universalAnalysis')}
           </button>
@@ -108,4 +118,3 @@ export function SubcategoryScreen() {
     </div>
   );
 }
-

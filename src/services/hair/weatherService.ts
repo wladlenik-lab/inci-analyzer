@@ -76,7 +76,7 @@ export function clearWeatherCache(): void {
 function pickCurrentUvIndex(data: {
   current?: { time?: string };
   hourly?: { time?: string[]; uv_index?: Array<number | null> };
-  daily?: { uv_index?: Array<number | null> };
+  daily?: { uv_index_max?: Array<number | null>; uv_index?: Array<number | null> };
 }): number | null {
   const times = data.hourly?.time;
   const values = data.hourly?.uv_index;
@@ -110,8 +110,9 @@ function pickCurrentUvIndex(data: {
     if (best !== null) return best;
   }
 
-  // Fallback на дневной UV index (первый = сегодня)
-  const daily = data.daily?.uv_index;
+  // Fallback на дневной UV index (первый = сегодня).
+  // Open-Meteo в daily принимает только uv_index_max (audit M4: daily=uv_index → 400).
+  const daily = data.daily?.uv_index_max ?? data.daily?.uv_index;
   if (Array.isArray(daily)) {
     const v = daily.find((x) => typeof x === 'number' && Number.isFinite(x));
     if (typeof v === 'number') return v;
@@ -125,9 +126,10 @@ function pickCurrentUvIndex(data: {
  */
 async function fetchWeatherFromApi(lat: number, lon: number): Promise<WeatherData | null> {
   try {
-    const url = `${OPEN_METEO_URL}?latitude=${lat}&longitude=${lon}` +
+    const url =
+      `${OPEN_METEO_URL}?latitude=${lat}&longitude=${lon}` +
       `&current=temperature_2m,relative_humidity_2m` +
-      `&hourly=uv_index&daily=uv_index&timezone=auto`;
+      `&hourly=uv_index&daily=uv_index_max&timezone=auto`;
     const res = await fetch(url, { method: 'GET' });
     if (!res.ok) return null;
 
@@ -137,7 +139,7 @@ async function fetchWeatherFromApi(lat: number, lon: number): Promise<WeatherDat
 
     if (typeof tempC !== 'number' || typeof humidity !== 'number') return null;
 
-    const tempF = (tempC * 9 / 5) + 32;
+    const tempF = (tempC * 9) / 5 + 32;
     const dewPointAnalysis = analyzeDewPoint(tempF, humidity);
 
     return {
@@ -165,7 +167,7 @@ export function estimateSeasonalUvIndex(lat: number, date: Date = new Date()): n
   const now = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
   const dayOfYear = Math.floor((now - startOfYear) / 86400000);
 
-  const declination = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
+  const declination = -23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10));
   const zenithRad = (Math.abs(lat - declination) * Math.PI) / 180;
   const uvi = Math.max(0, 11 * Math.cos(zenithRad));
 
@@ -208,7 +210,7 @@ function getUserLocation(): Promise<{ lat: number; lon: number } | null> {
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
       () => resolve(null),
-      { timeout: 8000, maximumAge: 300000 }
+      { timeout: 8000, maximumAge: 300000 },
     );
   });
 }
@@ -225,7 +227,7 @@ function getUserLocation(): Promise<{ lat: number; lon: number } | null> {
  * Возвращает null только если useSeasonalFallback = false и данных нет.
  */
 export async function getCurrentWeatherData(
-  useSeasonalFallback = true
+  useSeasonalFallback = true,
 ): Promise<WeatherData | null> {
   // 1. In-memory кэш
   if (memoryCache && Date.now() - memoryCache.savedAt < WEATHER_CACHE_TTL_MS) {
@@ -262,7 +264,7 @@ export async function getCurrentWeatherData(
 
     return {
       tempF,
-      tempC: (tempF - 32) * 5 / 9,
+      tempC: ((tempF - 32) * 5) / 9,
       humidity,
       dewPoint: dewPointAnalysis.currentDewPoint,
       dewPointAnalysis,
@@ -305,7 +307,7 @@ export function getSeasonalWeatherSync(): WeatherData {
 
   return {
     tempF,
-    tempC: (tempF - 32) * 5 / 9,
+    tempC: ((tempF - 32) * 5) / 9,
     humidity,
     dewPoint: dewPointAnalysis.currentDewPoint,
     dewPointAnalysis,

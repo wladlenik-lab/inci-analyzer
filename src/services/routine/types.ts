@@ -5,33 +5,63 @@
  * UV-индекс приходит ВХОДНЫМ параметром (weatherService вызывает UI-хук).
  */
 
-import type { CosmeticBagItem, CosmeticGoal, ProductType, SkinType } from "../../types";
+import type { CosmeticBagItem, CosmeticGoal, ProductType, SkinType } from '../../types';
 
 /** Активные классы средств — единый словарь тегов движка. */
 export type ActiveTag =
-  | "retinoid"
-  | "vitamin_c"
-  | "aha"
-  | "bha"
-  | "enzyme"
-  | "niacinamide"
-  | "tea_tree"
-  | "peptide"
-  | "copper"
-  | "benzoyl_peroxide"
-  | "azelaic"
-  | "arbutin"
-  | "tranexamic"
-  | "hydroquinone"
-  | "hyaluronic"
-  | "panthenol"
-  | "ceramide"
-  | "centella"
-  | "spf"
-  | "cleansing_oil"
-  | "hydrating_toner"
-  | "cleanser"
-  | "moisturizer";
+  | 'retinoid'
+  | 'vitamin_c'
+  | 'aha'
+  | 'bha'
+  | 'enzyme'
+  | 'niacinamide'
+  | 'tea_tree'
+  | 'peptide'
+  | 'copper'
+  | 'benzoyl_peroxide'
+  | 'azelaic'
+  | 'arbutin'
+  | 'tranexamic'
+  | 'hydroquinone'
+  | 'hyaluronic'
+  | 'panthenol'
+  | 'ceramide'
+  | 'centella'
+  | 'spf'
+  | 'cleansing_oil'
+  | 'hydrating_toner'
+  | 'cleanser'
+  | 'moisturizer';
+
+/** Полный список тегов движка (для UI-выбора желаемых активов). */
+export const ALL_ACTIVE_TAGS: ActiveTag[] = [
+  'retinoid',
+  'vitamin_c',
+  'aha',
+  'bha',
+  'enzyme',
+  'niacinamide',
+  'tea_tree',
+  'peptide',
+  'copper',
+  'benzoyl_peroxide',
+  'azelaic',
+  'arbutin',
+  'tranexamic',
+  'hydroquinone',
+  'hyaluronic',
+  'panthenol',
+  'ceramide',
+  'centella',
+];
+
+/** Кастомизация слота шаблона (редактирование жёлтой рекомендации). */
+export interface SlotEdit {
+  /** Заменить желаемый тип продукта в слоте. */
+  productType?: ProductType;
+  /** Заменить желаемые активы слота. */
+  wantedTags?: ActiveTag[];
+}
 
 /** UV-индекс как входной параметр (движок сам weatherService не вызывает). */
 export interface UvInput {
@@ -40,7 +70,7 @@ export interface UvInput {
   estimated: boolean;
 }
 
-export type PlanSeverity = "critical" | "warning" | "info";
+export type PlanSeverity = 'critical' | 'warning' | 'info';
 
 /** Менторское сообщение: i18n-ключ + параметры интерполяции. */
 export interface PlanMessage {
@@ -87,7 +117,7 @@ export interface WeeklyDayPlan {
   /** Item-id средств вечернего шага в порядке нанесения. */
   pm: string[];
   /** Тип вечера — для проверок и UI-подсветки. */
-  eveningKind: "retinoid" | "exfoliant" | "support" | "rest";
+  eveningKind: 'retinoid' | 'exfoliant' | 'support' | 'rest' | 'brightening' | 'hydrating';
   /** День восстановления: активный слот пуст, только базовый уход. */
   restDay: boolean;
   /** Заметка ментора на этот день. */
@@ -97,7 +127,7 @@ export interface WeeklyDayPlan {
 /** Профиль пользователя, необходимый движку. */
 export interface MentorProfile {
   pregnancy: boolean;
-  sensitivity: "low" | "medium" | "high";
+  sensitivity: 'low' | 'medium' | 'high';
   skinType: SkinType;
   allergies?: string[];
 }
@@ -111,6 +141,10 @@ export interface RoutinePlanInput {
   uv: UvInput | null;
   /** Ручные назначения: slotKey → CosmeticBagItem.id (имеют приоритет). */
   overrides?: Record<string, string>;
+  /** Ключи слотов, скрытые пользователем (не показывать рекомендации). */
+  dismissedSlotKeys?: string[];
+  /** Кастомизация слотов: slotKey → желаемый тип/активы. */
+  slotEdits?: Record<string, SlotEdit>;
 }
 
 /** Результат сборки плана. */

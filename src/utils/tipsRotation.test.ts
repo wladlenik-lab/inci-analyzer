@@ -11,8 +11,7 @@ import {
   MAX_CONTEXT_TIPS,
 } from './tipsRotation';
 
-const makeTips = (count: number) =>
-  Array.from({ length: count }, (_, i) => `Tip ${i + 1}`);
+const makeTips = (count: number) => Array.from({ length: count }, (_, i) => `Tip ${i + 1}`);
 
 describe('seededShuffle', () => {
   it('is deterministic for the same seed', () => {
@@ -55,7 +54,10 @@ describe('pickContextTips', () => {
   });
 
   it('is deterministic for the same seed', () => {
-    const pools = [['A1', 'A2'], ['B1', 'B2', 'B3']];
+    const pools = [
+      ['A1', 'A2'],
+      ['B1', 'B2', 'B3'],
+    ];
     expect(pickContextTips(pools, 11)).toEqual(pickContextTips(pools, 11));
   });
 
@@ -126,7 +128,10 @@ describe('buildDailyTips', () => {
     // Simulates the real HomeScreen flow with context pools from goals + skin type.
     const daily = buildDailyTips(
       makeTips(90),
-      [['G1', 'G2', 'G3'], ['S1', 'S2', 'S3']],
+      [
+        ['G1', 'G2', 'G3'],
+        ['S1', 'S2', 'S3'],
+      ],
       getDaySeed(),
     );
     expect(daily).toHaveLength(DAILY_TIP_LIMIT);

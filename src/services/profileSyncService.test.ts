@@ -75,12 +75,10 @@ describe('toSupabaseFormat', () => {
     expect(row.show_unknown_ingredients).toBe(true);
   });
 
-  it('never includes phase-2 columns (analysis_focus/routine_cards) even with scenarios', () => {
+  it('never includes phase-2 columns (routine_cards) even with scenarios', () => {
     const row = toSupabaseFormat(baseProfile, [makeScenario()]);
     expect(row.routine_cards).toBeUndefined();
-    expect(row.analysis_focus).toBeUndefined();
     expect(JSON.stringify(row)).not.toContain('routine_cards');
-    expect(JSON.stringify(row)).not.toContain('analysis_focus');
   });
 
   it('leaves routine_cards undefined when no scenarios are passed (column untouched)', () => {
@@ -92,9 +90,8 @@ describe('toSupabaseFormat', () => {
 });
 
 describe('toSupabasePhase2Format', () => {
-  it('includes routine_cards and analysis_focus', () => {
-    const row = toSupabasePhase2Format({ ...baseProfile, analysisFocus: 'anti-age' }, [makeScenario()]);
-    expect(row.analysis_focus).toBe('anti-age');
+  it('includes routine_cards', () => {
+    const row = toSupabasePhase2Format(baseProfile, [makeScenario()]);
     expect(row.routine_cards).toHaveLength(1);
     expect(row.routine_cards[0]).toMatchObject({
       id: 'card-1',
@@ -107,7 +104,6 @@ describe('toSupabasePhase2Format', () => {
 
   it('omits keys that are not provided', () => {
     const row = toSupabasePhase2Format(baseProfile);
-    expect(row.analysis_focus).toBeUndefined();
     expect(row.routine_cards).toBeUndefined();
     expect(Object.keys(row)).toHaveLength(0);
   });
@@ -151,18 +147,14 @@ describe('fromSupabaseFormat', () => {
   it('keeps server nulls as undefined instead of product defaults (merge `?? local` must win)', () => {
     const profile = fromSupabaseFormat({
       skin_type: 'oily',
-      app_lock_timeout_minutes: null,
       color_treated: null,
-      app_lock_enabled: null,
-      haptics: null,
+      theme: null,
       strict_mode: null,
       language: null,
     });
     expect(profile.skinType).toBe('oily');
-    expect(profile.appLockTimeoutMinutes).toBeUndefined();
     expect(profile.colorTreated).toBeUndefined();
-    expect(profile.appLockEnabled).toBeUndefined();
-    expect(profile.haptics).toBeUndefined();
+    expect(profile.theme).toBeUndefined();
     expect(profile.strictMode).toBeUndefined();
     expect(profile.language).toBeUndefined();
   });
@@ -211,12 +203,11 @@ describe('saveProfileToSupabase', () => {
     const result = await saveProfileToSupabase(baseProfile, [makeScenario()]);
     expect(result.success).toBe(true);
 
-    // 1) Основной upsert — без analysis_focus/routine_cards
+    // 1) Основной upsert — без routine_cards
     expect(upsertMock).toHaveBeenCalledTimes(1);
     const [upsertPayload] = upsertMock.mock.calls[0];
     expect(upsertPayload.user_id).toBe('u-1');
     expect(upsertPayload.routine_cards).toBeUndefined();
-    expect(upsertPayload.analysis_focus).toBeUndefined();
 
     // 2) Отдельный update с phase-2 колонками
     expect(updateMock).toHaveBeenCalledTimes(1);

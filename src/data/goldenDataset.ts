@@ -3,7 +3,29 @@ import { Ingredient } from '../types';
 export interface GoldenProduct {
   id: string;
   name: string;
-  category: 'serum' | 'cream' | 'cleanser' | 'toner' | 'mask' | 'spf' | 'shampoo' | 'conditioner' | 'hair_mask' | 'hair_oil' | 'hair_serum' | 'leave_in' | 'scalp_care' | 'hair_spf' | 'styling' | 'scalp_scrub' | 'retinol' | 'exfoliant' | 'eye_cream' | 'face_oil' | 'essence' | 'spot_treatment';
+  category:
+    | 'serum'
+    | 'cream'
+    | 'cleanser'
+    | 'toner'
+    | 'mask'
+    | 'spf'
+    | 'shampoo'
+    | 'conditioner'
+    | 'hair_mask'
+    | 'hair_oil'
+    | 'hair_serum'
+    | 'leave_in'
+    | 'scalp_care'
+    | 'hair_spf'
+    | 'styling'
+    | 'scalp_scrub'
+    | 'retinol'
+    | 'exfoliant'
+    | 'eye_cream'
+    | 'face_oil'
+    | 'essence'
+    | 'spot_treatment';
   ingredients: Partial<Ingredient>[];
   expected: {
     scoreRange: [number, number]; // e.g. [80, 90]
@@ -28,12 +50,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Uvinul A Plus' },
       { name: 'Uvinul T 150' },
       { name: 'Cetearyl Alcohol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [7, 10], // Excellent modern filters (bonus compression trims stacked UV bonus)
-      keyFindings: ['Широкий спектр', 'Фотостабильная формула']
-    }
+      keyFindings: ['Широкий спектр', 'Фотостабильная формула'],
+    },
   },
   {
     id: 'gd-spf-2',
@@ -44,12 +66,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Avobenzone' },
       { name: 'Homosalate' },
       { name: 'Octisalate' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [4, 6], // Penalized for instability
-      redFlags: ['Авобензон без стабилизаторов']
-    }
+      redFlags: ['Авобензон без стабилизаторов'],
+    },
   },
   {
     id: 'gd-cleanser-1',
@@ -61,12 +83,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Sodium Laureth Sulfate' },
       { name: 'Cocamidopropyl Betaine' },
       { name: 'Fragrance' },
-      { name: 'Methylisothiazolinone' }
+      { name: 'Methylisothiazolinone' },
     ],
     expected: {
       scoreRange: [3, 5], // Very harsh
-      keyFindings: ['риск пересушивания']
-    }
+      keyFindings: ['риск пересушивания'],
+    },
   },
   {
     id: 'gd-cleanser-2',
@@ -80,12 +102,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Ceramide NP' },
       { name: 'Ceramide AP' },
       { name: 'Cholesterol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 10], // Very good (wash-off discount applies to cleanser)
-      keyFindings: ['мягкие пав']
-    }
+      keyFindings: ['мягкие пав'],
+    },
   },
   {
     id: 'gd-serum-1',
@@ -97,13 +119,13 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Pentylene Glycol' },
       { name: 'Zinc PCA' },
       { name: 'Dimethyl Isosorbide' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [8, 10],
       efficacyRange: [8, 10], // High efficacy
-      keyFindings: ['активов в достаточной концентрации']
-    }
+      keyFindings: ['активов в достаточной концентрации'],
+    },
   },
   {
     id: 'gd-cream-1',
@@ -115,12 +137,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Caprylic/Capric Triglyceride' },
       { name: 'Cetearyl Alcohol' },
       { name: 'Dimethicone' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [4, 8], // Solid basic, but nothing mind-blowing, cream analyzer seems to give ~40-50 for basic creams
-      efficacyRange: [5, 7]
-    }
+      efficacyRange: [5, 7],
+    },
   },
   // --- RETINOL PRODUCTS ---
   {
@@ -135,12 +157,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Retinol' },
       { name: 'Ceramide NP' },
       { name: 'Niacinamide' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [7, 9], // Good, gentle retinol with ceramides
-      keyFindings: ['retinol']
-    }
+      keyFindings: ['retinol'],
+    },
   },
   {
     id: 'gd-retinol-2',
@@ -151,12 +173,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Retinol' },
       { name: 'Alcohol Denat' },
       { name: 'Fragrance' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Adjusted up
-      keyFindings: ['retinol']
-    }
+      keyFindings: ['retinol'],
+    },
   },
   // --- EXFOLIANT PRODUCTS ---
   {
@@ -170,12 +192,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Sodium Hydroxide' },
       { name: 'Panthenol' },
       { name: 'Allantoin' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [7, 9], // Gentle AHA with soothing
-      keyFindings: ['кислот(ы)', 'успокаивающих']
-    }
+      keyFindings: ['кислот(ы)', 'успокаивающих'],
+    },
   },
   {
     id: 'gd-exfoliant-2',
@@ -186,12 +208,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Salicylic Acid' },
       { name: 'Alcohol Denat' },
       { name: 'Fragrance' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [3, 5], // Strong but irritating
-      keyFindings: []
-    }
+      keyFindings: [],
+    },
   },
   // --- HAIR PRODUCTS ---
   {
@@ -204,12 +226,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Cocamidopropyl Betaine' },
       { name: 'Glycerin' },
       { name: 'Panthenol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Gentle, sulfate-free (wash-off discount)
-      keyFindings: ['sulfate-free', 'мягкими пав']
-    }
+      keyFindings: ['sulfate-free', 'мягкими пав'],
+    },
   },
   {
     id: 'gd-shampoo-2',
@@ -221,12 +243,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Sodium Laureth Sulfate' },
       { name: 'Fragrance' },
       { name: 'Methylisothiazolinone' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [2, 6], // Harsh SLS + wash-off discount
-      keyFindings: ['сульфат(ов)']
-    }
+      keyFindings: ['сульфат(ов)'],
+    },
   },
   {
     id: 'gd-conditioner-1',
@@ -241,12 +263,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Glycerin' },
       { name: 'Panthenol' },
       { name: 'Argania Spinosa Kernel Oil' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Good, hydrating conditioner (wash-off discount)
-      keyFindings: ['катионных пав']
-    }
+      keyFindings: ['катионных пав'],
+    },
   },
   {
     id: 'gd-hair_mask-1',
@@ -260,12 +282,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Cocos Nucifera Oil' },
       { name: 'Hydrolyzed Keratin' },
       { name: 'Panthenol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8], // Adjusted for current scoring
-      keyFindings: ['восстанавливающих протеинов']
-    }
+      scoreRange: [6, 9], // v2 rebasing: rich conditioning formula no longer diluted-penalized
+      keyFindings: ['восстанавливающих протеинов'],
+    },
   },
   {
     id: 'gd-hair_oil-1',
@@ -276,12 +298,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Argania Spinosa Kernel Oil' },
       { name: 'Camellia Japonica Seed Oil' },
       { name: 'Tocopherol' },
-      { name: 'Fragrance' }
+      { name: 'Fragrance' },
     ],
     expected: {
-      scoreRange: [3, 6], // Adjusted
-      keyFindings: ['масел защищают и удерживают влагу']
-    }
+      scoreRange: [4, 7], // v2 rebasing: pure oil = safe emollient base
+      keyFindings: ['масел защищают и удерживают влагу'],
+    },
   },
   {
     id: 'gd-leave_in-1',
@@ -295,12 +317,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Panthenol' },
       { name: 'Silicone Quaternium-16' },
       { name: 'Undeceth-11' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8], // Good leave-in, adjusted
-      keyFindings: ['термозащитных агентов']
-    }
+      scoreRange: [6, 9], // v2 rebasing: heat protectant + conditioning credited
+      keyFindings: ['термозащитных агентов'],
+    },
   },
   {
     id: 'gd-scalp_care-1',
@@ -313,12 +335,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Niacinamide' },
       { name: 'Panthenol' },
       { name: 'Zinc Pyrithione' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [3, 7], // Adjusted
-      keyFindings: ['антимикробных агентов']
-    }
+      keyFindings: ['антимикробных агентов'],
+    },
   },
   {
     id: 'gd-hair_spf-1',
@@ -330,12 +352,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Butyl Methoxydibenzoylmethane' },
       { name: 'Glycerin' },
       { name: 'Panthenol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [5, 8], // Good hair SPF, adjusted
-      keyFindings: ['uv-фильтров']
-    }
+      keyFindings: ['uv-фильтров'],
+    },
   },
   {
     id: 'gd-shampoo-3',
@@ -347,12 +369,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Sodium Chloride' },
       { name: 'Cocamidopropyl Betaine' },
       { name: 'Fragrance' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [4, 6],
-      keyFindings: ['сульфат(ов)']
-    }
+      keyFindings: ['сульфат(ов)'],
+    },
   },
   {
     id: 'gd-shampoo-4',
@@ -364,12 +386,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Behentrimonium Methosulfate' },
       { name: 'Glycerin' },
       { name: 'Cocamidopropyl Betaine' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Ultra-gentle co-wash (wash-off discount)
-      keyFindings: ['мягкими пав']
-    }
+      keyFindings: ['мягкими пав'],
+    },
   },
   {
     id: 'gd-conditioner-2',
@@ -382,12 +404,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Amodimethicone' },
       { name: 'Behentrimonium Chloride' },
       { name: 'Fragrance' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [5, 7],
-      keyFindings: ['силикон']
-    }
+      keyFindings: ['силикон'],
+    },
   },
   {
     id: 'gd-retinol-3',
@@ -399,12 +421,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Caprylic/Capric Triglyceride' },
       { name: 'BHT' },
       { name: 'BHA' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [5, 7], // Strong but needs soothing, BHT/BHA flags
-      keyFindings: ['retinol']
-    }
+      keyFindings: ['retinol'],
+    },
   },
   {
     id: 'gd-exfoliant-3',
@@ -415,12 +437,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Glycolic Acid' }, // Needs high conc
       { name: 'Alcohol Denat' },
       { name: 'Sodium Hydroxide' },
-      { name: 'Fragrance' }
+      { name: 'Fragrance' },
     ],
     expected: {
       scoreRange: [2, 5], // Harsh, alcohol, fragrance
-      keyFindings: ['кислот(ы)']
-    }
+      keyFindings: ['кислот(ы)'],
+    },
   },
   {
     id: 'gd-exfoliant-4',
@@ -434,12 +456,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Panthenol' },
       { name: 'Sodium Hydroxide' },
       { name: 'Allantoin' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [8, 10], // Well balanced with soothing
-      keyFindings: ['кислот(ы)', 'успокаивающих']
-    }
+      keyFindings: ['кислот(ы)', 'успокаивающих'],
+    },
   },
   // --- OTHER FACE PRODUCTS ---
   {
@@ -453,12 +475,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Caffeine' },
       { name: 'Niacinamide' },
       { name: 'Tocopherol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [7, 9], // Good gentle eye cream
-      keyFindings: ['кофеин', 'пептиды']
-    }
+      keyFindings: ['кофеин', 'пептиды'],
+    },
   },
   {
     id: 'gd-face_oil-1',
@@ -469,12 +491,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Rosa Canina Fruit Oil' },
       { name: 'Camellia Japonica Seed Oil' },
       { name: 'Tocopherol' },
-      { name: 'Ascorbyl Tetraisopalmitate' }
+      { name: 'Ascorbyl Tetraisopalmitate' },
     ],
     expected: {
-      scoreRange: [4, 8], // Adjusted up
-      keyFindings: ['защищен от окисления']
-    }
+      scoreRange: [6, 9], // v2 rebasing: clean oil blend, no penalties
+      keyFindings: ['защищен от окисления'],
+    },
   },
   {
     id: 'gd-essence-1',
@@ -486,12 +508,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Sodium Hyaluronate' },
       { name: 'Panthenol' },
       { name: 'Allantoin' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [4, 7], // Adjusted for current scoring
-      keyFindings: ['активами']
-    }
+      scoreRange: [5, 8], // v2 rebasing
+      keyFindings: ['активами'],
+    },
   },
   {
     id: 'gd-spot_treatment-1',
@@ -503,12 +525,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Salicylic Acid' },
       { name: 'Zinc Oxide' },
       { name: 'Niacinamide' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [2, 5], // Effective but potentially drying
-      keyFindings: ['salicylic acid']
-    }
+      scoreRange: [3, 6], // v2 rebasing: working salicylic dose credited
+      keyFindings: ['salicylic acid'],
+    },
   },
   {
     id: 'gd-toner-1',
@@ -520,12 +542,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Sodium Hyaluronate' },
       { name: 'Panthenol' },
       { name: 'Allantoin' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Good hydrating toner, adjusted
-      keyFindings: ['тонер для баланса']
-    }
+      keyFindings: ['тонер для баланса'],
+    },
   },
   {
     id: 'gd-mask-1',
@@ -538,12 +560,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Ceramide NP' },
       { name: 'Niacinamide' },
       { name: 'Panthenol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [5, 8], // Good hydrating mask, adjusted
-      keyFindings: ['маска для усиленного ухода']
-    }
+      keyFindings: ['маска для усиленного ухода'],
+    },
   },
   {
     id: 'gd-leave_in-2',
@@ -556,12 +578,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Behentrimonium Methosulfate' },
       { name: 'Glycerin' },
       { name: 'Butyrospermum Parkii (Shea) Butter' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [5, 8], // Very good for curly, but may lack heat protection
-      keyFindings: []
-    }
+      keyFindings: [],
+    },
   },
   {
     id: 'gd-face_oil-2',
@@ -571,12 +593,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Cocos Nucifera (Coconut) Oil' },
       { name: 'Theobroma Cacao (Cocoa) Seed Butter' },
       { name: 'Isopropyl Myristate' },
-      { name: 'Fragrance' }
+      { name: 'Fragrance' },
     ],
     expected: {
       scoreRange: [3, 5], // Heavy, comedogenic
-      keyFindings: []
-    }
+      keyFindings: [],
+    },
   },
   {
     id: 'gd-serum-2',
@@ -586,12 +608,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Water' },
       { name: 'Glycerin' },
       { name: 'Sodium Hyaluronate' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 8], // Safe but very basic, not a powerhouse
-      keyFindings: []
-    }
+      keyFindings: [],
+    },
   },
   {
     id: 'gd-cleanser-3',
@@ -603,12 +625,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Glycerin' },
       { name: 'Salicylic Acid' },
       { name: 'Ceramide NP' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Effective acne cleanser but gentle
-      keyFindings: ['мягких пав']
-    }
+      keyFindings: ['мягких пав'],
+    },
   },
   {
     id: 'gd-hair_mask-2',
@@ -621,12 +643,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Hydrolyzed Wheat Protein' },
       { name: 'Hydrolyzed Silk' },
       { name: 'Behentrimonium Chloride' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [4, 7], // Good protein mask
-      keyFindings: ['протеинов']
-    }
+      scoreRange: [5, 8], // v2 rebasing: protein+lipid balance credited
+      keyFindings: ['протеинов'],
+    },
   },
   {
     id: 'gd-spf-3',
@@ -638,12 +660,12 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Titanium Dioxide' },
       { name: 'Caprylic/Capric Triglyceride' },
       { name: 'Glycerin' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [8, 10], // Safe mineral SPF
-      keyFindings: ['reef-safe'] // Should detect physical filters
-    }
+      keyFindings: ['reef-safe'], // Should detect physical filters
+    },
   },
   {
     id: 'gd-toner-2',
@@ -655,11 +677,11 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Glycerin' },
       { name: 'Sodium Hydroxide' },
       { name: 'Panthenol' },
-      { name: 'Phenoxyethanol' }
+      { name: 'Phenoxyethanol' },
     ],
     expected: {
       scoreRange: [6, 9], // Good exfoliating toner
-      keyFindings: []
-    }
-  }
+      keyFindings: [],
+    },
+  },
 ];

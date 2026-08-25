@@ -21,31 +21,30 @@ interface Props {
  */
 export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }: Props) {
   const skinTypes = t('profile.skinTypes') as Record<string, string>;
-  const sensitivityLabels = t('profile.sensitivityLabels') as Record<string, string>;
+  const sensitivityLabels = t('profile.sensitivities') as Record<string, string>;
 
   const controlWrap =
-    "inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-[36px] w-[180px] shrink-0 " +
-    "bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 " +
-    "border border-border-main";
+    'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-9 w-45 shrink-0 ' +
+    'bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
+    'border border-border-main';
 
   return (
     <div className="mt-6">
-      <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
+      <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
         {t('profile.mySkinProfile')}
       </h3>
-      <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         {/* Skin type */}
-        <div className="px-4 min-h-[52px] py-3 flex items-center justify-between gap-3 border-b border-border-light">
-          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+        <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Droplet size={18} className="text-primary shrink-0" />
-            <span className="font-sans font-medium text-[15px] text-text-primary truncate">
+            <span className="text-text-primary truncate font-sans text-[15px] font-medium">
               {t('profile.skinType')}
             </span>
           </div>
           <Select.Root
             value={profile.skinType}
             onValueChange={(value) => {
-              if (navigator.vibrate) navigator.vibrate(10);
               updateProfile({ skinType: value as any });
             }}
           >
@@ -56,13 +55,13 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
+              <Select.Content className="border-border-main z-50 w-45 overflow-hidden rounded-xl border bg-white shadow-lg">
                 <Select.Viewport className="p-1">
                   {Object.entries(skinTypes).map(([key, label]) => (
                     <Select.Item
                       key={key}
                       value={key}
-                      className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      className="text-text-primary hover:bg-surface-secondary focus:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
                     >
                       <Select.ItemText>{label}</Select.ItemText>
                       <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
@@ -77,17 +76,16 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
         </div>
 
         {/* Sensitivity */}
-        <div className="px-4 min-h-[52px] py-3 flex items-center justify-between gap-3 border-b border-border-light">
-          <div className="flex items-center gap-2.5 flex-1 min-w-0">
+        <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Heart size={18} className="text-primary shrink-0" />
-            <span className="font-sans font-medium text-[15px] text-text-primary truncate">
+            <span className="text-text-primary truncate font-sans text-[15px] font-medium">
               {t('profile.sensitivity')}
             </span>
           </div>
           <Select.Root
             value={profile.sensitivity}
             onValueChange={(value) => {
-              if (navigator.vibrate) navigator.vibrate(10);
               updateProfile({ sensitivity: value as any });
             }}
           >
@@ -98,13 +96,13 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 w-[180px]">
+              <Select.Content className="border-border-main z-50 w-45 overflow-hidden rounded-xl border bg-white shadow-lg">
                 <Select.Viewport className="p-1">
                   {Object.entries(sensitivityLabels).map(([key, label]) => (
                     <Select.Item
                       key={key}
                       value={key}
-                      className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      className="text-text-primary hover:bg-surface-secondary focus:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
                     >
                       <Select.ItemText>{label}</Select.ItemText>
                       <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
@@ -119,26 +117,27 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
         </div>
 
         {/* Concerns chips */}
-        <div className="px-4 py-3 border-b border-border-light">
+        <div className="border-border-light border-b px-4 py-3">
           <div className="flex items-center gap-2.5">
             <AlertCircle size={18} className="text-primary shrink-0" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">
+            <span className="text-text-primary font-sans text-[15px] font-medium">
               {t('profile.concerns')}
             </span>
           </div>
-          <div className="flex flex-wrap gap-2 mt-2 pl-[26px]">
+          <div className="mt-2 flex flex-wrap gap-2 pl-6.5">
             {profile.concerns.map((c) => (
               <div
                 key={c}
-                className="bg-primary-light border border-primary/20 rounded-full px-3 py-1.5 flex items-center gap-1.5"
+                className="bg-primary-light border-primary/20 flex items-center gap-1.5 rounded-full border px-3 py-1.5"
               >
-                <span className="font-sans font-medium text-[12px] text-primary">{concernLabel(t, c)}</span>
+                <span className="text-primary font-sans text-[12px] font-medium">
+                  {concernLabel(t, c)}
+                </span>
                 <button
                   onClick={() => {
-                    if (navigator.vibrate) navigator.vibrate(10);
                     updateProfile({ concerns: profile.concerns.filter((x) => x !== c) });
                   }}
-                  className="p-0.5 rounded-full hover:bg-primary/10"
+                  className="hover:bg-primary/10 rounded-full p-0.5"
                   aria-label="Удалить"
                 >
                   <X size={10} className="text-primary" />
@@ -147,38 +146,39 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
             ))}
             <button
               onClick={onAddProblems}
-              className="border-[1.5px] border-dashed border-primary rounded-full px-3 py-1.5 flex items-center gap-1 active:bg-primary-light transition-colors hover:bg-primary-light/50"
+              className="border-1.5 border-primary active:bg-primary-light hover:bg-primary-light/50 flex items-center gap-1 rounded-full border-dashed px-3 py-1.5 transition-colors"
             >
               <Plus size={12} className="text-primary" />
-              <span className="font-sans font-medium text-[12px] text-primary">{t('profile.add')}</span>
+              <span className="text-primary font-sans text-[12px] font-medium">
+                {t('profile.add')}
+              </span>
             </button>
           </div>
         </div>
 
         {/* Pregnancy / breastfeeding */}
-        <div className="px-4 min-h-[52px] py-3 flex items-center justify-between gap-3 transition-colors">
-          <div className="flex items-start gap-2.5 flex-1 min-w-0">
-            <Heart size={18} className="text-primary shrink-0 mt-0.5" />
+        <div className="flex min-h-13 items-center justify-between gap-3 px-4 py-3 transition-colors">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <Heart size={18} className="text-primary mt-0.5 shrink-0" />
             <div className="min-w-0">
-              <span className="font-sans font-medium text-[15px] text-text-primary block">
+              <span className="text-text-primary block font-sans text-[15px] font-medium">
                 {t('profile.pregnancy')}
               </span>
-              <span className="font-sans text-[12px] text-text-tertiary block truncate">
+              <span className="text-text-tertiary block truncate font-sans text-[12px]">
                 {t('profile.pregnancySub')}
               </span>
             </div>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-2">
+          <label className="relative ml-2 inline-flex shrink-0 cursor-pointer items-center">
             <input
               type="checkbox"
-              className="sr-only peer"
+              className="peer sr-only"
               checked={!!profile.pregnancy}
               onChange={(e) => {
-                if (navigator.vibrate) navigator.vibrate(15);
                 updateProfile({ pregnancy: e.target.checked });
               }}
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+            <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
           </label>
         </div>
       </div>

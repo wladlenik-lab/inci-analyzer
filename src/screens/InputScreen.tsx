@@ -15,6 +15,7 @@ export function InputScreen() {
   const navigate = useNavigate();
   const { isIOS } = useIOSKeyboard();
   const [text, setText] = useState('');
+  const [productName, setProductName] = useState('');
   const [showBanner, setShowBanner] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [progressText, setProgressText] = useState('');
@@ -113,63 +114,62 @@ export function InputScreen() {
 
     setIsAnalyzing(true);
 
-    const steps = [
-      t('input.step1'),
-      t('input.step2'),
-      t('input.step3'),
-      t('input.step4')
-    ];
+    const steps = [t('input.step1'), t('input.step2'), t('input.step3'), t('input.step4')];
 
     // Quick fake progress indication for UX
     const timer = setInterval(() => {
-        setProgressText(prev => {
-            const idx = steps.indexOf(prev);
-            return idx >= 0 && idx < steps.length - 1 ? steps[idx + 1] : prev;
-        });
+      setProgressText((prev) => {
+        const idx = steps.indexOf(prev);
+        return idx >= 0 && idx < steps.length - 1 ? steps[idx + 1] : prev;
+      });
     }, 800);
     setProgressText(steps[0]);
 
     try {
-        let analysis;
-        try {
-          analysis = await analyzeTextThroughAPI(text, selectedSubcategory, profile);
-        } catch {
-          // Fallback to local analysis when backend is unavailable or offline
-          analysis = await analyzeProductLocally(
-            text,
-            selectedSubcategory.id,
-            selectedSubcategory.title,
-            profile,
-          );
-          addToast(t('input.offlineFallback'), 'warning');
-        }
-        setCurrentAnalysis(analysis);
-        localStorage.removeItem(draftKey);
-        navigate('/result');
+      let analysis;
+      try {
+        analysis = await analyzeTextThroughAPI(text, selectedSubcategory, profile);
+      } catch {
+        // Fallback to local analysis when backend is unavailable or offline
+        analysis = await analyzeProductLocally(
+          text,
+          selectedSubcategory.id,
+          selectedSubcategory.title,
+          profile,
+        );
+        addToast(t('input.offlineFallback'), 'warning');
+      }
+      // Имя средства едет в историю и косметичку вместо безликой категории.
+      if (productName.trim()) analysis.productName = productName.trim();
+      setCurrentAnalysis(analysis);
+      localStorage.removeItem(draftKey);
+      navigate('/result');
     } catch (err) {
-        if (import.meta.env.DEV) {
-          console.error("Analysis Error:", err);
-        }
-        addToast(t('input.analysisError'), "error");
+      if (import.meta.env.DEV) {
+        console.error('Analysis Error:', err);
+      }
+      addToast(t('input.analysisError'), 'error');
     } finally {
-        clearInterval(timer);
-        setIsAnalyzing(false);
+      clearInterval(timer);
+      setIsAnalyzing(false);
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-background relative min-h-0">
+    <div className="bg-background relative flex min-h-0 flex-1 flex-col">
       {/* Header */}
-      <div className="pt-4 px-2 flex items-center relative h-14 shrink-0">
+      <div className="relative flex h-14 shrink-0 items-center px-2 pt-4">
         <button
           onClick={() => navigate('/subcategory')}
-          className="w-11 h-11 flex items-center justify-center active:opacity-50 absolute left-2 z-10"
+          className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center active:opacity-50"
         >
           <ChevronLeft size={24} className="text-text-primary" />
         </button>
         <div className="flex-1 text-center">
-          <h1 className="font-sans font-semibold text-[18px] text-text-primary">{selectedSubcategory?.title}</h1>
-          <p className="font-sans text-[13px] text-text-secondary">{t('input.title')}</p>
+          <h1 className="text-text-primary font-sans text-[18px] font-semibold">
+            {selectedSubcategory?.title}
+          </h1>
+          <p className="text-text-secondary font-sans text-[13px]">{t('input.title')}</p>
         </div>
       </div>
 
@@ -181,10 +181,10 @@ export function InputScreen() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="mx-4 mt-4 bg-surface-secondary border border-border-main rounded-xl p-3 flex items-start relative"
+              className="bg-surface-secondary border-border-main relative mx-4 mt-4 flex items-start rounded-xl border p-3"
             >
-              <Info size={18} className="text-text-secondary mt-0.5 shrink-0 mr-2" />
-              <p className="font-sans text-[13px] text-text-secondary pr-6 leading-relaxed">
+              <Info size={18} className="text-text-secondary mt-0.5 mr-2 shrink-0" />
+              <p className="text-text-secondary pr-6 font-sans text-[13px] leading-relaxed">
                 {t('input.banner')}
               </p>
               <button
@@ -198,7 +198,7 @@ export function InputScreen() {
         </AnimatePresence>
 
         {/* Textarea */}
-        <div className="mx-4 mt-4 relative">
+        <div className="relative mx-4 mt-4">
           <motion.textarea
             ref={textareaRef}
             value={text}
@@ -222,12 +222,25 @@ export function InputScreen() {
             transition={{ duration: 0.4 }}
             placeholder={t('input.placeholder')}
             className={clsx(
-              "w-full min-h-[180px] max-h-[300px] bg-surface border-[1.5px] rounded-2xl p-3.5 font-sans text-[14px] text-text-primary placeholder:text-[#BBBBBB] focus:outline-none transition-colors resize-none border-border-main focus:border-primary"
+              'bg-surface border-1.5 text-text-primary border-border-main focus:border-primary max-h-[300px] min-h-45 w-full resize-none rounded-2xl p-3.5 font-sans text-[14px] transition-colors placeholder:text-[#BBBBBB] focus:outline-none',
             )}
           />
-          <span className="absolute bottom-3 right-3 font-sans text-[11px] text-[#BBBBBB]">
+          <span className="absolute right-3 bottom-3 font-sans text-[11px] text-[#BBBBBB]">
             {t('input.charCount', { count: text.length })}
           </span>
+        </div>
+
+        {/* Optional product name: history and bag show it instead of «Сыворотка». */}
+        <div className="mx-4 mt-3">
+          <input
+            data-testid="input-product-name"
+            type="text"
+            value={productName}
+            onChange={(e) => setProductName(e.target.value)}
+            placeholder={String(t('input.productNamePlaceholder'))}
+            aria-label={String(t('input.productNameLabel'))}
+            className="border-border-main bg-surface text-text-primary focus:border-primary/50 w-full rounded-xl border px-4 py-3 text-[14px] outline-none focus:ring-2 focus:ring-primary/20"
+          />
         </div>
 
         <AnimatePresence>
@@ -236,12 +249,10 @@ export function InputScreen() {
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="mx-4 mt-2 bg-status-warning-light border border-status-warning-border rounded-xl p-2.5 flex items-center"
+              className="bg-status-warning-light border-status-warning-border mx-4 mt-2 flex items-center rounded-xl border p-2.5"
             >
               <Info size={16} className="text-status-warning mr-2 shrink-0" />
-              <p className="font-sans text-[12px] text-status-warning">
-                {t('input.pasteError')}
-              </p>
+              <p className="text-status-warning font-sans text-[12px]">{t('input.pasteError')}</p>
             </motion.div>
           )}
         </AnimatePresence>
@@ -252,16 +263,14 @@ export function InputScreen() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-6"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6 backdrop-blur-sm"
             >
-              <div className="bg-white rounded-2xl p-6 w-full max-w-[280px] flex flex-col items-center text-center shadow-xl">
-                <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-4" />
-                <h3 className="font-sans font-semibold text-[17px] text-text-primary mb-1">
+              <div className="flex w-full max-w-70 flex-col items-center rounded-2xl bg-white p-6 text-center shadow-xl">
+                <div className="border-primary/20 border-t-primary mb-4 h-12 w-12 animate-spin rounded-full border-4" />
+                <h3 className="text-text-primary mb-1 font-sans text-[17px] font-semibold">
                   {progressText || t('input.analyzing')}
                 </h3>
-                <p className="font-sans text-[13px] text-text-secondary">
-                  {t('input.pleaseWait')}
-                </p>
+                <p className="text-text-secondary font-sans text-[13px]">{t('input.pleaseWait')}</p>
               </div>
             </motion.div>
           )}
@@ -271,17 +280,21 @@ export function InputScreen() {
         <div className="mx-4 mt-3 flex space-x-2">
           <button
             onClick={handlePaste}
-            className="flex-1 h-11 bg-surface border-[1.5px] border-primary rounded-xl flex items-center justify-center space-x-2 active:scale-95 transition-transform"
+            className="bg-surface border-1.5 border-primary flex h-11 flex-1 items-center justify-center space-x-2 rounded-xl transition-transform active:scale-95"
           >
             <ClipboardPaste size={16} className="text-primary" />
-            <span className="font-sans font-medium text-[14px] text-primary">{t('input.paste')}</span>
+            <span className="text-primary font-sans text-[14px] font-medium">
+              {t('input.paste')}
+            </span>
           </button>
           <button
             onClick={handleClear}
-            className="flex-1 h-11 bg-surface border-[1.5px] border-border-main rounded-xl flex items-center justify-center space-x-2 active:scale-95 transition-transform"
+            className="bg-surface border-1.5 border-border-main flex h-11 flex-1 items-center justify-center space-x-2 rounded-xl transition-transform active:scale-95"
           >
             <Trash2 size={16} className="text-text-secondary" />
-            <span className="font-sans font-medium text-[14px] text-text-secondary">{t('input.clear')}</span>
+            <span className="text-text-secondary font-sans text-[14px] font-medium">
+              {t('input.clear')}
+            </span>
           </button>
         </div>
 
@@ -291,12 +304,14 @@ export function InputScreen() {
             onClick={handleAnalyze}
             disabled={!text.trim() || isAnalyzing}
             className={clsx(
-              "w-full h-14 rounded-2xl flex items-center justify-center space-x-2 transition-all",
-              text.trim() && !isAnalyzing ? "bg-primary shadow-md active:scale-95 text-white" : "bg-border-main text-[#AAAAAA]"
+              'flex h-14 w-full items-center justify-center space-x-2 rounded-2xl transition-all',
+              text.trim() && !isAnalyzing
+                ? 'bg-primary text-white shadow-md active:scale-95'
+                : 'bg-border-main text-[#AAAAAA]',
             )}
           >
             {!isAnalyzing && <Search size={18} />}
-            <span className="font-sans font-semibold text-[16px]">
+            <span className="font-sans text-[16px] font-semibold">
               {isAnalyzing ? progressText : t('input.analyze')}
             </span>
           </button>

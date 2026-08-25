@@ -45,7 +45,9 @@ import { ErrorBoundary } from './common/ErrorBoundary';
 import { ChatMessage } from './spirit/ChatMessage';
 
 describe('BottomTabs', () => {
-  beforeEach(() => { mockNavigate.mockClear(); });
+  beforeEach(() => {
+    mockNavigate.mockClear();
+  });
 
   it('renders 5 tabs', () => {
     render(<BottomTabs />);
@@ -64,7 +66,9 @@ describe('BottomTabs', () => {
 });
 
 describe('OfflineBanner', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('returns null when online and never offline', () => {
     const { container } = render(<OfflineBanner />);
@@ -89,7 +93,7 @@ describe('SafetySummaryCard', () => {
         carcinogenRisk={true}
         allergenRisk={true}
         safetyNotes={['Contains parabens']}
-      />
+      />,
     );
     expect(screen.getByText('Выявлены серьёзные риски')).toBeTruthy();
     const pregnancyBadge = screen.getByText('Небезопасно при беременности');
@@ -106,7 +110,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <div data-testid="child">Safe content</div>
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByTestId('child')).toBeTruthy();
   });
@@ -119,7 +123,7 @@ describe('ErrorBoundary', () => {
     render(
       <ErrorBoundary>
         <ThrowError />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText('Что-то пошло не так')).toBeTruthy();
     (console.error as any).mockRestore();
@@ -127,8 +131,20 @@ describe('ErrorBoundary', () => {
 });
 
 describe('ChatMessage', () => {
-  const userMsg = { id: '1', role: 'user' as const, content: 'Hello', timestamp: Date.now(), createdAt: new Date().toISOString() };
-  const assistantMsg = { id: '2', role: 'assistant' as const, content: 'Hi there', timestamp: Date.now(), createdAt: new Date().toISOString() };
+  const userMsg = {
+    id: '1',
+    role: 'user' as const,
+    content: 'Hello',
+    timestamp: Date.now(),
+    createdAt: new Date().toISOString(),
+  };
+  const assistantMsg = {
+    id: '2',
+    role: 'assistant' as const,
+    content: 'Hi there',
+    timestamp: Date.now(),
+    createdAt: new Date().toISOString(),
+  };
 
   it('renders user message', () => {
     render(<ChatMessage message={userMsg} />);

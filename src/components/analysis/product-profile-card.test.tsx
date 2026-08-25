@@ -74,7 +74,7 @@ describe('ProductProfileCard', () => {
 
   it('renders archetype and one liner', () => {
     render(<ProductProfileCard profile={mockProductProfile} />);
-    
+
     expect(screen.getByText('Гидратирующий крем')).toBeTruthy();
     expect(screen.getByText('Интенсивно увлажняет и защищает кожный барьер')).toBeTruthy();
   });
@@ -90,7 +90,7 @@ describe('ProductProfileCard', () => {
 
   it('does not display axes with zero strength', () => {
     render(<ProductProfileCard profile={mockProductProfile} />);
-    
+
     // These should not be visible since they have 0 strength
     expect(screen.queryByText('brightening')).toBeNull();
     expect(screen.queryByText('exfoliation')).toBeNull();
@@ -100,7 +100,15 @@ describe('ProductProfileCard', () => {
   it('shows weak actions when they have positive continuous weight', () => {
     const profileWithWeakAction = {
       ...mockProductProfile,
-      actions: [{ axis: 'anti_aging', labelRu: 'Антивозрастной', strength: 0, weight: 0.3, contributors: ['Adenosine'] }] as ProductAction[],
+      actions: [
+        {
+          axis: 'anti_aging',
+          labelRu: 'Антивозрастной',
+          strength: 0,
+          weight: 0.3,
+          contributors: ['Adenosine'],
+        },
+      ] as ProductAction[],
     };
 
     render(<ProductProfileCard profile={profileWithWeakAction} />);
@@ -111,7 +119,7 @@ describe('ProductProfileCard', () => {
 
   it('displays feature flags', () => {
     render(<ProductProfileCard profile={mockProductProfile} />);
-    
+
     expect(screen.getByText('увлажнение')).toBeTruthy();
     expect(screen.getByText('барьер')).toBeTruthy();
     expect(screen.getByText('антиоксиданты')).toBeTruthy();
@@ -129,7 +137,7 @@ describe('ProductProfileCard', () => {
 
   it('renders correct icons for axes', () => {
     const { container } = render(<ProductProfileCard profile={mockProductProfile} />);
-    
+
     // Check that icons are rendered (using data-testid or class names)
     const icons = container.querySelectorAll('svg');
     expect(icons.length).toBeGreaterThan(0);
@@ -143,7 +151,7 @@ describe('ProductProfileCard', () => {
     };
 
     render(<ProductProfileCard profile={profileWithEmptyEligibility} />);
-    
+
     // Should still render other content
     expect(screen.getByText('Гидратирующий крем')).toBeTruthy();
   });
@@ -155,41 +163,49 @@ describe('ProductProfileCard', () => {
     };
 
     render(<ProductProfileCard profile={profileWithEmptyFeatures} />);
-    
+
     // Should still render other content
     expect(screen.getByText('Гидратирующий крем')).toBeTruthy();
   });
 
   it('displays all possible axis strengths correctly', () => {
     const testCases: ProductActionAxis[] = [
-      'hydration', 'barrier', 'antioxidant', 'soothing', 'brightening',
-      'exfoliation', 'anti_aging', 'sebum_control', 'sun_protection', 'anti_acne'
+      'hydration',
+      'barrier',
+      'antioxidant',
+      'soothing',
+      'brightening',
+      'exfoliation',
+      'anti_aging',
+      'sebum_control',
+      'sun_protection',
+      'anti_acne',
     ];
 
-    testCases.forEach(axis => {
+    testCases.forEach((axis) => {
       const profileWithSingleAxis = {
         ...mockProductProfile,
         actions: [{ axis, labelRu: 'Test', strength: 3 }] as ProductAction[],
       };
 
       const { unmount } = render(<ProductProfileCard profile={profileWithSingleAxis} />);
-      
+
       // Should show the axis with max strength
       expect(screen.getByText('●●●')).toBeTruthy();
-      
+
       unmount();
     });
   });
 
   it('has proper component structure', () => {
     const { container } = render(<ProductProfileCard profile={mockProductProfile} />);
-    
+
     // Main container should exist
     expect(container.firstChild).toBeTruthy();
-    
+
     // Should contain archetype title
     expect(screen.getByText('Гидратирующий крем')).toBeTruthy();
-    
+
     // Should contain one liner
     expect(screen.getByText('Интенсивно увлажняет и защищает кожный барьер')).toBeTruthy();
   });
@@ -201,7 +217,7 @@ describe('ProductProfileCard', () => {
 
   it('uses translation keys correctly', () => {
     render(<ProductProfileCard profile={mockProductProfile} />);
-    
+
     // The component should use translation keys for labels
     // This is verified by the fact that it renders without errors
     expect(screen.getByText('Гидратирующий крем')).toBeTruthy();

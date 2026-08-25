@@ -19,7 +19,7 @@ describe('BottomTabs', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <BottomTabs />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     expect(screen.getByText('tabs.analysis')).toBeTruthy();
     expect(screen.getByText('tabs.bag')).toBeTruthy();
@@ -32,7 +32,7 @@ describe('BottomTabs', () => {
     const { container } = render(
       <MemoryRouter initialEntries={['/spirit']}>
         <BottomTabs />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     expect(screen.getByTestId('spirit-active')).toBeTruthy();
   });
@@ -41,7 +41,7 @@ describe('BottomTabs', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <BottomTabs />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     const bagTab = screen.getByText('tabs.bag');
     fireEvent.click(bagTab);

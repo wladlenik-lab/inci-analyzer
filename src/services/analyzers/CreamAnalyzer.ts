@@ -1,6 +1,6 @@
 /**
  * Cream Analyzer — специфичный анализатор для кремов
- * 
+ *
  * Проверяет:
  * 1. Тип крема (увлажняющий, питательный, антивозрастной)
  * 2. Баланс эмолентов/гумектантов/окклюзивов
@@ -8,18 +8,18 @@
  * 4. Восстановление барьера
  */
 
-import { Ingredient, UserProfile } from "../../types";
-import { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import { parseDeclaredConcentration } from "../../utils/inciParser";
-import { 
-  CreamProfile, 
-  RedFlag, 
+import { Ingredient, UserProfile } from '../../types';
+import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { parseDeclaredConcentration } from '../../utils/inciParser';
+import {
+  CreamProfile,
+  RedFlag,
   DetailedProductAnalysis,
-  ProductDimension 
-} from "../../types/productAnalysis";
-import { normalizeIngredientName, hasNormalizedFunction } from "../../data/ingestRegistry";
-import { calculateScoreFromManifest } from "../scoring/scoringEngine";
-import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
+  ProductDimension,
+} from '../../types/productAnalysis';
+import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
+import { calculateScoreFromManifest } from '../scoring/scoringEngine';
+import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ КРЕМОВ (Fallback)
@@ -28,39 +28,76 @@ import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 /** @deprecated Используйте dbEntry.category === 'humectant' */
 // Humectants (притягивают влагу)
 const HUMECTANTS = [
-  'glycerin', 'hyaluronic acid', 'sodium hyaluronate', 'sorbitol',
-  'butylene glycol', 'propylene glycol', 'urea', 'sodium pca',
-  'betaine', 'panthenol', 'honey', 'aloe vera'
+  'glycerin',
+  'hyaluronic acid',
+  'sodium hyaluronate',
+  'sorbitol',
+  'butylene glycol',
+  'propylene glycol',
+  'urea',
+  'sodium pca',
+  'betaine',
+  'panthenol',
+  'honey',
+  'aloe vera',
 ];
 
 /** @deprecated Используйте dbEntry.category === 'emollient' */
 // Emollients (смягчают)
 const EMOLLIENTS = [
-  'squalane', 'jojoba oil', 'sweet almond oil', 'shea butter',
-  'cocoa butter', 'dimethicone', 'cyclomethicone', 'isopropyl palmitate',
-  'cetyl alcohol', 'stearyl alcohol', 'cetearyl alcohol'
+  'squalane',
+  'jojoba oil',
+  'sweet almond oil',
+  'shea butter',
+  'cocoa butter',
+  'dimethicone',
+  'cyclomethicone',
+  'isopropyl palmitate',
+  'cetyl alcohol',
+  'stearyl alcohol',
+  'cetearyl alcohol',
 ];
 
 /** @deprecated Используйте dbEntry.category === 'emollient' && dbEntry.filmForming === true */
 // Occlusives (запирают влагу)
 const OCCLUSIVES = [
-  'petrolatum', 'mineral oil', 'dimethicone', 'beeswax',
-  'lanolin', 'cocoa butter', 'shea butter'
+  'petrolatum',
+  'mineral oil',
+  'dimethicone',
+  'beeswax',
+  'lanolin',
+  'cocoa butter',
+  'shea butter',
 ];
 
 /** @deprecated Используйте dbEntry.functions.includes('barrier_repair') */
 // Барьер-восстанавливающие
 const BARRIER_REPAIR = [
-  'ceramide', 'cholesterol', 'fatty acid', 'phytosphingosine',
-  'niacinamide', 'panthenol', 'beta-glucan', 'allantoin',
-  'madecassoside', 'zinc gluconate', 'copper gluconate', 'manganese gluconate'
+  'ceramide',
+  'cholesterol',
+  'fatty acid',
+  'phytosphingosine',
+  'niacinamide',
+  'panthenol',
+  'beta-glucan',
+  'allantoin',
+  'madecassoside',
+  'zinc gluconate',
+  'copper gluconate',
+  'manganese gluconate',
 ];
 
 /** @deprecated Используйте dbEntry.functions.includes('anti_aging') */
 // Антивозрастные
 const ANTI_AGING = [
-  'retinol', 'retinal', 'peptide', 'adenosine', 'coenzyme q10',
-  'resveratrol', 'bakuchiol', 'growth factor'
+  'retinol',
+  'retinal',
+  'peptide',
+  'adenosine',
+  'coenzyme q10',
+  'resveratrol',
+  'bakuchiol',
+  'growth factor',
 ];
 
 // ═══════════════════════════════════════════════════════════════
@@ -83,7 +120,7 @@ export function analyzeCream(input: CreamAnalysisInput): DetailedProductAnalysis
 
   // 1. Анализ состава
   const composition = analyzeCreamComposition(ingredients, dbMap);
-  
+
   // 2. Определяем тип крема
   const creamType = determineCreamType(ingredients, composition);
 
@@ -96,40 +133,46 @@ export function analyzeCream(input: CreamAnalysisInput): DetailedProductAnalysis
   // 5. Измерения
   const dimensions: ProductDimension[] = [
     {
-      id: "hydration_balance",
-      name: "Баланс увлажнения",
+      id: 'hydration_balance',
+      name: 'Баланс увлажнения',
       score: composition.humectantScore,
       maxScore: 100,
       description: `${composition.humectants} гумектантов, ${composition.emollients} эмолентов`,
-      impact: composition.humectantScore > 50 ? "positive" : "neutral",
+      impact: composition.humectantScore > 50 ? 'positive' : 'neutral',
     },
     {
-      id: "barrier_repair",
-      name: "Восстановление барьера",
+      id: 'barrier_repair',
+      name: 'Восстановление барьера',
       score: composition.barrierScore,
       maxScore: 100,
-      description: composition.barrierIngredients.length > 0
-        ? `${composition.barrierIngredients.length} барьер-компонентов`
-        : "Нет специфичных компонентов",
-      impact: composition.barrierScore > 60 ? "positive" : "neutral",
+      description:
+        composition.barrierIngredients.length > 0
+          ? `${composition.barrierIngredients.length} барьер-компонентов`
+          : 'Нет специфичных компонентов',
+      impact: composition.barrierScore > 60 ? 'positive' : 'neutral',
     },
     {
-      id: "texture_appropriateness",
-      name: "Текстура",
+      id: 'texture_appropriateness',
+      name: 'Текстура',
       score: textureAnalysis.score,
       maxScore: 100,
-      description: textureAnalysis.isHeavy ? "Насыщенная, для сухой кожи" : textureAnalysis.isLight ? "Легкая, для жирной кожи" : "Универсальная",
-      impact: "neutral",
+      description: textureAnalysis.isHeavy
+        ? 'Насыщенная, для сухой кожи'
+        : textureAnalysis.isLight
+          ? 'Легкая, для жирной кожи'
+          : 'Универсальная',
+      impact: 'neutral',
     },
     {
-      id: "anti_aging",
-      name: "Антивозрастной потенциал",
+      id: 'anti_aging',
+      name: 'Антивозрастной потенциал',
       score: composition.antiAgingScore,
       maxScore: 100,
-      description: composition.antiAging.length > 0
-        ? `${composition.antiAging.length} антивозрастных компонентов`
-        : "Базовый уход",
-      impact: composition.antiAgingScore > 50 ? "positive" : "neutral",
+      description:
+        composition.antiAging.length > 0
+          ? `${composition.antiAging.length} антивозрастных компонентов`
+          : 'Базовый уход',
+      impact: composition.antiAgingScore > 50 ? 'positive' : 'neutral',
     },
   ];
 
@@ -144,41 +187,65 @@ export function analyzeCream(input: CreamAnalysisInput): DetailedProductAnalysis
   // 7. Профиль
   const typeSpecificProfile: CreamProfile = {
     barrierSupport: {
-      ceramidesFound: composition.barrierIngredients.some(i => i.toLowerCase().includes('ceramide')),
-      cholesterolFound: composition.barrierIngredients.some(i => i.toLowerCase().includes('cholesterol')),
-      fattyAcidsFound: composition.barrierIngredients.filter(i => i.toLowerCase().includes('fatty')),
-      nmfsFound: composition.humectantList.filter(i => ['urea', 'sodium pca', 'amino acid'].some(n => i.toLowerCase().includes(n))),
+      ceramidesFound: composition.barrierIngredients.some((i) =>
+        i.toLowerCase().includes('ceramide'),
+      ),
+      cholesterolFound: composition.barrierIngredients.some((i) =>
+        i.toLowerCase().includes('cholesterol'),
+      ),
+      fattyAcidsFound: composition.barrierIngredients.filter((i) =>
+        i.toLowerCase().includes('fatty'),
+      ),
+      nmfsFound: composition.humectantList.filter((i) =>
+        ['urea', 'sodium pca', 'amino acid'].some((n) => i.toLowerCase().includes(n)),
+      ),
       score: composition.barrierScore,
     },
     occlusionLevel: {
-      level: composition.weightedOcclusives >= 2.5 ? 'heavy' : composition.weightedOcclusives >= 1 ? 'medium' : 'light',
+      level:
+        composition.weightedOcclusives >= 2.5
+          ? 'heavy'
+          : composition.weightedOcclusives >= 1
+            ? 'medium'
+            : 'light',
       occlusiveIngredients: composition.occlusiveList,
-      suitableFor: composition.weightedOcclusives >= 2.5 ? 'very_dry' : composition.weightedOcclusives >= 1 ? 'dry' : 'oily',
+      suitableFor:
+        composition.weightedOcclusives >= 2.5
+          ? 'very_dry'
+          : composition.weightedOcclusives >= 1
+            ? 'dry'
+            : 'oily',
       score: Math.min(100, Math.round(composition.weightedOcclusives * 20)),
     },
     textureMatch: {
-      gelBased: ingredients.some(i => i.name.toLowerCase().includes('gel')),
+      gelBased: ingredients.some((i) => i.name.toLowerCase().includes('gel')),
       creamBased: true,
       balmBased: composition.occlusives > 3,
-      suitableForSkinType: textureAnalysis.isLight ? 'oily/combination' : textureAnalysis.isHeavy ? 'dry/very dry' : 'all',
+      suitableForSkinType: textureAnalysis.isLight
+        ? 'oily/combination'
+        : textureAnalysis.isHeavy
+          ? 'dry/very dry'
+          : 'all',
     },
     dayNightSuitability: {
-      hasSPF: ingredients.some(i => i.name.toLowerCase().includes('spf') || i.name.toLowerCase().includes('uv')),
+      hasSPF: ingredients.some(
+        (i) => i.name.toLowerCase().includes('spf') || i.name.toLowerCase().includes('uv'),
+      ),
       photosensitizingIngredients: ingredients
-        .filter(i => ['retinol', 'aha', 'bha'].some(p => i.name.toLowerCase().includes(p)))
-        .map(i => i.name),
+        .filter((i) => ['retinol', 'aha', 'bha'].some((p) => i.name.toLowerCase().includes(p)))
+        .map((i) => i.name),
       recommendedTime: textureAnalysis.isHeavy ? 'pm' : 'both',
     },
   };
 
   // 8. Вердикт
   const verdict = generateCreamVerdict(creamType, composition, textureAnalysis, profile);
-  
+
   // 9. Рекомендации
   const nextSteps = generateCreamRecommendations(creamType, composition, textureAnalysis, profile);
 
   return {
-    productType: "cream",
+    productType: 'cream',
     overallScore,
     dimensions,
     redFlags,
@@ -216,34 +283,43 @@ function analyzeCreamComposition(ingredients: Ingredient[], dbMap: Map<string, I
     if (ingredient.position < 10) return 0.6;
     return 0.25;
   };
-  
+
   for (const ing of ingredients) {
     const name = normalizeIngredientName(ing.name);
     const dbEntry = dbMap.get(name);
     const weight = getIngredientWeight(ing);
-    
-    if (HUMECTANTS.some(h => name.includes(h)) || dbEntry?.category === 'humectant') {
+
+    if (HUMECTANTS.some((h) => name.includes(h)) || dbEntry?.category === 'humectant') {
       humectantList.push(ing.name);
       weightedHumectants += weight;
     }
-    if (EMOLLIENTS.some(e => name.includes(e)) || dbEntry?.category === 'emollient') {
+    if (EMOLLIENTS.some((e) => name.includes(e)) || dbEntry?.category === 'emollient') {
       emollientList.push(ing.name);
       weightedEmollients += weight;
     }
-    if (OCCLUSIVES.some(o => name.includes(o)) || (dbEntry?.category === 'emollient' && dbEntry?.filmForming)) {
+    if (
+      OCCLUSIVES.some((o) => name.includes(o)) ||
+      (dbEntry?.category === 'emollient' && dbEntry?.filmForming)
+    ) {
       occlusiveList.push(ing.name);
       weightedOcclusives += weight;
     }
-    if (BARRIER_REPAIR.some(b => name.includes(b)) || hasNormalizedFunction(dbEntry?.functions, 'barrier_repair')) {
+    if (
+      BARRIER_REPAIR.some((b) => name.includes(b)) ||
+      hasNormalizedFunction(dbEntry?.functions, 'barrier_repair')
+    ) {
       barrierIngredients.push(ing.name);
       weightedBarrierIngredients += weight;
     }
-    if (ANTI_AGING.some(a => name.includes(a)) || hasNormalizedFunction(dbEntry?.functions, 'anti_aging')) {
+    if (
+      ANTI_AGING.some((a) => name.includes(a)) ||
+      hasNormalizedFunction(dbEntry?.functions, 'anti_aging')
+    ) {
       antiAging.push(ing.name);
       weightedAntiAging += weight;
     }
   }
-  
+
   return {
     humectants: humectantList.length,
     emollients: emollientList.length,
@@ -257,13 +333,19 @@ function analyzeCreamComposition(ingredients: Ingredient[], dbMap: Map<string, I
     weightedOcclusives,
     weightedBarrierIngredients,
     weightedAntiAging,
-    humectantScore: Math.min(100, Math.round(20 + weightedHumectants * 20 + Math.min(weightedEmollients, 3) * 8)),
+    humectantScore: Math.min(
+      100,
+      Math.round(20 + weightedHumectants * 20 + Math.min(weightedEmollients, 3) * 8),
+    ),
     barrierScore: Math.min(100, Math.round(weightedBarrierIngredients * 25)),
     antiAgingScore: Math.min(100, Math.round(weightedAntiAging * 22)),
   };
 }
 
-function determineCreamType(ingredients: Ingredient[], composition: ReturnType<typeof analyzeCreamComposition>) {
+function determineCreamType(
+  ingredients: Ingredient[],
+  composition: ReturnType<typeof analyzeCreamComposition>,
+) {
   if (composition.weightedBarrierIngredients >= 2.2) return 'barrier-repair';
   if (composition.weightedAntiAging >= 1.6) return 'anti-aging';
   if (composition.weightedOcclusives >= 2.5) return 'nourishing';
@@ -274,17 +356,17 @@ function determineCreamType(ingredients: Ingredient[], composition: ReturnType<t
 function analyzeTexture(ingredients: Ingredient[]) {
   let heavyCount = 0;
   let lightCount = 0;
-  
+
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
-    if (['petrolatum', 'beeswax', 'cocoa butter', 'heavy oil'].some(h => name.includes(h))) {
+    if (['petrolatum', 'beeswax', 'cocoa butter', 'heavy oil'].some((h) => name.includes(h))) {
       heavyCount++;
     }
-    if (['gel', 'water', 'light oil', 'squalane'].some(l => name.includes(l))) {
+    if (['gel', 'water', 'light oil', 'squalane'].some((l) => name.includes(l))) {
       lightCount++;
     }
   }
-  
+
   return {
     isHeavy: heavyCount >= 2,
     isLight: lightCount > heavyCount,
@@ -301,28 +383,28 @@ function analyzeTexture(ingredients: Ingredient[]) {
 function collectCreamRedFlags(
   composition: ReturnType<typeof analyzeCreamComposition>,
   ingredients: Ingredient[],
-  profile: UserProfile
+  profile: UserProfile,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
-  
+
   if (composition.weightedHumectants < 0.5) {
     flags.push({
-      id: "no_humectants",
-      severity: "warning",
-      message: "Нет гумектантов — крем может не увлажнять",
-      recommendation: "Добавьте glycerin или hyaluronic acid",
+      id: 'no_humectants',
+      severity: 'warning',
+      message: 'Нет гумектантов — крем может не увлажнять',
+      recommendation: 'Добавьте glycerin или hyaluronic acid',
     });
   }
-  
+
   if (profile.skinType === 'oily' && composition.weightedOcclusives >= 2.5) {
     flags.push({
-      id: "too_occlusive_for_oily",
-      severity: "info",
-      message: "Много окклюзивов для жирной кожи",
-      recommendation: "Используйте меньшее количество или только на ночь",
+      id: 'too_occlusive_for_oily',
+      severity: 'info',
+      message: 'Много окклюзивов для жирной кожи',
+      recommendation: 'Используйте меньшее количество или только на ночь',
     });
   }
-  
+
   return flags;
 }
 
@@ -334,17 +416,16 @@ function generateCreamVerdict(
   creamType: string,
   composition: ReturnType<typeof analyzeCreamComposition>,
   textureAnalysis: ReturnType<typeof analyzeTexture>,
-  profile: UserProfile
-): DetailedProductAnalysis["verdict"] {
-  
+  profile: UserProfile,
+): DetailedProductAnalysis['verdict'] {
   const typeNames: Record<string, string> = {
     'barrier-repair': 'Восстанавливающий крем',
     'anti-aging': 'Антивозрастной крем',
-    'nourishing': 'Питательный крем',
-    'hydrating': 'Увлажняющий крем',
-    'basic': 'Базовый крем',
+    nourishing: 'Питательный крем',
+    hydrating: 'Увлажняющий крем',
+    basic: 'Базовый крем',
   };
-  
+
   // One-liner options for each type
   const oneLinerOptions: Record<string, string[]> = {
     'barrier-repair': [
@@ -359,29 +440,25 @@ function generateCreamVerdict(
       'Питание и антиоксидантная защита',
       'Антивозрастной уход за кожей',
     ],
-    'nourishing': [
+    nourishing: [
       'Насыщенное питание и мягкость',
       'Глубокое питание и восстановление',
       'Питание для сухой и обезвоженной кожи',
       'Насыщенный уход за кожей',
     ],
-    'hydrating': [
+    hydrating: [
       'Ежедневное увлажнение и комфорт',
       'Глубокое увлажнение и свежесть',
       'Увлажнение и мягкость кожи',
       'Базовое увлажнение для каждой кожи',
     ],
-    'basic': [
-      'Ежедневный уход за кожей',
-      'Простой и эффективный уход',
-      'Базовый комфорт для кожи',
-    ],
+    basic: ['Ежедневный уход за кожей', 'Простой и эффективный уход', 'Базовый комфорт для кожи'],
   };
-  
+
   // Pick a random one-liner for variety
   const options = oneLinerOptions[creamType] || oneLinerOptions['basic'];
   const randomIndex = Math.floor(Math.random() * options.length);
-  
+
   // Generate user-friendly detailed explanation without jargon
   let detailedExplanation = '';
   if (composition.humectants > 0 && composition.emollients > 0) {
@@ -399,8 +476,10 @@ function generateCreamVerdict(
     .addWhen(creamType === 'anti-aging', 'Зрелая кожа')
     .addWhen(creamType === 'nourishing', 'Сухая кожа')
     .addWhen(creamType === 'hydrating', 'Все типы кожи');
-  const avoidIf = createFaceVerdictList()
-    .addWhen(textureAnalysis.isHeavy && profile.skinType === 'oily', 'Жирная кожа (может утяжелять)');
+  const avoidIf = createFaceVerdictList().addWhen(
+    textureAnalysis.isHeavy && profile.skinType === 'oily',
+    'Жирная кожа (может утяжелять)',
+  );
 
   return buildFaceVerdict({
     scenario: {
@@ -422,25 +501,25 @@ function generateCreamRecommendations(
   creamType: string,
   composition: ReturnType<typeof analyzeCreamComposition>,
   textureAnalysis: ReturnType<typeof analyzeTexture>,
-  profile: UserProfile
+  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
-  
-  recs.push("Наносите на влажную кожу после тонера/эссенции");
-  recs.push("Утром — за 5-10 минут до макияжа (дать впитаться)");
-  
+
+  recs.push('Наносите на влажную кожу после тонера/эссенции');
+  recs.push('Утром — за 5-10 минут до макияжа (дать впитаться)');
+
   if (textureAnalysis.isHeavy) {
-    recs.push("Тяжелую текстуру лучше использовать на ночь");
+    recs.push('Тяжелую текстуру лучше использовать на ночь');
   }
-  
+
   if (creamType === 'anti-aging') {
-    recs.push("Используйте регулярно — эффект накопительный");
+    recs.push('Используйте регулярно — эффект накопительный');
   }
-  
+
   if (profile.skinType === 'dry') {
-    recs.push("Можно наносить в 2 слоя на особо сухие зоны");
+    recs.push('Можно наносить в 2 слоя на особо сухие зоны');
   }
-  
+
   return recs;
 }
 

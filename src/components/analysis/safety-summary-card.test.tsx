@@ -58,35 +58,35 @@ describe('SafetySummaryCard', () => {
 
   it('renders with default good rating', () => {
     render(<SafetySummaryCard />);
-    
+
     expect(screen.getByText('Сводка безопасности')).toBeTruthy();
     expect(screen.getByText('Хороший профиль безопасности')).toBeTruthy();
   });
 
   it('renders with excellent rating', () => {
     render(<SafetySummaryCard overallRating="excellent" />);
-    
+
     expect(screen.getByText('Отличный профиль безопасности')).toBeTruthy();
     expect(screen.getByText('🌟')).toBeTruthy();
   });
 
   it('renders with moderate rating', () => {
     render(<SafetySummaryCard overallRating="moderate" />);
-    
+
     expect(screen.getByText('Умеренные риски')).toBeTruthy();
     expect(screen.getByText('⚠️')).toBeTruthy();
   });
 
   it('renders with poor rating', () => {
     render(<SafetySummaryCard overallRating="poor" />);
-    
+
     expect(screen.getByText('Выявлены серьёзные риски')).toBeTruthy();
     expect(screen.getByText('❌')).toBeTruthy();
   });
 
   it('displays pregnancy safety information for safe', () => {
     render(<SafetySummaryCard pregnancySafety="safe" />);
-    
+
     const badge = screen.getByText('безопасно');
     expect(badge).toBeTruthy();
     expect(badge.className).toContain('text-emerald-700');
@@ -94,7 +94,7 @@ describe('SafetySummaryCard', () => {
 
   it('displays pregnancy warning when unsafe', () => {
     render(<SafetySummaryCard pregnancySafety="unsafe" />);
-    
+
     const badge = screen.getByText('Небезопасно при беременности');
     expect(badge).toBeTruthy();
     expect(badge.className).toContain('text-red-700');
@@ -102,7 +102,7 @@ describe('SafetySummaryCard', () => {
 
   it('displays pregnancy unknown state', () => {
     render(<SafetySummaryCard pregnancySafety="unknown" />);
-    
+
     const badge = screen.getByText('нет данных');
     expect(badge).toBeTruthy();
     expect(badge.className).toContain('text-gray-600');
@@ -120,33 +120,35 @@ describe('SafetySummaryCard', () => {
     };
 
     render(<SafetySummaryCard endocrine={endocrineWithDisruptors} />);
-    
+
     expect(screen.getByText(/❌.*Эндокринные дизрапторы/)).toBeTruthy();
   });
 
   it('displays carcinogen risk warning', () => {
     render(<SafetySummaryCard carcinogenRisk={true} />);
-    
+
     expect(screen.getByText(/❌.*Обнаружены потенциальные канцерогены/)).toBeTruthy();
   });
 
   it('displays allergen risk warning', () => {
     render(<SafetySummaryCard allergenRisk={true} />);
-    
+
     expect(screen.getByText(/⚠️.*Потенциальные аллергены/)).toBeTruthy();
   });
 
   it('displays safety notes', () => {
     const notes = ['Note 1', 'Note 2', 'Note 3'];
     render(<SafetySummaryCard safetyNotes={notes} />);
-    
+
     expect(screen.getByText('Note 1')).toBeTruthy();
     expect(screen.getByText('Note 2')).toBeTruthy();
     expect(screen.getByText('Note 3')).toBeTruthy();
   });
 
   it('applies correct styling for different ratings', () => {
-    const { container: excellentContainer } = render(<SafetySummaryCard overallRating="excellent" />);
+    const { container: excellentContainer } = render(
+      <SafetySummaryCard overallRating="excellent" />,
+    );
     const excellentCard = excellentContainer.querySelector('.rounded-2xl');
     expect(excellentCard?.classList.contains('bg-emerald-50')).toBe(true);
     expect(excellentCard?.classList.contains('border-emerald-200')).toBe(true);
@@ -159,26 +161,26 @@ describe('SafetySummaryCard', () => {
 
   it('handles empty safety notes gracefully', () => {
     render(<SafetySummaryCard safetyNotes={[]} />);
-    
+
     expect(screen.getByText('Сводка безопасности')).toBeTruthy();
   });
 
   it('handles missing endocrine analysis gracefully', () => {
     render(<SafetySummaryCard />);
-    
+
     expect(screen.getByText('Сводка безопасности')).toBeTruthy();
   });
 
   it('has proper component structure', () => {
     const { container } = render(<SafetySummaryCard />);
-    
+
     // Main container
     const card = container.querySelector('.rounded-2xl');
     expect(card).toBeTruthy();
-    
+
     // Header with title
     expect(screen.getByText('Сводка безопасности')).toBeTruthy();
-    
+
     // Shield icon should be present
     const shieldIcon = container.querySelector('svg');
     expect(shieldIcon).toBeTruthy();
@@ -186,20 +188,20 @@ describe('SafetySummaryCard', () => {
 
   it('uses translation keys correctly', () => {
     render(<SafetySummaryCard />);
-    
+
     expect(screen.getByText('Сводка безопасности')).toBeTruthy();
   });
 
   it('displays correct risk indicators', () => {
     render(
-      <SafetySummaryCard 
+      <SafetySummaryCard
         pregnancySafety="unsafe"
         endocrine={mockEndocrineAnalysis}
         carcinogenRisk={true}
         allergenRisk={true}
-      />
+      />,
     );
-    
+
     expect(screen.getByText('Небезопасно при беременности')).toBeTruthy();
     expect(screen.getByText(/❌.*Обнаружены потенциальные канцерогены/)).toBeTruthy();
     expect(screen.getByText(/⚠️.*Потенциальные аллергены/)).toBeTruthy();

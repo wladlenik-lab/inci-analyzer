@@ -41,9 +41,17 @@ vi.mock('../i18n', async (importOriginal) => ({
         'home.notes.oily': 'Oily skin note',
         'home.notes.concerns': 'We consider your goals: {{concerns}}.',
         'common.search': 'Search',
-        'tips': GENERAL_TIPS,
-        'tipsContext.byGoal.acne': ['Acne context tip A', 'Acne context tip B', 'Acne context tip C'],
-        'tipsContext.bySkinType.oily': ['Oily context tip A', 'Oily context tip B', 'Oily context tip C'],
+        tips: GENERAL_TIPS,
+        'tipsContext.byGoal.acne': [
+          'Acne context tip A',
+          'Acne context tip B',
+          'Acne context tip C',
+        ],
+        'tipsContext.bySkinType.oily': [
+          'Oily context tip A',
+          'Oily context tip B',
+          'Oily context tip C',
+        ],
       };
       return map[key] ?? key;
     },
@@ -109,8 +117,12 @@ describe('HomeScreen', () => {
     });
     render(<HomeScreen />);
     const contextTips = [
-      'Acne context tip A', 'Acne context tip B', 'Acne context tip C',
-      'Oily context tip A', 'Oily context tip B', 'Oily context tip C',
+      'Acne context tip A',
+      'Acne context tip B',
+      'Acne context tip C',
+      'Oily context tip A',
+      'Oily context tip B',
+      'Oily context tip C',
     ];
     const shownContext = contextTips.filter((tip) => screen.queryByText(tip));
     expect(shownContext.length).toBeGreaterThanOrEqual(2);

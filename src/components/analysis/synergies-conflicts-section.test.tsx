@@ -17,13 +17,19 @@ describe('SynergiesConflictsSection', () => {
   });
 
   it('returns null when no analysis', () => {
-    mockUseAppStore.mockReturnValue({ currentAnalysis: null, profile: { language: 'ru', showConflicts: true } } as any);
+    mockUseAppStore.mockReturnValue({
+      currentAnalysis: null,
+      profile: { language: 'ru', showConflicts: true },
+    } as any);
     const { container } = render(<SynergiesConflictsSection />);
     expect(container.firstChild).toBeNull();
   });
 
   it('returns null when no synergies or conflicts', () => {
-    mockUseAppStore.mockReturnValue({ currentAnalysis: { synergies: [], conflicts: [] }, profile: { language: 'ru', showConflicts: true } } as any);
+    mockUseAppStore.mockReturnValue({
+      currentAnalysis: { synergies: [], conflicts: [] },
+      profile: { language: 'ru', showConflicts: true },
+    } as any);
     const { container } = render(<SynergiesConflictsSection />);
     expect(container.firstChild).toBeNull();
   });

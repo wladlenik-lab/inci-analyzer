@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { supabase } from '../lib/supabase';
+import { PublishKnowledgeModal } from './PublishKnowledgeModal';
+import { getIngredientFamilyDossier } from '../services/ingredientFamilyDossiers';
 import {
   Users,
   FlaskConical,
@@ -18,6 +20,8 @@ import {
   AlertCircle,
   Database,
   ArrowRight,
+  Trash2,
+  BookPlus,
 } from 'lucide-react';
 
 interface AdminUser {
@@ -39,6 +43,8 @@ interface AdminStats {
 interface UnknownIngredient {
   name: string;
   count: number;
+  example?: string;
+  status?: string;
 }
 
 export function AdminScreen() {
@@ -58,6 +64,11 @@ export function AdminScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'users' | 'ingredients'>('users');
+  // Фаза 14: выборочная обработка очереди (галочки, по 1–2 за раз).
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [showSkipped, setShowSkipped] = useState(false);
+  const [publishList, setPublishList] = useState<UnknownIngredient[]>([]);
+  const publishTarget = publishList[0] ?? null;
 
   useEffect(() => {
     if (!account?.isAdmin) {
@@ -71,12 +82,11 @@ export function AdminScreen() {
     setLoading(true);
     setError(null);
     try {
-      // Fetch users from user_profiles table
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('user_profiles')
-        .select('user_id, email, created_at, is_premium, is_admin, auth_provider')
-        .order('created_at', { ascending: false })
-        .limit(100);
+      // RPC с SECURITY DEFINER: проверка is_admin выполняется на стороне БД
+      // (миграция 004). Обычный SELECT всех профилей блокируется RLS.
+      const { data: profilesData, error: profilesError } = await supabase.rpc('admin_list_users', {
+        p_limit: 100,
+      });
 
       if (profilesError) throw profilesError;
 
@@ -98,7 +108,7 @@ export function AdminScreen() {
       // Stats: analyses are now stored locally (not in Supabase) — show static or skip
       const totalAnalyses = 0; // Local storage only — no Supabase count available
       const todayAnalyses = 0; // Local storage only
-      
+
       setStats({
         totalUsers,
         totalAnalyses,
@@ -106,8 +116,30 @@ export function AdminScreen() {
         todayAnalyses,
       });
 
-      // Unknown ingredients: not tracked in Supabase (COSING 2026 covers 36k+ ingredients)
-      setUnknownIngredients([]);
+      // Очередь верификации (шаг 12): реальные данные через admin-RPC.
+      // Ошибка чтения не роняет весь дашборд — очередь просто пустая.
+      try {
+        const { data: queueData } = await supabase.rpc('admin_list_verification_queue', {
+          p_limit: 100,
+        });
+        setUnknownIngredients(
+          (
+            (queueData ?? []) as Array<{
+              name: string;
+              count: number;
+              example?: string;
+              status?: string;
+            }>
+          ).map((r) => ({
+            name: r.name,
+            count: r.count,
+            example: r.example,
+            status: r.status,
+          })),
+        );
+      } catch {
+        setUnknownIngredients([]);
+      }
     } catch (err: any) {
       setError('Failed to load admin data. Please try again.');
     } finally {
@@ -115,18 +147,95 @@ export function AdminScreen() {
     }
   };
 
+  /** Удалить обработанную запись из очереди верификации и обновить список. */
+  const removeQueueEntry = async (name: string) => {
+    const { error } = await supabase.rpc('admin_remove_verification_entry', { p_name: name });
+    if (error) {
+      setError('Failed to remove entry. Please try again.');
+      return;
+    }
+    setUnknownIngredients((prev) => prev.filter((i) => i.name !== name));
+  };
+
+  // ── Фаза 14: выборочная верификация ─────────────────────────────────────
+  /** Живая подсказка из семейного досье (вычисляется при рендере, без снимков). */
+  const familyHint = (name: string): string | null => {
+    const d = getIngredientFamilyDossier(name);
+    if (!d) return null;
+    const p = d.overlay.pregnancySafe;
+    const preg =
+      p === true
+        ? t('admin.hintPregnancySafe')
+        : p === false
+          ? t('admin.hintPregnancyUnsafe')
+          : t('admin.hintPregnancyUnknown');
+    const com =
+      d.overlay.comedogenic !== undefined
+        ? ` · ${t('admin.hintComedogenic')}: ${d.overlay.comedogenic}`
+        : '';
+    return `${d.displayNameRu} · ${preg}${com}`;
+  };
+
+  const toggleSelect = (name: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  };
+
+  const visibleQueue = showSkipped
+    ? unknownIngredients
+    : unknownIngredients.filter((i) => i.status !== 'skipped');
+
+  /** «Верифицировать следующее»: отмеченные, иначе все pending; по 1–2 за проход. */
+  const startVerification = () => {
+    const pool =
+      selected.size > 0
+        ? visibleQueue.filter((i) => selected.has(i.name))
+        : visibleQueue.filter((i) => i.status !== 'skipped');
+    if (pool.length === 0) {
+      addToast(t('admin.queueDone'), 'info');
+      return;
+    }
+    setPublishList(pool);
+  };
+
+  const skipSelected = async () => {
+    for (const name of selected) {
+      await supabase.rpc('admin_set_queue_status', { p_name: name, p_status: 'skipped' });
+    }
+    setUnknownIngredients((prev) =>
+      prev.map((i) => (selected.has(i.name) ? { ...i, status: 'skipped' } : i)),
+    );
+    setSelected(new Set());
+  };
+
+  const deleteSelected = async () => {
+    for (const name of selected) {
+      await supabase.rpc('admin_remove_verification_entry', { p_name: name });
+    }
+    setUnknownIngredients((prev) => prev.filter((i) => !selected.has(i.name)));
+    setSelected(new Set());
+  };
+
   const togglePremium = async (userId: string, currentStatus: boolean) => {
     try {
-      const { error } = await supabase
-        .from('user_profiles')
-        .update({ is_premium: !currentStatus })
-        .eq('user_id', userId);
+      // RPC с SECURITY DEFINER — единственный легальный путь смены is_premium
+      // (RLS и триггер prevent_privilege_escalation блокируют прямой UPDATE).
+      const { error } = await supabase.rpc('admin_toggle_premium', {
+        p_user_id: userId,
+        p_is_premium: !currentStatus,
+      });
       if (error) throw error;
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === userId ? { ...u, is_premium: !currentStatus } : u
-        )
-      );
+      const next = users.map((u) => (u.id === userId ? { ...u, is_premium: !currentStatus } : u));
+      setUsers(next);
+      // Админ-аудит 12.08.2026: счётчик Premium должен обновляться сразу.
+      setStats((s) => ({
+        ...s,
+        premiumUsers: next.filter((u) => u.is_premium).length,
+      }));
     } catch (err: any) {
       setError('Failed to update user. Please try again.');
     }
@@ -135,8 +244,7 @@ export function AdminScreen() {
   const filteredUsers = useMemo(() => {
     return users.filter(
       (u) =>
-        u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        u.id.includes(searchQuery)
+        u.email.toLowerCase().includes(searchQuery.toLowerCase()) || u.id.includes(searchQuery),
     );
   }, [users, searchQuery]);
 
@@ -147,54 +255,56 @@ export function AdminScreen() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-background">
-        <div className="animate-pulse text-primary font-medium">{t('admin.loading')}</div>
+      <div className="bg-background flex flex-1 items-center justify-center">
+        <div className="text-primary animate-pulse font-medium">{t('admin.loading')}</div>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-background overflow-y-auto min-h-0">
+    <div className="bg-background flex min-h-0 flex-1 flex-col overflow-y-auto">
       {/* Header */}
-      <div className="bg-surface pt-safe px-4 pb-4 border-b border-border-light shrink-0">
-        <div className="flex items-center justify-between pt-3 mb-4">
+      <div className="bg-surface pt-safe border-border-light shrink-0 border-b px-4 pb-4">
+        <div className="mb-4 flex items-center justify-between pt-3">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/profile')}
-              className="w-9 h-9 rounded-xl bg-surface-secondary flex items-center justify-center hover:bg-primary-light transition-colors"
+              className="bg-surface-secondary hover:bg-primary-light flex h-9 w-9 items-center justify-center rounded-xl transition-colors"
             >
               <ArrowLeft size={18} className="text-text-secondary" />
             </button>
             <div>
-              <h1 className="font-serif font-bold text-[22px] text-text-primary flex items-center gap-2">
+              <h1 className="text-text-primary flex items-center gap-2 font-serif text-[22px] font-bold">
                 <Shield size={22} className="text-primary" />
                 {t('admin.title')}
               </h1>
-              <p className="text-[12px] text-text-tertiary">{t('admin.subtitle')}</p>
+              <p className="text-text-tertiary text-[12px]">{t('admin.subtitle')}</p>
             </div>
           </div>
-          <button 
+          <button
             onClick={fetchDashboardData}
-            className="w-9 h-9 rounded-xl bg-surface-secondary flex items-center justify-center hover:bg-primary-light transition-colors active:scale-90"
+            className="bg-surface-secondary hover:bg-primary-light flex h-9 w-9 items-center justify-center rounded-xl transition-colors active:scale-90"
           >
             <Activity size={18} className="text-text-secondary" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="flex bg-surface-secondary p-1 rounded-xl">
-          <button 
+        <div className="bg-surface-secondary flex rounded-xl p-1">
+          <button
             onClick={() => setActiveTab('users')}
-            className={`flex-1 py-2 text-[13px] font-bold rounded-lg transition-all ${
-              activeTab === 'users' ? "bg-surface text-primary shadow-sm" : "text-text-tertiary"
+            className={`flex-1 rounded-lg py-2 text-[13px] font-bold transition-all ${
+              activeTab === 'users' ? 'bg-surface text-primary shadow-sm' : 'text-text-tertiary'
             }`}
           >
             {t('admin.users')}
           </button>
-          <button 
+          <button
             onClick={() => setActiveTab('ingredients')}
-            className={`flex-1 py-2 text-[13px] font-bold rounded-lg transition-all ${
-              activeTab === 'ingredients' ? "bg-surface text-primary shadow-sm" : "text-text-tertiary"
+            className={`flex-1 rounded-lg py-2 text-[13px] font-bold transition-all ${
+              activeTab === 'ingredients'
+                ? 'bg-surface text-primary shadow-sm'
+                : 'text-text-tertiary'
             }`}
           >
             {t('admin.verification') || 'Верификация'}
@@ -203,97 +313,117 @@ export function AdminScreen() {
       </div>
 
       {error && (
-        <div className="mx-4 mt-3 p-3 bg-status-bad/10 border border-status-bad/20 rounded-xl text-[13px] text-status-bad">
+        <div className="bg-status-bad/10 border-status-bad/20 text-status-bad mx-4 mt-3 rounded-xl border p-3 text-[13px]">
           {error}
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="flex-1 space-y-6 overflow-y-auto p-4">
         {activeTab === 'users' ? (
           <>
             {/* Stats Cards */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-xs">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
+                <div className="mb-2 flex items-center gap-2">
                   <Users size={16} className="text-primary" />
-                  <span className="text-[11px] text-text-tertiary uppercase tracking-wide font-medium">{t('admin.users')}</span>
+                  <span className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
+                    {t('admin.users')}
+                  </span>
                 </div>
-                <div className="text-[24px] font-bold text-text-primary">{stats.totalUsers}</div>
+                <div className="text-text-primary text-[24px] font-bold">{stats.totalUsers}</div>
               </div>
-              <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-xs">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
+                <div className="mb-2 flex items-center gap-2">
                   <FlaskConical size={16} className="text-primary" />
-                  <span className="text-[11px] text-text-tertiary uppercase tracking-wide font-medium">{t('admin.analyses')}</span>
+                  <span className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
+                    {t('admin.analyses')}
+                  </span>
                 </div>
-                <div className="text-[24px] font-bold text-text-primary">{stats.totalAnalyses}</div>
+                <div className="text-text-primary text-[24px] font-bold">{stats.totalAnalyses}</div>
               </div>
-              <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-xs">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
+                <div className="mb-2 flex items-center gap-2">
                   <Crown size={16} className="text-amber-500" />
-                  <span className="text-[11px] text-text-tertiary uppercase tracking-wide font-medium">{t('admin.premium')}</span>
+                  <span className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
+                    {t('admin.premium')}
+                  </span>
                 </div>
-                <div className="text-[24px] font-bold text-text-primary">{stats.premiumUsers}</div>
+                <div className="text-text-primary text-[24px] font-bold">{stats.premiumUsers}</div>
               </div>
-              <div className="bg-surface rounded-2xl p-4 border border-border-light shadow-xs">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
+                <div className="mb-2 flex items-center gap-2">
                   <TrendingUp size={16} className="text-status-good" />
-                  <span className="text-[11px] text-text-tertiary uppercase tracking-wide font-medium">{t('admin.today')}</span>
+                  <span className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
+                    {t('admin.today')}
+                  </span>
                 </div>
-                <div className="text-[24px] font-bold text-text-primary">{stats.todayAnalyses}</div>
+                <div className="text-text-primary text-[24px] font-bold">{stats.todayAnalyses}</div>
               </div>
             </div>
 
             {/* Search */}
             <div className="space-y-4">
               <div className="relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+                <Search
+                  size={16}
+                  className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
+                />
                 <input
                   type="text"
                   placeholder={t('admin.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-3 rounded-xl bg-surface border border-border-main text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/10 transition-all"
+                  className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary/50 focus:ring-primary/10 w-full rounded-xl border py-3 pr-4 pl-9 text-[14px] transition-all focus:ring-2 focus:outline-none"
                 />
               </div>
 
               {/* Users Table */}
-              <div className="bg-surface rounded-2xl border border-border-light overflow-hidden">
-                <div className="px-4 py-3 border-b border-border-light bg-surface-secondary/50">
-                  <span className="text-[13px] font-semibold text-text-primary">{t('admin.users')}</span>
-                  <span className="text-[11px] text-text-tertiary ml-2">({filteredUsers.length})</span>
+              <div className="bg-surface border-border-light overflow-hidden rounded-2xl border">
+                <div className="border-border-light bg-surface-secondary/50 border-b px-4 py-3">
+                  <span className="text-text-primary text-[13px] font-semibold">
+                    {t('admin.users')}
+                  </span>
+                  <span className="text-text-tertiary ml-2 text-[11px]">
+                    ({filteredUsers.length})
+                  </span>
                 </div>
-                <div className="divide-y divide-border-light">
+                <div className="divide-border-light divide-y">
                   {filteredUsers.length === 0 ? (
-                    <div className="px-4 py-8 text-center text-[13px] text-text-tertiary">
+                    <div className="text-text-tertiary px-4 py-8 text-center text-[13px]">
                       {t('admin.noUsersFound')}
                     </div>
                   ) : (
                     filteredUsers.map((user) => (
-                      <div key={user.id} className="px-4 py-4 flex items-center justify-between hover:bg-surface-secondary/30 transition-colors">
-                        <div className="flex-1 min-w-0 pr-4">
+                      <div
+                        key={user.id}
+                        className="hover:bg-surface-secondary/30 flex items-center justify-between px-4 py-4 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1 pr-4">
                           <div className="flex items-center gap-2">
                             <Mail size={12} className="text-text-tertiary shrink-0" />
-                            <span className="text-[13px] font-medium text-text-primary truncate">{user.email}</span>
+                            <span className="text-text-primary truncate text-[13px] font-medium">
+                              {user.email}
+                            </span>
                             {user.is_admin && (
                               <Shield size={12} className="text-primary shrink-0" />
                             )}
                           </div>
-                          <div className="flex items-center gap-3 mt-1">
-                            <span className="text-[10px] text-text-tertiary flex items-center gap-1">
+                          <div className="mt-1 flex items-center gap-3">
+                            <span className="text-text-tertiary flex items-center gap-1 text-[10px]">
                               <Calendar size={10} />
                               {formatDate(user.created_at)}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-surface-secondary text-text-tertiary uppercase">
+                            <span className="bg-surface-secondary text-text-tertiary rounded-md px-1.5 py-0.5 text-[10px] uppercase">
                               {user.auth_provider}
                             </span>
                           </div>
                         </div>
                         <button
                           onClick={() => togglePremium(user.id, user.is_premium)}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-all ${
+                          className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all ${
                             user.is_premium
-                              ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                              : 'bg-surface-secondary text-text-tertiary border border-border-main hover:border-primary/30'
+                              ? 'border border-amber-200 bg-amber-50 text-amber-700'
+                              : 'bg-surface-secondary text-text-tertiary border-border-main hover:border-primary/30 border'
                           }`}
                         >
                           {user.is_premium ? (
@@ -316,44 +446,166 @@ export function AdminScreen() {
         ) : (
           /* Verification Tab */
           <div className="space-y-4">
-            <div className="bg-primary/5 border border-primary/10 p-4 rounded-2xl flex gap-3">
+            <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
               <AlertCircle size={20} className="text-primary shrink-0" />
-              <p className="text-[13px] text-text-secondary leading-relaxed">
-                {t('admin.verificationHint') || 'Эти ингредиенты часто встречаются в составах пользователей, но отсутствуют в базе. Рекомендуется добавить их в первую очередь.'}
+              <p className="text-text-secondary text-[13px] leading-relaxed">
+                {t('admin.verificationHint') ||
+                  'Эти ингредиенты часто встречаются в составах пользователей, но отсутствуют в базе. Рекомендуется добавить их в первую очередь.'}
               </p>
             </div>
 
-            <div className="bg-surface rounded-2xl border border-border-light overflow-hidden shadow-xs">
-              <div className="px-4 py-3 border-b border-border-light bg-surface-secondary/50 flex items-center gap-2">
+            <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
+              <div className="border-border-light bg-surface-secondary/50 flex flex-wrap items-center gap-2 border-b px-4 py-3">
                 <Database size={16} className="text-primary" />
-                <span className="text-[13px] font-bold text-text-primary">{t('admin.priorityQueue') || 'Очередь верификации'}</span>
+                <span className="text-text-primary text-[13px] font-bold">
+                  {t('admin.priorityQueue') || 'Очередь верификации'}
+                </span>
+                <span className="text-text-tertiary text-[11px]">({visibleQueue.length})</span>
+                <div className="ml-auto flex items-center gap-1.5">
+                  <button
+                    onClick={() => setShowSkipped((v) => !v)}
+                    className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
+                      showSkipped
+                        ? 'bg-primary border-primary text-white'
+                        : 'bg-surface border-border-main text-text-tertiary'
+                    }`}
+                  >
+                    {t('admin.queueShowSkipped')}
+                  </button>
+                  <button
+                    onClick={startVerification}
+                    className="bg-primary rounded-lg px-2 py-1 text-[11px] font-bold text-white transition-transform active:scale-95"
+                  >
+                    {t('admin.queueVerifyNext')}
+                  </button>
+                </div>
               </div>
-              <div className="divide-y divide-border-light">
-                {unknownIngredients.map((ing, idx) => (
-                  <div key={idx} className="p-4 flex items-center justify-between hover:bg-surface-secondary/30 transition-colors">
-                    <div className="min-w-0 pr-4">
-                      <div className="text-[14px] font-medium text-text-primary truncate">{ing.name}</div>
-                      <div className="text-[11px] text-text-tertiary mt-0.5">
-                        {t('admin.occurrences') || 'Встречается'}: <span className="text-primary font-bold">{ing.count}</span> раз
-                      </div>
-                    </div>
-                    <button onClick={() => window.open(`https://www.google.com/search?q=${encodeURIComponent(ing.name + ' INCI cosmetic ingredient')}`, '_blank')} className="p-2 text-primary hover:bg-primary/10 rounded-lg transition-colors">
-                      <ArrowRight size={18} />
-                    </button>
+              {selected.size > 0 && (
+                <div className="border-border-light bg-primary/5 flex items-center gap-2 border-b px-4 py-2">
+                  <span className="text-primary text-[11px] font-bold">{selected.size}</span>
+                  <button
+                    onClick={skipSelected}
+                    className="border-border-main text-text-secondary hover:bg-surface-secondary rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors"
+                  >
+                    {t('admin.queueSkipSelected')}
+                  </button>
+                  <button
+                    onClick={deleteSelected}
+                    className="border-status-danger/30 text-status-danger hover:bg-status-danger/10 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors"
+                  >
+                    {t('admin.queueDeleteSelected')}
+                  </button>
+                </div>
+              )}
+              <div className="divide-border-light divide-y">
+                {visibleQueue.length === 0 ? (
+                  <div className="text-text-tertiary px-4 py-8 text-center text-[13px]">
+                    {t('admin.verificationEmpty')}
                   </div>
-                ))}
+                ) : (
+                  visibleQueue.map((ing, idx) => {
+                    const hint = familyHint(ing.name);
+                    return (
+                      <div
+                        key={idx}
+                        className="hover:bg-surface-secondary/30 flex items-start justify-between p-4 transition-colors"
+                      >
+                        <div className="flex min-w-0 items-start gap-2.5 pr-2">
+                          <input
+                            type="checkbox"
+                            checked={selected.has(ing.name)}
+                            onChange={() => toggleSelect(ing.name)}
+                            aria-label={ing.name}
+                            className="accent-primary mt-1 h-4 w-4 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-text-primary truncate text-[14px] font-medium">
+                                {ing.name}
+                              </span>
+                              {ing.status === 'skipped' && (
+                                <span className="bg-surface-secondary text-text-tertiary shrink-0 rounded-md px-1.5 py-0.5 text-[10px]">
+                                  {t('admin.queueSkippedBadge')}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-text-tertiary mt-0.5 text-[11px]">
+                              {t('admin.occurrences') || 'Встречается'}:{' '}
+                              <span className="text-primary font-bold">{ing.count}</span>
+                            </div>
+                            {hint && (
+                              <div className="text-text-secondary mt-0.5 truncate text-[11px]">
+                                {hint}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center">
+                          <button
+                            onClick={() => setPublishList([ing])}
+                            aria-label={t('admin.publishToBase') || 'Добавить в базу знаний'}
+                            title={t('admin.publishToBase') || 'Добавить в базу знаний'}
+                            className="text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
+                          >
+                            <BookPlus size={16} />
+                          </button>
+                          <button
+                            onClick={() => removeQueueEntry(ing.name)}
+                            aria-label={t('admin.queueRemove') || 'Удалить запись'}
+                            className="text-text-tertiary hover:text-status-danger hover:bg-status-danger/10 rounded-lg p-2 transition-colors"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                          <button
+                            onClick={() =>
+                              window.open(
+                                `https://www.google.com/search?q=${encodeURIComponent(ing.name + ' INCI cosmetic ingredient')}`,
+                                '_blank',
+                              )
+                            }
+                            className="text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
+                          >
+                            <ArrowRight size={18} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
-            
-            <button onClick={() => {
-              const list = unknownIngredients.map(i => `${i.name} (${i.count})`).join('\n');
-              navigator.clipboard.writeText(list).then(() => addToast('Список скопирован', 'success')).catch(() => addToast('Не удалось скопировать', 'error'));
-            }} className="w-full py-4 bg-primary text-white rounded-2xl font-bold text-[15px] shadow-sm active:scale-[0.98] transition-transform">
+
+            <button
+              onClick={() => {
+                const list = unknownIngredients.map((i) => `${i.name} (${i.count})`).join('\n');
+                navigator.clipboard
+                  .writeText(list)
+                  .then(() => addToast('Список скопирован', 'success'))
+                  .catch(() => addToast('Не удалось скопировать', 'error'));
+              }}
+              className="bg-primary w-full rounded-2xl py-4 text-[15px] font-bold text-white shadow-sm transition-transform active:scale-[0.98]"
+            >
               {t('admin.exportQueue') || 'Экспортировать список'}
             </button>
           </div>
         )}
       </div>
+
+      {publishTarget && (
+        <PublishKnowledgeModal
+          name={publishTarget.name}
+          example={publishTarget.example}
+          language={profile.language}
+          onClose={() => setPublishList([])}
+          onPublished={() => {
+            // Фаза 14: автопереход к следующей записи в проходе (по 1–2).
+            const rest = publishList.slice(1);
+            setUnknownIngredients((prev) => prev.filter((i) => i.name !== publishTarget.name));
+            setPublishList(rest);
+            if (rest.length === 0) addToast(t('admin.queueDone'), 'success');
+          }}
+        />
+      )}
     </div>
   );
 }

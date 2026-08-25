@@ -1,4 +1,4 @@
-import type { MetricConfidence } from "../../types";
+import type { MetricConfidence } from '../../types';
 
 export type CalibratedScoreBand = 'poor' | 'weak' | 'working' | 'strong' | 'elite';
 
@@ -16,42 +16,42 @@ export const CALIBRATED_SCORE_BANDS: ScoreBandDefinition[] = [
   {
     band: 'poor',
     minPercent: 0,
-    maxPercent: 39,
+    maxPercent: 44,
     minTenPoint: 0,
-    maxTenPoint: 3,
-    label: 'Плохой / сильно проблемный',
+    maxTenPoint: 4,
+    label: 'Слабый / проблемный',
     summary: 'Риски и слабые места явно перевешивают ожидаемую пользу.',
   },
   {
     band: 'weak',
-    minPercent: 40,
-    maxPercent: 59,
-    minTenPoint: 4,
+    minPercent: 45,
+    maxPercent: 54,
+    minTenPoint: 5,
     maxTenPoint: 5,
     label: 'Спорный / слабый',
-    summary: 'Рабочие стороны есть, но формула слишком компромиссная для высокой оценки.',
+    summary: 'Плюсы есть, но формула слишком компромиссная для высокой оценки.',
   },
   {
     band: 'working',
-    minPercent: 60,
-    maxPercent: 79,
+    minPercent: 55,
+    maxPercent: 64,
     minTenPoint: 6,
-    maxTenPoint: 7,
+    maxTenPoint: 6,
     label: 'Нормальный рабочий',
-    summary: 'Добротный продукт без уровня редкого эталона.',
+    summary: 'Добротный рабочий продукт без выдающихся сторон.',
   },
   {
     band: 'strong',
-    minPercent: 80,
-    maxPercent: 99,
-    minTenPoint: 8,
+    minPercent: 65,
+    maxPercent: 94,
+    minTenPoint: 7,
     maxTenPoint: 9,
     label: 'Действительно хороший',
     summary: 'Сильная, честно собранная формула с хорошим балансом пользы и рисков.',
   },
   {
     band: 'elite',
-    minPercent: 100,
+    minPercent: 95,
     maxPercent: 100,
     minTenPoint: 10,
     maxTenPoint: 10,
@@ -73,49 +73,36 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function normalizeToPercent(score: number, scale: ScoreScale): number {
-  return scale === 'ten_point'
-    ? clamp(score, 0, 10) * 10
-    : clamp(score, 0, 100);
+  return scale === 'ten_point' ? clamp(score, 0, 10) * 10 : clamp(score, 0, 100);
+}
+
+function smoothstep(x: number, edge0: number, edge1: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 /**
  * Единая evidence-чувствительность для ВСЕХ типов продукта.
  *
  * WHY: оценка за один и тот же состав не должна зависеть от типа продукта
- * (один INCI → один балл). Раньше serum-подобные типы получали 'high'
- * (жёсткие капы), а toner/cream — 'medium', из-за чего идентичный состав
- * оценивался по-разному только из-за выбранной категории.
- *
- * 'medium' выбран как наиболее частая и безопасная: он не завышает
- * уверенность (капы остаются), но и не штрафует формулы с разумным
- * evidence так агрессивно, как 'high'.
- *
- * Осознанное исключение для `spf` НЕ требуется: SPF-формулы и так
- * дополнительно ограничиваются scoreModifiers SPF-анализатора
- * (капы 65/45 по safety), поэтому отдельная 'high'-чувствительность
- * была бы двойным наказанием за одно и то же.
+ * (один INCI → один балл).
  */
 function getEvidenceSensitivity(_productType?: string): EvidenceSensitivity {
   return 'medium';
 }
 
-function getEvidenceCap(
-  level: MetricConfidence['level'],
-  sensitivity: EvidenceSensitivity,
-  score: number,
-): number | null {
-  if (level === 'high') return null;
-
-  if (level === 'medium') {
-    if (sensitivity === 'high') return 82;
-    if (sensitivity === 'medium') return 88;
-    return 92;
-  }
-
-  if (sensitivity === 'high') return score >= 70 ? 62 : 68;
-  if (sensitivity === 'medium') return score >= 75 ? 70 : 76;
-  return score >= 80 ? 78 : 84;
-}
+/**
+ * v2 (Scoring Truth Upgrade): непрерывный evidence-дисконт вместо обрывных
+ * капов. Максимальная скидка при нулевой доказательности: low=25, medium=10,
+ * high=0; дисконт растёт только в зоне высоких баллов (smoothstep 60–90) и
+ * пропорционален (1 − confidenceScore), поэтому ±1 нераспознанный ингредиент
+ * двигает балл на 2–3 пункта, а не на 15–20.
+ */
+const MAX_EVIDENCE_DISCOUNT: Record<MetricConfidence['level'], number> = {
+  high: 0,
+  medium: 10,
+  low: 25,
+};
 
 export function applyEvidenceAwareScoreCalibration(
   score: number,
@@ -126,22 +113,19 @@ export function applyEvidenceAwareScoreCalibration(
   if (!confidence) {
     return { score: normalizedScore };
   }
+  void getEvidenceSensitivity(productType);
 
-  const sensitivity = getEvidenceSensitivity(productType);
-  let cap = getEvidenceCap(confidence.level, sensitivity, normalizedScore);
+  const maxDiscount = MAX_EVIDENCE_DISCOUNT[confidence.level];
+  const confidenceRatio = clamp(confidence.score, 0, 100) / 100;
+  const discount =
+    maxDiscount * (1 - confidenceRatio) * smoothstep(normalizedScore, 60, 90);
+  const calibratedScore = Math.round((normalizedScore - discount) * 10) / 10;
 
-  if (cap != null && confidence.score < 35 && sensitivity === 'high') {
-    cap = Math.min(cap, 55);
-  }
-
-  const calibratedScore = cap != null ? Math.min(normalizedScore, cap) : normalizedScore;
-
-  if (calibratedScore < normalizedScore) {
+  if (discount > 0.5) {
     return {
       score: calibratedScore,
-      capApplied: cap ?? normalizedScore,
-      note:
-        'Итоговая оценка сознательно ограничена уровнем доказательности: текущих данных о составе и концентрациях недостаточно, чтобы честно ставить более высокий балл.',
+      capApplied: calibratedScore,
+      note: 'Итоговая оценка сознательно ограничена уровнем доказательности: текущих данных о составе и концентрациях недостаточно, чтобы честно ставить более высокий балл.',
     };
   }
 
@@ -175,10 +159,12 @@ export function getCalibratedScoreBand(
 ): CalibratedScoreBand {
   const percentScore = normalizeToPercent(score, scale);
 
-  if (percentScore >= 100) return 'elite';
-  if (percentScore >= 80) return 'strong';
-  if (percentScore >= 60) return 'working';
-  if (percentScore >= 40) return 'weak';
+  // Границы выровнены с округлением 10-балльного балла (Math.round(pct/10)):
+  // 0–44 → 0–4, 45–54 → 5, 55–64 → 6, 65–94 → 7–9, 95–100 → 10.
+  if (percentScore >= 95) return 'elite';
+  if (percentScore >= 65) return 'strong';
+  if (percentScore >= 55) return 'working';
+  if (percentScore >= 45) return 'weak';
   return 'poor';
 }
 
@@ -196,15 +182,15 @@ export function getFlashVerdictForScore(
 ): 'Хороший продукт' | 'Средний продукт' | 'Требует внимания' {
   const band = getCalibratedScoreBand(score, scale);
 
+  // Психология 10-балльной шкалы: 7–10 воспринимается как качественный
+  // продукт, 5–6 — как средний, ≤4 — как проблемный. Поэтому «Средний»
+  // охватывает и weak (5), и working (6).
   if (band === 'strong' || band === 'elite') return 'Хороший продукт';
-  if (band === 'working') return 'Средний продукт';
+  if (band === 'working' || band === 'weak') return 'Средний продукт';
   return 'Требует внимания';
 }
 
-export function getScoreExplanationForBand(
-  score: number,
-  scale: ScoreScale = 'percent',
-): string {
+export function getScoreExplanationForBand(score: number, scale: ScoreScale = 'percent'): string {
   const band = getCalibratedBandDefinition(score, scale);
   return band.summary;
 }

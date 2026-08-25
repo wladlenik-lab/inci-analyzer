@@ -14,9 +14,27 @@ describe('ScoreBreakdownSection', () => {
     mockUseAppStore.mockReturnValue({
       currentAnalysis: {
         scoreBreakdown: [
-          { id: 's1', title: 'Safety', score: 8, summary: 'Good safety profile', impact: 'positive' },
-          { id: 's2', title: 'Effectiveness', score: 6, summary: 'Moderate effectiveness', impact: 'mixed' },
-          { id: 's3', title: 'Irritation Risk', score: 3, summary: 'High irritation risk', impact: 'negative' },
+          {
+            id: 's1',
+            title: 'Safety',
+            score: 8,
+            summary: 'Good safety profile',
+            impact: 'positive',
+          },
+          {
+            id: 's2',
+            title: 'Effectiveness',
+            score: 6,
+            summary: 'Moderate effectiveness',
+            impact: 'mixed',
+          },
+          {
+            id: 's3',
+            title: 'Irritation Risk',
+            score: 3,
+            summary: 'High irritation risk',
+            impact: 'negative',
+          },
         ],
       },
       profile: { language: 'ru' },
@@ -30,7 +48,10 @@ describe('ScoreBreakdownSection', () => {
   });
 
   it('returns null when scoreBreakdown is empty', () => {
-    mockUseAppStore.mockReturnValue({ currentAnalysis: { scoreBreakdown: [] }, profile: { language: 'ru' } } as any);
+    mockUseAppStore.mockReturnValue({
+      currentAnalysis: { scoreBreakdown: [] },
+      profile: { language: 'ru' },
+    } as any);
     const { container } = render(<ScoreBreakdownSection />);
     expect(container.firstChild).toBeNull();
   });

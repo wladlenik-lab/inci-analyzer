@@ -1,0 +1,201 @@
+import React, { useState, useCallback } from 'react';
+import { useAppStore } from '../../store';
+import { CosmeticBagItem, ProductType } from '../../types';
+import { parseRawCompositionLocally, autoDetectProductType } from '../../services';
+import type { PlanSlot } from '../../services/routine';
+import { MAX_INCI_LENGTH } from '../../utils/inciParser';
+import { useTranslation } from '../../i18n';
+import { getProductTypeLabel } from '../../utils/translationUtils';
+import { AlertCircle, Sparkles, ArrowRightLeft } from 'lucide-react';
+
+interface SlotFillModalProps {
+  slot: PlanSlot;
+  onClose: () => void;
+}
+
+/**
+ * Вставка состава прямо в слот шаблона: название + INCI, авто-определение
+ * типа. Тип совпал со слотом — средство встаёт в него; не совпал — создаётся
+ * с фактическим типом, и движок ставит его в правильный слот (тост объясняет).
+ */
+export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
+  const addToCosmeticBag = useAppStore((s) => s.addToCosmeticBag);
+  const addToast = useAppStore((s) => s.addToast);
+  const language = useAppStore((s) => s.profile.language);
+  const { t } = useTranslation(language);
+
+  const slotType: ProductType = slot.missingSlot?.type ?? 'other';
+  const phase: 'am' | 'pm' = slot.slotKey.startsWith('pm') ? 'pm' : 'am';
+  const slotLabel = getProductTypeLabel(t, slotType);
+
+  const [name, setName] = useState('');
+  const [rawComposition, setRawComposition] = useState('');
+  const [detected, setDetected] = useState<ProductType | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleCompositionChange = useCallback((value: string) => {
+    if (value.length > MAX_INCI_LENGTH) return;
+    setRawComposition(value);
+    setError('');
+    if (value.trim().length > 20) setDetected(autoDetectProductType(value));
+  }, []);
+
+  const handleSubmit = async () => {
+    if (isAdding) return;
+    if (!rawComposition.trim()) {
+      setError(String(t('cosmeticBag.addProduct.errorComposition')));
+      return;
+    }
+    setIsAdding(true);
+    setError('');
+    try {
+      const result = await parseRawCompositionLocally(rawComposition.trim());
+      const ingredients = result?.ingredients ?? [];
+      if (ingredients.length === 0) {
+        setError(String(t('cosmeticBag.addProduct.errorParse')));
+        return;
+      }
+      const finalType = detected ?? autoDetectProductType(rawComposition);
+      const finalName = name.trim() || getProductTypeLabel(t, finalType);
+      const item: CosmeticBagItem = {
+        id: crypto.randomUUID(),
+        name: finalName,
+        productType: finalType,
+        ingredients,
+        rawComposition: rawComposition.trim(),
+        isFromCatalog: false,
+        addedAt: new Date().toISOString(),
+        timeOfDay: phase,
+      };
+      addToCosmeticBag(item);
+      if (finalType === slotType) {
+        addToast(
+          String(t('cosmeticBag.slotFill.matchedToast', { name: finalName, slot: slotLabel })),
+          'success',
+        );
+      } else {
+        addToast(
+          String(
+            t('cosmeticBag.slotFill.retypedToast', {
+              name: finalName,
+              type: getProductTypeLabel(t, finalType),
+            }),
+          ),
+          'info',
+        );
+      }
+      onClose();
+    } catch {
+      setError(String(t('cosmeticBag.addProduct.errorParse')));
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const detectedDiffers = detected !== null && detected !== slotType;
+
+  return (
+    <div className="fixed inset-0 z-60 flex items-end justify-center bg-black/50 sm:items-center">
+      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl sm:rounded-2xl">
+        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
+          <h2 className="text-text-primary font-serif text-[18px] font-bold">
+            {String(t('cosmeticBag.slotFill.title', { slot: slotLabel }))}
+          </h2>
+          <button
+            data-testid="slot-fill-close"
+            onClick={onClose}
+            className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+            aria-label={String(t('cosmeticBag.addProduct.closeAria'))}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5">
+          <div>
+            <label className="text-text-primary mb-2 block text-sm font-medium">
+              {t('cosmeticBag.addProduct.nameLabel')}
+            </label>
+            <input
+              data-testid="slot-fill-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={String(t('cosmeticBag.addProduct.namePlaceholder'))}
+              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full rounded-xl border px-4 py-3 focus:ring-2 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="text-text-primary mb-2 block text-sm font-medium">
+              {t('cosmeticBag.addProduct.inciLabel')}{' '}
+              <span className="text-status-danger">*</span>
+            </label>
+            <p className="text-text-tertiary mb-2 text-xs">{t('cosmeticBag.addProduct.inciHint')}</p>
+            <textarea
+              data-testid="slot-fill-inci"
+              value={rawComposition}
+              onChange={(e) => handleCompositionChange(e.target.value)}
+              maxLength={MAX_INCI_LENGTH}
+              placeholder="Aqua, Niacinamide, Zinc PCA, Glycerin..."
+              rows={5}
+              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full resize-none rounded-xl border px-4 py-3 text-sm focus:ring-2 focus:outline-none"
+            />
+            {error && (
+              <div className="text-status-danger mt-2 flex items-center gap-1.5 text-xs">
+                <AlertCircle size={14} />
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Авто-определение расходится со слотом: честно предупреждаем. */}
+          {detectedDiffers && (
+            <div
+              data-testid="slot-fill-retyped-note"
+              className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3"
+            >
+              <ArrowRightLeft size={15} className="mt-0.5 shrink-0 text-blue-600" />
+              <p className="text-[12px] leading-relaxed text-blue-700">
+                {String(
+                  t('cosmeticBag.slotFill.detectedDiff', {
+                    type: getProductTypeLabel(t, detected),
+                    slot: slotLabel,
+                  }),
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+          <button
+            onClick={onClose}
+            className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"
+          >
+            {t('cosmeticBag.addProduct.cancel')}
+          </button>
+          <button
+            data-testid="slot-fill-submit"
+            onClick={handleSubmit}
+            disabled={isAdding}
+            className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium text-white disabled:opacity-50"
+          >
+            {isAdding ? (
+              <>
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                {t('cosmeticBag.addProduct.adding')}
+              </>
+            ) : (
+              <>
+                <Sparkles size={16} />
+                {String(t('cosmeticBag.slotFill.submit', { slot: slotLabel }))}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

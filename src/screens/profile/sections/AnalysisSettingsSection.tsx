@@ -1,4 +1,4 @@
-import { ChevronDown, Check, Shield, HelpCircle, Globe, Target } from 'lucide-react';
+import { ChevronDown, Check, Shield, HelpCircle, Globe } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
 import type { UserProfile } from '../../../types';
 
@@ -19,138 +19,99 @@ interface Props {
  * behaviour).  Concentration units and the ingredient-conflicts toggle
  * were removed: units are scheduled to move into an Advanced Settings
  * subsection in PR-J, and conflicts will surface contextually inside
- * analysis output rather than as a global toggle.
+ * analysis output rather than as a global toggle.  The "analysis focus"
+ * select was removed (15.08.2026): it only nudged the overall score by
+ * opaque ±10–20 points and duplicated concerns/sensitivity settings.
  */
 export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
   const languages = t('profile.languages') as Record<string, string>;
 
   return (
     <div className="mt-6">
-      <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
+      <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
         {t('profile.analysisSettings')}
       </h3>
-      <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
-        {/* Analysis Focus */}
-        <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
-          <div className="flex items-center flex-1">
-            <Target size={18} className="text-primary mr-2.5" />
-            <div>
-              <span className="font-sans font-medium text-[15px] text-text-primary block">{t('analysisSettings.focusTitle')}</span>
-              <span className="font-sans text-[12px] text-text-tertiary mt-0.5 block">{t('analysisSettings.focusSubtitle')}</span>
-            </div>
-          </div>
-          <Select.Root
-            value={profile.analysisFocus || 'balanced'}
-            onValueChange={(value) => {
-              if (navigator.vibrate) navigator.vibrate(10);
-              updateProfile({ analysisFocus: value as any });
-            }}
-          >
-            <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main min-w-[120px]">
-              <Select.Value />
-              <Select.Icon>
-                <ChevronDown size={14} />
-              </Select.Icon>
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
-                <Select.Viewport className="p-1">
-                  {[
-                    { key: 'balanced', label: t('analysisSettings.focusBalanced') },
-                    { key: 'anti-age', label: t('analysisSettings.focusAntiAge') },
-                    { key: 'acne-prone', label: t('analysisSettings.focusAcneProne') },
-                    { key: 'sensitive-skin', label: t('analysisSettings.focusSensitive') },
-                  ].map((item) => (
-                    <Select.Item
-                      key={item.key}
-                      value={item.key}
-                      className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
-                    >
-                      <Select.ItemText>{item.label}</Select.ItemText>
-                      <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
-                        <Check size={14} className="text-primary" />
-                      </Select.ItemIndicator>
-                    </Select.Item>
-                  ))}
-                </Select.Viewport>
-              </Select.Content>
-            </Select.Portal>
-          </Select.Root>
-        </div>
-
+      <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         {/* Strict mode */}
-        <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
-          <div className="flex-1 flex items-start">
-            <Shield size={18} className="text-primary mr-2.5 mt-0.5" />
+        <div className="border-border-light flex h-16 items-center justify-between border-b px-4">
+          <div className="flex flex-1 items-start">
+            <Shield size={18} className="text-primary mt-0.5 mr-2.5" />
             <div>
-              <span className="font-sans font-medium text-[15px] text-text-primary block">{t('profile.strictMode')}</span>
-              <span className="font-sans text-[12px] text-text-tertiary mt-0.5 block">{t('profile.strictModeSub')}</span>
+              <span className="text-text-primary block font-sans text-[15px] font-medium">
+                {t('profile.strictMode')}
+              </span>
+              <span className="text-text-tertiary mt-0.5 block font-sans text-[12px]">
+                {t('profile.strictModeSub')}
+              </span>
             </div>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer ml-4">
+          <label className="relative ml-4 inline-flex cursor-pointer items-center">
             <input
               type="checkbox"
-              className="sr-only peer"
+              className="peer sr-only"
               checked={!!profile.strictMode}
               onChange={(e) => {
-                if (navigator.vibrate) navigator.vibrate(e.target.checked ? [10, 30, 10] : 15);
                 updateProfile({ strictMode: e.target.checked });
               }}
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+            <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
           </label>
         </div>
 
         {/* Unknown ingredients */}
-        <div className="h-[64px] px-4 flex justify-between items-center border-b border-border-light">
-          <div className="flex-1 flex items-start">
-            <HelpCircle size={18} className="text-primary mr-2.5 mt-0.5" />
+        <div className="border-border-light flex h-16 items-center justify-between border-b px-4">
+          <div className="flex flex-1 items-start">
+            <HelpCircle size={18} className="text-primary mt-0.5 mr-2.5" />
             <div>
-              <span className="font-sans font-medium text-[15px] text-text-primary block">{t('profile.unknownIngredients')}</span>
-              <span className="font-sans text-[12px] text-text-tertiary mt-0.5 block">{t('profile.unknownIngredientsSub')}</span>
+              <span className="text-text-primary block font-sans text-[15px] font-medium">
+                {t('profile.unknownIngredients')}
+              </span>
+              <span className="text-text-tertiary mt-0.5 block font-sans text-[12px]">
+                {t('profile.unknownIngredientsSub')}
+              </span>
             </div>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer ml-4">
+          <label className="relative ml-4 inline-flex cursor-pointer items-center">
             <input
               type="checkbox"
-              className="sr-only peer"
+              className="peer sr-only"
               checked={!!profile.showUnknownIngredients}
               onChange={(e) => {
-                if (navigator.vibrate && e.target.checked) navigator.vibrate(15);
                 updateProfile({ showUnknownIngredients: e.target.checked });
               }}
             />
-            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+            <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
           </label>
         </div>
 
         {/* Analysis language */}
-        <div className="h-[54px] px-4 flex justify-between items-center">
+        <div className="flex h-13.5 items-center justify-between px-4">
           <div className="flex items-center">
             <Globe size={18} className="text-primary mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">{t('profile.analysisLanguage')}</span>
+            <span className="text-text-primary font-sans text-[15px] font-medium">
+              {t('profile.analysisLanguage')}
+            </span>
           </div>
           <Select.Root
             value={profile.language}
             onValueChange={(value) => {
-              if (navigator.vibrate) navigator.vibrate(10);
               updateProfile({ language: value as any });
             }}
           >
-            <Select.Trigger className="inline-flex items-center justify-between rounded-lg px-3 text-[14px] h-[32px] gap-1 bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 border border-border-main">
+            <Select.Trigger className="text-primary focus:ring-primary/20 border-border-main inline-flex h-8 items-center justify-between gap-1 rounded-lg border bg-white px-3 text-[14px] shadow-sm hover:bg-gray-50 focus:ring-2 focus:outline-none">
               <Select.Value />
               <Select.Icon>
                 <ChevronDown size={14} />
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Content className="overflow-hidden bg-white rounded-xl shadow-lg border border-border-main z-50 min-w-[160px]">
+              <Select.Content className="border-border-main z-50 min-w-40 overflow-hidden rounded-xl border bg-white shadow-lg">
                 <Select.Viewport className="p-1">
                   {Object.entries(languages).map(([key, label]) => (
                     <Select.Item
                       key={key}
                       value={key}
-                      className="text-[14px] text-text-primary rounded-lg flex items-center h-9 px-3 relative select-none hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none cursor-pointer"
+                      className="text-text-primary hover:bg-surface-secondary focus:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
                     >
                       <Select.ItemText>{label}</Select.ItemText>
                       <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">

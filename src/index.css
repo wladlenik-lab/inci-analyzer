@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Class-based dark mode: the app toggles `.dark` on <html> (see App.tsx).
+   Without this, Tailwind v4's `dark:` variant follows the OS media query
+   and desyncs from the `.dark` token overrides (muddy half-dark UI). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* iOS: Dynamic viewport height */
 :root {
     --vh: 1vh;
@@ -19,6 +24,8 @@
     --color-background: #F5F5F0;
     --color-surface: #FFFFFF;
     --color-surface-secondary: #F5F5F0;
+    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и т.п.) */
+    --color-surface-elevated: #FFFFFF;
 
     /* Text colors - dark blue/graphite */
     --color-text-primary: #2C3E50;
@@ -69,6 +76,8 @@
     --color-background: #121212;
     --color-surface: #1E1E1E;
     --color-surface-secondary: #2A2A2A;
+    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и т.п.) */
+    --color-surface-elevated: #242424;
 
     /* Text colors */
     --color-text-primary: #F0F0F0;
@@ -174,7 +183,7 @@
 
     /* Mobile-first container */
     .mobile-container {
-        @apply w-full max-w-[480px] mx-auto;
+        @apply w-full max-w-120 mx-auto;
     }
 
     /* iOS safe areas */

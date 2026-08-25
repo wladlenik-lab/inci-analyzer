@@ -5,8 +5,8 @@
  * Provides fast, client-side ingredient lookup and search without network requests.
  */
 
-import { IngredientDBEntry, SearchFilters } from "../data/ingredientsDatabase";
-import { translateRuIngredientQuery } from "./ruIngredientNames";
+import { IngredientDBEntry, SearchFilters } from '../data/ingredientsDatabase';
+import { translateRuIngredientQuery } from './ruIngredientNames';
 
 // In-memory cache of ingredient database
 let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
@@ -53,9 +53,7 @@ export function initializeIngredientsCache(data: IngredientDBEntry[]): void {
  * Resolve ingredients by exact name match (synchronous).
  * Returns a Map of normalized names to IngredientDBEntry objects.
  */
-export function resolveIngredients(
-  rawNames: string[]
-): Map<string, IngredientDBEntry> {
+export function resolveIngredients(rawNames: string[]): Map<string, IngredientDBEntry> {
   const results = new Map<string, IngredientDBEntry>();
 
   for (const name of rawNames) {
@@ -79,7 +77,7 @@ export function resolveIngredients(
  * Resolve ingredients by name (asynchronous wrapper for backward compatibility).
  */
 export async function resolveIngredientsByNames(
-  rawNames: string[]
+  rawNames: string[],
 ): Promise<Map<string, IngredientDBEntry>> {
   return resolveIngredients(rawNames);
 }
@@ -89,24 +87,23 @@ export async function resolveIngredientsByNames(
  */
 export async function searchIngredientFuzzy(
   query: string,
-  limit = 5
+  limit = 5,
 ): Promise<IngredientDBEntry[]> {
   const normalized = query.toLowerCase();
   // COSING stores INCI (English) names — translate Cyrillic queries
   // ("ретинол" → "retinol") so Russian search works too.
   const translated = translateRuIngredientQuery(normalized);
-  const terms = translated && translated !== normalized
-    ? [translated, normalized]
-    : [normalized];
+  const terms = translated && translated !== normalized ? [translated, normalized] : [normalized];
   const results: IngredientDBEntry[] = [];
 
   // Collect all matching entries (no early break — we need to rank them)
   for (const entry of ingredientsCache.values()) {
     const nameLower = entry.name.toLowerCase();
-    const hit = terms.some(term =>
-      nameLower.includes(term) ||
-      entry.aliases.some(alias => alias.toLowerCase().includes(term)) ||
-      entry.description.toLowerCase().includes(term)
+    const hit = terms.some(
+      (term) =>
+        nameLower.includes(term) ||
+        entry.aliases.some((alias) => alias.toLowerCase().includes(term)) ||
+        entry.description.toLowerCase().includes(term),
     );
     if (hit) {
       results.push(entry);
@@ -119,8 +116,8 @@ export async function searchIngredientFuzzy(
     const bName = b.name.toLowerCase();
 
     // 1. Exact name match is the best
-    if (terms.some(t => aName === t) && !terms.some(t => bName === t)) return -1;
-    if (terms.some(t => bName === t) && !terms.some(t => aName === t)) return 1;
+    if (terms.some((t) => aName === t) && !terms.some((t) => bName === t)) return -1;
+    if (terms.some((t) => bName === t) && !terms.some((t) => aName === t)) return 1;
 
     // 2. Fewer slashes = simpler ingredient (compound INCI names have many /)
     const aSlashes = (a.name.match(/\//g) || []).length;
@@ -131,8 +128,9 @@ export async function searchIngredientFuzzy(
     if (a.name.length !== b.name.length) return a.name.length - b.name.length;
 
     // 4. Name starts with query is better
-    if (terms.some(t => aName.startsWith(t)) && !terms.some(t => bName.startsWith(t))) return -1;
-    if (terms.some(t => bName.startsWith(t)) && !terms.some(t => aName.startsWith(t))) return 1;
+    if (terms.some((t) => aName.startsWith(t)) && !terms.some((t) => bName.startsWith(t)))
+      return -1;
+    if (terms.some((t) => bName.startsWith(t)) && !terms.some((t) => aName.startsWith(t))) return 1;
 
     return 0;
   });
@@ -143,9 +141,7 @@ export async function searchIngredientFuzzy(
 /**
  * Find a single ingredient by name with fallback to fuzzy search.
  */
-export async function findIngredientByName(
-  name: string
-): Promise<IngredientDBEntry | null> {
+export async function findIngredientByName(name: string): Promise<IngredientDBEntry | null> {
   const normalized = name.toLowerCase();
 
   // Exact match first
@@ -165,30 +161,36 @@ export async function findIngredientByName(
 export async function advancedSearchIngredients(
   query: string,
   filters: SearchFilters,
-  limit = 20
+  limit = 20,
 ): Promise<IngredientDBEntry[]> {
   const normalized = query.toLowerCase();
   const translated = translateRuIngredientQuery(normalized);
-  const terms = translated && translated !== normalized
-    ? [translated, normalized]
-    : [normalized];
+  const terms = translated && translated !== normalized ? [translated, normalized] : [normalized];
   const results: IngredientDBEntry[] = [];
 
   for (const entry of ingredientsCache.values()) {
     // Text match
     const nameLower = entry.name.toLowerCase();
-    if (!terms.some(term =>
-      nameLower.includes(term) ||
-      entry.description.toLowerCase().includes(term)
-    )) {
+    if (
+      !terms.some(
+        (term) => nameLower.includes(term) || entry.description.toLowerCase().includes(term),
+      )
+    ) {
       continue;
     }
 
     // Apply filters
     if (filters.category && entry.category !== filters.category) continue;
-    if (filters.pregnancySafe !== undefined && entry.pregnancySafe !== filters.pregnancySafe) continue;
-    if (filters.fungalAcneSafe !== undefined && entry.fungalAcneSafe !== filters.fungalAcneSafe) continue;
-    if (filters.comedogenicMax !== undefined && entry.comedogenic !== null && entry.comedogenic > filters.comedogenicMax) continue;
+    if (filters.pregnancySafe !== undefined && entry.pregnancySafe !== filters.pregnancySafe)
+      continue;
+    if (filters.fungalAcneSafe !== undefined && entry.fungalAcneSafe !== filters.fungalAcneSafe)
+      continue;
+    if (
+      filters.comedogenicMax !== undefined &&
+      entry.comedogenic !== null &&
+      entry.comedogenic > filters.comedogenicMax
+    )
+      continue;
     if (filters.rating && entry.rating !== filters.rating) continue;
 
     results.push(entry);

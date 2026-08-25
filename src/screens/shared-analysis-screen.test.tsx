@@ -47,11 +47,18 @@ describe('SharedAnalysisScreen', () => {
     });
   });
 
-  it('navigates to result when remote resolves', async () => {
-    (getSharedAnalysisById as any).mockResolvedValueOnce({ id: 'abc' });
+  it('shows preview card when remote resolves with metadata', async () => {
+    (getSharedAnalysisById as any).mockResolvedValueOnce({
+      id: 'abc',
+      productTypeRu: 'Сыворотка',
+      overallScore: 8,
+    });
     render(<SharedAnalysisScreen />);
     await waitFor(() => {
-      expect(navigate).toHaveBeenCalledWith('/result/abc', { replace: true });
+      // Should display the product name from remote metadata
+      expect(screen.getByText('Сыворотка')).toBeTruthy();
     });
+    // Should NOT navigate to result page (full data lives in owner's IndexedDB)
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

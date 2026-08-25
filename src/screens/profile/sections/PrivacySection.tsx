@@ -10,7 +10,6 @@ interface Props {
   onClearCache: () => void;
   onExportData: () => void;
   onDeleteAccount: () => void;
-  onManagePin: () => void;
 }
 
 /**
@@ -23,35 +22,23 @@ interface Props {
  * "Конфиденциальность и данные" because users hunt for them under
  * either label.
  */
-export function PrivacySection({
-  profile,
-  t,
-  onClearCache,
-  onExportData,
-  onDeleteAccount,
-  onManagePin,
-}: Props) {
-  const haptic = (ms: number = 10) => {
-    if (profile.haptics && navigator.vibrate) navigator.vibrate(ms);
-  };
-
+export function PrivacySection({ profile, t, onClearCache, onExportData, onDeleteAccount }: Props) {
   return (
     <div className="mt-6">
-      <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
+      <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
         {t('profile.privacyTitle')}
       </h3>
-      <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         <button
           type="button"
           onClick={() => {
-            haptic();
             onExportData();
           }}
-          className="w-full h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left border-b border-[#F5F5F0]"
+          className="active:bg-surface-secondary border-surface-secondary flex h-13.5 w-full items-center justify-between border-b px-4 text-left transition-colors"
         >
           <div className="flex items-center">
             <Download size={18} className="text-primary mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">
+            <span className="text-text-primary font-sans text-[15px] font-medium">
               {t('profile.exportData')}
             </span>
           </div>
@@ -61,14 +48,13 @@ export function PrivacySection({
         <button
           type="button"
           onClick={() => {
-            haptic();
             onClearCache();
           }}
-          className="w-full h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left border-b border-[#F5F5F0]"
+          className="active:bg-surface-secondary border-surface-secondary flex h-13.5 w-full items-center justify-between border-b px-4 text-left transition-colors"
         >
           <div className="flex items-center">
             <Eraser size={18} className="text-primary mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">
+            <span className="text-text-primary font-sans text-[15px] font-medium">
               {t('profile.clearCache')}
             </span>
           </div>
@@ -78,31 +64,13 @@ export function PrivacySection({
         <button
           type="button"
           onClick={() => {
-            haptic();
-            onManagePin();
-          }}
-          className="w-full h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left border-b border-[#F5F5F0]"
-        >
-          <div className="flex items-center">
-            <Eraser size={18} className="text-primary mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-text-primary">
-              {profile.appLockEnabled ? t('profile.changePin') : t('profile.setPin')}
-            </span>
-          </div>
-          <ChevronRight size={18} className="text-text-tertiary" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            haptic();
             onDeleteAccount();
           }}
-          className="w-full h-[54px] px-4 flex justify-between items-center active:bg-surface-secondary transition-colors text-left"
+          className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors"
         >
           <div className="flex items-center">
-            <Trash size={18} className="text-[#C62828] mr-2.5" />
-            <span className="font-sans font-medium text-[15px] text-[#C62828]">
+            <Trash size={18} className="mr-2.5 text-[#C62828]" />
+            <span className="font-sans text-[15px] font-medium text-[#C62828]">
               {t('profile.deleteAccount')}
             </span>
           </div>

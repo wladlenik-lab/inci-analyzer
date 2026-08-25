@@ -1,6 +1,6 @@
 /**
  * Toner Analyzer — специфичный анализатор для тонеров
- * 
+ *
  * Проверяет:
  * 1. Основная функция (увлажнение vs astringent vs exfoliating)
  * 2. pH баланс (для кислотных тонеров)
@@ -9,51 +9,100 @@
  * 5. Совместимость с рутиной
  */
 
-import { Ingredient, UserProfile } from "../../types";
-import { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import { 
-  TonerProfile, 
-  RedFlag, 
+import { Ingredient, UserProfile } from '../../types';
+import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import {
+  TonerProfile,
+  RedFlag,
   DetailedProductAnalysis,
-  ProductDimension 
-} from "../../types/productAnalysis";
-import { calculateScoreFromManifest } from "../scoring/scoringEngine";
-import { normalizeIngredientFunctions, hasNormalizedFunction } from "../../data/ingestRegistry";
-import { normalizeIngredientName } from "../../data/ingestRegistry";
-import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
+  ProductDimension,
+} from '../../types/productAnalysis';
+import { calculateScoreFromManifest } from '../scoring/scoringEngine';
+import { normalizeIngredientFunctions, hasNormalizedFunction } from '../../data/ingestRegistry';
+import { normalizeIngredientName } from '../../data/ingestRegistry';
+import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА
 // ═══════════════════════════════════════════════════════════════
 
 const TONER_HYDRATORS = [
-  'hyaluronic acid', 'sodium hyaluronate', 'glycerin', 'sorbitol',
-  'butylene glycol', 'propanediol', 'beta-glucan', 'panthenol',
-  'sodium pca', 'urea', 'polyglutamic acid', 'ceramide', 'aloe', 'betaine'
+  'hyaluronic acid',
+  'sodium hyaluronate',
+  'glycerin',
+  'sorbitol',
+  'butylene glycol',
+  'propanediol',
+  'beta-glucan',
+  'panthenol',
+  'sodium pca',
+  'urea',
+  'polyglutamic acid',
+  'ceramide',
+  'aloe',
+  'betaine',
 ];
 
 const TONER_SOOTHERS = [
-  'centella', 'aloe', 'allantoin', 'bisabolol', 'chamomile', 'calendula', 'panthenol', 'beta-glucan'
+  'centella',
+  'aloe',
+  'allantoin',
+  'bisabolol',
+  'chamomile',
+  'calendula',
+  'panthenol',
+  'beta-glucan',
 ];
 
 const TONER_EXFOLIANTS = [
-  'glycolic acid', 'salicylic acid', 'lactic acid', 'mandelic acid', 'gluconolactone', 'pha', 'aha', 'bha'
+  'glycolic acid',
+  'salicylic acid',
+  'lactic acid',
+  'mandelic acid',
+  'gluconolactone',
+  'pha',
+  'aha',
+  'bha',
 ];
 
 const TONER_PH_BALANCERS = [
-  'niacinamide', 'zinc', 'citric acid', 'phytic acid', 'sodium citrate', 'tromethamine'
+  'niacinamide',
+  'zinc',
+  'citric acid',
+  'phytic acid',
+  'sodium citrate',
+  'tromethamine',
 ];
 
 const TONER_ASTRINGENTS = [
-  'witch hazel', 'alcohol denat', 'sd alcohol', 'ethanol', 'astringent', 'tightening'
+  'witch hazel',
+  'alcohol denat',
+  'sd alcohol',
+  'ethanol',
+  'astringent',
+  'tightening',
 ];
 
 const TONER_IRRITANTS = [
-  'alcohol denat', 'sd alcohol', 'menthol', 'eucalyptus', 'peppermint', 'camphor', 'fragrance', 'parfum'
+  'alcohol denat',
+  'sd alcohol',
+  'menthol',
+  'eucalyptus',
+  'peppermint',
+  'camphor',
+  'fragrance',
+  'parfum',
 ];
 
 const TONER_ACTIVES = {
-  exfoliation: ['glycolic acid', 'salicylic acid', 'lactic acid', 'mandelic acid', 'gluconolactone', 'pha'],
+  exfoliation: [
+    'glycolic acid',
+    'salicylic acid',
+    'lactic acid',
+    'mandelic acid',
+    'gluconolactone',
+    'pha',
+  ],
   brightening: ['vitamin c', 'niacinamide', 'arbutin', 'licorice', 'kojic acid', 'tranexamic acid'],
   antiAging: ['peptide', 'adenosine', 'retinol', 'bakuchiol'],
   poreCare: ['bha', 'salicylic acid', 'niacinamide', 'zinc'],
@@ -82,57 +131,62 @@ export function analyzeToner(input: TonerAnalysisInput): DetailedProductAnalysis
 
   // 1. Определяем тип тонера
   const tonerType = analyzeTonerType(facts);
-  
+
   // 2. Анализ увлажнения
   const hydrationAnalysis = analyzeTonerHydration(facts);
-  
+
   // 3. Анализ pH
   const phAnalysis = analyzeTonerPH(facts, claimedPh, tonerType);
-  
+
   // 4. Анализ раздражителей
   const irritantAnalysis = analyzeTonerIrritants(facts);
-  
+
   // 5. Анализ активов
   const activesAnalysis = analyzeTonerActives(facts);
-  
+
   // 6. Red flags
   const redFlags = collectTonerRedFlags(tonerType, phAnalysis, irritantAnalysis, facts, profile);
 
   // 7. Измерения
   const dimensions: ProductDimension[] = [
     {
-      id: "hydration_level",
-      name: "Уровень увлажнения",
+      id: 'hydration_level',
+      name: 'Уровень увлажнения',
       score: hydrationAnalysis.score,
       maxScore: 100,
       description: hydrationAnalysis.summary,
-      impact: hydrationAnalysis.score > 50 ? "positive" : "neutral",
+      impact: hydrationAnalysis.score > 50 ? 'positive' : 'neutral',
     },
     {
-      id: "ph_appropriateness",
-      name: "pH соответствие типу",
+      id: 'ph_appropriateness',
+      name: 'pH соответствие типу',
       score: phAnalysis.score,
       maxScore: 100,
       description: phAnalysis.summary,
-      impact: phAnalysis.isOptimal ? "positive" : phAnalysis.isWrongForType ? "negative" : "neutral",
+      impact: phAnalysis.isOptimal
+        ? 'positive'
+        : phAnalysis.isWrongForType
+          ? 'negative'
+          : 'neutral',
     },
     {
-      id: "gentleness",
-      name: "Мягкость",
+      id: 'gentleness',
+      name: 'Мягкость',
       score: Math.max(0, 100 - irritantAnalysis.score),
       maxScore: 100,
-      description: irritantAnalysis.found.length === 0 
-        ? "Нет раздражителей"
-        : `${irritantAnalysis.found.length} раздражителя с суммарным риском ${irritantAnalysis.score}/100`,
-      impact: irritantAnalysis.found.length > 0 ? "negative" : "positive",
+      description:
+        irritantAnalysis.found.length === 0
+          ? 'Нет раздражителей'
+          : `${irritantAnalysis.found.length} раздражителя с суммарным риском ${irritantAnalysis.score}/100`,
+      impact: irritantAnalysis.found.length > 0 ? 'negative' : 'positive',
     },
     {
-      id: "functional_benefits",
-      name: "Функциональные преимущества",
+      id: 'functional_benefits',
+      name: 'Функциональные преимущества',
       score: activesAnalysis.score,
       maxScore: 100,
       description: activesAnalysis.summary,
-      impact: activesAnalysis.found.length > 0 ? "positive" : "neutral",
+      impact: activesAnalysis.found.length > 0 ? 'positive' : 'neutral',
     },
   ];
 
@@ -163,12 +217,12 @@ export function analyzeToner(input: TonerAnalysisInput): DetailedProductAnalysis
 
   // 10. Вердикт
   const verdict = generateTonerVerdict(tonerType, hydrationAnalysis, phAnalysis, activesAnalysis);
-  
+
   // 11. Рекомендации
   const nextSteps = generateTonerRecommendations(tonerType, phAnalysis, profile);
 
   return {
-    productType: "toner",
+    productType: 'toner',
     overallScore,
     dimensions,
     redFlags,
@@ -182,7 +236,13 @@ export function analyzeToner(input: TonerAnalysisInput): DetailedProductAnalysis
 //  АНАЛИЗАТОРЫ
 // ═══════════════════════════════════════════════════════════════
 
-type TonerPrimaryType = 'hydrating' | 'exfoliating' | 'astringent' | 'soothing' | 'ph_balancing' | 'unknown';
+type TonerPrimaryType =
+  | 'hydrating'
+  | 'exfoliating'
+  | 'astringent'
+  | 'soothing'
+  | 'ph_balancing'
+  | 'unknown';
 
 type TonerFact = {
   ingredient: Ingredient;
@@ -235,7 +295,12 @@ function resolveFunctionalCategory(functions: string[], normalizedName: string):
   if (functions.includes('exfoliation')) return 'exfoliation';
   if (functions.includes('brightening')) return 'brightening';
   if (functions.includes('anti_aging')) return 'anti_aging';
-  if (functions.includes('anti_acne') || functions.includes('sebum_control') || functions.includes('pore_care')) return 'poreCare';
+  if (
+    functions.includes('anti_acne') ||
+    functions.includes('sebum_control') ||
+    functions.includes('pore_care')
+  )
+    return 'poreCare';
   if (functions.includes('soothing') || functions.includes('anti_inflammatory')) return 'soothing';
   if (functions.includes('hydration') || functions.includes('barrier_repair')) return 'hydration';
 
@@ -250,7 +315,7 @@ function resolveFunctionalCategory(functions: string[], normalizedName: string):
 
 function buildTonerFacts(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
 ): TonerFact[] {
   return ingredients.map((ingredient) => {
     const normalizedName = normalizeIngredientName(ingredient.name);
@@ -276,15 +341,16 @@ function buildTonerFacts(
       hasNormalizedFunction(functions, 'anti_acne') ||
       hasNameMarker(name, TONER_EXFOLIANTS);
     const isPhBalancer =
-      functions.includes('ph_adjuster') ||
-      hasNameMarker(name, TONER_PH_BALANCERS);
+      functions.includes('ph_adjuster') || hasNameMarker(name, TONER_PH_BALANCERS);
     const isAstringent = hasNameMarker(name, TONER_ASTRINGENTS);
     const isIrritant =
       dbEntry?.category === 'fragrance' ||
       dbEntry?.allergenFlag === true ||
       dbEntry?.rating === 'bad' ||
       hasNameMarker(name, TONER_IRRITANTS);
-    const isFilmFormer = ['polyquaternium', 'pvp', 'carbomer', 'xanthan gum'].some((marker) => name.includes(marker));
+    const isFilmFormer = ['polyquaternium', 'pvp', 'carbomer', 'xanthan gum'].some((marker) =>
+      name.includes(marker),
+    );
 
     return {
       ingredient,
@@ -380,16 +446,17 @@ function analyzeTonerHydration(facts: TonerFact[]): {
     hasHumectants: hydratorFacts.length > 0,
     hasFilmFormers,
     stickinessRisk,
-    summary: humectantHighlights.length > 0
-      ? `Опорное увлажнение: ${humectantHighlights.join(', ')}`
-      : 'Выраженного увлажняющего каркаса не видно',
+    summary:
+      humectantHighlights.length > 0
+        ? `Опорное увлажнение: ${humectantHighlights.join(', ')}`
+        : 'Выраженного увлажняющего каркаса не видно',
   };
 }
 
 function analyzeTonerPH(
   facts: TonerFact[],
   claimedPh: number | undefined,
-  tonerType: ReturnType<typeof analyzeTonerType>
+  tonerType: ReturnType<typeof analyzeTonerType>,
 ): {
   score: number;
   isOptimal: boolean;
@@ -401,7 +468,7 @@ function analyzeTonerPH(
   if (claimedPh !== undefined) {
     let isOptimal = false;
     let isWrong = false;
-    
+
     if (tonerType.isExfoliating) {
       isOptimal = claimedPh >= 3.0 && claimedPh <= 4.0;
       isWrong = claimedPh > 5.0;
@@ -409,12 +476,12 @@ function analyzeTonerPH(
       isOptimal = claimedPh >= 5.0 && claimedPh <= 6.5;
       isWrong = claimedPh < 4.5 || claimedPh > 7.0;
     }
-    
+
     return {
       score: isOptimal ? 100 : isWrong ? 40 : 70,
       isOptimal,
       isWrongForType: isWrong,
-      summary: isOptimal 
+      summary: isOptimal
         ? `pH ${claimedPh} — идеально для ${tonerType.isExfoliating ? 'кислотного' : 'обычного'} тонера`
         : `pH ${claimedPh} — ${isWrong ? 'неподходящий' : 'приемлемый'}`,
       inferredFromFormula: false,
@@ -425,10 +492,18 @@ function analyzeTonerPH(
     .filter((fact) => fact.isExfoliant && fact.positionWeight >= 0.8)
     .reduce((sum, fact) => sum + fact.positionWeight, 0);
   const alkalineSupport = facts
-    .filter((fact) => ['sodium hydroxide', 'triethanolamine', 'tromethamine'].some((marker) => fact.normalizedName.includes(marker)))
+    .filter((fact) =>
+      ['sodium hydroxide', 'triethanolamine', 'tromethamine'].some((marker) =>
+        fact.normalizedName.includes(marker),
+      ),
+    )
     .reduce((sum, fact) => sum + fact.positionWeight, 0);
   const acidBufferSupport = facts
-    .filter((fact) => ['citric acid', 'phytic acid', 'gluconolactone', 'lactic acid'].some((marker) => fact.normalizedName.includes(marker)))
+    .filter((fact) =>
+      ['citric acid', 'phytic acid', 'gluconolactone', 'lactic acid'].some((marker) =>
+        fact.normalizedName.includes(marker),
+      ),
+    )
     .reduce((sum, fact) => sum + fact.positionWeight, 0);
 
   if (tonerType.isExfoliating) {
@@ -439,9 +514,9 @@ function analyzeTonerPH(
       isOptimal: likelyWorkingAcid && !likelyTooBuffered,
       isWrongForType: likelyTooBuffered,
       summary: likelyWorkingAcid
-        ? (likelyTooBuffered
-            ? 'По составу тонер выглядит пере-buffered: кислоты есть, но pH может быть слишком мягким для выраженной эксфолиации.'
-            : 'По составу виден кислотный профиль, который может поддерживать рабочий pH-диапазон.')
+        ? likelyTooBuffered
+          ? 'По составу тонер выглядит пере-buffered: кислоты есть, но pH может быть слишком мягким для выраженной эксфолиации.'
+          : 'По составу виден кислотный профиль, который может поддерживать рабочий pH-диапазон.'
         : 'Без заявленного pH вывод по кислотности остается ограниченным.',
       inferredFromFormula: true,
     };
@@ -473,7 +548,10 @@ function analyzeTonerIrritants(facts: TonerFact[]): {
 
     const earlyBoost = fact.ingredient.position < 5 ? 1.25 : 0.85;
     weightedScore += fact.positionWeight * 18 * earlyBoost;
-    if (fact.normalizedName.includes('alcohol denat') || fact.normalizedName.includes('sd alcohol')) {
+    if (
+      fact.normalizedName.includes('alcohol denat') ||
+      fact.normalizedName.includes('sd alcohol')
+    ) {
       weightedScore += fact.ingredient.position < 4 ? 10 : 4;
     }
   }
@@ -510,9 +588,10 @@ function analyzeTonerActives(facts: TonerFact[]): {
 
   const categoryList = Array.from(categories);
   const foundList = Array.from(found);
-  const summary = foundList.length === 0
-    ? "Нет заметных функциональных активов"
-    : `${foundList.length} функциональных сигнала: ${categoryList.join(', ')}`;
+  const summary =
+    foundList.length === 0
+      ? 'Нет заметных функциональных активов'
+      : `${foundList.length} функциональных сигнала: ${categoryList.join(', ')}`;
 
   return { found: foundList, score, summary, categories: categoryList };
 }
@@ -529,40 +608,41 @@ function collectTonerRedFlags(
   profile: UserProfile,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
-  
+
   // Astringent с алкоголем — устаревший подход
   if (tonerType.isAstringent) {
-    const hasAlcohol = facts.some((fact) => 
-      fact.normalizedName.includes('alcohol denat') || 
-      fact.normalizedName.includes('sd alcohol')
+    const hasAlcohol = facts.some(
+      (fact) =>
+        fact.normalizedName.includes('alcohol denat') || fact.normalizedName.includes('sd alcohol'),
     );
     if (hasAlcohol) {
       flags.push({
-        id: "alcohol_astringent",
-        severity: "warning",
-        message: "Астрингентный тонер с алкоголем — устаревшая формула",
-        recommendation: "Алкоголь сушит кожу и разрушает барьер. Используйте увлажняющий тонер.",
+        id: 'alcohol_astringent',
+        severity: 'warning',
+        message: 'Астрингентный тонер с алкоголем — устаревшая формула',
+        recommendation: 'Алкоголь сушит кожу и разрушает барьер. Используйте увлажняющий тонер.',
       });
     }
   }
-  
+
   // Кислотный тонер с неправильным pH
   if (tonerType.isExfoliating && phAnalysis.isWrongForType) {
     flags.push({
-      id: "wrong_ph_acid",
-      severity: "critical",
-      message: "pH кислотного тонера слишком высокий — кислоты не работают",
-      recommendation: "Для AHA/BHA pH должен быть 3.0-4.0. При pH > 5.0 эффективность резко падает.",
+      id: 'wrong_ph_acid',
+      severity: 'critical',
+      message: 'pH кислотного тонера слишком высокий — кислоты не работают',
+      recommendation:
+        'Для AHA/BHA pH должен быть 3.0-4.0. При pH > 5.0 эффективность резко падает.',
     });
   }
-  
+
   // Слишком много раздражителей
   if (irritantAnalysis.score >= 35 || irritantAnalysis.found.length >= 2) {
     flags.push({
-      id: "many_irritants",
-      severity: "warning",
+      id: 'many_irritants',
+      severity: 'warning',
       message: `${irritantAnalysis.found.length} раздражителей — риск сенсибилизации`,
-      recommendation: "Уберите ментол, спирт или сильные эфирные масла",
+      recommendation: 'Уберите ментол, спирт или сильные эфирные масла',
     });
   }
 
@@ -570,29 +650,32 @@ function collectTonerRedFlags(
   // важнее, чем два поздних второстепенных раздражителя.
   if (
     (profile.skinType === 'dry' || profile.sensitivity === 'high') &&
-    facts.some((fact) =>
-      fact.ingredient.position < 5 &&
-      (fact.normalizedName.includes('alcohol denat') || fact.normalizedName.includes('sd alcohol'))
+    facts.some(
+      (fact) =>
+        fact.ingredient.position < 5 &&
+        (fact.normalizedName.includes('alcohol denat') ||
+          fact.normalizedName.includes('sd alcohol')),
     )
   ) {
     flags.push({
-      id: "early_drying_alcohol",
-      severity: "warning",
-      message: "Сушащий спирт стоит слишком высоко в составе для сухой/чувствительной кожи",
-      recommendation: "Для ежедневного тонера лучше выбирать более мягкую водную основу с увлажняющими и успокаивающими компонентами.",
+      id: 'early_drying_alcohol',
+      severity: 'warning',
+      message: 'Сушащий спирт стоит слишком высоко в составе для сухой/чувствительной кожи',
+      recommendation:
+        'Для ежедневного тонера лучше выбирать более мягкую водную основу с увлажняющими и успокаивающими компонентами.',
     });
   }
-  
+
   // Нет функции
   if (!tonerType.isHydrating && !tonerType.isExfoliating && !tonerType.isSoothing) {
     flags.push({
-      id: "no_clear_function",
-      severity: "info",
-      message: "Тонер без явной функции (только вода + консерванты?)",
-      recommendation: "Добавьте глицерин или гиалуроновую кислоту для увлажнения",
+      id: 'no_clear_function',
+      severity: 'info',
+      message: 'Тонер без явной функции (только вода + консерванты?)',
+      recommendation: 'Добавьте глицерин или гиалуроновую кислоту для увлажнения',
     });
   }
-  
+
   return flags;
 }
 
@@ -604,55 +687,60 @@ function generateTonerVerdict(
   tonerType: ReturnType<typeof analyzeTonerType>,
   hydrationAnalysis: ReturnType<typeof analyzeTonerHydration>,
   phAnalysis: ReturnType<typeof analyzeTonerPH>,
-  activesAnalysis: ReturnType<typeof analyzeTonerActives>
-): DetailedProductAnalysis["verdict"] {
-  
+  activesAnalysis: ReturnType<typeof analyzeTonerActives>,
+): DetailedProductAnalysis['verdict'] {
   let category: string;
   let oneLiner: string;
-  
+
   switch (tonerType.primary) {
     case 'exfoliating':
-      category = "Кислотный тонер (Acid Toner)";
-      oneLiner = "Ежедневная эксфолиация — использовать с осторожностью";
+      category = 'Кислотный тонер (Acid Toner)';
+      oneLiner = 'Ежедневная эксфолиация — использовать с осторожностью';
       break;
     case 'astringent':
-      category = "Астрингентный тонер";
-      oneLiner = "Сужает поры (временно) — может сушить";
+      category = 'Астрингентный тонер';
+      oneLiner = 'Сужает поры (временно) — может сушить';
       break;
     case 'soothing':
-      category = "Успокаивающий тонер";
-      oneLiner = "Снимает покраснения и воспаления";
+      category = 'Успокаивающий тонер';
+      oneLiner = 'Снимает покраснения и воспаления';
       break;
     case 'hydrating':
-      category = "Увлажняющий тонер";
-      oneLiner = "Essence-like toner — первый шаг увлажнения";
+      category = 'Увлажняющий тонер';
+      oneLiner = 'Essence-like toner — первый шаг увлажнения';
       break;
     default:
-      category = "Базовый тонер";
-      oneLiner = "Подготовка кожи к последующему уходу";
+      category = 'Базовый тонер';
+      oneLiner = 'Подготовка кожи к последующему уходу';
   }
-  
+
   const parts: string[] = [];
   // Роль тонера в рутине — баланс после очищения; фиксируем это в вердикте
   // всегда, а не только в fallback-ветке.
-  parts.push("Тонер для баланса кожи после очищения.");
-  if (hydrationAnalysis.score > 70) parts.push("Отличное увлажнение.");
-  if (phAnalysis.isOptimal) parts.push(phAnalysis.inferredFromFormula ? "По составу pH-профиль выглядит логичным для своей задачи." : "Оптимальный pH.");
-  if (activesAnalysis.found.length > 0) parts.push(`Содержит ${activesAnalysis.found.length} заметных функциональных сигнала.`);
-  
+  parts.push('Тонер для баланса кожи после очищения.');
+  if (hydrationAnalysis.score > 70) parts.push('Отличное увлажнение.');
+  if (phAnalysis.isOptimal)
+    parts.push(
+      phAnalysis.inferredFromFormula
+        ? 'По составу pH-профиль выглядит логичным для своей задачи.'
+        : 'Оптимальный pH.',
+    );
+  if (activesAnalysis.found.length > 0)
+    parts.push(`Содержит ${activesAnalysis.found.length} заметных функциональных сигнала.`);
+
   const bestFor = createFaceVerdictList()
-    .addWhen(tonerType.isHydrating, "Сухая и обезвоженная кожа")
-    .addWhen(tonerType.isExfoliating, "Тусклая кожа, неровная текстура")
-    .addWhen(tonerType.isSoothing, "Чувствительная, раздраженная кожа")
-    .addWhen(tonerType.isAstringent, "Жирная кожа (с осторожностью)");
+    .addWhen(tonerType.isHydrating, 'Сухая и обезвоженная кожа')
+    .addWhen(tonerType.isExfoliating, 'Тусклая кожа, неровная текстура')
+    .addWhen(tonerType.isSoothing, 'Чувствительная, раздраженная кожа')
+    .addWhen(tonerType.isAstringent, 'Жирная кожа (с осторожностью)');
   const avoidIf = createFaceVerdictList()
-    .addWhen(tonerType.isAstringent, "Сухая/чувствительная кожа")
-    .addWhen(tonerType.isExfoliating, "Использование с другими кислотами (переэксфолиация)");
+    .addWhen(tonerType.isAstringent, 'Сухая/чувствительная кожа')
+    .addWhen(tonerType.isExfoliating, 'Использование с другими кислотами (переэксфолиация)');
 
   return buildFaceVerdict({
     scenario: { category, oneLiner },
     parts,
-    fallbackDetailedExplanation: "Тонер для баланса кожи после очищения.",
+    fallbackDetailedExplanation: 'Тонер для баланса кожи после очищения.',
     bestFor: bestFor.toArray(),
     avoidIf: avoidIf.toArray(),
   });
@@ -665,34 +753,34 @@ function generateTonerVerdict(
 function generateTonerRecommendations(
   tonerType: ReturnType<typeof analyzeTonerType>,
   phAnalysis: ReturnType<typeof analyzeTonerPH>,
-  profile: UserProfile
+  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
-  
+
   // Базовые
-  recs.push("Наносите на чистую, слегка влажную кожу");
-  recs.push("Дайте впитаться 1-2 минуты перед следующим продуктом");
-  
+  recs.push('Наносите на чистую, слегка влажную кожу');
+  recs.push('Дайте впитаться 1-2 минуты перед следующим продуктом');
+
   // Способ нанесения
   if (tonerType.isHydrating) {
-    recs.push("Можно наносить в 3-7 слоев (7-skin method) для интенсивного увлажнения");
+    recs.push('Можно наносить в 3-7 слоев (7-skin method) для интенсивного увлажнения');
   }
-  
+
   if (tonerType.isExfoliating) {
-    recs.push("Начните с 2-3 раз в неделю");
-    recs.push("Не используйте с ретинолом или витамином C в одной рутине");
+    recs.push('Начните с 2-3 раз в неделю');
+    recs.push('Не используйте с ретинолом или витамином C в одной рутине');
   }
-  
+
   // pH
   if (phAnalysis.isOptimal && tonerType.isExfoliating) {
-    recs.push("Ждите 20-30 минут перед нанесением ретинола (передержка pH)");
+    recs.push('Ждите 20-30 минут перед нанесением ретинола (передержка pH)');
   }
-  
+
   // По типу кожи
   if (profile.skinType === 'sensitive') {
-    recs.push("Тестируйте на шее перед использованием на лице");
+    recs.push('Тестируйте на шее перед использованием на лице');
   }
-  
+
   return recs;
 }
 

@@ -11,7 +11,9 @@ const mockUseAppStore = vi.mocked(useAppStore);
 describe('ComedogenicSection', () => {
   beforeEach(() => {
     mockUseAppStore.mockReturnValue({
-      currentAnalysis: { comedogenic: [{ name: 'Coconut Oil', rating: 4, description: 'Highly comedogenic' }] },
+      currentAnalysis: {
+        comedogenic: [{ name: 'Coconut Oil', rating: 4, description: 'Highly comedogenic' }],
+      },
       profile: { language: 'ru' },
     } as any);
   });
@@ -23,7 +25,10 @@ describe('ComedogenicSection', () => {
   });
 
   it('returns null when comedogenic array is empty', () => {
-    mockUseAppStore.mockReturnValue({ currentAnalysis: { comedogenic: [] }, profile: { language: 'ru' } } as any);
+    mockUseAppStore.mockReturnValue({
+      currentAnalysis: { comedogenic: [] },
+      profile: { language: 'ru' },
+    } as any);
     const { container } = render(<ComedogenicSection />);
     expect(container.firstChild).toBeNull();
   });

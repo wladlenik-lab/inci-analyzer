@@ -11,8 +11,8 @@ interface MetricConfidenceBadgeProps {
 
 export function MetricConfidenceBadge({ confidence, className = '' }: MetricConfidenceBadgeProps) {
   // Язык берём из профиля; селектор устойчив к мокам стора без profile.
-  const storeLanguage = useAppStore((s) =>
-    (s as { profile?: { language?: 'ru' | 'en' } } | undefined)?.profile?.language,
+  const storeLanguage = useAppStore(
+    (s) => (s as { profile?: { language?: 'ru' | 'en' } } | undefined)?.profile?.language,
   );
   const language = storeLanguage === 'en' ? 'en' : 'ru';
   const { t } = useTranslation(language);
@@ -25,7 +25,10 @@ export function MetricConfidenceBadge({ confidence, className = '' }: MetricConf
 
   if (level === 'high') {
     return (
-      <div className={`flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50/50 px-2 py-1 rounded-md ${className}`} title={reason}>
+      <div
+        className={`flex items-center gap-1.5 rounded-md bg-emerald-50/50 px-2 py-1 text-xs text-emerald-600 ${className}`}
+        title={reason}
+      >
         <ShieldCheck size={12} />
         <span className="font-medium">{t('confidence.high')}</span>
         <span className="text-[10px] text-emerald-700/80">{scoreLabel}</span>
@@ -35,7 +38,10 @@ export function MetricConfidenceBadge({ confidence, className = '' }: MetricConf
 
   if (level === 'medium') {
     return (
-      <div className={`flex items-center gap-1.5 text-xs text-amber-600 bg-amber-50/50 px-2 py-1 rounded-md ${className}`} title={reason}>
+      <div
+        className={`flex items-center gap-1.5 rounded-md bg-amber-50/50 px-2 py-1 text-xs text-amber-600 ${className}`}
+        title={reason}
+      >
         <Shield size={12} />
         <span className="font-medium">{t('confidence.medium')}</span>
         <span className="text-[10px] text-amber-700/80">{scoreLabel}</span>
@@ -44,7 +50,10 @@ export function MetricConfidenceBadge({ confidence, className = '' }: MetricConf
   }
 
   return (
-    <div className={`flex items-center gap-1.5 text-xs text-red-600 bg-red-50/50 px-2 py-1 rounded-md ${className}`} title={reason}>
+    <div
+      className={`flex items-center gap-1.5 rounded-md bg-red-50/50 px-2 py-1 text-xs text-red-600 ${className}`}
+      title={reason}
+    >
       <ShieldAlert size={12} />
       <span className="font-medium">{t('confidence.low')}</span>
       <span className="text-[10px] text-red-700/80">{scoreLabel}</span>

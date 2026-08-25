@@ -16,10 +16,13 @@ vi.mock('../store', () => ({
     profile: { language: 'ru', skinType: 'normal', pregnancy: false },
   })),
 }));
-vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k, }) }));
+vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 // motion/react mock
-const MotionTag: any = (tag: string) => ({ children, ...rest }: any) => React.createElement(tag, rest, children);
+const MotionTag: any =
+  (tag: string) =>
+  ({ children, ...rest }: any) =>
+    React.createElement(tag, rest, children);
 vi.mock('motion/react', () => ({
   motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) }),
   AnimatePresence: ({ children }: any) => <>{children}</>,
@@ -32,18 +35,20 @@ describe('OnboardingScreen', () => {
     addToast.mockClear();
   });
 
-  it('skips to last slide and enforces acceptance before finishing', () => {
+  it('last slide requires all three explicit consents before finishing', () => {
     render(<OnboardingScreen />);
 
     // Skip to last slide
     fireEvent.click(screen.getByText('onboarding.skip'));
 
-    // On the last slide the CTA reads "start"; try to finish without checkboxes
+    // Без галочек «start» не завершает онбординг.
     fireEvent.click(screen.getByText('onboarding.start'));
-    expect(addToast).toHaveBeenCalledWith('onboarding.acceptTermsAlert', 'warning');
+    expect(completeOnboarding).not.toHaveBeenCalled();
+    expect(addToast).toHaveBeenCalledWith('legal.acceptTermsAlert', 'warning');
 
-    // Check all 3 checkboxes
+    // Отмечаем все три согласия.
     const boxes = screen.getAllByRole('checkbox');
+    expect(boxes.length).toBe(3);
     boxes.forEach((box) => fireEvent.click(box));
 
     fireEvent.click(screen.getByText('onboarding.start'));

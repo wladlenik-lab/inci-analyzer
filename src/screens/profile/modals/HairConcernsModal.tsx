@@ -76,72 +76,82 @@ export function HairConcernsModal({ open, onClose, initialConcerns, onSave, t }:
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 z-[70] backdrop-blur-[2px]"
+            className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed bottom-0 left-0 right-0 bg-background rounded-t-[24px] z-[80] h-[85vh] flex flex-col"
+            className="bg-background fixed right-0 bottom-0 left-0 z-[80] flex h-[85vh] flex-col rounded-t-[24px]"
           >
-            <div className="pt-2 pb-4 shrink-0 px-4">
-              <div className="w-10 h-1 bg-border-main rounded-full mx-auto mb-4" />
-              <h3 className="font-sans font-semibold text-[17px] text-text-primary text-center">{t('profile.selectHairConcerns')}</h3>
-              <p className="font-sans text-[13px] text-text-tertiary text-center mt-1">{t('profile.selectProblemsSub')}</p>
+            <div className="shrink-0 px-4 pt-2 pb-4">
+              <div className="bg-border-main mx-auto mb-4 h-1 w-10 rounded-full" />
+              <h3 className="text-text-primary text-center font-sans text-[17px] font-semibold">
+                {t('profile.selectHairConcerns')}
+              </h3>
+              <p className="text-text-tertiary mt-1 text-center font-sans text-[13px]">
+                {t('profile.selectProblemsSub')}
+              </p>
 
-              <div className="mt-4 relative">
-                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+              <div className="relative mt-4">
+                <Search
+                  size={18}
+                  className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
+                />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t('profile.search')}
-                  className="w-full h-10 bg-surface border border-border-main rounded-xl pl-10 pr-4 font-sans text-[14px] text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-primary"
+                  className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary h-10 w-full rounded-xl border pr-4 pl-10 font-sans text-[14px] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 pb-24">
-              <div className="bg-surface border border-border-main rounded-2xl overflow-hidden">
+              <div className="bg-surface border-border-main overflow-hidden rounded-2xl border">
                 {filtered.map((id, index, arr) => {
                   const isSelected = tempConcerns.includes(id);
                   return (
                     <div key={id}>
                       <button
                         onClick={() => {
-                          if (navigator.vibrate) navigator.vibrate(10);
                           toggle(id);
                         }}
-                        className="w-full h-12 px-4 flex items-center justify-between active:bg-surface-secondary transition-colors text-left"
+                        className="active:bg-surface-secondary flex h-12 w-full items-center justify-between px-4 text-left transition-colors"
                       >
-                        <div className="flex items-center flex-1">
-                          <span className="text-[20px] mr-3">{HAIR_CONCERN_ICONS[id]}</span>
-                          <span className="font-sans font-medium text-[14px] text-text-primary">{labels[id] ?? id}</span>
+                        <div className="flex flex-1 items-center">
+                          <span className="mr-3 text-[20px]">{HAIR_CONCERN_ICONS[id]}</span>
+                          <span className="text-text-primary font-sans text-[14px] font-medium">
+                            {labels[id] ?? id}
+                          </span>
                         </div>
                         <div
                           className={clsx(
-                            'w-5 h-5 rounded-full border flex items-center justify-center transition-colors',
+                            'flex h-5 w-5 items-center justify-center rounded-full border transition-colors',
                             isSelected ? 'bg-primary border-primary' : 'border-border-main',
                           )}
                         >
                           {isSelected && <Check size={12} className="text-white" />}
                         </div>
                       </button>
-                      {index < arr.length - 1 && <div className="h-[1px] bg-border-light ml-11" />}
+                      {index < arr.length - 1 && <div className="bg-border-light ml-11 h-px" />}
                     </div>
                   );
                 })}
                 {filtered.length === 0 && (
-                  <div className="p-6 text-center text-text-tertiary font-sans text-[14px]">{t('profile.nothingFound')}</div>
+                  <div className="text-text-tertiary p-6 text-center font-sans text-[14px]">
+                    {t('profile.nothingFound')}
+                  </div>
                 )}
               </div>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 p-4 bg-background/90 backdrop-blur-sm border-t border-border-light pb-safe">
+            <div className="bg-background/90 border-border-light pb-safe absolute right-0 bottom-0 left-0 border-t p-4 backdrop-blur-sm">
               <button
                 onClick={() => onSave(tempConcerns)}
-                className="w-full h-[52px] bg-primary text-white rounded-2xl font-sans font-semibold text-[16px] active:scale-95 transition-transform shadow-sm"
+                className="bg-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold text-white shadow-sm transition-transform active:scale-95"
               >
                 {t('profile.done')} ({tempConcerns.length})
               </button>

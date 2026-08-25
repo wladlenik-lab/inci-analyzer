@@ -20,10 +20,7 @@ function makeIngredient(name: string, position: number): Ingredient {
   };
 }
 
-function makeEntry(
-  name: string,
-  overrides: Partial<IngredientDBEntry> = {},
-): IngredientDBEntry {
+function makeEntry(name: string, overrides: Partial<IngredientDBEntry> = {}): IngredientDBEntry {
   return {
     name,
     aliases: [],
@@ -62,7 +59,10 @@ describe('analysis foundation calibration', () => {
     const db = new Map<string, IngredientDBEntry>([
       ['water', makeEntry('Water', { category: 'other' })],
       ['glycerin', makeEntry('Glycerin', { category: 'humectant' })],
-      ['copper tripeptide-1', makeEntry('Copper Tripeptide-1', { category: 'peptide', functions: ['anti_aging'] })],
+      [
+        'copper tripeptide-1',
+        makeEntry('Copper Tripeptide-1', { category: 'peptide', functions: ['anti_aging'] }),
+      ],
     ]);
 
     const result = buildConcentrationAnalysis(
@@ -103,15 +103,16 @@ describe('analysis foundation calibration', () => {
   });
 
   it('marks sparse comedogenic data as low-confidence instead of pretending the product is fully non-comedogenic', () => {
+    // «Mystery Ester» намеренно отсутствует в БД: комедогенность известна
+    // лишь для 1 из 4 компонентов — данных слишком мало для уверенного вердикта.
     const ingredients = [
       makeIngredient('Water', 0),
-      makeIngredient('Caprylic/Capric Triglyceride', 1),
+      makeIngredient('Mystery Ester', 1),
       makeIngredient('Mystery Oil', 2),
       makeIngredient('Glycerin', 3),
     ];
     const db = new Map<string, IngredientDBEntry>([
       ['water', makeEntry('Water', { category: 'other', comedogenic: null })],
-      ['caprylic/capric triglyceride', makeEntry('Caprylic/Capric Triglyceride', { category: 'emollient', comedogenic: 0 })],
       ['glycerin', makeEntry('Glycerin', { category: 'humectant', comedogenic: 0 })],
     ]);
 
@@ -129,7 +130,10 @@ describe('analysis foundation calibration', () => {
     ];
     const db = new Map<string, IngredientDBEntry>([
       ['water', makeEntry('Water', { category: 'other', comedogenic: null })],
-      ['isopropyl myristate', makeEntry('Isopropyl Myristate', { category: 'emollient', comedogenic: 5 })],
+      [
+        'isopropyl myristate',
+        makeEntry('Isopropyl Myristate', { category: 'emollient', comedogenic: 5 }),
+      ],
       ['glycerin', makeEntry('Glycerin', { category: 'humectant', comedogenic: 0 })],
     ]);
 
@@ -177,7 +181,8 @@ describe('analysis foundation calibration', () => {
   it('scores a focused niacinamide + zinc serum in the strong band using real COSING data', async () => {
     await loadCosingData();
 
-    const rawInci = 'Water, Niacinamide, Pentylene Glycol, Zinc PCA, Dimethyl Isosorbide, Phenoxyethanol';
+    const rawInci =
+      'Water, Niacinamide, Pentylene Glycol, Zinc PCA, Dimethyl Isosorbide, Phenoxyethanol';
     const names = rawInci.split(', ').map((s) => s.trim());
     const dbMap = await resolveIngredientsByNames(names);
     const ingredients = names.map((name, i) => makeIngredient(name, i));
@@ -192,7 +197,9 @@ describe('analysis foundation calibration', () => {
       item.name.toLowerCase().includes('niacinamide'),
     );
     expect(niacinamide?.verdict).not.toBe('below_likely_threshold');
-    expect(concentrationAnalysis.keyActives.some((item) => item.name.toLowerCase() === 'water')).toBe(false);
+    expect(
+      concentrationAnalysis.keyActives.some((item) => item.name.toLowerCase() === 'water'),
+    ).toBe(false);
 
     const serum = analyzeSerum({
       ingredients,
@@ -201,7 +208,9 @@ describe('analysis foundation calibration', () => {
       concentrationAnalysis,
     });
 
-    const profile = serum.typeSpecificProfile as { activesConcentration?: { activesBelowThreshold?: string[]; summary?: string } };
+    const profile = serum.typeSpecificProfile as {
+      activesConcentration?: { activesBelowThreshold?: string[]; summary?: string };
+    };
     expect(profile.activesConcentration?.activesBelowThreshold).toEqual([]);
     expect(profile.activesConcentration?.summary).toMatch(/рабочую|evidence-поддержку|концентрац/i);
     expect(Math.round(serum.overallScore / 10)).toBeGreaterThanOrEqual(8);
@@ -219,20 +228,29 @@ describe('analysis foundation calibration', () => {
 
     const db = new Map<string, IngredientDBEntry>([
       ['water', makeEntry('Water', { category: 'other' })],
-      ['niacinamide', makeEntry('Niacinamide', {
-        category: 'active',
-        functions: ['brightening', 'barrier_repair', 'sebum_control'],
-        minEffectivePct: 2,
-      })],
-      ['panthenol', makeEntry('Panthenol', {
-        category: 'active',
-        functions: ['hydration', 'soothing'],
-        minEffectivePct: 0.5,
-      })],
-      ['copper tripeptide-1', makeEntry('Copper Tripeptide-1', {
-        category: 'peptide',
-        functions: ['anti_aging'],
-      })],
+      [
+        'niacinamide',
+        makeEntry('Niacinamide', {
+          category: 'active',
+          functions: ['brightening', 'barrier_repair', 'sebum_control'],
+          minEffectivePct: 2,
+        }),
+      ],
+      [
+        'panthenol',
+        makeEntry('Panthenol', {
+          category: 'active',
+          functions: ['hydration', 'soothing'],
+          minEffectivePct: 0.5,
+        }),
+      ],
+      [
+        'copper tripeptide-1',
+        makeEntry('Copper Tripeptide-1', {
+          category: 'peptide',
+          functions: ['anti_aging'],
+        }),
+      ],
     ]);
 
     const result = buildConcentrationAnalysis(

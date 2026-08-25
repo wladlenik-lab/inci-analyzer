@@ -5,13 +5,13 @@ interface UpdateBannerProps {
 
 export function UpdateBanner({ onUpdate, onDismiss }: UpdateBannerProps) {
   return (
-    <div className="absolute top-3 left-3 right-3 z-60">
-      <div className="bg-surface border border-primary/30 rounded-2xl shadow-lg p-3 flex items-center justify-between gap-3">
+    <div className="absolute top-3 right-3 left-3 z-60">
+      <div className="bg-surface border-primary/30 flex items-center justify-between gap-3 rounded-2xl border p-3 shadow-lg">
         <div>
-          <p className="font-sans font-semibold text-[14px] text-text-primary">
+          <p className="text-text-primary font-sans text-[14px] font-semibold">
             Доступно обновление
           </p>
-          <p className="font-sans text-[12px] text-text-secondary">
+          <p className="text-text-secondary font-sans text-[12px]">
             Установить новую версию приложения
           </p>
         </div>
@@ -19,14 +19,14 @@ export function UpdateBanner({ onUpdate, onDismiss }: UpdateBannerProps) {
           <button
             type="button"
             onClick={onDismiss}
-            className="h-9 px-3 rounded-lg bg-surface-secondary text-text-secondary font-sans text-[13px]"
+            className="bg-surface-secondary text-text-secondary h-9 rounded-lg px-3 font-sans text-[13px]"
           >
             Позже
           </button>
           <button
             type="button"
             onClick={onUpdate}
-            className="h-9 px-3 rounded-lg bg-primary text-white font-sans font-semibold text-[13px]"
+            className="bg-primary h-9 rounded-lg px-3 font-sans text-[13px] font-semibold text-white"
           >
             Обновить
           </button>

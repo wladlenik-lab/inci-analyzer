@@ -11,7 +11,7 @@
  * Index: "date" (for TTL-based pruning)
  */
 
-import type { AnalysisResult } from "../types";
+import type { AnalysisResult } from '../types';
 
 // ─── Public types ────────────────────────────────────────────────
 export interface HistoryMeta {
@@ -19,16 +19,18 @@ export interface HistoryMeta {
   date: string;
   productType: string;
   productTypeRu: string;
+  /** Имя средства, если пользователь указал его при разборе. */
+  name?: string;
   overallScore: number;
   algorithmVerdict: string;
   rawComposition: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────
-const DB_NAME = "inci-analyses";
+const DB_NAME = 'inci-analyses';
 const DB_VERSION = 1;
-const STORE_NAME = "analyses";
-const DATE_INDEX = "date";
+const STORE_NAME = 'analyses';
+const DATE_INDEX = 'date';
 
 // ─── DB singleton ────────────────────────────────────────────────
 let _db: IDBDatabase | null = null;
@@ -42,8 +44,8 @@ function openDB(): Promise<IDBDatabase> {
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
-        const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
-        store.createIndex(DATE_INDEX, "date", { unique: false });
+        const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        store.createIndex(DATE_INDEX, 'date', { unique: false });
       }
     };
 
@@ -64,7 +66,7 @@ function openDB(): Promise<IDBDatabase> {
 
 // ─── Helpers ─────────────────────────────────────────────────────
 function tx(mode: IDBTransactionMode): IDBObjectStore {
-  if (!_db) throw new Error("Unable to access saved analyses");
+  if (!_db) throw new Error('Unable to access saved analyses');
   const transaction = _db.transaction(STORE_NAME, mode);
   return transaction.objectStore(STORE_NAME);
 }
@@ -83,9 +85,10 @@ export function toMeta(r: AnalysisResult): HistoryMeta {
     date: r.date,
     productType: r.productType,
     productTypeRu: r.productTypeRu,
+    name: r.productName,
     overallScore: r.overallScore,
-    algorithmVerdict: r.algorithmVerdict ?? "",
-    rawComposition: r.rawComposition ?? "",
+    algorithmVerdict: r.algorithmVerdict ?? '',
+    rawComposition: r.rawComposition ?? '',
   };
 }
 
@@ -99,22 +102,22 @@ export async function initAnalysisDB(): Promise<void> {
 /** Save (or update) a full analysis record in IndexedDB. */
 export async function saveAnalysis(result: AnalysisResult): Promise<void> {
   await openDB();
-  const store = tx("readwrite");
+  const store = tx('readwrite');
   await promisify(store.put(result));
 }
 
 /** Load a single full analysis by ID. Returns null if not found. */
 export async function getAnalysis(id: string): Promise<AnalysisResult | null> {
   await openDB();
-  const store = tx("readonly");
+  const store = tx('readonly');
   const result = await promisify(store.get(id));
   const analysis = (result as AnalysisResult) ?? null;
-  
+
   // Migrate old analysis records on-the-fly when loaded
   if (analysis && needsMigration(analysis)) {
     return migrateAnalysis(analysis);
   }
-  
+
   return analysis;
 }
 
@@ -124,7 +127,7 @@ export async function getAnalysis(id: string): Promise<AnalysisResult | null> {
  */
 export async function getAllMeta(): Promise<HistoryMeta[]> {
   await openDB();
-  const store = tx("readonly");
+  const store = tx('readonly');
   const all = await promisify(store.getAll());
   return (all as AnalysisResult[])
     .map(toMeta)
@@ -134,14 +137,14 @@ export async function getAllMeta(): Promise<HistoryMeta[]> {
 /** Delete a single analysis by ID. */
 export async function deleteAnalysis(id: string): Promise<void> {
   await openDB();
-  const store = tx("readwrite");
+  const store = tx('readwrite');
   await promisify(store.delete(id));
 }
 
 /** Delete ALL analysis records (used by clearHistory). */
 export async function deleteAllAnalyses(): Promise<void> {
   await openDB();
-  const store = tx("readwrite");
+  const store = tx('readwrite');
   await promisify(store.clear());
 }
 
@@ -149,12 +152,9 @@ export async function deleteAllAnalyses(): Promise<void> {
  * Prune entries older than `ttlDays` and beyond `maxEntries`.
  * Returns the list of IDs that were removed (for meta sync).
  */
-export async function pruneEntries(
-  maxEntries: number,
-  ttlDays: number,
-): Promise<string[]> {
+export async function pruneEntries(maxEntries: number, ttlDays: number): Promise<string[]> {
   await openDB();
-  const store = tx("readwrite");
+  const store = tx('readwrite');
 
   // 1. Collect all records sorted by date (via index)
   const dateIndex = store.index(DATE_INDEX);
@@ -193,11 +193,9 @@ export async function pruneEntries(
  * One-time migration: import an array of AnalysisResult from old localStorage
  * format into IndexedDB. Called during Zustand migrate() if old data exists.
  */
-export async function migrateFromLocalStorage(
-  oldHistory: AnalysisResult[],
-): Promise<void> {
+export async function migrateFromLocalStorage(oldHistory: AnalysisResult[]): Promise<void> {
   await openDB();
-  const store = tx("readwrite");
+  const store = tx('readwrite');
   for (const item of oldHistory) {
     await promisify(store.put(item));
   }
@@ -209,7 +207,7 @@ export async function migrateFromLocalStorage(
  */
 export async function getAnalysisCount(): Promise<number> {
   await openDB();
-  const store = tx("readonly");
+  const store = tx('readonly');
   return promisify(store.count());
 }
 
@@ -239,8 +237,8 @@ function needsMigration(analysis: AnalysisResult): boolean {
 async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult> {
   try {
     // Import analyzer functions dynamically to avoid circular deps
-    const { analyzeProductWithRouter } = await import("./ProductAnalyzerRouter");
-    
+    const { analyzeProductWithRouter } = await import('./ProductAnalyzerRouter');
+
     // Re-run analysis to obtain the missing structured sections
     const updatedAnalysis = await analyzeProductWithRouter({
       rawComposition: analysis.rawComposition,
@@ -264,7 +262,7 @@ async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult
         showConflicts: true,
       } as any,
     });
-    
+
     // Preserve stored scores/ingredients; only add missing sections
     const migrated = {
       ...analysis,
@@ -273,7 +271,8 @@ async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult
       uvProtection: analysis.uvProtection ?? updatedAnalysis.uvProtection,
       fungalAcne: analysis.fungalAcne ?? updatedAnalysis.fungalAcne,
       endocrine: analysis.endocrine ?? updatedAnalysis.endocrine,
-      concentrationAnalysis: analysis.concentrationAnalysis ?? updatedAnalysis.concentrationAnalysis,
+      concentrationAnalysis:
+        analysis.concentrationAnalysis ?? updatedAnalysis.concentrationAnalysis,
       analysisConfidence: analysis.analysisConfidence ?? updatedAnalysis.analysisConfidence,
       phConflicts: analysis.phConflicts ?? updatedAnalysis.phConflicts,
       routineAnalysis: analysis.routineAnalysis ?? updatedAnalysis.routineAnalysis,
@@ -281,10 +280,10 @@ async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult
       productProfile: analysis.productProfile ?? updatedAnalysis.productProfile,
       scoreBreakdown: analysis.scoreBreakdown ?? updatedAnalysis.scoreBreakdown,
     } as AnalysisResult;
-    
+
     // Save migrated version back to IndexedDB
     await saveAnalysis(migrated);
-    
+
     return migrated;
   } catch (error) {
     // If migration fails, return original analysis

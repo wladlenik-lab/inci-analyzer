@@ -1,11 +1,17 @@
 /**
  * Product Type Profile Architecture
- * 
+ *
  * Эта система заменяет универсальный overallScore на специфичные
  * профили анализа для каждого типа продукта.
  */
 
-import { MetricConfidence, ComedogenicAnalysis, SkinTypeFitAnalysis, EndocrineAnalysis, FungalAcneAnalysis } from '../types';
+import {
+  MetricConfidence,
+  ComedogenicAnalysis,
+  SkinTypeFitAnalysis,
+  EndocrineAnalysis,
+  FungalAcneAnalysis,
+} from '../types';
 
 // ═══════════════════════════════════════════════════════════════
 //  БАЗОВЫЕ ИНТЕРФЕЙСЫ
@@ -258,7 +264,13 @@ export interface SpotTreatmentProfile {
 /** Toner: специфичные метрики для тонера */
 export interface TonerProfile {
   tonerType: {
-    primaryFunction: 'hydrating' | 'exfoliating' | 'astringent' | 'soothing' | 'ph_balancing' | 'unknown';
+    primaryFunction:
+      | 'hydrating'
+      | 'exfoliating'
+      | 'astringent'
+      | 'soothing'
+      | 'ph_balancing'
+      | 'unknown';
     isHydrating: boolean;
     isExfoliating: boolean;
     isAstringent: boolean;
@@ -339,7 +351,7 @@ export interface LightweightActiveProfile {
 // ═══════════════════════════════════════════════════════════════
 
 export interface HairPorosityFit {
-  low: number;    // -1 to +1
+  low: number; // -1 to +1
   medium: number;
   high: number;
 }
@@ -405,14 +417,14 @@ export interface HairMaskProfile {
   scalpCompatibility: ScalpCompatibility;
   deepConditioningScore: number;
   recommendedProcessingTime: string;
-  richness: "light" | "medium" | "rich";
+  richness: 'light' | 'medium' | 'rich';
   penetration: {
     hasPenetratingOils: boolean;
     penetratingOils: string[];
     hasCeramides: boolean;
     ceramides: string[];
   };
-  repairLevel: "low" | "medium" | "high";
+  repairLevel: 'low' | 'medium' | 'high';
 }
 
 /** Shampoo: профессиональный анализ шампуня */
@@ -535,8 +547,8 @@ export interface HairSPFProfile {
 
 /** Styling: анализ стайлинговых средств */
 export interface StylingProfile {
-  holdLevel: "light" | "medium" | "strong" | "extreme";
-  finish: "matte" | "shiny" | "natural";
+  holdLevel: 'light' | 'medium' | 'strong' | 'extreme';
+  finish: 'matte' | 'shiny' | 'natural';
   polymers: string[];
   isWaterSoluble: boolean;
   dryingAlcohols: string[];
@@ -562,19 +574,25 @@ export interface DetailedProductAnalysis {
   // Базовая информация
   productType: string;
   overallScore: number;
-  
+  /**
+   * v2 (17.08.2026): категорийный safety-потолок. После унификации overallScore
+   * типонезависимым скорером safety-капы анализаторов (SPF/retinol/exfoliant и др.)
+   * применяются роутером поверх универсального балла через это поле.
+   */
+  safetyCap?: number;
+
   // Новая система: разбивка по категориям
   dimensions: ProductDimension[];
-  
+
   // Red flags специфичные для типа
   redFlags: RedFlag[];
-  
+
   // Специфичный профиль (в зависимости от типа)
-  typeSpecificProfile?: 
-    | SerumProfile 
-    | RetinolProfile 
-    | ExfoliantProfile 
-    | SPFProfile 
+  typeSpecificProfile?:
+    | SerumProfile
+    | RetinolProfile
+    | ExfoliantProfile
+    | SPFProfile
     | EyeCreamProfile
     | CleanserProfile
     | FaceOilProfile
@@ -590,7 +608,7 @@ export interface DetailedProductAnalysis {
     | HairSPFProfile
     | StylingProfile
     | ScalpCareProfile;
-  
+
   // Вердикт для пользователя
   verdict: {
     category: string;
@@ -599,18 +617,18 @@ export interface DetailedProductAnalysis {
     bestFor: string[];
     avoidIf: string[];
   };
-  
+
   // Новые поля Phase 4
   concentrationAnalysis?: import('../types').ConcentrationAnalysis;
   phConflicts?: any[];
   archetype?: any;
-  
+
   // Универсальные анализы
   comedogenicAnalysis?: ComedogenicAnalysis;
   skinTypeFit?: SkinTypeFitAnalysis;
   endocrine?: EndocrineAnalysis;
   fungalAcne?: FungalAcneAnalysis;
-  
+
   // Рекомендации
   nextSteps: string[];
   alternativeRecommendations?: string[];

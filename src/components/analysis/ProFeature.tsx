@@ -16,12 +16,23 @@ interface ProFeatureProps {
 type TranslateFn = (key: string, params?: Record<string, unknown>) => unknown;
 
 /** Конфиг фич собирается из i18n-ключей result.pro.* (RU/EN паритет). */
-function getFeatureConfig(featureType: NonNullable<ProFeatureProps['featureType']>, t: TranslateFn) {
+function getFeatureConfig(
+  featureType: NonNullable<ProFeatureProps['featureType']>,
+  t: TranslateFn,
+) {
   const label = (key: string) => {
     const res = t(`result.pro.${key}`);
     return typeof res === 'string' ? res : key;
   };
-  const config: Record<NonNullable<ProFeatureProps['featureType']>, { icon: React.ComponentType<{ size?: number; className?: string }>; title: string; description: string; features: string[] }> = {
+  const config: Record<
+    NonNullable<ProFeatureProps['featureType']>,
+    {
+      icon: React.ComponentType<{ size?: number; className?: string }>;
+      title: string;
+      description: string;
+      features: string[];
+    }
+  > = {
     analysis: {
       icon: Sparkles,
       title: label('analysisTitle'),
@@ -71,34 +82,34 @@ export function ProFeature({
 
   return (
     <div className="px-4 pt-4">
-      <div className="bg-gradient-to-br from-primary/10 via-primary/5 to-primary/10 border border-primary/20 rounded-2xl overflow-hidden">
+      <div className="from-primary/10 via-primary/5 to-primary/10 border-primary/20 overflow-hidden rounded-2xl border bg-linear-to-br">
         {/* Header with lock icon */}
-        <div className="px-4 py-3 border-b border-primary/10 bg-white/50 flex items-center justify-between">
+        <div className="border-primary/10 flex items-center justify-between border-b bg-white/50 px-4 py-3 dark:bg-black/25">
           <div className="flex items-center gap-2">
             <Icon size={16} className="text-primary" />
-            <span className="text-[14px] font-semibold text-text-primary">
+            <span className="text-text-primary text-[14px] font-semibold">
               {title || config.title}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
             <Lock size={12} className="text-primary" />
-            <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+            <span className="text-primary bg-primary/10 rounded-full px-2 py-0.5 text-[11px] font-semibold">
               PRO
             </span>
           </div>
         </div>
 
         {/* Content preview */}
-        <div className="p-4 space-y-3">
-          <p className="text-[13px] text-text-secondary leading-relaxed">
+        <div className="space-y-3 p-4">
+          <p className="text-text-secondary text-[13px] leading-relaxed">
             {description || config.description}
           </p>
 
           {/* Features list */}
           <div className="space-y-1.5">
             {config.features.map((feature, idx) => (
-              <div key={idx} className="flex items-center gap-2 text-[12px] text-text-tertiary">
-                <div className="w-1.5 h-1.5 rounded-full bg-primary/40" />
+              <div key={idx} className="text-text-tertiary flex items-center gap-2 text-[12px]">
+                <div className="bg-primary/40 h-1.5 w-1.5 rounded-full" />
                 {feature}
               </div>
             ))}
@@ -107,7 +118,7 @@ export function ProFeature({
           {/* CTA Button */}
           <button
             onClick={() => navigate('/profile', { state: { openPlans: true } })}
-            className="w-full mt-2 py-2.5 bg-primary text-white rounded-xl font-semibold text-[14px] flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors active:scale-[0.98]"
+            className="bg-primary hover:bg-primary/90 mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-semibold text-white transition-colors active:scale-[0.98]"
           >
             <Zap size={16} />
             {t('result.upgradeToPro')}

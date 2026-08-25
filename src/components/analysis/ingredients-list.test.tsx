@@ -120,7 +120,7 @@ describe('IngredientsList', () => {
 
   it('renders show ingredients button with count', () => {
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     expect(button).toBeTruthy();
     // The button text contains the translation key, count is added via replace
@@ -134,26 +134,26 @@ describe('IngredientsList', () => {
     });
 
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     expect(button).toBeTruthy();
   });
 
   it('toggles ingredients list visibility', async () => {
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
-    
+
     // Initially hidden — select value placeholder is always in DOM via Radix mock
     expect(screen.queryByTestId('select-content')).toBeNull();
-    
+
     // Click to show
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('select-content')).toBeTruthy();
     });
-    
+
     // Button text should change — use regex to avoid multiple matches
     expect(screen.getByText(/result\.hideIngredients/)).toBeTruthy();
   });
@@ -203,10 +203,10 @@ describe('IngredientsList', () => {
     });
 
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByText('UnknownIngredient')).toBeTruthy();
     });
@@ -214,10 +214,10 @@ describe('IngredientsList', () => {
 
   it('hides unknown ingredients when showUnknownIngredients is false', async () => {
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.queryByText('UnknownIngredient')).toBeNull();
     });
@@ -225,17 +225,17 @@ describe('IngredientsList', () => {
 
   it('loads ingredient details when ingredient is clicked', async () => {
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Glycerin')).toBeTruthy();
     });
-    
+
     // Click on ingredient
     fireEvent.click(screen.getByText('Glycerin'));
-    
+
     await waitFor(() => {
       expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
     });
@@ -259,37 +259,39 @@ describe('IngredientsList', () => {
     fireEvent.click(screen.getByText('Glycerin'));
 
     const badge = await screen.findByText((content) =>
-      content.includes('cosmeticBag.ingredientDetail.pregnancyUnknown')
+      content.includes('cosmeticBag.ingredientDetail.pregnancyUnknown'),
     );
     expect(badge).toBeTruthy();
     expect(badge.closest('span')?.className).toContain('text-text-secondary');
   });
 
   it('handles ingredient detail loading state', async () => {
-    mockFindIngredientByName.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve(mockIngredientDetail), 100)));
-    
+    mockFindIngredientByName.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(mockIngredientDetail), 100)),
+    );
+
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Glycerin')).toBeTruthy();
     });
-    
+
     // Click on ingredient
     fireEvent.click(screen.getByText('Glycerin'));
-    
+
     // Should show loading state (implementation dependent)
     expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
   });
 
   it('applies correct styling based on ingredient rating', async () => {
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Water')).toBeTruthy();
     });
@@ -309,12 +311,12 @@ describe('IngredientsList', () => {
     });
 
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     expect(button).toBeTruthy();
-    
+
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByTestId('select-content')).toBeTruthy();
     });
@@ -342,17 +344,17 @@ describe('IngredientsList', () => {
 
   it('resets selected ingredient when name is null', async () => {
     render(<IngredientsList />);
-    
+
     const button = screen.getByText(/result.showIngredients/);
     fireEvent.click(button);
-    
+
     await waitFor(() => {
       expect(screen.getByText('Glycerin')).toBeTruthy();
     });
-    
+
     // Click on ingredient
     fireEvent.click(screen.getByText('Glycerin'));
-    
+
     await waitFor(() => {
       expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
     });

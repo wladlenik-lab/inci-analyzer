@@ -39,21 +39,15 @@ vi.mock('./screens/SearchScreen', () => ({
 
 // Mock components
 vi.mock('./components/layout', () => ({
-  MobileContainer: ({ children }: { children: React.ReactNode }) => <div data-testid="mobile-container">{children}</div>,
+  MobileContainer: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="mobile-container">{children}</div>
+  ),
   BottomTabs: () => <div data-testid="bottom-tabs">Bottom Tabs</div>,
 }));
 
 vi.mock('./components/common', () => ({
   ToastContainer: () => <div data-testid="toast-container">Toast Container</div>,
   OfflineBanner: () => <div data-testid="offline-banner">Offline Banner</div>,
-}));
-
-vi.mock('./components/auth/PinLockScreen', () => ({
-  PinLockScreen: ({ onUnlocked }: { onUnlocked: () => void }) => (
-    <div data-testid="pin-lock-screen">
-      <button onClick={onUnlocked}>Unlock</button>
-    </div>
-  ),
 }));
 
 vi.mock('./components/auth/RequireAuth', () => ({
@@ -84,11 +78,7 @@ vi.mock('./store', () => {
     useAppStore: Object.assign(
       () => ({
         onboardingCompleted: true,
-        profile: {
-          appLockEnabled: false,
-          appLockPinHash: '',
-          appLockTimeoutMinutes: 0,
-        },
+        profile: {},
         isAuthenticated: false,
         onLogin: vi.fn(),
         initHistoryFromDB: vi.fn().mockResolvedValue(undefined),
@@ -107,6 +97,7 @@ vi.mock('./hooks', () => ({
   useIOSKeyboard: () => ({
     keyboardHeight: 0,
     isKeyboardVisible: false,
+    resetKeyboard: () => {},
   }),
 }));
 
@@ -153,11 +144,10 @@ describe('App', () => {
     return render(
       <MemoryRouter initialEntries={initialEntries}>
         <App />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
   };
 
-  
   it('renders home screen when onboarded', async () => {
     renderApp(['/']);
 

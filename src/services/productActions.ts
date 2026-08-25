@@ -13,18 +13,18 @@
  * on the order of `db.functions`.
  */
 
-import { ActiveEvidenceSignal, Ingredient, ProductAction, ProductActionAxis } from "../types";
-import { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { isKnownUvFilter } from "./uvAnalysis";
-import { normalizeIngredientFunctions } from "../data/ingestRegistry";
+import { ActiveEvidenceSignal, Ingredient, ProductAction, ProductActionAxis } from '../types';
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { isKnownUvFilter } from './uvAnalysis';
+import { normalizeIngredientFunctions } from '../data/ingestRegistry';
 
 /** Unified ingredient-name cleaner (used for DB-map lookups). */
 export function cleanIngredientName(name: string): string {
   return name
-    .replace(/\([^)]*\)/g, "")
-    .replace(/\d+[.,]?\d*\s*%/g, "")
-    .replace(/\*/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\d+[.,]?\d*\s*%/g, '')
+    .replace(/\*/g, '')
+    .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
 }
@@ -36,52 +36,52 @@ export function cleanIngredientName(name: string): string {
  */
 const FUNCTION_TO_AXIS: Record<string, string> = {
   // Skin
-  hydration: "hydration",
-  humectant: "hydration",
-  moisturizing: "hydration",
-  barrier_repair: "barrier",
-  antioxidant: "antioxidant",
-  soothing: "soothing",
-  anti_inflammatory: "soothing",
-  brightening: "brightening",
-  exfoliation: "exfoliation",
-  anti_aging: "anti_aging",
-  sebum_control: "sebum_control",
-  pore_care: "sebum_control",
-  uv_protection: "sun_protection",
-  anti_acne: "anti_acne",
-  antimicrobial: "anti_acne",
+  hydration: 'hydration',
+  humectant: 'hydration',
+  moisturizing: 'hydration',
+  barrier_repair: 'barrier',
+  antioxidant: 'antioxidant',
+  soothing: 'soothing',
+  anti_inflammatory: 'soothing',
+  brightening: 'brightening',
+  exfoliation: 'exfoliation',
+  anti_aging: 'anti_aging',
+  sebum_control: 'sebum_control',
+  pore_care: 'sebum_control',
+  uv_protection: 'sun_protection',
+  anti_acne: 'anti_acne',
+  antimicrobial: 'anti_acne',
   // Hair
-  cleansing: "cleansing",
-  conditioning: "conditioning",
-  smoothing: "smoothing",
-  strengthening: "strengthening",
-  dandruff_control: "dandruff_control",
-  scalp_soothing: "scalp_soothing",
-  film_forming: "film_forming",
-  volume: "volume",
+  cleansing: 'cleansing',
+  conditioning: 'conditioning',
+  smoothing: 'smoothing',
+  strengthening: 'strengthening',
+  dandruff_control: 'dandruff_control',
+  scalp_soothing: 'scalp_soothing',
+  film_forming: 'film_forming',
+  volume: 'volume',
 };
 
 /** Russian label per canonical axis. */
 const AXIS_LABEL_RU: Record<string, string> = {
-  hydration: "Увлажнение",
-  barrier: "Восстановление барьера",
-  antioxidant: "Антиоксидантная защита",
-  soothing: "Успокоение",
-  brightening: "Осветление",
-  exfoliation: "Отшелушивание",
-  anti_aging: "Анти-эйдж",
-  sebum_control: "Контроль жирности",
-  sun_protection: "Солнцезащита",
-  anti_acne: "Против акне",
-  cleansing: "Очищение (волосы)",
-  conditioning: "Кондиционирование",
-  smoothing: "Разглаживание",
-  strengthening: "Укрепление",
-  dandruff_control: "Против перхоти",
-  scalp_soothing: "Успокоение кожи головы",
-  film_forming: "Защитная пленка",
-  volume: "Объем",
+  hydration: 'Увлажнение',
+  barrier: 'Восстановление барьера',
+  antioxidant: 'Антиоксидантная защита',
+  soothing: 'Успокоение',
+  brightening: 'Осветление',
+  exfoliation: 'Отшелушивание',
+  anti_aging: 'Анти-эйдж',
+  sebum_control: 'Контроль жирности',
+  sun_protection: 'Солнцезащита',
+  anti_acne: 'Против акне',
+  cleansing: 'Очищение',
+  conditioning: 'Кондиционирование',
+  smoothing: 'Разглаживание',
+  strengthening: 'Укрепление',
+  dandruff_control: 'Против перхоти',
+  scalp_soothing: 'Успокоение кожи головы',
+  film_forming: 'Защитная пленка',
+  volume: 'Объем',
 };
 
 /**
@@ -90,25 +90,25 @@ const AXIS_LABEL_RU: Record<string, string> = {
  * vitamin-C serum surfaces "Осветление" rather than an arbitrary tied axis.
  */
 const AXIS_PRIORITY: string[] = [
-  "sun_protection",
-  "anti_acne",
-  "exfoliation",
-  "brightening",
-  "anti_aging",
-  "soothing",
-  "sebum_control",
-  "barrier",
-  "antioxidant",
-  "hydration",
+  'sun_protection',
+  'anti_acne',
+  'exfoliation',
+  'brightening',
+  'anti_aging',
+  'soothing',
+  'sebum_control',
+  'barrier',
+  'antioxidant',
+  'hydration',
   // hair
-  "dandruff_control",
-  "strengthening",
-  "smoothing",
-  "conditioning",
-  "scalp_soothing",
-  "volume",
-  "film_forming",
-  "cleansing",
+  'dandruff_control',
+  'strengthening',
+  'smoothing',
+  'conditioning',
+  'scalp_soothing',
+  'volume',
+  'film_forming',
+  'cleansing',
 ];
 
 function priorityIndex(axis: string): number {
@@ -124,9 +124,9 @@ function positionWeight(position: number): number {
   return 0.5;
 }
 
-function strengthBucket(weight: number): ProductAction["strength"] {
-  if (weight >= 4.5) return 3; 
-  if (weight >= 2.5) return 2; 
+function strengthBucket(weight: number): ProductAction['strength'] {
+  if (weight >= 4.5) return 3;
+  if (weight >= 2.5) return 2;
   if (weight >= 1.0) return 1;
   return 0;
 }
@@ -159,8 +159,8 @@ export function getDominantAction(actions: ProductAction[]): ProductAction | nul
  * hiding it completely.
  */
 export function getActionDisplayStrength(
-  action: Pick<ProductAction, "strength" | "weight">,
-): ProductAction["strength"] {
+  action: Pick<ProductAction, 'strength' | 'weight'>,
+): ProductAction['strength'] {
   if (action.strength > 0) return action.strength;
   return (action.weight ?? 0) > 0 ? 1 : 0;
 }
@@ -188,7 +188,7 @@ function weightToMetricScore(weight: number): number {
  * - 4.0 weight => 10/10
  */
 export function getActionMetricScore(
-  action: Pick<ProductAction, "strength" | "weight"> | undefined,
+  action: Pick<ProductAction, 'strength' | 'weight'> | undefined,
 ): number {
   if (!action) return 0;
   if ((action.weight ?? 0) > 0) {
@@ -199,23 +199,51 @@ export function getActionMetricScore(
 
 const POTENT_ACTIVES = [
   // Anti-aging & Exfoliants
-  'retinol', 'retinal', 'retinyl', 'bakuchiol', 'adenosine', 'hydrolyzed sponge', 'bha', 'salicylic acid', 'hydrolyzed elastin',
+  'retinol',
+  'retinal',
+  'retinyl',
+  'bakuchiol',
+  'adenosine',
+  'hydrolyzed sponge',
+  'bha',
+  'salicylic acid',
+  'hydrolyzed elastin',
   // Barrier Repair
-  'ceramide', 'phytosphingosine',
+  'ceramide',
+  'phytosphingosine',
   // Soothing & Healing
-  'centella', 'madecassoside', 'asiaticoside', 'asiatic acid', 'madecassic acid', 'allantoin', 'bisabolol', 'panthenol',
+  'centella',
+  'madecassoside',
+  'asiaticoside',
+  'asiatic acid',
+  'madecassic acid',
+  'allantoin',
+  'bisabolol',
+  'panthenol',
   // Brightening
-  'tranexamic acid', 'arbutin', 'kojic acid', 'ascorbic', 'niacinamide', 'glutathione', 'azelaic',
+  'tranexamic acid',
+  'arbutin',
+  'kojic acid',
+  'ascorbic',
+  'niacinamide',
+  'glutathione',
+  'azelaic',
   // Antioxidants
-  'ferulic acid', 'resveratrol', 'ubiquinone', 'astaxanthin', 'tocopherol',
+  'ferulic acid',
+  'resveratrol',
+  'ubiquinone',
+  'astaxanthin',
+  'tocopherol',
   // Anti-acne
-  'zinc pca', 'tea tree', 'benzoyl peroxide'
+  'zinc pca',
+  'tea tree',
+  'benzoyl peroxide',
 ];
 
 function isPotentActive(name: string, category?: string): boolean {
   const lower = name.toLowerCase();
   if (category === 'peptide') return true;
-  return POTENT_ACTIVES.some(p => lower.includes(p));
+  return POTENT_ACTIVES.some((p) => lower.includes(p));
 }
 
 function isTreatmentAxis(axis: string): boolean {
@@ -242,22 +270,23 @@ function buildSignalActionWeight(
   category?: string,
 ): number {
   const roleWeight =
-    signal.role === 'core' ? 3.2 :
-    signal.role === 'supportive' ? 2.1 :
-    signal.role === 'weak' ? 1.1 :
-    0.45;
+    signal.role === 'core'
+      ? 3.2
+      : signal.role === 'supportive'
+        ? 2.1
+        : signal.role === 'weak'
+          ? 1.1
+          : 0.45;
   const verdictBonus =
-    signal.verdict === 'above_effective_threshold' ? 0.6 :
-    signal.verdict === 'possible_working_range' ? 0.25 :
-    0;
+    signal.verdict === 'above_effective_threshold'
+      ? 0.6
+      : signal.verdict === 'possible_working_range'
+        ? 0.25
+        : 0;
   const confidenceBonus =
-    signal.confidence === 'high' ? 0.2 :
-    signal.confidence === 'medium' ? 0.08 :
-    0;
+    signal.confidence === 'high' ? 0.2 : signal.confidence === 'medium' ? 0.08 : 0;
   const potencyBonus =
-    isTreatmentAxis(axis) && (category === 'peptide' || category === 'active')
-      ? 0.25
-      : 0;
+    isTreatmentAxis(axis) && (category === 'peptide' || category === 'active') ? 0.25 : 0;
 
   let weight = roleWeight + verdictBonus + confidenceBonus + potencyBonus;
 
@@ -284,9 +313,7 @@ export function computeProductActions(
   activeSignals?: ActiveEvidenceSignal[],
 ): ProductAction[] {
   const axisMap: Record<string, { contributors: Set<string>; weight: number }> = {};
-  const signalMap = new Map(
-    (activeSignals || []).map((signal) => [cleanFn(signal.name), signal]),
-  );
+  const signalMap = new Map((activeSignals || []).map((signal) => [cleanFn(signal.name), signal]));
   const useSignalDrivenWeights = signalMap.size > 0;
 
   for (const ing of ingredients) {
@@ -297,10 +324,15 @@ export function computeProductActions(
     // Ф5: в signal-driven режиме пропускаем ингредиенты без сигнала, НО
     // оставляем известные UV-фильтры и potent-активы: иначе фильтр/ретинол/
     // кислота без записи в БД/без declared-дозы обнуляет соответствующую ось.
-    if (useSignalDrivenWeights && !signal && !isKnownUvFilter(ing.name) && !isPotentActive(db?.name || ing.name, db?.category)) {
+    if (
+      useSignalDrivenWeights &&
+      !signal &&
+      !isKnownUvFilter(ing.name) &&
+      !isPotentActive(db?.name || ing.name, db?.category)
+    ) {
       continue;
     }
-    
+
     // Get functions from DB: only include hairFunctions if it's a hair product
     let fns: string[] = [];
     if (db) {
@@ -309,8 +341,8 @@ export function computeProductActions(
         fns = normalizeIngredientFunctions([...fns, ...(db.hairFunctions || [])]);
       }
     }
-    
-    // Fallback: manually inject 'uv_protection' for known UV filters 
+
+    // Fallback: manually inject 'uv_protection' for known UV filters
     // even if they are not in the database or missing the function
     if (isKnownUvFilter(ing.name) && !fns.includes('uv_protection')) {
       fns.push('uv_protection');
@@ -318,11 +350,9 @@ export function computeProductActions(
 
     if (fns.length === 0) continue;
 
-    const axes = Array.from(new Set(
-      fns
-        .map((fn) => FUNCTION_TO_AXIS[fn])
-        .filter((axis): axis is string => !!axis),
-    ));
+    const axes = Array.from(
+      new Set(fns.map((fn) => FUNCTION_TO_AXIS[fn]).filter((axis): axis is string => !!axis)),
+    );
 
     if (axes.length === 0) continue;
 
@@ -357,7 +387,7 @@ export function computeProductActions(
     for (let axisIdx = 0; axisIdx < axes.length; axisIdx++) {
       const axis = axes[axisIdx];
       if (!axisMap[axis]) axisMap[axis] = { contributors: new Set(), weight: 0 };
-      
+
       let actualWeight: number;
       if (useSignalDrivenWeights && signal) {
         actualWeight = buildSignalActionWeight(signal, axis, db?.category) + concentrationBonus;
@@ -381,9 +411,7 @@ export function computeProductActions(
       // Главная ось (первая по порядку FUNCTION_TO_AXIS из functions ингредиента)
       // получает полный вес; вторичные оси — уменьшенную долю, чтобы
       // 3-осевая центелла не размывала свой soothing-вклад до трети.
-      const distributedWeight = axisIdx === 0
-        ? actualWeight
-        : actualWeight * SECONDARY_AXIS_SHARE;
+      const distributedWeight = axisIdx === 0 ? actualWeight : actualWeight * SECONDARY_AXIS_SHARE;
 
       axisMap[axis].weight += distributedWeight;
       axisMap[axis].contributors.add(db?.name || ing.name);

@@ -28,16 +28,18 @@ export function ClearCacheModal({ open, onClose, onConfirm, profile, t }: Props)
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 z-[70] backdrop-blur-[2px]"
+            className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px]"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="fixed top-1/2 left-8 right-8 -translate-y-1/2 bg-surface rounded-3xl z-[80] p-6 shadow-xl"
+            className="bg-surface fixed top-1/2 right-8 left-8 z-[80] -translate-y-1/2 rounded-3xl p-6 shadow-xl"
           >
-            <h3 className="font-sans font-semibold text-[20px] text-text-primary text-center mb-2">{t('profile.clearCacheTitle')}</h3>
-            <p className="font-sans text-[14px] text-text-secondary text-center mb-6 leading-relaxed whitespace-pre-line">
+            <h3 className="text-text-primary mb-2 text-center font-sans text-[20px] font-semibold">
+              {t('profile.clearCacheTitle')}
+            </h3>
+            <p className="text-text-secondary mb-6 text-center font-sans text-[14px] leading-relaxed whitespace-pre-line">
               {t('profile.clearCacheDesc')}
             </p>
 
@@ -45,15 +47,14 @@ export function ClearCacheModal({ open, onClose, onConfirm, profile, t }: Props)
               <button
                 onClick={() => {
                   onConfirm();
-                  if (profile.haptics && navigator.vibrate) navigator.vibrate([10, 30, 10]);
                 }}
-                className="w-full h-[52px] bg-status-danger text-white rounded-2xl font-sans font-semibold text-[16px] active:scale-95 transition-transform"
+                className="bg-status-danger h-13 w-full rounded-2xl font-sans text-[16px] font-semibold text-white transition-transform active:scale-95"
               >
                 {t('profile.clear')}
               </button>
               <button
                 onClick={onClose}
-                className="w-full h-[52px] bg-surface-secondary text-text-primary rounded-2xl font-sans font-semibold text-[16px] active:scale-95 transition-transform"
+                className="bg-surface-secondary text-text-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold transition-transform active:scale-95"
               >
                 {t('profile.cancel')}
               </button>

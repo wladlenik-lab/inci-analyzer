@@ -1,6 +1,6 @@
 /**
  * Exfoliant Analyzer — специфичный анализатор для кислотных и энзимных эксфолиантов
- * 
+ *
  * Проверяет:
  * 1. Тип эксфолианта (AHA/BHA/PHA/энзимы/механика)
  * 2. Концентрацию и pH-совместимость
@@ -10,18 +10,18 @@
  * 6. Совместимость с ретинолом и другими активами
  */
 
-import { ConcentrationAnalysis, Ingredient, UserProfile } from "../../types";
-import { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import { 
-  ExfoliantProfile, 
-  RedFlag, 
+import { ConcentrationAnalysis, Ingredient, UserProfile } from '../../types';
+import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import {
+  ExfoliantProfile,
+  RedFlag,
   DetailedProductAnalysis,
-  ProductDimension 
-} from "../../types/productAnalysis";
-import { calculateScoreFromManifest } from "../scoring/scoringEngine";
-import { isRetinoid } from "../retinoids";
-import { normalizeIngredientName as cleanName } from "../../data/ingestRegistry";
-import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
+  ProductDimension,
+} from '../../types/productAnalysis';
+import { calculateScoreFromManifest } from '../scoring/scoringEngine';
+import { isRetinoid } from '../retinoids';
+import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
+import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА
@@ -29,24 +29,95 @@ import { buildFaceVerdict, createFaceVerdictList } from "./faceVerdictBuilder";
 
 // AHA кислоты
 const AHA_ACIDS = [
-  { name: 'glycolic acid', type: 'AHA', strength: 'strong', minPh: 3.5, maxPh: 4.0, idealConc: '5-10%' },
-  { name: 'lactic acid', type: 'AHA', strength: 'medium', minPh: 3.5, maxPh: 4.0, idealConc: '5-10%' },
-  { name: 'mandelic acid', type: 'AHA', strength: 'gentle', minPh: 3.5, maxPh: 4.5, idealConc: '10-15%' },
-  { name: 'tartaric acid', type: 'AHA', strength: 'gentle', minPh: 3.5, maxPh: 4.5, idealConc: '3-5%' },
-  { name: 'malic acid', type: 'AHA', strength: 'gentle', minPh: 3.5, maxPh: 4.5, idealConc: '2-5%' },
-  { name: 'citric acid', type: 'AHA', strength: 'gentle', minPh: 3.0, maxPh: 4.0, idealConc: '2-8%' },
+  {
+    name: 'glycolic acid',
+    type: 'AHA',
+    strength: 'strong',
+    minPh: 3.5,
+    maxPh: 4.0,
+    idealConc: '5-10%',
+  },
+  {
+    name: 'lactic acid',
+    type: 'AHA',
+    strength: 'medium',
+    minPh: 3.5,
+    maxPh: 4.0,
+    idealConc: '5-10%',
+  },
+  {
+    name: 'mandelic acid',
+    type: 'AHA',
+    strength: 'gentle',
+    minPh: 3.5,
+    maxPh: 4.5,
+    idealConc: '10-15%',
+  },
+  {
+    name: 'tartaric acid',
+    type: 'AHA',
+    strength: 'gentle',
+    minPh: 3.5,
+    maxPh: 4.5,
+    idealConc: '3-5%',
+  },
+  {
+    name: 'malic acid',
+    type: 'AHA',
+    strength: 'gentle',
+    minPh: 3.5,
+    maxPh: 4.5,
+    idealConc: '2-5%',
+  },
+  {
+    name: 'citric acid',
+    type: 'AHA',
+    strength: 'gentle',
+    minPh: 3.0,
+    maxPh: 4.0,
+    idealConc: '2-8%',
+  },
 ];
 
 // BHA кислоты
 const BHA_ACIDS = [
-  { name: 'salicylic acid', type: 'BHA', strength: 'medium', minPh: 3.0, maxPh: 4.0, idealConc: '0.5-2%', bannedIn: ['EU for leave-on >0.5%'] },
-  { name: 'betaine salicylate', type: 'BHA', strength: 'gentle', minPh: 3.5, maxPh: 4.5, idealConc: '1-5%' },
+  {
+    name: 'salicylic acid',
+    type: 'BHA',
+    strength: 'medium',
+    minPh: 3.0,
+    maxPh: 4.0,
+    idealConc: '0.5-2%',
+    bannedIn: ['EU for leave-on >0.5%'],
+  },
+  {
+    name: 'betaine salicylate',
+    type: 'BHA',
+    strength: 'gentle',
+    minPh: 3.5,
+    maxPh: 4.5,
+    idealConc: '1-5%',
+  },
 ];
 
 // PHA кислоты
 const PHA_ACIDS = [
-  { name: 'gluconolactone', type: 'PHA', strength: 'very_gentle', minPh: 3.5, maxPh: 4.5, idealConc: '5-15%' },
-  { name: 'lactobionic acid', type: 'PHA', strength: 'very_gentle', minPh: 3.5, maxPh: 4.5, idealConc: '5-15%' },
+  {
+    name: 'gluconolactone',
+    type: 'PHA',
+    strength: 'very_gentle',
+    minPh: 3.5,
+    maxPh: 4.5,
+    idealConc: '5-15%',
+  },
+  {
+    name: 'lactobionic acid',
+    type: 'PHA',
+    strength: 'very_gentle',
+    minPh: 3.5,
+    maxPh: 4.5,
+    idealConc: '5-15%',
+  },
 ];
 
 // Энзимы
@@ -59,8 +130,16 @@ const ENZYMES = [
 
 // Механические эксфолианты
 const PHYSICAL_SCRUBS = [
-  'microbeads', 'sugar', 'salt', 'jojoba beads', 'apricot kernel', 'walnut shell',
-  'pumice', 'bamboo powder', 'rice powder', 'oatmeal'
+  'microbeads',
+  'sugar',
+  'salt',
+  'jojoba beads',
+  'apricot kernel',
+  'walnut shell',
+  'pumice',
+  'bamboo powder',
+  'rice powder',
+  'oatmeal',
 ];
 
 // pH буферы и индикаторы
@@ -75,15 +154,23 @@ const PH_ADJUSTERS = [
 
 // Успокаивающие агенты (must-have для кислот)
 const SOOTHING_AGENTS = [
-  'allantoin', 'bisabolol', 'panthenol', 'centella asiatica', 'madecassoside',
-  'asiaticoside', 'aloe vera', 'aloe barbadensis', 'beta-glucan', 'oat extract',
-  'avena sativa', 'green tea', 'camellia sinensis'
+  'allantoin',
+  'bisabolol',
+  'panthenol',
+  'centella asiatica',
+  'madecassoside',
+  'asiaticoside',
+  'aloe vera',
+  'aloe barbadensis',
+  'beta-glucan',
+  'oat extract',
+  'avena sativa',
+  'green tea',
+  'camellia sinensis',
 ];
 
 // Увлажняющие добавки
-const HYDRATION_BOOSTERS = [
-  'hyaluronic acid', 'glycerin', 'sorbitol', 'sodium pca', 'urea'
-];
+const HYDRATION_BOOSTERS = ['hyaluronic acid', 'glycerin', 'sorbitol', 'sodium pca', 'urea'];
 
 // Конфликтующие ингредиенты
 const CONFLICTING_ACTIVES = [
@@ -97,9 +184,7 @@ const CONFLICTING_ACTIVES = [
 ];
 
 // Фотосенсибилизаторы
-const PHOTOSENSITIZERS = [
-  'citrus', 'lemon', 'lime', 'grapefruit', 'bergamot', 'angelica'
-];
+const PHOTOSENSITIZERS = ['citrus', 'lemon', 'lime', 'grapefruit', 'bergamot', 'angelica'];
 
 // ═══════════════════════════════════════════════════════════════
 //  ИНТЕРФЕЙС ВХОДНЫХ ДАННЫХ
@@ -114,15 +199,19 @@ export interface ExfoliantAnalysisInput {
   concentrationAnalysis?: ConcentrationAnalysis;
 }
 
-type ExfoliantSignal = NonNullable<ConcentrationAnalysis["activeSignals"]>[number];
+type ExfoliantSignal = NonNullable<ConcentrationAnalysis['activeSignals']>[number];
 type ExfoliantPrimaryType = 'AHA' | 'BHA' | 'PHA' | 'enzyme' | 'physical' | 'mixed' | 'unknown';
 
 function getExfoliantSignals(concentrationAnalysis?: ConcentrationAnalysis): ExfoliantSignal[] {
   return concentrationAnalysis?.activeSignals || [];
 }
 
-function buildExfoliantSignalMap(concentrationAnalysis?: ConcentrationAnalysis): Map<string, ExfoliantSignal> {
-  return new Map(getExfoliantSignals(concentrationAnalysis).map((item) => [cleanName(item.name), item]));
+function buildExfoliantSignalMap(
+  concentrationAnalysis?: ConcentrationAnalysis,
+): Map<string, ExfoliantSignal> {
+  return new Map(
+    getExfoliantSignals(concentrationAnalysis).map((item) => [cleanName(item.name), item]),
+  );
 }
 
 function getPositionSupportWeight(position: number): number {
@@ -145,7 +234,9 @@ function clampScore(score: number): number {
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
-function bumpAcidLevel(level: 'low' | 'medium' | 'high' | 'very_high'): 'low' | 'medium' | 'high' | 'very_high' {
+function bumpAcidLevel(
+  level: 'low' | 'medium' | 'high' | 'very_high',
+): 'low' | 'medium' | 'high' | 'very_high' {
   if (level === 'low') return 'medium';
   if (level === 'medium') return 'high';
   return 'very_high';
@@ -157,7 +248,9 @@ function dedupeStrings(items: string[]): string[] {
 
 function findAcidDescriptor(name: string) {
   const normalized = cleanName(name);
-  return [...AHA_ACIDS, ...BHA_ACIDS, ...PHA_ACIDS].find((acid) => normalized.includes(cleanName(acid.name)));
+  return [...AHA_ACIDS, ...BHA_ACIDS, ...PHA_ACIDS].find((acid) =>
+    normalized.includes(cleanName(acid.name)),
+  );
 }
 
 function findEnzymeDescriptor(name: string) {
@@ -179,14 +272,20 @@ function hasFunction(dbEntry: IngredientDBEntry | undefined, markers: string[]):
 
 function getAcidPressureWeight(level: 'low' | 'medium' | 'high' | 'very_high'): number {
   switch (level) {
-    case 'very_high': return 2.3;
-    case 'high': return 1.7;
-    case 'medium': return 1.05;
-    default: return 0.45;
+    case 'very_high':
+      return 2.3;
+    case 'high':
+      return 1.7;
+    case 'medium':
+      return 1.05;
+    default:
+      return 0.45;
   }
 }
 
-function getAcidPressureLabel(level: 'low' | 'medium' | 'high' | 'very_high'): 'none' | 'low' | 'moderate' | 'strong' {
+function getAcidPressureLabel(
+  level: 'low' | 'medium' | 'high' | 'very_high',
+): 'none' | 'low' | 'moderate' | 'strong' {
   switch (level) {
     case 'very_high':
     case 'high':
@@ -213,25 +312,25 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
 
   // 1. Классификация типа эксфолианта
   const exfoliantType = classifyExfoliantType(ingredients, concentrationAnalysis);
-  
+
   // 2. Анализ кислот
   const acidAnalysis = analyzeAcids(ingredients, concentrationAnalysis);
-  
+
   // 3. Оценка pH
   const phAnalysis = analyzePH(ingredients, claimedPh, acidAnalysis, concentrationAnalysis);
-  
+
   // 4. Проверка успокаивающих компонентов
   const soothingAnalysis = analyzeSoothingAgents(ingredients, dbMap);
-  
+
   // 5. Проверка увлажнения
   const hydrationAnalysis = analyzeHydration(ingredients, dbMap);
-  
+
   // 6. Конфликты с другими активами
   const conflicts = analyzeConflicts(ingredients, dbMap, concentrationAnalysis);
-  
+
   // 7. Проверка фотосенсибилизаторов
   const photosensCheck = checkPhotosensitizers(ingredients);
-  
+
   // 8. Оценка концентрации
   const concentrationScore = estimateConcentration(ingredients, acidAnalysis);
 
@@ -250,36 +349,36 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
   // 10. Измерения (dimensions)
   const dimensions: ProductDimension[] = [
     {
-      id: "exfoliant_strength",
-      name: "Сила эксфолиации",
+      id: 'exfoliant_strength',
+      name: 'Сила эксфолиации',
       score: calculateStrengthScore(acidAnalysis, exfoliantType),
       maxScore: 100,
       description: getStrengthDescription(acidAnalysis, exfoliantType),
-      impact: acidAnalysis.totalAcidConc === 'high' ? "negative" : "positive",
+      impact: acidAnalysis.totalAcidConc === 'high' ? 'negative' : 'positive',
     },
     {
-      id: "ph_optimization",
-      name: "pH оптимизация",
+      id: 'ph_optimization',
+      name: 'pH оптимизация',
       score: phAnalysis.score,
       maxScore: 100,
       description: phAnalysis.summary,
-      impact: phAnalysis.isOptimal ? "positive" : "negative",
+      impact: phAnalysis.isOptimal ? 'positive' : 'negative',
     },
     {
-      id: "safety_profile",
-      name: "Профиль безопасности",
+      id: 'safety_profile',
+      name: 'Профиль безопасности',
       score: calculateSafetyScore(soothingAnalysis, hydrationAnalysis, conflicts, ingredients),
       maxScore: 100,
       description: getSafetySummary(soothingAnalysis, hydrationAnalysis, conflicts),
-      impact: conflicts.found.length > 0 ? "negative" : "positive",
+      impact: conflicts.found.length > 0 ? 'negative' : 'positive',
     },
     {
-      id: "gentleness",
-      name: "Мягкость формулы",
+      id: 'gentleness',
+      name: 'Мягкость формулы',
       score: soothingAnalysis.score,
       maxScore: 100,
       description: `${soothingAgentsText(soothingAnalysis.found.length)} успокаивающих агентов`,
-      impact: soothingAnalysis.score > 60 ? "positive" : "neutral",
+      impact: soothingAnalysis.score > 60 ? 'positive' : 'neutral',
     },
   ];
 
@@ -290,24 +389,36 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
     { id: 'safety', score: dimensions[2].score },
     { id: 'gentleness', score: dimensions[3].score },
   ]);
-  
+
   let overallScore = baseScore;
-  
+
   // Капы
-  const hasAlcohol = ingredients.some(i => i.name.toLowerCase().includes('alcohol denat') || i.name.toLowerCase().includes('sd alcohol'));
+  const hasAlcohol = ingredients.some(
+    (i) =>
+      i.name.toLowerCase().includes('alcohol denat') || i.name.toLowerCase().includes('sd alcohol'),
+  );
+  let safetyCap = 100;
   if (hasAlcohol && acidAnalysis.totalAcidConc === 'very_high') {
     overallScore = Math.min(overallScore, 45);
+    safetyCap = Math.min(safetyCap, 45);
   }
   if (hasAlcohol && acidAnalysis.totalAcidConc === 'high') {
     overallScore = Math.min(overallScore, 55);
+    safetyCap = Math.min(safetyCap, 55);
   }
 
   // 12. Формируем профиль
   const typeSpecificProfile: ExfoliantProfile = {
     exfoliationType: {
-      type: exfoliantType.primary.toLowerCase() as 'aha' | 'bha' | 'pha' | 'enzyme' | 'physical' | 'mixed',
-      acidsFound: acidAnalysis.found.map(a => a.name),
-      enzymesFound: [], // TODO: отслеживать энзимы отдельно
+      type: exfoliantType.primary.toLowerCase() as
+        | 'aha'
+        | 'bha'
+        | 'pha'
+        | 'enzyme'
+        | 'physical'
+        | 'mixed',
+      acidsFound: acidAnalysis.found.map((a) => a.name),
+      enzymesFound: exfoliantType.enzymesFound ?? [],
       physicalParticles: exfoliantType.isPhysical,
     },
     acidProfile: {
@@ -327,16 +438,17 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
     },
     usageRecommendations: {
       maxFrequency: calculateMaxFrequency(acidAnalysis, profile, phAnalysis),
-      bestTime: photosensCheck.hasPhotosensitizers || exfoliantType.isChemical ? "PM only" : "AM or PM",
+      bestTime:
+        photosensCheck.hasPhotosensitizers || exfoliantType.isChemical ? 'PM only' : 'AM or PM',
       requiresSunscreen: true, // Всегда для кислот
       waitTime:
         phAnalysis.useMode === 'short_contact'
-          ? "3-10 min"
+          ? '3-10 min'
           : phAnalysis.useMode === 'gentle_leave_on'
-            ? "leave-on / без ожидания сильного пилинга"
+            ? 'leave-on / без ожидания сильного пилинга'
             : acidAnalysis.strongestAcid?.strength === 'strong'
-              ? "10-20 min"
-              : "15-20 min",
+              ? '10-20 min'
+              : '15-20 min',
     },
   };
 
@@ -349,7 +461,7 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
     hydrationAnalysis,
     conflicts,
   );
-  
+
   // 14. Рекомендации
   const nextSteps = generateExfoliantRecommendations(
     exfoliantType,
@@ -358,12 +470,13 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
     soothingAnalysis,
     hydrationAnalysis,
     conflicts,
-    profile
+    profile,
   );
 
   return {
-    productType: "exfoliant",
+    productType: 'exfoliant',
     overallScore,
+    safetyCap,
     dimensions,
     redFlags,
     typeSpecificProfile,
@@ -376,12 +489,16 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
 //  АНАЛИЗАТОРЫ
 // ═══════════════════════════════════════════════════════════════
 
-function classifyExfoliantType(ingredients: Ingredient[], concentrationAnalysis?: ConcentrationAnalysis): {
+function classifyExfoliantType(
+  ingredients: Ingredient[],
+  concentrationAnalysis?: ConcentrationAnalysis,
+): {
   primary: ExfoliantPrimaryType;
   secondary: string[];
   isPhysical: boolean;
   isChemical: boolean;
   isEnzyme: boolean;
+  enzymesFound: string[];
 } {
   const foundAha: string[] = [];
   const foundBha: string[] = [];
@@ -396,7 +513,7 @@ function classifyExfoliantType(ingredients: Ingredient[], concentrationAnalysis?
     physical: 0,
   };
   const signalMap = buildExfoliantSignalMap(concentrationAnalysis);
-  
+
   for (const ing of ingredients) {
     const acid = findAcidDescriptor(ing.name);
     const enzyme = findEnzymeDescriptor(ing.name);
@@ -439,7 +556,7 @@ function classifyExfoliantType(ingredients: Ingredient[], concentrationAnalysis?
     if (enzyme) typeWeights.enzyme += bonus;
     if (physical) typeWeights.physical += bonus * 0.7;
   }
-  
+
   const uniqueAha = dedupeStrings(foundAha);
   const uniqueBha = dedupeStrings(foundBha);
   const uniquePha = dedupeStrings(foundPha);
@@ -448,7 +565,7 @@ function classifyExfoliantType(ingredients: Ingredient[], concentrationAnalysis?
   const isChemical = uniqueAha.length > 0 || uniqueBha.length > 0 || uniquePha.length > 0;
   const isEnzyme = uniqueEnzymes.length > 0;
   const isPhysical = uniquePhysical.length > 0;
-  
+
   const rankedChemicalTypes = (['AHA', 'BHA', 'PHA'] as const)
     .map((type) => ({ type, weight: typeWeights[type] }))
     .sort((left, right) => right.weight - left.weight);
@@ -456,7 +573,7 @@ function classifyExfoliantType(ingredients: Ingredient[], concentrationAnalysis?
   const secondChemical = rankedChemicalTypes[1];
 
   let primary: ExfoliantPrimaryType = 'unknown';
-  
+
   if (
     topChemical.weight > 0 &&
     secondChemical.weight > 0 &&
@@ -474,15 +591,16 @@ function classifyExfoliantType(ingredients: Ingredient[], concentrationAnalysis?
   } else if (typeWeights.physical > 0) {
     primary = 'physical';
   }
-  
+
   const secondary = dedupeStrings([...uniqueAha, ...uniqueBha, ...uniquePha, ...uniqueEnzymes]);
-  
+
   return {
     primary,
     secondary,
     isPhysical,
     isChemical,
     isEnzyme,
+    enzymesFound: uniqueEnzymes,
   };
 }
 
@@ -498,10 +616,12 @@ function analyzeAcids(
   strongestAcid: { name: string; strength: string } | null;
 } {
   const found: { name: string; type: string; strength: string; position: number }[] = [];
-  let ahaCount = 0, bhaCount = 0, phaCount = 0;
+  let ahaCount = 0,
+    bhaCount = 0,
+    phaCount = 0;
   let strongestAcid: { name: string; strength: string } | null = null;
   const signalMap = buildExfoliantSignalMap(concentrationAnalysis);
-  
+
   for (const ing of ingredients) {
     const acid = findAcidDescriptor(ing.name);
     if (acid) {
@@ -517,29 +637,33 @@ function analyzeAcids(
       if (acid.type === 'PHA') phaCount++;
 
       const currentSignal = signalMap.get(cleanName(ing.name));
-      const strengthRank = { 'very_gentle': 1, 'gentle': 2, 'medium': 3, 'strong': 4 };
+      const strengthRank = { very_gentle: 1, gentle: 2, medium: 3, strong: 4 };
       const currentStrength = strengthRank[acid.strength as keyof typeof strengthRank];
       const strongestStrength = strongestAcid
         ? strengthRank[strongestAcid.strength as keyof typeof strengthRank]
         : -1;
-      const currentWeight = currentStrength + (currentSignal?.role === 'core' ? 0.8 : currentSignal?.role === 'supportive' ? 0.35 : 0);
-      const strongestWeight = strongestStrength + (() => {
-        const signal = strongestAcid ? signalMap.get(cleanName(strongestAcid.name)) : undefined;
-        return signal?.role === 'core' ? 0.8 : signal?.role === 'supportive' ? 0.35 : 0;
-      })();
+      const currentWeight =
+        currentStrength +
+        (currentSignal?.role === 'core' ? 0.8 : currentSignal?.role === 'supportive' ? 0.35 : 0);
+      const strongestWeight =
+        strongestStrength +
+        (() => {
+          const signal = strongestAcid ? signalMap.get(cleanName(strongestAcid.name)) : undefined;
+          return signal?.role === 'core' ? 0.8 : signal?.role === 'supportive' ? 0.35 : 0;
+        })();
 
       if (!strongestAcid || currentWeight > strongestWeight) {
         strongestAcid = { name: acid.name, strength: acid.strength };
       }
     }
   }
-  
+
   // Estimate concentration by position of strongest acid
   let totalAcidConc: 'low' | 'medium' | 'high' | 'very_high';
   if (found.length === 0) {
     totalAcidConc = 'low';
   } else {
-    const strongestPos = Math.min(...found.map(a => a.position));
+    const strongestPos = Math.min(...found.map((a) => a.position));
     if (strongestPos <= 3) totalAcidConc = 'very_high';
     else if (strongestPos <= 6) totalAcidConc = 'high';
     else if (strongestPos <= 10) totalAcidConc = 'medium';
@@ -549,10 +673,13 @@ function analyzeAcids(
   const acidSignals = getExfoliantSignals(concentrationAnalysis).filter((signal) =>
     found.some((acid) => cleanName(acid.name) === cleanName(signal.name)),
   );
-  const workingRangeSignals = acidSignals.filter((signal) =>
-    signal.verdict === 'above_effective_threshold' || signal.verdict === 'possible_working_range',
+  const workingRangeSignals = acidSignals.filter(
+    (signal) =>
+      signal.verdict === 'above_effective_threshold' || signal.verdict === 'possible_working_range',
   );
-  const supportiveSignals = acidSignals.filter((signal) => signal.role === 'core' || signal.role === 'supportive');
+  const supportiveSignals = acidSignals.filter(
+    (signal) => signal.role === 'core' || signal.role === 'supportive',
+  );
 
   if (workingRangeSignals.length > 0) {
     totalAcidConc = bumpAcidLevel(totalAcidConc);
@@ -563,9 +690,9 @@ function analyzeAcids(
   if (supportiveSignals.length >= 2 && totalAcidConc !== 'very_high') {
     totalAcidConc = bumpAcidLevel(totalAcidConc);
   }
-  
+
   const total = ahaCount + bhaCount + phaCount;
-  
+
   return {
     found,
     totalAcidConc,
@@ -625,28 +752,39 @@ function analyzePH(
     else if (signal.role === 'supportive') acidEvidenceSupport += 0.25;
   }
 
-  const acidPressureWeight = getAcidPressureWeight(acidAnalysis.totalAcidConc) + acidEvidenceSupport;
+  const acidPressureWeight =
+    getAcidPressureWeight(acidAnalysis.totalAcidConc) + acidEvidenceSupport;
   const netDirection = alkalineSupport - (acidPressureWeight + acidBufferSupport * 0.6);
   const bufferingDirection =
-    netDirection >= 0.85 ? 'alkaline' :
-    netDirection <= -0.55 ? 'acidic' :
-    acidPressure !== 'none' || alkalineSupport > 0 || acidBufferSupport > 0 ? 'balanced' : 'unknown';
+    netDirection >= 0.85
+      ? 'alkaline'
+      : netDirection <= -0.55
+        ? 'acidic'
+        : acidPressure !== 'none' || alkalineSupport > 0 || acidBufferSupport > 0
+          ? 'balanced'
+          : 'unknown';
 
   // Если заявлен pH производителем — используем его
   if (claimedPh !== undefined) {
     const isOptimal = claimedPh >= 3.1 && claimedPh <= 4.2;
     const irritationRisk = claimedPh < 3.0;
     const effectivenessRisk = claimedPh > 4.5;
-    const useMode =
-      irritationRisk ? 'short_contact' :
-      effectivenessRisk ? 'gentle_leave_on' :
-      acidPressure === 'strong' ? 'standard_leave_on' :
-      'flexible';
-    const score =
-      isOptimal ? 96 :
-      irritationRisk ? 52 :
-      effectivenessRisk ? (claimedPh > 5.0 ? 28 : 42) :
-      70;
+    const useMode = irritationRisk
+      ? 'short_contact'
+      : effectivenessRisk
+        ? 'gentle_leave_on'
+        : acidPressure === 'strong'
+          ? 'standard_leave_on'
+          : 'flexible';
+    const score = isOptimal
+      ? 96
+      : irritationRisk
+        ? 52
+        : effectivenessRisk
+          ? claimedPh > 5.0
+            ? 28
+            : 42
+          : 70;
     return {
       score,
       estimatedPh: claimedPh,
@@ -680,21 +818,21 @@ function analyzePH(
   const irritationRisk = estimatedPh != null && estimatedPh < 3.1;
   const effectivenessRisk = estimatedPh != null && estimatedPh > 4.5;
   const isOptimal = estimatedPh != null && estimatedPh >= 3.1 && estimatedPh <= 4.2;
-  const useMode =
-    irritationRisk ? 'short_contact' :
-    effectivenessRisk ? 'gentle_leave_on' :
-    acidPressure === 'strong' ? 'standard_leave_on' :
-    estimatedPh != null ? 'flexible' : 'unknown';
+  const useMode = irritationRisk
+    ? 'short_contact'
+    : effectivenessRisk
+      ? 'gentle_leave_on'
+      : acidPressure === 'strong'
+        ? 'standard_leave_on'
+        : estimatedPh != null
+          ? 'flexible'
+          : 'unknown';
   const score =
-    estimatedPh == null ? 52 :
-    isOptimal ? 88 :
-    irritationRisk ? 58 :
-    effectivenessRisk ? 44 :
-    69;
+    estimatedPh == null ? 52 : isOptimal ? 88 : irritationRisk ? 58 : effectivenessRisk ? 44 : 69;
 
   const summary =
     estimatedPh == null
-      ? "Без заявленного pH вывод ограничен: кислотный профиль виден, но формула не дает достаточно опор для уверенного диапазона."
+      ? 'Без заявленного pH вывод ограничен: кислотный профиль виден, но формула не дает достаточно опор для уверенного диапазона.'
       : isOptimal
         ? `По формуле pH выглядит близким к рабочему диапазону (${estimatedPh}) для кислотного профиля.`
         : effectivenessRisk
@@ -720,16 +858,26 @@ function analyzePH(
   };
 }
 
-function analyzeSoothingAgents(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): {
+function analyzeSoothingAgents(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+): {
   score: number;
   found: string[];
   hasAntiInflammatory: boolean;
 } {
   const found: string[] = [];
-  const antiInflammatory = ['centella', 'bisabolol', 'allantoin', 'green tea', 'madecassoside', 'panthenol'];
+  const antiInflammatory = [
+    'centella',
+    'bisabolol',
+    'allantoin',
+    'green tea',
+    'madecassoside',
+    'panthenol',
+  ];
   let hasAntiInflammatory = false;
   let soothingWeight = 0;
-  
+
   for (const ing of ingredients) {
     const name = cleanName(ing.name);
     const dbEntry = dbMap.get(name);
@@ -749,18 +897,21 @@ function analyzeSoothingAgents(ingredients: Ingredient[], dbMap: Map<string, Ing
       }
     }
   }
-  
+
   const uniqueFound = dedupeStrings(found);
   let score = 28;
   if (soothingWeight >= 0.8) score = 48;
   if (soothingWeight >= 1.8) score = 66;
   if (soothingWeight >= 2.8) score = 80;
   if (soothingWeight >= 4) score = 92;
-  
+
   return { score, found: uniqueFound, hasAntiInflammatory };
 }
 
-function analyzeHydration(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>): {
+function analyzeHydration(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+): {
   hasHumectants: boolean;
   hasOcclusives: boolean;
   score: number;
@@ -802,7 +953,7 @@ function analyzeHydration(ingredients: Ingredient[], dbMap: Map<string, Ingredie
   const hasHumectants = uniqueHumectants.length > 0;
   const hasOcclusives = uniqueOcclusives.length > 0;
   const score = clampScore(22 + humectantWeight * 18 + occlusiveWeight * 10);
-  
+
   return {
     hasHumectants,
     hasOcclusives,
@@ -825,7 +976,11 @@ function analyzeConflicts(
   const signals = getExfoliantSignals(concentrationAnalysis);
   const acidSignalNames = new Set(
     signals
-      .filter((signal) => (signal.role === 'core' || signal.role === 'supportive') && !!findAcidDescriptor(signal.name))
+      .filter(
+        (signal) =>
+          (signal.role === 'core' || signal.role === 'supportive') &&
+          !!findAcidDescriptor(signal.name),
+      )
       .map((signal) => cleanName(signal.name)),
   );
   const visibleAcidNames = new Set(
@@ -834,7 +989,7 @@ function analyzeConflicts(
       .map((ingredient) => cleanName(ingredient.name)),
   );
   const acidPressurePresent = acidSignalNames.size > 0 || Array.from(visibleAcidNames).length > 0;
-  
+
   for (const ing of ingredients) {
     const name = cleanName(ing.name);
     const dbEntry = dbMap.get(name);
@@ -842,9 +997,10 @@ function analyzeConflicts(
     if (isRetinoid(ing.name, dbEntry) && acidPressurePresent) {
       found.set('retinoid', {
         name: 'retinoid',
-        reason: acidSignalNames.size > 0
-          ? 'Evidence-backed кислотный слой + ретиноид повышают риск раздражения. Лучше чередовать.'
-          : 'Кислоты и ретиноид в одной рутине повышают риск раздражения. Лучше чередовать.',
+        reason:
+          acidSignalNames.size > 0
+            ? 'Evidence-backed кислотный слой + ретиноид повышают риск раздражения. Лучше чередовать.'
+            : 'Кислоты и ретиноид в одной рутине повышают риск раздражения. Лучше чередовать.',
       });
     }
 
@@ -852,7 +1008,11 @@ function analyzeConflicts(
       for (const conflict of dbEntry.conflicts) {
         const normalizedConflict = cleanName(conflict);
         if (
-          ingredients.some((item) => cleanName(item.name).includes(normalizedConflict) || normalizedConflict.includes(cleanName(item.name))) &&
+          ingredients.some(
+            (item) =>
+              cleanName(item.name).includes(normalizedConflict) ||
+              normalizedConflict.includes(cleanName(item.name)),
+          ) &&
           !found.has(conflict)
         ) {
           found.set(conflict, { name: conflict, reason: 'Конфликт подтвержден через DB/overlay.' });
@@ -866,16 +1026,20 @@ function analyzeConflicts(
       }
     }
   }
-  
+
   const foundItems = Array.from(found.values());
   const score = Math.max(0, 100 - foundItems.length * 25);
-  
-  const summary = foundItems.length === 0
-    ? acidPressurePresent
-      ? "Для текущего кислотного слоя явных конфликтующих активов не видно"
-      : "Явных конфликтующих активов не видно"
-    : `${foundItems.length} конфликт(ов): ${foundItems.slice(0, 2).map(f => f.name).join(', ')}`;
-  
+
+  const summary =
+    foundItems.length === 0
+      ? acidPressurePresent
+        ? 'Для текущего кислотного слоя явных конфликтующих активов не видно'
+        : 'Явных конфликтующих активов не видно'
+      : `${foundItems.length} конфликт(ов): ${foundItems
+          .slice(0, 2)
+          .map((f) => f.name)
+          .join(', ')}`;
+
   return { found: foundItems, score, summary };
 }
 
@@ -884,7 +1048,7 @@ function checkPhotosensitizers(ingredients: Ingredient[]): {
   found: string[];
 } {
   const found: string[] = [];
-  
+
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
     for (const ps of PHOTOSENSITIZERS) {
@@ -893,13 +1057,13 @@ function checkPhotosensitizers(ingredients: Ingredient[]): {
       }
     }
   }
-  
+
   return { hasPhotosensitizers: found.length > 0, found };
 }
 
 function estimateConcentration(
   ingredients: Ingredient[],
-  acidAnalysis: ReturnType<typeof analyzeAcids>
+  acidAnalysis: ReturnType<typeof analyzeAcids>,
 ): 'low' | 'medium' | 'high' | 'very_high' {
   return acidAnalysis.totalAcidConc;
 }
@@ -910,11 +1074,11 @@ function estimateConcentration(
 
 function calculateStrengthScore(
   acidAnalysis: ReturnType<typeof analyzeAcids>,
-  exfoliantType: ReturnType<typeof classifyExfoliantType>
+  exfoliantType: ReturnType<typeof classifyExfoliantType>,
 ): number {
   if (exfoliantType.isPhysical) return 70; // Механика всегда moderate
   if (exfoliantType.isEnzyme) return 60; // Энзимы gentle
-  
+
   // Для кислот — зависит от концентрации
   const scores = { low: 40, medium: 70, high: 90, very_high: 100 };
   return scores[acidAnalysis.totalAcidConc] || 50;
@@ -922,64 +1086,69 @@ function calculateStrengthScore(
 
 function getStrengthDescription(
   acidAnalysis: ReturnType<typeof analyzeAcids>,
-  exfoliantType: ReturnType<typeof classifyExfoliantType>
+  exfoliantType: ReturnType<typeof classifyExfoliantType>,
 ): string {
   const parts: string[] = [];
-  
+
   if (acidAnalysis.found.length > 0) {
     parts.push(`${acidAnalysis.found.length} кислот`);
     if (acidAnalysis.strongestAcid) {
       parts.push(`(сильнейшая: ${acidAnalysis.strongestAcid.name})`);
     }
   }
-  
+
   if (exfoliantType.isPhysical) {
-    parts.push("механическая эксфолиация");
+    parts.push('механическая эксфолиация');
   }
-  
+
   if (exfoliantType.isEnzyme) {
-    parts.push("энзимная эксфолиация");
+    parts.push('энзимная эксфолиация');
   }
-  
-  return parts.join(" + ") || "Тип эксфолианта не определен";
+
+  return parts.join(' + ') || 'Тип эксфолианта не определен';
 }
 
 function calculateSafetyScore(
   soothing: ReturnType<typeof analyzeSoothingAgents>,
   hydration: ReturnType<typeof analyzeHydration>,
   conflicts: ReturnType<typeof analyzeConflicts>,
-  ingredients: Ingredient[]
+  ingredients: Ingredient[],
 ): number {
   let score = 50; // база
   score += soothing.score * 0.3;
   score += hydration.score * 0.2;
   score -= conflicts.found.length * 15;
-  
+
   // Штрафы за сушащие компоненты (alcohol, fragrance)
-  const hasAlcohol = ingredients.some(i => i.name.toLowerCase().includes('alcohol denat') || i.name.toLowerCase().includes('sd alcohol'));
-  const hasFragrance = ingredients.some(i => ['fragrance', 'parfum'].some(f => i.name.toLowerCase().includes(f)));
-  
+  const hasAlcohol = ingredients.some(
+    (i) =>
+      i.name.toLowerCase().includes('alcohol denat') || i.name.toLowerCase().includes('sd alcohol'),
+  );
+  const hasFragrance = ingredients.some((i) =>
+    ['fragrance', 'parfum'].some((f) => i.name.toLowerCase().includes(f)),
+  );
+
   if (hasAlcohol) score -= 20;
   if (hasFragrance) score -= 10;
-  
+
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
 function getSafetySummary(
   soothing: ReturnType<typeof analyzeSoothingAgents>,
   hydration: ReturnType<typeof analyzeHydration>,
-  conflicts: ReturnType<typeof analyzeConflicts>
+  conflicts: ReturnType<typeof analyzeConflicts>,
 ): string {
   const parts: string[] = [];
-  
+
   if (soothing.found.length > 0) {
     parts.push(`${soothing.found.length} успокаивающих агента`);
   }
-  
+
   if (hydration.hasHumectants) {
     parts.push(`увлажнение (${hydration.humectantsFound.slice(0, 2).join(', ')})`);
   }
-  
+
   if (hydration.hasOcclusives) {
     parts.push(`защита барьера (${hydration.occlusivesFound.slice(0, 2).join(', ')})`);
   }
@@ -987,15 +1156,15 @@ function getSafetySummary(
   if (conflicts.found.length > 0) {
     parts.push(`${conflicts.found.length} конфликтов`);
   }
-  
-  return parts.join(" | ") || "Стандартный профиль безопасности";
+
+  return parts.join(' | ') || 'Стандартный профиль безопасности';
 }
 
 function soothingAgentsText(count: number): string {
-  if (count === 0) return "Нет";
-  if (count === 1) return "1";
+  if (count === 0) return 'Нет';
+  if (count === 1) return '1';
   if (count < 5) return `${count}`;
-  return "Отличный набор:";
+  return 'Отличный набор:';
 }
 
 function calculateMaxFrequency(
@@ -1003,26 +1172,32 @@ function calculateMaxFrequency(
   profile: UserProfile,
   phAnalysis?: ReturnType<typeof analyzePH>,
 ): string {
-  const base = acidAnalysis.totalAcidConc === 'very_high' ? '1-2x неделю' :
-               acidAnalysis.totalAcidConc === 'high' ? '2-3x неделю' :
-               acidAnalysis.totalAcidConc === 'medium' ? '3-4x неделю' :
-               'ежедневно';
+  const base =
+    acidAnalysis.totalAcidConc === 'very_high'
+      ? '1-2x неделю'
+      : acidAnalysis.totalAcidConc === 'high'
+        ? '2-3x неделю'
+        : acidAnalysis.totalAcidConc === 'medium'
+          ? '3-4x неделю'
+          : 'ежедневно';
 
   if (phAnalysis?.irritationRisk) {
     return profile.skinType === 'sensitive' ? '1x в 7-10 дней' : '1-2x неделю с короткого контакта';
   }
 
   if (phAnalysis?.effectivenessRisk && acidAnalysis.totalAcidConc !== 'low') {
-    return profile.skinType === 'sensitive' ? '2-3x неделю как мягкий эксфолиант' : '3-4x неделю как мягкий эксфолиант';
+    return profile.skinType === 'sensitive'
+      ? '2-3x неделю как мягкий эксфолиант'
+      : '3-4x неделю как мягкий эксфолиант';
   }
-  
+
   // Корректировка по типу кожи
   if (profile.skinType === 'sensitive') {
     if (acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high') {
       return '1x неделю';
     }
   }
-  
+
   return base;
 }
 
@@ -1041,91 +1216,95 @@ function collectExfoliantRedFlags(
   profile: UserProfile,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
-  
+
   // Нет эксфолианта вообще
   if (!exfoliantType.isChemical && !exfoliantType.isPhysical && !exfoliantType.isEnzyme) {
     flags.push({
-      id: "no_exfoliant",
-      severity: "critical",
-      message: "Не обнаружены эксфолиирующие компоненты",
-      recommendation: "Это не эксфолиант. Для эффекта добавьте AHA/BHA/PHA или энзимы.",
+      id: 'no_exfoliant',
+      severity: 'critical',
+      message: 'Не обнаружены эксфолиирующие компоненты',
+      recommendation: 'Это не эксфолиант. Для эффекта добавьте AHA/BHA/PHA или энзимы.',
     });
     return flags;
   }
-  
+
   // pH слишком высокий
   if (phAnalysis.effectivenessRisk && phAnalysis.estimatedPh) {
     flags.push({
-      id: "high_ph",
-      severity: "warning",
+      id: 'high_ph',
+      severity: 'warning',
       message: `pH ${phAnalysis.estimatedPh} выше рабочего диапазона для выраженной эксфолиации`,
-      recommendation: phAnalysis.alkalineAdjusters.length > 0
-        ? `Формула выглядит пере-нейтрализованной (${formatIngredientList(phAnalysis.alkalineAdjusters)}). Ожидайте более мягкий эффект и не переоценивайте силу кислот.`
-        : "Кислоты при таком pH могут работать мягче ожидаемого. Считайте средство мягким эксфолиантом, а не агрессивным пилингом.",
+      recommendation:
+        phAnalysis.alkalineAdjusters.length > 0
+          ? `Формула выглядит пере-нейтрализованной (${formatIngredientList(phAnalysis.alkalineAdjusters)}). Ожидайте более мягкий эффект и не переоценивайте силу кислот.`
+          : 'Кислоты при таком pH могут работать мягче ожидаемого. Считайте средство мягким эксфолиантом, а не агрессивным пилингом.',
     });
   }
-  
+
   // pH слишком низкий
   if (phAnalysis.irritationRisk && phAnalysis.estimatedPh) {
     flags.push({
-      id: "low_ph",
-      severity: "warning",
+      id: 'low_ph',
+      severity: 'warning',
       message: `pH ${phAnalysis.estimatedPh} очень низкий`,
-      recommendation: profile.skinType === 'sensitive'
-        ? "Риск раздражения высокий. Начните с короткого контакта 3-5 минут и редкого введения."
-        : "Риск раздражения повышен. Начните с короткого контакта 5-10 минут и оценивайте переносимость.",
+      recommendation:
+        profile.skinType === 'sensitive'
+          ? 'Риск раздражения высокий. Начните с короткого контакта 3-5 минут и редкого введения.'
+          : 'Риск раздражения повышен. Начните с короткого контакта 5-10 минут и оценивайте переносимость.',
     });
   }
-  
+
   // Много кислот без успокаивающих
   if (acidAnalysis.found.length >= 3) {
     if (soothingAnalysis.score < 60) {
       flags.push({
-        id: "many_acids_no_soothing",
-        severity: "warning",
+        id: 'many_acids_no_soothing',
+        severity: 'warning',
         message: `${acidAnalysis.found.length} кислот при ограниченной системе успокоения`,
-        recommendation: "Компенсируйте формулу отдельным soothing/barrier уходом и не комбинируйте с другими агрессивными активами в один вечер.",
+        recommendation:
+          'Компенсируйте формулу отдельным soothing/barrier уходом и не комбинируйте с другими агрессивными активами в один вечер.',
       });
     }
   }
-  
+
   // Конфликты
   if (conflicts.found.length > 0) {
-    const critical = conflicts.found.filter(c => 
-      c.name.includes('tretinoin') || c.name.includes('benzoyl')
+    const critical = conflicts.found.filter(
+      (c) => c.name.includes('tretinoin') || c.name.includes('benzoyl'),
     );
-    
+
     if (critical.length > 0) {
       flags.push({
-        id: "critical_conflict",
-        severity: "critical",
+        id: 'critical_conflict',
+        severity: 'critical',
         message: `Критический конфликт: ${critical[0].name}`,
-        recommendation: "НЕ используйте вместе. Чередуйте: кислоты вечером, ретиноиды через день.",
+        recommendation: 'НЕ используйте вместе. Чередуйте: кислоты вечером, ретиноиды через день.',
       });
     }
   }
-  
+
   // Фотосенсибилизаторы
   if (photosensCheck.hasPhotosensitizers && exfoliantType.isChemical) {
     flags.push({
-      id: "photosensitizer",
-      severity: "warning",
+      id: 'photosensitizer',
+      severity: 'warning',
       message: `Фотосенсибилизаторы: ${photosensCheck.found.slice(0, 2).join(', ')}`,
-      recommendation: "Только вечернее использование + SPF 50+ обязательно!",
+      recommendation: 'Только вечернее использование + SPF 50+ обязательно!',
     });
   }
-  
+
   // BHA + беременность
-  const hasBha = acidAnalysis.found.some(a => a.type === 'BHA');
+  const hasBha = acidAnalysis.found.some((a) => a.type === 'BHA');
   if (hasBha && profile.pregnancy) {
     flags.push({
-      id: "bha_pregnancy",
-      severity: "warning",
-      message: "Салициловая кислота (BHA) при беременности",
-      recommendation: "Консультируйтесь с врачом. В leave-on продуктах >2% может быть не рекомендована.",
+      id: 'bha_pregnancy',
+      severity: 'warning',
+      message: 'Салициловая кислота (BHA) при беременности',
+      recommendation:
+        'Консультируйтесь с врачом. В leave-on продуктах >2% может быть не рекомендована.',
     });
   }
-  
+
   return flags;
 }
 
@@ -1140,57 +1319,68 @@ function generateExfoliantVerdict(
   soothingAnalysis: ReturnType<typeof analyzeSoothingAgents>,
   hydrationAnalysis: ReturnType<typeof analyzeHydration>,
   conflicts: ReturnType<typeof analyzeConflicts>,
-): DetailedProductAnalysis["verdict"] {
+): DetailedProductAnalysis['verdict'] {
   let category: string;
   let oneLiner: string;
-  
+
   // Определяем категорию
   if (exfoliantType.isPhysical) {
-    category = "Механический эксфолиант";
-    oneLiner = "Физическое отшелушивание без evidence-подтвержденного кислотного ядра";
+    category = 'Механический эксфолиант';
+    oneLiner = 'Физическое отшелушивание без evidence-подтвержденного кислотного ядра';
   } else if (exfoliantType.isEnzyme) {
-    category = "Энзимный эксфолиант";
-    oneLiner = soothingAnalysis.score >= 70
-      ? "Мягкий энзимный эксфолиант с хорошей опорой по переносимости"
-      : "Мягкий энзимный эксфолиант, но система поддержки выглядит базовой";
+    category = 'Энзимный эксфолиант';
+    oneLiner =
+      soothingAnalysis.score >= 70
+        ? 'Мягкий энзимный эксфолиант с хорошей опорой по переносимости'
+        : 'Мягкий энзимный эксфолиант, но система поддержки выглядит базовой';
   } else if (exfoliantType.primary === 'PHA') {
-    category = "PHA эксфолиант";
-    oneLiner = soothingAnalysis.score >= 65
-      ? "Мягкое обновление для чувствительной кожи с хорошим буфером"
-      : "PHA-обновление выглядит мягким, но защита от раздражения умеренная";
+    category = 'PHA эксфолиант';
+    oneLiner =
+      soothingAnalysis.score >= 65
+        ? 'Мягкое обновление для чувствительной кожи с хорошим буфером'
+        : 'PHA-обновление выглядит мягким, но защита от раздражения умеренная';
   } else if (exfoliantType.primary === 'BHA') {
-    category = "BHA эксфолиант";
-    oneLiner = acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high'
-      ? "BHA-средство с выраженным pore-care сигналом"
-      : "BHA-средство для пор и воспалений, но интенсивность выглядит умеренной";
+    category = 'BHA эксфолиант';
+    oneLiner =
+      acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high'
+        ? 'BHA-средство с выраженным pore-care сигналом'
+        : 'BHA-средство для пор и воспалений, но интенсивность выглядит умеренной';
   } else if (exfoliantType.primary === 'AHA') {
     const strength = acidAnalysis.strongestAcid?.strength;
-    category = strength === 'strong' ? "AHA эксфолиант (сильный)" :
-               strength === 'gentle' ? "AHA эксфолиант (мягкий)" :
-               "AHA эксфолиант";
-    oneLiner = acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high'
-      ? "AHA-обновление выглядит активным и заметным по силе"
-      : "AHA-обновление выглядит рабочим, но без признаков высокой интенсивности";
+    category =
+      strength === 'strong'
+        ? 'AHA эксфолиант (сильный)'
+        : strength === 'gentle'
+          ? 'AHA эксфолиант (мягкий)'
+          : 'AHA эксфолиант';
+    oneLiner =
+      acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high'
+        ? 'AHA-обновление выглядит активным и заметным по силе'
+        : 'AHA-обновление выглядит рабочим, но без признаков высокой интенсивности';
   } else {
-    category = "Комбинированный эксфолиант";
-    oneLiner = conflicts.found.length > 0
-      ? "Смешанный эксфолиант с активной, но не идеально собранной архитектурой"
-      : "Смешанный эксфолиант с многослойным обновляющим профилем";
+    category = 'Комбинированный эксфолиант';
+    oneLiner =
+      conflicts.found.length > 0
+        ? 'Смешанный эксфолиант с активной, но не идеально собранной архитектурой'
+        : 'Смешанный эксфолиант с многослойным обновляющим профилем';
   }
-  
+
   const parts = createFaceVerdictList()
     .addWhen(
       acidAnalysis.found.length > 0,
       `Содержит ${acidAnalysis.found.length} кислот(ы), а общий кислотный слой выглядит как ${acidAnalysis.totalAcidConc.replace('_', ' ')} по интенсивности.`,
     )
-    .addWhen(phAnalysis.isOptimal, "pH выглядит близким к рабочему диапазону для эффективности кислот.")
+    .addWhen(
+      phAnalysis.isOptimal,
+      'pH выглядит близким к рабочему диапазону для эффективности кислот.',
+    )
     .addWhen(
       !phAnalysis.isOptimal && !!phAnalysis.estimatedPh,
       `pH ${phAnalysis.estimatedPh} — ${phAnalysis.estimatedPh && phAnalysis.estimatedPh > 4.0 ? 'эффективность может быть снижена' : 'риск раздражения'}.`,
     )
     .addWhen(
       !phAnalysis.isOptimal && !phAnalysis.estimatedPh && phAnalysis.inferredFromFormula,
-      "По формуле pH остается оценен с низкой уверенностью, поэтому часть прогноза по силе эксфолиации остается осторожной.",
+      'По формуле pH остается оценен с низкой уверенностью, поэтому часть прогноза по силе эксфолиации остается осторожной.',
     )
     .addWhen(
       soothingAnalysis.found.length > 0,
@@ -1198,7 +1388,7 @@ function generateExfoliantVerdict(
     )
     .addWhen(
       soothingAnalysis.found.length === 0,
-      "Выраженной успокаивающей опоры почти не видно, поэтому формула может ощущаться жестче.",
+      'Выраженной успокаивающей опоры почти не видно, поэтому формула может ощущаться жестче.',
     )
     .addWhen(
       hydrationAnalysis.hasHumectants || hydrationAnalysis.hasOcclusives,
@@ -1210,26 +1400,26 @@ function generateExfoliantVerdict(
     );
   const bestFor = createFaceVerdictList(
     exfoliantType.primary === 'BHA'
-      ? "Жирная кожа, черные точки, акне"
+      ? 'Жирная кожа, черные точки, акне'
       : exfoliantType.primary === 'AHA'
-        ? "Сухая/нормальная кожа, тусклость"
+        ? 'Сухая/нормальная кожа, тусклость'
         : exfoliantType.primary === 'PHA'
-          ? "Чувствительная кожа, розацеа"
-          : "Все типы кожи",
-    "Неровная текстура",
-    "Тусклый цвет лица",
+          ? 'Чувствительная кожа, розацеа'
+          : 'Все типы кожи',
+    'Неровная текстура',
+    'Тусклый цвет лица',
   );
-  const avoidIf = createFaceVerdictList(
-    "Открытые раны, экзема",
-    "Активное солнечное ожог",
-  )
-    .addWhen(exfoliantType.primary === 'BHA', "Аллергия на аспирин")
-    .addWhen(!!phAnalysis.estimatedPh && phAnalysis.estimatedPh < 3.2, "Очень чувствительная кожа (низкий pH)");
+  const avoidIf = createFaceVerdictList('Открытые раны, экзема', 'Активное солнечное ожог')
+    .addWhen(exfoliantType.primary === 'BHA', 'Аллергия на аспирин')
+    .addWhen(
+      !!phAnalysis.estimatedPh && phAnalysis.estimatedPh < 3.2,
+      'Очень чувствительная кожа (низкий pH)',
+    );
 
   return buildFaceVerdict({
     scenario: { category, oneLiner },
     parts: parts.toArray(),
-    fallbackDetailedExplanation: "Эксфолиант для обновления кожи.",
+    fallbackDetailedExplanation: 'Эксфолиант для обновления кожи.',
     bestFor: bestFor.toArray(),
     avoidIf: avoidIf.toArray(),
   });
@@ -1246,68 +1436,71 @@ function generateExfoliantRecommendations(
   soothingAnalysis: ReturnType<typeof analyzeSoothingAgents>,
   hydrationAnalysis: ReturnType<typeof analyzeHydration>,
   conflicts: ReturnType<typeof analyzeConflicts>,
-  profile: UserProfile
+  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
-  
+
   // Базовые рекомендации
-  recs.push("Используйте преимущественно на ночь — кислоты повышают фоточувствительность");
-  recs.push("Обязательно SPF 30+ на следующее утро");
-  
+  recs.push('Используйте преимущественно на ночь — кислоты повышают фоточувствительность');
+  recs.push('Обязательно SPF 30+ на следующее утро');
+
   // Частота
   const frequency = calculateMaxFrequency(acidAnalysis, profile, phAnalysis);
   recs.push(`Частота: ${frequency}`);
-  
+
   // Время контакта
   if (phAnalysis.useMode === 'short_contact') {
-    recs.push("Стартуйте с короткого контакта 5-10 минут, затем оценивайте жжение и сухость");
+    recs.push('Стартуйте с короткого контакта 5-10 минут, затем оценивайте жжение и сухость');
   } else if (phAnalysis.useMode === 'gentle_leave_on') {
-    recs.push("Не ждите агрессивной силы: средство логичнее использовать как мягкий leave-on эксфолиант");
+    recs.push(
+      'Не ждите агрессивной силы: средство логичнее использовать как мягкий leave-on эксфолиант',
+    );
   } else if (acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high') {
-    recs.push("Начните с 10-15 минут или через вечер, прежде чем переходить к более частому использованию");
+    recs.push(
+      'Начните с 10-15 минут или через вечер, прежде чем переходить к более частому использованию',
+    );
   } else if (!exfoliantType.isPhysical) {
-    recs.push("Если формат средства позволяет, можно оставлять на ночь; при чувствительности ограничьте контакт до 15-20 минут");
+    recs.push(
+      'Если формат средства позволяет, можно оставлять на ночь; при чувствительности ограничьте контакт до 15-20 минут',
+    );
   }
-  
+
   // Увлажнение
   recs.push(
     soothingAnalysis.score < 60 || hydrationAnalysis.score < 55
-      ? "После эксфолианта обязательно закройте уход успокаивающим кремом или barrier-средством"
-      : "После эксфолианта завершайте уход увлажняющим или barrier-кремом",
+      ? 'После эксфолианта обязательно закройте уход успокаивающим кремом или barrier-средством'
+      : 'После эксфолианта завершайте уход увлажняющим или barrier-кремом',
   );
-  
+
   // Конфликты
   if (conflicts.found.length > 0) {
-    const criticalConflicts = conflicts.found.filter(c => 
-      c.name.includes('retinol') || c.name.includes('tretinoin')
+    const criticalConflicts = conflicts.found.filter(
+      (c) => c.name.includes('retinol') || c.name.includes('tretinoin'),
     );
     if (criticalConflicts.length > 0) {
-      recs.push(`Не используйте с ${criticalConflicts.map(c => c.name).join(', ')} — чередуйте вечерами`);
+      recs.push(
+        `Не используйте с ${criticalConflicts.map((c) => c.name).join(', ')} — чередуйте вечерами`,
+      );
     }
   }
-  
+
   // Для чувствительной кожи
   if (profile.skinType === 'sensitive') {
     recs.push(
       phAnalysis.irritationRisk
-        ? "Для чувствительной кожи не смешивайте с другими активами в этот вечер и вводите средство максимально постепенно"
-        : "Для чувствительной кожи начинайте с редкого применения и не сочетайте в один вечер с ретиноидами и сильными кислотами",
+        ? 'Для чувствительной кожи не смешивайте с другими активами в этот вечер и вводите средство максимально постепенно'
+        : 'Для чувствительной кожи начинайте с редкого применения и не сочетайте в один вечер с ретиноидами и сильными кислотами',
     );
   }
 
   if (phAnalysis.effectivenessRisk) {
-    recs.push("Если нужен выраженный пилинг-эффект, ориентируйтесь на более кислую формулу или подтвержденный pH бренда");
+    recs.push(
+      'Если нужен выраженный пилинг-эффект, ориентируйтесь на более кислую формулу или подтвержденный pH бренда',
+    );
   }
-  
+
   return recs;
 }
 
 // Экспорты для использования в других анализаторах
-export {
-  AHA_ACIDS,
-  BHA_ACIDS,
-  PHA_ACIDS,
-  ENZYMES,
-  CONFLICTING_ACTIVES,
-  SOOTHING_AGENTS,
-};
+export { AHA_ACIDS, BHA_ACIDS, PHA_ACIDS, ENZYMES, CONFLICTING_ACTIVES, SOOTHING_AGENTS };

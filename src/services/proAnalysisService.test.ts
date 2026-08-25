@@ -177,7 +177,11 @@ vi.mock('./cosingResolver', () => ({
     ]),
 }));
 
-import { analyzeConcentration, analyzeSynergiesConflicts, getProAnalysis } from './proAnalysisService';
+import {
+  analyzeConcentration,
+  analyzeSynergiesConflicts,
+  getProAnalysis,
+} from './proAnalysisService';
 
 function makeDbEntry(name: string, overrides: Partial<IngredientDBEntry> = {}): IngredientDBEntry {
   return {
@@ -239,16 +243,26 @@ describe('proAnalysisService', () => {
     ]);
 
     const ingredients: Ingredient[] = [
-      { name: 'Panthenol', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false },
-      { name: 'Allantoin', position: 1, rating: 'good', functions: [], concentration: '', isMarketing: false },
+      {
+        name: 'Panthenol',
+        position: 0,
+        rating: 'good',
+        functions: [],
+        concentration: '',
+        isMarketing: false,
+      },
+      {
+        name: 'Allantoin',
+        position: 1,
+        rating: 'good',
+        functions: [],
+        concentration: '',
+        isMarketing: false,
+      },
     ];
     const analysis = makeAnalysis({ ingredients });
 
-    const result = analyzeSynergiesConflicts(
-      analysis,
-      ingredients,
-      db,
-    );
+    const result = analyzeSynergiesConflicts(analysis, ingredients, db);
 
     expect(result).toHaveLength(1);
     expect(result[0].type).toBe('synergy');
@@ -258,8 +272,22 @@ describe('proAnalysisService', () => {
   it('uses structured concentrationAnalysis and drops insufficient-data noise', () => {
     const analysis = makeAnalysis({
       ingredients: [
-        { name: 'Water', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false },
-        { name: 'Panthenol', position: 4, rating: 'good', functions: [], concentration: '', isMarketing: false },
+        {
+          name: 'Water',
+          position: 0,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
+        {
+          name: 'Panthenol',
+          position: 4,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [],
@@ -304,7 +332,14 @@ describe('proAnalysisService', () => {
   it('builds active profiles from structured evidence for PRO output', () => {
     const analysis = makeAnalysis({
       ingredients: [
-        { name: 'Panthenol', position: 1, rating: 'good', functions: [], concentration: '', isMarketing: false },
+        {
+          name: 'Panthenol',
+          position: 1,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [],
@@ -336,7 +371,14 @@ describe('proAnalysisService', () => {
     const analysis = makeAnalysis({
       productType: 'serum',
       ingredients: [
-        { name: 'Oligopeptide-32', position: 12, rating: 'good', functions: [], concentration: '', isMarketing: false },
+        {
+          name: 'Oligopeptide-32',
+          position: 12,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [],
@@ -390,7 +432,14 @@ describe('proAnalysisService', () => {
   it('keeps legacy concentrationAnalysis compatible by reconstructing active signals', () => {
     const analysis = makeAnalysis({
       ingredients: [
-        { name: 'Panthenol', position: 1, rating: 'good', functions: [], concentration: '', isMarketing: false },
+        {
+          name: 'Panthenol',
+          position: 1,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [],
@@ -419,7 +468,14 @@ describe('proAnalysisService', () => {
   it('adds concentration-aware explanation fields for PRO concentration cards', () => {
     const analysis = makeAnalysis({
       ingredients: [
-        { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+        {
+          name: 'Niacinamide',
+          position: 1,
+          rating: 'good',
+          functions: [],
+          concentration: '5%',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [
@@ -461,7 +517,14 @@ describe('proAnalysisService', () => {
   it('uses ingredient-specific expert copy for niacinamide based on working range', () => {
     const analysis = makeAnalysis({
       ingredients: [
-        { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
+        {
+          name: 'Niacinamide',
+          position: 1,
+          rating: 'good',
+          functions: [],
+          concentration: '5%',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [
@@ -492,10 +555,13 @@ describe('proAnalysisService', () => {
     });
 
     const db = new Map<string, IngredientDBEntry>([
-      ['niacinamide', makeDbEntry('Niacinamide', {
-        functions: ['brightening', 'barrier_repair', 'sebum_control'],
-        minEffectivePct: 2,
-      })],
+      [
+        'niacinamide',
+        makeDbEntry('Niacinamide', {
+          functions: ['brightening', 'barrier_repair', 'sebum_control'],
+          minEffectivePct: 2,
+        }),
+      ],
     ]);
 
     const result = analyzeConcentration(analysis, db);
@@ -506,9 +572,30 @@ describe('proAnalysisService', () => {
     const analysis = makeAnalysis({
       productType: 'serum',
       ingredients: [
-        { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
-        { name: 'Copper Tripeptide-1', position: 8, rating: 'good', functions: [], concentration: '', isMarketing: false },
-        { name: 'Plant Extract', position: 12, rating: 'good', functions: [], concentration: '', isMarketing: false },
+        {
+          name: 'Niacinamide',
+          position: 1,
+          rating: 'good',
+          functions: [],
+          concentration: '5%',
+          isMarketing: false,
+        },
+        {
+          name: 'Copper Tripeptide-1',
+          position: 8,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
+        {
+          name: 'Plant Extract',
+          position: 12,
+          rating: 'good',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [],
@@ -588,7 +675,8 @@ describe('proAnalysisService', () => {
           coverageScore: 68,
           coverageLabel: 'moderate',
           gaps: ['Слабых и следовых сигналов пока больше, чем хорошо подтвержденных активов.'],
-          summary: 'Активная часть формулы выглядит осмысленной, но часть сигналов остается ограниченно подтвержденной.',
+          summary:
+            'Активная часть формулы выглядит осмысленной, но часть сигналов остается ограниченно подтвержденной.',
         },
         confidenceScore: 0.82,
       },
@@ -599,7 +687,9 @@ describe('proAnalysisService', () => {
     expect(result.activeCoverage?.coverageLabel).toBe('moderate');
     expect(result.weakSignals).toHaveLength(2);
     expect(result.weakSignals[0].ingredient).toBe('Copper Tripeptide-1');
-    expect(result.formulaQuality.find((item) => item.category === 'active_backbone')?.comment).toMatch(/актив|ядро|сигнал/i);
+    expect(
+      result.formulaQuality.find((item) => item.category === 'active_backbone')?.comment,
+    ).toMatch(/актив|ядро|сигнал/i);
     expect(result.formulaQuality.map((item) => item.category)).toEqual([
       'active_backbone',
       'support_system',
@@ -612,9 +702,30 @@ describe('proAnalysisService', () => {
     const analysis = makeAnalysis({
       productType: 'serum',
       ingredients: [
-        { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '5%', isMarketing: false },
-        { name: 'Panthenol', position: 2, rating: 'good', functions: [], concentration: '2%', isMarketing: false },
-        { name: 'Alcohol Denat.', position: 3, rating: 'warning', functions: [], concentration: '', isMarketing: false },
+        {
+          name: 'Niacinamide',
+          position: 1,
+          rating: 'good',
+          functions: [],
+          concentration: '5%',
+          isMarketing: false,
+        },
+        {
+          name: 'Panthenol',
+          position: 2,
+          rating: 'good',
+          functions: [],
+          concentration: '2%',
+          isMarketing: false,
+        },
+        {
+          name: 'Alcohol Denat.',
+          position: 3,
+          rating: 'warning',
+          functions: [],
+          concentration: '',
+          isMarketing: false,
+        },
       ],
       concentrationAnalysis: {
         detected: [],

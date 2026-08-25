@@ -42,7 +42,7 @@ describe('DewPointCard', () => {
           recommendations: [],
           source: 'api',
         }}
-      />
+      />,
     );
     expect(container.firstChild).toBeNull();
   });
@@ -60,7 +60,7 @@ describe('DewPointCard', () => {
           recommendations: ['Use moisturizer'],
           source: 'api',
         }}
-      />
+      />,
     );
     expect(screen.getByText('21°C')).toBeTruthy();
     expect(screen.getByText('50%')).toBeTruthy();

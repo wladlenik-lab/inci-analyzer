@@ -12,22 +12,26 @@ vi.mock('../store', () => ({
     cosmeticBag: [],
     isAuthenticated: true,
     addToast: vi.fn(),
+    scenarios: [],
+    activeScenarioId: null,
   })),
 }));
 vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('../services', () => ({
-  askSpiritAssistant: vi.fn(async (
-    _q: string,
-    _p: any,
-    _h: any,
-    _cb?: any,
-    _sn?: any,
-    _ra?: any,
-    onChunk?: (t: string) => void,
-  ) => {
-    onChunk?.('\u041e\u0442\u0432\u0435\u0442');
-    return { answer: '\u041e\u0442\u0432\u0435\u0442', cached: false, source: 'fallback' };
-  }),
+  askSpiritAssistant: vi.fn(
+    async (
+      _q: string,
+      _p: any,
+      _h: any,
+      _cb?: any,
+      _sn?: any,
+      _ra?: any,
+      onChunk?: (t: string) => void,
+    ) => {
+      onChunk?.('\u041e\u0442\u0432\u0435\u0442');
+      return { answer: '\u041e\u0442\u0432\u0435\u0442', cached: false, source: 'fallback' };
+    },
+  ),
 }));
 
 // Mock child components that have their own complex dependencies
@@ -36,7 +40,10 @@ vi.mock('../components/auth/GuestPrompt', () => ({
 }));
 
 // Motion
-const MotionTag: any = (tag: string) => ({ children, ...rest }: any) => React.createElement(tag, rest, children);
+const MotionTag: any =
+  (tag: string) =>
+  ({ children, ...rest }: any) =>
+    React.createElement(tag, rest, children);
 vi.mock('framer-motion', () => ({
   motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) }),
   AnimatePresence: ({ children }: any) => <>{children}</>,
@@ -47,6 +54,8 @@ const mockedAskSpiritAssistant = vi.mocked(askSpiritAssistant);
 describe('ProgressScreen', () => {
   beforeEach(() => {
     mockedAskSpiritAssistant.mockClear();
+    // Чат теперь персистится в localStorage — изолируем тесты друг от друга.
+    localStorage.clear();
     // scrollTo is used by ProgressScreen viewport ref but not available in jsdom
     if (!HTMLDivElement.prototype.scrollTo) {
       HTMLDivElement.prototype.scrollTo = vi.fn() as any;
@@ -57,7 +66,7 @@ describe('ProgressScreen', () => {
     render(
       <MemoryRouter>
         <ProgressScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     // Diary tab is removed
     expect(screen.queryByText('expert.diaryTab')).toBeNull();
@@ -69,14 +78,14 @@ describe('ProgressScreen', () => {
     render(
       <MemoryRouter>
         <ProgressScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Open chat
     fireEvent.click(screen.getByText('expert.openChat'));
 
-    // Use quick prompt to trigger sendQuestion (it calls setTimeout(sendQuestion, 100))
-    const quickPrompt = screen.getByText(/Ниацинамид/);
+    // Use quick prompt card to trigger sendQuestion (it calls setTimeout(sendQuestion, 120))
+    const quickPrompt = screen.getByText(/capParseExample/);
     fireEvent.click(quickPrompt);
 
     await waitFor(() => {
@@ -88,12 +97,12 @@ describe('ProgressScreen', () => {
     render(
       <MemoryRouter>
         <ProgressScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
     fireEvent.click(screen.getByText('expert.openChat'));
 
-    // Use quick prompt to trigger sendQuestion
-    const quickPrompt = screen.getByText(/Ниацинамид/);
+    // Use quick prompt card to trigger sendQuestion
+    const quickPrompt = screen.getByText(/capParseExample/);
     fireEvent.click(quickPrompt);
 
     await waitFor(() => expect(mockedAskSpiritAssistant).toHaveBeenCalledTimes(1));
@@ -101,9 +110,9 @@ describe('ProgressScreen', () => {
     // Verify the first argument (question) passed to askSpiritAssistant
     expect(mockedAskSpiritAssistant).toHaveBeenCalled();
     const callArgs = mockedAskSpiritAssistant.mock.calls[0];
-    expect(callArgs[0]).toBe('\u041d\u0438\u0430\u0446\u0438\u043d\u0430\u043c\u0438\u0434 \u2014 \u0447\u0442\u043e \u044d\u0442\u043e?');
-    expect(callArgs[1]).toEqual(expect.any(Object));  // profile
-    expect(Array.isArray(callArgs[2])).toBe(true);     // history
+    expect(callArgs[0]).toBe('expert.capParseExample');
+    expect(callArgs[1]).toEqual(expect.any(Object)); // profile
+    expect(Array.isArray(callArgs[2])).toBe(true); // history
     expect(typeof callArgs[callArgs.length - 1]).toBe('function'); // onChunk callback
   });
 });

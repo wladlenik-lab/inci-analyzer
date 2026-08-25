@@ -50,7 +50,7 @@ describe('RequireAuth', () => {
         <RequireAuth>
           <div>Protected Content</div>
         </RequireAuth>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Protected Content')).toBeTruthy();
@@ -65,7 +65,7 @@ describe('RequireAuth', () => {
         <RequireAuth adminOnly>
           <div>Admin Content</div>
         </RequireAuth>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Admin Content')).toBeTruthy();
@@ -79,7 +79,7 @@ describe('RequireAuth', () => {
         <RequireAuth>
           <div data-testid="protected-content">Protected Content</div>
         </RequireAuth>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByTestId('protected-content')).toBeTruthy();
@@ -96,7 +96,7 @@ describe('RequireAuth', () => {
             <p>This is protected content</p>
           </div>
         </RequireAuth>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Protected Page')).toBeTruthy();
@@ -116,7 +116,7 @@ describe('GuestPrompt', () => {
     const { container } = render(
       <MemoryRouter>
         <GuestPrompt />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Should not render anything
@@ -127,62 +127,78 @@ describe('GuestPrompt', () => {
     render(
       <MemoryRouter>
         <GuestPrompt />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Войдите для синхронизации')).toBeTruthy();
-    expect(screen.getByText('Ваши данные хранятся локально. Авторизуйтесь, чтобы не потерять их.')).toBeTruthy();
+    expect(
+      screen.getByText('Ваши данные хранятся локально. Авторизуйтесь, чтобы не потерять их.'),
+    ).toBeTruthy();
   });
 
   it('shows context-specific content for history', () => {
     render(
       <MemoryRouter>
         <GuestPrompt context="history" />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Сохраняйте историю анализов')).toBeTruthy();
-    expect(screen.getByText('Ваши анализы хранятся локально на устройстве. Войдите, чтобы не потерять данные при смене телефона.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Ваши анализы хранятся локально на устройстве. Войдите, чтобы не потерять данные при смене телефона.',
+      ),
+    ).toBeTruthy();
   });
 
   it('shows context-specific content for cosmeticbag', () => {
     render(
       <MemoryRouter>
         <GuestPrompt context="cosmeticbag" />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Синхронизируйте косметичку')).toBeTruthy();
-    expect(screen.getByText('Ваша косметичка сохраняется здесь. Авторизуйтесь для доступа с любого устройства.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Ваша косметичка сохраняется здесь. Авторизуйтесь для доступа с любого устройства.',
+      ),
+    ).toBeTruthy();
   });
 
   it('shows context-specific content for diary', () => {
     render(
       <MemoryRouter>
         <GuestPrompt context="diary" />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Сохраняйте записи дневника')).toBeTruthy();
-    expect(screen.getByText('Записи о состоянии кожи хранятся локально. Войдите для облачного бэкапа.')).toBeTruthy();
+    expect(
+      screen.getByText('Записи о состоянии кожи хранятся локально. Войдите для облачного бэкапа.'),
+    ).toBeTruthy();
   });
 
   it('shows context-specific content for profile', () => {
     render(
       <MemoryRouter>
         <GuestPrompt context="profile" />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Войдите в аккаунт')).toBeTruthy();
-    expect(screen.getByText('Получите доступ ко всем функциям: синхронизация, Premium, персональные настройки.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Получите доступ ко всем функциям: синхронизация, Premium, персональные настройки.',
+      ),
+    ).toBeTruthy();
   });
 
   it('displays login and register buttons', () => {
     render(
       <MemoryRouter>
         <GuestPrompt />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Войти')).toBeTruthy();
@@ -195,7 +211,7 @@ describe('GuestPrompt', () => {
     render(
       <MemoryRouter>
         <GuestPrompt onDismiss={onDismiss} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Should have 3 buttons: login, register, dismiss
@@ -207,7 +223,7 @@ describe('GuestPrompt', () => {
     render(
       <MemoryRouter>
         <GuestPrompt dismissible={false} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Should only have login and register buttons
@@ -219,12 +235,14 @@ describe('GuestPrompt', () => {
     render(
       <MemoryRouter>
         <GuestPrompt />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Should have title, description, and buttons
     expect(screen.getByText('Войдите для синхронизации')).toBeTruthy();
-    expect(screen.getByText('Ваши данные хранятся локально. Авторизуйтесь, чтобы не потерять их.')).toBeTruthy();
+    expect(
+      screen.getByText('Ваши данные хранятся локально. Авторизуйтесь, чтобы не потерять их.'),
+    ).toBeTruthy();
     expect(screen.getByText('Войти')).toBeTruthy();
     expect(screen.getByText('Создать аккаунт')).toBeTruthy();
   });
@@ -233,7 +251,7 @@ describe('GuestPrompt', () => {
     render(
       <MemoryRouter>
         <GuestPrompt />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Should have clickable buttons
@@ -250,31 +268,31 @@ describe('GuestPrompt', () => {
     render(
       <MemoryRouter>
         <GuestPrompt onDismiss={onDismiss} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Find dismiss button (should be last button)
     const buttons = screen.getAllByRole('button');
     const dismissButton = buttons[buttons.length - 1];
-    
+
     fireEvent.click(dismissButton);
-    
+
     expect(onDismiss).toHaveBeenCalled();
   });
 
   it('renders with proper layout for all contexts', () => {
     const contexts = ['general', 'history', 'cosmeticbag', 'diary', 'profile'] as const;
-    
-    contexts.forEach(context => {
+
+    contexts.forEach((context) => {
       const { unmount } = render(
         <MemoryRouter>
           <GuestPrompt context={context} />
-        </MemoryRouter>
+        </MemoryRouter>,
       );
 
       // Should render content for each context
       expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
-      
+
       unmount();
     });
   });

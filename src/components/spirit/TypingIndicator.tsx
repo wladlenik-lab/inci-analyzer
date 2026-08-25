@@ -7,7 +7,7 @@ export const TypingIndicator: React.FC = () => {
       {[0, 1, 2].map((index) => (
         <motion.div
           key={index}
-          className="w-1.5 h-1.5 rounded-full bg-primary"
+          className="bg-primary h-1.5 w-1.5 rounded-full"
           animate={{
             scale: [1, 1.2, 1],
             opacity: [0.4, 1, 0.4],
@@ -16,7 +16,7 @@ export const TypingIndicator: React.FC = () => {
             duration: 0.6,
             repeat: Infinity,
             delay: index * 0.15,
-            ease: "easeInOut"
+            ease: 'easeInOut',
           }}
         />
       ))}

@@ -16,10 +16,10 @@ interface Props {
 export function LegalModal({ which, onClose, t }: Props) {
   if (!which) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end justify-center sm:items-center">
-      <div className="bg-surface w-full sm:w-[400px] h-[90vh] sm:h-[600px] rounded-t-2xl sm:rounded-2xl flex flex-col">
-        <div className="flex justify-between items-center p-4 border-b border-border-main shrink-0">
-          <h2 className="font-sans font-semibold text-[16px] text-text-primary">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center">
+      <div className="bg-surface flex h-[90vh] w-full flex-col rounded-t-2xl sm:h-150 sm:w-100 sm:rounded-2xl">
+        <div className="border-border-main flex shrink-0 items-center justify-between border-b p-4">
+          <h2 className="text-text-primary font-sans text-[16px] font-semibold">
             {which === 'privacy' ? t('profile.privacyPolicy') : t('profile.termsOfService')}
           </h2>
           <button onClick={onClose} className="p-2 active:opacity-50">
@@ -27,11 +27,8 @@ export function LegalModal({ which, onClose, t }: Props) {
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4">
-          <div className="font-sans text-[14px] text-[#333333] leading-[22px] whitespace-pre-line">
+          <div className="font-sans text-[14px] leading-5.5 whitespace-pre-line text-[#333333]">
             {which === 'privacy' ? PRIVACY_POLICY : TERMS_OF_SERVICE}
-          </div>
-          <div className="mt-8 pt-4 border-t border-border-light text-center">
-            <span className="font-sans text-[12px] text-text-tertiary">{t('profile.kbFooter').split('\n')[1]}</span>
           </div>
         </div>
       </div>

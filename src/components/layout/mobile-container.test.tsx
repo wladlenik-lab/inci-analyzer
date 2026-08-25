@@ -24,7 +24,7 @@ describe('MobileContainer', () => {
     render(
       <MobileContainer>
         <div data-testid="child">Content</div>
-      </MobileContainer>
+      </MobileContainer>,
     );
     expect(screen.getByTestId('child')).toBeTruthy();
   });
@@ -33,7 +33,7 @@ describe('MobileContainer', () => {
     const { container } = render(
       <MobileContainer>
         <div>Content</div>
-      </MobileContainer>
+      </MobileContainer>,
     );
     const div = container.querySelector('div');
     expect(div?.classList.contains('bg-background')).toBe(true);

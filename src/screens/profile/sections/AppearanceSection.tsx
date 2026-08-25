@@ -30,12 +30,14 @@ export function AppearanceSection({ profile, updateProfile, t }: Props) {
 
   return (
     <div className="mt-6">
-      <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
+      <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
         {t('profile.appearance')}
       </h3>
-      <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         <div className="px-4 py-3">
-          <div className="font-sans font-medium text-[15px] text-text-primary mb-2">{t('profile.theme')}</div>
+          <div className="text-text-primary mb-2 font-sans text-[15px] font-medium">
+            {t('profile.theme')}
+          </div>
           <div className="grid grid-cols-3 gap-2">
             {OPTIONS.map(({ value, labelKey, Icon }) => {
               const active = current === value;
@@ -44,16 +46,15 @@ export function AppearanceSection({ profile, updateProfile, t }: Props) {
                   key={value}
                   type="button"
                   onClick={() => {
-                    if (profile.haptics && navigator.vibrate) navigator.vibrate(10);
                     updateProfile({ theme: value });
                   }}
-                  className={`flex-1 flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
+                  className={`flex flex-1 flex-col items-center gap-2 rounded-xl border p-3 transition-all ${
                     active
                       ? 'bg-primary/10 border-primary text-primary'
                       : 'bg-surface border-border-main text-text-secondary'
                   }`}
                 >
-                  <div className="w-10 h-10 rounded-full bg-surface-secondary flex items-center justify-center">
+                  <div className="bg-surface-secondary flex h-10 w-10 items-center justify-center rounded-full">
                     <Icon size={20} />
                   </div>
                   <span className="text-[12px] font-medium">{t(labelKey)}</span>

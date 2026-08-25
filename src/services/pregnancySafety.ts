@@ -61,4 +61,3 @@ export function classifyProductPregnancySafety(
   }
   return { status: 'safe', unsafe, unknown };
 }
-

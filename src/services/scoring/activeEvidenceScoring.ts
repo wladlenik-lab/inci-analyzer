@@ -1,14 +1,14 @@
-import type { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import type { ConcentrationThresholdVerdict, KeyActiveConcentration } from "../../types";
+import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import type { ConcentrationThresholdVerdict, KeyActiveConcentration } from '../../types';
 import {
   isBeneficialFermentName,
   isCopperPeptideLikeName,
   isGrowthFactorLikeName,
   isLowDoseFermentName,
   isPeptideLikeName,
-} from "../ingredientSignalFamilies";
+} from '../ingredientSignalFamilies';
 
-export type ActiveEvidenceTier = "unsupported" | "low" | "medium" | "high";
+export type ActiveEvidenceTier = 'unsupported' | 'low' | 'medium' | 'high';
 
 export interface ActiveEvidenceScore {
   points: number;
@@ -26,18 +26,18 @@ function clamp(value: number, min: number, max: number): number {
 function hasPerformanceFunction(functions: string[]): boolean {
   return functions.some((fn) =>
     [
-      "anti_aging",
-      "brightening",
-      "anti_acne",
-      "exfoliation",
-      "cell_renewal",
-      "firming",
-      "wrinkle",
-      "collagen",
-      "pigment",
-      "depigment",
-      "sebum",
-      "anti_inflammatory",
+      'anti_aging',
+      'brightening',
+      'anti_acne',
+      'exfoliation',
+      'cell_renewal',
+      'firming',
+      'wrinkle',
+      'collagen',
+      'pigment',
+      'depigment',
+      'sebum',
+      'anti_inflammatory',
     ].some((marker) => fn.includes(marker)),
   );
 }
@@ -54,19 +54,17 @@ function looksLikeLowDoseByName(name: string): boolean {
     isPeptideLikeName(normalized) ||
     isLowDoseFermentName(normalized) ||
     [
-      "adenosine",
-      "madecassoside",
-      "asiaticoside",
-      "asiatic acid",
-      "madecassic acid",
-      "hydrolyzed sponge",
+      'adenosine',
+      'madecassoside',
+      'asiaticoside',
+      'asiatic acid',
+      'madecassic acid',
+      'hydrolyzed sponge',
     ].some((marker) => normalized.includes(marker))
   );
 }
 
-export function isLowDosePerformanceActive(
-  dbEntry: IngredientDBEntry | null | undefined,
-): boolean {
+export function isLowDosePerformanceActive(dbEntry: IngredientDBEntry | null | undefined): boolean {
   if (!dbEntry) return false;
 
   // Actives with a confirmed working threshold >= 0.5% follow the standard INCI curve.
@@ -79,7 +77,7 @@ export function isLowDosePerformanceActive(
     return true;
   }
 
-  if (dbEntry.category === "peptide") {
+  if (dbEntry.category === 'peptide') {
     return true;
   }
 
@@ -91,7 +89,7 @@ export function isLowDosePerformanceActive(
   const functions = normalizeFunctions(dbEntry.functions || []);
   if (dbEntry.minEffectivePct == null) {
     return functions.some((fn) =>
-      ["anti_aging", "firming", "wrinkle", "collagen", "cell_renewal"].includes(fn),
+      ['anti_aging', 'firming', 'wrinkle', 'collagen', 'cell_renewal'].includes(fn),
     );
   }
 
@@ -107,9 +105,9 @@ export function isPerformanceRelevantActive(
   const functions = normalizeFunctions(dbEntry.functions || []);
   return (
     dbEntry.minEffectivePct != null ||
-    dbEntry.category === "peptide" ||
-    dbEntry.category === "active" ||
-    dbEntry.category === "antioxidant" ||
+    dbEntry.category === 'peptide' ||
+    dbEntry.category === 'active' ||
+    dbEntry.category === 'antioxidant' ||
     isGrowthFactorLikeName(dbEntry.name) ||
     isBeneficialFermentName(dbEntry.name) ||
     hasPerformanceFunction(functions) ||
@@ -123,7 +121,7 @@ export function isFormulaBaseIngredient(
   name: string,
 ): boolean {
   const normalized = name.toLowerCase().trim();
-  if (normalized === "water" || normalized === "aqua" || normalized === "eau") {
+  if (normalized === 'water' || normalized === 'aqua' || normalized === 'eau') {
     return true;
   }
   if (/^aqua\b/.test(normalized)) return true;
@@ -132,7 +130,7 @@ export function isFormulaBaseIngredient(
 
   const entryName = dbEntry.name.toLowerCase().trim();
   if (
-    (entryName === "water" || entryName.startsWith("aqua")) &&
+    (entryName === 'water' || entryName.startsWith('aqua')) &&
     dbEntry.minEffectivePct == null &&
     !hasPerformanceFunction(normalizeFunctions(dbEntry.functions || []))
   ) {
@@ -155,21 +153,21 @@ function getPotencyMultiplier(dbEntry: IngredientDBEntry): number {
 }
 
 function getEvidenceWeight(item: KeyActiveConcentration): number {
-  if (item.source === "declared_by_brand") return 1;
-  if (item.confidence === "high") return 0.8;
-  if (item.confidence === "medium") return 0.65;
+  if (item.source === 'declared_by_brand') return 1;
+  if (item.confidence === 'high') return 0.8;
+  if (item.confidence === 'medium') return 0.65;
   return 0.45;
 }
 
 function getVerdictBasePoints(verdict: ConcentrationThresholdVerdict): number {
   switch (verdict) {
-    case "above_effective_threshold":
+    case 'above_effective_threshold':
       return 24;
-    case "possible_working_range":
+    case 'possible_working_range':
       return 18;
-    case "below_likely_threshold":
+    case 'below_likely_threshold':
       return 5;
-    case "insufficient_data":
+    case 'insufficient_data':
     default:
       return 4;
   }
@@ -182,11 +180,11 @@ export function scoreActiveEvidence(
   if (!dbEntry) {
     return {
       points: 6,
-      tier: "low",
+      tier: 'low',
       thresholdRatio: null,
       potencyMultiplier: 1,
       evidenceWeight: 0.4,
-      summary: "Актив найден, но нет подтвержденной записи в базе для строгой оценки.",
+      summary: 'Актив найден, но нет подтвержденной записи в базе для строгой оценки.',
     };
   }
 
@@ -194,52 +192,53 @@ export function scoreActiveEvidence(
   const potencyMultiplier = getPotencyMultiplier(dbEntry);
   const lowDoseActive = isLowDosePerformanceActive(dbEntry);
   const thresholdRatio =
-    item.minEffectivePct != null &&
-    item.minEffectivePct > 0 &&
-    item.estimatedPctValue != null
+    item.minEffectivePct != null && item.minEffectivePct > 0 && item.estimatedPctValue != null
       ? item.estimatedPctValue / item.minEffectivePct
       : null;
 
-  let points =
-    getVerdictBasePoints(item.verdict) * evidenceWeight * potencyMultiplier;
+  let points = getVerdictBasePoints(item.verdict) * evidenceWeight * potencyMultiplier;
 
-  if (item.verdict === "insufficient_data" && lowDoseActive) {
+  if (item.verdict === 'insufficient_data' && lowDoseActive) {
     const lowDoseBase =
-      item.source === "declared_by_brand"
+      item.source === 'declared_by_brand'
         ? 18
-        : item.confidence === "high"
+        : item.confidence === 'high'
           ? 14
-          : item.confidence === "medium"
+          : item.confidence === 'medium'
             ? 11
             : 7;
     points = Math.max(points, lowDoseBase);
   }
 
-  if (item.verdict === "possible_working_range" && thresholdRatio != null) {
+  if (item.verdict === 'possible_working_range' && thresholdRatio != null) {
     if (thresholdRatio >= 1) points += 4;
     else if (thresholdRatio >= 0.75) points += 2;
   }
 
-  if (item.verdict === "below_likely_threshold" && item.source !== "declared_by_brand") {
+  if (item.verdict === 'below_likely_threshold' && item.source !== 'declared_by_brand') {
     points -= 2;
   }
 
-  if (item.verdict === "insufficient_data" && item.source !== "declared_by_brand" && !lowDoseActive) {
+  if (
+    item.verdict === 'insufficient_data' &&
+    item.source !== 'declared_by_brand' &&
+    !lowDoseActive
+  ) {
     points -= 1;
   }
 
   points = clamp(Math.round(points), 0, 32);
 
-  let tier: ActiveEvidenceTier = "low";
-  if (points >= 24) tier = "high";
-  else if (points >= 15 || (lowDoseActive && points >= 10)) tier = "medium";
-  else if (points <= 4) tier = "unsupported";
+  let tier: ActiveEvidenceTier = 'low';
+  if (points >= 24) tier = 'high';
+  else if (points >= 15 || (lowDoseActive && points >= 10)) tier = 'medium';
+  else if (points <= 4) tier = 'unsupported';
 
   const thresholdSummary =
     thresholdRatio == null
       ? lowDoseActive
-        ? "Для этого low-dose актива точный рабочий порог не подтвержден в базе, поэтому оценка остается осторожной."
-        : "Порог из базы отсутствует или не удалось оценить относительную силу."
+        ? 'Для этого low-dose актива точный рабочий порог не подтвержден в базе, поэтому оценка остается осторожной.'
+        : 'Порог из базы отсутствует или не удалось оценить относительную силу.'
       : `Оценка относительно порога: ${thresholdRatio.toFixed(1)}x от minEffectivePct.`;
 
   return {

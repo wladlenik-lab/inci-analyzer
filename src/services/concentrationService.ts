@@ -7,7 +7,7 @@
  * 3. Для вывода об эффективности учитывается не только число, но и источник данных.
  */
 
-import { IngredientDBEntry } from "../data/ingredientsDatabase";
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import {
   ActiveCoverageSummary,
   ActiveEvidenceSignal,
@@ -18,11 +18,16 @@ import {
   Ingredient,
   KeyActiveConcentration,
   ParsedConcentration,
-} from "../types";
-import { extractConcentration, parseDeclaredConcentration } from "../utils/inciParser";
-import { isKnownUvFilter } from "./uvAnalysis";
-import { isFormulaBaseIngredient, isLowDosePerformanceActive, isPerformanceRelevantActive, scoreActiveEvidence } from "./scoring/activeEvidenceScoring";
-import { isSupportiveSignalCategory, scoreProductTypeRelevance } from "./productTypeRelevance";
+} from '../types';
+import { extractConcentration, parseDeclaredConcentration } from '../utils/inciParser';
+import { isKnownUvFilter } from './uvAnalysis';
+import {
+  isFormulaBaseIngredient,
+  isLowDosePerformanceActive,
+  isPerformanceRelevantActive,
+  scoreActiveEvidence,
+} from './scoring/activeEvidenceScoring';
+import { isSupportiveSignalCategory, scoreProductTypeRelevance } from './productTypeRelevance';
 
 export interface EstimatedConcentration {
   ingredient: string;
@@ -76,11 +81,25 @@ function isSignalCandidate(
   }
   if (!db) return false;
 
+  // v2: служебные категории не являются актив-сигналами, даже если база
+  // знает для них «порог» (порог загустителя — не порог эффективности).
+  const NON_SIGNAL_CATEGORIES = new Set([
+    'preservative',
+    'additive',
+    'other',
+    'emulsifier',
+    'fragrance',
+    'silicone',
+  ]);
+  if (NON_SIGNAL_CATEGORIES.has(db.category)) return false;
+
   if (db.minEffectivePct != null) return true;
   if (isKnownUvFilter(db.name) || isKnownUvFilter(estimation.ingredient)) return true;
   if (isPerformanceRelevantActive(db)) return true;
 
-  return isSupportiveSignalCategory(db) && estimation.position < 10;
+  // v2: поддержка засчитывается только при правдоподобной функциональной
+  // доле (оценка ≥0.5%), а не по голой позиции < 10.
+  return isSupportiveSignalCategory(db) && estimation.estimatedPct >= 0.5;
 }
 
 function buildFunctionalEvidenceScore(db: IngredientDBEntry | null | undefined): number {
@@ -89,8 +108,10 @@ function buildFunctionalEvidenceScore(db: IngredientDBEntry | null | undefined):
   const functions = normalizeFunctions(db.functions);
   if (db.minEffectivePct != null) return 1;
   if (isLowDosePerformanceActive(db)) return 0.92;
-  if (db.category === 'peptide' || db.category === 'active' || db.category === 'antioxidant') return 0.82;
-  if (db.category === 'soothing' || db.category === 'humectant' || db.category === 'moisturizer') return 0.65;
+  if (db.category === 'peptide' || db.category === 'active' || db.category === 'antioxidant')
+    return 0.82;
+  if (db.category === 'soothing' || db.category === 'humectant' || db.category === 'moisturizer')
+    return 0.65;
   if (functions.length >= 2) return 0.62;
   if (functions.length > 0) return 0.5;
   return 0.3;
@@ -117,16 +138,19 @@ function buildConcentrationEvidenceScore(
   source: EvidenceSource,
   confidence: ConfidenceLevel,
 ): number {
-  const confidenceWeight =
-    confidence === 'high' ? 1 : confidence === 'medium' ? 0.72 : 0.48;
+  const confidenceWeight = confidence === 'high' ? 1 : confidence === 'medium' ? 0.72 : 0.48;
 
   const base =
-    verdict === 'above_effective_threshold' ? 1 :
-    verdict === 'possible_working_range' ? 0.78 :
-    verdict === 'below_likely_threshold' ? 0.34 :
-    0.22;
+    verdict === 'above_effective_threshold'
+      ? 1
+      : verdict === 'possible_working_range'
+        ? 0.78
+        : verdict === 'below_likely_threshold'
+          ? 0.34
+          : 0.22;
 
-  const sourceWeight = source === 'declared_by_brand' ? 1 : source === 'inci_position_estimate' ? 0.82 : 0.55;
+  const sourceWeight =
+    source === 'declared_by_brand' ? 1 : source === 'inci_position_estimate' ? 0.82 : 0.55;
   return clamp(base * confidenceWeight * sourceWeight, 0, 1);
 }
 
@@ -140,11 +164,20 @@ function buildConfidenceComponentScore(
   return 0.42;
 }
 
-function buildSignalRole(overallEvidenceScore: number, verdict: ConcentrationThresholdVerdict): ActiveEvidenceSignal['role'] {
-  if (overallEvidenceScore >= 24 || verdict === 'above_effective_threshold') return 'core';
-  if (overallEvidenceScore >= 15 || verdict === 'possible_working_range') return 'supportive';
-  if (overallEvidenceScore >= 8) return 'weak';
-  return 'trace';
+function buildSignalRole(
+  overallEvidenceScore: number,
+  verdict: ConcentrationThresholdVerdict,
+  dbBacked = true,
+): ActiveEvidenceSignal['role'] {
+  let role: ActiveEvidenceSignal['role'];
+  if (overallEvidenceScore >= 24 || verdict === 'above_effective_threshold') role = 'core';
+  else if (overallEvidenceScore >= 15 || verdict === 'possible_working_range') role = 'supportive';
+  else if (overallEvidenceScore >= 8) role = 'weak';
+  else role = 'trace';
+  // v2: спекулятивные low-dose сигналы без DB-опоры не поднимаются выше weak,
+  // чтобы не раздувать coverage.
+  if (!dbBacked && (role === 'core' || role === 'supportive')) role = 'weak';
+  return role;
 }
 
 function buildWhyIncluded(
@@ -180,7 +213,11 @@ function buildWhyLimited(
   confidence: ConfidenceLevel,
 ): string | undefined {
   if (!db) return 'В базе нет надежной записи для строгой оценки роли компонента.';
-  if (verdict === 'insufficient_data' && db.minEffectivePct == null && !isLowDosePerformanceActive(db)) {
+  if (
+    verdict === 'insufficient_data' &&
+    db.minEffectivePct == null &&
+    !isLowDosePerformanceActive(db)
+  ) {
     return 'У компонента нет подтвержденного рабочего порога, поэтому сила сигнала ограничена.';
   }
   if (source !== 'declared_by_brand' && confidence === 'low') {
@@ -209,30 +246,45 @@ export function buildCoverageSummary(signals: ActiveEvidenceSignal[]): ActiveCov
 
   const recognizedActives = signals.length;
   const evidenceBackedActives = signals.filter((signal) => signal.dbBacked).length;
-  const workingRangeActives = signals.filter((signal) =>
-    signal.verdict === 'above_effective_threshold' || signal.verdict === 'possible_working_range',
+  const workingRangeActives = signals.filter(
+    (signal) =>
+      signal.verdict === 'above_effective_threshold' || signal.verdict === 'possible_working_range',
   ).length;
-  const supportiveActives = signals.filter((signal) => signal.role === 'core' || signal.role === 'supportive').length;
-  const supportedLowDoseActives = signals.filter((signal) =>
-    signal.lowDoseActive && (signal.role === 'core' || signal.role === 'supportive'),
+  const supportiveActives = signals.filter(
+    (signal) => signal.role === 'core' || signal.role === 'supportive',
   ).length;
-  const weakSignals = signals.filter((signal) =>
-    signal.role === 'trace' ||
-    (signal.role === 'weak' && signal.verdict !== 'possible_working_range') ||
-    (signal.verdict === 'below_likely_threshold' && signal.source !== 'declared_by_brand'),
+  const supportedLowDoseActives = signals.filter(
+    (signal) => signal.lowDoseActive && (signal.role === 'core' || signal.role === 'supportive'),
   ).length;
-  const sortedSignals = [...signals].sort((left, right) => right.overallEvidenceScore - left.overallEvidenceScore);
+  const weakSignals = signals.filter(
+    (signal) =>
+      signal.role === 'trace' ||
+      (signal.role === 'weak' && signal.verdict !== 'possible_working_range') ||
+      (signal.verdict === 'below_likely_threshold' && signal.source !== 'declared_by_brand'),
+  ).length;
+  const sortedSignals = [...signals].sort(
+    (left, right) => right.overallEvidenceScore - left.overallEvidenceScore,
+  );
   const topSignals = sortedSignals.slice(0, 4);
-  const avgEvidence = topSignals.reduce((sum, signal) => sum + signal.overallEvidenceScore, 0) / Math.max(1, topSignals.length);
-  const roleCoverage = clamp((signals.filter((signal) => signal.role === 'core').length * 1.2 + supportiveActives * 0.8 + weakSignals * 0.25) / 4, 0, 1);
+  const avgEvidence =
+    topSignals.reduce((sum, signal) => sum + signal.overallEvidenceScore, 0) /
+    Math.max(1, topSignals.length);
+  const roleCoverage = clamp(
+    (signals.filter((signal) => signal.role === 'core').length * 1.2 +
+      supportiveActives * 0.8 +
+      weakSignals * 0.25) /
+      4,
+    0,
+    1,
+  );
   const dbSupportRatio = evidenceBackedActives / Math.max(1, recognizedActives);
   const workingRangeRatio = workingRangeActives / Math.max(1, recognizedActives);
   let coverageScore = Math.round(
     clamp(
       (avgEvidence / 32) * 0.35 +
-      roleCoverage * 0.25 +
-      dbSupportRatio * 0.2 +
-      workingRangeRatio * 0.2,
+        roleCoverage * 0.25 +
+        dbSupportRatio * 0.2 +
+        workingRangeRatio * 0.2,
       0,
       1,
     ) * 100,
@@ -244,10 +296,13 @@ export function buildCoverageSummary(signals: ActiveEvidenceSignal[]): ActiveCov
     );
   }
   const coverageLabel =
-    coverageScore >= 75 ? 'strong' :
-    coverageScore >= 55 ? 'moderate' :
-    coverageScore >= 35 ? 'limited' :
-    'minimal';
+    coverageScore >= 75
+      ? 'strong'
+      : coverageScore >= 55
+        ? 'moderate'
+        : coverageScore >= 35
+          ? 'limited'
+          : 'minimal';
   const gaps: string[] = [];
 
   if (workingRangeActives === 0) {
@@ -264,14 +319,14 @@ export function buildCoverageSummary(signals: ActiveEvidenceSignal[]): ActiveCov
     workingRangeActives === 0 && supportedLowDoseActives >= 2
       ? 'В формуле нет уверенно подтвержденных рабочих доз, но есть несколько убедительных low-dose сигналов, типичных для пептидов или постбиотических ферментов.'
       : workingRangeActives === 0 && supportiveActives > 0
-      ? 'В формуле есть заметные активные сигналы, но уверенно подтвержденных рабочих доз пока не видно.'
-      : coverageLabel === 'strong'
-        ? 'Активная часть формулы выглядит хорошо покрытой и подтвержденной.'
-        : coverageLabel === 'moderate'
-          ? 'Активная часть формулы выглядит осмысленной, но часть сигналов остается ограниченно подтвержденной.'
-          : coverageLabel === 'limited'
-            ? 'В формуле есть полезные сигналы, но доказательная опора по активам пока неравномерна.'
-            : 'Активное покрытие формулы выглядит слабым или фрагментарным.';
+        ? 'В формуле есть заметные активные сигналы, но уверенно подтвержденных рабочих доз пока не видно.'
+        : coverageLabel === 'strong'
+          ? 'Активная часть формулы выглядит хорошо покрытой и подтвержденной.'
+          : coverageLabel === 'moderate'
+            ? 'Активная часть формулы выглядит осмысленной, но часть сигналов остается ограниченно подтвержденной.'
+            : coverageLabel === 'limited'
+              ? 'В формуле есть полезные сигналы, но доказательная опора по активам пока неравномерна.'
+              : 'Активное покрытие формулы выглядит слабым или фрагментарным.';
 
   return {
     recognizedActives,
@@ -287,8 +342,67 @@ export function buildCoverageSummary(signals: ActiveEvidenceSignal[]): ActiveCov
 }
 
 /**
- * Оценка концентрации ингредиентов.
- * Приоритет: 1) явно заявленная концентрация из состава, 2) позиция в INCI-списке
+ * v2: якорные ингредиенты с регуляторным/физическим верхним пределом доли.
+ * Всё, что стоит в INCI после якоря, не может быть выше его капа с учётом
+ * монотонного затухания (правило «1% line»).
+ */
+const ANCHOR_CAPS: Array<{ match: (name: string) => boolean; cap: number }> = [
+  { match: (n) => n === 'phenoxyethanol', cap: 1.0 }, // лимит ЕС 1%
+  { match: (n) => ['parfum', 'fragrance', 'perfume', 'aroma'].includes(n), cap: 1.0 },
+  { match: (n) => n === 'disodium edta' || n === 'tetrasodium edta' || n === 'edta', cap: 0.2 },
+  { match: (n) => n === 'sodium benzoate' || n === 'potassium sorbate', cap: 0.5 },
+  { match: (n) => n.startsWith('carbomer') || n === 'xanthan gum', cap: 1.0 },
+  { match: (n) => n === 'tocopherol' || n === 'tocopheryl acetate', cap: 0.5 },
+  { match: (n) => n === 'bht', cap: 0.1 },
+];
+
+const KNOT_POSITIONS = [1, 2, 4, 8, 12, 20];
+const CURVE_PRIORS: Record<ConcentrationCurve, number[]> = {
+  watery: [80, 10, 4, 1.5, 0.6, 0.2],
+  emulsion: [55, 12, 5, 1.8, 0.8, 0.25],
+  targeted: [70, 15, 6, 2.5, 1.0, 0.3],
+  balanced: [70, 12, 5, 2.0, 0.8, 0.25],
+};
+const LOW_DOSE_PRIORS = [0.5, 0.3, 0.2, 0.1, 0.05, 0.02];
+
+/** Масштаб средних узлов от длины списка: длинные INCI затухают быстрее. */
+function knotValues(priors: number[], totalCount: number): number[] {
+  const scale = clamp(20 / Math.max(12, totalCount), 0.55, 1.5);
+  const vals = priors.map((v, i) => (i === 0 || i === priors.length - 1 ? v : v * scale));
+  for (let i = 1; i < vals.length; i++) vals[i] = Math.min(vals[i], vals[i - 1] * 0.9);
+  return vals;
+}
+
+/** Лог-линейная интерполяция между узлами; монотонно невозрастающая. */
+function priorAt(knots: number[], pos: number): number {
+  if (pos <= KNOT_POSITIONS[0]) return knots[0];
+  const last = KNOT_POSITIONS[KNOT_POSITIONS.length - 1];
+  if (pos >= last) {
+    return Math.max(0.05, knots[knots.length - 1] * Math.pow(0.85, pos - last));
+  }
+  let i = 0;
+  while (i < KNOT_POSITIONS.length - 2 && pos > KNOT_POSITIONS[i + 1]) i++;
+  const p0 = KNOT_POSITIONS[i];
+  const p1 = KNOT_POSITIONS[i + 1];
+  const t = (pos - p0) / (p1 - p0);
+  return knots[i] * Math.pow(knots[i + 1] / knots[i], t);
+}
+
+function rangeFor(pct: number): string {
+  if (pct >= 50) return '>50%';
+  if (pct >= 10) return '10-30%';
+  if (pct >= 3) return '3-10%';
+  if (pct >= 1) return '1-3%';
+  if (pct >= 0.3) return '0.3-1%';
+  if (pct >= 0.1) return '0.1-0.3%';
+  return '<0.1%';
+}
+
+/**
+ * Оценка концентрации ингредиентов (v2, anchor-based).
+ * Приоритет: 1) явно заявленная концентрация, 2) якоря «1% line»,
+ * 3) монотонная параметрическая кривая по позиции с нормировкой на длину списка.
+ * confidence='high' бывает ТОЛЬКО у declared; позиционная оценка — максимум medium.
  */
 export function estimateConcentrationByPosition(
   ingredients: Ingredient[],
@@ -298,93 +412,68 @@ export function estimateConcentrationByPosition(
   productType?: string,
 ): EstimatedConcentration[] {
   const curve = resolveConcentrationCurve(productType);
+  const knots = knotValues(CURVE_PRIORS[curve], totalCount);
+  const lowKnots = knotValues(LOW_DOSE_PRIORS, totalCount);
+
+  let lastAnchor: { pos: number; cap: number } | null = null;
 
   return ingredients.map((ing) => {
     const pos = ing.position + 1; // 1-based position
-    const db = dbMap.get(cleanName(ing.name));
+    const name = cleanName(ing.name);
+    const db = dbMap.get(name);
     const lowDoseActive = isLowDosePerformanceActive(db);
-    let estimatedPct = 0;
-    let confidence: 'high' | 'medium' | 'low' = 'low';
-    let range = '';
 
-    // 1. Если есть явно заявленная концентрация — используем её (высокая точность)
+    // 1. Явно заявленная концентрация — строгий якорь и high-точность.
     const declared = parseDeclaredConcentration(ing.concentration);
     if (declared !== null) {
-      estimatedPct = declared;
-      confidence = 'high';
-      // Build range from value
-      if (declared >= 50) range = '>50%';
-      else if (declared >= 10) range = '10-30%';
-      else if (declared >= 3) range = '3-10%';
-      else if (declared >= 1) range = '1-5%';
-      else range = '<1%';
+      lastAnchor = { pos, cap: declared };
       return {
         ingredient: ing.name,
         position: ing.position,
-        estimatedPct,
-        confidence,
-        range,
-        source: 'declared_by_brand',
+        estimatedPct: declared,
+        confidence: 'high' as const,
+        range: rangeFor(declared),
+        source: 'declared_by_brand' as const,
       };
     }
 
-    // 2. Fallback: эвристика по позиции в INCI-списке.
-    // Low-dose actives degrade slower across the INCI list than bulk humectants/oils.
-    if (lowDoseActive) {
-      if (pos <= 3) {
-        estimatedPct = 0.3;
-        confidence = 'medium';
-        range = '0.1-1%';
-      } else if (pos <= 8) {
-        estimatedPct = 0.12;
-        confidence = 'medium';
-        range = '0.03-0.3%';
-      } else if (pos <= 14) {
-        estimatedPct = 0.05;
-        confidence = 'low';
-        range = '0.01-0.1%';
-      } else {
-        estimatedPct = 0.02;
-        confidence = 'low';
-        range = '<0.05%';
+    // 2. Априорная кривая по позиции.
+    let est = priorAt(lowDoseActive ? lowKnots : knots, pos);
+    let anchored = false;
+
+    // 3. Всё после якоря ограничено его капом с монотонным затуханием.
+    if (lastAnchor) {
+      const capHere = lastAnchor.cap * Math.pow(0.8, pos - lastAnchor.pos);
+      if (capHere < est) {
+        est = capHere;
+        anchored = true;
       }
-    } else if (pos === 1) {
-      estimatedPct = curve === 'watery' ? 80 : curve === 'emulsion' ? 55 : 70;
-      confidence = 'high';
-      range = '>50%';
-    } else if (pos <= 3) {
-      estimatedPct = curve === 'emulsion' ? 10 : curve === 'targeted' ? 18 : 15;
-      confidence = 'medium';
-      range = curve === 'emulsion' ? '5-15%' : '10-25%';
-    } else if (pos <= 5) {
-      estimatedPct = curve === 'watery' ? 4.5 : curve === 'targeted' ? 8 : 6;
-      confidence = 'medium';
-      range = curve === 'watery' ? '2-8%' : '3-10%';
-    } else if (pos <= 8) {
-      estimatedPct = curve === 'targeted' ? 3.5 : curve === 'emulsion' ? 1.8 : 2.5;
-      confidence = 'medium';
-      range = curve === 'targeted' ? '1.5-6%' : '1-5%';
-    } else if (pos <= 12) {
-      estimatedPct = curve === 'watery' ? 0.6 : 0.8;
-      confidence = 'low';
-      range = curve === 'watery' ? '0.2-1%' : '0.3-1.5%';
-    } else if (pos > totalCount - 5 || pos > 15) {
-      estimatedPct = 0.2;
-      confidence = 'medium';
-      range = '<0.5%';
-    } else {
-      estimatedPct = 0.4;
-      confidence = 'low';
-      range = '0.1-1%';
     }
+
+    // 4. Собственно якорный ингредиент обновляет текущий кап.
+    const anchor = ANCHOR_CAPS.find((a) => a.match(name));
+    if (anchor) {
+      if (anchor.cap < est) {
+        est = anchor.cap;
+        anchored = true;
+      }
+      lastAnchor = { pos, cap: Math.min(anchor.cap, est) };
+    }
+
+    est = Math.max(0.05, Math.round(est * 1000) / 1000);
+    const confidence: ConfidenceLevel = anchored
+      ? 'low'
+      : pos <= 8
+        ? 'medium'
+        : 'low';
 
     return {
       ingredient: ing.name,
       position: ing.position,
-      estimatedPct,
+      estimatedPct: est,
       confidence,
-      range,
-      source: 'inci_position_estimate',
+      range: rangeFor(est),
+      source: 'inci_position_estimate' as const,
     };
   });
 }
@@ -394,10 +483,8 @@ function mapDeclaredVerdict(
   minEffectivePct: number | null,
 ): ConcentrationThresholdVerdict {
   if (minEffectivePct == null) {
-    // Страховка для активов без рабочего порога в базе: явно заявленный
-    // брендом высокий % — сам по себе сильный сигнал, поэтому возвращаем
-    // консервативный позитивный вердикт вместо insufficient_data.
-    if (declaredPct >= 3) return 'above_effective_threshold';
+    // v2: маркетинговый % без порога в базе — НЕ доказательство эффективности.
+    // Высокий заявленный % даёт лишь консервативный позитивный вердикт.
     if (declaredPct >= 1) return 'possible_working_range';
     return 'insufficient_data';
   }
@@ -441,7 +528,10 @@ function buildAssessmentNote(
   range: string,
   isLowDoseActive: boolean,
 ): string {
-  const thresholdText = minEffectivePct != null ? `Порог эффективности в базе: от ${minEffectivePct}%` : 'В базе нет надежного рабочего порога';
+  const thresholdText =
+    minEffectivePct != null
+      ? `Порог эффективности в базе: от ${minEffectivePct}%`
+      : 'В базе нет надежного рабочего порога';
 
   if (source === 'declared_by_brand') {
     if (verdict === 'above_effective_threshold') {
@@ -539,41 +629,63 @@ export function buildConcentrationAnalysis(
       const db = dbMap.get(cleanName(estimation.ingredient));
       const lowDoseActive = isLowDosePerformanceActive(db);
       const minEffectivePct = db?.minEffectivePct ?? null;
-      const declaredPct = estimation.source === 'declared_by_brand' ? estimation.estimatedPct : null;
+      const declaredPct =
+        estimation.source === 'declared_by_brand' ? estimation.estimatedPct : null;
       const verdict =
         estimation.source === 'declared_by_brand'
           ? mapDeclaredVerdict(estimation.estimatedPct, minEffectivePct)
-          : mapEstimatedVerdict(estimation.estimatedPct, minEffectivePct, estimation.confidence, estimation.position + 1);
-      const concentrationLabel = estimation.source === 'declared_by_brand'
-        ? `${estimation.estimatedPct}%`
-        : estimation.range;
+          : mapEstimatedVerdict(
+              estimation.estimatedPct,
+              minEffectivePct,
+              estimation.confidence,
+              estimation.position + 1,
+            );
+      const concentrationLabel =
+        estimation.source === 'declared_by_brand'
+          ? `${estimation.estimatedPct}%`
+          : estimation.range;
       const keyActive = {
         name: estimation.ingredient,
         concentrationLabel,
         source: estimation.source,
         confidence: estimation.confidence,
         verdict,
-        note: buildAssessmentNote(estimation.source, verdict, minEffectivePct, estimation.range, lowDoseActive),
+        note: buildAssessmentNote(
+          estimation.source,
+          verdict,
+          minEffectivePct,
+          estimation.range,
+          lowDoseActive,
+        ),
         minEffectivePct,
-        estimatedPctValue: declaredPct ?? (estimation.source === 'inci_position_estimate' ? estimation.estimatedPct : null),
+        estimatedPctValue:
+          declaredPct ??
+          (estimation.source === 'inci_position_estimate' ? estimation.estimatedPct : null),
       } satisfies KeyActiveConcentration;
       const scored = scoreActiveEvidence(keyActive, db);
       const categoryRelevanceScore = scoreProductTypeRelevance(productType, db);
       const functionalEvidenceScore = buildFunctionalEvidenceScore(db);
       const prominenceScore = buildProminenceScore(estimation);
-      const concentrationEvidenceScore = buildConcentrationEvidenceScore(verdict, estimation.source, estimation.confidence);
-      const confidenceComponentScore = buildConfidenceComponentScore(estimation.source, estimation.confidence);
+      const concentrationEvidenceScore = buildConcentrationEvidenceScore(
+        verdict,
+        estimation.source,
+        estimation.confidence,
+      );
+      const confidenceComponentScore = buildConfidenceComponentScore(
+        estimation.source,
+        estimation.confidence,
+      );
       const overallEvidenceScore = clamp(
         Math.round(
           scored.points * 0.65 +
-          categoryRelevanceScore * 6 +
-          functionalEvidenceScore * 5 +
-          prominenceScore * 4
+            categoryRelevanceScore * 6 +
+            functionalEvidenceScore * 5 +
+            prominenceScore * 4,
         ),
         0,
         32,
       );
-      const role = buildSignalRole(overallEvidenceScore, verdict);
+      const role = buildSignalRole(overallEvidenceScore, verdict, !!db);
 
       return {
         ...keyActive,
@@ -584,35 +696,48 @@ export function buildConcentrationAnalysis(
         prominenceScore,
         confidenceComponentScore,
         role,
-        tier: scored.tier === 'high' || scored.tier === 'medium' || scored.tier === 'low' ? scored.tier : 'unsupported',
+        tier:
+          scored.tier === 'high' || scored.tier === 'medium' || scored.tier === 'low'
+            ? scored.tier
+            : 'unsupported',
         lowDoseActive,
         dbBacked: !!db,
-        whyIncluded: buildWhyIncluded(db, { source: estimation.source, minEffectivePct, lowDoseActive, role }),
+        whyIncluded: buildWhyIncluded(db, {
+          source: estimation.source,
+          minEffectivePct,
+          lowDoseActive,
+          role,
+        }),
         whyLimited: buildWhyLimited(db, verdict, estimation.source, estimation.confidence),
       } satisfies ActiveEvidenceSignal;
     })
-    .sort((left, right) =>
-      right.overallEvidenceScore - left.overallEvidenceScore ||
-      right.categoryRelevanceScore - left.categoryRelevanceScore ||
-      right.confidenceComponentScore - left.confidenceComponentScore,
+    .sort(
+      (left, right) =>
+        right.overallEvidenceScore - left.overallEvidenceScore ||
+        right.categoryRelevanceScore - left.categoryRelevanceScore ||
+        right.confidenceComponentScore - left.confidenceComponentScore,
     );
 
   const keyActives = activeSignals
-    .filter((signal) =>
-      signal.role === 'core' ||
-      signal.role === 'supportive' ||
-      (signal.source === 'declared_by_brand' && signal.role === 'weak'),
+    .filter(
+      (signal) =>
+        signal.role === 'core' ||
+        signal.role === 'supportive' ||
+        (signal.source === 'declared_by_brand' && signal.role === 'weak'),
     )
-    .map((signal) => ({
-      name: signal.name,
-      concentrationLabel: signal.concentrationLabel,
-      source: signal.source,
-      confidence: signal.confidence,
-      verdict: signal.verdict,
-      note: signal.note,
-      minEffectivePct: signal.minEffectivePct,
-      estimatedPctValue: signal.estimatedPctValue,
-    } satisfies KeyActiveConcentration));
+    .map(
+      (signal) =>
+        ({
+          name: signal.name,
+          concentrationLabel: signal.concentrationLabel,
+          source: signal.source,
+          confidence: signal.confidence,
+          verdict: signal.verdict,
+          note: signal.note,
+          minEffectivePct: signal.minEffectivePct,
+          estimatedPctValue: signal.estimatedPctValue,
+        }) satisfies KeyActiveConcentration,
+    );
 
   const coverage = buildCoverageSummary(activeSignals);
 
@@ -627,13 +752,13 @@ export function buildConcentrationAnalysis(
 
 /**
  * Проверка, достаточно ли концентрации актива для эффекта
- * 
+ *
  * @param estimatedPct Оцененный %
  * @param minEffectivePct Минимальный эффективный % из БД
  */
 export function isConcentrationEffective(
   estimatedPct: number,
-  minEffectivePct: number | null | undefined
+  minEffectivePct: number | null | undefined,
 ): boolean | null {
   if (minEffectivePct === null || minEffectivePct === undefined) return null;
   return estimatedPct >= minEffectivePct;

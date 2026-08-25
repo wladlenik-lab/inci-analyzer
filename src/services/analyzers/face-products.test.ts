@@ -24,19 +24,36 @@ import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 // ─── Helpers ───
 
 const defaultProfile: UserProfile = {
-  firstName: '', lastName: '', age: undefined, gender: '',
-  skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
-  pregnancy: false, strictMode: false,
-  hairType: undefined, hairThickness: undefined, hairDensity: undefined,
-  scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
+  firstName: '',
+  lastName: '',
+  age: undefined,
+  gender: '',
+  skinType: 'normal',
+  sensitivity: 'low',
+  concerns: [],
+  allergies: [],
+  pregnancy: false,
+  strictMode: false,
+  hairType: undefined,
+  hairThickness: undefined,
+  hairDensity: undefined,
+  scalpType: undefined,
+  hairPorosity: undefined,
+  colorTreated: undefined,
   hairConcerns: [],
-  showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
-  appLockEnabled: false, appLockPinHash: '',
+  showUnknownIngredients: true,
+  concentrationUnit: 'percent',
+  showConflicts: true,
+  language: 'ru',
+  theme: 'system',
 };
 
 const pregnancyProfile: UserProfile = { ...defaultProfile, pregnancy: true };
-const sensitiveProfile: UserProfile = { ...defaultProfile, sensitivity: 'high', skinType: 'sensitive' };
+const sensitiveProfile: UserProfile = {
+  ...defaultProfile,
+  sensitivity: 'high',
+  skinType: 'sensitive',
+};
 const oilyProfile: UserProfile = { ...defaultProfile, skinType: 'oily', concerns: ['acne'] };
 const dryProfile: UserProfile = { ...defaultProfile, skinType: 'dry', concerns: ['dryness'] };
 
@@ -54,14 +71,16 @@ function buildIngredients(names: string[]) {
 
 function buildDbMap(names: string[], activeNames?: string[]): Map<string, IngredientDBEntry> {
   const map = new Map<string, IngredientDBEntry>();
-  const activeSet = new Set(activeNames?.map(n => n.toLowerCase()) ?? names.map(n => n.toLowerCase()));
+  const activeSet = new Set(
+    activeNames?.map((n) => n.toLowerCase()) ?? names.map((n) => n.toLowerCase()),
+  );
   for (const name of names) {
     const key = name.toLowerCase().trim();
     const isActive = activeSet.has(key);
     map.set(key, {
       name,
       aliases: [],
-      category: isActive ? 'active' as const : 'base' as const,
+      category: isActive ? ('active' as const) : ('base' as const),
       rating: 'good',
       pregnancySafe: true,
       comedogenic: 0,
@@ -93,27 +112,57 @@ describe('Face Analyzers — Edge Cases', () => {
     const empty = buildIngredients([]);
     const db = buildDbMap([]);
 
-    expect(analyzeSerum({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeCleanser({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeSPF({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeMask({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeToner({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeCream({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeEyeCream({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeFaceOil({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeExfoliant({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeRetinol({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeSpotTreatment({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
-    expect(analyzeEssence({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeSerum({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeCleanser({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeSPF({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeMask({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeToner({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeCream({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeEyeCream({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeFaceOil({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeExfoliant({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeRetinol({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeSpotTreatment({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      analyzeEssence({ ingredients: empty, dbMap: db, profile: defaultProfile }).overallScore,
+    ).toBeGreaterThanOrEqual(0);
   });
 
   it('handles unknown ingredients without crashing', () => {
     const unknown = buildIngredients(['MysteryIngredientX', 'UnknownCompound123']);
     const db = buildDbMap(['MysteryIngredientX', 'UnknownCompound123']);
 
-    expect(() => analyzeSerum({ ingredients: unknown, dbMap: db, profile: defaultProfile })).not.toThrow();
-    expect(() => analyzeCleanser({ ingredients: unknown, dbMap: db, profile: defaultProfile })).not.toThrow();
-    expect(() => analyzeSPF({ ingredients: unknown, dbMap: db, profile: defaultProfile })).not.toThrow();
+    expect(() =>
+      analyzeSerum({ ingredients: unknown, dbMap: db, profile: defaultProfile }),
+    ).not.toThrow();
+    expect(() =>
+      analyzeCleanser({ ingredients: unknown, dbMap: db, profile: defaultProfile }),
+    ).not.toThrow();
+    expect(() =>
+      analyzeSPF({ ingredients: unknown, dbMap: db, profile: defaultProfile }),
+    ).not.toThrow();
   });
 
   it('returns valid score range for all analyzers', () => {
@@ -121,18 +170,54 @@ describe('Face Analyzers — Edge Cases', () => {
     const db = buildDbMap(['Water', 'Glycerin']);
 
     const analyzers = [
-      { fn: () => analyzeSerum({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Serum' },
-      { fn: () => analyzeCleanser({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Cleanser' },
-      { fn: () => analyzeSPF({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'SPF' },
-      { fn: () => analyzeMask({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Mask' },
-      { fn: () => analyzeToner({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Toner' },
-      { fn: () => analyzeCream({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Cream' },
-      { fn: () => analyzeEyeCream({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'EyeCream' },
-      { fn: () => analyzeFaceOil({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'FaceOil' },
-      { fn: () => analyzeExfoliant({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Exfoliant' },
-      { fn: () => analyzeRetinol({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Retinol' },
-      { fn: () => analyzeSpotTreatment({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'SpotTreatment' },
-      { fn: () => analyzeEssence({ ingredients: basic, dbMap: db, profile: defaultProfile }), name: 'Essence' },
+      {
+        fn: () => analyzeSerum({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Serum',
+      },
+      {
+        fn: () => analyzeCleanser({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Cleanser',
+      },
+      {
+        fn: () => analyzeSPF({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'SPF',
+      },
+      {
+        fn: () => analyzeMask({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Mask',
+      },
+      {
+        fn: () => analyzeToner({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Toner',
+      },
+      {
+        fn: () => analyzeCream({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Cream',
+      },
+      {
+        fn: () => analyzeEyeCream({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'EyeCream',
+      },
+      {
+        fn: () => analyzeFaceOil({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'FaceOil',
+      },
+      {
+        fn: () => analyzeExfoliant({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Exfoliant',
+      },
+      {
+        fn: () => analyzeRetinol({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Retinol',
+      },
+      {
+        fn: () => analyzeSpotTreatment({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'SpotTreatment',
+      },
+      {
+        fn: () => analyzeEssence({ ingredients: basic, dbMap: db, profile: defaultProfile }),
+        name: 'Essence',
+      },
     ];
 
     for (const a of analyzers) {
@@ -151,12 +236,22 @@ describe('Face Analyzers — Edge Cases', () => {
 describe('SerumAnalyzer', () => {
   it('detects active ingredients (Niacinamide, Vitamin C)', () => {
     const result = analyzeSerum({
-      ingredients: buildIngredients(['Water', 'Niacinamide', 'Ascorbic Acid', 'Zinc PCA', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Niacinamide',
+        'Ascorbic Acid',
+        'Zinc PCA',
+        'Glycerin',
+      ]),
       dbMap: buildDbMap(['Water', 'Niacinamide', 'Ascorbic Acid', 'Zinc PCA', 'Glycerin']),
       profile: defaultProfile,
     });
     expect(result.overallScore).toBeGreaterThan(0);
-    expect(result.dimensions.some(d => d.name.toLowerCase().includes('актив') || d.name.toLowerCase().includes('active'))).toBe(true);
+    expect(
+      result.dimensions.some(
+        (d) => d.name.toLowerCase().includes('актив') || d.name.toLowerCase().includes('active'),
+      ),
+    ).toBe(true);
   });
 
   it('flags low concentration vitamin C', () => {
@@ -411,7 +506,7 @@ describe('SerumAnalyzer', () => {
       dbMap: buildDbMap(['Water', 'Retinol', 'Ascorbic Acid', 'Glycerin']),
       profile: defaultProfile,
     });
-    expect(result.redFlags.some(f => f.message?.includes('Конфликт'))).toBe(true);
+    expect(result.redFlags.some((f) => f.message?.includes('Конфликт'))).toBe(true);
     const serumProfile = result.typeSpecificProfile as SerumProfile | undefined;
     expect(serumProfile?.activesCompatibility?.conflicts?.length).toBeGreaterThan(0);
   });
@@ -446,7 +541,7 @@ describe('SerumAnalyzer', () => {
     const serumProfile = result.typeSpecificProfile as SerumProfile | undefined;
     expect(serumProfile?.formulaStability?.unstableActives?.length).toBeGreaterThan(0);
     expect(serumProfile?.formulaStability?.stabilizersFound?.length).toBe(0);
-    expect(result.redFlags.some(f => f.message?.includes('окисл'))).toBe(true);
+    expect(result.redFlags.some((f) => f.message?.includes('окисл'))).toBe(true);
   });
 
   it('uses evidence-core in serum stability and verdict narrative', () => {
@@ -529,16 +624,30 @@ describe('SerumAnalyzer', () => {
   it('flags too many actives', () => {
     const result = analyzeSerum({
       ingredients: buildIngredients([
-        'Water', 'Niacinamide', 'Retinol', 'L-Ascorbic Acid', 'Peptides',
-        'Hyaluronic Acid', 'Zinc PCA', 'Ceramides', 'Glycerin'
+        'Water',
+        'Niacinamide',
+        'Retinol',
+        'L-Ascorbic Acid',
+        'Peptides',
+        'Hyaluronic Acid',
+        'Zinc PCA',
+        'Ceramides',
+        'Glycerin',
       ]),
       dbMap: buildDbMap([
-        'Water', 'Niacinamide', 'Retinol', 'L-Ascorbic Acid', 'Peptides',
-        'Hyaluronic Acid', 'Zinc PCA', 'Ceramides', 'Glycerin'
+        'Water',
+        'Niacinamide',
+        'Retinol',
+        'L-Ascorbic Acid',
+        'Peptides',
+        'Hyaluronic Acid',
+        'Zinc PCA',
+        'Ceramides',
+        'Glycerin',
       ]),
       profile: defaultProfile,
     });
-    expect(result.redFlags.some(f => f.id === 'too_many_actives')).toBe(true);
+    expect(result.redFlags.some((f) => f.id === 'too_many_actives')).toBe(true);
   });
 
   it('flags missing penetration enhancers for deep actives', () => {
@@ -547,7 +656,7 @@ describe('SerumAnalyzer', () => {
       dbMap: buildDbMap(['Water', 'retinol', 'Glycerin'], ['retinol']),
       profile: defaultProfile,
     });
-    expect(result.redFlags.some(f => f.id === 'no_penetration')).toBe(true);
+    expect(result.redFlags.some((f) => f.id === 'no_penetration')).toBe(true);
   });
 
   it('returns hydrating serum verdict for no actives', () => {
@@ -571,8 +680,17 @@ describe('SerumAnalyzer', () => {
   // ─── Goal-Driven Scoring Tests (Phase 2 Audit) ───
   it('anti-aging goal gets high score for retinol + peptides (baselineBonus 5)', () => {
     const result = analyzeSerum({
-      ingredients: buildIngredients(['Water', 'Retinol', 'Peptides', 'Hyaluronic Acid', 'Glycerin']),
-      dbMap: buildDbMap(['Water', 'Retinol', 'Peptides', 'Hyaluronic Acid', 'Glycerin'], ['Retinol', 'Peptides']),
+      ingredients: buildIngredients([
+        'Water',
+        'Retinol',
+        'Peptides',
+        'Hyaluronic Acid',
+        'Glycerin',
+      ]),
+      dbMap: buildDbMap(
+        ['Water', 'Retinol', 'Peptides', 'Hyaluronic Acid', 'Glycerin'],
+        ['Retinol', 'Peptides'],
+      ),
       profile: defaultProfile,
     });
     expect(result.overallScore).toBeGreaterThanOrEqual(6);
@@ -580,8 +698,17 @@ describe('SerumAnalyzer', () => {
 
   it('anti-acne goal gets score for salicylic + niacinamide (baselineBonus 5)', () => {
     const result = analyzeSerum({
-      ingredients: buildIngredients(['Water', 'Salicylic Acid', 'Niacinamide', 'Zinc PCA', 'Glycerin']),
-      dbMap: buildDbMap(['Water', 'Salicylic Acid', 'Niacinamide', 'Zinc PCA', 'Glycerin'], ['Salicylic Acid', 'Niacinamide']),
+      ingredients: buildIngredients([
+        'Water',
+        'Salicylic Acid',
+        'Niacinamide',
+        'Zinc PCA',
+        'Glycerin',
+      ]),
+      dbMap: buildDbMap(
+        ['Water', 'Salicylic Acid', 'Niacinamide', 'Zinc PCA', 'Glycerin'],
+        ['Salicylic Acid', 'Niacinamide'],
+      ),
       profile: oilyProfile,
     });
     expect(result.overallScore).toBeGreaterThanOrEqual(5);
@@ -598,8 +725,22 @@ describe('SerumAnalyzer', () => {
 
   it('barrier-repair goal gets score for ceramides (baselineBonus 5)', () => {
     const result = analyzeSerum({
-      ingredients: buildIngredients(['Water', 'Ceramides', 'Cholesterol', 'Fatty Acids', 'Niacinamide', 'Glycerin']),
-      dbMap: buildDbMap(['Water', 'Ceramides', 'Cholesterol', 'Fatty Acids', 'Niacinamide', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Ceramides',
+        'Cholesterol',
+        'Fatty Acids',
+        'Niacinamide',
+        'Glycerin',
+      ]),
+      dbMap: buildDbMap([
+        'Water',
+        'Ceramides',
+        'Cholesterol',
+        'Fatty Acids',
+        'Niacinamide',
+        'Glycerin',
+      ]),
       profile: sensitiveProfile,
     });
     expect(result.overallScore).toBeGreaterThanOrEqual(5);
@@ -652,7 +793,7 @@ describe('SPFAnalyzer', () => {
       dbMap: buildDbMap(['Water', 'Avobenzone', 'Glycerin']),
       profile: defaultProfile,
     });
-    expect(result.redFlags.some(flag => flag.id === 'no_uvb')).toBe(true);
+    expect(result.redFlags.some((flag) => flag.id === 'no_uvb')).toBe(true);
   });
 
   it('treats zinc oxide as UVA-capable broad-spectrum filter', () => {
@@ -661,7 +802,7 @@ describe('SPFAnalyzer', () => {
       dbMap: buildDbMap(['Water', 'Zinc Oxide', 'Glycerin']),
       profile: defaultProfile,
     });
-    expect(result.redFlags.some(flag => flag.id === 'no_uva1')).toBe(false);
+    expect(result.redFlags.some((flag) => flag.id === 'no_uva1')).toBe(false);
   });
 
   it('treats butyl methoxydibenzoylmethane as avobenzone alias, not as UVB', () => {
@@ -678,8 +819,8 @@ describe('SPFAnalyzer', () => {
       profile: defaultProfile,
     });
 
-    expect(result.redFlags.some(flag => flag.id === 'no_uva1')).toBe(false);
-    expect(result.redFlags.some(flag => flag.id === 'no_uvb')).toBe(true);
+    expect(result.redFlags.some((flag) => flag.id === 'no_uva1')).toBe(false);
+    expect(result.redFlags.some((flag) => flag.id === 'no_uvb')).toBe(true);
   });
 
   it('recognizes db-only modern UVA + UVB filters as broad spectrum', () => {
@@ -709,8 +850,8 @@ describe('SPFAnalyzer', () => {
       profile: defaultProfile,
     });
 
-    expect(result.redFlags.some(flag => flag.id === 'no_uva1')).toBe(false);
-    expect(result.redFlags.some(flag => flag.id === 'no_uvb')).toBe(false);
+    expect(result.redFlags.some((flag) => flag.id === 'no_uva1')).toBe(false);
+    expect(result.redFlags.some((flag) => flag.id === 'no_uvb')).toBe(false);
     expect(result.verdict.category).toContain('Broad Spectrum');
   });
 });
@@ -720,7 +861,12 @@ describe('SPFAnalyzer', () => {
 describe('CleanserAnalyzer', () => {
   it('detects harsh sulfates (SLS)', () => {
     const result = analyzeCleanser({
-      ingredients: buildIngredients(['Water', 'Sodium Lauryl Sulfate', 'Cocamidopropyl Betaine', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Sodium Lauryl Sulfate',
+        'Cocamidopropyl Betaine',
+        'Glycerin',
+      ]),
       dbMap: buildDbMap(['Water', 'Sodium Lauryl Sulfate', 'Cocamidopropyl Betaine', 'Glycerin']),
       profile: defaultProfile,
     });
@@ -767,8 +913,20 @@ describe('CleanserAnalyzer', () => {
 
   it('makeup_removal goal gets score for oils + emulsifiers (baselineBonus 3)', () => {
     const result = analyzeCleanser({
-      ingredients: buildIngredients(['Water', 'Mineral Oil', 'Cetearyl Alcohol', 'Glycerin', 'PEG-40 Hydrogenated Castor Oil']),
-      dbMap: buildDbMap(['Water', 'Mineral Oil', 'Cetearyl Alcohol', 'Glycerin', 'PEG-40 Hydrogenated Castor Oil']),
+      ingredients: buildIngredients([
+        'Water',
+        'Mineral Oil',
+        'Cetearyl Alcohol',
+        'Glycerin',
+        'PEG-40 Hydrogenated Castor Oil',
+      ]),
+      dbMap: buildDbMap([
+        'Water',
+        'Mineral Oil',
+        'Cetearyl Alcohol',
+        'Glycerin',
+        'PEG-40 Hydrogenated Castor Oil',
+      ]),
       profile: defaultProfile,
     });
     expect(result.overallScore).toBeGreaterThanOrEqual(4);
@@ -799,7 +957,13 @@ describe('MaskAnalyzer', () => {
 
   it('detects hydrating mask ingredients', () => {
     const result = analyzeMask({
-      ingredients: buildIngredients(['Water', 'Hyaluronic Acid', 'Glycerin', 'Panthenol', 'Ceramides']),
+      ingredients: buildIngredients([
+        'Water',
+        'Hyaluronic Acid',
+        'Glycerin',
+        'Panthenol',
+        'Ceramides',
+      ]),
       dbMap: buildDbMap(['Water', 'Hyaluronic Acid', 'Glycerin', 'Panthenol', 'Ceramides']),
       profile: dryProfile,
     });
@@ -844,7 +1008,13 @@ describe('TonerAnalyzer', () => {
   // ─── Goal-Driven Scoring Tests (Phase 2 Audit) ───
   it('hydrating toner goal gets score for hyaluronic + glycerin (baselineBonus 5)', () => {
     const result = analyzeToner({
-      ingredients: buildIngredients(['Water', 'Hyaluronic Acid', 'Glycerin', 'Panthenol', 'Beta-Glucan']),
+      ingredients: buildIngredients([
+        'Water',
+        'Hyaluronic Acid',
+        'Glycerin',
+        'Panthenol',
+        'Beta-Glucan',
+      ]),
       dbMap: buildDbMap(['Water', 'Hyaluronic Acid', 'Glycerin', 'Panthenol', 'Beta-Glucan']),
       profile: dryProfile,
     });
@@ -862,7 +1032,13 @@ describe('TonerAnalyzer', () => {
 
   it('soothing toner goal gets score for centella + aloe (baselineBonus 5)', () => {
     const result = analyzeToner({
-      ingredients: buildIngredients(['Water', 'Centella Asiatica', 'Aloe Vera', 'Allantoin', 'Bisabolol']),
+      ingredients: buildIngredients([
+        'Water',
+        'Centella Asiatica',
+        'Aloe Vera',
+        'Allantoin',
+        'Bisabolol',
+      ]),
       dbMap: buildDbMap(['Water', 'Centella Asiatica', 'Aloe Vera', 'Allantoin', 'Bisabolol']),
       profile: sensitiveProfile,
     });
@@ -889,41 +1065,115 @@ describe('TonerAnalyzer', () => {
 
   it('does not allow gentleness score to go below zero even for harsh toner', () => {
     const result = analyzeToner({
-      ingredients: buildIngredients(['Alcohol Denat', 'SD Alcohol', 'Menthol', 'Eucalyptus', 'Parfum', 'Peppermint']),
-      dbMap: buildDbMap(['Alcohol Denat', 'SD Alcohol', 'Menthol', 'Eucalyptus', 'Parfum', 'Peppermint']),
+      ingredients: buildIngredients([
+        'Alcohol Denat',
+        'SD Alcohol',
+        'Menthol',
+        'Eucalyptus',
+        'Parfum',
+        'Peppermint',
+      ]),
+      dbMap: buildDbMap([
+        'Alcohol Denat',
+        'SD Alcohol',
+        'Menthol',
+        'Eucalyptus',
+        'Parfum',
+        'Peppermint',
+      ]),
       profile: sensitiveProfile,
     });
-    const gentleness = result.dimensions.find(d => d.id === 'gentleness');
+    const gentleness = result.dimensions.find((d) => d.id === 'gentleness');
     expect(gentleness?.score).toBeGreaterThanOrEqual(0);
   });
 
   it('uses DB functions for toner typing even when ingredient names are not obvious', () => {
     const ingredients = buildIngredients(['Water', 'Complex X', 'Support Y']);
     const dbMap = new Map<string, IngredientDBEntry>([
-      ['water', {
-        name: 'Water', aliases: [], category: 'other', rating: 'good', pregnancySafe: true,
-        comedogenic: 0, functions: [], conflicts: [], synergies: [],
-        skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 }, uvFilterGeneration: null,
-        minEffectivePct: null, maxSafePct: null, typicalConcentration: '', fungalAcneSafe: true,
-        endocrineDisruptor: false, carcinogenFlag: false, allergenFlag: false, notes: '',
-        description: '', source: 'test', tier: 1, verified: true,
-      }],
-      ['complex x', {
-        name: 'Complex X', aliases: [], category: 'active', rating: 'good', pregnancySafe: true,
-        comedogenic: 0, functions: ['hydration', 'soothing'], conflicts: [], synergies: [],
-        skinTypeFit: { oily: 0, dry: 1, sensitive: 1, acne: 0 }, uvFilterGeneration: null,
-        minEffectivePct: null, maxSafePct: null, typicalConcentration: '', fungalAcneSafe: true,
-        endocrineDisruptor: false, carcinogenFlag: false, allergenFlag: false, notes: '',
-        description: '', source: 'test', tier: 1, verified: true,
-      }],
-      ['support y', {
-        name: 'Support Y', aliases: [], category: 'soothing', rating: 'good', pregnancySafe: true,
-        comedogenic: 0, functions: ['anti_inflammatory'], conflicts: [], synergies: [],
-        skinTypeFit: { oily: 0, dry: 1, sensitive: 1, acne: 0 }, uvFilterGeneration: null,
-        minEffectivePct: null, maxSafePct: null, typicalConcentration: '', fungalAcneSafe: true,
-        endocrineDisruptor: false, carcinogenFlag: false, allergenFlag: false, notes: '',
-        description: '', source: 'test', tier: 1, verified: true,
-      }],
+      [
+        'water',
+        {
+          name: 'Water',
+          aliases: [],
+          category: 'other',
+          rating: 'good',
+          pregnancySafe: true,
+          comedogenic: 0,
+          functions: [],
+          conflicts: [],
+          synergies: [],
+          skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+          uvFilterGeneration: null,
+          minEffectivePct: null,
+          maxSafePct: null,
+          typicalConcentration: '',
+          fungalAcneSafe: true,
+          endocrineDisruptor: false,
+          carcinogenFlag: false,
+          allergenFlag: false,
+          notes: '',
+          description: '',
+          source: 'test',
+          tier: 1,
+          verified: true,
+        },
+      ],
+      [
+        'complex x',
+        {
+          name: 'Complex X',
+          aliases: [],
+          category: 'active',
+          rating: 'good',
+          pregnancySafe: true,
+          comedogenic: 0,
+          functions: ['hydration', 'soothing'],
+          conflicts: [],
+          synergies: [],
+          skinTypeFit: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+          uvFilterGeneration: null,
+          minEffectivePct: null,
+          maxSafePct: null,
+          typicalConcentration: '',
+          fungalAcneSafe: true,
+          endocrineDisruptor: false,
+          carcinogenFlag: false,
+          allergenFlag: false,
+          notes: '',
+          description: '',
+          source: 'test',
+          tier: 1,
+          verified: true,
+        },
+      ],
+      [
+        'support y',
+        {
+          name: 'Support Y',
+          aliases: [],
+          category: 'soothing',
+          rating: 'good',
+          pregnancySafe: true,
+          comedogenic: 0,
+          functions: ['anti_inflammatory'],
+          conflicts: [],
+          synergies: [],
+          skinTypeFit: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+          uvFilterGeneration: null,
+          minEffectivePct: null,
+          maxSafePct: null,
+          typicalConcentration: '',
+          fungalAcneSafe: true,
+          endocrineDisruptor: false,
+          carcinogenFlag: false,
+          allergenFlag: false,
+          notes: '',
+          description: '',
+          source: 'test',
+          tier: 1,
+          verified: true,
+        },
+      ],
     ]);
 
     const result = analyzeToner({
@@ -942,7 +1192,13 @@ describe('TonerAnalyzer', () => {
 describe('CreamAnalyzer', () => {
   it('detects occlusives and emollients', () => {
     const result = analyzeCream({
-      ingredients: buildIngredients(['Water', 'Ceramides', 'Cholesterol', 'Fatty Acids', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Ceramides',
+        'Cholesterol',
+        'Fatty Acids',
+        'Glycerin',
+      ]),
       dbMap: buildDbMap(['Water', 'Ceramides', 'Cholesterol', 'Fatty Acids', 'Glycerin']),
       profile: dryProfile,
     });
@@ -962,8 +1218,22 @@ describe('CreamAnalyzer', () => {
   // ─── Goal-Driven Scoring Tests (Phase 2 Audit) ───
   it('barrier-repair goal gets score for ceramides + cholesterol (baselineBonus 5)', () => {
     const result = analyzeCream({
-      ingredients: buildIngredients(['Water', 'Ceramides', 'Cholesterol', 'Fatty Acids', 'Glycerin', 'Niacinamide']),
-      dbMap: buildDbMap(['Water', 'Ceramides', 'Cholesterol', 'Fatty Acids', 'Glycerin', 'Niacinamide']),
+      ingredients: buildIngredients([
+        'Water',
+        'Ceramides',
+        'Cholesterol',
+        'Fatty Acids',
+        'Glycerin',
+        'Niacinamide',
+      ]),
+      dbMap: buildDbMap([
+        'Water',
+        'Ceramides',
+        'Cholesterol',
+        'Fatty Acids',
+        'Glycerin',
+        'Niacinamide',
+      ]),
       profile: sensitiveProfile,
     });
     expect(result.overallScore).toBeGreaterThanOrEqual(6);
@@ -971,7 +1241,13 @@ describe('CreamAnalyzer', () => {
 
   it('anti-aging goal gets score for retinol + peptides (baselineBonus 5)', () => {
     const result = analyzeCream({
-      ingredients: buildIngredients(['Water', 'Retinol', 'Peptides', 'Hyaluronic Acid', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Retinol',
+        'Peptides',
+        'Hyaluronic Acid',
+        'Glycerin',
+      ]),
       dbMap: buildDbMap(['Water', 'Retinol', 'Peptides', 'Hyaluronic Acid', 'Glycerin']),
       profile: dryProfile,
     });
@@ -980,7 +1256,13 @@ describe('CreamAnalyzer', () => {
 
   it('nourishing goal gets score for rich oils + butters (baselineBonus 3)', () => {
     const result = analyzeCream({
-      ingredients: buildIngredients(['Water', 'Shea Butter', 'Jojoba Oil', 'Sweet Almond Oil', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Shea Butter',
+        'Jojoba Oil',
+        'Sweet Almond Oil',
+        'Glycerin',
+      ]),
       dbMap: buildDbMap(['Water', 'Shea Butter', 'Jojoba Oil', 'Sweet Almond Oil', 'Glycerin']),
       profile: dryProfile,
     });
@@ -1013,7 +1295,13 @@ describe('CreamAnalyzer', () => {
 describe('EyeCreamAnalyzer', () => {
   it('detects peptides and caffeine', () => {
     const result = analyzeEyeCream({
-      ingredients: buildIngredients(['Water', 'Caffeine', 'Peptides', 'Hyaluronic Acid', 'Glycerin']),
+      ingredients: buildIngredients([
+        'Water',
+        'Caffeine',
+        'Peptides',
+        'Hyaluronic Acid',
+        'Glycerin',
+      ]),
       dbMap: buildDbMap(['Water', 'Caffeine', 'Peptides', 'Hyaluronic Acid', 'Glycerin']),
       profile: defaultProfile,
     });
@@ -1089,8 +1377,16 @@ describe('ExfoliantAnalyzer', () => {
 
   it('uses structured acid signals to avoid underestimating exfoliant strength and conflicts', () => {
     const composition = [
-      'Water', 'Glycerin', 'Butylene Glycol', 'Panthenol', 'Allantoin', 'Retinol',
-      'Centella Asiatica', 'Betaine', 'Sodium PCA', 'Salicylic Acid'
+      'Water',
+      'Glycerin',
+      'Butylene Glycol',
+      'Panthenol',
+      'Allantoin',
+      'Retinol',
+      'Centella Asiatica',
+      'Betaine',
+      'Sodium PCA',
+      'Salicylic Acid',
     ];
     const db = buildDbMap(composition, ['Retinol', 'Salicylic Acid']);
     db.set('retinol', {
@@ -1154,7 +1450,9 @@ describe('ExfoliantAnalyzer', () => {
     const exfoliantProfile = result.typeSpecificProfile as any;
     expect(exfoliantProfile?.acidProfile?.totalConcentration).not.toBe('low');
     expect(result.redFlags.some((flag) => flag.id === 'critical_conflict')).toBe(false);
-    expect(result.dimensions.find((item) => item.id === 'safety_profile')?.description).toMatch(/конфликт|успокаива|увлаж/i);
+    expect(result.dimensions.find((item) => item.id === 'safety_profile')?.description).toMatch(
+      /конфликт|успокаива|увлаж/i,
+    );
   });
 
   it('uses db-backed soothing and hydration support in exfoliant safety narrative', () => {
@@ -1229,12 +1527,21 @@ describe('ExfoliantAnalyzer', () => {
 
     const exfoliantProfile = result.typeSpecificProfile as any;
     expect(exfoliantProfile?.soothingBalance?.score).toBeGreaterThanOrEqual(60);
-    expect(result.dimensions.find((item) => item.id === 'safety_profile')?.description).toMatch(/увлажнение|барьер|успокаива/i);
+    expect(result.dimensions.find((item) => item.id === 'safety_profile')?.description).toMatch(
+      /увлажнение|барьер|успокаива/i,
+    );
     expect(result.verdict.detailedExplanation).toMatch(/переносим|барьер|увлажн/i);
   });
 
   it('aligns verdict, red flags and recommendations for over-buffered acid formulas', () => {
-    const composition = ['Water', 'Glycolic Acid', 'Sodium Hydroxide', 'Triethanolamine', 'Arginine', 'Glycerin'];
+    const composition = [
+      'Water',
+      'Glycolic Acid',
+      'Sodium Hydroxide',
+      'Triethanolamine',
+      'Arginine',
+      'Glycerin',
+    ];
     const db = buildDbMap(composition, ['Glycolic Acid']);
     db.set('glycolic acid', {
       ...db.get('glycolic acid')!,
@@ -1290,7 +1597,9 @@ describe('ExfoliantAnalyzer', () => {
 
     expect(result.redFlags.some((flag) => flag.id === 'high_ph')).toBe(true);
     expect(result.nextSteps.join(' ')).toMatch(/мягкий leave-on|не ждите агрессивной силы/i);
-    expect(result.verdict.detailedExplanation).toMatch(/эффективность может быть снижена|смягчать эксфолиацию/i);
+    expect(result.verdict.detailedExplanation).toMatch(
+      /эффективность может быть снижена|смягчать эксфолиацию/i,
+    );
   });
 
   it('aligns low pH warning with short-contact onboarding recommendations', () => {
@@ -1420,7 +1729,16 @@ describe('RetinolAnalyzer', () => {
   });
 
   it('keeps fragrance-free beginner guidance without empty verdict text', () => {
-    const names = ['Water', 'Glycerin', 'Butylene Glycol', 'Panthenol', 'Betaine', 'Allantoin', 'Retinol', 'Squalane'];
+    const names = [
+      'Water',
+      'Glycerin',
+      'Butylene Glycol',
+      'Panthenol',
+      'Betaine',
+      'Allantoin',
+      'Retinol',
+      'Squalane',
+    ];
     const result = analyzeRetinol({
       ingredients: buildIngredients(names),
       dbMap: buildDbMap(names, ['Retinol']),
@@ -1473,7 +1791,12 @@ describe('SpotTreatmentAnalyzer', () => {
 describe('EssenceAnalyzer', () => {
   it('detects ferments and light hydration', () => {
     const result = analyzeEssence({
-      ingredients: buildIngredients(['Water', 'Galactomyces Ferment Filtrate', 'Glycerin', 'Niacinamide']),
+      ingredients: buildIngredients([
+        'Water',
+        'Galactomyces Ferment Filtrate',
+        'Glycerin',
+        'Niacinamide',
+      ]),
       dbMap: buildDbMap(['Water', 'Galactomyces Ferment Filtrate', 'Glycerin', 'Niacinamide']),
       profile: defaultProfile,
     });
@@ -1509,7 +1832,13 @@ describe('Real Face Products', () => {
 
   // COSRX Low pH Good Morning Cleanser
   it('analyzes COSRX Low pH Cleanser', () => {
-    const composition = ['Water', 'Cocamidopropyl Betaine', 'Sodium Lauroyl Methyl Isethionate', 'Styrax Japonicus Branch/Fruit/Leaf Extract', 'Saccharomyces Ferment'];
+    const composition = [
+      'Water',
+      'Cocamidopropyl Betaine',
+      'Sodium Lauroyl Methyl Isethionate',
+      'Styrax Japonicus Branch/Fruit/Leaf Extract',
+      'Saccharomyces Ferment',
+    ];
     const result = analyzeCleanser({
       ingredients: buildIngredients(composition),
       dbMap: buildDbMap(composition),
@@ -1542,7 +1871,14 @@ describe('Real Face Products', () => {
 
   // La Roche-Posay Cicaplast
   it('analyzes La Roche-Posay Cicaplast cream', () => {
-    const composition = ['Water', 'Glycerin', 'Panthenol', 'Copper Gluconate', 'Zinc Gluconate', 'Madecassoside'];
+    const composition = [
+      'Water',
+      'Glycerin',
+      'Panthenol',
+      'Copper Gluconate',
+      'Zinc Gluconate',
+      'Madecassoside',
+    ];
     const result = analyzeCream({
       ingredients: buildIngredients(composition),
       dbMap: buildDbMap(composition),

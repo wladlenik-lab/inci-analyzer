@@ -9,13 +9,19 @@
  * 5. Основная задача — увлажнение, распутывание, термозащита
  */
 
-import { Ingredient, UserProfile } from "../../types";
-import { IngredientDBEntry } from "../../data/ingredientsDatabase";
-import { DetailedProductAnalysis, RedFlag } from "../../types/productAnalysis";
-import { WeatherData } from "../../services/hair/weatherService";
-import { checkProductWeatherCompatibility } from "../../services/hair/dewPointService";
-import { calculateScoreFromManifest } from "../scoring/scoringEngine";
-import { buildHairVerdict, createHairScenario, createHairVerdictList, pickHairVerdictCopy, selectHairVerdictScenario } from "./hairVerdictBuilder";
+import { Ingredient, UserProfile } from '../../types';
+import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
+import { WeatherData } from '../../services/hair/weatherService';
+import { checkProductWeatherCompatibility } from '../../services/hair/dewPointService';
+import { calculateScoreFromManifest } from '../scoring/scoringEngine';
+import {
+  buildHairVerdict,
+  createHairScenario,
+  createHairVerdictList,
+  pickHairVerdictCopy,
+  selectHairVerdictScenario,
+} from './hairVerdictBuilder';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -32,48 +38,75 @@ type LeaveInMode = 'default' | 'humidity_control' | 'thermal_styling' | 'moistur
 // ===== КАТЕГОРИИ ИНГРЕДИЕНТОВ =====
 
 const LEAVE_IN_CATIONICS = [
-  "behentrimonium methosulfate", "behentrimonium chloride", "cetrimonium chloride",
-  "polyquaternium-7", "polyquaternium-10", "guar hydroxypropyltrimonium chloride"
+  'behentrimonium methosulfate',
+  'behentrimonium chloride',
+  'cetrimonium chloride',
+  'polyquaternium-7',
+  'polyquaternium-10',
+  'guar hydroxypropyltrimonium chloride',
 ];
 
 const LIGHT_SILICONES = [
-  "dimethicone", "amodimethicone", "dimethiconol",
-  "cyclopentasiloxane", "cyclomethicone", "silicone quaternium-16"
+  'dimethicone',
+  'amodimethicone',
+  'dimethiconol',
+  'cyclopentasiloxane',
+  'cyclomethicone',
+  'silicone quaternium-16',
 ];
 
 const HUMECTANTS = [
-  "glycerin", "panthenol", "sodium hyaluronate", "aloe",
-  "betaine", "honey", "sorbitol", "propylene glycol"
+  'glycerin',
+  'panthenol',
+  'sodium hyaluronate',
+  'aloe',
+  'betaine',
+  'honey',
+  'sorbitol',
+  'propylene glycol',
 ];
 
 const HEAT_PROTECTANTS = [
-  "dimethicone", "trimethylsiloxysilicate", "vp/va copolymer",
-  "quaternium-70", "silicone quaternium-16", "hydrolyzed wheat protein", "hydrolyzed silk"
+  'dimethicone',
+  'trimethylsiloxysilicate',
+  'vp/va copolymer',
+  'quaternium-70',
+  'silicone quaternium-16',
+  'hydrolyzed wheat protein',
+  'hydrolyzed silk',
 ];
 
 const PROTEINS = [
-  "hydrolyzed keratin", "hydrolyzed wheat protein", "hydrolyzed silk",
-  "silk protein", "amino acids"
+  'hydrolyzed keratin',
+  'hydrolyzed wheat protein',
+  'hydrolyzed silk',
+  'silk protein',
+  'amino acids',
 ];
 
 const SEALING_EMOLLIENTS = [
-  "shea butter", "butyrospermum parkii", "argan oil", "coconut oil",
-  "jojoba oil", "avocado oil", "sunflower seed oil"
+  'shea butter',
+  'butyrospermum parkii',
+  'argan oil',
+  'coconut oil',
+  'jojoba oil',
+  'avocado oil',
+  'sunflower seed oil',
 ];
 
-const ANTISTATIC = [
-  "polyquaternium", "guar hydroxypropyltrimonium", "cetrimonium"
-];
+const ANTISTATIC = ['polyquaternium', 'guar hydroxypropyltrimonium', 'cetrimonium'];
 
 // ===== ХЕЛПЕРЫ =====
 
-function n(name: string): string { return name.toLowerCase().trim(); }
+function n(name: string): string {
+  return name.toLowerCase().trim();
+}
 
 function find(ingredients: Ingredient[], catalog: string[]): string[] {
   const found: string[] = [];
   for (const ing of ingredients) {
     const name = n(ing.name);
-    if (catalog.some(cat => name.includes(cat))) found.push(ing.name);
+    if (catalog.some((cat) => name.includes(cat))) found.push(ing.name);
   }
   return Array.from(new Set(found));
 }
@@ -90,19 +123,38 @@ function _analyzeLeaveInIngredients(ingredients: Ingredient[]) {
   const detanglingScore = Math.min(100, 40 + (cationics.length + silicones.length) * 12);
   const moistureScore = Math.min(100, 35 + humectants.length * 10 + proteins.length * 5);
   const heatProtectionScore = Math.min(100, 30 + heatProtectants.length * 12);
-  const antiFrizzScore = Math.min(100, 38 + silicones.length * 10 + antistatic.length * 8 + sealingEmollients.length * 8);
-  const lightweightScore = Math.min(100, 70 - (silicones.length > 2 ? 15 : 0) - (proteins.length > 2 ? 10 : 0) - (sealingEmollients.length > 1 ? 8 : 0));
+  const antiFrizzScore = Math.min(
+    100,
+    38 + silicones.length * 10 + antistatic.length * 8 + sealingEmollients.length * 8,
+  );
+  const lightweightScore = Math.min(
+    100,
+    70 -
+      (silicones.length > 2 ? 15 : 0) -
+      (proteins.length > 2 ? 10 : 0) -
+      (sealingEmollients.length > 1 ? 8 : 0),
+  );
 
   return {
-    cationics, silicones, humectants, heatProtectants, proteins, sealingEmollients, antistatic,
-    detanglingScore, moistureScore, heatProtectionScore, antiFrizzScore, lightweightScore
+    cationics,
+    silicones,
+    humectants,
+    heatProtectants,
+    proteins,
+    sealingEmollients,
+    antistatic,
+    detanglingScore,
+    moistureScore,
+    heatProtectionScore,
+    antiFrizzScore,
+    lightweightScore,
   };
 }
 
 function determineLeaveInMode(
   analysis: ReturnType<typeof _analyzeLeaveInIngredients>,
   profile: UserProfile,
-  weatherData?: WeatherData
+  weatherData?: WeatherData,
 ): LeaveInMode {
   const explicitWeather = weatherData?.source === 'api';
 
@@ -116,7 +168,10 @@ function determineLeaveInMode(
     }
   }
 
-  if ((profile.hairConcerns || []).includes('heat_protection') || analysis.heatProtectants.length >= 2) {
+  if (
+    (profile.hairConcerns || []).includes('heat_protection') ||
+    analysis.heatProtectants.length >= 2
+  ) {
     return 'thermal_styling';
   }
 
@@ -129,15 +184,11 @@ function determineLeaveInMode(
 
 function buildLeaveInScenarioScores(
   analysis: ReturnType<typeof _analyzeLeaveInIngredients>,
-  weatherData?: WeatherData
+  weatherData?: WeatherData,
 ) {
   const explicitWeather = weatherData?.source === 'api';
   const weatherCompat = weatherData
-    ? checkProductWeatherCompatibility(
-        analysis.humectants,
-        weatherData.tempF,
-        weatherData.humidity
-      )
+    ? checkProductWeatherCompatibility(analysis.humectants, weatherData.tempF, weatherData.humidity)
     : null;
 
   let moistureScore = analysis.moistureScore;
@@ -152,7 +203,10 @@ function buildLeaveInScenarioScores(
 
   if (explicitWeather && weatherData) {
     const frizzRisk = weatherData.dewPointAnalysis.frizzRisk;
-    if ((frizzRisk === 'high' || frizzRisk === 'very_high') && (analysis.silicones.length > 0 || analysis.antistatic.length > 0)) {
+    if (
+      (frizzRisk === 'high' || frizzRisk === 'very_high') &&
+      (analysis.silicones.length > 0 || analysis.antistatic.length > 0)
+    ) {
       antiFrizzScore = Math.min(100, antiFrizzScore + 10);
     }
     if ((frizzRisk === 'high' || frizzRisk === 'very_high') && analysis.silicones.length > 2) {
@@ -171,26 +225,27 @@ function buildLeaveInScenarioScores(
 function detectRedFlags(
   analysis: ReturnType<typeof _analyzeLeaveInIngredients>,
   profile: UserProfile,
-  weatherData?: WeatherData
+  weatherData?: WeatherData,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
-  if (profile.hairThickness === "fine" && analysis.silicones.length > 2) {
+  if (profile.hairThickness === 'fine' && analysis.silicones.length > 2) {
     flags.push({
       id: genId(),
-      type: "warning",
-      severity: "low",
-      message: "Много силиконов для тонких волос — может утяжелять.",
+      type: 'warning',
+      severity: 'low',
+      message: 'Много силиконов для тонких волос — может утяжелять.',
       ingredient: analysis.silicones[0],
-      recommendation: "Используйте минимальное количество или выбирайте более лёгкую формулу."
+      recommendation: 'Используйте минимальное количество или выбирайте более лёгкую формулу.',
     });
   }
-  if (profile.hairPorosity === "low" && analysis.humectants.length > 3) {
+  if (profile.hairPorosity === 'low' && analysis.humectants.length > 3) {
     flags.push({
       id: genId(),
-      type: "info",
-      severity: "low",
-      message: "Много увлажнителей для низкой пористости — может вызывать пушистость в высокой влажности.",
-      recommendation: "В damp weather используйте меньшее количество."
+      type: 'info',
+      severity: 'low',
+      message:
+        'Много увлажнителей для низкой пористости — может вызывать пушистость в высокой влажности.',
+      recommendation: 'В damp weather используйте меньшее количество.',
     });
   }
   // Weather-based dew point warnings
@@ -198,15 +253,15 @@ function detectRedFlags(
     const weatherCompat = checkProductWeatherCompatibility(
       analysis.humectants,
       weatherData.tempF,
-      weatherData.humidity
+      weatherData.humidity,
     );
     if (weatherCompat.warnings.length > 0) {
       flags.push({
         id: genId(),
-        type: "warning",
-        severity: "medium",
+        type: 'warning',
+        severity: 'medium',
         message: weatherCompat.warnings[0],
-        recommendation: weatherCompat.recommendations[0] || "Проверьте погоду перед применением.",
+        recommendation: weatherCompat.recommendations[0] || 'Проверьте погоду перед применением.',
       });
     }
   }
@@ -219,79 +274,100 @@ function generateVerdict(
   mode: LeaveInMode,
   overallScore: number,
   weatherData?: WeatherData,
-  weatherCompat?: { isCompatible: boolean; warnings: string[]; recommendations: string[] } | null
+  weatherCompat?: { isCompatible: boolean; warnings: string[]; recommendations: string[] } | null,
 ) {
   const parts = createHairVerdictList()
-    .addWhen(analysis.cationics.length > 0, `${analysis.cationics.length} катионных ПАВ для распутывания.`)
-    .addWhen(analysis.heatProtectants.length > 0, `${analysis.heatProtectants.length} термозащитных агентов.`)
-    .addWhen(analysis.humectants.length > 0, `${analysis.humectants.length} увлажняющих компонентов.`)
-    .addWhen(analysis.sealingEmollients.length > 0, `${analysis.sealingEmollients.length} запечатывающих эмолента помогают сглаживать пушистость.`);
-
-  const scenario = selectHairVerdictScenario([
-    createHairScenario(
-      mode === 'thermal_styling',
-      {
-        category: overallScore >= 60 ? "Leave-in для термоукладки" : "Leave-in с ограниченной термозащитой",
-        oneLiner: analysis.heatProtectants.length > 0
-          ? "Формула в первую очередь полезна перед феном и горячими инструментами."
-          : "Средство может смягчать волосы, но не выглядит сильной опорой именно для термоукладки.",
-      }
-    ),
-    createHairScenario(
-      mode === 'humidity_control',
-      pickHairVerdictCopy(
-        weatherCompat?.isCompatible === false,
-        {
-          category: "Leave-in с ограниченной пригодностью для влажной погоды",
-          oneLiner: "Сейчас формула частично конфликтует с влажной погодой: базовое сглаживание есть, но увлажняющий слой может работать против пользователя.",
-        },
-        {
-          category: "Анти-фризз leave-in для влажной погоды",
-          oneLiner: "Формула лучше всего раскрывается как anti-frizz leave-in под влажную погоду.",
-        }
-      )
-    ),
-    createHairScenario(
-      mode === 'moisture_support',
-      {
-        category: "Увлажняющий leave-in для сухого воздуха",
-        oneLiner: "Основная сила формулы — удержать мягкость и эластичность волос в более сухих условиях.",
-      }
-    ),
-    createHairScenario(
+    .addWhen(
+      analysis.cationics.length > 0,
+      `${analysis.cationics.length} катионных ПАВ для распутывания.`,
+    )
+    .addWhen(
       analysis.heatProtectants.length > 0,
-      {
-        category: "Увлажняющий leave-in с термозащитой",
-        oneLiner: "Это универсальный daily leave-in, который одновременно смягчает длину и дает базовую термозащиту.",
-      }
-    ),
-  ], {
-    category: "Ежедневный leave-in кондиционер",
-    oneLiner: "Это повседневный leave-in для мягкости, распутывания и базового контроля состояния длины.",
-  });
+      `${analysis.heatProtectants.length} термозащитных агентов.`,
+    )
+    .addWhen(
+      analysis.humectants.length > 0,
+      `${analysis.humectants.length} увлажняющих компонентов.`,
+    )
+    .addWhen(
+      analysis.sealingEmollients.length > 0,
+      `${analysis.sealingEmollients.length} запечатывающих эмолента помогают сглаживать пушистость.`,
+    );
+
+  const scenario = selectHairVerdictScenario(
+    [
+      createHairScenario(mode === 'thermal_styling', {
+        category:
+          overallScore >= 60 ? 'Leave-in для термоукладки' : 'Leave-in с ограниченной термозащитой',
+        oneLiner:
+          analysis.heatProtectants.length > 0
+            ? 'Формула в первую очередь полезна перед феном и горячими инструментами.'
+            : 'Средство может смягчать волосы, но не выглядит сильной опорой именно для термоукладки.',
+      }),
+      createHairScenario(
+        mode === 'humidity_control',
+        pickHairVerdictCopy(
+          weatherCompat?.isCompatible === false,
+          {
+            category: 'Leave-in с ограниченной пригодностью для влажной погоды',
+            oneLiner:
+              'Сейчас формула частично конфликтует с влажной погодой: базовое сглаживание есть, но увлажняющий слой может работать против пользователя.',
+          },
+          {
+            category: 'Анти-фризз leave-in для влажной погоды',
+            oneLiner:
+              'Формула лучше всего раскрывается как anti-frizz leave-in под влажную погоду.',
+          },
+        ),
+      ),
+      createHairScenario(mode === 'moisture_support', {
+        category: 'Увлажняющий leave-in для сухого воздуха',
+        oneLiner:
+          'Основная сила формулы — удержать мягкость и эластичность волос в более сухих условиях.',
+      }),
+      createHairScenario(analysis.heatProtectants.length > 0, {
+        category: 'Увлажняющий leave-in с термозащитой',
+        oneLiner:
+          'Это универсальный daily leave-in, который одновременно смягчает длину и дает базовую термозащиту.',
+      }),
+    ],
+    {
+      category: 'Ежедневный leave-in кондиционер',
+      oneLiner:
+        'Это повседневный leave-in для мягкости, распутывания и базового контроля состояния длины.',
+    },
+  );
 
   if (weatherData?.source === 'api' && weatherCompat?.isCompatible === false) {
-    parts.add("Текущая погода снижает полезность сильных humectant-компонентов, поэтому именно сейчас итог будет слабее обычного.");
+    parts.add(
+      'Текущая погода снижает полезность сильных humectant-компонентов, поэтому именно сейчас итог будет слабее обычного.',
+    );
   }
 
-  const bestFor = createHairVerdictList("Распутывание", "Ежедневный уход за длиной")
-    .addWhen(mode === 'humidity_control', "Контроль пушистости")
-    .addWhen(mode === 'moisture_support', "Сухой воздух")
-    .addWhen(mode === 'thermal_styling' || analysis.heatProtectants.length > 0, "Укладка с нагревом")
-    .addWhen(analysis.sealingEmollients.length > 0, "Сглаживание длины");
+  const bestFor = createHairVerdictList('Распутывание', 'Ежедневный уход за длиной')
+    .addWhen(mode === 'humidity_control', 'Контроль пушистости')
+    .addWhen(mode === 'moisture_support', 'Сухой воздух')
+    .addWhen(
+      mode === 'thermal_styling' || analysis.heatProtectants.length > 0,
+      'Укладка с нагревом',
+    )
+    .addWhen(analysis.sealingEmollients.length > 0, 'Сглаживание длины');
 
   const avoidIf = createHairVerdictList()
-    .addWhen(analysis.heatProtectants.length === 0, "Ожидание полноценной термозащиты")
-    .addWhen(weatherData?.source === 'api' && weatherCompat?.isCompatible === false, "Очень влажная или экстремально сухая погода без корректировки количества")
-    .addWhen(analysis.silicones.length > 2, "Очень тонкие волосы без дозировки по минимуму");
+    .addWhen(analysis.heatProtectants.length === 0, 'Ожидание полноценной термозащиты')
+    .addWhen(
+      weatherData?.source === 'api' && weatherCompat?.isCompatible === false,
+      'Очень влажная или экстремально сухая погода без корректировки количества',
+    )
+    .addWhen(analysis.silicones.length > 2, 'Очень тонкие волосы без дозировки по минимуму');
 
   return buildHairVerdict({
     scenario,
     parts: parts.toArray(),
-    fallbackDetailedExplanation: "Базовый leave-in для ежедневного ухода.",
+    fallbackDetailedExplanation: 'Базовый leave-in для ежедневного ухода.',
     bestFor: bestFor.toArray(),
     avoidIf: avoidIf.toArray(),
-    defaultBestFor: ["Распутывание", "Ежедневный уход за длиной"],
+    defaultBestFor: ['Распутывание', 'Ежедневный уход за длиной'],
   });
 }
 
@@ -303,15 +379,21 @@ export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnal
   const modeId = determineLeaveInMode(analysis, profile, weatherData);
   const scenarioScores = buildLeaveInScenarioScores(analysis, weatherData);
 
-  const { overallScore: weightedScore, weightsUsed } = calculateScoreFromManifest('leave_in', modeId, [
-    { id: 'detangling', score: analysis.detanglingScore },
-    { id: 'moisture', score: scenarioScores.moistureScore },
-    { id: 'heatProtection', score: analysis.heatProtectionScore },
-    { id: 'antiFrizz', score: scenarioScores.antiFrizzScore },
-    { id: 'lightweight', score: scenarioScores.lightweightScore },
-  ]);
+  const { overallScore: weightedScore, weightsUsed } = calculateScoreFromManifest(
+    'leave_in',
+    modeId,
+    [
+      { id: 'detangling', score: analysis.detanglingScore },
+      { id: 'moisture', score: scenarioScores.moistureScore },
+      { id: 'heatProtection', score: analysis.heatProtectionScore },
+      { id: 'antiFrizz', score: scenarioScores.antiFrizzScore },
+      { id: 'lightweight', score: scenarioScores.lightweightScore },
+    ],
+  );
   const climatePenalty =
-    weatherData?.source === 'api' && scenarioScores.weatherCompat && !scenarioScores.weatherCompat.isCompatible
+    weatherData?.source === 'api' &&
+    scenarioScores.weatherCompat &&
+    !scenarioScores.weatherCompat.isCompatible
       ? weatherData.dewPointAnalysis.category === 'very_humid'
         ? 8
         : weatherData.dewPointAnalysis.category === 'very_dry'
@@ -330,73 +412,93 @@ export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnal
   );
 
   return {
-    productType: "leave_in",
+    productType: 'leave_in',
     overallScore,
     dimensions: [
       {
-        id: "detangling",
-        name: "Распутывание",
+        id: 'detangling',
+        name: 'Распутывание',
         score: analysis.detanglingScore,
         maxScore: 100,
-        description: analysis.cationics.length > 0 ? `Катионные ПАВ: ${analysis.cationics.join(", ")}` : "Без катионных ПАВ",
-        impact: analysis.detanglingScore > 60 ? "positive" : "neutral",
+        description:
+          analysis.cationics.length > 0
+            ? `Катионные ПАВ: ${analysis.cationics.join(', ')}`
+            : 'Без катионных ПАВ',
+        impact: analysis.detanglingScore > 60 ? 'positive' : 'neutral',
         weight: weightsUsed.detangling,
       },
       {
-        id: "moisture",
-        name: "Увлажнение",
+        id: 'moisture',
+        name: 'Увлажнение',
         score: scenarioScores.moistureScore,
         maxScore: 100,
-        description: analysis.humectants.length > 0
-          ? `${analysis.humectants.join(", ")}${scenarioScores.weatherCompat && !scenarioScores.weatherCompat.isCompatible ? " — текущая погода ограничивает их пользу" : ""}`
-          : "Без увлажнителей",
-        impact: scenarioScores.moistureScore > 60 ? "positive" : "neutral",
+        description:
+          analysis.humectants.length > 0
+            ? `${analysis.humectants.join(', ')}${scenarioScores.weatherCompat && !scenarioScores.weatherCompat.isCompatible ? ' — текущая погода ограничивает их пользу' : ''}`
+            : 'Без увлажнителей',
+        impact: scenarioScores.moistureScore > 60 ? 'positive' : 'neutral',
         weight: weightsUsed.moisture,
       },
       {
-        id: "heat_protection",
-        name: "Термозащита",
+        id: 'heat_protection',
+        name: 'Термозащита',
         score: analysis.heatProtectionScore,
         maxScore: 100,
-        description: analysis.heatProtectants.length > 0 ? `Защита: ${analysis.heatProtectants.join(", ")}` : "Без термозащиты",
-        impact: analysis.heatProtectants.length > 0 ? "positive" : "neutral",
+        description:
+          analysis.heatProtectants.length > 0
+            ? `Защита: ${analysis.heatProtectants.join(', ')}`
+            : 'Без термозащиты',
+        impact: analysis.heatProtectants.length > 0 ? 'positive' : 'neutral',
         weight: weightsUsed.heatProtection,
       },
       {
-        id: "anti_frizz",
-        name: "Анти-пушистость",
+        id: 'anti_frizz',
+        name: 'Анти-пушистость',
         score: scenarioScores.antiFrizzScore,
         maxScore: 100,
-        description: analysis.silicones.length > 0
-          ? `${analysis.silicones.length} силиконов для гладкости`
-          : analysis.sealingEmollients.length > 0
-            ? `Запечатывающие эмоленты: ${analysis.sealingEmollients.join(", ")}`
-            : "Без выраженных anti-frizz агентов",
-        impact: scenarioScores.antiFrizzScore > 60 ? "positive" : "neutral",
+        description:
+          analysis.silicones.length > 0
+            ? `${analysis.silicones.length} силиконов для гладкости`
+            : analysis.sealingEmollients.length > 0
+              ? `Запечатывающие эмоленты: ${analysis.sealingEmollients.join(', ')}`
+              : 'Без выраженных anti-frizz агентов',
+        impact: scenarioScores.antiFrizzScore > 60 ? 'positive' : 'neutral',
         weight: weightsUsed.antiFrizz,
       },
       {
-        id: "lightweight",
-        name: "Лёгкость",
+        id: 'lightweight',
+        name: 'Лёгкость',
         score: scenarioScores.lightweightScore,
         maxScore: 100,
-        description: "Насколько продукт лёгкий и не утяжеляет",
-        impact: scenarioScores.lightweightScore > 60 ? "positive" : "neutral",
+        description: 'Насколько продукт лёгкий и не утяжеляет',
+        impact: scenarioScores.lightweightScore > 60 ? 'positive' : 'neutral',
         weight: weightsUsed.lightweight,
-      }
+      },
     ],
     redFlags,
     typeSpecificProfile: {
-      detanglingPower: { cationicSurfactants: analysis.cationics, silicones: analysis.silicones, score: analysis.detanglingScore },
+      detanglingPower: {
+        cationicSurfactants: analysis.cationics,
+        silicones: analysis.silicones,
+        score: analysis.detanglingScore,
+      },
       porosityFit: { low: 0, medium: 1, high: 1 },
       hairTypeFit: { straight: 1, wavy: 1, curly: 0.5, coily: 0 },
-      proteinMoisture: { ratio: analysis.proteins.length / Math.max(1, analysis.proteins.length + analysis.humectants.length), category: "balanced", risk: "low", proteinIngredients: analysis.proteins, moistureIngredients: analysis.humectants },
+      proteinMoisture: {
+        ratio:
+          analysis.proteins.length /
+          Math.max(1, analysis.proteins.length + analysis.humectants.length),
+        category: 'balanced',
+        risk: 'low',
+        proteinIngredients: analysis.proteins,
+        moistureIngredients: analysis.humectants,
+      },
       humectantAnalysis: (() => {
         if (weatherData) {
           const compat = checkProductWeatherCompatibility(
             analysis.humectants,
             weatherData.tempF,
-            weatherData.humidity
+            weatherData.humidity,
           );
           return {
             totalHumectantPct: Math.min(15, analysis.humectants.length * 2),
@@ -410,26 +512,35 @@ export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnal
               category: weatherData.dewPointAnalysis.category,
               warnings: compat.warnings,
               recommendations: compat.recommendations,
-            }
+            },
           };
         }
         return {
           totalHumectantPct: Math.min(15, analysis.humectants.length * 2),
           dewPointFit: true,
-          riskOfFrizz: analysis.humectants.length > 4 ? "medium" : "low",
+          riskOfFrizz: analysis.humectants.length > 4 ? 'medium' : 'low',
           humectantsFound: analysis.humectants,
         };
       })(),
-      buildup: { filmFormers: analysis.silicones, waterSoluble: analysis.silicones.length === 0, needClarifying: analysis.silicones.length > 2, buildupRisk: analysis.silicones.length > 2 ? "moderate" : "light" },
-      heatProtection: { hasHeatProtection: analysis.heatProtectants.length > 0, protectorsFound: analysis.heatProtectants, score: analysis.heatProtectionScore }
+      buildup: {
+        filmFormers: analysis.silicones,
+        waterSoluble: analysis.silicones.length === 0,
+        needClarifying: analysis.silicones.length > 2,
+        buildupRisk: analysis.silicones.length > 2 ? 'moderate' : 'light',
+      },
+      heatProtection: {
+        hasHeatProtection: analysis.heatProtectants.length > 0,
+        protectorsFound: analysis.heatProtectants,
+        score: analysis.heatProtectionScore,
+      },
     },
     verdict,
     nextSteps: [
-      "Наносите на влажные или сухие волосы",
-      "Распределяйте от середины длины к кончикам",
-      "Не смывайте — продукт остаётся на волосах",
-      "Можно использовать ежедневно между мытьями",
-      "Перед термоукладкой дайте впитаться 5 минут"
-    ]
+      'Наносите на влажные или сухие волосы',
+      'Распределяйте от середины длины к кончикам',
+      'Не смывайте — продукт остаётся на волосах',
+      'Можно использовать ежедневно между мытьями',
+      'Перед термоукладкой дайте впитаться 5 минут',
+    ],
   };
 }

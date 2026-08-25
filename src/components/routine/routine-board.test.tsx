@@ -17,7 +17,12 @@ const itemSlot: PlanSlot = {
     addedAt: '2024-01-01',
     timeOfDay: 'am',
   },
-  reasons: [{ key: 'cosmeticBag.mentor.reasonChosen', params: { product: 'My Cleanser', goals: 'hydration' } }],
+  reasons: [
+    {
+      key: 'cosmeticBag.mentor.reasonChosen',
+      params: { product: 'My Cleanser', goals: 'hydration' },
+    },
+  ],
   tags: ['cleanser'],
 };
 
@@ -57,7 +62,9 @@ describe('RoutineBoard (engine renderer)', () => {
 
   it('calls onAddProduct when add button clicked', () => {
     render(<RoutineBoard phase="am" slots={[itemSlot]} lang="ru" onAddProduct={onAddProduct} />);
-    const addBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('cosmeticBag.boardAddProduct'));
+    const addBtn = screen
+      .getAllByRole('button')
+      .find((b) => b.textContent?.includes('cosmeticBag.boardAddProduct'));
     expect(addBtn).toBeTruthy();
     fireEvent.click(addBtn!);
     expect(onAddProduct).toHaveBeenCalled();
@@ -84,15 +91,19 @@ describe('PlanSlotList', () => {
     expect(screen.queryByTestId('plan-slot-move-down')).toBeNull();
   });
 
-  it('renders edit/remove/reorder buttons when actions are provided', () => {
-    const actions = { onEdit: vi.fn(), onRemove: vi.fn(), onReorder: vi.fn() };
-    // Two item-slots so reorder buttons are enabled in the middle.
-    const secondSlot: PlanSlot = { ...itemSlot, slotKey: 'am:toner', item: { ...itemSlot.item!, id: '2', name: 'My Toner' } };
+  it('renders edit/remove buttons when actions are provided (no reorder: ladder owns order)', () => {
+    const actions = { onEdit: vi.fn(), onRemove: vi.fn() };
+    // Two item-slots so per-slot buttons render on each.
+    const secondSlot: PlanSlot = {
+      ...itemSlot,
+      slotKey: 'am:toner',
+      item: { ...itemSlot.item!, id: '2', name: 'My Toner' },
+    };
     render(<PlanSlotList slots={[itemSlot, secondSlot]} lang="ru" actions={actions} />);
     expect(screen.getAllByTestId('plan-slot-edit')).toHaveLength(2);
     expect(screen.getAllByTestId('plan-slot-remove')).toHaveLength(2);
-    expect(screen.getAllByTestId('plan-slot-move-up')).toHaveLength(2);
-    expect(screen.getAllByTestId('plan-slot-move-down')).toHaveLength(2);
+    expect(screen.queryByTestId('plan-slot-move-up')).toBeNull();
+    expect(screen.queryByTestId('plan-slot-move-down')).toBeNull();
   });
 
   it('clicking edit fires onEdit with the slot item', () => {
@@ -111,31 +122,8 @@ describe('PlanSlotList', () => {
     expect(onRemove).toHaveBeenCalledWith(itemSlot.item);
   });
 
-  it('reorder buttons are disabled at boundaries (first item cannot move up, last item cannot move down)', () => {
-    const onReorder = vi.fn();
-    const secondSlot: PlanSlot = { ...itemSlot, slotKey: 'am:toner', item: { ...itemSlot.item!, id: '2' } };
-    render(<PlanSlotList slots={[itemSlot, secondSlot]} lang="ru" actions={{ onReorder }} />);
-    const ups = screen.getAllByTestId('plan-slot-move-up');
-    const downs = screen.getAllByTestId('plan-slot-move-down');
-    // First item: up disabled; last item: down disabled
-    expect(ups[0].hasAttribute('disabled')).toBe(true);
-    expect(downs[1].hasAttribute('disabled')).toBe(true);
-    // Middle boundaries are enabled
-    expect(downs[0].hasAttribute('disabled')).toBe(false);
-    expect(ups[1].hasAttribute('disabled')).toBe(false);
-  });
-
-  it('clicking move-down fires onReorder with direction=down', () => {
-    const onReorder = vi.fn();
-    const secondSlot: PlanSlot = { ...itemSlot, slotKey: 'am:toner', item: { ...itemSlot.item!, id: '2' } };
-    render(<PlanSlotList slots={[itemSlot, secondSlot]} lang="ru" actions={{ onReorder }} />);
-    fireEvent.click(screen.getAllByTestId('plan-slot-move-down')[0]);
-    expect(onReorder).toHaveBeenCalledWith(itemSlot.item, 'down');
-  });
-
-  it('does not render reorder buttons on missingSlot (only owned items can be moved)', () => {
-    const onReorder = vi.fn();
-    render(<PlanSlotList slots={[missingSlot]} lang="ru" actions={{ onReorder }} />);
+  it('does not render action buttons on missingSlot (only owned items can be edited)', () => {
+    render(<PlanSlotList slots={[missingSlot]} lang="ru" actions={{ onEdit: vi.fn() }} />);
     expect(screen.queryByTestId('plan-slot-move-up')).toBeNull();
     expect(screen.queryByTestId('plan-slot-move-down')).toBeNull();
     expect(screen.queryByTestId('plan-slot-edit')).toBeNull();
@@ -161,7 +149,9 @@ describe('PlanMessages', () => {
   });
 
   it('renders optional title', () => {
-    render(<PlanMessages messages={warnings} lang="ru" titleKey="cosmeticBag.cards.warningsTitle" />);
+    render(
+      <PlanMessages messages={warnings} lang="ru" titleKey="cosmeticBag.cards.warningsTitle" />,
+    );
     expect(screen.getByText('cosmeticBag.cards.warningsTitle')).toBeTruthy();
   });
 });

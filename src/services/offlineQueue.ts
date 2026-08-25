@@ -1,17 +1,17 @@
-import localforage from "localforage";
-import { supabase } from "../lib/supabase";
-import { saveProfileToSupabase } from "./profileSyncService";
-import type { AnalysisResult } from "../types";
+import localforage from 'localforage';
+import { supabase } from '../lib/supabase';
+import { saveProfileToSupabase } from './profileSyncService';
+import type { AnalysisResult } from '../types';
 
 interface QueueItem {
   id: string;
-  type: "analysis" | "profile";
+  type: 'analysis' | 'profile';
   data: AnalysisResult | Record<string, unknown>;
   timestamp: number;
   retries: number;
 }
 
-const OFFLINE_QUEUE_KEY = "inci-offline-queue";
+const OFFLINE_QUEUE_KEY = 'inci-offline-queue';
 const MAX_RETRIES = 3;
 
 export class OfflineQueue {
@@ -24,13 +24,16 @@ export class OfflineQueue {
       this.queue = stored || [];
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.error("Failed to initialize offline queue:", error);
+        console.error('Failed to initialize offline queue:', error);
       }
       this.queue = [];
     }
   }
 
-  async addItem(type: "analysis" | "profile", data: AnalysisResult | Record<string, unknown>): Promise<void> {
+  async addItem(
+    type: 'analysis' | 'profile',
+    data: AnalysisResult | Record<string, unknown>,
+  ): Promise<void> {
     const item: QueueItem = {
       id: crypto.randomUUID(),
       type,
@@ -48,7 +51,7 @@ export class OfflineQueue {
       await localforage.setItem(OFFLINE_QUEUE_KEY, this.queue);
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.error("Failed to save offline queue:", error);
+        console.error('Failed to save offline queue:', error);
       }
     }
   }
@@ -74,9 +77,7 @@ export class OfflineQueue {
 
           if (item.retries >= MAX_RETRIES) {
             if (import.meta.env.DEV) {
-              console.error(
-                `Max retries reached for item ${item.id}, removing from queue`,
-              );
+              console.error(`Max retries reached for item ${item.id}, removing from queue`);
             }
             this.queue.shift();
             await this.saveQueue();
@@ -118,10 +119,10 @@ export class OfflineQueue {
         return false;
       }
 
-      if (item.type === "analysis") {
+      if (item.type === 'analysis') {
         // Analysis is stored locally via Zustand persist — no Supabase sync needed
         return true;
-      } else if (item.type === "profile") {
+      } else if (item.type === 'profile') {
         // Re-sync current profile state from Zustand via profileSyncService.
         // This uses the correct camelCase → snake_case serialization and
         // writes to `user_profiles` table with proper `user_id` lookup.
@@ -155,9 +156,9 @@ offlineQueue.init();
 
 // Listen for online events (guarded against duplicate registrations in HMR)
 let __offlineQueueOnlineListenerRegistered = false;
-if (typeof window !== "undefined" && !__offlineQueueOnlineListenerRegistered) {
+if (typeof window !== 'undefined' && !__offlineQueueOnlineListenerRegistered) {
   __offlineQueueOnlineListenerRegistered = true;
-  window.addEventListener("online", () => {
+  window.addEventListener('online', () => {
     offlineQueue.processQueue();
   });
 }

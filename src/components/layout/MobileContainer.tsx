@@ -28,13 +28,8 @@ export function MobileContainer({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div 
-      className={`
-        w-full h-screen-safe 
-        sm:max-w-md sm:mx-auto sm:border-x sm:border-border-main 
-        bg-background flex flex-col relative overflow-hidden 
-        ${isIOS && isStandalone ? 'shadow-none' : 'shadow-2xl'}
-      `}
+    <div
+      className={`h-screen-safe sm:border-border-main bg-background relative flex w-full flex-col overflow-hidden sm:mx-auto sm:max-w-md sm:border-x ${isIOS && isStandalone ? 'shadow-none' : 'shadow-2xl'} `}
     >
       {children}
     </div>

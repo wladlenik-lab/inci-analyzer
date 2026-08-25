@@ -1,58 +1,46 @@
 name: Deploy to Production
 
+# Реликт Render-хуков удалён (аудит 11.08.2026, M2): бэкенда на Render нет,
+# фронтенд хостится вне этого workflow. Единственный серверный артефакт —
+# Supabase: миграции применяются автоматически через Management API.
+#
+# Требуемый GitHub Secret: SUPABASE_ACCESS_TOKEN
+# (Dashboard → Account Settings → Access Tokens).
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
 jobs:
-  deploy-backend:
-    name: Deploy Backend to Render
+  migrate:
+    name: Apply Supabase Migrations
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Deploy to Render
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply pending migrations
         env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
-            curl -X POST "$RENDER_DEPLOY_HOOK_URL"
-            echo "Backend deploy triggered on Render"
-          else
-            echo "RENDER_BACKEND_DEPLOY_HOOK secret not set - skipping deploy"
-            echo "Set this secret in GitHub: Settings > Secrets and variables > Actions"
-          fi
-
-  deploy-frontend:
-    name: Deploy Frontend to Render
-    runs-on: ubuntu-latest
-    needs: deploy-backend
-    
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v3
-
-      - name: Deploy to Render
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
-            curl -X POST "$RENDER_DEPLOY_HOOK_URL"
-            echo "Frontend deploy triggered on Render"
-          else
-            echo "RENDER_FRONTEND_DEPLOY_HOOK secret not set - skipping deploy"
-            echo "Set this secret in GitHub: Settings > Secrets and variables > Actions"
-          fi
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+        run: npx tsx scripts/ci-apply-migrations.ts
 
   notify:
     name: Notify Deployment Status
     runs-on: ubuntu-latest
-    needs: [deploy-backend, deploy-frontend]
+    needs: [migrate]
     if: always()
-    
+
     steps:
       - name: Telegram Notification
         env:
@@ -60,15 +48,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
-            BACKEND_STATUS="${{ needs.deploy-backend.result }}"
-            FRONTEND_STATUS="${{ needs.deploy-frontend.result }}"
-            
-            if [ "$BACKEND_STATUS" == "success" ] && [ "$FRONTEND_STATUS" == "success" ]; then
-              MESSAGE="✅ INCI Analyzer deployed successfully!"
+            MIGRATE_STATUS="${{ needs.migrate.result }}"
+
+            if [ "$MIGRATE_STATUS" == "success" ]; then
+              MESSAGE="✅ INCI Analyzer: migrations applied"
             else
-              MESSAGE="❌ INCI Analyzer deployment failed%0ABackend: $BACKEND_STATUS%0AFrontend: $FRONTEND_STATUS"
+              MESSAGE="❌ INCI Analyzer: migration job $MIGRATE_STATUS"
             fi
-            
+
             curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
               -d "chat_id=$TELEGRAM_CHAT_ID" \
               -d "text=$MESSAGE"

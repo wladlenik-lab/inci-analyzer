@@ -41,155 +41,789 @@ function makeEntry(partial: Partial<IngredientDBEntry>): IngredientDBEntry {
 }
 
 const MOCK_DB_ENTRIES: IngredientDBEntry[] = [
-  makeEntry({ name: 'Niacinamide', category: 'active', rating: 'good', minEffectivePct: 2, functions: ['brightening', 'pore minimizing'] }),
-  makeEntry({ name: 'Zinc PCA', category: 'active', rating: 'good', minEffectivePct: 0.5, functions: ['sebum regulation'] }),
-  makeEntry({ name: 'Sodium Hyaluronate', category: 'active', rating: 'good', minEffectivePct: 0.1, functions: ['hydration'] }),
-  makeEntry({ name: 'Ceramide NP', category: 'active', rating: 'good', functions: ['barrier repair'] }),
-  makeEntry({ name: 'Ceramide AP', category: 'active', rating: 'good', functions: ['barrier repair'] }),
-  makeEntry({ name: 'Ceramide EOP', category: 'active', rating: 'good', functions: ['barrier repair'] }),
-  makeEntry({ name: 'Madecassoside', category: 'soothing', rating: 'good', functions: ['soothing', 'repair'] }),
-  makeEntry({ name: 'Tocopherol', category: 'antioxidant', rating: 'good', functions: ['antioxidant'] }),
-  makeEntry({ name: 'Tocopheryl Acetate', category: 'antioxidant', rating: 'good', functions: ['antioxidant'] }),
-  makeEntry({ name: 'Caffeine', category: 'active', rating: 'good', functions: ['circulation'], hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Biotinoyl Tripeptide-1', category: 'peptide', rating: 'good', hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Acetyl Tetrapeptide-3', category: 'peptide', rating: 'good', hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Panthenol', category: 'soothing', rating: 'good', hairFunctions: ['soothing', 'moisturizing'] }),
-  makeEntry({ name: 'Camellia Sinensis Leaf Extract', category: 'botanical', rating: 'good', hairFunctions: ['antioxidant'] }),
-  makeEntry({ name: 'Bis-Aminopropyl Diglycol Dimaleate', category: 'active', rating: 'good', hairFunctions: ['bond repair'] }),
-  makeEntry({ name: 'Hydrolyzed Hyaluronic Acid', category: 'humectant', rating: 'good', functions: ['hydration'] }),
+  makeEntry({
+    name: 'Niacinamide',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 2,
+    functions: ['brightening', 'pore minimizing'],
+  }),
+  makeEntry({
+    name: 'Zinc PCA',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.5,
+    functions: ['sebum regulation'],
+  }),
+  makeEntry({
+    name: 'Sodium Hyaluronate',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.1,
+    functions: ['hydration'],
+  }),
+  makeEntry({
+    name: 'Ceramide NP',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier repair'],
+  }),
+  makeEntry({
+    name: 'Ceramide AP',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier repair'],
+  }),
+  makeEntry({
+    name: 'Ceramide EOP',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier repair'],
+  }),
+  makeEntry({
+    name: 'Madecassoside',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
+  makeEntry({
+    name: 'Tocopherol',
+    category: 'antioxidant',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
+  makeEntry({
+    name: 'Tocopheryl Acetate',
+    category: 'antioxidant',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
+  makeEntry({
+    name: 'Caffeine',
+    category: 'active',
+    rating: 'good',
+    functions: ['circulation'],
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Biotinoyl Tripeptide-1',
+    category: 'peptide',
+    rating: 'good',
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Acetyl Tetrapeptide-3',
+    category: 'peptide',
+    rating: 'good',
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Panthenol',
+    category: 'soothing',
+    rating: 'good',
+    hairFunctions: ['soothing', 'moisturizing'],
+  }),
+  makeEntry({
+    name: 'Camellia Sinensis Leaf Extract',
+    category: 'botanical',
+    rating: 'good',
+    hairFunctions: ['antioxidant'],
+  }),
+  makeEntry({
+    name: 'Bis-Aminopropyl Diglycol Dimaleate',
+    category: 'active',
+    rating: 'good',
+    hairFunctions: ['bond repair'],
+  }),
+  makeEntry({
+    name: 'Hydrolyzed Hyaluronic Acid',
+    category: 'humectant',
+    rating: 'good',
+    functions: ['hydration'],
+  }),
   makeEntry({ name: 'Glycerin', category: 'humectant', rating: 'good', functions: ['hydration'] }),
-  makeEntry({ name: 'Propanediol', category: 'emollient', rating: 'good', functions: ['solvent', 'penetration enhancer'] }),
+  makeEntry({
+    name: 'Propanediol',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['solvent', 'penetration enhancer'],
+  }),
   makeEntry({ name: 'Fragrance', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Hexyl Cinnamal', category: 'fragrance', rating: 'warning', allergenFlag: true }),
+  makeEntry({
+    name: 'Hexyl Cinnamal',
+    category: 'fragrance',
+    rating: 'warning',
+    allergenFlag: true,
+  }),
   makeEntry({ name: 'Limonene', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Phenoxyethanol', category: 'preservative', rating: 'warning', allergenFlag: false, functions: ['preservative'] }),
-  makeEntry({ name: 'Dimethicone', category: 'silicone', rating: 'good', functions: ['smoothing'] }),
-  makeEntry({ name: 'Amodimethicone', category: 'silicone', rating: 'good', functions: ['smoothing'] }),
-  makeEntry({ name: 'Caprylyl Glycol', category: 'preservative', rating: 'good', functions: ['preservative', 'humectant'] }),
-  makeEntry({ name: 'Mineral Oil', category: 'emollient', rating: 'warning', functions: ['occlusive'] }),
-  makeEntry({ name: 'Paraffinum Liquidum', category: 'emollient', rating: 'warning', functions: ['occlusive'] }),
-  makeEntry({ name: 'Retinol', category: 'active', rating: 'good', minEffectivePct: 0.1, functions: ['anti-aging'] }),
-  makeEntry({ name: 'Vitamin C', category: 'active', rating: 'good', minEffectivePct: 5, functions: ['brightening', 'antioxidant'] }),
-  makeEntry({ name: 'Salicylic Acid', category: 'active', rating: 'good', minEffectivePct: 0.5, functions: ['exfoliation'] }),
+  makeEntry({
+    name: 'Phenoxyethanol',
+    category: 'preservative',
+    rating: 'warning',
+    allergenFlag: false,
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Dimethicone',
+    category: 'silicone',
+    rating: 'good',
+    functions: ['smoothing'],
+  }),
+  makeEntry({
+    name: 'Amodimethicone',
+    category: 'silicone',
+    rating: 'good',
+    functions: ['smoothing'],
+  }),
+  makeEntry({
+    name: 'Caprylyl Glycol',
+    category: 'preservative',
+    rating: 'good',
+    functions: ['preservative', 'humectant'],
+  }),
+  makeEntry({
+    name: 'Mineral Oil',
+    category: 'emollient',
+    rating: 'warning',
+    functions: ['occlusive'],
+  }),
+  makeEntry({
+    name: 'Paraffinum Liquidum',
+    category: 'emollient',
+    rating: 'warning',
+    functions: ['occlusive'],
+  }),
+  makeEntry({
+    name: 'Retinol',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.1,
+    functions: ['anti-aging'],
+  }),
+  makeEntry({
+    name: 'Vitamin C',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 5,
+    functions: ['brightening', 'antioxidant'],
+  }),
+  makeEntry({
+    name: 'Salicylic Acid',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.5,
+    functions: ['exfoliation'],
+  }),
   // ═══ POPULAR PRODUCTS EXTENSION ═══
-  makeEntry({ name: 'Diaminopyrimidine Oxide', category: 'active', rating: 'good', hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Dipeptide Diaminobutyroyl Benzylamide Diacetate', category: 'peptide', rating: 'good', hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Arginine', category: 'active', rating: 'good', hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Pyridoxine HCl', category: 'active', rating: 'good', hairFunctions: ['growth stimulation'] }),
-  makeEntry({ name: 'Hydrolyzed Soy Protein', category: 'active', rating: 'good', hairFunctions: ['strengthening'] }),
-  makeEntry({ name: 'Ascorbyl Glucoside', category: 'active', rating: 'good', functions: ['brightening', 'antioxidant'] }),
-  makeEntry({ name: 'Ascorbic Acid', category: 'active', rating: 'good', minEffectivePct: 5, functions: ['brightening', 'antioxidant'] }),
-  makeEntry({ name: 'Lactic Acid', category: 'active', rating: 'good', functions: ['exfoliation', 'hydration'] }),
-  makeEntry({ name: 'Resveratrol', category: 'antioxidant', rating: 'good', functions: ['antioxidant'] }),
-  makeEntry({ name: 'Zingiber Officinale Root Extract', category: 'botanical', rating: 'good', hairFunctions: ['soothing'] }),
-  makeEntry({ name: 'Secale Cereale Seed Extract', category: 'botanical', rating: 'good', functions: ['soothing'] }),
-  makeEntry({ name: 'Calcium Pantothenate', category: 'active', rating: 'good', functions: ['soothing'] }),
-  makeEntry({ name: '3-Aminopropane Sulfonic Acid', category: 'active', rating: 'good', hairFunctions: ['strengthening'] }),
-  makeEntry({ name: 'Sodium Chondroitin Sulfate', category: 'active', rating: 'good', functions: ['hydration'] }),
-  makeEntry({ name: 'Vitis Vinifera Seed Extract', category: 'botanical', rating: 'good', functions: ['antioxidant'] }),
-  makeEntry({ name: 'Zinc Gluconate', category: 'active', rating: 'good', functions: ['soothing'] }),
-  makeEntry({ name: 'Copper Gluconate', category: 'active', rating: 'good', functions: ['soothing'] }),
-  makeEntry({ name: 'Manganese Gluconate', category: 'active', rating: 'good', functions: ['soothing'] }),
-  makeEntry({ name: 'Butyrospermum Parkii Butter', category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'Hydrogenated Polyisobutene', category: 'emollient', rating: 'good', functions: ['occlusive'] }),
-  makeEntry({ name: 'Caprylic/Capric Triglyceride', category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'Persea Gratissima Oil', category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'Vitis Vinifera Seed Oil', category: 'emollient', rating: 'good', functions: ['antioxidant'] }),
-  makeEntry({ name: 'Octyldodecyl Ricinoleate', category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'PPG-3 Benzyl Ether Myristate', category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'Cetearyl Alcohol', category: 'emollient', rating: 'good', functions: ['emollient'] }),
-  makeEntry({ name: 'Cetyl Alcohol', category: 'emollient', rating: 'good', functions: ['emollient'] }),
-  makeEntry({ name: 'Behentrimonium Chloride', category: 'surfactant', rating: 'good', functions: ['conditioning'] }),
-  makeEntry({ name: 'Cetrimonium Chloride', category: 'surfactant', rating: 'good', functions: ['conditioning'] }),
-  makeEntry({ name: 'Quaternium-91', category: 'surfactant', rating: 'good', functions: ['conditioning'] }),
-  makeEntry({ name: 'Divinyldimethicone/Dimethicone Copolymer', category: 'silicone', rating: 'good', functions: ['smoothing'] }),
-  makeEntry({ name: 'Cetyl PEG/PPG-10/1 Dimethicone', category: 'silicone', rating: 'good', functions: ['emulsifying'] }),
+  makeEntry({
+    name: 'Diaminopyrimidine Oxide',
+    category: 'active',
+    rating: 'good',
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Dipeptide Diaminobutyroyl Benzylamide Diacetate',
+    category: 'peptide',
+    rating: 'good',
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Arginine',
+    category: 'active',
+    rating: 'good',
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Pyridoxine HCl',
+    category: 'active',
+    rating: 'good',
+    hairFunctions: ['growth stimulation'],
+  }),
+  makeEntry({
+    name: 'Hydrolyzed Soy Protein',
+    category: 'active',
+    rating: 'good',
+    hairFunctions: ['strengthening'],
+  }),
+  makeEntry({
+    name: 'Ascorbyl Glucoside',
+    category: 'active',
+    rating: 'good',
+    functions: ['brightening', 'antioxidant'],
+  }),
+  makeEntry({
+    name: 'Ascorbic Acid',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 5,
+    functions: ['brightening', 'antioxidant'],
+  }),
+  makeEntry({
+    name: 'Lactic Acid',
+    category: 'active',
+    rating: 'good',
+    functions: ['exfoliation', 'hydration'],
+  }),
+  makeEntry({
+    name: 'Resveratrol',
+    category: 'antioxidant',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
+  makeEntry({
+    name: 'Zingiber Officinale Root Extract',
+    category: 'botanical',
+    rating: 'good',
+    hairFunctions: ['soothing'],
+  }),
+  makeEntry({
+    name: 'Secale Cereale Seed Extract',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['soothing'],
+  }),
+  makeEntry({
+    name: 'Calcium Pantothenate',
+    category: 'active',
+    rating: 'good',
+    functions: ['soothing'],
+  }),
+  makeEntry({
+    name: '3-Aminopropane Sulfonic Acid',
+    category: 'active',
+    rating: 'good',
+    hairFunctions: ['strengthening'],
+  }),
+  makeEntry({
+    name: 'Sodium Chondroitin Sulfate',
+    category: 'active',
+    rating: 'good',
+    functions: ['hydration'],
+  }),
+  makeEntry({
+    name: 'Vitis Vinifera Seed Extract',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
+  makeEntry({
+    name: 'Zinc Gluconate',
+    category: 'active',
+    rating: 'good',
+    functions: ['soothing'],
+  }),
+  makeEntry({
+    name: 'Copper Gluconate',
+    category: 'active',
+    rating: 'good',
+    functions: ['soothing'],
+  }),
+  makeEntry({
+    name: 'Manganese Gluconate',
+    category: 'active',
+    rating: 'good',
+    functions: ['soothing'],
+  }),
+  makeEntry({
+    name: 'Butyrospermum Parkii Butter',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'Hydrogenated Polyisobutene',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['occlusive'],
+  }),
+  makeEntry({
+    name: 'Caprylic/Capric Triglyceride',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'Persea Gratissima Oil',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'Vitis Vinifera Seed Oil',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
+  makeEntry({
+    name: 'Octyldodecyl Ricinoleate',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'PPG-3 Benzyl Ether Myristate',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'Cetearyl Alcohol',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+  }),
+  makeEntry({
+    name: 'Cetyl Alcohol',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+  }),
+  makeEntry({
+    name: 'Behentrimonium Chloride',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['conditioning'],
+  }),
+  makeEntry({
+    name: 'Cetrimonium Chloride',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['conditioning'],
+  }),
+  makeEntry({
+    name: 'Quaternium-91',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['conditioning'],
+  }),
+  makeEntry({
+    name: 'Divinyldimethicone/Dimethicone Copolymer',
+    category: 'silicone',
+    rating: 'good',
+    functions: ['smoothing'],
+  }),
+  makeEntry({
+    name: 'Cetyl PEG/PPG-10/1 Dimethicone',
+    category: 'silicone',
+    rating: 'good',
+    functions: ['emulsifying'],
+  }),
   makeEntry({ name: 'PVP', category: 'additive', rating: 'good', functions: ['film forming'] }),
-  makeEntry({ name: 'Acrylates/Beheneth-25 Methacrylate Copolymer', category: 'additive', rating: 'good', functions: ['film forming'] }),
-  makeEntry({ name: 'Ammonium Polyacryloyldimethyl Taurate', category: 'additive', rating: 'good', functions: ['viscosity'] }),
-  makeEntry({ name: 'Alcohol Denat', category: 'other', rating: 'warning', allergenFlag: false, functions: ['solvent', 'penetration enhancer'] }),
+  makeEntry({
+    name: 'Acrylates/Beheneth-25 Methacrylate Copolymer',
+    category: 'additive',
+    rating: 'good',
+    functions: ['film forming'],
+  }),
+  makeEntry({
+    name: 'Ammonium Polyacryloyldimethyl Taurate',
+    category: 'additive',
+    rating: 'good',
+    functions: ['viscosity'],
+  }),
+  makeEntry({
+    name: 'Alcohol Denat',
+    category: 'other',
+    rating: 'warning',
+    allergenFlag: false,
+    functions: ['solvent', 'penetration enhancer'],
+  }),
   makeEntry({ name: 'Parfum', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Linalool', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Citronellol', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Geraniol', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Coumarin', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Benzyl Salicylate', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Benzyl Alcohol', category: 'preservative', rating: 'warning', allergenFlag: true, functions: ['preservative'] }),
+  makeEntry({
+    name: 'Benzyl Salicylate',
+    category: 'fragrance',
+    rating: 'warning',
+    allergenFlag: true,
+  }),
+  makeEntry({
+    name: 'Benzyl Alcohol',
+    category: 'preservative',
+    rating: 'warning',
+    allergenFlag: true,
+    functions: ['preservative'],
+  }),
   makeEntry({ name: 'Isoeugenol', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Butylphenyl Methylpropional', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Chlorphenesin', category: 'preservative', rating: 'warning', functions: ['preservative'] }),
-  makeEntry({ name: 'Potassium Sorbate', category: 'preservative', rating: 'warning', functions: ['preservative'] }),
-  makeEntry({ name: 'Sodium Benzoate', category: 'preservative', rating: 'warning', functions: ['preservative'] }),
-  makeEntry({ name: 'Piroctone Olamine', category: 'preservative', rating: 'good', functions: ['antimicrobial'] }),
-  makeEntry({ name: 'BHT', category: 'antioxidant', rating: 'warning', functions: ['preservative'] }),
-  makeEntry({ name: 'Trihydroxystearin', category: 'emollient', rating: 'good', functions: ['emollient'] }),
-  makeEntry({ name: 'Aluminum Starch Octenylsuccinate', category: 'additive', rating: 'good', functions: ['absorbent'] }),
-  makeEntry({ name: 'Aminomethyl Propanol', category: 'other', rating: 'good', functions: ['pH adjusting'] }),
-  makeEntry({ name: 'Hydroxyethylpiperazine Ethane Sulfonic Acid', category: 'other', rating: 'good', functions: ['pH adjusting'] }),
+  makeEntry({
+    name: 'Butylphenyl Methylpropional',
+    category: 'fragrance',
+    rating: 'warning',
+    allergenFlag: true,
+  }),
+  makeEntry({
+    name: 'Chlorphenesin',
+    category: 'preservative',
+    rating: 'warning',
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Potassium Sorbate',
+    category: 'preservative',
+    rating: 'warning',
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Sodium Benzoate',
+    category: 'preservative',
+    rating: 'warning',
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Piroctone Olamine',
+    category: 'preservative',
+    rating: 'good',
+    functions: ['antimicrobial'],
+  }),
+  makeEntry({
+    name: 'BHT',
+    category: 'antioxidant',
+    rating: 'warning',
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Trihydroxystearin',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+  }),
+  makeEntry({
+    name: 'Aluminum Starch Octenylsuccinate',
+    category: 'additive',
+    rating: 'good',
+    functions: ['absorbent'],
+  }),
+  makeEntry({
+    name: 'Aminomethyl Propanol',
+    category: 'other',
+    rating: 'good',
+    functions: ['pH adjusting'],
+  }),
+  makeEntry({
+    name: 'Hydroxyethylpiperazine Ethane Sulfonic Acid',
+    category: 'other',
+    rating: 'good',
+    functions: ['pH adjusting'],
+  }),
   makeEntry({ name: 'Disodium EDTA', category: 'other', rating: 'good', functions: ['chelating'] }),
-  makeEntry({ name: 'Trisodium EDTA', category: 'other', rating: 'good', functions: ['chelating'] }),
-  makeEntry({ name: 'Phospholipids', category: 'emollient', rating: 'good', functions: ['penetration enhancer'] }),
-  makeEntry({ name: 'Polysilicone-15', category: 'uv_filter', rating: 'good', functions: ['UV protection'] }),
-  makeEntry({ name: 'Tocopheryl Linoleate/Oleate', category: 'antioxidant', rating: 'good', functions: ['antioxidant'] }),
+  makeEntry({
+    name: 'Trisodium EDTA',
+    category: 'other',
+    rating: 'good',
+    functions: ['chelating'],
+  }),
+  makeEntry({
+    name: 'Phospholipids',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['penetration enhancer'],
+  }),
+  makeEntry({
+    name: 'Polysilicone-15',
+    category: 'uv_filter',
+    rating: 'good',
+    functions: ['UV protection'],
+  }),
+  makeEntry({
+    name: 'Tocopheryl Linoleate/Oleate',
+    category: 'antioxidant',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
   // ═══ NEW PRODUCTS EXTENSION ═══
-  makeEntry({ name: 'Squalane', category: 'emollient', rating: 'good', functions: ['moisturizing', 'barrier repair'] }),
-  makeEntry({ name: 'Bisabolol', category: 'soothing', rating: 'good', functions: ['soothing', 'anti-inflammatory'] }),
-  makeEntry({ name: 'Glycolic Acid', category: 'active', rating: 'good', functions: ['exfoliation'], minEffectivePct: 4 }),
-  makeEntry({ name: 'Allantoin', category: 'soothing', rating: 'good', functions: ['soothing', 'repair'] }),
-  makeEntry({ name: 'Beta-Glucan', category: 'soothing', rating: 'good', functions: ['soothing', 'barrier repair'] }),
-  makeEntry({ name: 'Centella Asiatica Extract', category: 'botanical', rating: 'good', functions: ['soothing', 'repair'] }),
-  makeEntry({ name: 'Sodium Laureth Sulfate', category: 'surfactant', rating: 'warning', functions: ['cleansing'], allergenFlag: false }),
-  makeEntry({ name: 'Coco-Betaine', category: 'surfactant', rating: 'good', functions: ['cleansing'], allergenFlag: false }),
-  makeEntry({ name: 'Sodium Lauroyl Oat Amino Acids', category: 'surfactant', rating: 'good', functions: ['cleansing'], allergenFlag: false }),
-  makeEntry({ name: 'PEG-7 Glyceryl Cocoate', category: 'emollient', rating: 'good', functions: ['moisturizing', 'emulsifying'] }),
-  makeEntry({ name: '1,2-Hexanediol', category: 'humectant', rating: 'good', functions: ['humectant', 'preservative'] }),
-  makeEntry({ name: 'Sodium Hydroxide', category: 'other', rating: 'good', functions: ['pH adjusting'] }),
-  makeEntry({ name: 'Portulaca Oleracea Extract', category: 'botanical', rating: 'good', functions: ['soothing', 'antioxidant'] }),
-  makeEntry({ name: 'Dimethyl Isosorbide', category: 'other', rating: 'good', functions: ['penetration enhancer'] }),
-  makeEntry({ name: 'Hydroxyethylcellulose', category: 'additive', rating: 'good', functions: ['thickener'] }),
-  makeEntry({ name: 'Polysorbate 20', category: 'emulsifier', rating: 'good', functions: ['emulsifying'] }),
+  makeEntry({
+    name: 'Squalane',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing', 'barrier repair'],
+  }),
+  makeEntry({
+    name: 'Bisabolol',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'anti-inflammatory'],
+  }),
+  makeEntry({
+    name: 'Glycolic Acid',
+    category: 'active',
+    rating: 'good',
+    functions: ['exfoliation'],
+    minEffectivePct: 4,
+  }),
+  makeEntry({
+    name: 'Allantoin',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
+  makeEntry({
+    name: 'Beta-Glucan',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'barrier repair'],
+  }),
+  makeEntry({
+    name: 'Centella Asiatica Extract',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
+  makeEntry({
+    name: 'Sodium Laureth Sulfate',
+    category: 'surfactant',
+    rating: 'warning',
+    functions: ['cleansing'],
+    allergenFlag: false,
+  }),
+  makeEntry({
+    name: 'Coco-Betaine',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+    allergenFlag: false,
+  }),
+  makeEntry({
+    name: 'Sodium Lauroyl Oat Amino Acids',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+    allergenFlag: false,
+  }),
+  makeEntry({
+    name: 'PEG-7 Glyceryl Cocoate',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing', 'emulsifying'],
+  }),
+  makeEntry({
+    name: '1,2-Hexanediol',
+    category: 'humectant',
+    rating: 'good',
+    functions: ['humectant', 'preservative'],
+  }),
+  makeEntry({
+    name: 'Sodium Hydroxide',
+    category: 'other',
+    rating: 'good',
+    functions: ['pH adjusting'],
+  }),
+  makeEntry({
+    name: 'Portulaca Oleracea Extract',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['soothing', 'antioxidant'],
+  }),
+  makeEntry({
+    name: 'Dimethyl Isosorbide',
+    category: 'other',
+    rating: 'good',
+    functions: ['penetration enhancer'],
+  }),
+  makeEntry({
+    name: 'Hydroxyethylcellulose',
+    category: 'additive',
+    rating: 'good',
+    functions: ['thickener'],
+  }),
+  makeEntry({
+    name: 'Polysorbate 20',
+    category: 'emulsifier',
+    rating: 'good',
+    functions: ['emulsifying'],
+  }),
   makeEntry({ name: 'Water', category: 'other', rating: 'good', functions: ['solvent'] }),
   makeEntry({ name: 'Aqua', category: 'other', rating: 'good', functions: ['solvent'] }),
-  makeEntry({ name: 'Sodium Cocoyl Isethionate', category: 'surfactant', rating: 'good', functions: ['cleansing'] }),
-  makeEntry({ name: 'Cocamidopropyl Betaine', category: 'surfactant', rating: 'good', functions: ['cleansing', 'foaming'] }),
-  makeEntry({ name: 'Sodium Methyl Cocoyl Taurate', category: 'surfactant', rating: 'good', functions: ['cleansing'] }),
-  makeEntry({ name: 'Decyl Glucoside', category: 'surfactant', rating: 'good', functions: ['cleansing'] }),
-  makeEntry({ name: 'Sodium Chloride', category: 'additive', rating: 'good', functions: ['thickener'] }),
-  makeEntry({ name: 'Citric Acid', category: 'additive', rating: 'good', functions: ['ph_adjuster'] }),
-  makeEntry({ name: 'Xanthan Gum', category: 'additive', rating: 'good', functions: ['thickener'] }),
-  makeEntry({ name: 'Glyceryl Stearate', category: 'emulsifier', rating: 'good', functions: ['emulsifying'] }),
-  makeEntry({ name: 'Cholesterol', category: 'active', rating: 'good', functions: ['barrier_repair'] }),
-  makeEntry({ name: 'Phytosphingosine', category: 'active', rating: 'good', functions: ['barrier_repair', 'anti_acne'] }),
+  makeEntry({
+    name: 'Sodium Cocoyl Isethionate',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+  }),
+  makeEntry({
+    name: 'Cocamidopropyl Betaine',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing', 'foaming'],
+  }),
+  makeEntry({
+    name: 'Sodium Methyl Cocoyl Taurate',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+  }),
+  makeEntry({
+    name: 'Decyl Glucoside',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+  }),
+  makeEntry({
+    name: 'Sodium Chloride',
+    category: 'additive',
+    rating: 'good',
+    functions: ['thickener'],
+  }),
+  makeEntry({
+    name: 'Citric Acid',
+    category: 'additive',
+    rating: 'good',
+    functions: ['ph_adjuster'],
+  }),
+  makeEntry({
+    name: 'Xanthan Gum',
+    category: 'additive',
+    rating: 'good',
+    functions: ['thickener'],
+  }),
+  makeEntry({
+    name: 'Glyceryl Stearate',
+    category: 'emulsifier',
+    rating: 'good',
+    functions: ['emulsifying'],
+  }),
+  makeEntry({
+    name: 'Cholesterol',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier_repair'],
+  }),
+  makeEntry({
+    name: 'Phytosphingosine',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier_repair', 'anti_acne'],
+  }),
   makeEntry({ name: 'Bentonite', category: 'other', rating: 'good', functions: ['absorbent'] }),
   makeEntry({ name: 'Kaolin', category: 'other', rating: 'good', functions: ['absorbent'] }),
-  makeEntry({ name: 'Argania Spinosa Kernel Oil', category: 'emollient', rating: 'good', functions: ['emollient', 'hair_conditioning'] }),
-  makeEntry({ name: 'Polyquaternium-10', category: 'other', rating: 'good', functions: ['hair_conditioning'] }),
-  makeEntry({ name: 'Aloe Barbadensis Leaf Juice', category: 'soothing', rating: 'good', functions: ['soothing', 'hydration'] }),
-  makeEntry({ name: 'Glycol Distearate', category: 'additive', rating: 'good', functions: ['opacifier'] }),
+  makeEntry({
+    name: 'Argania Spinosa Kernel Oil',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient', 'hair_conditioning'],
+  }),
+  makeEntry({
+    name: 'Polyquaternium-10',
+    category: 'other',
+    rating: 'good',
+    functions: ['hair_conditioning'],
+  }),
+  makeEntry({
+    name: 'Aloe Barbadensis Leaf Juice',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'hydration'],
+  }),
+  makeEntry({
+    name: 'Glycol Distearate',
+    category: 'additive',
+    rating: 'good',
+    functions: ['opacifier'],
+  }),
   makeEntry({ name: 'Silica', category: 'other', rating: 'good', functions: ['absorbent'] }),
-  makeEntry({ name: '1,2-Hexanediol', category: 'preservative', rating: 'good', functions: ['preservative', 'humectant'] }),
-  makeEntry({ name: '2-Hexanediol', aliases: ['1,2-Hexanediol'], category: 'preservative', rating: 'good', functions: ['preservative', 'humectant'] }),
-  makeEntry({ name: 'Ethylhexylglycerin', category: 'preservative', rating: 'good', functions: ['preservative', 'penetration_enhancer'] }),
+  makeEntry({
+    name: '1,2-Hexanediol',
+    category: 'preservative',
+    rating: 'good',
+    functions: ['preservative', 'humectant'],
+  }),
+  makeEntry({
+    name: '2-Hexanediol',
+    aliases: ['1,2-Hexanediol'],
+    category: 'preservative',
+    rating: 'good',
+    functions: ['preservative', 'humectant'],
+  }),
+  makeEntry({
+    name: 'Ethylhexylglycerin',
+    category: 'preservative',
+    rating: 'good',
+    functions: ['preservative', 'penetration_enhancer'],
+  }),
   makeEntry({ name: 'Adenosine', category: 'active', rating: 'good', functions: ['anti-aging'] }),
-  makeEntry({ name: 'Caprylic/Capric Triglyceride', aliases: ['Caprylic'], category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'Coco-Glucoside', category: 'surfactant', rating: 'good', functions: ['cleansing'] }),
-  makeEntry({ name: 'Glyceryl Oleate', category: 'emulsifier', rating: 'good', functions: ['emulsifying'] }),
-  makeEntry({ name: 'Isopropyl Alcohol', category: 'other', rating: 'warning', functions: ['solvent'] }),
-  makeEntry({ name: 'Sodium Cocoyl Taurate', category: 'surfactant', rating: 'good', functions: ['cleansing'] }),
-  makeEntry({ name: 'Isopropyl Palmitate', category: 'emollient', rating: 'warning', functions: ['emollient'], comedogenic: 4 }),
-  makeEntry({ name: 'Isopropyl Myristate', category: 'emollient', rating: 'warning', functions: ['emollient'], comedogenic: 5 }),
-  makeEntry({ name: 'Coconut Alkanes', category: 'emollient', rating: 'good', functions: ['emollient'], comedogenic: 4 }),
-  makeEntry({ name: 'Butylene Glycol', category: 'humectant', rating: 'good', functions: ['humectant'], comedogenic: 1 }),
-  makeEntry({ name: 'Zinc PCA', category: 'active', rating: 'good', functions: ['sebum regulation'] }),
-  makeEntry({ name: 'Squalane', category: 'emollient', rating: 'good', functions: ['moisturizing', 'barrier repair'] }),
+  makeEntry({
+    name: 'Caprylic/Capric Triglyceride',
+    aliases: ['Caprylic'],
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'Coco-Glucoside',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+  }),
+  makeEntry({
+    name: 'Glyceryl Oleate',
+    category: 'emulsifier',
+    rating: 'good',
+    functions: ['emulsifying'],
+  }),
+  makeEntry({
+    name: 'Isopropyl Alcohol',
+    category: 'other',
+    rating: 'warning',
+    functions: ['solvent'],
+  }),
+  makeEntry({
+    name: 'Sodium Cocoyl Taurate',
+    category: 'surfactant',
+    rating: 'good',
+    functions: ['cleansing'],
+  }),
+  makeEntry({
+    name: 'Isopropyl Palmitate',
+    category: 'emollient',
+    rating: 'warning',
+    functions: ['emollient'],
+    comedogenic: 4,
+  }),
+  makeEntry({
+    name: 'Isopropyl Myristate',
+    category: 'emollient',
+    rating: 'warning',
+    functions: ['emollient'],
+    comedogenic: 5,
+  }),
+  makeEntry({
+    name: 'Coconut Alkanes',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+    comedogenic: 4,
+  }),
+  makeEntry({
+    name: 'Butylene Glycol',
+    category: 'humectant',
+    rating: 'good',
+    functions: ['humectant'],
+    comedogenic: 1,
+  }),
+  makeEntry({
+    name: 'Zinc PCA',
+    category: 'active',
+    rating: 'good',
+    functions: ['sebum regulation'],
+  }),
+  makeEntry({
+    name: 'Squalane',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing', 'barrier repair'],
+  }),
 ];
 
 vi.mock('../ingredientDbService', () => ({
+  loadCustomKnowledge: vi.fn(async () => {}),
   resolveIngredientsByNames: vi.fn(async (names: string[]) => {
     const map = new Map<string, IngredientDBEntry>();
     for (const name of names) {
       const key = name.toLowerCase().trim();
-      const entry = MOCK_DB_ENTRIES.find(e => e.name.toLowerCase() === key || e.aliases?.some(a => a.toLowerCase() === key));
+      const entry = MOCK_DB_ENTRIES.find(
+        (e) => e.name.toLowerCase() === key || e.aliases?.some((a) => a.toLowerCase() === key),
+      );
       if (entry) {
         map.set(name, entry);
         map.set(key, entry); // lowercase key for cleanName lookups
@@ -201,7 +835,9 @@ vi.mock('../ingredientDbService', () => ({
     const map = new Map<string, IngredientDBEntry>();
     for (const name of names) {
       const key = name.toLowerCase().trim();
-      const entry = MOCK_DB_ENTRIES.find(e => e.name.toLowerCase() === key || e.aliases?.some(a => a.toLowerCase() === key));
+      const entry = MOCK_DB_ENTRIES.find(
+        (e) => e.name.toLowerCase() === key || e.aliases?.some((a) => a.toLowerCase() === key),
+      );
       if (entry) {
         map.set(name, entry);
         map.set(key, entry); // lowercase key for cleanName lookups
@@ -335,7 +971,10 @@ function logResult(label: string, result: any) {
   console.log('Ingredients parsed:', result.ingredients.length);
   console.log('Warnings:', result.warnings?.length || 0, result.warnings?.slice(0, 5));
   console.log('Product Profile:', result.productProfile ? 'present' : 'missing');
-  console.log('Score Breakdown:', result.scoreBreakdown?.map((b: any) => `${b.title}: ${b.score}`).join(', '));
+  console.log(
+    'Score Breakdown:',
+    result.scoreBreakdown?.map((b: any) => `${b.title}: ${b.score}`).join(', '),
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -391,19 +1030,27 @@ describe('Real Product Analysis — Face Serums', () => {
       it(`Audit: ${name} (Specialized vs Universal)`, async () => {
         // 1. Run specialized analysis
         const specialized = await analyze(composition, type);
-        
+
         // 2. Run universal analysis (using 'universal' category)
         const universal = await analyzeProductWithRouter({
           rawComposition: composition,
-          productType: { id: 'universal', title: 'Универсальный анализ', description: '', icon: '', type: 'face' },
-          profile: defaultProfile
+          productType: {
+            id: 'universal',
+            title: 'Универсальный анализ',
+            description: '',
+            icon: '',
+            type: 'face',
+          },
+          profile: defaultProfile,
         });
 
         console.log(`\n--- AUDIT: ${name.toUpperCase()} ---`);
         console.log(`Specialized Score (${type}):`, specialized.overallScore);
         console.log(`Universal Score:`, universal.overallScore);
-        
-        const missingInDb = specialized.ingredients.filter(i => i.rating === 'unknown').map(i => i.name);
+
+        const missingInDb = specialized.ingredients
+          .filter((i) => i.rating === 'unknown')
+          .map((i) => i.name);
         if (missingInDb.length > 0) {
           process.stdout.write(`\nMISSING IN DB for ${name}: ${JSON.stringify(missingInDb)}\n`);
         }
@@ -411,18 +1058,24 @@ describe('Real Product Analysis — Face Serums', () => {
         if (specialized.overallScore === universal.overallScore) {
           process.stdout.write(`\nMATCH: ${name} scores identical (${specialized.overallScore})\n`);
         } else {
-          process.stdout.write(`\nDIFF: ${name} Specialized=${specialized.overallScore}, Universal=${universal.overallScore}\n`);
+          process.stdout.write(
+            `\nDIFF: ${name} Specialized=${specialized.overallScore}, Universal=${universal.overallScore}\n`,
+          );
         }
 
         // --- Quality Check ---
         // Specialized analyzers should ideally provide lower (more critical) scores or more warnings
         // because they check for specific expectations (e.g. minEffectivePct for actives in Serums)
         if (specialized.overallScore > universal.overallScore) {
-          process.stdout.write(`  [!] Warning: Specialized score is HIGHER than universal. Specialized should be more strict.\n`);
+          process.stdout.write(
+            `  [!] Warning: Specialized score is HIGHER than universal. Specialized should be more strict.\n`,
+          );
         }
-        
+
         if (type === 'serum' && specialized.overallScore <= 20) {
-          process.stdout.write(`  [*] Success: Serum analyzer correctly penalized product for low active concentrations.\n`);
+          process.stdout.write(
+            `  [*] Success: Serum analyzer correctly penalized product for low active concentrations.\n`,
+          );
         }
       });
     });
@@ -455,7 +1108,9 @@ describe('Real Product Analysis — Hair Serums', () => {
     logResult('Olaplex No.9 Bond Protector', result);
     expect(result.overallScore).toBeGreaterThanOrEqual(4);
     expect(result.ingredients.length).toBeGreaterThan(10);
-    expect(result.ingredients.map((i: any) => i.name)).toContain('Bis-Aminopropyl Diglycol Dimaleate');
+    expect(result.ingredients.map((i: any) => i.name)).toContain(
+      'Bis-Aminopropyl Diglycol Dimaleate',
+    );
     expect(result.warnings.length).toBeGreaterThan(0);
     const warningText = result.warnings.join(' ').toLowerCase();
     expect(warningText).toContain('раздражители');
@@ -474,7 +1129,7 @@ describe('Popular Hair Ampoules Analysis', () => {
   it('Kerastase Genesis Ampoules — detects caffeine, niacinamide, flags fragrance', async () => {
     const result = await analyze(KERASTASE_GENESIS_AMPOULES, 'hair_serum', hairProfile);
     logResult('Kerastase Genesis Ampoules', result);
-    expect(result.overallScore).toBeGreaterThanOrEqual(5);
+    expect(result.overallScore).toBeGreaterThanOrEqual(3); // v2: спиртовая ампула с отдушкой честно ниже среднего
     expect(result.ingredients.length).toBeGreaterThan(10);
     expect(result.warnings.length).toBeGreaterThan(0);
     const warningText = result.warnings.join(' ').toLowerCase();
@@ -485,7 +1140,7 @@ describe('Popular Hair Ampoules Analysis', () => {
   it('Vichy Dercos Aminexil Clinical 5 — detects actives, flags fragrance', async () => {
     const result = await analyze(VICHY_AMINEXIL_CLINICAL5, 'hair_serum', hairProfile);
     logResult('Vichy Dercos Aminexil Clinical 5', result);
-    expect(result.overallScore).toBeGreaterThanOrEqual(5);
+    expect(result.overallScore).toBeGreaterThanOrEqual(3); // v2: спирт в основе + отдушка честно тянут вниз
     expect(result.ingredients.length).toBeGreaterThan(10);
     expect(result.warnings.length).toBeGreaterThan(0);
     const warningText = result.warnings.join(' ').toLowerCase();
@@ -506,7 +1161,7 @@ describe('Popular Hair Ampoules Analysis', () => {
   it('Kerastase Specifique Stimuliste — detects actives, heavy fragrance', async () => {
     const result = await analyze(KERASTASE_STIMULISTE, 'hair_serum', hairProfile);
     logResult('Kerastase Specifique Stimuliste', result);
-    expect(result.overallScore).toBeGreaterThanOrEqual(5); // Heavy fragrance allergens (8) + Alcohol Denat pos 2
+    expect(result.overallScore).toBeGreaterThanOrEqual(3); // v2: спирт на 2-й позиции + отдушка честно тянут вниз
     expect(result.ingredients.length).toBeGreaterThan(5);
     expect(result.warnings.length).toBeGreaterThan(0);
     const warningText = result.warnings.join(' ').toLowerCase();
@@ -636,15 +1291,20 @@ describe('BHT Two-Level Severity Tests', () => {
   it('BHT at early position (pos 2) → warning severity', async () => {
     const composition = 'Water, BHT, Glycerin, Niacinamide, Panthenol';
     const result = await analyze(composition, 'serum', faceProfile);
-    const bhtFlag = result.structuredReport?.findings?.find((f: any) => f.name?.toLowerCase().includes('bht'));
+    const bhtFlag = result.structuredReport?.findings?.find((f: any) =>
+      f.name?.toLowerCase().includes('bht'),
+    );
     expect(bhtFlag).toBeDefined();
     expect(bhtFlag?.icon).toBe('⚠️');
   });
 
   it('BHT at late position (pos 8) → medium severity', async () => {
-    const composition = 'Water, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid, Ceramides, Tocopherol, BHT';
+    const composition =
+      'Water, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid, Ceramides, Tocopherol, BHT';
     const result = await analyze(composition, 'serum', faceProfile);
-    const bhtFlag = result.structuredReport?.findings?.find((f: any) => f.name?.toLowerCase().includes('bht'));
+    const bhtFlag = result.structuredReport?.findings?.find((f: any) =>
+      f.name?.toLowerCase().includes('bht'),
+    );
     expect(bhtFlag).toBeDefined();
     // Medium severity uses 💡 icon in structuredReport
     expect(bhtFlag?.icon).toBe('💡');
@@ -653,17 +1313,23 @@ describe('BHT Two-Level Severity Tests', () => {
 
 describe('Alcohol Denat Two-Level Severity Tests', () => {
   it('Alcohol Denat at early position (pos 2) → warning severity', async () => {
-    const composition = 'Water, Alcohol Denat, Diaminopyrimidine Oxide, Caffeine, Niacinamide, Tocopherol';
+    const composition =
+      'Water, Alcohol Denat, Diaminopyrimidine Oxide, Caffeine, Niacinamide, Tocopherol';
     const result = await analyze(composition, 'hair_serum', defaultProfile);
-    const alcoholFlag = result.structuredReport?.findings?.find((f: any) => f.name?.toLowerCase().includes('спирт'));
+    const alcoholFlag = result.structuredReport?.findings?.find((f: any) =>
+      f.name?.toLowerCase().includes('спирт'),
+    );
     expect(alcoholFlag).toBeDefined();
     expect(alcoholFlag?.icon).toBe('⚠️');
   });
 
   it('Alcohol Denat at late position (pos 8) → medium severity', async () => {
-    const composition = 'Water, Glycerin, Caffeine, Niacinamide, Panthenol, Arginine, Tocopherol, Alcohol Denat';
+    const composition =
+      'Water, Glycerin, Caffeine, Niacinamide, Panthenol, Arginine, Tocopherol, Alcohol Denat';
     const result = await analyze(composition, 'hair_serum', defaultProfile);
-    const alcoholFlag = result.structuredReport?.findings?.find((f: any) => f.name?.toLowerCase().includes('спирт'));
+    const alcoholFlag = result.structuredReport?.findings?.find((f: any) =>
+      f.name?.toLowerCase().includes('спирт'),
+    );
     expect(alcoholFlag).toBeDefined();
     expect(alcoholFlag?.icon).toBe('💡');
   });

@@ -6,7 +6,7 @@ export function ToastContainer() {
   const { toasts, removeToast } = useAppStore();
 
   return (
-    <div className="fixed bottom-24 left-4 right-4 z-[100] pointer-events-none flex flex-col gap-2 items-center">
+    <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-[100] flex flex-col items-center gap-2">
       {toasts.map((t) => (
         <div key={t.id} className="pointer-events-auto w-full">
           <Toast

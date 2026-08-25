@@ -31,8 +31,15 @@ const mockHead = vi.fn().mockResolvedValue({ count: 0, error: null });
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
     from: (table: string) => ({
-      select: (..._args: any[]) => (table === 'profiles' ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) } : { head: async () => ({ count: 0, error: null }), select: () => ({ head: async () => ({ count: 0, error: null }) }) }),
+      select: (..._args: any[]) =>
+        table === 'profiles'
+          ? { order: () => ({ limit: async () => ({ data: [], error: null }) }) }
+          : {
+              head: async () => ({ count: 0, error: null }),
+              select: () => ({ head: async () => ({ count: 0, error: null }) }),
+            },
       update: () => ({ eq: async () => ({ error: null }) }),
     }),
   },
@@ -54,7 +61,10 @@ describe('AdminScreen', () => {
 
   it('redirects non-admin to home', async () => {
     const { useAppStore } = await import('../store');
-    (useAppStore as any).mockReturnValueOnce({ profile: { language: 'ru' }, account: { isAdmin: false } });
+    (useAppStore as any).mockReturnValueOnce({
+      profile: { language: 'ru' },
+      account: { isAdmin: false },
+    });
     render(<AdminScreen />);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replace: true }));
   });

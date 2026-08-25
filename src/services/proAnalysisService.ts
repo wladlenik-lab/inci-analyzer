@@ -117,7 +117,10 @@ function getKnowledgeEntry(name: string): KnowledgeOverlayEntry | undefined {
   return KNOWLEDGE_INDEX[cleanName(name)];
 }
 
-function getIngredientKnowledge(name: string, dbEntry?: IngredientDBEntry): KnowledgeOverlayEntry | undefined {
+function getIngredientKnowledge(
+  name: string,
+  dbEntry?: IngredientDBEntry,
+): KnowledgeOverlayEntry | undefined {
   return (
     getKnowledgeEntry(name) ||
     (dbEntry ? getKnowledgeEntry(dbEntry.name) : undefined) ||
@@ -150,9 +153,10 @@ function findKnowledgePairReason(
   if (!hit) return null;
   return {
     reason: hit.reason,
-    severity: hit.severity === 'high' || hit.severity === 'medium' || hit.severity === 'low'
-      ? hit.severity
-      : 'medium',
+    severity:
+      hit.severity === 'high' || hit.severity === 'medium' || hit.severity === 'low'
+        ? hit.severity
+        : 'medium',
   };
 }
 
@@ -200,7 +204,11 @@ function buildFormulaQualityConfidence(
   const coverageRatio = (getActiveCoverage(analysis)?.coverageScore ?? 0) / 100;
 
   const score = Math.round(
-    (recognizedRatio * 0.45 + evidenceRatio * 0.2 + concentrationRatio * 0.15 + coverageRatio * 0.2) * 100,
+    (recognizedRatio * 0.45 +
+      evidenceRatio * 0.2 +
+      concentrationRatio * 0.15 +
+      coverageRatio * 0.2) *
+      100,
   );
 
   let level: MetricConfidence['level'] = 'low';
@@ -222,7 +230,11 @@ function buildFormulaQualityConfidence(
 function humanizeFunctionTag(tag: string): string {
   const normalized = tag.toLowerCase();
 
-  if (normalized.includes('anti_aging') || normalized.includes('wrinkle') || normalized.includes('firming')) {
+  if (
+    normalized.includes('anti_aging') ||
+    normalized.includes('wrinkle') ||
+    normalized.includes('firming')
+  ) {
     return 'антивозрастное действие';
   }
   if (normalized.includes('brightening') || normalized.includes('pigment')) {
@@ -251,9 +263,7 @@ function buildFunctionSummary(dbEntry?: IngredientDBEntry): string {
   const familyRoleSummary = dbEntry ? getFamilyRoleSummary(dbEntry.name, dbEntry) : undefined;
   if (familyRoleSummary) return familyRoleSummary;
 
-  const functions = (dbEntry?.functions || [])
-    .slice(0, 2)
-    .map((fn) => humanizeFunctionTag(fn));
+  const functions = (dbEntry?.functions || []).slice(0, 2).map((fn) => humanizeFunctionTag(fn));
   return functions.length > 0 ? functions.join(' + ') : 'роль в формуле описана ограниченно';
 }
 
@@ -265,7 +275,12 @@ function buildIntensitySummary(
   dbEntry?: IngredientDBEntry,
 ): string {
   if (verdict === 'above_effective_threshold') {
-    if (source === 'declared_by_brand' && minEffectivePct != null && estimatedPctValue != null && estimatedPctValue >= minEffectivePct * 2) {
+    if (
+      source === 'declared_by_brand' &&
+      minEffectivePct != null &&
+      estimatedPctValue != null &&
+      estimatedPctValue >= minEffectivePct * 2
+    ) {
       return 'Эффект может быть выраженным: ингредиент заявлен с хорошим запасом к рабочему порогу.';
     }
     return 'Эффект должен быть заметным: актив выглядит как минимум в рабочем диапазоне.';
@@ -288,10 +303,7 @@ function buildIntensitySummary(
   return 'Надежных данных для уверенного прогноза силы эффекта пока недостаточно.';
 }
 
-function buildProvenanceLabel(
-  source: string,
-  confidence: 'high' | 'medium' | 'low',
-): string {
+function buildProvenanceLabel(source: string, confidence: 'high' | 'medium' | 'low'): string {
   const sourceLabel =
     source === 'declared_by_brand'
       ? 'Процент указан брендом'
@@ -320,7 +332,9 @@ function compactUnique(items: Array<string | null | undefined>): string[] {
   return [...new Set(items.map((item) => item?.trim()).filter((item): item is string => !!item))];
 }
 
-function getFormulaAxisMap(formulaQuality: FormulaQualityItem[]): Map<FormulaQualityItem['category'], FormulaQualityItem> {
+function getFormulaAxisMap(
+  formulaQuality: FormulaQualityItem[],
+): Map<FormulaQualityItem['category'], FormulaQualityItem> {
   return new Map(formulaQuality.map((item) => [item.category, item]));
 }
 
@@ -340,24 +354,26 @@ function getSignalSuitabilityWeight(signal: ActiveEvidenceSignal): number {
         ? 0.35
         : 0;
   const confidenceWeight =
-    signal.confidence === 'high'
-      ? 0.25
-      : signal.confidence === 'medium'
-        ? 0.1
-        : 0;
+    signal.confidence === 'high' ? 0.25 : signal.confidence === 'medium' ? 0.1 : 0;
 
   return roleWeight + verdictWeight + confidenceWeight;
 }
 
 function getBestForLabel(productType: string, normalizedFunction: string): string | null {
-  if (normalizedFunction.includes('anti_aging') || normalizedFunction.includes('wrinkle') || normalizedFunction.includes('firming')) {
+  if (
+    normalizedFunction.includes('anti_aging') ||
+    normalizedFunction.includes('wrinkle') ||
+    normalizedFunction.includes('firming')
+  ) {
     return productType === 'eye_cream' ? 'Морщины и сухость вокруг глаз' : 'Антивозрастной уход';
   }
   if (normalizedFunction.includes('brightening') || normalizedFunction.includes('pigment')) {
     return 'Тусклый тон и пост-акне';
   }
   if (normalizedFunction.includes('anti_acne') || normalizedFunction.includes('sebum')) {
-    return productType === 'cleanser' ? 'Очищение жирной и проблемной кожи' : 'Жирная кожа и воспаления';
+    return productType === 'cleanser'
+      ? 'Очищение жирной и проблемной кожи'
+      : 'Жирная кожа и воспаления';
   }
   if (normalizedFunction.includes('hydration') || normalizedFunction.includes('humectant')) {
     if (productType === 'cleanser') return 'Очищение без чувства стянутости';
@@ -386,7 +402,9 @@ function buildSuitability(
   formulaQuality: FormulaQualityItem[],
 ): ProAnalysisResult['suitability'] {
   const signals = getActiveSignals(analysis);
-  const supportedSignals = signals.filter((signal) => signal.role === 'core' || signal.role === 'supportive');
+  const supportedSignals = signals.filter(
+    (signal) => signal.role === 'core' || signal.role === 'supportive',
+  );
   const axisMap = getFormulaAxisMap(formulaQuality);
   const activeBackbone = axisMap.get('active_backbone')?.score ?? 0;
   const supportSystem = axisMap.get('support_system')?.score ?? 0;
@@ -415,15 +433,26 @@ function buildSuitability(
     }
   }
 
-  const sortedBestFor = Array.from(bestForScores.entries()).sort((left, right) => right[1] - left[1]);
+  const sortedBestFor = Array.from(bestForScores.entries()).sort(
+    (left, right) => right[1] - left[1],
+  );
 
   for (const [label, weight] of sortedBestFor) {
     if (
-      ((label === 'Антивозрастной уход' || label === 'Упругость и мелкие морщины' || label === 'Морщины и сухость вокруг глаз' || label === 'Тусклый тон и пост-акне' || label === 'Жирная кожа и воспаления' || label === 'Тусклый тон и неровный рельеф' || label === 'Неровная текстура и тусклая кожа') &&
+      ((label === 'Антивозрастной уход' ||
+        label === 'Упругость и мелкие морщины' ||
+        label === 'Морщины и сухость вокруг глаз' ||
+        label === 'Тусклый тон и пост-акне' ||
+        label === 'Жирная кожа и воспаления' ||
+        label === 'Тусклый тон и неровный рельеф' ||
+        label === 'Неровная текстура и тусклая кожа') &&
         activeBackbone >= 5 &&
         (activeCoverage?.supportiveActives ?? 0) > 0 &&
         weight >= 1.8) ||
-      ((label === 'Обезвоженная кожа' || label === 'Очищение без чувства стянутости' || label === 'Сухость вокруг глаз' || label === 'Ослабленный барьер') &&
+      ((label === 'Обезвоженная кожа' ||
+        label === 'Очищение без чувства стянутости' ||
+        label === 'Сухость вокруг глаз' ||
+        label === 'Ослабленный барьер') &&
         supportSystem >= 5 &&
         weight >= 1.4) ||
       (label === 'Чувствительная кожа' && tolerance >= 6 && supportSystem >= 5 && weight >= 1.2)
@@ -433,10 +462,17 @@ function buildSuitability(
   }
 
   if (tolerance <= 4) {
-    avoidIf.push(analysis.productType === 'exfoliant' ? 'Чувствительная кожа без постепенной адаптации' : 'Чувствительная кожа без адаптации');
+    avoidIf.push(
+      analysis.productType === 'exfoliant'
+        ? 'Чувствительная кожа без постепенной адаптации'
+        : 'Чувствительная кожа без адаптации',
+    );
   }
 
-  if (supportSystem <= 4 && (activeBackbone >= 5 || (activeCoverage?.workingRangeActives ?? 0) > 0)) {
+  if (
+    supportSystem <= 4 &&
+    (activeBackbone >= 5 || (activeCoverage?.workingRangeActives ?? 0) > 0)
+  ) {
     avoidIf.push('Поврежденный барьер без дополнительной поддержки');
   }
 
@@ -463,7 +499,9 @@ function buildSuitability(
   };
 }
 
-function getActiveSignals(analysis: AnalysisResult | Partial<AnalysisResult>): ActiveEvidenceSignal[] {
+function getActiveSignals(
+  analysis: AnalysisResult | Partial<AnalysisResult>,
+): ActiveEvidenceSignal[] {
   const structuredSignals = analysis?.concentrationAnalysis?.activeSignals;
   if (structuredSignals && (structuredSignals as any).length > 0) {
     return structuredSignals;
@@ -482,17 +520,17 @@ function getActiveSignals(analysis: AnalysisResult | Partial<AnalysisResult>): A
       );
     })
     .map((item) => {
-    const dbEntry = cache.get(cleanName(item.name));
-    const scored = scoreActiveEvidence(item, dbEntry);
-    const overallEvidenceScore = scored.points;
-    const role =
-      overallEvidenceScore >= 24 || item.verdict === 'above_effective_threshold'
-        ? 'core'
-        : overallEvidenceScore >= 15 || item.verdict === 'possible_working_range'
-          ? 'supportive'
-          : overallEvidenceScore >= 8
-            ? 'weak'
-            : 'trace';
+      const dbEntry = cache.get(cleanName(item.name));
+      const scored = scoreActiveEvidence(item, dbEntry);
+      const overallEvidenceScore = scored.points;
+      const role =
+        overallEvidenceScore >= 24 || item.verdict === 'above_effective_threshold'
+          ? 'core'
+          : overallEvidenceScore >= 15 || item.verdict === 'possible_working_range'
+            ? 'supportive'
+            : overallEvidenceScore >= 8
+              ? 'weak'
+              : 'trace';
 
       return {
         name: item.name,
@@ -506,15 +544,26 @@ function getActiveSignals(analysis: AnalysisResult | Partial<AnalysisResult>): A
         overallEvidenceScore,
         categoryRelevanceScore: dbEntry ? 0.72 : 0.4,
         concentrationEvidenceScore:
-          item.verdict === 'above_effective_threshold' ? 1 :
-          item.verdict === 'possible_working_range' ? 0.72 :
-          item.verdict === 'below_likely_threshold' ? 0.34 :
-          0.2,
-        functionalEvidenceScore: dbEntry ? (dbEntry.minEffectivePct != null || dbEntry.functions.length > 0 ? 0.8 : 0.45) : 0.25,
+          item.verdict === 'above_effective_threshold'
+            ? 1
+            : item.verdict === 'possible_working_range'
+              ? 0.72
+              : item.verdict === 'below_likely_threshold'
+                ? 0.34
+                : 0.2,
+        functionalEvidenceScore: dbEntry
+          ? dbEntry.minEffectivePct != null || dbEntry.functions.length > 0
+            ? 0.8
+            : 0.45
+          : 0.25,
         prominenceScore: item.source === 'declared_by_brand' ? 0.9 : 0.58,
-        confidenceComponentScore: item.confidence === 'high' ? 1 : item.confidence === 'medium' ? 0.64 : 0.42,
+        confidenceComponentScore:
+          item.confidence === 'high' ? 1 : item.confidence === 'medium' ? 0.64 : 0.42,
         role,
-        tier: scored.tier === 'high' || scored.tier === 'medium' || scored.tier === 'low' ? scored.tier : 'unsupported',
+        tier:
+          scored.tier === 'high' || scored.tier === 'medium' || scored.tier === 'low'
+            ? scored.tier
+            : 'unsupported',
         lowDoseActive: isLowDosePerformanceActive(dbEntry),
         dbBacked: !!dbEntry,
         whyIncluded: dbEntry
@@ -528,7 +577,9 @@ function getActiveSignals(analysis: AnalysisResult | Partial<AnalysisResult>): A
     });
 }
 
-function getActiveCoverage(analysis: AnalysisResult | Partial<AnalysisResult>): ActiveCoverageSummary | undefined {
+function getActiveCoverage(
+  analysis: AnalysisResult | Partial<AnalysisResult>,
+): ActiveCoverageSummary | undefined {
   const structuredCoverage = analysis?.concentrationAnalysis?.coverage;
   if (structuredCoverage) return structuredCoverage;
 
@@ -576,7 +627,11 @@ function buildHeroActiveCopy(
     return 'Для ниацинамида такой сигнал больше похож на фоновую поддержку формулы, чем на самостоятельный яркий актив.';
   }
 
-  if (normalized.includes('retinol') || normalized.includes('retinal') || normalized.includes('retinyl')) {
+  if (
+    normalized.includes('retinol') ||
+    normalized.includes('retinal') ||
+    normalized.includes('retinyl')
+  ) {
     if (verdict === 'above_effective_threshold') {
       return 'Для ретиноидов это уже серьезный рабочий сигнал: можно ждать выраженное обновление кожи, но и нагрузка на переносимость тоже выше.';
     }
@@ -586,7 +641,11 @@ function buildHeroActiveCopy(
     return 'Для ретиноидов такой уровень чаще означает слабый или поддерживающий сигнал, а не яркий anti-age эффект.';
   }
 
-  if (normalized.includes('salicylic acid') || normalized.includes('glycolic acid') || normalized.includes('lactic acid')) {
+  if (
+    normalized.includes('salicylic acid') ||
+    normalized.includes('glycolic acid') ||
+    normalized.includes('lactic acid')
+  ) {
     if (verdict === 'above_effective_threshold') {
       return 'Для кислоты это уже может означать заметную рабочую силу: обновление, очищение пор или выравнивание текстуры будут выражены сильнее.';
     }
@@ -617,7 +676,11 @@ function buildHeroActiveCopy(
     return 'Для церамидов слабый сигнал не означает бесполезность, но яркого барьерного эффекта только по этому компоненту ждать не стоит.';
   }
 
-  if (functions.includes('anti_aging') || functions.includes('brightening') || functions.includes('anti_acne')) {
+  if (
+    functions.includes('anti_aging') ||
+    functions.includes('brightening') ||
+    functions.includes('anti_acne')
+  ) {
     if (verdict === 'above_effective_threshold') {
       return 'Сигнал выглядит достаточно сильным, чтобы роль актива в формуле была не декоративной, а функционально заметной.';
     }
@@ -636,7 +699,8 @@ function inferInteractionTarget(reason: string, fallback: string): string {
   if (/(себум|акне|воспал|поры)/i.test(normalized)) return 'Контроль себума и воспалений';
   if (/(пигмент|тон|освет|bright)/i.test(normalized)) return 'Тон и пигментация';
   if (/(раздраж|переносим|sensit|irrit)/i.test(normalized)) return 'Переносимость и раздражение';
-  if (/(коллаген|морщин|антивозраст|anti-age|anti aging)/i.test(normalized)) return 'Антивозрастное действие';
+  if (/(коллаген|морщин|антивозраст|anti-age|anti aging)/i.test(normalized))
+    return 'Антивозрастное действие';
   if (/(exfol|кислот|обновл|renewal)/i.test(normalized)) return 'Обновление кожи';
   return 'Общая задача формулы';
 }
@@ -662,14 +726,16 @@ function buildActiveProfiles(
           ? humanizeFunctionTag(dbEntry.functions[0])
           : 'функция не подтверждена в базе');
       const familyEvidence = getFamilyEvidenceNote(signal.name, dbEntry);
-      const thresholdText = signal.minEffectivePct != null
-        ? `В базе есть рабочий порог от ${signal.minEffectivePct}%.`
-        : 'В базе нет подтвержденного рабочего порога.';
-      const sourceText = signal.source === 'declared_by_brand'
-        ? 'Процент заявлен брендом.'
-        : signal.source === 'inci_position_estimate'
-          ? 'Концентрация оценена по позиции в INCI.'
-          : 'Источник концентрации ограничен.';
+      const thresholdText =
+        signal.minEffectivePct != null
+          ? `В базе есть рабочий порог от ${signal.minEffectivePct}%.`
+          : 'В базе нет подтвержденного рабочего порога.';
+      const sourceText =
+        signal.source === 'declared_by_brand'
+          ? 'Процент заявлен брендом.'
+          : signal.source === 'inci_position_estimate'
+            ? 'Концентрация оценена по позиции в INCI.'
+            : 'Источник концентрации ограничен.';
       const tier: ProAnalysisResult['activeProfiles'][number]['tier'] =
         signal.tier === 'high' || signal.tier === 'medium' ? signal.tier : 'low';
 
@@ -677,16 +743,17 @@ function buildActiveProfiles(
         name: dbEntry?.name || signal.name,
         concentration: signal.concentrationLabel,
         effect,
-        scientificEvidence: `${thresholdText} ${sourceText} ${familyEvidence || ''} ${signal.note} ${signal.whyLimited || signal.whyIncluded}`.trim(),
+        scientificEvidence:
+          `${thresholdText} ${sourceText} ${familyEvidence || ''} ${signal.note} ${signal.whyLimited || signal.whyIncluded}`.trim(),
         verdict: buildVerdictLabel(signal.verdict),
         source: buildSourceLabel(signal.source),
         confidence: signal.confidence,
         tier,
       };
     })
-    .sort((a, b) =>
-      tierWeight[b.tier] - tierWeight[a.tier] ||
-      b.concentration.localeCompare(a.concentration),
+    .sort(
+      (a, b) =>
+        tierWeight[b.tier] - tierWeight[a.tier] || b.concentration.localeCompare(a.concentration),
     );
 }
 
@@ -716,7 +783,13 @@ function mapSignalToConcentrationItem(
       getKnowledgeSummary(signal.name, dbEntry) ||
       getFamilyProSummary(signal.name, dbEntry) ||
       signal.whyIncluded,
-    intensitySummary: buildIntensitySummary(signal.verdict, signal.source, signal.minEffectivePct, signal.estimatedPctValue, dbEntry),
+    intensitySummary: buildIntensitySummary(
+      signal.verdict,
+      signal.source,
+      signal.minEffectivePct,
+      signal.estimatedPctValue,
+      dbEntry,
+    ),
     provenance: buildProvenanceLabel(signal.source, signal.confidence),
     evidenceRank: signal.overallEvidenceScore,
     evidenceLabel: buildEvidenceLabel(signal.overallEvidenceScore),
@@ -730,7 +803,7 @@ function mapSignalToConcentrationItem(
  */
 export function analyzeConcentration(
   analysis: AnalysisResult,
-  db: Map<string, IngredientDBEntry>
+  db: Map<string, IngredientDBEntry>,
 ): ConcentrationAnalysisItem[] {
   const ingredients = analysis.ingredients || [];
   const signals = getActiveSignals(analysis);
@@ -739,7 +812,9 @@ export function analyzeConcentration(
     return signals
       .map((signal) => {
         const dbEntry = db.get(cleanName(signal.name));
-        const position = ingredients.findIndex((ing) => cleanName(ing.name) === cleanName(signal.name));
+        const position = ingredients.findIndex(
+          (ing) => cleanName(ing.name) === cleanName(signal.name),
+        );
         return mapSignalToConcentrationItem(signal, position, dbEntry);
       })
       .filter((item) => item.position >= 0);
@@ -751,7 +826,7 @@ export function analyzeConcentration(
     const ing = ingredients[i];
     const cleaned = cleanName(ing.name);
     const dbEntry = db.get(cleaned);
-    
+
     let status: ConcentrationAnalysisItem['status'] = 'unknown';
     let explanation = '';
     let estimatedConcentration = '';
@@ -765,11 +840,12 @@ export function analyzeConcentration(
     } else if (i <= 10) {
       estimatedConcentration = '1-5%';
       status = dbEntry?.minEffectivePct && dbEntry.minEffectivePct <= 1 ? 'effective' : 'low';
-      explanation = dbEntry?.minEffectivePct && dbEntry.minEffectivePct <= 1
-        ? `Средняя позиция в INCI. Рабочий порог от ${dbEntry.minEffectivePct}% может быть достижим.`
-        : dbEntry?.minEffectivePct
-          ? `Средняя позиция в INCI. Для уверенного эффекта обычно нужно от ${dbEntry.minEffectivePct}%.`
-          : 'Средняя позиция в INCI.';
+      explanation =
+        dbEntry?.minEffectivePct && dbEntry.minEffectivePct <= 1
+          ? `Средняя позиция в INCI. Рабочий порог от ${dbEntry.minEffectivePct}% может быть достижим.`
+          : dbEntry?.minEffectivePct
+            ? `Средняя позиция в INCI. Для уверенного эффекта обычно нужно от ${dbEntry.minEffectivePct}%.`
+            : 'Средняя позиция в INCI.';
     } else {
       estimatedConcentration = '<1%';
       status = dbEntry?.minEffectivePct ? 'marketing' : 'low';
@@ -784,15 +860,17 @@ export function analyzeConcentration(
       dbEntry,
       status,
       estimatedConcentration,
-      explanation
-      ,
+      explanation,
       role: buildFunctionSummary(dbEntry),
-      whyItMatters: getKnowledgeSummary(ing.name, dbEntry) || 'Компонент находится в формуле, но по нему нет достаточно сильной evidence-опоры для более точного разбора.',
-      intensitySummary: status === 'effective'
-        ? 'По позиции INCI вклад может быть заметным, но это не лабораторно подтвержденный процент.'
-        : status === 'marketing'
-          ? 'По позиции INCI компонент выглядит скорее следовым или маркетинговым.'
-          : 'Сигнал по концентрации остается ограниченным.',
+      whyItMatters:
+        getKnowledgeSummary(ing.name, dbEntry) ||
+        'Компонент находится в формуле, но по нему нет достаточно сильной evidence-опоры для более точного разбора.',
+      intensitySummary:
+        status === 'effective'
+          ? 'По позиции INCI вклад может быть заметным, но это не лабораторно подтвержденный процент.'
+          : status === 'marketing'
+            ? 'По позиции INCI компонент выглядит скорее следовым или маркетинговым.'
+            : 'Сигнал по концентрации остается ограниченным.',
       provenance: 'Оценка по позиции в INCI · низкая надежность',
       evidenceRank: status === 'effective' ? 10 : status === 'marketing' ? 2 : 4,
       evidenceLabel: status === 'effective' ? 'Предварительный сигнал' : 'Слабый сигнал',
@@ -809,10 +887,10 @@ export function analyzeConcentration(
 export function analyzeSynergiesConflicts(
   analysis: AnalysisResult,
   ingredients: Ingredient[],
-  db: Map<string, IngredientDBEntry>
+  db: Map<string, IngredientDBEntry>,
 ): SynergyConflictItem[] {
   const results = new Map<string, SynergyConflictItem>();
-  const ingredientNames = new Set(ingredients.map(i => cleanName(i.name)));
+  const ingredientNames = new Set(ingredients.map((i) => cleanName(i.name)));
   const signals = getActiveSignals(analysis);
   const concentrationEvidence = new Map(signals.map((s) => [cleanName(s.name), s]));
 
@@ -838,31 +916,45 @@ export function analyzeSynergiesConflicts(
           const concentrationSignalA = concentrationEvidence.get(cleaned);
           const concentrationSignalB = concentrationEvidence.get(cleanName(conflict));
 
-          let description = evidence?.reason || 'Есть риск, что эта связка усилит раздражение или снизит переносимость.';
+          let description =
+            evidence?.reason ||
+            'Есть риск, что эта связка усилит раздражение или снизит переносимость.';
           let severity = (evidence?.severity as 'low' | 'medium' | 'high') || 'medium';
 
           // pH-dependent conflict: Acids + Niacinamide
           if (
-            (cleaned.includes('niacinamide') && (conflict.toLowerCase().includes('acid') || conflict.toLowerCase().includes('ascorbic'))) ||
-            (conflict.toLowerCase().includes('niacinamide') && (cleaned.includes('acid') || cleaned.includes('ascorbic')))
+            (cleaned.includes('niacinamide') &&
+              (conflict.toLowerCase().includes('acid') ||
+                conflict.toLowerCase().includes('ascorbic'))) ||
+            (conflict.toLowerCase().includes('niacinamide') &&
+              (cleaned.includes('acid') || cleaned.includes('ascorbic')))
           ) {
-            const isHighDose = (concentrationSignalA?.estimatedPctValue || 0) >= 5 || (concentrationSignalB?.estimatedPctValue || 0) >= 5;
+            const isHighDose =
+              (concentrationSignalA?.estimatedPctValue || 0) >= 5 ||
+              (concentrationSignalB?.estimatedPctValue || 0) >= 5;
             if (isHighDose) {
-              description = 'Высокая концентрация ниацинамида и кислот в одной формуле может вызвать временное покраснение (flush-эффект) из-за превращения в ниацин при низком pH.';
+              description =
+                'Высокая концентрация ниацинамида и кислот в одной формуле может вызвать временное покраснение (flush-эффект) из-за превращения в ниацин при низком pH.';
               severity = 'medium';
             }
           }
 
           // Expert conflict: Retinol + Acids (High load)
           if (
-             (cleaned.includes('retinol') && (conflict.toLowerCase().includes('acid') || conflict.toLowerCase().includes('ascorbic'))) ||
-             (conflict.toLowerCase().includes('retinol') && (cleaned.includes('acid') || cleaned.includes('ascorbic')))
+            (cleaned.includes('retinol') &&
+              (conflict.toLowerCase().includes('acid') ||
+                conflict.toLowerCase().includes('ascorbic'))) ||
+            (conflict.toLowerCase().includes('retinol') &&
+              (cleaned.includes('acid') || cleaned.includes('ascorbic')))
           ) {
-             const isStrongRet = (concentrationSignalA?.estimatedPctValue || 0) >= 0.3 || (concentrationSignalB?.estimatedPctValue || 0) >= 0.3;
-             if (isStrongRet) {
-               description = 'Высокая нагрузка: сочетание активного ретинола и кислот может привести к повреждению барьера и дерматиту. Рекомендуется разносить по времени.';
-               severity = 'high';
-             }
+            const isStrongRet =
+              (concentrationSignalA?.estimatedPctValue || 0) >= 0.3 ||
+              (concentrationSignalB?.estimatedPctValue || 0) >= 0.3;
+            if (isStrongRet) {
+              description =
+                'Высокая нагрузка: сочетание активного ретинола и кислот может привести к повреждению барьера и дерматиту. Рекомендуется разносить по времени.';
+              severity = 'high';
+            }
           }
 
           // Expert conflict: Benzoyl Peroxide + Retinol
@@ -870,7 +962,8 @@ export function analyzeSynergiesConflicts(
             (cleaned.includes('benzoyl peroxide') && conflict.toLowerCase().includes('retinol')) ||
             (conflict.toLowerCase().includes('benzoyl peroxide') && cleaned.includes('retinol'))
           ) {
-            description = 'Бензоилпероксид может инактивировать классический ретинол при одновременном нанесении. Эффективность ухода снижается.';
+            description =
+              'Бензоилпероксид может инактивировать классический ретинол при одновременном нанесении. Эффективность ухода снижается.';
             severity = 'medium';
           }
 
@@ -881,9 +974,10 @@ export function analyzeSynergiesConflicts(
             benefit: evidence?.reason,
             severity,
             target: inferInteractionTarget(description, 'раздражение и переносимость'),
-            whyItMatters: severity === 'high'
-              ? 'Это конфликт высокого приоритета: он может ухудшить переносимость или сделать использование пары нежелательным в данном продукте.'
-              : 'Эту пару лучше читать как предупреждение о переносимости: вместе компоненты могут вести себя жестче, особенно в активных концентрациях.',
+            whyItMatters:
+              severity === 'high'
+                ? 'Это конфликт высокого приоритета: он может ухудшить переносимость или сделать использование пары нежелательным в данном продукте.'
+                : 'Эту пару лучше читать как предупреждение о переносимости: вместе компоненты могут вести себя жестче, особенно в активных концентрациях.',
             confidence: evidence?.reason ? 'high' : 'medium',
           });
         }
@@ -906,7 +1000,9 @@ export function analyzeSynergiesConflicts(
           const concentrationSignalA = concentrationEvidence.get(cleaned);
           const concentrationSignalB = concentrationEvidence.get(cleanName(synergy));
 
-          let benefit = evidence?.reason || 'Эта комбинация поддерживает общую задачу формулы, но точный механизм не описан в базе.';
+          let benefit =
+            evidence?.reason ||
+            'Эта комбинация поддерживает общую задачу формулы, но точный механизм не описан в базе.';
           let description = 'Компоненты работают в одной связке, усиливая эффект друг друга.';
 
           // Expert synergy: Retinol + Niacinamide
@@ -914,36 +1010,49 @@ export function analyzeSynergiesConflicts(
             (cleaned.includes('retinol') && synergy.toLowerCase().includes('niacinamide')) ||
             (synergy.toLowerCase().includes('retinol') && cleaned.includes('niacinamide'))
           ) {
-            benefit = 'Ниацинамид укрепляет барьер и снижает риск раздражения от ретинола, позволяя коже лучше адаптироваться к активному обновлению.';
+            benefit =
+              'Ниацинамид укрепляет барьер и снижает риск раздражения от ретинола, позволяя коже лучше адаптироваться к активному обновлению.';
           }
 
           // Expert synergy: Vitamin C + Vitamin E + Ferulic
           const names = [cleaned, cleanName(synergy)];
-          const hasVitC = names.some(n => n.includes('ascorbic'));
-          const hasVitE = names.some(n => n.includes('tocopherol'));
-          const hasFerulic = names.some(n => n.includes('ferulic'));
+          const hasVitC = names.some((n) => n.includes('ascorbic'));
+          const hasVitE = names.some((n) => n.includes('tocopherol'));
+          const hasFerulic = names.some((n) => n.includes('ferulic'));
           if ((hasVitC && hasVitE) || (hasVitC && hasFerulic) || (hasVitE && hasFerulic)) {
-            benefit = 'Классическая антиоксидантная связка: компоненты стабилизируют друг друга и многократно усиливают защиту от фотостарения.';
+            benefit =
+              'Классическая антиоксидантная связка: компоненты стабилизируют друг друга и многократно усиливают защиту от фотостарения.';
           }
 
           // Expert synergy: Niacinamide + Acetyl Glucosamine
           if (
-            (cleaned.includes('niacinamide') && synergy.toLowerCase().includes('acetyl glucosamine')) ||
-            (synergy.toLowerCase().includes('niacinamide') && cleaned.includes('acetyl glucosamine'))
+            (cleaned.includes('niacinamide') &&
+              synergy.toLowerCase().includes('acetyl glucosamine')) ||
+            (synergy.toLowerCase().includes('niacinamide') &&
+              cleaned.includes('acetyl glucosamine'))
           ) {
-            benefit = 'Связка Ниацинамид + NAG — один из самых эффективных дуэтов для борьбы с гиперпигментацией и выравнивания тона кожи.';
+            benefit =
+              'Связка Ниацинамид + NAG — один из самых эффективных дуэтов для борьбы с гиперпигментацией и выравнивания тона кожи.';
           }
 
           // Expert synergy: Ceramides + Cholesterol + Fatty Acids
           if (
-            (cleaned.includes('ceramide') && (synergy.toLowerCase().includes('cholesterol') || synergy.toLowerCase().includes('fatty acid'))) ||
-            (synergy.toLowerCase().includes('ceramide') && (cleaned.includes('cholesterol') || cleaned.includes('fatty acid')))
+            (cleaned.includes('ceramide') &&
+              (synergy.toLowerCase().includes('cholesterol') ||
+                synergy.toLowerCase().includes('fatty acid'))) ||
+            (synergy.toLowerCase().includes('ceramide') &&
+              (cleaned.includes('cholesterol') || cleaned.includes('fatty acid')))
           ) {
-            benefit = 'Физиологическая связка липидов: имитирует структуру кожного барьера для максимально быстрого восстановления и защиты.';
+            benefit =
+              'Физиологическая связка липидов: имитирует структуру кожного барьера для максимально быстрого восстановления и защиты.';
           }
 
-          if (concentrationSignalA?.verdict === 'above_effective_threshold' && concentrationSignalB?.verdict === 'above_effective_threshold') {
-            description = 'Мощная синергия: оба компонента присутствуют в рабочих концентрациях, что гарантирует выраженный совместный результат.';
+          if (
+            concentrationSignalA?.verdict === 'above_effective_threshold' &&
+            concentrationSignalB?.verdict === 'above_effective_threshold'
+          ) {
+            description =
+              'Мощная синергия: оба компонента присутствуют в рабочих концентрациях, что гарантирует выраженный совместный результат.';
           }
 
           results.set(key, {
@@ -971,7 +1080,7 @@ export function analyzeSynergiesConflicts(
  */
 export function analyzeFormulaQuality(
   analysis: AnalysisResult,
-  db: Map<string, IngredientDBEntry>
+  db: Map<string, IngredientDBEntry>,
 ): FormulaQualityItem[] {
   const ingredients = analysis.ingredients || [];
   const signals = getActiveSignals(analysis);
@@ -1004,10 +1113,7 @@ export function analyzeFormulaQuality(
     if (!dbEntry) continue;
 
     const prominenceWeight =
-      ing.position < 3 ? 1.7 :
-      ing.position < 6 ? 1.25 :
-      ing.position < 10 ? 0.8 :
-      0.35;
+      ing.position < 3 ? 1.7 : ing.position < 6 ? 1.25 : ing.position < 10 ? 0.8 : 0.35;
     const normalizedFunctions = normalizeIngredientFunctions(dbEntry.functions || []);
 
     if (
@@ -1027,7 +1133,11 @@ export function analyzeFormulaQuality(
       supportiveWeight += supportWeight;
     }
 
-    if (normalizedFunctions.includes('barrier_repair') || cleaned.includes('ceramide') || cleaned.includes('cholesterol')) {
+    if (
+      normalizedFunctions.includes('barrier_repair') ||
+      cleaned.includes('ceramide') ||
+      cleaned.includes('cholesterol')
+    ) {
       barrierSupportWeight += prominenceWeight;
     }
 
@@ -1042,8 +1152,9 @@ export function analyzeFormulaQuality(
     ) {
       // WHY: delivery оценивает не "красоту базы", а наличие среды, которая помогает
       // активам распределяться, стабилизироваться и работать заметнее.
-      const weight =
-        normalizedFunctions.includes('penetration_enhancer') ? prominenceWeight + 0.35 : prominenceWeight;
+      const weight = normalizedFunctions.includes('penetration_enhancer')
+        ? prominenceWeight + 0.35
+        : prominenceWeight;
       addToCategory('delivery', dbEntry.name, weight);
       deliveryWeight += weight;
     }
@@ -1074,9 +1185,10 @@ export function analyzeFormulaQuality(
             : concentrationSignal?.role === 'weak'
               ? 0.22
               : 0;
-      const activeWeight = dbEntry.minEffectivePct != null || isLowDosePerformanceActive(dbEntry)
-        ? Math.max(prominenceWeight + concentrationBoost, 1.1)
-        : prominenceWeight + concentrationBoost;
+      const activeWeight =
+        dbEntry.minEffectivePct != null || isLowDosePerformanceActive(dbEntry)
+          ? Math.max(prominenceWeight + concentrationBoost, 1.1)
+          : prominenceWeight + concentrationBoost;
       addToCategory('active_backbone', dbEntry.name, activeWeight);
       activeBackboneWeight += activeWeight;
     }
@@ -1089,9 +1201,7 @@ export function analyzeFormulaQuality(
     Math.min(
       10,
       Math.round(
-        Math.min(activeBackboneWeight, 4.2) / 4.2 * 4 +
-        coverageScore * 0.6 -
-        weakPenalty
+        (Math.min(activeBackboneWeight, 4.2) / 4.2) * 4 + coverageScore * 0.6 - weakPenalty,
       ),
     ),
   );
@@ -1099,10 +1209,7 @@ export function analyzeFormulaQuality(
     0,
     Math.min(
       10,
-      Math.round(
-        (Math.min(supportiveWeight, 4.8) / 4.8) * 7 +
-        Math.min(3, barrierSupportWeight)
-      ),
+      Math.round((Math.min(supportiveWeight, 4.8) / 4.8) * 7 + Math.min(3, barrierSupportWeight)),
     ),
   );
   const toleranceScore = Math.max(
@@ -1111,9 +1218,9 @@ export function analyzeFormulaQuality(
       10,
       Math.round(
         8.5 +
-        Math.min(1.5, supportiveWeight * 0.25) -
-        irritationPressure * 1.35 -
-        Math.max(0, activeBackboneScore - supportSystemScore) * 0.35
+          Math.min(1.5, supportiveWeight * 0.25) -
+          irritationPressure * 1.35 -
+          Math.max(0, activeBackboneScore - supportSystemScore) * 0.35,
       ),
     ),
   );
@@ -1122,8 +1229,7 @@ export function analyzeFormulaQuality(
     Math.min(
       10,
       Math.round(
-        (Math.min(deliveryWeight, 3.4) / 3.4) * 7 +
-        Math.min(3, activeBackboneScore * 0.3)
+        (Math.min(deliveryWeight, 3.4) / 3.4) * 7 + Math.min(3, activeBackboneScore * 0.3),
       ),
     ),
   );
@@ -1140,7 +1246,10 @@ export function analyzeFormulaQuality(
   ): string => {
     if (category === 'active_backbone') {
       if (score >= 8) {
-        return coverage?.summary || 'Активное ядро выглядит мощным: высокие дозы ключевых активов подкреплены доказательной базой.';
+        return (
+          coverage?.summary ||
+          'Активное ядро выглядит мощным: высокие дозы ключевых активов подкреплены доказательной базой.'
+        );
       }
       if (score >= 5) {
         return coverage?.gaps[0]
@@ -1151,14 +1260,18 @@ export function analyzeFormulaQuality(
     }
 
     if (category === 'support_system') {
-      if (score >= 8) return 'Система поддержки эталонная: богатый набор липидов и хумектантов нивелирует агрессивное действие активов.';
-      if (score >= 5) return 'Поддержка барьера на базовом уровне: увлажнения достаточно, но для поврежденной кожи может быть маловато комфорта.';
+      if (score >= 8)
+        return 'Система поддержки эталонная: богатый набор липидов и хумектантов нивелирует агрессивное действие активов.';
+      if (score >= 5)
+        return 'Поддержка барьера на базовом уровне: увлажнения достаточно, но для поврежденной кожи может быть маловато комфорта.';
       return 'Дефицит компонентов поддержки: активная часть формулы может "оголять" барьер, вызывая сухость.';
     }
 
     if (category === 'tolerance') {
-      if (score >= 8) return 'Безопасный профиль: риск раздражения минимален даже для реактивной кожи.';
-      if (score >= 5) return 'Умеренная нагрузка: присутствуют потенциальные раздражители, требующие осторожного ввода.';
+      if (score >= 8)
+        return 'Безопасный профиль: риск раздражения минимален даже для реактивной кожи.';
+      if (score >= 5)
+        return 'Умеренная нагрузка: присутствуют потенциальные раздражители, требующие осторожного ввода.';
       return 'Агрессивная среда: высокая концентрация спирта, отдушек или жестких ПАВ повышает риск сенсибилизации.';
     }
 
@@ -1178,16 +1291,18 @@ export function analyzeFormulaQuality(
     delivery: deliveryScore,
   };
 
-  return (['active_backbone', 'support_system', 'tolerance', 'delivery'] as const).map((category) => {
-    const ingredientsForCategory = getCategoryIngredients(category);
-    const score = scores[category];
-    return {
-      category,
-      score,
-      ingredients: ingredientsForCategory,
-      comment: buildComment(category, score, ingredientsForCategory),
-    };
-  });
+  return (['active_backbone', 'support_system', 'tolerance', 'delivery'] as const).map(
+    (category) => {
+      const ingredientsForCategory = getCategoryIngredients(category);
+      const score = scores[category];
+      return {
+        category,
+        score,
+        ingredients: ingredientsForCategory,
+        comment: buildComment(category, score, ingredientsForCategory),
+      };
+    },
+  );
 }
 
 function buildWeakSignals(
@@ -1197,9 +1312,12 @@ function buildWeakSignals(
   const highlightedNames = new Set(activeProfiles.map((item) => item.name.toLowerCase()));
 
   return concentration
-    .filter((item) =>
-      (item.status === 'low' || item.status === 'marketing' || (item.status === 'unknown' && item.evidenceRank >= 8)) &&
-      !highlightedNames.has(item.ingredient.toLowerCase()),
+    .filter(
+      (item) =>
+        (item.status === 'low' ||
+          item.status === 'marketing' ||
+          (item.status === 'unknown' && item.evidenceRank >= 8)) &&
+        !highlightedNames.has(item.ingredient.toLowerCase()),
     )
     .sort((left, right) => right.evidenceRank - left.evidenceRank || left.position - right.position)
     .slice(0, 6);
@@ -1210,103 +1328,118 @@ function buildWeakSignals(
  */
 export function getRoutineOrder(analysis: AnalysisResult) {
   const productType = analysis.productType;
-  
+
   const stepDefinitions: Record<string, ProAnalysisResult['routineOrder'][number]> = {
     cleanser: {
       step: 1,
       stepName: 'Очищение',
       instruction: 'Используйте утром и вечером как первый шаг',
-      explanation: 'Очищение всегда первый шаг - удаляет загрязнения и готовит кожу к дальнейшему уходу'
+      explanation:
+        'Очищение всегда первый шаг - удаляет загрязнения и готовит кожу к дальнейшему уходу',
     },
     toner: {
       step: 2,
       stepName: 'Тонизирование',
       instruction: 'Используйте после очищения, перед сывороткой',
-      explanation: 'Тоник восстанавливает pH и помогает дальнейшим средствам лучше впитываться'
+      explanation: 'Тоник восстанавливает pH и помогает дальнейшим средствам лучше впитываться',
     },
     essence: {
       step: 2.5,
       stepName: 'Эссенция',
       instruction: 'Используйте после тонера, перед сывороткой',
-      explanation: 'Эссенции обычно легкие по текстуре и наносятся перед более плотными средствами'
+      explanation: 'Эссенции обычно легкие по текстуре и наносятся перед более плотными средствами',
     },
     serum: {
       step: 3,
       stepName: 'Сыворотка',
       instruction: 'Используйте после тонера/эссенции, перед кремом',
-      explanation: 'Сыворотки содержат активы в высоких концентрациях - они должны проникать первыми'
+      explanation:
+        'Сыворотки содержат активы в высоких концентрациях - они должны проникать первыми',
     },
     eye_cream: {
       step: 3.5,
       stepName: 'Крем для век',
       instruction: 'Используйте после сыворотки, перед основным кремом',
-      explanation: 'Средства для области вокруг глаз обычно легче и наносятся до основного ухода'
+      explanation: 'Средства для области вокруг глаз обычно легче и наносятся до основного ухода',
     },
     moisturizer: {
       step: 4,
       stepName: 'Увлажнение',
       instruction: 'Используйте после сыворотки',
-      explanation: 'Крем завершает уход, запечатывает влагу и активы'
+      explanation: 'Крем завершает уход, запечатывает влагу и активы',
     },
     cream: {
       step: 4,
       stepName: 'Увлажнение',
       instruction: 'Используйте после сыворотки',
-      explanation: 'Крем завершает уход, запечатывает влагу и активы'
+      explanation: 'Крем завершает уход, запечатывает влагу и активы',
     },
     face_oil: {
       step: 5,
       stepName: 'Масло',
       instruction: 'Используйте последним шагом вечернего ухода',
-      explanation: 'Масла обычно самые плотные по текстуре - они запечатывают все предыдущие слои'
+      explanation: 'Масла обычно самые плотные по текстуре - они запечатывают все предыдущие слои',
     },
     spf: {
       step: 6,
       stepName: 'Защита от солнца',
       instruction: 'Используйте последним шагом утреннего ухода',
-      explanation: 'SPF всегда последний шаг утром - должен быть на поверхности для защиты'
+      explanation: 'SPF всегда последний шаг утром - должен быть на поверхности для защиты',
     },
     mask: {
       step: 99,
       stepName: 'Маска',
       instruction: 'Используйте 1-3 раза в неделю после очищения',
-      explanation: 'Маски - интенсивный уход, используйте по инструкции, обычно перед основным уходом'
-    }
+      explanation:
+        'Маски - интенсивный уход, используйте по инструкции, обычно перед основным уходом',
+    },
   };
-  
+
   const defaultStep = {
     step: 4,
     stepName: 'Уход',
     instruction: 'Используйте в соответствии с типом средства',
-    explanation: 'Средство универсальное, ориентируйтесь на текстуру'
+    explanation: 'Средство универсальное, ориентируйтесь на текстуру',
   };
-  
+
   return [stepDefinitions[productType] || defaultStep];
 }
 
 /**
  * Главная функция: запускает весь PRO-анализ
  */
-export function getProAnalysis(analysis: Partial<AnalysisResult> & Pick<AnalysisResult, 'ingredients' | 'productType'>): ProAnalysisResult {
-  const cached = analysis.id && analysis.id !== 'temp' ? PRO_ANALYSIS_CACHE.get(analysis as AnalysisResult) : undefined;
+export function getProAnalysis(
+  analysis: Partial<AnalysisResult> & Pick<AnalysisResult, 'ingredients' | 'productType'>,
+): ProAnalysisResult {
+  const cached =
+    analysis.id && analysis.id !== 'temp'
+      ? PRO_ANALYSIS_CACHE.get(analysis as AnalysisResult)
+      : undefined;
   if (cached) {
     return cached;
   }
 
   const db = getIngredientsCache();
   const ingredients = analysis.ingredients || [];
-  const formulaQualityConfidence = buildFormulaQualityConfidence(analysis as AnalysisResult, ingredients, db);
+  const formulaQualityConfidence = buildFormulaQualityConfidence(
+    analysis as AnalysisResult,
+    ingredients,
+    db,
+  );
   const activeCoverage = getActiveCoverage(analysis as AnalysisResult);
   const activeProfiles = buildActiveProfiles(analysis as AnalysisResult, db);
   const concentration = analyzeConcentration(analysis as AnalysisResult, db);
   const weakSignals = buildWeakSignals(concentration, activeProfiles);
-  const formulaQuality = analyzeFormulaQuality({
-    ...analysis,
-    ingredients: ingredients.filter((ing) => {
-      const entry = db.get(cleanName(ing.name));
-      return !entry || isPerformanceRelevantActive(entry) || ing.position < 12;
-    }),
-  } as AnalysisResult, db);
+  const formulaQuality = analyzeFormulaQuality(
+    {
+      ...analysis,
+      ingredients: ingredients.filter((ing) => {
+        const entry = db.get(cleanName(ing.name));
+        return !entry || isPerformanceRelevantActive(entry) || ing.position < 12;
+      }),
+    } as AnalysisResult,
+    db,
+  );
   const result = {
     concentration,
     weakSignals,

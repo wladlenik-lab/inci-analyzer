@@ -62,9 +62,9 @@ describe('uvAnalysis', () => {
       notes: '',
       source: '',
       tier: 1,
-      verified: true
+      verified: true,
     };
-    
+
     const profile = detectUvFilterProfile('New Fancy Filter', mockDb);
     expect(profile).toBeNull();
   });
@@ -75,9 +75,9 @@ describe('uvAnalysis', () => {
       { name: 'Zinc Oxide' },
       { name: 'Titanium Dioxide' },
     ];
-    
+
     const dbMap = new Map();
-    
+
     const analysis = buildUVAnalysis(ingredients, dbMap);
     expect(analysis?.hasUVFilters).toBe(true);
     expect(analysis?.coverage).toBe('broad_spectrum_mineral');
@@ -92,9 +92,9 @@ describe('uvAnalysis', () => {
       { name: 'Avobenzone' }, // Unstable
       { name: 'Octocrylene' }, // Stable
     ];
-    
+
     const dbMap = new Map();
-    
+
     const analysis = buildUVAnalysis(ingredients, dbMap);
     expect(analysis?.hasUVFilters).toBe(true);
     expect(analysis?.coverage).toBe('broad_spectrum');

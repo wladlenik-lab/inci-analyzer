@@ -27,16 +27,16 @@ test.describe('Critical Path 1: Text Analysis', () => {
     // Wait for result screen
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
 
-    // Expand ingredients list
-    await page.click('button:has-text("Показать полный состав")');
+    // Expand ingredients list (narrative redesign v3: «Полный состав · N компонентов»)
+    await page.click('button:has-text("Полный состав")');
     
-    // Check that Niacinamide is in the ingredient list. The redesigned
-    // result screen renders the INCI name in several places (score card,
-    // expert block, expanded list), so pin the expanded-list entry and use
-    // .first() to avoid a strict-mode violation.
+    // Check that Niacinamide is in the ingredient list. The narrative result
+    // screen renders the INCI name in several places (promise chips, actives
+    // rows, expanded list), so pin the expanded-list entry and use .first()
+    // to avoid a strict-mode violation.
     await expect(page.getByText('NIACINAMIDE', { exact: true }).first()).toBeVisible();
 
-    // Check that overall score is displayed (Итоговая оценка heading).
-    await expect(page.getByText('Итоговая оценка')).toBeVisible();
+    // Check that the hero verdict block is displayed («Итог для вас» label).
+    await expect(page.getByText('Итог для вас')).toBeVisible();
   });
 });

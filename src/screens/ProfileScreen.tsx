@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router';
 import { User, Info, ChevronLeft } from 'lucide-react';
 import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
-import { hashPin, normalizePin } from '../components/auth/pin';
 import { useTranslation } from '../i18n';
 import { deleteMyAccount, exportMyData } from '../services';
 import {
@@ -12,14 +11,11 @@ import {
   HairProfileSection,
   AnalysisSettingsSection,
   AppearanceSection,
-  AppSection,
   AboutSection,
   PrivacySection,
   SubscriptionSection,
   VersionFooter,
   LegalModal,
-  FeedbackModal,
-  RatingModal,
   ProblemsModal,
   ClearCacheModal,
   DeleteAccountModal,
@@ -31,8 +27,9 @@ import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans'
  *
  * Sections live in ``src/screens/profile/sections`` and modals in
  * ``src/screens/profile/modals``.  This file owns modal open/close
- * state, the GDPR self-service handlers (export / delete) and the
- * theme application effect; the visual children are pure.
+ * state and the GDPR self-service handlers (export / delete); the
+ * theme application effect lives in ``App`` so the ``.dark`` class is
+ * in sync on every screen; the visual children are pure.
  *
  * PR-J added: ``AccountSection`` (e-mail / auth provider / GDPR
  * actions), ``AppearanceSection``
@@ -48,15 +45,9 @@ export function ProfileScreen() {
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [problemsModalOpen, setProblemsModalOpen] = useState(false);
-  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
-  const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
-  const [pinModalOpen, setPinModalOpen] = useState(false);
-  const [pinValue, setPinValue] = useState('');
-  const [pinConfirm, setPinConfirm] = useState('');
-  const [pinError, setPinError] = useState('');
 
   // Open plans automatically if navigated with state { openPlans: true }
   useEffect(() => {
@@ -68,39 +59,15 @@ export function ProfileScreen() {
     }
   }, [location.state]);
 
-  // Apply the chosen theme to the document root so the rest of the
-  // app (and any tailwind ``dark:`` variants) react to changes
-  // immediately.  ``system`` falls back to the OS preference and stays
-  // in sync via the ``matchMedia`` listener below.
-  useEffect(() => {
-    const root = document.documentElement;
-    const apply = () => {
-      const wantsDark =
-        profile.theme === 'dark' ||
-        (profile.theme === 'system' &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches);
-      root.classList.toggle('dark', wantsDark);
-    };
-    apply();
-
-    if (profile.theme === 'system' && typeof window.matchMedia === 'function') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const listener = () => apply();
-      mq.addEventListener?.('change', listener);
-      return () => mq.removeEventListener?.('change', listener);
-    }
-    return undefined;
-  }, [profile.theme]);
+  // Theme application moved to App.tsx (root): the ``.dark`` class must be
+  // synced on every screen, not only while Profile is mounted.
 
   const handleExportData = async () => {
     try {
       await exportMyData();
       addToast(t('profile.exportStarted'), 'success');
     } catch (e) {
-      addToast(
-        t('profile.exportError'),
-        'error',
-      );
+      addToast(t('profile.exportError'), 'error');
     }
   };
 
@@ -126,55 +93,25 @@ export function ProfileScreen() {
     addToast(t('profile.cacheCleared'), 'success');
   };
 
-  const handleOpenPinModal = () => {
-    setPinValue('');
-    setPinConfirm('');
-    setPinError('');
-    setPinModalOpen(true);
-  };
-
-  const handleSavePin = async () => {
-    const nextPin = normalizePin(pinValue);
-    const confirmPin = normalizePin(pinConfirm);
-
-    if (nextPin.length !== 4) {
-      setPinError(t('profile.pinErrorLength'));
-      return;
-    }
-    if (nextPin !== confirmPin) {
-      setPinError(t('profile.pinErrorMatch'));
-      return;
-    }
-
-    const pinHash = await hashPin(nextPin);
-    updateProfile({ appLockEnabled: true, appLockPinHash: pinHash });
-    addToast(t('profile.pinSaved'), 'success');
-    setPinModalOpen(false);
-  };
-
-  const handleDisablePin = () => {
-    updateProfile({ appLockEnabled: false, appLockPinHash: '' });
-    addToast(t('profile.pinDisabled'), 'success');
-    setPinModalOpen(false);
-  };
-
   return (
-    <div className="flex-1 flex flex-col bg-background relative overflow-y-auto pb-24 min-h-0">
-      <div className="bg-surface pt-safe px-4 pb-5 border-b border-border-light shrink-0 relative">
+    <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
+      <div className="bg-surface pt-safe border-border-light relative shrink-0 border-b px-4 pb-5">
         <div className="pt-4">
-          <h1 className="font-serif font-bold text-[28px] text-text-primary mb-1">{t('profile.title')}</h1>
-          <p className="font-sans text-[14px] text-text-tertiary">{t('profile.subtitle')}</p>
+          <h1 className="text-text-primary mb-1 font-serif text-[28px] font-bold">
+            {t('profile.title')}
+          </h1>
+          <p className="text-text-tertiary font-sans text-[14px]">{t('profile.subtitle')}</p>
         </div>
-        <div className="absolute right-4 bottom-5 w-[52px] h-[52px] rounded-full bg-primary-light border-2 border-primary flex items-center justify-center">
+        <div className="bg-primary-light border-primary absolute right-4 bottom-5 flex h-13 w-13 items-center justify-center rounded-full border-2">
           <User size={26} className="text-primary" />
         </div>
       </div>
 
       {/* Profile value tooltip */}
-      <div className="mx-4 mt-3 p-3 rounded-xl bg-primary/5 border border-primary/10 flex items-start gap-2">
-        <Info size={16} className="text-primary shrink-0 mt-0.5" />
-        <p className="text-[12px] text-text-secondary leading-relaxed">
-          <span className="font-semibold text-text-primary">{t('profile.profileValueTitle')}</span>{' '}
+      <div className="bg-primary/5 border-primary/10 mx-4 mt-3 flex items-start gap-2 rounded-xl border p-3">
+        <Info size={16} className="text-primary mt-0.5 shrink-0" />
+        <p className="text-text-secondary text-[12px] leading-relaxed">
+          <span className="text-text-primary font-semibold">{t('profile.profileValueTitle')}</span>{' '}
           {t('profile.profileValueDesc')}
         </p>
       </div>
@@ -198,25 +135,13 @@ export function ProfileScreen() {
 
       <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
 
-      <HairProfileSection
-        profile={profile}
-        updateProfile={updateProfile}
-        t={t}
-      />
+      <HairProfileSection profile={profile} updateProfile={updateProfile} t={t} />
 
       <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
 
       <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
 
-      <AppSection profile={profile} updateProfile={updateProfile} t={t} />
-
-      <AboutSection
-        profile={profile}
-        t={t}
-        onOpenLegal={(which) => setLegalModal(which)}
-        onOpenFeedback={() => setFeedbackModalOpen(true)}
-        onOpenRating={() => setRatingModalOpen(true)}
-      />
+      <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
 
       <PrivacySection
         profile={profile}
@@ -224,39 +149,28 @@ export function ProfileScreen() {
         onExportData={handleExportData}
         onClearCache={() => setClearCacheOpen(true)}
         onDeleteAccount={() => setDeleteAccountOpen(true)}
-        onManagePin={handleOpenPinModal}
       />
 
       <VersionFooter t={t} />
 
       {plansOpen && (
         <div className="fixed inset-0 z-50 flex justify-center bg-black/30">
-        <div className="w-full sm:max-w-md bg-background flex flex-col h-full shadow-2xl">
-          <div className="pt-safe shrink-0 px-3 py-2.5 flex items-center border-b border-border-main bg-surface">
-            <button
-              onClick={() => setPlansOpen(false)}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-text-secondary font-sans text-[14px] active:opacity-60"
-            >
-              <ChevronLeft size={18} />
-              {t('profile.back')}
-            </button>
+          <div className="bg-background flex h-full w-full flex-col shadow-2xl sm:max-w-md">
+            <div className="pt-safe border-border-main bg-surface flex shrink-0 items-center border-b px-3 py-2.5">
+              <button
+                onClick={() => setPlansOpen(false)}
+                className="text-text-secondary flex items-center gap-1 rounded-lg px-2 py-1.5 font-sans text-[14px] active:opacity-60"
+              >
+                <ChevronLeft size={18} />
+                {t('profile.back')}
+              </button>
+            </div>
+            <SubscriptionPlans onClose={() => setPlansOpen(false)} />
           </div>
-          <SubscriptionPlans onClose={() => setPlansOpen(false)} />
-        </div>
         </div>
       )}
 
       <LegalModal which={legalModal} onClose={() => setLegalModal(null)} t={t} />
-
-      <FeedbackModal open={feedbackModalOpen} onClose={() => setFeedbackModalOpen(false)} profile={profile} t={t} />
-
-      <RatingModal
-        open={ratingModalOpen}
-        onClose={() => setRatingModalOpen(false)}
-        onOpenFeedback={() => setFeedbackModalOpen(true)}
-        profile={profile}
-        t={t}
-      />
 
       <ProblemsModal
         open={problemsModalOpen}
@@ -284,77 +198,6 @@ export function ProfileScreen() {
         onConfirm={handleDeleteAccountConfirm}
         t={t}
       />
-
-      {pinModalOpen ? (
-        <div className="fixed inset-0 z-60 bg-black/50 flex items-center justify-center px-4">
-          <div className="w-full max-w-sm bg-surface rounded-2xl border border-border-main p-4">
-            <h3 className="font-sans font-semibold text-[18px] text-text-primary mb-1">
-              {profile.appLockEnabled ? t('profile.pinChangeTitle') : t('profile.pinSetTitle')}
-            </h3>
-            <p className="font-sans text-[13px] text-text-secondary mb-3">
-              {t('profile.pinUse')}
-            </p>
-
-            <input
-              value={pinValue}
-              onChange={(e) => {
-                setPinError('');
-                setPinValue(normalizePin(e.target.value));
-              }}
-              inputMode="numeric"
-              type="password"
-              maxLength={4}
-              placeholder={t('profile.pinNew')}
-              className="w-full h-11 rounded-xl border border-border-main bg-background px-3 text-[14px] text-text-primary mb-2 outline-none focus:border-primary"
-            />
-            <input
-              value={pinConfirm}
-              onChange={(e) => {
-                setPinError('');
-                setPinConfirm(normalizePin(e.target.value));
-              }}
-              inputMode="numeric"
-              type="password"
-              maxLength={4}
-              placeholder={t('profile.pinConfirm')}
-              className="w-full h-11 rounded-xl border border-border-main bg-background px-3 text-[14px] text-text-primary mb-2 outline-none focus:border-primary"
-            />
-
-            {pinError ? (
-              <p className="font-sans text-[12px] text-status-danger mb-2">{pinError}</p>
-            ) : null}
-
-            <div className="flex gap-2 mt-3">
-              <button
-                type="button"
-                onClick={() => setPinModalOpen(false)}
-                className="flex-1 h-10 rounded-xl bg-surface-secondary text-text-secondary font-sans text-[13px]"
-              >
-                {t('profile.pinCancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  void handleSavePin();
-                }}
-                className="flex-1 h-10 rounded-xl bg-primary text-white font-sans font-semibold text-[13px]"
-              >
-                {t('profile.pinSave')}
-              </button>
-            </div>
-
-            {profile.appLockEnabled ? (
-              <button
-                type="button"
-                onClick={handleDisablePin}
-                className="w-full h-10 mt-2 rounded-xl bg-status-danger-light text-status-danger font-sans font-medium text-[13px]"
-              >
-                {t('profile.pinDisable')}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

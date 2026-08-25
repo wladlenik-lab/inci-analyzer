@@ -1,5 +1,5 @@
-import React from "react";
-import { clsx } from "clsx";
+import React from 'react';
+import { clsx } from 'clsx';
 import {
   BarChart3,
   Droplets,
@@ -14,11 +14,11 @@ import {
   TrendingUp,
   Weight,
   type LucideIcon,
-} from "lucide-react";
-import { motion } from "motion/react";
-import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store";
-import type { AnalysisResult, ScoreBreakdownItem } from "../../types";
+} from 'lucide-react';
+import { motion } from 'motion/react';
+import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store';
+import type { AnalysisResult, ScoreBreakdownItem } from '../../types';
 
 interface SmartMetric {
   id: string;
@@ -26,7 +26,7 @@ interface SmartMetric {
   score: number;
   maxScore: number;
   explanation: string;
-  impact: "positive" | "mixed" | "negative";
+  impact: 'positive' | 'mixed' | 'negative';
   weight?: number;
   icon: LucideIcon;
 }
@@ -53,17 +53,25 @@ const SCORE_ICON_MAP: Record<string, LucideIcon> = {
   sun_protection: Sun,
 };
 
-const impactConfig: Record<SmartMetric["impact"], { bar: string; text: string; bg: string; icon: LucideIcon }> = {
-  positive: { bar: "bg-emerald-500", text: "text-emerald-600", bg: "bg-emerald-50", icon: TrendingUp },
-  mixed: { bar: "bg-amber-500", text: "text-amber-600", bg: "bg-amber-50", icon: Info },
-  negative: { bar: "bg-rose-500", text: "text-rose-600", bg: "bg-rose-50", icon: TrendingDown },
+const impactConfig: Record<
+  SmartMetric['impact'],
+  { bar: string; text: string; bg: string; icon: LucideIcon }
+> = {
+  positive: {
+    bar: 'bg-emerald-500',
+    text: 'text-emerald-600',
+    bg: 'bg-emerald-50',
+    icon: TrendingUp,
+  },
+  mixed: { bar: 'bg-amber-500', text: 'text-amber-600', bg: 'bg-amber-50', icon: Info },
+  negative: { bar: 'bg-rose-500', text: 'text-rose-600', bg: 'bg-rose-50', icon: TrendingDown },
 };
 
-function inferImpact(score: number, maxScore: number): SmartMetric["impact"] {
+function inferImpact(score: number, maxScore: number): SmartMetric['impact'] {
   const ratio = maxScore > 0 ? score / maxScore : 0;
-  if (ratio >= 0.7) return "positive";
-  if (ratio >= 0.4) return "mixed";
-  return "negative";
+  if (ratio >= 0.7) return 'positive';
+  if (ratio >= 0.4) return 'mixed';
+  return 'negative';
 }
 
 function sortMetrics(items: SmartMetric[]): SmartMetric[] {
@@ -82,7 +90,7 @@ function sortMetrics(items: SmartMetric[]): SmartMetric[] {
 
 function buildMetricsFromBreakdown(items: ScoreBreakdownItem[]): SmartMetric[] {
   return items
-    .filter((item) => item.id !== "overall")
+    .filter((item) => item.id !== 'overall')
     .map((item) => ({
       id: item.id,
       label: item.title,
@@ -129,20 +137,20 @@ export function SmartMetricsPanel() {
 
   return (
     <div className="px-4 pt-4">
-      <div className="bg-surface border border-border-main rounded-2xl overflow-hidden">
-        <div className="px-4 py-3 border-b border-border-light flex items-center gap-2">
+      <div className="bg-surface border-border-main overflow-hidden rounded-2xl border">
+        <div className="border-border-light flex items-center gap-2 border-b px-4 py-3">
           <BarChart3 size={16} className="text-primary" />
           <div className="min-w-0">
-            <span className="text-[14px] font-semibold text-text-primary block">
-              {t("result.keyScores") || "Ключевые оценки"}
+            <span className="text-text-primary block text-[14px] font-semibold">
+              {t('result.keyScores') || 'Ключевые оценки'}
             </span>
-            <span className="text-[11px] text-text-tertiary block">
-              {t("result.keyScoresSubtitle") || "Это параметры, которые формируют итоговую оценку."}
+            <span className="text-text-tertiary block text-[11px]">
+              {t('result.keyScoresSubtitle') || 'Это параметры, которые формируют итоговую оценку.'}
             </span>
           </div>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="space-y-4 p-4">
           {metrics.map((metric) => {
             const colors = impactConfig[metric.impact];
             const StatusIcon = colors.icon;
@@ -153,18 +161,23 @@ export function SmartMetricsPanel() {
             return (
               <div key={metric.id} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className={clsx("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", colors.bg)}>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div
+                      className={clsx(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg',
+                        colors.bg,
+                      )}
+                    >
                       <MetricIcon size={14} className={colors.text} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-sans font-medium text-[14px] text-text-primary truncate">
+                        <span className="text-text-primary truncate font-sans text-[14px] font-medium">
                           {metric.label}
                         </span>
                         <StatusIcon size={12} className={colors.text} />
                         {hasWeight && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] text-text-tertiary bg-gray-100 px-1.5 py-0.5 rounded shrink-0">
+                          <span className="text-text-tertiary inline-flex shrink-0 items-center gap-0.5 rounded bg-gray-100 px-1.5 py-0.5 text-[10px]">
                             <Weight size={9} />
                             {Math.round(metric.weight! * 100)}%
                           </span>
@@ -173,23 +186,25 @@ export function SmartMetricsPanel() {
                     </div>
                   </div>
 
-                  <span className={clsx("font-sans font-bold text-[15px] shrink-0", colors.text)}>
+                  <span className={clsx('shrink-0 font-sans text-[15px] font-bold', colors.text)}>
                     {metric.score}
-                    <span className="text-text-tertiary font-normal text-[12px]">/{metric.maxScore}</span>
+                    <span className="text-text-tertiary text-[12px] font-normal">
+                      /{metric.maxScore}
+                    </span>
                   </span>
                 </div>
 
-                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-2 overflow-hidden rounded-full bg-gray-100">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${percent}%` }}
-                    transition={{ duration: 0.7, ease: "easeOut" }}
-                    className={clsx("h-full rounded-full", colors.bar)}
+                    transition={{ duration: 0.7, ease: 'easeOut' }}
+                    className={clsx('h-full rounded-full', colors.bar)}
                   />
                 </div>
 
                 {metric.explanation && (
-                  <p className="text-[12px] text-text-tertiary leading-snug">
+                  <p className="text-text-tertiary text-[12px] leading-snug">
                     {metric.explanation}
                   </p>
                 )}
@@ -197,9 +212,10 @@ export function SmartMetricsPanel() {
             );
           })}
 
-          <div className="rounded-xl border border-border-light bg-surface-secondary/40 px-3 py-2">
-            <p className="text-[11px] text-text-tertiary leading-snug">
-              {t("result.keyScoresFootnote") || "Блок показывает не общие обещания средства, а реальные измерения, из которых собрана итоговая оценка."}
+          <div className="border-border-light bg-surface-secondary/40 rounded-xl border px-3 py-2">
+            <p className="text-text-tertiary text-[11px] leading-snug">
+              {t('result.keyScoresFootnote') ||
+                'Блок показывает не общие обещания средства, а реальные измерения, из которых собрана итоговая оценка.'}
             </p>
           </div>
         </div>

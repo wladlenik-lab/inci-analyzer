@@ -9,8 +9,12 @@ const mockLocalStorage: Record<string, string> = {};
 Object.defineProperty(window, 'localStorage', {
   value: {
     getItem: (key: string) => mockLocalStorage[key] ?? null,
-    setItem: (key: string, value: string) => { mockLocalStorage[key] = value; },
-    removeItem: (key: string) => { delete mockLocalStorage[key]; },
+    setItem: (key: string, value: string) => {
+      mockLocalStorage[key] = value;
+    },
+    removeItem: (key: string) => {
+      delete mockLocalStorage[key];
+    },
   },
   writable: true,
 });
@@ -20,7 +24,10 @@ vi.mock('../lib/supabase', () => ({
     auth: { getUser: vi.fn(), getSession: vi.fn(), signOut: vi.fn() },
     from: vi.fn(() => ({
       select: vi.fn(() => ({
-        eq: vi.fn(() => ({ maybeSingle: vi.fn().mockResolvedValue({ data: null }), single: vi.fn() })),
+        eq: vi.fn(() => ({
+          maybeSingle: vi.fn().mockResolvedValue({ data: null }),
+          single: vi.fn(),
+        })),
         order: vi.fn(),
         single: vi.fn(),
       })),
@@ -77,11 +84,17 @@ describe('appStore — basic actions', () => {
     store.clearHistory();
     store.clearCosmeticBag();
     store.updateProfile({
-      skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
-      pregnancy: false, strictMode: false, showUnknownIngredients: true,
-      concentrationUnit: 'percent', showConflicts: true, language: 'ru',
-      theme: 'system', haptics: true,
-      appLockEnabled: false, appLockPinHash: '', appLockTimeoutMinutes: 0,
+      skinType: 'normal',
+      sensitivity: 'low',
+      concerns: [],
+      allergies: [],
+      pregnancy: false,
+      strictMode: false,
+      showUnknownIngredients: true,
+      concentrationUnit: 'percent',
+      showConflicts: true,
+      language: 'ru',
+      theme: 'system',
     });
     store.setAccount(null);
     store.setCurrentAnalysis(null);
@@ -113,29 +126,59 @@ describe('appStore — basic actions', () => {
   });
 
   it('selectSubcategory sets subcategory and screen', () => {
-    const sub = { id: 'serum', title: 'Сыворотка', description: '', icon: 'serum', type: 'face' as const };
+    const sub = {
+      id: 'serum',
+      title: 'Сыворотка',
+      description: '',
+      icon: 'serum',
+      type: 'face' as const,
+    };
     useAppStore.getState().selectSubcategory(sub);
     expect(useAppStore.getState().selectedSubcategory).toEqual(sub);
     expect(useAppStore.getState().currentScreen).toBe('input');
   });
 
   it('saveAnalysis adds to historyMeta', () => {
-    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
+    const analysis = {
+      id: 'a1',
+      date: new Date().toISOString(),
+      productType: 'serum',
+      productTypeRu: 'Сыворотка',
+      overallScore: 8,
+    } as any;
     useAppStore.getState().saveAnalysis(analysis);
     expect(useAppStore.getState().historyMeta.length).toBe(1);
     expect(useAppStore.getState().historyMeta[0].id).toBe('a1');
   });
 
   it('saveAnalysis does not duplicate same id', () => {
-    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
+    const analysis = {
+      id: 'a1',
+      date: new Date().toISOString(),
+      productType: 'serum',
+      productTypeRu: 'Сыворотка',
+      overallScore: 8,
+    } as any;
     useAppStore.getState().saveAnalysis(analysis);
     useAppStore.getState().saveAnalysis(analysis);
     expect(useAppStore.getState().historyMeta.length).toBe(1);
   });
 
   it('deleteAnalysis removes by id', () => {
-    const a1 = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
-    const a2 = { id: 'a2', date: new Date().toISOString(), productType: 'cream', productTypeRu: 'Крем', overallScore: 7 } as any;
+    const a1 = {
+      id: 'a1',
+      date: new Date().toISOString(),
+      productType: 'serum',
+      productTypeRu: 'Сыворотка',
+      overallScore: 8,
+    } as any;
+    const a2 = {
+      id: 'a2',
+      date: new Date().toISOString(),
+      productType: 'cream',
+      productTypeRu: 'Крем',
+      overallScore: 7,
+    } as any;
     useAppStore.getState().saveAnalysis(a1);
     useAppStore.getState().saveAnalysis(a2);
     useAppStore.getState().deleteAnalysis('a1');
@@ -144,7 +187,13 @@ describe('appStore — basic actions', () => {
   });
 
   it('clearHistory empties historyMeta', () => {
-    const analysis = { id: 'a1', date: new Date().toISOString(), productType: 'serum', productTypeRu: 'Сыворотка', overallScore: 8 } as any;
+    const analysis = {
+      id: 'a1',
+      date: new Date().toISOString(),
+      productType: 'serum',
+      productTypeRu: 'Сыворотка',
+      overallScore: 8,
+    } as any;
     useAppStore.getState().saveAnalysis(analysis);
     useAppStore.getState().clearHistory();
     expect(useAppStore.getState().historyMeta.length).toBe(0);
@@ -180,7 +229,10 @@ function resetBagAndScenarios() {
 }
 
 const makeItem = (id: string, timeOfDay: any = 'am'): any => ({
-  id, name: `Product ${id}`, timeOfDay, addedAt: new Date().toISOString(),
+  id,
+  name: `Product ${id}`,
+  timeOfDay,
+  addedAt: new Date().toISOString(),
 });
 
 describe('appStore — cosmetic bag', () => {
@@ -197,10 +249,12 @@ describe('appStore — cosmetic bag', () => {
   it('replaceWizardPlaceholders removes old placeholders and adds new items', () => {
     useAppStore.getState().addToCosmeticBag({ ...makeItem('real'), isPlaceholder: false } as any);
     useAppStore.getState().addToCosmeticBag({ ...makeItem('old-ph'), isPlaceholder: true } as any);
-    useAppStore.getState().replaceWizardPlaceholders([
-      { ...makeItem('new-ph-1'), isPlaceholder: true } as any,
-      { ...makeItem('new-ph-2'), isPlaceholder: true } as any,
-    ]);
+    useAppStore
+      .getState()
+      .replaceWizardPlaceholders([
+        { ...makeItem('new-ph-1'), isPlaceholder: true } as any,
+        { ...makeItem('new-ph-2'), isPlaceholder: true } as any,
+      ]);
     const bag = useAppStore.getState().cosmeticBag;
     expect(bag.length).toBe(3);
     expect(bag.some((i) => i.id === 'real')).toBe(true);
@@ -251,54 +305,6 @@ describe('appStore — cosmetic bag', () => {
     expect(useAppStore.getState().cosmeticBag[0].timeOfDay).toBe('shelf');
   });
 
-  it('reorderCosmeticBagItem down swaps with the next item', () => {
-    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c3'));
-    useAppStore.getState().reorderCosmeticBagItem('c1', 'down');
-    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c2', 'c1', 'c3']);
-    // Active scenario items stay in sync via withCosmeticBagUpdate.
-    const activeId = useAppStore.getState().activeScenarioId;
-    const active = useAppStore.getState().scenarios.find((s) => s.id === activeId);
-    expect(active!.items.map((i) => i.id)).toEqual(['c2', 'c1', 'c3']);
-  });
-
-  it('reorderCosmeticBagItem up swaps with the previous item', () => {
-    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c3'));
-    useAppStore.getState().reorderCosmeticBagItem('c3', 'up');
-    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1', 'c3', 'c2']);
-  });
-
-  it('reorderCosmeticBagItem is a no-op at boundaries (first up, last down)', () => {
-    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
-    useAppStore.getState().reorderCosmeticBagItem('c1', 'up');
-    useAppStore.getState().reorderCosmeticBagItem('c2', 'down');
-    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1', 'c2']);
-  });
-
-  it('reorderCosmeticBagItem ignores unknown id without mutating state', () => {
-    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
-    useAppStore.getState().reorderCosmeticBagItem('unknown', 'down');
-    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1', 'c2']);
-  });
-
-  it('reorderCosmeticBagItem assigns explicit positions so the engine respects user order', () => {
-    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c2'));
-    useAppStore.getState().addToCosmeticBag(makeItem('c3'));
-    useAppStore.getState().reorderCosmeticBagItem('c1', 'down');
-    const bag = useAppStore.getState().cosmeticBag;
-    expect(bag.map((i) => ({ id: i.id, position: i.position }))).toEqual([
-      { id: 'c2', position: 0 },
-      { id: 'c1', position: 1 },
-      { id: 'c3', position: 2 },
-    ]);
-  });
-
   it('clearCosmeticBag empties active scenario items only', () => {
     useAppStore.getState().addToCosmeticBag(makeItem('c1'));
     useAppStore.getState().clearCosmeticBag();
@@ -319,9 +325,7 @@ describe('appStore — scenarios', () => {
     useAppStore.getState().createScenario('Travel');
     expect(useAppStore.getState().scenarios.length).toBe(2);
     expect(useAppStore.getState().cosmeticBag.length).toBe(0);
-    expect(useAppStore.getState().activeScenarioId).toBe(
-      useAppStore.getState().scenarios[1].id,
-    );
+    expect(useAppStore.getState().activeScenarioId).toBe(useAppStore.getState().scenarios[1].id);
   });
 
   it('switchScenario loads selected routine products', () => {
@@ -373,9 +377,6 @@ describe('appStore — subscription', () => {
     useAppStore.getState().setSubscriptionTier('premium', '2099-12-31');
     expect(useAppStore.getState().account!.isPremium).toBe(true);
 
-    useAppStore.getState().setSubscriptionTier('pro');
-    expect(useAppStore.getState().account!.isPremium).toBe(true);
-
     useAppStore.getState().setSubscriptionTier('free');
     expect(useAppStore.getState().account!.isPremium).toBe(false);
   });
@@ -393,7 +394,9 @@ describe('persist migration v4 → v5 (routine cards)', () => {
   const v4Scenario = (id: string, extra: Record<string, unknown> = {}) => ({
     id,
     name: `Card ${id}`,
-    items: [{ id: `i-${id}`, name: `Item ${id}`, addedAt: '2026-01-01T00:00:00.000Z', timeOfDay: 'am' }],
+    items: [
+      { id: `i-${id}`, name: `Item ${id}`, addedAt: '2026-01-01T00:00:00.000Z', timeOfDay: 'am' },
+    ],
     createdAt: '2026-01-01T00:00:00.000Z',
     ...extra,
   });
@@ -586,9 +589,7 @@ describe('appStore — persist hydration race (skipHydration)', () => {
     mockLocalStorage[STORAGE_KEY] = JSON.stringify(seedPayload);
     expect(useAppStore.persist.hasHydrated()).toBe(false);
     // The seeded bag item must NOT leak into the in-memory state implicitly.
-    expect(
-      useAppStore.getState().cosmeticBag.some((i) => i.id === 'seed-item-1'),
-    ).toBe(false);
+    expect(useAppStore.getState().cosmeticBag.some((i) => i.id === 'seed-item-1')).toBe(false);
   });
 
   it('early writes before rehydrate do not clobber the seed; rehydrate restores it', async () => {
@@ -623,9 +624,7 @@ describe('appStore — persist hydration race (skipHydration)', () => {
 
   it('corrupted payload: rehydrate resolves without throwing', async () => {
     mockLocalStorage[STORAGE_KEY] = '{not-json';
-    await expect(
-      Promise.resolve(useAppStore.persist.rehydrate()),
-    ).resolves.toBeUndefined();
+    await expect(Promise.resolve(useAppStore.persist.rehydrate())).resolves.toBeUndefined();
   });
 
   it('corrupted payload: битый payload удаляется, запись разблокируется (fix rehydrate-gate)', async () => {

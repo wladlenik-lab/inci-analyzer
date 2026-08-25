@@ -1,6 +1,6 @@
 /**
  * Hair Analysis Services — Phase 5 Professional Hair Care
- * 
+ *
  * Экспортирует все сервисы для профессионального анализа волос:
  * - Dew Point Analysis (точка росы и humectants)
  * - Curl Type Analysis (типы кудрей 2A-4C)
@@ -38,4 +38,3 @@ export {
   type ProteinMoistureResult,
   type HairPhase5Extras,
 } from './curlAnalysisService';
-

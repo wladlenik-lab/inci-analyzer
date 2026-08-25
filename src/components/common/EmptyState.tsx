@@ -1,4 +1,4 @@
-import { LucideIcon } from "lucide-react";
+import { LucideIcon } from 'lucide-react';
 
 interface EmptyStateProps {
   icon: LucideIcon;
@@ -16,13 +16,13 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center text-center px-6 py-10">
-      <div className="w-16 h-16 rounded-2xl bg-primary-light flex items-center justify-center mb-4 border border-primary/20">
+    <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+      <div className="bg-primary-light border-primary/20 mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border">
         <Icon size={30} className="text-primary" />
       </div>
-      <h3 className="font-sans font-semibold text-[18px] text-text-primary">{title}</h3>
+      <h3 className="text-text-primary font-sans text-[18px] font-semibold">{title}</h3>
       {description ? (
-        <p className="font-sans text-[14px] text-text-secondary leading-relaxed mt-2 max-w-[320px]">
+        <p className="text-text-secondary mt-2 max-w-80 font-sans text-[14px] leading-relaxed">
           {description}
         </p>
       ) : null}
@@ -30,7 +30,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-5 h-11 px-5 rounded-xl bg-primary text-white font-sans font-semibold text-[14px] active:opacity-90"
+          className="bg-primary mt-5 h-11 rounded-xl px-5 font-sans text-[14px] font-semibold text-white active:opacity-90"
         >
           {actionLabel}
         </button>

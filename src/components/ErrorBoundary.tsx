@@ -13,7 +13,8 @@ function translateFallback(language: Language, key: string): string {
   const value = key
     .split('.')
     .reduce<unknown>(
-      (acc, k) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[k] : undefined),
+      (acc, k) =>
+        acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[k] : undefined,
       dict,
     );
   return typeof value === 'string' ? value : key;
@@ -34,7 +35,7 @@ export class ErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     if (import.meta.env.DEV) {
-      console.error("ErrorBoundary caught an error:", error, errorInfo);
+      console.error('ErrorBoundary caught an error:', error, errorInfo);
     }
   }
 
@@ -54,13 +55,11 @@ export class ErrorBoundary extends React.Component<
       }
       const t = (key: string) => translateFallback(language, key);
       return (
-        <div className="p-4 m-4 bg-red-50 border border-red-200 rounded-lg">
+        <div className="m-4 rounded-lg border border-red-200 bg-red-50 p-4">
           <h3 className="font-semibold text-red-800">{t('errorBoundary.title')}</h3>
-          <p className="text-sm text-red-700">
-            {t('errorBoundary.description')}
-          </p>
+          <p className="text-sm text-red-700">{t('errorBoundary.description')}</p>
           {import.meta.env.DEV && this.state.error && (
-            <pre className="mt-2 text-xs text-red-600 whitespace-pre-wrap">
+            <pre className="mt-2 text-xs whitespace-pre-wrap text-red-600">
               {this.state.error.stack}
             </pre>
           )}

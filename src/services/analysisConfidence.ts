@@ -1,6 +1,6 @@
-import type { ConcentrationAnalysis, Ingredient, MetricConfidence } from "../types";
-import type { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { normalizeIngredientName as cleanName } from "../data/ingestRegistry";
+import type { ConcentrationAnalysis, Ingredient, MetricConfidence } from '../types';
+import type { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { normalizeIngredientName as cleanName } from '../data/ingestRegistry';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -13,14 +13,16 @@ export function buildAnalysisConfidence(
 ): MetricConfidence {
   if (ingredients.length === 0) {
     return {
-      level: "low",
-      source: "unknown",
+      level: 'low',
+      source: 'unknown',
       score: 0,
-      reason: "Состав пустой, поэтому достоверный вывод сделать нельзя.",
+      reason: 'Состав пустой, поэтому достоверный вывод сделать нельзя.',
     };
   }
 
-  const recognizedCount = ingredients.filter((ingredient) => dbMap.has(cleanName(ingredient.name))).length;
+  const recognizedCount = ingredients.filter((ingredient) =>
+    dbMap.has(cleanName(ingredient.name)),
+  ).length;
   const evidenceBackedCount = ingredients.filter((ingredient) => {
     const entry = dbMap.get(cleanName(ingredient.name));
     if (!entry) return false;
@@ -38,7 +40,9 @@ export function buildAnalysisConfidence(
 
   const recognizedRatio = recognizedCount / ingredients.length;
   const evidenceRatio = evidenceBackedCount / ingredients.length;
-  const concentrationRatio = concentrationAnalysis ? clamp(concentrationAnalysis.confidenceScore, 0, 1) : null;
+  const concentrationRatio = concentrationAnalysis
+    ? clamp(concentrationAnalysis.confidenceScore, 0, 1)
+    : null;
 
   const weightedSignals = [
     { value: recognizedRatio, weight: 0.5 },
@@ -47,19 +51,21 @@ export function buildAnalysisConfidence(
   ];
   const totalWeight = weightedSignals.reduce((sum, item) => sum + item.weight, 0);
   const score = Math.round(
-    (weightedSignals.reduce((sum, item) => sum + item.value * item.weight, 0) / (totalWeight || 1)) * 100,
+    (weightedSignals.reduce((sum, item) => sum + item.value * item.weight, 0) /
+      (totalWeight || 1)) *
+      100,
   );
 
-  let level: MetricConfidence["level"] = "low";
-  if (score >= 78) level = "high";
-  else if (score >= 50) level = "medium";
+  let level: MetricConfidence['level'] = 'low';
+  if (score >= 78) level = 'high';
+  else if (score >= 50) level = 'medium';
 
-  let source: MetricConfidence["source"] = "heuristic";
+  let source: MetricConfidence['source'] = 'heuristic';
   if (concentrationRatio != null && concentrationRatio >= 0.6) {
-    source = "inci_position_estimate";
+    source = 'inci_position_estimate';
   }
   if (recognizedRatio >= 0.75 && evidenceRatio >= 0.6) {
-    source = "database";
+    source = 'database';
   }
 
   return {

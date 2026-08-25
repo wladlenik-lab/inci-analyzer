@@ -57,9 +57,12 @@ if (import.meta.env.PROD) {
           if (!registration) return;
           // iOS in particular caches aggressively. Poll for updates hourly
           // so a stale standalone install eventually picks up new builds.
-          const intervalId = setInterval(() => {
-            registration.update().catch(() => {});
-          }, 60 * 60 * 1000);
+          const intervalId = setInterval(
+            () => {
+              registration.update().catch(() => {});
+            },
+            60 * 60 * 1000,
+          );
           // Store for potential cleanup (e.g. during testing)
           (window as any).__pwaUpdateInterval = intervalId;
         },

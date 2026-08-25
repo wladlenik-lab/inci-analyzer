@@ -1,6 +1,14 @@
-import { Ingredient, ComedogenicAnalysis, SkinTypeFitAnalysis, SkinTypeScore, EndocrineAnalysis, FungalAcneAnalysis, MetricConfidence } from "../types";
-import { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { normalizeIngredientName } from "../data/ingestRegistry";
+import {
+  Ingredient,
+  ComedogenicAnalysis,
+  SkinTypeFitAnalysis,
+  SkinTypeScore,
+  EndocrineAnalysis,
+  FungalAcneAnalysis,
+  MetricConfidence,
+} from '../types';
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { normalizeIngredientName } from '../data/ingestRegistry';
 
 export const cleanName = normalizeIngredientName;
 
@@ -8,31 +16,32 @@ function calculateConfidence(
   recognizedCount: number,
   totalCount: number,
   metricNameRu: string,
-  hasHeuristics: boolean = false
+  hasHeuristics: boolean = false,
 ): MetricConfidence {
   if (totalCount === 0) {
     return { level: 'low', source: 'unknown', score: 0, reason: 'Нет данных для анализа' };
   }
-  
+
   const score = Math.round((recognizedCount / totalCount) * 100);
   let level: 'high' | 'medium' | 'low' = 'low';
-  
+
   if (score >= 80) level = 'high';
   else if (score >= 50) level = 'medium';
   else level = 'low';
-  
+
   if (hasHeuristics && level === 'high') {
     level = 'medium'; // Heuristics lower the confidence cap
   }
 
   const source = hasHeuristics ? 'heuristic' : 'database';
-  const reliability = level === 'high' ? 'высокая' : level === 'medium' ? 'ограниченно надежна' : 'низкая надежность';
-  
+  const reliability =
+    level === 'high' ? 'высокая' : level === 'medium' ? 'ограниченно надежна' : 'низкая надежность';
+
   return {
     level,
     source,
     score,
-    reason: `Оценка ${metricNameRu}: ${reliability} (распознано ${score}% состава)`
+    reason: `Оценка ${metricNameRu}: ${reliability} (распознано ${score}% состава)`,
   };
 }
 
@@ -69,7 +78,7 @@ function isComedogenicCarrier(ingredientName: string, db?: IngredientDBEntry | n
  */
 export function buildComedogenicAnalysis(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
 ): ComedogenicAnalysis {
   let weightedRiskLoad = 0;
   let weightedCoverage = 0;
@@ -100,15 +109,15 @@ export function buildComedogenicAnalysis(
       if (db.comedogenic >= 3) {
         flaggedIngredients.push({
           name: ing.name,
-          rating: db.comedogenic
+          rating: db.comedogenic,
         });
       }
     }
   }
 
   const weightedAverage = weightedCoverage > 0 ? weightedRiskLoad / weightedCoverage : 0;
-  const productIndex = Math.round(((weightedAverage * 0.7) + (peakRisk * 0.3)) * 10) / 10;
-  
+  const productIndex = Math.round((weightedAverage * 0.7 + peakRisk * 0.3) * 10) / 10;
+
   // Classify risk
   let riskLevel: ComedogenicAnalysis['riskLevel'] = 'none';
   if (productIndex < 0.8) riskLevel = 'none';
@@ -116,16 +125,15 @@ export function buildComedogenicAnalysis(
   else if (productIndex < 2.6) riskLevel = 'moderate';
   else if (productIndex < 3.5) riskLevel = 'high';
   else riskLevel = 'very_high';
-  
-  const coverageRatio = lipophilicFrontCoverage > 0
-    ? lipophilicFrontKnown / lipophilicFrontCoverage
-    : (ingredients.length > 0 ? recognizedCount / ingredients.length : 0);
 
-  const confidence = calculateConfidence(
-    Math.round(coverageRatio * 100),
-    100,
-    'комедогенности',
-  );
+  const coverageRatio =
+    lipophilicFrontCoverage > 0
+      ? lipophilicFrontKnown / lipophilicFrontCoverage
+      : ingredients.length > 0
+        ? recognizedCount / ingredients.length
+        : 0;
+
+  const confidence = calculateConfidence(Math.round(coverageRatio * 100), 100, 'комедогенности');
 
   if (coverageRatio < 0.45) {
     confidence.level = 'low';
@@ -140,15 +148,18 @@ export function buildComedogenicAnalysis(
 
   let summary = '';
   if (coverageRatio < 0.45 && flaggedIngredients.length === 0) {
-    summary = 'Данных для уверенной оценки комедогенности мало: явных high-risk компонентов не видно, но покрытие базы неполное.';
+    summary =
+      'Данных для уверенной оценки комедогенности мало: явных high-risk компонентов не видно, но покрытие базы неполное.';
   } else if (riskLevel === 'none') {
     summary = 'Явной комедогенной нагрузки по доступным данным не видно.';
   } else if (riskLevel === 'low') {
     summary = 'Есть отдельные pore-clogging факторы, но общая нагрузка выглядит низкой.';
   } else if (riskLevel === 'moderate') {
-    summary = 'Комедогенная нагрузка заметна: для кожи с акне и закрытыми комедонами нужен запас осторожности.';
+    summary =
+      'Комедогенная нагрузка заметна: для кожи с акне и закрытыми комедонами нужен запас осторожности.';
   } else {
-    summary = 'Риск комедогенности высокий: в формуле есть выраженные pore-clogging носители или масла.';
+    summary =
+      'Риск комедогенности высокий: в формуле есть выраженные pore-clogging носители или масла.';
   }
 
   return {
@@ -156,7 +167,7 @@ export function buildComedogenicAnalysis(
     riskLevel,
     flaggedIngredients,
     summary,
-    confidence
+    confidence,
   };
 }
 
@@ -165,11 +176,16 @@ export function buildComedogenicAnalysis(
  */
 export function buildSkinTypeFitAnalysis(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
 ): SkinTypeFitAnalysis {
-  const skinTypes: Array<'oily' | 'dry' | 'sensitive' | 'acne'> = ['oily', 'dry', 'sensitive', 'acne'];
+  const skinTypes: Array<'oily' | 'dry' | 'sensitive' | 'acne'> = [
+    'oily',
+    'dry',
+    'sensitive',
+    'acne',
+  ];
   let totalRecognizedSkinFit = 0;
-  
+
   // Count how many ingredients have ANY skin type fit data
   for (const ing of ingredients) {
     const db = dbMap.get(cleanName(ing.name));
@@ -177,60 +193,64 @@ export function buildSkinTypeFitAnalysis(
       totalRecognizedSkinFit++;
     }
   }
-  
+
   const analyzeSkinType = (type: 'oily' | 'dry' | 'sensitive' | 'acne'): SkinTypeScore => {
     let score = 0;
     let count = 0;
     const contributors: SkinTypeScore['contributors'] = [];
-    
+
     for (const ing of ingredients) {
       const db = dbMap.get(cleanName(ing.name));
       if (!db || !db.skinTypeFit) continue;
-      
+
       const fitValue = db.skinTypeFit[type];
       if (fitValue === undefined || fitValue === null) continue;
-      
+
       score += fitValue;
       count++;
-      
+
       let reason = '';
       if (fitValue > 0) {
         reason = 'Подходит для этого типа кожи';
       } else if (fitValue < 0) {
         reason = 'Может не подходить для этого типа кожи';
       }
-      
+
       contributors.push({
         ingredient: ing.name,
         impact: fitValue,
-        reason
+        reason,
       });
     }
-    
+
     const avgScore = count > 0 ? score / count : 0;
-    
+
     let rating: SkinTypeScore['rating'] = 'neutral';
     if (avgScore >= 0.5) rating = 'excellent';
     else if (avgScore >= 0.3) rating = 'good';
     else if (avgScore <= -0.5) rating = 'avoid';
     else if (avgScore <= -0.3) rating = 'poor';
-    
+
     return {
       skinType: type,
       score: avgScore,
       rating,
-      contributors
+      contributors,
     };
   };
-  
-  const confidence = calculateConfidence(totalRecognizedSkinFit, ingredients.length, 'совместимости с типом кожи');
-  
+
+  const confidence = calculateConfidence(
+    totalRecognizedSkinFit,
+    ingredients.length,
+    'совместимости с типом кожи',
+  );
+
   return {
     oily: analyzeSkinType('oily'),
     dry: analyzeSkinType('dry'),
     sensitive: analyzeSkinType('sensitive'),
     acne: analyzeSkinType('acne'),
-    confidence
+    confidence,
   };
 }
 
@@ -239,11 +259,11 @@ export function buildSkinTypeFitAnalysis(
  */
 export function buildEndocrineAnalysis(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
 ): EndocrineAnalysis {
   const disruptors: EndocrineAnalysis['disruptors'] = [];
   let recognizedCount = 0;
-  
+
   for (const ing of ingredients) {
     const db = dbMap.get(cleanName(ing.name));
     if (db) {
@@ -252,27 +272,31 @@ export function buildEndocrineAnalysis(
         disruptors.push({
           name: ing.name,
           severity: 'medium', // TODO: Get severity from DB if available
-          note: 'Потенциальный эндокринный дизраптор'
+          note: 'Потенциальный эндокринный дизраптор',
         });
       }
     }
   }
-  
+
   const hasDisruptors = disruptors.length > 0;
   const severityScore = hasDisruptors ? Math.min(10, Math.max(1, disruptors.length * 3)) : 0;
-  
+
   const summary = hasDisruptors
-    ? `Обнаружены эндокринные дизрапторы: ${disruptors.map(d => d.name).join(', ')}`
+    ? `Обнаружены эндокринные дизрапторы: ${disruptors.map((d) => d.name).join(', ')}`
     : 'Эндокринные дизрапторы не обнаружены';
-    
-  const confidence = calculateConfidence(recognizedCount, ingredients.length, 'эндокринных дизрапторов');
-  
+
+  const confidence = calculateConfidence(
+    recognizedCount,
+    ingredients.length,
+    'эндокринных дизрапторов',
+  );
+
   return {
     hasDisruptors,
     disruptors,
     severityScore,
     summary,
-    confidence
+    confidence,
   };
 }
 
@@ -281,24 +305,28 @@ export function buildEndocrineAnalysis(
  */
 export function buildFungalAcneAnalysis(
   ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>
+  dbMap: Map<string, IngredientDBEntry>,
 ): FungalAcneAnalysis {
   const flaggedIngredients: FungalAcneAnalysis['flaggedIngredients'] = [];
   let knownSafetyCount = 0;
   let heuristicFlags = 0;
-  
+
   for (const ing of ingredients) {
     const db = dbMap.get(cleanName(ing.name));
     const nameLower = ing.name.toLowerCase();
     const heuristicTriggers = [
-      'coconut oil', 'isopropyl palmitate', 'isopropyl myristate',
-      'oleic acid', 'lauric acid', 'myristic acid'
+      'coconut oil',
+      'isopropyl palmitate',
+      'isopropyl myristate',
+      'oleic acid',
+      'lauric acid',
+      'myristic acid',
     ];
 
     if (db?.fungalAcneSafe === false) {
       flaggedIngredients.push({
         name: ing.name,
-        reason: 'Помечен в базе как потенциально нежелательный при склонности к Malassezia'
+        reason: 'Помечен в базе как потенциально нежелательный при склонности к Malassezia',
       });
       knownSafetyCount++;
       continue;
@@ -309,34 +337,40 @@ export function buildFungalAcneAnalysis(
       continue;
     }
 
-    if (heuristicTriggers.some(trigger => nameLower.includes(trigger))) {
+    if (heuristicTriggers.some((trigger) => nameLower.includes(trigger))) {
       heuristicFlags++;
       flaggedIngredients.push({
         name: ing.name,
-        reason: 'Высоковероятный триггер по эвристике; точного флага в базе нет'
+        reason: 'Высоковероятный триггер по эвристике; точного флага в базе нет',
       });
     }
   }
-  
+
   const isSafe = flaggedIngredients.length === 0;
   let summary = '';
 
   if (isSafe) {
-    summary = knownSafetyCount > 0
-      ? 'По доступным данным явных триггеров Malassezia не найдено'
-      : 'Недостаточно подтвержденных данных для уверенного вывода о совместимости с Malassezia';
+    summary =
+      knownSafetyCount > 0
+        ? 'По доступным данным явных триггеров Malassezia не найдено'
+        : 'Недостаточно подтвержденных данных для уверенного вывода о совместимости с Malassezia';
   } else if (knownSafetyCount > 0 && heuristicFlags === 0) {
-    summary = `В базе отмечены потенциальные триггеры Malassezia: ${flaggedIngredients.map(i => i.name).join(', ')}`;
+    summary = `В базе отмечены потенциальные триггеры Malassezia: ${flaggedIngredients.map((i) => i.name).join(', ')}`;
   } else {
-    summary = `Найдены возможные триггеры Malassezia (${flaggedIngredients.map(i => i.name).join(', ')}), часть вывода основана на эвристике`;
+    summary = `Найдены возможные триггеры Malassezia (${flaggedIngredients.map((i) => i.name).join(', ')}), часть вывода основана на эвристике`;
   }
-  
-  const confidence = calculateConfidence(knownSafetyCount, ingredients.length, 'Fungal Acne', heuristicFlags > 0);
-  
+
+  const confidence = calculateConfidence(
+    knownSafetyCount,
+    ingredients.length,
+    'Fungal Acne',
+    heuristicFlags > 0,
+  );
+
   return {
     isSafe,
     flaggedIngredients,
     summary,
-    confidence
+    confidence,
   };
 }

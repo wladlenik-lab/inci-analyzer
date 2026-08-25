@@ -22,7 +22,14 @@ const state = {
       id: 's1',
       name: 'Main',
       items: [
-        { id: '1', name: 'Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
+        {
+          id: '1',
+          name: 'Cleanser',
+          productType: 'cleanser',
+          ingredients: [],
+          addedAt: '2024-01-01',
+          timeOfDay: 'am',
+        },
       ],
       createdAt: '',
       goals: ['hydration'],
@@ -53,7 +60,14 @@ const planFixture: RoutinePlan = {
 
 const baseKeyInput = (): PlanCacheKeyInput => ({
   items: [
-    { id: '1', name: 'Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
+    {
+      id: '1',
+      name: 'Cleanser',
+      productType: 'cleanser',
+      ingredients: [],
+      addedAt: '2024-01-01',
+      timeOfDay: 'am',
+    },
   ] as PlanCacheKeyInput['items'],
   goals: ['hydration'],
   overrides: {},

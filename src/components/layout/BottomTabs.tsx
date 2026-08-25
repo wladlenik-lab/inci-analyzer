@@ -21,14 +21,11 @@ export function BottomTabs() {
   ];
 
   return (
-    <div className="absolute bottom-0 w-full z-50">
-      {/* Elevated background with shadow for depth */}
-      <div 
-        className="mx-3 mb-3 rounded-2xl bg-surface-elevated/95 backdrop-blur-md 
-                   shadow-[0_-4px_20px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.05)]
-                   border border-border-light h-[76px] pb-safe
-                   flex items-center justify-around overflow-hidden"
-      >
+    <div className="absolute bottom-0 z-50 w-full">
+      {/* Elevated background with shadow for depth. Непрозрачный фон:
+          сквозь frosted-glass просвечивала красная строка «Удалить аккаунт»
+          розовым пятном (админ-аудит 12.08.2026). */}
+      <div className="bg-surface-elevated border-border-light pb-safe mx-3 mb-3 flex h-19 items-center justify-around overflow-hidden rounded-2xl border shadow-[0_-4px_20px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.05)]">
         {tabs.map((tab) => {
           const isActive = location.pathname === tab.id;
           const Icon = tab.icon;
@@ -39,49 +36,50 @@ export function BottomTabs() {
               key={tab.id}
               onClick={() => navigate(tab.id)}
               className={clsx(
-                "relative flex flex-col items-center justify-center flex-1 h-full",
-                "transition-all duration-200 ease-out"
+                'relative flex h-full flex-1 flex-col items-center justify-center',
+                'transition-all duration-200 ease-out',
               )}
             >
               {/* Premium active indicator line */}
               {isActive && !isCenter && (
-                <span className="absolute top-2 w-1 h-1 rounded-full bg-primary" />
+                <span className="bg-primary absolute top-2 h-1 w-1 rounded-full" />
               )}
 
-              <div className={clsx(
-                "flex items-center justify-center transition-all duration-200",
-                isCenter 
-                  ? clsx(
-                      "w-12 h-12 rounded-full shadow-lg",
-                      isActive 
-                        ? "bg-primary text-white shadow-primary/30" 
-                        : "bg-primary-light text-primary shadow-primary/10"
-                    )
-                  : "w-9 h-9 rounded-xl",
-                !isCenter && isActive && "bg-primary-soft"
-              )}>
+              <div
+                className={clsx(
+                  'flex items-center justify-center transition-all duration-200',
+                  isCenter
+                    ? clsx(
+                        'h-12 w-12 rounded-full shadow-lg',
+                        isActive
+                          ? 'bg-primary shadow-primary/30 text-white'
+                          : 'bg-primary-light text-primary shadow-primary/10',
+                      )
+                    : 'h-9 w-9 rounded-xl',
+                  !isCenter && isActive && 'bg-primary-soft',
+                )}
+              >
                 {isCenter ? (
-                  <SpiritIcon
-                    state={isActive ? 'active' : 'idle'}
-                    size={26}
-                  />
+                  <SpiritIcon state={isActive ? 'active' : 'idle'} size={26} />
                 ) : Icon ? (
                   <Icon
                     size={20}
                     className={clsx(
                       'shrink-0 transition-colors duration-200',
-                      isActive ? 'text-primary' : 'text-text-tertiary'
+                      isActive ? 'text-primary' : 'text-text-tertiary',
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
                 ) : null}
               </div>
 
-              <span className={clsx(
-                'text-[10px] font-medium font-sans mt-1.5 transition-colors duration-200 tracking-wide',
-                isActive ? 'text-text-primary' : 'text-text-tertiary',
-                isCenter && 'font-semibold'
-              )}>
+              <span
+                className={clsx(
+                  'mt-1.5 font-sans text-[10px] font-medium tracking-wide transition-colors duration-200',
+                  isActive ? 'text-text-primary' : 'text-text-tertiary',
+                  isCenter && 'font-semibold',
+                )}
+              >
                 {tab.label}
               </span>
             </button>

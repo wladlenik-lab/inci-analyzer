@@ -30,15 +30,28 @@ import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 // ─── Helpers ───
 
 const defaultProfile: UserProfile = {
-  firstName: '', lastName: '', age: undefined, gender: '',
-  skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
-  pregnancy: false, strictMode: false,
-  hairType: undefined, hairThickness: undefined, hairDensity: undefined,
-  scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
+  firstName: '',
+  lastName: '',
+  age: undefined,
+  gender: '',
+  skinType: 'normal',
+  sensitivity: 'low',
+  concerns: [],
+  allergies: [],
+  pregnancy: false,
+  strictMode: false,
+  hairType: undefined,
+  hairThickness: undefined,
+  hairDensity: undefined,
+  scalpType: undefined,
+  hairPorosity: undefined,
+  colorTreated: undefined,
   hairConcerns: [],
-  showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
-  appLockEnabled: false, appLockPinHash: '',
+  showUnknownIngredients: true,
+  concentrationUnit: 'percent',
+  showConflicts: true,
+  language: 'ru',
+  theme: 'system',
 };
 
 const curlyProfile: UserProfile = {
@@ -93,76 +106,149 @@ function buildDbMap(names: string[]): Map<string, IngredientDBEntry> {
 
 // Olaplex No.4 Bond Maintenance Shampoo
 const OLAPLEX_SHAMPOO = [
-  'Water', 'Sodium Laureth Sulfate', 'Cocamidopropyl Betaine', 'Glycerin',
-  'Panthenol', 'Bis-Aminopropyl Diglycol Dimaleate', 'Sodium Benzoate',
-  'Citric Acid', 'Polyquaternium-7', 'Disodium EDTA', 'Sodium Chloride'
+  'Water',
+  'Sodium Laureth Sulfate',
+  'Cocamidopropyl Betaine',
+  'Glycerin',
+  'Panthenol',
+  'Bis-Aminopropyl Diglycol Dimaleate',
+  'Sodium Benzoate',
+  'Citric Acid',
+  'Polyquaternium-7',
+  'Disodium EDTA',
+  'Sodium Chloride',
 ];
 
 // Olaplex No.5 Bond Maintenance Conditioner
 const OLAPLEX_CONDITIONER = [
-  'Water', 'Cetearyl Alcohol', 'Behentrimonium Methosulfate', 'Cetyl Alcohol',
-  'Panthenol', 'Bis-Aminopropyl Diglycol Dimaleate', 'Dimethicone',
-  'Glycerin', 'Citric Acid', 'Disodium EDTA', 'Sodium Benzoate'
+  'Water',
+  'Cetearyl Alcohol',
+  'Behentrimonium Methosulfate',
+  'Cetyl Alcohol',
+  'Panthenol',
+  'Bis-Aminopropyl Diglycol Dimaleate',
+  'Dimethicone',
+  'Glycerin',
+  'Citric Acid',
+  'Disodium EDTA',
+  'Sodium Benzoate',
 ];
 
 // Moroccanoil Treatment Original (hair oil)
 const MOROCCANOIL_TREATMENT = [
-  'Cyclopentasiloxane', 'Dimethicone', 'Argania Spinosa Kernel Oil',
-  'Linseed Extract', 'Fragrance', 'Tocopherol'
+  'Cyclopentasiloxane',
+  'Dimethicone',
+  'Argania Spinosa Kernel Oil',
+  'Linseed Extract',
+  'Fragrance',
+  'Tocopherol',
 ];
 
 // Kerastase Resistance Masque Therapiste (hair mask)
 const KERASTASE_MASK = [
-  'Water', 'Cetearyl Alcohol', 'Behentrimonium Methosulfate', 'Glycerin',
-  'Amodimethicone', 'Hydrolyzed Wheat Protein', 'Hydrolyzed Wheat Starch',
-  'Arginine', 'Serine', 'Glutamic Acid', 'Cetyl Alcohol',
-  'Citric Acid', 'Chlorhexidine Digluconate'
+  'Water',
+  'Cetearyl Alcohol',
+  'Behentrimonium Methosulfate',
+  'Glycerin',
+  'Amodimethicone',
+  'Hydrolyzed Wheat Protein',
+  'Hydrolyzed Wheat Starch',
+  'Arginine',
+  'Serine',
+  'Glutamic Acid',
+  'Cetyl Alcohol',
+  'Citric Acid',
+  'Chlorhexidine Digluconate',
 ];
 
 // The Ordinary Multi-Peptide Serum for Hair Density
 const ORDINARY_HAIR_SERUM = [
-  'Water', 'Glycerin', 'Caffeine', 'Biotionyl Tripeptide-1',
-  'Acetyl Tetrapeptide-3', 'Larix Europaea Wood Extract',
-  'Pisum Sativum Extract', 'Scutellaria Baicalensis Root Extract',
-  'Triticum Vulgare Germ Extract', 'Glycine Soja Germ Extract',
-  'Trifolium Pratense Flower Extract', 'Camellia Sinensis Leaf Extract',
-  'Apigenin', 'Oleanolic Acid', 'Arginine', 'Glycine',
-  'Lactic Acid', 'Panthenol', 'Sodium Hyaluronate'
+  'Water',
+  'Glycerin',
+  'Caffeine',
+  'Biotionyl Tripeptide-1',
+  'Acetyl Tetrapeptide-3',
+  'Larix Europaea Wood Extract',
+  'Pisum Sativum Extract',
+  'Scutellaria Baicalensis Root Extract',
+  'Triticum Vulgare Germ Extract',
+  'Glycine Soja Germ Extract',
+  'Trifolium Pratense Flower Extract',
+  'Camellia Sinensis Leaf Extract',
+  'Apigenin',
+  'Oleanolic Acid',
+  'Arginine',
+  'Glycine',
+  'Lactic Acid',
+  'Panthenol',
+  'Sodium Hyaluronate',
 ];
 
 // It's a 10 Miracle Leave-in Product
 const ITS_A_10_LEAVEIN = [
-  'Water', 'Cetearyl Alcohol', 'Behentrimonium Chloride', 'Propylene Glycol',
-  'Hydrolyzed Keratin', 'Panthenol', 'Dimethicone', 'Cyclomethicone',
-  'Fragrance', 'Citric Acid', 'Sodium Chloride'
+  'Water',
+  'Cetearyl Alcohol',
+  'Behentrimonium Chloride',
+  'Propylene Glycol',
+  'Hydrolyzed Keratin',
+  'Panthenol',
+  'Dimethicone',
+  'Cyclomethicone',
+  'Fragrance',
+  'Citric Acid',
+  'Sodium Chloride',
 ];
 
 // Aveda Sun Care Protective Hair Veil (hair SPF)
 const AVEDA_HAIR_SPF = [
-  'Water', 'SD Alcohol 40-B', 'Butyl Methoxydibenzoylmethane',
-  'Ethylhexyl Methoxycinnamate', 'Ethylhexyl Salicylate',
-  'Aloe Barbadensis Leaf Juice', 'Glycerin', 'Fragrance'
+  'Water',
+  'SD Alcohol 40-B',
+  'Butyl Methoxydibenzoylmethane',
+  'Ethylhexyl Methoxycinnamate',
+  'Ethylhexyl Salicylate',
+  'Aloe Barbadensis Leaf Juice',
+  'Glycerin',
+  'Fragrance',
 ];
 
 // Bumble and Bumble Surf Spray (styling)
 const BUMBLE_SURF_SPRAY = [
-  'Water', 'Magnesium Sulfate', 'Sea Salt', 'Maris Sal',
-  'Ascophyllum Nodosum Extract', 'Macrocystis Pyrifera Extract',
-  'Glycerin', 'Fragrance', 'Citric Acid'
+  'Water',
+  'Magnesium Sulfate',
+  'Sea Salt',
+  'Maris Sal',
+  'Ascophyllum Nodosum Extract',
+  'Macrocystis Pyrifera Extract',
+  'Glycerin',
+  'Fragrance',
+  'Citric Acid',
 ];
 
 // Christophe Robin Cleansing Purifying Scrub with Sea Salt (scalp scrub)
 const CHRISTOPHE_ROBIN_SCRUB = [
-  'Sodium Chloride', 'Water', 'Sodium Laureth Sulfate',
-  'Glycerin', 'Butylene Glycol', 'Cocamide MIPA',
-  'PEG-7 Glyceryl Cocoate', 'Phenoxyethanol'
+  'Sodium Chloride',
+  'Water',
+  'Sodium Laureth Sulfate',
+  'Glycerin',
+  'Butylene Glycol',
+  'Cocamide MIPA',
+  'PEG-7 Glyceryl Cocoate',
+  'Phenoxyethanol',
 ];
 
 // Kérastase Specifique Bain Prévention (shampoo for thinning hair)
 const KERASTASE_PREVENTION = [
-  'Water', 'Sodium Laureth Sulfate', 'Coco-Glucoside', 'Glycerin',
-  'Glycol Distearate', 'Cocamide MIPA', 'Sodium Chloride',
-  'Aminexil', 'Taurine', 'Citric Acid', 'Sodium Benzoate'
+  'Water',
+  'Sodium Laureth Sulfate',
+  'Coco-Glucoside',
+  'Glycerin',
+  'Glycol Distearate',
+  'Cocamide MIPA',
+  'Sodium Chloride',
+  'Aminexil',
+  'Taurine',
+  'Citric Acid',
+  'Sodium Benzoate',
 ];
 
 // ─── Tests ───
@@ -207,8 +293,20 @@ describe('Hair Product Analyzers — Real Products', () => {
         hairConcerns: ['dandruff'],
       };
       const result = analyzeShampoo({
-        ingredients: buildIngredients(['Water', 'Sodium Cocoyl Isethionate', 'Cocamidopropyl Betaine', 'Aloe Vera', 'Panthenol']),
-        dbMap: buildDbMap(['Water', 'Sodium Cocoyl Isethionate', 'Cocamidopropyl Betaine', 'Aloe Vera', 'Panthenol']),
+        ingredients: buildIngredients([
+          'Water',
+          'Sodium Cocoyl Isethionate',
+          'Cocamidopropyl Betaine',
+          'Aloe Vera',
+          'Panthenol',
+        ]),
+        dbMap: buildDbMap([
+          'Water',
+          'Sodium Cocoyl Isethionate',
+          'Cocamidopropyl Betaine',
+          'Aloe Vera',
+          'Panthenol',
+        ]),
         profile: dandruffProfile,
       });
 
@@ -223,7 +321,12 @@ describe('Hair Product Analyzers — Real Products', () => {
         hairConcerns: ['dandruff'],
       };
       const result = analyzeShampoo({
-        ingredients: buildIngredients(['Water', 'Ketoconazole', 'Piroctone Olamine', 'Cocamidopropyl Betaine']),
+        ingredients: buildIngredients([
+          'Water',
+          'Ketoconazole',
+          'Piroctone Olamine',
+          'Cocamidopropyl Betaine',
+        ]),
         dbMap: buildDbMap(['Water', 'Ketoconazole', 'Piroctone Olamine', 'Cocamidopropyl Betaine']),
         profile: dandruffProfile,
       });
@@ -248,7 +351,12 @@ describe('Hair Product Analyzers — Real Products', () => {
 
     it('detects silicones in Moroccanoil conditioner', () => {
       const result = analyzeConditioner({
-        ingredients: buildIngredients(['Water', 'Behentrimonium Chloride', 'Dimethicone', 'Amodimethicone']),
+        ingredients: buildIngredients([
+          'Water',
+          'Behentrimonium Chloride',
+          'Dimethicone',
+          'Amodimethicone',
+        ]),
         dbMap: buildDbMap(['Water', 'Behentrimonium Chloride', 'Dimethicone', 'Amodimethicone']),
         profile: defaultProfile,
       });
@@ -258,19 +366,30 @@ describe('Hair Product Analyzers — Real Products', () => {
 
     it('warns about humectants in very humid weather', () => {
       const result = analyzeConditioner({
-        ingredients: buildIngredients(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        ingredients: buildIngredients([
+          'Water',
+          'Glycerin',
+          'Panthenol',
+          'Behentrimonium Chloride',
+        ]),
         dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
         profile: defaultProfile,
         weatherData: {
-          tempF: 85, tempC: 29, humidity: 85, dewPoint: 75,
+          tempF: 85,
+          tempC: 29,
+          humidity: 85,
+          dewPoint: 75,
           dewPointAnalysis: analyzeDewPoint(85, 85),
-          location: 'Test', source: 'api',
+          location: 'Test',
+          source: 'api',
         },
       });
       expect(result).toBeDefined();
       expect(result.redFlags.length).toBeGreaterThan(0);
       // Should contain weather-related warning
-      const weatherFlag = result.redFlags.find(r => r.title?.includes('влажности') || r.description?.includes('влажности'));
+      const weatherFlag = result.redFlags.find(
+        (r) => r.title?.includes('влажности') || r.description?.includes('влажности'),
+      );
       expect(weatherFlag).toBeDefined();
     });
 
@@ -280,9 +399,13 @@ describe('Hair Product Analyzers — Real Products', () => {
         dbMap: buildDbMap(['Water', 'Glycerin', 'Behentrimonium Chloride']),
         profile: defaultProfile,
         weatherData: {
-          tempF: 40, tempC: 4, humidity: 40, dewPoint: 20,
+          tempF: 40,
+          tempC: 4,
+          humidity: 40,
+          dewPoint: 20,
           dewPointAnalysis: analyzeDewPoint(40, 40),
-          location: 'Test', source: 'api',
+          location: 'Test',
+          source: 'api',
         },
       });
       expect(result).toBeDefined();
@@ -293,29 +416,47 @@ describe('Hair Product Analyzers — Real Products', () => {
     it('flags high protein content', () => {
       const result = analyzeConditioner({
         ingredients: buildIngredients([
-          'Water', 'Behentrimonium Chloride',
-          'Hydrolyzed Keratin', 'Hydrolyzed Collagen',
-          'Hydrolyzed Wheat Protein', 'Hydrolyzed Silk',
-          'Amodimethicone'
+          'Water',
+          'Behentrimonium Chloride',
+          'Hydrolyzed Keratin',
+          'Hydrolyzed Collagen',
+          'Hydrolyzed Wheat Protein',
+          'Hydrolyzed Silk',
+          'Amodimethicone',
         ]),
         dbMap: buildDbMap([
-          'Water', 'Behentrimonium Chloride',
-          'Hydrolyzed Keratin', 'Hydrolyzed Collagen',
-          'Hydrolyzed Wheat Protein', 'Hydrolyzed Silk',
-          'Amodimethicone'
+          'Water',
+          'Behentrimonium Chloride',
+          'Hydrolyzed Keratin',
+          'Hydrolyzed Collagen',
+          'Hydrolyzed Wheat Protein',
+          'Hydrolyzed Silk',
+          'Amodimethicone',
         ]),
         profile: defaultProfile,
       });
       expect(result).toBeDefined();
       // Should have info about protein content
-      const proteinFlag = result.redFlags.find(r => r.title?.includes('протеин'));
+      const proteinFlag = result.redFlags.find((r) => r.title?.includes('протеин'));
       expect(proteinFlag).toBeDefined();
     });
 
     it('labels protein-led conditioner as repair-focused instead of generic hydration', () => {
       const result = analyzeConditioner({
-        ingredients: buildIngredients(['Water', 'Behentrimonium Methosulfate', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Citric Acid']),
-        dbMap: buildDbMap(['Water', 'Behentrimonium Methosulfate', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Citric Acid']),
+        ingredients: buildIngredients([
+          'Water',
+          'Behentrimonium Methosulfate',
+          'Hydrolyzed Keratin',
+          'Hydrolyzed Wheat Protein',
+          'Citric Acid',
+        ]),
+        dbMap: buildDbMap([
+          'Water',
+          'Behentrimonium Methosulfate',
+          'Hydrolyzed Keratin',
+          'Hydrolyzed Wheat Protein',
+          'Citric Acid',
+        ]),
         profile: defaultProfile,
       });
 
@@ -325,8 +466,24 @@ describe('Hair Product Analyzers — Real Products', () => {
 
     it('downgrades humectant-heavy conditioner in very humid weather', () => {
       const result = analyzeConditioner({
-        ingredients: buildIngredients(['Water', 'Behentrimonium Chloride', 'Glycerin', 'Panthenol', 'Aloe Vera', 'Sorbitol', 'Sodium Hyaluronate']),
-        dbMap: buildDbMap(['Water', 'Behentrimonium Chloride', 'Glycerin', 'Panthenol', 'Aloe Vera', 'Sorbitol', 'Sodium Hyaluronate']),
+        ingredients: buildIngredients([
+          'Water',
+          'Behentrimonium Chloride',
+          'Glycerin',
+          'Panthenol',
+          'Aloe Vera',
+          'Sorbitol',
+          'Sodium Hyaluronate',
+        ]),
+        dbMap: buildDbMap([
+          'Water',
+          'Behentrimonium Chloride',
+          'Glycerin',
+          'Panthenol',
+          'Aloe Vera',
+          'Sorbitol',
+          'Sodium Hyaluronate',
+        ]),
         profile: defaultProfile,
         weatherData: {
           tempF: 86,
@@ -361,8 +518,26 @@ describe('Hair Product Analyzers — Real Products', () => {
         hairPorosity: 'low',
       };
       const result = analyzeHairMask({
-        ingredients: buildIngredients(['Water', 'Shea Butter', 'Mango Butter', 'Cupuacu Butter', 'Coconut Oil', 'Babassu Oil', 'Argan Oil', 'Glycerin']),
-        dbMap: buildDbMap(['Water', 'Shea Butter', 'Mango Butter', 'Cupuacu Butter', 'Coconut Oil', 'Babassu Oil', 'Argan Oil', 'Glycerin']),
+        ingredients: buildIngredients([
+          'Water',
+          'Shea Butter',
+          'Mango Butter',
+          'Cupuacu Butter',
+          'Coconut Oil',
+          'Babassu Oil',
+          'Argan Oil',
+          'Glycerin',
+        ]),
+        dbMap: buildDbMap([
+          'Water',
+          'Shea Butter',
+          'Mango Butter',
+          'Cupuacu Butter',
+          'Coconut Oil',
+          'Babassu Oil',
+          'Argan Oil',
+          'Glycerin',
+        ]),
         profile: lowPorosityProfile,
       });
 
@@ -374,8 +549,22 @@ describe('Hair Product Analyzers — Real Products', () => {
 
     it('recognizes repair mask when proteins and ceramides are present', () => {
       const result = analyzeHairMask({
-        ingredients: buildIngredients(['Water', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Ceramide NP', 'Cholesterol', 'Glycerin']),
-        dbMap: buildDbMap(['Water', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Ceramide NP', 'Cholesterol', 'Glycerin']),
+        ingredients: buildIngredients([
+          'Water',
+          'Hydrolyzed Keratin',
+          'Hydrolyzed Wheat Protein',
+          'Ceramide NP',
+          'Cholesterol',
+          'Glycerin',
+        ]),
+        dbMap: buildDbMap([
+          'Water',
+          'Hydrolyzed Keratin',
+          'Hydrolyzed Wheat Protein',
+          'Ceramide NP',
+          'Cholesterol',
+          'Glycerin',
+        ]),
         profile: defaultProfile,
       });
 
@@ -425,7 +614,7 @@ describe('Hair Product Analyzers — Real Products', () => {
         dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Niacinamide']),
         profile: defaultProfile,
       });
-      const growthDimension = result.dimensions.find(d => d.id === 'growth_stimulation');
+      const growthDimension = result.dimensions.find((d) => d.id === 'growth_stimulation');
       expect(growthDimension?.score || 0).toBeLessThan(30);
       expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('стимуляции роста');
     });
@@ -437,7 +626,13 @@ describe('Hair Product Analyzers — Real Products', () => {
         profile: defaultProfile,
       });
       const serumResult = analyzeHairSerum({
-        ingredients: buildIngredients(['Water', 'Niacinamide', 'Panthenol', 'Glycerin', 'Green Tea']),
+        ingredients: buildIngredients([
+          'Water',
+          'Niacinamide',
+          'Panthenol',
+          'Glycerin',
+          'Green Tea',
+        ]),
         dbMap: buildDbMap(['Water', 'Niacinamide', 'Panthenol', 'Glycerin', 'Green Tea']),
         profile: defaultProfile,
       });
@@ -446,7 +641,7 @@ describe('Hair Product Analyzers — Real Products', () => {
   });
 
   describe('LeaveInAnalyzer', () => {
-    it('analyzes It\'s a 10 Leave-In with proteins', () => {
+    it("analyzes It's a 10 Leave-In with proteins", () => {
       const result = analyzeLeaveIn({
         ingredients: buildIngredients(ITS_A_10_LEAVEIN),
         dbMap: buildDbMap(ITS_A_10_LEAVEIN),
@@ -489,23 +684,41 @@ describe('Hair Product Analyzers — Real Products', () => {
 
     it('downgrades humectant-heavy leave-in in very humid weather versus dry weather', () => {
       const humidResult = analyzeLeaveIn({
-        ingredients: buildIngredients(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        ingredients: buildIngredients([
+          'Water',
+          'Glycerin',
+          'Panthenol',
+          'Behentrimonium Chloride',
+        ]),
         dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
         profile: defaultProfile,
         weatherData: {
-          tempF: 86, tempC: 30, humidity: 90, dewPoint: 78,
+          tempF: 86,
+          tempC: 30,
+          humidity: 90,
+          dewPoint: 78,
           dewPointAnalysis: analyzeDewPoint(86, 90),
-          location: 'Test', source: 'api',
+          location: 'Test',
+          source: 'api',
         },
       });
       const dryResult = analyzeLeaveIn({
-        ingredients: buildIngredients(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
+        ingredients: buildIngredients([
+          'Water',
+          'Glycerin',
+          'Panthenol',
+          'Behentrimonium Chloride',
+        ]),
         dbMap: buildDbMap(['Water', 'Glycerin', 'Panthenol', 'Behentrimonium Chloride']),
         profile: defaultProfile,
         weatherData: {
-          tempF: 40, tempC: 4, humidity: 40, dewPoint: 20,
+          tempF: 40,
+          tempC: 4,
+          humidity: 40,
+          dewPoint: 20,
           dewPointAnalysis: analyzeDewPoint(40, 40),
-          location: 'Test', source: 'api',
+          location: 'Test',
+          source: 'api',
         },
       });
 
@@ -526,7 +739,11 @@ describe('Hair Product Analyzers — Real Products', () => {
     });
 
     it('anti-dandruff scenario rewards antimicrobial actives over soothing-only formula', () => {
-      const dandruffProfile = { ...defaultProfile, scalpType: 'dandruff' as const, hairConcerns: ['dandruff' as const] };
+      const dandruffProfile = {
+        ...defaultProfile,
+        scalpType: 'dandruff' as const,
+        hairConcerns: ['dandruff' as const],
+      };
       const therapeutic = analyzeScalpCare({
         ingredients: buildIngredients(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
         dbMap: buildDbMap(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
@@ -539,7 +756,7 @@ describe('Hair Product Analyzers — Real Products', () => {
       });
 
       expect(therapeutic.overallScore).toBeGreaterThan(soothingOnly.overallScore);
-      const soothingAntimicrobial = soothingOnly.dimensions.find(d => d.id === 'antimicrobial');
+      const soothingAntimicrobial = soothingOnly.dimensions.find((d) => d.id === 'antimicrobial');
       expect(soothingAntimicrobial?.score || 0).toBe(0);
       expect(soothingOnly.verdict.avoidIf.join(' ').toLowerCase()).toContain('anti-dandruff');
     });
@@ -552,7 +769,13 @@ describe('Hair Product Analyzers — Real Products', () => {
         profile: sensitiveProfile,
       });
       const harsh = analyzeScalpCare({
-        ingredients: buildIngredients(['Water', 'Salicylic Acid', 'Glycolic Acid', 'Menthol', 'Fragrance']),
+        ingredients: buildIngredients([
+          'Water',
+          'Salicylic Acid',
+          'Glycolic Acid',
+          'Menthol',
+          'Fragrance',
+        ]),
         dbMap: buildDbMap(['Water', 'Salicylic Acid', 'Glycolic Acid', 'Menthol', 'Fragrance']),
         profile: sensitiveProfile,
       });
@@ -583,7 +806,9 @@ describe('Hair Product Analyzers — Real Products', () => {
       expect(result.verdict.detailedExplanation.length).toBeGreaterThan(0);
       expect(result.verdict.detailedExplanation.toLowerCase()).not.toContain('undefined');
       expect(result.verdict.bestFor).toEqual(['Защита от солнца', 'Пляж', 'Плавание']);
-      expect(result.verdict.avoidIf).toContain('Интенсивное UV-A воздействие (возможно выцветание)');
+      expect(result.verdict.avoidIf).toContain(
+        'Интенсивное UV-A воздействие (возможно выцветание)',
+      );
     });
   });
 
@@ -706,7 +931,12 @@ describe('Hair Analyzer Edge Cases', () => {
 
   it('handles curly profile with CG-unfriendly ingredients', () => {
     const result = analyzeConditioner({
-      ingredients: buildIngredients(['Water', 'Behentrimonium Chloride', 'Dimethicone', 'Isopropyl Alcohol']),
+      ingredients: buildIngredients([
+        'Water',
+        'Behentrimonium Chloride',
+        'Dimethicone',
+        'Isopropyl Alcohol',
+      ]),
       dbMap: buildDbMap(['Water', 'Behentrimonium Chloride', 'Dimethicone', 'Isopropyl Alcohol']),
       profile: curlyProfile,
     });

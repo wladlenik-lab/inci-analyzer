@@ -1,4 +1,4 @@
-import { ProductVerdict } from "../../types/productAnalysis";
+import { ProductVerdict } from '../../types/productAnalysis';
 
 export type HairVerdictText = string | null | undefined | false;
 
@@ -36,7 +36,7 @@ function compactUnique(items: HairVerdictText[]): string[] {
   const result: string[] = [];
 
   for (const item of items) {
-    if (typeof item !== "string") continue;
+    if (typeof item !== 'string') continue;
     const trimmed = item.trim();
     if (!trimmed || seen.has(trimmed)) continue;
     seen.add(trimmed);
@@ -66,10 +66,7 @@ export function createHairVerdictList(...initialItems: HairVerdictText[]): HairV
   return builder;
 }
 
-export function createHairScenario(
-  when: boolean,
-  copy: HairVerdictCopy
-): HairVerdictScenario {
+export function createHairScenario(when: boolean, copy: HairVerdictCopy): HairVerdictScenario {
   return {
     when,
     category: copy.category,
@@ -80,14 +77,14 @@ export function createHairScenario(
 export function pickHairVerdictCopy(
   condition: unknown,
   matching: HairVerdictCopy,
-  fallback: HairVerdictCopy
+  fallback: HairVerdictCopy,
 ): HairVerdictCopy {
   return condition ? matching : fallback;
 }
 
 export function selectHairVerdictScenario(
   scenarios: HairVerdictScenario[],
-  fallback: HairVerdictScenarioChoice
+  fallback: HairVerdictScenarioChoice,
 ): HairVerdictScenarioChoice {
   const match = scenarios.find((scenario) => scenario.when);
   return match ? { category: match.category, oneLiner: match.oneLiner } : fallback;
@@ -97,7 +94,8 @@ export function buildHairVerdict(input: BuildHairVerdictInput): ProductVerdict {
   const parts = compactUnique(input.parts ?? []);
   const bestFor = compactUnique(input.bestFor ?? []);
   const avoidIf = compactUnique(input.avoidIf ?? []);
-  const detailedExplanationParts = parts.length > 0 ? parts : [input.fallbackDetailedExplanation.trim()];
+  const detailedExplanationParts =
+    parts.length > 0 ? parts : [input.fallbackDetailedExplanation.trim()];
 
   if (input.detailSuffix?.trim()) {
     detailedExplanationParts.push(input.detailSuffix.trim());
@@ -106,8 +104,9 @@ export function buildHairVerdict(input: BuildHairVerdictInput): ProductVerdict {
   return {
     category: input.scenario.category,
     oneLiner: input.scenario.oneLiner,
-    detailedExplanation: detailedExplanationParts.join(" ").trim(),
-    bestFor: bestFor.length > 0 ? bestFor : compactUnique(input.defaultBestFor ?? ["Все типы волос"]),
+    detailedExplanation: detailedExplanationParts.join(' ').trim(),
+    bestFor:
+      bestFor.length > 0 ? bestFor : compactUnique(input.defaultBestFor ?? ['Все типы волос']),
     avoidIf,
   };
 }

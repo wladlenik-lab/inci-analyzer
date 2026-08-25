@@ -24,14 +24,23 @@ vi.mock('../../i18n', () => ({
         'profile.tierFree': 'Бесплатный',
         'plans.free': 'Бесплатно',
         'plans.freeDesc': 'Базовый',
-        'plans.freeF1': 'f1', 'plans.freeF2': 'f2', 'plans.freeF3': 'f3', 'plans.freeF4': 'f4',
+        'plans.freeF1': 'f1',
+        'plans.freeF2': 'f2',
+        'plans.freeF3': 'f3',
+        'plans.freeF4': 'f4',
         'plans.freeActivated': 'Активировано',
         'plans.title': 'Тарифы',
         'plans.subtitle': 'Выберите',
         'plans.proDesc': 'Pro',
         'plans.premiumDesc': 'Premium',
-        'plans.proF1': 'p1', 'plans.proF2': 'p2', 'plans.proF3': 'p3', 'plans.proF4': 'p4',
-        'plans.premiumF1': 'm1', 'plans.premiumF2': 'm2', 'plans.premiumF3': 'm3', 'plans.premiumF4': 'm4',
+        'plans.proF1': 'p1',
+        'plans.proF2': 'p2',
+        'plans.proF3': 'p3',
+        'plans.proF4': 'p4',
+        'plans.premiumF1': 'm1',
+        'plans.premiumF2': 'm2',
+        'plans.premiumF3': 'm3',
+        'plans.premiumF4': 'm4',
         'plans.popular': 'Популярный',
         'plans.active': 'Активный',
         'plans.select': 'Выбрать',
@@ -51,11 +60,11 @@ describe('SubscriptionPlans', () => {
     mockOnClose.mockClear();
   });
 
-  it('renders three plans', () => {
+  it('renders two plans (Free + Premium, шаг 11)', () => {
     render(<SubscriptionPlans onClose={mockOnClose} />);
     expect(screen.getAllByText('Бесплатный').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Pro').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Premium').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('Pro')).toBeNull();
   });
 
   it('selects free plan and shows success toast', () => {
@@ -66,11 +75,11 @@ describe('SubscriptionPlans', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 
-  it('selects pro plan with stars info', () => {
+  it('selects premium plan with stars info', () => {
     render(<SubscriptionPlans onClose={mockOnClose} />);
     const selectButtons = screen.getAllByText('Выбрать');
     fireEvent.click(selectButtons[0]);
-    expect(mockAddToast).toHaveBeenCalledWith('Открыть Stars pro', 'info');
+    expect(mockAddToast).toHaveBeenCalledWith('Открыть Stars premium', 'info');
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 });

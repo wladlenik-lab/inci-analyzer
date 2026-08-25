@@ -49,7 +49,7 @@ export function pickContextTips(
   seed: number,
   max: number = MAX_CONTEXT_TIPS,
 ): string[] {
-  const flat = pools.flat().filter((tip) => typeof tip === "string" && tip.trim().length > 0);
+  const flat = pools.flat().filter((tip) => typeof tip === 'string' && tip.trim().length > 0);
   const unique = flat.filter((tip, index) => flat.indexOf(tip) === index);
   if (unique.length === 0) return [];
   return seededShuffle(unique, seed * 31 + 7).slice(0, max);
@@ -73,7 +73,7 @@ export function buildDailyTips(
   daySeed: number = getDaySeed(),
   limit: number = DAILY_TIP_LIMIT,
 ): string[] {
-  const validTips = allTips.filter((tip) => typeof tip === "string" && tip.trim().length > 0);
+  const validTips = allTips.filter((tip) => typeof tip === 'string' && tip.trim().length > 0);
   if (validTips.length === 0) return [];
   if (validTips.length <= limit) return [...validTips];
 

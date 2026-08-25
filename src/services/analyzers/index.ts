@@ -1,16 +1,16 @@
 /**
  * Product Type Analyzers Index
- * 
+ *
  * Экспорт всех специфичных анализаторов для каждого типа продукта.
  * Phase 2+ архитектуры — заменяет универсальный overallScore на профили.
  */
 
-export { 
+export {
   analyzeSerum,
   ACTIVES_CONFLICTS,
   ACTIVES_SYNERGIES,
   PENETRATION_ENHANCERS,
-  UNSTABLE_ACTIVES
+  UNSTABLE_ACTIVES,
 } from './SerumAnalyzer';
 
 export type { SerumAnalysisInput } from './SerumAnalyzer';

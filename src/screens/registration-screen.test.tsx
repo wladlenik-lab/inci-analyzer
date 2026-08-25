@@ -7,7 +7,9 @@ const addToast = vi.fn();
 const onLogin = vi.fn();
 const navigate = vi.fn();
 
-vi.mock('../store', () => ({ useAppStore: vi.fn(() => ({ profile: { language: 'ru' }, addToast, onLogin })) }));
+vi.mock('../store', () => ({
+  useAppStore: vi.fn(() => ({ profile: { language: 'ru' }, addToast, onLogin })),
+}));
 vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 vi.mock('react-router', async (orig) => {
   const actual: any = await orig();
@@ -15,7 +17,9 @@ vi.mock('react-router', async (orig) => {
 });
 
 const signUp = vi.fn();
-vi.mock('../lib/supabase', () => ({ supabase: { auth: { signUp: (...args: any[]) => signUp(...args) } } }));
+vi.mock('../lib/supabase', () => ({
+  supabase: { auth: { signUp: (...args: any[]) => signUp(...args) } },
+}));
 
 describe('RegistrationScreen', () => {
   beforeEach(() => {
@@ -30,7 +34,10 @@ describe('RegistrationScreen', () => {
   };
 
   it('validates and registers successfully', async () => {
-    signUp.mockResolvedValue({ data: { session: { access_token: 't', user: { id: 'u' } } }, error: null });
+    signUp.mockResolvedValue({
+      data: { session: { access_token: 't', user: { id: 'u' } } },
+      error: null,
+    });
 
     render(<RegistrationScreen />);
 

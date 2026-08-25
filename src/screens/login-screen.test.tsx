@@ -44,7 +44,7 @@ describe('LoginScreen', () => {
     return render(
       <MemoryRouter>
         <LoginScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
   };
 

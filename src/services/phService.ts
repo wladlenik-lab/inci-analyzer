@@ -1,12 +1,12 @@
 /**
  * pH Compatibility Service — Phase 4.2
- * 
+ *
  * Логика проверки совместимости ингредиентов на основе их оптимального pH.
  * Например: Витамин C (низкий pH) + Ниацинамид (нейтральный pH).
  */
 
-import { Ingredient } from "../types";
-import { IngredientDBEntry } from "../data/ingredientsDatabase";
+import { Ingredient } from '../types';
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
 
 export interface PHConflict {
   ingredient1: string;
@@ -24,10 +24,10 @@ export const PH_MAP: Record<string, { min: number; max: number; label: string }>
   'glycolic acid': { min: 3.0, max: 4.0, label: 'Низкий pH (кислый)' },
   'lactic acid': { min: 3.5, max: 4.5, label: 'Низкий pH (кислый)' },
   'salicylic acid': { min: 3.0, max: 4.0, label: 'Низкий pH (кислый)' },
-  'niacinamide': { min: 5.0, max: 7.0, label: 'Нейтральный pH' },
-  'retinol': { min: 5.5, max: 6.5, label: 'Нейтральный pH' },
-  'peptide': { min: 5.0, max: 7.0, label: 'Нейтральный pH' },
-  'ceramide': { min: 5.0, max: 7.0, label: 'Нейтральный pH' },
+  niacinamide: { min: 5.0, max: 7.0, label: 'Нейтральный pH' },
+  retinol: { min: 5.5, max: 6.5, label: 'Нейтральный pH' },
+  peptide: { min: 5.0, max: 7.0, label: 'Нейтральный pH' },
+  ceramide: { min: 5.0, max: 7.0, label: 'Нейтральный pH' },
   'hyaluronic acid': { min: 5.0, max: 8.0, label: 'Широкий диапазон' },
 };
 
@@ -36,15 +36,18 @@ export const PH_MAP: Record<string, { min: number; max: number; label: string }>
  */
 export function checkPHConflicts(
   ingredients: Ingredient[],
-  _dbMap: Map<string, IngredientDBEntry>
+  _dbMap: Map<string, IngredientDBEntry>,
 ): PHConflict[] {
   const conflicts: PHConflict[] = [];
-  const foundActivesWithPH: Array<{ name: string; ph: { min: number; max: number; label: string } }> = [];
+  const foundActivesWithPH: Array<{
+    name: string;
+    ph: { min: number; max: number; label: string };
+  }> = [];
 
   // Собираем ингредиенты, для которых у нас есть данные по pH
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
-    
+
     // Прямое совпадение
     if (PH_MAP[name]) {
       foundActivesWithPH.push({ name: ing.name, ph: PH_MAP[name] });
@@ -68,7 +71,7 @@ export function checkPHConflicts(
 
       // Если диапазоны не пересекаются и разница велика
       const noOverlap = a.ph.max < b.ph.min || b.ph.max < a.ph.min;
-      
+
       if (noOverlap) {
         // Проверяем критичность (например, кислый Витамин С + нейтральные пептиды)
         const isAcidicA = a.ph.max <= 4.5;

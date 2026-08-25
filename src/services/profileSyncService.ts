@@ -13,6 +13,7 @@
 import { supabase } from '../lib/supabase';
 import type { CosmeticGoal, RoutineScenario, UserProfile } from '../types';
 import { ALL_GOALS } from '../data/goalSynergy';
+import { slimBagForSync, slimScenariosForSync } from './bagSlimFormat';
 
 /**
  * «column does not exist» на уровне Postgres (42703) или PostgREST-схемы
@@ -41,6 +42,8 @@ export interface RoutineCardRecord {
   autoAssembledAt?: string;
   createdAt: string;
   items: RoutineScenario['items'];
+  dismissedSlotKeys?: string[];
+  slotEdits?: RoutineScenario['slotEdits'];
 }
 
 /** Преобразует карточку (сценарий) в запись для routine_cards JSONB. */
@@ -53,11 +56,15 @@ export function scenarioToRoutineCard(scenario: RoutineScenario): RoutineCardRec
     autoAssembledAt: scenario.autoAssembledAt,
     createdAt: scenario.createdAt,
     items: Array.isArray(scenario.items) ? scenario.items : [],
+    dismissedSlotKeys: scenario.dismissedSlotKeys,
+    slotEdits: scenario.slotEdits,
   };
 }
 
 /** Обратное преобразование записи routine_cards в RoutineScenario. */
-export function routineCardToScenario(card: Partial<RoutineCardRecord> & { id: string }): RoutineScenario {
+export function routineCardToScenario(
+  card: Partial<RoutineCardRecord> & { id: string },
+): RoutineScenario {
   return {
     id: card.id,
     name: card.name ?? '',
@@ -67,21 +74,21 @@ export function routineCardToScenario(card: Partial<RoutineCardRecord> & { id: s
       ? card.goals.filter((goal): goal is CosmeticGoal => (ALL_GOALS as string[]).includes(goal))
       : [],
     manualOverrides:
-      card.manualOverrides && typeof card.manualOverrides === 'object'
-        ? card.manualOverrides
-        : {},
+      card.manualOverrides && typeof card.manualOverrides === 'object' ? card.manualOverrides : {},
     autoAssembledAt: card.autoAssembledAt,
     createdAt: card.createdAt ?? new Date(0).toISOString(),
     items: Array.isArray(card.items) ? card.items : [],
+    dismissedSlotKeys: Array.isArray(card.dismissedSlotKeys) ? card.dismissedSlotKeys : undefined,
+    slotEdits: card.slotEdits && typeof card.slotEdits === 'object' ? card.slotEdits : undefined,
   };
 }
 
 /**
  * Преобразует UserProfile в формат для Supabase.
  *
- * ВАЖНО (деплой-безопасность): базовый upsert НЕ содержит колонки
- * analysis_focus и routine_cards (миграции 002/003 могут быть не применены
- * на проде — тогда PostgREST роняет ВЕСЬ upsert). Эти колонки пишутся
+ * ВАЖНО (деплой-безопасность): базовый upsert НЕ содержит колонку
+ * routine_cards (миграция 003 может быть не применена
+ * на проде — тогда PostgREST роняет ВЕСЬ upsert). Эта колонка пишется
  * отдельным update-запросом с изолированным catch (см. saveProfileToSupabase).
  */
 export function toSupabaseFormat(
@@ -115,17 +122,15 @@ export function toSupabaseFormat(
     show_conflicts: profile.showConflicts,
     language: profile.language,
     theme: profile.theme,
-    haptics: profile.haptics,
-    app_lock_enabled: profile.appLockEnabled,
-    app_lock_pin_hash: profile.appLockPinHash,
-    app_lock_timeout_minutes: profile.appLockTimeoutMinutes,
-    cosmetic_bag: profile.cosmeticBag,
+    // Slim-формат (миграция ёмкости, H2): в облако уходит сырьё
+    // (rawComposition), полный разбор пересчитывается локально.
+    cosmetic_bag: slimBagForSync(profile.cosmeticBag),
   };
 }
 
 /**
- * Колонки из миграций 002/003 (analysis_focus, routine_cards) — пишутся
- * ОТДЕЛЬНЫМ запросом, чтобы их отсутствие на проде не роняло сохранение
+ * Колонка из миграции 003 (routine_cards) — пишется
+ * ОТДЕЛЬНЫМ запросом, чтобы её отсутствие на проде не роняло сохранение
  * профиля. undefined-ключи дропаются JSON-сериализацией.
  */
 export function toSupabasePhase2Format(
@@ -133,11 +138,8 @@ export function toSupabasePhase2Format(
   scenarios?: RoutineScenario[],
 ): Record<string, any> {
   const payload: Record<string, any> = {};
-  if (profile.analysisFocus !== undefined) {
-    payload.analysis_focus = profile.analysisFocus;
-  }
   if (scenarios) {
-    payload.routine_cards = scenarios.map(scenarioToRoutineCard);
+    payload.routine_cards = slimScenariosForSync(scenarios).map(scenarioToRoutineCard);
   }
   return payload;
 }
@@ -179,11 +181,6 @@ export function fromSupabaseFormat(
     showConflicts: data.show_conflicts ?? undefined,
     language: data.language ?? undefined,
     theme: data.theme ?? undefined,
-    analysisFocus: data.analysis_focus,
-    haptics: data.haptics ?? undefined,
-    appLockEnabled: data.app_lock_enabled ?? undefined,
-    appLockPinHash: data.app_lock_pin_hash,
-    appLockTimeoutMinutes: data.app_lock_timeout_minutes ?? undefined,
     cosmeticBag: data.cosmetic_bag ?? [],
     routineCards:
       Array.isArray(data.routine_cards) && data.routine_cards.length > 0
@@ -202,8 +199,10 @@ export async function loadProfileFromSupabase(): Promise<
   (Partial<UserProfile> & { routineCards?: RoutineScenario[] }) | null
 > {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       if (import.meta.env.DEV) console.log('No authenticated user, skipping Supabase load');
       return null;
@@ -218,7 +217,8 @@ export async function loadProfileFromSupabase(): Promise<
     if (error) {
       if (error.code === 'PGRST116') {
         // Профиль не найден — это нормально для новых пользователей
-        if (import.meta.env.DEV) console.log('Profile not found in Supabase, will create on first save');
+        if (import.meta.env.DEV)
+          console.log('Profile not found in Supabase, will create on first save');
         return null;
       }
       throw error;
@@ -244,27 +244,31 @@ export async function saveProfileToSupabase(
   scenarios?: RoutineScenario[],
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
-      if (import.meta.env.DEV) console.log('No authenticated user, profile stays local (Zustand persist)');
+      if (import.meta.env.DEV)
+        console.log('No authenticated user, profile stays local (Zustand persist)');
       return { success: true };
     }
 
     const supabaseData = toSupabaseFormat(profile, scenarios);
 
     // Используем upsert для создания или обновления.
-    // БЕЗ колонок analysis_focus/routine_cards: если миграции 002/003 не
-    // применены на проде, PostgREST уронил бы весь upsert профиля.
-    const { error } = await supabase
-      .from('user_profiles')
-      .upsert({
+    // БЕЗ колонки routine_cards: если миграция 003 не
+    // применена на проде, PostgREST уронил бы весь upsert профиля.
+    const { error } = await supabase.from('user_profiles').upsert(
+      {
         user_id: user.id,
         ...supabaseData,
         updated_at: new Date().toISOString(),
-      }, {
-        onConflict: 'user_id'
-      });
+      },
+      {
+        onConflict: 'user_id',
+      },
+    );
 
     if (error) {
       if (import.meta.env.DEV) console.error('Error saving profile to Supabase:', error);
@@ -308,25 +312,20 @@ export async function saveProfileToSupabase(
  */
 export async function createInitialProfile(userId: string, email: string): Promise<boolean> {
   try {
-    const { error } = await supabase
-      .from('user_profiles')
-      .insert({
-        user_id: userId,
-        email: email,
-        skin_type: 'normal',
-        sensitivity: 'medium',
-        concerns: [],
-        pregnancy: false,
-        strict_mode: false,
-        show_unknown_ingredients: true,
-        concentration_unit: 'percent',
-        show_conflicts: true,
-        language: 'ru',
-        theme: 'system',
-        haptics: true,
-        app_lock_enabled: false,
-        app_lock_timeout_minutes: 5,
-      });
+    const { error } = await supabase.from('user_profiles').insert({
+      user_id: userId,
+      email: email,
+      skin_type: 'normal',
+      sensitivity: 'medium',
+      concerns: [],
+      pregnancy: false,
+      strict_mode: false,
+      show_unknown_ingredients: true,
+      concentration_unit: 'percent',
+      show_conflicts: true,
+      language: 'ru',
+      theme: 'system',
+    });
 
     if (error) {
       if (import.meta.env.DEV) console.error('Error creating initial profile:', error);

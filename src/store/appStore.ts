@@ -1,5 +1,5 @@
-import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   AccountInfo,
   AppScreen,
@@ -10,14 +10,13 @@ import {
   CosmeticBagItem,
   CosmeticGoal,
   RoutineScenario,
-} from "../types";
-import { offlineQueue } from "../services/offlineQueue";
-import { supabase } from "../lib/supabase";
-import { 
-  saveProfileToSupabase, 
-  loadProfileFromSupabase,
-} from "../services/profileSyncService";
-import { CURRENT_PRIVACY_VERSION } from "../constants/legal";
+} from '../types';
+import { offlineQueue } from '../services/offlineQueue';
+import { supabase } from '../lib/supabase';
+import { saveProfileToSupabase, loadProfileFromSupabase } from '../services/profileSyncService';
+import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat';
+import { flushVerificationQueue } from '../services/verificationQueueService';
+import { CURRENT_PRIVACY_VERSION } from '../constants/legal';
 import {
   type HistoryMeta,
   initAnalysisDB,
@@ -29,9 +28,9 @@ import {
   pruneEntries as idbPrune,
   migrateFromLocalStorage as idbMigrate,
   toMeta,
-} from "../services/analysisDb";
+} from '../services/analysisDb';
 
-const DEFAULT_SCENARIO_NAME = "Основная";
+const DEFAULT_SCENARIO_NAME = 'Основная';
 
 // ═══════════════════════════════════════════════════════════════
 //  PERSIST WRITE GATE (собственный флаг вместо hasHydrated())
@@ -61,7 +60,7 @@ function scheduleProfileSync() {
     if (!state.isAuthenticated) return;
     state.syncProfileToBackend().catch((err) => {
       if (import.meta.env.DEV) {
-        console.error("Auto-sync profile failed", err);
+        console.error('Auto-sync profile failed', err);
       }
     });
   }, PROFILE_SYNC_DEBOUNCE_MS);
@@ -76,7 +75,7 @@ const HISTORY_MAX_ENTRIES = 50;
 const HISTORY_TTL_DAYS = 30;
 
 // Re-export for consumer screens
-export type { HistoryMeta } from "../services/analysisDb";
+export type { HistoryMeta } from '../services/analysisDb';
 
 function syncScenarioItems(
   scenarios: RoutineScenario[],
@@ -84,9 +83,7 @@ function syncScenarioItems(
   newBag: CosmeticBagItem[],
 ): RoutineScenario[] {
   if (!activeScenarioId) return scenarios;
-  return scenarios.map((s) =>
-    s.id === activeScenarioId ? { ...s, items: newBag } : s,
-  );
+  return scenarios.map((s) => (s.id === activeScenarioId ? { ...s, items: newBag } : s));
 }
 
 function withCosmeticBagUpdate(
@@ -97,6 +94,9 @@ function withCosmeticBagUpdate(
   },
   newBag: CosmeticBagItem[],
 ) {
+  // Любая мутация косметички должна доехать до облака (slim-формат):
+  // раньше bag-изменения синхронизировались только при логине/updateProfile.
+  scheduleProfileSync();
   return {
     cosmeticBag: newBag,
     scenarios: syncScenarioItems(state.scenarios, state.activeScenarioId, newBag),
@@ -110,9 +110,7 @@ function saveActiveScenarioBag(
   cosmeticBag: CosmeticBagItem[],
 ): RoutineScenario[] {
   if (!activeScenarioId) return scenarios;
-  return scenarios.map((s) =>
-    s.id === activeScenarioId ? { ...s, items: cosmeticBag } : s,
-  );
+  return scenarios.map((s) => (s.id === activeScenarioId ? { ...s, items: cosmeticBag } : s));
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -123,25 +121,25 @@ function saveActiveScenarioBag(
 // ═══════════════════════════════════════════════════════════════
 export const CONCERN_TO_GOAL: Record<string, CosmeticGoal> = {
   // onboarding goal picker
-  anti_aging: "antiaging",
-  hydration: "hydration",
-  brightening: "brightening",
-  acne: "acne",
-  sensitive: "soothing",
-  barrier: "barrier_repair",
+  anti_aging: 'antiaging',
+  hydration: 'hydration',
+  brightening: 'brightening',
+  acne: 'acne',
+  sensitive: 'soothing',
+  barrier: 'barrier_repair',
   // PROBLEMS_LIST (profile concerns modal)
-  aging: "antiaging",
-  dryness: "hydration",
-  dullness: "brightening",
-  postacne: "even_tone",
-  pigmentation: "even_tone",
-  pores: "pore_minimizing",
-  blackheads: "pore_minimizing",
-  oiliness: "acne",
-  redness: "soothing",
-  rosacea: "soothing",
-  couperose: "soothing",
-  atopic: "barrier_repair",
+  aging: 'antiaging',
+  dryness: 'hydration',
+  dullness: 'brightening',
+  postacne: 'even_tone',
+  pigmentation: 'even_tone',
+  pores: 'pore_minimizing',
+  blackheads: 'pore_minimizing',
+  oiliness: 'acne',
+  redness: 'soothing',
+  rosacea: 'soothing',
+  couperose: 'soothing',
+  atopic: 'barrier_repair',
 };
 
 /** Map profile concern strings to CosmeticGoal[], dropping unknowns. */
@@ -155,12 +153,12 @@ export function concernsToGoals(concerns: string[] | undefined): CosmeticGoal[] 
 }
 
 const DEFAULT_PROFILE: UserProfile = {
-  firstName: "",
-  lastName: "",
+  firstName: '',
+  lastName: '',
   age: undefined,
-  gender: "",
-  skinType: "normal",
-  sensitivity: "low",
+  gender: '',
+  skinType: 'normal',
+  sensitivity: 'low',
   concerns: [],
   allergies: [],
   pregnancy: false,
@@ -173,20 +171,16 @@ const DEFAULT_PROFILE: UserProfile = {
   colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true,
-  concentrationUnit: "percent",
+  concentrationUnit: 'percent',
   showConflicts: true,
-  language: "ru",
-  theme: "system",
-  haptics: true,
-  appLockEnabled: false,
-  appLockPinHash: "",
-  appLockTimeoutMinutes: 0,
+  language: 'ru',
+  theme: 'system',
 };
 
 export interface ToastMessage {
   id: string;
   message: string;
-  type: "info" | "success" | "warning" | "error";
+  type: 'info' | 'success' | 'warning' | 'error';
   duration?: number;
   action?: {
     label: string;
@@ -197,6 +191,12 @@ export interface ToastMessage {
 interface AppState {
   currentScreen: AppScreen;
   onboardingCompleted: boolean;
+  /**
+   * Заполнен ли профиль осознанно (выбран тип кожи/цели в онбординге или
+   * в «Профиле»). Скип онбординга оставляет false — эксперт в этом случае
+   * просит заполнить профиль вместо выдачи дефолтной рутины.
+   */
+  profilePersonalized: boolean;
   selectedCategory: CategoryType | null;
   selectedSubcategory: Subcategory | null;
   historyMeta: HistoryMeta[];
@@ -210,14 +210,14 @@ interface AppState {
   scenarios: RoutineScenario[];
   activeScenarioId: string | null;
 
-  subscriptionTier: import("../types").SubscriptionTier;
+  subscriptionTier: import('../types').SubscriptionTier;
   subscriptionExpiry: string | null;
-  setSubscriptionTier: (tier: import("../types").SubscriptionTier, expiry?: string | null) => void;
+  setSubscriptionTier: (tier: import('../types').SubscriptionTier, expiry?: string | null) => void;
 
   toasts: ToastMessage[];
   addToast: (
     message: string,
-    type?: "info" | "success" | "warning" | "error",
+    type?: 'info' | 'success' | 'warning' | 'error',
     duration?: number,
     action?: { label: string; onClick: () => void },
   ) => void;
@@ -252,12 +252,7 @@ interface AppState {
   replaceWizardPlaceholders: (items: CosmeticBagItem[]) => void;
   removeFromCosmeticBag: (id: string) => void;
   updateCosmeticBag: (id: string, updates: Partial<CosmeticBagItem>) => void;
-  moveItemTimeOfDay: (id: string, timeOfDay: "am" | "pm" | "both" | "shelf") => void;
-  /* Перестановка позиции средства в активной карточке (шаблоне). Сдвиг на
-     одну ячейку вверх или вниз — операция меняет порядок в cosmeticBag и
-     автоматически синхронизируется с scenario.items через
-     withCosmeticBagUpdate. На границах (первый / последний) — no-op. */
-  reorderCosmeticBagItem: (id: string, direction: "up" | "down") => void;
+  moveItemTimeOfDay: (id: string, timeOfDay: 'am' | 'pm' | 'both' | 'shelf') => void;
   clearCosmeticBag: () => void;
   duplicateCosmeticBagItem: (id: string) => void;
   archiveCosmeticBagItem: (id: string) => void;
@@ -265,7 +260,7 @@ interface AppState {
 
   // Scenarios
   ensureDefaultScenario: () => void;
-  createScenario: (name: string, goals?: CosmeticGoal[]) => void;
+  createScenario: (name: string, goals?: CosmeticGoal[], comboId?: string) => void;
   switchScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
   addScenario: (scenario: RoutineScenario) => void;
@@ -277,6 +272,19 @@ interface AppState {
   setCardOverride: (id: string, slot: string, itemId: string) => void;
   clearCardOverrides: (id: string) => void;
   markCardAssembled: (id: string) => void;
+  /** Скрыть рекомендацию-слот в активной карточке (фидбек 11.08.2026). */
+  dismissSlot: (slotKey: string) => void;
+  /** Кастомизировать слот активной карточки: желаемый тип/активы. */
+  editSlot: (slotKey: string, edit: import('../services/routine/types').SlotEdit) => void;
+  /** «Проверить косметичку» нажата: с этого момента календарь собирает неделю. */
+  markBagAnalyzed: () => void;
+  /** Ручная правка вечера дня активной карточки (генератор не затирает). */
+  setDayEdit: (
+    dayIdx: number,
+    edit: {
+      eveningKind?: 'retinoid' | 'exfoliant' | 'support' | 'rest' | 'brightening' | 'hydrating';
+    },
+  ) => void;
 }
 
 /**
@@ -289,9 +297,9 @@ export function migrateLegacyToV4(persistedState: unknown): Partial<AppState> {
     const items = Array.isArray(scenario.items) ? scenario.items : [];
     const isLegacySubset =
       items.length > 0 &&
-      typeof items[0] === "object" &&
+      typeof items[0] === 'object' &&
       items[0] !== null &&
-      "productId" in items[0];
+      'productId' in items[0];
     return {
       ...scenario,
       items: isLegacySubset ? [] : (items as CosmeticBagItem[]),
@@ -302,9 +310,9 @@ export function migrateLegacyToV4(persistedState: unknown): Partial<AppState> {
 
   if (scenarios.length === 0) {
     const id =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
-        : "default-scenario";
+        : 'default-scenario';
     scenarios = [
       {
         id,
@@ -330,11 +338,11 @@ export function migrateLegacyToV4(persistedState: unknown): Partial<AppState> {
     .map((r) => ({
       id: r.id,
       date: r.date,
-      productType: r.productType ?? "",
-      productTypeRu: r.productTypeRu ?? "",
+      productType: r.productType ?? '',
+      productTypeRu: r.productTypeRu ?? '',
       overallScore: r.overallScore ?? 0,
-      algorithmVerdict: r.algorithmVerdict ?? "",
-      rawComposition: r.rawComposition ?? "",
+      algorithmVerdict: r.algorithmVerdict ?? '',
+      rawComposition: r.rawComposition ?? '',
     }))
     .slice(0, HISTORY_MAX_ENTRIES);
 
@@ -383,8 +391,9 @@ export function migrateV4ToV5(persistedState: unknown): Partial<AppState> {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      currentScreen: "home",
+      currentScreen: 'home',
       onboardingCompleted: false,
+      profilePersonalized: false,
       selectedCategory: null,
       selectedSubcategory: null,
       historyMeta: [],
@@ -398,18 +407,17 @@ export const useAppStore = create<AppState>()(
       cosmeticBag: [],
       scenarios: [],
       activeScenarioId: null,
-      subscriptionTier: "free",
+      subscriptionTier: 'free',
       subscriptionExpiry: null,
 
       toasts: [],
-      addToast: (message, type = "info", duration = 3000, action) =>
+      addToast: (message, type = 'info', duration = 3000, action) =>
         set((state) => ({
           toasts: [
             ...state.toasts,
             {
               id:
-                typeof crypto !== "undefined" &&
-                typeof crypto.randomUUID === "function"
+                typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
                   ? crypto.randomUUID()
                   : Math.random().toString(36).substring(2, 11),
               message,
@@ -431,14 +439,14 @@ export const useAppStore = create<AppState>()(
           privacyAccepted: true,
           privacyVersion: CURRENT_PRIVACY_VERSION,
           privacyAcceptedDate: new Date().toISOString(),
-          currentScreen: "home",
+          currentScreen: 'home',
         }),
       selectCategory: (category) =>
-        set({ selectedCategory: category, currentScreen: "subcategory" }),
+        set({ selectedCategory: category, currentScreen: 'subcategory' }),
       selectSubcategory: (sub) =>
         set({
           selectedSubcategory: sub,
-          currentScreen: sub ? "input" : "home",
+          currentScreen: sub ? 'input' : 'home',
         }),
       setCurrentAnalysis: (analysis) => set({ currentAnalysis: analysis }),
       saveAnalysis: (analysis) => {
@@ -450,9 +458,9 @@ export const useAppStore = create<AppState>()(
           return { historyMeta: [meta, ...prunedMeta] };
         });
         // Fire-and-forget: write full record to IndexedDB
-        idbSave(analysis).then(() =>
-          idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS).catch(() => {}),
-        ).catch(() => {});
+        idbSave(analysis)
+          .then(() => idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS).catch(() => {}))
+          .catch(() => {});
       },
       deleteAnalysis: (id) => {
         set((state) => ({
@@ -480,6 +488,11 @@ export const useAppStore = create<AppState>()(
       updateProfile: (updates) => {
         set((state) => ({
           profile: { ...state.profile, ...updates },
+          // Осознанное заполнение профиля (тип кожи или цели) снимает флаг
+          // «профиль пуст» для персонального подбора у эксперта.
+          ...(updates.skinType !== undefined || (updates.concerns?.length ?? 0) > 0
+            ? { profilePersonalized: true }
+            : {}),
         }));
         // Automatically sync changes to backend (debounced ~500ms trailing)
         if (get().isAuthenticated) {
@@ -505,7 +518,7 @@ export const useAppStore = create<AppState>()(
           clearTimeout(profileSyncTimer);
           profileSyncTimer = null;
         }
-        await supabase.auth.signOut({ scope: "global" });
+        await supabase.auth.signOut({ scope: 'global' });
         await offlineQueue.clearQueue();
         set({
           isAuthenticated: false,
@@ -520,7 +533,9 @@ export const useAppStore = create<AppState>()(
 
       hydrateFromBackend: async () => {
         try {
-          const { data: { user } } = await supabase.auth.getUser();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
 
           if (!user) {
             console.log('No user authenticated, skipping history sync');
@@ -538,12 +553,12 @@ export const useAppStore = create<AppState>()(
             set((state) => ({
               profile: {
                 ...state.profile,
-                firstName: supabaseProfile.firstName || state.profile.firstName || "",
-                lastName: supabaseProfile.lastName || state.profile.lastName || "",
+                firstName: supabaseProfile.firstName || state.profile.firstName || '',
+                lastName: supabaseProfile.lastName || state.profile.lastName || '',
                 age: supabaseProfile.age ?? state.profile.age,
-                gender: supabaseProfile.gender || state.profile.gender || "",
-                skinType: supabaseProfile.skinType || state.profile.skinType || "normal",
-                sensitivity: supabaseProfile.sensitivity || state.profile.sensitivity || "low",
+                gender: supabaseProfile.gender || state.profile.gender || '',
+                skinType: supabaseProfile.skinType || state.profile.skinType || 'normal',
+                sensitivity: supabaseProfile.sensitivity || state.profile.sensitivity || 'low',
                 concerns: supabaseProfile.concerns ?? state.profile.concerns ?? [],
                 allergies: supabaseProfile.allergies ?? state.profile.allergies ?? [],
                 pregnancy: supabaseProfile.pregnancy ?? state.profile.pregnancy ?? false,
@@ -557,15 +572,14 @@ export const useAppStore = create<AppState>()(
                 colorTreated: supabaseProfile.colorTreated ?? state.profile.colorTreated,
                 hairConcerns: supabaseProfile.hairConcerns ?? state.profile.hairConcerns ?? [],
                 showUnknownIngredients:
-                  supabaseProfile.showUnknownIngredients ?? state.profile.showUnknownIngredients ?? true,
+                  supabaseProfile.showUnknownIngredients ??
+                  state.profile.showUnknownIngredients ??
+                  true,
                 concentrationUnit:
-                  supabaseProfile.concentrationUnit || state.profile.concentrationUnit || "percent",
+                  supabaseProfile.concentrationUnit || state.profile.concentrationUnit || 'percent',
                 showConflicts: supabaseProfile.showConflicts ?? state.profile.showConflicts ?? true,
-                language: supabaseProfile.language || state.profile.language || "ru",
-                theme: supabaseProfile.theme || state.profile.theme || "system",
-                analysisFocus: supabaseProfile.analysisFocus ?? state.profile.analysisFocus,
-                appLockTimeoutMinutes:
-                  supabaseProfile.appLockTimeoutMinutes ?? state.profile.appLockTimeoutMinutes ?? 0,
+                language: supabaseProfile.language || state.profile.language || 'ru',
+                theme: supabaseProfile.theme || state.profile.theme || 'system',
               },
             }));
           }
@@ -603,10 +617,9 @@ export const useAppStore = create<AppState>()(
               hasLocalOnlyCards = localOnly.length > 0;
               let merged = [...serverCards, ...localOnly];
               const activeId =
-                state.activeScenarioId &&
-                merged.some((c) => c.id === state.activeScenarioId)
+                state.activeScenarioId && merged.some((c) => c.id === state.activeScenarioId)
                   ? state.activeScenarioId
-                  : merged[0]?.id ?? null;
+                  : (merged[0]?.id ?? null);
 
               // Orphan-предметы: есть в локальном bag, но отсутствуют во ВСЕХ
               // merged-карточках (например, гостевые средства, добавленные с
@@ -629,9 +642,9 @@ export const useAppStore = create<AppState>()(
                 // Карточек нет вовсе — заводим дефолтную с orphan-предметами.
                 active = {
                   id:
-                    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
                       ? crypto.randomUUID()
-                      : "default-scenario",
+                      : 'default-scenario',
                   name: DEFAULT_SCENARIO_NAME,
                   items: orphans,
                   createdAt: new Date().toISOString(),
@@ -654,22 +667,56 @@ export const useAppStore = create<AppState>()(
 
           // Critical: push merged guest data back to backend
           if (localBag.length > 0 || hasLocalOnlyCards) {
-            get().syncProfileToBackend().catch(err => console.error("Final sync after login failed:", err));
+            get()
+              .syncProfileToBackend()
+              .catch((err) => console.error('Final sync after login failed:', err));
           }
+
+          // Шаг 12: гостевой агрегат неизвестных INCI уезжает в очередь
+          // верификации после логина (fire-and-forget).
+          flushVerificationQueue().catch(() => {});
+
+          // Фоновая ре-гидратация slim-формата: облачные предметы приходят
+          // «сырьём» (без ingredients) — разбор пересчитывается локально.
+          // cosmeticBag держим ссылочно равным items активной карточки.
+          void (async () => {
+            const reScenarios = await rehydrateScenarios(get().scenarios);
+            if (reScenarios !== get().scenarios) {
+              const activeId = get().activeScenarioId;
+              const active = reScenarios.find((c) => c.id === activeId);
+              set((state) => ({
+                scenarios: reScenarios,
+                cosmeticBag: active ? active.items : state.cosmeticBag,
+                profile: {
+                  ...state.profile,
+                  cosmeticBag: active ? active.items : state.profile.cosmeticBag,
+                },
+              }));
+              return;
+            }
+            const reBag = await rehydrateBagItems(get().cosmeticBag);
+            if (reBag !== get().cosmeticBag) {
+              set((state) => ({
+                cosmeticBag: reBag,
+                profile: { ...state.profile, cosmeticBag: reBag },
+              }));
+            }
+          })();
 
           // Account: флаги берём из строки профиля (если есть), email — из auth.
           const { data: profileRow } = await supabase
-            .from("user_profiles")
-            .select("id, is_premium, is_admin, created_at, auth_provider")
-            .eq("user_id", user.id)
+            .from('user_profiles')
+            .select('id, is_premium, is_admin, created_at, auth_provider')
+            .eq('user_id', user.id)
             .maybeSingle();
 
           set({
             account: {
               id: profileRow?.id ?? (user.id as unknown as number),
               email: user.email ?? null,
-              authProvider:
-                ((profileRow?.auth_provider || user.app_metadata?.provider || "email") as import("../types").AuthProvider),
+              authProvider: (profileRow?.auth_provider ||
+                user.app_metadata?.provider ||
+                'email') as import('../types').AuthProvider,
               isPremium: !!profileRow?.is_premium,
               isAdmin: !!profileRow?.is_admin,
               createdAt: profileRow?.created_at ?? user.created_at ?? null,
@@ -683,7 +730,7 @@ export const useAppStore = create<AppState>()(
           set({ historyMeta: meta });
         } catch (error) {
           if (import.meta.env.DEV) {
-            console.error("Failed to hydrate from Supabase:", error);
+            console.error('Failed to hydrate from Supabase:', error);
           }
         }
       },
@@ -692,7 +739,7 @@ export const useAppStore = create<AppState>()(
         const state = get();
         const result = await saveProfileToSupabase(state.profile, state.scenarios);
         if (!result.success && import.meta.env.DEV) {
-          console.error("Profile sync to Supabase failed:", result.error);
+          console.error('Profile sync to Supabase failed:', result.error);
         }
       },
 
@@ -728,29 +775,11 @@ export const useAppStore = create<AppState>()(
         set((state) => {
           // Перенос между am/pm/both/shelf просто меняет поле timeOfDay
           // у одного элемента — без создания копий.
-          const newBag = state.cosmeticBag.map((i) =>
-            i.id === id ? { ...i, timeOfDay } : i,
-          );
+          const newBag = state.cosmeticBag.map((i) => (i.id === id ? { ...i, timeOfDay } : i));
           return withCosmeticBagUpdate(state, newBag);
         }),
 
-      reorderCosmeticBagItem: (id, direction) =>
-        set((state) => {
-          const idx = state.cosmeticBag.findIndex((i) => i.id === id);
-          if (idx < 0) return state;
-          const swap = direction === "up" ? idx - 1 : idx + 1;
-          if (swap < 0 || swap >= state.cosmeticBag.length) return state;
-          const newBag = [...state.cosmeticBag];
-          [newBag[idx], newBag[swap]] = [newBag[swap], newBag[idx]];
-          // Assign explicit positions so the engine (which sorts by
-          // position → addedAt → id) respects the user-chosen order
-          // within the same productType rank.
-          const positioned = newBag.map((item, i) => ({ ...item, position: i }));
-          return withCosmeticBagUpdate(state, positioned);
-        }),
-
-      clearCosmeticBag: () =>
-        set((state) => withCosmeticBagUpdate(state, [])),
+      clearCosmeticBag: () => set((state) => withCosmeticBagUpdate(state, [])),
 
       duplicateCosmeticBagItem: (id) =>
         set((state) => {
@@ -761,7 +790,7 @@ export const useAppStore = create<AppState>()(
             id: crypto.randomUUID(),
             name: `${item.name} (копия)`,
             addedAt: new Date().toISOString(),
-            timeOfDay: "shelf",
+            timeOfDay: 'shelf',
             position: undefined,
           };
           return withCosmeticBagUpdate(state, [...state.cosmeticBag, duplicate]);
@@ -770,7 +799,7 @@ export const useAppStore = create<AppState>()(
       archiveCosmeticBagItem: (id) =>
         set((state) => {
           const newBag = state.cosmeticBag.map((item) =>
-            item.id === id ? { ...item, archived: true, timeOfDay: "shelf" as const } : item,
+            item.id === id ? { ...item, archived: true, timeOfDay: 'shelf' as const } : item,
           );
           return withCosmeticBagUpdate(state, newBag);
         }),
@@ -811,7 +840,7 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      createScenario: (name, goals) =>
+      createScenario: (name, goals, comboId) =>
         set((state) => {
           const savedScenarios = saveActiveScenarioBag(
             state.scenarios,
@@ -825,6 +854,7 @@ export const useAppStore = create<AppState>()(
             items: [],
             createdAt: new Date().toISOString(),
             goals: goals ?? [],
+            comboId,
             manualOverrides: {},
           };
           return {
@@ -899,9 +929,7 @@ export const useAppStore = create<AppState>()(
 
       updateScenario: (id, updates) =>
         set((state) => ({
-          scenarios: state.scenarios.map((s) =>
-            s.id === id ? { ...s, ...updates } : s,
-          ),
+          scenarios: state.scenarios.map((s) => (s.id === id ? { ...s, ...updates } : s)),
         })),
 
       // Routine card actions (Phase 2)
@@ -929,8 +957,46 @@ export const useAppStore = create<AppState>()(
         if (get().isAuthenticated) scheduleProfileSync();
       },
 
+      dismissSlot: (slotKey) => {
+        const id = get().activeScenarioId;
+        const card = get().scenarios.find((s) => s.id === id);
+        if (!id || !card) return;
+        const dismissed = new Set(card.dismissedSlotKeys ?? []);
+        dismissed.add(slotKey);
+        get().updateScenario(id, { dismissedSlotKeys: [...dismissed] });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      editSlot: (slotKey, edit) => {
+        const id = get().activeScenarioId;
+        const card = get().scenarios.find((s) => s.id === id);
+        if (!id || !card) return;
+        get().updateScenario(id, {
+          slotEdits: { ...(card.slotEdits ?? {}), [slotKey]: edit },
+        });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      markBagAnalyzed: () => {
+        const id = get().activeScenarioId;
+        if (!id) return;
+        get().updateScenario(id, { analyzedAt: new Date().toISOString() });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
+      setDayEdit: (dayIdx, edit) => {
+        const id = get().activeScenarioId;
+        const card = get().scenarios.find((s) => s.id === id);
+        if (!id || !card) return;
+        get().updateScenario(id, {
+          dayEdits: { ...(card.dayEdits ?? {}), [dayIdx]: edit },
+        });
+        if (get().isAuthenticated) scheduleProfileSync();
+      },
+
       setSubscriptionTier: (tier, expiry) => {
-        const isPaid = tier === "pro" || tier === "premium";
+        // Шаг 11: единый платный тариф — только premium.
+        const isPaid = tier === 'premium';
         const current = get().account;
         set({
           subscriptionTier: tier,
@@ -944,8 +1010,8 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: "inci-analyzer-storage",
-      version: 5,
+      name: 'inci-analyzer-storage',
+      version: 7,
       // Hydration race fix: do NOT auto-rehydrate on store creation. Early
       // writers (initHistoryFromDB, completeOnboarding, ensureDefaultScenario)
       // could otherwise persist in-memory defaults before the async rehydrate
@@ -956,7 +1022,7 @@ export const useAppStore = create<AppState>()(
         if (error) {
           // Never crash the app on a corrupted persisted payload — log in DEV.
           if (import.meta.env.DEV) {
-            console.error("[persist] rehydrate failed:", error);
+            console.error('[persist] rehydrate failed:', error);
           }
           // Битый payload удаляем, чтобы следующие записи (уже чистого
           // состояния) снова сохранялись вместо вечного молчания гейта.
@@ -989,6 +1055,24 @@ export const useAppStore = create<AppState>()(
         if (version < 5) {
           state = migrateV4ToV5(state);
         }
+        if (version < 6) {
+          // Шаг 11: тариф Pro упразднён — купившие его сохраняют платный
+          // статус как premium (иначе существующие пользователи потеряли бы
+          // оплаченный доступ после обновления).
+          const s = state as { subscriptionTier?: string } | null;
+          if (s && s.subscriptionTier === 'pro') {
+            s.subscriptionTier = 'premium';
+          }
+        }
+        if (version < 7) {
+          // Существующие пользователи уже проходили онбординг до появления
+          // флага — считаем их профиль заполненным, чтобы эксперт не просил
+          // его заполнить заново.
+          const s = state as { profilePersonalized?: boolean } | null;
+          if (s) {
+            s.profilePersonalized = true;
+          }
+        }
         // Миграция применена: zustand сразу после этого делает write-back
         // мигрированного состояния (ещё ДО hasHydrated) — разрешаем его.
         rehydrateSettled = true;
@@ -996,6 +1080,7 @@ export const useAppStore = create<AppState>()(
       },
       partialize: (state) => ({
         onboardingCompleted: state.onboardingCompleted,
+        profilePersonalized: state.profilePersonalized,
         historyMeta: state.historyMeta,
         profile: { ...state.profile, cosmeticBag: state.profile.cosmeticBag ?? [] },
         privacyAccepted: state.privacyAccepted,

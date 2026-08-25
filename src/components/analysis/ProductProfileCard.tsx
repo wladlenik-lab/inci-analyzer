@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo } from 'react';
 import {
   Droplets,
   Shield,
@@ -13,12 +13,12 @@ import {
   CheckCircle2,
   Info,
   type LucideIcon,
-} from "lucide-react";
-import type { ProductProfile, ProductActionAxis } from "../../types";
-import { useTranslation } from "../../i18n";
-import { useAppStore } from "../../store";
-import { getActionDisplayStrength, sortActions } from "../../services/productActions";
-import { getProAnalysis } from "../../services/proAnalysisService";
+} from 'lucide-react';
+import type { ProductProfile, ProductActionAxis } from '../../types';
+import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store';
+import { getActionDisplayStrength, sortActions } from '../../services/productActions';
+import { getProAnalysis } from '../../services/proAnalysisService';
 
 /**
  * Top-of-result-screen card answering the only question a non-expert user
@@ -44,20 +44,19 @@ const AXIS_ICON: Record<ProductActionAxis, LucideIcon> = {
   anti_acne: Target,
 };
 
-const STRENGTH_DOTS = [
-  "○○○",
-  "●○○",
-  "●●○",
-  "●●●",
+const STRENGTH_DOTS = ['○○○', '●○○', '●●○', '●●●'];
+
+const STRENGTH_LABEL_KEYS = [
+  'cosmeticBag.strengthNone',
+  'cosmeticBag.strengthWeak',
+  'cosmeticBag.strengthModerate',
+  'cosmeticBag.strengthStrong',
 ];
 
-const STRENGTH_LABEL_KEYS = ["cosmeticBag.strengthNone", "cosmeticBag.strengthWeak", "cosmeticBag.strengthModerate", "cosmeticBag.strengthStrong"];
-
-const FLAG_TONE_CLASS: Record<"positive" | "neutral" | "warning", string> = {
-  positive: "bg-status-good-light text-status-good border-status-good-border",
-  neutral: "bg-surface-secondary text-text-secondary border-border-light",
-  warning:
-    "bg-status-warning-light text-status-warning border-status-warning-border",
+const FLAG_TONE_CLASS: Record<'positive' | 'neutral' | 'warning', string> = {
+  positive: 'bg-status-good-light text-status-good border-status-good-border',
+  neutral: 'bg-surface-secondary text-text-secondary border-border-light',
+  warning: 'bg-status-warning-light text-status-warning border-status-warning-border',
 };
 
 interface Props {
@@ -73,28 +72,32 @@ export function ProductProfileCard({ profile }: Props) {
   const resolveKey = (key: string): string => {
     if (!key) return key;
     const result = t(key);
-    return typeof result === "string" && result !== key ? result : key;
+    return typeof result === 'string' && result !== key ? result : key;
   };
 
   const strengthLabel = (strength: number): string => {
     const key = STRENGTH_LABEL_KEYS[strength];
-    if (!key) return "";
+    if (!key) return '';
     const result = t(key);
-    return typeof result === "string" && result !== key ? result : ["—", "слабый", "умеренный", "выраженный"][strength] ?? "";
+    return typeof result === 'string' && result !== key
+      ? result
+      : (['—', 'слабый', 'умеренный', 'выраженный'][strength] ?? '');
   };
 
   const resolveOneLiner = (raw: string): string => {
-    if (raw.startsWith("cosmeticBag.reportOneLiner:")) {
-      const action = raw.slice("cosmeticBag.reportOneLiner:".length);
-      return String(t("cosmeticBag.reportOneLiner" as any)).replace("{{action}}", resolveKey(action));
+    if (raw.startsWith('cosmeticBag.reportOneLiner:')) {
+      const action = raw.slice('cosmeticBag.reportOneLiner:'.length);
+      return String(t('cosmeticBag.reportOneLiner' as any)).replace(
+        '{{action}}',
+        resolveKey(action),
+      );
     }
     return resolveKey(raw);
   };
 
   // Sort actions by weight desc (deterministic) so the dominant axis renders first.
   const visibleActions = useMemo(
-    () =>
-      sortActions(profile.actions.filter((a) => getActionDisplayStrength(a) > 0)).slice(0, 6),
+    () => sortActions(profile.actions.filter((a) => getActionDisplayStrength(a) > 0)).slice(0, 6),
     [profile.actions],
   );
 
@@ -106,25 +109,31 @@ export function ProductProfileCard({ profile }: Props) {
 
     const proAnalysis = getProAnalysis(currentAnalysis);
     return {
-      bestFor: proAnalysis.suitability.bestFor.length > 0 ? proAnalysis.suitability.bestFor : profile.bestFor,
-      avoidIf: proAnalysis.suitability.avoidIf.length > 0 ? proAnalysis.suitability.avoidIf : profile.avoidIf,
+      bestFor:
+        proAnalysis.suitability.bestFor.length > 0
+          ? proAnalysis.suitability.bestFor
+          : profile.bestFor,
+      avoidIf:
+        proAnalysis.suitability.avoidIf.length > 0
+          ? proAnalysis.suitability.avoidIf
+          : profile.avoidIf,
     };
   }, [currentAnalysis, profile.avoidIf, profile.bestFor]);
 
   return (
     <section
-      className="bg-surface border border-border-main rounded-2xl p-4 shadow-sm space-y-4"
+      className="bg-surface border-border-main space-y-4 rounded-2xl border p-4 shadow-sm"
       aria-label="Профиль продукта"
     >
       {/* Archetype + one-liner */}
       <header className="space-y-1">
-        <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium">
-          {t("cosmeticBag.productProfileWhat") || "Что это за средство"}
+        <div className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
+          {t('cosmeticBag.productProfileWhat') || 'Что это за средство'}
         </div>
-        <h2 className="font-serif text-[20px] leading-tight text-text-primary">
+        <h2 className="text-text-primary font-serif text-[20px] leading-tight">
           {profile.archetypeLabelRu}
         </h2>
-        <p className="text-[14px] leading-snug text-text-secondary">
+        <p className="text-text-secondary text-[14px] leading-snug">
           {resolveOneLiner(profile.oneLiner)}
         </p>
       </header>
@@ -132,29 +141,24 @@ export function ProductProfileCard({ profile }: Props) {
       {/* Action axes — strengths bar */}
       {visibleActions.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium mb-2">
-            {t("cosmeticBag.productProfileDoes") || "Что делает"}
+          <div className="text-text-tertiary mb-2 text-[11px] font-medium tracking-wide uppercase">
+            {t('cosmeticBag.productProfileDoes') || 'Что делает'}
           </div>
           <ul className="space-y-2">
             {visibleActions.map((action) => {
               const Icon = AXIS_ICON[action.axis] ?? Sparkles;
               const displayStrength = getActionDisplayStrength(action);
               return (
-                <li
-                  key={action.axis}
-                  className="flex items-center gap-3"
-                >
+                <li key={action.axis} className="flex items-center gap-3">
                   <Icon size={16} className="text-primary shrink-0" />
-                  <span className="text-[14px] text-text-primary flex-1">
-                    {action.labelRu}
-                  </span>
+                  <span className="text-text-primary flex-1 text-[14px]">{action.labelRu}</span>
                   <span
                     aria-label={strengthLabel(displayStrength)}
-                    className="font-mono text-[13px] text-primary tracking-tighter"
+                    className="text-primary font-mono text-[13px] tracking-tighter"
                   >
                     {STRENGTH_DOTS[displayStrength]}
                   </span>
-                  <span className="text-[11px] text-text-tertiary w-[88px] text-right">
+                  <span className="text-text-tertiary w-22 text-right text-[11px]">
                     {strengthLabel(displayStrength)}
                   </span>
                 </li>
@@ -167,18 +171,18 @@ export function ProductProfileCard({ profile }: Props) {
       {/* Feature flags */}
       {profile.flags.length > 0 && (
         <div>
-          <div className="text-[11px] uppercase tracking-wide text-text-tertiary font-medium mb-2">
+          <div className="text-text-tertiary mb-2 text-[11px] font-medium tracking-wide uppercase">
             Особенности состава
           </div>
           <div className="flex flex-wrap gap-1.5">
             {profile.flags.map((flag) => (
               <span
                 key={flag.code}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border ${FLAG_TONE_CLASS[flag.tone]}`}
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] ${FLAG_TONE_CLASS[flag.tone]}`}
               >
-                {flag.tone === "warning" ? (
+                {flag.tone === 'warning' ? (
                   <AlertTriangle size={11} />
-                ) : flag.tone === "positive" ? (
+                ) : flag.tone === 'positive' ? (
                   <CheckCircle2 size={11} />
                 ) : (
                   <Info size={11} />
@@ -192,13 +196,13 @@ export function ProductProfileCard({ profile }: Props) {
 
       {/* Eligibility */}
       {(suitability.bestFor.length > 0 || suitability.avoidIf.length > 0) && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {suitability.bestFor.length > 0 && (
-            <div className="bg-status-good-light border border-status-good-border rounded-lg p-3">
-              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-good font-semibold mb-1">
-                <CheckCircle2 size={12} /> {t("cosmeticBag.productProfileBestFor") || "Подойдёт"}
+            <div className="bg-status-good-light border-status-good-border rounded-lg border p-3">
+              <div className="text-status-good mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+                <CheckCircle2 size={12} /> {t('cosmeticBag.productProfileBestFor') || 'Подойдёт'}
               </div>
-              <ul className="text-[13px] text-text-primary space-y-0.5">
+              <ul className="text-text-primary space-y-0.5 text-[13px]">
                 {suitability.bestFor.map((b) => (
                   <li key={b}>· {resolveKey(b)}</li>
                 ))}
@@ -206,11 +210,12 @@ export function ProductProfileCard({ profile }: Props) {
             </div>
           )}
           {suitability.avoidIf.length > 0 && (
-            <div className="bg-status-warning-light border border-status-warning-border rounded-lg p-3">
-              <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-status-warning font-semibold mb-1">
-                <AlertTriangle size={12} /> {t("cosmeticBag.productProfileAvoidIf") || "Осторожно если"}
+            <div className="bg-status-warning-light border-status-warning-border rounded-lg border p-3">
+              <div className="text-status-warning mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+                <AlertTriangle size={12} />{' '}
+                {t('cosmeticBag.productProfileAvoidIf') || 'Осторожно если'}
               </div>
-              <ul className="text-[13px] text-text-primary space-y-0.5">
+              <ul className="text-text-primary space-y-0.5 text-[13px]">
                 {suitability.avoidIf.map((a) => (
                   <li key={a}>· {resolveKey(a)}</li>
                 ))}
@@ -221,8 +226,8 @@ export function ProductProfileCard({ profile }: Props) {
       )}
 
       {/* Confidence indicator */}
-      <div className="text-[11px] text-text-tertiary border-t border-border-light pt-2 leading-snug">
-        {t("cosmeticBag.productProfileConfidence") || "Точность профиля"}:{" "}
+      <div className="text-text-tertiary border-border-light border-t pt-2 text-[11px] leading-snug">
+        {t('cosmeticBag.productProfileConfidence') || 'Точность профиля'}:{' '}
         <span className="text-text-secondary font-medium">{confidencePct}%</span>
       </div>
     </section>

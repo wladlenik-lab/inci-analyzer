@@ -7,7 +7,12 @@
  * - из-за этого warnings / next steps / routine analysis расходились между собой.
  */
 
-type BasicDbEntry = { category?: string; functions?: string[]; name?: string; pregnancySafe?: boolean | null };
+type BasicDbEntry = {
+  category?: string;
+  functions?: string[];
+  name?: string;
+  pregnancySafe?: boolean | null;
+};
 
 export const RETINOID_KEYWORDS = [
   'retinol',
@@ -42,10 +47,7 @@ export const RETINOID_PATTERNS: RegExp[] = [
   /\bisotretinoin\b/i,
 ];
 
-export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [
-  ...RETINOID_PATTERNS,
-  /\bhydroquinone\b/i,
-];
+export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [...RETINOID_PATTERNS, /\bhydroquinone\b/i];
 
 export const PREGNANCY_CAUTION_PATTERNS: RegExp[] = [
   /\bsalicylic acid\b/i,
@@ -56,10 +58,7 @@ export function isRetinoidName(ingredientName: string): boolean {
   return RETINOID_PATTERNS.some((pattern) => pattern.test(ingredientName));
 }
 
-export function isRetinoid(
-  ingredientName: string,
-  dbEntry?: BasicDbEntry,
-): boolean {
+export function isRetinoid(ingredientName: string, dbEntry?: BasicDbEntry): boolean {
   if (isRetinoidName(ingredientName)) {
     return true;
   }
@@ -69,7 +68,9 @@ export function isRetinoid(
   }
 
   const dbLowerName = (dbEntry.name || '').toLowerCase();
-  const hasAntiAgingFunction = (dbEntry.functions || []).some((fn) => fn.toLowerCase().includes('anti_aging'));
+  const hasAntiAgingFunction = (dbEntry.functions || []).some((fn) =>
+    fn.toLowerCase().includes('anti_aging'),
+  );
 
   return (
     dbEntry.category === 'active' &&

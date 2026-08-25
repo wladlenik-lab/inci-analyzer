@@ -49,14 +49,18 @@ vi.mock('../../i18n', () => ({
         'profile.tierFree': 'Бесплатный',
         'plans.free': 'Бесплатно',
         'plans.freeDesc': 'Базовый',
-        'plans.freeF1': 'f1', 'plans.freeF2': 'f2', 'plans.freeF3': 'f3', 'plans.freeF4': 'f4',
+        'plans.freeF1': 'f1',
+        'plans.freeF2': 'f2',
+        'plans.freeF3': 'f3',
+        'plans.freeF4': 'f4',
         'plans.freeActivated': 'Активировано',
         'plans.title': 'Тарифы',
         'plans.subtitle': 'Выберите',
-        'plans.proDesc': 'Pro',
         'plans.premiumDesc': 'Premium',
-        'plans.proF1': 'p1', 'plans.proF2': 'p2', 'plans.proF3': 'p3', 'plans.proF4': 'p4',
-        'plans.premiumF1': 'm1', 'plans.premiumF2': 'm2', 'plans.premiumF3': 'm3', 'plans.premiumF4': 'm4',
+        'plans.premiumF1': 'm1',
+        'plans.premiumF2': 'm2',
+        'plans.premiumF3': 'm3',
+        'plans.premiumF4': 'm4',
         'plans.popular': 'Популярный',
         'plans.active': 'Активный',
         'plans.select': 'Выбрать',
@@ -72,31 +76,31 @@ const sessionStore: Record<string, string> = {};
 Object.defineProperty(window, 'sessionStorage', {
   value: {
     getItem: (k: string) => sessionStore[k] ?? null,
-    setItem: (k: string, v: string) => { sessionStore[k] = v; },
-    removeItem: (k: string) => { delete sessionStore[k]; },
+    setItem: (k: string, v: string) => {
+      sessionStore[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete sessionStore[k];
+    },
   },
   writable: true,
 });
-
-vi.mock('./auth/pin', () => ({
-  normalizePin: (v: string) => v.replace(/\D/g, '').slice(0, 4),
-  hashPin: vi.fn().mockResolvedValue('hashed1234'),
-}));
 
 import { QuickPrompts } from './spirit/QuickPrompts';
 import { TypingIndicator } from './spirit/TypingIndicator';
 import { MobileContainer } from './layout/MobileContainer';
 import { UpdateBanner } from './pwa/UpdateBanner';
-import { PinLockScreen } from './auth/PinLockScreen';
 
 describe('QuickPrompts', () => {
-  it('renders prompts and triggers onSelect', () => {
+  it('renders capability cards and triggers onSelect with full example', () => {
     const onSelect = vi.fn();
     render(<QuickPrompts onSelect={onSelect} skinType="oily" />);
-    expect(screen.getByText('Ниацинамид — что это?')).toBeTruthy();
-    expect(screen.getByText('Для жирной кожи')).toBeTruthy();
-    fireEvent.click(screen.getByText('Ниацинамид — что это?'));
-    expect(onSelect).toHaveBeenCalledWith('Ниацинамид — что это?');
+    expect(screen.getByText('Разбор ингредиента')).toBeTruthy();
+    expect(screen.getByText('Подбор ухода')).toBeTruthy();
+    // Персонализация примера под тип кожи
+    expect(screen.getByText('«Подбери уход для жирной кожи»')).toBeTruthy();
+    fireEvent.click(screen.getByText('«Ниацинамид — что это и зачем в составе?»'));
+    expect(onSelect).toHaveBeenCalledWith('Ниацинамид — что это и зачем в составе?');
   });
 });
 
@@ -112,7 +116,7 @@ describe('MobileContainer', () => {
     render(
       <MobileContainer>
         <div data-testid="child">Content</div>
-      </MobileContainer>
+      </MobileContainer>,
     );
     expect(screen.getByTestId('child')).toBeTruthy();
   });
@@ -127,45 +131,5 @@ describe('UpdateBanner', () => {
     expect(onUpdate).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Позже'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('PinLockScreen', () => {
-  it('shows error for short pin', async () => {
-    render(<PinLockScreen pinHash="hashed1234" onUnlocked={() => {}} />);
-    const input = screen.getByPlaceholderText('••••');
-    fireEvent.change(input, { target: { value: '12' } });
-    fireEvent.click(screen.getByText('Разблокировать'));
-    await waitFor(() => {
-      expect(screen.getByText('Введите 4 цифры')).toBeTruthy();
-    });
-  });
-
-  it('unlocks on correct pin', async () => {
-    const onUnlocked = vi.fn();
-    render(<PinLockScreen pinHash="hashed1234" onUnlocked={onUnlocked} />);
-    const input = screen.getByPlaceholderText('••••');
-    fireEvent.change(input, { target: { value: '1234' } });
-    fireEvent.click(screen.getByText('Разблокировать'));
-    await waitFor(() => {
-      expect(onUnlocked).toHaveBeenCalledTimes(1);
-    }, { timeout: 2000 });
-  });
-});
-
-describe('pin utilities', () => {
-  it('normalizePin strips non-digits and limits to 4', async () => {
-    const { normalizePin } = await vi.importActual('./auth/pin') as any;
-    expect(normalizePin('abc1234def')).toBe('1234');
-    expect(normalizePin('12')).toBe('12');
-    expect(normalizePin('123456')).toBe('1234');
-  });
-
-  it('hashPin returns hex string', async () => {
-    const { hashPin } = await vi.importActual('./auth/pin') as any;
-    const result = await hashPin('1234');
-    expect(result).toBeTruthy();
-    expect(result.length).toBe(64);
-    expect(result).toMatch(/^[0-9a-f]{64}$/);
   });
 });

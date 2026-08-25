@@ -103,8 +103,10 @@ describe('IngredientDetailScreen', () => {
     renderScreen();
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Glycerin' })).toBeTruthy();
+      // Шаг 10-3: для ru в шапке русское имя, INCI — субтайтлом.
+      expect(screen.getByRole('heading', { name: 'Глицерин' })).toBeTruthy();
     });
+    expect(screen.getByText('Glycerin')).toBeTruthy();
     expect(screen.getByText('безопасно')).toBeTruthy();
     expect(screen.getByText('Беременность')).toBeTruthy();
   });

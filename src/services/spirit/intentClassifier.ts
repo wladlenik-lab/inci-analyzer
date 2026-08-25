@@ -185,10 +185,7 @@ const INTENT_PATTERNS: IntentPattern[] = [
   },
   {
     intent: 'INGREDIENT_COMPARE',
-    patterns: [
-      /(^|\s)или(\s|$)/,
-      /(^|\s)or(\s|$)/,
-    ],
+    patterns: [/(^|\s)или(\s|$)/, /(^|\s)or(\s|$)/],
     priority: 35,
   },
 
@@ -317,6 +314,19 @@ export function classifyQuestionFormat(question: string): QuestionFormat {
   const q = question.trim();
   if (!q) return 'detailed';
 
+  // CRITICAL: Check for explicit "detailed" requests first (before yes/no or brief)
+  // Patterns: "подробно про X", "расскажи подробно", "tell me in detail", etc.
+  const detailedPatterns = [
+    /подробн/i, // подробно, подробный, подробнее
+    /расскажи.*подробн/i,
+    /in\s+detail/i,
+    /tell\s+me\s+(everything|all)/i,
+    /полный\s*(разбор|анализ|ответ)/i,
+  ];
+  for (const p of detailedPatterns) {
+    if (p.test(q)) return 'detailed';
+  }
+
   // Yes/No patterns (both languages)
   const yesNoPatterns = [
     /^можно\s*ли/i,
@@ -341,6 +351,7 @@ export function classifyQuestionFormat(question: string): QuestionFormat {
   }
 
   // Brief: very short questions (1–3 words, or a bare ingredient name)
+  // BUT not if it contains "подробно" or similar detailed request words
   if (wordCount <= 3) return 'brief';
 
   // Everything else is detailed
@@ -380,7 +391,12 @@ export function classifyIntent(question: string): IntentResult {
   if (scores.size === 0) {
     // No intent matched — if question contains words that look like ingredient names,
     // default to INGREDIENT_INFO (user probably just typed an ingredient name)
-    return { intent: 'INGREDIENT_INFO', confidence: 0.4, isCompound: false, questionFormat: classifyQuestionFormat(question) };
+    return {
+      intent: 'INGREDIENT_INFO',
+      confidence: 0.4,
+      isCompound: false,
+      questionFormat: classifyQuestionFormat(question),
+    };
   }
 
   // Sort by priority * matchCount (weighted)
@@ -396,13 +412,19 @@ export function classifyIntent(question: string): IntentResult {
   const compoundPair =
     secondary &&
     (primary[0] === 'INGREDIENT_INFO' || secondary[0] === 'INGREDIENT_INFO') &&
-    (primary[0] === 'INGREDIENT_COMBINE' || secondary[0] === 'INGREDIENT_COMBINE' ||
-     primary[0] === 'INGREDIENT_SAFETY' || secondary[0] === 'INGREDIENT_SAFETY');
+    (primary[0] === 'INGREDIENT_COMBINE' ||
+      secondary[0] === 'INGREDIENT_COMBINE' ||
+      primary[0] === 'INGREDIENT_SAFETY' ||
+      secondary[0] === 'INGREDIENT_SAFETY');
   const isCompound = sorted.length > 1 && secondaryPriority >= 70 && Boolean(compoundPair);
 
   // Confidence based on how strongly the primary matched
-  const maxPossibleScore = INTENT_PATTERNS.find(p => p.intent === primary[0])?.patterns.length ?? 1;
-  const confidence = Math.min(1, (primary[1].score / Math.max(1, maxPossibleScore * 0.3)) * (primary[1].priority / 100));
+  const maxPossibleScore =
+    INTENT_PATTERNS.find((p) => p.intent === primary[0])?.patterns.length ?? 1;
+  const confidence = Math.min(
+    1,
+    (primary[1].score / Math.max(1, maxPossibleScore * 0.3)) * (primary[1].priority / 100),
+  );
 
   return {
     intent: primary[0],

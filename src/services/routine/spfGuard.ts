@@ -12,9 +12,9 @@
  * - uv.value ≤ 2               → info (низкий UV, SPF по желанию).
  */
 
-import type { ActiveTag, PlanMessage, UvInput } from "./types";
+import type { ActiveTag, PlanMessage, UvInput } from './types';
 
-export const I18N = "cosmeticBag.mentor";
+export const I18N = 'cosmeticBag.mentor';
 
 /** Порог UV-индекса, выше которого SPF обязателен. */
 export const SPF_UV_THRESHOLD = 2;
@@ -30,14 +30,14 @@ export function checkSpfGuard(
   bagTags: Map<string, ActiveTag[]>,
   uv: UvInput | null,
 ): PlanMessage[] {
-  if (!uv || typeof uv.value !== "number" || !Number.isFinite(uv.value)) {
+  if (!uv || typeof uv.value !== 'number' || !Number.isFinite(uv.value)) {
     return [];
   }
 
-  const hasSpf = Array.from(bagTags.values()).some((tags) => tags.includes("spf"));
+  const hasSpf = Array.from(bagTags.values()).some((tags) => tags.includes('spf'));
 
   if (uv.value <= SPF_UV_THRESHOLD) {
-    return [{ key: `${I18N}.spfLowUv`, params: { uv: uv.value }, severity: "info" }];
+    return [{ key: `${I18N}.spfLowUv`, params: { uv: uv.value }, severity: 'info' }];
   }
 
   if (!hasSpf) {
@@ -45,10 +45,10 @@ export function checkSpfGuard(
       {
         key: uv.estimated ? `${I18N}.spfMissingEstimated` : `${I18N}.spfMissingCritical`,
         params: { uv: uv.value },
-        severity: uv.estimated ? "warning" : "critical",
+        severity: uv.estimated ? 'warning' : 'critical',
       },
     ];
   }
 
-  return [{ key: `${I18N}.spfDailyReminder`, params: { uv: uv.value }, severity: "info" }];
+  return [{ key: `${I18N}.spfDailyReminder`, params: { uv: uv.value }, severity: 'info' }];
 }

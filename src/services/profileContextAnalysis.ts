@@ -2,29 +2,26 @@
  * Profile Context Application
  *
  * WHY: ProductAnalyzerRouter исторически игнорировал profile.pregnancy /
- * profile.analysisFocus / profile.strictMode — флаги профиля не влияли на
- * 22 специализированных анализатора. Этот модуль — единственная точка
- * применения профильного контекста в router-пайплайне.
+ * profile.strictMode — флаги профиля не влияли на 22 специализированных
+ * анализатора. Этот модуль — единственная точка применения профильного
+ * контекста в router-пайплайне.
  *
  * Правила:
  * - применяется ТОЛЬКО когда контекст явно передан (опциональный параметр
  *   роутера); без контекста вывод идентичен старому;
  * - беременность дополняет, а не дублирует: если анализатор уже сам поднял
  *   pregnancy-флаг (например ExfoliantAnalyzer.bha_pregnancy), центральный
- *   штраф и флаг НЕ добавляются, чтобы не задваивать penalty;
- * - analysisFocus переносит взвешивание из legacy localAnalysisService.
+ *   штраф и флаг НЕ добавляются, чтобы не задваивать penalty.
  */
 
 import type { Ingredient, UserProfile } from '../types';
 import type { DetailedProductAnalysis } from '../types/productAnalysis';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { classifyProductPregnancySafety } from './pregnancySafety';
-import { getProAnalysis } from './proAnalysisService';
 import { useTranslation } from '../i18n';
 
 export interface ProfileAnalysisContext {
   pregnancy?: boolean;
-  analysisFocus?: UserProfile['analysisFocus'];
   strictMode?: boolean;
   allergies?: string[];
   sensitivity?: UserProfile['sensitivity'];
@@ -38,11 +35,10 @@ export type PregnancyClassification = ReturnType<typeof classifyProductPregnancy
  * Собирает контекст анализа из профиля пользователя (единый источник — store).
  */
 export function buildProfileAnalysisContext(
-  profile: Pick<UserProfile, 'pregnancy' | 'analysisFocus' | 'strictMode' | 'allergies' | 'sensitivity' | 'language'>,
+  profile: Pick<UserProfile, 'pregnancy' | 'strictMode' | 'allergies' | 'sensitivity' | 'language'>,
 ): ProfileAnalysisContext {
   return {
     pregnancy: profile.pregnancy,
-    analysisFocus: profile.analysisFocus,
     strictMode: profile.strictMode,
     allergies: profile.allergies,
     sensitivity: profile.sensitivity,
@@ -60,8 +56,6 @@ interface ApplyProfileContextOptions {
   ingredients: Ingredient[];
   dbMap: Map<string, IngredientDBEntry>;
   cleanNameFn: (name: string) => string;
-  productTypeId: string;
-  concentrationAnalysis?: DetailedProductAnalysis['concentrationAnalysis'];
 }
 
 interface ApplyProfileContextOutcome {
@@ -100,8 +94,7 @@ export function applyProfileContextToAnalysis(
     // специализированный анализатор уже учёл риск в своей оценке.
     const analyzerAlreadyHandlesPregnancy = detailed.redFlags.some(
       (flag) =>
-        PREGNANCY_FLAG_PATTERN.test(flag.id) ||
-        PREGNANCY_FLAG_PATTERN.test(flag.message ?? ''),
+        PREGNANCY_FLAG_PATTERN.test(flag.id) || PREGNANCY_FLAG_PATTERN.test(flag.message ?? ''),
     );
 
     if (!analyzerAlreadyHandlesPregnancy) {
@@ -136,52 +129,7 @@ export function applyProfileContextToAnalysis(
   }
 
   // ═══════════════════════════════════════════════════════════════
-  //  2. analysisFocus — взвешивание из legacy localAnalysisService (~L1025)
-  // ═══════════════════════════════════════════════════════════════
-  if (context.analysisFocus && context.analysisFocus !== 'balanced') {
-    const proAnalysis = getProAnalysis({
-      id: 'temp',
-      productType: options.productTypeId,
-      ingredients: options.ingredients,
-      concentrationAnalysis: options.concentrationAnalysis,
-    });
-
-    let focusAdjustment = 0;
-    const focus = context.analysisFocus;
-
-    if (focus === 'anti-age' && proAnalysis.activeCoverage != null) {
-      const antiAgeSignals = proAnalysis.activeProfiles.filter(
-        (item) => item.effect.includes('антивозраст') || item.effect.includes('Anti-aging'),
-      );
-      if (antiAgeSignals.length > 0) focusAdjustment += 10;
-      // Штраф, если фокус anti-age, а антивозрастных активов нет
-      else focusAdjustment -= 15;
-    }
-
-    if (focus === 'acne-prone' && proAnalysis.activeCoverage != null) {
-      const acneSignals = proAnalysis.activeProfiles.filter(
-        (item) => item.effect.includes('акне') || item.effect.includes('Acne'),
-      );
-      if (acneSignals.length > 0) focusAdjustment += 10;
-      const comedogenicIndex = detailed.comedogenicAnalysis?.productIndex ?? 0;
-      const comedogenicPenalty = Math.max(0, (comedogenicIndex - 2) * 20);
-      focusAdjustment -= comedogenicPenalty;
-    }
-
-    if (focus === 'sensitive-skin') {
-      const tolerance =
-        proAnalysis.formulaQuality.find((axis) => axis.category === 'tolerance')?.score || 0;
-      if (tolerance < 6) focusAdjustment -= 20;
-      if (tolerance > 8) focusAdjustment += 10;
-    }
-
-    if (focusAdjustment !== 0) {
-      detailed.overallScore = clampScore(detailed.overallScore + focusAdjustment);
-    }
-  }
-
-  // ═══════════════════════════════════════════════════════════════
-  //  3. Аллергии — предупреждения без штрафов (паритет с legacy warnings)
+  //  2. Аллергии — предупреждения без штрафов (паритет с legacy warnings)
   // ═══════════════════════════════════════════════════════════════
   if (context.allergies && context.allergies.length > 0) {
     const allergyTerms = context.allergies

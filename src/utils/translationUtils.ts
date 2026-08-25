@@ -1,5 +1,53 @@
 type TranslateFn = (key: string) => unknown;
 
+import type { ProductType } from '../types';
+
+/**
+ * Сопоставляет категорию анализа с ближайшим ProductType косметички
+ * (алиасы вроде «face-wash» → cleanser). Общий для ResultScreen и History.
+ */
+export function normalizeBagProductType(value: string): ProductType {
+  switch (value) {
+    case 'cleanser':
+    case 'toner':
+    case 'serum':
+    case 'cream':
+    case 'mask':
+    case 'spf':
+    case 'essence':
+    case 'ampoule':
+    case 'eye_cream':
+    case 'shampoo':
+    case 'conditioner':
+    case 'hair_mask':
+    case 'hair_oil':
+    case 'hair_serum':
+    case 'leave_in':
+    case 'scalp_care':
+    case 'hair_spf':
+    case 'styling':
+    case 'scalp_scrub':
+    case 'pads':
+    case 'other':
+      return value;
+    case 'eye-cream':
+      return 'eye_cream';
+    case 'face-wash':
+      return 'cleanser';
+    case 'moisturizer':
+      return 'cream';
+    case 'retinol':
+    case 'spot_treatment':
+      return 'serum';
+    case 'exfoliant':
+      return 'toner';
+    case 'face_oil':
+      return 'other';
+    default:
+      return 'other';
+  }
+}
+
 function russianPluralForm(count: number, one: string, few: string, many: string): string {
   const mod10 = count % 10;
   const mod100 = count % 100;
@@ -43,28 +91,26 @@ export function getProductTypeLabel(t: TranslateFn, type: string): string {
  * Used primarily in Cosmetic Bag for dynamic content.
  */
 export const resolveTranslationKey = (t: TranslateFn, key: string): string => {
-  if (!key) return "";
-  
+  if (!key) return '';
+
   // Handle parameterized keys (e.g., "cosmeticBag.concernMissingTip:acne:salicylic")
-  if (key.includes(":")) {
-    const [baseKey, ...params] = key.split(":");
+  if (key.includes(':')) {
+    const [baseKey, ...params] = key.split(':');
     let translated = String(t(baseKey as any));
-    
+
     // Try adding prefix if not found
-    if (translated === baseKey && !baseKey.startsWith("cosmeticBag.")) {
+    if (translated === baseKey && !baseKey.startsWith('cosmeticBag.')) {
       translated = String(t(`cosmeticBag.${baseKey}` as any));
     }
-    
+
     if (translated !== baseKey) {
-      if (baseKey.includes("concernMissingTip")) {
+      if (baseKey.includes('concernMissingTip')) {
         return translated
-          .replace("{{concern}}", params[0] ?? "")
-          .replace("{{missing}}", params[1] ?? "");
+          .replace('{{concern}}', params[0] ?? '')
+          .replace('{{missing}}', params[1] ?? '');
       }
       // Universal replacement for {{count}} or {{items}}
-      return translated
-        .replace("{{count}}", params[0] ?? "")
-        .replace("{{items}}", params[0] ?? "");
+      return translated.replace('{{count}}', params[0] ?? '').replace('{{items}}', params[0] ?? '');
     }
   }
 
@@ -73,7 +119,7 @@ export const resolveTranslationKey = (t: TranslateFn, key: string): string => {
   if (translated !== key) return String(translated);
 
   // Try fallback with prefix
-  if (!key.startsWith("cosmeticBag.")) {
+  if (!key.startsWith('cosmeticBag.')) {
     const withPrefix = t(`cosmeticBag.${key}` as any);
     if (withPrefix !== `cosmeticBag.${key}`) return String(withPrefix);
   }

@@ -14,11 +14,7 @@ interface ChatMessageProps {
   onBookmark?: (content: string) => void;
 }
 
-export const ChatMessage: React.FC<ChatMessageProps> = ({ 
-  message, 
-  isTyping,
-  onBookmark 
-}) => {
+export const ChatMessage: React.FC<ChatMessageProps> = ({ message, isTyping, onBookmark }) => {
   const isUser = message.role === 'user';
   const { profile } = useAppStore();
   const { t } = useTranslation(profile.language);
@@ -92,7 +88,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             <button
               key={`l${k++}`}
               onClick={() => handleDeepLink(url)}
-              className="inline-flex items-center gap-1 text-primary font-bold underline decoration-primary/30 underline-offset-4 hover:decoration-primary transition-all mx-1"
+              className="text-primary decoration-primary/30 hover:decoration-primary mx-1 inline-flex items-center gap-1 font-bold underline underline-offset-4 transition-all"
             >
               {label}
               <ExternalLink size={12} className="opacity-60" />
@@ -103,7 +99,9 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         }
       } else if (token.startsWith('**')) {
         nodes.push(
-          <strong key={`b${k++}`} className="font-semibold">{token.slice(2, -2)}</strong>,
+          <strong key={`b${k++}`} className="font-semibold">
+            {token.slice(2, -2)}
+          </strong>,
         );
       } else {
         nodes.push(<em key={`i${k++}`}>{token.slice(1, -1)}</em>);
@@ -116,22 +114,28 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
   const renderTable = (tableLines: string[], key: number): React.ReactNode => {
     const rows = tableLines
-      .map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()))
-      .filter(cells => !cells.every(c => /^:?-{2,}:?$/.test(c))); // drop |----| separators
+      .map((l) =>
+        l
+          .trim()
+          .replace(/^\||\|$/g, '')
+          .split('|')
+          .map((c) => c.trim()),
+      )
+      .filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c))); // drop |----| separators
     if (rows.length === 0) return null;
     return (
       <div key={key} className="my-2 overflow-x-auto whitespace-normal">
-        <table className="w-full text-[13px] border-collapse">
+        <table className="w-full border-collapse text-[13px]">
           <tbody>
             {rows.map((cells, ri) => (
-              <tr key={ri} className={ri === 0 ? 'border-b border-border-main' : ''}>
+              <tr key={ri} className={ri === 0 ? 'border-border-main border-b' : ''}>
                 {cells.map((c, ci) =>
                   ri === 0 ? (
-                    <th key={ci} className="text-left font-semibold py-1 pr-3 align-top">
+                    <th key={ci} className="py-1 pr-3 text-left align-top font-semibold">
                       {renderInline(c)}
                     </th>
                   ) : (
-                    <td key={ci} className="py-1 pr-3 align-top text-text-secondary">
+                    <td key={ci} className="text-text-secondary py-1 pr-3 align-top">
                       {renderInline(c)}
                     </td>
                   ),
@@ -161,7 +165,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         const table = renderTable(tableLines, key++);
         if (table) blocks.push(table);
       } else if (lines[i].trim() === '---') {
-        blocks.push(<hr key={key++} className="my-2 border-border-main" />);
+        blocks.push(<hr key={key++} className="border-border-main my-2" />);
         i++;
       } else {
         const line = lines[i];
@@ -182,17 +186,19 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
       className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-3`}
     >
       <div className={`max-w-[85%] ${isUser ? 'ml-auto' : 'mr-auto'}`}>
         {/* Avatar row for Expert */}
         {!isUser && !isTyping && (
-          <div className="flex items-center gap-2 mb-1">
+          <div className="mb-1 flex items-center gap-2">
             <SpiritIcon state="idle" size={20} />
-            <span className="text-[11px] text-text-tertiary font-medium">{t('expert.chatTitle')}</span>
+            <span className="text-text-tertiary text-[11px] font-medium">
+              {t('expert.chatTitle')}
+            </span>
             {message.source === 'fallback' && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
+              <span className="rounded-full border border-amber-100 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700">
                 {t('expert.localModeBadge') ?? t('expert.chatSubtitle')}
               </span>
             )}
@@ -201,34 +207,28 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
         {/* Message bubble */}
         <div
-          className={`rounded-2xl px-4 py-3 text-[14px] leading-relaxed whitespace-pre-wrap
-            ${isUser 
-              ? 'bg-primary text-white rounded-br-md' 
-              : 'bg-surface border border-border-main text-text-primary rounded-bl-md'
-            }
-            ${isTyping ? 'min-w-[80px]' : ''}
-          `}
+          className={`rounded-2xl px-4 py-3 text-[14px] leading-relaxed whitespace-pre-wrap ${
+            isUser
+              ? 'bg-primary rounded-br-md text-white'
+              : 'bg-surface border-border-main text-text-primary rounded-bl-md border'
+          } ${isTyping ? 'min-w-20' : ''} `}
         >
-          {isTyping ? (
-            <TypingIndicator />
-          ) : (
-            formatContent(message.content)
-          )}
+          {isTyping ? <TypingIndicator /> : formatContent(message.content)}
         </div>
 
         {/* Action buttons for Expert messages */}
         {!isUser && !isTyping && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
-            className="flex items-center gap-1 mt-1.5 ml-1"
+            className="mt-1.5 ml-1 flex items-center gap-1"
           >
             <button
               onClick={handleBookmark}
-              className={`p-1.5 rounded-lg transition-colors ${
-                bookmarked 
-                  ? 'bg-primary-light text-primary' 
+              className={`rounded-lg p-1.5 transition-colors ${
+                bookmarked
+                  ? 'bg-primary-light text-primary'
                   : 'hover:bg-surface-secondary text-text-tertiary'
               }`}
               title="Сохранить"
@@ -237,14 +237,14 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             </button>
             <button
               onClick={handleCopy}
-              className="p-1.5 rounded-lg hover:bg-surface-secondary text-text-tertiary transition-colors"
+              className="hover:bg-surface-secondary text-text-tertiary rounded-lg p-1.5 transition-colors"
               title="Копировать"
             >
               {copied ? <Check size={14} className="text-status-good" /> : <Copy size={14} />}
             </button>
             <button
               onClick={handleShare}
-              className="p-1.5 rounded-lg hover:bg-surface-secondary text-text-tertiary transition-colors"
+              className="hover:bg-surface-secondary text-text-tertiary rounded-lg p-1.5 transition-colors"
               title="Поделиться"
             >
               <Share2 size={14} />

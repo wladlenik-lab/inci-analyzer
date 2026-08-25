@@ -5,41 +5,50 @@ import { MemoryRouter } from 'react-router';
 import { ChatMessage } from './ChatMessage';
 
 // Mock framer-motion
-const MotionTag: any = (tag: string) => ({ children, ...rest }: any) => React.createElement(tag, rest, children);
+const MotionTag: any =
+  (tag: string) =>
+  ({ children, ...rest }: any) =>
+    React.createElement(tag, rest, children);
 vi.mock('framer-motion', () => ({
-  motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) })
+  motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) }),
 }));
 
 // Mock clipboard & share API
 Object.assign(navigator, {
   clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
-  share: vi.fn().mockResolvedValue(undefined)
+  share: vi.fn().mockResolvedValue(undefined),
 });
 
 // Mock useAppStore
 vi.mock('../../store', () => ({
   useAppStore: () => ({
-    profile: { language: 'ru' }
-  })
+    profile: { language: 'ru' },
+  }),
 }));
 
 // Mock i18n
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({
-    t: (key: string) => key
-  })
+    t: (key: string) => key,
+  }),
 }));
 
-const userMsg = { id: '1', role: 'user' as const, content: 'Hello', createdAt: new Date().toISOString() };
-const assistantMsg = { id: '2', role: 'assistant' as const, content: 'Действие: увлажнение\nСовет: тест', createdAt: new Date().toISOString() };
+const userMsg = {
+  id: '1',
+  role: 'user' as const,
+  content: 'Hello',
+  createdAt: new Date().toISOString(),
+};
+const assistantMsg = {
+  id: '2',
+  role: 'assistant' as const,
+  content: 'Действие: увлажнение\nСовет: тест',
+  createdAt: new Date().toISOString(),
+};
 
 // Wrapper component with Router context
 const renderWithRouter = (ui: React.ReactElement) => {
-  return render(
-    <MemoryRouter>
-      {ui}
-    </MemoryRouter>
-  );
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
 };
 
 describe('ChatMessage', () => {

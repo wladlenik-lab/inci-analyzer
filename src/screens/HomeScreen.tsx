@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from "react";
-import { ArrowRight, Lightbulb, Sprout, Wheat } from "lucide-react";
-import { useAppStore } from "../store";
-import { concernsToGoals } from "../store/appStore";
-import { concernLabel, useTranslation } from "../i18n";
-import { buildDailyTips, getDaySeed } from "../utils/tipsRotation";
-import { useNavigate } from "react-router";
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, Lightbulb, Search, Sprout, Wheat } from 'lucide-react';
+import { useAppStore } from '../store';
+import { concernsToGoals } from '../store/appStore';
+import { concernLabel, useTranslation } from '../i18n';
+import { buildDailyTips, getDaySeed } from '../utils/tipsRotation';
+import { useNavigate } from 'react-router';
 
 export function HomeScreen() {
   const { selectCategory, selectSubcategory, profile } = useAppStore();
@@ -13,7 +13,7 @@ export function HomeScreen() {
   const [activeTipIndex, setActiveTipIndex] = useState(0);
 
   const visibleTips = useMemo(() => {
-    const allTips = t("tips") as string[];
+    const allTips = t('tips') as string[];
     if (!Array.isArray(allTips) || allTips.length === 0) return [];
 
     // Contextual pools from the profile: care goals + skin type.
@@ -31,36 +31,39 @@ export function HomeScreen() {
   }, [t, profile.concerns, profile.skinType]);
 
   const personalizedNotes = useMemo(() => {
-    const notes: { type: "good" | "warning"; text: string }[] = [];
+    const notes: { type: 'good' | 'warning'; text: string }[] = [];
 
-    if (profile.skinType && profile.skinType !== "normal") {
+    if (profile.skinType && profile.skinType !== 'normal') {
       const text = t(`home.notes.${profile.skinType}`);
       if (text && text !== `home.notes.${profile.skinType}`) {
-        notes.push({ type: "good", text });
+        notes.push({ type: 'good', text });
       }
     }
 
     if ((profile.concerns?.length ?? 0) > 0) {
       notes.push({
-        type: "good",
-        text: (t("home.notes.concerns") as string).replace(
-          "{{concerns}}",
-          profile.concerns.slice(0, 3).map((c) => concernLabel(t, c)).join(", ")
+        type: 'good',
+        text: (t('home.notes.concerns') as string).replace(
+          '{{concerns}}',
+          profile.concerns
+            .slice(0, 3)
+            .map((c) => concernLabel(t, c))
+            .join(', '),
         ),
       });
     }
 
     if (profile.pregnancy) {
       notes.push({
-        type: "warning",
-        text: t("home.notes.pregnancy") as string,
+        type: 'warning',
+        text: t('home.notes.pregnancy') as string,
       });
     }
 
-    if (profile.sensitivity === "high") {
+    if (profile.sensitivity === 'high') {
       notes.push({
-        type: "warning",
-        text: t("home.notes.sensitivity") as string,
+        type: 'warning',
+        text: t('home.notes.sensitivity') as string,
       });
     }
 
@@ -68,62 +71,85 @@ export function HomeScreen() {
   }, [profile.concerns, profile.pregnancy, profile.sensitivity, profile.skinType, t]);
 
   return (
-    <div className="flex-1 overflow-y-auto momentum-scroll bg-background pb-24 min-h-0">
+    <div className="momentum-scroll bg-background min-h-0 flex-1 overflow-y-auto pb-28">
       {/* Header */}
-      <div className="pt-safe pt-8 px-5 flex justify-between items-center">
+      <div className="pt-safe flex items-center justify-between px-5 pt-8">
         <div>
-          <h1 className="font-serif font-bold text-[28px] text-text-primary leading-tight">INCI Analyzer</h1>
-          <p className="font-sans text-[15px] text-text-secondary mt-0.5">{t("home.welcome")}</p>
+          <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
+            INCI Analyzer
+          </h1>
+          <p className="text-text-secondary mt-0.5 font-sans text-[15px]">{t('home.welcome')}</p>
         </div>
+        <button
+          onClick={() => navigate('/search')}
+          className="bg-surface-secondary border-border-main text-text-secondary flex h-10 w-10 items-center justify-center rounded-xl border active:opacity-70"
+          aria-label={(t('common.search') as string) || 'Поиск'}
+        >
+          <Search size={20} />
+        </button>
       </div>
 
       {/* Categories — Two big cards */}
-      <div className="mt-8 px-5 flex space-x-4">
+      <div className="mt-8 flex space-x-4 px-5">
         {/* Mint card — Face care */}
         <button
-          onClick={() => { selectCategory("face"); navigate("/subcategory"); }}
-          className="flex-1 rounded-[20px] p-4 bg-[#E8F4F0] border border-[#D8E9E0] shadow-sm flex flex-col items-start active:scale-95 transition-transform"
+          onClick={() => {
+            selectCategory('face');
+            navigate('/subcategory');
+          }}
+          className="rounded-5 bg-primary-light flex flex-1 flex-col items-start border border-[#D8E9E0] p-4 shadow-sm transition-transform active:scale-95"
         >
           <div className="mb-3">
-            <Sprout size={32} className="text-[#2A9D8F]" strokeWidth={1.5} />
+            <Sprout size={32} className="text-primary" strokeWidth={1.5} />
           </div>
-          <h2 className="font-sans font-semibold text-[17px] text-text-primary leading-tight text-left">
-            {t("home.faceCare")}
+          <h2 className="text-text-primary text-left font-sans text-[17px] leading-tight font-semibold">
+            {t('home.faceCare')}
           </h2>
-          <p className="font-sans text-[13px] text-text-secondary mt-2 leading-[1.3] text-left">
-            {t("home.faceCareSub")}
+          <p className="text-text-secondary mt-2 text-left font-sans text-[13px] leading-[1.3]">
+            {t('home.faceCareSub')}
           </p>
         </button>
 
         {/* Peach card — Hair care */}
         <button
-          onClick={() => { selectCategory("hair"); navigate("/subcategory"); }}
-          className="flex-1 rounded-[20px] p-4 bg-[#FDF6E3] border border-[#F7E8C7] shadow-sm flex flex-col items-start active:scale-95 transition-transform"
+          onClick={() => {
+            selectCategory('hair');
+            navigate('/subcategory');
+          }}
+          className="rounded-5 bg-surface-peach flex flex-1 flex-col items-start border border-[#F7E8C7] p-4 shadow-sm transition-transform active:scale-95"
         >
           <div className="mb-3">
             <Wheat size={32} className="text-[#E6A723]" strokeWidth={1.5} />
           </div>
-          <h2 className="font-sans font-semibold text-[17px] text-text-primary leading-tight text-left">
-            {t("home.hairCare")}
+          <h2 className="text-text-primary text-left font-sans text-[17px] leading-tight font-semibold">
+            {t('home.hairCare')}
           </h2>
-          <p className="font-sans text-[13px] text-text-secondary mt-2 leading-[1.3] text-left">
-            {t("home.hairCareSub")}
+          <p className="text-text-secondary mt-2 text-left font-sans text-[13px] leading-[1.3]">
+            {t('home.hairCareSub')}
           </p>
         </button>
       </div>
 
       {/* Quick Start */}
       <div className="mt-10">
-        <h3 className="font-sans font-semibold text-[13px] text-text-tertiary tracking-[1px] uppercase px-5 pb-3">{t("home.quickStart")}</h3>
+        <h3 className="text-text-tertiary px-5 pb-3 font-sans text-[13px] font-semibold tracking-[1px] uppercase">
+          {t('home.quickStart')}
+        </h3>
         <div className="px-5">
           <button
             onClick={() => {
-              selectSubcategory({ id: "universal", title: t("home.universalAnalysis") as string, description: "", icon: "", type: "face" });
-              navigate("/input");
+              selectSubcategory({
+                id: 'universal',
+                title: t('home.universalAnalysis') as string,
+                description: '',
+                icon: '',
+                type: 'face',
+              });
+              navigate('/input');
             }}
-            className="w-full h-[56px] bg-[#2A9D8F] text-white rounded-2xl px-5 flex items-center justify-between shadow-sm active:scale-95 transition-transform"
+            className="bg-primary flex h-14 w-full items-center justify-between rounded-2xl px-5 text-white shadow-sm transition-transform active:scale-95"
           >
-            <span className="font-sans font-medium text-[16px]">{t("home.universalAnalysis")}</span>
+            <span className="font-sans text-[16px] font-medium">{t('home.universalAnalysis')}</span>
             <ArrowRight size={20} className="text-white" />
           </button>
         </div>
@@ -131,20 +157,22 @@ export function HomeScreen() {
 
       {personalizedNotes.length > 0 && (
         <div className="mt-8 px-5">
-          <h3 className="font-sans font-semibold text-[13px] text-text-tertiary tracking-[1px] uppercase pb-3">
-            {t("home.personalizedTips")}
+          <h3 className="text-text-tertiary pb-3 font-sans text-[13px] font-semibold tracking-[1px] uppercase">
+            {t('home.personalizedTips')}
           </h3>
           <div className="space-y-2.5">
             {personalizedNotes.map((note, index) => (
               <article
                 key={`${note.type}-${index}`}
                 className={`rounded-2xl border p-4 ${
-                  note.type === "warning"
-                    ? "bg-status-warning-light border-status-warning-border"
-                    : "bg-status-good-light border-status-good/40"
+                  note.type === 'warning'
+                    ? 'bg-status-warning-light border-status-warning-border'
+                    : 'bg-status-good-light border-status-good/40'
                 }`}
               >
-                <p className="font-sans text-[13px] text-text-primary leading-relaxed">{note.text}</p>
+                <p className="text-text-primary font-sans text-[13px] leading-relaxed">
+                  {note.text}
+                </p>
               </article>
             ))}
           </div>
@@ -153,7 +181,9 @@ export function HomeScreen() {
 
       {/* Tip of the day */}
       <div className="mt-10">
-        <h3 className="font-sans font-semibold text-[13px] text-text-tertiary tracking-[1px] uppercase px-5 pb-3">{t("home.tipOfDay")}</h3>
+        <h3 className="text-text-tertiary px-5 pb-3 font-sans text-[13px] font-semibold tracking-[1px] uppercase">
+          {t('home.tipOfDay')}
+        </h3>
         <div className="relative">
           <div className="overflow-hidden">
             <div
@@ -161,16 +191,15 @@ export function HomeScreen() {
               style={{ transform: `translateX(-${activeTipIndex * 100}%)` }}
             >
               {visibleTips.map((tip, index) => (
-                <div
-                  key={`${index}-${tip.slice(0, 24)}`}
-                  className="w-full shrink-0 px-5"
-                >
-                  <article className="bg-white rounded-2xl p-5 flex items-start space-x-4 border border-[#E8E8E4] shadow-sm">
-                    <Lightbulb size={22} className="text-[#2A9D8F] mt-0.5 shrink-0" />
+                <div key={`${index}-${tip.slice(0, 24)}`} className="w-full shrink-0 px-5">
+                  <article className="border-border-main flex items-start space-x-4 rounded-2xl border bg-white p-5 shadow-sm">
+                    <Lightbulb size={22} className="text-primary mt-0.5 shrink-0" />
                     <div className="flex-1">
-                      <p className="font-sans text-[15px] text-text-primary leading-normal">{tip}</p>
-                      <p className="font-sans text-[11px] text-[#6E94B8] mt-3">
-                        {index === 0 ? t("home.tipToday") : t("home.tipSwipe")}
+                      <p className="text-text-primary font-sans text-[15px] leading-normal">
+                        {tip}
+                      </p>
+                      <p className="mt-3 font-sans text-[11px] text-[#6E94B8]">
+                        {index === 0 ? t('home.tipToday') : t('home.tipSwipe')}
                       </p>
                     </div>
                   </article>
@@ -199,16 +228,24 @@ export function HomeScreen() {
               }
             }}
           >
-            <div className="w-1/2 h-full" onClick={() => activeTipIndex > 0 && setActiveTipIndex(activeTipIndex - 1)} />
-            <div className="w-1/2 h-full" onClick={() => activeTipIndex < visibleTips.length - 1 && setActiveTipIndex(activeTipIndex + 1)} />
+            <div
+              className="h-full w-1/2"
+              onClick={() => activeTipIndex > 0 && setActiveTipIndex(activeTipIndex - 1)}
+            />
+            <div
+              className="h-full w-1/2"
+              onClick={() =>
+                activeTipIndex < visibleTips.length - 1 && setActiveTipIndex(activeTipIndex + 1)
+              }
+            />
           </div>
         </div>
-        <div className="px-5 mt-3 flex space-x-1.5 justify-center">
+        <div className="mt-3 flex justify-center space-x-1.5 px-5">
           {visibleTips.map((_, i) => (
             <button
               key={i}
               onClick={() => setActiveTipIndex(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${i === activeTipIndex ? "w-5 bg-[#2A9D8F]" : "w-1.5 bg-[#BFD9F0]"}`}
+              className={`h-1.5 rounded-full transition-all duration-300 ${i === activeTipIndex ? 'bg-primary w-5' : 'w-1.5 bg-[#BFD9F0]'}`}
             />
           ))}
         </div>
@@ -216,4 +253,3 @@ export function HomeScreen() {
     </div>
   );
 }
-

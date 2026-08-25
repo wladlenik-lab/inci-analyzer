@@ -27,8 +27,6 @@ const FULL_PROFILE = {
   showConflicts: true,
   theme: 'system',
   haptics: true,
-  appLockEnabled: false,
-  appLockPinHash: '',
 };
 
 /**

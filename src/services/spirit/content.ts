@@ -206,10 +206,10 @@ export function seasonalAdvice(lang: Lang, month: number, notes: string[] = []):
         '**Monthly rotation:** Aug — repair barrier (ceramides), start retinol · Sep — add AHA 2×/week · Oct — full retinol + AHA alternation, richer cream',
       ];
     }
-    const lines = [`**Seasonal tips (${season})**\n`, ...tips.map(t => `• ${t}`)];
+    const lines = [`**Seasonal tips (${season})**\n`, ...tips.map((t) => `• ${t}`)];
     if (notes.length > 0) {
       lines.push('\n**Your notes:**');
-      lines.push(...notes.map(n => `• ${n}`));
+      lines.push(...notes.map((n) => `• ${n}`));
     }
     return lines.join('\n');
   }
@@ -262,10 +262,10 @@ export function seasonalAdvice(lang: Lang, month: number, notes: string[] = []):
       '**Ротация по месяцам:** Авг — восстановление барьера (церамиды), старт ретинола · Сен — AHA 2×/нед · Окт — полная ротация ретинол + AHA, более плотный крем',
     ];
   }
-  const lines = [`**Сезонные советы (${season})**\n`, ...tips.map(t => `• ${t}`)];
+  const lines = [`**Сезонные советы (${season})**\n`, ...tips.map((t) => `• ${t}`)];
   if (notes.length > 0) {
     lines.push('\n**Ваши заметки:**');
-    lines.push(...notes.map(n => `• ${n}`));
+    lines.push(...notes.map((n) => `• ${n}`));
   }
   return lines.join('\n');
 }
@@ -425,6 +425,79 @@ const HOWTO_RU: Record<string, string[]> = {
     '',
     '💡 *Миф: масла не для жирной кожи — сквалан идентичен кожному салу, не забивает поры и подходит всем.*',
   ],
+  ectoin: [
+    '**Эктоин — как применять:**\n',
+    '🌅 Утро и/или вечер: сыворотка или крем с эктоином 0.3–2% после очищения.',
+    '🎯 Зачем: защищает клетки от стресса (УФ, смог, перепады), успокаивает, усиливает барьер — топ-актив для чувствительной и «городской» кожи.',
+    '🤝 Сочетается со всем: гиалуроновая кислота, ниацинамид, SPF. Отлично после кислот и ретиноидов как «щит».',
+    '⏱ Эффект накопительный: снижение реактивности — за 2–4 недели.',
+    '',
+    '💡 *Эктоин — осмолит из бактерий, выживающих в экстремальных условиях: он формирует защитную водную оболочку вокруг клеток кожи.*',
+  ],
+  new_retinoids: [
+    '**Ретиноиды нового поколения (ретиналь, HPR, ретинил ретиноат) — как применять:**\n',
+    '🌙 Только вечер. Старт: 2–3 раза в неделю, горошина на всё лицо, поверх увлажняющего крема («сэндвич» снижает раздражение).',
+    '⚡ Чем отличаются: ретиналь работает быстрее ретинола (1 шаг конверсии); HPR и ретинил ретиноат — мягкие эфиры с меньшим раздражением.',
+    '📈 Через 8–12 недель: плотность, тон, поры, акне. Обязателен SPF 30+ утром.',
+    '⚠️ Не сочетайте в один приём с AHA/BHA и витамином C; не используйте при беременности и ГВ.',
+    '',
+    '💡 *Раздражение в первые 2–4 недели («ретиноидный дерматит») — норма адаптации: сократите частоту, добавьте церамиды.*',
+  ],
+  tranexamic: [
+    '**Транексамовая кислота — как применять:**\n',
+    '🌅 Утро и вечер: сыворотка 2–5% курсом от 8–12 недель против пигментации и постакне-пятен.',
+    '🎯 Механизм: блокирует плазминогенный путь передачи сигнала меланоцитам — уменьшает мелазму и поствоспалительную пигментацию.',
+    '🤝 Лучшая связка: ниацинамид + NAG + SPF 50. Можно сочетать с витамином C и ретиноидами (в разные приёмы).',
+    '✅ Одна из немногих «осветляющих», безопасных при чувствительной коже и розацеа.',
+    '',
+    '💡 *Без ежедневного SPF 50 любой осветляющий актив, включая транексамовую кислоту, теряет смысл.*',
+  ],
+  pha: [
+    '**PHA-кислоты (глюконолактон, лактобионовая, мальтобионовая) — как применять:**\n',
+    '🌙 2–4 вечера в неделю: тонер или сыворотка с PHA 4–10% вместо агрессивных AHA.',
+    '🎯 Зачем: крупная молекула не проникает глубоко — мягкое обновление без жжения; заодно увлажняют (работают как гумектанты).',
+    '👍 Для кого: чувствительная кожа, розацеа, атопия, беременность (после консультации), первый опыт кислот.',
+    '🤝 Сочетаются с ниацинамидом, пептидами, церамидами; не требуют длительной адаптации.',
+    '',
+    '💡 *PHA — «кислоты для тех, кому нельзя кислоты»: отшелушивают, но не провоцируют реактивность.*',
+  ],
+  urea: [
+    '**Мочевина (urea) — как применять:**\n',
+    '💧 До 10% — увлажнитель и компонент NMF: сыворотки/кремы для сухой и обезвоженной кожи лица.',
+    '🦶 10–20% — кератолитик: смягчает огрубевшую кожу стоп и локтей; 20%+ — только по назначению.',
+    ' Зачем: притягивает воду, восстанавливает NMF, в низких дозах успокаивает зуд (экзема, ксероз).',
+    '🤝 Отлично с церамидами и глицерином. На повреждённую кожу высокие проценты могут жечь.',
+    '',
+    '💡 *Мочевина — один из самых изученных увлажнителей: в коже она часть натурального увлажняющего фактора.*',
+  ],
+  brightening: [
+    '**Осветляющие активы (арбутин, коевая кислота, тиамидол, 4-бутилрезорцинол) — как применять:**\n',
+    '🌅 Утро: осветляющая сыворотка + SPF 50 каждый день, без пропусков.',
+    '🎯 Иерархия силы: тиамидол и 4-бутилрезорцинол > арбутин/коевая > ниацинамид (транспорт меланина).',
+    '🤝 Связки: арбутин + ниацинамид; транексамовая + витамин C. Не смешивайте 2–3 сильных ингибитора тирозиназы в один приём.',
+    '⏱ Первые результаты — 8–12 недель; пигментация возвращается без SPF.',
+    '⚠️ Коевая кислота в ЕС ограничена 1%; при беременности предпочитайте азелаиновую кислоту и ниацинамид.',
+    '',
+    '💡 *Пигментация «живёт» в нескольких слоях кожи — поэтому осветление всегда курсовое и медленное.*',
+  ],
+  prebiotics: [
+    '**Пре- и постбиотики (инулин, ферменты, лизаты) — как применять:**\n',
+    '💧 Ежедневно, утро и/или вечер: тонер или сыворотка с инулином/альфа-глюкан олигосахаридом, лизатами (bifida, lactococcus) и ферментами.',
+    '🎯 Зачем: «кормят» полезную микрофлору и дают готовые метаболиты — барьер стабильнее, реактивность ниже.',
+    '👍 Для кого: чувствительная, городская, пост-антибиотик кожа; после кислот и ретиноидов.',
+    '🤝 Сочетаются со всем; особенно хороши с церамидами и эктоином.',
+    '',
+    '💡 *Микробиом — «невидимый орган» кожи: его баланс напрямую связан с акне, розацеа и чувствительностью.*',
+  ],
+  ferulic: [
+    '**Феруловая кислота — как применять:**\n',
+    '🌅 Утро: в паре с витамином C и E (классика CE Ferulic) — удваивает фотозащиту антиоксидантов.',
+    '🎯 Зачем: стабилизирует аскорбиновую кислоту и сама мощный антиоксидант из отрубей/риса.',
+    '🤝 Сочетания: витамин C + E + феруловая; ресвератрол + феруловая для вечернего антиоксидантного ухода.',
+    '⚠️ Чистый витамин C в таких формулах кислый (pH ~2.5) — при чувствительной коже выбирайте мягкие дериваты C + феруловая.',
+    '',
+    '💡 *Исследования: связка C+E+феруловая повышает фотозащиту кожи до ~8x против УФ-повреждений.*',
+  ],
 };
 
 const HOWTO_EN: Record<string, string[]> = {
@@ -576,6 +649,79 @@ const HOWTO_EN: Record<string, string[]> = {
     '',
     '💡 *Myth: oils aren’t for oily skin — squalane mimics natural sebum, doesn’t clog pores, suits everyone.*',
   ],
+  ectoin: [
+    '**Ectoin — how to use:**\n',
+    '🌅 Morning and/or evening: a 0.3–2% ectoin serum or cream after cleansing.',
+    '🎯 Why: shields cells from stress (UV, pollution, temperature), soothes, reinforces the barrier — a top active for sensitive, “urban” skin.',
+    '🤝 Pairs with everything: hyaluronic acid, niacinamide, SPF. Great as a “shield” after acids and retinoids.',
+    '⏱ Cumulative effect: reduced reactivity within 2–4 weeks.',
+    '',
+    '💡 *Ectoin is an osmolyte from extremophile bacteria: it forms a protective water shell around skin cells.*',
+  ],
+  new_retinoids: [
+    '**New-generation retinoids (retinal, HPR, retinyl retinoate) — how to use:**\n',
+    '🌙 Evening only. Start 2–3x/week, pea-sized for the whole face, over moisturizer (the “sandwich” reduces irritation).',
+    '⚡ Differences: retinal works faster than retinol (one conversion step); HPR and retinyl retinoate are milder esters with less irritation.',
+    '📈 In 8–12 weeks: density, tone, pores, acne. SPF 30+ in the morning is mandatory.',
+    '⚠️ Do not layer with AHA/BHA or vitamin C in the same application; avoid during pregnancy and nursing.',
+    '',
+    '💡 *Irritation in the first 2–4 weeks (“retinoid dermatitis”) is normal adaptation: reduce frequency, add ceramides.*',
+  ],
+  tranexamic: [
+    '**Tranexamic acid — how to use:**\n',
+    '🌅 Morning and evening: a 2–5% serum in courses of 8–12 weeks for pigmentation and post-acne marks.',
+    '🎯 Mechanism: blocks the plasminogen signaling pathway to melanocytes — reduces melasma and post-inflammatory pigmentation.',
+    '🤝 Best pairing: niacinamide + NAG + SPF 50. Can be combined with vitamin C and retinoids (separate applications).',
+    '✅ One of the few brighteners safe for sensitive skin and rosacea.',
+    '',
+    '💡 *Without daily SPF 50 any brightening active, including tranexamic acid, is pointless.*',
+  ],
+  pha: [
+    '**PHA acids (gluconolactone, lactobionic, maltobionic) — how to use:**\n',
+    '🌙 2–4 evenings a week: a 4–10% PHA toner or serum instead of aggressive AHAs.',
+    '🎯 Why: the large molecule doesn’t penetrate deeply — gentle renewal without stinging, plus hydration (they act as humectants).',
+    '👍 For whom: sensitive skin, rosacea, atopy, pregnancy (after consultation), first acid experience.',
+    '🤝 Pair with niacinamide, peptides, ceramides; no long adaptation needed.',
+    '',
+    '💡 *PHAs are “acids for those who can’t use acids”: they exfoliate without provoking reactivity.*',
+  ],
+  urea: [
+    '**Urea — how to use:**\n',
+    '💧 Up to 10% — humectant and NMF component: serums/creams for dry, dehydrated facial skin.',
+    '🦶 10–20% — keratolytic: softens rough feet and elbows; 20%+ only as directed.',
+    '🎯 Why: draws in water, restores NMF, at low doses calms itch (eczema, xerosis).',
+    '🤝 Great with ceramides and glycerin. High percentages may sting on damaged skin.',
+    '',
+    '💡 *Urea is one of the most studied moisturizers: in skin it is part of the natural moisturizing factor.*',
+  ],
+  brightening: [
+    '**Brightening actives (arbutin, kojic acid, thiamidol, 4-butylresorcinol) — how to use:**\n',
+    '🌅 Morning: brightening serum + SPF 50 every day, no skips.',
+    '🎯 Strength hierarchy: thiamidol and 4-butylresorcinol > arbutin/kojic > niacinamide (melanin transfer).',
+    '🤝 Pairings: arbutin + niacinamide; tranexamic + vitamin C. Don’t stack 2–3 strong tyrosinase inhibitors in one application.',
+    '⏱ First results in 8–12 weeks; pigmentation returns without SPF.',
+    '⚠️ Kojic acid is limited to 1% in the EU; in pregnancy prefer azelaic acid and niacinamide.',
+    '',
+    '💡 *Pigmentation “lives” in several skin layers — that’s why brightening is always a slow, course-based process.*',
+  ],
+  prebiotics: [
+    '**Pre- and postbiotics (inulin, ferments, lysates) — how to use:**\n',
+    '💧 Daily, morning and/or evening: a toner or serum with inulin/alpha-glucan oligosaccharide, lysates (bifida, lactococcus) and ferments.',
+    '🎯 Why: they “feed” beneficial flora and deliver ready metabolites — a more stable barrier and lower reactivity.',
+    '👍 For whom: sensitive, urban, post-antibiotic skin; after acids and retinoids.',
+    '🤝 Pair with anything; especially good with ceramides and ectoin.',
+    '',
+    '💡 *The microbiome is the skin’s “invisible organ”: its balance is directly linked to acne, rosacea and sensitivity.*',
+  ],
+  ferulic: [
+    '**Ferulic acid — how to use:**\n',
+    '🌅 Morning: paired with vitamins C and E (the CE Ferulic classic) — doubles antioxidant photoprotection.',
+    '🎯 Why: stabilizes ascorbic acid and is itself a potent antioxidant from bran/rice.',
+    '🤝 Pairings: vitamin C + E + ferulic; resveratrol + ferulic for evening antioxidant care.',
+    '⚠️ Pure vitamin C in such formulas is acidic (pH ~2.5) — for sensitive skin choose gentle C derivatives + ferulic.',
+    '',
+    '💡 *Studies: the C+E+ferulic combo boosts skin photoprotection up to ~8x against UV damage.*',
+  ],
 };
 
 export function howToGuide(lang: Lang, guideId: string): string | null {
@@ -586,14 +732,23 @@ export function howToGuide(lang: Lang, guideId: string): string | null {
 
 // ─── Routine building (goal-oriented step plans) ─────────────────────────────────
 
-export type RoutineGoal = 'hydration' | 'anti_age' | 'sensitive_acne' | 'acne' | 'brightening' | 'generic';
+export type RoutineGoal =
+  | 'hydration'
+  | 'anti_age'
+  | 'sensitive_acne'
+  | 'acne'
+  | 'brightening'
+  | 'generic';
 
 export function detectRoutineGoal(q: string): RoutineGoal {
   if (/увлажн|гидрат|moistur|hydrat|сухост|обезвож|dehydrat/i.test(q)) return 'hydration';
-  if (/анти-?эйдж|анти-?возраст|омолож|морщин|anti-?ag|wrinkl|старен|antiage/i.test(q)) return 'anti_age';
-  if (/чувствител.*акне|акне.*чувствител|sensitive.*acne|acne.*sensitive/i.test(q)) return 'sensitive_acne';
+  if (/анти-?эйдж|анти-?возраст|омолож|морщин|anti-?ag|wrinkl|старен|antiage/i.test(q))
+    return 'anti_age';
+  if (/чувствител.*акне|акне.*чувствител|sensitive.*acne|acne.*sensitive/i.test(q))
+    return 'sensitive_acne';
   if (/акне|acne|прыщ|высыпан|breakout/i.test(q)) return 'acne';
-  if (/осветл|сиян|brighten|тон|pigment|пигмент|dark.?spot|тускл|glow|ровный/i.test(q)) return 'brightening';
+  if (/осветл|сиян|brighten|тон|pigment|пигмент|dark.?spot|тускл|glow|ровный/i.test(q))
+    return 'brightening';
   return 'generic';
 }
 
@@ -800,6 +955,199 @@ export function routineGuide(lang: Lang, goal: RoutineGoal): string {
   return map[goal].join('\n');
 }
 
+// ─── Personal routine advice (profile-driven, шаг «персональный подбор») ────
+
+export interface RoutineProfile {
+  skinType?: string;
+  concerns?: string[];
+  isPregnant?: boolean;
+  isSensitive?: boolean;
+}
+
+export const SKIN_TYPE_LABELS: Record<Lang, Record<string, string>> = {
+  ru: {
+    oily: 'жирная',
+    dry: 'сухая',
+    sensitive: 'чувствительная',
+    combination: 'комбинированная',
+    normal: 'нормальная',
+  },
+  en: {
+    oily: 'oily',
+    dry: 'dry',
+    sensitive: 'sensitive',
+    combination: 'combination',
+    normal: 'normal',
+  },
+};
+
+export const CONCERN_LABELS: Record<Lang, Record<string, string>> = {
+  ru: {
+    hydration: 'увлажнение',
+    acne: 'акне',
+    postacne: 'постакне',
+    anti_aging: 'анти-эйдж',
+    aging: 'анти-эйдж',
+    brightening: 'сияние и ровный тон',
+    dullness: 'тусклый тон',
+    pigmentation: 'пигментация',
+    sensitivity: 'чувствительность',
+    redness: 'покраснения',
+    rosacea: 'розацеа',
+    couperose: 'купероз',
+    wrinkles: 'морщины',
+    pores: 'расширенные поры',
+    blackheads: 'чёрные точки',
+    oiliness: 'жирность',
+    dryness: 'сухость',
+    atopic: 'атопичная кожа',
+    perioral: 'периоральный дерматит',
+    dark_circles: 'тёмные круги',
+    puffiness: 'отёчность',
+  },
+  en: {
+    hydration: 'hydration',
+    acne: 'acne',
+    postacne: 'post-acne marks',
+    anti_aging: 'anti-aging',
+    aging: 'anti-aging',
+    brightening: 'brightening & even tone',
+    dullness: 'dullness',
+    pigmentation: 'pigmentation',
+    sensitivity: 'sensitivity',
+    redness: 'redness',
+    rosacea: 'rosacea',
+    couperose: 'couperose',
+    wrinkles: 'wrinkles',
+    pores: 'enlarged pores',
+    blackheads: 'blackheads',
+    oiliness: 'oiliness',
+    dryness: 'dryness',
+    atopic: 'atopic skin',
+    perioral: 'perioral dermatitis',
+    dark_circles: 'dark circles',
+    puffiness: 'puffiness',
+  },
+};
+
+/** Рекомендации по типу кожи: что + почему + с чем сочетать. */
+const PERSONAL_RECS_RU: Record<string, string[]> = {
+  oily: [
+    '• **Ниацинамид 4–5%** — регулирует себум, сужает поры, выравнивает тон. *Почему:* доказанное снижение жирности за 4–8 недель. 💡 Сочетайте с цинком PCA и гиалуроновой кислотой; не наслаивайте с высококонцентрированными кислотами в один прием.',
+    '• **BHA (салициловая кислота 0.5–2%)** — жирорастворимая, проникает в поры и растворяет сальные пробки. 💡 2–3 вечера в неделю, сверху лёгкий гель-крем, утром обязательно SPF.',
+    '• **Лёгкое увлажнение гель-текстуры** (глицерин + гиалуроновая кислота). *Почему:* жирная кожа часто обезвожена, плотные кремы лишь добавляют блеск. 💡 Наносите на влажную кожу.',
+  ],
+  dry: [
+    '• **Церамиды + холестерол** — восстанавливают липидный барьер и «запечатывают» влагу. *Почему:* сухой коже не хватает собственных липидов. 💡 Наносите после увлажняющей сыворотки, отличное сочетание со скваланом.',
+    '• **Сыворотка с гиалуроновой кислотой и глицерином на влажную кожу** — притягивает воду в роговой слой. 💡 Обязательно «закрывайте» кремом — иначе в сухом воздухе она может тянуть влагу из кожи.',
+    '• **Сквалан или некомедогенные масла** — питание и мягкость без забитых пор. 💡 Финальный шаг вечерней рутины.',
+  ],
+  combination: [
+    '• **Ниацинамид 4–5%** — балансирует Т-зону и не пересушивает щёки. 💡 Отлично сочетается с гиалуроновой кислотой и цинком.',
+    '• **Зонирование ухода**: Т-зоне — лёгкий гель, щекам — более плотный крем. *Почему:* разным участкам нужна разная липидная нагрузка. 💡 Мульти-маскинг 1–2 раза в неделю усиливает эффект.',
+    '• **Мягкое очищение без SLS** — агрессивные ПАВы усиливают блеск Т-зоны, «смывая» защиту. 💡 Утром достаточно умывания водой или очень мягким гелем.',
+  ],
+  sensitive: [
+    '• **Центелла азиатская / мадекассосид** — успокаивают, снижают покраснение, ускоряют восстановление. 💡 Сочетаются с пантенолом и церамидами.',
+    '• **Пантенол + аллантоин** — проверенный успокаивающий дуэт для реактивной кожи. 💡 Ищите их в несмываемом уходе после очищения.',
+    '• **Минимализм в формулах**: избегайте отдушек, эфирных масел и Alcohol Denat в начале состава. 💡 Любой новый актив вводите по одному и с патч-тестом на предплечье.',
+  ],
+  normal: [
+    '• **Антиоксиданты (витамин C, токоферол)** утром — защита от фотостарения и ровный тон. 💡 Витамин C усиливает работу SPF.',
+    '• **Базовое увлажнение + SPF 30+** — лучшая анти-эйдж стратегия при нормальной коже. 💡 Гиалуроновая кислота на влажную кожу + крем с церамидами.',
+    '• **1–2 актива под цели** (ретинол вечером, кислоты 1–2 раза в неделю), чтобы не перегружать кожу. 💡 Вводите постепенно, по одному.',
+  ],
+};
+
+const PERSONAL_RECS_EN: Record<string, string[]> = {
+  oily: [
+    '• **Niacinamide 4–5%** — regulates sebum, refines pores, evens tone. *Why:* proven oil-reduction over 4–8 weeks. 💡 Pair with zinc PCA and hyaluronic acid; avoid layering with high-strength acids at once.',
+    '• **BHA (salicylic acid 0.5–2%)** — oil-soluble, gets inside pores and clears congestion. 💡 2–3 evenings a week, light gel cream on top, SPF in the morning.',
+    '• **Lightweight gel hydration** (glycerin + hyaluronic acid). *Why:* oily skin is often dehydrated; heavy creams only add shine. 💡 Apply to damp skin.',
+  ],
+  dry: [
+    '• **Ceramides + cholesterol** — rebuild the lipid barrier and lock in moisture. *Why:* dry skin lacks its own lipids. 💡 Apply after a hydrating serum; pairs beautifully with squalane.',
+    '• **Hyaluronic acid + glycerin serum on damp skin** — draws water into the surface layers. 💡 Always seal with a cream — in dry air it can otherwise pull moisture out.',
+    '• **Squalane or non-comedogenic oils** — nourishment without clogged pores. 💡 Final step of the evening routine.',
+  ],
+  combination: [
+    '• **Niacinamide 4–5%** — balances the T-zone without overdrying cheeks. 💡 Pairs well with hyaluronic acid and zinc.',
+    '• **Zone your skincare**: light gel on the T-zone, richer cream on cheeks. *Why:* different zones need different lipid load. 💡 Multi-masking 1–2 times a week boosts the effect.',
+    '• **Gentle SLS-free cleansing** — harsh surfactants make the T-zone shinier by stripping protection. 💡 In the morning, water or a very mild gel is enough.',
+  ],
+  sensitive: [
+    '• **Centella asiatica / madecassoside** — soothe, reduce redness, speed up recovery. 💡 Pair with panthenol and ceramides.',
+    '• **Panthenol + allantoin** — a proven soothing duo for reactive skin. 💡 Look for them in leave-on care after cleansing.',
+    '• **Minimalist formulas**: avoid fragrance, essential oils and Alcohol Denat high in the list. 💡 Introduce any new active one at a time with a patch test.',
+  ],
+  normal: [
+    '• **Antioxidants (vitamin C, tocopherol)** in the morning — photodamage protection and even tone. 💡 Vitamin C boosts your SPF.',
+    '• **Basic hydration + SPF 30+** — the best anti-aging strategy for normal skin. 💡 Hyaluronic acid on damp skin + ceramide cream.',
+    '• **1–2 actives toward your goals** (retinol in the evening, acids 1–2 times a week) to avoid overload. 💡 Introduce gradually, one at a time.',
+  ],
+};
+
+/** Добавки под цели профиля и особые состояния. */
+const CONCERN_ADDONS_RU: Record<string, string> = {
+  hydration:
+    '• **К цели «увлажнение»:** гиалуроновая кислота + глицерин на влажную кожу и крем-«запечатывание» сверху — классическая рабочая связка.',
+  acne: '• **К цели «акне»:** цинк (PCA или глюконат) и азелаиновая кислота мягко работают с высыпаниями; ретиноиды — только после консультации.',
+  anti_aging:
+    '• **К цели «анти-эйдж»:** ретинол вечером, начиная с 0.1–0.3% 2 раза в неделю, + пептиды как поддержка. Обязателен утренний SPF.',
+  brightening:
+    '• **К цели «сияние»:** витамин C утром и ниацинамид в связке выравнивают тон; без SPF осветляющие активы теряют смысл.',
+  pigmentation:
+    '• **К цели «пигментация»:** азелаиновая кислота или альфа-арбутин точечно + SPF 50 каждый день.',
+};
+
+const CONCERN_ADDONS_EN: Record<string, string> = {
+  hydration:
+    '• **For your hydration goal:** hyaluronic acid + glycerin on damp skin, sealed with a cream — a classic working combo.',
+  acne: '• **For your acne goal:** zinc (PCA or gluconate) and azelaic acid gently address breakouts; retinoids only after consultation.',
+  anti_aging:
+    '• **For your anti-aging goal:** retinol in the evening, starting at 0.1–0.3% twice a week, + peptides as support. Morning SPF is mandatory.',
+  brightening:
+    '• **For your brightening goal:** vitamin C in the morning paired with niacinamide evens the tone; without SPF, brightening actives are wasted.',
+  pigmentation:
+    '• **For your pigmentation goal:** azelaic acid or alpha-arbutin as spot treatment + SPF 50 daily.',
+};
+
+const PREGNANCY_NOTE_RU =
+  '⚠️ **Режим беременности включён:** исключаем ретинол и высокие концентрации салициловой кислоты. Безопасные замены: бакучиол, азелаиновая кислота, ниацинамид, витамин C.';
+const PREGNANCY_NOTE_EN =
+  '⚠️ **Pregnancy mode is on:** we exclude retinol and high concentrations of salicylic acid. Safe swaps: bakuchiol, azelaic acid, niacinamide, vitamin C.';
+
+const SENSITIVITY_NOTE_RU =
+  '💬 Так как у вас **повышенная чувствительность**, вводите любой новый актив по одному, с патч-тестом, и следите за реакцией 3–5 дней.';
+const SENSITIVITY_NOTE_EN =
+  '💬 Since your **sensitivity is high**, introduce any new active one at a time with a patch test, and watch the reaction for 3–5 days.';
+
+/**
+ * Персональный блок рекомендаций: тип кожи + цели + особые состояния.
+ * Разнообразный ответ с пояснениями «почему» и «с чем сочетать».
+ */
+export function personalRoutineAdvice(
+  lang: Lang,
+  profile: RoutineProfile,
+  recsTitle: string,
+): string {
+  const recs = lang === 'en' ? PERSONAL_RECS_EN : PERSONAL_RECS_RU;
+  const addons = lang === 'en' ? CONCERN_ADDONS_EN : CONCERN_ADDONS_RU;
+  const lines: string[] = [recsTitle];
+
+  const skinRecs = recs[profile.skinType ?? ''] ?? recs.normal;
+  lines.push(...skinRecs);
+
+  for (const c of profile.concerns ?? []) {
+    if (addons[c]) lines.push(addons[c]);
+  }
+
+  if (profile.isPregnant) lines.push(lang === 'en' ? PREGNANCY_NOTE_EN : PREGNANCY_NOTE_RU);
+  if (profile.isSensitive) lines.push(lang === 'en' ? SENSITIVITY_NOTE_EN : SENSITIVITY_NOTE_RU);
+
+  return lines.join('\n');
+}
+
 // ─── Ingredient-vs-ingredient explainers (curated comparisons) ─────────────────
 
 const COMPARE_RU: Record<string, string[]> = {
@@ -822,6 +1170,46 @@ const COMPARE_RU: Record<string, string[]> = {
     '• Чувствительная/реактивная кожа или первый опыт кислот → миндальная',
     '',
     '💡 *Не используйте обе одновременно. SPF 30+ утром обязателен с любой кислотой.*',
+  ],
+  'retinol|bakuchiol': [
+    '**Ретинол vs бакучиол:**\n',
+    '🧪 Ретинол — золотой стандарт: коллаген, акне, поры, но раздражение и фоточувствительность.',
+    '🌿 Бакучиол — растительный «дублёр» по тем же клиническим конечным точкам (исследование 2019: 0.5% бакучиола ≈ 0.5% ретинола за 12 недель), но мягче и стабилен днём.',
+    '🎯 Выбор:',
+    '• Максимальная доказательная база и акне → ретинол',
+    '• Чувствительная кожа, беременность/ГВ, дневное применение → бакучиол',
+    '',
+    '💡 *Бакучиол не связывается с ретиноидными рецепторами напрямую, но включает те же гены-мишени — отсюда схожий эффект.*',
+  ],
+  'retinol|retinal': [
+    '**Ретинол vs ретиналь:**\n',
+    '🧬 Путь в коже: ретинол → ретиналь → ретиноевая кислота. Ретиналю нужен один шаг, ретинолу — два.',
+    '⚡ Поэтому ретиналь работает быстрее и при меньших концентрациях, с меньшим «периодом адаптации».',
+    '🎯 Выбор:',
+    '• Бюджетно и максимально изучено → ретинол',
+    '• Быстрее результат и меньше раздражения → ретиналь',
+    '',
+    '💡 *Оба — только вечером, оба требуют SPF 30+ утром и запрещены при беременности.*',
+  ],
+  'hyaluronic|polyglutamic': [
+    '**Гиалуроновая vs полиглутаминовая кислота:**\n',
+    '💧 Гиалуроновая (HA) — классический гумектант: притягивает воду в роговой слой, разные веса молекул — разная глубина.',
+    '🧴 Полиглутаминовая (PGA) — образует эластичную плёнку на поверхности и удерживает влагу дольше; по данным in vitro, удерживает в 4–5 раз больше воды, чем HA.',
+    '🎯 Выбор:',
+    '• Лёгкое послойное увлажнение → HA',
+    '• «Запечатать» влагу и разгладить текстуру → PGA',
+    '',
+    '💡 *Лучший ход — использовать обе: HA тянет воду, PGA не даёт ей испариться.*',
+  ],
+  'glycolic|lactic': [
+    '**Гликолевая vs молочная кислота:**\n',
+    '⚡ Гликолевая — самая мелкая AHA: глубже проникает, сильнее стимулирует обновление и коллаген; выше риск жжения.',
+    '💧 Молочная — крупнее и мягче + бонус-гумектант: отшелушивает деликатнее, подходит сухой и чувствительной коже.',
+    '🎯 Выбор:',
+    '• Плотная кожа, тусклость, анти-эйдж → гликолевая 5–10%',
+    '• Сухая/чувствительная, первый опыт → молочная 5–10%',
+    '',
+    '💡 *Любая AHA повышает фоточувствительность: SPF 30+ обязателен ещё неделю после отмены.*',
   ],
 };
 
@@ -846,11 +1234,51 @@ const COMPARE_EN: Record<string, string[]> = {
     '',
     '💡 *Do not use both at once. SPF 30+ every morning is mandatory with any acid.*',
   ],
+  'retinol|bakuchiol': [
+    '**Retinol vs bakuchiol:**\n',
+    '🧪 Retinol — the gold standard: collagen, acne, pores, but irritation and photosensitivity.',
+    '🌿 Bakuchiol — a plant “stand-in” with the same clinical endpoints (2019 study: 0.5% bakuchiol ≈ 0.5% retinol over 12 weeks), yet milder and daytime-stable.',
+    '🎯 Choice:',
+    '• Maximal evidence base and acne → retinol',
+    '• Sensitive skin, pregnancy/nursing, daytime use → bakuchiol',
+    '',
+    '💡 *Bakuchiol doesn’t bind retinoid receptors directly but switches on the same target genes — hence the similar effect.*',
+  ],
+  'retinol|retinal': [
+    '**Retinol vs retinal:**\n',
+    '🧬 Skin pathway: retinol → retinal → retinoic acid. Retinal needs one step, retinol two.',
+    '⚡ So retinal works faster at lower concentrations, with a shorter “adaptation period”.',
+    '🎯 Choice:',
+    '• Budget-friendly and most studied → retinol',
+    '• Faster results and less irritation → retinal',
+    '',
+    '💡 *Both are evening-only, both require SPF 30+ in the morning, both are forbidden in pregnancy.*',
+  ],
+  'hyaluronic|polyglutamic': [
+    '**Hyaluronic vs polyglutamic acid:**\n',
+    '💧 Hyaluronic (HA) — the classic humectant: draws water into the stratum corneum; different molecular weights reach different depths.',
+    '🧴 Polyglutamic (PGA) — forms an elastic surface film and holds moisture longer; in vitro it binds 4–5x more water than HA.',
+    '🎯 Choice:',
+    '• Light layered hydration → HA',
+    '• “Sealing” moisture and smoothing texture → PGA',
+    '',
+    '💡 *Best move — use both: HA pulls water in, PGA stops it from evaporating.*',
+  ],
+  'glycolic|lactic': [
+    '**Glycolic vs lactic acid:**\n',
+    '⚡ Glycolic — the smallest AHA: penetrates deeper, drives renewal and collagen harder; higher stinging risk.',
+    '💧 Lactic — larger and milder, plus a humectant bonus: exfoliates gently, suits dry and sensitive skin.',
+    '🎯 Choice:',
+    '• Thick skin, dullness, anti-aging → glycolic 5–10%',
+    '• Dry/sensitive, first experience → lactic 5–10%',
+    '',
+    '💡 *Any AHA raises photosensitivity: SPF 30+ is mandatory for a week after stopping.*',
+  ],
 };
 
 export function compareGuide(lang: Lang, a: string, b: string): string | null {
   const map = lang === 'en' ? COMPARE_EN : COMPARE_RU;
-  const key = Object.keys(map).find(k => {
+  const key = Object.keys(map).find((k) => {
     const [x, y] = k.split('|');
     return (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x));
   });
@@ -860,23 +1288,47 @@ export function compareGuide(lang: Lang, a: string, b: string): string | null {
 // ─── General skincare topics ─────────────────────────────────────────────────────
 
 export type Topic =
-  | 'pregnancy' | 'spf' | 'acne' | 'oily' | 'sensitive'
-  | 'moisturization' | 'hyperpigmentation' | 'aging' | 'default';
+  | 'pregnancy'
+  | 'spf'
+  | 'acne'
+  | 'oily'
+  | 'sensitive'
+  | 'moisturization'
+  | 'hyperpigmentation'
+  | 'aging'
+  | 'default';
 
 export function detectTopic(q: string, concerns: string[]): Topic {
   if (/беремен|pregnan|лактац|кормл|\bгв\b|breastfeed/i.test(q)) return 'pregnancy';
-  if (/spf|солнц|\bsun\b|sunscreen|загар/i.test(q) || concerns.includes('photodamage')) return 'spf';
+  if (/spf|солнц|\bsun\b|sunscreen|загар/i.test(q) || concerns.includes('photodamage'))
+    return 'spf';
   if (/акне|acne|прыщ|breakout|высыпан/i.test(q) || concerns.includes('acne')) return 'acne';
   if (/жирн|себум|sebum|oily|блеск|лоснит/i.test(q) || concerns.includes('oily')) return 'oily';
-  if (/чувствительн|раздраж|покрасн|sensitive|redness|купероз|розацеа/i.test(q) ||
-      concerns.includes('sensitive') || concerns.includes('redness') ||
-      concerns.includes('rosacea') || concerns.includes('couperose')) return 'sensitive';
-  if (/увлажн|moistur|сух|\bdry\b|dehydrat|шелуш|стянут/i.test(q) ||
-      concerns.includes('dry') || concerns.includes('dehydrated')) return 'moisturization';
-  if (/пигмент|пятн|\bтон\b|осветл|brighten|pigment|dark spot/i.test(q) ||
-      concerns.includes('hyperpigmentation')) return 'hyperpigmentation';
-  if (/морщин|wrinkl|старен|\baging\b|омолож|возрастн|анти-?эйдж|anti-?age/i.test(q) ||
-      concerns.includes('aging') || concerns.includes('wrinkles')) return 'aging';
+  if (
+    /чувствительн|раздраж|покрасн|sensitive|redness|купероз|розацеа/i.test(q) ||
+    concerns.includes('sensitive') ||
+    concerns.includes('redness') ||
+    concerns.includes('rosacea') ||
+    concerns.includes('couperose')
+  )
+    return 'sensitive';
+  if (
+    /увлажн|moistur|сух|\bdry\b|dehydrat|шелуш|стянут/i.test(q) ||
+    concerns.includes('dry') ||
+    concerns.includes('dehydrated')
+  )
+    return 'moisturization';
+  if (
+    /пигмент|пятн|\bтон\b|осветл|brighten|pigment|dark spot/i.test(q) ||
+    concerns.includes('hyperpigmentation')
+  )
+    return 'hyperpigmentation';
+  if (
+    /морщин|wrinkl|старен|\baging\b|омолож|возрастн|анти-?эйдж|anti-?age/i.test(q) ||
+    concerns.includes('aging') ||
+    concerns.includes('wrinkles')
+  )
+    return 'aging';
   return 'default';
 }
 
@@ -1015,11 +1467,30 @@ const TOPICS_RU: Record<Topic, string[]> = {
     '💡 *Бакучиол — растительная альтернатива ретинолу, если кожа слишком чувствительна. Витамин C + E + феруловая кислота — самая доказанная антиоксидантная комбинация.*',
   ],
   default: [
-    '**Общие рекомендации по уходу за кожей:**\n',
-    '• Очищение → тонер → сыворотка → увлажнение → SPF (утро)',
-    '• Очищение → тонер → активы → увлажнение (вечер)',
+    '**Основы ухода за кожей для начинающих**\n',
+    'Уход за кожей строится на трёх китах: очищение, увлажнение, защита.',
+    '',
+    '**Базовая рутина:**',
+    ' **Утро:**',
+    '1. Очищение — мягкий гель или пенка',
+    '2. Тонер (опционально) — для баланса pH',
+    '3. Сыворотка — антиоксидант (витамин C) или ниацинамид',
+    '4. Увлажнение — крем по типу кожи',
+    '5. SPF — обязательно! Даже в пасмурную погоду',
+    '',
+    '🌙 **Вечер:**',
+    '1. Демакияж (если есть макияж/SPF) — мицеллярная вода или масло',
+    '2. Очищение — гель или пенка',
+    '3. Активы — ретинол, кислоты (1-3 раза в неделю)',
+    '4. Увлажнение — более питательный крем',
+    '',
+    '**Главные правила:**',
     '• Вводите новые продукты по одному, с интервалом 2 недели',
     '• Патч-тест перед первым использованием',
+    '• SPF — самый важный антивозрастной продукт',
+    '• Не пересушивайте кожу — это провоцирует ещё больше проблем',
+    '',
+    '💡 *Спросите меня о конкретных ингредиентах или проблемах — например, «что подойдёт для жирной кожи» или «как бороться с акне».*',
   ],
 };
 
@@ -1158,11 +1629,30 @@ const TOPICS_EN: Record<Topic, string[]> = {
     '💡 *Bakuchiol is a plant-based retinol alternative if your skin is too sensitive. Vitamin C + E + ferulic acid is the most proven antioxidant combo.*',
   ],
   default: [
-    '**General skincare recommendations:**\n',
-    '• Cleanse → toner → serum → moisturizer → SPF (morning)',
-    '• Cleanse → toner → actives → moisturizer (evening)',
+    '**Skincare basics for beginners**\n',
+    'Skincare is built on three pillars: cleansing, hydration, protection.',
+    '',
+    '**Basic routine:**',
+    ' ☀️ **Morning:**',
+    '1. Cleanse — gentle gel or foam',
+    '2. Toner (optional) — to balance pH',
+    '3. Serum — antioxidant (vitamin C) or niacinamide',
+    '4. Moisturizer — cream for your skin type',
+    '5. SPF — mandatory! Even on cloudy days',
+    '',
+    '🌙 **Evening:**',
+    '1. Makeup removal (if wearing makeup/SPF) — micellar water or oil',
+    '2. Cleanse — gel or foam',
+    '3. Actives — retinol, acids (1-3 times per week)',
+    '4. Moisturizer — richer cream',
+    '',
+    '**Key rules:**',
     '• Introduce new products one at a time, 2 weeks apart',
     '• Patch-test before first use',
+    '• SPF is the most important anti-aging product',
+    "• Don't over-dry your skin — it causes more problems",
+    '',
+    '💡 *Ask me about specific ingredients or concerns — for example, “what works for oily skin” or “how to fight acne”.*',
   ],
 };
 
@@ -1202,15 +1692,24 @@ export function generalSkincare(
   return lines.join('\n');
 }
 
-export function profileHint(lang: Lang, profile: ContentProfile | undefined,
-  concernLabelFn: (c: string) => string): string | null {
+export function profileHint(
+  lang: Lang,
+  profile: ContentProfile | undefined,
+  concernLabelFn: (c: string) => string,
+): string | null {
   if (!profile) return null;
   const bits: string[] = [];
-  if (profile.skinType) bits.push(`${lang === 'en' ? 'skin type' : 'тип кожи'}: ${concernLabelFn(profile.skinType)}`);
+  if (profile.skinType)
+    bits.push(`${lang === 'en' ? 'skin type' : 'тип кожи'}: ${concernLabelFn(profile.skinType)}`);
   if (profile.isPregnant) bits.push(lang === 'en' ? 'pregnancy' : 'беременность');
   if (profile.isSensitive) bits.push(lang === 'en' ? 'sensitivity' : 'чувствительность');
   if (profile.concerns && profile.concerns.length > 0) {
-    bits.push(profile.concerns.map(c => concernLabelFn(c)).slice(0, 3).join(', '));
+    bits.push(
+      profile.concerns
+        .map((c) => concernLabelFn(c))
+        .slice(0, 3)
+        .join(', '),
+    );
   }
   if (bits.length === 0) return null;
   return lang === 'en'
@@ -1278,22 +1777,24 @@ const PRODUCT_ADVICE_EN: Record<string, string[]> = {
 
 export function productTypeAdvice(lang: Lang, type: string, label: string): string {
   const map = lang === 'en' ? PRODUCT_ADVICE_EN : PRODUCT_ADVICE_RU;
-  const fallback = lang === 'en'
-    ? [
-        '• Choose based on your skin type and goal',
-        '• Check the formula: actives should be near the top of the list',
-        '• Avoid fragrances if your skin is reactive',
-      ]
-    : [
-        '• Ориентируйтесь на свой тип кожи и цель ухода',
-        '• Изучите состав: активы должны быть в начале списка',
-        '• Избегайте отдушек, если кожа реактивна',
-      ];
+  const fallback =
+    lang === 'en'
+      ? [
+          '• Choose based on your skin type and goal',
+          '• Check the formula: actives should be near the top of the list',
+          '• Avoid fragrances if your skin is reactive',
+        ]
+      : [
+          '• Ориентируйтесь на свой тип кожи и цель ухода',
+          '• Изучите состав: активы должны быть в начале списка',
+          '• Избегайте отдушек, если кожа реактивна',
+        ];
   const tips = map[type] ?? fallback;
   const title = lang === 'en' ? `**How to choose: ${label}**\n` : `**Как выбрать: ${label}**\n`;
-  const tail = lang === 'en'
-    ? 'Name a specific product or ingredient — and I’ll break down the formula in detail.'
-    : 'Назовите конкретный продукт или ингредиент — и я разберу состав подробнее.';
+  const tail =
+    lang === 'en'
+      ? 'Name a specific product or ingredient — and I’ll break down the formula in detail.'
+      : 'Назовите конкретный продукт или ингредиент — и я разберу состав подробнее.';
   return [title, ...tips, '', tail].join('\n');
 }
 

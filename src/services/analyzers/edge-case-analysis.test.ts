@@ -52,35 +52,136 @@ function makeEntry(partial: Partial<IngredientDBEntry>): IngredientDBEntry {
 
 const EDGE_DB_ENTRIES: IngredientDBEntry[] = [
   // Core actives
-  makeEntry({ name: 'Niacinamide', category: 'active', rating: 'good', minEffectivePct: 2, functions: ['brightening', 'sebum_control', 'barrier_repair'] }),
-  makeEntry({ name: 'Salicylic Acid', category: 'active', rating: 'good', minEffectivePct: 0.5, functions: ['anti_acne', 'exfoliation', 'pore_care'] }),
-  makeEntry({ name: 'Retinol', category: 'active', rating: 'good', minEffectivePct: 0.1, functions: ['anti_aging'] }),
-  makeEntry({ name: 'Ascorbic Acid', category: 'active', rating: 'good', minEffectivePct: 5, functions: ['brightening', 'antioxidant'] }),
-  makeEntry({ name: 'Glycolic Acid', category: 'active', rating: 'good', minEffectivePct: 4, functions: ['exfoliation'] }),
-  makeEntry({ name: 'Lactic Acid', category: 'active', rating: 'good', functions: ['exfoliation', 'hydration'] }),
+  makeEntry({
+    name: 'Niacinamide',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 2,
+    functions: ['brightening', 'sebum_control', 'barrier_repair'],
+  }),
+  makeEntry({
+    name: 'Salicylic Acid',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.5,
+    functions: ['anti_acne', 'exfoliation', 'pore_care'],
+  }),
+  makeEntry({
+    name: 'Retinol',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.1,
+    functions: ['anti_aging'],
+  }),
+  makeEntry({
+    name: 'Ascorbic Acid',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 5,
+    functions: ['brightening', 'antioxidant'],
+  }),
+  makeEntry({
+    name: 'Glycolic Acid',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 4,
+    functions: ['exfoliation'],
+  }),
+  makeEntry({
+    name: 'Lactic Acid',
+    category: 'active',
+    rating: 'good',
+    functions: ['exfoliation', 'hydration'],
+  }),
   makeEntry({ name: 'Zinc PCA', category: 'active', rating: 'good', functions: ['sebum_control'] }),
 
   // Soothers
-  makeEntry({ name: 'Panthenol', category: 'soothing', rating: 'good', functions: ['soothing', 'hydration'] }),
-  makeEntry({ name: 'Allantoin', category: 'soothing', rating: 'good', functions: ['soothing', 'repair'] }),
-  makeEntry({ name: 'Bisabolol', category: 'soothing', rating: 'good', functions: ['soothing', 'anti-inflammatory'] }),
-  makeEntry({ name: 'Madecassoside', category: 'soothing', rating: 'good', functions: ['soothing', 'repair'] }),
+  makeEntry({
+    name: 'Panthenol',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'hydration'],
+  }),
+  makeEntry({
+    name: 'Allantoin',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
+  makeEntry({
+    name: 'Bisabolol',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'anti-inflammatory'],
+  }),
+  makeEntry({
+    name: 'Madecassoside',
+    category: 'soothing',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
 
   // Humectants & emollients
   makeEntry({ name: 'Glycerin', category: 'humectant', rating: 'good', functions: ['hydration'] }),
-  makeEntry({ name: 'Sodium Hyaluronate', category: 'active', rating: 'good', minEffectivePct: 0.1, functions: ['hydration'] }),
-  makeEntry({ name: 'Squalane', category: 'emollient', rating: 'good', functions: ['moisturizing', 'barrier_repair'] }),
-  makeEntry({ name: 'Caprylic/Capric Triglyceride', category: 'emollient', rating: 'good', functions: ['moisturizing'] }),
-  makeEntry({ name: 'Cetearyl Alcohol', category: 'emollient', rating: 'good', functions: ['emollient'] }),
-  makeEntry({ name: 'Cetyl Alcohol', category: 'emollient', rating: 'good', functions: ['emollient'] }),
-  makeEntry({ name: 'Dimethicone', category: 'silicone', rating: 'good', functions: ['smoothing'] }),
+  makeEntry({
+    name: 'Sodium Hyaluronate',
+    category: 'active',
+    rating: 'good',
+    minEffectivePct: 0.1,
+    functions: ['hydration'],
+  }),
+  makeEntry({
+    name: 'Squalane',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing', 'barrier_repair'],
+  }),
+  makeEntry({
+    name: 'Caprylic/Capric Triglyceride',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+  }),
+  makeEntry({
+    name: 'Cetearyl Alcohol',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+  }),
+  makeEntry({
+    name: 'Cetyl Alcohol',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+  }),
+  makeEntry({
+    name: 'Dimethicone',
+    category: 'silicone',
+    rating: 'good',
+    functions: ['smoothing'],
+  }),
 
   // Irritants & warnings
   makeEntry({ name: 'Fragrance', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Parfum', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Alcohol Denat', category: 'other', rating: 'warning', functions: ['solvent'] }),
-  makeEntry({ name: 'Sodium Lauryl Sulfate', category: 'surfactant', rating: 'warning', functions: ['cleansing'] }),
-  makeEntry({ name: 'Methylisothiazolinone', category: 'preservative', rating: 'warning', allergenFlag: true }),
+  makeEntry({
+    name: 'Alcohol Denat',
+    category: 'other',
+    rating: 'warning',
+    functions: ['solvent'],
+  }),
+  makeEntry({
+    name: 'Sodium Lauryl Sulfate',
+    category: 'surfactant',
+    rating: 'warning',
+    functions: ['cleansing'],
+  }),
+  makeEntry({
+    name: 'Methylisothiazolinone',
+    category: 'preservative',
+    rating: 'warning',
+    allergenFlag: true,
+  }),
 
   // Allergens
   makeEntry({ name: 'Linalool', category: 'fragrance', rating: 'warning', allergenFlag: true }),
@@ -88,53 +189,184 @@ const EDGE_DB_ENTRIES: IngredientDBEntry[] = [
   makeEntry({ name: 'Citronellol', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Geraniol', category: 'fragrance', rating: 'warning', allergenFlag: true }),
   makeEntry({ name: 'Coumarin', category: 'fragrance', rating: 'warning', allergenFlag: true }),
-  makeEntry({ name: 'Hexyl Cinnamal', category: 'fragrance', rating: 'warning', allergenFlag: true }),
+  makeEntry({
+    name: 'Hexyl Cinnamal',
+    category: 'fragrance',
+    rating: 'warning',
+    allergenFlag: true,
+  }),
 
   // Comedogenic
-  makeEntry({ name: 'Cocos Nucifera Oil', category: 'emollient', rating: 'good', functions: ['moisturizing'], comedogenic: 4 }),
-  makeEntry({ name: 'Isopropyl Myristate', category: 'emollient', rating: 'warning', functions: ['emollient'], comedogenic: 5 }),
-  makeEntry({ name: 'Isopropyl Palmitate', category: 'emollient', rating: 'warning', functions: ['emollient'], comedogenic: 4 }),
+  makeEntry({
+    name: 'Cocos Nucifera Oil',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['moisturizing'],
+    comedogenic: 4,
+  }),
+  makeEntry({
+    name: 'Isopropyl Myristate',
+    category: 'emollient',
+    rating: 'warning',
+    functions: ['emollient'],
+    comedogenic: 5,
+  }),
+  makeEntry({
+    name: 'Isopropyl Palmitate',
+    category: 'emollient',
+    rating: 'warning',
+    functions: ['emollient'],
+    comedogenic: 4,
+  }),
 
   // Ceramides & barrier
-  makeEntry({ name: 'Ceramide NP', category: 'active', rating: 'good', functions: ['barrier_repair'] }),
-  makeEntry({ name: 'Ceramide AP', category: 'active', rating: 'good', functions: ['barrier_repair'] }),
-  makeEntry({ name: 'Cholesterol', category: 'active', rating: 'good', functions: ['barrier_repair'] }),
+  makeEntry({
+    name: 'Ceramide NP',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier_repair'],
+  }),
+  makeEntry({
+    name: 'Ceramide AP',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier_repair'],
+  }),
+  makeEntry({
+    name: 'Cholesterol',
+    category: 'active',
+    rating: 'good',
+    functions: ['barrier_repair'],
+  }),
 
   // Botanicals & exotics
-  makeEntry({ name: 'Snail Secretion Filtrate', category: 'botanical', rating: 'good', functions: ['soothing', 'repair'] }),
-  makeEntry({ name: 'Galactomyces Ferment Filtrate', category: 'botanical', rating: 'good', functions: ['brightening', 'antioxidant'] }),
-  makeEntry({ name: 'Centella Asiatica Extract', category: 'botanical', rating: 'good', functions: ['soothing', 'repair'] }),
-  makeEntry({ name: 'Propolis Extract', category: 'botanical', rating: 'good', functions: ['soothing', 'antimicrobial'] }),
-  makeEntry({ name: 'Tea Tree Leaf Oil', category: 'botanical', rating: 'good', functions: ['antimicrobial'] }),
+  makeEntry({
+    name: 'Snail Secretion Filtrate',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
+  makeEntry({
+    name: 'Galactomyces Ferment Filtrate',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['brightening', 'antioxidant'],
+  }),
+  makeEntry({
+    name: 'Centella Asiatica Extract',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['soothing', 'repair'],
+  }),
+  makeEntry({
+    name: 'Propolis Extract',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['soothing', 'antimicrobial'],
+  }),
+  makeEntry({
+    name: 'Tea Tree Leaf Oil',
+    category: 'botanical',
+    rating: 'good',
+    functions: ['antimicrobial'],
+  }),
 
   // UV filters
-  makeEntry({ name: 'Ethylhexyl Methoxycinnamate', category: 'uv_filter', rating: 'good', functions: ['uv_protection'] }),
-  makeEntry({ name: 'Zinc Oxide', category: 'uv_filter', rating: 'good', functions: ['uv_protection'] }),
-  makeEntry({ name: 'Titanium Dioxide', category: 'uv_filter', rating: 'good', functions: ['uv_protection'] }),
+  makeEntry({
+    name: 'Ethylhexyl Methoxycinnamate',
+    category: 'uv_filter',
+    rating: 'good',
+    functions: ['uv_protection'],
+  }),
+  makeEntry({
+    name: 'Zinc Oxide',
+    category: 'uv_filter',
+    rating: 'good',
+    functions: ['uv_protection'],
+  }),
+  makeEntry({
+    name: 'Titanium Dioxide',
+    category: 'uv_filter',
+    rating: 'good',
+    functions: ['uv_protection'],
+  }),
 
   // Base / misc
   makeEntry({ name: 'Water', category: 'other', rating: 'good', functions: ['solvent'] }),
   makeEntry({ name: 'Aqua', category: 'other', rating: 'good', functions: ['solvent'] }),
-  makeEntry({ name: 'Phenoxyethanol', category: 'preservative', rating: 'warning', functions: ['preservative'] }),
-  makeEntry({ name: 'Ethylhexylglycerin', category: 'preservative', rating: 'good', functions: ['preservative'] }),
-  makeEntry({ name: 'Xanthan Gum', category: 'additive', rating: 'good', functions: ['thickener'] }),
-  makeEntry({ name: 'Citric Acid', category: 'additive', rating: 'good', functions: ['ph_adjuster'] }),
-  makeEntry({ name: 'Sodium Hydroxide', category: 'other', rating: 'good', functions: ['pH adjusting'] }),
-  makeEntry({ name: 'Butylene Glycol', category: 'humectant', rating: 'good', functions: ['humectant'] }),
-  makeEntry({ name: '1,2-Hexanediol', category: 'preservative', rating: 'good', functions: ['preservative', 'humectant'] }),
+  makeEntry({
+    name: 'Phenoxyethanol',
+    category: 'preservative',
+    rating: 'warning',
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Ethylhexylglycerin',
+    category: 'preservative',
+    rating: 'good',
+    functions: ['preservative'],
+  }),
+  makeEntry({
+    name: 'Xanthan Gum',
+    category: 'additive',
+    rating: 'good',
+    functions: ['thickener'],
+  }),
+  makeEntry({
+    name: 'Citric Acid',
+    category: 'additive',
+    rating: 'good',
+    functions: ['ph_adjuster'],
+  }),
+  makeEntry({
+    name: 'Sodium Hydroxide',
+    category: 'other',
+    rating: 'good',
+    functions: ['pH adjusting'],
+  }),
+  makeEntry({
+    name: 'Butylene Glycol',
+    category: 'humectant',
+    rating: 'good',
+    functions: ['humectant'],
+  }),
+  makeEntry({
+    name: '1,2-Hexanediol',
+    category: 'preservative',
+    rating: 'good',
+    functions: ['preservative', 'humectant'],
+  }),
   makeEntry({ name: 'Disodium EDTA', category: 'other', rating: 'good', functions: ['chelating'] }),
-  makeEntry({ name: 'Tocopherol', category: 'antioxidant', rating: 'good', functions: ['antioxidant'] }),
+  makeEntry({
+    name: 'Tocopherol',
+    category: 'antioxidant',
+    rating: 'good',
+    functions: ['antioxidant'],
+  }),
   makeEntry({ name: 'Adenosine', category: 'active', rating: 'good', functions: ['anti-aging'] }),
-  makeEntry({ name: 'Petrolatum', category: 'emollient', rating: 'good', functions: ['emollient'] }),
-  makeEntry({ name: 'BHT', category: 'antioxidant', rating: 'warning', functions: ['preservative'] }),
+  makeEntry({
+    name: 'Petrolatum',
+    category: 'emollient',
+    rating: 'good',
+    functions: ['emollient'],
+  }),
+  makeEntry({
+    name: 'BHT',
+    category: 'antioxidant',
+    rating: 'warning',
+    functions: ['preservative'],
+  }),
 ];
 
 vi.mock('../ingredientDbService', () => ({
+  loadCustomKnowledge: vi.fn(async () => {}),
   resolveIngredientsByNames: vi.fn(async (names: string[]) => {
     const map = new Map<string, IngredientDBEntry>();
     for (const name of names) {
       const key = name.toLowerCase().trim();
-      const entry = EDGE_DB_ENTRIES.find(e => e.name.toLowerCase() === key || e.aliases?.some(a => a.toLowerCase() === key));
+      const entry = EDGE_DB_ENTRIES.find(
+        (e) => e.name.toLowerCase() === key || e.aliases?.some((a) => a.toLowerCase() === key),
+      );
       if (entry) {
         map.set(name, entry);
         map.set(key, entry);
@@ -146,7 +378,9 @@ vi.mock('../ingredientDbService', () => ({
     const map = new Map<string, IngredientDBEntry>();
     for (const name of names) {
       const key = name.toLowerCase().trim();
-      const entry = EDGE_DB_ENTRIES.find(e => e.name.toLowerCase() === key || e.aliases?.some(a => a.toLowerCase() === key));
+      const entry = EDGE_DB_ENTRIES.find(
+        (e) => e.name.toLowerCase() === key || e.aliases?.some((a) => a.toLowerCase() === key),
+      );
       if (entry) {
         map.set(name, entry);
         map.set(key, entry);
@@ -223,14 +457,46 @@ describe('Edge Case: Mono-ingredient Products', () => {
 
 describe('Edge Case: Very Long INCI (40+ ingredients)', () => {
   const LONG_INCI = [
-    'Water', 'Glycerin', 'Niacinamide', 'Butylene Glycol', '1,2-Hexanediol',
-    'Sodium Hyaluronate', 'Panthenol', 'Allantoin', 'Madecassoside', 'Ceramide NP',
-    'Ceramide AP', 'Cholesterol', 'Squalane', 'Caprylic/Capric Triglyceride', 'Cetearyl Alcohol',
-    'Dimethicone', 'Tocopherol', 'Centella Asiatica Extract', 'Snail Secretion Filtrate', 'Galactomyces Ferment Filtrate',
-    'Salicylic Acid', 'Glycolic Acid', 'Lactic Acid', 'Retinol', 'Zinc PCA',
-    'Ethylhexylglycerin', 'Phenoxyethanol', 'Xanthan Gum', 'Disodium EDTA', 'Citric Acid',
-    'Linalool', 'Limonene', 'Citronellol', 'Geraniol', 'Coumarin',
-    'Hexyl Cinnamal', 'Fragrance', 'Alcohol Denat', 'BHT', 'Sodium Hydroxide',
+    'Water',
+    'Glycerin',
+    'Niacinamide',
+    'Butylene Glycol',
+    '1,2-Hexanediol',
+    'Sodium Hyaluronate',
+    'Panthenol',
+    'Allantoin',
+    'Madecassoside',
+    'Ceramide NP',
+    'Ceramide AP',
+    'Cholesterol',
+    'Squalane',
+    'Caprylic/Capric Triglyceride',
+    'Cetearyl Alcohol',
+    'Dimethicone',
+    'Tocopherol',
+    'Centella Asiatica Extract',
+    'Snail Secretion Filtrate',
+    'Galactomyces Ferment Filtrate',
+    'Salicylic Acid',
+    'Glycolic Acid',
+    'Lactic Acid',
+    'Retinol',
+    'Zinc PCA',
+    'Ethylhexylglycerin',
+    'Phenoxyethanol',
+    'Xanthan Gum',
+    'Disodium EDTA',
+    'Citric Acid',
+    'Linalool',
+    'Limonene',
+    'Citronellol',
+    'Geraniol',
+    'Coumarin',
+    'Hexyl Cinnamal',
+    'Fragrance',
+    'Alcohol Denat',
+    'BHT',
+    'Sodium Hydroxide',
   ].join(', ');
 
   it('handles 40 ingredients without crashing', async () => {
@@ -278,7 +544,10 @@ describe('Edge Case: Zero Recognized Ingredients', () => {
 
 describe('Edge Case: All-Irritant Formula', () => {
   it('SLS + Fragrance + Methylisothiazolinone — very low score', async () => {
-    const result = await analyze('Water, Sodium Lauryl Sulfate, Fragrance, Methylisothiazolinone, Alcohol Denat', 'cleanser');
+    const result = await analyze(
+      'Water, Sodium Lauryl Sulfate, Fragrance, Methylisothiazolinone, Alcohol Denat',
+      'cleanser',
+    );
     expect(result).toBeTruthy();
     expect(result.overallScore).toBeLessThanOrEqual(5);
     expect(result.warnings.length).toBeGreaterThan(0);
@@ -296,12 +565,17 @@ describe('Edge Case: Concentration Declarations', () => {
     expect(result.overallScore).toBeGreaterThanOrEqual(5);
     expect(result.ingredients.length).toBe(4);
     // Concentration should be detected
-    const niacinamide = result.ingredients.find((i: any) => i.name.toLowerCase().includes('niacinamide'));
+    const niacinamide = result.ingredients.find((i: any) =>
+      i.name.toLowerCase().includes('niacinamide'),
+    );
     expect(niacinamide).toBeTruthy();
   });
 
   it('multiple concentrations — all parsed correctly', async () => {
-    const result = await analyze('Water, Glycolic Acid 7%, Salicylic Acid 2%, Niacinamide 5%, Panthenol, Phenoxyethanol', 'exfoliant');
+    const result = await analyze(
+      'Water, Glycolic Acid 7%, Salicylic Acid 2%, Niacinamide 5%, Panthenol, Phenoxyethanol',
+      'exfoliant',
+    );
     expect(result).toBeTruthy();
     expect(result.overallScore).toBeGreaterThanOrEqual(4);
     expect(result.ingredients.length).toBe(6);
@@ -351,7 +625,8 @@ describe('Edge Case: Extreme-Position Actives', () => {
 // ═══════════════════════════════════════════════════════════════
 
 describe('Edge Case: Wash-Off Discount Applied Correctly', () => {
-  const GOOD_FORMULA = 'Water, Glycerin, Niacinamide, Ceramide NP, Ceramide AP, Panthenol, Allantoin, Phenoxyethanol';
+  const GOOD_FORMULA =
+    'Water, Glycerin, Niacinamide, Ceramide NP, Ceramide AP, Panthenol, Allantoin, Phenoxyethanol';
 
   it('cleanser score is lower than same formula as serum', async () => {
     const cleanserResult = await analyze(GOOD_FORMULA, 'cleanser');
@@ -379,7 +654,10 @@ describe('Edge Case: Wash-Off Discount Applied Correctly', () => {
 
 describe('Edge Case: Exotic Ingredients Recognition', () => {
   it('snail mucin + galactomyces + propolis — all recognized', async () => {
-    const result = await analyze('Snail Secretion Filtrate, Galactomyces Ferment Filtrate, Propolis Extract, Panthenol, Allantoin, Phenoxyethanol', 'essence');
+    const result = await analyze(
+      'Snail Secretion Filtrate, Galactomyces Ferment Filtrate, Propolis Extract, Panthenol, Allantoin, Phenoxyethanol',
+      'essence',
+    );
     expect(result).toBeTruthy();
     const names = result.ingredients.map((i: any) => i.name.toLowerCase());
     expect(names).toContain('snail secretion filtrate');

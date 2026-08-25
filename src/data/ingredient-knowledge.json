@@ -1,4 +1,205 @@
 {
+  "pdrn": {
+    "descriptionRu": "PDRN (полидезоксирибонуклеотид) — фрагменты ДНК лосося, мощный регенерирующий компонент. Стимулирует заживление тканей, уменьшает воспаление, ускоряет восстановление кожи после повреждений. Используется в корейской косметике и эстетической медицине.",
+    "descriptionEn": "PDRN (polydeoxyribonucleotide) — salmon DNA fragments, powerful regenerative component. Stimulates tissue healing, reduces inflammation, accelerates skin recovery after damage. Used in Korean cosmetics and aesthetic medicine.",
+    "mechanismRu": "PDRN (полидезоксирибонуклеотид) — это фрагменты ДНК, которые получают из молок лосося. Молекулы PDRN по структуре близки к человеческой ДНК, поэтому кожа хорошо их воспринимает. Попадая на кожу, PDRN запускает процессы восстановления: стимулирует клетки производить коллаген, ускоряет заживление повреждений, снижает воспаление. Применяется в корейской косметике и в косметологии — в мезотерапии и биоревитализации.",
+    "mechanismEn": "PDRN (polydeoxyribonucleotide) — fragments of DNA derived from salmon milt. PDRN molecules are structurally close to human DNA, so skin absorbs them well. Once on skin, PDRN triggers repair processes: stimulates cells to produce collagen, accelerates healing of damage, reduces inflammation. Used in Korean cosmetics and cosmetology — in mesotherapy and biorevitalization.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 2,
+      "typical": "0.5-1%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [
+      {
+        "with": "Hyaluronic Acid",
+        "reason": "Комплексное увлажнение и регенерация"
+      },
+      {
+        "with": "Peptides",
+        "reason": "Усиление восстановления и анти-эйдж эффекта"
+      },
+      {
+        "with": "Niacinamide",
+        "reason": "Противовоспалительное действие и укрепление барьера"
+      }
+    ],
+    "bestFor": [
+      "aging",
+      "sensitive",
+      "damaged",
+      "post-procedure",
+      "acne scars"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер. Хорошо сочетается с другими восстанавливающими ингредиентами.",
+    "funFactRu": "PDRN получают из ДНК лосося — она на 95% совместима с человеческой ДНК."
+  },
+  "apricot kernel oil": {
+    "descriptionRu": "Масло абрикосовой косточки — лёгкое питательное масло, богатое витаминами A и E. Отлично увлажняет, смягчает кожу, улучшает цвет лица. Подходит для всех типов кожи, включая чувствительную и возрастную.",
+    "descriptionEn": "Apricot kernel oil — lightweight nourishing oil rich in vitamins A and E. Excellent moisturizer, softens skin, improves complexion. Suitable for all skin types including sensitive and mature.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 100,
+      "typical": "5-20%"
+    },
+    "comedogenic": 2,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [
+      {
+        "with": "Vitamin E",
+        "reason": "Антиоксидантная защита и питание"
+      },
+      {
+        "with": "Jojoba Oil",
+        "reason": "Сбалансированное увлажнение"
+      }
+    ],
+    "bestFor": [
+      "dry",
+      "sensitive",
+      "aging",
+      "dull"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Вечер. Можно использовать как самостоятельное масло или добавлять в крем.",
+    "funFactRu": "Масло абрикосовой косточки содержит олеиновую и линолевую кислоты в идеальном балансе.",
+    "mechanismRu": "Масло абрикосовой косточки — лёгкое масло из ядер абрикоса. Богато олеиновой кислотой (омега-9), линолевой кислотой (омега-6), витаминами A и E. Комедогенность 2 из 5. Увлажняет, смягчает, улучшает цвет лица. Легче кокосового масла, поэтому меньше забивает поры. Подходит для сухой, нормальной и возрастной кожи. Используется для лица, тела, волос.",
+    "mechanismEn": "Apricot kernel oil — light oil from apricot kernels. Rich in oleic acid (omega-9), linoleic acid (omega-6), vitamins A and E. Comedogenicity 2 out of 5. Moisturizes, softens, improves complexion. Lighter than coconut oil, so less likely to clog pores. Suits dry, normal, and mature skin. Used for face, body, hair."
+  },
+  "chamomile": {
+    "descriptionRu": "Ромашка — классический успокаивающий ингредиент. Снимает раздражение, уменьшает покраснения, обладает противовоспалительным действием. Идеальна для чувствительной и реактивной кожи.",
+    "descriptionEn": "Chamomile — classic soothing ingredient. Relieves irritation, reduces redness, anti-inflammatory. Ideal for sensitive and reactive skin.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "0.5-2%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [
+      {
+        "with": "Panthenol",
+        "reason": "Усиление успокаивающего эффекта"
+      },
+      {
+        "with": "Allantoin",
+        "reason": "Комплексное снятие раздражения"
+      }
+    ],
+    "bestFor": [
+      "sensitive",
+      "redness",
+      "irritation",
+      "dry"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер. Особенно полезна после агрессивных процедур.",
+    "funFactRu": "Ромашка содержит азулен — вещество с выраженным противовоспалительным действием.",
+    "mechanismRu": "Ромашка (Chamomilla recutita) — содержит азулен (даёт синий цвет экстракту), бисаболол и флавоноиды. Снимает воспаление, успокаивает раздражённую кожу, уменьшает покраснения. Мягкое антисептическое действие. Применяется в средствах для чувствительной кожи, после бритья, при солнечных ожогах. Один из классических успокаивающих ингредиентов.",
+    "mechanismEn": "Chamomile (Chamomilla recutita) — contains azulene (gives extract its blue color), bisabolol, and flavonoids. Reduces inflammation, soothes irritated skin, decreases redness. Mild antiseptic action. Used in sensitive skin products, after shaving, for sunburns. One of the classic soothing ingredients."
+  },
+  "calendula": {
+    "descriptionRu": "Календула (ноготки) — мощное заживляющее и антисептическое средство. Ускоряет регенерацию, снимает воспаление, помогает при акне и раздражениях.",
+    "descriptionEn": "Calendula (marigold) — powerful healing and antiseptic agent. Accelerates regeneration, reduces inflammation, helps with acne and irritation.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [
+      {
+        "with": "Tea Tree Oil",
+        "reason": "Антибактериальное действие при акне"
+      },
+      {
+        "with": "Zinc",
+        "reason": "Противовоспалительный эффект"
+      }
+    ],
+    "bestFor": [
+      "acne",
+      "sensitive",
+      "irritation",
+      "damaged"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер. Особенно эффективна при проблемах с кожей.",
+    "funFactRu": "Календула использовалась в медицине ещё в Древнем Риме для заживления ран.",
+    "mechanismRu": "Календула (Calendula officinalis, ноготки) — содержит тритерпеноиды, флавоноиды, каротиноиды. Ускоряет заживление повреждений, снимает воспаление, обладает антисептическим действием. Применяется при раздражениях, мелких ранках, акне. Используется в детской косметике и средствах для чувствительной кожи.",
+    "mechanismEn": "Calendula (Calendula officinalis, marigold) — contains triterpenoids, flavonoids, carotenoids. Accelerates healing of damage, reduces inflammation, has antiseptic action. Used for irritations, small wounds, acne. Used in baby cosmetics and sensitive skin products."
+  },
+  "green tea extract": {
+    "descriptionRu": "Экстракт зелёного чая — богатый источник EGCG (эпигаллокатехин-3-галлат). Мощный антиоксидант с противовоспалительным и антибактериальным действием.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 20,
+      "typical": "2-10%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [
+      {
+        "with": "Vitamin C",
+        "reason": "Усиление антиоксидантной защиты"
+      },
+      {
+        "with": "Niacinamide",
+        "reason": "Контроль себума + антиоксидант"
+      }
+    ],
+    "bestFor": [
+      "oily",
+      "acne",
+      "aging",
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро. Антиоксидантная защита от свободных радикалов в течение дня.",
+    "mechanismRu": "Экстракт зелёного чая (Camellia sinensis) — содержит полифенолы, особенно катехин EGCG, который является мощным антиоксидантом. Нейтрализует свободные радикалы, защищает от ультрафиолета, снижает воспаление, контролирует выработку кожного сала. Применяется в средствах для жирной и проблемной кожи, в антивозрастной косметике и солнцезащитных средствах.",
+    "mechanismEn": "Green tea extract (Camellia sinensis) — contains polyphenols, especially the catechin EGCG, which is a powerful antioxidant. Neutralizes free radicals, protects from UV, reduces inflammation, controls sebum production. Used in oily and problem skin products, anti-aging cosmetics, and sunscreens."
+  },
+  "ginseng": {
+    "descriptionRu": "Женьшень — адаптоген с мощным тонизирующим действием. Улучшает микроциркуляцию, стимулирует выработку коллагена, придаёт коже сияние и упругость.",
+    "descriptionEn": "Ginseng — adaptogen with powerful toning effect. Improves microcirculation, stimulates collagen production, gives skin radiance and firmness.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [
+      {
+        "with": "Vitamin C",
+        "reason": "Сияние и антиоксидантная защита"
+      },
+      {
+        "with": "Peptides",
+        "reason": "Антивозрастной эффект"
+      }
+    ],
+    "bestFor": [
+      "aging",
+      "dull",
+      "tired",
+      "normal"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро для тонизирующего эффекта.",
+    "funFactRu": "Женьшень используется в традиционной китайской медицине более 2000 лет.",
+    "mechanismRu": "Женьшень (Panax ginseng) — содержит гинзенозиды (сапонины), которые улучшают микроциркуляцию крови в коже, стимулируют выработку коллагена, защищают от окисления. Тонизирует кожу, придаёт сияние, уменьшает признаки усталости. Применяется в антивозрастной косметике. Может не подходить очень чувствительной коже.",
+    "mechanismEn": "Ginseng (Panax ginseng) — contains ginsenosides (saponins) that improve blood microcirculation in skin, stimulate collagen production, protect from oxidation. Tones skin, adds radiance, reduces signs of fatigue. Used in anti-aging cosmetics. May not suit very sensitive skin."
+  },
   "niacinamide": {
     "descriptionRu": "Витамин B3 (никотинамид) — один из самых изученных и универсальных активных ингредиентов. Укрепляет защитный барьер, снижает выработку себума, осветляет гиперпигментацию, обладает противовоспалительным действием. Подходит практически всем типам кожи.",
     "descriptionEn": "Vitamin B3 — one of the most studied and versatile actives. Strengthens skin barrier, reduces sebum, brightens hyperpigmentation, anti-inflammatory.",
@@ -39,11 +240,19 @@
     ],
     "avoidIf": [],
     "usageTiming": "Утро и вечер. Утром — под SPF, вечером — для восстановления барьера.",
-    "funFactRu": "Видимое улучшение текстуры кожи у 68% через 12 недель при 5% концентрации."
+    "funFactRu": "Видимое улучшение текстуры кожи у 68% через 12 недель при 5% концентрации.",
+    "mechanismRu": "Ниацинамид — это витамин B3, водорастворимое вещество. Одно из самых изученных действующих веществ в косметике. Работает сразу в нескольких направлениях: осветляет пигментные пятна, блокируя перенос пигмента из клеток-меланоцитов в клетки кожи; укрепляет защитный барьер, стимулируя выработку церамидов; снижает выработку кожного сала; снимает воспаление. Подходит всем типам кожи. Рабочая концентрация — 2-10%, оптимальная — 5%.",
+    "mechanismEn": "Niacinamide is vitamin B3, a water-soluble compound. One of the most studied active ingredients in cosmetics. Works in several directions simultaneously: lightens dark spots by blocking pigment transfer from melanocytes to skin cells; strengthens the protective barrier by stimulating ceramide production; reduces sebum output; relieves inflammation. Suits all skin types. Working concentration 2-10%, optimal 5%.",
+    "foundInRu": "сыворотки для выравнивания тона, увлажняющие кремы, средства против акне",
+    "foundInEn": "brightening serums, moisturisers, anti-acne products",
+    "actionRu": "Рабочая концентрация 2–5%; сочетайте с увлажнителями и используйте утром и вечером — хорошо переносится даже при беременности.",
+    "actionEn": "Working concentration is 2–5%; pair with humectants and use morning and evening — well tolerated even during pregnancy."
   },
   "retinol": {
     "descriptionRu": "Ретинол — форма витамина A, золотой стандарт антивозрастного ухода. Стимулирует обновление клеток, выработку коллагена, выравнивает тон и текстуру кожи. Требует постепенного введения и обязательной SPF-защиты.",
     "descriptionEn": "Retinol — vitamin A derivative, gold standard of anti-aging. Stimulates cell turnover, collagen production, evens tone and texture.",
+    "mechanismRu": "Ретинол — это форма витамина A, жирорастворимое вещество. Самое изученное антивозрастное средство в косметике. Попадая в кожу, ретинол превращается в ретиноевую кислоту, которая связывается с рецепторами в клетках и меняет их поведение: ускоряет обновление клеток (с 28 дней до 14-21), стимулирует выработку коллагена, нормализует пигментацию, снижает активность сальных желёз. При первом использовании вызывает шелушение и покраснение — это нормальная реакция адаптации, проходит за 2-6 недель. Повышает чувствительность к солнцу, поэтому обязателен SPF. Не применяется при беременности.",
+    "mechanismEn": "Retinol is a form of vitamin A, a fat-soluble compound. The most studied anti-aging ingredient in cosmetics. Once in skin, retinol converts to retinoic acid, which binds to cell receptors and changes their behavior: accelerates cell renewal (from 28 days to 14-21), stimulates collagen production, normalizes pigmentation, reduces sebaceous gland activity. Initial use causes flaking and redness — normal adaptation response, passes in 2-6 weeks. Increases sun sensitivity, so SPF is mandatory. Not used during pregnancy.",
     "workingConcentrations": {
       "min": 0.1,
       "max": 1,
@@ -100,7 +309,11 @@
       "Retinaldehyde"
     ],
     "usageTiming": "Только вечер. Повышает чувствительность к солнцу. Начинайте с 2-3 раз в неделю, постепенно увеличивая. SPF утром обязателен!",
-    "funFactRu": "Ретинол — один из немногих ингредиентов с доказанной эффективностью против морщин в рандомизированных исследованиях."
+    "funFactRu": "Ретинол — один из немногих ингредиентов с доказанной эффективностью против морщин в рандомизированных исследованиях.",
+    "foundInRu": "ночные anti-age сыворотки и кремы, пилинги",
+    "foundInEn": "night anti-age serums and creams, peels",
+    "actionRu": "При беременности и ГВ замените на бакучиол или пептиды. В остальном вводите постепенно: 2–3 вечера в неделю, только вечером, утром — обязательный SPF.",
+    "actionEn": "During pregnancy/breastfeeding switch to bakuchiol or peptides. Otherwise introduce gradually: 2–3 evenings a week, evenings only, mandatory SPF in the morning."
   },
   "hyaluronic acid": {
     "descriptionRu": "Гиалуроновая кислота — мощный увлажнитель, способный удерживать влагу в 1000 раз больше собственного веса. Притягивает и удерживает воду в коже, создавая эффект наполненности и гладкости.",
@@ -134,7 +347,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "Молекула гиалуроновой кислоты существует в разных размерах: низкомолекулярная проникает глубже, высокомолекулярная работает на поверхности."
+    "funFactRu": "Молекула гиалуроновой кислоты существует в разных размерах: низкомолекулярная проникает глубже, высокомолекулярная работает на поверхности.",
+    "mechanismRu": "Гиалуроновая кислота — вещество, которое естественно присутствует в коже и отвечает за удержание влаги. Одна молекула способна удержать количество воды, в 1000 раз превышающее её собственный вес. В косметике используют гиалуроновую кислоту разного молекулярного веса: крупная остаётся на поверхности и создаёт увлажняющий слой, мелкая проникает глубже и подаёт клеткам сигнал производить собственную гиалуроновую кислоту. С возрастом её количество в коже снижается, поэтому дополнительное внесение помогает компенсировать потерю.",
+    "mechanismEn": "Hyaluronic acid — a substance naturally present in skin that holds moisture. One molecule can hold water weighing 1000 times more than itself. Cosmetics use HA of different molecular weights: large stays on the surface creating a moisturizing layer, small penetrates deeper and signals cells to produce their own HA. Its amount in skin decreases with age, so topical application helps compensate for the loss.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "glycerin": {
     "descriptionRu": "Глицерин — один из самых эффективных и безопасных увлажнителей. Притягивает воду из воздуха и глубоких слоёв кожи. Один из наиболее изученных косметических ингредиентов с более чем 100-летней историей применения.",
@@ -163,7 +379,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "Глицерин работает даже при влажности ниже 30%, в отличие от гиалуроновой кислоты, которой нужна внешняя влага."
+    "funFactRu": "Глицерин работает даже при влажности ниже 30%, в отличие от гиалуроновой кислоты, которой нужна внешняя влага.",
+    "mechanismRu": "Глицерин — трёхатомный спирт, один из самых простых и эффективных увлажнителей. Притягивает воду из окружающей среды и из глубоких слоёв кожи к поверхности, за счёт чего кожа остаётся увлажнённой. Входит в состав натурального увлажняющего фактора кожи. Безопасен, подходит всем типам кожи, не вызывает раздражения. В очень сухом климате (влажность ниже 30%) может работать менее эффективно, так как не может притянуть воду из воздуха.",
+    "mechanismEn": "Glycerin — a trihydric alcohol, one of the simplest and most effective moisturizers. Attracts water from the environment and from deep skin layers to the surface, keeping skin hydrated. Part of skin's natural moisturizing factor. Safe, suits all skin types, doesn't cause irritation. In very dry climates (humidity below 30%) may work less effectively since it can't pull water from air.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "salicylic acid": {
     "descriptionRu": "Салициловая кислота (BHA) — жирорастворимая кислота, проникающая в поры. Золотой стандарт для борьбы с акне, чёрными точками и расширенными порами. Обладает противовоспалительным действием.",
@@ -209,7 +428,18 @@
       "aspirin allergy"
     ],
     "usageTiming": "Вечер (для лечения акне). Можно утром — но обязательно SPF, т.к. BHA слегка повышает фоточувствительность.",
-    "funFactRu": "Салициловая кислота — родственница аспирина (ацетилсалициловой кислоты), поэтому при аллергии на аспирин стоит быть осторожным."
+    "funFactRu": "Салициловая кислота — родственница аспирина (ацетилсалициловой кислоты), поэтому при аллергии на аспирин стоит быть осторожным.",
+    "mechanismRu": "Салициловая кислота (BHA, бета-гидроксикислота) — жирорастворимая кислота, которая способна проникать внутрь пор, заполненных кожным салом. Растворяет связи между омертвевшими клетками, очищает поры от себума и загрязнений, снимает воспаление, подавляет рост бактерий акне. Благодаря жирорастворимости работает там, где водорастворимые кислоты (AHA) не достают — внутри пор. Эффективна при чёрных точках, жирной коже, акне. Может сушить, поэтому начинают с низкой концентрации 0.5-2%.",
+    "mechanismEn": "Salicylic acid (BHA, beta-hydroxy acid) — fat-soluble acid that can penetrate inside sebum-filled pores. Dissolves bonds between dead cells, clears pores of sebum and debris, reduces inflammation, suppresses acne bacteria growth. Thanks to fat solubility, works where water-soluble acids (AHA) can't reach — inside pores. Effective for blackheads, oily skin, acne. Can dry, so start with low concentration 0.5-2%.",
+    "alternatives": [
+      "Azelaic Acid",
+      "Niacinamide",
+      "Gluconolactone (PHA)"
+    ],
+    "foundInRu": "средства против акне, очищающие тоники и гели, пилинги",
+    "foundInEn": "anti-acne products, clarifying toners and gels, peels",
+    "actionRu": "При беременности используйте точечно и в низких концентрациях (до 2%); для ежедневного ухода мягче азелаиновая кислота или PHA.",
+    "actionEn": "During pregnancy use spot-wise and at low concentrations (up to 2%); azelaic acid or PHA are gentler for daily care."
   },
   "glycolic acid": {
     "descriptionRu": "Гликолевая кислота (AHA) — самая маленькая альфа-гидроксикислота, глубоко проникает в кожу. Эффективно отшелушивает, стимулирует коллаген, осветляет пигментацию. Может вызывать повышенную чувствительность к солнцу.",
@@ -255,7 +485,18 @@
       "rosacea"
     ],
     "usageTiming": "Вечер. AHA повышают фоточувствительность на 18%. SPF обязателен на следующий день.",
-    "funFactRu": "Гликолевая кислота увеличивает чувствительность к UV на 18% — SPF обязателен!"
+    "funFactRu": "Гликолевая кислота увеличивает чувствительность к UV на 18% — SPF обязателен!",
+    "mechanismRu": "Гликолевая кислота (AHA, альфа-гидроксикислота) — кислота с самой маленькой молекулой среди всех AHA. Маленький размер позволяет ей проникать глубже других кислот. Работает на поверхности кожи: ослабляет связи между омертвевшими клетками рогового слоя, ускоряет их отшелушивание. В более глубоких слоях стимулирует фибробласты производить коллаген и гиалуроновую кислоту. Результат — более гладкая, ровная, сияющая кожа. Может раздражать чувствительную кожу из-за глубокого проникновения.",
+    "mechanismEn": "Glycolic acid (AHA, alpha-hydroxy acid) — acid with the smallest molecule among all AHAs. Small size allows deeper penetration than other acids. Works on skin surface: weakens bonds between dead cells of the stratum corneum, accelerates their exfoliation. In deeper layers, stimulates fibroblasts to produce collagen and hyaluronic acid. Result — smoother, more even, glowing skin. Can irritate sensitive skin due to deep penetration.",
+    "alternatives": [
+      "Lactic Acid",
+      "Mandelic Acid",
+      "Gluconolactone (PHA)"
+    ],
+    "foundInRu": "пилинги, тоники-эксфолианты, обновляющие кремы",
+    "foundInEn": "peels, exfoliating toners, resurfacing creams",
+    "actionRu": "Используйте 1–2 раза в неделю вечером; при беременности и чувствительной коже замените на молочную кислоту или PHA и не забывайте SPF.",
+    "actionEn": "Use 1–2 times a week in the evening; during pregnancy or with sensitive skin switch to lactic acid or PHA and keep SPF on."
   },
   "lactic acid": {
     "descriptionRu": "Молочная кислота (AHA) — более мягкая альтернатива гликолевой кислоте. Отшелушивает, увлажняет, осветляет. Молекула крупнее, проникает медленнее — меньше раздражения.",
@@ -294,7 +535,9 @@
       "pregnancy"
     ],
     "usageTiming": "Вечер. Как и все AHA, повышает фоточувствительность. Мягче гликолевой — можно 3-4 раза в неделю.",
-    "funFactRu": "Клеопатра принимала ванны с кислым молоком — это была первая в истории процедура с молочной кислотой!"
+    "funFactRu": "Клеопатра принимала ванны с кислым молоком — это была первая в истории процедура с молочной кислотой!",
+    "mechanismRu": "Молочная кислота (AHA) — альфа-гидроксикислота, которая естественно присутствует в коже как часть натурального увлажняющего фактора. Отшелушивает омертвевшие клетки, ослабляя связи между ними. В отличие от гликолевой кислоты, имеет больший молекулярный размер, поэтому проникает медленнее и действует мягче. Одновременно притягивает влагу в роговой слой. Стимулирует выработку церамидов. Подходит для сухой и чувствительной кожи, для новичков в кислотах.",
+    "mechanismEn": "Lactic acid (AHA) — an alpha-hydroxy acid naturally present in skin as part of the natural moisturizing factor. Exfoliates dead cells by weakening bonds between them. Unlike glycolic acid, has larger molecular size, so penetrates slower and acts more gently. Simultaneously attracts moisture to the stratum corneum. Stimulates ceramide production. Suits dry and sensitive skin, acid beginners."
   },
   "vitamin c": {
     "descriptionRu": "Витамин C (аскорбиновая кислота) — мощный антиоксидант, стимулирует синтез коллагена, осветляет пигментацию, защищает от свободных радикалов и UV-повреждений. Нестабилен на воздухе и свету.",
@@ -352,7 +595,13 @@
       "Magnesium Ascorbyl Phosphate"
     ],
     "usageTiming": "Утро (под SPF). Антиоксидантная защита от свободных радикалов днём. Можно и вечером.",
-    "funFactRu": "L-Ascorbic Acid — единственная форма витамина C с клинически доказанной проникающей способностью через кожу."
+    "funFactRu": "L-Ascorbic Acid — единственная форма витамина C с клинически доказанной проникающей способностью через кожу.",
+    "mechanismRu": "Витамин C (L-аскорбиновая кислота) — водорастворимый антиоксидант. Нейтрализует свободные радикалы, которые образуются под действием солнца и загрязнения и разрушают коллаген. Участвует в синтезе коллагена — без него коллагеновые волокна получаются нестабильными. Блокирует фермент тирозиназу, который отвечает за выработку пигмента, поэтому осветляет кожу. Нестабилен — быстро разрушается на свету и при контакте с воздухом, поэтому средства хранят в тёмных флаконах.",
+    "mechanismEn": "Vitamin C (L-ascorbic acid) — water-soluble antioxidant. Neutralizes free radicals formed by sun and pollution that destroy collagen. Participates in collagen synthesis — without it, collagen fibers are unstable. Blocks tyrosinase, the enzyme responsible for pigment production, so it brightens skin. Unstable — quickly degrades in light and air, so products are stored in dark bottles.",
+    "foundInRu": "антиоксидантные сыворотки, дневные кремы, средства для сияния",
+    "foundInEn": "antioxidant serums, day creams, brightening products",
+    "actionRu": "Используйте утром под SPF — усиливает защиту от фотостарения; храните в тёмном месте, при пожелтении — замените.",
+    "actionEn": "Use in the morning under SPF — boosts photoprotection; store away from light and replace once it turns yellow."
   },
   "l-ascorbic acid": {
     "descriptionRu": "L-аскорбиновая кислота — самая активная и изученная форма витамина C. Мощный антиоксидант, стимулятор коллагена. Эффективна при pH 2.5-3.5, нестабильна на воздухе.",
@@ -394,7 +643,8 @@
     "avoidIf": [
       "very sensitive",
       "rosacea"
-    ]
+    ],
+    "usageTiming": "Утро и вечер."
   },
   "ceramide np": {
     "descriptionRu": "Церамид NP — один из основных церамидов кожи, составляет ~22% липидного барьера. Восстанавливает защитный барьер, предотвращает потерю влаги, уменьшает чувствительность.",
@@ -428,7 +678,10 @@
       "eczema"
     ],
     "avoidIf": [],
-    "funFactRu": "При атопическом дерматите уровень церамидов в коже снижен на 50% — именно поэтому кремы с церамидами так эффективны."
+    "funFactRu": "При атопическом дерматите уровень церамидов в коже снижен на 50% — именно поэтому кремы с церамидами так эффективны.",
+    "mechanismRu": "Церамиды — класс липидов (жиров), которые составляют около 50% защитного барьера рогового слоя кожи. Вместе с холестерином и жирными кислотами образуют плотную структуру, которая не пропускает внутрь раздражители и не выпускает влагу. Когда церамидов мало — от возраста, сухого климата, агрессивного очищения — барьер нарушается: кожа теряет влагу, краснеет, шелушится, становится чувствительной. Нанесение церамидов восстанавливает эту структуру. Особенно важны при сухой коже, экземе, атопическом дерматите.",
+    "mechanismEn": "Ceramides — a class of lipids (fats) making up about 50% of the stratum corneum's protective barrier. Together with cholesterol and fatty acids, they form a dense structure that keeps irritants out and moisture in. When ceramides are low — from age, dry climate, harsh cleansing — the barrier breaks: skin loses moisture, reddens, flakes, becomes sensitive. Applying ceramides restores this structure. Especially important for dry skin, eczema, atopic dermatitis.",
+    "usageTiming": "Утро и вечер."
   },
   "squalane": {
     "descriptionRu": "Сквалан — стабильная форма сквалена, естественного компонента кожного себума. Лёгкий эмолент, не забивает поры, быстро впитывается. Совместим с любым типом кожи.",
@@ -457,7 +710,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "Сквален составляет ~12% нашего кожного себума. Сквалан — его стабильная растительная версия (обычно из оливок или сахарного тростника)."
+    "funFactRu": "Сквален составляет ~12% нашего кожного себума. Сквалан — его стабильная растительная версия (обычно из оливок или сахарного тростника).",
+    "mechanismRu": "Сквалан — насыщенная (стабилизированная) форма сквалена, липида, который составляет 12% человеческого кожного сала. Некомедогенный — не забивает поры. Не окисляется, в отличие от сквалена, поэтому дольше хранится. Восстанавливает липидный барьер, снижает потерю влаги. По текстуре лёгкий, не жирный, быстро впитывается. Подходит всем типам кожи, особенно обезвоженной жирной. Часто получают из оливок или сахарного тростника.",
+    "mechanismEn": "Squalane — the saturated (stabilized) form of squalene, a lipid that makes up 12% of human sebum. Non-comedogenic — doesn't clog pores. Doesn't oxidize, unlike squalene, so has longer shelf life. Restores the lipid barrier, reduces moisture loss. Light texture, not greasy, absorbs quickly. Suits all skin types, especially dehydrated oily skin. Often derived from olives or sugarcane.",
+    "usageTiming": "Утро и вечер."
   },
   "panthenol": {
     "descriptionRu": "Пантенол (провитамин B5) — мощный увлажнитель и заживляющий агент. Ускоряет регенерацию, успокаивает раздражение, укрепляет барьер. Один из самых безопасных ингредиентов.",
@@ -487,7 +743,10 @@
       "post-procedure"
     ],
     "avoidIf": [],
-    "funFactRu": "Пантенол используется в медицине для лечения ожогов — настолько хорошо он ускоряет заживление."
+    "funFactRu": "Пантенол используется в медицине для лечения ожогов — настолько хорошо он ускоряет заживление.",
+    "mechanismRu": "Пантенол (провитамин B5) — вещество, которое в коже превращается в пантотеновую кислоту, необходимую для синтеза жирных кислот и холестерина — компонентов защитного барьера. Ускоряет деление клеток кожи, за счёт чего быстрее заживают повреждения. Связывает воду и удерживает её в роговом слое. Снимает зуд и раздражение. Безопасен для всех, включая младенцев. Часто применяется в средствах после бритья, от ожогов, для чувствительной кожи.",
+    "mechanismEn": "Panthenol (provitamin B5) — a substance that converts to pantothenic acid in skin, necessary for synthesis of fatty acids and cholesterol — components of the protective barrier. Accelerates skin cell division, so damage heals faster. Binds water and retains it in the stratum corneum. Relieves itching and irritation. Safe for everyone, including babies. Often used in after-shave products, burn treatments, sensitive skin products.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "centella asiatica": {
     "descriptionRu": "Центелла азиатская (CICA) — мощный заживляющий и противовоспалительный компонент. Успокаивает раздраженную кожу, укрепляет сосуды, стимулирует синтез коллагена и борется с постакне. Это не просто увлажнение, а активное восстановление и оздоровление кожи.",
@@ -522,7 +781,10 @@
       "rosacea"
     ],
     "avoidIf": [],
-    "funFactRu": "Название 'готу кола' переводится как 'трава тигра' — тигры лечили свои раны, катаясь в зарослях центеллы."
+    "funFactRu": "Название 'готу кола' переводится как 'трава тигра' — тигры лечили свои раны, катаясь в зарослях центеллы.",
+    "mechanismRu": "Центелла азиатская (тигровая трава, Cica) — растение, активные вещества которого называются тритерпенами: азиатикозид, мадекассозид, азиатиковая и мадекассовая кислоты. Эти вещества стимулируют клетки кожи производить коллаген, ускоряют образование новых кровеносных сосудов, подавляют ферменты, разрушающие коллаген, и снижают воспаление. Применяется при повреждениях кожи, после косметических процедур, при акне и чувствительности.",
+    "mechanismEn": "Centella asiatica (tiger grass, Cica) — a plant whose active compounds are triterpenes: asiaticoside, madecassoside, asiatic and madecassic acids. These compounds stimulate skin cells to produce collagen, accelerate formation of new blood vessels, suppress collagen-destroying enzymes, and reduce inflammation. Used for skin damage, after cosmetic procedures, for acne and sensitivity.",
+    "usageTiming": "Вечер. Некоторые ингредиенты повышают чувствительность к солнцу."
   },
   "zinc oxide": {
     "descriptionRu": "Оксид цинка — минеральный (физический) УФ-фильтр широкого спектра. Отражает и рассеивает UV-лучи. Также обладает противовоспалительным и подсушивающим действием. Идеален для чувствительной кожи.",
@@ -553,7 +815,9 @@
     ],
     "avoidIf": [],
     "usageTiming": "Утро. Минеральный SPF работает сразу после нанесения (не нужно ждать 20 минут, как химическому).",
-    "funFactRu": "Оксид цинка — один из двух минеральных фильтров, одобренных FDA как безопасный и эффективный."
+    "funFactRu": "Оксид цинка — один из двух минеральных фильтров, одобренных FDA как безопасный и эффективный.",
+    "mechanismRu": "Оксид цинка — минеральный (физический) УФ-фильтр. Отражает и рассеивает ультрафиолетовые лучи типа UVA и UVB. Не проникает в кожу, остаётся на поверхности. Не вызывает аллергии, подходит чувствительной коже. Безопасен при беременности. Единственный фильтр, одобренный для младенцев. Может оставлять белый налёт на коже.",
+    "mechanismEn": "Zinc oxide — mineral (physical) UV filter. Reflects and scatters UVA and UVB rays. Doesn't penetrate skin, stays on surface. Doesn't cause allergies, suits sensitive skin. Safe during pregnancy. Only filter approved for infants. May leave white cast on skin."
   },
   "benzoyl peroxide": {
     "descriptionRu": "Бензоилпероксид — мощное средство против акне. Убивает бактерии P. acnes, предотвращает устойчивость (в отличие от антибиотиков). Может вызывать сухость и обесцвечивать ткани.",
@@ -592,7 +856,17 @@
       "dry",
       "sensitive"
     ],
-    "funFactRu": "2.5% бензоилпероксида так же эффективен как 10%, но вызывает значительно меньше раздражения."
+    "funFactRu": "2.5% бензоилпероксида так же эффективен как 10%, но вызывает значительно меньше раздражения.",
+    "usageTiming": "Утро и вечер.",
+    "alternatives": [
+      "Azelaic Acid",
+      "Niacinamide",
+      "Tea Tree Oil"
+    ],
+    "foundInRu": "точечные средства от воспалений, умывалки против акне",
+    "foundInEn": "spot treatments, anti-acne washes",
+    "actionRu": "Наносите точечно на воспаления 1–2 раза в день; при беременности обсудите с врачом, безопасная альтернатива — азелаиновая кислота.",
+    "actionEn": "Apply spot-wise on breakouts 1–2 times a day; during pregnancy consult your doctor — azelaic acid is a safer alternative."
   },
   "tea tree oil": {
     "descriptionRu": "Масло чайного дерева — натуральный антисептик с доказанной эффективностью против акне. Содержит терпинен-4-ол — основной активный компонент. Может вызывать аллергию при чувствительной коже.",
@@ -629,23 +903,17 @@
       "sensitive",
       "allergic to terpenes"
     ],
-    "funFactRu": "Исследование показало, что 5% масло чайного дерева так же эффективно как 5% бензоилпероксид, но с меньшими побочными эффектами."
+    "funFactRu": "Исследование показало, что 5% масло чайного дерева так же эффективно как 5% бензоилпероксид, но с меньшими побочными эффектами.",
+    "mechanismRu": "Масло чайного дерева — эфирное масло из листьев австралийского дерева Melaleuca alternifolia. Главный активный компонент — терпинен-4-ол (около 40%). Разрушает мембраны бактерий и грибков, за счёт чего подавляет их рост. Снижает воспаление. По эффективности при лёгком и среднем акне сопоставимо с 5% бензоилпероксидом, но вызывает меньше сухости и раздражения. Может раздражать чувствительную кожу. Всегда применяется в разбавленном виде.",
+    "mechanismEn": "Tea tree oil — essential oil from leaves of the Australian tree Melaleuca alternifolia. Main active compound — terpinen-4-ol (about 40%). Destroys bacterial and fungal membranes, suppressing their growth. Reduces inflammation. For mild to moderate acne, comparable in efficacy to 5% benzoyl peroxide but causes less dryness and irritation. Can irritate sensitive skin. Always used diluted.",
+    "usageTiming": "Утро и вечер."
   },
   "phenoxyethanol": {
-    "descriptionRu": "Феноксиэтанол — один из самых распространённых консервантов в косметике. Безопасен в концентрациях до 1%. Пришёл на замену парабенам после волны необоснованных страхов.",
-    "descriptionEn": "Phenoxyethanol — one of the most common preservatives. Safe up to 1%. Rose to prominence after paraben fears.",
-    "workingConcentrations": {
-      "min": null,
-      "max": 1,
-      "typical": "0.5-1%"
-    },
-    "comedogenic": 0,
+    "descriptionRu": "Феноксиэтанол — стандартный консервант, разрешён в ЕС до 1%; при наружном применении в косметике считается безопасным, в т.ч. при беременности.",
+    "descriptionEn": "Phenoxyethanol — standard preservative allowed up to 1% in the EU; considered safe for topical cosmetic use, including pregnancy.",
     "pregnancySafe": true,
     "conflicts": [],
-    "synergies": [],
-    "bestFor": [],
-    "avoidIf": [],
-    "funFactRu": "Феноксиэтанол встречается в природе — он содержится в зелёном чае и цикории."
+    "synergies": []
   },
   "dimethicone": {
     "descriptionRu": "Диметикон — самый распространённый силикон в косметике. Создаёт гладкую плёнку на коже, защищает от потери влаги, не забивает поры (вопреки мифам). Инертен и гипоаллергенен.",
@@ -668,7 +936,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "Диметикон одобрен FDA как защитный ингредиент и используется в медицинских кремах для лечения ран."
+    "funFactRu": "Диметикон одобрен FDA как защитный ингредиент и используется в медицинских кремах для лечения ран.",
+    "mechanismRu": "Диметикон — силиконовый полимер, жидкость с разной вязкостью. Создаёт на коже гладкую плёнку, которая заполняет неровности и делает поверхность визуально ровнее. Не забивает поры (некомедогенный). Не впитывается в кожу, остаётся на поверхности. Не вызывает аллергии. Не питает и не лечит — только создаёт косметический эффект. Под плёнкой кожа теряет меньше влаги. В средствах для волос придаёт гладкость и блеск, облегчает расчёсывание.",
+    "mechanismEn": "Dimethicone — a silicone polymer, liquid of varying viscosity. Creates a smooth film on skin that fills irregularities and makes the surface visually more even. Non-comedogenic. Doesn't absorb into skin, stays on the surface. Doesn't cause allergies. Doesn't nourish or treat — only creates a cosmetic effect. Under the film, skin loses less moisture. In hair products, adds smoothness and shine, eases combing.",
+    "usageTiming": "Утро и вечер."
   },
   "titanium dioxide": {
     "descriptionRu": "Диоксид титана — минеральный УФ-фильтр, преимущественно защищает от UVB. Часто используется в комбинации с оксидом цинка для полного спектра защиты. Может оставлять белый след.",
@@ -692,7 +963,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "В наночастицах диоксид титана прозрачен на коже, но защищает так же хорошо."
+    "funFactRu": "В наночастицах диоксид титана прозрачен на коже, но защищает так же хорошо.",
+    "mechanismRu": "Диоксид титана — минеральный УФ-фильтр. Защищает преимущественно от UVB и коротких UVA-лучей. Не проникает в кожу. Не вызывает аллергии. Часто комбинируется с оксидом цинка для полного спектра защиты. Может оставлять белый налёт. Безопасен при беременности.",
+    "mechanismEn": "Titanium dioxide — mineral UV filter. Protects mainly from UVB and short UVA rays. Doesn't penetrate skin. Non-allergenic. Often combined with zinc oxide for full-spectrum protection. May leave white cast. Safe during pregnancy.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "azelaic acid": {
     "descriptionRu": "Азелаиновая кислота — уникальный ингредиент с множеством свойств: антибактериальное, осветляющее, противовоспалительное, мягкое отшелушивание. Безопасна при беременности, в отличие от большинства кислот.",
@@ -723,7 +997,9 @@
     ],
     "avoidIf": [],
     "usageTiming": "Утро и вечер. Одна из немногих кислот, безопасных при беременности. Можно 2 раза в день.",
-    "funFactRu": "Азелаиновая кислота вырабатывается грибком Malassezia — тем самым, который вызывает перхоть!"
+    "funFactRu": "Азелаиновая кислота вырабатывается грибком Malassezia — тем самым, который вызывает перхоть!",
+    "mechanismRu": "Азелаиновая кислота — дикарбоновая кислота, которую производят дрожжи Malassezia, живущие на коже. В косметике и медицине применяется в концентрации 10-20%. Блокирует тирозиназу (осветляет пигмент), подавляет рост бактерий акне, снижает выработку кожного сала, нормализует ороговение пор, снимает воспаление. Единственное действующее вещество от акне и пигментации, безопасное при беременности. Работает при розацеа — уменьшает красноту.",
+    "mechanismEn": "Azelaic acid — a dicarboxylic acid produced by Malassezia yeast living on skin. Used in cosmetics and medicine at 10-20% concentration. Blocks tyrosinase (brightens pigment), suppresses acne bacteria growth, reduces sebum production, normalizes pore keratinization, reduces inflammation. The only acne and pigmentation active safe during pregnancy. Works for rosacea — reduces redness."
   },
   "peptides": {
     "descriptionRu": "Пептиды — короткие цепочки аминокислот, которые сигнализируют коже о необходимости выработки коллагена. Разные пептиды имеют разные функции: антивозрастное, увлажняющее, противовоспалительное действие.",
@@ -763,7 +1039,9 @@
     ],
     "avoidIf": [],
     "usageTiming": "Вечер. Пептиды работают ночью, когда кожа восстанавливается. Избегайте сочетания с кислотами (pH < 3.5).",
-    "funFactRu": "Медный пептид GHK-Cu способен 'перепрограммировать' старые клетки кожи, заставляя их вести себя как молодые."
+    "funFactRu": "Медный пептид GHK-Cu способен 'перепрограммировать' старые клетки кожи, заставляя их вести себя как молодые.",
+    "mechanismRu": "Пептиды — короткие цепочки аминокислот, из которых состоят белки. В косметике используются пептиды трёх типов. Сигнальные пептиды (матриксил, пентапептид-4) связываются с рецепторами клеток и дают команду производить коллаген и эластин. Пептиды-нейротрансмиттеры (аргирелин, гексапептид-8) блокируют передачу нервного сигнала к мышцам, за счёт чего мимические морщины становятся менее выраженными. Пептиды-переносчики (медный пептид) доставляют микроэлементы к ферментам, которые отвечают за восстановление кожи.",
+    "mechanismEn": "Peptides — short chains of amino acids that make up proteins. Cosmetics use three types of peptides. Signal peptides (Matrixyl, pentapeptide-4) bind to cell receptors and command collagen and elastin production. Neurotransmitter peptides (Argireline, hexapeptide-8) block nerve signal transmission to muscles, making expression lines less pronounced. Carrier peptides (copper peptide) deliver trace elements to enzymes responsible for skin repair."
   },
   "growth factors": {
     "descriptionRu": "Growth factors и их косметические аналоги на базе sh-/rh-олигопептидов относятся к сигнальным low-dose активам. Они работают не за счет высокой массовой доли, а за счет биологической активности и системы доставки, поэтому для них особенно важны формулировка и источник сырья.",
@@ -859,7 +1137,10 @@
       "irritated",
       "dry"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Аллантоин — вещество, которое получают из корня окопника или синтезируют из мочевой кислоты. Мягко растворяет ороговевшие клетки, ускоряет обновление кожи, стимулирует заживление повреждений. Снимает раздражение и зуд. Увеличивает содержание воды в роговом слое. Часто сочетается с пантенолом для усиления восстанавливающего эффекта. Безопасен, применяется в детской косметике и средствах после бритья.",
+    "mechanismEn": "Allantoin — a compound derived from comfrey root or synthesized from uric acid. Gently dissolves keratinized cells, accelerates skin renewal, stimulates healing of damage. Relieves irritation and itching. Increases water content in the stratum corneum. Often combined with panthenol to enhance the restorative effect. Safe, used in baby cosmetics and after-shave products.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "shea butter": {
     "descriptionRu": "Масло ши (карите) — богатый эмолент с высоким содержанием жирных кислот и витаминов A и E. Питает, смягчает, восстанавливает барьер. Может быть комедогенным для жирной кожи.",
@@ -891,7 +1172,10 @@
       "oily",
       "acne-prone"
     ],
-    "funFactRu": "Масло ши используется в Африке более 1000 лет — Клеопатра, по легенде, заказывала его караванами."
+    "funFactRu": "Масло ши используется в Африке более 1000 лет — Клеопатра, по легенде, заказывала его караванами.",
+    "mechanismRu": "Масло ши (карите) — твёрдое масло из орехов дерева Vitellaria paradoxa, растущего в Африке. Содержит жирные кислоты (стеариновую, олеиновую), витамины A и E, аллантоин. Создаёт на коже защитный слой, предотвращает потерю влаги. Комедогенность 0-2 из 5. Идеально для очень сухой кожи, обветренных губ, рук, пяток. Для жирной кожи лица может быть слишком тяжёлым.",
+    "mechanismEn": "Shea butter — solid oil from nuts of Vitellaria paradoxa tree growing in Africa. Contains fatty acids (stearic, oleic), vitamins A and E, allantoin. Creates a protective layer on skin, prevents moisture loss. Comedogenicity 0-2 out of 5. Ideal for very dry skin, chapped lips, hands, heels. May be too heavy for oily facial skin.",
+    "usageTiming": "Утро и вечер."
   },
   "jojoba oil": {
     "descriptionRu": "Масло жожоба — технически жидкий воск, близкий по составу к кожному себуму. Увлажняет, защищает, не окисляется. Хорошо переносится большинством типов кожи.",
@@ -916,7 +1200,10 @@
       "combination"
     ],
     "avoidIf": [],
-    "funFactRu": "Масло жожоба практически не прогоркает — его срок годности может превышать 5 лет."
+    "funFactRu": "Масло жожоба практически не прогоркает — его срок годности может превышать 5 лет.",
+    "mechanismRu": "Масло жожоба — на самом деле не масло, а жидкий воск из семян кустарника Simmondsia chinensis. По составу близко к человеческому кожному салу, поэтому хорошо воспринимается кожей. Комедогенность 2 из 5. Регулирует выработку себума: при жирной коже снижает, при сухой — питает. Не окисляется, долго хранится. Универсально: для лица, тела, волос.",
+    "mechanismEn": "Jojoba oil — actually not an oil but a liquid wax from Simmondsia chinensis seeds. Composition close to human sebum, so well accepted by skin. Comedogenicity 2 out of 5. Regulates sebum production: reduces it for oily skin, nourishes dry skin. Doesn't oxidize, long shelf life. Universal: for face, body, hair.",
+    "usageTiming": "Утро и вечер."
   },
   "alcohol denat": {
     "descriptionRu": "Денатурированный спирт — растворитель и проводник активов. В высоких концентрациях сушит кожу и разрушает барьер. В малых количествах (в конце списка ингредиентов) обычно безопасен.",
@@ -943,7 +1230,8 @@
       "dehydrated",
       "eczema"
     ],
-    "funFactRu": "Спирт в косметике не всегда плох — в малых дозах он помогает активам (витамин C, ретинол) глубже проникать в кожу."
+    "funFactRu": "Спирт в косметике не всегда плох — в малых дозах он помогает активам (витамин C, ретинол) глубже проникать в кожу.",
+    "usageTiming": "Утро и вечер."
   },
   "fragrance": {
     "descriptionRu": "Отдушка — общий термин для смеси ароматических веществ. Самая частая причина аллергических реакций на косметику. Может содержать до 200 различных компонентов, которые не раскрываются на этикетке.",
@@ -969,7 +1257,15 @@
       "rosacea",
       "fragrance allergy"
     ],
-    "funFactRu": "Под словом 'fragrance' может скрываться до 3000 различных химических веществ — это разрешено законодательством для защиты коммерческих формул."
+    "funFactRu": "Под словом 'fragrance' может скрываться до 3000 различных химических веществ — это разрешено законодательством для защиты коммерческих формул.",
+    "usageTiming": "Утро и вечер.",
+    "alternatives": [
+      "Fragrance-free формулы"
+    ],
+    "foundInRu": "парфюмированные кремы, тоники, маски — большинство средств масс-маркета",
+    "foundInEn": "perfumed creams, toners, masks — most mass-market products",
+    "actionRu": "При чувствительной коже и розацеа ищите маркировку fragrance-free: отдушка — частая причина раздражения без пользы для кожи.",
+    "actionEn": "With sensitive skin or rosacea look for fragrance-free: parfum is a common irritant with no skin benefit."
   },
   "tocopherol": {
     "descriptionRu": "Токоферол (витамин E) — жирорастворимый антиоксидант, защищающий мембраны клеток от окисления. Увлажняет, ускоряет заживление, стабилизирует другие масла в формуле.",
@@ -998,7 +1294,8 @@
       "photodamage"
     ],
     "avoidIf": [],
-    "funFactRu": "Витамин E — самый распространённый антиоксидант в человеческом организме."
+    "funFactRu": "Витамин E — самый распространённый антиоксидант в человеческом организме.",
+    "usageTiming": "Утро и вечер."
   },
   "bakuchiol": {
     "descriptionRu": "Бакучиол — растительная альтернатива ретинолу из растения Psoralea corylifolia. Стимулирует коллаген и обновление клеток без раздражения. Безопасен при беременности и для чувствительной кожи.",
@@ -1028,7 +1325,14 @@
       "retinol-intolerant"
     ],
     "avoidIf": [],
-    "funFactRu": "Исследование 2018 года показало, что 0.5% бакучиол так же эффективен как 0.5% ретинол против морщин, но без сухости и шелушения."
+    "funFactRu": "Исследование 2018 года показало, что 0.5% бакучиол так же эффективен как 0.5% ретинол против морщин, но без сухости и шелушения.",
+    "mechanismRu": "Бакучиол — вещество, которое выделяют из семян и листьев растения Psoralea corylifolia. Действует через те же рецепторы (RAR), что и ретинол: стимулирует выработку коллагена, ускоряет обновление клеток, выравнивает пигментацию. При этом не вызывает шелушения, покраснения и чувствительности к солнцу. Можно применять утром. Безопасен при беременности. Изучен меньше ретинола, но существующие данные показывают сопоставимую эффективность при лучшей переносимости.",
+    "mechanismEn": "Bakuchiol — a compound extracted from seeds and leaves of Psoralea corylifolia. Acts through the same receptors (RAR) as retinol: stimulates collagen production, accelerates cell renewal, evens pigmentation. Does not cause flaking, redness, or sun sensitivity. Can be used in the morning. Safe during pregnancy. Less studied than retinol, but existing data shows comparable efficacy with better tolerability.",
+    "usageTiming": "Вечер. Некоторые ингредиенты повышают чувствительность к солнцу.",
+    "foundInRu": "«мягкие» anti-age сыворотки, средства для беременных",
+    "foundInEn": "gentle anti-age serums, pregnancy-safe products",
+    "actionRu": "Безопасная альтернатива ретинолу при беременности; применяйте утром и/или вечером, совместим с ниацинамидом и пептидами.",
+    "actionEn": "A pregnancy-safe retinol alternative; use morning and/or evening, compatible with niacinamide and peptides."
   },
   "caffeine": {
     "descriptionRu": "Кофеин — антиоксидант с противоотёчным и сосудосуживающим действием. Уменьшает тёмные круги под глазами, снижает отёчность, улучшает микроциркуляцию.",
@@ -1058,7 +1362,9 @@
     ],
     "avoidIf": [],
     "usageTiming": "Утро. Сужает сосуды и убирает отёчность — идеально для утреннего крема для глаз.",
-    "funFactRu": "Кофеин в кремах для глаз работает по тому же принципу, что и чашка кофе — сужает сосуды и уменьшает отёк."
+    "funFactRu": "Кофеин в кремах для глаз работает по тому же принципу, что и чашка кофе — сужает сосуды и уменьшает отёк.",
+    "mechanismRu": "Кофеин — алкалоид, стимулятор. В косметике сужает кровеносные сосуды, за счёт чего уменьшается отёчность и тёмные круги под глазами. Ускоряет вывод лишней жидкости из тканей (лимфодренажный эффект). Нейтрализует свободные радикалы. Защищает клетки от повреждения ультрафиолетом. Эффект временный — несколько часов, поэтому средства с кофеином используют регулярно. Часто встречается в кремах для зоны вокруг глаз и антицеллюлитных средствах.",
+    "mechanismEn": "Caffeine — an alkaloid stimulant. In cosmetics, constricts blood vessels, reducing puffiness and dark circles under eyes. Accelerates fluid drainage from tissues (lymphatic drainage effect). Neutralizes free radicals. Protects cells from UV damage. Effect is temporary — several hours, so caffeine products are used regularly. Often found in eye creams and anti-cellulite products."
   },
   "urea": {
     "descriptionRu": "Мочевина — натуральный увлажняющий фактор (NMF) кожи. В малых концентрациях (2-10%) увлажняет, в высоких (20-40%) отшелушивает. Используется при кератозе и очень сухой коже.",
@@ -1090,7 +1396,10 @@
     "avoidIf": [
       "open wounds"
     ],
-    "funFactRu": "Мочевина составляет ~7% натурального увлажняющего фактора нашей кожи — она буквально 'родной' ингредиент."
+    "funFactRu": "Мочевина составляет ~7% натурального увлажняющего фактора нашей кожи — она буквально 'родной' ингредиент.",
+    "mechanismRu": "Мочевина (карбамид) — вещество, которое естественно содержится в коже в составе натурального увлажняющего фактора. Действие зависит от концентрации: до 10% — увлажняет, притягивая воду в роговой слой; 10-20% — мягко отшелушивает огрубевшую кожу; 40% — сильно размягчает мозоли и натоптыши. Усиливает проникновение других веществ через кожу. Антимикробное действие. Снижает зуд. Может пощипывать при нанесении на повреждённую кожу.",
+    "mechanismEn": "Urea (carbamide) — a substance naturally found in skin as part of the natural moisturizing factor. Action depends on concentration: up to 10% — moisturizes by attracting water to the stratum corneum; 10-20% — gently exfoliates rough skin; 40% — strongly softens calluses and corns. Enhances penetration of other substances through skin. Antimicrobial action. Reduces itching. May sting on damaged skin.",
+    "usageTiming": "Утро и вечер."
   },
   "alpha arbutin": {
     "descriptionRu": "Альфа-арбутин — безопасная альтернатива гидрохинону для осветления пигментации. Ингибирует тирозиназу, блокируя выработку меланина. Мягче и безопаснее гидрохинона.",
@@ -1123,7 +1432,10 @@
       "melasma"
     ],
     "avoidIf": [],
-    "funFactRu": "Альфа-арбутин в 10 раз эффективнее бета-арбутина и в 10 раз стабильнее гидрохинона."
+    "funFactRu": "Альфа-арбутин в 10 раз эффективнее бета-арбутина и в 10 раз стабильнее гидрохинона.",
+    "mechanismRu": "Альфа-арбутин — вещество растительного происхождения, получают из толокнянки, груши, шелковицы. Блокирует фермент тирозиназу, который отвечает за производство пигмента меланина. За счёт этого осветляет пигментные пятна, веснушки, потемнения после акне. В 10 раз эффективнее бета-арбутина. Не токсичен для клеток кожи, в отличие от гидрохинона. Результат появляется через 6-12 недель регулярного использования.",
+    "mechanismEn": "Alpha-arbutin — a plant-derived compound, obtained from bearberry, pear, mulberry. Blocks tyrosinase, the enzyme responsible for melanin production. This lightens dark spots, freckles, post-acne marks. 10 times more effective than beta-arbutin. Non-toxic to skin cells, unlike hydroquinone. Results appear after 6-12 weeks of regular use.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "kojic acid": {
     "descriptionRu": "Койевая кислота — осветляющий ингредиент, получаемый из грибов (Aspergillus oryzae). Ингибирует тирозиназу, эффективна против пигментации. Может вызывать раздражение у чувствительной кожи.",
@@ -1160,7 +1472,10 @@
     "avoidIf": [
       "very sensitive"
     ],
-    "funFactRu": "Койевая кислота была открыта при наблюдении за рабочими на пивоварнях саке — их руки были заметно светлее."
+    "funFactRu": "Койевая кислота была открыта при наблюдении за рабочими на пивоварнях саке — их руки были заметно светлее.",
+    "mechanismRu": "Койевая кислота — вещество, которое производят грибы рода Aspergillus. Блокирует фермент тирозиназу, связывая медь в его активном центре — без меди фермент не может производить пигмент. Осветляет пигментные пятна, веснушки, мелазму. Менее стабильна, чем другие осветлители — разрушается на свету и при контакте с воздухом. Может вызывать раздражение у чувствительной кожи. Часто используется в комбинации с другими осветляющими веществами.",
+    "mechanismEn": "Kojic acid — a compound produced by Aspergillus fungi. Blocks tyrosinase by binding copper in its active site — without copper, the enzyme can't produce pigment. Lightens dark spots, freckles, melasma. Less stable than other brighteners — degrades in light and air. Can irritate sensitive skin. Often used in combination with other brightening agents.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "resveratrol": {
     "descriptionRu": "Ресвератрол — мощный полифенольный антиоксидант из винограда. Защищает от свободных радикалов, воспаления и фотостарения. Особенно эффективен в ночном уходе.",
@@ -1189,7 +1504,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "Ресвератрол — тот самый антиоксидант, которым объясняют 'французский парадокс' (низкий уровень сердечных заболеваний при жирной диете)."
+    "funFactRu": "Ресвератрол — тот самый антиоксидант, которым объясняют 'французский парадокс' (низкий уровень сердечных заболеваний при жирной диете).",
+    "mechanismRu": "Ресвератрол — полифенол, который содержится в кожуре красного винограда, ягодах, арахисе. Активирует белок сиртуин SIRT1, который замедляет процессы клеточного старения. Нейтрализует свободные радикалы. Подавляет ферменты, разрушающие коллаген. Снижает воспаление. Нестабилен в косметических формулах — быстро окисляется. Ищут средства в непрозрачной упаковке с дозатором.",
+    "mechanismEn": "Resveratrol — a polyphenol found in red grape skin, berries, peanuts. Activates sirtuin SIRT1 protein, which slows cellular aging processes. Neutralizes free radicals. Suppresses collagen-destroying enzymes. Reduces inflammation. Unstable in cosmetic formulas — oxidizes quickly. Look for products in opaque packaging with a pump.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "sodium lauryl sulfate": {
     "descriptionRu": "Натрия лаурилсульфат (SLS) — сильный анионный ПАВ с отличной очищающей способностью. Может разрушать липидный барьер и вызывать раздражение. Часто заменяется более мягкими ПАВ.",
@@ -1221,7 +1539,10 @@
       "Cocamidopropyl Betaine",
       "Decyl Glucoside"
     ],
-    "funFactRu": "SLS настолько эффективен, что его используют для обезжиривания промышленного оборудования — но в малых дозах и при быстром смывании он безопасен."
+    "funFactRu": "SLS настолько эффективен, что его используют для обезжиривания промышленного оборудования — но в малых дозах и при быстром смывании он безопасен.",
+    "mechanismRu": "SLS (лаурилсульфат натрия) — синтетическое поверхностно-активное вещество, один из самых распространённых компонентов в моющих средствах. Хорошо очищает и создаёт обильную пену. При этом агрессивно воздействует на кожу: разрушает липидный барьер рогового слоя, вызывает сухость, стянутость и раздражение. В шампунях может сушить волосы и кожу головы. Для очищения лица не рекомендуется, особенно при сухой и чувствительной коже. Допустим в средствах для тела, которые смываются водой.",
+    "mechanismEn": "SLS (sodium lauryl sulfate) — a synthetic surfactant, one of the most common ingredients in cleansing products. Cleans well and creates abundant foam. At the same time, aggressively affects skin: destroys the stratum corneum's lipid barrier, causes dryness, tightness, and irritation. In shampoos, can dry hair and scalp. Not recommended for facial cleansing, especially for dry and sensitive skin. Acceptable in rinse-off body products.",
+    "usageTiming": "Утро и вечер."
   },
   "coconut oil": {
     "descriptionRu": "Кокосовое масло — популярный эмолент с высоким содержанием лауриновой кислоты. Антибактериальное, но высоко комедогенное — часто забивает поры. Лучше для тела, чем для лица.",
@@ -1243,7 +1564,10 @@
       "oily",
       "face"
     ],
-    "funFactRu": "Лауриновая кислота кокосового масла убивает P. acnes, но комедогенность масла сводит пользу против акне на нет."
+    "funFactRu": "Лауриновая кислота кокосового масла убивает P. acnes, но комедогенность масла сводит пользу против акне на нет.",
+    "mechanismRu": "Кокосовое масло — растительное масло из мякоти кокоса. Состоит преимущественно из лауриновой кислоты (около 50%). Хорошо питает и смягчает кожу и волосы. Комедогенность 4 из 5 — высокая вероятность забивания пор. На теле (локти, колени, пятки) работает хорошо. На лице может вызывать высыпания, особенно при жирной и склонной к акне коже. Для волос — уменьшает потерю белка при мытье.",
+    "mechanismEn": "Coconut oil — plant oil from coconut flesh. Consists mainly of lauric acid (about 50%). Well nourishes and softens skin and hair. Comedogenicity 4 out of 5 — high probability of clogging pores. On body (elbows, knees, heels) works well. On face, can cause breakouts, especially for oily and acne-prone skin. For hair — reduces protein loss during washing.",
+    "usageTiming": "Утро и вечер."
   },
   "mineral oil": {
     "descriptionRu": "Минеральное масло — высокоочищенный окклюзив, создающий барьер на коже. Вопреки мифам, косметический минерал высоко очищен и не комедогенен. Отлично удерживает влагу.",
@@ -1268,7 +1592,8 @@
       "winter"
     ],
     "avoidIf": [],
-    "funFactRu": "Косметический минерал проходит 7 степеней очистки и чище, чем многие растительные масла."
+    "funFactRu": "Косметический минерал проходит 7 степеней очистки и чище, чем многие растительные масла.",
+    "usageTiming": "Утро и вечер."
   },
   "petrolatum": {
     "descriptionRu": "Вазелин — самый эффективный окклюзив в косметологии, снижает потерю влаги на 99%. Инертен, гипоаллергенен, используется в медицине более 140 лет.",
@@ -1296,7 +1621,8 @@
     "avoidIf": [
       "acne-prone (occlusive layer can trap bacteria)"
     ],
-    "funFactRu": "Вазелин снижает трансэпидермальную потерю воды на 99% — это самый эффективный 'замок' для влаги в коже."
+    "funFactRu": "Вазелин снижает трансэпидермальную потерю воды на 99% — это самый эффективный 'замок' для влаги в коже.",
+    "usageTiming": "Утро и вечер."
   },
   "witch hazel": {
     "descriptionRu": "Гамамелис — растительный экстракт с вяжущими и противовоспалительными свойствами. Сужает поры, контролирует себум. Версии со спиртом могут сушить — выбирайте бесспиртовые.",
@@ -1328,7 +1654,8 @@
     "avoidIf": [
       "dry",
       "sensitive"
-    ]
+    ],
+    "usageTiming": "Утро и вечер."
   },
   "charcoal": {
     "descriptionRu": "Активированный уголь — абсорбент, притягивающий загрязнения и излишки себума из пор. Эффективен в масках для жирной и проблемной кожи. Может пересушивать при частом использовании.",
@@ -1361,7 +1688,8 @@
     "avoidIf": [
       "very dry",
       "sensitive"
-    ]
+    ],
+    "usageTiming": "Утро и вечер."
   },
   "sunflower oil": {
     "descriptionRu": "Подсолнечное масло — лёгкий эмолент с высоким содержанием линолевой кислоты и витамина E. Восстанавливает барьер, не забивает поры. Подходит для всех типов кожи.",
@@ -1385,7 +1713,8 @@
       "sensitive",
       "all skin types"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "rosehip oil": {
     "descriptionRu": "Масло шиповника — богатый источник витамина A (транс-ретиноевая кислота), витамина C и незаменимых жирных кислот. Осветляет, регенерирует, улучшает текстуру.",
@@ -1416,7 +1745,10 @@
       "hyperpigmentation"
     ],
     "avoidIf": [],
-    "funFactRu": "Масло шиповника содержит натуральную транс-ретиноевую кислоту — ту же форму витамина A, что и аптечный ретинол, но в значительно меньшей концентрации."
+    "funFactRu": "Масло шиповника содержит натуральную транс-ретиноевую кислоту — ту же форму витамина A, что и аптечный ретинол, но в значительно меньшей концентрации.",
+    "mechanismRu": "Масло шиповника — масло из семян плодов розы. Содержит транс-ретиноевую кислоту (растительная форма витамина A), витамин C, линолевую и линоленовую кислоты. Стимулирует обновление клеток, осветляет пигментацию, уменьшает рубцы и морщины. Комедогенность 1 из 5. Быстро окисляется — хранить в холодильнике, использовать в течение нескольких месяцев после открытия.",
+    "mechanismEn": "Rosehip oil — oil from rose fruit seeds. Contains trans-retinoic acid (plant form of vitamin A), vitamin C, linoleic and linolenic acids. Stimulates cell renewal, lightens pigmentation, reduces scars and wrinkles. Comedogenicity 1 out of 5. Oxidizes quickly — store in fridge, use within months of opening.",
+    "usageTiming": "Утро и вечер."
   },
   "colloidal oatmeal": {
     "descriptionRu": "Коллоидный овёс — FDA-одобренный защитный ингредиент. Успокаивает зуд, воспаление, восстанавливает барьер. Золотой стандарт для чувствительной и атопичной кожи.",
@@ -1448,7 +1780,8 @@
     "avoidIf": [
       "gluten sensitivity (oat cross-contamination)"
     ],
-    "funFactRu": "Коллоидный овёс — один из немногих растительных ингредиентов, официально одобренных FDA как 'skin protectant'."
+    "funFactRu": "Коллоидный овёс — один из немногих растительных ингредиентов, официально одобренных FDA как 'skin protectant'.",
+    "usageTiming": "Утро и вечер."
   },
   "sodium hyaluronate": {
     "descriptionRu": "Натрия гиалуронат — соль гиалуроновой кислоты с меньшим размером молекулы. Проникает глубже, чем обычная гиалуроновая кислота. Мощный увлажнитель.",
@@ -1471,7 +1804,9 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "usageTiming": "Утро и вечер. Наносите на влажную кожу для максимального эффекта."
+    "usageTiming": "Утро и вечер. Наносите на влажную кожу для максимального эффекта.",
+    "mechanismRu": "Сodium hyaluronate (гиалуронат натрия) — натриевая соль гиалуроновой кислоты. По действию идентична гиалуроновой кислоте — удерживает влагу, создаёт увлажняющий слой. В формулах более стабильна, чем чистая гиалуроновая кислота. Молекулярный вес определяет глубину проникновения: высокий — работает на поверхности, низкий — проникает глубже.",
+    "mechanismEn": "Sodium hyaluronate — sodium salt of hyaluronic acid. Action identical to hyaluronic acid — retains moisture, creates moisturizing layer. More stable in formulas than pure hyaluronic acid. Molecular weight determines penetration depth: high — works on surface, low — penetrates deeper."
   },
   "mandelic acid": {
     "descriptionRu": "Миндальная кислота (AHA) — самая крупная молекула среди AHA, проникает медленнее всего. Идеальна для чувствительной кожи и новичков в кислотах.",
@@ -1503,7 +1838,9 @@
     "avoidIf": [
       "pregnancy"
     ],
-    "usageTiming": "Вечер. Самая мягкая AHA — можно 3-4 раза в неделю."
+    "usageTiming": "Вечер. Самая мягкая AHA — можно 3-4 раза в неделю.",
+    "mechanismRu": "Миндальная кислота (AHA) — альфа-гидроксикислота с самой крупной молекулой среди AHA. Крупный размер означает медленное проникновение и мягкое действие. Жирорастворима, поэтому эффективна против бактерий акне внутри пор. Не вызывает поствоспалительной пигментации, что делает её подходящей для тёмных оттенков кожи. Хороший вариант для первого знакомства с кислотами и для чувствительной кожи.",
+    "mechanismEn": "Mandelic acid (AHA) — alpha-hydroxy acid with the largest molecule among AHAs. Large size means slow penetration and gentle action. Fat-soluble, so effective against acne bacteria inside pores. Doesn't cause post-inflammatory pigmentation, making it suitable for darker skin tones. Good option for first acid experience and sensitive skin."
   },
   "tranexamic acid": {
     "descriptionRu": "Транексамовая кислота — мощный осветляющий ингредиент, блокирующий выработку меланина через ингибирование плазмина. Эффективна против мелазмы и пост-акне.",
@@ -1531,7 +1868,9 @@
       "dark spots"
     ],
     "avoidIf": [],
-    "usageTiming": "Утро и вечер. Безопасна при беременности — редкость среди осветлителей."
+    "usageTiming": "Утро и вечер. Безопасна при беременности — редкость среди осветлителей.",
+    "mechanismRu": "Транексамовая кислота — синтетическое вещество, изначально разработанное как лекарство для остановки кровотечений. В дерматологии применяется для лечения пигментации, особенно мелазмы. Блокирует взаимодействие между пигментными клетками и кератиноцитами, снижая выработку меланина. Эффективна там, где другие осветлители не справляются — при гормональной пигментации и стойких пятнах после воспаления. Работает как при наружном нанесении, так и при приёме внутрь.",
+    "mechanismEn": "Tranexamic acid — a synthetic compound originally developed as a medication to stop bleeding. In dermatology, used to treat pigmentation, especially melasma. Blocks interaction between pigment cells and keratinocytes, reducing melanin production. Effective where other brighteners fail — for hormonal pigmentation and stubborn post-inflammatory marks. Works both topically and orally."
   },
   "snail mucin": {
     "descriptionRu": "Муцин улитки — популярный корейский ингредиент. Содержит гликолевую кислоту, аллантоин, медные пептиды. Увлажняет, заживляет, улучшает текстуру.",
@@ -1561,7 +1900,10 @@
     "avoidIf": [
       "shellfish allergy"
     ],
-    "funFactRu": "Улитки выделяют муцин для защиты своего тела — эта же субстанция оказалась невероятно полезной для нашей кожи."
+    "funFactRu": "Улитки выделяют муцин для защиты своего тела — эта же субстанция оказалась невероятно полезной для нашей кожи.",
+    "mechanismRu": "Муцин улитки — secretion (слизь), которую выделяют улитки. Содержит комплекс веществ: гиалуроновую кислоту (увлажняет), гликолевую кислоту (мягко отшелушивает), пептиды (стимулируют коллаген), аллантоин (успокаивает и заживляет), антимикробные пептиды (защищают), цинк и медь (участвуют в восстановлении). За счёт такого состава одновременно увлажняет, ускоряет обновление, успокаивает и защищает. Популярен в корейской косметике.",
+    "mechanismEn": "Snail mucin — secretion (slime) produced by snails. Contains a complex of substances: hyaluronic acid (hydrates), glycolic acid (gently exfoliates), peptides (stimulate collagen), allantoin (soothes and heals), antimicrobial peptides (protect), zinc and copper (participate in repair). Due to this composition, simultaneously hydrates, accelerates renewal, soothes, and protects. Popular in Korean cosmetics.",
+    "usageTiming": "Вечер. Некоторые ингредиенты повышают чувствительность к солнцу."
   },
   "ferulic acid": {
     "descriptionRu": "Феруловая кислота — растительный антиоксидант из рисовых отрубей и овса. Стабилизирует витамины C и E, усиливая их действие в 8 раз.",
@@ -1585,7 +1927,9 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "usageTiming": "Утро. Усиливает защиту SPF от свободных радикалов."
+    "usageTiming": "Утро. Усиливает защиту SPF от свободных радикалов.",
+    "mechanismRu": "Феруловая кислота — антиоксидант, который содержится в клеточных стенках растений: риса, овса, пшеницы. Нейтрализует свободные радикалы. Главная особенность — стабилизирует витамины C и E, не давая им быстро разрушаться. Комбинация витамина C, витамина E и феруловой кислоты защищает кожу от окисления в 8 раз эффективнее, чем каждый компонент по отдельности. Поглощает часть ультрафиолетового излучения, дополняя действие SPF.",
+    "mechanismEn": "Ferulic acid — an antioxidant found in plant cell walls: rice, oats, wheat. Neutralizes free radicals. Key feature — stabilizes vitamins C and E, preventing their rapid degradation. The combination of vitamin C, vitamin E, and ferulic acid protects skin from oxidation 8 times more effectively than each component alone. Absorbs some UV radiation, complementing SPF."
   },
   "polyglutamic acid": {
     "descriptionRu": "Полиглутаминовая кислота (PGA) — увлажнитель из натто (ферментированных соевых бобов). Удерживает в 5 раз больше влаги, чем гиалуроновая кислота.",
@@ -1608,7 +1952,10 @@
       "dry",
       "all skin types"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Полиглутаминовая кислота — полимер аминокислоты глутаминовой кислоты. Удерживает в 4-5 раз больше воды, чем гиалуроновая кислота. Создаёт на коже эластичную плёнку, которая предотвращает потерю влаги. Стимулирует выработку натурального увлажняющего фактора. Применяется в увлажняющих сыворотках и кремах.",
+    "mechanismEn": "Polyglutamic acid — polymer of the amino acid glutamic acid. Holds 4-5 times more water than hyaluronic acid. Creates an elastic film on skin that prevents moisture loss. Stimulates production of natural moisturizing factor. Used in hydrating serums and creams.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "copper peptide": {
     "descriptionRu": "Медный пептид (GHK-Cu) — сигнальный пептид, стимулирующий заживление и выработку коллагена. Ускоряет регенерацию, уменьшает рубцы.",
@@ -1647,7 +1994,9 @@
       "post-procedure"
     ],
     "avoidIf": [],
-    "usageTiming": "Вечер. Не сочетайте с витамином C в одном нанесении."
+    "usageTiming": "Вечер. Не сочетайте с витамином C в одном нанесении.",
+    "mechanismRu": "Медный пептид (GHK-Cu) — комплекс из трёх аминокислот (глицин, гистидин, лизин) с атомом меди. Медь необходима для работы ферментов, которые строят коллаген, эластин и гликозаминогликаны. Пептид доставляет медь к этим ферментам. Подавляет ферменты, разрушающие коллаген. Ускоряет заживление ран. Стимулирует образование новых кровеносных сосудов. Антиоксидантное действие. Применяется в средствах для возрастной кожи и после процедур.",
+    "mechanismEn": "Copper peptide (GHK-Cu) — a complex of three amino acids (glycine, histidine, lysine) with a copper atom. Copper is necessary for enzymes that build collagen, elastin, and glycosaminoglycans. The peptide delivers copper to these enzymes. Suppresses collagen-destroying enzymes. Accelerates wound healing. Stimulates new blood vessel formation. Antioxidant action. Used in mature skin and post-procedure products."
   },
   "lactobacillus ferment": {
     "descriptionRu": "Фермент лактобацилл — пробиотический ингредиент. Поддерживает микробиом кожи, укрепляет барьер, уменьшает воспаление.",
@@ -1674,7 +2023,10 @@
       "acne",
       "damaged barrier"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Lactobacillus ferment — продукт ферментации молочнокислых бактерий. Содержит органические кислоты, пептиды, витамины группы B. Поддерживает микробиом кожи — сообщество полезных микроорганизмов на поверхности. Укрепляет барьер, снижает чувствительность, увлажняет. Применяется в средствах для чувствительной и проблемной кожи.",
+    "mechanismEn": "Lactobacillus ferment — fermentation product of lactic acid bacteria. Contains organic acids, peptides, B vitamins. Supports skin microbiome — community of beneficial microorganisms on the surface. Strengthens barrier, reduces sensitivity, hydrates. Used in sensitive and problem skin products.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "mugwort extract": {
     "descriptionRu": "Экстракт полыни — популярный корейский ингредиент. Противовоспалительное, антибактериальное, успокаивающее действие. Содержит артемизинин.",
@@ -1703,7 +2055,10 @@
     ],
     "avoidIf": [
       "ragweed allergy"
-    ]
+    ],
+    "mechanismRu": "Экстракт полыни (Artemisia) — содержит хамазулен, цинеол, камфору. Снимает воспаление, успокаивает раздражённую кожу, уменьшает покраснения. Антисептическое действие. Применяется при акне, чувствительности, после агрессивных процедур. Популярен в корейской косметике.",
+    "mechanismEn": "Mugwort extract (Artemisia) — contains chamazulene, cineole, camphor. Reduces inflammation, soothes irritated skin, decreases redness. Antiseptic action. Used for acne, sensitivity, after aggressive procedures. Popular in Korean cosmetics.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "licorice root extract": {
     "descriptionRu": "Экстракт корня солодки — содержит глабридин, мощный осветлитель и антиоксидант. Ингибирует тирозиназу, успокаивает воспаление.",
@@ -1731,7 +2086,10 @@
       "redness"
     ],
     "avoidIf": [],
-    "funFactRu": "Глабридин из солодки в 16 раз эффективнее койевой кислоты и в 250 раз — арбутина как ингибитор тирозиназы."
+    "funFactRu": "Глабридин из солодки в 16 раз эффективнее койевой кислоты и в 250 раз — арбутина как ингибитор тирозиназы.",
+    "mechanismRu": "Экстракт корня солодки (Glycyrrhiza glabra) — содержит глабридин и ликвиритин. Глабридин блокирует тирозиназу и снижает пигментацию. Ликвиритин ускоряет выведение существующего пигмента из кожи. Снимает воспаление. Применяется в осветляющих средствах, при постакне, для выравнивания тона.",
+    "mechanismEn": "Licorice root extract (Glycyrrhiza glabra) — contains glabridin and liquiritin. Glabridin blocks tyrosinase and reduces pigmentation. Liquiritin accelerates removal of existing pigment from skin. Reduces inflammation. Used in brightening products, for post-acne, for evening skin tone.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "willow bark extract": {
     "descriptionRu": "Экстракт коры ивы — натуральный источник салицилатов. Мягкая альтернатива салициловой кислоте. Отшелушивает, успокаивает, сужает поры.",
@@ -1757,7 +2115,8 @@
     ],
     "avoidIf": [
       "aspirin allergy"
-    ]
+    ],
+    "usageTiming": "Утро и вечер."
   },
   "betaine": {
     "descriptionRu": "Бетаин (триметилглицин) — аминокислота из сахарной свёклы. Осмолит, защищающий клетки от обезвоживания. Увлажняет и смягчает кожу.",
@@ -1780,7 +2139,10 @@
       "sensitive",
       "all skin types"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Бетаин (триметилглицин) — осмолит, вещество, которое защищает клетки от обезвоживания. Притягивает и удерживает воду в коже. Не раздражает, в отличие от некоторых других увлажнителей. Смягчает действие поверхностно-активных веществ в очищающих средствах. Получают из сахарной свёклы. Применяется в увлажняющих средствах и мягких очищающих продуктах.",
+    "mechanismEn": "Betaine (trimethylglycine) — an osmolyte, a substance that protects cells from dehydration. Attracts and retains water in skin. Non-irritating, unlike some other moisturizers. Softens the action of surfactants in cleansing products. Derived from sugar beet. Used in moisturizing products and gentle cleansers.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "sodium pca": {
     "descriptionRu": "Натрия PCA — натуральный увлажняющий фактор (NMF) кожи. Один из самых эффективных гумектантов, удерживает в 2 раза больше влаги, чем глицерин.",
@@ -1803,7 +2165,10 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "PCA составляет ~12% натурального увлажняющего фактора нашей кожи."
+    "funFactRu": "PCA составляет ~12% натурального увлажняющего фактора нашей кожи.",
+    "mechanismRu": "Sodium PCA (пирролидонкарбоксилат натрия) — натриевая соль пирролидонкарбоновой кислоты. Один из основных компонентов натурального увлажняющего фактора кожи. Притягивает воду из окружающей среды и удерживает её в роговом слое. По увлажняющей способности превосходит глицерин и гиалуроновую кислоту. Не раздражает, подходит всем типам кожи.",
+    "mechanismEn": "Sodium PCA (sodium pyrrolidone carboxylate) — sodium salt of pyrrolidone carboxylic acid. One of the main components of skin's natural moisturizing factor. Attracts water from the environment and retains it in the stratum corneum. Superior moisturizing ability compared to glycerin and hyaluronic acid. Non-irritating, suits all skin types.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "ethylhexylglycerin": {
     "descriptionRu": "Этилгексилглицерин — мягкий консервант и кондиционирующий агент. Часто используется с феноксиэтанолом как усилитель консервации.",
@@ -1822,7 +2187,10 @@
       }
     ],
     "bestFor": [],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Этилгексилглицерин — производное глицерина, которое усиливает действие других консервантов и одновременно увлажняет кожу. Позволяет снизить концентрацию основных консервантов в формуле. Хорошо переносится, не раздражает. Также обладает дезодорирующим свойством — подавляет рост бактерий, вызывающих запах. Часто встречается в комбинации с феноксиэтанолом.",
+    "mechanismEn": "Ethylhexylglycerin — a glycerin derivative that enhances the action of other preservatives while simultaneously moisturizing skin. Allows reducing the concentration of main preservatives in the formula. Well-tolerated, non-irritating. Also has deodorizing properties — suppresses odor-causing bacteria growth. Often found combined with phenoxyethanol.",
+    "usageTiming": "Утро и вечер."
   },
   "xanthan gum": {
     "descriptionRu": "Ксантановая камедь — натуральный загуститель из бактериальной ферментации. Стабилизирует эмульсии, придаёт текстуру. Инертна и безопасна.",
@@ -1836,7 +2204,8 @@
     "conflicts": [],
     "synergies": [],
     "bestFor": [],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "carbomer": {
     "descriptionRu": "Карбомер — синтетический полимер, загуститель и гелеобразователь. Создаёт лёгкую, нелипкую текстуру. Один из самых безопасных синтетических ингредиентов.",
@@ -1850,7 +2219,8 @@
     "conflicts": [],
     "synergies": [],
     "bestFor": [],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "cetearyl alcohol": {
     "descriptionRu": "Цетеариловый спирт — жирный спирт (не путать с денатурированным!). Эмолент, стабилизатор эмульсии, смягчает кожу. Полностью безопасен.",
@@ -1868,7 +2238,8 @@
       "normal"
     ],
     "avoidIf": [],
-    "funFactRu": "Жирные спирты (цетеариловый, цетиловый) — это не ‘спирт’ в привычном смысле. Они не сушат, а смягчают кожу."
+    "funFactRu": "Жирные спирты (цетеариловый, цетиловый) — это не ‘спирт’ в привычном смысле. Они не сушат, а смягчают кожу.",
+    "usageTiming": "Утро и вечер."
   },
   "cocamidopropyl betaine": {
     "descriptionRu": "Кокамидопропилбетаин — мягкий амфотерный ПАВ из кокосового масла. Популярная замена SLS в мягких очищающих средствах.",
@@ -1889,7 +2260,10 @@
     "avoidIf": [
       "cocamidopropyl betaine allergy"
     ],
-    "funFactRu": "CAPB получил звание ‘Allergen of the Year’ в 2004 — но современные очищенные версии вызывают аллергию крайне редко."
+    "funFactRu": "CAPB получил звание ‘Allergen of the Year’ в 2004 — но современные очищенные версии вызывают аллергию крайне редко.",
+    "mechanismRu": "Кокамидопропилбетаин — амфотерное поверхностно-активное вещество, которое получают из кокосового масла. Одно из самых мягких очищающих веществ. Не разрушает защитный барьер кожи, не вызывает сухости, редко вызывает раздражение. Применяется в средствах для чувствительной кожи и в детских продуктах. Часто комбинируется с более агрессивными ПАВ (SLS, SLES) для снижения их раздражающего действия.",
+    "mechanismEn": "Cocamidopropyl betaine — an amphoteric surfactant derived from coconut oil. One of the gentlest cleansing agents. Doesn't destroy the skin's protective barrier, doesn't cause dryness, rarely causes irritation. Used in sensitive skin products and baby products. Often combined with more aggressive surfactants (SLS, SLES) to reduce their irritating effect.",
+    "usageTiming": "Утро и вечер."
   },
   "caprylic/capric triglyceride": {
     "descriptionRu": "Каприлово-каприновый триглицерид — легкий эмолент и текстурообразователь из кокосового или пальмового масла. Нет комедогенного действия, быстро впитывается, не оставляет жирного блеска. Улучшает распределение пигментов и солнцезащитных фильтров в формуле.",
@@ -1948,7 +2322,8 @@
     ],
     "avoidIf": [
       "bee allergy"
-    ]
+    ],
+    "usageTiming": "Утро и вечер."
   },
   "rice extract": {
     "descriptionRu": "Экстракт риса — популярный азиатский ингредиент. Содержит витамины, аминокислоты, ферменты. Осветляет, смягчает, увлажняет кожу.",
@@ -1972,36 +2347,8 @@
       "all skin types"
     ],
     "avoidIf": [],
-    "funFactRu": "Корейские женщины веками использовали рисовую воду для умывания — это одна из древнейших бьюти-практик."
-  },
-  "green tea extract": {
-    "descriptionRu": "Экстракт зелёного чая — богатый источник EGCG (эпигаллокатехин-3-галлат). Мощный антиоксидант с противовоспалительным и антибактериальным действием.",
-    "workingConcentrations": {
-      "min": 1,
-      "max": 20,
-      "typical": "2-10%"
-    },
-    "comedogenic": 0,
-    "pregnancySafe": true,
-    "conflicts": [],
-    "synergies": [
-      {
-        "with": "Vitamin C",
-        "reason": "Усиление антиоксидантной защиты"
-      },
-      {
-        "with": "Niacinamide",
-        "reason": "Контроль себума + антиоксидант"
-      }
-    ],
-    "bestFor": [
-      "oily",
-      "acne",
-      "aging",
-      "sensitive"
-    ],
-    "avoidIf": [],
-    "usageTiming": "Утро. Антиоксидантная защита от свободных радикалов в течение дня."
+    "funFactRu": "Корейские женщины веками использовали рисовую воду для умывания — это одна из древнейших бьюти-практик.",
+    "usageTiming": "Утро и вечер."
   },
   "aloe vera": {
     "descriptionRu": "Алоэ вера — растение с выраженным увлажняющим и успокаивающим действием. Содержит витамины, минералы, аминокислоты и полисахариды.",
@@ -2030,7 +2377,10 @@
       "dehydrated"
     ],
     "avoidIf": [],
-    "funFactRu": "Алоэ вера использовалось в медицине более 6000 лет — его называли 'растением бессмертия' в Древнем Египте."
+    "funFactRu": "Алоэ вера использовалось в медицине более 6000 лет — его называли 'растением бессмертия' в Древнем Египте.",
+    "mechanismRu": "Алоэ вера (Aloe barbadensis) — содержит полисахариды (в частности ацеманнан), витамины, минералы, аминокислоты. Увлажняет, успокаивает раздражение, ускоряет заживление. Лёгкая текстура, быстро впитывается. Применяется при солнечных ожогах, после бритья, для чувствительной кожи. Один из самых универсальных растительных ингредиентов.",
+    "mechanismEn": "Aloe vera (Aloe barbadensis) — contains polysaccharides (particularly acemannan), vitamins, minerals, amino acids. Hydrates, soothes irritation, accelerates healing. Light texture, absorbs quickly. Used for sunburns, after shaving, for sensitive skin. One of the most universal plant ingredients.",
+    "usageTiming": "Утро. Хорошо работает под SPF."
   },
   "argan oil": {
     "descriptionRu": "Масло арганы — ‘жидкое золото’ из Марокко. Богато витамином E, олеиновой и линолевой кислотами. Питает, восстанавливает, не забивает поры.",
@@ -2053,7 +2403,10 @@
       "aging",
       "all skin types"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Аргановое масло — масло из ядер арганового дерева, растущего в Марокко. Богато витамином E (токоферол) и жирными кислотами: олеиновой (омега-9) и линолевой (омега-6). Комедогенность 0 из 5 — не забивает поры. Питает, смягчает, защищает от окисления. Подходит всем типам кожи, включая жирную. Для волос — придаёт блеск, уменьшает пушистость.",
+    "mechanismEn": "Argan oil — oil from kernels of the argan tree growing in Morocco. Rich in vitamin E (tocopherol) and fatty acids: oleic (omega-9) and linoleic (omega-6). Comedogenicity 0 out of 5 — doesn't clog pores. Nourishes, softens, protects from oxidation. Suits all skin types, including oily. For hair — adds shine, reduces frizz.",
+    "usageTiming": "Утро и вечер."
   },
   "ceramide ap": {
     "descriptionRu": "Церамид AP — второй по распространённости церамид кожи (~21%). Критически важен для целостности липидного барьера.",
@@ -2081,7 +2434,8 @@
       "damaged barrier",
       "eczema"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "ceramide eop": {
     "descriptionRu": "Церамид EOP — церамид, содержащий омега-гидроксикислоту. Важный компонент липидного барьера кожи.",
@@ -2108,7 +2462,8 @@
       "sensitive",
       "damaged barrier"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "zinc pca": {
     "descriptionRu": "Цинк PCA — соль цинка с пирролидон-карбоновой кислотой. Контролирует выработку себума, обладает антибактериальным действием, увлажняет.",
@@ -2135,7 +2490,10 @@
       "acne",
       "pores"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "mechanismRu": "Zinc PCA — соединение цинка с пирролидонкарбоновой кислотой (PCA). Цинк участвует в работе более 300 ферментов в организме, в коже он контролирует выработку себума, подавляет рост бактерий акне и снимает воспаление. PCA — природный компонент увлажняющего фактора кожи, помогает цинку проникать в кожу и сам удерживает влагу. Вместе они снижают жирный блеск и количество высыпаний, не пересушивая кожу.",
+    "mechanismEn": "Zinc PCA — a compound of zinc with pyrrolidone carboxylic acid (PCA). Zinc participates in over 300 enzymes in the body; in skin it controls sebum production, suppresses acne bacteria growth, and reduces inflammation. PCA is a natural component of skin's moisturizing factor, helps zinc penetrate skin and retains moisture on its own. Together they reduce oily shine and breakouts without drying skin.",
+    "usageTiming": "Утро и вечер."
   },
   "adenoine": {
     "descriptionRu": "Аденозин — пуриновый нуклеозид, активирует рецепторы A2A. Стимулирует выработку коллагена, уменьшает морщины. Один из немногих активов, одобренных KFDA.",
@@ -2192,7 +2550,8 @@
       "acne",
       "post-procedure"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "arbutin": {
     "descriptionRu": "Арбутин — природный осветлитель из толокнянки и грушанки. Ингибирует тирозиназу, осветляет пигментацию. Бета-форма менее эффективна, чем альфа-арбутин.",
@@ -2214,7 +2573,8 @@
       "hyperpigmentation",
       "dark spots"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "water": {
     "descriptionRu": "Вода — основной растворитель в косметике, составляет 60-80% большинства продуктов. Служит базой для растворения остальных ингредиентов.",
@@ -2230,7 +2590,8 @@
     "synergies": [],
     "bestFor": [],
     "avoidIf": [],
-    "funFactRu": "Aqua — всегда первый ингредиент в списке, потому что ингредиенты указываются по убыванию концентрации."
+    "funFactRu": "Aqua — всегда первый ингредиент в списке, потому что ингредиенты указываются по убыванию концентрации.",
+    "usageTiming": "Утро и вечер."
   },
   "caprylic triglyceride": {
     "descriptionRu": "Каприлово-каприновый триглицерид — легкий эмолент и текстурообразователь из кокосового или пальмового масла. Нет комедогенного действия, быстро впитывается, не оставляет жирного блеска. Улучшает распределение пигментов и солнцезащитных фильтров в формуле.",
@@ -2302,7 +2663,8 @@
     "bestFor": [
       "all skin types"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "1,2-hexanediol": {
     "descriptionRu": "1,2-Гександиол — современный многофункциональный ингредиент. Работает как растворитель, увлажнитель и усилитель консервантов. Позволяет использовать меньше традиционных консервантов, таких как феноксиэтанол.",
@@ -2314,7 +2676,8 @@
     "bestFor": [
       "all skin types"
     ],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "cellulose gum": {
     "descriptionRu": "Целлюлозная камедь — натуральный полимер, используемый в качестве загустителя и стабилизатора эмульсий. Создает приятную гелевую текстуру. Полностью безопасен.",
@@ -2324,7 +2687,8 @@
     "conflicts": [],
     "synergies": [],
     "bestFor": [],
-    "avoidIf": []
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
   },
   "centella asiatica extract": {
     "descriptionRu": "Центелла азиатская (CICA) — мощный заживляющий и противовоспалительный компонент. Успокаивает раздраженную кожу, укрепляет сосуды, стимулирует синтез коллагена и борется с постакне. Это не просто увлажнение, а активное восстановление и оздоровление кожи.",
@@ -2359,1044 +2723,2156 @@
       "rosacea"
     ],
     "avoidIf": [],
-    "funFactRu": "Название 'готу кола' переводится как 'трава тигра' — тигры лечили свои раны, катаясь в зарослях центеллы."
+    "funFactRu": "Название 'готу кола' переводится как 'трава тигра' — тигры лечили свои раны, катаясь в зарослях центеллы.",
+    "usageTiming": "Утро и вечер."
   },
   "aqua": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "propylene glycol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "propanediol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "pentylene glycol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hexylene glycol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dipropylene glycol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "diglycerin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglycerin-3": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglycerin-6": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "methyl gluceth-20": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "methyl gluceth-10": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ethoxydiglycol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sorbitol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrogenated starch hydrolysate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "trehalose": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Трегалоза — сахар, который защищает клетки от обезвоживания и стресса. В природе встречается у организмов, способных выживать в экстремальной сухости. В косметике стабилизирует белки и липиды клеточных мембран, защищает от потери влаги. Применяется в увлажняющих средствах и продуктах для защиты от агрессивных условий среды.",
+    "mechanismEn": "Trehalose — a sugar that protects cells from dehydration and stress. Found in nature in organisms that survive extreme dryness. In cosmetics, stabilizes proteins and lipids of cell membranes, protects from moisture loss. Used in moisturizing products and environmental protection products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 10,
+      "typical": "1-5%"
+    }
   },
   "maltodextrin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "inositol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxyethyl urea": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "erythritol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "xylitol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyquaternium-51": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium lactate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "potassium pca": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "magnesium pca": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "copper pca": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrolyzed hyaluronic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium acetylated hyaluronate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "potassium hyaluronate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxypropyltrimonium hyaluronate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium hyaluronate crosspolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "arginine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "aspartic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "alanine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glutamic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glycine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "histidine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "isoleucine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "leucine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "lysine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "methionine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "phenylalanine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "proline": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "serine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "threonine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tyrosine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "valine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cysteine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "citrulline": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "taurine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "carnitine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glutamine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitoyl tripeptide-1": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitoyl tripeptide-5": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitoyl tetrapeptide-7": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitoyl pentapeptide-4": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitoyl hexapeptide-12": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitoyl tripeptide-38": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "acetyl hexapeptide-8": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "acetyl octapeptide-3": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "acetyl tetrapeptide-5": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "copper tripeptide-1": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tripeptide-1": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hexapeptide-9": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "nonapeptide-1": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dipeptide-2": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "carnosine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Карнозин — дипептид (бета-аланин и гистидин), который естественно присутствует в мышцах и мозге. В косметике работает как антиоксидант и антигликатор. Гликация — процесс, при котором сахар связывается с белками (коллагеном, эластином) и делает их жёсткими и хрупкими. Карнозин защищает белки кожи от этого процесса, замедляя старение.",
+    "mechanismEn": "Carnosine — a dipeptide (beta-alanine and histidine) naturally present in muscles and brain. In cosmetics, works as antioxidant and anti-glycation agent. Glycation — process where sugar binds to proteins (collagen, elastin) making them rigid and brittle. Carnosine protects skin proteins from this process, slowing aging.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "0.5-2%"
+    }
   },
   "glutathione": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Глутатион — трипептид (глутаминовая кислота, цистеин, глицин), который вырабатывается в клетках организма. Один из главных антиоксидантов тела. Нейтрализует свободные радикалы, восстанавливает другие антиоксиданты (витамины C и E). В коже подавляет выработку тёмного пигмента эумеланина и стимулирует светлый феомеланин — за счёт этого осветляет тон. С возрастом уровень глутатиона снижается.",
+    "mechanismEn": "Glutathione — a tripeptide (glutamic acid, cysteine, glycine) produced in body cells. One of the body's main antioxidants. Neutralizes free radicals, regenerates other antioxidants (vitamins C and E). In skin, suppresses dark pigment eumelanin production and stimulates light pheomelanin — thereby lightens tone. Glutathione levels decrease with age.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 2,
+      "typical": "0.1-0.5%"
+    }
   },
   "centella asiatica leaf extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "asiaticoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "asiatic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "madecassic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "aloe barbadensis leaf juice": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "aloe barbadensis leaf extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "chamomilla recutita flower extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "anthemis nobilis flower extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "calendula officinalis flower extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "camellia sinensis leaf extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "avena sativa kernel extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glycyrrhiza glabra root extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dipotassium glycyrrhizate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Дикалий глицирризинат — соль глицирризиновой кислоты из корня солодки. Сильное противовоспалительное вещество. Подавляет выработку медиаторов воспаления. Снимает покраснение, зуд, раздражение. Применяется в средствах для чувствительной кожи, при акне, после косметических процедур. Усиливает действие других успокаивающих компонентов.",
+    "mechanismEn": "Dipotassium glycyrrhizate — salt of glycyrrhizic acid from licorice root. Strong anti-inflammatory compound. Suppresses production of inflammation mediators. Relieves redness, itching, irritation. Used in sensitive skin products, for acne, after cosmetic procedures. Enhances action of other soothing ingredients.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 2,
+      "typical": "0.1-0.5%"
+    }
   },
   "glycyrrhetinic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "panax ginseng root extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "beta-glucan": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Бета-глюкан — полисахарид, который получают из клеточных стенок овса, дрожжей или грибов. Удерживает влагу лучше гиалуроновой кислоты. Снимает воспаление, ускоряет заживление, укрепляет барьер. Антиоксидантное действие. Применяется в средствах для чувствительной, повреждённой и возрастной кожи.",
+    "mechanismEn": "Beta-glucan — a polysaccharide derived from cell walls of oats, yeast, or mushrooms. Retains moisture better than hyaluronic acid. Reduces inflammation, accelerates healing, strengthens barrier. Antioxidant action. Used in sensitive, damaged, and mature skin products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 3,
+      "typical": "0.5-2%"
+    }
   },
   "hamamelis virginiana leaf extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hamamelis virginiana bark/twig extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "rosa damascena flower water": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cucumis sativus fruit extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "oryza sativa extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "haematococcus pluvialis extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "rosmarinus officinalis leaf extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "epigallocatechin gallate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "galactomyces ferment filtrate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Galactomyces ferment filtrate — фильтрат ферментации дрожжей Galactomyces. Содержит аминокислоты, минералы, витамины, органические кислоты. Увлажняет, улучшает текстуру кожи, выравнивает тон, усиливает барьерную функцию. Популярен в корейской косметике. Может не подходить коже, склонной к грибковым высыпаниям (Malassezia).",
+    "mechanismEn": "Galactomyces ferment filtrate — fermentation filtrate of Galactomyces yeast. Contains amino acids, minerals, vitamins, organic acids. Hydrates, improves skin texture, evens tone, strengthens barrier function. Popular in Korean cosmetics. May not suit skin prone to fungal breakouts (Malassezia).",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 10,
+      "max": 90,
+      "typical": "50-80%"
+    }
   },
   "bifida ferment lysate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Bifida ferment lysate — лизат (разрушенные клетки) бактерий Bifida, которые живут в кишечнике. В косметике укрепляет барьерную функцию кожи, повышает защиту от ультрафиолета, ускоряет восстановление после повреждений. Содержит пептиды, липиды, аминокислоты. Применяется в антивозрастных средствах и продуктах для чувствительной кожи.",
+    "mechanismEn": "Bifida ferment lysate — lysate (disrupted cells) of Bifida bacteria that live in the gut. In cosmetics, strengthens skin barrier function, increases UV protection, accelerates recovery after damage. Contains peptides, lipids, amino acids. Used in anti-aging products and sensitive skin products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 20,
+      "typical": "5-10%"
+    }
   },
   "lactobacillus ferment lysate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "saccharomyces ferment filtrate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "lactococcus ferment lysate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "snail secretion filtrate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "propolis extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Экстракт прополиса — продукт, который пчёлы производят из смолистых веществ растений. Содержит флавоноиды, фенольные кислоты, терпены. Антимикробное, противовоспалительное, антиоксидантное действие. Ускоряет заживление. Применяется при акне, раздражениях, для укрепления барьера. Может вызывать аллергию у людей с реакцией на продукты пчеловодства.",
+    "mechanismEn": "Propolis extract — product bees produce from plant resins. Contains flavonoids, phenolic acids, terpenes. Antimicrobial, anti-inflammatory, antioxidant action. Accelerates healing. Used for acne, irritations, barrier strengthening. May cause allergies in people reactive to bee products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "0.5-2%"
+    }
   },
   "honey extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Экстракт мёда — содержит сахара (фруктоза, глюкоза), аминокислоты, витамины, минералы, ферменты. Увлажняет, питает, смягчает кожу. Антимикробное действие. Антиоксидант. Применяется в увлажняющих и питательных средствах, масках, продуктах для сухой кожи.",
+    "mechanismEn": "Honey extract — contains sugars (fructose, glucose), amino acids, vitamins, minerals, enzymes. Hydrates, nourishes, softens skin. Antimicrobial action. Antioxidant. Used in moisturizing and nourishing products, masks, dry skin products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 10,
+      "typical": "1-5%"
+    }
   },
   "royal jelly extract": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "saccharomyces ferment": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ceramide ns": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ceramide ng": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "phytosphingosine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cholesterol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrogenated lecithin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "lecithin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "linoleic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "linolenic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dimethiconol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cyclopentasiloxane": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Циклопентасилоксан — летучий силикон, жидкость с низкой вязкостью. Используется в формулах для улучшения текстуры: делает средство лёгким, шелковистым, помогает равномерно распределить активные ингредиенты по коже. Испаряется с поверхности кожи за несколько минут, не оставляя плёнки. Некомедогенный, не раздражает. Популярен в сыворотках, праймерах, солнцезащитных средствах.",
+    "mechanismEn": "Cyclopentasiloxane — a volatile silicone, low-viscosity liquid. Used in formulas to improve texture: makes product light and silky, helps evenly distribute active ingredients across skin. Evaporates from skin surface within minutes, leaving no film. Non-comedogenic, non-irritating. Popular in serums, primers, sunscreens.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 50,
+      "typical": "5-20%"
+    }
   },
   "cyclohexasiloxane": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "phenyl trimethicone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "amodimethicone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "trimethylsiloxyphenyl dimethicone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dimethicone crosspolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dimethicone/vinyl dimethicone crosspolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polysilicone-11": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "trimethylsiloxysilicate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "methyl trimethicone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "caprylyl methicone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cetyl peg/ppg-10/1 dimethicone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cetyl alcohol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "stearyl alcohol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "behenyl alcohol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "myristyl alcohol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "lauryl alcohol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "arachidyl alcohol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "c14-22 alcohols": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "octyldodecanol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "stearic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "palmitic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "myristic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "lauric acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "oleic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "behenic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "arachidic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "isostearic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "caprylic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "capric acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cetyl palmitate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "isopropyl myristate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "isopropyl palmitate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ethylhexyl palmitate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ethylhexyl stearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "coco-caprylate/caprate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "coco-caprylate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dicaprylyl carbonate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dicaprylyl ether": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "triethylhexanoin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl stearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl stearate se": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl stearate citrate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "peg-100 stearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cetearyl olivate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sorbitan olivate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglyceryl-3 methylglucose distearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglyceryl-6 distearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglyceryl-4 caprate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglyceryl-3 diisostearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyglyceryl-2 dipolyhydroxystearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "methyl glucose sesquistearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sorbitan stearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sorbitan oleate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sorbitan isostearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cetearyl glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "arachidyl glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl oleate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "pentaerythrityl tetraisostearate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "pentaerythrityl tetraethylhexanoate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrogenated polyisobutene": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyisobutene": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "c12-15 alkyl benzoate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrogenated polydecene": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "squalene": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Сквален — ненасыщенный углеводород, который составляет 12-15% человеческого кожного сала. В косметике чаще используют его стабилизированную форму — сквалан. Сквален быстро окисляется на воздухе, поэтому в формулах встречается реже. Смягчает кожу, восстанавливает барьер, антиоксидантное действие. Получают из оливок, сахарного тростника, ранее — из печени акулы.",
+    "mechanismEn": "Squalene — an unsaturated hydrocarbon making up 12-15% of human sebum. Cosmetics more often use its stabilized form — squalane. Squalene oxidizes quickly in air, so less common in formulas. Softens skin, restores barrier, antioxidant action. Derived from olives, sugarcane, previously from shark liver.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 100,
+      "typical": "5-20%"
+    }
   },
   "diisostearyl malate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "isoamyl laurate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl behenate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "octyldodecyl myristate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "butyrospermum parkii butter": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "butyrospermum parkii butter unsaponifiables": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "theobroma cacao seed butter": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "mangifera indica seed butter": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "astrocaryum murumuru seed butter": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "shorea stenoptera seed butter": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cera alba": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "euphorbia cerifera cera": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "copernicia cerifera cera": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrogenated vegetable oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydrogenated coco-glycerides": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "helianthus annuus seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "olea europaea fruit oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "simmondsia chinensis seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "argania spinosa kernel oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "rosa canina fruit oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "prunus amygdalus dulcis oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "prunus armeniaca kernel oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "vitis vinifera seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "persea gratissima oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "macadamia integrifolia seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "macadamia ternifolia seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "borago officinalis seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "oenothera biennis oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cannabis sativa seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "carthamus tinctorius seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sesamum indicum seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glycine soja oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "zea mays germ oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "moringa oleifera seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "camellia japonica seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "camellia oleifera seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "plukenetia volubilis seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "adansonia digitata seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hippophae rhamnoides fruit oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hippophae rhamnoides oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "calophyllum inophyllum seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "rubus idaeus seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "vaccinium macrocarpon seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "nigella sativa seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "silybum marianum seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "punica granatum seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sclerocarya birrea seed oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cocos nucifera oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium cocoyl isethionate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Sodium cocoyl isethionate (SCI) — мягкое анионное поверхностно-активное вещество из кокосового масла. Создаёт густую кремовую пену. Не раздражает кожу, не нарушает барьер. pH нейтральный или слабокислый, что соответствует коже. Часто используется в твердых шампунях и мягких очищающих средствах. Хорошая альтернатива SLS для тех, кто хочет эффективное, но деликатное очищение.",
+    "mechanismEn": "Sodium cocoyl isethionate (SCI) — a gentle anionic surfactant from coconut oil. Creates rich creamy foam. Doesn't irritate skin, doesn't disrupt the barrier. pH neutral or slightly acidic, matching skin. Often used in solid shampoos and gentle cleansers. Good SLS alternative for those who want effective but delicate cleansing.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 5,
+      "max": 30,
+      "typical": "10-20%"
+    }
   },
   "disodium cocoyl glutamate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium cocoyl glutamate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium lauroyl sarcosinate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium lauroyl glutamate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cocamidopropyl hydroxysultaine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "decyl glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Децил глюкозид — неионогенное поверхностно-активное вещество, которое получают из глюкозы и жирных спиртов растительного происхождения. Один из самых мягких ПАВ. Не раздражает кожу и глаза, не нарушает барьерную функцию. Разрешён в органической и натуральной косметике. Подходит для чувствительной кожи, младенцев, людей с атопическим дерматитом. Очищает деликатно, пена умеренная.",
+    "mechanismEn": "Decyl glucoside — a nonionic surfactant derived from glucose and plant-based fatty alcohols. One of the gentlest surfactants. Doesn't irritate skin and eyes, doesn't disrupt barrier function. Approved in organic and natural cosmetics. Suits sensitive skin, babies, people with atopic dermatitis. Cleanses delicately, moderate foam.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 10,
+      "typical": "1-5%"
+    }
   },
   "lauryl glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "caprylyl/capryl glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium methyl cocoyl taurate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium lauroyl methyl isethionate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "disodium laureth sulfosuccinate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium laureth sulfate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "SLES (лауретсульфат натрия) — поверхностно-активное вещество, полученное этоксилированием SLS. Молекула крупнее, чем у SLS, поэтому проникает в кожу меньше и раздражает слабее. Всё ещё достаточно агрессивное очищающее вещество. Используется в большинстве массовых шампуней, гелей для душа, пенок для умывания. Для нормальной кожи тела приемлем. Для лица, сухой и чувствительной кожи лучше выбирать более мягкие ПАВ.",
+    "mechanismEn": "SLES (sodium laureth sulfate) — a surfactant produced by ethoxylation of SLS. The molecule is larger than SLS, so penetrates skin less and irritates less. Still quite an aggressive cleansing agent. Used in most mass-market shampoos, shower gels, facial foams. Acceptable for normal body skin. For face, dry and sensitive skin, gentler surfactants are preferable.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 20,
+      "typical": "1-10%"
+    }
   },
   "ammonium laureth sulfate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "lauryl betaine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "coco-betaine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium stearoyl glutamate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "potassium cocoate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "potassium olivate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "peg-7 glyceryl cocoate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sorbitan laurate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "coco-glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl caprylate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium cocoyl glycinate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "peg-40 hydrogenated castor oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "peg-60 hydrogenated castor oil": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ppg-26-buteth-26": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polysorbate 20": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polysorbate 60": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polysorbate 80": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polysorbate 40": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "chlorphenesin": {
-    "pregnancySafe": true
+    "descriptionRu": "Хлорфенезин — консервант, разрешён в ЕС до 0.3%; по оценке CIR безопасен в косметических концентрациях.",
+    "descriptionEn": "Chlorphenesin — preservative allowed up to 0.3% in the EU; CIR-assessed safe at cosmetic concentrations.",
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": []
   },
   "potassium sorbate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Сорбат калия — соль сорбиновой кислоты, консервант. Подавляет рост плесени и дрожжей. Разрешён в органической косметике. Безопасен в стандартных концентрациях. Редко вызывает раздражение. Часто используется в паре с бензоатом натрия для более широкого спектра защиты. Стабилен при pH ниже 6.5.",
+    "mechanismEn": "Potassium sorbate — salt of sorbic acid, a preservative. Suppresses mold and yeast growth. Approved in organic cosmetics. Safe at standard concentrations. Rarely causes irritation. Often used paired with sodium benzoate for broader protection spectrum. Stable at pH below 6.5.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 1,
+      "typical": "0.1-0.5%"
+    }
   },
   "sorbic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium benzoate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Бензоат натрия — соль бензойной кислоты, консервант. Эффективен против дрожжей и бактерий. Работает только в кислой среде (pH ниже 4.5). Безопасен в концентрации до 0.5%. Разрешён в органической косметике. Может вызывать контактный дерматит у небольшого процента людей с чувствительной кожей.",
+    "mechanismEn": "Sodium benzoate — salt of benzoic acid, a preservative. Effective against yeast and bacteria. Works only in acidic environment (pH below 4.5). Safe at concentrations up to 0.5%. Approved in organic cosmetics. May cause contact dermatitis in a small percentage of people with sensitive skin.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 0.5,
+      "typical": "0.1-0.3%"
+    }
   },
   "benzoic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dehydroacetic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium levulinate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "levulinic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium anisate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "p-anisic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "caprylyl glycol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Каприлилгликоль — спирт с увлажняющими и консервирующими свойствами. Удерживает влагу в коже и одновременно подавляет рост микроорганизмов. Часто используется в комбинации с другими консервантами (феноксиэтанол, гександиол) для усиления эффекта. Мягкий, хорошо переносится. Также работает как кондиционирующий агент в средствах для волос.",
+    "mechanismEn": "Caprylyl glycol — an alcohol with moisturizing and preservative properties. Retains moisture in skin while simultaneously suppressing microorganism growth. Often used in combination with other preservatives (phenoxyethanol, hexanediol) to enhance effect. Gentle, well-tolerated. Also works as a conditioning agent in hair products.",
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 2,
+      "typical": "0.3-1%"
+    }
   },
   "hydroxyacetophenone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "disodium edta": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tetrasodium edta": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "trisodium edta": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium phytate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "dimethyl isosorbide": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium dehydroacetate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tocopheryl acetate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tocopheryl linoleate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ascorbyl glucoside": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium ascorbyl phosphate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "magnesium ascorbyl phosphate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "3-o-ethyl ascorbic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tetrahexyldecyl ascorbate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ascorbyl palmitate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ubiquinone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Коэнзим Q10 (убихинон) — жирорастворимое вещество, которое присутствует в каждой клетке организма. Находится в митохондриях и участвует в выработке клеточной энергии (ATP). В коже работает как антиоксидант — защищает липиды клеточных мембран от окисления. После 30 лет уровень Q10 в коже снижается примерно на 25% каждые 10 лет. Наружное применение компенсирует потерю: исследования показывают уменьшение глубины морщин при регулярном использовании.",
+    "mechanismEn": "Coenzyme Q10 (ubiquinone) — a fat-soluble compound present in every cell of the body. Located in mitochondria and participates in cellular energy (ATP) production. In skin, works as an antioxidant — protects cell membrane lipids from oxidation. After age 30, Q10 levels in skin drop by about 25% every 10 years. Topical application compensates for the loss: studies show wrinkle depth reduction with regular use.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.3,
+      "max": 3,
+      "typical": "0.3-1%"
+    }
   },
   "ergothioneine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Эрготионеин — аминокислота, антиоксидант, который организм не производит сам и получает только из пищи (грибы, бобовые). В коже накапливается в клетках, наиболее подверженных окислительному стрессу. Защищает митохондрии от повреждения. Стабилен — не разрушается так быстро, как витамин C. Применяется в антивозрастных средствах.",
+    "mechanismEn": "Ergothioneine — an amino acid antioxidant that the body doesn't produce on its own, obtained only from food (mushrooms, legumes). In skin, accumulates in cells most exposed to oxidative stress. Protects mitochondria from damage. Stable — doesn't degrade as quickly as vitamin C. Used in anti-aging products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.01,
+      "max": 0.5,
+      "typical": "0.05-0.2%"
+    }
   },
   "beta-carotene": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "astaxanthin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Астаксантин — каротиноидный пигмент, который придаёт розовый цвет лососю и фламинго. Антиоксидант, который в 6000 раз сильнее витамина C и в 800 раз сильнее коэнзима Q10. Защищает кожу от ультрафиолета, нейтрализует свободные радикалы, снижает воспаление. Применяется в антивозрастных и солнцезащитных средствах.",
+    "mechanismEn": "Astaxanthin — a carotenoid pigment that gives salmon and flamingos their pink color. Antioxidant 6000 times stronger than vitamin C and 800 times stronger than coenzyme Q10. Protects skin from UV, neutralizes free radicals, reduces inflammation. Used in anti-aging and sunscreen products.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 0.01,
+      "max": 0.5,
+      "typical": "0.05-0.2%"
+    }
   },
   "biotin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "folic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cyanocobalamin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "riboflavin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "pyridoxine hcl": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "thiamine hcl": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "niacin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "calcium pantothenate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "adenosine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер.",
+    "workingConcentrations": {
+      "min": 0.04,
+      "max": 0.1,
+      "typical": "0.04–0.1% (функциональная доза KFDA против морщин)"
+    }
+  },
+  "alpha-arbutin": {
+    "descriptionRu": "Альфа-арбутин — ингибитор тирозиназы, осветляет пигмент и пост-акне. Рабочие исследования на 1–2%.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 2,
+      "typical": "1–2% (лимит SCCS для лица 2%)"
+    },
+    "conflicts": [],
+    "synergies": []
+  },
+  "phenylethyl resorcinol": {
+    "descriptionRu": "Фенилэтил резорцинол (SymWhite 377) — один из самых сильных осветляющих агентов; эффективен уже при 0.1–0.5%.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 0.5,
+      "typical": "0.1–0.5% (лимит ЕС 0.5%)"
+    },
+    "conflicts": [],
+    "synergies": []
   },
   "acetyl glucosamine": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glucosamine hcl": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "biosaccharide gum-1": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "zinc gluconate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "copper gluconate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "magnesium gluconate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "calcium gluconate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "magnesium aspartate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "potassium azeloyl diglycinate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "gluconolactone": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Глюконолактон (PHA, поли-гидроксикислота) — кислота с крупной молекулой, которая проникает в кожу очень медленно. Отшелушивает мягче, чем AHA и BHA. Не повышает чувствительность к солнцу. Антиоксидантное действие. Притягивает влагу. Подходит для чувствительной кожи, розацеа, кожи после процедур.",
+    "mechanismEn": "Gluconolactone (PHA, poly-hydroxy acid) — acid with large molecule that penetrates skin very slowly. Exfoliates more gently than AHA and BHA. Doesn't increase sun sensitivity. Antioxidant action. Attracts moisture. Suits sensitive skin, rosacea, post-procedure skin.",
+    "usageTiming": "Вечер. Некоторые ингредиенты повышают чувствительность к солнцу.",
+    "workingConcentrations": {
+      "min": 4,
+      "max": 14,
+      "typical": "4-10%"
+    }
   },
   "lactobionic acid": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "mechanismRu": "Лактобионовая кислота (PHA) — поли-гидроксикислота, полученная из лактозы. Молекула ещё крупнее, чем у глюконолактона, поэтому действует максимально деликатно. Отшелушивает, увлажняет, антиоксидантное действие. Хелатирует металлы, защищая кожу от окисления. Идеальна для очень чувствительной кожи.",
+    "mechanismEn": "Lactobionic acid (PHA) — poly-hydroxy acid derived from lactose. Molecule even larger than gluconolactone, so acts maximally delicately. Exfoliates, hydrates, antioxidant action. Chelates metals, protecting skin from oxidation. Ideal for very sensitive skin.",
+    "usageTiming": "Вечер. Некоторые ингредиенты повышают чувствительность к солнцу.",
+    "workingConcentrations": {
+      "min": 5,
+      "max": 15,
+      "typical": "5-10%"
+    }
   },
   "sodium dna": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "acrylates/c10-30 alkyl acrylate crosspolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ammonium acryloyldimethyltaurate/vp copolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxyethyl acrylate/sodium acryloyldimethyl taurate copolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxyethylcellulose": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxypropylcellulose": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxypropyl methylcellulose": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sclerotium gum": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "carrageenan": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "algin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium polyacrylate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "pullulan": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cyamopsis tetragonoloba gum": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "pectin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "microcrystalline cellulose": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "cellulose": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "silica": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "kaolin": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "bentonite": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "montmorillonite": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hectorite": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "magnesium aluminum silicate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "talc": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "mica": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "synthetic fluorphlogopite": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "tin oxide": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium chloride": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "potassium chloride": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "magnesium sulfate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium bicarbonate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "alumina": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "glyceryl acrylate/acrylic acid copolymer": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyquaternium-7": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "polyquaternium-10": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "guar hydroxypropyltrimonium chloride": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "hydroxypropyl guar": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "panthenyl ethyl ether": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "ethyl linoleate": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "o-cymen-5-ol": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "sodium metabisulfite": {
-    "pregnancySafe": true
+    "pregnancySafe": true,
+    "usageTiming": "Утро и вечер."
   },
   "benzophenone-3": {
-    "pregnancySafe": false
+    "pregnancySafe": false,
+    "usageTiming": "Утро и вечер."
   },
   "oxybenzone": {
+    "pregnancySafe": false,
+    "mechanismRu": "Оксибензон — химический УФ-фильтр, поглощает UVB и часть UVA-лучей. Один из самых изученных фильтров, но вызывает споры: проникает в кожу, обнаруживается в крови, потенциальный эндокринный disruptor. Запрещён в некоторых регионах (Гавайи, Палау) из-за влияния на коралловые рифы. Может вызывать контактный дерматит.",
+    "mechanismEn": "Oxybenzone — chemical UV filter, absorbs UVB and part of UVA rays. One of the most studied filters but controversial: penetrates skin, detected in blood, potential endocrine disruptor. Banned in some regions (Hawaii, Palau) due to coral reef impact. May cause contact dermatitis.",
+    "usageTiming": "Утро. Хорошо работает под SPF.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 10,
+      "typical": "3-6%"
+    },
+    "alternatives": [
+      "Zinc Oxide",
+      "Titanium Dioxide"
+    ],
+    "foundInRu": "химические SPF-фильтры в солнцезащитных кремах",
+    "foundInEn": "chemical UV filters in sunscreens",
+    "actionRu": "При беременности и для чувствительной кожи выбирайте минеральные SPF (цинк/титан) — они не проникают в кожу.",
+    "actionEn": "During pregnancy or for sensitive skin choose mineral SPF (zinc/titanium) — they do not penetrate the skin."
+  },
+  "cucumber extract": {
+    "descriptionRu": "Экстракт огурца (Cucumis sativus) — содержит воду (более 95%), витамин C, кофейную кислоту, минералы.",
+    "descriptionEn": "Cucumber extract (Cucumis sativus) — contains water (over 95%), vitamin C, caffeic acid, minerals.",
+    "mechanismRu": "Экстракт огурца (Cucumis sativus) — содержит воду (более 95%), витамин C, кофейную кислоту, минералы. Увлажняет, охлаждает, снимает отёчность. Мягкое вяжущее действие — слегка сужает поры. Применяется в средствах для зоны вокруг глаз, увлажняющих масках, тониках для жирной кожи.",
+    "mechanismEn": "Cucumber extract (Cucumis sativus) — contains water (over 95%), vitamin C, caffeic acid, minerals. Hydrates, cools, reduces puffiness. Mild astringent action — slightly tightens pores. Used in eye area products, hydrating masks, toners for oily skin.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "rosemary extract": {
+    "descriptionRu": "Экстракт розмарина (Rosmarinus officinalis) — содержит розмариновую кислоту, карнозоловую кислоту, эфирные масла.",
+    "descriptionEn": "Rosemary extract (Rosmarinus officinalis) — contains rosmarinic acid, carnosolic acid, essential oils.",
+    "mechanismRu": "Экстракт розмарина (Rosmarinus officinalis) — содержит розмариновую кислоту, карнозоловую кислоту, эфирные масла. Антиоксидант — защищает формулу средства от окисления и кожу от свободных радикалов. Антимикробное действие. Применяется как натуральный консервант-антиоксидант и как активный ингредиент в средствах для жирной кожи.",
+    "mechanismEn": "Rosemary extract (Rosmarinus officinalis) — contains rosmarinic acid, carnosolic acid, essential oils. Antioxidant — protects product formula from oxidation and skin from free radicals. Antimicrobial action. Used as a natural antioxidant preservative and as an active ingredient in oily skin products.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "rosa damascena": {
+    "descriptionRu": "Розовая вода (Rosa damascena) — гидрозоль, побочный продукт производства розового масла.",
+    "descriptionEn": "Rose water (Rosa damascena) — hydrosol, byproduct of rose oil production.",
+    "mechanismRu": "Розовая вода (Rosa damascena) — гидрозоль, побочный продукт производства розового масла. Содержит следовые количества эфирных масел, флавоноиды, дубильные вещества. Освежает, слегка тонизирует, придаёт приятный аромат. Мягкое противовоспалительное действие. Применяется как тоник, в масках, в средствах для чувствительной кожи.",
+    "mechanismEn": "Rose water (Rosa damascena) — hydrosol, byproduct of rose oil production. Contains trace amounts of essential oils, flavonoids, tannins. Refreshes, mildly tones, adds pleasant fragrance. Mild anti-inflammatory action. Used as toner, in masks, in sensitive skin products.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "papain": {
+    "descriptionRu": "Папаин — фермент (протеаза), который получают из плодов папайи.",
+    "descriptionEn": "Papain — enzyme (protease) derived from papaya fruit.",
+    "mechanismRu": "Папаин — фермент (протеаза), который получают из плодов папайи. Расщепляет белковые связи в ороговевших клетках, за счёт чего мягко отшелушивает. Работает при нейтральном pH, в отличие от кислот. Применяется в энзимных пудрах и масках. Может вызывать аллергию у людей с реакцией на латекс.",
+    "mechanismEn": "Papain — enzyme (protease) derived from papaya fruit. Breaks protein bonds in keratinized cells, gently exfoliating. Works at neutral pH, unlike acids. Used in enzyme powders and masks. May cause allergies in people with latex sensitivity.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "bromelain": {
+    "descriptionRu": "Бромелаин — фермент (протеаза) из стеблей и плодов ананаса.",
+    "descriptionEn": "Bromelain — enzyme (protease) from pineapple stems and fruit.",
+    "mechanismRu": "Бромелаин — фермент (протеаза) из стеблей и плодов ананаса. Действует аналогично папаину — расщепляет белки ороговевших клеток, обеспечивая мягкое отшелушивание. Противовоспалительное действие. Применяется в энзимных пилингах и масках. Может вызывать аллергию.",
+    "mechanismEn": "Bromelain — enzyme (protease) from pineapple stems and fruit. Acts similarly to papain — breaks down proteins of keratinized cells, providing gentle exfoliation. Anti-inflammatory action. Used in enzyme peels and masks. May cause allergies.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "avobenzone": {
+    "descriptionRu": "Авобензон — химический УФ-фильтр, один из немногих, который защищает от всего спектра UVA-лучей.",
+    "descriptionEn": "Avobenzone — chemical UV filter, one of the few that protects from full UVA spectrum.",
+    "mechanismRu": "Авобензон — химический УФ-фильтр, один из немногих, который защищает от всего спектра UVA-лучей. Поглощает ультрафиолет и превращает его в тепло. Нестабилен на солнце — разрушается за 30-60 минут. Поэтому комбинируется со стабилизаторами (оксид цинка, октокрилен). Может раздражать чувствительную кожу.",
+    "mechanismEn": "Avobenzone — chemical UV filter, one of the few that protects from full UVA spectrum. Absorbs UV and converts it to heat. Unstable in sun — degrades in 30-60 minutes. Therefore combined with stabilizers (zinc oxide, octocrylene). May irritate sensitive skin.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "octocrylene": {
+    "descriptionRu": "Октокрилен — химический УФ-фильтр, поглощает UVB и короткие UVA-лучи.",
+    "descriptionEn": "Octocrylene — chemical UV filter, absorbs UVB and short UVA rays.",
+    "mechanismRu": "Октокрилен — химический УФ-фильтр, поглощает UVB и короткие UVA-лучи. Стабилен на солнце, не разрушается. Часто используется как стабилизатор для авобензона. Водоустойчив. Может вызывать контактную аллергию у небольшого процента людей. Не рекомендуется для детской кожи.",
+    "mechanismEn": "Octocrylene — chemical UV filter, absorbs UVB and short UVA rays. Stable in sun, doesn't degrade. Often used as stabilizer for avobenzone. Water-resistant. May cause contact allergy in a small percentage of people. Not recommended for children's skin.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 5,
+      "typical": "1-3%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": [],
+    "bestFor": [
+      "sensitive"
+    ],
+    "avoidIf": [],
+    "usageTiming": "Утро и вечер."
+  },
+  "mannitol": {
+    "descriptionRu": "Маннитол — сахарный спирт, мягкий увлажнитель и антиоксидант в средствах для чувствительной кожи.",
+    "descriptionEn": "Mannitol — sugar alcohol, mild humectant and antioxidant for sensitive-skin products.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "rhamnose": {
+    "descriptionRu": "Рамноза — природный сахар, увлажнитель и компонент восстанавливающих комплексов.",
+    "descriptionEn": "Rhamnose — natural sugar, humectant and part of skin-repair complexes.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "fructooligosaccharides": {
+    "descriptionRu": "Фруктоолигосахариды — пребиотические сахара, поддерживают микробиом и увлажняют кожу.",
+    "descriptionEn": "Fructooligosaccharides — prebiotic sugars that support the skin microbiome and hydrate.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "cetrimonium bromide": {
+    "descriptionRu": "Цетримония бромид — катионный консервант/антисептик в низких концентрациях (мицеллярные воды, несмываемый уход).",
+    "descriptionEn": "Cetrimonium bromide — cationic preservative/antiseptic at low concentrations (micellar waters, leave-on).",
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": []
+  },
+  "trideceth-6": {
+    "descriptionRu": "Тридецет-6 — неионогенный ПЭГ-эмульгатор, мягкий, без доказанного раздражающего действия.",
+    "descriptionEn": "Trideceth-6 — non-ionic PEG emulsifier, mild, no proven irritating effect.",
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": []
+  },
+  "peg/ppg-18/18 dimethicone": {
+    "descriptionRu": "PEG/PPG-18/18 диметикон — силиконовый полимерный эмульгатор, крупная молекула не проникает в кожу.",
+    "descriptionEn": "PEG/PPG-18/18 dimethicone — silicone polymeric emulsifier, large molecule does not penetrate skin.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "hexyldecanol": {
+    "descriptionRu": "Гексилдеканол — жирный спирт-эмолент, смягчает кожу, не комедогенен.",
+    "descriptionEn": "Hexyldecanol — fatty alcohol emollient, softens skin, non-comedogenic.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "laminaria ochroleuca extract": {
+    "descriptionRu": "Экстракт ламинарии золотистой — водорослевый компонент, успокаивает и защищает чувствительную кожу.",
+    "descriptionEn": "Laminaria ochroleuca extract — algae ingredient that soothes and protects sensitive skin.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "glycereth-26": {
+    "descriptionRu": "Глицерет-26 — ПЭГ-увлажнитель на основе глицерина, мягкий, улучшает текстуру формул.",
+    "descriptionEn": "Glycereth-26 — glycerin-based PEG humectant, mild, improves formula texture.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "hexanediol": {
+    "descriptionRu": "Гександиол (1,2-гександиол) — растворитель и бустер консервации, мягкий для кожи.",
+    "descriptionEn": "Hexanediol (1,2-hexanediol) — solvent and preservation booster, gentle on skin.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "hexylglycerin": {
+    "descriptionRu": "Гексилглицерин — увлажняющий бустер консервации на глицериновой основе.",
+    "descriptionEn": "Hexylglycerin — glycerin-based moisturizing preservation booster.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "tromethamine": {
+    "descriptionRu": "Трометамин — pH-буфер, корректирует кислотность формул; по оценке CIR безопасен в косметических дозах.",
+    "descriptionEn": "Tromethamine — pH buffer that adjusts formula acidity; CIR-assessed safe at cosmetic doses.",
+    "pregnancySafe": true,
+    "conflicts": [],
+    "synergies": []
+  },
+  "ginkgo biloba leaf extract": {
+    "descriptionRu": "Экстракт листьев гинкго билоба — растительный антиоксидант для защиты от окислительного стресса.",
+    "descriptionEn": "Ginkgo biloba leaf extract — botanical antioxidant protecting against oxidative stress.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "peg-6 caprylic/capric glycerides": {
+    "descriptionRu": "PEG-6 каприлик/каприк глицериды — очень мягкий неионогенный ПАВ, основа мицеллярных вод.",
+    "descriptionEn": "PEG-6 caprylic/capric glycerides — very mild non-ionic surfactant, the base of micellar waters.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "cucumis sativus (cucumber) fruit extract": {
+    "descriptionRu": "Экстракт плодов огурца — успокаивающий и увлажняющий растительный компонент.",
+    "descriptionEn": "Cucumber fruit extract — soothing and hydrating botanical ingredient.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "mineral water": {
+    "descriptionRu": "Минеральная вода — растворитель и база формулы, источник микроэлементов.",
+    "descriptionEn": "Mineral water — solvent and formula base, source of trace minerals.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "methyl methacrylate crosspolymer": {
+    "descriptionRu": "Метил метакрилат кроссполимер — инертная полимерная пудра-текстурайзер; крупные частицы не проникают в кожу.",
+    "descriptionEn": "Methyl methacrylate crosspolymer — inert polymer powder texturizer; large particles do not penetrate skin.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "vinyl dimethicone/methicone silsesquioxane crosspolymer": {
+    "descriptionRu": "Силиконовый кроссполимер — инертный текстурайзер, придаёт шелковистость; не проникает в кожу.",
+    "descriptionEn": "Silicone crosspolymer — inert texturizer giving silkiness; does not penetrate skin.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "polyacrylate crosspolymer-6": {
+    "descriptionRu": "Полиакрилат кроссполимер-6 — инертный полимерный загуститель/стабилизатор эмульсий.",
+    "descriptionEn": "Polyacrylate crosspolymer-6 — inert polymeric thickener/emulsion stabilizer.",
+    "pregnancySafe": true,
+    "comedogenic": 0,
+    "conflicts": [],
+    "synergies": []
+  },
+  "retinal": {
+    "descriptionRu": "Ретиналь (ретинальдегид) — прямая ступень к ретиноевой кислоте, работает до 11 раз быстрее ретинола при меньшей раздражающей нагрузке.",
+    "descriptionEn": "Retinal (retinaldehyde) — the direct step toward retinoic acid; works up to 11x faster than retinol with less irritation.",
+    "mechanismRu": "Ретиналю нужен один шаг конверсии до активной ретиноевой кислоты (ретинолу — два), поэтому он быстрее стимулирует обновление и коллаген, выравнивает тон и работает с акне.",
+    "mechanismEn": "Retinal needs one conversion step to active retinoic acid (retinol needs two), so it faster drives renewal and collagen, evens tone and helps acne.",
+    "workingConcentrations": {
+      "min": 0.03,
+      "max": 0.1,
+      "typical": "0.05-0.1%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": false,
+    "conflicts": [
+      {
+        "with": "Glycolic Acid",
+        "reason": "Повышает риск раздражения при одновременном нанесении",
+        "severity": "medium"
+      }
+    ],
+    "synergies": [
+      {
+        "with": "Niacinamide",
+        "reason": "Ниацинамид смягчает ретиноидное раздражение"
+      }
+    ]
+  },
+  "hydroxypinacolone retinoate": {
+    "descriptionRu": "HPR — современный эфир ретиноевой кислоты: ретиноидная эффективность без классического раздражения, популярен с 2020-х.",
+    "descriptionEn": "HPR — a modern retinoic acid ester: retinoid efficacy without classic irritation, trending since the 2020s.",
+    "workingConcentrations": {
+      "min": 0.05,
+      "max": 0.3,
+      "typical": "0.1-0.2%"
+    },
+    "comedogenic": 0,
     "pregnancySafe": false
+  },
+  "retinyl retinoate": {
+    "descriptionRu": "Ретинил ретиноат — «гибрид» ретинола и ретиноевой кислоты: дневное применение и мягкость при выраженной анти-эйдж активности.",
+    "descriptionEn": "Retinyl retinoate — a retinol/retinoic acid hybrid: daytime-friendly mildness with pronounced anti-aging activity.",
+    "workingConcentrations": {
+      "min": 0.03,
+      "max": 0.1,
+      "typical": "0.05%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": false
+  },
+  "adapalene": {
+    "descriptionRu": "Адапален — синтетический ретиноид 3-го поколения, золотой стандарт топического лечения акне.",
+    "descriptionEn": "Adapalene — a 3rd-generation synthetic retinoid, gold standard of topical acne therapy.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 0.3,
+      "typical": "0.1%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": false
+  },
+  "ectoin": {
+    "descriptionRu": "Эктоин — молекула-осмолит из экстремофильных бактерий: защищает клетки от стресса, успокаивает и усиливает барьер. Один из главных трендов 2020-х.",
+    "descriptionEn": "Ectoin — an osmolyte from extremophile bacteria: protects cells from stress, soothes and reinforces the barrier. A top trend of the 2020s.",
+    "mechanismRu": "Эктоин формирует защитную гидратную оболочку вокруг клеток и мембран, снижая повреждение от УФ, загрязнений и воспаления; клинически уменьшает реактивность чувствительной кожи.",
+    "mechanismEn": "Ectoin forms a protective hydration shell around cells and membranes, reducing damage from UV, pollution and inflammation; clinically reduces reactivity of sensitive skin.",
+    "workingConcentrations": {
+      "min": 0.3,
+      "max": 2,
+      "typical": "0.5-1%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "synergies": [
+      {
+        "with": "Hyaluronic Acid",
+        "reason": "Двойная защита и увлажнение для стрессовой кожи"
+      }
+    ]
+  },
+  "isobutylamido thiazolyl resorcinol": {
+    "descriptionRu": "Тиамидол — запатентованный ингибитор тирозиназы человека (Eucerin): одно из самых сильных средств от пигментации.",
+    "descriptionEn": "Thiamidol — a patented human tyrosinase inhibitor (Eucerin): one of the most potent anti-pigmentation actives.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 0.5,
+      "typical": "0.2-0.5%"
+    },
+    "comedogenic": 0
+  },
+  "4-butylresorcinol": {
+    "descriptionRu": "4-бутилрезорцинол — мощный ингибитор тирозиназы для стойкой пигментации; требует осторожности и обязательного SPF.",
+    "descriptionEn": "4-butylresorcinol — a potent tyrosinase inhibitor for stubborn pigmentation; requires caution and mandatory SPF.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 0.3,
+      "typical": "0.1-0.3%"
+    },
+    "comedogenic": 0
+  },
+  "hexylresorcinol": {
+    "descriptionRu": "Гексилрезорцинол — осветляющий и антиоксидантный актив, мягче гидрохинона; популярен в «brightening»-формулах.",
+    "descriptionEn": "Hexylresorcinol — a brightening and antioxidant active, milder than hydroquinone; popular in brightening formulas.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 0.5,
+      "typical": "0.25-0.5%"
+    },
+    "comedogenic": 0
+  },
+  "succinic acid": {
+    "descriptionRu": "Янтарная кислота — мягкий антибактериальный актив против акне, тренд 2022+ как «щадящая альтернатива» кислотам.",
+    "descriptionEn": "Succinic acid — a mild antibacterial anti-acne active, trending since 2022 as a “gentle alternative” to acids.",
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 2,
+      "typical": "1-2%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "hypochlorous acid": {
+    "descriptionRu": "Гипохлористая кислота — молекула собственного иммунитета кожи: антисептик и успокаивающее для акне, розацеа и после процедур.",
+    "descriptionEn": "Hypochlorous acid — a molecule of the skin’s own immunity: antiseptic and soother for acne, rosacea and post-procedure care.",
+    "workingConcentrations": {
+      "min": 0.01,
+      "max": 0.02,
+      "typical": "~0.015%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "melatonin": {
+    "descriptionRu": "Мелатонин топически — антиоксидант «циркадного» ухода: защищает от окислительного стресса и поддерживает ночное восстановление.",
+    "descriptionEn": "Topical melatonin — a “circadian” care antioxidant: protects from oxidative stress and supports overnight recovery.",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 1,
+      "typical": "0.5%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "idebenone": {
+    "descriptionRu": "Идебенон — синтетический аналог коэнзима Q10 с сильной антиоксидантной активностью против фотостарения.",
+    "descriptionEn": "Idebenone — a synthetic coenzyme Q10 analog with strong antioxidant activity against photoaging.",
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 1,
+      "typical": "0.5-1%"
+    },
+    "comedogenic": 0
+  },
+  "quercetin": {
+    "descriptionRu": "Кверцетин — флавоноид с выраженным противовоспалительным и антиоксидантным действием; «успокаивающий» тренд.",
+    "descriptionEn": "Quercetin — a flavonoid with pronounced anti-inflammatory and antioxidant action; a “soothing” trend.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "dipeptide diaminobutyroyl benzylamide diacetate": {
+    "descriptionRu": "Syn-Ake — пептид-миорелаксант по мотивам яда храмовой гадюки: мягко снижает мимическую активность, «ботокс-подобный» уход.",
+    "descriptionEn": "Syn-Ake — a myorelaxant peptide inspired by temple viper venom: gently reduces mimic activity, “botox-like” care.",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 4,
+      "typical": "2-4%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "synergies": [
+      {
+        "with": "Acetyl Hexapeptide-8",
+        "reason": "Два миорелаксанта усиливают разглаживание мимических линий"
+      }
+    ]
+  },
+  "palmitoyl tripeptide-8": {
+    "descriptionRu": "Пептид для чувствительной кожи: снижает нейрогенное воспаление и реактивность, тренд «calm-косметики».",
+    "descriptionEn": "A peptide for sensitive skin: reduces neurogenic inflammation and reactivity, a “calm cosmetics” trend.",
+    "workingConcentrations": {
+      "min": 0.005,
+      "max": 0.02,
+      "typical": "~0.01%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "acetyl tetrapeptide-3": {
+    "descriptionRu": "Пептид «укрепления матрикса»: стимулирует коллаген VII типа и закрепление дермо-эпидермального соединения — лифтинг-эффект.",
+    "descriptionEn": "A “matrix-strengthening” peptide: boosts type VII collagen and dermal-epidermal junction anchoring — a lifting effect.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "tripeptide-10 citrulline": {
+    "descriptionRu": "Пептид, имитирующий протеогликан-связывающий белок: улучшает организацию коллагеновых волокон и эластичность.",
+    "descriptionEn": "A peptide mimicking a proteoglycan-binding protein: improves collagen fiber organization and elasticity.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "sh-oligopeptide-1": {
+    "descriptionRu": "sh-Олигопептид-1 (рекомбинантный EGF) — фактор роста для регенерации и заживления; популярен в корейском «восстанавливающем» уходе.",
+    "descriptionEn": "sh-Oligopeptide-1 (recombinant EGF) — a growth factor for regeneration and healing; popular in Korean “recovery” care.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "pseudoalteromonas ferment extract": {
+    "descriptionRu": "Фермент антарктической бактерии: стимулирует коллаген I/IV типов, увлажняет и матирует — тренд «экстремофильного» ухода.",
+    "descriptionEn": "An Antarctic bacteria ferment: stimulates collagen I/IV, hydrates and mattifies — an “extremophile” care trend.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "alteromonas ferment extract": {
+    "descriptionRu": "Постбиотик для чувствительной и городской кожи: снижает реактивность и защищает от стресса мегаполиса.",
+    "descriptionEn": "A postbiotic for sensitive, urban skin: reduces reactivity and shields from city stress.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "vitreoscilla ferment": {
+    "descriptionRu": "Фермент Vitreoscilla — постбиотик для микробиома кожи и головы: успокаивает, поддерживает барьер (популярен в CeraVe-подобных формулах).",
+    "descriptionEn": "Vitreoscilla ferment — a postbiotic for skin and scalp microbiome: soothes and supports the barrier.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "inulin": {
+    "descriptionRu": "Инулин — пребиотик из цикория: «кормит» полезную микрофлору кожи, смягчает и снижает чувствительность.",
+    "descriptionEn": "Inulin — a chicory-derived prebiotic: feeds beneficial skin flora, softens and reduces sensitivity.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "synergies": [
+      {
+        "with": "Alpha-Glucan Oligosaccharide",
+        "reason": "Классическая пребиотическая пара для микробиома"
+      }
+    ]
+  },
+  "alpha-glucan oligosaccharide": {
+    "descriptionRu": "Пребиотический олигосахарид: селективно поддерживает защитную микрофлору, укрепляет барьер.",
+    "descriptionEn": "A prebiotic oligosaccharide: selectively supports protective microflora and reinforces the barrier.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "maltobionic acid": {
+    "descriptionRu": "Мальтобионовая кислота (PHA) — самая мягкая из полигидроксикислот: деликатное обновление + увлажнение, подходит даже розацеа.",
+    "descriptionEn": "Maltobionic acid (PHA) — the mildest polyhydroxy acid: gentle renewal plus hydration, suitable even for rosacea.",
+    "workingConcentrations": {
+      "min": 2,
+      "max": 10,
+      "typical": "4-8%"
+    },
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "curcuma longa root extract": {
+    "descriptionRu": "Экстракт куркумы (куркумин) — противовоспалительный и антиоксидантный ботаник; тренд «golden glow».",
+    "descriptionEn": "Turmeric root extract (curcumin) — an anti-inflammatory, antioxidant botanical; the “golden glow” trend.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "scutellaria baicalensis root extract": {
+    "descriptionRu": "Шлемник байкальский (байкалин) — антиоксидант и успокаивающее, популярен в корейских calm-формулах.",
+    "descriptionEn": "Baikal skullcap (baicalin) — an antioxidant and soother, popular in Korean calm formulas.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "paeonia suffruticosa root extract": {
+    "descriptionRu": "Пион древовидный — осветляющий и противовоспалительный ботаник восточной косметики.",
+    "descriptionEn": "Tree peony root — a brightening, anti-inflammatory botanical of Eastern cosmetics.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "saccharomyces/xylinum/black tea ferment": {
+    "descriptionRu": "Комбуча (ферментированный чай) — органические кислоты и полифенолы: сияние, антиоксидантная защита, мягкое обновление.",
+    "descriptionEn": "Kombucha (fermented tea) — organic acids and polyphenols: glow, antioxidant protection, gentle renewal.",
+    "comedogenic": 0,
+    "pregnancySafe": true
+  },
+  "hydrolyzed sponge": {
+    "descriptionRu": "Спикулы гидратированной губки — микроиглы для «домашнего микронидлинга»: усиливают доставку активов; курсами, с осторожностью.",
+    "descriptionEn": "Hydrolyzed sponge spicules — micro-needles for “home microneedling”: boost active delivery; use in courses, with caution.",
+    "comedogenic": 0
   }
 }

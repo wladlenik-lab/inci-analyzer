@@ -24,6 +24,9 @@ jobs:
       - name: TypeScript typecheck
         run: npx tsc --noEmit
 
+      - name: Validate knowledge journal (ingredient-knowledge.json)
+        run: npm run validate:data
+
       - name: ESLint
         run: npx eslint src --max-warnings 0
 

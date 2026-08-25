@@ -1,5 +1,5 @@
-import { supabase } from "../lib/supabase";
-import type { ProductRating } from "../types";
+import { supabase } from '../lib/supabase';
+import type { ProductRating } from '../types';
 
 /**
  * Service to handle community ratings for analyzed products.
@@ -28,7 +28,9 @@ export async function hashProduct(rawComposition: string, productType: string): 
 
 export async function getProductRating(hash: string): Promise<ProductRating> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
     // Fetch aggregate stats
     const { data: stats, error: statsError } = await supabase
@@ -39,9 +41,8 @@ export async function getProductRating(hash: string): Promise<ProductRating> {
     if (statsError) throw statsError;
 
     const totalVotes = stats?.length || 0;
-    const averageRating = totalVotes > 0
-      ? stats.reduce((acc, curr) => acc + curr.rating, 0) / totalVotes
-      : 0;
+    const averageRating =
+      totalVotes > 0 ? stats.reduce((acc, curr) => acc + curr.rating, 0) / totalVotes : 0;
 
     // Fetch user's own rating if authenticated
     let userVote: number | undefined;
@@ -62,7 +63,7 @@ export async function getProductRating(hash: string): Promise<ProductRating> {
       id: hash,
       averageRating: Number(averageRating.toFixed(1)),
       totalVotes,
-      userVote
+      userVote,
     };
   } catch (err) {
     if (import.meta.env.DEV) {
@@ -74,19 +75,22 @@ export async function getProductRating(hash: string): Promise<ProductRating> {
 
 export async function rateProduct(hash: string, rating: number): Promise<boolean> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return false;
 
-    const { error } = await supabase
-      .from('product_ratings')
-      .upsert({
+    const { error } = await supabase.from('product_ratings').upsert(
+      {
         product_hash: hash,
         user_id: user.id,
         rating: rating,
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'product_hash,user_id'
-      });
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: 'product_hash,user_id',
+      },
+    );
 
     if (error) throw error;
     return true;

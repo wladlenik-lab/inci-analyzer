@@ -15,9 +15,30 @@ describe('HiddenPitfallsCard', () => {
         conflicts: ['Retinol + AHA'],
         warnings: ['High concentration of active ingredients'],
         ingredients: [
-          { name: 'Water', rating: 'good', concentration: 70, functions: ['solvent'], position: 1, isMarketing: false },
-          { name: 'MysteryX', rating: 'unknown', concentration: 0.5, functions: [], position: 3, isMarketing: false },
-          { name: 'MarketingDrop', rating: 'good', concentration: 0.01, functions: [], position: 5, isMarketing: true },
+          {
+            name: 'Water',
+            rating: 'good',
+            concentration: 70,
+            functions: ['solvent'],
+            position: 1,
+            isMarketing: false,
+          },
+          {
+            name: 'MysteryX',
+            rating: 'unknown',
+            concentration: 0.5,
+            functions: [],
+            position: 3,
+            isMarketing: false,
+          },
+          {
+            name: 'MarketingDrop',
+            rating: 'good',
+            concentration: 0.01,
+            functions: [],
+            position: 5,
+            isMarketing: true,
+          },
         ],
       },
       profile: { language: 'ru', showUnknownIngredients: false },
@@ -25,7 +46,10 @@ describe('HiddenPitfallsCard', () => {
   });
 
   it('returns null when no analysis', () => {
-    mockUseAppStore.mockReturnValue({ currentAnalysis: null, profile: { language: 'ru', showUnknownIngredients: false } } as any);
+    mockUseAppStore.mockReturnValue({
+      currentAnalysis: null,
+      profile: { language: 'ru', showUnknownIngredients: false },
+    } as any);
     const { container } = render(<HiddenPitfallsCard />);
     expect(container.firstChild).toBeNull();
   });
@@ -59,9 +83,7 @@ describe('HiddenPitfallsCard', () => {
       currentAnalysis: {
         conflicts: [],
         warnings: [],
-        ingredients: [
-          { name: 'Water', rating: 'good', position: 1, isMarketing: false },
-        ],
+        ingredients: [{ name: 'Water', rating: 'good', position: 1, isMarketing: false }],
       },
       profile: { language: 'ru', showUnknownIngredients: false },
     } as any);

@@ -18,22 +18,25 @@ const profile: any = {
 describe('Spirit E2E (real data)', () => {
   const cases: Array<[string, (a: string) => boolean]> = [
     // vitamin C must resolve despite the single-letter token
-    ['что такое витамин с', a => /витамин c|ascorbic/i.test(a)],
+    ['что такое витамин с', (a) => /витамин c|ascorbic/i.test(a)],
     // how-to guide for retinol introduction
-    ['как правильно начать пользоваться ретинолом чтобы не сжечь кожу',
-      a => /ретинол/i.test(a) && /недел/i.test(a)],
+    [
+      'как правильно начать пользоваться ретинолом чтобы не сжечь кожу',
+      (a) => /ретинол/i.test(a) && /недел/i.test(a),
+    ],
     // curated comparison, no IUPAC synonym leakage
-    ['для чего салициловая кислота а для чего миндальная, в чем их различие',
-      a => /Салициловая/i.test(a) && /Миндальная/i.test(a) && !/Benzoic/i.test(a)],
+    [
+      'для чего салициловая кислота а для чего миндальная, в чем их различие',
+      (a) => /Салициловая/i.test(a) && /Миндальная/i.test(a) && !/Benzoic/i.test(a),
+    ],
     // goal-oriented routine building
-    ['собери мне уход на увлажнение', a => /увлажн/i.test(a) && /Утро/.test(a)],
-    ['анти-эйдж рутина', a => /SPF/.test(a) && /ретинол|retinol/i.test(a)],
-    ['рутина для чувствительной кожи с акне', a => /чувствител/i.test(a)],
+    ['собери мне уход на увлажнение', (a) => /увлажн/i.test(a) && /Утро/.test(a)],
+    ['анти-эйдж рутина', (a) => /SPF/.test(a) && /ретинол|retinol/i.test(a)],
+    ['рутина для чувствительной кожи с акне', (a) => /чувствител/i.test(a)],
     // combine with class-matrix verdict
-    ['можно ли сочетать ретинол и витамин с',
-      a => /время суток|через день|утром/i.test(a)],
+    ['можно ли сочетать ретинол и витамин с', (a) => /время суток|через день|утром/i.test(a)],
     // RU multi-word ingredient
-    ['что такое гиалуроновая кислота', a => /hyaluronic/i.test(a)],
+    ['что такое гиалуроновая кислота', (a) => /hyaluronic/i.test(a)],
   ];
 
   for (const [q, check] of cases) {

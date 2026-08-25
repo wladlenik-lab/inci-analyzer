@@ -1,0 +1,57 @@
+/**
+ * pools/activesEn.ts — EN mirror of actives.ts.
+ */
+import type { ActiveBadge } from '../types';
+
+export const BADGE_LABELS_EN: Record<ActiveBadge, string> = {
+  working: 'Working dose',
+  likely: 'Likely working',
+  trace: 'Trace dose',
+  marketing: 'Marketing',
+};
+
+export const ACTIVE_COMMENTS_EN: Record<
+  ActiveBadge,
+  { leaveOn: string[]; rinseOff: string[] }
+> = {
+  working: {
+    leaveOn: [
+      'The dose is working: the effect should be noticeable.',
+      'Looks like an honest working dose — the active carries a function, not a label.',
+    ],
+    rinseOff: [
+      'For a rinse-off step the dose is convincing — it has time to work during contact.',
+      'A working share even after adjusting for the short contact with skin.',
+    ],
+  },
+  likely: {
+    leaveOn: [
+      'The effect is possible, but closer to the lower working boundary.',
+      'The dose lands in the working range — the effect will be mild.',
+    ],
+    rinseOff: [
+      'Probably a working share, but the short contact lowers confidence.',
+      'A plausible range — for a rinse-off product that’s a good sign.',
+    ],
+  },
+  trace: {
+    leaveOn: [
+      'A marketing share: there is some contribution, but it does not define the result.',
+      'A trace dose — the active works for the label, not for the skin.',
+    ],
+    rinseOff: [
+      'A trace share in a rinse-off product is a purely decorative role.',
+      'In rinse-off such doses don’t have time to work during contact.',
+    ],
+  },
+  marketing: {
+    leaveOn: [
+      'Added for the label: the concentration is below any working level.',
+      'A classic marketing ingredient at the end of the list.',
+    ],
+    rinseOff: [
+      'In a rinse-off product this component is a label decoration.',
+      'The concentration is below working, and the contact is short on top of that.',
+    ],
+  },
+};

@@ -13,10 +13,21 @@ import {
 
 describe('spirit content — howto guides', () => {
   const allGuideIds = [
-    'retinol', 'aha_bha', 'vitamin_c',
-    'niacinamide', 'hyaluronic_acid', 'salicylic_acid', 'azelaic_acid',
-    'centella', 'peptides', 'ceramides', 'spf_filters', 'bakuchiol',
-    'zinc', 'panthenol', 'squalane',
+    'retinol',
+    'aha_bha',
+    'vitamin_c',
+    'niacinamide',
+    'hyaluronic_acid',
+    'salicylic_acid',
+    'azelaic_acid',
+    'centella',
+    'peptides',
+    'ceramides',
+    'spf_filters',
+    'bakuchiol',
+    'zinc',
+    'panthenol',
+    'squalane',
   ];
 
   it.each(allGuideIds)('has RU guide for %s', (id) => {
@@ -24,7 +35,7 @@ describe('spirit content — howto guides', () => {
     expect(guide).not.toBeNull();
     expect(guide!.length).toBeGreaterThan(50);
     // Should contain mechanism and concentration info
-    expect(guide!).toMatch(/\*\*/);  // markdown bold
+    expect(guide!).toMatch(/\*\*/); // markdown bold
   });
 
   it.each(allGuideIds)('has EN guide for %s', (id) => {
@@ -69,7 +80,14 @@ describe('spirit content — routine guide', () => {
   });
 
   it('all routine goals produce content in both languages', () => {
-    const goals = ['hydration', 'anti_age', 'sensitive_acne', 'acne', 'brightening', 'generic'] as const;
+    const goals = [
+      'hydration',
+      'anti_age',
+      'sensitive_acne',
+      'acne',
+      'brightening',
+      'generic',
+    ] as const;
     for (const goal of goals) {
       const ru = routineGuide('ru', goal);
       const en = routineGuide('en', goal);
@@ -112,7 +130,14 @@ describe('spirit content — topic detection & content', () => {
   });
 
   it('topic content includes product picks for key topics', () => {
-    const topicsWithPicks = ['acne', 'oily', 'sensitive', 'moisturization', 'hyperpigmentation', 'aging'];
+    const topicsWithPicks = [
+      'acne',
+      'oily',
+      'sensitive',
+      'moisturization',
+      'hyperpigmentation',
+      'aging',
+    ];
     for (const topic of topicsWithPicks) {
       const ru = generalSkincare('ru', topic === 'acne' ? 'акне' : topic, [topic], null);
       const en = generalSkincare('en', topic, [topic], null);

@@ -18,18 +18,39 @@ const h = vi.hoisted(() => ({
 const state = {
   // screen selector keys (flat, selector is bypassed by the mock)
   language: 'ru' as const,
-  profile: { language: 'ru' as const, skinType: 'normal' as const, sensitivity: 'low' as const, pregnancy: false, allergies: [] as string[] },
-  activeCard: { id: 'default', name: 'Main', items: [] as unknown[], createdAt: '', goals: [] as string[], manualOverrides: {} },
+  profile: {
+    language: 'ru' as const,
+    skinType: 'normal' as const,
+    sensitivity: 'low' as const,
+    pregnancy: false,
+    allergies: [] as string[],
+  },
+  activeCard: {
+    id: 'default',
+    name: 'Main',
+    items: [] as unknown[],
+    createdAt: '',
+    goals: [] as string[],
+    manualOverrides: {},
+  },
   cosmeticBag: [] as unknown[],
   archiveCosmeticBagItem: vi.fn(),
   unarchiveCosmeticBagItem: vi.fn(),
   moveItemTimeOfDay: vi.fn(),
   clearCosmeticBag: vi.fn(),
   removeFromCosmeticBag: vi.fn(),
-  reorderCosmeticBagItem: vi.fn(),
   addToast: vi.fn(),
   // useRoutinePlan keys
-  scenarios: [{ id: 'default', name: 'Main', items: [] as unknown[], createdAt: '', goals: [] as string[], manualOverrides: {} }],
+  scenarios: [
+    {
+      id: 'default',
+      name: 'Main',
+      items: [] as unknown[],
+      createdAt: '',
+      goals: [] as string[],
+      manualOverrides: {},
+    },
+  ],
   activeScenarioId: 'default',
   pregnancy: false,
   sensitivity: 'low' as const,
@@ -47,7 +68,7 @@ const state = {
   setCardGoals: vi.fn(),
   markCardAssembled: vi.fn(),
   // premium upsell — read from the canonical `subscriptionTier` source
-  subscriptionTier: 'free' as 'free' | 'pro' | 'premium',
+  subscriptionTier: 'free' as 'free' | 'premium',
 };
 
 vi.mock('../store', () => ({
@@ -66,23 +87,49 @@ const makePlan = (overrides: Partial<RoutinePlan> = {}): RoutinePlan => ({
     {
       slotKey: 'am:cleanser',
       order: 0,
-      item: { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
-      reasons: [{ key: 'cosmeticBag.mentor.reasonChosen', params: { product: 'My Cleanser', goals: 'hydration' } }],
+      item: {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
+      reasons: [
+        {
+          key: 'cosmeticBag.mentor.reasonChosen',
+          params: { product: 'My Cleanser', goals: 'hydration' },
+        },
+      ],
       tags: [],
     },
     {
       slotKey: 'am:spf',
       order: 1,
       missingSlot: { type: 'spf', wantedActives: ['spf'] },
-      reasons: [{ key: 'cosmeticBag.mentor.reasonMissing', params: { type: 'spf', actives: 'spf' } }],
+      reasons: [
+        { key: 'cosmeticBag.mentor.reasonMissing', params: { type: 'spf', actives: 'spf' } },
+      ],
       tags: ['spf'],
     },
   ],
   pm: [],
-  weekly: ['cosmeticBag.dayMon', 'cosmeticBag.dayTue', 'cosmeticBag.dayWed', 'cosmeticBag.dayThu', 'cosmeticBag.dayFri', 'cosmeticBag.daySat', 'cosmeticBag.daySun'].map(
-    (dayKey) => ({ dayKey, am: [], pm: [], eveningKind: 'support' as const, restDay: false }),
-  ),
-  warnings: [{ key: 'cosmeticBag.mentor.spfMissingCritical', params: { uv: 4 }, severity: 'critical' as const }],
+  weekly: [
+    'cosmeticBag.dayMon',
+    'cosmeticBag.dayTue',
+    'cosmeticBag.dayWed',
+    'cosmeticBag.dayThu',
+    'cosmeticBag.dayFri',
+    'cosmeticBag.daySat',
+    'cosmeticBag.daySun',
+  ].map((dayKey) => ({ dayKey, am: [], pm: [], eveningKind: 'support' as const, restDay: false })),
+  warnings: [
+    {
+      key: 'cosmeticBag.mentor.spfMissingCritical',
+      params: { uv: 4 },
+      severity: 'critical' as const,
+    },
+  ],
   tips: [{ key: 'cosmeticBag.mentor.vitcMorningTip', severity: 'info' as const }],
   ...overrides,
 });
@@ -99,7 +146,6 @@ describe('CosmeticBagScreen', () => {
     state.scenarios[0].items = [];
     state.subscriptionTier = 'free';
     state.removeFromCosmeticBag.mockClear();
-    state.reorderCosmeticBagItem.mockClear();
     state.unarchiveCosmeticBagItem.mockClear();
     state.addToast.mockClear();
   });
@@ -135,7 +181,14 @@ describe('CosmeticBagScreen', () => {
 
   it('shows no-goals CTA when the active card has no goals but has own products', () => {
     state.cosmeticBag = [
-      { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
+      {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
     ];
     renderScreen();
     expect(screen.getByTestId('bag-no-goals')).toBeTruthy();
@@ -166,7 +219,14 @@ describe('CosmeticBagScreen', () => {
   it('renders weekly plan, phase boards and missing-slot hints for a card with goals', async () => {
     state.scenarios[0].goals = ['hydration'];
     state.cosmeticBag = [
-      { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
+      {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
     ];
     renderScreen();
 
@@ -175,8 +235,8 @@ describe('CosmeticBagScreen', () => {
     // AM tab shows only the AM board + the AM phase products
     expect(screen.getByTestId('routine-board-am')).toBeTruthy();
     expect(screen.queryByTestId('routine-board-pm')).toBeNull();
-    // Once in the plan slot, once in the AM phase product list
-    expect(screen.getAllByText('My Cleanser').length).toBeGreaterThanOrEqual(2);
+    // No duplicate list: with an active template the item lives in the plan slot only.
+    expect(screen.getAllByText('My Cleanser').length).toBe(1);
     // missingSlot rendered as a recommendation
     expect(screen.getByTestId('plan-slot-missing')).toBeTruthy();
     // mentor tips block
@@ -201,12 +261,22 @@ describe('CosmeticBagScreen', () => {
     renderScreen();
     fireEvent.click(screen.getByTestId('bag-tab-products'));
     expect(screen.getByText('cosmeticBag.emptyProductsTitle')).toBeTruthy();
+    // Header add button is icon-only; the empty state keeps the text label.
     expect(screen.getByText('cosmeticBag.addProductBtn')).toBeTruthy();
+    expect(screen.getByTestId('cosmetic-bag-add')).toBeTruthy();
+    expect(screen.getByTestId('cosmetic-bag-audit')).toBeTruthy();
   });
 
   it('lists products on products tab', () => {
     state.cosmeticBag = [
-      { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
+      {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
     ];
     renderScreen();
     fireEvent.click(screen.getByTestId('bag-tab-products'));
@@ -242,17 +312,25 @@ describe('CosmeticBagScreen', () => {
     expect(screen.queryByTestId('bag-premium-upsell')).toBeNull();
   });
 
-  it('hides the premium upsell for pro users as well', () => {
-    state.subscriptionTier = 'pro';
-    renderScreen();
-    expect(screen.queryByTestId('bag-premium-upsell')).toBeNull();
-  });
-
   it('hints about a fitting shelf product in the missing-slot card', async () => {
     state.scenarios[0].goals = ['hydration'];
     state.cosmeticBag = [
-      { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
-      { id: '2', name: 'Shelf SPF', productType: 'spf', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'shelf' },
+      {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
+      {
+        id: '2',
+        name: 'Shelf SPF',
+        productType: 'spf',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'shelf',
+      },
     ];
     renderScreen();
     expect(await screen.findByTestId('plan-slot-missing')).toBeTruthy();
@@ -263,31 +341,48 @@ describe('CosmeticBagScreen', () => {
   it('renders slot edit/remove/reorder controls when a card has goals', async () => {
     state.scenarios[0].goals = ['hydration'];
     // Override the plan to have two item-slots so reorder works between them.
-    h.buildRoutinePlan.mockReturnValue(makePlan({
-      am: [
-        {
-          slotKey: 'am:cleanser',
-          order: 0,
-          item: { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
-          reasons: [],
-          tags: [],
-        },
-        {
-          slotKey: 'am:serum',
-          order: 1,
-          item: { id: '2', name: 'My Serum', productType: 'serum', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
-          reasons: [],
-          tags: [],
-        },
-      ],
-    }));
+    h.buildRoutinePlan.mockReturnValue(
+      makePlan({
+        am: [
+          {
+            slotKey: 'am:cleanser',
+            order: 0,
+            item: {
+              id: '1',
+              name: 'My Cleanser',
+              productType: 'cleanser',
+              ingredients: [],
+              addedAt: '2024-01-01',
+              timeOfDay: 'am',
+            },
+            reasons: [],
+            tags: [],
+          },
+          {
+            slotKey: 'am:serum',
+            order: 1,
+            item: {
+              id: '2',
+              name: 'My Serum',
+              productType: 'serum',
+              ingredients: [],
+              addedAt: '2024-01-01',
+              timeOfDay: 'am',
+            },
+            reasons: [],
+            tags: [],
+          },
+        ],
+      }),
+    );
     renderScreen();
     expect(await screen.findAllByTestId('plan-slot-item')).toHaveLength(2);
     // Per-slot action buttons render for each owned slot.
     expect(screen.getAllByTestId('plan-slot-edit')).toHaveLength(2);
     expect(screen.getAllByTestId('plan-slot-remove')).toHaveLength(2);
-    expect(screen.getAllByTestId('plan-slot-move-up')).toHaveLength(2);
-    expect(screen.getAllByTestId('plan-slot-move-down')).toHaveLength(2);
+    // No manual reorder arrows: the care ladder defines the order.
+    expect(screen.queryByTestId('plan-slot-move-up')).toBeNull();
+    expect(screen.queryByTestId('plan-slot-move-down')).toBeNull();
   });
 
   it('slot remove button fires removeFromCosmeticBag after confirm and shows a toast', async () => {
@@ -313,18 +408,29 @@ describe('CosmeticBagScreen', () => {
     confirmSpy.mockRestore();
   });
 
-  it('slot move-down button fires reorderCosmeticBagItem with direction=down', async () => {
-    state.scenarios[0].goals = ['hydration'];
-    h.buildRoutinePlan.mockReturnValue(makePlan({
-      am: [
-        { slotKey: 'am:cleanser', order: 0, item: { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' }, reasons: [], tags: [] },
-        { slotKey: 'am:serum', order: 1, item: { id: '2', name: 'My Serum', productType: 'serum', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' }, reasons: [], tags: [] },
-      ],
-    }));
+  it('auto-sorts the products tab by the care ladder (cleanser → cream → spf)', () => {
+    const mk = (id: string, productType: string, name: string) => ({
+      id,
+      name,
+      productType,
+      ingredients: [],
+      addedAt: '2024-01-01',
+      timeOfDay: 'am',
+    });
+    // Deliberately scrambled: SPF first, cream second, cleanser last.
+    state.cosmeticBag = [
+      mk('s', 'spf', 'Sun Shield'),
+      mk('c', 'cream', 'Barrier Cream'),
+      mk('w', 'cleanser', 'Soft Cleanser'),
+    ];
     renderScreen();
-    const moveDownButtons = await screen.findAllByTestId('plan-slot-move-down');
-    fireEvent.click(moveDownButtons[0]);
-    expect(state.reorderCosmeticBagItem).toHaveBeenCalledWith('1', 'down');
+    fireEvent.click(screen.getByTestId('bag-tab-products'));
+    const rows = screen.getAllByTestId('item-row');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Soft Cleanser'),
+      expect.stringContaining('Barrier Cream'),
+      expect.stringContaining('Sun Shield'),
+    ]);
   });
 
   it('slot edit button opens the EditProductModal for the slot item', async () => {
@@ -338,7 +444,15 @@ describe('CosmeticBagScreen', () => {
 
   it('product-row menu shows Unarchive for archived items and fires unarchiveCosmeticBagItem', () => {
     state.cosmeticBag = [
-      { id: '1', name: 'Archived Cream', productType: 'cream', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'shelf', archived: true },
+      {
+        id: '1',
+        name: 'Archived Cream',
+        productType: 'cream',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'shelf',
+        archived: true,
+      },
     ];
     renderScreen();
     fireEvent.click(screen.getByTestId('bag-tab-products'));

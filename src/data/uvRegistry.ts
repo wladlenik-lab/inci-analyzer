@@ -246,7 +246,7 @@ export const UV_FILTER_REGISTRY: CanonicalUvFilter[] = [
     safety: { reefSafe: false, endocrineRisk: true, irritantRisk: false, pregnancyRisk: true },
     stability: { photostable: true, stabilizesAvobenzone: true },
     regionRestrictions: ['EU', 'Thailand', 'Palau'],
-  }
+  },
 ];
 
 export function findUvFilter(ingredientName: string): CanonicalUvFilter | undefined {
@@ -259,7 +259,7 @@ export function findUvFilter(ingredientName: string): CanonicalUvFilter | undefi
   }
   // Substring match
   for (const filter of UV_FILTER_REGISTRY) {
-    if (filter.aliases.some(alias => lowerName.includes(alias))) {
+    if (filter.aliases.some((alias) => lowerName.includes(alias))) {
       return filter;
     }
   }

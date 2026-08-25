@@ -19,8 +19,22 @@ vi.mock('../../i18n', () => ({
 const switcherMocks = vi.hoisted(() => {
   const state = {
     scenarios: [
-      { id: 's1', name: 'Основная', items: [], createdAt: '2024-01-01', goals: ['hydration', 'barrier_repair'], manualOverrides: {} },
-      { id: 's2', name: 'Вечер', items: [], createdAt: '2024-01-01', goals: [], manualOverrides: {} },
+      {
+        id: 's1',
+        name: 'Основная',
+        items: [],
+        createdAt: '2024-01-01',
+        goals: ['hydration', 'barrier_repair'],
+        manualOverrides: {},
+      },
+      {
+        id: 's2',
+        name: 'Вечер',
+        items: [],
+        createdAt: '2024-01-01',
+        goals: [],
+        manualOverrides: {},
+      },
     ],
     activeScenarioId: 's1',
     switchScenario: vi.fn(),
@@ -45,20 +59,40 @@ const makePlan = (weekly: RoutinePlan['weekly']): RoutinePlan => ({
 });
 
 const makeWeek = (): RoutinePlan['weekly'] =>
-  ['cosmeticBag.dayMon', 'cosmeticBag.dayTue', 'cosmeticBag.dayWed', 'cosmeticBag.dayThu', 'cosmeticBag.dayFri', 'cosmeticBag.daySat', 'cosmeticBag.daySun'].map(
-    (dayKey, i) => ({
-      dayKey,
-      am: i === 0 ? ['1'] : [],
-      pm: i === 0 ? ['2'] : [],
-      eveningKind: i % 2 === 0 ? ('retinoid' as const) : ('rest' as const),
-      restDay: i % 2 === 1,
-      note: { key: 'cosmeticBag.mentor.noteRetinoidNight', severity: 'info' as const },
-    }),
-  );
+  [
+    'cosmeticBag.dayMon',
+    'cosmeticBag.dayTue',
+    'cosmeticBag.dayWed',
+    'cosmeticBag.dayThu',
+    'cosmeticBag.dayFri',
+    'cosmeticBag.daySat',
+    'cosmeticBag.daySun',
+  ].map((dayKey, i) => ({
+    dayKey,
+    am: i === 0 ? ['1'] : [],
+    pm: i === 0 ? ['2'] : [],
+    eveningKind: i % 2 === 0 ? ('retinoid' as const) : ('rest' as const),
+    restDay: i % 2 === 1,
+    note: { key: 'cosmeticBag.mentor.noteRetinoidNight', severity: 'info' as const },
+  }));
 
 const bag = [
-  { id: '1', name: 'Cleanser A', productType: 'cleanser' as const, ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' as const },
-  { id: '2', name: 'Retinol B', productType: 'serum' as const, ingredients: [], addedAt: '2024-01-01', timeOfDay: 'pm' as const },
+  {
+    id: '1',
+    name: 'Cleanser A',
+    productType: 'cleanser' as const,
+    ingredients: [],
+    addedAt: '2024-01-01',
+    timeOfDay: 'am' as const,
+  },
+  {
+    id: '2',
+    name: 'Retinol B',
+    productType: 'serum' as const,
+    ingredients: [],
+    addedAt: '2024-01-01',
+    timeOfDay: 'pm' as const,
+  },
 ];
 
 describe('WeeklyPlan (engine output)', () => {
@@ -120,22 +154,23 @@ describe('WeeklyPlan (engine output)', () => {
 
   it('clicking a day in the compact strip calls onSelectDay', () => {
     const onSelectDay = vi.fn();
-    render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" onSelectDay={onSelectDay} />);
+    render(
+      <WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" onSelectDay={onSelectDay} />,
+    );
     // Expand first, then click the second day button in the expanded grid.
     fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
     fireEvent.click(screen.getByTestId('weekly-day-1'));
     expect(onSelectDay).toHaveBeenCalledWith(1);
   });
 
-  it('expanded detail shows product type badges', () => {
+  it('expanded detail shows product type labels in the day ladder', () => {
     render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
     fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
-    // Product type abbreviations rendered as uppercase badges.
-    // "cle" for cleanser, "ser" for serum.
+    // The ladder shows full type labels (no cryptic 3-char prefixes).
     const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
     if (todayIdx === 0) {
-      expect(screen.getByText('CLE')).toBeTruthy();
-      expect(screen.getByText('SER')).toBeTruthy();
+      expect(screen.getByText(/cosmeticBag.productType.cleanser/)).toBeTruthy();
+      expect(screen.getByText(/cosmeticBag.productType.serum/)).toBeTruthy();
     }
   });
 });

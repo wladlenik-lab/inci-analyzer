@@ -24,6 +24,7 @@ const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   hair_spf: 'SPF для волос',
   styling: 'Стайлинг',
   scalp_scrub: 'Скраб для кожи головы',
+  pads: 'Пэды для лица',
 };
 
 interface EditProductModalProps {
@@ -74,45 +75,41 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border-main">
+        <div className="border-border-main border-b px-6 py-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-primary">Редактировать продукт</h2>
+            <h2 className="text-primary text-xl font-bold">Редактировать продукт</h2>
             <button
               onClick={onClose}
-              className="p-2 text-text-tertiary hover:text-secondary transition-colors"
+              className="text-text-tertiary hover:text-secondary p-2 transition-colors"
             >
               ✕
             </button>
           </div>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 p-6">
           {/* Product Name */}
           <div>
-            <label className="block text-sm font-medium text-primary mb-2">
-              Название продукта
-            </label>
+            <label className="text-primary mb-2 block text-sm font-medium">Название продукта</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Например: Увлажняющий крем"
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:border-primary"
+              className="border-border-main focus:border-primary w-full rounded-xl border px-4 py-3 focus:outline-none"
             />
           </div>
 
           {/* Product Type */}
           <div>
-            <label className="block text-sm font-medium text-primary mb-2">
-              Тип продукта
-            </label>
+            <label className="text-primary mb-2 block text-sm font-medium">Тип продукта</label>
             <select
               value={productType}
               onChange={(e) => setProductType(e.target.value as ProductType)}
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:border-primary bg-white"
+              className="border-border-main focus:border-primary w-full rounded-xl border bg-white px-4 py-3 focus:outline-none"
             >
               {Object.entries(PRODUCT_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -124,20 +121,18 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
 
           {/* Expiry Date */}
           <div>
-            <label className="block text-sm font-medium text-primary mb-2">
-              Срок годности
-            </label>
+            <label className="text-primary mb-2 block text-sm font-medium">Срок годности</label>
             <input
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:border-primary bg-white"
+              className="border-border-main focus:border-primary w-full rounded-xl border bg-white px-4 py-3 focus:outline-none"
             />
           </div>
 
           {/* Composition */}
           <div>
-            <label className="block text-sm font-medium text-primary mb-2">
+            <label className="text-primary mb-2 block text-sm font-medium">
               Состав (необязательно)
             </label>
             <textarea
@@ -145,26 +140,26 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
               onChange={(e) => setRawComposition(e.target.value)}
               placeholder="Aqua, Niacinamide, Zinc PCA, Glycerin..."
               rows={5}
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:border-primary resize-none text-sm"
+              className="border-border-main focus:border-primary w-full resize-none rounded-xl border px-4 py-3 text-sm focus:outline-none"
             />
-            <p className="text-xs text-text-tertiary mt-2">
+            <p className="text-text-tertiary mt-2 text-xs">
               Можно скопировать состав с упаковки. Если оставить пустым, состав не изменится.
             </p>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="px-6 py-4 border-t border-border-main flex space-x-3">
+        <div className="border-border-main flex space-x-3 border-t px-6 py-4">
           <button
             onClick={onClose}
-            className="flex-1 py-3 rounded-xl border border-border-main text-secondary font-medium"
+            className="border-border-main text-secondary flex-1 rounded-xl border py-3 font-medium"
           >
             Отмена
           </button>
           <button
             onClick={handleUpdate}
             disabled={isLoading}
-            className="flex-1 py-3 rounded-xl bg-primary text-white font-medium disabled:opacity-50"
+            className="bg-primary flex-1 rounded-xl py-3 font-medium text-white disabled:opacity-50"
           >
             {isLoading ? 'Сохранение...' : 'Сохранить'}
           </button>

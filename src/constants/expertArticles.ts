@@ -60,7 +60,13 @@ export const expertTips: ExpertTip[] = [
     titleKey: 'vitamin_c',
     bodyKey: 'vitamin_c',
     category: 'ingredient_spotlight',
-    triggerTags: ['ascorbic acid', 'ascorbyl glucoside', 'tetrahexyldecyl ascorbate', 'sodium ascorbyl phosphate', 'magnesium ascorbyl phosphate'],
+    triggerTags: [
+      'ascorbic acid',
+      'ascorbyl glucoside',
+      'tetrahexyldecyl ascorbate',
+      'sodium ascorbyl phosphate',
+      'magnesium ascorbyl phosphate',
+    ],
     weight: 8,
     oncePerSession: false,
   },
@@ -87,7 +93,15 @@ export const expertTips: ExpertTip[] = [
     titleKey: 'aha_bha',
     bodyKey: 'aha_bha',
     category: 'ingredient_spotlight',
-    triggerTags: ['glycolic acid', 'lactic acid', 'mandelic acid', 'salicylic acid', 'aha', 'bha', 'pha'],
+    triggerTags: [
+      'glycolic acid',
+      'lactic acid',
+      'mandelic acid',
+      'salicylic acid',
+      'aha',
+      'bha',
+      'pha',
+    ],
     weight: 8,
     oncePerSession: true,
   },
@@ -114,7 +128,13 @@ export const expertTips: ExpertTip[] = [
     titleKey: 'centella',
     bodyKey: 'centella',
     category: 'ingredient_spotlight',
-    triggerTags: ['centella asiatica', 'madecassoside', 'asiaticoside', 'madecassic acid', 'asiatic acid'],
+    triggerTags: [
+      'centella asiatica',
+      'madecassoside',
+      'asiaticoside',
+      'madecassic acid',
+      'asiatic acid',
+    ],
     weight: 6,
     oncePerSession: false,
   },
@@ -123,7 +143,12 @@ export const expertTips: ExpertTip[] = [
     titleKey: 'hyaluronic_acid',
     bodyKey: 'hyaluronic_acid',
     category: 'ingredient_spotlight',
-    triggerTags: ['hyaluronic acid', 'sodium hyaluronate', 'hydrolyzed hyaluronic acid', 'acetylated hyaluronate'],
+    triggerTags: [
+      'hyaluronic acid',
+      'sodium hyaluronate',
+      'hydrolyzed hyaluronic acid',
+      'acetylated hyaluronate',
+    ],
     weight: 5,
     oncePerSession: false,
   },
@@ -450,7 +475,11 @@ function buildTriggerTags(ctx: AnalysisContext): Set<string> {
 
   // ── Strategic triggers ──
   const hasRetinoid = ing.some(
-    (n) => n.includes('retinol') || n.includes('tretinoin') || n.includes('adapalene') || n.includes('tazarotene'),
+    (n) =>
+      n.includes('retinol') ||
+      n.includes('tretinoin') ||
+      n.includes('adapalene') ||
+      n.includes('tazarotene'),
   );
   const hasAcid = ing.some(
     (n) =>
@@ -459,12 +488,18 @@ function buildTriggerTags(ctx: AnalysisContext): Set<string> {
       n.includes('bha'),
   );
   const hasBPO = ing.some((n) => n.includes('benzoyl peroxide'));
-  const hasVC = ing.some((n) => n.includes('ascorbic') || n.includes('ascorbyl') || n.includes('tetrahexyldecyl'));
+  const hasVC = ing.some(
+    (n) => n.includes('ascorbic') || n.includes('ascorbyl') || n.includes('tetrahexyldecyl'),
+  );
   const hasNiacinamide = ing.some((n) => n.includes('niacinamide') || n.includes('nicotinamide'));
   const hasPeptide = ing.some((n) => n.includes('peptide'));
   const activeCount = ing.filter(
     (n) =>
-      n.includes('retinol') || n.includes('acid') || n.includes('ascorbic') || n.includes('niacinamide') || n.includes('peptide'),
+      n.includes('retinol') ||
+      n.includes('acid') ||
+      n.includes('ascorbic') ||
+      n.includes('niacinamide') ||
+      n.includes('peptide'),
   ).length;
 
   if (hasRetinoid && hasAcid) tags.add('conflict_retinol_with_acid');
@@ -475,11 +510,17 @@ function buildTriggerTags(ctx: AnalysisContext): Set<string> {
   if (hasRetinoid && ctx.isPregnant) tags.add('pregnancy_warning_retinol');
   if (hasAcid && ctx.isPregnant) tags.add('pregnancy_warning_bha');
 
-  if (ctx.skinType === 'dry' && !ctx.cosmeticBagTypes.some((t) => ['cream', 'essence', 'moisturizer'].includes(t))) {
+  if (
+    ctx.skinType === 'dry' &&
+    !ctx.cosmeticBagTypes.some((t) => ['cream', 'essence', 'moisturizer'].includes(t))
+  ) {
     tags.add('skin_dry');
     tags.add('moisturizer_needed');
   }
-  if (ctx.skinType === 'oily' && !ing.some((n) => n.includes('niacinamide') || n.includes('zinc'))) {
+  if (
+    ctx.skinType === 'oily' &&
+    !ing.some((n) => n.includes('niacinamide') || n.includes('zinc'))
+  ) {
     tags.add('skin_oily');
     tags.add('sebum_control_needed');
   }
@@ -491,7 +532,8 @@ function buildTriggerTags(ctx: AnalysisContext): Set<string> {
   if (ctx.comedogenic.some((c) => c.rating >= 4)) tags.add('comedogenic_trigger');
 
   if (ctx.concerns.includes('heat_protection')) tags.add('hair_concern_heat');
-  if (ctx.concerns.includes('breakage') || ctx.concerns.includes('protein_sensitive')) tags.add('hair_protein_overload');
+  if (ctx.concerns.includes('breakage') || ctx.concerns.includes('protein_sensitive'))
+    tags.add('hair_protein_overload');
 
   // ── Product type triggers ──
   if (ctx.productType === 'spf' || ctx.productType === 'hair_spf') tags.add('spf');

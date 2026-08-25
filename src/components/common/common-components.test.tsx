@@ -62,7 +62,7 @@ describe('Toast', () => {
         onClose={onClose}
         duration={100}
         action={{ label: 'Undo', onClick: () => {} }}
-      />
+      />,
     );
     await new Promise((r) => setTimeout(r, 200));
     expect(onClose).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe('Toast', () => {
         isVisible={true}
         onClose={onClose}
         action={{ label: 'Retry', onClick: actionClick }}
-      />
+      />,
     );
     const btn = screen.getByRole('button', { name: 'Retry' });
     fireEvent.click(btn);
@@ -97,7 +97,7 @@ describe('ConfirmModal', () => {
         cancelText="No"
         onConfirm={() => {}}
         onCancel={() => {}}
-      />
+      />,
     );
     expect(screen.getByText('Delete?')).toBeTruthy();
     expect(screen.getByText('Are you sure')).toBeTruthy();
@@ -113,7 +113,7 @@ describe('ConfirmModal', () => {
         cancelText="No"
         onConfirm={() => {}}
         onCancel={() => {}}
-      />
+      />,
     );
     expect(screen.queryByText('Delete?')).toBeNull();
   });
@@ -130,7 +130,7 @@ describe('ConfirmModal', () => {
         cancelText="No"
         onConfirm={onConfirm}
         onCancel={onCancel}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
@@ -148,7 +148,7 @@ describe('ConfirmModal', () => {
         cancelText="No"
         onConfirm={onConfirm}
         onCancel={onCancel}
-      />
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'No' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -165,8 +165,10 @@ describe('ConfirmModal', () => {
         cancelText="No"
         onConfirm={() => {}}
         onCancel={onCancel}
-      />
+      />,
     );
-    fireEvent.click(screen.getByText('Sure').closest('div')!.parentElement!.parentElement!.previousSibling!);
+    fireEvent.click(
+      screen.getByText('Sure').closest('div')!.parentElement!.parentElement!.previousSibling!,
+    );
   });
 });

@@ -10,10 +10,12 @@ interface Props {
 export function VersionFooter({ t }: Props) {
   return (
     <div className="mt-4 mb-[calc(32px+env(safe-area-inset-bottom))] flex flex-col items-center">
-      <div className="cursor-default select-none pt-2 px-6">
-        <p className="font-sans text-[12px] text-[#BBBBBB] mb-1 text-center">{t('profile.versionText')}</p>
+      <div className="cursor-default px-6 pt-2 select-none">
+        <p className="mb-1 text-center font-sans text-[12px] text-[#BBBBBB]">
+          {t('profile.versionText')}
+        </p>
       </div>
-      <p className="font-sans text-[11px] text-[#CCCCCC] text-center">{t('profile.sourcesText')}</p>
+      <p className="text-center font-sans text-[11px] text-[#CCCCCC]">{t('profile.sourcesText')}</p>
     </div>
   );
 }

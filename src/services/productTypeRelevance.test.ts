@@ -1,13 +1,13 @@
-import { describe, expect, it } from "vitest";
-import type { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { scoreProductTypeRelevance } from "./productTypeRelevance";
+import { describe, expect, it } from 'vitest';
+import type { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { scoreProductTypeRelevance } from './productTypeRelevance';
 
 function makeEntry(name: string, overrides: Partial<IngredientDBEntry> = {}): IngredientDBEntry {
   return {
     name,
     aliases: [],
-    category: "other",
-    rating: "good",
+    category: 'other',
+    rating: 'good',
     pregnancySafe: true,
     comedogenic: 0,
     functions: [],
@@ -17,36 +17,36 @@ function makeEntry(name: string, overrides: Partial<IngredientDBEntry> = {}): In
     uvFilterGeneration: null,
     minEffectivePct: null,
     maxSafePct: null,
-    typicalConcentration: "",
+    typicalConcentration: '',
     fungalAcneSafe: true,
     endocrineDisruptor: false,
     carcinogenFlag: false,
     allergenFlag: false,
-    description: "",
-    notes: "",
-    source: "test",
+    description: '',
+    notes: '',
+    source: 'test',
     tier: 1,
     verified: true,
     ...overrides,
   };
 }
 
-describe("scoreProductTypeRelevance", () => {
-  it("boosts postbiotic ferment relevance for essences", () => {
-    const ferment = makeEntry("Saccharomyces Ferment Filtrate");
+describe('scoreProductTypeRelevance', () => {
+  it('boosts postbiotic ferment relevance for essences', () => {
+    const ferment = makeEntry('Saccharomyces Ferment Filtrate');
 
-    expect(scoreProductTypeRelevance("essence", ferment)).toBeGreaterThanOrEqual(0.95);
-    expect(scoreProductTypeRelevance("cream", ferment)).toBeLessThan(
-      scoreProductTypeRelevance("essence", ferment),
+    expect(scoreProductTypeRelevance('essence', ferment)).toBeGreaterThanOrEqual(0.95);
+    expect(scoreProductTypeRelevance('cream', ferment)).toBeLessThan(
+      scoreProductTypeRelevance('essence', ferment),
     );
   });
 
-  it("treats growth-factor peptides as primary anti-aging families in serums", () => {
-    const growthFactor = makeEntry("sh-Oligopeptide-1");
+  it('treats growth-factor peptides as primary anti-aging families in serums', () => {
+    const growthFactor = makeEntry('sh-Oligopeptide-1');
 
-    expect(scoreProductTypeRelevance("serum", growthFactor)).toBeGreaterThanOrEqual(0.98);
-    expect(scoreProductTypeRelevance("toner", growthFactor)).toBeLessThan(
-      scoreProductTypeRelevance("serum", growthFactor),
+    expect(scoreProductTypeRelevance('serum', growthFactor)).toBeGreaterThanOrEqual(0.98);
+    expect(scoreProductTypeRelevance('toner', growthFactor)).toBeLessThan(
+      scoreProductTypeRelevance('serum', growthFactor),
     );
   });
 });

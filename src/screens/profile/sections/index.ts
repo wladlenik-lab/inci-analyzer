@@ -2,7 +2,6 @@ export { AccountSection } from './AccountSection';
 export { SkinProfileSection } from './SkinProfileSection';
 export { AnalysisSettingsSection } from './AnalysisSettingsSection';
 export { AppearanceSection } from './AppearanceSection';
-export { AppSection } from './AppSection';
 export { AboutSection } from './AboutSection';
 export { PrivacySection } from './PrivacySection';
 export { SubscriptionSection } from './SubscriptionSection';

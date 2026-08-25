@@ -8,13 +8,13 @@
  * вызовы не гоняли classifyBag/resolveIngredientsByNamesSync заново.
  */
 
-import { useEffect, useMemo, useState } from "react";
-import { useShallow } from "zustand/react/shallow";
-import { useAppStore } from "../store";
-import { buildRoutinePlan } from "../services/routine";
-import type { RoutinePlan, UvInput } from "../services/routine";
-import { getUvIndex } from "../services/hair/weatherService";
-import type { CosmeticBagItem, CosmeticGoal, UserProfile } from "../types";
+import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useAppStore } from '../store';
+import { buildRoutinePlan } from '../services/routine';
+import type { RoutinePlan, SlotEdit, UvInput } from '../services/routine';
+import { getUvIndex } from '../services/hair/weatherService';
+import type { CosmeticBagItem, CosmeticGoal, UserProfile } from '../types';
 
 /** Максимальный размер кэша планов. */
 export const MAX_PLAN_CACHE_SIZE = 8;
@@ -31,12 +31,14 @@ export interface PlanCacheKeyInput {
   goals: CosmeticGoal[];
   overrides: Record<string, string>;
   pregnancy: boolean;
-  sensitivity: UserProfile["sensitivity"];
-  skinType: UserProfile["skinType"];
+  sensitivity: UserProfile['sensitivity'];
+  skinType: UserProfile['skinType'];
   allergies: string[];
   /** Бакетизируется в low/high (порог SPF-стража 2), чтобы микро-колебания UV не сбивали кэш. */
   uvValue: number | null;
   uvEstimated: boolean;
+  dismissedSlotKeys?: string[];
+  slotEdits?: Record<string, SlotEdit>;
 }
 
 /**
@@ -44,8 +46,8 @@ export interface PlanCacheKeyInput {
  * решения SPF-стража 1.6/2.4 — разные значения давали один ключ).
  */
 function uvBucket(uvValue: number | null): string {
-  if (uvValue === null) return "uv-null";
-  return uvValue <= 2 ? "uv-low" : "uv-high";
+  if (uvValue === null) return 'uv-null';
+  return uvValue <= 2 ? 'uv-low' : 'uv-high';
 }
 
 /**
@@ -61,38 +63,49 @@ export function computePlanCacheKey(input: PlanCacheKeyInput): string {
         i.id,
         i.name,
         i.productType,
-        i.addedAt ?? "",
+        i.addedAt ?? '',
         i.timeOfDay,
         i.archived ? 1 : 0,
         i.isPlaceholder ? 1 : 0,
-        i.position ?? "",
-        i.expiryDate ?? "",
-        i.rawComposition ?? "",
+        i.position ?? '',
+        i.expiryDate ?? '',
+        i.rawComposition ?? '',
         (i.ingredients ?? [])
           .map((ing) => ing.name)
           .sort()
-          .join(","),
-      ].join("~"),
+          .join(','),
+      ].join('~'),
     )
     .sort()
-    .join("|");
+    .join('|');
 
   const overridesFingerprint = Object.keys(input.overrides)
     .sort()
     .map((k) => `${k}=${input.overrides[k]}`)
-    .join("|");
+    .join('|');
+
+  const dismissedFingerprint = [...(input.dismissedSlotKeys ?? [])].sort().join(',');
+  const slotEditsFingerprint = Object.keys(input.slotEdits ?? {})
+    .sort()
+    .map((k) => {
+      const e = (input.slotEdits ?? {})[k];
+      return `${k}>${e.productType ?? ''}:${(e.wantedTags ?? []).join('.')}`;
+    })
+    .join('|');
 
   return [
     itemFingerprints,
-    [...input.goals].sort().join(","),
+    [...input.goals].sort().join(','),
     overridesFingerprint,
-    input.pregnancy ? "p1" : "p0",
+    dismissedFingerprint,
+    slotEditsFingerprint,
+    input.pregnancy ? 'p1' : 'p0',
     input.sensitivity,
     input.skinType,
-    [...(input.allergies ?? [])].sort().join(","),
+    [...(input.allergies ?? [])].sort().join(','),
     uvBucket(input.uvValue),
-    input.uvEstimated ? "est1" : "est0",
-  ].join("#");
+    input.uvEstimated ? 'est1' : 'est0',
+  ].join('#');
 }
 
 function putPlanIntoCache(key: string, plan: RoutinePlan): RoutinePlan {
@@ -108,10 +121,7 @@ function putPlanIntoCache(key: string, plan: RoutinePlan): RoutinePlan {
 }
 
 /** Сборка плана с кэшем по контент-хэшу (используется хуком и доступна тестам). */
-export function getRoutinePlanCached(
-  keyInput: PlanCacheKeyInput,
-  uv: UvInput | null,
-): RoutinePlan {
+export function getRoutinePlanCached(keyInput: PlanCacheKeyInput, uv: UvInput | null): RoutinePlan {
   const key = computePlanCacheKey(keyInput);
   const hit = routinePlanCache.get(key);
   if (hit) {
@@ -132,6 +142,8 @@ export function getRoutinePlanCached(
     },
     uv,
     overrides: keyInput.overrides,
+    dismissedSlotKeys: keyInput.dismissedSlotKeys,
+    slotEdits: keyInput.slotEdits,
   });
 
   return putPlanIntoCache(key, plan);
@@ -194,6 +206,8 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
   const items = card ? card.items : cosmeticBag;
   const goals = card?.goals ?? EMPTY_GOALS;
   const overrides = card?.manualOverrides ?? EMPTY_OVERRIDES;
+  const dismissedSlotKeys = card?.dismissedSlotKeys;
+  const slotEdits = card?.slotEdits;
   const safeAllergies = allergies ?? EMPTY_ALLERGIES;
 
   const plan = useMemo(() => {
@@ -202,6 +216,8 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
         items,
         goals,
         overrides,
+        dismissedSlotKeys,
+        slotEdits,
         pregnancy,
         sensitivity,
         skinType,
@@ -211,7 +227,18 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
       },
       uv,
     );
-  }, [items, goals, overrides, pregnancy, sensitivity, skinType, safeAllergies, uv]);
+  }, [
+    items,
+    goals,
+    overrides,
+    dismissedSlotKeys,
+    slotEdits,
+    pregnancy,
+    sensitivity,
+    skinType,
+    safeAllergies,
+    uv,
+  ]);
 
   return { plan, uvLoading, uv };
 }

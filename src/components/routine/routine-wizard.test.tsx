@@ -13,10 +13,23 @@ const h = vi.hoisted(() => ({
 }));
 
 const state = {
-  profile: { language: 'ru' as const, skinType: 'normal' as const, sensitivity: 'low' as const, pregnancy: false, allergies: [] },
+  profile: {
+    language: 'ru' as const,
+    skinType: 'normal' as const,
+    sensitivity: 'low' as const,
+    pregnancy: false,
+    allergies: [],
+  },
   cosmeticBag: [] as unknown[],
   scenarios: [
-    { id: 's1', name: 'Основная', items: [], createdAt: '2024-01-01', goals: [] as string[], manualOverrides: {} },
+    {
+      id: 's1',
+      name: 'Основная',
+      items: [],
+      createdAt: '2024-01-01',
+      goals: [] as string[],
+      manualOverrides: {},
+    },
   ],
   activeScenarioId: 'new-card-id',
   createScenario: h.createScenario,
@@ -40,14 +53,28 @@ const previewPlan: RoutinePlan = {
     {
       slotKey: 'am:cleanser',
       order: 0,
-      item: { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
-      reasons: [{ key: 'cosmeticBag.mentor.reasonChosen', params: { product: 'My Cleanser', goals: 'hydration' } }],
+      item: {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
+      reasons: [
+        {
+          key: 'cosmeticBag.mentor.reasonChosen',
+          params: { product: 'My Cleanser', goals: 'hydration' },
+        },
+      ],
       tags: [],
     },
   ],
   pm: [],
   weekly: [],
-  warnings: [{ key: 'cosmeticBag.mentor.spfMissingCritical', params: { uv: 3 }, severity: 'critical' }],
+  warnings: [
+    { key: 'cosmeticBag.mentor.spfMissingCritical', params: { uv: 3 }, severity: 'critical' },
+  ],
   tips: [{ key: 'cosmeticBag.mentor.niacinamideDailyTip', severity: 'info' }],
 };
 
@@ -87,9 +114,15 @@ describe('RoutineWizard (card wizard)', () => {
     fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
     fireEvent.click(screen.getByTestId('routine-wizard-goal-acne'));
     fireEvent.click(screen.getByTestId('routine-wizard-goal-antiaging'));
-    expect(screen.getByTestId('routine-wizard-goal-antiaging').getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByTestId('routine-wizard-goal-hydration').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('routine-wizard-goal-acne').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('routine-wizard-goal-antiaging').getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.getByTestId('routine-wizard-goal-hydration').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByTestId('routine-wizard-goal-acne').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
   });
 
   it('allows caution combo with a warning explanation', () => {
@@ -108,8 +141,12 @@ describe('RoutineWizard (card wizard)', () => {
   it('fills goals with one click from recommended combos', () => {
     render(<RoutineWizard onClose={onClose} />);
     fireEvent.click(screen.getByTestId('routine-wizard-combo-first-care'));
-    expect(screen.getByTestId('routine-wizard-goal-hydration').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByTestId('routine-wizard-goal-barrier_repair').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('routine-wizard-goal-hydration').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(
+      screen.getByTestId('routine-wizard-goal-barrier_repair').getAttribute('aria-pressed'),
+    ).toBe('true');
     expect((screen.getByTestId('routine-wizard-next') as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -147,14 +184,21 @@ describe('RoutineWizard (card wizard)', () => {
 
   it('shows engine assembly preview on step 3', () => {
     state.cosmeticBag = [
-      { id: '1', name: 'My Cleanser', productType: 'cleanser', ingredients: [], addedAt: '2024-01-01', timeOfDay: 'am' },
+      {
+        id: '1',
+        name: 'My Cleanser',
+        productType: 'cleanser',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'am',
+      },
     ] as any;
     render(<RoutineWizard onClose={onClose} />);
     fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
     // Шаг 2 — экскурс; ещё «Дальше» — предпросмотр
     expect(screen.getByTestId('routine-wizard-guide')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('routine-wizard-next'))
+    fireEvent.click(screen.getByTestId('routine-wizard-next'));
 
     expect(screen.getByText('cosmeticBag.cards.previewTitle')).toBeTruthy();
     expect(screen.getByText('My Cleanser')).toBeTruthy();
@@ -179,9 +223,22 @@ describe('RoutineWizard (card wizard)', () => {
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
     fireEvent.click(screen.getByTestId('routine-wizard-add'));
 
-    expect(h.createScenario).toHaveBeenCalledWith('Утро', ['hydration']);
+    expect(h.createScenario).toHaveBeenCalledWith('Утро', ['hydration'], undefined);
     expect(h.markCardAssembled).toHaveBeenCalledWith('new-card-id');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('selecting an anti-age stage combo shows its own guide and persists comboId', () => {
+    render(<RoutineWizard onClose={onClose} />);
+    fireEvent.click(screen.getByTestId('routine-wizard-combo-antiage-medium'));
+    fireEvent.click(screen.getByTestId('routine-wizard-next'));
+    // Мини-экскурс берётся из выбранной схемы, а не из пары целей.
+    expect(
+      screen.getByText('cosmeticBag.goalCombos.combos.antiageMedium.guide.about'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByTestId('routine-wizard-next'));
+    fireEvent.click(screen.getByTestId('routine-wizard-add'));
+    expect(h.createScenario).toHaveBeenCalledWith('', ['antiaging', 'firming'], 'antiage-medium');
   });
 
   it('saves goals of an existing card in edit mode', () => {

@@ -4,9 +4,8 @@ import { useTranslation } from '../../../i18n';
 import type { UserProfile, SubscriptionTier } from '../../../types';
 
 const TIER_COLORS: Record<SubscriptionTier, string> = {
-  free: "bg-status-unknown-light text-status-unknown",
-  pro: "bg-primary-light text-primary",
-  premium: "bg-status-warning-light text-status-warning",
+  free: 'bg-status-unknown-light text-status-unknown',
+  premium: 'bg-primary-light text-primary',
 };
 
 type Translator = (key: string) => any;
@@ -24,36 +23,45 @@ export function SubscriptionSection({ profile, onOpenPlans }: Props) {
 
   const TIER_LABELS: Record<SubscriptionTier, string> = {
     free: t('profile.tierFree'),
-    pro: t('profile.tierPro'),
     premium: t('profile.tierPremium'),
   };
 
   return (
     <div className="mt-6">
-      <h3 className="font-sans font-semibold text-[11px] text-text-tertiary tracking-[1.4px] uppercase px-4 pb-2">
+      <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
         {t('profile.subscription')}
       </h3>
-      <div className="mx-4 bg-surface border border-border-main rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         <button
           onClick={() => {
-            if (profile.haptics && navigator.vibrate) navigator.vibrate(10);
             onOpenPlans();
           }}
-          className="w-full p-4 flex items-center justify-between text-left active:scale-[0.99] transition-transform"
+          className="flex w-full items-center justify-between p-4 text-left transition-transform active:scale-[0.99]"
         >
           <div className="flex items-center space-x-3">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${TIER_COLORS[subscriptionTier]}`}>
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-full ${TIER_COLORS[subscriptionTier]}`}
+            >
               <Star size={18} />
             </div>
             <div>
-              <p className="font-sans font-semibold text-[16px] text-text-primary">{TIER_LABELS[subscriptionTier]}</p>
-              {subscriptionTier !== "free" && subscriptionExpiry && !isExpired && (
-                <p className="font-sans text-[12px] text-text-secondary">
-                  {t('profile.subscriptionValidUntil').replace('{{date}}', new Date(subscriptionExpiry).toLocaleDateString(profile.language === 'ru' ? 'ru-RU' : 'en-US'))}
+              <p className="text-text-primary font-sans text-[16px] font-semibold">
+                {TIER_LABELS[subscriptionTier]}
+              </p>
+              {subscriptionTier !== 'free' && subscriptionExpiry && !isExpired && (
+                <p className="text-text-secondary font-sans text-[12px]">
+                  {t('profile.subscriptionValidUntil').replace(
+                    '{{date}}',
+                    new Date(subscriptionExpiry).toLocaleDateString(
+                      profile.language === 'ru' ? 'ru-RU' : 'en-US',
+                    ),
+                  )}
                 </p>
               )}
-              {subscriptionTier !== "free" && isExpired && (
-                <p className="font-sans text-[12px] text-status-danger">{t('profile.subscriptionExpired')}</p>
+              {subscriptionTier !== 'free' && isExpired && (
+                <p className="text-status-danger font-sans text-[12px]">
+                  {t('profile.subscriptionExpired')}
+                </p>
               )}
             </div>
           </div>

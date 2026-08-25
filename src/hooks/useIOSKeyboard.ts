@@ -67,27 +67,41 @@ export function useIOSKeyboard() {
   }, []);
 
   // Scroll element into view when keyboard appears
-  const scrollIntoView = useCallback((element: HTMLElement | null) => {
-    if (!element || !isIOS || !isKeyboardVisible) return;
+  const scrollIntoView = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element || !isIOS || !isKeyboardVisible) return;
 
-    setTimeout(() => {
-      const rect = element.getBoundingClientRect();
-      const vv = window.visualViewport;
-      const viewportHeight = vv?.height || window.innerHeight;
+      setTimeout(() => {
+        const rect = element.getBoundingClientRect();
+        const vv = window.visualViewport;
+        const viewportHeight = vv?.height || window.innerHeight;
 
-      // If element is below visible area, scroll it up
-      if (rect.bottom > viewportHeight - 20) {
-        const scrollAmount = rect.bottom - viewportHeight + 100;
-        window.scrollBy({ top: scrollAmount, behavior: 'smooth' });
-      }
-    }, 300); // iOS keyboard animation duration
-  }, [isIOS, isKeyboardVisible]);
+        // If element is below visible area, scroll it up
+        if (rect.bottom > viewportHeight - 20) {
+          const scrollAmount = rect.bottom - viewportHeight + 100;
+          window.scrollBy({ top: scrollAmount, behavior: 'smooth' });
+        }
+      }, 300); // iOS keyboard animation duration
+    },
+    [isIOS, isKeyboardVisible],
+  );
+
+  /**
+   * Принудительный сброс состояния клавиатуры. Вызывается при смене
+   * маршрута: если фокус потерялся при размонтировании экрана без focusout,
+   * «залипший» isKeyboardVisible прятал бы таб-бар на следующей странице.
+   */
+  const resetKeyboard = useCallback(() => {
+    setIsKeyboardVisible(false);
+    setKeyboardHeight(0);
+  }, []);
 
   return {
     isIOS,
     keyboardHeight,
     isKeyboardVisible,
     scrollIntoView,
+    resetKeyboard,
   };
 }
 
@@ -105,9 +119,11 @@ export function useSafeArea() {
   useEffect(() => {
     const updateInsets = () => {
       // Check for CSS env support
-      const safeAreaTop = getComputedStyle(document.documentElement).getPropertyValue('--sat') || '0px';
-      const safeAreaBottom = getComputedStyle(document.documentElement).getPropertyValue('--sab') || '0px';
-      
+      const safeAreaTop =
+        getComputedStyle(document.documentElement).getPropertyValue('--sat') || '0px';
+      const safeAreaBottom =
+        getComputedStyle(document.documentElement).getPropertyValue('--sab') || '0px';
+
       // Parse pixel values
       const parsePx = (val: string) => parseInt(val.replace('px', ''), 10) || 0;
 

@@ -1,12 +1,12 @@
-import type { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { isPerformanceRelevantActive } from "./scoring/activeEvidenceScoring";
+import type { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { isPerformanceRelevantActive } from './scoring/activeEvidenceScoring';
 import {
   isBeneficialFermentName,
   isGrowthFactorLikeName,
   isPeptideLikeName,
-} from "./ingredientSignalFamilies";
+} from './ingredientSignalFamilies';
 
-const SUPPORTIVE_SIGNAL_CATEGORIES = new Set<IngredientDBEntry["category"]>([
+const SUPPORTIVE_SIGNAL_CATEGORIES = new Set<IngredientDBEntry['category']>([
   'active',
   'antioxidant',
   'humectant',
@@ -18,26 +18,50 @@ const SUPPORTIVE_SIGNAL_CATEGORIES = new Set<IngredientDBEntry["category"]>([
 type ProductRelevanceProfile = {
   exactTypes: string[];
   functionMarkers: string[];
-  primaryCategories?: IngredientDBEntry["category"][];
-  supportiveCategories?: IngredientDBEntry["category"][];
+  primaryCategories?: IngredientDBEntry['category'][];
+  supportiveCategories?: IngredientDBEntry['category'][];
   hairAware?: boolean;
 };
 
 const PRODUCT_RELEVANCE_PROFILES: ProductRelevanceProfile[] = [
   {
     exactTypes: ['toner', 'essence'],
-    functionMarkers: ['hydration', 'humectant', 'soothing', 'anti_inflammatory', 'exfoliation', 'brightening', 'anti_acne', 'sebum'],
+    functionMarkers: [
+      'hydration',
+      'humectant',
+      'soothing',
+      'anti_inflammatory',
+      'exfoliation',
+      'brightening',
+      'anti_acne',
+      'sebum',
+    ],
     supportiveCategories: ['active', 'humectant', 'moisturizer', 'soothing', 'antioxidant'],
   },
   {
     exactTypes: ['serum', 'retinol', 'exfoliant', 'spot_treatment'],
-    functionMarkers: ['anti_aging', 'brightening', 'anti_acne', 'exfoliation', 'cell_renewal', 'barrier', 'hydration'],
+    functionMarkers: [
+      'anti_aging',
+      'brightening',
+      'anti_acne',
+      'exfoliation',
+      'cell_renewal',
+      'barrier',
+      'hydration',
+    ],
     primaryCategories: ['active', 'peptide', 'antioxidant'],
     supportiveCategories: ['soothing', 'humectant', 'moisturizer'],
   },
   {
     exactTypes: ['cream', 'moisturizer', 'eye_cream'],
-    functionMarkers: ['barrier', 'hydration', 'soothing', 'anti_inflammatory', 'anti_aging', 'brightening'],
+    functionMarkers: [
+      'barrier',
+      'hydration',
+      'soothing',
+      'anti_inflammatory',
+      'anti_aging',
+      'brightening',
+    ],
     primaryCategories: ['humectant', 'moisturizer', 'soothing', 'active'],
     supportiveCategories: ['peptide', 'antioxidant', 'emollient'],
   },
@@ -63,11 +87,8 @@ function hasMarker(functions: string[], markers: string[]): boolean {
   return functions.some((fn) => markers.some((marker) => fn.includes(marker)));
 }
 
-function getFamilyRelevanceScore(
-  type: string,
-  db: IngredientDBEntry,
-): number | null {
-  const name = db.name || "";
+function getFamilyRelevanceScore(type: string, db: IngredientDBEntry): number | null {
+  const name = db.name || '';
 
   if (isGrowthFactorLikeName(name)) {
     if (['serum', 'retinol', 'spot_treatment'].includes(type)) return 0.99;

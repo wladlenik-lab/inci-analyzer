@@ -15,7 +15,10 @@ Deno.serve(async (req) => {
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_KEY');
+  // Встроенный секрет Supabase — SUPABASE_SERVICE_ROLE_KEY;
+  // SUPABASE_SERVICE_KEY — legacy-fallback (нестандартный, мог быть задан вручную).
+  const supabaseServiceKey =
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_KEY');
 
   if (!supabaseUrl || !supabaseServiceKey) {
     return new Response(JSON.stringify({ error: 'Server misconfigured' }), {
@@ -61,10 +64,6 @@ Deno.serve(async (req) => {
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
     const errors: string[] = [];
-
-    // Delete progress entries
-    const { error: progressErr } = await adminClient.from('progress_entries').delete().eq('user_id', user.id);
-    if (progressErr) errors.push(`progress_entries: ${progressErr.message}`);
 
     // Delete shared analyses
     const { error: sharedErr } = await adminClient.from('shared_analysis').delete().eq('created_by', user.id);

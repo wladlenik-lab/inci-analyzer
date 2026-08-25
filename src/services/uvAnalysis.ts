@@ -1,6 +1,6 @@
-import { Ingredient, UVFilterAnalysis, UVFilterInfo } from "../types";
-import { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { findUvFilter } from "../data/uvRegistry";
+import { Ingredient, UVFilterAnalysis, UVFilterInfo } from '../types';
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { findUvFilter } from '../data/uvRegistry';
 
 export function isKnownUvFilter(name: string): boolean {
   return findUvFilter(name) !== undefined;
@@ -74,26 +74,45 @@ export function buildUVAnalysis(
   }
 
   if (filters.length === 0) {
-    return { hasUVFilters: false, filters: [], coverage: 'none', stability: 'stable', hasMineral: false, hasChemical: false, badFilters: [], summary: 'uv.noFilters' };
+    return {
+      hasUVFilters: false,
+      filters: [],
+      coverage: 'none',
+      stability: 'stable',
+      hasMineral: false,
+      hasChemical: false,
+      badFilters: [],
+      summary: 'uv.noFilters',
+    };
   }
 
-  const hasUVB = filters.some(f => f.uvb);
-  const hasUVA = filters.some(f => f.uva);
+  const hasUVB = filters.some((f) => f.uvb);
+  const hasUVA = filters.some((f) => f.uva);
   const hasUVA1 = ingredients.some((ing) => {
     const db = dbMap.get(cleanName(ing.name));
     return detectUvFilterProfile(ing.name, db)?.uva1 === true;
   });
-  const allMineral = filters.every(f => f.type === 'mineral');
+  const allMineral = filters.every((f) => f.type === 'mineral');
   let coverage: UVFilterAnalysis['coverage'] = 'none';
   if (hasUVB && hasUVA1) coverage = allMineral ? 'broad_spectrum_mineral' : 'broad_spectrum';
   else if (hasUVB) coverage = 'uvb_only';
   else if (hasUVA) coverage = 'uva_only';
 
-  const unstableCount = filters.filter(f => !f.stable).length;
-  const stability: UVFilterAnalysis['stability'] = unstableCount === 0 ? 'stable' : unstableCount === filters.length ? 'unstable' : 'mixed';
+  const unstableCount = filters.filter((f) => !f.stable).length;
+  const stability: UVFilterAnalysis['stability'] =
+    unstableCount === 0 ? 'stable' : unstableCount === filters.length ? 'unstable' : 'mixed';
 
   // i18n key — rendered with params (count/coverage/stability) by UVFilterCard
   const summary = 'uv.summary';
 
-  return { hasUVFilters: true, filters, coverage, stability, hasMineral, hasChemical, badFilters, summary };
+  return {
+    hasUVFilters: true,
+    filters,
+    coverage,
+    stability,
+    hasMineral,
+    hasChemical,
+    badFilters,
+    summary,
+  };
 }

@@ -1,13 +1,13 @@
- /**
+/**
  * Product Archetype Service — Phase 4.3
- * 
+ *
  * Анализирует состав и тип продукта для определения его "архетипа" (назначения).
  * Примеры: "Увлажняющая сыворотка с антивозрастным эффектом", "Кислотный тонер".
  */
 
-import { Ingredient } from "../types";
-import { IngredientDBEntry } from "../data/ingredientsDatabase";
-import { cleanIngredientName } from "./productActions";
+import { Ingredient } from '../types';
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { cleanIngredientName } from './productActions';
 
 export interface ProductArchetype {
   id: string;
@@ -27,7 +27,7 @@ function getIngredientWeight(position: number): number {
   return 0.3;
 }
 
-import { normalizeCategory } from "../data/ingestRegistry";
+import { normalizeCategory } from '../data/ingestRegistry';
 
 export function determineProductArchetype(
   productType: string,
@@ -39,14 +39,14 @@ export function determineProductArchetype(
   const type = normalizeCategory(productType);
   const label = displayLabel ?? productType;
   const goals: string[] = [];
-  
+
   // Собираем функции всех ингредиентов с весом по позиции
   const functionScores: Record<string, number> = {};
-  ingredients.forEach(ing => {
+  ingredients.forEach((ing) => {
     const db = dbMap.get(cleanFn(ing.name));
     if (!db?.functions) return;
     const weight = getIngredientWeight(ing.position);
-    db.functions.forEach(f => {
+    db.functions.forEach((f) => {
       functionScores[f] = (functionScores[f] || 0) + weight;
     });
   });
@@ -63,7 +63,11 @@ export function determineProductArchetype(
       { key: 'anti_acne', name: 'Противовоспалительная сыворотка', goal: 'Борьба с воспалениями' },
       { key: 'brightening', name: 'Осветляющая сыворотка', goal: 'Выравнивание тона кожи' },
       { key: 'anti_aging', name: 'Антивозрастная сыворотка', goal: 'Борьба с признаками старения' },
-      { key: 'barrier_repair', name: 'Восстанавливающая сыворотка', goal: 'Восстановление барьера' },
+      {
+        key: 'barrier_repair',
+        name: 'Восстанавливающая сыворотка',
+        goal: 'Восстановление барьера',
+      },
       { key: 'hydration', name: 'Увлажняющая сыворотка', goal: 'Глубокое увлажнение' },
     ];
     serumGoals.sort((a, b) => (functionScores[b.key] || 0) - (functionScores[a.key] || 0));
@@ -109,9 +113,9 @@ export function determineProductArchetype(
 
   // Collect all unique functions across ingredients for secondary goal detection
   const allFunctions = new Set<string>();
-  ingredients.forEach(ing => {
+  ingredients.forEach((ing) => {
     const db = dbMap.get(cleanFn(ing.name));
-    if (db?.functions) db.functions.forEach(f => allFunctions.add(f));
+    if (db?.functions) db.functions.forEach((f) => allFunctions.add(f));
   });
 
   // Дополнительные цели

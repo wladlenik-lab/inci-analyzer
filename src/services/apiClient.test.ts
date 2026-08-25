@@ -39,23 +39,31 @@ import {
   analyzeTextThroughAPI,
   fetchBarcodeProduct,
   askSpiritAssistant,
-  fetchProgressEntries,
-  createProgressEntry,
-  deleteProgressEntries,
   deleteMyAccount,
   exportMyData,
 } from './apiClient';
 import { supabase } from '../lib/supabase';
 import { searchIngredientFuzzy } from './ingredientDbService';
 
-const mockSubcategory = { id: 'serum', title: 'Сыворотка', description: '', icon: 'serum', type: 'face' as const };
+const mockSubcategory = {
+  id: 'serum',
+  title: 'Сыворотка',
+  description: '',
+  icon: 'serum',
+  type: 'face' as const,
+};
 const mockProfile: import('../types').UserProfile = {
-  skinType: 'combination', sensitivity: 'medium',
-  concerns: [], allergies: [], pregnancy: false,
+  skinType: 'combination',
+  sensitivity: 'medium',
+  concerns: [],
+  allergies: [],
+  pregnancy: false,
   strictMode: false,
-  showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
-  appLockEnabled: false, appLockPinHash: '',
+  showUnknownIngredients: true,
+  concentrationUnit: 'percent',
+  showConflicts: true,
+  language: 'ru',
+  theme: 'system',
 };
 
 describe('compressImage', () => {
@@ -78,7 +86,9 @@ describe('analyzeTextThroughAPI', () => {
 });
 
 describe('fetchBarcodeProduct', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('returns product data on 200', async () => {
     global.fetch = vi.fn().mockResolvedValue({
@@ -99,7 +109,9 @@ describe('fetchBarcodeProduct', () => {
 });
 
 describe('askSpiritAssistant', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('returns fallback answer for unknown question', async () => {
     (searchIngredientFuzzy as any).mockResolvedValue([]);
@@ -109,15 +121,17 @@ describe('askSpiritAssistant', () => {
   });
 
   it('returns ingredient info when fuzzy finds a match', async () => {
-    (searchIngredientFuzzy as any).mockResolvedValue([{
-      name: 'Niacinamide',
-      aliases: ['Vitamin B3'],
-      pregnancySafe: true,
-      rating: 'good',
-      description: 'Brightening active',
-      typicalConcentration: '5%',
-      notes: 'Universal',
-    }]);
+    (searchIngredientFuzzy as any).mockResolvedValue([
+      {
+        name: 'Niacinamide',
+        aliases: ['Vitamin B3'],
+        pregnancySafe: true,
+        rating: 'good',
+        description: 'Brightening active',
+        typicalConcentration: '5%',
+        notes: 'Universal',
+      },
+    ]);
     const result = await askSpiritAssistant('что такое niacinamide', mockProfile);
     // Function returns either ingredient info or fallback
     expect(result.answer.length).toBeGreaterThan(0);
@@ -146,55 +160,10 @@ describe('askSpiritAssistant', () => {
   });
 });
 
-describe('Progress CRUD', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
-
-  it('fetchProgressEntries returns mapped entries', async () => {
-    const mockData = [{ id: 1, client_id: 'c1', mood_score: 5, symptom_level: 2, note: 'ok', photo_url: null, created_at: '2024-01-01', analysis_id: null }];
-    (supabase.from as any).mockReturnValue({
-      select: vi.fn(() => ({
-        order: vi.fn().mockResolvedValue({ data: mockData, error: null }),
-      })),
-    });
-    const result = await fetchProgressEntries();
-    expect(result.length).toBe(1);
-    expect(result[0].moodScore).toBe(5);
-  });
-
-  it('fetchProgressEntries throws on error', async () => {
-    (supabase.from as any).mockReturnValue({
-      select: vi.fn(() => ({
-        order: vi.fn().mockResolvedValue({ data: null, error: { message: 'db fail' } }),
-      })),
-    });
-    await expect(fetchProgressEntries()).rejects.toThrow('Unable to load your progress');
-  });
-
-  it('createProgressEntry inserts and returns entry', async () => {
-    const returned = { id: 2, client_id: 'c1', analysis_id: null, mood_score: 7, symptom_level: 1, note: 'good', photo_url: null, created_at: '2024-02-01' };
-    (supabase.from as any).mockReturnValue({
-      insert: vi.fn(() => ({
-        select: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({ data: returned, error: null }),
-        })),
-      })),
-    });
-    const result = await createProgressEntry({ moodScore: 7, symptomLevel: 1, note: 'good' });
-    expect(result.moodScore).toBe(7);
-  });
-
-  it('deleteProgressEntries deletes all rows', async () => {
-    (supabase.from as any).mockReturnValue({
-      delete: vi.fn(() => ({
-        neq: vi.fn().mockResolvedValue({ data: null, error: null }),
-      })),
-    });
-    await expect(deleteProgressEntries()).resolves.toBe(0);
-  });
-});
-
 describe('deleteMyAccount', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('throws if no session', async () => {
     (supabase.auth.getSession as any).mockResolvedValue({ data: { session: null } });
@@ -202,23 +171,31 @@ describe('deleteMyAccount', () => {
   });
 
   it('calls edge function and signs out', async () => {
-    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: { access_token: 'tok123' } } });
+    (supabase.auth.getSession as any).mockResolvedValue({
+      data: { session: { access_token: 'tok123' } },
+    });
     global.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     await expect(deleteMyAccount({})).rejects.toThrow();
   });
 });
 
 describe('exportMyData', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-  it('throws on progress fetch error', async () => {
+  it('throws on profile fetch error', async () => {
     (supabase.from as any).mockImplementation((table: string) => {
-      if (table === 'progress_entries') {
-        return { select: vi.fn().mockResolvedValue({ data: null, error: { message: 'fail' } }) };
+      if (table === 'user_profiles') {
+        return {
+          select: vi
+            .fn()
+            .mockResolvedValue({ data: null, error: { message: 'Unable to load your profile' } }),
+        };
       }
       return { select: vi.fn().mockResolvedValue({ data: [], error: null }) };
     });
-    await expect(exportMyData()).rejects.toThrow('Unable to load your data');
+    await expect(exportMyData()).rejects.toThrow('Unable to load your profile');
   });
 
   it('exports data successfully', async () => {
@@ -227,9 +204,6 @@ describe('exportMyData', () => {
     global.URL = { createObjectURL, revokeObjectURL } as any;
 
     (supabase.from as any).mockImplementation((table: string) => {
-      if (table === 'progress_entries') {
-        return { select: vi.fn().mockResolvedValue({ data: [{ id: 1 }], error: null }) };
-      }
       return { select: vi.fn().mockResolvedValue({ data: [{ id: 2 }], error: null }) };
     });
 

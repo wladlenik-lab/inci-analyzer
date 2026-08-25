@@ -1,0 +1,341 @@
+/**
+ * pools/promisesEn.ts — EN mirror of promises.ts (same axes/surfaces/evidence
+ * levels and array lengths).
+ */
+import type { NarrativeSurface, PromiseEvidence } from '../types';
+
+export interface EvidenceCopyEn {
+  titles: string[];
+  body: string;
+}
+
+export type SurfaceCopyEn = Record<PromiseEvidence, EvidenceCopyEn>;
+
+const skin = (
+  cT: [string, string],
+  cB: string,
+  lT: [string, string],
+  lB: string,
+  wT: [string, string],
+  wB: string,
+): SurfaceCopyEn => ({
+  confirmed: { titles: cT, body: cB },
+  likely: { titles: lT, body: lB },
+  weak: { titles: wT, body: wB },
+});
+
+export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, SurfaceCopyEn>>> = {
+  hydration: {
+    skin: skin(
+      ['Skin will feel softer and less tight', 'Stable hydration through the day'],
+      '{contributors} hold water in the upper skin layer — comfort is felt from the first uses.',
+      ['Softness and comfort without tightness', 'Basic support of hydration'],
+      '{contributors} give moderate water retention — the effect is cumulative, 1–2 weeks.',
+      ['Background hydration, nothing more', 'Moisture only while the product is on the skin'],
+      '{contributors} are present below the level at which they were studied for hydration.',
+    ),
+    hair: skin(
+      ['Less dryness and breakage along the length', 'Hair feels softer and more manageable right after use'],
+      '{contributors} retain moisture inside the hair — the length tangles and breaks less.',
+      ['Light support of length hydration', 'Softness of hair with regular use'],
+      '{contributors} work on hair moisture, but the effect depends on porosity.',
+      ['Hydration is mostly decorative', 'Moisture on hair lasts until the next wash'],
+      '{contributors} are in a trace share: noticeable length hydration is not to be expected.',
+    ),
+    scalp: skin(
+      ['The scalp feels comfortable, without tightness', 'Less dry itch after washing'],
+      '{contributors} support moisture in the scalp — the tight feeling goes away.',
+      ['Scalp comfort with regular use', 'Mild support of scalp hydration'],
+      '{contributors} give moderate scalp comfort, the effect is cumulative.',
+      ['Scalp hydration is background-level', 'This won’t remove scalp dryness'],
+      '{contributors} are in a trace share — too little for a dry scalp.',
+    ),
+  },
+  barrier: {
+    skin: skin(
+      ['The barrier recovers, reactivity fades', 'Less redness and flaking'],
+      '{contributors} support the lipid barrier — the effect is cumulative, 2–4 weeks.',
+      ['Barrier support with regular use', 'Skin becomes more resilient to external stress'],
+      '{contributors} work on the barrier, but doses are moderate — expect the effect in 3–4 weeks.',
+      ['Barrier support is weak', 'This won’t restore the barrier'],
+      '{contributors} are below the working threshold: there is some input, but it does not define the result.',
+    ),
+    hair: skin(
+      ['Smoother cuticle, stronger length', 'Less split ends'],
+      '{contributors} smooth the cuticle and reduce breakage — the effect shows in 2–3 weeks.',
+      ['Support of hair structure', 'Ends split less with regular care'],
+      '{contributors} give moderate cuticle support, the effect is cumulative.',
+      ['Repair is mostly visual', 'Hair won’t get stronger from this'],
+      '{contributors} are in a trace share: the effect is limited to cosmetics.',
+    ),
+  },
+  antioxidant: {
+    skin: skin(
+      ['Skin is protected from urban stress', 'Dullness fades, the tone looks fresher'],
+      '{contributors} neutralize free radicals — this is everyday protection.',
+      ['Background protection from oxidative stress', 'The tone looks more even with regular use'],
+      '{contributors} give moderate antioxidant support; much depends on formula stability.',
+      ['Antioxidant support is symbolic', 'Protection exists only on the label'],
+      '{contributors} are in a trace share — they carry no real antioxidant load.',
+    ),
+    hair: skin(
+      ['Hair color stays vivid longer', 'Less oxidative stress for the length'],
+      '{contributors} protect hair from fading and oxidation — especially important for colored hair.',
+      ['Support of color and shine', 'Light protection of the length from urban stress'],
+      '{contributors} give moderate protection; the effect is noticeable on colored hair.',
+      ['Color protection is mostly decorative', 'There is shine, but little protection'],
+      '{contributors} are in a trace share — no UV-antioxidant effect to expect.',
+    ),
+  },
+  soothing: {
+    skin: skin(
+      ['Less reactivity and redness', 'Skin reacts calmer to care and weather'],
+      '{contributors} reduce reactivity — the effect is cumulative, 2–4 weeks.',
+      ['Comfort for sensitive skin', 'Redness fades softer and faster'],
+      '{contributors} work on soothing, but doses are moderate — the effect will be mild.',
+      ['The soothing effect is background-level', 'This won’t reduce reactivity'],
+      '{contributors} are below the level at which they were studied for skin soothing.',
+    ),
+    scalp: skin(
+      ['Less itch and scalp irritation', 'The scalp stays calm even after styling'],
+      '{contributors} reduce scalp reactivity — itch fades in 1–2 weeks.',
+      ['Comfort for a sensitive scalp', 'Post-wash irritation fades softer'],
+      '{contributors} give moderate scalp soothing with regular use.',
+      ['Scalp soothing is weak', 'This won’t remove the itch'],
+      '{contributors} are in a trace share — too little for a reactive scalp.',
+    ),
+  },
+  brightening: {
+    skin: skin(
+      ['Noticeable lightening of pigment', 'The tone is more even, post-acne fades faster'],
+      '{contributors} work on tone and pigment — first changes in 4–8 weeks.',
+      ['The tone looks fresher and more even', 'Post-acne lightens a bit faster'],
+      '{contributors} give moderate lightening; stubborn pigment needs a higher threshold.',
+      ['Lightening is minimal', 'There is glow, but the pigment stays'],
+      '{contributors} are present below the level at which they were studied for tone.',
+    ),
+  },
+  exfoliation: {
+    skin: skin(
+      ['Smoother texture, cleaner pores', 'Fewer closed comedones and dullness'],
+      '{contributors} renew the stratum corneum — texture evens out in 2–3 weeks.',
+      ['Mild renewal without aggression', 'Dullness fades, the tone looks fresher'],
+      '{contributors} give mild exfoliation; a pronounced effect needs a higher concentration.',
+      ['Renewal is barely felt', 'Exfoliation is symbolic'],
+      '{contributors} are at a dose that does not provide noticeable renewal.',
+    ),
+    scalp: skin(
+      ['The scalp is cleaner, less buildup', 'Less itch from sebum accumulation'],
+      '{contributors} gently dissolve scalp buildup — the clean feeling lasts longer.',
+      ['Light scalp renewal', 'Buildup fades softer'],
+      '{contributors} give moderate scalp exfoliation with regular use.',
+      ['Scalp renewal is weak', 'This won’t remove buildup'],
+      '{contributors} are in a trace share — no scalp exfoliation to expect.',
+    ),
+  },
+  anti_aging: {
+    skin: skin(
+      ['Wrinkles look softer, density is higher', 'Skin looks firm and rested'],
+      '{contributors} stimulate renewal — a stable result in 8–12 weeks.',
+      ['Support of firmness and tone', 'Fine lines look softer'],
+      '{contributors} work on anti-age, but doses are moderate — expect a mild cumulative effect.',
+      ['The anti-age effect is background-level', 'This won’t bring firmness back'],
+      '{contributors} are below the level at which they were studied for wrinkles.',
+    ),
+  },
+  sebum_control: {
+    skin: skin(
+      ['Less shine by midday', 'Pores look cleaner, skin is more matte'],
+      '{contributors} regulate sebum — the effect is noticeable in 2–4 weeks.',
+      ['Shine is controlled softer', 'Skin gets less oily by the evening'],
+      '{contributors} give moderate sebum control; a pronounced effect needs working doses.',
+      ['Matting is cosmetic', 'Sebum stays as it was'],
+      '{contributors} are in a trace share — no real oil control.',
+    ),
+    scalp: skin(
+      ['Roots stay fresh longer', 'Less oiliness at the scalp'],
+      '{contributors} regulate scalp sebum — washing is needed less often.',
+      ['Root freshness for half a day longer', 'Oiliness fades softer'],
+      '{contributors} give moderate scalp oil control.',
+      ['Oil control is weak', 'This won’t add freshness'],
+      '{contributors} are in a trace share — no scalp sebum control to expect.',
+    ),
+  },
+  sun_protection: {
+    skin: skin(
+      ['Confident UVA and UVB protection', 'Pigmentation and photoaging under control'],
+      '{contributors} cover a broad spectrum and are stable in the sun.',
+      ['Basic protection for every day', 'Enough for city sun'],
+      '{contributors} protect, but the spectrum or stability is not ideal — renew the layer.',
+      ['Protection is partial', 'This won’t cover UVA'],
+      'The filter set does not cover the full spectrum — protection is half-measure.',
+    ),
+    hair: skin(
+      ['Color does not fade in the sun', 'A light UV veil for the length'],
+      '{contributors} protect hair from UV — color and shine last longer.',
+      ['Support of color in the sunny season', 'Less sun dryness'],
+      '{contributors} give moderate UV support to hair.',
+      ['UV protection is symbolic', 'This won’t stop fading'],
+      '{contributors} are in a trace share — there is effectively no UV filter.',
+    ),
+  },
+  anti_acne: {
+    skin: skin(
+      ['Fewer inflammations and new breakouts', 'Skin is cleaner, healing is faster'],
+      '{contributors} work on inflammation — first results in 2–4 weeks.',
+      ['Breakouts appear less often', 'Inflammations calm down faster'],
+      '{contributors} give a moderate anti-inflammatory effect; serious acne needs working doses.',
+      ['The anti-inflammatory effect is background-level', 'Breakouts stay as they were'],
+      '{contributors} are below the level at which they were studied against acne.',
+    ),
+  },
+  cleansing: {
+    scalp: skin(
+      ['Cleans to a squeak without overdrying', 'Scalp freshness for the whole day'],
+      '{contributors} remove sebum and buildup without stripping the protective layer.',
+      ['Cleanliness without harshness', 'Rinses easily, hair does not tangle'],
+      '{contributors} give moderate cleansing — acceptable for daily washing.',
+      ['Cleansing is weak or too harsh', 'The cleansing balance is not maintained'],
+      'The cleansing base is not balanced: it either under-cleanses or overdries.',
+    ),
+    skin: skin(
+      ['Clean skin without the tight feeling', 'Mild cleansing without a squeak'],
+      '{contributors} lift sebum and city dust without touching the lipid layer.',
+      ['Mild daily cleansing', 'Skin is cleansed and comfortable after washing'],
+      '{contributors} give moderately mild cleansing — acceptable for daily use.',
+      ['Cleansing may overdry', 'Tightness is possible after washing'],
+      'The cleansing base may strip the lipid layer more than sensitive skin needs.',
+    ),
+  },
+  conditioning: {
+    hair: skin(
+      ['Hair is silky and easy to comb', 'Less frizz and static'],
+      '{contributors} close the cuticle and remove charge — combing without trauma.',
+      ['Combing is noticeably easier', 'Frizz goes down after drying'],
+      '{contributors} give moderate conditioning; very dry hair may not be enough.',
+      ['Conditioning is weak', 'This won’t make combing easier'],
+      '{contributors} are in a trace share — no conditioning effect to expect.',
+    ),
+  },
+  smoothing: {
+    hair: skin(
+      ['Smoothness and shine without weighing down', 'Ends lie flat, don’t stick out'],
+      '{contributors} smooth the hair surface — shine and smoothness from the first use.',
+      ['Hair feels smoother to the touch', 'Fewer sticking ends'],
+      '{contributors} give moderate smoothing; the effect lasts until washing.',
+      ['Smoothing is cosmetic', 'Smoothness is only visual'],
+      '{contributors} are in a trace share — this won’t give smoothness.',
+    ),
+  },
+  strengthening: {
+    hair: skin(
+      ['Hair is stronger, less breakage', 'Brittleness fades in 3–4 weeks'],
+      '{contributors} strengthen the hair structure — fewer hairs stay on the comb.',
+      ['Support of length strength', 'Breakage while combing is rarer'],
+      '{contributors} give moderate strengthening with regular use.',
+      ['Strengthening is weak', 'Hair won’t get stronger'],
+      '{contributors} are in a trace share — no strengthening to expect.',
+    ),
+  },
+  dandruff_control: {
+    scalp: skin(
+      ['Noticeably less dandruff in 2 weeks', 'The scalp is clean, without flaking'],
+      '{contributors} reduce the Malassezia population and flaking — a confirmed effect.',
+      ['Flaking fades softer', 'Less dandruff with regular use'],
+      '{contributors} give moderate dandruff control; pronounced forms need working doses.',
+      ['Dandruff control is background-level', 'Dandruff stays as it was'],
+      '{contributors} are below the level at which they were studied against dandruff.',
+    ),
+  },
+  scalp_soothing: {
+    scalp: skin(
+      ['Itch and discomfort fade', 'The scalp is calm and comfortable'],
+      '{contributors} reduce scalp irritation — comfort in 1–2 weeks.',
+      ['Less itch after washing', 'The scalp reacts calmer'],
+      '{contributors} give moderate scalp soothing.',
+      ['Soothing is weak', 'This won’t remove the itch'],
+      '{contributors} are in a trace share — no scalp soothing to expect.',
+    ),
+  },
+  film_forming: {
+    hair: skin(
+      ['A protective veil along the length', 'Less friction and split ends'],
+      '{contributors} form a light film — the length is protected from friction and weather.',
+      ['Light protection of the length', 'Ends under the film split less'],
+      '{contributors} give a moderate film protection; the effect is cosmetic but useful.',
+      ['The film is weak', 'This won’t protect the length'],
+      '{contributors} are in a trace share — there will be no protective film.',
+    ),
+  },
+  volume: {
+    hair: skin(
+      ['Root volume without dryness', 'The style holds longer'],
+      '{contributors} lift the root zone and hold the style.',
+      ['Light volume for a day', 'The style is more manageable'],
+      '{contributors} give moderate volume; fine hair may not be enough.',
+      ['Volume is symbolic', 'This won’t touch the root zone'],
+      '{contributors} are in a trace share — this won’t give volume.',
+    ),
+  },
+};
+
+export const GENERIC_PROMISE_EN: SurfaceCopyEn = skin(
+  ['A noticeable working effect along its action profile', 'The formula works in the declared direction'],
+  '{contributors} are in working shares — the effect is backed by the base.',
+  ['A moderate effect with regular use', 'Support in the declared direction'],
+  '{contributors} give a moderate effect; the pronouncedness depends on the real dose.',
+  ['The effect is rather background-level', 'The signal is weak, without a pronounced result'],
+  '{contributors} are present in a trace share — the input is minimal.',
+);
+
+export const NEGATIVE_PROMISES_EN: Record<string, { titles: string[]; bodies: string[] }> = {
+  irritant: {
+    titles: ['May irritate reactive skin', 'Risk of redness and burning'],
+    bodies: [
+      'Irritants in the INCI may cause burning and redness with regular contact — especially on sensitive skin.',
+      'Irritant components work cumulatively: unnoticeable at first, then — reactivity.',
+    ],
+  },
+  drying: {
+    titles: ['May overdry with regular use', 'Risk of dryness and tightness'],
+    bodies: [
+      'A drying base washes away the lipid layer — with frequent use the skin will react compensatorily.',
+      'Overdrying here is more likely than hydration: the scalp and the length will feel it first.',
+    ],
+  },
+  fragrance: {
+    titles: ['Fragrance high in the INCI', 'Perfume is a frequent cause of irritation'],
+    bodies: [
+      'Parfum in the upper positions is the most frequent cause of irritation in similar products for reactive skin.',
+      'The fragrance is at a noticeable position: for sensitive skin it is the main candidate for a reaction.',
+    ],
+  },
+  alcohol: {
+    titles: ['Alcohol may dry and irritate', 'Risk of dehydration from alcohols'],
+    bodies: [
+      'Volatile alcohols give instant lightness, but with regular use they dry and weaken the barrier.',
+      'An alcohol base accelerates moisture evaporation — dehydrated skin won’t suit it.',
+    ],
+  },
+  comedogenic: {
+    titles: ['May clog pores of acne-prone skin', 'Comedogenic risk for oily skin'],
+    bodies: [
+      'Part of the lipid base is comedogenic: with a tendency to closed comedones this may show in 1–2 weeks.',
+      'Comedogenic components at noticeable positions — for problem skin this is a justified risk.',
+    ],
+  },
+  pregnancy: {
+    titles: ['There is a component unwanted in pregnancy', 'During pregnancy — better replace it'],
+    bodies: [
+      'The INCI has a component from the pregnancy stop-list. The risk is low, but alternatives are simpler and safer.',
+      'The formula does not suit pregnancy and lactation — there is a restricted component.',
+    ],
+  },
+  ph: {
+    titles: ['pH may disturb the acid mantle', 'Acidity is not balanced'],
+    bodies: [
+      'A pH shift from the physiological range weakens the barrier and microflora with regular use.',
+      'The formula’s acidity is not maintained: for the skin this is chronic micro-stress.',
+    ],
+  },
+};

@@ -4,9 +4,12 @@ import { render } from '@testing-library/react';
 import { SpiritIcon } from './SpiritIcon';
 
 // Mock framer-motion with tag-aware motion proxy
-const MotionTag: any = (tag: string) => ({ children, ...rest }: any) => React.createElement(tag, rest, children);
+const MotionTag: any =
+  (tag: string) =>
+  ({ children, ...rest }: any) =>
+    React.createElement(tag, rest, children);
 vi.mock('framer-motion', () => ({
-  motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) })
+  motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) }),
 }));
 
 describe('SpiritIcon', () => {

@@ -10,18 +10,32 @@ import type { UserProfile, Subcategory } from '../types';
 import { resolveIngredientsByNames } from './ingredientDbService';
 
 const defaultProfile: UserProfile = {
-  firstName: '', lastName: '', age: undefined, gender: '',
-  skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
-  pregnancy: false, strictMode: false,
-  hairType: undefined, hairThickness: undefined, hairDensity: undefined,
-  scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
+  firstName: '',
+  lastName: '',
+  age: undefined,
+  gender: '',
+  skinType: 'normal',
+  sensitivity: 'low',
+  concerns: [],
+  allergies: [],
+  pregnancy: false,
+  strictMode: false,
+  hairType: undefined,
+  hairThickness: undefined,
+  hairDensity: undefined,
+  scalpType: undefined,
+  hairPorosity: undefined,
+  colorTreated: undefined,
   hairConcerns: [],
-  showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
-  appLockEnabled: false, appLockPinHash: '',
+  showUnknownIngredients: true,
+  concentrationUnit: 'percent',
+  showConflicts: true,
+  language: 'ru',
+  theme: 'system',
 };
 
 vi.mock('./ingredientDbService', () => ({
+  loadCustomKnowledge: vi.fn(async () => {}),
   resolveIngredientsByNames: vi.fn(async () => new Map()),
   searchIngredientFuzzy: vi.fn(async () => []),
   findIngredientByName: vi.fn(async () => null),
@@ -50,19 +64,42 @@ vi.mock('./hair/weatherService', () => ({
 
 vi.mock('./localAnalysisService', () => ({
   analyzeProductLocally: vi.fn(async () => ({
-    id: 'legacy', date: new Date().toISOString(), productType: 'unknown',
-    productTypeRu: 'Неизвестно', rawComposition: '', overallScore: 50,
-    algorithmVerdict: 'neutral', ingredients: [], scales: [], comedogenic: [],
-    warnings: [], conflicts: [], synergies: [], hasMarketingDoses: false,
-    marketingIngredients: [], marketingDoseCount: 0,
+    id: 'legacy',
+    date: new Date().toISOString(),
+    productType: 'unknown',
+    productTypeRu: 'Неизвестно',
+    rawComposition: '',
+    overallScore: 50,
+    algorithmVerdict: 'neutral',
+    ingredients: [],
+    scales: [],
+    comedogenic: [],
+    warnings: [],
+    conflicts: [],
+    synergies: [],
+    hasMarketingDoses: false,
+    marketingIngredients: [],
+    marketingDoseCount: 0,
     structuredReport: { flash_verdict: '', findings: [], skin_match: [], conclusion: '' },
-    scoreBreakdown: [], nextSteps: [], productProfile: undefined,
+    scoreBreakdown: [],
+    nextSteps: [],
+    productProfile: undefined,
   })),
 }));
 
 vi.mock('../utils/inciParser', () => ({
-  normalizeInci: vi.fn((text: string) => text.split(',').map((s: string) => s.trim()).filter(Boolean)),
-  splitInci: vi.fn((text: string) => text.split(',').map((s: string) => s.trim()).filter(Boolean)),
+  normalizeInci: vi.fn((text: string) =>
+    text
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter(Boolean),
+  ),
+  splitInci: vi.fn((text: string) =>
+    text
+      .split(',')
+      .map((s: string) => s.trim())
+      .filter(Boolean),
+  ),
   stripInciHeader: vi.fn((text: string) => text.trim()),
   extractConcentration: vi.fn((raw: string) => {
     const match = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
@@ -104,7 +141,20 @@ vi.mock('./hair', () => ({
     curlCompatibility: null,
     humectantAnalysis: { weatherContext: null, humectantsFound: [] },
   })),
-  isHairProductType: vi.fn((type: string) => ['shampoo','conditioner','hair_mask','hair_oil','hair_serum','leave_in','scalp_care','hair_spf','styling','scalp_scrub'].includes(type)),
+  isHairProductType: vi.fn((type: string) =>
+    [
+      'shampoo',
+      'conditioner',
+      'hair_mask',
+      'hair_oil',
+      'hair_serum',
+      'leave_in',
+      'scalp_care',
+      'hair_spf',
+      'styling',
+      'scalp_scrub',
+    ].includes(type),
+  ),
 }));
 
 function makeType(id: string, title: string = 'Test'): Subcategory {
@@ -470,11 +520,19 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
 
   it('keeps only explicitly declared concentrations in concentrationAnalysis.detected', async () => {
     const { resolveIngredientsByNames } = await import('./ingredientDbService');
-    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
-      ['water', makeDbEntry('Water', { category: 'other' })],
-      ['niacinamide', makeDbEntry('Niacinamide', { minEffectivePct: 2, typicalConcentration: '2-5%' })],
-      ['glycerin', makeDbEntry('Glycerin', { category: 'humectant', typicalConcentration: '3-10%' })],
-    ]));
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(
+      new Map([
+        ['water', makeDbEntry('Water', { category: 'other' })],
+        [
+          'niacinamide',
+          makeDbEntry('Niacinamide', { minEffectivePct: 2, typicalConcentration: '2-5%' }),
+        ],
+        [
+          'glycerin',
+          makeDbEntry('Glycerin', { category: 'humectant', typicalConcentration: '3-10%' }),
+        ],
+      ]),
+    );
 
     const result = await analyzeProductWithRouter({
       rawComposition: 'Water, Niacinamide 10%, Glycerin',
@@ -489,11 +547,19 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
 
   it('does not fabricate detected concentrations from DB typical ranges', async () => {
     const { resolveIngredientsByNames } = await import('./ingredientDbService');
-    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
-      ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
-      ['niacinamide', makeDbEntry('Niacinamide', { minEffectivePct: 2, typicalConcentration: '2-5%' })],
-      ['glycerin', makeDbEntry('Glycerin', { category: 'humectant', typicalConcentration: '3-10%' })],
-    ]));
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(
+      new Map([
+        ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
+        [
+          'niacinamide',
+          makeDbEntry('Niacinamide', { minEffectivePct: 2, typicalConcentration: '2-5%' }),
+        ],
+        [
+          'glycerin',
+          makeDbEntry('Glycerin', { category: 'humectant', typicalConcentration: '3-10%' }),
+        ],
+      ]),
+    );
 
     const result = await analyzeProductWithRouter({
       rawComposition: 'Water, Niacinamide, Glycerin',
@@ -505,28 +571,42 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
   });
 
   it('enriches main conclusion with active coverage and formula architecture context', async () => {
-    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
-      ['water', makeDbEntry('Water', { category: 'other' })],
-      ['niacinamide', makeDbEntry('Niacinamide', {
-        category: 'active',
-        functions: ['brightening', 'barrier_repair', 'sebum_control'],
-        minEffectivePct: 2,
-      })],
-      ['zinc pca', makeDbEntry('Zinc PCA', {
-        category: 'active',
-        functions: ['anti_acne', 'sebum_control'],
-        minEffectivePct: 0.3,
-        synergies: ['Niacinamide'],
-      })],
-      ['glycerin', makeDbEntry('Glycerin', {
-        category: 'humectant',
-        functions: ['hydration'],
-      })],
-      ['propanediol', makeDbEntry('Propanediol', {
-        category: 'other',
-        functions: ['penetration_enhancer'],
-      })],
-    ]));
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(
+      new Map([
+        ['water', makeDbEntry('Water', { category: 'other' })],
+        [
+          'niacinamide',
+          makeDbEntry('Niacinamide', {
+            category: 'active',
+            functions: ['brightening', 'barrier_repair', 'sebum_control'],
+            minEffectivePct: 2,
+          }),
+        ],
+        [
+          'zinc pca',
+          makeDbEntry('Zinc PCA', {
+            category: 'active',
+            functions: ['anti_acne', 'sebum_control'],
+            minEffectivePct: 0.3,
+            synergies: ['Niacinamide'],
+          }),
+        ],
+        [
+          'glycerin',
+          makeDbEntry('Glycerin', {
+            category: 'humectant',
+            functions: ['hydration'],
+          }),
+        ],
+        [
+          'propanediol',
+          makeDbEntry('Propanediol', {
+            category: 'other',
+            functions: ['penetration_enhancer'],
+          }),
+        ],
+      ]),
+    );
 
     const result = await analyzeProductWithRouter({
       rawComposition: 'Water, Niacinamide 5%, Zinc PCA, Glycerin, Propanediol',
@@ -537,27 +617,40 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
       profileContext: {},
     });
 
-    expect(result.structuredReport?.conclusion).toMatch(/Покрытие активов оценивается|Сильная сторона формулы/i);
+    expect(result.structuredReport?.conclusion).toMatch(
+      /Покрытие активов оценивается|Сильная сторона формулы/i,
+    );
   });
 
   it('merges evidence-core suitability into productProfile bestFor and avoidIf', async () => {
-    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
-      ['water', makeDbEntry('Water', { category: 'other' })],
-      ['niacinamide', makeDbEntry('Niacinamide', {
-        category: 'active',
-        functions: ['brightening', 'barrier_repair', 'sebum_control'],
-        minEffectivePct: 2,
-      })],
-      ['panthenol', makeDbEntry('Panthenol', {
-        category: 'active',
-        functions: ['hydration', 'soothing', 'barrier_repair'],
-        minEffectivePct: 0.5,
-      })],
-      ['alcohol denat.', makeDbEntry('Alcohol Denat.', {
-        category: 'other',
-        rating: 'warning',
-      })],
-    ]));
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(
+      new Map([
+        ['water', makeDbEntry('Water', { category: 'other' })],
+        [
+          'niacinamide',
+          makeDbEntry('Niacinamide', {
+            category: 'active',
+            functions: ['brightening', 'barrier_repair', 'sebum_control'],
+            minEffectivePct: 2,
+          }),
+        ],
+        [
+          'panthenol',
+          makeDbEntry('Panthenol', {
+            category: 'active',
+            functions: ['hydration', 'soothing', 'barrier_repair'],
+            minEffectivePct: 0.5,
+          }),
+        ],
+        [
+          'alcohol denat.',
+          makeDbEntry('Alcohol Denat.', {
+            category: 'other',
+            rating: 'warning',
+          }),
+        ],
+      ]),
+    );
 
     const result = await analyzeProductWithRouter({
       rawComposition: 'Water, Niacinamide 5%, Panthenol 2%, Alcohol Denat.',
@@ -568,27 +661,38 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
     });
 
     expect(result.productProfile?.bestFor.join(' ')).toMatch(/пост-акне|барьер|чувств/i);
-    expect(result.productProfile?.avoidIf.join(' ')).toMatch(/чувствительная кожа без адаптации|поврежденный барьер|максимально выраженной отдачи/i);
+    expect(result.productProfile?.avoidIf.join(' ')).toMatch(
+      /чувствительная кожа без адаптации|поврежденный барьер|максимально выраженной отдачи/i,
+    );
   });
 
   it('builds UV coverage from COSING uv_filter entries, not only legacy SPF lists', async () => {
     const { resolveIngredientsByNames } = await import('./ingredientDbService');
-    (resolveIngredientsByNames as any).mockResolvedValueOnce(new Map([
-      ['water', makeDbEntry('Water', { category: 'other' })],
-      ['diethylamino hydroxybenzoyl hexyl benzoate', makeDbEntry('Diethylamino Hydroxybenzoyl Hexyl Benzoate', {
-        category: 'uv_filter',
-        uvFilterGeneration: 3,
-        aliases: ['Uvinul A Plus'],
-      })],
-      ['diethylhexyl butamido triazone', makeDbEntry('Diethylhexyl Butamido Triazone', {
-        category: 'uv_filter',
-        uvFilterGeneration: 3,
-        aliases: ['Iscotrizinol'],
-      })],
-    ]));
+    (resolveIngredientsByNames as any).mockResolvedValueOnce(
+      new Map([
+        ['water', makeDbEntry('Water', { category: 'other' })],
+        [
+          'diethylamino hydroxybenzoyl hexyl benzoate',
+          makeDbEntry('Diethylamino Hydroxybenzoyl Hexyl Benzoate', {
+            category: 'uv_filter',
+            uvFilterGeneration: 3,
+            aliases: ['Uvinul A Plus'],
+          }),
+        ],
+        [
+          'diethylhexyl butamido triazone',
+          makeDbEntry('Diethylhexyl Butamido Triazone', {
+            category: 'uv_filter',
+            uvFilterGeneration: 3,
+            aliases: ['Iscotrizinol'],
+          }),
+        ],
+      ]),
+    );
 
     const result = await analyzeProductWithRouter({
-      rawComposition: 'Water, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Diethylhexyl Butamido Triazone',
+      rawComposition:
+        'Water, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Diethylhexyl Butamido Triazone',
       productType: makeType('spf', 'SPF'),
       profile: defaultProfile,
     });
@@ -598,7 +702,7 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
   });
 });
 
-// ─── Profile Context (pregnancy / analysisFocus / strictMode / allergies) ───
+// ─── Profile Context (pregnancy / strictMode / allergies) ───
 
 describe('ProductAnalyzerRouter — Profile Context', () => {
   it('flags retinol serum as pregnancy-unsafe and lowers the score when pregnancy=true', async () => {
@@ -671,33 +775,6 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     expect(strict.overallScore).toBeLessThanOrEqual(normal.overallScore);
   });
 
-  it('analysisFocus=anti-age penalizes formulas without anti-age actives', async () => {
-    const dbMap = new Map([
-      ['water', makeDbEntry('Water', { category: 'other' })],
-      ['niacinamide', makeDbEntry('Niacinamide', {
-        category: 'active',
-        functions: ['brightening', 'barrier_repair'],
-        minEffectivePct: 2,
-      })],
-      ['glycerin', makeDbEntry('Glycerin', { category: 'humectant', functions: ['hydration'] })],
-    ]);
-    const { resolveIngredientsByNames } = await import('./ingredientDbService');
-    (resolveIngredientsByNames as any)
-      .mockResolvedValueOnce(new Map(dbMap))
-      .mockResolvedValueOnce(new Map(dbMap));
-
-    const input = {
-      rawComposition: 'Water, Niacinamide 5%, Glycerin',
-      productType: makeType('serum', 'Сыворотка'),
-      profile: defaultProfile,
-    };
-
-    const balanced = await analyzeProductWithRouter({ ...input, profileContext: { analysisFocus: 'balanced' } });
-    const antiAge = await analyzeProductWithRouter({ ...input, profileContext: { analysisFocus: 'anti-age' } });
-
-    expect(antiAge.overallScore).toBeLessThan(balanced.overallScore);
-  });
-
   it('adds warnings for allergens declared in the profile', async () => {
     const result = await analyzeProductWithRouter({
       rawComposition: 'Water, Niacinamide, Fragrance',
@@ -728,10 +805,11 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
   });
 
   it('legacy (no profileContext): concentration falls back to typicalConcentration; with context — declared only', async () => {
-    const dbFixture = () => new Map([
-      ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
-      ['niacinamide', makeDbEntry('Niacinamide', { typicalConcentration: '2-5%' })],
-    ]);
+    const dbFixture = () =>
+      new Map([
+        ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
+        ['niacinamide', makeDbEntry('Niacinamide', { typicalConcentration: '2-5%' })],
+      ]);
     const input = {
       rawComposition: 'Water, Niacinamide',
       productType: makeType('serum', 'Сыворотка'),
@@ -749,7 +827,10 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
 
   it('legacy (no profileContext): score is plain Math.round(score/10) without evidence-aware calibration', async () => {
     const { applyEvidenceAwareScoreCalibration } = await import('./scoring/calibration');
-    const calibrationSpy = vi.spyOn({ applyEvidenceAwareScoreCalibration }, 'applyEvidenceAwareScoreCalibration');
+    const calibrationSpy = vi.spyOn(
+      { applyEvidenceAwareScoreCalibration },
+      'applyEvidenceAwareScoreCalibration',
+    );
     // Поведенческая проверка: без контекста итог не зависит от калибровки —
     // сравниваем с результатом при пустом контексте на слабой формуле,
     // где калибровка могла бы занизить балл.

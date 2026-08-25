@@ -31,43 +31,94 @@ export interface ExtractedEntities {
 // ─── Known product types (RU + EN) ─────────────────────────────────────────────
 const PRODUCT_TYPES: Record<string, string> = {
   // Russian
-  'крем': 'cream', 'сыворотка': 'serum', 'серум': 'serum', 'тоник': 'toner',
-  'тонер': 'toner', 'гель': 'gel', 'лосьон': 'lotion', 'маска': 'mask',
-  'скраб': 'scrub', 'пилинг': 'peel', 'пенка': 'cleanser', 'мыло': 'soap',
-  'шампунь': 'shampoo', 'бальзам': 'balm', 'кондиционер': 'conditioner',
-  'масло': 'oil', 'спрей': 'spray', 'эссенция': 'essence',
-  'увлажняющ': 'moisturizer', 'солнцезащит': 'sunscreen',
+  крем: 'cream',
+  сыворотка: 'serum',
+  серум: 'serum',
+  тоник: 'toner',
+  тонер: 'toner',
+  гель: 'gel',
+  лосьон: 'lotion',
+  маска: 'mask',
+  скраб: 'scrub',
+  пилинг: 'peel',
+  пенка: 'cleanser',
+  мыло: 'soap',
+  шампунь: 'shampoo',
+  бальзам: 'balm',
+  кондиционер: 'conditioner',
+  масло: 'oil',
+  спрей: 'spray',
+  эссенция: 'essence',
+  увлажняющ: 'moisturizer',
+  солнцезащит: 'sunscreen',
   // English
-  'cream': 'cream', 'serum': 'serum', 'toner': 'toner', 'gel': 'gel',
-  'lotion': 'lotion', 'mask': 'mask', 'scrub': 'scrub', 'peel': 'peel',
-  'cleanser': 'cleanser', 'shampoo': 'shampoo', 'conditioner': 'conditioner',
-  'balm': 'balm', 'oil': 'oil', 'spray': 'spray', 'essence': 'essence',
-  'moisturizer': 'moisturizer', 'moisturiser': 'moisturizer',
-  'sunscreen': 'sunscreen', 'spf': 'spf',
+  cream: 'cream',
+  serum: 'serum',
+  toner: 'toner',
+  gel: 'gel',
+  lotion: 'lotion',
+  mask: 'mask',
+  scrub: 'scrub',
+  peel: 'peel',
+  cleanser: 'cleanser',
+  shampoo: 'shampoo',
+  conditioner: 'conditioner',
+  balm: 'balm',
+  oil: 'oil',
+  spray: 'spray',
+  essence: 'essence',
+  moisturizer: 'moisturizer',
+  moisturiser: 'moisturizer',
+  sunscreen: 'sunscreen',
+  spf: 'spf',
 };
 
 // ─── Known skin types / concerns (RU + EN) ──────────────────────────────────────
 const SKIN_CONCERNS: Record<string, string> = {
   // Russian
-  'жирная': 'oily', 'сухая': 'dry', 'чувствительная': 'sensitive',
-  'комбинированная': 'combination', 'нормальная': 'normal',
-  'акне': 'acne', 'прыщи': 'acne', 'угри': 'acne',
-  'пигментация': 'hyperpigmentation', 'пятна': 'hyperpigmentation',
-  'морщины': 'wrinkles', 'старение': 'aging', 'омоложение': 'anti-aging',
-  'покраснения': 'redness', 'раздражение': 'irritation',
-  'обезвоженная': 'dehydrated', 'тусклая': 'dull',
-  'поры': 'pores', 'черные точки': 'blackheads',
-  'купероз': 'couperose', 'розацеа': 'rosacea',
+  жирная: 'oily',
+  сухая: 'dry',
+  чувствительная: 'sensitive',
+  комбинированная: 'combination',
+  нормальная: 'normal',
+  акне: 'acne',
+  прыщи: 'acne',
+  угри: 'acne',
+  пигментация: 'hyperpigmentation',
+  пятна: 'hyperpigmentation',
+  морщины: 'wrinkles',
+  старение: 'aging',
+  омоложение: 'anti-aging',
+  покраснения: 'redness',
+  раздражение: 'irritation',
+  обезвоженная: 'dehydrated',
+  тусклая: 'dull',
+  поры: 'pores',
+  'черные точки': 'blackheads',
+  купероз: 'couperose',
+  розацеа: 'rosacea',
   // English
-  'oily': 'oily', 'dry': 'dry', 'sensitive': 'sensitive',
-  'combination': 'combination', 'normal': 'normal',
-  'acne': 'acne', 'breakout': 'acne', 'pimple': 'acne',
-  'hyperpigmentation': 'hyperpigmentation', 'dark spots': 'hyperpigmentation',
-  'wrinkles': 'wrinkles', 'aging': 'aging', 'anti-aging': 'anti-aging',
-  'redness': 'redness', 'irritation': 'irritation',
-  'dehydrated': 'dehydrated', 'dull': 'dull',
-  'pores': 'pores', 'blackheads': 'blackheads',
-  'couperose': 'couperose', 'rosacea': 'rosacea',
+  oily: 'oily',
+  dry: 'dry',
+  sensitive: 'sensitive',
+  combination: 'combination',
+  normal: 'normal',
+  acne: 'acne',
+  breakout: 'acne',
+  pimple: 'acne',
+  hyperpigmentation: 'hyperpigmentation',
+  'dark spots': 'hyperpigmentation',
+  wrinkles: 'wrinkles',
+  aging: 'aging',
+  'anti-aging': 'anti-aging',
+  redness: 'redness',
+  irritation: 'irritation',
+  dehydrated: 'dehydrated',
+  dull: 'dull',
+  pores: 'pores',
+  blackheads: 'blackheads',
+  couperose: 'couperose',
+  rosacea: 'rosacea',
 };
 
 // Russian → INCI dictionaries (RU_TO_EN_INGREDIENT, RU_STEMS) live in
@@ -75,32 +126,221 @@ const SKIN_CONCERNS: Record<string, string> = {
 
 // ─── Common "stopwords" to ignore when searching for ingredients ─────────────────
 const STOPWORDS = new Set([
-  'что', 'это', 'такой', 'такая', 'такое', 'как', 'где', 'когда', 'зачем',
-  'почему', 'можно', 'нужно', 'ли', 'или', 'и', 'а', 'но', 'в', 'на',
-  'для', 'от', 'по', 'из', 'к', 'о', 'об', 'при', 'до', 'после',
-  'чем', 'чего', 'чему', 'чем', 'меня', 'мне', 'тебе', 'тебя',
-  'правильно', 'лучше', 'хочу', 'стоит', 'поможет', 'подойдет', 'подойдёт',
-  'использовать', 'использования', 'пользоваться', 'наносить', 'применять',
-  'уход', 'ухода', 'рутина', 'рутину', 'рутины', 'косметик', 'косметика',
-  'кожа', 'кожи', 'кожу', 'лицо', 'лица', 'лицу',
-  'начать', 'ввести', 'вводить', 'выбрать', 'сделать', 'собственно',
-  'вред', 'польза', 'работает', 'делать', 'сжечь', 'ожог',
-  'различие', 'разница', 'отличаются', 'отличие',
-  'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
-  'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could',
-  'should', 'may', 'might', 'shall', 'can', 'need', 'dare', 'ought',
-  'what', 'which', 'who', 'whom', 'whose', 'where', 'when', 'how', 'why',
-  'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about',
-  'and', 'or', 'but', 'not', 'no', 'nor', 'so', 'yet', 'both', 'either',
-  'my', 'your', 'his', 'her', 'its', 'our', 'their',
-  'me', 'you', 'him', 'us', 'them',
-  'this', 'that', 'these', 'those', 'some', 'any', 'all', 'each',
-  'tell', 'show', 'give', 'find', 'search', 'list', 'describe', 'explain',
-  'use', 'using', 'apply', 'start', 'skin', 'face', 'routine', 'care',
-  'расскажи', 'опиши', 'найди', 'покажи', 'помоги', 'подскажи',
-  'могу', 'моё', 'моя', 'мой', 'мои', 'моей', 'своей',
-  'очень', 'довольно', 'немного', 'много', 'мало',
+  'что',
+  'это',
+  'такой',
+  'такая',
+  'такое',
+  'как',
+  'где',
+  'когда',
+  'зачем',
+  'почему',
+  'можно',
+  'нужно',
+  'ли',
+  'или',
+  'и',
+  'а',
+  'но',
+  'в',
+  'на',
+  'для',
+  'от',
+  'по',
+  'из',
+  'к',
+  'о',
+  'об',
+  'при',
+  'до',
+  'после',
+  'чем',
+  'чего',
+  'чему',
+  'чем',
+  'меня',
+  'мне',
+  'тебе',
+  'тебя',
+  'правильно',
+  'лучше',
+  'хочу',
+  'стоит',
+  'поможет',
+  'подойдет',
+  'подойдёт',
+  'использовать',
+  'использования',
+  'пользоваться',
+  'наносить',
+  'применять',
+  'уход',
+  'ухода',
+  'рутина',
+  'рутину',
+  'рутины',
+  'косметик',
+  'косметика',
+  'кожа',
+  'кожи',
+  'кожу',
+  'лицо',
+  'лица',
+  'лицу',
+  'начать',
+  'ввести',
+  'вводить',
+  'выбрать',
+  'сделать',
+  'собственно',
+  'вред',
+  'польза',
+  'работает',
+  'делать',
+  'сжечь',
+  'ожог',
+  'различие',
+  'разница',
+  'отличаются',
+  'отличие',
+  'the',
+  'a',
+  'an',
+  'is',
+  'are',
+  'was',
+  'were',
+  'be',
+  'been',
+  'being',
+  'have',
+  'has',
+  'had',
+  'do',
+  'does',
+  'did',
+  'will',
+  'would',
+  'could',
+  'should',
+  'may',
+  'might',
+  'shall',
+  'can',
+  'need',
+  'dare',
+  'ought',
+  'what',
+  'which',
+  'who',
+  'whom',
+  'whose',
+  'where',
+  'when',
+  'how',
+  'why',
+  'in',
+  'on',
+  'at',
+  'to',
+  'for',
+  'of',
+  'with',
+  'by',
+  'from',
+  'about',
+  'and',
+  'or',
+  'but',
+  'not',
+  'no',
+  'nor',
+  'so',
+  'yet',
+  'both',
+  'either',
+  'my',
+  'your',
+  'his',
+  'her',
+  'its',
+  'our',
+  'their',
+  'me',
+  'you',
+  'him',
+  'us',
+  'them',
+  'this',
+  'that',
+  'these',
+  'those',
+  'some',
+  'any',
+  'all',
+  'each',
+  'tell',
+  'show',
+  'give',
+  'find',
+  'search',
+  'list',
+  'describe',
+  'explain',
+  'use',
+  'using',
+  'apply',
+  'start',
+  'skin',
+  'face',
+  'routine',
+  'care',
+  'расскажи',
+  'опиши',
+  'найди',
+  'покажи',
+  'помоги',
+  'подскажи',
+  'могу',
+  'моё',
+  'моя',
+  'мой',
+  'мои',
+  'моей',
+  'своей',
+  'очень',
+  'довольно',
+  'немного',
+  'много',
+  'мало',
 ]);
+
+/**
+ * Abbreviation patterns for common cosmetic ingredient acronyms.
+ * Maps short forms to full ingredient names for proper matching.
+ */
+const ABBREVIATION_PATTERNS: Array<[RegExp, string]> = [
+  [/\bsls\b/gi, 'sodium lauryl sulfate'],
+  [/\bsles\b/gi, 'sodium laureth sulfate'],
+  [/\baha\b/gi, 'aha acids'],
+  [/\bbha\b/gi, 'salicylic acid'],
+  [/\bpha\b/gi, 'gluconolactone'],
+  [/\bspf\b/gi, 'sunscreen filters'],
+  [/\buv\b/gi, 'uv filters'],
+  [/\buvb\b/gi, 'uvb filters'],
+  [/\buva\b/gi, 'uva filters'],
+  [/\bq10\b/gi, 'ubiquinone'],
+  [/\bcoq10\b/gi, 'ubiquinone'],
+  [/\begcg\b/gi, 'green tea extract'],
+  [/\bnmf\b/gi, 'natural moisturizing factor'],
+  [/\btea\s+tree\b/gi, 'tea tree oil'],
+  [/\bvit\s*c\b/gi, 'vitamin c'],
+  [/\bvit\s*e\b/gi, 'vitamin e'],
+  [/\bvit\s*a\b/gi, 'vitamin a'],
+  [/\bvit\s*b3\b/gi, 'niacinamide'],
+  [/\bvit\s*b5\b/gi, 'panthenol'],
+];
 
 /**
  * Vitamin / short-token shortcuts collapsed before tokenization.
@@ -116,6 +356,19 @@ const VITAMIN_PATTERNS: Array<[RegExp, string]> = [
   [/l-?аскорбиновой|l-?аскорбиновая|l-?ascorbic/gi, 'l-ascorbic acid'],
 ];
 
+/**
+ * Vitamin group patterns - these are category queries, not specific ingredients.
+ * Returns a special token that the response builder can handle as a category search.
+ */
+const VITAMIN_GROUP_PATTERNS: Array<[RegExp, string]> = [
+  [/витамины\s+группы\s*[bвб]/gi, '@@vitamin_group_b@@'],
+  [/витамины\s+группы\s*[aа]/gi, '@@vitamin_group_a@@'],
+  [/vitamin\s+b\s+group/i, '@@vitamin_group_b@@'],
+  [/vitamin\s+a\s+group/i, '@@vitamin_group_a@@'],
+  [/b\s+vitamins?/i, '@@vitamin_group_b@@'],
+  [/a\s+vitamins?/i, '@@vitamin_group_a@@'],
+];
+
 /** Basic text normalization: ё→е, punctuation, whitespace. */
 function normalizeText(text: string): string {
   return text
@@ -126,10 +379,23 @@ function normalizeText(text: string): string {
     .trim();
 }
 
+/** Apply abbreviation patterns before normalization. */
+function applyAbbreviations(text: string): string {
+  let out = text;
+  for (const [re, replacement] of ABBREVIATION_PATTERNS) {
+    out = out.replace(re, replacement);
+  }
+  return out;
+}
+
 /** Collapse vitamin shortcuts before tokenization. */
 function applyVitaminShortcuts(qLower: string): string {
   let out = qLower;
   for (const [re, replacement] of VITAMIN_PATTERNS) {
+    out = out.replace(re, replacement);
+  }
+  // Also apply vitamin group patterns
+  for (const [re, replacement] of VITAMIN_GROUP_PATTERNS) {
     out = out.replace(re, replacement);
   }
   return out;
@@ -140,7 +406,18 @@ function applyVitaminShortcuts(qLower: string): string {
  */
 export async function extractEntities(question: string): Promise<ExtractedEntities> {
   const q = question.trim();
-  const qLower = normalizeText(q);
+  // Apply abbreviations BEFORE normalization so SLS, AHA, etc. are expanded
+  const qExpanded = applyAbbreviations(q);
+  const qLower = normalizeText(qExpanded);
+
+  // 0. Check for vitamin group tokens BEFORE ingredient extraction
+  // These are category queries, not specific ingredients
+  const vitaminGroupTokens: string[] = [];
+  for (const [re, token] of VITAMIN_GROUP_PATTERNS) {
+    if (re.test(qLower)) {
+      vitaminGroupTokens.push(token);
+    }
+  }
 
   // 1. Extract product types
   const productTypes = extractProductTypes(qLower);
@@ -151,24 +428,56 @@ export async function extractEntities(question: string): Promise<ExtractedEntiti
   // 3. Extract ingredient names (async — uses COSING fuzzy search)
   const { ingredients, rawIngredientTerms, canonicalTerms } = await extractIngredients(qLower);
 
-  return { ingredients, productTypes, concerns, rawIngredientTerms, canonicalTerms, rawQuestion: q };
+  // If we found vitamin group tokens, add them to rawIngredientTerms
+  // so the response builder can detect them
+  const allRawTerms = [...rawIngredientTerms, ...vitaminGroupTokens];
+
+  return {
+    ingredients,
+    productTypes,
+    concerns,
+    rawIngredientTerms: allRawTerms,
+    canonicalTerms,
+    rawQuestion: qExpanded,
+  };
 }
 
 // ─── Concern stems (Russian declensions / EN) ──────────────────────────────────
 // Matched as substrings so we catch declined forms ("прыщей", "сухой", "жирная").
 const CONCERN_STEMS: Array<[string, string]> = [
-  ['прыщ', 'acne'], ['угр', 'acne'], ['акне', 'acne'], ['высыпан', 'acne'],
-  ['жирн', 'oily'], ['себум', 'oily'], ['жирност', 'oily'],
-  ['сух', 'dry'], ['шелуш', 'dry'], ['стянут', 'dry'],
+  ['прыщ', 'acne'],
+  ['угр', 'acne'],
+  ['акне', 'acne'],
+  ['высыпан', 'acne'],
+  ['жирн', 'oily'],
+  ['себум', 'oily'],
+  ['жирност', 'oily'],
+  ['сух', 'dry'],
+  ['шелуш', 'dry'],
+  ['стянут', 'dry'],
   ['обезвож', 'dehydrated'],
-  ['чувствительн', 'sensitive'], ['реактивн', 'sensitive'],
-  ['комбинир', 'combination'], ['смешанн', 'combination'],
-  ['пигмент', 'hyperpigmentation'], ['пятн', 'hyperpigmentation'],
-  ['морщин', 'wrinkles'], ['старен', 'aging'], ['омолож', 'aging'], ['возрастн', 'aging'],
-  ['анти-эйдж', 'anti-aging'], ['антиэйдж', 'anti-aging'], ['anti-age', 'anti-aging'],
-  ['покрасн', 'redness'], ['раздраж', 'irritation'],
-  ['тускл', 'dull'], ['расширенн', 'pores'], ['черн', 'blackheads'], ['чёрн', 'blackheads'],
-  ['купероз', 'couperose'], ['розацеа', 'rosacea'], ['розаце', 'rosacea'],
+  ['чувствительн', 'sensitive'],
+  ['реактивн', 'sensitive'],
+  ['комбинир', 'combination'],
+  ['смешанн', 'combination'],
+  ['пигмент', 'hyperpigmentation'],
+  ['пятн', 'hyperpigmentation'],
+  ['морщин', 'wrinkles'],
+  ['старен', 'aging'],
+  ['омолож', 'aging'],
+  ['возрастн', 'aging'],
+  ['анти-эйдж', 'anti-aging'],
+  ['антиэйдж', 'anti-aging'],
+  ['anti-age', 'anti-aging'],
+  ['покрасн', 'redness'],
+  ['раздраж', 'irritation'],
+  ['тускл', 'dull'],
+  ['расширенн', 'pores'],
+  ['черн', 'blackheads'],
+  ['чёрн', 'blackheads'],
+  ['купероз', 'couperose'],
+  ['розацеа', 'rosacea'],
+  ['розаце', 'rosacea'],
   ['увлажн', 'dehydrated'],
 ];
 
@@ -228,7 +537,9 @@ async function resolveCosing(term: string): Promise<IngredientDBEntry | null> {
     for (const r of results) {
       if (isPlausibleMatch(term, r)) return r;
     }
-  } catch { /* COSING not loaded */ }
+  } catch {
+    /* COSING not loaded */
+  }
   return null;
 }
 
@@ -240,7 +551,7 @@ async function resolveCosing(term: string): Promise<IngredientDBEntry | null> {
 function isPlausibleMatch(term: string, entry: IngredientDBEntry): boolean {
   const name = entry.name.toLowerCase();
   if (name === term || name.includes(term) || term.includes(name)) return true;
-  if (entry.aliases.some(a => a.toLowerCase().includes(term) || term.includes(a.toLowerCase()))) {
+  if (entry.aliases.some((a) => a.toLowerCase().includes(term) || term.includes(a.toLowerCase()))) {
     return true;
   }
   return false;
@@ -261,9 +572,11 @@ async function extractIngredients(qLower: string): Promise<{
   // Tokens for n-gram search: drop stopwords but keep anything >= 2 chars
   const words = prepared
     .split(/\s+/)
-    .map(w => w.replace(/[-−–—]/g, '-'))
-    .filter(w => w.length > 0);
-  const searchWords = words.filter(w => (w.length >= 2 || /[a-z0-9]/i.test(w)) && !STOPWORDS.has(w));
+    .map((w) => w.replace(/[-−–—]/g, '-'))
+    .filter((w) => w.length > 0);
+  const searchWords = words.filter(
+    (w) => (w.length >= 2 || /[a-z0-9]/i.test(w)) && !STOPWORDS.has(w),
+  );
 
   if (searchWords.length === 0) {
     return { ingredients: [], rawIngredientTerms: [], canonicalTerms: [] };
@@ -274,11 +587,16 @@ async function extractIngredients(qLower: string): Promise<{
   const canonicalTerms: string[] = [];
   const usedIndices = new Set<number>();
 
-  const pushResult = (entry: IngredientDBEntry | null, rawTerm: string, canonical: string | null, range: number[]) => {
+  const pushResult = (
+    entry: IngredientDBEntry | null,
+    rawTerm: string,
+    canonical: string | null,
+    range: number[],
+  ) => {
     if (canonical && !canonicalTerms.includes(canonical)) canonicalTerms.push(canonical);
     if (!rawTerms.includes(rawTerm)) rawTerms.push(rawTerm);
-    if (entry && !found.some(f => f.name === entry.name)) found.push(entry);
-    range.forEach(idx => usedIndices.add(idx));
+    if (entry && !found.some((f) => f.name === entry.name)) found.push(entry);
+    range.forEach((idx) => usedIndices.add(idx));
   };
 
   // ── Step 0: full-phrase dictionary lookup on the ORIGINAL prepared text ──
@@ -297,15 +615,46 @@ async function extractIngredients(qLower: string): Promise<{
     }
   }
   // Also English canonical names mentioned directly (e.g. "retinol", "hyaluronic acid")
-  for (const candidate of ['hyaluronic acid', 'salicylic acid', 'glycolic acid', 'lactic acid',
-    'azelaic acid', 'mandelic acid', 'ferulic acid', 'tranexamic acid', 'kojic acid',
-    'ascorbic acid', 'l-ascorbic acid', 'vitamin c', 'vitamin e', 'vitamin a',
-    'niacinamide', 'retinol', 'retinal', 'bakuchiol', 'panthenol', 'tocopherol',
-    'benzoyl peroxide', 'zinc oxide', 'titanium dioxide', 'squalane', 'glycerin',
-    'centella asiatica', 'ceramide', 'peptides', 'copper peptide', 'snail mucin',
-    'tea tree oil', 'coconut oil', 'shea butter', 'jojoba oil']) {
-    if (boundaryRe(candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(scanned) &&
-        !phraseHits.some(p => RU_TO_EN_INGREDIENT[p] === candidate)) {
+  for (const candidate of [
+    'hyaluronic acid',
+    'salicylic acid',
+    'glycolic acid',
+    'lactic acid',
+    'azelaic acid',
+    'mandelic acid',
+    'ferulic acid',
+    'tranexamic acid',
+    'kojic acid',
+    'ascorbic acid',
+    'l-ascorbic acid',
+    'vitamin c',
+    'vitamin e',
+    'vitamin a',
+    'niacinamide',
+    'retinol',
+    'retinal',
+    'bakuchiol',
+    'panthenol',
+    'tocopherol',
+    'benzoyl peroxide',
+    'zinc oxide',
+    'titanium dioxide',
+    'squalane',
+    'glycerin',
+    'centella asiatica',
+    'ceramide',
+    'peptides',
+    'copper peptide',
+    'snail mucin',
+    'tea tree oil',
+    'coconut oil',
+    'shea butter',
+    'jojoba oil',
+  ]) {
+    if (
+      boundaryRe(candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(scanned) &&
+      !phraseHits.some((p) => RU_TO_EN_INGREDIENT[p] === candidate)
+    ) {
       phraseHits.push(`@@en@@${candidate}`);
     }
   }
@@ -317,9 +666,17 @@ async function extractIngredients(qLower: string): Promise<{
     if (!canonical || canonicalTerms.includes(canonical)) continue;
     const entry = await resolveCosing(canonical);
     rawTerms.push(isEn ? phrase : phrase);
-    pushResult(entry, phrase, canonical,
+    pushResult(
+      entry,
+      phrase,
+      canonical,
       // Mark overlapping token indices as used
-      searchWords.map((w, i) => (phrase.split(' ').some(pw => w.startsWith(pw) || pw.startsWith(w)) ? i : -1)).filter(i => i >= 0));
+      searchWords
+        .map((w, i) =>
+          phrase.split(' ').some((pw) => w.startsWith(pw) || pw.startsWith(w)) ? i : -1,
+        )
+        .filter((i) => i >= 0),
+    );
   }
 
   // ── Step 1: single-word Russian translations (exact + stems) ──
@@ -341,7 +698,7 @@ async function extractIngredients(qLower: string): Promise<{
   for (let ngram = Math.min(3, searchWords.length); ngram >= 1; ngram--) {
     for (let i = 0; i <= searchWords.length - ngram; i++) {
       const range = Array.from({ length: ngram }, (_, k) => i + k);
-      if (range.some(idx => usedIndices.has(idx))) continue;
+      if (range.some((idx) => usedIndices.has(idx))) continue;
 
       const term = searchWords.slice(i, i + ngram).join(' ');
       if (ngram === 1 && term.length < 4) continue;
@@ -358,7 +715,9 @@ async function extractIngredients(qLower: string): Promise<{
         const isGoodMatch =
           bestName.includes(term) ||
           term.includes(bestName) ||
-          best.aliases.some(a => a.toLowerCase().includes(term) || term.includes(a.toLowerCase())) ||
+          best.aliases.some(
+            (a) => a.toLowerCase().includes(term) || term.includes(a.toLowerCase()),
+          ) ||
           (term.length >= 5 && levenshteinRatio(term, bestName) >= 0.78);
 
         if (isGoodMatch) {
@@ -389,9 +748,9 @@ function levenshtein(a: string, b: string): number {
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       curr[j] = Math.min(
-        prev[j] + 1,       // deletion
-        curr[j - 1] + 1,   // insertion
-        prev[j - 1] + cost // substitution
+        prev[j] + 1, // deletion
+        curr[j - 1] + 1, // insertion
+        prev[j - 1] + cost, // substitution
       );
     }
     [prev, curr] = [curr, prev];

@@ -47,20 +47,14 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
 
   if (!open) return null;
 
-  const canSubmit = isEmailAuth
-    ? password.length > 0
-    : emailConfirmation.trim().length > 0;
+  const canSubmit = isEmailAuth ? password.length > 0 : emailConfirmation.trim().length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit || submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      await onConfirm(
-        isEmailAuth
-          ? { password }
-          : { emailConfirmation: emailConfirmation.trim() },
-      );
+      await onConfirm(isEmailAuth ? { password } : { emailConfirmation: emailConfirmation.trim() });
     } catch (e) {
       setError('Не удалось удалить аккаунт. Попробуйте позже.');
       setSubmitting(false);
@@ -68,20 +62,18 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
-      <div className="bg-white w-full sm:max-w-md sm:rounded-2xl rounded-t-2xl shadow-xl overflow-hidden">
-        <div className="px-4 pt-4 pb-2 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
+      <div className="w-full overflow-hidden rounded-t-2xl bg-white shadow-xl sm:max-w-md sm:rounded-2xl">
+        <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <div className="flex items-center gap-2">
             <AlertTriangle size={20} className="text-[#C62828]" />
-            <h2 className="font-serif font-bold text-[18px] text-text-primary">
-              Удалить аккаунт?
-            </h2>
+            <h2 className="text-text-primary font-serif text-[18px] font-bold">Удалить аккаунт?</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
-            className="p-1 -mr-1 disabled:opacity-50"
+            className="-mr-1 p-1 disabled:opacity-50"
             aria-label="Закрыть"
           >
             <X size={20} className="text-text-tertiary" />
@@ -89,14 +81,14 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
         </div>
 
         <div className="px-4 pb-4">
-          <p className="font-sans text-[14px] text-text-secondary leading-relaxed">
-            Это действие нельзя отменить. Удалится профиль, история анализов,
-            косметичка и рутины. Анонимизированные агрегаты могут сохраниться.
+          <p className="text-text-secondary font-sans text-[14px] leading-relaxed">
+            Это действие нельзя отменить. Удалится профиль, история анализов, косметичка и рутины.
+            Анонимизированные агрегаты могут сохраниться.
           </p>
 
           {isEmailAuth ? (
-            <label className="block mt-4">
-              <span className="font-sans font-medium text-[13px] text-text-primary">
+            <label className="mt-4 block">
+              <span className="text-text-primary font-sans text-[13px] font-medium">
                 Подтвердите паролем
               </span>
               <input
@@ -105,13 +97,13 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
-                className="mt-1 w-full h-11 px-3 rounded-xl border border-border-main bg-white text-[14px] focus:outline-none focus:ring-2 focus:ring-[#C62828]/30 disabled:bg-surface-secondary"
+                className="border-border-main disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border bg-white px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
                 placeholder="••••••••"
               />
             </label>
           ) : (
-            <label className="block mt-4">
-              <span className="font-sans font-medium text-[13px] text-text-primary">
+            <label className="mt-4 block">
+              <span className="text-text-primary font-sans text-[13px] font-medium">
                 Подтвердите, введя свой e-mail
                 {account?.email ? ` (${account.email})` : ''}
               </span>
@@ -122,7 +114,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
                 value={emailConfirmation}
                 onChange={(e) => setEmailConfirmation(e.target.value)}
                 disabled={submitting}
-                className="mt-1 w-full h-11 px-3 rounded-xl border border-border-main bg-white text-[14px] focus:outline-none focus:ring-2 focus:ring-[#C62828]/30 disabled:bg-surface-secondary"
+                className="border-border-main disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border bg-white px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
                 placeholder="you@example.com"
               />
             </label>
@@ -131,7 +123,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
           {error ? (
             <div
               role="alert"
-              className="mt-3 px-3 py-2 rounded-lg bg-[#FCE8E6] text-[#B71C1C] font-sans text-[13px]"
+              className="mt-3 rounded-lg bg-[#FCE8E6] px-3 py-2 font-sans text-[13px] text-[#B71C1C]"
             >
               {error}
             </div>
@@ -142,7 +134,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="h-11 rounded-xl border border-border-main bg-white text-text-primary font-sans font-medium text-[14px] active:bg-surface-secondary disabled:opacity-50"
+              className="border-border-main text-text-primary active:bg-surface-secondary h-11 rounded-xl border bg-white font-sans text-[14px] font-medium disabled:opacity-50"
             >
               Отмена
             </button>
@@ -150,7 +142,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
               type="button"
               onClick={handleSubmit}
               disabled={!canSubmit || submitting}
-              className="h-11 rounded-xl bg-[#C62828] text-white font-sans font-semibold text-[14px] active:bg-[#B71C1C] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-11 rounded-xl bg-[#C62828] font-sans text-[14px] font-semibold text-white active:bg-[#B71C1C] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? 'Удаление…' : 'Удалить'}
             </button>

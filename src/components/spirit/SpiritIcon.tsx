@@ -9,10 +9,10 @@ interface SpiritIconProps {
   className?: string;
 }
 
-export const SpiritIcon: React.FC<SpiritIconProps> = ({ 
-  state = 'idle', 
+export const SpiritIcon: React.FC<SpiritIconProps> = ({
+  state = 'idle',
   size = 40,
-  className = ''
+  className = '',
 }) => {
   const getGradient = () => {
     switch (state) {
@@ -42,7 +42,7 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
       transition={{
         duration: 1.2,
         repeat: state === 'typing' ? Infinity : 0,
-        ease: "easeInOut"
+        ease: 'easeInOut',
       }}
     >
       <defs>
@@ -61,10 +61,10 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
           <stop offset="100%" stopColor="#1E7268" />
         </linearGradient>
         <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+          <feGaussianBlur stdDeviation="2" result="coloredBlur" />
           <feMerge>
-            <feMergeNode in="coloredBlur"/>
-            <feMergeNode in="SourceGraphic"/>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
       </defs>
@@ -85,7 +85,7 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
           transition={{
             duration: 2,
             repeat: Infinity,
-            ease: "easeInOut"
+            ease: 'easeInOut',
           }}
         />
       )}
@@ -101,19 +101,12 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
         transition={{
           duration: 1.5,
           repeat: state === 'thinking' ? Infinity : 0,
-          ease: "easeInOut"
+          ease: 'easeInOut',
         }}
       />
 
       {/* Inner highlight for 3D effect */}
-      <ellipse
-        cx="16"
-        cy="18"
-        rx="4"
-        ry="6"
-        fill="white"
-        opacity="0.3"
-      />
+      <ellipse cx="16" cy="18" rx="4" ry="6" fill="white" opacity="0.3" />
 
       {/* Small sparkle decorations */}
       {(state === 'active' || state === 'typing') && (
@@ -128,8 +121,8 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
             transition={{
               duration: 1.8,
               repeat: Infinity,
-              ease: "easeInOut",
-              delay: 0
+              ease: 'easeInOut',
+              delay: 0,
             }}
           />
           <motion.path
@@ -142,8 +135,8 @@ export const SpiritIcon: React.FC<SpiritIconProps> = ({
             transition={{
               duration: 2,
               repeat: Infinity,
-              ease: "easeInOut",
-              delay: 0.5
+              ease: 'easeInOut',
+              delay: 0.5,
             }}
           />
         </>

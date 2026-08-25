@@ -7,23 +7,23 @@
  * остаётся чисто i18n-ключами без захардкоженных текстов.
  */
 
-import type { CosmeticGoal, ProductType } from "../../types";
-import type { PlanMessage, SlotReason } from "../../services/routine";
-import { getProductTypeLabel } from "../../utils/translationUtils";
+import type { CosmeticGoal, ProductType } from '../../types';
+import type { PlanMessage, SlotReason } from '../../services/routine';
+import { getProductTypeLabel } from '../../utils/translationUtils';
 
 export type TranslateFn = (key: string, params?: Record<string, unknown>) => unknown;
 
 /** Goal id → существующий i18n-ключ cosmeticBag.goal*. */
 export const GOAL_LABEL_KEYS: Record<CosmeticGoal, string> = {
-  antiaging: "cosmeticBag.goalAntiaging",
-  hydration: "cosmeticBag.goalHydration",
-  acne: "cosmeticBag.goalAcne",
-  brightening: "cosmeticBag.goalBrightening",
-  pore_minimizing: "cosmeticBag.goalPoreMinimizing",
-  barrier_repair: "cosmeticBag.goalBarrierRepair",
-  even_tone: "cosmeticBag.goalEvenTone",
-  soothing: "cosmeticBag.goalSoothing",
-  firming: "cosmeticBag.goalFirming",
+  antiaging: 'cosmeticBag.goalAntiaging',
+  hydration: 'cosmeticBag.goalHydration',
+  acne: 'cosmeticBag.goalAcne',
+  brightening: 'cosmeticBag.goalBrightening',
+  pore_minimizing: 'cosmeticBag.goalPoreMinimizing',
+  barrier_repair: 'cosmeticBag.goalBarrierRepair',
+  even_tone: 'cosmeticBag.goalEvenTone',
+  soothing: 'cosmeticBag.goalSoothing',
+  firming: 'cosmeticBag.goalFirming',
 };
 
 export function getGoalLabelKey(goal: string): string | null {
@@ -34,23 +34,23 @@ export function translateGoal(t: TranslateFn, goal: string): string {
   const key = getGoalLabelKey(goal);
   if (!key) return goal;
   const res = t(key);
-  return typeof res === "string" ? res : goal;
+  return typeof res === 'string' ? res : goal;
 }
 
 /** Тег актива → cosmeticBag.mentor.actives.<tag>. */
 export function translateActiveTag(t: TranslateFn, tag: string): string {
   const key = `cosmeticBag.mentor.actives.${tag}`;
   const res = t(key);
-  return typeof res === "string" && res !== key ? res : tag;
+  return typeof res === 'string' && res !== key ? res : tag;
 }
 
 function translateCommaList(raw: string, map: (part: string) => string): string {
   return raw
-    .split(",")
+    .split(',')
     .map((p) => p.trim())
     .filter(Boolean)
     .map(map)
-    .join(", ");
+    .join(', ');
 }
 
 /**
@@ -67,16 +67,16 @@ export function localizePlanParams(
   if (!params) return undefined;
   const out: Record<string, string | number> = { ...params };
 
-  if (typeof out.goals === "string" && out.goals.trim() !== "") {
+  if (typeof out.goals === 'string' && out.goals.trim() !== '') {
     out.goals = translateCommaList(out.goals, (g) => translateGoal(t, g));
   }
-  if (typeof out.actives === "string" && out.actives.trim() !== "") {
+  if (typeof out.actives === 'string' && out.actives.trim() !== '') {
     out.actives = translateCommaList(out.actives, (tag) => translateActiveTag(t, tag));
   }
-  if (typeof out.active === "string" && out.active.trim() !== "") {
+  if (typeof out.active === 'string' && out.active.trim() !== '') {
     out.active = translateActiveTag(t, out.active);
   }
-  if (typeof out.type === "string" && out.type.trim() !== "") {
+  if (typeof out.type === 'string' && out.type.trim() !== '') {
     out.type = getProductTypeLabel(t as (key: string) => unknown, out.type as ProductType);
   }
 
@@ -86,9 +86,9 @@ export function localizePlanParams(
 /** Развернуть PlanMessage/SlotReason в готовую строку. */
 export function resolvePlanText(
   t: TranslateFn,
-  message: Pick<PlanMessage | SlotReason, "key" | "params">,
+  message: Pick<PlanMessage | SlotReason, 'key' | 'params'>,
 ): string {
   const params = localizePlanParams(t, message.params);
   const res = t(message.key, params);
-  return typeof res === "string" ? res : message.key;
+  return typeof res === 'string' ? res : message.key;
 }

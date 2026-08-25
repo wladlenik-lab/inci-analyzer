@@ -1,11 +1,11 @@
 /**
  * Canonical Ingest Registry
- * 
+ *
  * Centralized normalization for:
  * 1. Ingredient functions (anti aging -> anti_aging)
  * 2. Product categories (face-wash -> cleanser)
  * 3. Synergy/Conflict keys
- * 
+ *
  * Rules:
  * - NO raw strings in analyzers or routing logic.
  * - ALL data entering the system must pass through these normalizers.
@@ -18,7 +18,7 @@
 const FUNCTION_ALIASES: Record<string, string> = {
   'anti aging': 'anti_aging',
   'anti-aging': 'anti_aging',
-  'antiage': 'anti_aging',
+  antiage: 'anti_aging',
   'anti acne': 'anti_acne',
   'anti-acne': 'anti_acne',
   'acne control': 'anti_acne',
@@ -30,7 +30,7 @@ const FUNCTION_ALIASES: Record<string, string> = {
   'uv protection': 'uv_protection',
   'uv-protection': 'uv_protection',
   'sun protection': 'uv_protection',
-  'sunscreen': 'uv_protection',
+  sunscreen: 'uv_protection',
   'pore minimizing': 'pore_care',
   'pore minimising': 'pore_care',
   'pore care': 'pore_care',
@@ -38,8 +38,8 @@ const FUNCTION_ALIASES: Record<string, string> = {
   'oil control': 'sebum_control',
   'penetration enhancer': 'penetration_enhancer',
   'penetration-enhancer': 'penetration_enhancer',
-  'exfoliating': 'exfoliation',
-  'exfoliant': 'exfoliation',
+  exfoliating: 'exfoliation',
+  exfoliant: 'exfoliation',
   'film forming': 'film_forming',
   'film-forming': 'film_forming',
   'scalp soothing': 'scalp_soothing',
@@ -88,7 +88,7 @@ export function normalizeIngredientFunctions(functions: string[] | null | undefi
 
 export function hasNormalizedFunction(
   functions: string[] | null | undefined,
-  target: string
+  target: string,
 ): boolean {
   const canonicalTarget = normalizeFunctionToken(target);
   return normalizeIngredientFunctions(functions).includes(canonicalTarget);
@@ -100,13 +100,13 @@ export function hasNormalizedFunction(
 
 const CATEGORY_ALIASES: Record<string, string> = {
   'face-wash': 'cleanser',
-  'facewash': 'cleanser',
-  'cleansing': 'cleanser',
-  'moisturizer': 'cream',
-  'moisturiser': 'cream',
-  'sunscreen': 'spf',
-  'sunblock': 'spf',
-  'ampoule': 'essence',
+  facewash: 'cleanser',
+  cleansing: 'cleanser',
+  moisturizer: 'cream',
+  moisturiser: 'cream',
+  sunscreen: 'spf',
+  sunblock: 'spf',
+  ampoule: 'essence',
   'eye cream': 'eye_cream',
   'eye-cream': 'eye_cream',
   'face oil': 'face_oil',
@@ -130,13 +130,11 @@ const CATEGORY_ALIASES: Record<string, string> = {
 };
 
 export function normalizeCategory(rawCategoryId: string): string {
-  const compact = rawCategoryId
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '_')
-    .replace(/-/g, '_');
-    
-  return CATEGORY_ALIASES[compact] || CATEGORY_ALIASES[rawCategoryId.trim().toLowerCase()] || compact;
+  const compact = rawCategoryId.trim().toLowerCase().replace(/\s+/g, '_').replace(/-/g, '_');
+
+  return (
+    CATEGORY_ALIASES[compact] || CATEGORY_ALIASES[rawCategoryId.trim().toLowerCase()] || compact
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -155,25 +153,49 @@ function resolveSlashAlias(name: string): string {
   if (!name.includes('/')) return name;
   // Preserve numeric fractions like C10/30, PEG/PPG-10/1 — they contain digits around slash
   if (/\d\/\d/.test(name)) return name;
+  // Preserve compound INCI names (single chemical entity, not a synonym list):
+  // "Caprylic/Capric Triglyceride", "PEG-6 Caprylic/Capric Glycerides",
+  // "Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer". Признак: последнее
+  // слово имени — химкласс-термин. Списки синонимов ("Aqua/Water/Eau",
+  // "...Butter/Shea Butter") так не заканчиваются и по-прежнему сводятся к первому.
+  const lastWord =
+    name
+      .trim()
+      .toLowerCase()
+      .split(/[\s-]+/)
+      .pop() ?? '';
+  if (COMPOUND_SLASH_CLASS_WORDS.includes(lastWord)) return name;
   const parts = name.split('/');
   return parts[0].trim();
 }
+
+/** Химкласс-суффиксы составных (не синонимных) слэш-имён INCI. */
+const COMPOUND_SLASH_CLASS_WORDS = [
+  'triglyceride',
+  'triglycerides',
+  'glycerides',
+  'glucoside',
+  'crosspolymer',
+  'copolymer',
+  'caprate',
+  'sterols',
+];
 
 export function normalizeIngredientName(name: string): string {
   let s = name.trim();
 
   // Strip trailing dot(s) that are NOT part of an abbreviation like "Ext."
-  s = s.replace(/\.$/, "").trim();
+  s = s.replace(/\.$/, '').trim();
 
   // Strip parenthetical content at end: "Water (Aqua)" → "Water"
   // But keep "(CI 77891)" style colour codes — skip if content looks like a CI number
-  s = s.replace(/\s*\((?!CI\s*\d)([^)]*)\)\s*$/, "").trim();
+  s = s.replace(/\s*\((?!CI\s*\d)([^)]*)\)\s*$/, '').trim();
 
   // Strip percentages like "5%", "0.5%", "5.5 %"
-  s = s.replace(/\d+[\.,]?\d*\s*%/g, "").trim();
+  s = s.replace(/\d+[\.,]?\d*\s*%/g, '').trim();
 
   // Remove asterisks
-  s = s.replace(/\*/g, "").trim();
+  s = s.replace(/\*/g, '').trim();
 
   // Resolve slash-aliases
   s = resolveSlashAlias(s);

@@ -334,10 +334,11 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     // Profile screen auto-opens the plans modal because of the location.state.openPlans flag.
     await expect(page.getByText('Подписки', { exact: true })).toBeVisible({ timeout: 5000 });
 
-    // Select Premium (the 3rd plan's «Выбрать» button). Subscription-tier store write fires + toast + modal close.
+    // Select Premium. Since the plans were consolidated to two tiers
+    // (free + premium), a free user sees exactly one «Выбрать» button.
     const selectButtons = page.getByRole('button', { name: /^Выбрать$/ });
-    await expect(selectButtons).toHaveCount(2);
-    await selectButtons.nth(1).click();
+    await expect(selectButtons).toHaveCount(1);
+    await selectButtons.nth(0).click();
     await expect(page.getByText('Подписки', { exact: true })).toHaveCount(0, { timeout: 5000 });
 
     // Navigate back to the cosmetic bag — upsell must be gone (subscriptionTier persisted via zustand).
@@ -346,11 +347,9 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByTestId('bag-premium-upsell')).toHaveCount(0, { timeout: 5000 });
   });
 
-  test('template card is editable: per-slot edit/remove/reorder controls render and work', async ({ page }) => {
+  test('template card is editable: per-slot edit/remove controls render and work', async ({ page }) => {
     // Seed: active card has hydration goal + 3 items of different product
-    // types, each matching a goal slot.  Two different TYPE_RANK values let
-    // us verify that reordering actually changes the visual order (the
-    // engine sorts by position within the same rank).
+    // types, each matching a goal slot.
     const card = {
       ...DEFAULT_SCENARIO,
       goals: ['hydration'],
@@ -371,22 +370,14 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       cosmeticBag: card.items,
     });
 
-    // RoutineBoard renders 3 item-slots, each with per-slot action buttons.
+    // RoutineBoard renders 3 item-slots in ladder order (cleanser → serum → cream),
+    // each with edit/remove controls. No manual reorder: the ladder owns the order.
     await expect(page.getByTestId('routine-board-am')).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('plan-slot-item')).toHaveCount(3);
     await expect(page.getByTestId('plan-slot-edit')).toHaveCount(3);
     await expect(page.getByTestId('plan-slot-remove')).toHaveCount(3);
-    await expect(page.getByTestId('plan-slot-move-up')).toHaveCount(3);
-    await expect(page.getByTestId('plan-slot-move-down')).toHaveCount(3);
-
-    // Move the FIRST item (Soft Cleanser) down. The engine re-sorts by
-    // TYPE_RANK on re-render, so cross-type reordering is not visually
-    // verified here — we just confirm the button works and the slot count
-    // stays stable (no crash, no duplicate).
-    const firstSlot = page.getByTestId('plan-slot-item').first();
-    await firstSlot.hover();
-    await firstSlot.getByTestId('plan-slot-move-down').click();
-    await expect(page.getByTestId('plan-slot-item')).toHaveCount(3);
+    await expect(page.getByTestId('plan-slot-move-up')).toHaveCount(0);
+    await expect(page.getByTestId('plan-slot-move-down')).toHaveCount(0);
 
     // Remove the second slot. Confirm the dialog.
     page.on('dialog', (dialog) => dialog.accept());

@@ -14,15 +14,28 @@ import { loadCosingData, isCosingLoaded } from './cosingLoader';
 import type { UserProfile, Subcategory } from '../types';
 
 const defaultProfile: UserProfile = {
-  firstName: '', lastName: '', age: undefined, gender: '',
-  skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
-  pregnancy: false, strictMode: false,
-  hairType: undefined, hairThickness: undefined, hairDensity: undefined,
-  scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
+  firstName: '',
+  lastName: '',
+  age: undefined,
+  gender: '',
+  skinType: 'normal',
+  sensitivity: 'low',
+  concerns: [],
+  allergies: [],
+  pregnancy: false,
+  strictMode: false,
+  hairType: undefined,
+  hairThickness: undefined,
+  hairDensity: undefined,
+  scalpType: undefined,
+  hairPorosity: undefined,
+  colorTreated: undefined,
   hairConcerns: [],
-  showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
-  appLockEnabled: false, appLockPinHash: '',
+  showUnknownIngredients: true,
+  concentrationUnit: 'percent',
+  showConflicts: true,
+  language: 'ru',
+  theme: 'system',
 } as unknown as UserProfile;
 
 const makeType = (id: string, title: string): Subcategory =>

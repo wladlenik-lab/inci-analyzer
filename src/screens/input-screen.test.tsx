@@ -62,7 +62,7 @@ describe('InputScreen - Simple', () => {
     render(
       <MemoryRouter>
         <InputScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Очищающее средство')).toBeTruthy();
@@ -74,12 +74,14 @@ describe('InputScreen - Simple', () => {
     render(
       <MemoryRouter>
         <InputScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+    const textarea = screen.getByPlaceholderText(
+      'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+    ) as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'Aqua' } });
-    
+
     expect(screen.getByText('4 символов')).toBeTruthy();
   });
 
@@ -87,16 +89,18 @@ describe('InputScreen - Simple', () => {
     render(
       <MemoryRouter>
         <InputScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
+    const textarea = screen.getByPlaceholderText(
+      'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+    ) as HTMLTextAreaElement;
     const analyzeButton = screen.getByRole('button', { name: 'АНАЛИЗИРОВАТЬ СОСТАВ' });
-    
+
     expect(analyzeButton).toBeDisabled();
-    
+
     fireEvent.change(textarea, { target: { value: 'Some text' } });
-    
+
     expect(analyzeButton).not.toBeDisabled();
   });
 });

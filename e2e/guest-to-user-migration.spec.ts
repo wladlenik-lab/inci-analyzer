@@ -194,16 +194,16 @@ test.describe('Guest to User Migration', () => {
     // 2. Guest adds a product through the real AddProductModal UI.
     await page.goto('/cosmeticbag');
     await page.getByTestId('bag-tab-products').click();
-    await page.getByText('Добавить продукт').first().click();
+    await page.getByTestId('cosmetic-bag-add').click();
 
     await page.getByPlaceholder('Например: The Ordinary Niacinamide').fill('Guest Cream');
     await page
       .getByPlaceholder('Aqua, Niacinamide, Zinc PCA, Glycerin...')
       .fill('Aqua, Glycerin, Niacinamide, Panthenol, Phenoxyethanol');
-    await page.getByText('Анализировать', { exact: true }).click();
 
-    // Parse finished → the add button appears.
-    await page.getByText('Добавить на Полку', { exact: true }).click();
+    // One-tap flow: parse + add happen atomically on a single button;
+    // variant A — the modal closes itself after saving.
+    await page.getByTestId('add-product-submit').click();
 
     // The guest product is visible on the products tab.
     await expect(page.getByText('Guest Cream')).toBeVisible({ timeout: 5000 });

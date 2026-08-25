@@ -11,18 +11,18 @@ import '@testing-library/jest-dom';
 // Mock dependencies
 vi.mock('../store', () => ({
   useAppStore: () => ({
-    profile: { 
+    profile: {
       language: 'ru',
       name: 'Test User',
       email: 'test@example.com',
       skinType: 'normal',
       hairType: 'normal',
-      theme: 'light'
+      theme: 'light',
     },
-    account: { 
+    account: {
       id: 'test-account-id',
       email: 'test@example.com',
-      provider: 'email'
+      provider: 'email',
     },
     updateProfile: vi.fn(),
     addToast: vi.fn(),
@@ -42,11 +42,6 @@ vi.mock('../services', () => ({
   exportMyData: vi.fn(),
 }));
 
-vi.mock('../components/auth/pin', () => ({
-  normalizePin: (v: string) => v.replace(/\D/g, '').slice(0, 4),
-  hashPin: vi.fn().mockResolvedValue('hashed1234'),
-}));
-
 vi.mock('motion/react', () => ({
   motion: {
     div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -58,24 +53,21 @@ vi.mock('./profile', () => ({
   AccountSection: () => <div data-testid="account-section">Account Section</div>,
   SkinProfileSection: () => <div data-testid="skin-profile-section">Skin Profile Section</div>,
   HairProfileSection: () => <div data-testid="hair-profile-section">Hair Profile Section</div>,
-  AnalysisSettingsSection: () => <div data-testid="analysis-settings-section">Analysis Settings Section</div>,
+  AnalysisSettingsSection: () => (
+    <div data-testid="analysis-settings-section">Analysis Settings Section</div>
+  ),
   AppearanceSection: () => <div data-testid="appearance-section">Appearance Section</div>,
-  AppSection: () => <div data-testid="app-section">App Section</div>,
   AboutSection: () => <div data-testid="about-section">About Section</div>,
   PrivacySection: () => <div data-testid="privacy-section">Privacy Section</div>,
   SubscriptionSection: () => <div data-testid="subscription-section">Subscription Section</div>,
   VersionFooter: () => <div data-testid="version-footer">Version Footer</div>,
-  LegalModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
+  LegalModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? <div data-testid="legal-modal">Legal Modal</div> : null,
-  FeedbackModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
-    isOpen ? <div data-testid="feedback-modal">Feedback Modal</div> : null,
-  RatingModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
-    isOpen ? <div data-testid="rating-modal">Rating Modal</div> : null,
-  ProblemsModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
+  ProblemsModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? <div data-testid="problems-modal">Problems Modal</div> : null,
-  ClearCacheModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
+  ClearCacheModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? <div data-testid="clear-cache-modal">Clear Cache Modal</div> : null,
-  DeleteAccountModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) => 
+  DeleteAccountModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? <div data-testid="delete-account-modal">Delete Account Modal</div> : null,
 }));
 
@@ -92,7 +84,7 @@ describe('ProfileScreen', () => {
     return render(
       <MemoryRouter>
         <ProfileScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
   };
 
@@ -104,7 +96,6 @@ describe('ProfileScreen', () => {
     expect(screen.getByTestId('hair-profile-section')).toBeTruthy();
     expect(screen.getByTestId('analysis-settings-section')).toBeTruthy();
     expect(screen.getByTestId('appearance-section')).toBeTruthy();
-    expect(screen.getByTestId('app-section')).toBeTruthy();
     expect(screen.getByTestId('about-section')).toBeTruthy();
     expect(screen.getByTestId('privacy-section')).toBeTruthy();
     expect(screen.getByTestId('subscription-section')).toBeTruthy();
@@ -116,76 +107,68 @@ describe('ProfileScreen', () => {
     expect(screen.getByTestId('guest-prompt')).toBeTruthy();
   });
 
-  
   it('renders profile header with user info', () => {
     renderProfileScreen();
-    
+
     // Profile screen should have user information
     expect(screen.getByTestId('account-section')).toBeTruthy();
   });
 
   it('handles theme switching', () => {
     renderProfileScreen();
-    
+
     const appearanceSection = screen.getByTestId('appearance-section');
     expect(appearanceSection).toBeTruthy();
   });
 
   it('handles skin profile configuration', () => {
     renderProfileScreen();
-    
+
     const skinProfileSection = screen.getByTestId('skin-profile-section');
     expect(skinProfileSection).toBeTruthy();
   });
 
   it('handles hair profile configuration', () => {
     renderProfileScreen();
-    
+
     const hairProfileSection = screen.getByTestId('hair-profile-section');
     expect(hairProfileSection).toBeTruthy();
   });
 
   it('handles analysis settings', () => {
     renderProfileScreen();
-    
+
     const analysisSettingsSection = screen.getByTestId('analysis-settings-section');
     expect(analysisSettingsSection).toBeTruthy();
   });
 
   it('handles privacy settings and data management', () => {
     renderProfileScreen();
-    
+
     const privacySection = screen.getByTestId('privacy-section');
     expect(privacySection).toBeTruthy();
   });
 
   it('displays app information and version', () => {
     renderProfileScreen();
-    
+
     const aboutSection = screen.getByTestId('about-section');
     const versionFooter = screen.getByTestId('version-footer');
-    
+
     expect(aboutSection).toBeTruthy();
     expect(versionFooter).toBeTruthy();
   });
 
   it('handles subscription management', () => {
     renderProfileScreen();
-    
+
     const subscriptionSection = screen.getByTestId('subscription-section');
     expect(subscriptionSection).toBeTruthy();
   });
 
-  it('renders app settings section', () => {
-    renderProfileScreen();
-    
-    const appSection = screen.getByTestId('app-section');
-    expect(appSection).toBeTruthy();
-  });
-
   it('has proper layout structure', () => {
     renderProfileScreen();
-    
+
     // All major sections should be present
     const sections = screen.getAllByTestId(/-section$/);
     expect(sections.length).toBeGreaterThan(5);
@@ -193,7 +176,7 @@ describe('ProfileScreen', () => {
 
   it('handles user profile interactions', () => {
     renderProfileScreen();
-    
+
     // Account section should be interactive
     const accountSection = screen.getByTestId('account-section');
     expect(accountSection).toBeTruthy();
@@ -201,14 +184,14 @@ describe('ProfileScreen', () => {
 
   it('displays subscription section correctly', () => {
     renderProfileScreen();
-    
+
     const subscriptionSection = screen.getByTestId('subscription-section');
     expect(subscriptionSection).toBeTruthy();
   });
 
   it('has responsive layout', () => {
     renderProfileScreen();
-    
+
     // Should render all sections without layout issues
     const allSections = screen.getAllByTestId(/-section$/);
     expect(allSections.length).toBeGreaterThan(0);

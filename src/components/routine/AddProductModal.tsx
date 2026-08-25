@@ -1,288 +1,284 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { useAppStore } from '../../store';
-import { CosmeticBagItem, ProductType } from '../../types';
+import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
 import { parseRawCompositionLocally, autoDetectProductType } from '../../services';
 import { MAX_INCI_LENGTH } from '../../utils/inciParser';
-import { Sparkles, AlertCircle } from 'lucide-react';
+import { useTranslation } from '../../i18n';
+import { getProductTypeLabel } from '../../utils/translationUtils';
+import { Sparkles, AlertCircle, Sun, Moon, Package } from 'lucide-react';
 
-const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  cleanser: 'Очищение',
-  toner: 'Тонер',
-  serum: 'Сыворотка',
-  essence: 'Эссенция',
-  ampoule: 'Ампула',
-  cream: 'Крем',
-  eye_cream: 'Крем для глаз',
-  mask: 'Маска',
-  spf: 'SPF',
-  other: 'Другое',
-  shampoo: 'Шампунь',
-  conditioner: 'Кондиционер',
-  hair_mask: 'Маска для волос',
-  hair_oil: 'Масло для волос',
-  hair_serum: 'Сыворотка для волос',
-  leave_in: 'Несмываемый уход',
-  scalp_care: 'Уход за кожей головы',
-  hair_spf: 'SPF для волос',
-  styling: 'Стайлинг',
-  scalp_scrub: 'Скраб для кожи головы',
-};
+/* Порядок чипов: лицевая «лестница ухода», затем «другое» и волосяные группы. */
+const PRODUCT_TYPES: ProductType[] = [
+  'cleanser',
+  'toner',
+  'serum',
+  'essence',
+  'ampoule',
+  'cream',
+  'eye_cream',
+  'mask',
+  'spf',
+  'other',
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'hair_oil',
+  'hair_serum',
+  'leave_in',
+  'scalp_care',
+  'hair_spf',
+  'styling',
+  'scalp_scrub',
+  'pads',
+];
 
 interface AddProductModalProps {
   onClose: () => void;
+  /** Куда по умолчанию положить средство: вкладка, с которой открыли модалку. */
+  initialTimeOfDay?: RoutineType;
 }
 
-export function AddProductModal({ onClose }: AddProductModalProps) {
-  const { addToCosmeticBag } = useAppStore();
+/**
+ * Добавление средства в один тап (вариант А): парсинг + валидация + добавление
+ * выполняются атомарно одной кнопкой, после сохранения окно закрывается,
+ * кнопка «Добавить продукт» на экране остаётся на месте. В следующий раз
+ * форма открывается пустой.
+ */
+export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProductModalProps) {
+  const addToCosmeticBag = useAppStore((s) => s.addToCosmeticBag);
+  const addToast = useAppStore((s) => s.addToast);
+  const language = useAppStore((s) => s.profile.language);
+  const { t } = useTranslation(language);
+  const tk = (key: string, params?: Record<string, unknown>) =>
+    String(t(`cosmeticBag.addProduct.${key}`, params));
+
   const [name, setName] = useState('');
   const [productType, setProductType] = useState<ProductType>('other');
   const [rawComposition, setRawComposition] = useState('');
-  const [isParsing, setIsParsing] = useState(false);
+  const [timeOfDay, setTimeOfDay] = useState<RoutineType>(initialTimeOfDay);
+  const [isAdding, setIsAdding] = useState(false);
   const [parseError, setParseError] = useState('');
-  const [parsedIngredients, setParsedIngredients] = useState<any[]>([]);
-  const [parseSummary, setParseSummary] = useState<{ total: number; known: number } | null>(null);
   const [expiryDate, setExpiryDate] = useState('');
+  const inciRef = useRef<HTMLTextAreaElement>(null);
 
   const handleCompositionChange = useCallback((value: string) => {
     if (value.length > MAX_INCI_LENGTH) return; // silently ignore oversized input
     setRawComposition(value);
     setParseError('');
     if (value.trim().length > 20) {
-      const detected = autoDetectProductType(value);
-      setProductType(detected);
+      setProductType(autoDetectProductType(value));
     }
   }, []);
 
-  const handleParse = async () => {
+  const destLabel = (dest: RoutineType) =>
+    dest === 'am' ? tk('destAm') : dest === 'pm' ? tk('destPm') : tk('destShelf');
+
+  /* Единая кнопка: распознали состав → добавили. Ошибка — inline, модалка не закрывается. */
+  const handleSubmit = async () => {
+    if (isAdding) return;
     if (!rawComposition.trim()) {
-      setParseError('Состав обязателен. Вставьте INCI с упаковки.');
+      setParseError(tk('errorComposition'));
       return;
     }
 
-    setIsParsing(true);
+    setIsAdding(true);
     setParseError('');
 
     try {
       const result = await parseRawCompositionLocally(rawComposition.trim());
-      setParsedIngredients(result.ingredients || []);
-      setParseSummary(result.summary || null);
-
-      const detected = autoDetectProductType(rawComposition);
-      setProductType(detected);
-
-      if (!name.trim()) {
-        setName(PRODUCT_TYPE_LABELS[detected]);
+      const ingredients = result?.ingredients ?? [];
+      if (ingredients.length === 0) {
+        setParseError(tk('errorParse'));
+        return;
       }
-    } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      setParseError('Не удалось распознать состав. Проверьте формат и попробуйте снова.');
+
+      const finalName = name.trim() || getProductTypeLabel(t, productType);
+      const newItem: CosmeticBagItem = {
+        id: crypto.randomUUID(),
+        name: finalName,
+        productType,
+        ingredients,
+        rawComposition: rawComposition.trim(),
+        isFromCatalog: false,
+        addedAt: new Date().toISOString(),
+        timeOfDay,
+        expiryDate: expiryDate || undefined,
+      };
+
+      addToCosmeticBag(newItem);
+      addToast(tk('addedToast', { name: finalName, dest: destLabel(timeOfDay) }), 'success');
+      // Вариант А: сохранили → окно закрылось, форма в следующий раз пустая.
+      onClose();
+    } catch {
+      setParseError(tk('errorParse'));
     } finally {
-      setIsParsing(false);
+      setIsAdding(false);
     }
   };
 
-  const handleAdd = () => {
-    if (!name.trim()) {
-      setParseError('Введите название продукта');
-      return;
-    }
-    if (!rawComposition.trim()) {
-      setParseError('Состав обязателен');
-      return;
-    }
-    if (parsedIngredients.length === 0) {
-      setParseError('Сначала проанализируйте состав');
-      return;
-    }
-
-    const newItem: CosmeticBagItem = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      productType,
-      ingredients: parsedIngredients,
-      rawComposition: rawComposition.trim(),
-      isFromCatalog: false,
-      addedAt: new Date().toISOString(),
-      timeOfDay: 'shelf',
-      expiryDate: expiryDate || undefined,
-    };
-
-    addToCosmeticBag(newItem);
-    onClose();
-  };
-
-  const canAdd = name.trim() && rawComposition.trim() && parsedIngredients.length > 0;
+  const submitLabel =
+    timeOfDay === 'am' ? tk('submitAm') : timeOfDay === 'pm' ? tk('submitPm') : tk('submitShelf');
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-60">
-      <div className="bg-surface rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+    <div className="fixed inset-0 z-60 flex items-end justify-center bg-black/50 sm:items-center">
+      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl sm:rounded-2xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-border-main flex items-center justify-between sticky top-0 bg-surface z-10">
-          <h2 className="font-serif font-bold text-[20px] text-text-primary">Добавить продукт</h2>
+        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
+          <h2 className="text-text-primary font-serif text-[20px] font-bold">{tk('title')}</h2>
           <button
+            data-testid="add-product-close"
             onClick={onClose}
-            className="p-2 text-text-tertiary hover:text-text-secondary transition-colors"
-            aria-label="Закрыть"
+            className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+            aria-label={tk('closeAria')}
           >
             ✕
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="space-y-5 p-5">
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">
-              Название продукта
+            <label className="text-text-primary mb-2 block text-sm font-medium">
+              {tk('nameLabel')}
             </label>
             <input
+              data-testid="add-product-name"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Например: The Ordinary Niacinamide"
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-background text-text-primary"
+              placeholder={tk('namePlaceholder')}
+              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full rounded-xl border px-4 py-3 focus:ring-2 focus:outline-none"
             />
           </div>
 
           {/* Composition — main field */}
           <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">
-              Состав (INCI) <span className="text-status-danger">*</span>
+            <label className="text-text-primary mb-2 block text-sm font-medium">
+              {tk('inciLabel')} <span className="text-status-danger">*</span>
             </label>
-            <p className="text-xs text-text-tertiary mb-2">
-              Скопируйте состав с упаковки или сайта и вставьте (Ctrl+V). Состав обязателен для анализа.
-            </p>
+            <p className="text-text-tertiary mb-2 text-xs">{tk('inciHint')}</p>
             <textarea
+              ref={inciRef}
+              data-testid="add-product-inci"
               value={rawComposition}
               onChange={(e) => handleCompositionChange(e.target.value)}
               maxLength={MAX_INCI_LENGTH}
               placeholder="Aqua, Niacinamide, Zinc PCA, Glycerin..."
               rows={6}
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary resize-none text-sm bg-background text-text-primary"
+              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full resize-none rounded-xl border px-4 py-3 text-sm focus:ring-2 focus:outline-none"
             />
             {parseError && (
-              <div className="flex items-center gap-1.5 mt-2 text-xs text-status-danger">
+              <div className="text-status-danger mt-2 flex items-center gap-1.5 text-xs">
                 <AlertCircle size={14} />
                 <span>{parseError}</span>
               </div>
             )}
           </div>
 
+          {/* Destination segmented control */}
+          <div>
+            <label className="text-text-primary mb-2 block text-sm font-medium">
+              {tk('destLabel')}
+            </label>
+            <div className="bg-surface-secondary flex gap-1.5 rounded-2xl p-1.5 shadow-inner">
+              {(['am', 'pm', 'shelf'] as RoutineType[]).map((dest) => {
+                const Icon = dest === 'am' ? Sun : dest === 'pm' ? Moon : Package;
+                const isActive = timeOfDay === dest;
+                return (
+                  <button
+                    key={dest}
+                    type="button"
+                    data-testid={`add-product-dest-${dest}`}
+                    onClick={() => setTimeOfDay(dest)}
+                    aria-pressed={isActive}
+                    className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[12px] font-bold transition-all ${
+                      isActive
+                        ? dest === 'am'
+                          ? 'bg-amber-50 text-amber-700 shadow-sm'
+                          : dest === 'pm'
+                            ? 'bg-indigo-50 text-indigo-700 shadow-sm'
+                            : 'bg-surface text-primary shadow-sm'
+                        : 'text-text-tertiary hover:text-text-secondary'
+                    }`}
+                  >
+                    <Icon size={14} />
+                    {destLabel(dest)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Product Type Chips */}
           <div>
-            <label className="block text-sm font-medium text-text-primary mb-3">
-              Тип продукта
+            <label className="text-text-primary mb-3 block text-sm font-medium">
+              {tk('typeLabel')}
             </label>
             <div className="flex flex-wrap gap-2">
-              {(Object.entries(PRODUCT_TYPE_LABELS) as [ProductType, string][]).map(([value, label]) => {
+              {PRODUCT_TYPES.map((value) => {
                 const isActive = productType === value;
                 return (
                   <button
                     key={value}
                     type="button"
                     onClick={() => setProductType(value)}
-                    className={`px-3.5 py-2 rounded-xl text-[13px] font-medium border transition-all ${
+                    aria-pressed={isActive}
+                    className={`rounded-xl border px-3.5 py-2 text-[13px] font-medium transition-all ${
                       isActive
-                        ? "bg-primary text-white border-primary shadow-sm"
-                        : "bg-surface text-text-secondary border-border-main hover:border-primary/50"
+                        ? 'bg-primary border-primary text-white shadow-sm'
+                        : 'bg-surface text-text-secondary border-border-main hover:border-primary/50'
                     }`}
                   >
-                    {label}
+                    {getProductTypeLabel(t, value)}
                   </button>
                 );
               })}
             </div>
             {rawComposition.trim().length > 20 && (
-              <p className="text-xs text-text-tertiary mt-2">
-                <Sparkles size={12} className="inline mr-1" />
-                Определено автоматически по составу
+              <p className="text-text-tertiary mt-2 text-xs">
+                <Sparkles size={12} className="mr-1 inline" />
+                {tk('autoDetected')}
               </p>
             )}
           </div>
 
           {/* Expiry Date */}
           <div>
-            <label className="block text-sm font-medium text-text-primary mb-2">
-              Срок годности (необязательно)
+            <label className="text-text-primary mb-2 block text-sm font-medium">
+              {tk('expiryLabel')}
             </label>
             <input
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-border-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-background text-text-primary"
+              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full rounded-xl border px-4 py-3 focus:ring-2 focus:outline-none"
             />
           </div>
-
-          {/* Parse result preview */}
-          {parsedIngredients.length > 0 && (
-            <div className="bg-surface-secondary rounded-xl p-4 border border-border-light">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-text-primary">
-                  Распознано {parsedIngredients.length} ингредиентов
-                </span>
-                {parseSummary && (
-                  <span className="text-xs text-text-tertiary">
-                    {parseSummary.known} из {parseSummary.total} в базе
-                  </span>
-                )}
-              </div>
-              <div className="max-h-24 overflow-y-auto space-y-1">
-                {parsedIngredients.slice(0, 8).map((ing, idx) => (
-                  <div key={idx} className="text-xs text-text-secondary">
-                    <span className={
-                      ing.rating === 'good' ? 'text-green-600' :
-                      ing.rating === 'bad' ? 'text-red-500' :
-                      ing.rating === 'warning' ? 'text-orange-500' :
-                      'text-text-tertiary'
-                    }>
-                      {ing.name}
-                    </span>
-                  </div>
-                ))}
-                {parsedIngredients.length > 8 && (
-                  <div className="text-xs text-text-tertiary italic">
-                    ...и еще {parsedIngredients.length - 8}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Actions */}
-        <div className="px-5 py-4 border-t border-border-main sticky bottom-0 bg-surface flex gap-3 pb-safe">
+        <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
           <button
             onClick={onClose}
-            className="flex-1 py-3 rounded-xl border border-border-main text-text-secondary font-medium hover:bg-surface-secondary transition-colors"
+            className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"
           >
-            Отмена
+            {tk('cancel')}
           </button>
-          {!parsedIngredients.length ? (
-            <button
-              onClick={handleParse}
-              disabled={isParsing || !rawComposition.trim()}
-              className="flex-1 py-3 rounded-xl bg-primary text-white font-medium disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isParsing ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Анализ...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={18} />
-                  Анализировать
-                </>
-              )}
-            </button>
-          ) : (
-            <button
-              onClick={handleAdd}
-              disabled={!canAdd}
-              className="flex-1 py-3 rounded-xl bg-primary text-white font-medium disabled:opacity-50"
-            >
-              Добавить на Полку
-            </button>
-          )}
+          <button
+            data-testid="add-product-submit"
+            onClick={handleSubmit}
+            disabled={isAdding}
+            className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium text-white disabled:opacity-50"
+          >
+            {isAdding ? (
+              <>
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                {tk('adding')}
+              </>
+            ) : (
+              submitLabel
+            )}
+          </button>
         </div>
       </div>
     </div>

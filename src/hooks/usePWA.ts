@@ -38,7 +38,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
   useEffect(() => {
     // Detect platform
     const userAgent = window.navigator.userAgent.toLowerCase();
-    
+
     const isIOSDevice = () => {
       return (
         /iphone|ipad|ipod/.test(userAgent) ||
@@ -58,13 +58,14 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
       return (
         window.matchMedia('(display-mode: standalone)').matches ||
         // iOS Safari specific detection
-        ('standalone' in window.navigator && (window.navigator as { standalone?: boolean }).standalone === true) ||
+        ('standalone' in window.navigator &&
+          (window.navigator as { standalone?: boolean }).standalone === true) ||
         // Android Trusted Web Activity
         document.referrer.includes('android-app://')
       );
     };
 
-    setState(prev => ({
+    setState((prev) => ({
       ...prev,
       isStandalone: isInStandaloneMode(),
       isIOS: isIOSDevice(),
@@ -77,7 +78,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
       // Prevent the mini-infobar from appearing on mobile
       e.preventDefault();
       // Store the event for later use
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         deferredPrompt: e,
         canInstall: true,
@@ -88,7 +89,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
 
     // Listen for appinstalled event
     const handleAppInstalled = () => {
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         deferredPrompt: null,
         canInstall: false,
@@ -101,7 +102,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
     // Listen for display-mode changes
     const mediaQuery = window.matchMedia('(display-mode: standalone)');
     const handleDisplayModeChange = (e: MediaQueryListEvent) => {
-      setState(prev => ({
+      setState((prev) => ({
         ...prev,
         isStandalone: e.matches,
       }));
@@ -135,7 +136,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
     // Log could be added here for analytics if needed
 
     // Clear the deferred prompt
-    setState(prev => ({
+    setState((prev) => ({
       ...prev,
       deferredPrompt: null,
       canInstall: false,
@@ -153,7 +154,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
  */
 export function useOnlineStatus(): { isOnline: boolean; wasOffline: boolean } {
   const [isOnline, setIsOnline] = useState<boolean>(
-    typeof navigator !== "undefined" ? navigator.onLine : true,
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [wasOffline, setWasOffline] = useState(false);
 
@@ -165,11 +166,11 @@ export function useOnlineStatus(): { isOnline: boolean; wasOffline: boolean } {
       setIsOnline(false);
       setWasOffline(true);
     };
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, []);
 

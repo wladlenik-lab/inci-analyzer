@@ -43,7 +43,10 @@ vi.mock('../i18n', () => ({
 import { SubcategoryScreen } from './SubcategoryScreen';
 
 describe('SubcategoryScreen', () => {
-  beforeEach(() => { mockNavigate.mockClear(); mockSelectSubcategory.mockClear(); });
+  beforeEach(() => {
+    mockNavigate.mockClear();
+    mockSelectSubcategory.mockClear();
+  });
 
   it('renders face categories', () => {
     render(<SubcategoryScreen />);

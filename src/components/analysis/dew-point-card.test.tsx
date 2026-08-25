@@ -55,7 +55,7 @@ describe('DewPointCard', () => {
 
   it('renders null for non-hair products', () => {
     const { container } = render(
-      <DewPointCard weatherContext={mockWeatherContext} productType="moisturizer" />
+      <DewPointCard weatherContext={mockWeatherContext} productType="moisturizer" />,
     );
     expect(container.firstChild).toBeNull();
   });
@@ -123,10 +123,18 @@ describe('DewPointCard', () => {
   });
 
   it('works with various hair product types', () => {
-    const hairTypes = ['conditioner', 'hair_mask', 'hair_oil', 'hair_serum', 'leave_in', 'scalp_care', 'styling'];
+    const hairTypes = [
+      'conditioner',
+      'hair_mask',
+      'hair_oil',
+      'hair_serum',
+      'leave_in',
+      'scalp_care',
+      'styling',
+    ];
     hairTypes.forEach((type) => {
       const { unmount } = render(
-        <DewPointCard weatherContext={mockWeatherContext} productType={type} />
+        <DewPointCard weatherContext={mockWeatherContext} productType={type} />,
       );
       expect(screen.getByText('analysis.dewPoint')).toBeTruthy();
       unmount();
@@ -135,7 +143,7 @@ describe('DewPointCard', () => {
 
   it('has proper component structure', () => {
     const { container } = render(
-      <DewPointCard weatherContext={mockWeatherContext} productType="shampoo" />
+      <DewPointCard weatherContext={mockWeatherContext} productType="shampoo" />,
     );
     expect(container.querySelector('.rounded-2xl')).toBeTruthy();
     expect(screen.getByText('Температура')).toBeTruthy();

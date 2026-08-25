@@ -100,11 +100,7 @@ describe('normalizeInci', () => {
 
   it('preserves commas between digits in PPM values (770,000ppm)', () => {
     const result = normalizeInci('Melaleuca Alternifolia Leaf Extract 770,000ppm, Water, Glycerin');
-    expect(result).toEqual([
-      'melaleuca alternifolia leaf extract 770,000ppm',
-      'water',
-      'glycerin'
-    ]);
+    expect(result).toEqual(['melaleuca alternifolia leaf extract 770,000ppm', 'water', 'glycerin']);
   });
 
   it('preserves commas in large numbers like 1,000,000ppm', () => {
@@ -168,7 +164,7 @@ describe('extractInciList', () => {
     expect(result).toContain('water');
     expect(result).toContain('glycerin');
     // Should filter noise
-    expect(result.some(r => r.includes('www.example.com'))).toBe(false);
+    expect(result.some((r) => r.includes('www.example.com'))).toBe(false);
   });
 
   it('handles empty input', () => {
@@ -185,7 +181,7 @@ describe('extractInciList', () => {
   it('processes chemical names with numeric prefixes', () => {
     const result = extractInciList('Water, 1, 2-Hexanediol, Glycerin');
     // The parser handles orphaned numbers; exact join behavior depends on current logic
-    expect(result.some(r => r.includes('hexanediol'))).toBe(true);
+    expect(result.some((r) => r.includes('hexanediol'))).toBe(true);
     expect(result).toContain('water');
     expect(result).toContain('glycerin');
   });

@@ -15,6 +15,8 @@ vi.mock('../store', () => ({
     historyMeta: [],
     deleteAnalysis: vi.fn(),
     loadAnalysis: vi.fn().mockResolvedValue(undefined),
+    saveAnalysis: vi.fn(),
+    addToCosmeticBag: vi.fn(),
     clearHistory: vi.fn(),
     loadHistory: vi.fn(),
     addToast: vi.fn(),
@@ -39,7 +41,7 @@ describe('HistoryScreen', () => {
     return render(
       <MemoryRouter>
         <HistoryScreen />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
   };
 
@@ -162,7 +164,7 @@ describe('HistoryScreen', () => {
 
     // Filter interaction
     fireEvent.click(screen.getByText('history.filterFace'));
-    
+
     // Search interaction
     const searchInput = screen.getByPlaceholderText('history.searchPlaceholder');
     fireEvent.change(searchInput, { target: { value: 'test' } });

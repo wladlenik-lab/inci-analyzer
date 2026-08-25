@@ -14,19 +14,17 @@
  *   u=uvFilterGeneration, g=allergenFlag, t=typicalConcentration
  */
 
-import { IngredientDBEntry, IngredientCategory, SkinTypeFit } from "../data/ingredientsDatabase";
-import { initializeIngredientsCache } from "./cosingResolver";
-import { normalizeIngredientFunctions } from "../data/ingestRegistry";
-import { findUvFilter } from "../data/uvRegistry";
-import {
-  getFamilyKnowledgeOverlayEntry,
-} from "./ingredientFamilyDossiers";
+import { IngredientDBEntry, IngredientCategory, SkinTypeFit } from '../data/ingredientsDatabase';
+import { initializeIngredientsCache } from './cosingResolver';
+import { normalizeIngredientFunctions } from '../data/ingestRegistry';
+import { findUvFilter } from '../data/uvRegistry';
+import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
 import {
   getIngredientFamilyCategory as getSignalFamilyCategory,
   getIngredientFamilyFunctions as getSignalFamilyFunctions,
   getIngredientFamilySkinFit as getSignalFamilySkinFit,
   getKnowledgeOverlayFamilyKey as getSignalKnowledgeOverlayFamilyKey,
-} from "./ingredientSignalFamilies";
+} from './ingredientSignalFamilies';
 
 const DEFAULT_SKIN_FIT: SkinTypeFit = { oily: 0, dry: 0, sensitive: 0, acne: 0 };
 
@@ -40,17 +38,22 @@ const FUNCTION_OVERRIDES: Record<string, string[]> = {
   'melaleuca alternifolia leaf extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
   'melaleuca alternifolia leaf oil': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
   'melaleuca alternifolia extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
-  'melaleuca alternifolia flower/leaf/stem extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
+  'melaleuca alternifolia flower/leaf/stem extract': [
+    'anti_acne',
+    'antimicrobial',
+    'soothing',
+    'antioxidant',
+  ],
   // Green tea extract is an antioxidant — NOT a UV filter
   'camellia sinensis leaf extract': ['antioxidant', 'soothing', 'astringent', 'barrier_repair'],
   // COSING raw export incorrectly marks cholesterol as a UV filter.
-  'cholesterol': ['barrier_repair', 'emollient', 'emulsifying'],
+  cholesterol: ['barrier_repair', 'emollient', 'emulsifying'],
   // Popular extracts and ferments misclassified in raw COSING
   'centella asiatica extract': ['soothing', 'barrier_repair', 'antioxidant'],
   'asiatic acid': ['soothing', 'barrier_repair', 'antioxidant'],
   'madecassic acid': ['soothing', 'barrier_repair', 'antioxidant'],
-  'asiaticoside': ['soothing', 'barrier_repair', 'antioxidant'],
-  'madecassoside': ['soothing', 'barrier_repair', 'antioxidant'],
+  asiaticoside: ['soothing', 'barrier_repair', 'antioxidant'],
+  madecassoside: ['soothing', 'barrier_repair', 'antioxidant'],
   'rosmarinus officinalis leaf extract': ['antioxidant', 'soothing', 'antimicrobial'],
   'aloe barbadensis leaf juice': ['soothing', 'hydration', 'barrier_repair'],
   'snail secretion filtrate': ['soothing', 'hydration', 'barrier_repair', 'anti_aging'],
@@ -68,12 +71,12 @@ const FUNCTION_OVERRIDES: Record<string, string[]> = {
   'acetyl tetrapeptide-5': ['anti_aging'],
   'acetyl hexapeptide-8': ['anti_aging'],
   'palmitoyl pentapeptide-4': ['anti_aging'],
-  'adenosine': ['anti_aging'],
+  adenosine: ['anti_aging'],
   'hydrolyzed sponge': ['anti_aging', 'exfoliation', 'cell_renewal'],
   'hydrolyzed elastin': ['anti_aging', 'hydration'],
-  'tocopherol': ['antioxidant'],
+  tocopherol: ['antioxidant'],
   // Squalane: COSING only lists 'emollient'+'conditioning', missing key skin functions
-  'squalane': ['moisturizing', 'barrier_repair', 'emollient'],
+  squalane: ['moisturizing', 'barrier_repair', 'emollient'],
 };
 
 /**
@@ -81,41 +84,76 @@ const FUNCTION_OVERRIDES: Record<string, string[]> = {
  * Tea tree extract is classified as "emollient" in COSING — it should be "botanical".
  * Camellia sinensis leaf extract is incorrectly tagged as "uv_filter" — it's a botanical antioxidant.
  */
-const CATEGORY_OVERRIDES: Record<string, import('../data/ingredientsDatabase').IngredientCategory> = {
-  'melaleuca alternifolia leaf extract': 'botanical',
-  'melaleuca alternifolia extract': 'botanical',
-  'melaleuca alternifolia flower/leaf/stem extract': 'botanical',
-  'camellia sinensis leaf extract': 'botanical',
-  'cholesterol': 'emollient',
-  'lactobacillus/camellia sinensis catechins/gelidium crinale/laminaria japonica/monostroma nitidum/resveratrol ferment fitrate': 'active',
-  'pseudozyma epicola/camellia sinensis seed oil/glucose/malt extract/soybean flour/yeast extract ferment filtrate': 'botanical',
-  'centella asiatica extract': 'botanical',
-  'asiatic acid': 'active',
-  'madecassic acid': 'active',
-  'asiaticoside': 'active',
-  'madecassoside': 'active',
-  'rosmarinus officinalis leaf extract': 'botanical',
-  'aloe barbadensis leaf juice': 'botanical',
-  'snail secretion filtrate': 'active',
-  'bifida ferment lysate': 'active',
-  'galactomyces ferment filtrate': 'active',
-  'palmitoyl grapevine shoot extract': 'botanical',
-  'microcrystalline cellulose': 'other',
-  // Peptides
-  'tripeptide-1': 'peptide',
-  'palmitoyl tripeptide-1': 'peptide',
-  'nonapeptide-1': 'peptide',
-  'hexapeptide-9': 'peptide',
-  'dipeptide-2': 'peptide',
-  'copper tripeptide-1': 'peptide',
-  'acetyl tetrapeptide-5': 'peptide',
-  'acetyl hexapeptide-8': 'peptide',
-  'palmitoyl pentapeptide-4': 'peptide',
-  'adenosine': 'active',
-  'hydrolyzed sponge': 'active',
-  'hydrolyzed elastin': 'active',
-  'tocopherol': 'antioxidant',
-};
+const CATEGORY_OVERRIDES: Record<string, import('../data/ingredientsDatabase').IngredientCategory> =
+  {
+    'melaleuca alternifolia leaf extract': 'botanical',
+    'melaleuca alternifolia extract': 'botanical',
+    'melaleuca alternifolia flower/leaf/stem extract': 'botanical',
+    'camellia sinensis leaf extract': 'botanical',
+    cholesterol: 'emollient',
+    'lactobacillus/camellia sinensis catechins/gelidium crinale/laminaria japonica/monostroma nitidum/resveratrol ferment fitrate':
+      'active',
+    'pseudozyma epicola/camellia sinensis seed oil/glucose/malt extract/soybean flour/yeast extract ferment filtrate':
+      'botanical',
+    'centella asiatica extract': 'botanical',
+    'asiatic acid': 'active',
+    'madecassic acid': 'active',
+    asiaticoside: 'active',
+    madecassoside: 'active',
+    'rosmarinus officinalis leaf extract': 'botanical',
+    'aloe barbadensis leaf juice': 'botanical',
+    'snail secretion filtrate': 'active',
+    'bifida ferment lysate': 'active',
+    'galactomyces ferment filtrate': 'active',
+    // v2 (Scoring Truth): загустители/гелеобразователи — служебная категория,
+    // их «рабочие дозы» не являются порогами эффективности для кожи.
+    carbomer: 'additive',
+    'xanthan gum': 'additive',
+    hydroxyethylcellulose: 'additive',
+    // Кофеин — функциональный актив (себорегуляция/стимуляция роста), не эмолент.
+    caffeine: 'active',
+    'palmitoyl grapevine shoot extract': 'botanical',
+    'microcrystalline cellulose': 'other',
+    // Peptides
+    'tripeptide-1': 'peptide',
+    'palmitoyl tripeptide-1': 'peptide',
+    'nonapeptide-1': 'peptide',
+    'hexapeptide-9': 'peptide',
+    'dipeptide-2': 'peptide',
+    'copper tripeptide-1': 'peptide',
+    'acetyl tetrapeptide-5': 'peptide',
+    'acetyl hexapeptide-8': 'peptide',
+    'palmitoyl pentapeptide-4': 'peptide',
+    adenosine: 'active',
+    'hydrolyzed sponge': 'active',
+    'hydrolyzed elastin': 'active',
+    tocopherol: 'antioxidant',
+    // Калибровка 14-4: COSING-категории, не совпадающие с фактической ролью.
+    // Bakuchiol — ретинол-подобный актив, а не консервант.
+    bakuchiol: 'active',
+    // Glycyrrhetinic acid — противовоспалительный актив из солодки, а не эмолент.
+    'glycyrrhetinic acid': 'active',
+    // Zinc gluconate — себорегулирующий актив в анти-акне формулах.
+    'zinc gluconate': 'active',
+    // Tromethamine — pH-буфер, а не отдушка.
+    tromethamine: 'additive',
+    // Dipropylene glycol — преимущественно растворитель (COSING даёт perfuming).
+    'dipropylene glycol': 'other',
+    // Мягкий неионогенный ПАВ мицеллярных вод (синтетическая запись журнала знаний).
+    'peg-6 caprylic/capric glycerides': 'surfactant',
+    // Минеральная вода — не актив, а растворитель/база (как Aqua).
+    'mineral water': 'other',
+    // Калибровка 14-5: трендовые активы 2020–2026 (синтетические записи журнала).
+    ectoin: 'soothing',
+    inulin: 'humectant',
+    'alpha-glucan oligosaccharide': 'humectant',
+    'sodium hyaluronate crosspolymer': 'humectant',
+    astaxanthin: 'antioxidant',
+    carnosine: 'antioxidant',
+    melatonin: 'antioxidant',
+    quercetin: 'antioxidant',
+    idebenone: 'antioxidant',
+  };
 
 // ── Knowledge overlay types (ingredient-knowledge.json) ──────────────────────
 
@@ -169,10 +207,7 @@ function resolveFunctions(nameLower: string, fallback: string[]): string[] {
   return sanitizeFunctions(nameLower, fallback);
 }
 
-function resolveCategory(
-  nameLower: string,
-  fallback: IngredientCategory,
-): IngredientCategory {
+function resolveCategory(nameLower: string, fallback: IngredientCategory): IngredientCategory {
   return CATEGORY_OVERRIDES[nameLower] ?? getSignalFamilyCategory(nameLower) ?? fallback;
 }
 
@@ -276,7 +311,10 @@ function inferCategory(name: string): IngredientCategory {
 }
 
 function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): IngredientDBEntry {
-  const prettyName = name.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  const prettyName = name
+    .split(' ')
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(' ');
   const nameLower = name.toLowerCase();
   return {
     name: prettyName,
@@ -286,8 +324,8 @@ function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): Ingredient
     pregnancySafe: k.pregnancySafe ?? null,
     comedogenic: k.comedogenic ?? null,
     functions: resolveFunctions(nameLower, []),
-    conflicts: k.conflicts?.map(c => c.with) ?? [],
-    synergies: k.synergies?.map(s => s.with) ?? [],
+    conflicts: k.conflicts?.map((c) => c.with) ?? [],
+    synergies: k.synergies?.map((s) => s.with) ?? [],
     skinTypeFit: resolveSkinFit(nameLower),
     uvFilterGeneration: null,
     minEffectivePct: k.workingConcentrations?.min ?? null,
@@ -307,27 +345,27 @@ function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): Ingredient
 
 // Hardcoded overrides for popular ingredients so skin-type fit is not always neutral.
 const SKIN_FIT_OVERRIDES: Record<string, SkinTypeFit> = {
-  'niacinamide': { oily: 1, dry: 1, sensitive: 1, acne: 1 },
+  niacinamide: { oily: 1, dry: 1, sensitive: 1, acne: 1 },
   'hyaluronic acid': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'sodium hyaluronate': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
-  'retinol': { oily: 1, dry: 1, sensitive: -1, acne: 1 },
-  'glycerin': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
-  'squalane': { oily: 1, dry: 1, sensitive: 1, acne: 1 },
+  retinol: { oily: 1, dry: 1, sensitive: -1, acne: 1 },
+  glycerin: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  squalane: { oily: 1, dry: 1, sensitive: 1, acne: 1 },
   'ceramide np': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'ceramide ap': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'ceramide eop': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
-  'panthenol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  panthenol: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'centella asiatica extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'asiatic acid': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'madecassic acid': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
-  'asiaticoside': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
-  'madecassoside': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  asiaticoside: { oily: 1, dry: 0, sensitive: 1, acne: 1 },
+  madecassoside: { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'salicylic acid': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
   'benzoyl peroxide': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
   'alcohol denat.': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
-  'alcohol': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
-  'fragrance': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
-  'parfum': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  alcohol: { oily: 1, dry: -1, sensitive: -1, acne: 1 },
+  fragrance: { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  parfum: { oily: 0, dry: 0, sensitive: -1, acne: 0 },
   'mineral oil': { oily: -1, dry: 1, sensitive: 1, acne: -1 },
   'coconut oil': { oily: -1, dry: 1, sensitive: 1, acne: -1 },
   'melaleuca alternifolia leaf oil': { oily: 1, dry: 0, sensitive: 0, acne: 1 },
@@ -339,30 +377,29 @@ const SKIN_FIT_OVERRIDES: Record<string, SkinTypeFit> = {
   'l-ascorbic acid': { oily: 1, dry: 0, sensitive: -1, acne: 1 },
   'glycolic acid': { oily: 1, dry: -1, sensitive: -1, acne: 1 },
   'lactic acid': { oily: 1, dry: 1, sensitive: -1, acne: 1 },
-  'allantoin': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
-  'bisabolol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  allantoin: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  bisabolol: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'zinc oxide': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'zinc pca': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
-  'urea': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
-  'collagen': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
-  'peptide': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  urea: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  collagen: { oily: 0, dry: 1, sensitive: 0, acne: 0 },
+  peptide: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'titanium dioxide': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
-  'avobenzone': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
-  'octinoxate': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
-  'bht': { oily: 0, dry: 0, sensitive: -1, acne: 0 },
-  'dimethicone': { oily: -1, dry: 1, sensitive: 0, acne: 0 },
+  avobenzone: { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  octinoxate: { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  bht: { oily: 0, dry: 0, sensitive: -1, acne: 0 },
+  dimethicone: { oily: -1, dry: 1, sensitive: 0, acne: 0 },
   'cetearyl alcohol': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
   'cetyl alcohol': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
   'stearyl alcohol': { oily: 0, dry: 1, sensitive: 0, acne: 0 },
-  'cholesterol': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
-  'phytosphingosine': { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  cholesterol: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
+  phytosphingosine: { oily: 0, dry: 1, sensitive: 1, acne: 0 },
   'camellia sinensis leaf extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'green tea extract': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
   'epigallocatechin gallate': { oily: 1, dry: 0, sensitive: 1, acne: 1 },
-  'adenosine': { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+  adenosine: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
   'dipotassium glycyrrhizate': { oily: 0, dry: 0, sensitive: 1, acne: 1 },
 };
-
 
 /** Compact entry as stored in cosing-compiled.json */
 interface CompactEntry {
@@ -383,11 +420,11 @@ interface CompactEntry {
 function sanitizeFunctions(nameLower: string, functions: string[]): string[] {
   const normalized = normalizeIngredientFunctions(functions);
 
-  if (!normalized.includes("uv_protection")) {
+  if (!normalized.includes('uv_protection')) {
     return normalized;
   }
 
-  return findUvFilter(nameLower) ? normalized : normalized.filter((fn) => fn !== "uv_protection");
+  return findUvFilter(nameLower) ? normalized : normalized.filter((fn) => fn !== 'uv_protection');
 }
 
 function decodeCompact(e: CompactEntry): IngredientDBEntry {
@@ -397,25 +434,29 @@ function decodeCompact(e: CompactEntry): IngredientDBEntry {
   return {
     name: e.n,
     aliases: e.a || [],
-    category: resolveCategory(nameLower, e.c as IngredientDBEntry["category"]),
-    rating: e.r as IngredientDBEntry["rating"],
+    category: resolveCategory(nameLower, e.c as IngredientDBEntry['category']),
+    rating: e.r as IngredientDBEntry['rating'],
     pregnancySafe: e.p ?? null,
     comedogenic: e.d ?? null,
     functions,
     conflicts: e.x || [],
     synergies: e.s || [],
     skinTypeFit: resolveSkinFit(e.n.toLowerCase()),
-    uvFilterGeneration: resolveCategory(nameLower, e.c as IngredientDBEntry["category"]) !== (e.c as IngredientDBEntry["category"]) ? null : (e.u ?? null),
+    uvFilterGeneration:
+      resolveCategory(nameLower, e.c as IngredientDBEntry['category']) !==
+      (e.c as IngredientDBEntry['category'])
+        ? null
+        : (e.u ?? null),
     minEffectivePct: null,
     maxSafePct: null,
-    typicalConcentration: e.t || "",
+    typicalConcentration: e.t || '',
     fungalAcneSafe: null,
     endocrineDisruptor: null,
     carcinogenFlag: null,
     allergenFlag: e.g ?? null,
-    description: "",
-    notes: "",
-    source: "cosing",
+    description: '',
+    notes: '',
+    source: 'cosing',
     tier: 2,
     verified: true,
   };
@@ -433,8 +474,8 @@ export async function loadCosingData(): Promise<void> {
 
   try {
     const [cosingMod, knowledgeMod] = await Promise.all([
-      import("../data/cosing-compiled.json"),
-      import("../data/ingredient-knowledge.json").catch(() => null),
+      import('../data/cosing-compiled.json'),
+      import('../data/ingredient-knowledge.json').catch(() => null),
     ]);
 
     const data = (cosingMod.default ?? cosingMod) as unknown as CompactEntry[];
@@ -442,22 +483,25 @@ export async function loadCosingData(): Promise<void> {
 
     // Enrich COSING entries with ingredient-knowledge.json overlay
     if (knowledgeMod) {
-      const overlay = (knowledgeMod.default ?? knowledgeMod) as Record<string, KnowledgeOverlayEntry>;
+      const overlay = (knowledgeMod.default ?? knowledgeMod) as Record<
+        string,
+        KnowledgeOverlayEntry
+      >;
       entries = applyKnowledgeOverlay(entries, overlay);
     }
 
     initializeIngredientsCache(entries);
     initialized = true;
     if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) {
-      const syntheticCount = entries.filter(e => e.source === 'knowledge').length;
+      const syntheticCount = entries.filter((e) => e.source === 'knowledge').length;
       console.log(
         `[COSING 2026] Loaded ${entries.length.toLocaleString()} ingredients` +
-        (syntheticCount ? ` (+${syntheticCount} from knowledge overlay)` : ''),
+          (syntheticCount ? ` (+${syntheticCount} from knowledge overlay)` : ''),
       );
     }
   } catch (err) {
     if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) {
-      console.error("[COSING] Failed to load ingredient database:", err);
+      console.error('[COSING] Failed to load ingredient database:', err);
     }
   }
 }

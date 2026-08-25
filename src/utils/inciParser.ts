@@ -43,7 +43,6 @@ export function parseDeclaredConcentration(declared: string): number | null {
   return null;
 }
 
-
 /**
  * Normalise a single raw INCI token:
  * - Strip trailing dots ("Alcohol Denat." → "Alcohol Denat")
@@ -83,7 +82,7 @@ export function extractInciList(rawOcrText: string): string[] {
   }
 
   // 2. Use smart split
-  const parts = splitInci(text.replace(/\r\n/g, "\n").replace(/\.{3,}/g, ","));
+  const parts = splitInci(text.replace(/\r\n/g, '\n').replace(/\.{3,}/g, ','));
 
   // 3. Clean each fragment
   const cleaned: string[] = [];
@@ -91,7 +90,7 @@ export function extractInciList(rawOcrText: string): string[] {
     let s = parts[i].trim();
 
     // Remove leading bullets / numbers
-    s = s.replace(/^[-•·\d.\s)]+/, "").trim();
+    s = s.replace(/^[-•·\d.\s)]+/, '').trim();
 
     // Handle orphaned numbers like "1" followed by "2-Hexanediol" -> "1,2-Hexanediol"
     if (/^\d+$/.test(s) && i < parts.length - 1) {
@@ -126,10 +125,10 @@ export const MAX_INCI_LENGTH = 10_000;
 export function stripInciHeader(raw: string): string {
   return raw
     .trim()
-    .replace(/^\s*(ingredients|inci|composition|formula|состав|ingredientes)\s*[:\-]?\s*/i, "");
+    .replace(/^\s*(ingredients|inci|composition|formula|состав|ingredientes)\s*[:\-]?\s*/i, '');
 }
 
-import { normalizeIngredientName } from "../data/ingestRegistry";
+import { normalizeIngredientName } from '../data/ingestRegistry';
 
 /**
  * Smart split: commas between digits (e.g. "770,000ppm") are preserved as
@@ -140,16 +139,19 @@ export function splitInci(text: string): string[] {
   const result: string[] = [];
   let current = '';
   let parenDepth = 0;
-  
+
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
-    
+
     if (char === '(') parenDepth++;
     else if (char === ')') parenDepth--;
-    
+
     // Split on semicolon, newline, or comma (if not inside parens or between digits)
-    const isDelimiter = (char === ';' || char === '\n' || (char === ',' && parenDepth === 0 && !isDigitCommaDigit(text, i)));
-    
+    const isDelimiter =
+      char === ';' ||
+      char === '\n' ||
+      (char === ',' && parenDepth === 0 && !isDigitCommaDigit(text, i));
+
     if (isDelimiter) {
       if (current.trim().length > 0) result.push(current.trim());
       current = '';
@@ -157,7 +159,7 @@ export function splitInci(text: string): string[] {
       current += char;
     }
   }
-  
+
   if (current.trim().length > 0) result.push(current.trim());
   return result;
 }

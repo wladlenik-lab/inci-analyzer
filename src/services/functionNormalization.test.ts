@@ -21,7 +21,12 @@ describe('functionNormalization', () => {
 
   it('normalizes and deduplicates function lists', () => {
     expect(
-      normalizeIngredientFunctions(['anti-aging', 'anti_aging', 'Barrier Repair', 'barrier_repair'])
+      normalizeIngredientFunctions([
+        'anti-aging',
+        'anti_aging',
+        'Barrier Repair',
+        'barrier_repair',
+      ]),
     ).toEqual(['anti_aging', 'barrier_repair']);
   });
 

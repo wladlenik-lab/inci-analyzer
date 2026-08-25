@@ -57,7 +57,7 @@ npm install
 
 1. Create a project at [supabase.com](https://supabase.com)
 2. Copy `URL` and `anon key` from Settings → API
-3. Apply migration from `supabase/migrations/001_initial_schema.sql`
+3. Apply migration from `supabase/migrations/001_consolidated_schema.sql`
 
 ### 3. Environment Variables
 
@@ -194,7 +194,7 @@ scripts/
 
 supabase/
   migrations/
-    001_initial_schema.sql       # Full schema: profiles, history, cosmetic bag, ratings
+    001_consolidated_schema.sql    # Single authoritative schema: profiles, shared_analysis, payments
   functions/
     delete-user/index.ts         # Account deletion edge function
     telegram-webhook/index.ts    # Telegram Stars payment webhook

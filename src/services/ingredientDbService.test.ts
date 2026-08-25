@@ -104,7 +104,9 @@ describe('resolveIngredientsByNames', () => {
 });
 
 describe('resolveIngredientsByNamesSync', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('calls cosingResolveSync and returns map', () => {
     const map = new Map([['water', mockWater]]);
@@ -117,7 +119,9 @@ describe('resolveIngredientsByNamesSync', () => {
 });
 
 describe('searchIngredientFuzzy', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('returns empty array for short query', async () => {
     // The service delegates to cosingResolver which handles short queries
@@ -142,7 +146,9 @@ describe('searchIngredientFuzzy', () => {
 });
 
 describe('findIngredientByName', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('returns exact match when available', async () => {
     (cosingFindByName as any).mockResolvedValue(mockWater);
@@ -166,7 +172,9 @@ describe('findIngredientByName', () => {
 });
 
 describe('bulkInsertIngredients', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('returns deprecated message (no longer inserts to Supabase)', async () => {
     const result = await bulkInsertIngredients([

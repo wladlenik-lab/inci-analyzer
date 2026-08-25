@@ -1,7 +1,14 @@
-import { ActiveOverlap, AnalysisResult, CosmeticBagItem, ProductAction, RoutineConflict, RoutineSynergy } from "../types";
-import { normalizeIngredientName } from "../data/ingestRegistry";
-import { getIngredientsCache } from "./cosingResolver";
-import { scoreActiveEvidence } from "./scoring/activeEvidenceScoring";
+import {
+  ActiveOverlap,
+  AnalysisResult,
+  CosmeticBagItem,
+  ProductAction,
+  RoutineConflict,
+  RoutineSynergy,
+} from '../types';
+import { normalizeIngredientName } from '../data/ingestRegistry';
+import { getIngredientsCache } from './cosingResolver';
+import { scoreActiveEvidence } from './scoring/activeEvidenceScoring';
 
 export interface GoalVerdict {
   goal: string;
@@ -21,11 +28,11 @@ export interface GoalVerdict {
 export interface ComparisonResult {
   // Overlap & Duplication
   duplicateActives: ActiveOverlap[];
-  
+
   // Layering Compatibility
   layeringConflicts: RoutineConflict[];
   layeringSynergies: RoutineSynergy[];
-  
+
   // Direct side-by-side metric comparison
   sideBySide: {
     comedogenic: {
@@ -60,7 +67,7 @@ export interface ComparisonResult {
       winner: 'A' | 'B' | 'Tie';
     };
   };
-  
+
   // Functional comparison based on productProfile.actions
   functionalComparison: {
     axis: string;
@@ -97,7 +104,7 @@ export interface ComparisonResult {
     strengthB: number;
     reason: string;
   }[];
-  
+
   // Recommendation logic
   recommendation: {
     winner: 'A' | 'B' | 'Tie';
@@ -107,7 +114,7 @@ export interface ComparisonResult {
     consA: string[];
     consB: string[];
   };
-  
+
   // Goal-based verdicts: rich per-goal recommendations (24+ goals)
   goalVerdicts: GoalVerdict[];
 
@@ -121,13 +128,18 @@ export interface ComparisonResult {
 const cleanName = normalizeIngredientName;
 
 const ACTIVE_KEYWORDS = [
-  { class: 'retinoid', pattern: /retinol|tretinoin|adapalene|retinal|retinyl|retinoic acid|hydroxypinacolone retinoate|granactive|hpr/i, name: 'Ретиноиды' },
+  {
+    class: 'retinoid',
+    pattern:
+      /retinol|tretinoin|adapalene|retinal|retinyl|retinoic acid|hydroxypinacolone retinoate|granactive|hpr/i,
+    name: 'Ретиноиды',
+  },
   { class: 'acid_aha', pattern: /glycolic|lactic|mandelic|malic acid/i, name: 'AHA кислоты' },
   { class: 'acid_bha', pattern: /salicylic|betaine salicylate/i, name: 'BHA кислоты' },
   { class: 'vitamin_c', pattern: /ascorbic|ascorbyl|vitamin c/i, name: 'Витамин С' },
   { class: 'niacinamide', pattern: /niacinamide/i, name: 'Ниацинамид' },
   { class: 'peptide', pattern: /peptide|copper/i, name: 'Пептиды' },
-  { class: 'benzoyl_peroxide', pattern: /benzoyl peroxide/i, name: 'Бензоил пероксид' }
+  { class: 'benzoyl_peroxide', pattern: /benzoyl peroxide/i, name: 'Бензоил пероксид' },
 ];
 
 const ACTION_LABELS: Record<string, string> = {
@@ -187,20 +199,76 @@ const ACTION_LABELS_EN: Record<string, string> = {
 
 /** Goal patterns detected from ingredient names (beyond action axes). */
 const GOAL_PATTERNS: { goal: string; pattern: RegExp; contributors: string[] }[] = [
-  { goal: 'deep_hydration', pattern: /hyaluron|sodium hyaluronate|hydrolyzed hyaluronic|trehalose|betaine/i, contributors: ['Hyaluronic Acid', 'Trehalose'] },
-  { goal: 'pore_minimizing', pattern: /salicylic|niacinamide|zinc pca|witch hazel/i, contributors: ['Salicylic Acid', 'Niacinamide'] },
-  { goal: 'firming', pattern: /peptide|copper|collagen|elastin|adeno/i, contributors: ['Peptides', 'Collagen'] },
-  { goal: 'anti_inflammation', pattern: /centella|madecassoside|asiaticoside|allantoin|bisabolol|licorice/i, contributors: ['Centella', 'Allantoin'] },
-  { goal: 'wound_healing', pattern: /panthenol|allantoin|centella|madecassoside|zinc oxide/i, contributors: ['Panthenol', 'Centella'] },
-  { goal: 'oil_control', pattern: /zinc pca|niacinamide|salicylic|sulfur|kaolin|charcoal/i, contributors: ['Zinc PCA', 'Niacinamide'] },
-  { goal: 'sensitivity_relief', pattern: /centella|allantoin|bisabolol|oat|colloidal|panthenol|madecassoside/i, contributors: ['Centella', 'Bisabolol'] },
-  { goal: 'redness_reduction', pattern: /azelaic|niacinamide|centella|licorice|green tea|tranexamic/i, contributors: ['Azelaic Acid', 'Niacinamide'] },
-  { goal: 'texture_smoothing', pattern: /glycolic|lactic|salicylic|retinol|retinal|urea|papain/i, contributors: ['AHA/BHA', 'Retinol'] },
-  { goal: 'hyperpigmentation', pattern: /arbutin|tranexamic|kojic|azelaic|vitamin c|ascorbic|niacinamide|alpha.arbutin/i, contributors: ['Arbutin', 'Vitamin C'] },
-  { goal: 'dark_circles', pattern: /caffeine|vitamin k|retinol|peptide|niacinamide/i, contributors: ['Caffeine', 'Vitamin K'] },
-  { goal: 'puffiness', pattern: /caffeine|green tea|horse chestnut|escin|dextran/i, contributors: ['Caffeine', 'Green Tea'] },
-  { goal: 'scalp_health', pattern: /salicylic|zinc pyrithione|ketoconazole|piroctone|tea tree|menthol|climbazole/i, contributors: ['Zinc Pyrithione', 'Tea Tree'] },
-  { goal: 'moisturizing', pattern: /squalane|shea|jojoba|ceramide|fatty acid|triglyceride|cocoa butter/i, contributors: ['Squalane', 'Ceramides'] },
+  {
+    goal: 'deep_hydration',
+    pattern: /hyaluron|sodium hyaluronate|hydrolyzed hyaluronic|trehalose|betaine/i,
+    contributors: ['Hyaluronic Acid', 'Trehalose'],
+  },
+  {
+    goal: 'pore_minimizing',
+    pattern: /salicylic|niacinamide|zinc pca|witch hazel/i,
+    contributors: ['Salicylic Acid', 'Niacinamide'],
+  },
+  {
+    goal: 'firming',
+    pattern: /peptide|copper|collagen|elastin|adeno/i,
+    contributors: ['Peptides', 'Collagen'],
+  },
+  {
+    goal: 'anti_inflammation',
+    pattern: /centella|madecassoside|asiaticoside|allantoin|bisabolol|licorice/i,
+    contributors: ['Centella', 'Allantoin'],
+  },
+  {
+    goal: 'wound_healing',
+    pattern: /panthenol|allantoin|centella|madecassoside|zinc oxide/i,
+    contributors: ['Panthenol', 'Centella'],
+  },
+  {
+    goal: 'oil_control',
+    pattern: /zinc pca|niacinamide|salicylic|sulfur|kaolin|charcoal/i,
+    contributors: ['Zinc PCA', 'Niacinamide'],
+  },
+  {
+    goal: 'sensitivity_relief',
+    pattern: /centella|allantoin|bisabolol|oat|colloidal|panthenol|madecassoside/i,
+    contributors: ['Centella', 'Bisabolol'],
+  },
+  {
+    goal: 'redness_reduction',
+    pattern: /azelaic|niacinamide|centella|licorice|green tea|tranexamic/i,
+    contributors: ['Azelaic Acid', 'Niacinamide'],
+  },
+  {
+    goal: 'texture_smoothing',
+    pattern: /glycolic|lactic|salicylic|retinol|retinal|urea|papain/i,
+    contributors: ['AHA/BHA', 'Retinol'],
+  },
+  {
+    goal: 'hyperpigmentation',
+    pattern: /arbutin|tranexamic|kojic|azelaic|vitamin c|ascorbic|niacinamide|alpha.arbutin/i,
+    contributors: ['Arbutin', 'Vitamin C'],
+  },
+  {
+    goal: 'dark_circles',
+    pattern: /caffeine|vitamin k|retinol|peptide|niacinamide/i,
+    contributors: ['Caffeine', 'Vitamin K'],
+  },
+  {
+    goal: 'puffiness',
+    pattern: /caffeine|green tea|horse chestnut|escin|dextran/i,
+    contributors: ['Caffeine', 'Green Tea'],
+  },
+  {
+    goal: 'scalp_health',
+    pattern: /salicylic|zinc pyrithione|ketoconazole|piroctone|tea tree|menthol|climbazole/i,
+    contributors: ['Zinc Pyrithione', 'Tea Tree'],
+  },
+  {
+    goal: 'moisturizing',
+    pattern: /squalane|shea|jojoba|ceramide|fatty acid|triglyceride|cocoa butter/i,
+    contributors: ['Squalane', 'Ceramides'],
+  },
 ];
 
 type ActiveSignal = {
@@ -220,7 +288,12 @@ function buildActiveSignals(analysis: AnalysisResult): ActiveSignal[] {
   const evidence = analysis.concentrationAnalysis?.keyActives || [];
 
   return evidence
-    .filter((item) => item.source === 'declared_by_brand' || item.minEffectivePct != null || item.verdict !== 'insufficient_data')
+    .filter(
+      (item) =>
+        item.source === 'declared_by_brand' ||
+        item.minEffectivePct != null ||
+        item.verdict !== 'insufficient_data',
+    )
     .map((item) => {
       const dbEntry = db.get(cleanName(item.name));
       const scored = scoreActiveEvidence(item, dbEntry);
@@ -267,12 +340,12 @@ function buildActiveOverlap(
     }
   }
 
-  const namesA = productA.ingredients.map(i => i.name.toLowerCase());
-  const namesB = productB.ingredients.map(i => i.name.toLowerCase());
+  const namesA = productA.ingredients.map((i) => i.name.toLowerCase());
+  const namesB = productB.ingredients.map((i) => i.name.toLowerCase());
 
-  ACTIVE_KEYWORDS.forEach(kw => {
-    const inA = namesA.some(n => kw.pattern.test(n));
-    const inB = namesB.some(n => kw.pattern.test(n));
+  ACTIVE_KEYWORDS.forEach((kw) => {
+    const inA = namesA.some((n) => kw.pattern.test(n));
+    const inB = namesB.some((n) => kw.pattern.test(n));
     if (inA && inB && !seen.has(kw.class)) {
       seen.add(kw.class);
       duplicateActives.push({
@@ -340,30 +413,32 @@ function buildCrossProductInteractions(
       layeringSynergies.push({
         products: [productA.name, productB.name],
         benefit: `${dbEntry.name} + ${synergy}`,
-        mechanism: 'В базе есть указание, что эти компоненты усиливают общий эффект при грамотном наслаивании.',
+        mechanism:
+          'В базе есть указание, что эти компоненты усиливают общий эффект при грамотном наслаивании.',
       });
     }
   }
 
   const namesALegacy = Array.from(namesA);
   const namesBLegacy = Array.from(namesB);
-  const hasRetinolA = namesALegacy.some(n => /retinol|tretinoin|adapalene|retinal/.test(n));
-  const hasRetinolB = namesBLegacy.some(n => /retinol|tretinoin|adapalene|retinal/.test(n));
-  const hasAcidA = namesALegacy.some(n => /glycolic|salicylic|lactic|mandelic|aha|bha/.test(n));
-  const hasAcidB = namesBLegacy.some(n => /glycolic|salicylic|lactic|mandelic|aha|bha/.test(n));
-  const hasVitCA = namesALegacy.some(n => /ascorbic/.test(n));
-  const hasVitCB = namesBLegacy.some(n => /ascorbic/.test(n));
-  const hasPeptideA = namesALegacy.some(n => /copper|peptide/.test(n));
-  const hasPeptideB = namesBLegacy.some(n => /copper|peptide/.test(n));
-  const hasCeramideA = namesALegacy.some(n => /ceramide/.test(n));
-  const hasCeramideB = namesBLegacy.some(n => /ceramide/.test(n));
+  const hasRetinolA = namesALegacy.some((n) => /retinol|tretinoin|adapalene|retinal/.test(n));
+  const hasRetinolB = namesBLegacy.some((n) => /retinol|tretinoin|adapalene|retinal/.test(n));
+  const hasAcidA = namesALegacy.some((n) => /glycolic|salicylic|lactic|mandelic|aha|bha/.test(n));
+  const hasAcidB = namesBLegacy.some((n) => /glycolic|salicylic|lactic|mandelic|aha|bha/.test(n));
+  const hasVitCA = namesALegacy.some((n) => /ascorbic/.test(n));
+  const hasVitCB = namesBLegacy.some((n) => /ascorbic/.test(n));
+  const hasPeptideA = namesALegacy.some((n) => /copper|peptide/.test(n));
+  const hasPeptideB = namesBLegacy.some((n) => /copper|peptide/.test(n));
+  const hasCeramideA = namesALegacy.some((n) => /ceramide/.test(n));
+  const hasCeramideB = namesBLegacy.some((n) => /ceramide/.test(n));
 
   if ((hasRetinolA && hasAcidB) || (hasRetinolB && hasAcidA)) {
     layeringConflicts.push({
       severity: 'warning',
       products: [productA.name, productB.name],
       reason: 'Ретиноид + кислоты',
-      recommendation: 'Одновременное наслаивание ретиноида и кислот повышает риск раздражения. Разнесите по разным дням или рутинам.',
+      recommendation:
+        'Одновременное наслаивание ретиноида и кислот повышает риск раздражения. Разнесите по разным дням или рутинам.',
     });
   }
 
@@ -372,7 +447,8 @@ function buildCrossProductInteractions(
       severity: 'info',
       products: [productA.name, productB.name],
       reason: 'Кислый витамин C + пептиды',
-      recommendation: 'Кислая форма витамина C может конфликтовать с частью пептидов, особенно медных. Лучше разнести использование.',
+      recommendation:
+        'Кислая форма витамина C может конфликтовать с частью пептидов, особенно медных. Лучше разнести использование.',
     });
   }
 
@@ -380,7 +456,8 @@ function buildCrossProductInteractions(
     layeringSynergies.push({
       products: [productA.name, productB.name],
       benefit: 'Ретиноид + восстановление барьера',
-      mechanism: 'Церамиды помогают компенсировать нагрузку на барьер, которую может давать ретиноидный уход.',
+      mechanism:
+        'Церамиды помогают компенсировать нагрузку на барьер, которую может давать ретиноидный уход.',
     });
   }
 
@@ -390,7 +467,11 @@ function buildCrossProductInteractions(
   };
 }
 
-function getActiveSupportScore(signals: ActiveSignal[]): { score: number; label: string; topActives: string[] } {
+function getActiveSupportScore(signals: ActiveSignal[]): {
+  score: number;
+  label: string;
+  topActives: string[];
+} {
   const topSignals = signals.slice(0, 4);
   const maxPossible = 4 * 32;
   const raw = topSignals.reduce((sum, item) => sum + item.score, 0);
@@ -450,8 +531,8 @@ function buildGoalVerdicts(
   const verdicts: GoalVerdict[] = [];
   const actionsA = buildActionMap(analysisA);
   const actionsB = buildActionMap(analysisB);
-  const namesA = analysisA.ingredients.map(i => i.name.toLowerCase());
-  const namesB = analysisB.ingredients.map(i => i.name.toLowerCase());
+  const namesA = analysisA.ingredients.map((i) => i.name.toLowerCase());
+  const namesB = analysisB.ingredients.map((i) => i.name.toLowerCase());
 
   // 1. Action-based goals (from productProfile.actions)
   const allActionAxes = new Set([...actionsA.keys(), ...actionsB.keys()]);
@@ -469,12 +550,40 @@ function buildGoalVerdicts(
     const contribsA = actionA?.contributors || [];
     const contribsB = actionB?.contributors || [];
 
-    const verdictRu = buildVerdictText(winner, nameA, nameB, labelRu, contribsA, contribsB, strengthA, strengthB, 'ru');
-    const verdictEn = buildVerdictText(winner, nameA, nameB, labelEn, contribsA, contribsB, strengthA, strengthB, 'en');
+    const verdictRu = buildVerdictText(
+      winner,
+      nameA,
+      nameB,
+      labelRu,
+      contribsA,
+      contribsB,
+      strengthA,
+      strengthB,
+      'ru',
+    );
+    const verdictEn = buildVerdictText(
+      winner,
+      nameA,
+      nameB,
+      labelEn,
+      contribsA,
+      contribsB,
+      strengthA,
+      strengthB,
+      'en',
+    );
 
     verdicts.push({
-      goal: axis, labelRu, labelEn, winner, strengthA, strengthB,
-      verdictRu, verdictEn, contributorsA: contribsA, contributorsB: contribsB,
+      goal: axis,
+      labelRu,
+      labelEn,
+      winner,
+      strengthA,
+      strengthB,
+      verdictRu,
+      verdictEn,
+      contributorsA: contribsA,
+      contributorsB: contribsB,
     });
   }
 
@@ -483,8 +592,8 @@ function buildGoalVerdicts(
     // Skip if already covered by action axes
     if (allActionAxes.has(gp.goal)) continue;
 
-    const matchedA = namesA.filter(n => gp.pattern.test(n));
-    const matchedB = namesB.filter(n => gp.pattern.test(n));
+    const matchedA = namesA.filter((n) => gp.pattern.test(n));
+    const matchedB = namesB.filter((n) => gp.pattern.test(n));
     const strengthA = matchedA.length > 0 ? Math.min(3, matchedA.length) : 0;
     const strengthB = matchedB.length > 0 ? Math.min(3, matchedB.length) : 0;
     if (strengthA === 0 && strengthB === 0) continue;
@@ -495,21 +604,49 @@ function buildGoalVerdicts(
     const labelEn = ACTION_LABELS_EN[gp.goal] || gp.goal;
 
     // Find actual matched ingredient names for contributors
-    const contribsA = matchedA.map(n => {
-      const ing = analysisA.ingredients.find(i => i.name.toLowerCase() === n);
+    const contribsA = matchedA.map((n) => {
+      const ing = analysisA.ingredients.find((i) => i.name.toLowerCase() === n);
       return ing?.name || n;
     });
-    const contribsB = matchedB.map(n => {
-      const ing = analysisB.ingredients.find(i => i.name.toLowerCase() === n);
+    const contribsB = matchedB.map((n) => {
+      const ing = analysisB.ingredients.find((i) => i.name.toLowerCase() === n);
       return ing?.name || n;
     });
 
-    const verdictRu = buildVerdictText(winner, nameA, nameB, labelRu, contribsA, contribsB, strengthA, strengthB, 'ru');
-    const verdictEn = buildVerdictText(winner, nameA, nameB, labelEn, contribsA, contribsB, strengthA, strengthB, 'en');
+    const verdictRu = buildVerdictText(
+      winner,
+      nameA,
+      nameB,
+      labelRu,
+      contribsA,
+      contribsB,
+      strengthA,
+      strengthB,
+      'ru',
+    );
+    const verdictEn = buildVerdictText(
+      winner,
+      nameA,
+      nameB,
+      labelEn,
+      contribsA,
+      contribsB,
+      strengthA,
+      strengthB,
+      'en',
+    );
 
     verdicts.push({
-      goal: gp.goal, labelRu, labelEn, winner, strengthA, strengthB,
-      verdictRu, verdictEn, contributorsA: contribsA, contributorsB: contribsB,
+      goal: gp.goal,
+      labelRu,
+      labelEn,
+      winner,
+      strengthA,
+      strengthB,
+      verdictRu,
+      verdictEn,
+      contributorsA: contribsA,
+      contributorsB: contribsB,
     });
   }
 
@@ -530,10 +667,13 @@ function buildGoalVerdicts(
 /** Generate a rich verdict sentence for a single goal. */
 function buildVerdictText(
   winner: 'A' | 'B' | 'Tie',
-  nameA: string, nameB: string,
+  nameA: string,
+  nameB: string,
   label: string,
-  contribsA: string[], contribsB: string[],
-  strengthA: number, strengthB: number,
+  contribsA: string[],
+  contribsB: string[],
+  strengthA: number,
+  strengthB: number,
   lang: 'ru' | 'en',
 ): string {
   if (winner === 'Tie') {
@@ -549,21 +689,23 @@ function buildVerdictText(
   const winnerStrength = winner === 'A' ? strengthA : strengthB;
   const loserStrength = winner === 'A' ? strengthB : strengthA;
 
-  const contribText = winnerContribs.length > 0
-    ? (lang === 'ru'
-      ? ` за счёт ${winnerContribs.slice(0, 2).join(', ')}`
-      : ` thanks to ${winnerContribs.slice(0, 2).join(', ')}`)
-    : '';
-
-  const loserContribText = loserContribs.length > 0 && loserStrength > 0
-    ? (lang === 'ru'
-      ? `, тогда как ${loserName} опирается на ${loserContribs.slice(0, 2).join(', ')}`
-      : `, while ${loserName} relies on ${loserContribs.slice(0, 2).join(', ')}`)
-    : loserStrength === 0
-      ? (lang === 'ru'
-        ? `, тогда как ${loserName} не имеет выраженных активов для этой задачи`
-        : `, while ${loserName} lacks significant actives for this goal`)
+  const contribText =
+    winnerContribs.length > 0
+      ? lang === 'ru'
+        ? ` за счёт ${winnerContribs.slice(0, 2).join(', ')}`
+        : ` thanks to ${winnerContribs.slice(0, 2).join(', ')}`
       : '';
+
+  const loserContribText =
+    loserContribs.length > 0 && loserStrength > 0
+      ? lang === 'ru'
+        ? `, тогда как ${loserName} опирается на ${loserContribs.slice(0, 2).join(', ')}`
+        : `, while ${loserName} relies on ${loserContribs.slice(0, 2).join(', ')}`
+      : loserStrength === 0
+        ? lang === 'ru'
+          ? `, тогда как ${loserName} не имеет выраженных активов для этой задачи`
+          : `, while ${loserName} lacks significant actives for this goal`
+        : '';
 
   if (lang === 'ru') {
     if (winnerStrength >= 3) {
@@ -595,16 +737,22 @@ export function compareTwoProducts(
   productA: CosmeticBagItem,
   analysisA: AnalysisResult,
   productB: CosmeticBagItem,
-  analysisB: AnalysisResult
+  analysisB: AnalysisResult,
 ): ComparisonResult {
   const signalsA = buildActiveSignals(analysisA);
   const signalsB = buildActiveSignals(analysisB);
   const duplicateActives = buildActiveOverlap(productA, productB, signalsA, signalsB);
-  const { layeringConflicts, layeringSynergies } = buildCrossProductInteractions(productA, productB, signalsA, signalsB);
+  const { layeringConflicts, layeringSynergies } = buildCrossProductInteractions(
+    productA,
+    productB,
+    signalsA,
+    signalsB,
+  );
 
   // 3. Side-by-side comparison
-  const getSafetyScore = (analysis: AnalysisResult) => analysis.scales?.find(s => s.id === 'safety')?.score ?? 0;
-  
+  const getSafetyScore = (analysis: AnalysisResult) =>
+    analysis.scales?.find((s) => s.id === 'safety')?.score ?? 0;
+
   // Calculate average skin fit score from all valid skin types
   const getAvgSkinFit = (analysis: AnalysisResult) => {
     if (!analysis.skinTypeFit) return 0;
@@ -612,8 +760,8 @@ export function compareTwoProducts(
       analysis.skinTypeFit.oily?.score,
       analysis.skinTypeFit.dry?.score,
       analysis.skinTypeFit.sensitive?.score,
-      analysis.skinTypeFit.acne?.score
-    ].filter(s => s !== undefined && s !== null) as number[];
+      analysis.skinTypeFit.acne?.score,
+    ].filter((s) => s !== undefined && s !== null) as number[];
     if (scores.length === 0) return 0;
     return scores.reduce((a, b) => a + b, 0) / scores.length;
   };
@@ -621,7 +769,7 @@ export function compareTwoProducts(
   const getComedogenicScore = (analysis: AnalysisResult) => {
     // 0 is best, 5 is worst. We invert it for "higher is better" comparison (100 = best)
     const index = analysis.comedogenicAnalysis?.productIndex ?? analysis.comedogenicIndex ?? 0;
-    return Math.max(0, 100 - (index * 20));
+    return Math.max(0, 100 - index * 20);
   };
 
   const aSkinFit = getAvgSkinFit(analysisA);
@@ -636,74 +784,92 @@ export function compareTwoProducts(
       a: {
         score: aComedogenic,
         level: analysisA.comedogenicAnalysis?.riskLevel ?? analysisA.comedogenicRisk ?? 'unknown',
-        label: `${Math.round(aComedogenic)}/100`
+        label: `${Math.round(aComedogenic)}/100`,
       },
       b: {
         score: bComedogenic,
         level: analysisB.comedogenicAnalysis?.riskLevel ?? analysisB.comedogenicRisk ?? 'unknown',
-        label: `${Math.round(bComedogenic)}/100`
+        label: `${Math.round(bComedogenic)}/100`,
       },
-      winner: 'Tie' as 'A' | 'B' | 'Tie'
+      winner: 'Tie' as 'A' | 'B' | 'Tie',
     },
     skinTypeFit: {
       a: {
         score: aSkinFit,
-        label: `${Math.round((aSkinFit + 1) * 50)}/100` // Map -1..1 to 0..100
+        label: `${Math.round((aSkinFit + 1) * 50)}/100`, // Map -1..1 to 0..100
       },
       b: {
         score: bSkinFit,
-        label: `${Math.round((bSkinFit + 1) * 50)}/100`
+        label: `${Math.round((bSkinFit + 1) * 50)}/100`,
       },
-      winner: 'Tie' as 'A' | 'B' | 'Tie'
+      winner: 'Tie' as 'A' | 'B' | 'Tie',
     },
     safety: {
       a: {
         score: getSafetyScore(analysisA),
         endocrineRisk: analysisA.endocrine?.hasDisruptors ?? false,
-        fungalAcneRisk: !(analysisA.fungalAcne?.isSafe ?? true)
+        fungalAcneRisk: !(analysisA.fungalAcne?.isSafe ?? true),
       },
       b: {
         score: getSafetyScore(analysisB),
         endocrineRisk: analysisB.endocrine?.hasDisruptors ?? false,
-        fungalAcneRisk: !(analysisB.fungalAcne?.isSafe ?? true)
+        fungalAcneRisk: !(analysisB.fungalAcne?.isSafe ?? true),
       },
-      winner: 'Tie' as 'A' | 'B' | 'Tie'
+      winner: 'Tie' as 'A' | 'B' | 'Tie',
     },
     overallScore: {
       a: analysisA.overallScore,
       b: analysisB.overallScore,
-      winner: 'Tie' as 'A' | 'B' | 'Tie'
+      winner: 'Tie' as 'A' | 'B' | 'Tie',
     },
     activeSupport: {
       a: activeSupportA,
       b: activeSupportB,
-      winner: 'Tie' as 'A' | 'B' | 'Tie'
-    }
+      winner: 'Tie' as 'A' | 'B' | 'Tie',
+    },
   };
 
   // Determine winners (higher is better for scores)
-  if (sideBySide.comedogenic.a.score > sideBySide.comedogenic.b.score) sideBySide.comedogenic.winner = 'A';
-  else if (sideBySide.comedogenic.b.score > sideBySide.comedogenic.a.score) sideBySide.comedogenic.winner = 'B';
-  
-  if (sideBySide.skinTypeFit.a.score > sideBySide.skinTypeFit.b.score) sideBySide.skinTypeFit.winner = 'A';
-  else if (sideBySide.skinTypeFit.b.score > sideBySide.skinTypeFit.a.score) sideBySide.skinTypeFit.winner = 'B';
+  if (sideBySide.comedogenic.a.score > sideBySide.comedogenic.b.score)
+    sideBySide.comedogenic.winner = 'A';
+  else if (sideBySide.comedogenic.b.score > sideBySide.comedogenic.a.score)
+    sideBySide.comedogenic.winner = 'B';
+
+  if (sideBySide.skinTypeFit.a.score > sideBySide.skinTypeFit.b.score)
+    sideBySide.skinTypeFit.winner = 'A';
+  else if (sideBySide.skinTypeFit.b.score > sideBySide.skinTypeFit.a.score)
+    sideBySide.skinTypeFit.winner = 'B';
 
   if (sideBySide.overallScore.a > sideBySide.overallScore.b) sideBySide.overallScore.winner = 'A';
-  else if (sideBySide.overallScore.b > sideBySide.overallScore.a) sideBySide.overallScore.winner = 'B';
+  else if (sideBySide.overallScore.b > sideBySide.overallScore.a)
+    sideBySide.overallScore.winner = 'B';
 
-  if (sideBySide.activeSupport.a.score > sideBySide.activeSupport.b.score) sideBySide.activeSupport.winner = 'A';
-  else if (sideBySide.activeSupport.b.score > sideBySide.activeSupport.a.score) sideBySide.activeSupport.winner = 'B';
+  if (sideBySide.activeSupport.a.score > sideBySide.activeSupport.b.score)
+    sideBySide.activeSupport.winner = 'A';
+  else if (sideBySide.activeSupport.b.score > sideBySide.activeSupport.a.score)
+    sideBySide.activeSupport.winner = 'B';
 
   // 4. UV Protection comparison if both are SPFs
   const isSpfA = analysisA.productType === 'spf' || analysisA.uvProtection?.hasUVFilters;
   const isSpfB = analysisB.productType === 'spf' || analysisB.uvProtection?.hasUVFilters;
 
   if (isSpfA && isSpfB && analysisA.uvProtection && analysisB.uvProtection) {
-    const coverageScore = (c: string) => c === 'broad_spectrum_mineral' ? 4 : c === 'broad_spectrum' ? 3 : c === 'uva_only' || c === 'uvb_only' ? 2 : 1;
-    const stabilityScore = (s: string) => s === 'stable' ? 3 : s === 'mixed' ? 2 : 1;
-    
-    const aUvScore = coverageScore(analysisA.uvProtection.coverage) + stabilityScore(analysisA.uvProtection.stability);
-    const bUvScore = coverageScore(analysisB.uvProtection.coverage) + stabilityScore(analysisB.uvProtection.stability);
+    const coverageScore = (c: string) =>
+      c === 'broad_spectrum_mineral'
+        ? 4
+        : c === 'broad_spectrum'
+          ? 3
+          : c === 'uva_only' || c === 'uvb_only'
+            ? 2
+            : 1;
+    const stabilityScore = (s: string) => (s === 'stable' ? 3 : s === 'mixed' ? 2 : 1);
+
+    const aUvScore =
+      coverageScore(analysisA.uvProtection.coverage) +
+      stabilityScore(analysisA.uvProtection.stability);
+    const bUvScore =
+      coverageScore(analysisB.uvProtection.coverage) +
+      stabilityScore(analysisB.uvProtection.stability);
 
     const getCoverageLabel = (c: string) => {
       if (c === 'broad_spectrum_mineral') return 'Широкий спектр (Мин.)';
@@ -717,14 +883,14 @@ export function compareTwoProducts(
       a: {
         coverage: analysisA.uvProtection.coverage,
         stability: analysisA.uvProtection.stability,
-        label: getCoverageLabel(analysisA.uvProtection.coverage)
+        label: getCoverageLabel(analysisA.uvProtection.coverage),
       },
       b: {
         coverage: analysisB.uvProtection.coverage,
         stability: analysisB.uvProtection.stability,
-        label: getCoverageLabel(analysisB.uvProtection.coverage)
+        label: getCoverageLabel(analysisB.uvProtection.coverage),
       },
-      winner: aUvScore > bUvScore ? 'A' : bUvScore > aUvScore ? 'B' : 'Tie'
+      winner: aUvScore > bUvScore ? 'A' : bUvScore > aUvScore ? 'B' : 'Tie',
     };
   }
 
@@ -764,11 +930,13 @@ export function compareTwoProducts(
   // Comedogenic
   if (sideBySide.comedogenic.winner === 'A' && sideBySide.comedogenic.b.score < 80) {
     prosA.push('Меньше риск забивания пор');
-    if (sideBySide.comedogenic.b.score <= 40) consB.push('Высокий риск забивания пор (комедогенно)');
+    if (sideBySide.comedogenic.b.score <= 40)
+      consB.push('Высокий риск забивания пор (комедогенно)');
   }
   if (sideBySide.comedogenic.winner === 'B' && sideBySide.comedogenic.a.score < 80) {
     prosB.push('Меньше риск забивания пор');
-    if (sideBySide.comedogenic.a.score <= 40) consA.push('Высокий риск забивания пор (комедогенно)');
+    if (sideBySide.comedogenic.a.score <= 40)
+      consA.push('Высокий риск забивания пор (комедогенно)');
   }
 
   // Endocrine & Fungal
@@ -794,13 +962,19 @@ export function compareTwoProducts(
   if (sideBySide.uvProtection) {
     if (sideBySide.uvProtection.winner === 'A') {
       prosA.push('Более современные и стабильные УФ-фильтры');
-      if (sideBySide.uvProtection.b.coverage !== 'broad_spectrum' && sideBySide.uvProtection.b.coverage !== 'broad_spectrum_mineral') {
+      if (
+        sideBySide.uvProtection.b.coverage !== 'broad_spectrum' &&
+        sideBySide.uvProtection.b.coverage !== 'broad_spectrum_mineral'
+      ) {
         consB.push('Слабая защита от всех типов лучей');
       }
     }
     if (sideBySide.uvProtection.winner === 'B') {
       prosB.push('Более современные и стабильные УФ-фильтры');
-      if (sideBySide.uvProtection.a.coverage !== 'broad_spectrum' && sideBySide.uvProtection.a.coverage !== 'broad_spectrum_mineral') {
+      if (
+        sideBySide.uvProtection.a.coverage !== 'broad_spectrum' &&
+        sideBySide.uvProtection.a.coverage !== 'broad_spectrum_mineral'
+      ) {
         consA.push('Слабая защита от всех типов лучей');
       }
     }
@@ -810,22 +984,22 @@ export function compareTwoProducts(
   const functionalComparison: ComparisonResult['functionalComparison'] = [];
   const actionsA = analysisA.productProfile?.actions || [];
   const actionsB = analysisB.productProfile?.actions || [];
-  
-  const allAxes = new Set([...actionsA.map(a => a.axis), ...actionsB.map(b => b.axis)]);
-  
-  allAxes.forEach(axis => {
-    const actA = actionsA.find(a => a.axis === axis);
-    const actB = actionsB.find(b => b.axis === axis);
-    
+
+  const allAxes = new Set([...actionsA.map((a) => a.axis), ...actionsB.map((b) => b.axis)]);
+
+  allAxes.forEach((axis) => {
+    const actA = actionsA.find((a) => a.axis === axis);
+    const actB = actionsB.find((b) => b.axis === axis);
+
     const strengthA = actA?.strength || 0;
     const strengthB = actB?.strength || 0;
-    
+
     // Only include if at least one product has a meaningful strength (>= 1)
     if (strengthA >= 1 || strengthB >= 1) {
       let winner: 'A' | 'B' | 'Tie' = 'Tie';
       if (strengthA > strengthB) winner = 'A';
       else if (strengthB > strengthA) winner = 'B';
-      
+
       functionalComparison.push({
         axis,
         labelRu: actA?.labelRu || actB?.labelRu || axis,
@@ -833,16 +1007,18 @@ export function compareTwoProducts(
         strengthB,
         winner,
         contributorsA: actA?.contributors || [],
-        contributorsB: actB?.contributors || []
+        contributorsB: actB?.contributors || [],
       });
     }
   });
-  
+
   // Sort functional comparison by max strength
-  functionalComparison.sort((x, y) => Math.max(y.strengthA, y.strengthB) - Math.max(x.strengthA, x.strengthB));
+  functionalComparison.sort(
+    (x, y) => Math.max(y.strengthA, y.strengthB) - Math.max(x.strengthA, x.strengthB),
+  );
 
   // Add functional pros based on strengths
-  functionalComparison.forEach(func => {
+  functionalComparison.forEach((func) => {
     if (func.winner === 'A' && func.strengthA >= 2) {
       prosA.push(`Мощнее действие: ${func.labelRu.toLowerCase()}`);
     } else if (func.winner === 'B' && func.strengthB >= 2) {
@@ -875,11 +1051,17 @@ export function compareTwoProducts(
   const goalsWonByA = goalWinners.filter((item) => item.winner === 'A').length;
   const goalsWonByB = goalWinners.filter((item) => item.winner === 'B').length;
 
-  if (sideBySide.activeSupport.winner === 'A' && sideBySide.activeSupport.a.score >= sideBySide.activeSupport.b.score + 10) {
+  if (
+    sideBySide.activeSupport.winner === 'A' &&
+    sideBySide.activeSupport.a.score >= sideBySide.activeSupport.b.score + 10
+  ) {
     prosA.push('Лучше подтверждены рабочие концентрации активов');
     consB.push('Активы выглядят менее убедительно по концентрационному слою');
   }
-  if (sideBySide.activeSupport.winner === 'B' && sideBySide.activeSupport.b.score >= sideBySide.activeSupport.a.score + 10) {
+  if (
+    sideBySide.activeSupport.winner === 'B' &&
+    sideBySide.activeSupport.b.score >= sideBySide.activeSupport.a.score + 10
+  ) {
     prosB.push('Лучше подтверждены рабочие концентрации активов');
     consA.push('Активы выглядят менее убедительно по концентрационному слою');
   }
@@ -892,8 +1074,16 @@ export function compareTwoProducts(
     prosB.push(`Сильнее под задачу: ${primaryGoalWinner.labelRu.toLowerCase()}`);
   }
 
-  const scoreA = prosA.length + goalsWonByA + (sideBySide.overallScore.winner === 'A' ? 1 : 0) + (sideBySide.activeSupport.winner === 'A' ? 1 : 0);
-  const scoreB = prosB.length + goalsWonByB + (sideBySide.overallScore.winner === 'B' ? 1 : 0) + (sideBySide.activeSupport.winner === 'B' ? 1 : 0);
+  const scoreA =
+    prosA.length +
+    goalsWonByA +
+    (sideBySide.overallScore.winner === 'A' ? 1 : 0) +
+    (sideBySide.activeSupport.winner === 'A' ? 1 : 0);
+  const scoreB =
+    prosB.length +
+    goalsWonByB +
+    (sideBySide.overallScore.winner === 'B' ? 1 : 0) +
+    (sideBySide.activeSupport.winner === 'B' ? 1 : 0);
 
   if (scoreA > scoreB + 1) {
     overallWinner = 'A';
@@ -908,7 +1098,8 @@ export function compareTwoProducts(
     overallWinner = 'B';
     reason = `Оба средства хороши, но ${productB.name} имеет небольшое преимущество по чистоте состава.`;
   } else {
-    reason = 'Оба средства имеют практически идентичный профиль качества. Выбирайте, исходя из предпочтительной текстуры или цены.';
+    reason =
+      'Оба средства имеют практически идентичный профиль качества. Выбирайте, исходя из предпочтительной текстуры или цены.';
   }
 
   // 8. Build rich goal verdicts (24+ goals)
@@ -916,9 +1107,9 @@ export function compareTwoProducts(
 
   // 9. Build best-for quick reference
   const bestFor = goalVerdicts
-    .filter(v => v.winner !== 'Tie')
+    .filter((v) => v.winner !== 'Tie')
     .slice(0, 8)
-    .map(v => ({
+    .map((v) => ({
       goal: v.goal,
       labelRu: v.labelRu,
       winner: v.winner,
@@ -927,13 +1118,23 @@ export function compareTwoProducts(
 
   // 10. Generate summary
   let summary = '';
+  const tieCount = goalVerdicts.filter((v) => v.winner === 'Tie').length;
+  const totalGoals = goalVerdicts.length;
+  const similarityRatio = totalGoals > 0 ? tieCount / totalGoals : 0;
+
   if (duplicateActives.length > 0) {
-    summary = `Внимание: Оба средства содержат схожие активы (${duplicateActives.map(d => d.labelRu).join(', ')}). Их совместное использование может перегрузить кожу. `;
+    summary = `Внимание: Оба средства содержат схожие активы (${duplicateActives.map((d) => d.labelRu).join(', ')}). Их совместное использование может перегрузить кожу. `;
   } else if (layeringConflicts.length > 0) {
     summary = `Средства имеют конфликтующие компоненты и не рекомендуются к наслаиванию в одной рутине. `;
+  } else if (similarityRatio >= 0.7 && totalGoals >= 3) {
+    // Products are very similar - most goals are ties
+    summary = `Оба средства практически идентичны по назначению (${Math.round(similarityRatio * 100)}% совпадений). Они решают одни и те же задачи: ${goalVerdicts
+      .slice(0, 3)
+      .map((v) => v.labelRu.toLowerCase())
+      .join(', ')}. Выбирайте по текстуре, цене или личным предпочтениям. `;
   } else if (bestFor.length >= 2) {
-    const topA = bestFor.find(b => b.winner === 'A');
-    const topB = bestFor.find(b => b.winner === 'B');
+    const topA = bestFor.find((b) => b.winner === 'A');
+    const topB = bestFor.find((b) => b.winner === 'B');
     if (topA && topB) {
       summary = `Зависит от ваших целей: для ${topA.labelRu.toLowerCase()} лучше ${productA.name}, а для ${topB.labelRu.toLowerCase()} — ${productB.name}. `;
     } else {
@@ -961,8 +1162,8 @@ export function compareTwoProducts(
       prosA,
       prosB,
       consA,
-      consB
+      consB,
     },
-    summary
+    summary,
   };
 }

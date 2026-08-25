@@ -16,11 +16,7 @@ import {
   checkProductWeatherCompatibility,
   getSeasonalDewPointEstimate,
 } from './dewPointService';
-import {
-  buildHairPhase5Extras,
-  resolveCurlType,
-  isHairProductType,
-} from './curlAnalysisService';
+import { buildHairPhase5Extras, resolveCurlType, isHairProductType } from './curlAnalysisService';
 import type { UserProfile } from '../../types';
 import { analyzeConditioner } from '../analyzers/ConditionerAnalyzer';
 import { analyzeLeaveIn } from '../analyzers/LeaveInAnalyzer';
@@ -152,19 +148,13 @@ describe('analyzeDewPoint', () => {
 
 describe('checkProductWeatherCompatibility', () => {
   it('warns about glycerin in very humid weather', () => {
-    const result = checkProductWeatherCompatibility(
-      ['glycerin', 'panthenol', 'sorbitol'],
-      85, 85
-    );
+    const result = checkProductWeatherCompatibility(['glycerin', 'panthenol', 'sorbitol'], 85, 85);
     expect(result.warnings.length).toBeGreaterThan(0);
     expect(result.recommendations.length).toBeGreaterThan(0);
   });
 
   it('approves glycerin in optimal weather', () => {
-    const result = checkProductWeatherCompatibility(
-      ['glycerin', 'honey'],
-      55, 70
-    );
+    const result = checkProductWeatherCompatibility(['glycerin', 'honey'], 55, 70);
     expect(result.warnings.length).toBe(0);
     expect(result.isCompatible).toBe(true);
   });
@@ -178,7 +168,8 @@ describe('checkProductWeatherCompatibility', () => {
   it('handles unknown humectants gracefully', () => {
     const result = checkProductWeatherCompatibility(
       ['mystery ingredient', 'unknown humectant'],
-      75, 60
+      75,
+      60,
     );
     expect(typeof result.warnings.length).toBe('number');
   });
@@ -205,15 +196,28 @@ describe('getSeasonalDewPointEstimate', () => {
 
 describe('Dew Point Integration with Analyzers', () => {
   const defaultProfile = {
-    firstName: '', lastName: '', age: undefined, gender: '',
-    skinType: 'normal' as const, sensitivity: 'low' as const, concerns: [] as string[], allergies: [] as string[],
-    pregnancy: false, strictMode: false,
-    hairType: undefined, hairThickness: undefined, hairDensity: undefined,
-    scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
+    firstName: '',
+    lastName: '',
+    age: undefined,
+    gender: '',
+    skinType: 'normal' as const,
+    sensitivity: 'low' as const,
+    concerns: [] as string[],
+    allergies: [] as string[],
+    pregnancy: false,
+    strictMode: false,
+    hairType: undefined,
+    hairThickness: undefined,
+    hairDensity: undefined,
+    scalpType: undefined,
+    hairPorosity: undefined,
+    colorTreated: undefined,
     hairConcerns: [] as string[],
-    showUnknownIngredients: true, concentrationUnit: 'percent' as const,
-    showConflicts: true, language: 'ru' as const, theme: 'system' as const, haptics: true,
-    appLockEnabled: false, appLockPinHash: '',
+    showUnknownIngredients: true,
+    concentrationUnit: 'percent' as const,
+    showConflicts: true,
+    language: 'ru' as const,
+    theme: 'system' as const,
   } as UserProfile;
 
   it('ConditionerAnalyzer accepts weatherData', () => {
