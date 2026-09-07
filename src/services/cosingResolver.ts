@@ -50,6 +50,18 @@ export function initializeIngredientsCache(data: IngredientDBEntry[]): void {
 }
 
 /**
+ * Adopt prebuilt lookup Maps (built in the COSING Web Worker) so the main
+ * thread never pays for decode/index construction.
+ */
+export function adoptIngredientsCache(
+  cache: Map<string, IngredientDBEntry>,
+  index: Map<string, IngredientDBEntry>,
+): void {
+  ingredientsCache = cache;
+  ingredientsByNameIndex = index;
+}
+
+/**
  * Resolve ingredients by exact name match (synchronous).
  * Returns a Map of normalized names to IngredientDBEntry objects.
  */
@@ -96,14 +108,18 @@ export async function searchIngredientFuzzy(
   const terms = translated && translated !== normalized ? [translated, normalized] : [normalized];
   const results: IngredientDBEntry[] = [];
 
-  // Collect all matching entries (no early break — we need to rank them)
+  // Collect all matching entries (no early break — we need to rank them).
+  // Uses the precomputed lowercase fields (cosingDecode) so this hot path
+  // never allocates strings per entry per query.
   for (const entry of ingredientsCache.values()) {
-    const nameLower = entry.name.toLowerCase();
+    const nameLower = entry.nameLower ?? entry.name.toLowerCase();
+    const descLower = entry.descLower ?? '';
+    const aliasesLower = entry.aliasesLower ?? [];
     const hit = terms.some(
       (term) =>
         nameLower.includes(term) ||
-        entry.aliases.some((alias) => alias.toLowerCase().includes(term)) ||
-        entry.description.toLowerCase().includes(term),
+        descLower.includes(term) ||
+        aliasesLower.some((alias) => alias.includes(term)),
     );
     if (hit) {
       results.push(entry);
@@ -112,8 +128,8 @@ export async function searchIngredientFuzzy(
 
   // Rank results: prefer exact matches and simple (short, single-ingredient) names
   results.sort((a, b) => {
-    const aName = a.name.toLowerCase();
-    const bName = b.name.toLowerCase();
+    const aName = a.nameLower ?? a.name.toLowerCase();
+    const bName = b.nameLower ?? b.name.toLowerCase();
 
     // 1. Exact name match is the best
     if (terms.some((t) => aName === t) && !terms.some((t) => bName === t)) return -1;
@@ -138,6 +154,47 @@ export async function searchIngredientFuzzy(
   return results.slice(0, limit);
 }
 
+/** Расстояние Левенштейна (для подсказки «возможно это X» при опечатках). */
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/**
+ * Ступень 7: предложить похожие ингредиенты по опечатке (Левенштейн).
+ * Используется ТОЛЬКО для подсказок «возможно это X» в поиске/карточке —
+ * НЕ в анализе состава (resolveIngredients), чтобы опечатка не попала в
+ * safety-логику. Порог: 1 правка для коротких имён, 2 для длинных (≥9).
+ */
+export function suggestIngredient(
+  query: string,
+  limit = 5,
+): Array<{ entry: IngredientDBEntry; distance: number }> {
+  const q = deaccent(query.trim().toLowerCase());
+  if (q.length < 4) return [];
+  const maxDist = q.length >= 9 ? 2 : 1;
+  const out: Array<{ entry: IngredientDBEntry; distance: number }> = [];
+  for (const entry of ingredientsCache.values()) {
+    const nm = deaccent(entry.nameLower ?? entry.name.toLowerCase());
+    if (Math.abs(nm.length - q.length) > maxDist) continue;
+    const d = levenshtein(q, nm);
+    if (d > 0 && d <= maxDist) out.push({ entry, distance: d });
+  }
+  out.sort((a, b) => a.distance - b.distance || a.entry.name.length - b.entry.name.length);
+  return out.slice(0, limit);
+}
+
 /**
  * Find a single ingredient by name with fallback to fuzzy search.
  */
@@ -150,9 +207,13 @@ export async function findIngredientByName(name: string): Promise<IngredientDBEn
   if (!exact) exact = ingredientsByNameIndex.get(deaccent(normalized));
   if (exact) return exact;
 
-  // Fallback to fuzzy search
+  // Fallback to fuzzy (substring) search
   const fuzzy = await searchIngredientFuzzy(name, 1);
-  return fuzzy.length > 0 ? fuzzy[0] : null;
+  if (fuzzy.length > 0) return fuzzy[0];
+
+  // Ступень 7: Левенштейн-фолбэк для опечаток (только карточка/поиск, не анализ).
+  const suggestion = suggestIngredient(name, 1);
+  return suggestion.length > 0 ? suggestion[0].entry : null;
 }
 
 /**
@@ -169,13 +230,10 @@ export async function advancedSearchIngredients(
   const results: IngredientDBEntry[] = [];
 
   for (const entry of ingredientsCache.values()) {
-    // Text match
-    const nameLower = entry.name.toLowerCase();
-    if (
-      !terms.some(
-        (term) => nameLower.includes(term) || entry.description.toLowerCase().includes(term),
-      )
-    ) {
+    // Text match (precomputed lowercase; no per-query allocation)
+    const nameLower = entry.nameLower ?? entry.name.toLowerCase();
+    const descLower = entry.descLower ?? '';
+    if (!terms.some((term) => nameLower.includes(term) || descLower.includes(term))) {
       continue;
     }
 
@@ -187,8 +245,9 @@ export async function advancedSearchIngredients(
       continue;
     if (
       filters.comedogenicMax !== undefined &&
-      entry.comedogenic !== null &&
-      entry.comedogenic > filters.comedogenicMax
+      // Волна 3: записи с неизвестной комедогенностью (null) НЕ должны молча проходить
+      // фильтр «некомедогенно» — иначе пользователь получает 90% непроверенных как «безопасные».
+      (entry.comedogenic === null || entry.comedogenic > filters.comedogenicMax)
     )
       continue;
     if (filters.rating && entry.rating !== filters.rating) continue;

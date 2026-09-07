@@ -4,18 +4,17 @@
  * Ничего не пересчитывает: только собирает уже посчитанные сигналы в
  * человеческую подачу. Выбор вариантов детерминирован (hash analysis.id).
  */
-import type {
-  AnalysisResult,
-  CosmeticBagItem,
-  UserProfile,
-} from '../../types';
+import type { AnalysisResult, CosmeticBagItem, DoseWarning, UserProfile } from '../../types';
 import { getDominantAction, sortActions } from '../productActions';
 import { analyzeRoutineInline } from '../localAnalysisService';
+import { reconcileClaim } from '../claimReconciliation';
+import { detectHighDoseWarnings } from '../highDoseService';
 import { getNarrativeBand } from './bands';
 import { getCategoryConfig } from './categoryConfig';
 import { fill, pickVariant } from './pick';
 import type {
   ActiveBadge,
+  FormulaCharacter,
   NarrativeActiveRow,
   NarrativeAttentionCard,
   NarrativeModel,
@@ -26,14 +25,11 @@ import type {
 } from './types';
 import { HERO_HEADLINES, HERO_PARAGRAPHS } from './pools/hero';
 import { GENERIC_PROMISE, NEGATIVE_PROMISES, PROMISES } from './pools/promises';
+import { EFFECT_SUMMARY } from './pools/effectSummary';
+import { EFFECT_SUMMARY_EN } from './pools/effectSummaryEn';
 import { ACTIVE_COMMENTS, BADGE_LABELS } from './pools/actives';
 import { ATTENTION_CLEAN, ATTENTION_GROUPS, UNKNOWN_DATA_COPY } from './pools/attention';
-import {
-  BAG_NOTES,
-  EMPTY_STATES,
-  ROUTE_PM_NOTE,
-  ROUTE_STEP_LINES,
-} from './pools/routine';
+import { BAG_NOTES, EMPTY_STATES, ROUTE_PM_NOTE, ROUTE_STEP_LINES } from './pools/routine';
 import { HERO_HEADLINES_EN, HERO_PARAGRAPHS_EN } from './pools/heroEn';
 import { GENERIC_PROMISE_EN, NEGATIVE_PROMISES_EN, PROMISES_EN } from './pools/promisesEn';
 import { ACTIVE_COMMENTS_EN, BADGE_LABELS_EN } from './pools/activesEn';
@@ -53,6 +49,10 @@ import {
   CONCERN_GOAL_EN,
   FALLBACK_NOUN_EN,
 } from './categoryCopyEn';
+import { resolveActiveGloss } from './gloss';
+import { normalizeIngredientName } from '../../data/ingestRegistry';
+import { resolveIngredientsByNamesSync } from '../ingredientDbService';
+import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 
 // ─── Вспомогательные словари ────────────────────────────────────────────────
 
@@ -103,21 +103,76 @@ const CATEGORY_GENDER: Record<string, Gender> = {
 
 const AXIS_ADJECTIVE: Record<string, Record<Gender, string>> = {
   hydration: { m: 'Увлажняющий', f: 'Увлажняющая', n: 'Увлажняющее', pl: 'Увлажняющие' },
-  barrier: { m: 'Восстанавливающий', f: 'Восстанавливающая', n: 'Восстанавливающее', pl: 'Восстанавливающие' },
-  antioxidant: { m: 'Антиоксидантный', f: 'Антиоксидантная', n: 'Антиоксидантное', pl: 'Антиоксидантные' },
+  barrier: {
+    m: 'Восстанавливающий',
+    f: 'Восстанавливающая',
+    n: 'Восстанавливающее',
+    pl: 'Восстанавливающие',
+  },
+  antioxidant: {
+    m: 'Антиоксидантный',
+    f: 'Антиоксидантная',
+    n: 'Антиоксидантное',
+    pl: 'Антиоксидантные',
+  },
   soothing: { m: 'Успокаивающий', f: 'Успокаивающая', n: 'Успокаивающее', pl: 'Успокаивающие' },
   brightening: { m: 'Осветляющий', f: 'Осветляющая', n: 'Осветляющее', pl: 'Осветляющие' },
-  exfoliation: { m: 'Отшелушивающий', f: 'Отшелушивающая', n: 'Отшелушивающее', pl: 'Отшелушивающие' },
-  anti_aging: { m: 'Антивозрастной', f: 'Антивозрастная', n: 'Антивозрастное', pl: 'Антивозрастные' },
-  sebum_control: { m: 'Себорегулирующий', f: 'Себорегулирующая', n: 'Себорегулирующее', pl: 'Себорегулирующие' },
-  sun_protection: { m: 'Солнцезащитный', f: 'Солнцезащитная', n: 'Солнцезащитное', pl: 'Солнцезащитные' },
-  anti_acne: { m: 'Противовоспалительный', f: 'Противовоспалительная', n: 'Противовоспалительное', pl: 'Противовоспалительные' },
+  exfoliation: {
+    m: 'Отшелушивающий',
+    f: 'Отшелушивающая',
+    n: 'Отшелушивающее',
+    pl: 'Отшелушивающие',
+  },
+  anti_aging: {
+    m: 'Антивозрастной',
+    f: 'Антивозрастная',
+    n: 'Антивозрастное',
+    pl: 'Антивозрастные',
+  },
+  sebum_control: {
+    m: 'Себорегулирующий',
+    f: 'Себорегулирующая',
+    n: 'Себорегулирующее',
+    pl: 'Себорегулирующие',
+  },
+  sun_protection: {
+    m: 'Солнцезащитный',
+    f: 'Солнцезащитная',
+    n: 'Солнцезащитное',
+    pl: 'Солнцезащитные',
+  },
+  anti_acne: {
+    m: 'Противовоспалительный',
+    f: 'Противовоспалительная',
+    n: 'Противовоспалительное',
+    pl: 'Противовоспалительные',
+  },
   cleansing: { m: 'Очищающий', f: 'Очищающая', n: 'Очищающее', pl: 'Очищающие' },
-  conditioning: { m: 'Кондиционирующий', f: 'Кондиционирующая', n: 'Кондиционирующее', pl: 'Кондиционирующие' },
-  smoothing: { m: 'Разглаживающий', f: 'Разглаживающая', n: 'Разглаживающее', pl: 'Разглаживающие' },
+  conditioning: {
+    m: 'Кондиционирующий',
+    f: 'Кондиционирующая',
+    n: 'Кондиционирующее',
+    pl: 'Кондиционирующие',
+  },
+  smoothing: {
+    m: 'Разглаживающий',
+    f: 'Разглаживающая',
+    n: 'Разглаживающее',
+    pl: 'Разглаживающие',
+  },
   strengthening: { m: 'Укрепляющий', f: 'Укрепляющая', n: 'Укрепляющее', pl: 'Укрепляющие' },
-  dandruff_control: { m: 'Противоперхотный', f: 'Противоперхотная', n: 'Противоперхотное', pl: 'Противоперхотные' },
-  scalp_soothing: { m: 'Успокаивающий', f: 'Успокаивающая', n: 'Успокаивающее', pl: 'Успокаивающие' },
+  dandruff_control: {
+    m: 'Противоперхотный',
+    f: 'Противоперхотная',
+    n: 'Противоперхотное',
+    pl: 'Противоперхотные',
+  },
+  scalp_soothing: {
+    m: 'Успокаивающий',
+    f: 'Успокаивающая',
+    n: 'Успокаивающее',
+    pl: 'Успокаивающие',
+  },
   film_forming: { m: 'Защитный', f: 'Защитная', n: 'Защитное', pl: 'Защитные' },
   volume: { m: 'Объёмный', f: 'Объёмная', n: 'Объёмное', pl: 'Объёмные' },
 };
@@ -135,6 +190,41 @@ const ROLE_EN: Record<string, string> = {
   weak: 'Weak signal',
   trace: 'Trace',
 };
+
+/** Поверхностные слоты для ситуативных summary: им./дат./род. падеж. */
+const SURFACE_SLOTS_RU: Record<
+  NarrativeSurface,
+  { surfaceNom: string; surfaceDat: string; surfaceGen: string }
+> = {
+  skin: { surfaceNom: 'кожа', surfaceDat: 'коже', surfaceGen: 'кожи' },
+  hair: { surfaceNom: 'волосы', surfaceDat: 'волосам', surfaceGen: 'волос' },
+  scalp: { surfaceNom: 'кожа головы', surfaceDat: 'коже головы', surfaceGen: 'кожи головы' },
+};
+
+/** EN-зеркало: падежей нет, один и тот же noun во всех позициях. */
+const SURFACE_SLOTS_EN: Record<
+  NarrativeSurface,
+  { surfaceNom: string; surfaceDat: string; surfaceGen: string }
+> = {
+  skin: { surfaceNom: 'skin', surfaceDat: 'skin', surfaceGen: 'skin' },
+  hair: { surfaceNom: 'hair', surfaceDat: 'hair', surfaceGen: 'hair' },
+  scalp: { surfaceNom: 'scalp', surfaceDat: 'scalp', surfaceGen: 'scalp' },
+};
+
+/** Характер формулы: подтип внутри зоны оценки (банд × характер = матрица copy). */
+function getFormulaCharacter(
+  signalsCount: number,
+  workingCount: number,
+  marketingCount: number,
+): FormulaCharacter {
+  if (signalsCount === 0 && marketingCount === 0) return 'basic';
+  if (workingCount === 0) return 'marketing';
+  if (workingCount === signalsCount) return 'working';
+  return 'partial';
+}
+
+/** Универсальная база (вода) не должна позорить блок активов строкой «Маркетинг». */
+const MARKETING_ROW_SKIP = new Set(['aqua', 'water', 'eau']);
 
 /** EN adjectives for the serif title («Hydrating serum»). */
 const AXIS_ADJECTIVE_EN: Record<string, string> = {
@@ -238,6 +328,29 @@ const RE_PEPTIDE = /peptide|copper/;
 const RE_NIACIN = /niacinamide/;
 const RE_CERAMIDE = /ceramide/;
 
+/**
+ * Карточка «высокая доза» для секции «На что обратить внимание».
+ * Локализуется здесь, т.к. attention-карточки — это готовые строки.
+ */
+function buildDoseAttentionCard(w: DoseWarning, L: boolean): NarrativeAttentionCard {
+  const dose = w.assertive
+    ? `${w.estimatedPct}%`
+    : L
+      ? `~${w.estimatedPct}% (by position)`
+      : `~${w.estimatedPct}% (по позиции)`;
+  const title = L
+    ? `${w.ingredient} ${dose} — above the comfort threshold`
+    : `${w.ingredient} ${dose} — выше комфортного порога`;
+  const reaction = L ? w.reactionEn : w.reactionRu;
+  const body = L
+    ? `At this level ${reaction}. Reference threshold: ${w.cautionPct}%.`
+    : `При таком уровне ${reaction}. Ориентировочный порог: ${w.cautionPct}%.`;
+  const action = L
+    ? 'Introduce gradually, patch-test first, and reduce frequency if redness appears.'
+    : 'Вводите постепенно, сделайте патч-тест и снизьте частоту при покраснении.';
+  return { kind: 'warning', title, body, action };
+}
+
 // ─── Сборка модели ──────────────────────────────────────────────────────────
 
 export function buildNarrative(
@@ -279,6 +392,22 @@ export function buildNarrative(
   const workingSignals = signals.filter(
     (s) => s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range',
   );
+  const marketingList = analysis.marketingIngredients ?? [];
+  const character = getFormulaCharacter(
+    signals.length,
+    workingSignals.length,
+    marketingList.length,
+  );
+
+  // ── Заявлено vs фактически + высокие дозы ──
+  // Используем сохранённый (обогащённый dbMap) claimCheck, но пересчитываем, если
+  // пользователь сменил заявленное назначение чипом или поле пустое (офлайн-разбор).
+  const claimCheck =
+    analysis.claimCheck &&
+    (!analysis.declaredClaim || analysis.claimCheck.claimedAxis === analysis.declaredClaim)
+      ? analysis.claimCheck
+      : reconcileClaim(analysis);
+  const doseWarnings = analysis.doseWarnings ?? detectHighDoseWarnings(analysis, profile);
 
   // ── Заголовок и подзаголовок ──
   const nounEn = CATEGORY_NOUN_EN[config.id] ?? FALLBACK_NOUN_EN;
@@ -303,7 +432,9 @@ export function buildNarrative(
         : config.noun;
   // «Очищение (волосы)» — хвост для волос не должен торчать в face-категориях.
   const axisLabel = L
-    ? (dominant ? (AXIS_LABEL_EN[dominant.axis] ?? 'basic care') : 'basic care')
+    ? dominant
+      ? (AXIS_LABEL_EN[dominant.axis] ?? 'basic care')
+      : 'basic care'
     : (dominant?.labelRu ?? '').replace(' (волосы)', '') || 'базовый уход';
   const subtitle = L
     ? `${nounEn} · ${axisLabel.toLowerCase()}`
@@ -334,6 +465,8 @@ export function buildNarrative(
     axis: axisLabel,
     activesLine,
     nuance: catCopy.nuance,
+    nounLower: config.nounLower,
+    ...(L ? SURFACE_SLOTS_EN[surface] : SURFACE_SLOTS_RU[surface]),
   };
 
   // ── Hero ─
@@ -368,8 +501,7 @@ export function buildNarrative(
         : contributorSignal?.verdict === 'possible_working_range' || action.strength >= 2
           ? 'likely'
           : 'weak';
-    const copy =
-      PROMISES_L[action.axis]?.[surface] ?? PROMISES_L[action.axis]?.skin ?? GENERIC_L;
+    const copy = PROMISES_L[action.axis]?.[surface] ?? PROMISES_L[action.axis]?.skin ?? GENERIC_L;
     const entry = copy[evidence];
     promises.push({
       title: pickVariant(entry.titles, `${seed}:promise:${action.axis}:${evidence}`),
@@ -391,24 +523,35 @@ export function buildNarrative(
     });
   }
 
-  const promisesIntro =
-    promises.length > 0
-      ? pickVariant(
-          L
-            ? [
-                'The formula’s promises — and how far each is confirmed.',
-                'What the INCI promises — and what of it is real.',
-              ]
-            : [
-                'Обещания формулы — и насколько каждое подтверждено.',
-                'Что состав обещает — и что из этого реально.',
-              ],
-          `${seed}:promisesIntro`,
-        )
-      : pickVariant(EMPTY_L.promises, `${seed}:promisesEmpty`);
+  // ── Ситуативное summary «что это сделает с кожей/волосами» ──
+  // Зона × характер формулы; вариант детерминирован по seed, как весь нарратив.
+  const summaryContributors = (workingSignals.length > 0 ? workingSignals : signals)
+    .slice(0, 3)
+    .map((s) => s.name);
+  const effectSummary = fill(
+    pickVariant(
+      (L ? EFFECT_SUMMARY_EN : EFFECT_SUMMARY)[band][character],
+      `${seed}:effect:${band}:${character}`,
+    ),
+    {
+      ...slots,
+      contributors: (summaryContributors.length > 0
+        ? summaryContributors
+        : marketingList.slice(0, 2)
+      ).join(', '),
+    },
+  );
 
   // ── Активы и дозы ──
-  const sortedSignals = [...signals].sort((a, b) => b.overallEvidenceScore - a.overallEvidenceScore);
+  const sortedSignals = [...signals].sort(
+    (a, b) => b.overallEvidenceScore - a.overallEvidenceScore,
+  );
+  // Глоссы «что это и зачем»: БД резолвим один раз на все строки активов.
+  const glossNames = [...signals.map((s) => s.name), ...marketingList];
+  const glossDb: Map<string, IngredientDBEntry> =
+    glossNames.length > 0 ? resolveIngredientsByNamesSync(glossNames) : new Map();
+  const glossFor = (name: string) =>
+    resolveActiveGloss(name, L ? 'en' : 'ru', glossDb.get(normalizeIngredientName(name)));
   const actives: NarrativeActiveRow[] = sortedSignals.slice(0, 4).map((s) => {
     const badge: ActiveBadge =
       s.verdict === 'above_effective_threshold'
@@ -422,10 +565,12 @@ export function buildNarrative(
       meta: `${(L ? ROLE_EN : ROLE_RU)[s.role]} · ${s.concentrationLabel}`,
       badge,
       badgeLabel: BADGES_L[badge],
+      gloss: glossFor(s.name),
       comment: pickVariant(pool, `${seed}:active:${s.name}:${badge}`),
     };
   });
-  for (const m of analysis.marketingIngredients ?? []) {
+  for (const m of marketingList) {
+    if (MARKETING_ROW_SKIP.has(normalizeIngredientName(m))) continue;
     if (actives.length >= 5) break;
     if (actives.some((a) => a.name.toLowerCase() === m.toLowerCase())) continue;
     actives.push({
@@ -433,6 +578,7 @@ export function buildNarrative(
       meta: L ? 'End of list' : 'Конец списка',
       badge: 'marketing',
       badgeLabel: BADGES_L.marketing,
+      gloss: glossFor(m),
       comment: pickVariant(
         COMMENTS_L.marketing[config.rinseOff ? 'rinseOff' : 'leaveOn'],
         `${seed}:mkt:${m}`,
@@ -475,15 +621,20 @@ export function buildNarrative(
           );
 
   // ── Attention ──
-  const attention: NarrativeAttentionCard[] = warnGroups.map((g) => {
-    const copy = ATT_L[g];
-    return {
-      kind: 'warning' as const,
-      title: pickVariant(copy.titles, `${seed}:att:${g}`),
-      body: pickVariant(copy.bodies, `${seed}:attb:${g}`),
-      action: pickVariant(copy.actions, `${seed}:atta:${g}`),
-    };
-  });
+  // Карточки высоких доз идут первыми: это самое практичное предупреждение.
+  const doseCards = doseWarnings.map((w) => buildDoseAttentionCard(w, L));
+  const attention: NarrativeAttentionCard[] = [
+    ...doseCards,
+    ...warnGroups.map((g) => {
+      const copy = ATT_L[g];
+      return {
+        kind: 'warning' as const,
+        title: pickVariant(copy.titles, `${seed}:att:${g}`),
+        body: pickVariant(copy.bodies, `${seed}:attb:${g}`),
+        action: pickVariant(copy.actions, `${seed}:atta:${g}`),
+      };
+    }),
+  ];
 
   // Нераспознанные компоненты: предпочитаем фактический список (rating ===
   // 'unknown'), а счётчик дополняем оценкой по analysisConfidence.
@@ -499,10 +650,7 @@ export function buildNarrative(
   if (unknownCount > 0) {
     attention.push({
       kind: 'info',
-      title: fill(
-        pickVariant(UNK_L.titles, `${seed}:unk`),
-        { count: unknownCount },
-      ),
+      title: fill(pickVariant(UNK_L.titles, `${seed}:unk`), { count: unknownCount }),
       body: pickVariant(UNK_L.bodies, `${seed}:unkb`),
       action: UNK_L.action,
       expandable: unknownNames,
@@ -612,7 +760,9 @@ export function buildNarrative(
   // ── Personal strip ──
   const pregnancyUnsafe = issues.includes('pregnancy') || analysis.pregnancySafety === 'unsafe';
   const pregnancyUnknown = !pregnancyUnsafe && analysis.pregnancySafety === 'unknown';
-  const sensitiveIssue = issues.some((g) => ['fragrance', 'irritant', 'drying', 'alcohol'].includes(g));
+  const sensitiveIssue = issues.some((g) =>
+    ['fragrance', 'irritant', 'drying', 'alcohol'].includes(g),
+  );
   const personal = {
     goal: userGoal ?? (L ? BASIC_CARE_CAP_EN : axisLabel),
     goalTone: (userGoal ? 'accent' : 'normal') as 'normal' | 'accent',
@@ -641,10 +791,9 @@ export function buildNarrative(
   const hasRetinoid = nameHas(analysis.ingredients, RE_RETINOID);
   const hasAcid = nameHas(analysis.ingredients, RE_ACID);
   const isPm = config.phase === 'pm' || hasRetinoid || hasAcid;
-  const stepLineBase = fill(
-    pickVariant(STEPS_L[config.family], `${seed}:step:${config.family}`),
-    { step: config.step },
-  );
+  const stepLineBase = fill(pickVariant(STEPS_L[config.family], `${seed}:step:${config.family}`), {
+    step: config.step,
+  });
   const categoryNote = pickVariant(catCopy.routineNotes, `${seed}:catnote:${config.id}`);
   const stepLine = isPm
     ? `${stepLineBase} ${categoryNote} ${pickVariant(PM_L, `${seed}:pmnote`)}`
@@ -701,12 +850,14 @@ export function buildNarrative(
     paragraph,
     personal,
     rationale,
-    promisesIntro,
+    effectSummary,
     promises,
     activesSummary,
     actives,
     attention,
     routine: { stepLine, compatible, bagNote, bagNoteTone },
     unknownCount,
+    claimCheck,
+    doseWarnings,
   };
 }

@@ -18,6 +18,7 @@ import {
 } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ МАСОК
@@ -84,7 +85,7 @@ export function analyzeMask(input: MaskAnalysisInput): DetailedProductAnalysis {
   const occlusionAnalysis = analyzeOcclusion(ingredients, maskType);
 
   // 4. Red flags
-  const redFlags = collectMaskRedFlags(maskType, intensityAnalysis, ingredients, profile);
+  const redFlags = collectMaskRedFlags(maskType, intensityAnalysis, ingredients, profile, dbMap);
 
   // 5. Измерения
   const dimensions: ProductDimension[] = [
@@ -269,7 +270,8 @@ function collectMaskRedFlags(
   maskType: string,
   intensityAnalysis: ReturnType<typeof analyzeMaskIntensity>,
   ingredients: Ingredient[],
-  _profile: UserProfile,
+  profile: UserProfile,
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -305,6 +307,12 @@ function collectMaskRedFlags(
       recommendation:
         'Понизьте концентрацию или используйте PHA (мягче). Не используйте с ретинолом.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

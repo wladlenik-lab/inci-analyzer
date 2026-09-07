@@ -21,6 +21,7 @@ import {
   createHairVerdictList,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -303,7 +304,7 @@ function buildHairSerumScenarioScores(
 function detectRedFlags(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
-  _profile: UserProfile,
+  profile: UserProfile,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -411,6 +412,12 @@ function detectRedFlags(
       ingredient: mineralOils[0].name,
       recommendation: 'Избегайте при тонких или склонных к жирности волосах.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

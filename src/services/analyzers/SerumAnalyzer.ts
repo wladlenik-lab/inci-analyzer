@@ -29,7 +29,7 @@ import {
   scoreActiveEvidence,
   isFormulaBaseIngredient,
 } from '../scoring/activeEvidenceScoring';
-import { isRetinoid } from '../retinoids';
+import { isRetinoid, isPregnancyUnsafeIngredient, isPregnancyCautionIngredient } from '../retinoids';
 import { normalizeIngredientFunctions } from '../../data/ingestRegistry';
 import { getFamilyBestForLabels } from '../ingredientFamilyDossiers';
 
@@ -566,6 +566,36 @@ export function analyzeSerum(input: SerumAnalysisInput): DetailedProductAnalysis
     penetrationSupport,
     dbMap,
   );
+
+  // 5b. Pregnancy safety checks
+  if (input.profile?.pregnancy) {
+    const pregnancyUnsafe = ingredients.filter((ing) => {
+      const db = dbMap.get(cleanName(ing.name));
+      return isPregnancyUnsafeIngredient(ing.name, db);
+    });
+    if (pregnancyUnsafe.length > 0) {
+      redFlags.push({
+        id: 'pregnancy_unsafe_ingredients',
+        severity: 'critical',
+        message: `Небезопасно при беременности: ${pregnancyUnsafe.map((i) => i.name).join(', ')}`,
+        recommendation:
+          'Избегайте ретиноидов и гидрохинона во время беременности. Проконсультируйтесь с врачом.',
+      });
+    }
+    const pregnancyCaution = ingredients.filter((ing) => {
+      const db = dbMap.get(cleanName(ing.name));
+      return isPregnancyCautionIngredient(ing.name, db);
+    });
+    if (pregnancyCaution.length > 0) {
+      redFlags.push({
+        id: 'pregnancy_caution_ingredients',
+        severity: 'warning',
+        message: `Требует осторожности при беременности: ${pregnancyCaution.map((i) => i.name).join(', ')}`,
+        recommendation:
+          'Салициловая кислота и бензоилпероксид в низких концентрациях обычно допустимы, но проконсультируйтесь с врачом.',
+      });
+    }
+  }
 
   // Определяем цель продукта и адаптивные веса
   const goalResult = determineSerumGoal(ingredients, dbMap, concentrationAnalysis);

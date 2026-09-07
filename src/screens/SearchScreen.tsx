@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, Sparkles } from 'lucide-react';
+import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter } from 'lucide-react';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
 import { useAppStore } from '../store';
 import {
@@ -14,6 +14,10 @@ import { EmptyState } from '../components/common';
 import { clsx } from 'clsx';
 
 const DEBOUNCE_MS = 300;
+
+// Волна 3/Ступень 4: фильтр «Fungal Acne Safe» включён — safetyFlagRegistry
+// заполняет fungalAcneSafe для курируемого набора (Malassezia-триггеры и безопасные).
+const HAS_FUNGAL_ACNE_DATA = true;
 
 export function SearchScreen() {
   const { profile } = useAppStore();
@@ -32,18 +36,19 @@ export function SearchScreen() {
   const [filters, setFilters] = useState<SearchFilters>({
     pregnancySafe: false,
     fungalAcneSafe: false,
-    spiritApproved: false,
     rating: undefined,
     category: undefined,
   });
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Monotonic request id so a slow in-flight search can never overwrite the
+  // results of a newer query (stale-response guard).
+  const requestIdRef = useRef(0);
 
   const performSearch = useCallback(async (q: string, currentFilters: SearchFilters) => {
     const hasFilters =
       currentFilters.pregnancySafe ||
       currentFilters.fungalAcneSafe ||
-      currentFilters.spiritApproved ||
       currentFilters.rating ||
       currentFilters.category;
 
@@ -53,6 +58,7 @@ export function SearchScreen() {
       setLoading(false);
       return;
     }
+    const id = ++requestIdRef.current;
     setLoading(true);
     setSearched(true);
     try {
@@ -62,11 +68,12 @@ export function SearchScreen() {
       } else {
         hits = await searchIngredientFuzzy(q.trim(), 20);
       }
+      if (id !== requestIdRef.current) return;
       setResults(hits);
     } catch {
-      setResults([]);
+      if (id === requestIdRef.current) setResults([]);
     } finally {
-      setLoading(false);
+      if (id === requestIdRef.current) setLoading(false);
     }
   }, []);
 
@@ -183,21 +190,6 @@ export function SearchScreen() {
             {/* Boolean Toggles */}
             <div className="flex flex-wrap gap-2">
               <button
-                onClick={() => toggleFilter('spiritApproved')}
-                className={clsx(
-                  'flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-bold transition-all',
-                  filters.spiritApproved
-                    ? 'bg-primary border-primary text-white'
-                    : 'bg-surface border-border-main text-primary',
-                )}
-              >
-                <Sparkles
-                  size={14}
-                  className={filters.spiritApproved ? 'text-white' : 'text-primary'}
-                />
-                {t('search.filterSpiritApproved') || 'Spirit Approved'}
-              </button>
-              <button
                 onClick={() => toggleFilter('pregnancySafe')}
                 className={clsx(
                   'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
@@ -208,17 +200,19 @@ export function SearchScreen() {
               >
                 {t('search.filterPregnancySafe') || 'Для беременных'}
               </button>
-              <button
-                onClick={() => toggleFilter('fungalAcneSafe')}
-                className={clsx(
-                  'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
-                  filters.fungalAcneSafe
-                    ? 'bg-primary border-primary text-white'
-                    : 'bg-surface border-border-main text-text-secondary',
-                )}
-              >
-                {t('search.filterFungalSafe') || 'Fungal Acne Safe'}
-              </button>
+              {HAS_FUNGAL_ACNE_DATA && (
+                <button
+                  onClick={() => toggleFilter('fungalAcneSafe')}
+                  className={clsx(
+                    'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
+                    filters.fungalAcneSafe
+                      ? 'bg-primary border-primary text-white'
+                      : 'bg-surface border-border-main text-text-secondary',
+                  )}
+                >
+                  {t('search.filterFungalSafe') || 'Fungal Acne Safe'}
+                </button>
+              )}
             </div>
 
             {/* Rating Filter */}

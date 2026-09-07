@@ -56,6 +56,7 @@ cosing-page*.png
 # Temp data dumps
 data/cosing-raw-*.json
 data/.cache-obf-*.json
+data/obf-products-raw.json
 
 # Temp outputs
 cov*.txt

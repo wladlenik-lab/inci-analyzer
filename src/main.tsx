@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
+import { MotionConfig } from 'motion/react';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/common';
 import './index.css';
@@ -18,10 +19,22 @@ Promise.resolve(useAppStore.persist.rehydrate()).catch((err: unknown) => {
   if (import.meta.env.DEV) console.error('[persist] rehydrate failed:', err);
 });
 
-// Start loading the COSING ingredient database immediately.
-// It loads asynchronously in the background — by the time the user
-// reaches the analysis screen, the 100k-entry cache is ready.
-loadCosingData();
+// Start loading the COSING ingredient database on idle: the heavy decode and
+// index build now run in a Web Worker (with an IndexedDB cache), but we still
+// keep it off the first-paint critical path. Analysis/search entry points
+// await ensureCosingLoaded() so results are never read before it's ready.
+const startCosing = () => {
+  void loadCosingData();
+};
+if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+  (
+    window as unknown as {
+      requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number;
+    }
+  ).requestIdleCallback(startCosing, { timeout: 2000 });
+} else {
+  setTimeout(startCosing, 0);
+}
 
 // Initialize IndexedDB for analysis history (non-blocking).
 initAnalysisDB().catch(() => {});
@@ -104,7 +117,10 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
       <BrowserRouter>
-        <App />
+        {/* Respect the OS-level "reduce motion" preference for all animations. */}
+        <MotionConfig reducedMotion="user">
+          <App />
+        </MotionConfig>
       </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,

@@ -16,6 +16,7 @@ import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildHairVerdict, createHairVerdictList } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 export interface StylingAnalysisInput {
   ingredients: Ingredient[];
@@ -182,6 +183,8 @@ function _analyzeStylingIngredients(ingredients: Ingredient[]) {
 function detectRedFlags(
   analysis: ReturnType<typeof _analyzeStylingIngredients>,
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -234,6 +237,12 @@ function detectRedFlags(
       recommendation:
         'Используйте clarifying shampoo или шампунь глубокой очистки для полного смывания.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
@@ -296,7 +305,7 @@ function generateVerdict(
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
 
 export function analyzeStyling(input: StylingAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, profile } = input;
+  const { ingredients, dbMap, profile } = input;
   const analysis = _analyzeStylingIngredients(ingredients);
 
   const overallScore = calculateScoreFromManifest('styling', 'default', [
@@ -307,7 +316,7 @@ export function analyzeStyling(input: StylingAnalysisInput): DetailedProductAnal
     { id: 'conditioning', score: analysis.conditioningScore },
   ]).overallScore;
 
-  const redFlags = detectRedFlags(analysis, profile);
+  const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap);
   const verdict = generateVerdict(analysis, profile);
 
   return {

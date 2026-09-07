@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { isTelegramMiniApp } from '../services/telegram';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -21,6 +22,8 @@ interface PWAState {
   isIOS: boolean;
   isAndroid: boolean;
   isMobile: boolean;
+  /** Running as a Telegram Mini App — install prompts are suppressed here. */
+  isTelegram: boolean;
   canInstall: boolean;
   deferredPrompt: BeforeInstallPromptEvent | null;
 }
@@ -31,6 +34,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
     isIOS: false,
     isAndroid: false,
     isMobile: false,
+    isTelegram: false,
     canInstall: false,
     deferredPrompt: null,
   });
@@ -65,18 +69,25 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
       );
     };
 
+    // Inside Telegram the app is already "installed" (it is a Mini App), so we
+    // never surface an install prompt there.
+    const inTelegram = isTelegramMiniApp();
+
     setState((prev) => ({
       ...prev,
       isStandalone: isInStandaloneMode(),
       isIOS: isIOSDevice(),
       isAndroid: isAndroidDevice(),
       isMobile: isMobileDevice(),
+      isTelegram: inTelegram,
     }));
 
     // Listen for beforeinstallprompt event (Android/Chrome)
     const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
       // Prevent the mini-infobar from appearing on mobile
       e.preventDefault();
+      // Never offer "install" inside Telegram — the Mini App is the entry point.
+      if (inTelegram) return;
       // Store the event for later use
       setState((prev) => ({
         ...prev,
@@ -118,6 +129,8 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
   }, []);
 
   const install = async (): Promise<void> => {
+    // No install flow inside Telegram — it is already a Mini App.
+    if (state.isTelegram) return;
     if (!state.deferredPrompt) {
       // iOS - show instructions via UI component instead of alert
       // TODO: Replace with proper UI component (Toast/Modal)

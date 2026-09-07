@@ -86,30 +86,8 @@ Object.defineProperty(window, 'sessionStorage', {
   writable: true,
 });
 
-import { QuickPrompts } from './spirit/QuickPrompts';
-import { TypingIndicator } from './spirit/TypingIndicator';
 import { MobileContainer } from './layout/MobileContainer';
 import { UpdateBanner } from './pwa/UpdateBanner';
-
-describe('QuickPrompts', () => {
-  it('renders capability cards and triggers onSelect with full example', () => {
-    const onSelect = vi.fn();
-    render(<QuickPrompts onSelect={onSelect} skinType="oily" />);
-    expect(screen.getByText('Разбор ингредиента')).toBeTruthy();
-    expect(screen.getByText('Подбор ухода')).toBeTruthy();
-    // Персонализация примера под тип кожи
-    expect(screen.getByText('«Подбери уход для жирной кожи»')).toBeTruthy();
-    fireEvent.click(screen.getByText('«Ниацинамид — что это и зачем в составе?»'));
-    expect(onSelect).toHaveBeenCalledWith('Ниацинамид — что это и зачем в составе?');
-  });
-});
-
-describe('TypingIndicator', () => {
-  it('renders 3 dots', () => {
-    const { container } = render(<TypingIndicator />);
-    expect(container.querySelectorAll('.bg-primary').length).toBe(3);
-  });
-});
 
 describe('MobileContainer', () => {
   it('renders children', () => {

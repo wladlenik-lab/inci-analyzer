@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { User, Info, ChevronLeft } from 'lucide-react';
+import { User, Info, ChevronLeft, Globe, Link2, Send } from 'lucide-react';
 import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { useTranslation } from '../i18n';
@@ -21,6 +21,14 @@ import {
   DeleteAccountModal,
 } from './profile';
 import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans';
+import { WishlistSection } from '../components/match/WishlistSection';
+import {
+  isTelegramMiniApp,
+  openLink,
+  copyToClipboard,
+  getPublicAppUrl,
+  hapticNotify,
+} from '../services/telegram';
 
 /**
  * Profile screen — orchestrator.
@@ -61,6 +69,18 @@ export function ProfileScreen() {
 
   // Theme application moved to App.tsx (root): the ``.dark`` class must be
   // synced on every screen, not only while Profile is mounted.
+
+  // Telegram Mini App: quick actions to open the same app in a real browser or
+  // copy the public link (shown only when running inside Telegram).
+  const isTelegram = isTelegramMiniApp();
+
+  const handleOpenInBrowser = () => openLink(getPublicAppUrl());
+
+  const handleCopyLink = async () => {
+    const ok = await copyToClipboard(getPublicAppUrl());
+    hapticNotify(ok ? 'success' : 'error');
+    addToast(ok ? t('telegram.linkCopied') : t('telegram.copyFailed'), ok ? 'success' : 'error');
+  };
 
   const handleExportData = async () => {
     try {
@@ -118,6 +138,8 @@ export function ProfileScreen() {
 
       <GuestPrompt context="profile" dismissible={false} />
 
+      <WishlistSection t={t} />
+
       <AccountSection
         account={account}
         t={t}
@@ -134,6 +156,34 @@ export function ProfileScreen() {
       />
 
       <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
+
+      {isTelegram && (
+        <div className="border-border-main bg-surface mx-4 mt-3 rounded-2xl border p-4">
+          <p className="text-text-primary mb-1 flex items-center gap-2 font-sans text-[14px] font-semibold">
+            <Send size={15} className="text-primary" />
+            {t('telegram.title')}
+          </p>
+          <p className="text-text-secondary mb-3 font-sans text-[12px]">{t('telegram.subtitle')}</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleOpenInBrowser}
+              className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
+            >
+              <Globe size={15} />
+              {t('telegram.openInBrowser')}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
+            >
+              <Link2 size={15} />
+              {t('telegram.copyLink')}
+            </button>
+          </div>
+        </div>
+      )}
 
       <HairProfileSection profile={profile} updateProfile={updateProfile} t={t} />
 

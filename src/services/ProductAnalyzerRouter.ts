@@ -75,6 +75,8 @@ import { buildHairPhase5Extras, isHairProductType } from './hair';
 import type { WeatherData } from './hair/weatherService';
 import { buildConcentrationAnalysis } from './concentrationService';
 import { getProAnalysis } from './proAnalysisService';
+import { reconcileClaim } from './claimReconciliation';
+import { detectHighDoseWarnings } from './highDoseService';
 import { checkPHConflicts } from './phService';
 import { determineProductArchetype } from './productArchetypeService';
 import { buildAnalysisConfidence } from './analysisConfidence';
@@ -98,6 +100,20 @@ import { classifyProductPregnancySafety } from './pregnancySafety';
 import { useTranslation, Language } from '../i18n';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
+
+/** All product type IDs that belong to the hair family (for hair-aware scoring). */
+const HAIR_PRODUCT_TYPES = new Set([
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'hair_oil',
+  'hair_serum',
+  'leave_in',
+  'scalp_care',
+  'hair_spf',
+  'styling',
+  'scalp_scrub',
+]);
 
 function getFormulaAxisLabel(category: string): string {
   switch (category) {
@@ -525,23 +541,30 @@ export async function analyzeProductWithRouter(
     //  а overallScore считается единым типонезависимым скорером —
     //  одинаково для legacy-ветки и для режима с profileContext.
     // ═══════════════════════════════════════════════════════════════
+
+    // Determine product family for hair-aware scoring
+    const productFamily = HAIR_PRODUCT_TYPES.has(typeId) ? ('hair' as const) : ('face' as const);
+
     detailedAnalysis.overallScore = computeUniversalOverallScore(ingredients, dbMap, {
       declaredConcentrations: originalTokens.map((token) => extractConcentration(token) || null),
       activeSignals: concentrationAnalysis.activeSignals,
+      productFamily,
     });
 
     // Wash-off discount: beneficial ingredients in rinse-off products
-    // (cleansers, shampoos) wash off the skin, so their contribution is
-    // overstated by the type-independent universal score.
-    const WASH_OFF_TYPES = new Set(['cleanser', 'shampoo']);
-    const PARTIAL_WASH_OFF_TYPES = new Set(['mask', 'conditioner']);
-    if (WASH_OFF_TYPES.has(typeId)) {
-      // 18% flat discount for rinse-off products
+    // wash off the skin/hair, so their contribution is overstated.
+    // Nuanced approach: full wash-off for pure rinse-off, partial for
+    // products that stay partially, zero for leave-on products.
+    const FULL_WASH_OFF_TYPES = new Set(['cleanser', 'shampoo', 'scalp_scrub']);
+    const PARTIAL_WASH_OFF_TYPES = new Set(['mask', 'conditioner', 'hair_mask']);
+    if (FULL_WASH_OFF_TYPES.has(typeId)) {
+      // 18% discount for full rinse-off products
       detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.82));
     } else if (PARTIAL_WASH_OFF_TYPES.has(typeId)) {
       // 10% discount for semi-rinse-off products
       detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.9));
     }
+    // Leave-in, hair_oil, hair_serum, styling, hair_spf: no wash-off discount
 
     // v2: категорийные safety-капы (SPF/retinol/exfoliant/…) применяются поверх
     // универсального балла — иначе после унификации они молча терялись.
@@ -874,7 +897,15 @@ function convertToLegacyResult(
     let maxWeight = 0;
     for (const ing of ingredients.slice(0, 10)) {
       const db = dbMap.get(cleanName(ing.name));
-      if (!db || db.comedogenic === null || db.comedogenic === undefined) continue;
+      // Пропускаем null И 0 (в т.ч. class_inferred 0 у пептидов): ноль не должен
+      // размывать знаменатель индекса. Согласовано с calculateProductComedogenicIndex.
+      if (
+        !db ||
+        db.comedogenic === null ||
+        db.comedogenic === undefined ||
+        db.comedogenic === 0
+      )
+        continue;
       const positionWeight = ing.position < 3 ? 3 : ing.position < 6 ? 2 : 1;
       totalWeight += db.comedogenic * positionWeight;
       maxWeight += 5 * positionWeight;
@@ -1051,6 +1082,10 @@ function convertToLegacyResult(
       result.structuredReport.conclusion =
         `${result.structuredReport.conclusion} В формуле обнаружено ${workingActives} ${activeFinding}: заявленная эффективность подкреплена рабочими дозами.`.trim();
     }
+    // Сверка «заявлено vs фактически» + предупреждения о высоких дозах.
+    // В legacy-ветке productProfile.actions уже финализирован, поэтому считаем здесь.
+    result.claimCheck = reconcileClaim(result, dbMap) ?? undefined;
+    result.doseWarnings = detectHighDoseWarnings(result, profile);
     return result;
   }
 
@@ -1126,6 +1161,12 @@ function convertToLegacyResult(
       language: profile?.language,
     });
   }
+
+  // Сверка «заявлено vs фактически» + предупреждения о высоких дозах.
+  // Считаем ПОСЛЕ assembleProductProfile, т.к. он пересобирает productProfile.actions,
+  // а reconcileClaim опирается именно на финальные оси и их вкладчиков.
+  result.claimCheck = reconcileClaim(result, dbMap) ?? undefined;
+  result.doseWarnings = detectHighDoseWarnings(result, profile);
 
   return result;
 }

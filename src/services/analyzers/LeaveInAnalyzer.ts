@@ -22,6 +22,7 @@ import {
   pickHairVerdictCopy,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -225,6 +226,8 @@ function buildLeaveInScenarioScores(
 function detectRedFlags(
   analysis: ReturnType<typeof _analyzeLeaveInIngredients>,
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
   weatherData?: WeatherData,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
@@ -264,6 +267,12 @@ function detectRedFlags(
         recommendation: weatherCompat.recommendations[0] || 'Проверьте погоду перед применением.',
       });
     }
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
@@ -374,7 +383,7 @@ function generateVerdict(
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
 
 export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, profile, weatherData } = input;
+  const { ingredients, dbMap, profile, weatherData } = input;
   const analysis = _analyzeLeaveInIngredients(ingredients);
   const modeId = determineLeaveInMode(analysis, profile, weatherData);
   const scenarioScores = buildLeaveInScenarioScores(analysis, weatherData);
@@ -402,7 +411,7 @@ export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnal
       : 0;
   const overallScore = Math.max(0, weightedScore - climatePenalty);
 
-  const redFlags = detectRedFlags(analysis, profile, weatherData);
+  const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap, weatherData);
   const verdict = generateVerdict(
     analysis,
     modeId,

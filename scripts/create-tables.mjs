@@ -1,7 +1,14 @@
 import { createClient } from '@supabase/supabase-js'
+import dotenv from 'dotenv'
+dotenv.config()
 
-const supabaseUrl = 'https://aruqajvwpilrwnhihpgh.supabase.co'
-const serviceKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFydXFhanZ3cGlscnduaGlocGdoIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MTA4OTU3OCwiZXhwIjoyMDk2NjY1NTc4fQ.HkzhpzLhuvXgfMI70Ge8zrnXOeEG1XCDpJ1o0oGud9Q'
+const supabaseUrl = process.env.VITE_SUPABASE_URL
+const serviceKey = process.env.SUPABASE_SERVICE_KEY
+
+if (!supabaseUrl || !serviceKey) {
+  console.error('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_KEY in .env')
+  process.exit(1)
+}
 
 const supabase = createClient(supabaseUrl, serviceKey, {
   auth: { persistSession: false }

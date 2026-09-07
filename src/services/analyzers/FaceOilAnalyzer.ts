@@ -18,6 +18,7 @@ import {
   ProductDimension,
 } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  МАСЛА И ИХ ХАРАКТЕРИСТИКИ
@@ -136,6 +137,8 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
     stabilityAnalysis,
     comedogenicAnalysis,
     profile,
+    ingredients,
+    dbMap,
   );
 
   // 6. Измерения
@@ -440,6 +443,8 @@ function collectFaceOilRedFlags(
   stabilityAnalysis: ReturnType<typeof analyzeOilStability>,
   comedogenicAnalysis: ReturnType<typeof analyzeComedogenicity>,
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -486,6 +491,12 @@ function collectFaceOilRedFlags(
       message: 'Не обнаружены масла',
       recommendation: 'Это не масляный продукт. Проверьте состав.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

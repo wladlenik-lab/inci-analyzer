@@ -33,6 +33,7 @@ import {
   pickHairVerdictCopy,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -774,6 +775,12 @@ function detectRedFlags(
         recommendation: weatherCompat.recommendations[0] || 'Проверьте погоду перед применением.',
       });
     }
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    redFlags.push(...pregnancyFlags);
   }
 
   return redFlags;

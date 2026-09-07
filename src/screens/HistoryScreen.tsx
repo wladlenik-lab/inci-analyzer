@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
-import { Search, Trash2, ChevronRight, Calendar, Scale, History, Package, X, Sparkles, Undo2, Sun, Moon } from 'lucide-react';
+import { Search, Trash2, ChevronRight, Calendar, Scale, History, Package, X, Undo2, Sun, Moon } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
@@ -64,9 +64,14 @@ export function HistoryScreen() {
   const handleViewDetails = useCallback(
     async (id: string) => {
       await loadAnalysis(id);
-      navigate(`/result/${id}`);
+      // Записи может не быть в IndexedDB (удалена/pruned) — не уходим в пустой экран.
+      if (useAppStore.getState().currentAnalysis?.id === id) {
+        navigate(`/result/${id}`);
+      } else {
+        addToast(t('result.notFoundAnalysis'), 'warning');
+      }
     },
-    [loadAnalysis, navigate],
+    [loadAnalysis, navigate, addToast, t],
   );
 
   const handleDelete = useCallback(
@@ -113,13 +118,6 @@ export function HistoryScreen() {
       addToast(t('history.addedToBagToast'), 'success');
     },
     [loadAnalysis, addToCosmeticBag, addToast, t],
-  );
-
-  const handleAskExpert = useCallback(
-    (name: string) => {
-      navigate('/spirit', { state: { prefill: String(t('expert.prefillProduct', { name })) } });
-    },
-    [navigate, t],
   );
 
   return (
@@ -334,19 +332,6 @@ export function HistoryScreen() {
                       <Package size={13} />
                     </button>
                   </div>
-                  <button
-                    data-testid="history-ask-expert"
-                    onClick={() =>
-                      handleAskExpert(
-                        item.name || String(t(`categories.${item.productType}.title`)),
-                      )
-                    }
-                    aria-label={String(t('cosmeticBag.menuAskExpert'))}
-                    title={String(t('cosmeticBag.menuAskExpert'))}
-                    className="border-border-main text-text-secondary hover:border-primary hover:text-primary flex h-8 w-8 items-center justify-center rounded-lg border transition-all"
-                  >
-                    <Sparkles size={12} />
-                  </button>
                 </div>
                 <button
                   onClick={() => handleViewDetails(item.id)}

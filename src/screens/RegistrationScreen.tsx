@@ -78,10 +78,20 @@ export function RegistrationScreen() {
 
   return (
     <div className="bg-background min-h-0 flex-1 overflow-y-auto">
-      <div className="pt-safe px-5 pt-8">
-        <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
-          {t('auth.registerTitle')}
-        </h1>
+      <div className="pt-safe px-5 pt-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
+            {t('auth.registerTitle')}
+          </h1>
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="text-text-secondary flex h-10 w-10 items-center justify-center rounded-full transition-colors active:bg-black/5"
+            aria-label="Close"
+          >
+            <X size={24} />
+          </button>
+        </div>
         <p className="text-text-secondary mt-2 font-sans text-[15px]">
           {t('auth.registerSubtitle')}
         </p>

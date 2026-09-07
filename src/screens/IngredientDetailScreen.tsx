@@ -11,21 +11,39 @@ import {
   Sparkles,
   Shield,
   Info,
+  Clock,
+  Target,
+  Ban,
 } from 'lucide-react';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
 import { useAppStore } from '../store';
-import { findIngredientByName } from '../services/ingredientDbService';
+import {
+  getEnrichedIngredient,
+  type EnrichedIngredient,
+} from '../services/knowledgeOverlay';
+import {
+  EvidenceTierBadge,
+  IngredientInteractions,
+} from '../components/analysis/ingredientCardParts';
+import { ensureCosingLoaded } from '../services/cosingLoader';
+import { resolvePregnancyUiState, type PregnancyUiState } from '../services/pregnancySafety';
 import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
-import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { EmptyState } from '../components/common';
 
 export function IngredientDetailScreen() {
   const { name } = useParams<{ name: string }>();
   const navigate = useNavigate();
   const { profile } = useAppStore();
+  const lang = profile.language === 'en' ? 'en' : 'ru';
   const { t } = useTranslation(profile.language);
+  // t() возвращает сам ключ, если перевода нет, поэтому `t(k) || fallback` ломается.
+  // tt() использует реальный перевод, когда ключ существует, иначе ru/en-фолбэк.
+  const tt = (key: string, ru: string, en: string): string => {
+    const v = t(key);
+    return v && v !== key ? v : lang === 'en' ? en : ru;
+  };
 
-  const [ingredient, setIngredient] = useState<IngredientDBEntry | null>(null);
+  const [enriched, setEnriched] = useState<EnrichedIngredient | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,11 +51,20 @@ export function IngredientDetailScreen() {
       setLoading(false);
       return;
     }
+    let cancelled = false;
     setLoading(true);
-    findIngredientByName(decodeURIComponent(name))
-      .then((entry) => setIngredient(entry))
-      .finally(() => setLoading(false));
-  }, [name]);
+    (async () => {
+      // Гарантируем, что COSING-кэш готов (важно при прямом глубоком линке).
+      await ensureCosingLoaded();
+      const result = await getEnrichedIngredient(decodeURIComponent(name), lang);
+      if (!cancelled) setEnriched(result);
+    })().finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [name, lang]);
 
   if (loading) {
     return (
@@ -47,7 +74,7 @@ export function IngredientDetailScreen() {
     );
   }
 
-  if (!ingredient) {
+  if (!enriched) {
     return (
       <div className="bg-background flex flex-1 flex-col">
         <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 border-b px-4 pt-4 pb-3 backdrop-blur-sm">
@@ -61,11 +88,13 @@ export function IngredientDetailScreen() {
         <div className="flex flex-1 items-center justify-center px-4">
           <EmptyState
             icon={FlaskConical}
-            title={t('ingredient.notFound') || 'Ингредиент не найден'}
-            description={
-              t('ingredient.notFoundDesc') || 'Проверьте название или воспользуйтесь поиском'
-            }
-            actionLabel={t('common.search') || 'Поиск'}
+            title={tt('ingredient.notFound', 'Ингредиент не найден', 'Ingredient not found')}
+            description={tt(
+              'ingredient.notFoundDesc',
+              'Проверьте название или воспользуйтесь поиском',
+              'Check the name or use search',
+            )}
+            actionLabel={tt('common.search', 'Поиск', 'Search')}
             onAction={() => navigate('/search')}
           />
         </div>
@@ -73,6 +102,16 @@ export function IngredientDetailScreen() {
     );
   }
 
+  const cosing = enriched.cosing;
+  const overlay = enriched.overlay;
+  // Уровень достоверности драйвит все честные бейджи (Волна 0).
+  const tier = cosing?.evidenceTier ?? 'registry_only';
+  const isExpert = tier === 'expert';
+
+  const displayName =
+    lang === 'ru' ? (getRuIngredientDisplayName(enriched.name) ?? enriched.name) : enriched.name;
+
+  // ── Рейтинг безопасности: зелёный «Безопасен» ТОЛЬКО для экспертных записей ──
   const ratingConfig: Record<
     string,
     { color: string; bg: string; border: string; icon: React.ReactNode; label: string }
@@ -82,84 +121,106 @@ export function IngredientDetailScreen() {
       bg: 'bg-emerald-50',
       border: 'border-emerald-200',
       icon: <CheckCircle2 size={18} />,
-      label: t('ingredient.ratingGood') || 'Безопасен',
+      label: tt('ingredient.ratingGood', 'Безопасен', 'Safe'),
     },
     warning: {
       color: 'text-amber-700',
       bg: 'bg-amber-50',
       border: 'border-amber-200',
       icon: <AlertTriangle size={18} />,
-      label: t('ingredient.ratingWarning') || 'Осторожно',
+      label: tt('ingredient.ratingWarning', 'Осторожно', 'Caution'),
     },
     bad: {
       color: 'text-red-700',
       bg: 'bg-red-50',
       border: 'border-red-200',
       icon: <XCircle size={18} />,
-      label: t('ingredient.ratingBad') || 'Опасен',
-    },
-    unknown: {
-      color: 'text-text-tertiary',
-      bg: 'bg-surface-secondary',
-      border: 'border-border-light',
-      icon: <Info size={18} />,
-      label: t('ingredient.ratingUnknown') || 'Неизвестно',
+      label: tt('ingredient.ratingBad', 'Опасен', 'Dangerous'),
     },
   };
+  const neutralRating = {
+    color: 'text-text-secondary',
+    bg: 'bg-surface-secondary',
+    border: 'border-border-light',
+    icon: <Info size={18} />,
+    label: tt('ingredient.noExpertRating', 'Нет экспертной оценки', 'No expert rating'),
+  };
+  // Рейтинг-бейдж: курируемые safety-флаги важнее реестрового rating (иначе
+  // oxybenzone с endocrineDisruptor показал бы зелёный «Безопасен»).
+  const rc = !isExpert
+    ? neutralRating
+    : cosing?.carcinogenFlag
+      ? ratingConfig.bad
+      : cosing?.endocrineDisruptor
+        ? ratingConfig.warning
+        : (ratingConfig[enriched.rating] ?? neutralRating);
 
-  const rc = ratingConfig[ingredient.rating] || ratingConfig.unknown;
-  const pregnancyItem =
-    ingredient.pregnancySafe === true
-      ? {
-          label: t('cosmeticBag.ingredientDetail.pregnancy') || 'Беременность',
-          value: (
-            <span className="flex items-center gap-1 text-emerald-600">
-              <Baby size={12} /> {t('cosmeticBag.ingredientDetail.pregnancySafe')}
-            </span>
-          ),
-        }
-      : ingredient.pregnancySafe === false
-        ? {
-            label: t('cosmeticBag.ingredientDetail.pregnancy') || 'Беременность',
-            value: (
-              <span className="flex items-center gap-1 text-amber-600">
-                <AlertTriangle size={12} /> {t('cosmeticBag.ingredientDetail.pregnancyCaution')}
-              </span>
-            ),
-          }
-        : {
-            label: t('cosmeticBag.ingredientDetail.pregnancy') || 'Беременность',
-            value: (
-              <span className="text-text-secondary flex items-center gap-1">
-                <Info size={12} /> {t('cosmeticBag.ingredientDetail.pregnancyUnknown')}
-              </span>
-            ),
-          };
+  // ── Беременность: единый 4-состоянийный резолвер (общий с попапом анализа) ──
+  const rawName = decodeURIComponent(name ?? enriched.name);
+  const pregnancyState = resolvePregnancyUiState(rawName, cosing);
 
-  const sections: { title: string; items: { label: string; value: string | React.ReactNode }[] }[] =
-    [];
+  const pregnancyView: Record<
+    PregnancyUiState,
+    { className: string; icon: React.ReactNode; text: string }
+  > = {
+    unsafe: {
+      className: 'text-red-600',
+      icon: <XCircle size={13} />,
+      text: tt('cosmeticBag.ingredientDetail.pregnancyUnsafe', 'избегать', 'avoid'),
+    },
+    caution: {
+      className: 'text-amber-600',
+      icon: <AlertTriangle size={13} />,
+      text: tt('cosmeticBag.ingredientDetail.pregnancyCaution', 'с осторожностью', 'with caution'),
+    },
+    safe: {
+      className: 'text-emerald-600',
+      icon: <Baby size={13} />,
+      text: tt('cosmeticBag.ingredientDetail.pregnancySafe', 'безопасно', 'safe'),
+    },
+    unknown: {
+      className: 'text-text-secondary',
+      icon: <Info size={13} />,
+      text: tt('cosmeticBag.ingredientDetail.pregnancyUnknown', 'нет данных', 'no data'),
+    },
+  };
+  const preg = pregnancyView[pregnancyState];
+
+  const yes = tt('common.yes', 'Да', 'Yes');
+  const no = tt('common.no', 'Нет', 'No');
+  const typicalConc = enriched.workingConcentrations?.typical || cosing?.typicalConcentration || '';
+
+  const sections: { title: string; items: { label: string; value: React.ReactNode }[] }[] = [];
 
   // Basic info
   sections.push({
-    title: t('ingredient.basicInfo') || 'Основная информация',
+    title: tt('ingredient.basicInfo', 'Основная информация', 'Basic info'),
     items: [
       {
-        label: t('ingredient.category') || 'Категория',
-        value: ingredientCategoryLabel(profile.language, ingredient.category),
+        label: tt('ingredient.category', 'Категория', 'Category'),
+        value: ingredientCategoryLabel(profile.language, enriched.category),
       },
-      ...(ingredient.typicalConcentration
+      ...(typicalConc
         ? [
             {
-              label: t('cosmeticBag.ingredientDetail.typical') || 'Типичная концентрация',
-              value: ingredient.typicalConcentration,
+              label: tt(
+                'cosmeticBag.ingredientDetail.typical',
+                'Типичная концентрация',
+                'Typical concentration',
+              ),
+              value: typicalConc as React.ReactNode,
             },
           ]
         : []),
-      ...(ingredient.comedogenic != null
+      ...(enriched.comedogenic != null && isExpert
         ? [
             {
-              label: t('cosmeticBag.ingredientDetail.comedogenic') || 'Комедогенность',
-              value: `${ingredient.comedogenic}/5`,
+              label: tt(
+                'cosmeticBag.ingredientDetail.comedogenic',
+                'Комедогенность',
+                'Comedogenicity',
+              ),
+              value: `${enriched.comedogenic}/5` as React.ReactNode,
             },
           ]
         : []),
@@ -168,40 +229,47 @@ export function IngredientDetailScreen() {
 
   // Safety
   sections.push({
-    title: t('ingredient.safety') || 'Безопасность',
+    title: tt('ingredient.safety', 'Безопасность', 'Safety'),
     items: [
-      pregnancyItem,
-      ...(ingredient.allergenFlag
+      {
+        label: tt('cosmeticBag.ingredientDetail.pregnancy', 'Беременность', 'Pregnancy'),
+        value: (
+          <span className={`flex items-center gap-1 ${preg.className}`}>
+            {preg.icon} {preg.text}
+          </span>
+        ),
+      },
+      ...(cosing?.allergenFlag
         ? [
             {
-              label: t('cosmeticBag.ingredientDetail.allergen') || 'Аллерген',
+              label: tt('cosmeticBag.ingredientDetail.allergen', 'Аллерген', 'Allergen'),
               value: (
                 <span className="flex items-center gap-1 text-red-600">
-                  <AlertTriangle size={12} /> Да
+                  <AlertTriangle size={12} /> {yes}
                 </span>
               ),
             },
           ]
         : []),
-      ...(ingredient.endocrineDisruptor
+      ...(cosing?.endocrineDisruptor
         ? [
             {
-              label: t('cosmeticBag.ingredientDetail.endocrine') || 'Эндокринный',
+              label: tt('cosmeticBag.ingredientDetail.endocrine', 'Эндокринный', 'Endocrine'),
               value: (
                 <span className="flex items-center gap-1 text-amber-600">
-                  <AlertTriangle size={12} /> Да
+                  <AlertTriangle size={12} /> {yes}
                 </span>
               ),
             },
           ]
         : []),
-      ...(ingredient.carcinogenFlag
+      ...(cosing?.carcinogenFlag
         ? [
             {
-              label: t('ingredient.carcinogen') || 'Канцероген',
+              label: tt('ingredient.carcinogen', 'Канцероген', 'Carcinogen'),
               value: (
                 <span className="flex items-center gap-1 text-red-600">
-                  <XCircle size={12} /> Да
+                  <XCircle size={12} /> {yes}
                 </span>
               ),
             },
@@ -210,70 +278,87 @@ export function IngredientDetailScreen() {
     ],
   });
 
-  // Hair-specific (Phase 4+)
-  const hairItems: { label: string; value: string | React.ReactNode }[] = [];
-  if (ingredient.hairFunctions && ingredient.hairFunctions.length > 0) {
+  // Hair-specific
+  const hairItems: { label: string; value: React.ReactNode }[] = [];
+  if (cosing?.hairFunctions && cosing.hairFunctions.length > 0) {
     hairItems.push({
-      label: t('ingredient.hairFunctions') || 'Функции для волос',
-      value: ingredient.hairFunctions.join(', '),
+      label: tt('ingredient.hairFunctions', 'Функции для волос', 'Hair functions'),
+      value: cosing.hairFunctions.join(', '),
     });
   }
-  if (ingredient.scalpIrritant) {
+  if (cosing?.scalpIrritant) {
     hairItems.push({
-      label: t('ingredient.scalpIrritant') || 'Раздражает кожу головы',
-      value: <span className="text-amber-600">Да</span>,
+      label: tt('ingredient.scalpIrritant', 'Раздражает кожу головы', 'Irritates scalp'),
+      value: <span className="text-amber-600">{yes}</span>,
     });
   }
-  if (ingredient.sulfateFree) {
+  if (cosing?.sulfateFree) {
     hairItems.push({
-      label: t('ingredient.sulfateFree') || 'Без сульфатов',
-      value: <span className="text-emerald-600">Да</span>,
+      label: tt('ingredient.sulfateFree', 'Без сульфатов', 'Sulfate-free'),
+      value: <span className="text-emerald-600">{yes}</span>,
     });
   }
-  if (ingredient.waterSoluble) {
+  if (cosing?.waterSoluble) {
     hairItems.push({
-      label: t('ingredient.waterSoluble') || 'Водорастворимый',
-      value: <span className="text-emerald-600">Да</span>,
+      label: tt('ingredient.waterSoluble', 'Водорастворимый', 'Water-soluble'),
+      value: <span className="text-emerald-600">{yes}</span>,
     });
   }
-  if (ingredient.filmForming) {
-    hairItems.push({ label: t('ingredient.filmForming') || 'Образует плёнку', value: 'Да' });
-  }
-  if (ingredient.dhtBlocker) {
+  if (cosing?.filmForming) {
     hairItems.push({
-      label: t('ingredient.dhtBlocker') || 'Блокирует DHT',
+      label: tt('ingredient.filmForming', 'Образует плёнку', 'Film-forming'),
+      value: yes,
+    });
+  }
+  if (cosing?.dhtBlocker) {
+    hairItems.push({
+      label: tt('ingredient.dhtBlocker', 'Блокирует DHT', 'Blocks DHT'),
       value: (
         <span className="flex items-center gap-1 text-emerald-600">
-          <Shield size={12} /> Да
+          <Shield size={12} /> {yes}
         </span>
       ),
     });
   }
-  if (ingredient.proteinSensitive) {
+  if (cosing?.proteinSensitive) {
     hairItems.push({
-      label: t('ingredient.proteinSensitive') || 'Чувствителен к протеинам',
-      value: 'Да',
+      label: tt('ingredient.proteinSensitive', 'Чувствителен к протеинам', 'Protein-sensitive'),
+      value: yes,
     });
   }
-  if (ingredient.fungalScalpSafe === true) {
+  if (cosing?.fungalScalpSafe === true) {
     hairItems.push({
-      label: t('ingredient.fungalSafe') || 'Безопасен для грибковой кожи',
+      label: tt('ingredient.fungalSafe', 'Безопасен для грибковой кожи', 'Fungal-safe'),
       value: (
         <span className="flex items-center gap-1 text-emerald-600">
-          <CheckCircle2 size={12} /> Да
+          <CheckCircle2 size={12} /> {yes}
         </span>
       ),
     });
   }
-  if (ingredient.fungalScalpSafe === false) {
+  if (cosing?.fungalScalpSafe === false) {
     hairItems.push({
-      label: t('ingredient.fungalUnsafe') || 'Безопасен для грибковой кожи',
-      value: <span className="text-amber-600">Нет</span>,
+      label: tt('ingredient.fungalUnsafe', 'Безопасен для грибковой кожи', 'Fungal-safe'),
+      value: <span className="text-amber-600">{no}</span>,
     });
   }
   if (hairItems.length > 0) {
-    sections.push({ title: t('ingredient.hairSection') || 'Для волос', items: hairItems });
+    sections.push({
+      title: tt('ingredient.hairSection', 'Для волос', 'For hair'),
+      items: hairItems,
+    });
   }
+
+  const mechanism =
+    lang === 'en' ? (overlay?.mechanismEn ?? overlay?.mechanismRu) : overlay?.mechanismRu;
+  const usageTiming =
+    lang === 'en' ? (overlay?.usageTimingEn ?? overlay?.usageTiming) : overlay?.usageTiming;
+  const foundIn = lang === 'en' ? (overlay?.foundInEn ?? overlay?.foundInRu) : overlay?.foundInRu;
+  const action = lang === 'en' ? (overlay?.actionEn ?? overlay?.actionRu) : overlay?.actionRu;
+  const bestFor = overlay?.bestFor ?? [];
+  const avoidIf = overlay?.avoidIf ?? [];
+  const conflicts = enriched.conflicts ?? [];
+  const synergies = enriched.synergies ?? [];
 
   return (
     <div className="bg-background flex flex-1 flex-col overflow-y-auto pb-6">
@@ -288,49 +373,64 @@ export function IngredientDetailScreen() {
         </button>
         <div className="min-w-0 flex-1">
           <h1 className="text-text-primary truncate font-sans text-[16px] font-semibold">
-            {profile.language === 'ru'
-              ? (getRuIngredientDisplayName(ingredient.name) ?? ingredient.name)
-              : ingredient.name}
+            {displayName}
           </h1>
-          {profile.language === 'ru' && getRuIngredientDisplayName(ingredient.name) && (
-            <p className="text-text-tertiary truncate font-sans text-[11px]">{ingredient.name}</p>
+          {lang === 'ru' && getRuIngredientDisplayName(enriched.name) && (
+            <p className="text-text-tertiary truncate font-sans text-[11px]">{enriched.name}</p>
           )}
         </div>
       </div>
 
       <div className="space-y-4 px-4 pt-4">
-        {/* Rating badge */}
+        {/* Source tier badge (honest provenance) — общий компонент (Ступень 3) */}
+        <EvidenceTierBadge tier={tier} language={profile.language} />
+
+        {/* Rating badge — only meaningful for expert-curated entries */}
         <div className={`rounded-2xl border p-4 ${rc.bg} ${rc.border}`}>
           <div className="flex items-center gap-3">
-            <div className={`${rc.color}`}>{rc.icon}</div>
+            <div className={rc.color}>{rc.icon}</div>
             <div>
               <p className={`font-sans text-[15px] font-semibold ${rc.color}`}>{rc.label}</p>
               <p className="text-text-tertiary mt-0.5 font-sans text-[12px]">
-                {ingredient.verified
-                  ? t('ingredient.verified') || 'Проверено экспертами'
-                  : t('ingredient.unverified') || 'Не проверено'}
+                {isExpert
+                  ? tt('ingredient.verified', 'Проверено экспертами', 'Expert-verified')
+                  : tt(
+                      'ingredient.registryOnlyNote',
+                      'Данные из реестра COSING без экспертной оценки безопасности',
+                      'Data from the COSING registry without expert safety review',
+                    )}
               </p>
             </div>
           </div>
         </div>
 
         {/* Description */}
-        {ingredient.description && (
+        {enriched.description && (
           <div className="bg-surface border-border-main rounded-2xl border p-4">
             <p className="text-text-secondary font-sans text-[13px] leading-relaxed">
-              {ingredient.description}
+              {enriched.description}
             </p>
           </div>
         )}
 
-        {/* Functions tags */}
-        {ingredient.functions.length > 0 && (
+        {/* Mechanism of action */}
+        {mechanism && (
           <div className="bg-surface border-border-main rounded-2xl border p-4">
             <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium tracking-wide uppercase">
-              {t('cosmeticBag.ingredientDetail.functions') || 'Функции'}
+              {tt('ingredient.mechanism', 'Как работает', 'How it works')}
+            </p>
+            <p className="text-text-secondary font-sans text-[13px] leading-relaxed">{mechanism}</p>
+          </div>
+        )}
+
+        {/* Functions tags */}
+        {enriched.functions.length > 0 && (
+          <div className="bg-surface border-border-main rounded-2xl border p-4">
+            <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium tracking-wide uppercase">
+              {tt('cosmeticBag.ingredientDetail.functions', 'Функции', 'Functions')}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {ingredient.functions.map((f) => (
+              {enriched.functions.map((f) => (
                 <span
                   key={f}
                   className="bg-primary/10 text-primary rounded-lg px-2.5 py-1 font-sans text-[12px]"
@@ -342,7 +442,84 @@ export function IngredientDetailScreen() {
           </div>
         )}
 
-        {/* Sections */}
+        {/* Best for / Avoid if */}
+        {(bestFor.length > 0 || avoidIf.length > 0) && (
+          <div className="grid grid-cols-1 gap-3">
+            {bestFor.length > 0 && (
+              <div className="bg-surface border-border-main rounded-2xl border p-4">
+                <p className="text-text-tertiary mb-2 flex items-center gap-1.5 font-sans text-[12px] font-medium tracking-wide uppercase">
+                  <Target size={13} className="text-emerald-600" />
+                  {tt('ingredient.bestFor', 'Подходит для', 'Best for')}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {bestFor.map((b) => (
+                    <span
+                      key={b}
+                      className="bg-emerald-50 text-emerald-700 rounded-lg px-2.5 py-1 font-sans text-[12px]"
+                    >
+                      {b}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {avoidIf.length > 0 && (
+              <div className="bg-surface border-border-main rounded-2xl border p-4">
+                <p className="text-text-tertiary mb-2 flex items-center gap-1.5 font-sans text-[12px] font-medium tracking-wide uppercase">
+                  <Ban size={13} className="text-amber-600" />
+                  {tt('ingredient.avoidIf', 'Избегать, если', 'Avoid if')}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {avoidIf.map((a) => (
+                    <span
+                      key={a}
+                      className="bg-amber-50 text-amber-700 rounded-lg px-2.5 py-1 font-sans text-[12px]"
+                    >
+                      {a}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Conflicts & Synergies — общий компонент (Ступень 3) */}
+        <IngredientInteractions
+          conflicts={conflicts}
+          synergies={synergies}
+          language={profile.language}
+        />
+
+        {/* Usage timing / found in / action */}
+        {(usageTiming || foundIn || action) && (
+          <div className="bg-surface border-border-main space-y-2 rounded-2xl border p-4">
+            {usageTiming && (
+              <p className="text-text-secondary flex items-start gap-2 font-sans text-[12px] leading-relaxed">
+                <Clock size={13} className="text-primary mt-0.5 shrink-0" />
+                <span>{usageTiming}</span>
+              </p>
+            )}
+            {foundIn && (
+              <p className="text-text-secondary font-sans text-[12px] leading-relaxed">
+                <span className="text-text-tertiary">
+                  {tt('ingredient.foundIn', 'Встречается в:', 'Found in:')}
+                </span>{' '}
+                {foundIn}
+              </p>
+            )}
+            {action && (
+              <p className="text-text-secondary font-sans text-[12px] leading-relaxed">
+                <span className="text-text-tertiary">
+                  {tt('ingredient.action', 'Что делать:', 'What to do:')}
+                </span>{' '}
+                {action}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Sections (basic / safety / hair) */}
         {sections.map((section) =>
           section.items.length > 0 ? (
             <div
@@ -374,29 +551,27 @@ export function IngredientDetailScreen() {
         )}
 
         {/* Notes */}
-        {ingredient.notes && (
+        {cosing?.notes && (
           <div className="bg-primary/5 border-primary/10 rounded-2xl border p-4">
             <div className="mb-2 flex items-center gap-2">
               <Sparkles size={14} className="text-primary" />
               <p className="text-text-tertiary font-sans text-[12px] font-medium tracking-wide uppercase">
-                {t('ingredient.notes') || 'Примечания'}
+                {tt('ingredient.notes', 'Примечания', 'Notes')}
               </p>
             </div>
             <p className="text-text-secondary font-sans text-[12px] leading-relaxed">
-              {ingredient.notes}
+              {cosing.notes}
             </p>
           </div>
         )}
 
         {/* Aliases */}
-        {ingredient.aliases.length > 0 && (
+        {cosing?.aliases && cosing.aliases.length > 0 && (
           <div className="bg-surface border-border-main rounded-2xl border p-4">
             <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium tracking-wide uppercase">
-              {t('ingredient.aliases') || 'Синонимы'}
+              {tt('ingredient.aliases', 'Синонимы', 'Synonyms')}
             </p>
-            <p className="text-text-secondary font-sans text-[12px]">
-              {ingredient.aliases.join(', ')}
-            </p>
+            <p className="text-text-secondary font-sans text-[12px]">{cosing.aliases.join(', ')}</p>
           </div>
         )}
       </div>

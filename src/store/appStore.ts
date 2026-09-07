@@ -706,18 +706,33 @@ export const useAppStore = create<AppState>()(
           // Account: флаги берём из строки профиля (если есть), email — из auth.
           const { data: profileRow } = await supabase
             .from('user_profiles')
-            .select('id, is_premium, is_admin, created_at, auth_provider')
+            .select(
+              'id, is_premium, is_admin, created_at, auth_provider, subscription_tier, subscription_expiry',
+            )
             .eq('user_id', user.id)
             .maybeSingle();
 
+          // Premium is authoritative from the DB (granted by the Telegram Stars
+          // webhook). An expired subscription_expiry downgrades the local tier
+          // so the UI never shows stale Premium.
+          const expiryIso: string | null = profileRow?.subscription_expiry ?? null;
+          const notExpired = !expiryIso || new Date(expiryIso).getTime() > Date.now();
+          const dbPremium =
+            !!profileRow?.is_premium || profileRow?.subscription_tier === 'premium';
+          const tier = (dbPremium && notExpired ? 'premium' : 'free') as import(
+            '../types'
+          ).SubscriptionTier;
+
           set({
+            subscriptionTier: tier,
+            subscriptionExpiry: expiryIso,
             account: {
               id: profileRow?.id ?? (user.id as unknown as number),
               email: user.email ?? null,
               authProvider: (profileRow?.auth_provider ||
                 user.app_metadata?.provider ||
                 'email') as import('../types').AuthProvider,
-              isPremium: !!profileRow?.is_premium,
+              isPremium: tier === 'premium',
               isAdmin: !!profileRow?.is_admin,
               createdAt: profileRow?.created_at ?? user.created_at ?? null,
             },
@@ -1039,14 +1054,67 @@ export const useAppStore = create<AppState>()(
       // over the user's saved data. Используется СОБСТВЕННЫЙ флаг
       // rehydrateSettled: hasHydrated() в zustand 5.0.12 не выставляется
       // при ошибке rehydrate и не успевают до write-back миграции.
-      storage: createJSONStorage(() => ({
-        getItem: (name) => localStorage.getItem(name),
-        setItem: (name, value) => {
-          if (!rehydrateSettled) return;
-          localStorage.setItem(name, value);
-        },
-        removeItem: (name) => localStorage.removeItem(name),
-      })),
+      storage: createJSONStorage(() => {
+        // Trailing debounce: zustand persist calls setItem on EVERY set(), and
+        // the partialized slice (profile + cosmeticBag + historyMeta) is large
+        // enough that a synchronous localStorage write per interaction janks
+        // mobile. Coalesce bursts into a single write and flush on hide so
+        // nothing is lost. getItem prefers the in-flight value so reads that
+        // race the debounce still see the freshest state.
+        const PERSIST_DEBOUNCE_MS = 300;
+        let pendingName: string | null = null;
+        let pendingValue: string | null = null;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const flush = () => {
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
+          if (pendingName !== null && pendingValue !== null) {
+            try {
+              localStorage.setItem(pendingName, pendingValue);
+            } catch {
+              /* quota / private mode — drop the write, keep running */
+            }
+          }
+          pendingName = null;
+          pendingValue = null;
+        };
+        if (typeof window !== 'undefined') {
+          window.addEventListener('pagehide', flush);
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flush();
+          });
+        }
+        return {
+          getItem: (name) =>
+            name === pendingName && pendingValue !== null
+              ? pendingValue
+              : localStorage.getItem(name),
+          setItem: (name, value) => {
+            if (!rehydrateSettled) return;
+            // Under Vitest keep writes synchronous so the persistence-gate
+            // tests stay deterministic; the debounce is a runtime perf
+            // optimization and is not what those tests assert.
+            if ((import.meta.env as { VITEST?: boolean }).VITEST) {
+              try {
+                localStorage.setItem(name, value);
+              } catch {
+                /* ignore */
+              }
+              return;
+            }
+            pendingName = name;
+            pendingValue = value;
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(flush, PERSIST_DEBOUNCE_MS);
+          },
+          removeItem: (name) => {
+            flush();
+            localStorage.removeItem(name);
+          },
+        };
+      }),
       migrate: (persistedState: unknown, version: number) => {
         let state: unknown = persistedState;
         if (version < 4) {

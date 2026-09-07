@@ -1,12 +1,28 @@
-import React from 'react';
+import { useState } from 'react';
 import { Check, Star } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import type { SubscriptionPlan, SubscriptionTier } from '../../types';
+import {
+  isTelegramMiniApp,
+  openInvoice,
+  getBotLink,
+  openLink,
+  createInvoice,
+  telegramLogin,
+  type TelegramStarsTier,
+} from '../../services/telegram';
+
+/** Must match PRICE_MAP in the telegram-miniapp / telegram-webhook functions. */
+const PREMIUM_PRICE = { month: 99, year: 990 } as const;
+type Period = keyof typeof PREMIUM_PRICE;
 
 export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
-  const { subscriptionTier, setSubscriptionTier, addToast, profile } = useAppStore();
+  const { subscriptionTier, setSubscriptionTier, addToast, profile, isAuthenticated } =
+    useAppStore();
   const { t } = useTranslation(profile.language);
+  const [period, setPeriod] = useState<Period>('month');
+  const [processing, setProcessing] = useState(false);
 
   const PLANS: SubscriptionPlan[] = [
     {
@@ -20,8 +36,8 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
     {
       tier: 'premium',
       label: 'Premium',
-      priceStars: 250,
-      priceLabel: '250 ★',
+      priceStars: PREMIUM_PRICE[period],
+      priceLabel: `${PREMIUM_PRICE[period]} ★`,
       description: t('plans.premiumDesc'),
       features: [
         t('plans.premiumF1'),
@@ -33,18 +49,57 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
     },
   ];
 
-  const handleSelect = (tier: SubscriptionTier) => {
+  const handleSelect = async (tier: SubscriptionTier) => {
     if (tier === 'free') {
       setSubscriptionTier('free');
       addToast(t('plans.freeActivated'), 'success');
       onClose();
       return;
     }
-    // Simulate Telegram Stars purchase flow
-    addToast(t('plans.openStars').replace('{{tier}}', tier), 'info');
-    // In production: call Bot API invoice or deep link
-    setSubscriptionTier(tier, new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString());
-    onClose();
+
+    // Premium — real Telegram Stars flow.
+    if (!isTelegramMiniApp()) {
+      // Billing only works inside Telegram; hand the user off to the bot.
+      addToast(t('plans.openInTelegram'), 'info');
+      const botLink = getBotLink('premium');
+      if (botLink) openLink(botLink);
+      return;
+    }
+    if (processing) return;
+
+    setProcessing(true);
+    addToast(t('plans.processing'), 'info');
+    try {
+      // Ensure the account is linked (telegram_id) so the webhook can grant
+      // Premium after payment. Silent login normally did this on app open.
+      if (!isAuthenticated) {
+        await telegramLogin().catch(() => {});
+      }
+
+      const starsTier: TelegramStarsTier = period === 'year' ? 'premium_year' : 'premium_month';
+      const { invoiceUrl, error } = await createInvoice(starsTier);
+      if (error || !invoiceUrl) {
+        addToast(t('plans.paymentFailed'), 'error');
+        return;
+      }
+
+      const status = await openInvoice(invoiceUrl);
+      if (status === 'paid') {
+        // The webhook grants Premium in the DB; mirror it locally for instant
+        // UI feedback (account.isPremium + badge update via setSubscriptionTier).
+        const months = period === 'year' ? 12 : 1;
+        const expiry = new Date(Date.now() + months * 30 * 24 * 60 * 60 * 1000).toISOString();
+        setSubscriptionTier('premium', expiry);
+        addToast(t('plans.paid'), 'success');
+        onClose();
+      } else if (status === 'cancelled') {
+        addToast(t('plans.paymentCancelled'), 'info');
+      } else {
+        addToast(t('plans.paymentFailed'), 'error');
+      }
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (
@@ -60,7 +115,7 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
           return (
             <div
               key={plan.tier}
-              className={`bg-surface rounded-6 relative border p-5 transition-all ${
+              className={`bg-surface relative rounded-3xl border p-5 transition-all ${
                 plan.highlighted
                   ? 'border-primary shadow-primary/10 shadow-lg'
                   : 'border-border-main'
@@ -97,9 +152,43 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
                 ))}
               </ul>
 
+              {plan.tier === 'premium' && (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  {(['month', 'year'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPeriod(p)}
+                      className={`rounded-2xl border px-3 py-2 text-center font-sans transition-all ${
+                        period === p
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border-main bg-surface-secondary'
+                      }`}
+                    >
+                      <span
+                        className={`block text-[13px] font-semibold ${
+                          period === p ? 'text-primary' : 'text-text-secondary'
+                        }`}
+                      >
+                        {p === 'month' ? t('plans.periodMonth') : t('plans.periodYear')}
+                        {p === 'year' && (
+                          <span className="text-status-good ml-1 text-[11px] font-bold">
+                            {t('plans.saveBadge')}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-text-tertiary mt-0.5 block text-[12px]">
+                        {PREMIUM_PRICE[p]} ★
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <button
                 onClick={() => handleSelect(plan.tier)}
-                className={`mt-5 h-12 w-full rounded-2xl font-sans text-[15px] font-semibold transition-transform active:scale-[0.98] ${
+                disabled={processing}
+                className={`mt-5 h-12 w-full rounded-2xl font-sans text-[15px] font-semibold transition-transform active:scale-[0.98] disabled:opacity-60 ${
                   isActive
                     ? 'bg-status-good-light text-status-good border-status-good border'
                     : plan.highlighted
@@ -107,7 +196,13 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
                       : 'bg-surface-secondary text-text-primary border-border-main border'
                 }`}
               >
-                {isActive ? t('plans.active') : t('plans.select')}
+                {isActive
+                  ? t('plans.active')
+                  : processing
+                    ? t('plans.processing')
+                    : plan.tier === 'premium'
+                      ? t('plans.payStars', { stars: PREMIUM_PRICE[period] })
+                      : t('plans.select')}
               </button>
             </div>
           );

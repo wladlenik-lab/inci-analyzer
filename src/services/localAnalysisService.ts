@@ -44,7 +44,7 @@ import { assembleProductProfile } from './productProfileAssembly';
 
 // ---- Normalization helpers ----
 import { normalizeIngredientName as cleanName } from '../data/ingestRegistry';
-import { reportUnknownIngredients } from './verificationQueueService';
+import { reportUnknownIngredients, reportThinIngredients } from './verificationQueueService';
 import { loadCustomKnowledge } from './ingredientDbService';
 
 function parseConfidenceEnv(name: string, fallback: number): number {
@@ -1582,6 +1582,16 @@ export async function parseRawCompositionLocally(
   // (локальный агрегат; в БД — только после логина).
   const unknownNames = ingredients.filter((i) => i.rating === 'unknown').map((i) => i.name);
   if (unknownNames.length > 0) reportUnknownIngredients(unknownNames);
+  // Волна 1: распознанные, но не экспертные (registry_only/class_inferred) — сигнал
+  // к курированию по реальной встречаемости. Тот же bounded-агрегат, flush на логине.
+  const thinNames = ingredients
+    .filter((i) => i.rating !== 'unknown')
+    .filter((i) => {
+      const db = dbMap.get(cleanName(i.name));
+      return !!db && db.evidenceTier !== 'expert';
+    })
+    .map((i) => i.name);
+  if (thinNames.length > 0) reportThinIngredients(thinNames);
   return {
     ingredients,
     summary: {

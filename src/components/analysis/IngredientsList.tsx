@@ -19,7 +19,22 @@ import * as Select from '@radix-ui/react-select';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../../i18n';
 import { useAppStore } from '../../store';
 import { findIngredientByName } from '../../services/ingredientDbService';
+import { resolvePregnancyUiState } from '../../services/pregnancySafety';
+import { EvidenceTierBadge, IngredientInteractions } from './ingredientCardParts';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+
+// Per-row derived-value memo: inferRole runs several regexes for every
+// ingredient on every render of the results list. Caching by a stable key
+// avoids recomputing it while scrolling / re-rendering.
+const roleMemo = new Map<string, ReturnType<typeof inferRole>>();
+function memoInferRole(ing: Parameters<typeof inferRole>[0]): ReturnType<typeof inferRole> {
+  const key = `${ing.position}|${ing.rating}|${ing.concentration}|${(ing.functions || []).join(',')}`;
+  const hit = roleMemo.get(key);
+  if (hit) return hit;
+  const value = inferRole(ing);
+  roleMemo.set(key, value);
+  return value;
+}
 
 /** Infer ingredient role from available data. */
 function inferRole(ing: {
@@ -244,7 +259,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
 
             <div className="space-y-1.5">
               {filteredIngredients.map((ing, idx) => {
-                const role = inferRole(ing);
+                const role = memoInferRole(ing);
                 const isContributor = contributorNames.has(ing.name.toLowerCase());
                 const ppm = parsePpm(ing.concentration);
                 const pct = parseWorkingPct(ing.concentration);
@@ -405,9 +420,17 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
 
               {selectedIngredient ? (
                 <>
-                  <p className="text-text-secondary mt-3 font-sans text-[14px] leading-relaxed">
-                    {selectedIngredient.description}
-                  </p>
+                  <div className="mt-1">
+                    <EvidenceTierBadge
+                      tier={selectedIngredient.evidenceTier}
+                      language={profile.language}
+                    />
+                  </div>
+                  {selectedIngredient.description && (
+                    <p className="text-text-secondary mt-3 font-sans text-[14px] leading-relaxed">
+                      {selectedIngredient.description}
+                    </p>
+                  )}
 
                   {/* Flags row: allergen / endocrine / fungal */}
                   {(selectedIngredient.allergenFlag ||
@@ -446,29 +469,38 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                     )}
                     <span className="bg-surface-secondary text-text-secondary rounded-md px-2 py-1 font-sans text-[12px]">
                       {t('cosmeticBag.ingredientDetail.comedogenic')}:{' '}
-                      {selectedIngredient.comedogenic != null
+                      {selectedIngredient.comedogenic != null &&
+                      selectedIngredient.evidenceTier === 'expert'
                         ? String(t('cosmeticBag.ingredientDetail.comedogenicValue')).replace(
                             '{{value}}',
                             String(selectedIngredient.comedogenic),
                           )
                         : t('cosmeticBag.ingredientDetail.comedogenicUnknown')}
                     </span>
-                    <span
-                      className={`rounded-md px-2 py-1 font-sans text-[12px] ${
-                        selectedIngredient.pregnancySafe === true
-                          ? 'bg-green-50 text-green-700'
-                          : selectedIngredient.pregnancySafe === false
+                    {(() => {
+                      const st = resolvePregnancyUiState(selectedIngredient.name, selectedIngredient);
+                      const cls =
+                        st === 'unsafe'
+                          ? 'bg-red-50 text-red-700'
+                          : st === 'caution'
                             ? 'bg-amber-50 text-amber-700'
-                            : 'bg-surface-secondary text-text-secondary'
-                      }`}
-                    >
-                      {t('cosmeticBag.ingredientDetail.pregnancy')}:{' '}
-                      {selectedIngredient.pregnancySafe === true
-                        ? t('cosmeticBag.ingredientDetail.pregnancySafe')
-                        : selectedIngredient.pregnancySafe === false
-                          ? t('cosmeticBag.ingredientDetail.pregnancyCaution')
-                          : t('cosmeticBag.ingredientDetail.pregnancyUnknown')}
-                    </span>
+                            : st === 'safe'
+                              ? 'bg-green-50 text-green-700'
+                              : 'bg-surface-secondary text-text-secondary';
+                      const label =
+                        st === 'unsafe'
+                          ? t('cosmeticBag.ingredientDetail.pregnancyUnsafe')
+                          : st === 'caution'
+                            ? t('cosmeticBag.ingredientDetail.pregnancyCaution')
+                            : st === 'safe'
+                              ? t('cosmeticBag.ingredientDetail.pregnancySafe')
+                              : t('cosmeticBag.ingredientDetail.pregnancyUnknown');
+                      return (
+                        <span className={`rounded-md px-2 py-1 font-sans text-[12px] ${cls}`}>
+                          {t('cosmeticBag.ingredientDetail.pregnancy')}: {label}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   {selectedIngredient.functions?.length > 0 && (
@@ -488,6 +520,12 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                       </div>
                     </div>
                   )}
+
+                  <IngredientInteractions
+                    conflicts={selectedIngredient.interactions?.conflicts ?? []}
+                    synergies={selectedIngredient.interactions?.synergies ?? []}
+                    language={profile.language}
+                  />
 
                   {selectedIngredient.notes ? (
                     <p className="text-text-secondary mt-3 font-sans text-[13px] leading-relaxed">

@@ -50,6 +50,22 @@ function writeVerificationQueue(map: QueueMap): void {
  * «Aqua/Water» и «aqua» не плодили дубликаты.
  */
 export function reportUnknownIngredients(names: string[]): void {
+  enqueueNames(names);
+}
+
+/**
+ * Волна 1: ингредиент распознан, но НЕ имеет экспертных данных
+ * (evidenceTier !== 'expert'). Это сигнал к курированию по реальной
+ * встречаемости. Использует ТОТ ЖЕ bounded-механизм (локальная агрегация +
+ * cap + flush одним RPC на логине), поэтому рост таблицы ограничен числом
+ * различных имён и не зависит от числа пользователей (free-tier safe).
+ */
+export function reportThinIngredients(names: string[]): void {
+  enqueueNames(names);
+}
+
+/** Общая агрегация имён в локальную очередь курирования (bounded, cap MAX_ENTRIES). */
+function enqueueNames(names: string[]): void {
   if (!names.length) return;
   const map = readVerificationQueue();
   const now = new Date().toISOString();

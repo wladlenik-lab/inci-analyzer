@@ -97,6 +97,7 @@ export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnal
     irritantLevel,
     conflicts,
     ingredients,
+    profile,
   );
 
   // 7. Формируем измерения
@@ -418,6 +419,7 @@ function collectRetinolRedFlags(
   irritantLevel: { irritantsFound: string[]; score: number },
   conflicts: { conflictsFound: string[]; score: number },
   ingredients: Ingredient[],
+  profile?: UserProfile,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -430,6 +432,17 @@ function collectRetinolRedFlags(
       recommendation: 'Это не ретиноловое средство',
     });
     return flags;
+  }
+
+  // Беременность — ретинол категорически небезопасен
+  if (profile?.pregnancy) {
+    flags.push({
+      id: 'retinol_pregnancy',
+      severity: 'critical',
+      message: `Ретинол (${retinolInfo.form}) небезопасен при беременности`,
+      recommendation:
+        'Ретиноиды противопоказаны во время беременности из-за риска тератогенного воздействия. Немедленно прекратите использование.',
+    });
   }
 
   // Высокая концентрация без стабилизаторов

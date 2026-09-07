@@ -16,8 +16,34 @@ export function classifyIngredientPregnancySafety(
   }
 
   const dbValue = dbEntry?.pregnancySafe;
-  if (dbValue === true) return 'safe';
+  // Волна 0: class_inferred `true` (наследие regex-семейств — пептиды/ферменты) НЕ
+  // является авторитетным «safe»: такой ингредиент даёт 'unknown', чтобы продукт из
+  // одних пептидов не получал ложный статус «беременность-безопасен». В продакшене
+  // pregnancySafe:true бывает только у expert (прямой overlay) или class_inferred
+  // (семейство), поэтому гейт по class_inferred точен и обратно-совместим.
+  if (dbValue === true) return dbEntry?.evidenceTier === 'class_inferred' ? 'unknown' : 'safe';
   if (dbValue === false) return 'unsafe';
+  return 'unknown';
+}
+
+/** 4 состояния беременности для UI (safe/unsafe/caution/unknown). */
+export type PregnancyUiState = 'safe' | 'unsafe' | 'caution' | 'unknown';
+
+/**
+ * ЕДИНЫЙ источник правды для беременности-метки в UI — чтобы карточка
+ * ингредиента и попап в результатах анализа не разъезжались (этот баг
+ * чинили дважды). Паттерны retinoids первичны; class_inferred `true` не даёт 'safe'.
+ */
+export function resolvePregnancyUiState(
+  ingredientName: string,
+  dbEntry?: IngredientDBEntry | null,
+): PregnancyUiState {
+  if (isPregnancyUnsafeIngredient(ingredientName, dbEntry ?? undefined)) return 'unsafe';
+  if (isPregnancyCautionIngredient(ingredientName, dbEntry ?? undefined)) return 'caution';
+  if (dbEntry?.pregnancySafe === true) {
+    return dbEntry.evidenceTier === 'class_inferred' ? 'unknown' : 'safe';
+  }
+  if (dbEntry?.pregnancySafe === false) return 'unsafe';
   return 'unknown';
 }
 

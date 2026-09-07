@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { WeeklyPlan } from './WeeklyPlan';
 import { ScenarioSwitcher } from './ScenarioSwitcher';
 import type { RoutinePlan } from '../../services/routine';
@@ -96,6 +96,16 @@ const bag = [
 ];
 
 describe('WeeklyPlan (engine output)', () => {
+  // Тесты ниже зависят от «сегодня» — фиксируем понедельник, чтобы
+  // ассерты не пропускались молча в другие дни недели.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-31T12:00:00'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders null when weekly is empty', () => {
     const { container } = render(<WeeklyPlan plan={makePlan([])} bag={[]} language="ru" />);
     expect(container.firstChild).toBeNull();
@@ -130,13 +140,9 @@ describe('WeeklyPlan (engine output)', () => {
   it('resolves product names from bag ids', () => {
     render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
     fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
-    const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
-    if (todayIdx === 0) {
-      expect(screen.getByText('Cleanser A')).toBeTruthy();
-      expect(screen.getByText('Retinol B')).toBeTruthy();
-    } else {
-      expect(screen.getAllByText('cosmeticBag.weeklyPlanNoProducts').length).toBeGreaterThan(0);
-    }
+    // Понедельник зафиксирован: в плане на нём cleanser (am) и serum (pm).
+    expect(screen.getByText('Cleanser A')).toBeTruthy();
+    expect(screen.getByText('Retinol B')).toBeTruthy();
   });
 
   it('compact day strip renders 7 day buttons in the collapsed state', () => {
@@ -167,11 +173,9 @@ describe('WeeklyPlan (engine output)', () => {
     render(<WeeklyPlan plan={makePlan(makeWeek())} bag={bag} language="ru" />);
     fireEvent.click(screen.getByText('cosmeticBag.cards.weekTitle'));
     // The ladder shows full type labels (no cryptic 3-char prefixes).
-    const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
-    if (todayIdx === 0) {
-      expect(screen.getByText(/cosmeticBag.productType.cleanser/)).toBeTruthy();
-      expect(screen.getByText(/cosmeticBag.productType.serum/)).toBeTruthy();
-    }
+    // С моком t, возвращающим ключи, getProductTypeLabel фолбэчится в raw-type.
+    expect(screen.getByText('· cleanser')).toBeTruthy();
+    expect(screen.getByText('· serum')).toBeTruthy();
   });
 });
 

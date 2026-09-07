@@ -8,6 +8,14 @@ import { ToastContainer, OfflineBanner } from './components/common';
 import { usePWA, useIOSKeyboard } from './hooks';
 import { RequireAuth } from './components/auth/RequireAuth';
 import { UpdateBanner } from './components/pwa/UpdateBanner';
+import {
+  isTelegramMiniApp,
+  initTelegram,
+  getStartParam,
+  showBackButton,
+  hideBackButton,
+  telegramLogin,
+} from './services/telegram';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -32,12 +40,12 @@ const SubcategoryScreen = lazyNamed(
 const InputScreen = lazyNamed(() => import('./screens/InputScreen'), 'InputScreen');
 const ResultScreen = lazyNamed(() => import('./screens/ResultScreen'), 'ResultScreen');
 const HistoryScreen = lazyNamed(() => import('./screens/HistoryScreen'), 'HistoryScreen');
+const MatchScreen = lazyNamed(() => import('./screens/MatchScreen'), 'MatchScreen');
 const ProfileScreen = lazyNamed(() => import('./screens/ProfileScreen'), 'ProfileScreen');
 const CosmeticBagScreen = lazyNamed(
   () => import('./screens/CosmeticBagScreen'),
   'CosmeticBagScreen',
 );
-const ProgressScreen = lazyNamed(() => import('./screens/ProgressScreen'), 'ProgressScreen');
 const AdminScreen = lazyNamed(() => import('./screens/AdminScreen'), 'AdminScreen');
 const SharedAnalysisScreen = lazyNamed(
   () => import('./screens/SharedAnalysisScreen'),
@@ -184,6 +192,63 @@ export default function App() {
     initHistoryFromDB().catch(() => {});
   }, [isHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- Telegram Mini App: chrome init + silent login ----------------------
+  // When opened inside Telegram, paint the native header/background to match
+  // the theme and (once) trade the validated initData for a Supabase session.
+  // setSession fires onAuthStateChange -> onLogin -> hydrateFromBackend, so
+  // this reuses the exact same path as any other sign-in.
+  const telegramLoginAttempted = useRef(false);
+  useEffect(() => {
+    if (!isHydrated || !isTelegramMiniApp()) return;
+
+    const wantsDark =
+      profile.theme === 'dark' ||
+      ((profile.theme ?? 'system') === 'system' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches);
+    initTelegram(wantsDark ? 'dark' : 'light');
+
+    if (!isAuthenticated && !telegramLoginAttempted.current) {
+      telegramLoginAttempted.current = true;
+      telegramLogin().catch((err) => {
+        if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);
+      });
+    }
+  }, [isHydrated, isAuthenticated, profile.theme]);
+
+  // ---- Telegram Mini App: native BackButton <-> router --------------------
+  useEffect(() => {
+    if (!isTelegramMiniApp()) return;
+    const rootPaths = [
+      '/',
+      '/history',
+      '/profile',
+      '/cosmeticbag',
+      '/match',
+      '/onboarding',
+      '/login',
+      '/register',
+    ];
+    const onBack = () => navigate(-1);
+    if (rootPaths.includes(location.pathname)) {
+      hideBackButton(onBack);
+    } else {
+      showBackButton(onBack);
+    }
+    return () => hideBackButton(onBack);
+  }, [location.pathname, navigate]);
+
+  // ---- Telegram Mini App: "Купить Premium" deep link ----------------------
+  // web_app buttons open ?screen=premium (or t.me ?startapp=premium). Apply it
+  // once, and only after onboarding is done (routes are gated behind it).
+  const premiumDeepLinkDone = useRef(false);
+  useEffect(() => {
+    if (!isHydrated || premiumDeepLinkDone.current || !onboardingCompleted) return;
+    if (getStartParam() !== 'premium') return;
+    premiumDeepLinkDone.current = true;
+    navigate('/profile', { state: { openPlans: true } });
+  }, [isHydrated, onboardingCompleted, navigate]);
+
   // Apply the chosen theme to the document root so the CSS tokens
   // (.dark overrides) and the class-based tailwind ``dark:`` variant stay
   // in sync on EVERY screen. Previously this effect lived in ProfileScreen
@@ -271,7 +336,7 @@ export default function App() {
     isHydrated &&
     onboardingCompleted &&
     !isKeyboardVisible && // Hide tabs when keyboard is open
-    ['/', '/history', '/profile', '/cosmeticbag', '/spirit'].includes(location.pathname);
+    ['/', '/history', '/profile', '/cosmeticbag', '/match'].includes(location.pathname);
 
   if (!isHydrated || !appReady) {
     return (
@@ -341,9 +406,10 @@ export default function App() {
                     <Route path="/analysis/:id" element={<SharedAnalysisScreen />} />
                     <Route path="/compare" element={<ComparisonScreen />} />
                     <Route path="/history" element={<HistoryScreen />} />
-                    {/* FIX #32: /spirit hosts the combined Spirit AI + Progress screen. */}
-                    <Route path="/spirit" element={<ProgressScreen />} />
-                    <Route path="/progress" element={<Navigate to="/spirit" replace />} />
+                    {/* «Мэтч» replaces Spirit/Progress (plan Step 3); legacy links redirect. */}
+                    <Route path="/match" element={<MatchScreen />} />
+                    <Route path="/spirit" element={<Navigate to="/match" replace />} />
+                    <Route path="/progress" element={<Navigate to="/match" replace />} />
                     <Route path="/profile" element={<ProfileScreen />} />
                     <Route path="/cosmeticbag" element={<CosmeticBagScreen />} />
                     <Route path="/search" element={<SearchScreen />} />

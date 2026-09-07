@@ -16,6 +16,7 @@ vi.mock('./cosingResolver', () => ({
   advancedSearchIngredients: vi.fn(async () => []),
   clearCache: vi.fn(),
   initializeIngredientsCache: vi.fn(),
+  adoptIngredientsCache: vi.fn(),
 }));
 
 import {

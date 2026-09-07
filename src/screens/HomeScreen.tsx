@@ -97,7 +97,7 @@ export function HomeScreen() {
             selectCategory('face');
             navigate('/subcategory');
           }}
-          className="rounded-5 bg-primary-light flex flex-1 flex-col items-start border border-[#D8E9E0] p-4 shadow-sm transition-transform active:scale-95"
+          className="bg-primary-light flex flex-1 flex-col items-start rounded-[20px] border border-[#D8E9E0] p-4 shadow-sm transition-transform active:scale-95"
         >
           <div className="mb-3">
             <Sprout size={32} className="text-primary" strokeWidth={1.5} />
@@ -116,7 +116,7 @@ export function HomeScreen() {
             selectCategory('hair');
             navigate('/subcategory');
           }}
-          className="rounded-5 bg-surface-peach flex flex-1 flex-col items-start border border-[#F7E8C7] p-4 shadow-sm transition-transform active:scale-95"
+          className="bg-surface-peach flex flex-1 flex-col items-start rounded-[20px] border border-[#F7E8C7] p-4 shadow-sm transition-transform active:scale-95"
         >
           <div className="mb-3">
             <Wheat size={32} className="text-[#E6A723]" strokeWidth={1.5} />

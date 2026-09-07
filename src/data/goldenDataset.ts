@@ -301,7 +301,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Fragrance' },
     ],
     expected: {
-      scoreRange: [4, 7], // v2 rebasing: pure oil = safe emollient base
+      scoreRange: [5, 8], // B6 recalibration: argan/camellia now carry real low-comedogenic data → +1
       keyFindings: ['масел защищают и удерживают влагу'],
     },
   },
@@ -681,6 +681,96 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
     ],
     expected: {
       scoreRange: [6, 9], // Good exfoliating toner
+      keyFindings: [],
+    },
+  },
+  // --- HAIR CARE EXPANSION ---
+  {
+    id: 'gd-hair_serum-1',
+    name: 'Growth-Stimulating Hair Serum with Peptides',
+    category: 'hair_serum',
+    ingredients: [
+      { name: 'Water' },
+      { name: 'Propanediol' },
+      { name: 'Caffeine' },
+      { name: 'Biotinoyl Tripeptide-1' },
+      { name: 'Acetyl Tetrapeptide-3' },
+      { name: 'Niacinamide' },
+      { name: 'Panthenol' },
+      { name: 'Camellia Sinensis Leaf Extract' },
+      { name: 'Phenoxyethanol' },
+    ],
+    expected: {
+      scoreRange: [6, 9],
+      keyFindings: ['актив'],
+    },
+  },
+  {
+    id: 'gd-styling-1',
+    name: 'Light Hold Styling Mousse',
+    category: 'styling',
+    ingredients: [
+      { name: 'Water' },
+      { name: 'PVP' },
+      { name: 'Polyquaternium-10' },
+      { name: 'Panthenol' },
+      { name: 'Glycerin' },
+      { name: 'Phenoxyethanol' },
+    ],
+    expected: {
+      scoreRange: [5, 8],
+      keyFindings: [],
+    },
+  },
+  {
+    id: 'gd-scalp_scrub-1',
+    name: 'Sea Salt Scalp Scrub',
+    category: 'scalp_scrub',
+    ingredients: [
+      { name: 'Water' },
+      { name: 'Maris Sal' },
+      { name: 'Sodium Coco-Sulfate' },
+      { name: 'Cocamidopropyl Betaine' },
+      { name: 'Cocos Nucifera Oil' },
+      { name: 'Panthenol' },
+      { name: 'Bisabolol' },
+      { name: 'Phenoxyethanol' },
+    ],
+    expected: {
+      scoreRange: [5, 8],
+      keyFindings: ['пав'],
+    },
+  },
+  {
+    id: 'gd-leave_in-3',
+    name: 'Bond Repair Leave-In Treatment',
+    category: 'leave_in',
+    ingredients: [
+      { name: 'Water' },
+      { name: 'Cetearyl Alcohol' },
+      { name: 'Bis-Aminopropyl Diglycol Dimaleate' },
+      { name: 'Behentrimonium Chloride' },
+      { name: 'Panthenol' },
+      { name: 'Hydrolyzed Keratin' },
+      { name: 'Phenoxyethanol' },
+    ],
+    expected: {
+      scoreRange: [6, 9],
+      keyFindings: ['катионных пав'],
+    },
+  },
+  {
+    id: 'gd-hair_oil-2',
+    name: 'Pure Penetrating Oil Blend',
+    category: 'hair_oil',
+    ingredients: [
+      { name: 'Cocos Nucifera Oil' },
+      { name: 'Argania Spinosa Kernel Oil' },
+      { name: 'Helianthus Annuus Seed Oil' },
+      { name: 'Tocopherol' },
+    ],
+    expected: {
+      scoreRange: [4, 10],
       keyFindings: [],
     },
   },

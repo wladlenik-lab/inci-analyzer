@@ -23,6 +23,7 @@ import {
   pickHairVerdictCopy,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА (Fallback для Phase 4)
@@ -575,6 +576,8 @@ function generateRedFlags(
   curlFriendlyAnalysis: CurlFriendlyAnalysis,
   scalpAnalysis: ScalpAnalysis,
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -612,6 +615,12 @@ function generateRedFlags(
       severity: 'low' as any,
       message: `${surfactantAnalysis.sulfatesFound.length} разных сульфатов — может быть слишком агрессивным`,
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
@@ -718,6 +727,8 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
     curlFriendlyAnalysis,
     scalpAnalysis,
     profile,
+    ingredients,
+    dbMap,
   );
 
   const nextSteps = [

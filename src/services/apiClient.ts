@@ -1,6 +1,5 @@
-import { UserProfile, Subcategory, SpiritChatMessage, SpiritAnswer } from '../types';
+import { UserProfile, Subcategory } from '../types';
 import { supabase } from '../lib/supabase';
-import { askSpirit } from './spirit/spiritService';
 import { withRetry } from '../utils/retry';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import { buildProfileAnalysisContext } from './profileContextAnalysis';
@@ -58,30 +57,6 @@ export async function fetchBarcodeProduct(barcode: string) {
     throw new Error('Product not found');
   }
   return await response.json();
-}
-
-export async function askSpiritAssistant(
-  question: string,
-  profile: UserProfile,
-  history: SpiritChatMessage[] = [],
-  cosmeticBag: any[] = [],
-  seasonalNotes: string[] = [],
-  routineAnalysis: any = null,
-  onChunk?: (text: string) => void,
-): Promise<SpiritAnswer> {
-  const normalized = question.trim();
-
-  // Delegate to Spirit AI Expert System (rule-based, local)
-  const result = await askSpirit(
-    normalized,
-    profile,
-    history,
-    cosmeticBag,
-    seasonalNotes,
-    routineAnalysis,
-  );
-  if (onChunk) onChunk(result.answer);
-  return result;
 }
 
 // ===== GDPR / Account self-service (Section 2 PR-J) =====

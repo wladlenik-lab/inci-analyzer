@@ -5,6 +5,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   reportUnknownIngredients,
+  reportThinIngredients,
   readVerificationQueue,
   verificationQueueSize,
   clearVerificationQueue,
@@ -45,5 +46,15 @@ describe('verificationQueueService', () => {
     expect(verificationQueueSize()).toBe(1);
     clearVerificationQueue();
     expect(verificationQueueSize()).toBe(0);
+  });
+
+  it('reportThinIngredients использует ту же bounded-очередь курирования (Волна 1)', () => {
+    reportThinIngredients(['Some Rare Extract', 'some rare extract']);
+    reportUnknownIngredients(['Another Unknown']);
+    const q = readVerificationQueue();
+    // Тонкие и неизвестные агрегируются вместе, дубликаты канонизируются.
+    expect(q['some rare extract'].count).toBe(2);
+    expect(q['another unknown']).toBeTruthy();
+    expect(verificationQueueSize()).toBe(2);
   });
 });

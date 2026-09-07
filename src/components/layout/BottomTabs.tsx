@@ -4,7 +4,7 @@ import { useAppStore } from '../../store';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useLocation, useNavigate } from 'react-router';
-import { SpiritIcon } from '../spirit/SpiritIcon';
+import { SpiritIcon } from '../match/SpiritIcon';
 
 export function BottomTabs() {
   const { profile } = useAppStore();
@@ -15,7 +15,7 @@ export function BottomTabs() {
   const tabs = [
     { id: '/', icon: FlaskConical, label: t('tabs.analysis'), isSpirit: false },
     { id: '/cosmeticbag', icon: Package, label: t('tabs.bag'), isSpirit: false },
-    { id: '/spirit', icon: null, label: t('tabs.spirit'), isSpirit: true },
+    { id: '/match', icon: null, label: t('tabs.match'), isSpirit: true },
     { id: '/history', icon: History, label: t('tabs.history'), isSpirit: false },
     { id: '/profile', icon: User, label: t('tabs.profile'), isSpirit: false },
   ];
@@ -29,7 +29,7 @@ export function BottomTabs() {
         {tabs.map((tab) => {
           const isActive = location.pathname === tab.id;
           const Icon = tab.icon;
-          const isCenter = tab.id === '/spirit';
+          const isCenter = tab.id === '/match';
 
           return (
             <button

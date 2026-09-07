@@ -22,6 +22,7 @@ import {
   createHairVerdictList,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -409,6 +410,12 @@ function detectMaskRedFlags(
       ingredient: silicones[0]?.name,
       recommendation: 'Для максимального эффекта маски используйте после clarifying шампуня.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    redFlags.push(...pregnancyFlags);
   }
 
   return redFlags;

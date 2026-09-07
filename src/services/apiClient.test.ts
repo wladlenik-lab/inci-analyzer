@@ -18,10 +18,6 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
-vi.mock('./ingredientDbService', () => ({
-  searchIngredientFuzzy: vi.fn(),
-}));
-
 vi.mock('./localAnalysisService', () => ({
   analyzeProductLocally: vi.fn(),
 }));
@@ -38,12 +34,10 @@ import {
   compressImage,
   analyzeTextThroughAPI,
   fetchBarcodeProduct,
-  askSpiritAssistant,
   deleteMyAccount,
   exportMyData,
 } from './apiClient';
 import { supabase } from '../lib/supabase';
-import { searchIngredientFuzzy } from './ingredientDbService';
 
 const mockSubcategory = {
   id: 'serum',
@@ -105,58 +99,6 @@ describe('fetchBarcodeProduct', () => {
       status: 404,
     } as any);
     await expect(fetchBarcodeProduct('000')).rejects.toThrow('Product not found');
-  });
-});
-
-describe('askSpiritAssistant', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('returns fallback answer for unknown question', async () => {
-    (searchIngredientFuzzy as any).mockResolvedValue([]);
-    const result = await askSpiritAssistant('random xyz', mockProfile);
-    expect(result.answer.length).toBeGreaterThan(10);
-    expect(result.source).toBe('local-expert');
-  });
-
-  it('returns ingredient info when fuzzy finds a match', async () => {
-    (searchIngredientFuzzy as any).mockResolvedValue([
-      {
-        name: 'Niacinamide',
-        aliases: ['Vitamin B3'],
-        pregnancySafe: true,
-        rating: 'good',
-        description: 'Brightening active',
-        typicalConcentration: '5%',
-        notes: 'Universal',
-      },
-    ]);
-    const result = await askSpiritAssistant('что такое niacinamide', mockProfile);
-    // Function returns either ingredient info or fallback
-    expect(result.answer.length).toBeGreaterThan(0);
-  });
-
-  it('returns retinol generic response', async () => {
-    (searchIngredientFuzzy as any).mockResolvedValue([]);
-    const result = await askSpiritAssistant('ретинол', mockProfile);
-    // Function returns fallback when no local data available
-    expect(result.answer.length).toBeGreaterThan(0);
-  });
-
-  it('returns niacinamide generic response', async () => {
-    (searchIngredientFuzzy as any).mockResolvedValue([]);
-    const result = await askSpiritAssistant('niacinamide', mockProfile);
-    // Function returns fallback when no local data available
-    expect(result.answer.length).toBeGreaterThan(0);
-  });
-
-  it('streams chunks when onChunk provided', async () => {
-    (searchIngredientFuzzy as any).mockResolvedValue([]);
-    const chunks: string[] = [];
-    await askSpiritAssistant('test', mockProfile, [], [], [], null, (text) => chunks.push(text));
-    expect(chunks.length).toBe(1);
-    expect(chunks[0].length).toBeGreaterThan(10);
   });
 });
 

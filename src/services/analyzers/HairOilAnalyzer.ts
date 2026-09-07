@@ -14,6 +14,7 @@ import { normalizeIngredientName, hasNormalizedFunction } from '../../data/inges
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { calculateHeadroomScaledBonus } from '../scoring/calibration';
 import { buildHairVerdict, createHairVerdictList } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -230,6 +231,7 @@ function detectRedFlags(
   ingredients: Ingredient[],
   profile: UserProfile,
   weight: ReturnType<typeof analyzeOilWeight>,
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -272,6 +274,12 @@ function detectRedFlags(
       ingredient: mineralOil.name,
       recommendation: 'Если хотите только натуральные масла, выбирайте формулы без mineral oil.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
@@ -382,7 +390,7 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
       : 0;
   const overallScore = Math.min(100, baseScore + versatilityBonus);
 
-  const redFlags = detectRedFlags(ingredients, profile, weight);
+  const redFlags = detectRedFlags(ingredients, profile, weight, dbMap);
   const verdict = generateVerdict(overallScore, penetration, shine, weight);
   const nextSteps = generateNextSteps(profile, weight);
 

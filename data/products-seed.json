@@ -1,0 +1,683 @@
+{
+  "_note": "Curated seed for «Мэтч»: Korean hits and catalog gaps that OBF barely covers (probes: beauty-of-joseon=0, isntree=0, cosrx=4, skin1004=2). POLICY: INCI lists contain only ingredients we are confident about, in approximate label order; omission is acceptable (false negative), fabrication is not (false positive). img left empty where no stable URL is known — UI falls back to a placeholder. Seeds bypass the >=8-INCI build gate but must match >=1 canonical ingredient. Fields: id, brand, name, categories[], inci[], img, spf?, tier?",
+
+  "products": [
+    {
+      "id": "cosrx-snail-96",
+      "brand": "COSRX",
+      "name": "Advanced Snail 96 Mucin Power Essence",
+      "categories": ["serum"],
+      "inci": ["Snail Secretion Filtrate", "Betaine", "Butylene Glycol", "1,2-Hexanediol", "Sodium Hyaluronate", "Panthenol", "Arginine", "Allantoin", "Ethyl Hexanediol", "Sodium Polyacrylate", "Carbomer", "Phenoxyethanol"],
+      "img": ""
+    },
+    {
+      "id": "boj-glow-serum",
+      "brand": "Beauty of Joseon",
+      "name": "Glow Serum: Propolis + Niacinamide",
+      "categories": ["serum"],
+      "inci": ["Propolis Extract", "Dipropylene Glycol", "Glycerin", "Butylene Glycol", "Water", "Niacinamide", "1,2-Hexanediol", "Sodium Hyaluronate", "Centella Asiatica Extract", "Curcuma Longa (Turmeric) Root Extract", "Theobroma Cacao (Cocoa) Seed Extract", "Melaleuca Alternifolia (Tea Tree) Leaf Extract", "Betaine Salicylate", "Sodium Polyacryloyldimethyl Taurate", "Tromethamine", "Caprylyl Glycol", "Ethylhexylglycerin", "Tocopherol", "Xanthan Gum", "Carbomer"],
+      "img": ""
+    },
+    {
+      "id": "boj-glow-deep-serum",
+      "brand": "Beauty of Joseon",
+      "name": "Glow Deep Serum: Rice + Alpha-Arbutin",
+      "categories": ["serum"],
+      "inci": ["Oryza Sativa (Rice) Bran Water", "Water", "Glycerin", "Propanediol", "Butylene Glycol", "Alpha-Arbutin", "Niacinamide", "1,2-Hexanediol"],
+      "img": ""
+    },
+    {
+      "id": "skin1004-centella-ampoule",
+      "brand": "SKIN1004",
+      "name": "Madagascar Centella Ampoule",
+      "categories": ["serum"],
+      "inci": ["Centella Asiatica Extract"],
+      "img": ""
+    },
+    {
+      "id": "to-niacinamide-zinc",
+      "brand": "The Ordinary",
+      "name": "Niacinamide 10% + Zinc 1%",
+      "categories": ["serum"],
+      "inci": ["Aqua", "Niacinamide", "Pentylene Glycol", "Zinc PCA", "Dimethyl Isosorbide", "Tamarindus Indica Seed Gum", "Xanthan Gum", "Isoceteth-20", "Ethoxydiglycol", "Phenoxyethanol", "Chlorphenesin"],
+      "img": ""
+    },
+    {
+      "id": "to-ha-b5",
+      "brand": "The Ordinary",
+      "name": "Hyaluronic Acid 2% + B5",
+      "categories": ["serum"],
+      "inci": ["Aqua", "Sodium Hyaluronate", "Pentylene Glycol", "Propanediol", "Sodium Hyaluronate Crosspolymer", "Panthenol", "Glycerin", "Trisodium Ethylenediamine Disuccinate", "Citric Acid", "Isoceteth-20", "Ethoxydiglycol", "Ethylhexylglycerin", "1,2-Hexanediol", "Hydroxyacetophenone"],
+      "img": ""
+    },
+    {
+      "id": "to-aha-bha-peeling",
+      "brand": "The Ordinary",
+      "name": "AHA 30% + BHA 2% Peeling Solution",
+      "categories": ["mask"],
+      "inci": ["Glycolic Acid", "Aqua", "Aloe Barbadensis Leaf Water", "Sodium Hydroxide", "Propanediol", "Cocamidopropyl Dimethylamine", "Salicylic Acid", "Potassium Citrate", "Lactic Acid", "Tartaric Acid", "Citric Acid", "Panthenol", "Sodium Hyaluronate Crosspolymer", "Tasmannia Lanceolata Fruit/Leaf Extract", "Glycerin", "Pentylene Glycol", "Xanthan Gum", "Polysorbate 20", "Sodium Benzoate", "Potassium Sorbate", "Ethylhexylglycerin", "1,2-Hexanediol", "Caprylyl Glycol"],
+      "img": ""
+    },
+    {
+      "id": "to-lactic-10",
+      "brand": "The Ordinary",
+      "name": "Lactic Acid 10% + HA",
+      "categories": ["serum"],
+      "inci": ["Aqua", "Lactic Acid", "Pentylene Glycol", "Propanediol", "Sodium Hyaluronate Crosspolymer", "Tasmannia Lanceolata Fruit/Leaf Extract", "Acacia Senegal Gum", "Xanthan Gum", "Isoceteth-20", "Trisodium Ethylenediamine Disuccinate", "Ethylhexylglycerin", "1,2-Hexanediol", "Caprylyl Glycol"],
+      "img": ""
+    },
+    {
+      "id": "cosrx-bha-blackhead",
+      "brand": "COSRX",
+      "name": "BHA Blackhead Power Liquid",
+      "categories": ["toner", "serum"],
+      "inci": ["Water", "Butylene Glycol", "Betaine", "Salix Alba (Willow) Bark Water", "Betaine Salicylate", "1,2-Hexanediol", "Panthenol", "Sodium Hyaluronate"],
+      "img": ""
+    },
+    {
+      "id": "torriden-dive-in-serum",
+      "brand": "Torriden",
+      "name": "Dive-In Low Molecular Hyaluronic Acid Serum",
+      "categories": ["serum"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Dipropylene Glycol", "1,2-Hexanediol", "Panthenol", "Betaine", "Sodium Hyaluronate", "Hydrolyzed Hyaluronic Acid", "Sodium Acetylated Hyaluronate", "Allantoin"],
+      "img": ""
+    },
+    {
+      "id": "somebymi-miracle-toner",
+      "brand": "Some By Mi",
+      "name": "AHA-BHA-PHA 30 Days Miracle Toner",
+      "categories": ["toner"],
+      "inci": ["Water", "Butylene Glycol", "Dipropylene Glycol", "Glycerin", "Niacinamide", "Melaleuca Alternifolia (Tea Tree) Leaf Water", "Polyglyceryl-4 Caprate", "Carica Papaya (Papaya) Fruit Extract", "Hamamelis Virginiana (Witch Hazel) Extract", "Sodium Hyaluronate", "Allantoin", "Adenosine", "Salicylic Acid", "Lactobionic Acid", "Citric Acid", "Sodium Citrate", "1,2-Hexanediol", "Benzyl Glycol", "Ethylhexylglycerin", "Mentha Piperita (Peppermint) Oil"],
+      "img": ""
+    },
+    {
+      "id": "isntree-ha-toner",
+      "brand": "Isntree",
+      "name": "Hyaluronic Acid Toner",
+      "categories": ["toner"],
+      "inci": ["Water", "Butylene Glycol", "1,2-Hexanediol", "Betaine", "Sodium Hyaluronate", "Panthenol", "Allantoin", "Trehalose", "Hydrolyzed Hyaluronic Acid"],
+      "img": ""
+    },
+    {
+      "id": "anua-heartleaf-toner",
+      "brand": "Anua",
+      "name": "Heartleaf 77% Soothing Toner",
+      "categories": ["toner"],
+      "inci": ["Houttuynia Cordata Extract", "Water", "1,2-Hexanediol", "Glycerin", "Betaine", "Panthenol", "Portulaca Oleracea Extract", "Centella Asiatica Extract"],
+      "img": ""
+    },
+    {
+      "id": "roundlab-dokdo-toner",
+      "brand": "Round Lab",
+      "name": "1025 Dokdo Toner",
+      "categories": ["toner"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Pentylene Glycol", "Propanediol", "Chondrus Crispus Extract", "Saccharum Officinarum (Sugarcane) Extract", "Sea Water", "1,2-Hexanediol", "Panthenol", "Allantoin", "Betaine"],
+      "img": ""
+    },
+    {
+      "id": "boj-ginseng-essence",
+      "brand": "Beauty of Joseon",
+      "name": "Ginseng Essence Water",
+      "categories": ["toner", "serum"],
+      "inci": ["Panax Ginseng Root Water", "Water", "Butylene Glycol", "Glycerin", "Propanediol", "Niacinamide", "1,2-Hexanediol", "Panax Ginseng Root Extract", "Sodium Hyaluronate", "Adenosine"],
+      "img": ""
+    },
+    {
+      "id": "imfrom-rice-toner",
+      "brand": "I'm From",
+      "name": "Rice Toner",
+      "categories": ["toner"],
+      "inci": ["Oryza Sativa (Rice) Extract", "Water", "Methylpropanediol", "1,2-Hexanediol", "Niacinamide", "Pentylene Glycol", "Glycerin"],
+      "img": ""
+    },
+    {
+      "id": "cosrx-snail-92-cream",
+      "brand": "COSRX",
+      "name": "Advanced Snail 92 All in One Cream",
+      "categories": ["cream"],
+      "inci": ["Snail Secretion Filtrate", "Betaine", "Caprylic/Capric Triglyceride", "Cetearyl Olivate", "Sorbitan Olivate", "Cetearyl Alcohol", "Carbomer", "Arginine", "Dimethicone", "Sodium Polyacrylate", "Phenoxyethanol", "Sodium Hyaluronate", "Allantoin", "Panthenol"],
+      "img": ""
+    },
+    {
+      "id": "boj-dynasty-cream",
+      "brand": "Beauty of Joseon",
+      "name": "Dynasty Cream",
+      "categories": ["cream"],
+      "inci": ["Water", "Oryza Sativa (Rice) Bran Water", "Glycerin", "Panax Ginseng Root Water", "Hydrogenated Polydecene", "1,2-Hexanediol", "Niacinamide", "Squalane", "Butylene Glycol", "Propanediol", "Cetearyl Olivate", "Sorbitan Olivate", "Sodium Hyaluronate", "Honey Extract", "Ceramide NP"],
+      "img": ""
+    },
+    {
+      "id": "illiyoon-ceramide-ato",
+      "brand": "Illiyoon",
+      "name": "Ceramide Ato Concentrate Cream",
+      "categories": ["cream"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Dimethicone", "Ceramide NP", "1,2-Hexanediol"],
+      "img": ""
+    },
+    {
+      "id": "cosrx-ha-intensive-cream",
+      "brand": "COSRX",
+      "name": "Hyaluronic Acid Intensive Cream",
+      "categories": ["cream"],
+      "inci": ["Hippophae Rhamnoides Water", "Glycerin", "Butylene Glycol", "Caprylic/Capric Triglyceride", "Betaine", "Sodium Hyaluronate", "Panthenol", "Dimethicone"],
+      "img": ""
+    },
+    {
+      "id": "boj-relief-sun",
+      "brand": "Beauty of Joseon",
+      "name": "Relief Sun: Rice + Probiotics SPF50+ PA++++",
+      "categories": ["spf"],
+      "spf": 50,
+      "inci": ["Water", "Oryza Sativa (Rice) Extract", "Dibutyl Adipate", "Propanediol", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "Polymethylsilsesquioxane", "Ethylhexyl Triazone", "Niacinamide", "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol", "Coco-Caprylate/Caprate", "Caprylyl Methicone", "Diethylhexyl Butamido Triazone", "Glycerin", "Butylene Glycol", "1,2-Hexanediol", "Tocopherol", "Camellia Sinensis Leaf Extract"],
+      "img": ""
+    },
+    {
+      "id": "roundlab-birch-sun",
+      "brand": "Round Lab",
+      "name": "Birch Juice Moisturizing Sunscreen SPF50+ PA++++",
+      "categories": ["spf"],
+      "spf": 50,
+      "inci": ["Water", "Dibutyl Adipate", "Propanediol", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "Polymethylsilsesquioxane", "Ethylhexyl Triazone", "Niacinamide", "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol", "Coco-Caprylate/Caprate", "Caprylyl Methicone", "1,2-Hexanediol", "Betula Platyphylla Japonica Juice", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Tocopherol"],
+      "img": ""
+    },
+    {
+      "id": "skin1004-hyalu-cica-sun",
+      "brand": "SKIN1004",
+      "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++",
+      "categories": ["spf"],
+      "spf": 50,
+      "inci": ["Water", "Dibutyl Adipate", "Propanediol", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "Polymethylsilsesquioxane", "Ethylhexyl Triazone", "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol", "Niacinamide", "1,2-Hexanediol", "Centella Asiatica Extract", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Tocopherol"],
+      "img": ""
+    },
+    {
+      "id": "isntree-watery-sun-gel",
+      "brand": "Isntree",
+      "name": "Hyaluronic Acid Watery Sun Gel SPF50+ PA++++",
+      "categories": ["spf"],
+      "spf": 50,
+      "inci": ["Water", "Butylene Glycol", "Ethylhexyl Salicylate", "Homosalate", "Dibutyl Adipate", "Niacinamide", "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine", "Cyclopentasiloxane", "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol", "Polysilicone-15", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "1,2-Hexanediol", "Pentylene Glycol", "Centella Asiatica Extract", "Sodium Hyaluronate"],
+      "img": ""
+    },
+    {
+      "id": "cosrx-rice-overnight-mask",
+      "brand": "COSRX",
+      "name": "Ultimate Nourishing Rice Overnight Spa Mask",
+      "categories": ["mask"],
+      "inci": ["Oryza Sativa (Rice) Extract", "Butylene Glycol", "Glycerin", "Helianthus Annuus (Sunflower) Seed Oil", "Betaine", "Niacinamide", "Dimethicone", "1,2-Hexanediol", "Cetearyl Olivate", "Sorbitan Olivate", "Allantoin"],
+      "img": ""
+    },
+    {
+      "id": "laneige-water-sleeping-mask",
+      "brand": "Laneige",
+      "name": "Water Sleeping Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Trehalose", "Dimethicone", "1,2-Hexanediol", "Propanediol", "Squalane"],
+      "img": ""
+    },
+    {
+      "id": "innisfree-volcanic-clay-mask",
+      "brand": "Innisfree",
+      "name": "Super Volcanic Pore Clay Mask 2X",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Propanediol", "Silica", "Glycerin", "Titanium Dioxide", "1,2-Hexanediol", "Volcanic Ash"],
+      "img": ""
+    },
+    {
+      "id": "cosrx-low-ph-good-morning",
+      "brand": "COSRX",
+      "name": "Low pH Good Morning Gel Cleanser",
+      "categories": ["cleanser"],
+      "inci": ["Water", "Cocamidopropyl Betaine", "Sodium Lauroyl Methyl Isethionate", "Polysorbate 20", "Butylene Glycol", "Allantoin", "Betaine Salicylate", "Citric Acid", "1,2-Hexanediol", "Melaleuca Alternifolia (Tea Tree) Leaf Oil", "Ethylhexylglycerin", "Caprylyl Glycol"],
+      "img": ""
+    },
+    {
+      "id": "boj-green-plum-cleanser",
+      "brand": "Beauty of Joseon",
+      "name": "Green Plum Refreshing Cleanser",
+      "categories": ["cleanser"],
+      "inci": ["Water", "Prunus Mume Fruit Water", "Cocamidopropyl Betaine", "Glycerin", "1,2-Hexanediol", "Butylene Glycol"],
+      "img": ""
+    },
+    {
+      "id": "etude-soonjung-whip-cleanser",
+      "brand": "Etude House",
+      "name": "SoonJung pH 6.5 Whip Cleanser",
+      "categories": ["cleanser"],
+      "inci": ["Water", "Glycerin", "Sorbitol", "Propanediol", "Lauryl Glucoside", "Disodium Cocoyl Glutamate", "Panthenol", "Madecassoside", "Butylene Glycol", "Citric Acid"],
+      "img": ""
+    },
+    {
+      "id": "aztec-indian-healing-clay",
+      "brand": "Aztec Secret",
+      "name": "Indian Healing Clay",
+      "categories": ["mask"],
+      "inci": ["Bentonite"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "to-salicylic-masque",
+      "brand": "The Ordinary",
+      "name": "Salicylic Acid 2% Masque",
+      "categories": ["mask"],
+      "inci": ["Aqua", "Kaolin", "Squalane", "Glycerin", "Salicylic Acid", "Charcoal Powder"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "elizavecca-bubble-clay",
+      "brand": "Elizavecca",
+      "name": "Milky Piggy Carbonated Bubble Clay Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Bentonite", "Charcoal Powder", "Glycerin"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "sandsky-pink-clay",
+      "brand": "Sand & Sky",
+      "name": "Australian Pink Clay Porefining Face Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Bentonite", "Glycerin", "Aloe Barbadensis Leaf Juice"],
+      "tier": 2,
+      "img": ""
+    },
+    {
+      "id": "loreal-pure-clay-detox",
+      "brand": "L'Oréal Paris",
+      "name": "Pure Clay Detox Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Bentonite", "Glycerin", "Charcoal Powder"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "caudalie-instant-detox",
+      "brand": "Caudalie",
+      "name": "Instant Detox Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Bentonite", "Glycerin", "Caffeine"],
+      "tier": 2,
+      "img": ""
+    },
+    {
+      "id": "origins-clear-improvement",
+      "brand": "Origins",
+      "name": "Clear Improvement Active Charcoal Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Bentonite", "Charcoal Powder", "Glycerin"],
+      "tier": 2,
+      "img": ""
+    },
+    {
+      "id": "fresh-rose-face-mask",
+      "brand": "Fresh",
+      "name": "Rose Face Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Rosa Damascena Flower Water", "Aloe Barbadensis Leaf Juice"],
+      "tier": 3,
+      "img": ""
+    },
+    {
+      "id": "mediheal-nmf-ampoule-mask",
+      "brand": "Mediheal",
+      "name": "N.M.F Aquaring Ampoule Mask EX",
+      "categories": ["mask"],
+      "inci": ["Water", "Glycerin", "Butylene Glycol", "Sodium Hyaluronate", "Hamamelis Virginiana (Witch Hazel) Water"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "drjart-hydra-solution",
+      "brand": "Dr. Jart+",
+      "name": "Dermask Water Jet Vital Hydra Solution",
+      "categories": ["mask"],
+      "inci": ["Water", "Glycerin", "Butylene Glycol", "Sodium Hyaluronate", "Panthenol"],
+      "tier": 2,
+      "img": ""
+    },
+    {
+      "id": "klairs-vitamin-e-mask",
+      "brand": "Klairs",
+      "name": "Freshly Juiced Vitamin E Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Glycerin", "Butylene Glycol", "Niacinamide", "Tocopherol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "freeman-avocado-oatmeal",
+      "brand": "Freeman",
+      "name": "Feeling Beautiful Avocado & Oatmeal Clay Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Bentonite", "Glycerin", "Avena Sativa (Oat) Kernel Flour"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "queen-helene-mint-julep",
+      "brand": "Queen Helene",
+      "name": "Mint Julep Masque",
+      "categories": ["mask"],
+      "inci": ["Water", "Kaolin", "Bentonite", "Glycerin", "Sulfur"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "garnier-hydra-bomb-mask",
+      "brand": "Garnier",
+      "name": "SkinActive Hydra Bomb Tissue Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Glycerin", "Butylene Glycol", "Sodium Hyaluronate"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "neutrogena-hydro-boost-mask",
+      "brand": "Neutrogena",
+      "name": "Hydro Boost Hydrating 100% Hydrogel Mask",
+      "categories": ["mask"],
+      "inci": ["Water", "Glycerin", "Butylene Glycol", "Sodium Hyaluronate"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "klairs-supple-preparation-toner",
+      "brand": "Klairs",
+      "name": "Supple Preparation Unscented Toner",
+      "categories": ["toner"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Centella Asiatica Extract", "Panthenol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "thayers-witch-hazel-toner",
+      "brand": "Thayers",
+      "name": "Witch Hazel Toner Unscented",
+      "categories": ["toner"],
+      "inci": ["Hamamelis Virginiana (Witch Hazel) Water", "Water", "Glycerin", "Aloe Barbadensis Leaf Juice"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "hada-labo-gokujyun-premium",
+      "brand": "Hada Labo",
+      "name": "Gokujyun Premium Lotion",
+      "categories": ["toner"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Hydrolyzed Hyaluronic Acid", "Sodium Acetylated Hyaluronate"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "to-glycolic-toning",
+      "brand": "The Ordinary",
+      "name": "Glycolic Acid 7% Toning Solution",
+      "categories": ["toner"],
+      "inci": ["Aqua", "Glycolic Acid", "Rosa Damascena Flower Water", "Centaurea Cyanus Flower Water", "Aloe Barbadensis Leaf Water", "Glycerin", "Triethanolamine"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "pixi-glow-tonic",
+      "brand": "Pixi",
+      "name": "Glow Tonic",
+      "categories": ["toner"],
+      "inci": ["Aqua", "Glycolic Acid", "Aloe Barbadensis Leaf Juice", "Glycerin", "Sodium Hydroxide"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "skii-facial-treatment-essence",
+      "brand": "SK-II",
+      "name": "Facial Treatment Essence",
+      "categories": ["toner", "serum"],
+      "inci": ["Galactomyces Ferment Filtrate", "Butylene Glycol", "Pentylene Glycol", "Water", "Sodium Benzoate"],
+      "tier": 3,
+      "img": ""
+    },
+    {
+      "id": "pyunkang-yul-essence-toner",
+      "brand": "Pyunkang Yul",
+      "name": "Essence Toner",
+      "categories": ["toner"],
+      "inci": ["Astragalus Membranaceus Root Extract"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "etude-soonjung-toner",
+      "brand": "Etude House",
+      "name": "SoonJung pH 5.5 Relief Toner",
+      "categories": ["toner"],
+      "inci": ["Water", "Propanediol", "Glycerin", "Panthenol", "Madecassoside", "Butylene Glycol"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "mamonde-rose-water-toner",
+      "brand": "Mamonde",
+      "name": "Rose Water Toner",
+      "categories": ["toner"],
+      "inci": ["Rosa Damascena Flower Water", "Water", "Butylene Glycol", "Glycerin"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "missha-first-treatment-essence",
+      "brand": "Missha",
+      "name": "Time Revolution First Treatment Essence",
+      "categories": ["toner", "serum"],
+      "inci": ["Saccharomyces Ferment Filtrate", "Yeast Ferment Extract", "Propanediol", "Niacinamide"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "simple-soothing-toner",
+      "brand": "Simple",
+      "name": "Kind to Skin Soothing Facial Toner",
+      "categories": ["toner"],
+      "inci": ["Aqua", "Panthenol", "Allantoin", "Niacinamide", "Glycerin"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "iunik-rose-galactomyces-toner",
+      "brand": "Iunik",
+      "name": "Rose Galactomyces Synergy Toner",
+      "categories": ["toner"],
+      "inci": ["Galactomyces Ferment Filtrate", "Rosa Damascena Flower Water", "Butylene Glycol", "Niacinamide"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "haruharu-black-rice-toner",
+      "brand": "Haruharu Wonder",
+      "name": "Black Rice Hyaluronic Toner",
+      "categories": ["toner"],
+      "inci": ["Water", "Oryza Sativa (Rice) Extract", "Betaine", "Glycerin", "Sodium Hyaluronate"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "cosrx-propolis-synergy-toner",
+      "brand": "COSRX",
+      "name": "Full Fit Propolis Synergy Toner",
+      "categories": ["toner"],
+      "inci": ["Propolis Extract", "Honey Extract", "Butylene Glycol", "Glycerin", "Betaine"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "skinceuticals-ce-ferulic",
+      "brand": "SkinCeuticals",
+      "name": "C E Ferulic",
+      "categories": ["serum"],
+      "inci": ["Aqua", "Ascorbic Acid", "Alcohol Denat.", "Propylene Glycol", "Tocopherol", "Ferulic Acid"],
+      "tier": 3,
+      "img": ""
+    },
+    {
+      "id": "lancome-genifique",
+      "brand": "Lancôme",
+      "name": "Advanced Génifique Serum",
+      "categories": ["serum"],
+      "inci": ["Water", "Bifida Ferment Lysate", "Glycerin", "Alcohol Denat.", "Dimethicone"],
+      "tier": 3,
+      "img": ""
+    },
+    {
+      "id": "somebymi-miracle-pad",
+      "brand": "Some By Mi",
+      "name": "AHA·BHA·PHA 30 Days Miracle Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Centella Asiatica Extract", "Betaine Salicylate", "Lactobionic Acid", "Niacinamide", "Panthenol"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "cosrx-clear-pad",
+      "brand": "COSRX",
+      "name": "One Step Original Clear Pad",
+      "categories": ["pads"],
+      "inci": ["Salix Alba (Willow) Bark Water", "Butylene Glycol", "Betaine Salicylate", "Water", "Panthenol"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "needly-mild-pad",
+      "brand": "Needly",
+      "name": "Daily Mild Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Panthenol", "Centella Asiatica Extract"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "abib-acne-pad",
+      "brand": "Abib",
+      "name": "Acne Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Centella Asiatica Extract", "Salicylic Acid", "Madecassoside", "Panthenol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "apieu-madecassoside-pad",
+      "brand": "A'pieu",
+      "name": "Madecassoside Cica Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Centella Asiatica Extract", "Madecassoside", "Panthenol", "Allantoin"],
+      "tier": 0,
+      "img": ""
+    },
+    {
+      "id": "isntree-green-tea-pad",
+      "brand": "Isntree",
+      "name": "Green Tea Fresh Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Camellia Sinensis Leaf Extract", "Glycerin", "Panthenol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "mediheal-vita-pad",
+      "brand": "Mediheal",
+      "name": "Vita Lightbeam Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Niacinamide", "Ascorbyl Glucoside", "Panthenol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "roundlab-birch-pad",
+      "brand": "Round Lab",
+      "name": "Birch Juice Mild Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Betula Platyphylla Japonica Juice", "Glycerin", "Panthenol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "anua-heartleaf-pad",
+      "brand": "Anua",
+      "name": "Heartleaf Calming Pad",
+      "categories": ["pads"],
+      "inci": ["Houttuynia Cordata Extract", "Water", "Glycerin", "Panthenol", "Centella Asiatica Extract"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "torriden-divein-pad",
+      "brand": "Torriden",
+      "name": "Dive-In Soothing Pad",
+      "categories": ["pads"],
+      "inci": ["Water", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Panthenol"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "vichy-dercos-shampoo",
+      "brand": "Vichy",
+      "name": "Dercos Anti-Dandruff Shampoo",
+      "categories": ["hair"],
+      "inci": ["Water", "Salicylic Acid", "Panthenol", "Niacinamide"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "cerave-hair-cream",
+      "brand": "CeraVe",
+      "name": "Skin Renewing Hair Cream",
+      "categories": ["hair"],
+      "inci": ["Water", "Glycerin", "Ceramide NP", "Panthenol", "Niacinamide"],
+      "tier": 1,
+      "img": ""
+    },
+
+    {
+      "id": "natura-siberica-invigorating-cream",
+      "brand": "Natura Siberica",
+      "name": "Invigorating Day & Night Face Cream",
+      "categories": ["face cream"],
+      "inci": ["Aqua", "Melilotus Albus Flower/Leaf/Stem Extract", "Octyldodecanol", "Caprylic/Capric Triglyceride", "Glycerin", "Glyceryl Stearate", "Cetyl Palmitate", "Coco-Caprylate/Caprate", "Butyrospermum Parkii Butter", "Helianthus Annuus Seed Oil", "Sucrose Polystearate", "Saccharide Isomerate", "Tocopherol", "Aralia Mandshurica Leaf/Stem Water", "Triticum Vulgare Germ Oil", "Oenothera Biennis Oil", "Pinus Sibirica Seed Oil", "Chamomilla Recutita Flower Extract", "Calendula Officinalis Flower Extract", "Scutellaria Baicalensis Root Extract", "Eleutherococcus Senticosus Root Extract", "Angelica Archangelica Root Extract", "Geranium Sibiricum Extract", "Petasites Japonicus Leaf/Stem Extract", "Sodium Hyaluronate", "Sodium Stearoyl Glutamate", "Xanthan Gum", "Benzyl Alcohol", "Dehydroacetic Acid", "Sodium Benzoate", "Potassium Sorbate", "Citric Acid", "Sodium Citrate", "Parfum"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "natura-siberica-c-berrica-serum",
+      "brand": "Natura Siberica",
+      "name": "C-Berrica Antioxidant Face Serum",
+      "categories": ["serum"],
+      "inci": ["Aqua", "Glycerin", "Niacinamide", "Panthenol", "Hippophae Rhamnoides Fruit Water", "Sodium Ascorbyl Phosphate", "Citrus Limon Fruit Extract", "Lophanthus Anisatus Extract", "Aquilegia Sibirica Flower/Leaf/Stem Extract", "Schisandra Chinensis Extract", "Retinyl Palmitate", "Tocopheryl Acetate", "Sodium Hyaluronate", "Hydroxyethylcellulose", "Caprylyl/Capryl Glucoside", "Sodium Cocoyl Glutamate", "Glyceryl Caprylate", "Polyglyceryl-6 Oleate", "Sodium Surfactin", "Citric Acid", "Benzyl Alcohol", "Ethylhexylglycerin", "Sodium Benzoate", "Potassium Sorbate", "Parfum"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "black-pearl-extreme-hydration",
+      "brand": "Black Pearl",
+      "name": "Cream Extreme Hydration",
+      "categories": ["face cream"],
+      "inci": ["Aqua", "Cyclopentasiloxane", "Propylene Glycol", "Hydrogenated Polyisobutene", "Caprylic/Capric Triglyceride", "Dimethicone", "Prunus Amygdalus Dulcis Oil", "Sodium Hyaluronate", "1,2-Hexanediol", "Alanine", "Acrylates/C10-30 Alkyl Acrylate Crosspolymer", "Betaine", "Butylene Glycol", "Caprylyl Glycol", "Cetearyl Dimethicone Crosspolymer", "Cholesterol", "Desamido Collagen", "Dimethiconol", "Dimethicone Crosspolymer", "Dipropylene Glycol", "Disodium EDTA", "Ethylparaben", "Glycerin", "Helianthus Annuus Seed Oil", "Hydrogenated Lecithin", "Lactic Acid", "Maltitol", "Methylparaben", "Parfum", "PEG-40 Hydrogenated Castor Oil", "Phenoxyethanol", "Propylparaben", "Retinyl Palmitate", "Serine", "Maris Sal", "Sodium Carrageenan", "Sodium Citrate", "Sodium Benzoate", "Sodium Chloride", "Tocopherol", "Tocopheryl Acetate", "Triethanolamine", "Xanthan Gum"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "art-fact-niacinamide-zinc",
+      "brand": "Art&Fact",
+      "name": "Niacinamide 5% + Zinc 0.3% Face Cream",
+      "categories": ["face cream"],
+      "inci": ["Aqua", "Niacinamide", "Glyceryl Stearate Citrate", "Caprylic/Capric Triglyceride", "Glycerin", "Isononyl Isononanoate", "Dehydroacetic Acid", "Benzyl Alcohol", "Cocamidopropyl Dimethylamine", "Salicylic Acid", "Butylene Glycol", "Magnesium Aluminum Silicate", "Titanium Dioxide", "Quartz", "Potassium Cetyl Phosphate", "Dimethicone/Vinyl Dimethicone Crosspolymer", "Silica", "Capryloyl Glycine", "Sarcosine", "Cinnamomum Zeylanicum Bark Extract", "Acrylates/C10-30 Alkyl Acrylate Crosspolymer", "Sodium Hydroxide", "Caprylyl Methicone", "PEG-12 Dimethicone/PPG-20 Crosspolymer", "Zinc PCA", "Coco-Glucoside", "Glyceryl Oleate", "Isohexadecane", "Hexamethyldisiloxane", "Methylsulfonylmethane", "Mannitol", "Lysolecithin", "Sclerotium Gum", "Xanthan Gum", "Pullulan", "Piroctone Olamine"],
+      "tier": 1,
+      "img": ""
+    },
+    {
+      "id": "librederm-uramax-repair-cream",
+      "brand": "Librederm",
+      "name": "Uramax Intensive Repair Day Cream",
+      "categories": ["face cream"],
+      "inci": ["Aqua", "Hydroxyethyl Urea", "Caprylic/Capric Triglyceride", "Glycerin", "Glyceryl Stearate", "Vitis Vinifera Seed Oil", "Isohexadecane", "PEG-100 Stearate", "Cetearyl Alcohol", "Plukenetia Volubilis Seed Oil", "Cocos Nucifera Oil", "Theobroma Cacao Seed Butter", "Ceramide NP", "Ceramide AP", "Ceramide EOP", "Phytosphingosine", "Cholesterol", "Sodium Lauroyl Lactylate", "Betaine", "Sodium PCA", "Sodium Lactate", "PCA", "Serine", "Alanine", "Glycine", "Glutamic Acid", "Lysine HCl", "Threonine", "Arginine", "Proline", "Xylitylglucoside", "Anhydroxylitol", "Xylitol", "Sodium Acrylates Copolymer", "Lecithin", "Sodium Stearoyl Glutamate", "Dimethicone", "Carbomer", "Xanthan Gum", "Glycine Soja Oil", "Tocopherol", "Beta-Sitosterol", "Squalene", "Phenoxyethanol", "Benzyl Alcohol", "Ethylhexylglycerin", "Chlorphenesin", "Disodium EDTA"],
+      "tier": 1,
+      "img": ""
+    }
+  ]
+}

@@ -9,6 +9,3 @@ export * from './layout';
 
 // Routine components
 export * from './routine';
-
-// Spirit components
-export * from './spirit';

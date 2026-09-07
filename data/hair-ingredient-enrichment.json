@@ -1,0 +1,1277 @@
+{
+  "_description": "Hair-specific enrichment for COSING ingredient database. Fields match IngredientDBEntry hair-specific properties. Sources: cosmetic chemistry references, INCIDecoder, CosmeticsInfo, Personal Care Council.",
+  "_version": "1.0.0",
+  "_updated": "2026-09-03",
+  "ingredients": [
+    {
+      "name": "sodium lauryl sulfate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": true,
+      "sulfateFree": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 0, "medium": 0, "high": 0 },
+      "hairTypeFit": { "straight": 0, "wavy": 0, "curly": -1, "coily": -1 },
+      "fungalScalpSafe": false
+    },
+    {
+      "name": "sodium laureth sulfate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": true,
+      "sulfateFree": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 0, "medium": 0, "high": 0 },
+      "hairTypeFit": { "straight": 0, "wavy": 0, "curly": -1, "coily": -1 },
+      "fungalScalpSafe": false
+    },
+    {
+      "name": "ammonium lauryl sulfate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": true,
+      "sulfateFree": false,
+      "waterSoluble": true,
+      "fungalScalpSafe": false
+    },
+    {
+      "name": "sodium coco sulfate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": true,
+      "sulfateFree": false,
+      "waterSoluble": true,
+      "fungalScalpSafe": false
+    },
+    {
+      "name": "coco-glucoside",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "decyl glucoside",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "lauryl glucoside",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "sodium cocoyl isethionate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "sodium lauroyl sarcosinate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "sodium lauroyl methyl isethionate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "cocamidopropyl betaine",
+      "hairFunctions": ["cleansing", "foam_boosting"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "disodium cocoamphodiacetate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "sodium methyl cocoyl taurate",
+      "hairFunctions": ["cleansing"],
+      "scalpIrritant": false,
+      "sulfateFree": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "behentrimonium methosulfate",
+      "hairFunctions": ["conditioning", "detangling"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "behentrimonium chloride",
+      "hairFunctions": ["conditioning", "detangling", "antistatic"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 0, "wavy": 1, "curly": 1, "coily": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "cetrimonium chloride",
+      "hairFunctions": ["conditioning", "detangling", "antistatic"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 0 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "steartrimonium chloride",
+      "hairFunctions": ["conditioning", "detangling"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "guar hydroxypropyltrimonium chloride",
+      "hairFunctions": ["conditioning", "detangling", "antistatic"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "polyquaternium-10",
+      "hairFunctions": ["conditioning", "film_forming", "antistatic"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 },
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "polyquaternium-7",
+      "hairFunctions": ["conditioning", "film_forming"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "polyquaternium-67",
+      "hairFunctions": ["conditioning", "film_forming"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "dimethicone",
+      "hairFunctions": ["conditioning", "smoothing", "heat_protection"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 },
+      "hairTypeFit": { "straight": 0, "wavy": 0, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "amodimethicone",
+      "hairFunctions": ["conditioning", "smoothing"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 0, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "cyclopentasiloxane",
+      "hairFunctions": ["solvent", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 0 }
+    },
+    {
+      "name": "dimethiconol",
+      "hairFunctions": ["conditioning", "smoothing"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 }
+    },
+    {
+      "name": "phenyl trimethicone",
+      "hairFunctions": ["conditioning", "shine", "heat_protection"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 }
+    },
+    {
+      "name": "peg-12 dimethicone",
+      "hairFunctions": ["conditioning", "humectant"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 0 }
+    },
+    {
+      "name": "dimethicone copolyol",
+      "hairFunctions": ["conditioning", "humectant"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 0 }
+    },
+    {
+      "name": "hydrolyzed keratin",
+      "hairFunctions": ["repair", "strengthening", "conditioning"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 0, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "hydrolyzed collagen",
+      "hairFunctions": ["repair", "strengthening", "humectant"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "hydrolyzed wheat protein",
+      "hairFunctions": ["repair", "strengthening", "conditioning"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "hydrolyzed soy protein",
+      "hairFunctions": ["repair", "strengthening", "humectant"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "hydrolyzed silk",
+      "hairFunctions": ["repair", "shine", "conditioning"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 0 }
+    },
+    {
+      "name": "hydrolyzed rice protein",
+      "hairFunctions": ["repair", "strengthening", "humectant"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "hydrolyzed oat protein",
+      "hairFunctions": ["repair", "humectant", "soothing"],
+      "scalpIrritant": false,
+      "proteinSensitive": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "coconut oil",
+      "hairFunctions": ["moisturizing", "penetrating_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": -1, "wavy": 0, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "cocos nucifera oil",
+      "hairFunctions": ["moisturizing", "penetrating_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": -1, "wavy": 0, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "argan oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "argania spinosa kernel oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "jojoba oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "simmondsia chinensis seed oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "sunflower seed oil",
+      "hairFunctions": ["moisturizing", "penetrating_oil", "emollient"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "helianthus annuus seed oil",
+      "hairFunctions": ["moisturizing", "penetrating_oil", "emollient"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "castor oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 },
+      "hairTypeFit": { "straight": -1, "wavy": 0, "curly": 1, "coily": 1 },
+      "dhtBlocker": false
+    },
+    {
+      "name": "ricinus communis oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 }
+    },
+    {
+      "name": "rosemary oil",
+      "hairFunctions": ["growth_stimulation", "scalp_care", "antioxidant"],
+      "scalpIrritant": true,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 },
+      "dhtBlocker": true
+    },
+    {
+      "name": "rosmarinus officinalis leaf oil",
+      "hairFunctions": ["growth_stimulation", "scalp_care", "antioxidant"],
+      "scalpIrritant": true,
+      "waterSoluble": false,
+      "dhtBlocker": true
+    },
+    {
+      "name": "tea tree oil",
+      "hairFunctions": ["antimicrobial", "scalp_care", "antifungal"],
+      "scalpIrritant": true,
+      "waterSoluble": false,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "melaleuca alternifolia leaf oil",
+      "hairFunctions": ["antimicrobial", "scalp_care", "antifungal"],
+      "scalpIrritant": true,
+      "waterSoluble": false,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "peppermint oil",
+      "hairFunctions": ["scalp_care", "growth_stimulation"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "mentha piperita oil",
+      "hairFunctions": ["scalp_care", "growth_stimulation"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "menthol",
+      "hairFunctions": ["scalp_care"],
+      "scalpIrritant": true,
+      "waterSoluble": true
+    },
+    {
+      "name": "caffeine",
+      "hairFunctions": ["growth_stimulation", "scalp_care", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "niacinamide",
+      "hairFunctions": ["scalp_care", "growth_stimulation", "sebum_control"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "panthenol",
+      "hairFunctions": ["moisturizing", "conditioning", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "glycerin",
+      "hairFunctions": ["humectant", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 0 }
+    },
+    {
+      "name": "sodium hyaluronate",
+      "hairFunctions": ["humectant", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "hyaluronic acid",
+      "hairFunctions": ["humectant", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "aloe barbadensis leaf juice",
+      "hairFunctions": ["humectant", "scalp_soothing", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "saw palmetto",
+      "hairFunctions": ["dht_blocking", "scalp_care", "growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "dhtBlocker": true
+    },
+    {
+      "name": "serenoa serrulata",
+      "hairFunctions": ["dht_blocking", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "dhtBlocker": true
+    },
+    {
+      "name": "zinc pyrithione",
+      "hairFunctions": ["antifungal", "antidandruff"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "ketoconazole",
+      "hairFunctions": ["antifungal", "antidandruff"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "fungalScalpSafe": true,
+      "dhtBlocker": true
+    },
+    {
+      "name": "piroctone olamine",
+      "hairFunctions": ["antifungal", "antidandruff"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "salicylic acid",
+      "hairFunctions": ["exfoliating", "scalp_care", "antidandruff"],
+      "scalpIrritant": true,
+      "waterSoluble": true,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "bis-aminopropyl diglycol dimaleate",
+      "hairFunctions": ["bond_repair", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 },
+      "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "citric acid",
+      "hairFunctions": ["ph_adjuster", "clarifying", "shine"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "tetrasodium edta",
+      "hairFunctions": ["chelating", "clarifying"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "trisodium edta",
+      "hairFunctions": ["chelating", "clarifying"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "pvp",
+      "hairFunctions": ["film_forming", "styling", "hold"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true
+    },
+    {
+      "name": "vp/acrylates/lauryl methacrylate copolymer",
+      "hairFunctions": ["film_forming", "styling", "hold"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true
+    },
+    {
+      "name": "squalane",
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "shea butter",
+      "hairFunctions": ["moisturizing", "sealing_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 },
+      "hairTypeFit": { "straight": -1, "wavy": 0, "curly": 1, "coily": 1 }
+    },
+    {
+      "name": "butyrospermum parkii butter",
+      "hairFunctions": ["moisturizing", "sealing_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 }
+    },
+    {
+      "name": "ceramide np",
+      "hairFunctions": ["repair", "strengthening", "barrier"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "ceramide ap",
+      "hairFunctions": ["repair", "strengthening", "barrier"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "phytosphingosine",
+      "hairFunctions": ["repair", "barrier", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "biotin",
+      "hairFunctions": ["growth_stimulation", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "biotinoyl tripeptide-1",
+      "hairFunctions": ["growth_stimulation", "strengthening", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "acetyl tetrapeptide-3",
+      "hairFunctions": ["growth_stimulation", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "centella asiatica extract",
+      "hairFunctions": ["scalp_soothing", "antioxidant", "growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "camellia sinensis leaf extract",
+      "hairFunctions": ["antioxidant", "scalp_care", "dht_blocking"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "dhtBlocker": true
+    },
+    {
+      "name": "alcohol denat",
+      "hairFunctions": ["solvent"],
+      "scalpIrritant": true,
+      "waterSoluble": true,
+      "hairPorosityFit": { "low": -1, "medium": -1, "high": 0 }
+    },
+    {
+      "name": "fragrance",
+      "hairFunctions": ["fragrance"],
+      "scalpIrritant": true,
+      "waterSoluble": true
+    },
+    {
+      "name": "parfum",
+      "hairFunctions": ["fragrance"],
+      "scalpIrritant": true,
+      "waterSoluble": true
+    },
+    {
+      "name": "limonene",
+      "hairFunctions": ["fragrance"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "linalool",
+      "hairFunctions": ["fragrance"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "stearamidopropyl dimethylamine",
+      "hairFunctions": ["conditioning", "detangling"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "cetearyl alcohol",
+      "hairFunctions": ["emollient", "thickening", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "cetyl alcohol",
+      "hairFunctions": ["emollient", "thickening", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "cetearyl alcohol",
+      "hairFunctions": ["emollient", "thickening"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "sodium chloride",
+      "hairFunctions": ["viscosity_control", "cleansing"],
+      "scalpIrritant": true,
+      "waterSoluble": true
+    },
+    {
+      "name": "ethylhexyl methoxycinnamate",
+      "hairFunctions": ["uv_filter", "color_protection"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "diethylamino hydroxybenzoyl hexyl benzoate",
+      "hairFunctions": ["uv_filter", "color_protection"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "charcoal powder",
+      "hairFunctions": ["clarifying", "detoxifying", "absorbent"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "zinc pca",
+      "hairFunctions": ["sebum_control", "scalp_care", "antimicrobial"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "eucalyptus oil",
+      "hairFunctions": ["scalp_care", "antimicrobial"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "eucalyptus globulus leaf oil",
+      "hairFunctions": ["scalp_care", "antimicrobial"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "camphor",
+      "hairFunctions": ["scalp_care"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "allantoin",
+      "hairFunctions": ["scalp_soothing", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "bisabolol",
+      "hairFunctions": ["scalp_soothing", "anti_irritant"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "tocopherol",
+      "hairFunctions": ["antioxidant", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "tocopheryl acetate",
+      "hairFunctions": ["antioxidant", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "olive oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 }
+    },
+    {
+      "name": "olea europaea fruit oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": -1, "medium": 0, "high": 1 }
+    },
+    {
+      "name": "avocado oil",
+      "hairFunctions": ["moisturizing", "penetrating_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "persea gratissima oil",
+      "hairFunctions": ["moisturizing", "penetrating_oil", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 0, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "grapeseed oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "heat_protection"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "vitis vinifera seed oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "heat_protection"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "macadamia seed oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "macadamia integrifolia seed oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "sweet almond oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "emollient"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "prunus amygdalus dulcis oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "emollient"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "pumpkin seed oil",
+      "hairFunctions": ["moisturizing", "dht_blocking", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "dhtBlocker": true
+    },
+    {
+      "name": "cucurbita pepo seed oil",
+      "hairFunctions": ["moisturizing", "dht_blocking"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "dhtBlocker": true
+    },
+    {
+      "name": "lavender oil",
+      "hairFunctions": ["scalp_care", "fragrance", "growth_stimulation"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "lavandula angustifolia oil",
+      "hairFunctions": ["scalp_care", "fragrance", "growth_stimulation"],
+      "scalpIrritant": true,
+      "waterSoluble": false
+    },
+    {
+      "name": "apple cider vinegar",
+      "hairFunctions": ["clarifying", "ph_adjuster", "shine"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "acetic acid",
+      "hairFunctions": ["ph_adjuster", "clarifying"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "sodium citrate",
+      "hairFunctions": ["chelating", "ph_adjuster"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "sodium polystyrene sulfonate",
+      "hairFunctions": ["chelating", "clarifying"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "selenium sulfide",
+      "hairFunctions": ["antifungal", "antidandruff"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "climbazole",
+      "hairFunctions": ["antifungal", "antidandruff"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "fungalScalpSafe": true
+    },
+    {
+      "name": "propylene glycol",
+      "hairFunctions": ["humectant", "solvent"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "butylene glycol",
+      "hairFunctions": ["humectant", "solvent"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "propanediol",
+      "hairFunctions": ["humectant", "solvent"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "1,2-hexanediol",
+      "hairFunctions": ["humectant", "preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "caprylyl glycol",
+      "hairFunctions": ["humectant", "preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "phenoxyethanol",
+      "hairFunctions": ["preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "ethylhexylglycerin",
+      "hairFunctions": ["preservative", "deodorant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "sorbitol",
+      "hairFunctions": ["humectant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "betaine",
+      "hairFunctions": ["humectant", "osmolyte"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "sodium pca",
+      "hairFunctions": ["humectant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "urea",
+      "hairFunctions": ["humectant", "keratolytic"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "honey",
+      "hairFunctions": ["humectant", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "honey extract",
+      "hairFunctions": ["humectant", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "amino acids",
+      "hairFunctions": ["repair", "humectant", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "proteinSensitive": true
+    },
+    {
+      "name": "arginine",
+      "hairFunctions": ["repair", "growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "cysteine",
+      "hairFunctions": ["repair", "bond_repair"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "lysine",
+      "hairFunctions": ["repair", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "cholesterol",
+      "hairFunctions": ["emollient", "barrier"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "stearyl alcohol",
+      "hairFunctions": ["emollient", "thickening"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "behenyl alcohol",
+      "hairFunctions": ["emollient", "thickening"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "cyclohexasiloxane",
+      "hairFunctions": ["solvent", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": false
+    },
+    {
+      "name": "cyclomethicone",
+      "hairFunctions": ["solvent", "conditioning"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": false
+    },
+    {
+      "name": "trimethylsilylamodimethicone",
+      "hairFunctions": ["conditioning", "smoothing"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true
+    },
+    {
+      "name": "peg-40 hydrogenated castor oil",
+      "hairFunctions": ["emulsifier", "solubilizer"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "polysorbate 20",
+      "hairFunctions": ["emulsifier", "solubilizer"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "polysorbate 80",
+      "hairFunctions": ["emulsifier", "solubilizer"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "carbomer",
+      "hairFunctions": ["thickening", "stabilizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true
+    },
+    {
+      "name": "xanthan gum",
+      "hairFunctions": ["thickening", "stabilizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "hydroxyethylcellulose",
+      "hairFunctions": ["thickening", "film_forming"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true
+    },
+    {
+      "name": "sodium benzoate",
+      "hairFunctions": ["preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "potassium sorbate",
+      "hairFunctions": ["preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "benzyl alcohol",
+      "hairFunctions": ["preservative", "solvent"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "dehydroacetic acid",
+      "hairFunctions": ["preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "chlorphenesin",
+      "hairFunctions": ["preservative"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "sodium hydroxide",
+      "hairFunctions": ["ph_adjuster"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "aminomethyl propanol",
+      "hairFunctions": ["ph_adjuster"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "tromethamine",
+      "hairFunctions": ["ph_adjuster", "buffering"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "redensyl",
+      "hairFunctions": ["growth_stimulation", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "procapil",
+      "hairFunctions": ["growth_stimulation", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "capixyl",
+      "hairFunctions": ["growth_stimulation", "scalp_care"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "diaminopyrimidine oxide",
+      "hairFunctions": ["growth_stimulation", "antidandruff"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "aminexil",
+      "hairFunctions": ["growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "pyridoxine",
+      "hairFunctions": ["scalp_care", "sebum_control"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "pyridoxine hcl",
+      "hairFunctions": ["scalp_care", "sebum_control"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "bacopa monnieri",
+      "hairFunctions": ["growth_stimulation", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "gotu kola",
+      "hairFunctions": ["growth_stimulation", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "green tea extract",
+      "hairFunctions": ["antioxidant", "scalp_care", "dht_blocking"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "dhtBlocker": true
+    },
+    {
+      "name": "resveratrol",
+      "hairFunctions": ["antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "ascorbic acid",
+      "hairFunctions": ["antioxidant", "ph_adjuster"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "ascorbyl glucoside",
+      "hairFunctions": ["antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "chamomile",
+      "hairFunctions": ["scalp_soothing", "fragrance"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "avena sativa",
+      "hairFunctions": ["scalp_soothing", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "oat extract",
+      "hairFunctions": ["scalp_soothing", "moisturizing"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "calcium pantothenate",
+      "hairFunctions": ["moisturizing", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "vitamin b5",
+      "hairFunctions": ["moisturizing", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "pisum sativum extract",
+      "hairFunctions": ["growth_stimulation", "strengthening"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "larix europaea wood extract",
+      "hairFunctions": ["growth_stimulation"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "scutellaria baicalensis root extract",
+      "hairFunctions": ["antioxidant", "dht_blocking"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "dhtBlocker": true
+    },
+    {
+      "name": "trifolium pratense flower extract",
+      "hairFunctions": ["growth_stimulation", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": true
+    },
+    {
+      "name": "camellia japonica seed oil",
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "hairPorosityFit": { "low": 1, "medium": 1, "high": 1 }
+    },
+    {
+      "name": "rosehip oil",
+      "hairFunctions": ["moisturizing", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    },
+    {
+      "name": "rosa canina fruit oil",
+      "hairFunctions": ["moisturizing", "antioxidant"],
+      "scalpIrritant": false,
+      "waterSoluble": false
+    }
+  ]
+}

@@ -1,5 +1,0 @@
-{
-  "name": "INCI Analyzer — Состав",
-  "description": "Анализ косметики честно",
-  "requestFramePermissions": ["clipboard-read", "clipboard-write", "camera"]
-}

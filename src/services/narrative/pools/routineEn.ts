@@ -60,10 +60,6 @@ export const BAG_NOTES_EN = {
 };
 
 export const EMPTY_STATES_EN = {
-  promises: [
-    'No working promises were found — this is basic care, and that’s normal.',
-    'The formula makes no strong promises: its role is background, not result.',
-  ],
   actives: [
     'No clear actives were found — the product works through its base, which is acceptable for its step.',
     'No actives: this is a basic formula without working components.',

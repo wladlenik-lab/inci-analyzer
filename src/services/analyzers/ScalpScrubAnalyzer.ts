@@ -14,6 +14,7 @@ import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildHairVerdict, createHairVerdictList } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 export interface ScalpScrubAnalysisInput {
   ingredients: Ingredient[];
@@ -154,6 +155,8 @@ function analyzeScrub(ingredients: Ingredient[]) {
 function detectRedFlags(
   analysis: ReturnType<typeof analyzeScrub>,
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -205,6 +208,12 @@ function detectRedFlags(
         'В составе не обнаружены физические или химические эксфолианты — возможно, это не скраб, а обычное очищающее средство.',
       recommendation: 'Для эффективного отшелушивания нужны абразивы или кислоты.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
@@ -261,7 +270,7 @@ function generateVerdict(analysis: ReturnType<typeof analyzeScrub>) {
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
 
 export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, profile } = input;
+  const { ingredients, dbMap, profile } = input;
   const analysis = analyzeScrub(ingredients);
 
   const overallScore = calculateScoreFromManifest('scalp_scrub', 'default', [
@@ -271,7 +280,7 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
     { id: 'moisturizing', score: analysis.moisturizingScore },
   ]).overallScore;
 
-  const redFlags = detectRedFlags(analysis, profile);
+  const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap);
   const verdict = generateVerdict(analysis);
 
   return {

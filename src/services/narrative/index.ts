@@ -4,6 +4,7 @@ export { getCategoryConfig, ALL_CATEGORY_IDS } from './categoryConfig';
 export { stableHash, pickVariant, fill } from './pick';
 export type {
   NarrativeBand,
+  FormulaCharacter,
   NarrativeModel,
   NarrativePromise,
   NarrativeActiveRow,

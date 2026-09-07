@@ -5,8 +5,7 @@ export type AppScreen =
   | 'input'
   | 'result'
   | 'history'
-  | 'spirit'
-  | 'progress'
+  | 'match'
   | 'profile'
   | 'admin'
   | 'cosmeticbag'
@@ -315,6 +314,70 @@ export type ConcentrationAnalysis = {
   confidenceScore: number;
 };
 
+// ═══════════════════════════════════════════════════════════════
+//  CLAIM RECONCILIATION + HIGH-DOSE SAFETY
+//  (концентрационный разбор «заявлено vs фактически» и предупреждения
+//   о слишком высоких дозах реактивных активов)
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Результат сопоставления заявленного назначения средства с тем, что реально
+ * делает формула. `weak_dose` / `absent` / `mismatch` — это «маркетинговый разрыв»,
+ * который нужно объяснить пользователю, чтобы корректный вердикт не выглядел ошибкой.
+ */
+export type ClaimVerdict = 'confirmed' | 'weak_dose' | 'absent' | 'mismatch';
+
+/** Один ингредиент, относящийся к заявленной оси, с его дозой и вердиктом. */
+export type ClaimEvidenceIngredient = {
+  name: string;
+  /** 0-based позиция в INCI-списке. */
+  position: number;
+  /** «<1%», «2%», «3-10%» — как оценили дозу. */
+  estimatedLabel: string;
+  /** Рабочий порог ингредиента из базы (минимум для эффекта). */
+  minEffectivePct: number | null;
+  /** Верхняя граница рабочего диапазона из базы. */
+  maxSafePct: number | null;
+  verdict: ConcentrationThresholdVerdict;
+};
+
+export type ClaimCheck = {
+  claimedAxis: ProductActionAxis;
+  claimedLabelRu: string;
+  claimedLabelEn: string;
+  /** Фактически доминирующая ось (что средство реально делает). */
+  actualAxis: ProductActionAxis | null;
+  actualLabelRu: string;
+  actualLabelEn: string;
+  verdict: ClaimVerdict;
+  /** Только ингредиенты заявленной оси — без обобщения на весь состав. */
+  evidence: ClaimEvidenceIngredient[];
+  explanationRu: string;
+  explanationEn: string;
+  confidence: ConfidenceLevel;
+  /** Как определили заявленное назначение: ввод пользователя / категория / ключевые слова. */
+  claimSource: 'user' | 'category' | 'keyword';
+};
+
+/**
+ * Предупреждение о слишком высокой дозе реактивного актива (например 20%
+ * ниацинамида). Формируется только по кураторскому реестру irritantDoseRegistry —
+ * успокаивающие/увлажняющие компоненты (центелла, глицерин, ГК) сюда не попадают.
+ */
+export type DoseWarning = {
+  ingredient: string;
+  estimatedPct: number;
+  source: EvidenceSource;
+  confidence: ConfidenceLevel;
+  /** Порог из реестра, выше которого возможна реакция. */
+  cautionPct: number;
+  severity: 'info' | 'warning' | 'high';
+  /** true — процент заявлен брендом (утвердительно); false — оценка по позиции («вероятно»). */
+  assertive: boolean;
+  reactionRu: string;
+  reactionEn: string;
+};
+
 export type ProductCategory =
   | 'cleanser'
   | 'serum'
@@ -448,6 +511,17 @@ export interface AnalysisResult {
   pregnancySafety?: 'safe' | 'unsafe' | 'unknown';
   pregnancyUnsafeIngredients?: string[];
   pregnancyUnknownIngredients?: string[];
+
+  /**
+   * Заявленное назначение средства («зачем я его купил»). Заполняется вручную
+   * пользователем на экране результата (гибридный режим) и имеет приоритет над
+   * автоопределением. Используется для сверки «маркетинг vs факт».
+   */
+  declaredClaim?: ProductActionAxis;
+  /** Сверка заявленного назначения с фактическим направлением формулы. */
+  claimCheck?: ClaimCheck;
+  /** Предупреждения о слишком высоких дозах реактивных активов. */
+  doseWarnings?: DoseWarning[];
 }
 
 export interface RoutineComparisonResult {
@@ -469,21 +543,6 @@ export interface ShelfAnalysisResult {
   recommendations: string[];
 }
 
-export interface SpiritChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  createdAt: string;
-  source?: 'backend' | 'fallback' | 'local-expert';
-}
-
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string;
-}
-
 export interface User {
   id: number;
   email: string | null;
@@ -491,12 +550,6 @@ export interface User {
   isPremium: boolean;
   createdAt: string | null;
   profile: UserProfile;
-}
-
-export interface SpiritAnswer {
-  answer: string;
-  cached: boolean;
-  source: 'backend' | 'fallback' | 'local-expert';
 }
 
 export interface FrontScanResult {
@@ -542,6 +595,8 @@ export interface UserProfile {
   // backend also accepts it after the users.py patch in Block 7.
   concentrationUnit: 'percent' | 'percentage' | 'ratio' | 'ppm';
   showConflicts: boolean;
+  /** Vibration feedback for swipes («Мэтч»). Defaults to true when absent. */
+  haptics?: boolean;
   // Only ru/en translations are currently available
   language: 'ru' | 'en';
   theme: 'light' | 'dark' | 'system';
@@ -673,7 +728,10 @@ export interface RoutineScenario {
   /** Когда в последний раз нажимали «Проверить косметичку»: до этого календарь не собирает неделю. */
   analyzedAt?: string;
   /** Ручные правки вечеров дней: генератор недели их не затирает. */
-  dayEdits?: Record<number, { eveningKind?: 'retinoid' | 'exfoliant' | 'support' | 'rest' | 'brightening' | 'hydrating' }>;
+  dayEdits?: Record<
+    number,
+    { eveningKind?: 'retinoid' | 'exfoliant' | 'support' | 'rest' | 'brightening' | 'hydrating' }
+  >;
   /** Manual overrides: routine slot → CosmeticBagItem id. */
   manualOverrides?: Record<string, string>;
   /** ISO timestamp of the last auto-assembly run (undefined = never assembled). */

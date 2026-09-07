@@ -4,6 +4,7 @@ import ingredientKnowledge from '../data/ingredient-knowledge.json';
 import {
   classifyIngredientPregnancySafety,
   classifyProductPregnancySafety,
+  resolvePregnancyUiState,
 } from './pregnancySafety';
 
 const cleanName = (name: string) => name.trim().toLowerCase();
@@ -52,6 +53,7 @@ function makeDbEntry(partial: Partial<IngredientDBEntry>): IngredientDBEntry {
     source: partial.source ?? 'test',
     tier: partial.tier ?? 1,
     verified: partial.verified ?? true,
+    evidenceTier: partial.evidenceTier,
   };
 }
 
@@ -169,5 +171,101 @@ describe('pregnancySafety', () => {
 
     expect(result.status).toBe('unknown');
     expect(result.unknown).toContain('Mystery Active');
+  });
+});
+
+describe('pregnancySafety — уровни достоверности (Волна 0)', () => {
+  it('class_inferred pregnancySafe:true НЕ считается авторитетным safe', () => {
+    const peptide = makeDbEntry({
+      name: 'Acetyl Hexapeptide-8',
+      pregnancySafe: true,
+      evidenceTier: 'class_inferred',
+    });
+    expect(classifyIngredientPregnancySafety('Acetyl Hexapeptide-8', peptide)).toBe('unknown');
+  });
+
+  it('expert pregnancySafe:true остаётся safe', () => {
+    const curated = makeDbEntry({
+      name: 'Glycerin',
+      pregnancySafe: true,
+      evidenceTier: 'expert',
+    });
+    expect(classifyIngredientPregnancySafety('Glycerin', curated)).toBe('safe');
+  });
+
+  it('ретиноид unsafe, даже если class_inferred заявляет pregnancySafe:true (паттерн первичен)', () => {
+    const weird = makeDbEntry({
+      name: 'Retinol',
+      pregnancySafe: true,
+      evidenceTier: 'class_inferred',
+    });
+    expect(classifyIngredientPregnancySafety('Retinol', weird)).toBe('unsafe');
+  });
+
+  it('продукт только из class_inferred пептидов не получает статус safe', () => {
+    const dbMap = new Map<string, IngredientDBEntry>([
+      [
+        'acetyl hexapeptide-8',
+        makeDbEntry({
+          name: 'Acetyl Hexapeptide-8',
+          pregnancySafe: true,
+          evidenceTier: 'class_inferred',
+        }),
+      ],
+      [
+        'palmitoyl tripeptide-1',
+        makeDbEntry({
+          name: 'Palmitoyl Tripeptide-1',
+          pregnancySafe: true,
+          evidenceTier: 'class_inferred',
+        }),
+      ],
+    ]);
+    const result = classifyProductPregnancySafety(
+      [{ name: 'Acetyl Hexapeptide-8' }, { name: 'Palmitoyl Tripeptide-1' }],
+      dbMap,
+      cleanName,
+    );
+    expect(result.status).toBe('unknown');
+  });
+
+  it('контракт: все pregnancySafe:false в журнале знаний → unsafe (совпадает с анализатором)', () => {
+    const unsafeKeys = Object.keys(knowledge).filter((k) => knowledge[k].pregnancySafe === false);
+    expect(unsafeKeys.length).toBeGreaterThanOrEqual(12);
+    for (const key of unsafeKeys) {
+      const dbEntry = makeDbEntry({ name: key, pregnancySafe: false });
+      expect(classifyIngredientPregnancySafety(key, dbEntry), key).toBe('unsafe');
+    }
+  });
+});
+
+describe('resolvePregnancyUiState (Ступень 3 — единый 4-state для карточки и попапа)', () => {
+  it('ретиноид → unsafe даже без записи БД (паттерн первичен)', () => {
+    expect(resolvePregnancyUiState('Retinol', null)).toBe('unsafe');
+  });
+
+  it('салициловая кислота без БД → caution (не unsafe и не safe)', () => {
+    const db = makeDbEntry({ name: 'Salicylic Acid', pregnancySafe: null });
+    expect(resolvePregnancyUiState('Salicylic Acid', db)).toBe('caution');
+  });
+
+  it('pregnancySafe:false → unsafe (красный, а не «осторожность»)', () => {
+    const db = makeDbEntry({ name: 'Some Chemical', pregnancySafe: false });
+    expect(resolvePregnancyUiState('Some Chemical', db)).toBe('unsafe');
+  });
+
+  it('expert true → safe; class_inferred true → unknown', () => {
+    expect(
+      resolvePregnancyUiState(
+        'Glycerin',
+        makeDbEntry({ name: 'Glycerin', pregnancySafe: true, evidenceTier: 'expert' }),
+      ),
+    ).toBe('safe');
+    expect(
+      resolvePregnancyUiState(
+        'Peptide X',
+        makeDbEntry({ name: 'Peptide X', pregnancySafe: true, evidenceTier: 'class_inferred' }),
+      ),
+    ).toBe('unknown');
   });
 });

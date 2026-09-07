@@ -52,6 +52,9 @@ export function ActivesDosesSection({ narrative }: { narrative: NarrativeModel }
                   {a.badgeLabel}
                 </span>
               </div>
+              {a.gloss && (
+                <p className="text-text-secondary mt-1 text-[11px] leading-snug">{a.gloss}</p>
+              )}
               <p className="text-text-secondary mt-1.5 text-[12px] leading-relaxed">{a.comment}</p>
             </div>
           ))}

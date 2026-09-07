@@ -15,6 +15,7 @@ import {
   // Narrative redesign v3 — story sections
   ResultTitleHeader,
   NarrativeHeroCard,
+  ClaimRealityCard,
   SkinPromisesSection,
   ActivesDosesSection,
   AttentionSection,
@@ -87,7 +88,22 @@ export function ResultScreen() {
     );
   }
 
-  if (!currentAnalysis) return null;
+  if (!currentAnalysis) {
+    // Белый экран — не вариант: запись могла быть удалена/pruned из IndexedDB.
+    return (
+      <div className="bg-background flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-text-secondary text-[14px] leading-relaxed">
+          {t('result.notFoundAnalysis')}
+        </p>
+        <button
+          onClick={() => navigate('/history')}
+          className="bg-primary rounded-xl px-4 py-2 text-[13px] font-bold text-white active:scale-95"
+        >
+          {t('tabs.history')}
+        </button>
+      </div>
+    );
+  }
 
   const handleCompare = () => {
     if (currentAnalysis) {
@@ -229,6 +245,9 @@ export function ResultScreen() {
       {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
       {narrative && <NarrativeHeroCard narrative={narrative} />}
 
+      {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
+      {narrative && <ClaimRealityCard narrative={narrative} />}
+
       {/* ===== Section 4: what it will do for skin/hair ===== */}
       {narrative && <SkinPromisesSection narrative={narrative} />}
 
@@ -349,7 +368,9 @@ export function ResultScreen() {
           <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
             <Plus size={20} className="text-amber-600 dark:text-amber-400" />
           </div>
-          <span className="text-[12px] font-bold text-amber-900 dark:text-amber-200">{t('result.addToAM')}</span>
+          <span className="text-[12px] font-bold text-amber-900 dark:text-amber-200">
+            {t('result.addToAM')}
+          </span>
         </button>
         <button
           onClick={() => handleAddToBag('pm')}
@@ -358,7 +379,9 @@ export function ResultScreen() {
           <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
             <Plus size={20} className="text-indigo-600 dark:text-indigo-400" />
           </div>
-          <span className="text-[12px] font-bold text-indigo-900 dark:text-indigo-200">{t('result.addToPM')}</span>
+          <span className="text-[12px] font-bold text-indigo-900 dark:text-indigo-200">
+            {t('result.addToPM')}
+          </span>
         </button>
       </div>
     </div>

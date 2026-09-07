@@ -34,15 +34,10 @@ vi.mock('../../services/ingredientDbService', () => ({
   findIngredientByName: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('../spirit/SpiritIcon', () => ({
-  SpiritIcon: ({ state }: { state: string }) => <span data-testid={`spirit-${state}`}>Spirit</span>,
-}));
-
 import { BottomTabs } from './layout/BottomTabs';
 import { OfflineBanner } from './common/OfflineBanner';
 import { SafetySummaryCard } from './analysis/SafetySummaryCard';
 import { ErrorBoundary } from './common/ErrorBoundary';
-import { ChatMessage } from './spirit/ChatMessage';
 
 describe('BottomTabs', () => {
   beforeEach(() => {
@@ -53,7 +48,7 @@ describe('BottomTabs', () => {
     render(<BottomTabs />);
     expect(screen.getByText('Анализ')).toBeTruthy();
     expect(screen.getByText('Косметичка')).toBeTruthy();
-    expect(screen.getByText('Эксперт')).toBeTruthy();
+    expect(screen.getByText('Мэтч')).toBeTruthy();
     expect(screen.getByText('История')).toBeTruthy();
     expect(screen.getByText('Профиль')).toBeTruthy();
   });
@@ -127,47 +122,5 @@ describe('ErrorBoundary', () => {
     );
     expect(screen.getByText('Что-то пошло не так')).toBeTruthy();
     (console.error as any).mockRestore();
-  });
-});
-
-describe('ChatMessage', () => {
-  const userMsg = {
-    id: '1',
-    role: 'user' as const,
-    content: 'Hello',
-    timestamp: Date.now(),
-    createdAt: new Date().toISOString(),
-  };
-  const assistantMsg = {
-    id: '2',
-    role: 'assistant' as const,
-    content: 'Hi there',
-    timestamp: Date.now(),
-    createdAt: new Date().toISOString(),
-  };
-
-  it('renders user message', () => {
-    render(<ChatMessage message={userMsg} />);
-    expect(screen.getByText('Hello')).toBeTruthy();
-  });
-
-  it('renders assistant message with actions', () => {
-    render(<ChatMessage message={assistantMsg} />);
-    expect(screen.getByText('Hi there')).toBeTruthy();
-    expect(screen.getByTitle('Сохранить')).toBeTruthy();
-    expect(screen.getByTitle('Копировать')).toBeTruthy();
-    expect(screen.getByTitle('Поделиться')).toBeTruthy();
-  });
-
-  it('renders typing indicator', () => {
-    render(<ChatMessage message={assistantMsg} isTyping={true} />);
-    expect(screen.queryByText('Hi there')).toBeNull();
-  });
-
-  it('toggles bookmark and calls onBookmark', () => {
-    const onBookmark = vi.fn();
-    render(<ChatMessage message={assistantMsg} onBookmark={onBookmark} />);
-    fireEvent.click(screen.getByTitle('Сохранить'));
-    expect(onBookmark).toHaveBeenCalledWith('Hi there');
   });
 });

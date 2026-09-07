@@ -38,19 +38,22 @@ export interface EstimatedConcentration {
   source: EvidenceSource;
 }
 
-type ConcentrationCurve = 'watery' | 'balanced' | 'emulsion' | 'targeted';
+type ConcentrationCurve = 'watery' | 'balanced' | 'emulsion' | 'targeted' | 'oil_based';
 
 function resolveConcentrationCurve(productType?: string): ConcentrationCurve {
   switch ((productType || '').toLowerCase()) {
     case 'toner':
     case 'essence':
     case 'scalp_care':
+    case 'leave_in':
       return 'watery';
     case 'cream':
     case 'moisturizer':
     case 'eye_cream':
     case 'conditioner':
     case 'hair_mask':
+    case 'shampoo':
+    case 'scalp_scrub':
       return 'emulsion';
     case 'serum':
     case 'retinol':
@@ -58,6 +61,8 @@ function resolveConcentrationCurve(productType?: string): ConcentrationCurve {
     case 'spot_treatment':
     case 'hair_serum':
       return 'targeted';
+    case 'hair_oil':
+      return 'oil_based';
     default:
       return 'balanced';
   }
@@ -362,6 +367,8 @@ const CURVE_PRIORS: Record<ConcentrationCurve, number[]> = {
   emulsion: [55, 12, 5, 1.8, 0.8, 0.25],
   targeted: [70, 15, 6, 2.5, 1.0, 0.3],
   balanced: [70, 12, 5, 2.0, 0.8, 0.25],
+  // Hair oils: dominant oil (60-90%), slow decay — most ingredients are oils
+  oil_based: [75, 10, 5, 2.5, 1.2, 0.5],
 };
 const LOW_DOSE_PRIORS = [0.5, 0.3, 0.2, 0.1, 0.05, 0.02];
 

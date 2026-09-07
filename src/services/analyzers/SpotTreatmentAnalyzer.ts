@@ -18,6 +18,7 @@ import {
 } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  АКТИВЫ ДЛЯ ТОЧЕЧНОГО ЛЕЧЕНИЯ
@@ -103,7 +104,7 @@ export function analyzeSpotTreatment(input: SpotTreatmentAnalysisInput): Detaile
   const pihAnalysis = analyzePIHPrevention(ingredients);
 
   // 5. Red flags
-  const redFlags = collectSpotRedFlags(activeAnalysis, dryingAnalysis, ingredients, profile);
+  const redFlags = collectSpotRedFlags(activeAnalysis, dryingAnalysis, ingredients, profile, dbMap);
 
   // 6. Измерения
   const dimensions: ProductDimension[] = [
@@ -331,8 +332,9 @@ function analyzePIHPrevention(ingredients: Ingredient[]): {
 function collectSpotRedFlags(
   activeAnalysis: ReturnType<typeof analyzeSpotActives>,
   dryingAnalysis: ReturnType<typeof analyzeDryingRisk>,
-  _ingredients: Ingredient[],
-  _profile: UserProfile,
+  ingredients: Ingredient[],
+  profile: UserProfile,
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -377,6 +379,12 @@ function collectSpotRedFlags(
       message: 'Benzoyl peroxide может отбеливать ткани',
       recommendation: 'Используйте белые полотенца, дайте полностью высохнуть перед сном',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

@@ -57,12 +57,19 @@ describe('LoginScreen', () => {
     expect(screen.getByText('auth.forgotPassword')).toBeTruthy();
   });
 
-  it('renders social login buttons', () => {
+  it('renders close button to navigate back', () => {
     renderLoginScreen();
 
-    expect(screen.getByText('auth.loginWithGoogle')).toBeTruthy();
-    expect(screen.getByText('auth.loginWithApple')).toBeTruthy();
-    expect(screen.getByText('auth.or')).toBeTruthy();
+    const closeButton = screen.getByLabelText('Close');
+    expect(closeButton).toBeTruthy();
+  });
+
+  it('does not render social login buttons', () => {
+    renderLoginScreen();
+
+    expect(screen.queryByText('auth.loginWithGoogle')).toBeNull();
+    expect(screen.queryByText('auth.loginWithApple')).toBeNull();
+    expect(screen.queryByText('auth.or')).toBeNull();
   });
 
   it('renders no account section with translation key', () => {
@@ -136,16 +143,6 @@ describe('LoginScreen', () => {
     expect(passwordInput).toHaveAttribute('type', 'password');
   });
 
-  it('displays social login buttons with proper styling', () => {
-    renderLoginScreen();
-
-    const googleButton = screen.getByText('auth.loginWithGoogle');
-    const appleButton = screen.getByText('auth.loginWithApple');
-
-    expect(googleButton.closest('button')).toBeTruthy();
-    expect(appleButton.closest('button')).toBeTruthy();
-  });
-
   it('shows proper layout structure', () => {
     renderLoginScreen();
 
@@ -154,8 +151,7 @@ describe('LoginScreen', () => {
     expect(screen.getByPlaceholderText('auth.passwordPlaceholder')).toBeTruthy();
     expect(screen.getByText('auth.loginButton')).toBeTruthy();
     expect(screen.getByText('auth.forgotPassword')).toBeTruthy();
-    expect(screen.getByText('auth.loginWithGoogle')).toBeTruthy();
-    expect(screen.getByText('auth.loginWithApple')).toBeTruthy();
+    expect(screen.getByLabelText('Close')).toBeTruthy();
     expect(screen.getByText('auth.noAccount')).toBeTruthy();
     expect(screen.getByText('auth.registerButton')).toBeTruthy();
   });

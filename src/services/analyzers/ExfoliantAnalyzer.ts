@@ -22,6 +22,7 @@ import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { isRetinoid } from '../retinoids';
 import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА
@@ -344,6 +345,7 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
     photosensCheck,
     ingredients,
     profile,
+    dbMap,
   );
 
   // 10. Измерения (dimensions)
@@ -1214,6 +1216,7 @@ function collectExfoliantRedFlags(
   photosensCheck: ReturnType<typeof checkPhotosensitizers>,
   ingredients: Ingredient[],
   profile: UserProfile,
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -1293,16 +1296,14 @@ function collectExfoliantRedFlags(
     });
   }
 
-  // BHA + беременность
-  const hasBha = acidAnalysis.found.some((a) => a.type === 'BHA');
-  if (hasBha && profile.pregnancy) {
-    flags.push({
-      id: 'bha_pregnancy',
-      severity: 'warning',
-      message: 'Салициловая кислота (BHA) при беременности',
-      recommendation:
-        'Консультируйтесь с врачом. В leave-on продуктах >2% может быть не рекомендована.',
-    });
+  // Беременность: единая проверка (ретиноиды, гидрохинон, салициловая кислота,
+  // бензоилпероксид + DB-фолбэк). Прежний ad-hoc флаг bha_pregnancy удалён — он
+  // дублировал caution-флаг общей проверки для салициловой кислоты (оба содержат
+  // «беремен»), а роутер не может схлопнуть два pregnancy-флага одного анализатора.
+  // Нюанс «leave-on >2%» теперь покрывает highDoseService (порог салициловой 2.5%).
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

@@ -9,6 +9,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { PREGNANCY_UNSAFE_PATTERNS } from '../src/services/retinoids';
 
 type Entry = Record<string, unknown>;
 
@@ -41,6 +42,12 @@ function check(key: string, entry: Entry): void {
    'usageTiming', 'foundInRu', 'foundInEn', 'actionRu', 'actionEn'].forEach(optStr);
   optBool('pregnancySafe');
 
+  // Факт-проверка (Волна 1): pregnancySafe:true не должен противоречить паттернам
+  // небезопасности (ретиноиды/гидрохинон) — иначе курируемая запись опасна.
+  if (entry.pregnancySafe === true && PREGNANCY_UNSAFE_PATTERNS.some((re) => re.test(key))) {
+    errors.push(`${key}: pregnancySafe:true противоречит паттерну pregnancy-unsafe`);
+  }
+
   if (entry.comedogenic !== undefined &&
       (!isNum(entry.comedogenic) || entry.comedogenic < 0 || entry.comedogenic > 5)) {
     errors.push(`${key}: comedogenic must be number 0..5`);
@@ -50,6 +57,16 @@ function check(key: string, entry: Entry): void {
     if (entry[f] !== undefined && !isStrArr(entry[f])) errors.push(`${key}: ${f} must be string[]`);
   });
 
+  // Волна 1 (схема v2): provenance — необязательные, но типизированные поля.
+  ['source', 'lastReviewed'].forEach(optStr);
+  optBool('classInferred');
+  if (
+    entry.evidenceGrade !== undefined &&
+    !(entry.evidenceGrade === 'A' || entry.evidenceGrade === 'B' || entry.evidenceGrade === 'C')
+  ) {
+    errors.push(`${key}: evidenceGrade must be 'A'|'B'|'C'`);
+  }
+
   const wc = entry.workingConcentrations as Entry | undefined;
   if (wc !== undefined) {
     if (typeof wc !== 'object' || wc === null) {
@@ -58,6 +75,10 @@ function check(key: string, entry: Entry): void {
       if (wc.min !== null && wc.min !== undefined && !isNum(wc.min)) errors.push(`${key}: wc.min must be number|null`);
       if (wc.max !== null && wc.max !== undefined && !isNum(wc.max)) errors.push(`${key}: wc.max must be number|null`);
       if (wc.typical !== undefined && !isStr(wc.typical)) errors.push(`${key}: wc.typical must be string`);
+      // Факт-проверка: min не может превышать max (опечатки в дозах).
+      if (isNum(wc.min) && isNum(wc.max) && Number(wc.min) > Number(wc.max)) {
+        errors.push(`${key}: wc.min (${String(wc.min)}) > wc.max (${String(wc.max)})`);
+      }
     }
   }
 
@@ -76,6 +97,9 @@ function check(key: string, entry: Entry): void {
       const it = item as Entry;
       if (!isStr(it.with)) errors.push(`${key}: ${f}[${i}].with must be string`);
       if (!isStr(it.reason)) errors.push(`${key}: ${f}[${i}].reason must be string`);
+      if (isStr(it.with) && it.with.trim().toLowerCase() === key) {
+        errors.push(`${key}: ${f}[${i}] ссылается на сам себя`);
+      }
       if (needSeverity && it.severity !== 'low' && it.severity !== 'medium' && it.severity !== 'high') {
         errors.push(`${key}: ${f}[${i}].severity must be low|medium|high`);
       }
@@ -85,7 +109,63 @@ function check(key: string, entry: Entry): void {
   pairList('synergies', false);
 }
 
-function main(): void {
+/**
+ * Wave D: --strict-provenance — provenance обязателен для ВСЕХ записей +
+ * class-применимые поля (workingConcentrations/mechanism/bestFor для active;
+ * comedogenic для face-relevant). Использует общий классификатор + decode.
+ * В D0 запускается вручную (оптика); в D6 подключается к `npm run validate:data`.
+ */
+async function strictCheck(data: Record<string, Entry>): Promise<void> {
+  const { decodeAll } = await import('../src/services/cosingDecode');
+  const { classifyIngredient, requiresActiveFields, isFaceRelevant } = await import(
+    './lib/ingredientClass'
+  );
+  const compact = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'src/data/cosing-compiled.json'), 'utf-8'),
+  );
+  const entries = decodeAll(compact, data);
+  const byName = new Map(entries.map((e) => [e.name.toLowerCase(), e]));
+
+  for (const key of Object.keys(data)) {
+    const e = data[key];
+    const decoded = byName.get(key) ?? null;
+    const cls = classifyIngredient({ key, overlay: e as never, decoded });
+
+    const hasProv =
+      isStr(e.source) && !!e.source &&
+      (e.evidenceGrade === 'A' || e.evidenceGrade === 'B' || e.evidenceGrade === 'C') &&
+      isStr(e.lastReviewed) && !!e.lastReviewed;
+    if (!hasProv) errors.push(`${key}: [strict] missing provenance (source/evidenceGrade/lastReviewed)`);
+
+    if (requiresActiveFields(cls)) {
+      const wc = e.workingConcentrations as { min?: unknown; max?: unknown; typical?: unknown } | undefined;
+      if (!wc || (wc.min == null && wc.max == null && !wc.typical)) {
+        errors.push(`${key}: [strict] active missing workingConcentrations`);
+      }
+      if (!isStr(e.mechanismRu) || !e.mechanismRu || !isStr(e.mechanismEn) || !e.mechanismEn) {
+        errors.push(`${key}: [strict] active missing mechanismRu/En`);
+      }
+      if (!Array.isArray(e.bestFor) || e.bestFor.length === 0) {
+        errors.push(`${key}: [strict] active missing bestFor`);
+      }
+    }
+    if (isFaceRelevant(cls) && !isNum(e.comedogenic)) {
+      errors.push(`${key}: [strict] face-relevant missing comedogenic`);
+    }
+  }
+}
+
+function report(): void {
+  if (errors.length > 0) {
+    console.error(`❌ Ошибок валидации: ${errors.length}`);
+    errors.slice(0, 30).forEach((e) => console.error('  -', e));
+    if (errors.length > 30) console.error(`  ... и ещё ${errors.length - 30}`);
+    process.exit(1);
+  }
+  console.log('✅ Журнал знаний валиден');
+}
+
+async function run(): Promise<void> {
   const data = JSON.parse(fs.readFileSync(FILE, 'utf-8')) as Record<string, Entry>;
   const keys = Object.keys(data);
   console.log(`Записей в журнале знаний: ${keys.length}`);
@@ -100,12 +180,11 @@ function main(): void {
     check(key, entry);
   }
 
-  if (errors.length > 0) {
-    console.error(`❌ Ошибок валидации: ${errors.length}`);
-    errors.slice(0, 30).forEach((e) => console.error('  -', e));
-    process.exit(1);
+  if (process.argv.includes('--strict-provenance')) {
+    await strictCheck(data);
   }
-  console.log('✅ Журнал знаний валиден');
+
+  report();
 }
 
-main();
+void run();

@@ -89,6 +89,45 @@ const HERO_ACTIVE_MARKERS = [
 const HERO_ACTIVE_PREFIXES = ['ascorbyl', 'retinyl'];
 
 /**
+ * Hair «hero»-активы: протеины, церамиды, проникающие масла, скальп-активы.
+ * Для волос наличие этих ингредиентов в верхней части INCI — сильный сигнал
+ * рабочей формулы, аналогичный hero-активам для кожи.
+ */
+const HAIR_HERO_MARKERS = [
+  'hydrolyzed keratin',
+  'hydrolyzed collagen',
+  'hydrolyzed wheat protein',
+  'hydrolyzed soy protein',
+  'hydrolyzed silk',
+  'hydrolyzed rice protein',
+  'hydrolyzed oat protein',
+  'hydrolyzed vegetable protein',
+  'ceramide np',
+  'ceramide ap',
+  'ceramide eop',
+  'bis-aminopropyl diglycol dimaleate', // Olaplex bond-builder
+  'caffeine', // скальп-актив (стимуляция роста)
+  'niacinamide', // скальп-актив (микроциркуляция)
+  'rosemary oil',
+  'rosmarinus officinalis leaf oil',
+  'saw palmetto',
+  'serenoa serrulata',
+  'panthenol', // для волос — сильный увлажнитель/кондиционер
+];
+const HAIR_HERO_PREFIXES = ['hydrolyzed', 'acetyl tetrapeptide', 'biotinoyl tripeptide'];
+
+/**
+ * Проникающие масла — бонус в hair-скоринге за питание кортекса.
+ */
+const HAIR_PENETRATING_OIL_MARKERS = [
+  'coconut oil',
+  'cocos nucifera oil',
+  'babassu oil',
+  'sunflower seed oil',
+  'helianthus annuus seed oil',
+];
+
+/**
  * Гиалуроновая кислота/гидролизаты и пантенол — гидрататоры/успокаивающие, а не
  * «активы концентрации»: поддержка базы, но не повод давать бонус активов.
  * (Sodium Hyaluronate намеренно НЕ в списке: в эталонах это рабочий актив/
@@ -259,6 +298,13 @@ export interface UniversalScoreOptions {
    * актив-бонус считается по вердикту, а не по голой позиции/категории.
    */
   activeSignals?: ActiveEvidenceSignal[];
+  /**
+   * Семейство продукта: 'face' (кожа) или 'hair' (волосы).
+   * Когда 'hair': комедогенность не штрафуется (не релевантна для волос),
+   * hero-активы заменяются на hair-relevant (протеины, масла, скальп-активы),
+   * бонус за мягкую формулу учитывает волос-специфичные паттерны.
+   */
+  productFamily?: 'face' | 'hair';
 }
 
 export interface UniversalScoreBreakdown {
@@ -296,6 +342,17 @@ function isHeroActive(name: string): boolean {
   );
 }
 
+function isHairHeroActive(name: string): boolean {
+  return (
+    HAIR_HERO_MARKERS.includes(name) ||
+    HAIR_HERO_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
+}
+
+function isPenetratingHairOil(name: string): boolean {
+  return HAIR_PENETRATING_OIL_MARKERS.some((marker) => name.includes(marker));
+}
+
 /**
  * Считает типонезависимый overallScore (0-100) по фактам формулы.
  * Детерминированная функция от (ingredients, dbMap) — тип продукта не участвует.
@@ -307,6 +364,7 @@ export function computeUniversalOverallScoreBreakdown(
 ): UniversalScoreBreakdown {
   const parts: Record<string, number> = { base: BASE_SCORE };
   const notes: string[] = [];
+  const isHair = options?.productFamily === 'hair';
 
   if (!dbMap || ingredients.length === 0) {
     return { score: BASE_SCORE, parts, notes: ['no-db-or-empty'] };
@@ -357,7 +415,7 @@ export function computeUniversalOverallScoreBreakdown(
       if (firstActivePosition === null && pos != null) firstActivePosition = pos;
       if (
         heroBonus === 0 &&
-        isHeroActive(key) &&
+        (isHair ? isHairHeroActive(key) : isHeroActive(key)) &&
         pos != null &&
         pos <= 2 &&
         (s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range')
@@ -371,7 +429,25 @@ export function computeUniversalOverallScoreBreakdown(
     for (const { entry, name, position, ing } of resolved) {
       if (!entry || ing.isMarketing || isMarketingEntry(entry)) continue;
       if (name === 'water' || name === 'aqua' || name === 'mineral water') continue;
-      if (ACTIVE_DENY_NAMES.includes(name)) continue;
+      // For hair: panthenol is a legitimate hero active, not a deny-list ingredient.
+      // ACTIVE_DENY_NAMES was designed for face scoring where panthenol is just a
+      // base humectant, but for hair it's a key conditioning/strengthening agent.
+      if (!isHair && ACTIVE_DENY_NAMES.includes(name)) continue;
+      if (isHair && (name === 'hyaluronic acid' || name === 'hydrolyzed hyaluronic acid')) continue;
+
+      // Hair: check if this is a hair hero active BEFORE the category gate.
+      // Many hair heroes (hydrolyzed proteins, ceramides, botanical oils) have
+      // categories like 'protein', 'emollient', 'botanical' that are NOT in
+      // ACTIVE_CATEGORIES. Without this bypass they'd never reach the hero check.
+      if (isHair && isHairHeroActive(name) && position <= 2 && heroBonus === 0) {
+        heroBonus = HERO_ACTIVE_BONUS;
+        notes.push(`hair-hero-active: ${name}`);
+        // Still count as active for diversity/position bonuses
+        rawActiveBonus += ACTIVE_EARLY_BONUS;
+        activeCount += 1;
+        if (firstActivePosition === null) firstActivePosition = position;
+        continue;
+      }
 
       const isActive =
         ACTIVE_CATEGORIES.has(entry.category) && entry.rating !== 'bad' && entry.rating !== 'warning';
@@ -379,7 +455,8 @@ export function computeUniversalOverallScoreBreakdown(
         rawActiveBonus += position <= ACTIVE_EARLY_POS ? ACTIVE_EARLY_BONUS : ACTIVE_LATE_BONUS;
         activeCount += 1;
         if (firstActivePosition === null) firstActivePosition = position;
-        if (heroBonus === 0 && isHeroActive(name) && position <= 2) {
+        const heroCheck = isHair ? isHairHeroActive(name) : isHeroActive(name);
+        if (heroBonus === 0 && heroCheck && position <= 2) {
           heroBonus = HERO_ACTIVE_BONUS;
           notes.push(`hero-active: ${name}`);
         }
@@ -416,7 +493,12 @@ export function computeUniversalOverallScoreBreakdown(
       (SUPPORT_CATEGORIES.has(entry.category) && entry.rating !== 'bad') ||
       ACTIVE_DENY_NAMES.includes(name) ||
       MILD_SURFACTANT_MARKERS.includes(name);
-    if (!isSupport) continue;
+    // Hair: silicones and proteins are functional support (conditioning, sealing)
+    const isHairSupport =
+      isHair &&
+      (entry.category === 'silicone' || entry.category === 'protein' || name.startsWith('hydrolyzed')) &&
+      entry.rating !== 'bad';
+    if (!isSupport && !isHairSupport) continue;
     const tier = position <= 2 ? 0 : position <= 6 ? 1 : 2;
     supportBonus += SUPPORT_BONUS_BY_TIER[tier];
   }
@@ -427,18 +509,23 @@ export function computeUniversalOverallScoreBreakdown(
   let proteinCount = 0;
   let hasCationic = false;
   let hasOilPhase = false;
+  let penetratingOilCount = 0;
   for (const { name } of resolved) {
     if (name.startsWith('ceramide')) barrierBonus += CERAMIDE_BONUS;
     if (name === 'cholesterol') barrierBonus += CHOLESTEROL_BONUS;
     if (name.startsWith('hydrolyzed')) proteinCount += 1;
     if (CATIONIC_CONDITIONER_MARKERS.includes(name)) hasCationic = true;
     if (matchesAny(name, OIL_PHASE_MARKERS)) hasOilPhase = true;
+    if (isHair && isPenetratingHairOil(name)) penetratingOilCount += 1;
   }
   const proteinOverload = proteinCount >= 3 && !hasOilPhase ? PROTEIN_OVERLOAD_PENALTY : 0;
+  // Hair: penetrating oils bonus (nourishing the cortex is a core hair benefit)
+  const penetratingOilBonus = isHair && penetratingOilCount > 0 ? Math.min(penetratingOilCount * 4, 8) : 0;
   parts.barrier =
     Math.min(barrierBonus, CERAMIDE_BONUS_CAP) +
     (proteinCount > 0 ? PROTEIN_BONUS : 0) +
-    (hasCationic ? CATIONIC_BONUS : 0);
+    (hasCationic ? CATIONIC_BONUS : 0) +
+    penetratingOilBonus;
 
   // ── Моющая система: мягкая без жёстких ПАВ ───────────────────
   let harshPenalty = 0;
@@ -573,8 +660,8 @@ export function computeUniversalOverallScoreBreakdown(
       allergenPenalty += ALLERGEN_PENALTY;
     }
 
-    // Комедогенность в верхней части списка
-    if ((entry.comedogenic ?? 0) >= 4 && position <= 5) {
+    // Комедогенность в верхней части списка (только для face — для волос не релевантна)
+    if (!isHair && (entry.comedogenic ?? 0) >= 4 && position <= 5) {
       comedogenicPenalty += COMEDOGENIC_PENALTY;
     }
 
@@ -594,6 +681,35 @@ export function computeUniversalOverallScoreBreakdown(
   warningPenalty = Math.min(warningPenalty, WARNING_PENALTY_CAP);
   comedogenicPenalty = Math.min(comedogenicPenalty, COMEDOGENIC_PENALTY_CAP);
   unknownPenalty = Math.min(unknownPenalty, UNKNOWN_PENALTY_CAP);
+
+  // ── Hair-specific: silicone buildup penalty ──────────────────
+  // Non-soluble silicones without clarifying agents = buildup risk for hair.
+  // This is a hair-specific concern not captured by face scoring.
+  let siliconeBuildupPenalty = 0;
+  if (isHair) {
+    const NON_SOLUBLE_SILICONE_MARKERS = [
+      'dimethicone',
+      'dimethiconol',
+      'cyclopentasiloxane',
+      'cyclohexasiloxane',
+      'phenyl trimethicone',
+    ];
+    const CLARIFYING_MARKERS = ['tetrasodium edta', 'trisodium edta', 'citric acid', 'acetic acid'];
+    let nonSolubleSiliconeCount = 0;
+    let hasClarifying = false;
+    for (const { name, entry } of resolved) {
+      if (NON_SOLUBLE_SILICONE_MARKERS.some((m) => name.includes(m)) ||
+          (entry?.category === 'silicone' && entry?.waterSoluble === false)) {
+        nonSolubleSiliconeCount += 1;
+      }
+      if (CLARIFYING_MARKERS.includes(name)) hasClarifying = true;
+    }
+    // Penalty only when multiple non-soluble silicones AND no clarifying agents
+    if (nonSolubleSiliconeCount >= 2 && !hasClarifying) {
+      siliconeBuildupPenalty = Math.min(nonSolubleSiliconeCount * 3, 9);
+      notes.push(`silicone buildup: ${nonSolubleSiliconeCount} non-soluble without clarifying`);
+    }
+  }
   const rawIrritant =
     harshPenalty +
     alcoholPenalty +
@@ -601,7 +717,8 @@ export function computeUniversalOverallScoreBreakdown(
     allergenPenalty +
     warningPenalty +
     comedogenicPenalty +
-    proteinOverload;
+    proteinOverload +
+    siliconeBuildupPenalty;
   // Структурные связки (combo) учитываются сверх капа: это не «набор» раздражителей,
   // а целостный признак агрессивной архитектуры формулы.
   parts.irritants = -(Math.min(rawIrritant, IRRITANT_POOL_CAP) + comboPenalty);

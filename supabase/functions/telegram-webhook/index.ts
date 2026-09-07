@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Supabase Edge Function: Telegram Webhook for Telegram Stars payments
+// Supabase Edge Function: Telegram Webhook — Stars payments + bot menu commands
 // Deploy: supabase functions deploy telegram-webhook
 //
 // SECURITY AUDIT (August 2026):
@@ -9,10 +9,21 @@
 //   ✅ Dedup via UNIQUE constraint (atomic, no race condition)
 //   ✅ Thank-you only sent on full success
 //   ✅ Profile errors properly handled (not found vs real DB error)
-//   ✅ No CORS wildcard (only OPTIONS preflight)
-//   ✅ /start handler removed (payment-only webhook)
+//   ✅ CORS: the webhook is called server-to-server by Telegram and gated by the
+//      X-Telegram-Bot-Api-Secret-Token header, which is NOT listed in
+//      Access-Control-Allow-Headers — so a browser can never forge a cross-origin
+//      call and the wildcard origin is inert here.
+//   ✅ Bot menu (/start, /app, /premium, /link, /help) sends Mini App buttons;
+//      account linking + silent login live in the `telegram-miniapp` function.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import {
+  PRICE_MAP,
+  EXPECTED_CURRENCY,
+  isValidPayload,
+  isValidAmount,
+  monthsForPayload,
+} from '../_shared/pricing.ts';
 
 interface TelegramUpdate {
   update_id: number;
@@ -50,31 +61,41 @@ const corsHeaders = {
 };
 
 // =============================================================================
-// PRICE MAP — expected amounts in Telegram Stars (XTR)
-// Prevents attack: pay 1 Star with "premium_year" payload → get 12 months
+// Pricing + payload/amount/currency validators live in ../_shared/pricing.ts
+// (single source of truth shared with telegram-miniapp) — see the import above.
+// Prevents attack: pay 1 Star with "premium_year" payload → get 12 months.
 // =============================================================================
-const PRICE_MAP: Record<string, number> = {
-  // Шаг 11: тариф Pro упразднён — единый платный Premium.
-  premium_month: 99,
-  premium_year: 990,
-};
-
-const VALID_PAYLOADS = Object.keys(PRICE_MAP);
-const EXPECTED_CURRENCY = 'XTR';
-
-function isValidPayload(payload: string): boolean {
-  return VALID_PAYLOADS.includes(payload);
-}
-
-function isValidAmount(payload: string, amount: number): boolean {
-  return PRICE_MAP[payload] === amount;
-}
 
 function jsonResp(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+// =============================================================================
+// BOT MENU — inline keyboards for /start and friends.
+// The Mini App buttons use `web_app` (open the PWA inside Telegram); the last
+// row uses `url` to open the same app in an external browser.
+// =============================================================================
+function mainMenuKeyboard(appUrl: string) {
+  return {
+    inline_keyboard: [
+      [{ text: '📱 Открыть приложение', web_app: { url: `${appUrl}/` } }],
+      [{ text: '⭐ Купить Premium', web_app: { url: `${appUrl}/?screen=premium` } }],
+      [{ text: '🌐 Открыть в браузере', url: `${appUrl}/` }],
+    ],
+  };
+}
+
+function welcomeText(appUrl: string): string {
+  return (
+    '👋 Привет! Это <b>INCI Analyzer</b> — анализатор состава косметики.\n\n' +
+    'Проверяй состав по тексту или фото, получай персональные рекомендации и веди косметичку.\n\n' +
+    '📱 Приложение открывается прямо в Telegram — вход и синхронизация автоматические.\n' +
+    '⭐ Premium — безлимитные анализы и AI-эксперт.\n\n' +
+    `Ссылка на сайт: ${appUrl}/`
+  );
 }
 
 Deno.serve(async (req) => {
@@ -92,6 +113,11 @@ Deno.serve(async (req) => {
   // SUPABASE_SERVICE_KEY — legacy-fallback (нестандартный, мог быть задан вручную).
   const supabaseServiceKey =
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SERVICE_KEY');
+  // Public PWA URL used by the Mini App / browser buttons in the bot menu.
+  const publicAppUrl = (Deno.env.get('PUBLIC_APP_URL') ?? '').replace(
+    /\/+$/,
+    '',
+  );
 
   if (!botToken) {
     console.error('CRITICAL: TELEGRAM_BOT_TOKEN not set');
@@ -215,80 +241,90 @@ Deno.serve(async (req) => {
       return jsonResp({ error: failureReason }, 400);
     }
 
-    // All validations passed — process payment
+    // All validations passed — process the payment IDEMPOTENTLY.
+    //
+    // MONEY-SAFETY ORDERING (critical): the `payments` row is inserted FIRST and
+    // acts as the idempotency gate via its UNIQUE(provider_charge_id). Premium is
+    // granted ONLY on a fresh insert. A duplicate webhook delivery — Telegram
+    // retries whenever it does not receive a 2xx in time — therefore can never
+    // extend `subscription_expiry` a second time for the same charge.
+    const chargeId = payment.telegram_payment_charge_id;
     try {
       const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-      // SECURITY FIX #3: Atomic dedup — rely on UNIQUE constraint, not SELECT+INSERT
-      // First, find user by telegram_id
+      // Resolve the linked account by telegram_id (written by the Mini App
+      // silent login in telegram-miniapp).
       const { data: profileData, error: profileError } = await supabase
         .from('user_profiles')
         .select('user_id, subscription_expiry')
         .eq('telegram_id', telegramUserId)
         .maybeSingle();
 
-      // SECURITY FIX #6: Distinguish "not found" from real DB errors
+      // Distinguish "not found" (PGRST116) from a real DB error.
       if (profileError && profileError.code !== 'PGRST116') {
         failureReason = `Profile lookup error: ${profileError.message}`;
         console.error(failureReason);
       }
 
       const userId = profileData?.user_id;
+      const nowIso = new Date().toISOString();
 
-      if (!userId) {
+      // 1) Idempotency gate — record the charge first. user_id is nullable, so
+      //    the money is ALWAYS auditable even if the account is not linked yet.
+      const { error: paymentError } = await supabase.from('payments').insert({
+        user_id: userId ?? null,
+        telegram_user_id: telegramUserId,
+        amount: payment.total_amount,
+        currency: payment.currency,
+        status: 'completed',
+        provider_charge_id: chargeId,
+        payload: payment.invoice_payload,
+        created_at: nowIso,
+      });
+
+      if (paymentError) {
+        if (paymentError.code === '23505') {
+          // This exact charge was already processed. Do NOT grant/extend again
+          // and do NOT send a second thank-you — the first delivery did.
+          console.warn('Duplicate payment ignored (idempotent):', chargeId);
+          return jsonResp({ ok: true, duplicate: true });
+        }
+        failureReason = `Payment insert error: ${paymentError.message}`;
+        console.error(failureReason);
+      } else if (!userId) {
+        // Charge recorded, but no linked account to grant premium to. This is
+        // exceptional (the Mini App links telegram_id before payment); keep the
+        // audit row and alert support for a manual grant.
         failureReason = `No user found for telegram_id: ${telegramUserId}`;
         console.warn(failureReason);
       } else {
-        // Calculate subscription expiry
-        const payload = payment.invoice_payload;
+        // 2) Grant premium — extend from max(now, currentExpiry) so legitimate
+        //    renewals stack, but only ever once per charge (gated above).
         const now = new Date();
-        const nowIso = now.toISOString();
-        const monthsToAdd = payload.includes('year') ? 12 : 1;
-
+        const monthsToAdd = monthsForPayload(payment.invoice_payload);
         const currentExpiryStr = profileData?.subscription_expiry;
-        const baseDate = currentExpiryStr && new Date(currentExpiryStr) > now
-          ? new Date(currentExpiryStr)
-          : now;
+        const baseDate =
+          currentExpiryStr && new Date(currentExpiryStr) > now ? new Date(currentExpiryStr) : now;
         const expiry = new Date(baseDate);
         expiry.setMonth(expiry.getMonth() + monthsToAdd);
 
-        // Grant premium (service_role bypasses RLS + privilege escalation trigger)
-        const { error: updateError } = await supabase.from('user_profiles').update({
-          is_premium: true,
-          subscription_tier: payload.includes('premium') ? 'premium' : 'pro',
-          subscription_expiry: expiry.toISOString(),
-          updated_at: nowIso,
-        }).eq('user_id', userId);
+        // service_role bypasses RLS + the privilege-escalation trigger.
+        const { error: updateError } = await supabase
+          .from('user_profiles')
+          .update({
+            is_premium: true,
+            subscription_tier: 'premium',
+            subscription_expiry: expiry.toISOString(),
+            updated_at: nowIso,
+          })
+          .eq('user_id', userId);
 
         if (updateError) {
+          // Money is recorded (audit intact) but the grant failed -> alert support.
           failureReason = `Profile update error: ${updateError.message}`;
           console.error(failureReason);
         } else {
-          // Log payment — UNIQUE on provider_charge_id handles race conditions
-          const { error: paymentError } = await supabase.from('payments').insert({
-            user_id: userId,
-            telegram_user_id: telegramUserId,
-            amount: payment.total_amount,
-            currency: payment.currency,
-            status: 'completed',
-            provider_charge_id: payment.telegram_payment_charge_id,
-            payload: payment.invoice_payload,
-            created_at: nowIso,
-          });
-
-          if (paymentError) {
-            // SECURITY FIX #3: Handle duplicate key (race condition)
-            if (paymentError.code === '23505') {
-              console.warn('Duplicate payment ignored (race condition):', payment.telegram_payment_charge_id);
-              // Premium was already granted by another webhook — still success
-              premiumGranted = true;
-            } else {
-              failureReason = `Payment insert error: ${paymentError.message}`;
-              console.error(failureReason);
-            }
-          } else {
-            premiumGranted = true;
-          }
+          premiumGranted = true;
         }
       }
     } catch (supabaseErr: any) {
@@ -296,22 +332,98 @@ Deno.serve(async (req) => {
       console.error(failureReason);
     }
 
-    // SECURITY FIX #4: Only send thank-you if premium was actually granted
+    // Only send the thank-you when premium was actually granted.
     if (premiumGranted) {
       await sendTelegram('sendMessage', {
         chat_id: chatId,
         text: '✅ Спасибо за подписку! Премиум-функции активированы в INCI Analyzer.',
       });
       return jsonResp({ ok: true });
-    } else {
-      // Payment received but premium not granted — notify support
+    }
+
+    // Payment received but premium not granted — notify support (audit row kept).
+    await sendTelegram('sendMessage', {
+      chat_id: chatId,
+      text: '⚠️ Оплата получена, но возникла ошибка при активации подписки. Свяжитесь с поддержкой.',
+    });
+    console.error(`Payment processed but premium NOT granted. Reason: ${failureReason}`);
+    return jsonResp({ ok: true, warning: 'Premium not granted', reason: failureReason }, 200);
+  }
+
+  // ==========================================================================
+  // CALLBACK QUERY (inline button presses that are not web_app/url)
+  // ==========================================================================
+  if (update.callback_query) {
+    await sendTelegram('answerCallbackQuery', { callback_query_id: update.callback_query.id });
+    return jsonResp({ ok: true });
+  }
+
+  // ==========================================================================
+  // BOT COMMANDS (/start, /app, /premium, /link, /help) — menu + Mini App entry
+  // ==========================================================================
+  if (update.message?.text) {
+    const chatId = update.message.chat.id;
+    // Split the command token from its argument and strip the "@botname" suffix:
+    //   "/start@inci_bot premium" -> command "/start", startArg "premium".
+    const [cmdToken, ...argTokens] = update.message.text.trim().split(/\s+/);
+    const command = (cmdToken ?? '').split('@')[0].toLowerCase();
+    const startArg = argTokens.join(' ').trim().toLowerCase();
+    // Deep link: a browser hand-off (t.me/<bot>?start=premium) arrives as the
+    // text "/start premium". Honour it exactly like /premium so the Mini App
+    // opens straight on the upgrade screen instead of the generic menu.
+    const wantsPremium =
+      command === '/premium' || (command === '/start' && startArg === 'premium');
+
+    if (command === '/link') {
       await sendTelegram('sendMessage', {
         chat_id: chatId,
-        text: '⚠️ Оплата получена, но возникла ошибка при активации подписки. Свяжитесь с поддержкой.',
+        text: `🔗 ${publicAppUrl}/\n\nНажми и удерживай ссылку, чтобы скопировать.`,
+        disable_web_page_preview: true,
       });
-      console.error(`Payment processed but premium NOT granted. Reason: ${failureReason}`);
-      return jsonResp({ ok: true, warning: 'Premium not granted', reason: failureReason }, 200);
+      return jsonResp({ ok: true });
     }
+
+    if (wantsPremium) {
+      await sendTelegram('sendMessage', {
+        chat_id: chatId,
+        text:
+          '⭐ <b>INCI Premium</b>\n\n' +
+          'Безлимитные анализы, AI-эксперт, глубокий разбор косметички и «Мэтч».\n' +
+          '99 Stars / месяц · 990 Stars / год\n\n' +
+          'Оплата откроется в приложении:',
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '⭐ Купить Premium', web_app: { url: `${publicAppUrl}/?screen=premium` } }],
+            [{ text: '📱 Открыть приложение', web_app: { url: `${publicAppUrl}/` } }],
+          ],
+        },
+      });
+      return jsonResp({ ok: true });
+    }
+
+    if (command === '/app') {
+      await sendTelegram('sendMessage', {
+        chat_id: chatId,
+        text: '📱 Нажми, чтобы открыть INCI Analyzer:',
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '📱 Открыть приложение', web_app: { url: `${publicAppUrl}/` } }],
+          ],
+        },
+      });
+      return jsonResp({ ok: true });
+    }
+
+    // /start, /help and any other text -> welcome menu.
+    await sendTelegram('sendMessage', {
+      chat_id: chatId,
+      text: welcomeText(publicAppUrl),
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+      reply_markup: mainMenuKeyboard(publicAppUrl),
+    });
+    return jsonResp({ ok: true });
   }
 
   // Unknown update type — acknowledge but do nothing

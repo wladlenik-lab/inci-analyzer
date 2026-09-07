@@ -129,7 +129,6 @@ function ProductRow({
   onArchive,
   onUnarchive,
   onMove,
-  onAsk,
   lang,
 }: {
   item: CosmeticBagItem;
@@ -137,7 +136,6 @@ function ProductRow({
   onArchive: (id: string) => void;
   onUnarchive: (id: string) => void;
   onMove: (id: string, to: 'am' | 'pm' | 'both') => void;
-  onAsk: (i: CosmeticBagItem) => void;
   lang: Language;
 }) {
   const { t } = useTranslation(lang);
@@ -326,15 +324,6 @@ function ProductRow({
               </button>
             )}
             <div className="border-border-light my-1 border-t" />
-            <button
-              onClick={() => {
-                onAsk(item);
-                setMenuOpen(false);
-              }}
-              className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
-            >
-              <Sparkles size={14} /> {t('cosmeticBag.menuAskExpert')}
-            </button>
           </div>
         </>
       )}
@@ -434,12 +423,6 @@ export function CosmeticBagScreen() {
     setShowAddModal(true);
   };
   const openAddForTab = () => openAdd(activeTab === 'products' ? 'shelf' : activeTab);
-  /* «Спросить эксперта» про конкретное средство: чат с готовым вопросом. */
-  const handleAskExpert = (item: CosmeticBagItem) => {
-    navigate('/spirit', {
-      state: { prefill: String(t('expert.prefillProduct', { name: item.name })) },
-    });
-  };
   const [editingItem, setEditingItem] = useState<CosmeticBagItem | null>(null);
   const [editingSlot, setEditingSlot] = useState<PlanSlot | null>(null);
   const [fillingSlot, setFillingSlot] = useState<PlanSlot | null>(null);
@@ -517,7 +500,6 @@ export function CosmeticBagScreen() {
         onArchive={archiveCosmeticBagItem}
         onUnarchive={unarchiveCosmeticBagItem}
         onMove={moveItemTimeOfDay}
-        onAsk={handleAskExpert}
         lang={language}
       />
     ));

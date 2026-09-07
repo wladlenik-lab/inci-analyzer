@@ -6,7 +6,16 @@
  * Все строки — RU-first (как и тексты анализаторов); UI-хромка — через i18n.
  */
 
+import type { ClaimCheck, DoseWarning } from '../../types';
+
 export type NarrativeBand = 'excellent' | 'good' | 'mixed' | 'poor';
+
+/** Характер формулы: подтип внутри зоны оценки. */
+export type FormulaCharacter =
+  | 'marketing' // активы заявлены, но рабочих доз нет
+  | 'basic' // активов нет вообще: чистая база
+  | 'partial' // часть активов рабочая, часть — нет
+  | 'working'; // все заявленные активы в рабочих дозах
 
 export type CategoryFamily =
   | 'cleanse' // F1: очищение (cleanser, exfoliant, scalp_scrub)
@@ -57,6 +66,8 @@ export interface NarrativeActiveRow {
   meta: string;
   badge: ActiveBadge;
   badgeLabel: string;
+  /** «Что это и зачем»: короткая строка-глосс (пустая, если данных нет). */
+  gloss: string;
   comment: string;
 }
 
@@ -103,11 +114,19 @@ export interface NarrativeModel {
   paragraph: string;
   personal: NarrativePersonalStrip;
   rationale: NarrativeRationaleRow[];
-  promisesIntro: string;
+  /** Ситуативное summary «что это сделает с кожей/волосами» (зона × характер формулы). */
+  effectSummary: string;
   promises: NarrativePromise[];
   activesSummary: string;
   actives: NarrativeActiveRow[];
   attention: NarrativeAttentionCard[];
   routine: NarrativeRoutine | null;
   unknownCount: number;
+  /**
+   * Сверка «заявлено vs фактически»: null, если заявленное назначение не
+   * определено (тогда UI предлагает пользователю выбрать его вручную — гибрид).
+   */
+  claimCheck: ClaimCheck | null;
+  /** Предупреждения о слишком высоких дозах реактивных активов (также уходят в attention). */
+  doseWarnings: DoseWarning[];
 }

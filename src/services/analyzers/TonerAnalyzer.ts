@@ -21,6 +21,7 @@ import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { normalizeIngredientFunctions, hasNormalizedFunction } from '../../data/ingestRegistry';
 import { normalizeIngredientName } from '../../data/ingestRegistry';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА
@@ -145,7 +146,15 @@ export function analyzeToner(input: TonerAnalysisInput): DetailedProductAnalysis
   const activesAnalysis = analyzeTonerActives(facts);
 
   // 6. Red flags
-  const redFlags = collectTonerRedFlags(tonerType, phAnalysis, irritantAnalysis, facts, profile);
+  const redFlags = collectTonerRedFlags(
+    tonerType,
+    phAnalysis,
+    irritantAnalysis,
+    facts,
+    profile,
+    ingredients,
+    dbMap,
+  );
 
   // 7. Измерения
   const dimensions: ProductDimension[] = [
@@ -606,6 +615,8 @@ function collectTonerRedFlags(
   irritantAnalysis: ReturnType<typeof analyzeTonerIrritants>,
   facts: TonerFact[],
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -674,6 +685,12 @@ function collectTonerRedFlags(
       message: 'Тонер без явной функции (только вода + консерванты?)',
       recommendation: 'Добавьте глицерин или гиалуроновую кислоту для увлажнения',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

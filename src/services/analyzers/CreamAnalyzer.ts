@@ -20,6 +20,7 @@ import {
 import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { isPregnancyUnsafeIngredient, isPregnancyCautionIngredient } from '../retinoids';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ КРЕМОВ (Fallback)
@@ -403,6 +404,34 @@ function collectCreamRedFlags(
       message: 'Много окклюзивов для жирной кожи',
       recommendation: 'Используйте меньшее количество или только на ночь',
     });
+  }
+
+  // Pregnancy safety checks
+  if (profile.pregnancy) {
+    const pregnancyUnsafe = ingredients.filter((ing) =>
+      isPregnancyUnsafeIngredient(ing.name, undefined),
+    );
+    if (pregnancyUnsafe.length > 0) {
+      flags.push({
+        id: 'pregnancy_unsafe_ingredients',
+        severity: 'critical',
+        message: `Небезопасно при беременности: ${pregnancyUnsafe.map((i) => i.name).join(', ')}`,
+        recommendation:
+          'Избегайте ретиноидов и гидрохинона во время беременности. Проконсультируйтесь с врачом.',
+      });
+    }
+    const pregnancyCaution = ingredients.filter((ing) =>
+      isPregnancyCautionIngredient(ing.name, undefined),
+    );
+    if (pregnancyCaution.length > 0) {
+      flags.push({
+        id: 'pregnancy_caution_ingredients',
+        severity: 'warning',
+        message: `Требует осторожности при беременности: ${pregnancyCaution.map((i) => i.name).join(', ')}`,
+        recommendation:
+          'Салициловая кислота и бензоилпероксид в низких концентрациях обычно допустимы, но проконсультируйтесь с врачом.',
+      });
+    }
   }
 
   return flags;

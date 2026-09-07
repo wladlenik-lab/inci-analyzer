@@ -18,6 +18,7 @@ import {
   advancedSearchIngredients as cosingAdvancedSearch,
   clearCache as clearCosingCache,
 } from './cosingResolver';
+import { loadCosingData } from './cosingLoader';
 import { IngredientDBEntry, IngredientCategory } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { supabase } from '../lib/supabase';
@@ -42,7 +43,7 @@ interface CustomOverlayRow {
   workingConcentrations?: { typical?: string };
 }
 
-let customCache: Map<string, IngredientDBEntry> | null = null;
+let customRawCache: Map<string, CustomOverlayRow> | null = null;
 let customCacheAt = 0;
 const CUSTOM_TTL_MS = 10 * 60 * 1000;
 
@@ -74,7 +75,32 @@ function customToDbEntry(name: string, e: CustomOverlayRow): IngredientDBEntry {
     source: 'custom-overlay',
     tier: 2,
     verified: true,
+    evidenceTier: 'expert',
   };
+}
+
+/**
+ * Волна 3: поле-за-полем OVERRIDE существующей записи данными журнала знаний.
+ * Применяются только ЗАДАННЫЕ админом поля; остальное остаётся из COSING. Это
+ * позволяет не только добавлять новые ингредиенты, но и ИСПРАВИТЬ запись COSING
+ * (рейтинг/беременность/комедогенность и т.д.).
+ */
+function mergeCustomInto(entry: IngredientDBEntry, e: CustomOverlayRow): IngredientDBEntry {
+  const out: IngredientDBEntry = { ...entry };
+  if (e.pregnancySafe !== undefined) out.pregnancySafe = e.pregnancySafe;
+  if (e.comedogenic !== undefined) out.comedogenic = e.comedogenic;
+  if (e.functions !== undefined) out.functions = e.functions;
+  if (e.conflicts !== undefined) out.conflicts = e.conflicts.map((c) => c.with);
+  if (e.synergies !== undefined) out.synergies = e.synergies.map((s) => s.with);
+  if (e.workingConcentrations?.typical !== undefined) {
+    out.typicalConcentration = e.workingConcentrations.typical;
+  }
+  const desc = e.descriptionRu ?? e.descriptionEn;
+  if (desc) out.description = desc;
+  // Публикация админа = экспертная курировка.
+  out.evidenceTier = 'expert';
+  out.verified = true;
+  return out;
 }
 
 /**
@@ -83,25 +109,25 @@ function customToDbEntry(name: string, e: CustomOverlayRow): IngredientDBEntry {
  * молча работаем без custom-слоя.
  */
 export async function loadCustomKnowledge(): Promise<void> {
-  if (customCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return;
-  const map = new Map<string, IngredientDBEntry>();
+  if (customRawCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return;
+  const map = new Map<string, CustomOverlayRow>();
   try {
     const { data } = await supabase.from('ingredient_knowledge_custom').select('name,data');
     for (const row of (data ?? []) as Array<{ name: string; data: unknown }>) {
       if (row.data && typeof row.data === 'object' && !Array.isArray(row.data)) {
-        map.set(row.name.toLowerCase(), customToDbEntry(row.name, row.data as CustomOverlayRow));
+        map.set(row.name.toLowerCase(), row.data as CustomOverlayRow);
       }
     }
   } catch {
     // offline / таблица отсутствует — фолбэк на чистый COSING
   }
-  customCache = map;
+  customRawCache = map;
   customCacheAt = Date.now();
 }
 
 /** Сброс кэша custom-слоя (после публикации в админке). */
 export function invalidateCustomKnowledgeCache(): void {
-  customCache = null;
+  customRawCache = null;
   customCacheAt = 0;
 }
 
@@ -124,13 +150,14 @@ export function resolveIngredientsByNamesSync(rawNames: string[]): Map<string, I
     .map((n) => normalizeIngredientName(n))
     .filter((n) => n.length > 0);
   const result = cosingResolveSync(normalizedNames) as unknown as Map<string, IngredientDBEntry>;
-  // Custom-слой (шаг 13): всё, чего нет в COSING, добираем из журнала знаний.
-  if (customCache && customCache.size > 0) {
+  // Волна 3: custom-слой — поле-за-полем OVERRIDE поверх COSING (а не только gap-fill),
+  // с единым приоритетом во всех путях. Админ может ИСПРАВИТЬ существующую запись COSING.
+  if (customRawCache && customRawCache.size > 0) {
     for (const n of normalizedNames) {
-      if (!result.has(n)) {
-        const custom = customCache.get(n);
-        if (custom) result.set(n, custom);
-      }
+      const row = customRawCache.get(n);
+      if (!row) continue;
+      const existing = result.get(n);
+      result.set(n, existing ? mergeCustomInto(existing, row) : customToDbEntry(n, row));
     }
   }
   return result;
@@ -143,6 +170,7 @@ export function resolveIngredientsByNamesSync(rawNames: string[]): Map<string, I
 export async function resolveIngredientsByNames(
   rawNames: string[],
 ): Promise<Map<string, IngredientDBEntry>> {
+  await loadCosingData();
   // Delegate to local COSING resolver — no Supabase needed!
   const normalizedNames = rawNames
     .map((n) => normalizeIngredientName(n))
@@ -157,7 +185,6 @@ export interface SearchFilters {
   category?: IngredientCategory;
   pregnancySafe?: boolean;
   fungalAcneSafe?: boolean;
-  spiritApproved?: boolean;
   comedogenicMax?: number;
   rating?: 'good' | 'warning' | 'bad' | 'unknown' | 'neutral';
 }
@@ -167,24 +194,37 @@ export async function advancedSearchIngredients(
   filters: SearchFilters,
   limit = 20,
 ): Promise<IngredientDBEntry[]> {
+  await loadCosingData();
   return cosingAdvancedSearch(query, filters, limit);
 }
 
 // ---------------------------------------------------------------------------
 // Single-ingredient fuzzy fallback (for spirit chat / rare INCI)
 // ---------------------------------------------------------------------------
-export function searchIngredientFuzzy(query: string, limit = 5): Promise<IngredientDBEntry[]> {
+export async function searchIngredientFuzzy(
+  query: string,
+  limit = 5,
+): Promise<IngredientDBEntry[]> {
+  await loadCosingData();
   return cosingSearchFuzzy(query, limit);
 }
 
 // ---------------------------------------------------------------------------
 // Convenience: resolve a single name with exact → fuzzy fallback
 // ---------------------------------------------------------------------------
-export function findIngredientByName(name: string): Promise<IngredientDBEntry | null> {
+export async function findIngredientByName(name: string): Promise<IngredientDBEntry | null> {
   const searchName = normalizeIngredientName(name);
-  const custom = customCache?.get(searchName);
-  if (custom) return Promise.resolve(custom);
-  return cosingFindByName(searchName);
+  const row = customRawCache?.get(searchName);
+  const cosingEntry = await cosingFindByName(searchName);
+  // Единый приоритет с анализом: custom переопределяет COSING поле-за-полем, но
+  // только если COSING сматчил ТО ЖЕ каноническое имя (иначе fuzzy-подмена неверна).
+  if (row) {
+    if (cosingEntry && normalizeIngredientName(cosingEntry.name) === searchName) {
+      return mergeCustomInto(cosingEntry, row);
+    }
+    return customToDbEntry(name, row);
+  }
+  return cosingEntry;
 }
 
 // ---------------------------------------------------------------------------

@@ -44,4 +44,17 @@ test.describe('Critical Path 10: Ingredient Detail', () => {
     // Page should load
     await expect(page.locator('body')).toBeVisible();
   });
+
+  // Ступень 8: E2E-гарды честности (Волна 0 / Ступень 3).
+  test('shows the honest expert-source badge for a curated ingredient', async ({ page }) => {
+    await page.goto('/ingredient/Niacinamide');
+    // Курированный ингредиент → «Курировано экспертом» (а не «Проверено экспертами» для всех).
+    await expect(page.getByText('Курировано экспертом')).toBeVisible({ timeout: 15000 });
+  });
+
+  test('shows RED avoid (not caution) for a pregnancy-unsafe ingredient', async ({ page }) => {
+    await page.goto('/ingredient/Retinol');
+    // Беременность-unsafe: «избегать», а не жёлтая «осторожность».
+    await expect(page.getByText('избегать')).toBeVisible({ timeout: 15000 });
+  });
 });

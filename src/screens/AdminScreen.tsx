@@ -5,6 +5,7 @@ import { useTranslation } from '../i18n';
 import { supabase } from '../lib/supabase';
 import { PublishKnowledgeModal } from './PublishKnowledgeModal';
 import { getIngredientFamilyDossier } from '../services/ingredientFamilyDossiers';
+import curationPriority from '../data/curation-priority.json';
 import {
   Users,
   FlaskConical,
@@ -63,7 +64,7 @@ export function AdminScreen() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'users' | 'ingredients'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'ingredients' | 'curation'>('users');
   // Фаза 14: выборочная обработка очереди (галочки, по 1–2 за раз).
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showSkipped, setShowSkipped] = useState(false);
@@ -309,6 +310,14 @@ export function AdminScreen() {
           >
             {t('admin.verification') || 'Верификация'}
           </button>
+          <button
+            onClick={() => setActiveTab('curation')}
+            className={`flex-1 rounded-lg py-2 text-[13px] font-bold transition-all ${
+              activeTab === 'curation' ? 'bg-surface text-primary shadow-sm' : 'text-text-tertiary'
+            }`}
+          >
+            {t('admin.curation') || 'Приоритет'}
+          </button>
         </div>
       </div>
 
@@ -443,7 +452,7 @@ export function AdminScreen() {
               </div>
             </div>
           </>
-        ) : (
+        ) : activeTab === 'ingredients' ? (
           /* Verification Tab */
           <div className="space-y-4">
             <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
@@ -587,6 +596,65 @@ export function AdminScreen() {
             >
               {t('admin.exportQueue') || 'Экспортировать список'}
             </button>
+          </div>
+        ) : (
+          /* Curation Priority Tab (Волна 1) — топ по реальной встречаемости без экспертных данных */
+          <div className="space-y-4">
+            <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
+              <TrendingUp size={20} className="text-primary shrink-0" />
+              <p className="text-text-secondary text-[13px] leading-relaxed">
+                {t('admin.curationHint') ||
+                  'Топ ингредиентов по реальной встречаемости в составах, у которых пока нет экспертных данных. Курирование повышает частотно-взвешенное покрытие.'}
+              </p>
+            </div>
+
+            <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
+              <div className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
+                {t('admin.curationCoverage') || 'Частотно-взвешенное экспертное покрытие'}
+              </div>
+              <div className="text-text-primary text-[24px] font-bold">
+                {curationPriority.frequencyWeightedExpertCoverage}%
+              </div>
+            </div>
+
+            <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
+              <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
+                <Database size={16} className="text-primary" />
+                <span className="text-text-primary text-[13px] font-bold">
+                  {t('admin.curationTitle') || 'Приоритет курирования'}
+                </span>
+                <span className="text-text-tertiary text-[11px]">
+                  ({curationPriority.items.length})
+                </span>
+              </div>
+              <div className="divide-border-light divide-y">
+                {curationPriority.items.map((item) => (
+                  <div
+                    key={item.name}
+                    className="hover:bg-surface-secondary/30 flex items-start justify-between p-4 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1 pr-2">
+                      <span className="text-text-primary truncate text-[14px] font-medium">
+                        {item.name}
+                      </span>
+                      <div className="text-text-tertiary mt-0.5 text-[11px]">
+                        {t('admin.occurrences') || 'Встречается'}:{' '}
+                        <span className="text-primary font-bold">{item.count}</span>
+                        {item.categories?.length ? ` · ${item.categories.join(', ')}` : ''}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setPublishList([{ name: item.name, count: item.count }])}
+                      aria-label={t('admin.publishToBase') || 'Курировать'}
+                      title={t('admin.publishToBase') || 'Курировать'}
+                      className="text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
+                    >
+                      <BookPlus size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>

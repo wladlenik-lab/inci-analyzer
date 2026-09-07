@@ -20,6 +20,42 @@ export type IngredientCategory =
 
 export type IngredientRating = 'good' | 'warning' | 'bad' | 'unknown' | 'neutral';
 
+/**
+ * Уровень достоверности записи/значения (Волна 0 — «честные уровни»).
+ * - `expert`        — курируемая запись в ingredient-knowledge.json (точное имя/синоним).
+ * - `class_inferred`— значение унаследовано от класса/семейства по regex (пептиды, ферменты);
+ *                     это предположение о классе, а НЕ верифицированный факт об ингредиенте.
+ * - `registry_only` — только реестр COSING (имя/категория/функции), без экспертной оценки.
+ */
+export type EvidenceTier = 'expert' | 'class_inferred' | 'registry_only';
+
+/** Структурированный конфликт (сохраняет причину и тяжесть, а не только имя). */
+export interface IngredientConflict {
+  with: string;
+  reason?: string;
+  reasonEn?: string;
+  severity?: 'low' | 'medium' | 'high';
+}
+
+/** Структурированная синергия. */
+export interface IngredientSynergy {
+  with: string;
+  reason?: string;
+  reasonEn?: string;
+}
+
+export interface IngredientInteractions {
+  conflicts: IngredientConflict[];
+  synergies: IngredientSynergy[];
+}
+
+/** Происхождение данных (для честного бейджа и аудита). */
+export interface IngredientProvenance {
+  source?: string;
+  evidenceGrade?: string;
+  lastReviewed?: string;
+}
+
 export interface SkinTypeFit {
   oily: number; // +1 = beneficial, 0 = neutral, -1 = harmful
   dry: number;
@@ -93,7 +129,23 @@ export interface IngredientDBEntry {
   notes: string;
   source: string;
   tier: number; // 1=master, 2=rule, 3=raw
+  /**
+   * `verified` теперь означает «подтверждено экспертом», а не «есть в реестре».
+   * true только при evidenceTier === 'expert'. COSING-записи по умолчанию false.
+   */
   verified: boolean;
+  /** Уровень достоверности (см. EvidenceTier). Драйвер честных бейджей в UI. */
+  evidenceTier?: EvidenceTier;
+  /** Структурированные конфликты/синергии с причинами и тяжестью (не теряются при декоде). */
+  interactions?: IngredientInteractions;
+  /** Происхождение курируемых данных. */
+  provenance?: IngredientProvenance;
+
+  // Precomputed lowercase lookups (filled by cosingDecode) so the search hot
+  // path never allocates strings per query.
+  nameLower?: string;
+  descLower?: string;
+  aliasesLower?: string[];
 }
 
 // For backward compatibility during migration

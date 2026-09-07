@@ -32,7 +32,7 @@ export function SkinPromisesSection({ narrative }: { narrative: NarrativeModel }
         <Sparkles size={16} className="text-primary" />
         <h3 className="text-text-primary font-serif text-[17px] font-bold">{t(titleKey)}</h3>
       </div>
-      <p className="text-text-secondary mt-1 text-[12px] leading-snug">{narrative.promisesIntro}</p>
+      <p className="text-text-secondary mt-1 text-[12px] leading-snug">{narrative.effectSummary}</p>
 
       <div className="mt-4 space-y-3">
         {narrative.promises.map((p, idx) => {

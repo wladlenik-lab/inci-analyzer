@@ -20,6 +20,7 @@ import {
   pickHairVerdictCopy,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -216,6 +217,8 @@ function determineScalpCareMode(
 function detectRedFlags(
   analysis: ReturnType<typeof _analyzeScalpCareIngredients>,
   profile: UserProfile,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -261,6 +264,12 @@ function detectRedFlags(
         'Для перхоти рекомендуются антимикробные/противогрибковые компоненты (цинк, кетоконазол, салициловая кислота).',
       recommendation: 'Выбирайте средства с pyrithione zinc, ketoconazole или tea tree oil.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
@@ -411,7 +420,7 @@ function generateVerdict(
 // ===== ОСНОВНАЯ ФУНКЦИЯ =====
 
 export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, profile } = input;
+  const { ingredients, dbMap, profile } = input;
   const analysis = _analyzeScalpCareIngredients(ingredients);
   const modeId = determineScalpCareMode(analysis, profile);
   const { overallScore: weightedScore, weightsUsed } = calculateScoreFromManifest(
@@ -436,7 +445,7 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
           : 100;
   const overallScore = Math.min(weightedScore, scenarioCap);
 
-  const redFlags = detectRedFlags(analysis, profile);
+  const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap);
   const verdict = generateVerdict(analysis, profile, modeId, overallScore);
 
   return {

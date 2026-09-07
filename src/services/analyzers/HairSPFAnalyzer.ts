@@ -15,6 +15,7 @@ import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
 import { normalizeIngredientName } from '../../data/ingestRegistry';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildHairVerdict, createHairVerdictList } from './hairVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
@@ -245,6 +246,12 @@ function detectRedFlags(
       ingredient: silicones[0],
       recommendation: 'Используйте clarifying shampoo 1 раз в неделю.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

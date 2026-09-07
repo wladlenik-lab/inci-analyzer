@@ -10,8 +10,8 @@ vi.mock('../../store', () => ({
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }));
-vi.mock('../spirit/SpiritIcon', () => ({
-  SpiritIcon: ({ state }: { state: string }) => <div data-testid={`spirit-${state}`}>Spirit</div>,
+vi.mock('../match/SpiritIcon', () => ({
+  SpiritIcon: ({ state }: { state: string }) => <div data-testid={`match-${state}`}>Match</div>,
 }));
 
 describe('BottomTabs', () => {
@@ -23,18 +23,19 @@ describe('BottomTabs', () => {
     );
     expect(screen.getByText('tabs.analysis')).toBeTruthy();
     expect(screen.getByText('tabs.bag')).toBeTruthy();
-    expect(screen.getByText('tabs.spirit')).toBeTruthy();
+    expect(screen.getByText('tabs.match')).toBeTruthy();
     expect(screen.getByText('tabs.history')).toBeTruthy();
     expect(screen.getByText('tabs.profile')).toBeTruthy();
   });
 
   it('marks active tab on current route', () => {
     const { container } = render(
-      <MemoryRouter initialEntries={['/spirit']}>
+      <MemoryRouter initialEntries={['/match']}>
         <BottomTabs />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('spirit-active')).toBeTruthy();
+    expect(screen.getByTestId('match-active')).toBeTruthy();
+    expect(container).toBeTruthy();
   });
 
   it('navigates on tab click', () => {

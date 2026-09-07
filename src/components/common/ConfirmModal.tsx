@@ -39,7 +39,7 @@ export function ConfirmModal({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-surface rounded-6 pointer-events-auto w-full max-w-80 overflow-hidden shadow-xl"
+              className="bg-surface pointer-events-auto w-full max-w-80 overflow-hidden rounded-3xl shadow-xl"
             >
               <div className="p-6">
                 <div className="mb-4 flex items-start justify-between">

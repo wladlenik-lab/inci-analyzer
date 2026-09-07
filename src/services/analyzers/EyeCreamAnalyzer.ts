@@ -19,6 +19,7 @@ import {
 } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ АНАЛИЗА
@@ -172,7 +173,7 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
   );
 
   // 6. Red flags
-  const redFlags = collectEyeCreamRedFlags(ocularSafety, textureAnalysis, ingredients, profile);
+  const redFlags = collectEyeCreamRedFlags(ocularSafety, textureAnalysis, ingredients, profile, dbMap);
 
   // 7. Измерения
   const dimensions: ProductDimension[] = [
@@ -533,7 +534,8 @@ function collectEyeCreamRedFlags(
   ocularSafety: ReturnType<typeof analyzeOcularSafety>,
   textureAnalysis: ReturnType<typeof analyzeEyeTexture>,
   ingredients: Ingredient[],
-  _profile: UserProfile,
+  profile: UserProfile,
+  dbMap: Map<string, IngredientDBEntry>,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -595,6 +597,12 @@ function collectEyeCreamRedFlags(
       message: 'Нет специфичных активов для области глаз',
       recommendation: 'Это просто увлажняющий крем. Для эффекта добавьте кофеин или пептиды.',
     });
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;

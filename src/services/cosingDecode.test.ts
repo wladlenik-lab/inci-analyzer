@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'fs';
+import { decodeAll, type CompactEntry, type KnowledgeOverlayEntry } from './cosingDecode';
+
+/** Минимальная компактная запись COSING (все поля обязательны в CompactEntry). */
+function compactEntry(n: string, extra: Partial<CompactEntry> = {}): CompactEntry {
+  return {
+    n,
+    a: [],
+    c: 'active',
+    r: 'good',
+    p: null,
+    d: null,
+    f: [],
+    x: [],
+    s: [],
+    u: null,
+    g: null,
+    t: '',
+    ...extra,
+  };
+}
+
+describe('cosingDecode — уровни достоверности (Волна 0)', () => {
+  it('чистая COSING-запись → registry_only и verified:false (не «проверено экспертами»)', () => {
+    const entries = decodeAll([compactEntry('Water')], null);
+    const water = entries.find((e) => e.name === 'Water');
+    expect(water).toBeDefined();
+    expect(water?.evidenceTier).toBe('registry_only');
+    expect(water?.verified).toBe(false);
+  });
+
+  it('прямое совпадение имени с overlay → expert и verified:true', () => {
+    const overlay: Record<string, KnowledgeOverlayEntry> = {
+      niacinamide: {
+        pregnancySafe: true,
+        comedogenic: 0,
+        workingConcentrations: { min: 2, max: 5, typical: '2-5%' },
+      },
+    };
+    const entries = decodeAll([compactEntry('Niacinamide')], overlay);
+    const n = entries.find((e) => e.name === 'Niacinamide');
+    expect(n?.evidenceTier).toBe('expert');
+    expect(n?.verified).toBe(true);
+    expect(n?.pregnancySafe).toBe(true);
+    expect(n?.minEffectivePct).toBe(2);
+  });
+
+  it('наследование по семейству (пептид) → class_inferred и verified:false', () => {
+    const overlay: Record<string, KnowledgeOverlayEntry> = {
+      peptides: { pregnancySafe: true, comedogenic: 0 },
+    };
+    const entries = decodeAll([compactEntry('Acetyl Hexapeptide-8')], overlay);
+    const p = entries.find((e) => e.name === 'Acetyl Hexapeptide-8');
+    expect(p?.evidenceTier).toBe('class_inferred');
+    expect(p?.verified).toBe(false);
+    // Значение унаследовано от класса, но не выдаётся за экспертное.
+    expect(p?.pregnancySafe).toBe(true);
+  });
+});
+
+describe('cosingDecode — структурированные взаимодействия (Волна 0)', () => {
+  it('сохраняет reason/severity конфликтов и reason синергий (не схлопывает до имён)', () => {
+    const overlay: Record<string, KnowledgeOverlayEntry> = {
+      'l-ascorbic acid': {
+        conflicts: [
+          { with: 'Niacinamide', reason: 'Разный pH', reasonEn: 'pH mismatch', severity: 'medium' },
+        ],
+        synergies: [{ with: 'Tocopherol', reason: 'Стабилизация', reasonEn: 'Stabilizes' }],
+      },
+    };
+    const entries = decodeAll([compactEntry('L-Ascorbic Acid')], overlay);
+    const c = entries.find((e) => e.name === 'L-Ascorbic Acid');
+    expect(c?.interactions?.conflicts[0]).toMatchObject({
+      with: 'Niacinamide',
+      reason: 'Разный pH',
+      reasonEn: 'pH mismatch',
+      severity: 'medium',
+    });
+    expect(c?.interactions?.synergies[0]).toMatchObject({
+      with: 'Tocopherol',
+      reason: 'Стабилизация',
+    });
+    // Back-compat проекция имён для анализаторов сохранена.
+    expect(c?.conflicts).toContain('Niacinamide');
+    expect(c?.synergies).toContain('Tocopherol');
+  });
+});
+
+describe('cosingDecode — инвариант честности на реальных данных (Волна 0)', () => {
+  it('verified:true ⟺ evidenceTier:expert для всех записей COSING+overlay', () => {
+    const compact = JSON.parse(
+      readFileSync('src/data/cosing-compiled.json', 'utf8'),
+    ) as CompactEntry[];
+    const overlay = JSON.parse(
+      readFileSync('src/data/ingredient-knowledge.json', 'utf8'),
+    ) as Record<string, KnowledgeOverlayEntry>;
+    const entries = decodeAll(compact, overlay);
+
+    let verifiedButNotExpert = 0;
+    let expertButNotVerified = 0;
+    let registryVerified = 0;
+    for (const e of entries) {
+      if (e.verified && e.evidenceTier !== 'expert') verifiedButNotExpert++;
+      if (!e.verified && e.evidenceTier === 'expert') expertButNotVerified++;
+      if (e.verified && e.evidenceTier === 'registry_only') registryVerified++;
+    }
+    // Ни одна реестровая/класс-запись не выдаётся за экспертно-проверенную.
+    expect(verifiedButNotExpert).toBe(0);
+    expect(expertButNotVerified).toBe(0);
+    expect(registryVerified).toBe(0);
+    // Ступень 4: safety-поля больше не мёртвые (заполнены из safetyFlagRegistry).
+    let endocrine = 0;
+    let carcinogen = 0;
+    let fungal = 0;
+    for (const e of entries) {
+      if (e.endocrineDisruptor != null) endocrine++;
+      if (e.carcinogenFlag != null) carcinogen++;
+      if (e.fungalAcneSafe != null) fungal++;
+    }
+    expect(endocrine).toBeGreaterThan(0);
+    expect(carcinogen).toBeGreaterThan(0);
+    expect(fungal).toBeGreaterThan(0);
+    // Ступень 5: UV-фильтры из uvRegistry получили курируемые safety-данные.
+    const zinc = entries.find((e) => e.name.toLowerCase() === 'zinc oxide');
+    expect(zinc?.pregnancySafe).toBe(true);
+    expect(zinc?.evidenceTier).toBe('expert');
+    const oxy = entries.find((e) => e.name.toLowerCase() === 'benzophenone-3');
+    expect(oxy?.endocrineDisruptor).toBe(true);
+    expect(oxy?.pregnancySafe).toBe(false);
+    expect(entries.length).toBeGreaterThan(36000);
+  });
+});
+
+describe('cosingDecode — частотно-курируемые safety-записи (Ступень 5, ongoing)', () => {
+  // Эти записи добавлены при частотном курировании и сверены с реальными
+  // данными (CIR/EWG/EU CosIng/дерматология). Гард фиксирует safety-критичные
+  // значения против будущих регрессий overlay.
+  const compact = JSON.parse(
+    readFileSync('src/data/cosing-compiled.json', 'utf8'),
+  ) as CompactEntry[];
+  const overlay = JSON.parse(
+    readFileSync('src/data/ingredient-knowledge.json', 'utf8'),
+  ) as Record<string, KnowledgeOverlayEntry>;
+  const entries = decodeAll(compact, overlay);
+  const find = (n: string) => entries.find((e) => e.name.toLowerCase() === n);
+
+  it('retinyl palmitate → expert и pregnancy-unsafe (ретиноид: избегать при беременности)', () => {
+    const e = find('retinyl palmitate');
+    expect(e?.evidenceTier).toBe('expert');
+    expect(e?.pregnancySafe).toBe(false);
+  });
+
+  it('myristyl myristate → expert и comedogenic 5 (высокая комедогенность)', () => {
+    const e = find('myristyl myristate');
+    expect(e?.evidenceTier).toBe('expert');
+    expect(e?.comedogenic).toBe(5);
+  });
+
+  it('propylparaben → expert и endocrineDisruptor true (из safetyFlagRegistry)', () => {
+    const e = find('propylparaben');
+    expect(e?.evidenceTier).toBe('expert');
+    expect(e?.endocrineDisruptor).toBe(true);
+  });
+
+  it('не-safety курируемые записи тоже expert (positive-control: saccharide isomerate, ci 77499)', () => {
+    expect(find('saccharide isomerate')?.evidenceTier).toBe('expert');
+    expect(find('ci 77499')?.evidenceTier).toBe('expert');
+    expect(find('hippophae rhamnoides fruit/seed oil')?.comedogenic).toBe(2);
+  });
+
+  it('butylphenyl methylpropional (Lilial) → expert и pregnancy-unsafe (запрещён в EU, CMR 1B)', () => {
+    const e = find('butylphenyl methylpropional');
+    expect(e?.evidenceTier).toBe('expert');
+    expect(e?.pregnancySafe).toBe(false);
+  });
+
+  it('частотная партия E: ключевые записи резолвятся как expert (spot-check)', () => {
+    for (const n of ['terpineol', 'chlorhexidine digluconate', 'ricinus communis seed oil', 'caprylic/capric glycerides']) {
+      expect(find(n)?.evidenceTier, n).toBe('expert');
+    }
+    expect(find('tartaric acid')?.pregnancySafe).toBe(true);
+  });
+});

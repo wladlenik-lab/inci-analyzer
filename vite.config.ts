@@ -31,7 +31,16 @@ export default defineConfig(({ mode }) => {
           // Splash screens are huge (~5MB combined) and only used by iOS via
           // <link rel="apple-touch-startup-image"> — the browser fetches them
           // directly, no need to precache for every device.
-          globIgnores: ['**/cream-splash-*.png'],
+          globIgnores: [
+            '**/cream-splash-*.png',
+            // Huge ingredient/product datasets — do NOT precache at install
+            // (they add ~7 MB to every first load). They are runtime-cached
+            // (CacheFirst, below) on first use, so offline still works after
+            // the first analysis without bloating every first visit.
+            'assets/cosing-*.js',
+            'assets/products-compiled-*.js',
+            'assets/ingredient-knowledge-*.js',
+          ],
           globDirectory: 'dist',
           cleanupOutdatedCaches: true,
           clientsClaim: true,
@@ -40,6 +49,18 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/ollama\//],
           runtimeCaching: [
+            {
+              // Same-origin JS/CSS — including the big data chunks excluded
+              // from precache — cached on first use for offline + repeat speed.
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /\.(?:js|css)$/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'static-assets',
+                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -152,6 +173,11 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve('.'),
       },
     },
+    worker: {
+      // The COSING worker dynamic-imports the data chunks (code splitting),
+      // which requires ES-module worker output; the default iife cannot split.
+      format: 'es',
+    },
     build: {
       target: 'es2020',
       cssCodeSplit: true,
@@ -191,6 +217,10 @@ export default defineConfig(({ mode }) => {
     server: {
       // HMR can flicker in some sandboxed dev environments. Opt-in via env.
       hmr: enableHmr,
+      // Allow tunnel hosts (localtunnel, cloudflare, etc.) so the dev server can
+      // be opened as a Telegram Mini App during local testing. Vite blocks
+      // non-localhost Host headers by default (DNS-rebinding guard) -> 403.
+      allowedHosts: true,
       proxy: {
         '/ollama': {
           target: env.OLLAMA_URL || 'http://localhost:11434',

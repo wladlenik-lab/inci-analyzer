@@ -21,6 +21,7 @@ import {
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
+import { checkPregnancySafety } from './pregnancySafety';
 
 // ═══════════════════════════════════════════════════════════════
 //  ПАВ (Поверхностно-активные вещества) (Fallback)
@@ -240,6 +241,7 @@ export function analyzeCleanser(input: CleanserAnalysisInput): DetailedProductAn
     irritantAnalysis,
     ingredients,
     dbMap,
+    profile,
   );
 
   // 8. Измерения
@@ -771,6 +773,7 @@ function collectCleanserRedFlags(
   irritantAnalysis: ReturnType<typeof analyzeCleanserIrritants>,
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
+  profile: UserProfile,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
@@ -850,6 +853,12 @@ function collectCleanserRedFlags(
         recommendation: 'Обязательно добавьте глицерин, пантенол или бета-глюкан',
       });
     }
+  }
+
+  // Pregnancy safety
+  if (profile.pregnancy) {
+    const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
+    flags.push(...pregnancyFlags);
   }
 
   return flags;
