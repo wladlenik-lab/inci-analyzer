@@ -421,12 +421,6 @@ export type IngredientRoutineAnalysis = {
   summary: string;
 };
 
-export interface ProductRating {
-  id: string; // analysis_id or catalog_id
-  averageRating: number;
-  totalVotes: number;
-  userVote?: number;
-}
 
 export interface AnalysisResult {
   id: string;
