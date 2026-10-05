@@ -484,13 +484,32 @@ export interface CompactEntry {
 }
 
 function decodeCompact(e: CompactEntry): IngredientDBEntry {
-  const nameLower = e.n.toLowerCase();
+  const rawAliases = e.a || [];
+  // COSING в `name` иногда хранит химический синоним (IUPAC/CAS) вместо
+  // канонического INCI: «2-Phenoxyethanol», «Benzoic acid, 2-hydroxy-». Такое
+  // имя ломает и отображение, и все матчинги по имени (маркеры кислот/активов в
+  // universalScore, оверлеи знаний, реестры UV/безопасности, словари переопреде-
+  // лений функций/категорий/скин-фита, которые ключеваны чистым INCI). Берём
+  // чистое INCI из алиасов; если его нет — оставляем как есть (безопасный откат).
+  // Исходное «блобовое» имя переносим в алиасы, чтобы матчинг по нему не пропал.
+  const looksLikeChemicalBlob = (n: string): boolean =>
+    /[;,()\n\r]/.test(n) || /\s\/\s/.test(n) || /^\d/.test(n) || n.length > 45;
+  let name = e.n;
+  let aliases = rawAliases;
+  if (looksLikeChemicalBlob(name)) {
+    const clean = rawAliases.find((a) => a.trim().length > 2 && !looksLikeChemicalBlob(a));
+    if (clean) {
+      name = clean;
+      aliases = Array.from(new Set([e.n, ...rawAliases]));
+    }
+  }
+  const nameLower = name.toLowerCase();
   const functions = resolveFunctions(nameLower, e.f || []);
   const category = e.c as IngredientDBEntry['category'];
 
   return {
-    name: e.n,
-    aliases: e.a || [],
+    name,
+    aliases,
     category: resolveCategory(nameLower, category),
     rating: e.r as IngredientDBEntry['rating'],
     pregnancySafe: e.p ?? null,

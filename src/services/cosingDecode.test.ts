@@ -230,3 +230,27 @@ describe('cosingDecode — F2: алиасы общих имён масел (comm
     expect(coconut?.aliases).toEqual(expect.arrayContaining(['Coconut', 'coconut oil']));
   });
 });
+
+describe('decodeAll — канонизация хим-синонима в entry.name', () => {
+  it('блобовое имя → чистый INCI из алиасов; блоб остаётся в алиасах; nameLower чистый', () => {
+    const [e] = decodeAll([compactEntry('2-Phenoxyethanol', { a: ['Phenoxyethanol'] })], null);
+    expect(e.name).toBe('Phenoxyethanol');
+    expect(e.aliases).toContain('2-Phenoxyethanol');
+    expect(e.nameLower).toBe('phenoxyethanol');
+  });
+
+  it('IUPAC-блоб без пунктуации, но с цифрой в начале (2H-…) тоже канонизируется', () => {
+    const [e] = decodeAll([compactEntry('2H-1-Benzopyran-2-one', { a: ['Coumarin'] })], null);
+    expect(e.name).toBe('Coumarin');
+  });
+
+  it('чистое INCI остаётся как есть', () => {
+    const [e] = decodeAll([compactEntry('NIACINAMIDE', { a: ['Niacinamide'] })], null);
+    expect(e.name).toBe('NIACINAMIDE');
+  });
+
+  it('без чистого алиаса — блоб сохраняется (безопасный откат, имена не выдумываем)', () => {
+    const [e] = decodeAll([compactEntry('Benzoic acid, 2-hydroxy-', { a: [] })], null);
+    expect(e.name).toBe('Benzoic acid, 2-hydroxy-');
+  });
+});
