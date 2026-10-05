@@ -23,9 +23,16 @@ export function ResultTitleHeader({ narrative }: { narrative: NarrativeModel }) 
           {t('narrative.components', { count: currentAnalysis.ingredients.length })}
         </span>
       </div>
-      <h1 className="text-text-primary mt-2 font-serif text-[26px] leading-tight font-bold">
+      {/* Единственный <h1> на странице — заголовок приложения «Анализ состава» в
+          шапке ResultScreen; сюда — контентный заголовок уровнем ниже (a11y). */}
+      {currentAnalysis.productName && (
+        <p className="text-text-tertiary mt-2 line-clamp-2 font-sans text-[13px] font-medium">
+          {currentAnalysis.productName}
+        </p>
+      )}
+      <h2 className="text-text-primary mt-0.5 font-serif text-[26px] leading-tight font-bold">
         {narrative.title}
-      </h1>
+      </h2>
       <p className="text-text-secondary mt-1 font-sans text-[12px]">{narrative.subtitle}</p>
     </div>
   );
