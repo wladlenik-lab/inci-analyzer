@@ -60,6 +60,7 @@ export function SubcategoryScreen() {
       <div className="relative flex h-14 shrink-0 items-center px-2 pt-4">
         <button
           onClick={() => navigate('/')}
+          aria-label={t('common.back')}
           className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center active:opacity-50"
         >
           <ChevronLeft size={24} className="text-text-primary" />

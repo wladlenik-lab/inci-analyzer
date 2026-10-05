@@ -2142,6 +2142,7 @@ export const translations = {
       tapToRead: 'Открыть',
     },
     common: {
+      back: 'Назад',
       close: 'Закрыть',
       add: 'Добавить',
       yes: 'Да',
@@ -5251,6 +5252,7 @@ export const translations = {
       tapToRead: 'Open',
     },
     common: {
+      back: 'Back',
       close: 'Close',
       add: 'Add',
       yes: 'Yes',
