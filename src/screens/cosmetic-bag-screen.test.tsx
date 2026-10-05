@@ -465,4 +465,26 @@ describe('CosmeticBagScreen', () => {
     fireEvent.click(unarchiveBtn);
     expect(state.unarchiveCosmeticBagItem).toHaveBeenCalledWith('1');
   });
+
+  it('product-row menu offers Delete and fires removeFromCosmeticBag after confirm', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    state.cosmeticBag = [
+      {
+        id: '7',
+        name: 'Delete Me',
+        productType: 'cream',
+        ingredients: [],
+        addedAt: '2024-01-01',
+        timeOfDay: 'pm',
+      },
+    ];
+    renderScreen();
+    fireEvent.click(screen.getByTestId('bag-tab-products'));
+    const row = screen.getByTestId('item-row');
+    fireEvent.click(row.querySelector('button:last-child')!);
+    fireEvent.click(screen.getByText('cosmeticBag.menuDelete'));
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(state.removeFromCosmeticBag).toHaveBeenCalledWith('7');
+    confirmSpy.mockRestore();
+  });
 });

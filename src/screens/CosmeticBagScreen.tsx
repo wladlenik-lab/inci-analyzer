@@ -129,6 +129,7 @@ function ProductRow({
   onArchive,
   onUnarchive,
   onMove,
+  onDelete,
   lang,
 }: {
   item: CosmeticBagItem;
@@ -136,6 +137,7 @@ function ProductRow({
   onArchive: (id: string) => void;
   onUnarchive: (id: string) => void;
   onMove: (id: string, to: 'am' | 'pm' | 'both') => void;
+  onDelete: (id: string) => void;
   lang: Language;
 }) {
   const { t } = useTranslation(lang);
@@ -324,6 +326,23 @@ function ProductRow({
               </button>
             )}
             <div className="border-border-light my-1 border-t" />
+            <button
+              onClick={() => {
+                // Удаление необратимо (в отличие от архива) — просим подтверждение.
+                if (
+                  typeof window !== 'undefined' &&
+                  !window.confirm(String(t('cosmeticBag.menuDeleteConfirm')))
+                ) {
+                  setMenuOpen(false);
+                  return;
+                }
+                onDelete(item.id);
+                setMenuOpen(false);
+              }}
+              className="text-status-danger hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
+            >
+              <Trash2 size={14} /> {t('cosmeticBag.menuDelete')}
+            </button>
           </div>
         </>
       )}
@@ -491,6 +510,10 @@ export function CosmeticBagScreen() {
         onArchive={archiveCosmeticBagItem}
         onUnarchive={unarchiveCosmeticBagItem}
         onMove={moveItemTimeOfDay}
+        onDelete={(id) => {
+          removeFromCosmeticBag(id);
+          addToast(String(t('cosmeticBag.removedToast')), 'success');
+        }}
         lang={language}
       />
     ));

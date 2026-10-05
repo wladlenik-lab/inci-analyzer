@@ -321,7 +321,10 @@ export function ResultScreen() {
                 <Share2 size={16} />
               </button>
               <button
-                onClick={() => saveAnalysis(currentAnalysis)}
+                onClick={() => {
+                  saveAnalysis(currentAnalysis);
+                  addToast(String(t('result.saved')), 'success');
+                }}
                 className="text-primary font-sans text-[14px] font-medium active:opacity-50"
               >
                 {t('result.save')}
