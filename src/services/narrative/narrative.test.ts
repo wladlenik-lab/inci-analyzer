@@ -294,6 +294,41 @@ describe('buildNarrative situational logic', () => {
     expect(model.title).toBe('Очищение');
   });
 
+  it('не показывает обещание «очищение» на leave-on сыворотке, но показывает на умывалке', () => {
+    const cleansing = {
+      axis: 'cleansing' as any,
+      labelRu: 'Очищение',
+      strength: 3 as const,
+      weight: 4,
+      contributors: ['XANTHAN GUM'],
+    };
+    const hydration = {
+      axis: 'hydration' as any,
+      labelRu: 'Увлажнение',
+      strength: 3 as const,
+      weight: 4,
+      contributors: ['GLYCERIN'],
+    };
+    // Сыворотка: ось cleansing (от загустителя) не должна порождать «Очищение».
+    // Маркер покрывает все evidence-варианты копира оси cleansing (confirmed /
+    // likely / weak), в т.ч. «Моющая база…», «…после умывания».
+    const cleansingMarker = /очищени|умывани|городскую|Моющая/i;
+    const serum = makeAnalysis('serum', 7);
+    serum.productProfile!.actions = [hydration, cleansing];
+    const serumModel = buildNarrative(serum, PROFILE, []);
+    expect(serumModel.promises.some((p) => cleansingMarker.test(`${p.title} ${p.body}`))).toBe(
+      false,
+    );
+
+    // Умывалка: cleansing — по назначению, обещание остаётся.
+    const cleanser = makeAnalysis('cleanser', 8);
+    cleanser.productProfile!.actions = [cleansing, hydration];
+    const cleanserModel = buildNarrative(cleanser, PROFILE, []);
+    expect(cleanserModel.promises.some((p) => cleansingMarker.test(`${p.title} ${p.body}`))).toBe(
+      true,
+    );
+  });
+
   it('is deterministic across calls', () => {
     const a = buildNarrative(makeAnalysis('shampoo', 5), PROFILE, []);
     const b = buildNarrative(makeAnalysis('shampoo', 5), PROFILE, []);

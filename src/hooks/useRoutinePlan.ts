@@ -39,6 +39,10 @@ export interface PlanCacheKeyInput {
   uvEstimated: boolean;
   dismissedSlotKeys?: string[];
   slotEdits?: Record<string, SlotEdit>;
+  dayEdits?: Record<
+    number,
+    { eveningKind?: 'retinoid' | 'exfoliant' | 'support' | 'rest' | 'brightening' | 'hydrating' }
+  >;
 }
 
 /**
@@ -92,6 +96,10 @@ export function computePlanCacheKey(input: PlanCacheKeyInput): string {
       return `${k}>${e.productType ?? ''}:${(e.wantedTags ?? []).join('.')}`;
     })
     .join('|');
+  const dayEditsFingerprint = Object.keys(input.dayEdits ?? {})
+    .sort((a, b) => Number(a) - Number(b))
+    .map((k) => `${k}=${(input.dayEdits ?? {})[Number(k)]?.eveningKind ?? ''}`)
+    .join('|');
 
   return [
     itemFingerprints,
@@ -99,6 +107,7 @@ export function computePlanCacheKey(input: PlanCacheKeyInput): string {
     overridesFingerprint,
     dismissedFingerprint,
     slotEditsFingerprint,
+    dayEditsFingerprint,
     input.pregnancy ? 'p1' : 'p0',
     input.sensitivity,
     input.skinType,
@@ -144,6 +153,7 @@ export function getRoutinePlanCached(keyInput: PlanCacheKeyInput, uv: UvInput | 
     overrides: keyInput.overrides,
     dismissedSlotKeys: keyInput.dismissedSlotKeys,
     slotEdits: keyInput.slotEdits,
+    dayEdits: keyInput.dayEdits,
   });
 
   return putPlanIntoCache(key, plan);
@@ -224,6 +234,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
   const overrides = card?.manualOverrides ?? EMPTY_OVERRIDES;
   const dismissedSlotKeys = card?.dismissedSlotKeys;
   const slotEdits = card?.slotEdits;
+  const dayEdits = card?.dayEdits;
   const safeAllergies = allergies ?? EMPTY_ALLERGIES;
 
   const plan = useMemo(() => {
@@ -234,6 +245,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
         overrides,
         dismissedSlotKeys,
         slotEdits,
+        dayEdits,
         pregnancy,
         sensitivity,
         skinType,
@@ -249,6 +261,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
     overrides,
     dismissedSlotKeys,
     slotEdits,
+    dayEdits,
     pregnancy,
     sensitivity,
     skinType,

@@ -698,6 +698,7 @@ function buildWeekly(
   amSlots: PlanSlot[],
   pmSlots: PlanSlot[],
   ctx: InternalContext,
+  dayEdits?: RoutinePlanInput['dayEdits'],
 ): WeeklyDayPlan[] {
   const kinds = getWeekNightKinds(ctx.sensitivity, ownedNightCategories(ctx));
 
@@ -738,7 +739,12 @@ function buildWeekly(
     }
   }
 
-  return kinds.map((kind, idx) => {
+  return kinds.map((generatedKind, idx) => {
+    // Ручная правка вечера имеет приоритет над генератором — и ОБЯЗАНА
+    // пересчитать активы под новую тему, иначе заголовок говорит «Вечер
+    // ретинола», а шаги/заметка остаются от кислотного вечера (рассинхрон,
+    // который давал «0 шагов» на ретиноловом вечере с кислотой в базе).
+    const kind = dayEdits?.[idx]?.eveningKind ?? generatedKind;
     const allowed = NIGHT_ALLOW[kind];
     // День восстановления: активный слот пуст — только базовые шаги.
     const actives =
@@ -899,7 +905,7 @@ export function buildRoutinePlan(input: RoutinePlanInput): RoutinePlan {
   const amSlots = buildPhaseSlots('am', slots, ctx, bagHasExfoliant, bagHasCleansingOil);
 
   // --- Недельная матрица ---
-  const weekly = buildWeekly(amSlots, pmSlots, ctx);
+  const weekly = buildWeekly(amSlots, pmSlots, ctx, input.dayEdits);
   validateWeeklyConflicts(weekly, ctx);
 
   // --- SPF-страж (UV — входной параметр) ---

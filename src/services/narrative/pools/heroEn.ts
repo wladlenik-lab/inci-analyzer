@@ -66,7 +66,7 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
   good: {
     cleanse: [
       'The base is good; minor INCI roughness is not critical for a rinse-off step. For the goal “{axis}” — a working option.',
-      'A good base with a small caveat: {nuance}',
+      'A good base with a small caveat. {nuance}',
     ],
     tone: [
       'The INCI works, although some promises rest on modest doses. For support — yes; for transformation — no.',
@@ -74,7 +74,7 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
     ],
     treat: [
       'A decent formula, but not all actives reach working doses. For the goal “{axis}” — good support, nothing more.',
-      'The product works, with a nuance: {nuance} If that matches your expectations — take it.',
+      'The product works, with a nuance. {nuance} If that matches your expectations — take it.',
     ],
     protect: [
       'The protection is honest, but the supporting INCI could be cleaner. For the city — a working option.',
@@ -82,7 +82,7 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
     ],
     hair_rinse: [
       'The base is fine, but the care part is weaker than the label promises. Good as an alternating option with a milder one.',
-      'A working formula with a caveat: {nuance}',
+      'A working formula with a caveat. {nuance}',
     ],
     hair_leave: [
       'The INCI supports the declared goal, although not all actives are in working doses. A good support layer.',

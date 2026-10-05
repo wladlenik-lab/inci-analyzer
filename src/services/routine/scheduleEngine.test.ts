@@ -529,3 +529,36 @@ describe('goal conflict warnings — цели карточки vs добавле
     );
   });
 });
+
+describe('buildWeekly — ручная тема вечера пересобирает шаги под себя', () => {
+  it('override дня в retinoid: ретиноид входит, эксфолиант уходит (нет рассинхрона метки и шагов)', () => {
+    const edited = buildRoutinePlan({
+      goals: ['antiaging', 'even_tone'],
+      bag: tzBag(),
+      profile: tzProfile,
+      uv: tzUv,
+      // Принудительно делаем день 0 «ретиноловым», какой бы он ни был у генератора.
+      dayEdits: { 0: { eveningKind: 'retinoid' } },
+    });
+    const day = edited.weekly[0];
+    expect(day.eveningKind).toBe('retinoid');
+    // На ретиноловом вечере кислотные/энзимные активы не разрешены…
+    expect(day.pm).not.toContain('enzyme');
+    // …а ретиноид — обязан появиться, иначе пользователь видит «0 шагов».
+    expect(day.pm).toContain('retinol');
+  });
+
+  it('override дня в rest: активы полностью пусты (только база/крем)', () => {
+    const edited = buildRoutinePlan({
+      goals: ['antiaging', 'even_tone'],
+      bag: tzBag(),
+      profile: tzProfile,
+      uv: tzUv,
+      dayEdits: { 0: { eveningKind: 'rest' } },
+    });
+    const day = edited.weekly[0];
+    expect(day.restDay).toBe(true);
+    expect(day.pm).not.toContain('retinol');
+    expect(day.pm).not.toContain('enzyme');
+  });
+});

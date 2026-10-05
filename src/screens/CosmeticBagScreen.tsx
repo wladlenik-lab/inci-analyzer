@@ -434,18 +434,10 @@ export function CosmeticBagScreen() {
      остаётся только выбор дня для подробного просмотра. */
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | undefined>(undefined);
 
-  /* Ручные правки вечеров лежат поверх генератора: он их не затирает. */
-  const editedPlan = useMemo(() => {
-    const edits = activeCard?.dayEdits;
-    if (!edits || Object.keys(edits).length === 0) return plan;
-    return {
-      ...plan,
-      weekly: plan.weekly.map((day, idx) => {
-        const edit = edits[idx];
-        return edit?.eveningKind ? { ...day, eveningKind: edit.eveningKind } : day;
-      }),
-    };
-  }, [plan, activeCard]);
+  /* Ручные правки вечеров теперь применяются внутри движка (buildWeekly): он
+   * пересобирает шаги дня под выбранную тему, поэтому здесь нужен только план —
+   * прежняя пост-обработка меняла лишь eveningKind и рассинхронизировала шаги. */
+  const editedPlan = plan;
 
   const cardGoals = activeCard?.goals ?? [];
   const hasGoals = cardGoals.length > 0;

@@ -145,6 +145,8 @@ export interface RoutinePlanInput {
   dismissedSlotKeys?: string[];
   /** Кастомизация слотов: slotKey → желаемый тип/активы. */
   slotEdits?: Record<string, SlotEdit>;
+  /** Ручные правки вечеров дней (dayIdx → тема). Пересобирают шаги под тему. */
+  dayEdits?: Record<number, { eveningKind?: WeeklyDayPlan['eveningKind'] }>;
 }
 
 /** Результат сборки плана. */

@@ -611,7 +611,16 @@ export function buildNarrative(
       })
     : { nuance: config.nuance, routineNotes: config.routineNotes };
 
-  const actions = analysis.productProfile?.actions ?? [];
+  const rawActions = analysis.productProfile?.actions ?? [];
+  // На коже «очищение» — назначение только средств для умывания. Иначе
+  // эмульгаторы/загустители с COSING-функцией 'cleansing' (ксантан, isoceteth-20)
+  // заводят ложное обещание «Мягкое очищение без скрипа» на несмываемой
+  // сыворотке/креме. Отсекаем ось на источнике — тогда её нет ни в promises
+  // (включая GENERIC-fallback ниже), ни в заголовке.
+  const actions =
+    surface === 'skin' && config.id !== 'cleanser'
+      ? rawActions.filter((a) => (a.axis as string) !== 'cleansing')
+      : rawActions;
   // Волосы/скальп: исключаем оси, у которых нет копира под текущую поверхность.
   // Иначе заголовок и «обещания» откатываются на кожный текст — «Осветляющая
   // сыворотка для волос», «Барьер восстановится» на шампуне. Для кожи берём все оси.
