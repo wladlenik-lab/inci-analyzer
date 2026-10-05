@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { GOLDEN_DATASET } from '../../data/goldenDataset';
-import { resolveIngredientsByNamesSync } from '../ingredientDbService';
 import { analyzeProductWithRouter } from '../ProductAnalyzerRouter';
 
 describe('Golden Dataset Calibration Tests', () => {

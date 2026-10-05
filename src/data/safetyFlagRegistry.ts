@@ -69,6 +69,29 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
     source: 'EU ограничен (эндокринные опасения)',
     evidenceGrade: 'B',
   },
+  // EU Reg. 1004/2014 запретил длинноцепочечные парабены (эндокринные опасения).
+  // Изоформы isopropylparaben/isobutylparaben уже ловятся подстроками propyl-/butylparaben.
+  {
+    name: 'Pentylparaben',
+    match: ['pentylparaben'],
+    endocrineDisruptor: true,
+    source: 'EU Reg. 1004/2014 (запрещён); эндокринные опасения',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Benzylparaben',
+    match: ['benzylparaben'],
+    endocrineDisruptor: true,
+    source: 'EU Reg. 1004/2014 (запрещён); эндокринные опасения',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Phenylparaben',
+    match: ['phenylparaben'],
+    endocrineDisruptor: true,
+    source: 'EU Reg. 1004/2014 (запрещён); эндокринные опасения',
+    evidenceGrade: 'B',
+  },
 
   // ── Канцерогены (IARC) ───────────────────────────────────────────────────
   {
@@ -77,6 +100,49 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
     carcinogenFlag: true,
     source: 'IARC Group 1 (канцероген для человека)',
     evidenceGrade: 'A',
+  },
+  // Формальдегид-релизеры: расщепляются с высвобождением формальдегида (IARC Group 1).
+  {
+    name: 'DMDM Hydantoin',
+    match: ['dmdm hydantoin'],
+    carcinogenFlag: true,
+    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Quaternium-15',
+    match: ['quaternium-15'],
+    carcinogenFlag: true,
+    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Diazolidinyl Urea',
+    match: ['diazolidinyl urea'],
+    carcinogenFlag: true,
+    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Imidazolidinyl Urea',
+    match: ['imidazolidinyl urea'],
+    carcinogenFlag: true,
+    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Sodium Hydroxymethylglycinate',
+    match: ['sodium hydroxymethylglycinate'],
+    carcinogenFlag: true,
+    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    evidenceGrade: 'B',
+  },
+  {
+    name: 'Bronopol (2-Bromo-2-nitropropane-1,3-diol)',
+    match: ['bronopol', '2-bromo-2-nitropropane'],
+    carcinogenFlag: true,
+    source: 'Формальдегид-релизер (IARC Group 1); может образовывать нитрозамины',
+    evidenceGrade: 'B',
   },
 
   // ── Грибковый акне (Malassezia): триггеры (питаются липидами C11–C24) ─────
@@ -120,6 +186,20 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
     match: ['myristic acid'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающаяся жирная кислота',
+    evidenceGrade: 'C',
+  },
+  {
+    name: 'Palmitic Acid',
+    match: ['palmitic acid'],
+    fungalAcneSafe: false,
+    source: 'Malassezia-питающаяся жирная кислота (C16)',
+    evidenceGrade: 'C',
+  },
+  {
+    name: 'Stearic Acid',
+    match: ['stearic acid'],
+    fungalAcneSafe: false,
+    source: 'Malassezia-питающаяся жирная кислота (C18)',
     evidenceGrade: 'C',
   },
 

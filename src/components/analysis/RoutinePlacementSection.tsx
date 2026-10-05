@@ -54,7 +54,9 @@ export function RoutinePlacementSection({ narrative }: { narrative: NarrativeMod
       <p
         className={clsx(
           'mt-4 text-[12px] leading-snug',
-          routine.bagNoteTone === 'warn' ? 'font-semibold text-[#B26A00] dark:text-[#FFCC80]' : 'text-text-secondary',
+          routine.bagNoteTone === 'warn'
+            ? 'font-semibold text-[#B26A00] dark:text-[#FFCC80]'
+            : 'text-text-secondary',
         )}
       >
         {routine.bagNote}

@@ -39,6 +39,18 @@ export interface WeatherData {
 
 const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
 
+/**
+ * Таймаут запроса к Open-Meteo.
+ *
+ * Погода — необязательный контекст (дальше идут фолбэки на localStorage и
+ * сезонную оценку), но роутер анализа её ждёт. Без таймаута висящий запрос
+ * блокировал ВЕСЬ разбор: на сетях, где api.open-meteo.com недоступен или
+ * медленный, кнопка «Анализировать» выглядела мёртвой десятки секунд (пока не
+ * отвалится TCP). Замер в e2e: с выданной геолокацией тест не дожидался
+ * перехода на /result за 15 с, а без неё (быстрый отказ) — доезжал за 2 с.
+ */
+const WEATHER_FETCH_TIMEOUT_MS = 6000;
+
 /** TTL in-memory кэша — ~1 час */
 const WEATHER_CACHE_TTL_MS = 60 * 60 * 1000;
 /** Ключ localStorage для последней погоды (offline fallback) */
@@ -125,12 +137,14 @@ function pickCurrentUvIndex(data: {
  * Получить текущую погоду через Open-Meteo API
  */
 async function fetchWeatherFromApi(lat: number, lon: number): Promise<WeatherData | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WEATHER_FETCH_TIMEOUT_MS);
   try {
     const url =
       `${OPEN_METEO_URL}?latitude=${lat}&longitude=${lon}` +
       `&current=temperature_2m,relative_humidity_2m` +
       `&hourly=uv_index&daily=uv_index_max&timezone=auto`;
-    const res = await fetch(url, { method: 'GET' });
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
     if (!res.ok) return null;
 
     const data = await res.json();
@@ -152,7 +166,11 @@ async function fetchWeatherFromApi(lat: number, lon: number): Promise<WeatherDat
       uvIndex: pickCurrentUvIndex(data),
     };
   } catch {
+    // Сюда же попадает обрыв по таймауту (AbortError): возвращаем null, и
+    // вызывающий код уходит на сохранённую погоду или сезонную оценку.
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

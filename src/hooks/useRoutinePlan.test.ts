@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor, act } from '@testing-library/react';
 import {
   useRoutinePlan,
   getRoutinePlanCached,
@@ -197,5 +197,24 @@ describe('useRoutinePlan', () => {
     });
     expect(result.current.uv).toBeNull();
     expect(result.current.plan).toBeTruthy();
+  });
+
+  it('не держит «Уточняем UV-индекс…» вечно, если запрос завис', async () => {
+    // Геолокация и погода ограничены по отдельности (8 с + 6 с), но идут
+    // последовательно: без общего потолка подсказка висела бы до ~14 с, а на
+    // сети без доступа к api.open-meteo.com — и того дольше.
+    vi.useFakeTimers();
+    h.getUvIndex.mockReturnValue(new Promise(() => {}) as never);
+    const { result } = renderHook(() => useRoutinePlan());
+    expect(result.current.uvLoading).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8000);
+    });
+
+    expect(result.current.uvLoading).toBe(false);
+    // План при этом остаётся доступным — потолок ждёт только подсказку.
+    expect(result.current.plan).toBeTruthy();
+    vi.useRealTimers();
   });
 });

@@ -91,7 +91,10 @@ export function auditCosmeticBag(input: BagAuditInput): AuditFinding[] {
       titleKey: 'cosmeticBag.audit.missingSpfTitle',
       whyKey: 'cosmeticBag.audit.missingSpfWhy',
       fixKey: 'cosmeticBag.audit.missingSpfFix',
-      actions: [{ kind: 'add', dest: 'am' }, { kind: 'search', query: 'spf' }],
+      actions: [
+        { kind: 'add', dest: 'am' },
+        { kind: 'search', query: 'spf' },
+      ],
     });
   }
 
@@ -103,10 +106,10 @@ export function auditCosmeticBag(input: BagAuditInput): AuditFinding[] {
         id: `missing-cleanser-${phase}`,
         severity: 'warning',
         titleKey: 'cosmeticBag.audit.missingCleanserTitle',
-        titleParams: { phase: `{{auditPhase.${phase}}}` },
+        titleParams: { phase: `{{cosmeticBag.audit.auditPhase.${phase}}}` },
         whyKey: 'cosmeticBag.audit.missingCleanserWhy',
         fixKey: 'cosmeticBag.audit.missingCleanserFix',
-        fixParams: { phase: `{{auditPhase.${phase}}}` },
+        fixParams: { phase: `{{cosmeticBag.audit.auditPhase.${phase}}}` },
         actions: [{ kind: 'add', dest: phase }],
       });
     }
@@ -178,11 +181,7 @@ export function auditCosmeticBag(input: BagAuditInput): AuditFinding[] {
     }
 
     // Кислоты + витамин C у чувствительной кожи — щиплет и краснит.
-    if (
-      input.profile.sensitivity === 'high' &&
-      vitC.length > 0 &&
-      exfoliants.length > 0
-    ) {
+    if (input.profile.sensitivity === 'high' && vitC.length > 0 && exfoliants.length > 0) {
       const v = vitC[0].item;
       const e = exfoliants[0].item;
       findings.push({
@@ -197,7 +196,7 @@ export function auditCosmeticBag(input: BagAuditInput): AuditFinding[] {
     }
 
     /* ── 4. Дубли активных в одной фазе ─────────────────────────────── */
-    const seen = new Map<ActiveTag, typeof items[number]>();
+    const seen = new Map<ActiveTag, (typeof items)[number]>();
     for (const { item, tags } of withTags) {
       for (const tag of tags) {
         if (!DUPLICATE_SENSITIVE_TAGS.includes(tag)) continue;
@@ -291,9 +290,7 @@ export function auditCosmeticBag(input: BagAuditInput): AuditFinding[] {
   /* ── 8. Кислотная маска в один вечер с ретиноидом ─────────────────── */
   (['am', 'pm'] as const).forEach((phase) => {
     const items = phase === 'am' ? am : pm;
-    const acidMask = items.find(
-      (i) => isOccasionalType(i.productType) && isExfoliant(tagsFor(i)),
-    );
+    const acidMask = items.find((i) => isOccasionalType(i.productType) && isExfoliant(tagsFor(i)));
     const ret = items.find((i) => has(tagsFor(i), 'retinoid'));
     if (acidMask && ret) {
       findings.push({

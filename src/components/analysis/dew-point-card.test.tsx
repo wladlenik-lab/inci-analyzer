@@ -11,7 +11,7 @@ vi.mock('../../store', () => ({
 }));
 
 vi.mock('../../i18n', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, tt: (key: string) => key }),
 }));
 
 const mockUseAppStore = vi.mocked(useAppStore);

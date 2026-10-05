@@ -125,11 +125,6 @@ export function getInitData(): string {
   return webApp()?.initData ?? '';
 }
 
-/** The Telegram user from initDataUnsafe (untrusted — backend re-validates). */
-export function getTelegramUser(): TelegramWebAppUser | undefined {
-  return webApp()?.initDataUnsafe?.user;
-}
-
 /** `start_param` from a t.me/...?startapp= deep link (e.g. "premium"). */
 export function getStartParam(): string | undefined {
   const fromTg = webApp()?.initDataUnsafe?.start_param;
@@ -199,15 +194,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-/** Light haptic tick (no-op outside Telegram / when unsupported). */
-export function hapticImpact(style: TelegramHapticStyle = 'light'): void {
-  try {
-    webApp()?.HapticFeedback?.impactOccurred(style);
-  } catch {
-    /* non-fatal */
-  }
-}
-
 /** Success/error haptic notification (no-op outside Telegram). */
 export function hapticNotify(type: TelegramHapticNotification): void {
   try {
@@ -236,15 +222,6 @@ export function hideBackButton(cb: () => void): void {
   try {
     bb.offClick(cb);
     bb.hide();
-  } catch {
-    /* non-fatal */
-  }
-}
-
-/** Close the Mini App (returns to the bot chat). No-op outside Telegram. */
-export function closeMiniApp(): void {
-  try {
-    webApp()?.close();
   } catch {
     /* non-fatal */
   }

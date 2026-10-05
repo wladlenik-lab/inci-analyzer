@@ -36,7 +36,7 @@ export function LoginScreen() {
 
       addToast(t('auth.loginSuccess'), 'success');
       navigate('/');
-    } catch (error: any) {
+    } catch {
       addToast(t('auth.loginError'), 'error');
     } finally {
       setIsLoading(false);
@@ -57,7 +57,7 @@ export function LoginScreen() {
       if (error) throw error;
       setResetSent(true);
       addToast(t('auth.resetSent'), 'success');
-    } catch (err: any) {
+    } catch {
       addToast(t('auth.resetError'), 'error');
     } finally {
       setIsLoading(false);

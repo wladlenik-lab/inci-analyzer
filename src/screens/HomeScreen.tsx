@@ -13,7 +13,7 @@ export function HomeScreen() {
   const [activeTipIndex, setActiveTipIndex] = useState(0);
 
   const visibleTips = useMemo(() => {
-    const allTips = t('tips') as string[];
+    const allTips = t('tips') as unknown as string[];
     if (!Array.isArray(allTips) || allTips.length === 0) return [];
 
     // Contextual pools from the profile: care goals + skin type.
@@ -192,7 +192,7 @@ export function HomeScreen() {
             >
               {visibleTips.map((tip, index) => (
                 <div key={`${index}-${tip.slice(0, 24)}`} className="w-full shrink-0 px-5">
-                  <article className="border-border-main flex items-start space-x-4 rounded-2xl border bg-white p-5 shadow-sm">
+                  <article className="border-border-main bg-surface text-text-primary flex items-start space-x-4 rounded-2xl border p-5 shadow-sm">
                     <Lightbulb size={22} className="text-primary mt-0.5 shrink-0" />
                     <div className="flex-1">
                       <p className="text-text-primary font-sans text-[15px] leading-normal">

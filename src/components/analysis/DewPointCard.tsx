@@ -46,7 +46,7 @@ const categoryConfig: Record<
 
 export function DewPointCard({ weatherContext, productType }: DewPointCardProps) {
   const { profile } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { tt } = useTranslation(profile.language);
 
   if (!weatherContext || !productType || !isHairProductType(productType)) return null;
 
@@ -61,7 +61,7 @@ export function DewPointCard({ weatherContext, productType }: DewPointCardProps)
             <div className="flex items-center gap-2">
               <Wind size={18} className={cat.color} />
               <span className={`text-sm font-semibold ${cat.color}`}>
-                {t('analysis.dewPoint') || 'Точка росы и влажность'}
+                {tt('analysis.dewPoint', 'Точка росы и влажность')}
               </span>
             </div>
             <span className={`rounded-full bg-white/80 px-2 py-1 text-xs font-bold ${cat.color}`}>

@@ -27,6 +27,14 @@ const UA = {
   'User-Agent': 'INCIAnalyzer-MatchHarvest/1.0 (product DB build; contact: local dev)',
 };
 const PAGE_SIZE = 100;
+/**
+ * v1 (cgi/search.pl) обрывает соединение на больших страницах: замерено —
+ * page_size=24 отдаёт 24 товара, а 50 и 100 заканчиваются `TypeError:
+ * terminated`. Поэтому для текстового поиска размер свой, и раньше весь
+ * текстовый этап молча возвращал ноль товаров (fetch → null → «+0» в логе,
+ * неотличимое от «совпадений нет»).
+ */
+const CGI_PAGE_SIZE = 24;
 const PACE_MS = 400;
 const MAX_PAGES_PER_TERM = 12;
 const MAX_PAGES_PER_BRAND = 6;
@@ -121,6 +129,39 @@ const SEARCH_TERMS = [
   'tonico',
   'rose water',
   'hydrolat',
+  // Hair terms. До этого список был почти целиком «лицевым», и волосатые
+  // карточки попадали в каталог только из брендовых/страновых обходов. В
+  // собранном каталоге это дало перекос: shampoo=151, а hair_mask=2, scalp=2,
+  // leave_in=4, hair_serum=9 — то есть «маска для волос» фактически не
+  // отвечала. Порядок намеренный: сначала тонкие категории, шампуни в конце.
+  'hair mask',
+  'hair treatment mask',
+  'haarmaske',
+  'masque cheveux',
+  'maschera capelli',
+  'mascarilla capilar',
+  'maska do włosów',
+  'saç maskesi',
+  'scalp scrub',
+  'scalp tonic',
+  'scalp serum',
+  'leave-in conditioner',
+  'leave in treatment',
+  'hair serum',
+  'haarserum',
+  'sérum cheveux',
+  'hair oil',
+  'haaröl',
+  'huile capillaire',
+  'olejek do włosów',
+  'hair conditioner',
+  'haarspülung',
+  'après-shampooing',
+  'balsamo capelli',
+  'acondicionador',
+  'odżywka do włosów',
+  'saç kremi',
+  'shampoo',
   // Korean / Japanese brand names as TEXT search — v2 brand tags miss them
   // (probe: beauty-of-joseon=0 via brands_tags), but product names match.
   'cosrx',
@@ -258,9 +299,17 @@ async function fetchJson(url: string): Promise<any | null> {
         await sleep(1500 * (attempt + 1));
         continue;
       }
-      if (!res.ok) return null;
+      if (!res.ok) {
+        console.error(`\n! HTTP ${res.status} ${url.slice(0, 110)}`);
+        return null;
+      }
       return await res.json();
-    } catch {
+    } catch (error) {
+      // Молчаливый null здесь уже один раз стоил нам всего текстового этапа:
+      // ошибка сети выглядела как «совпадений нет».
+      console.error(
+        `\n! fetch failed (${String(error).slice(0, 60)}) ${url.slice(0, 90)}`,
+      );
       await sleep(1500 * (attempt + 1));
     }
   }
@@ -271,7 +320,7 @@ async function fetchJson(url: string): Promise<any | null> {
 async function fetchTermPage(term: string, page: number): Promise<RawObfProduct[]> {
   const url =
     `${CGI_BASE}?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process` +
-    `&json=true&page_size=${PAGE_SIZE}&page=${page}&lc=en&fields=${CGI_FIELDS}`;
+    `&json=true&page_size=${CGI_PAGE_SIZE}&page=${page}&lc=en&fields=${CGI_FIELDS}`;
   const data = await fetchJson(url);
   if (!data) return [];
   return (data.products ?? []).map((p: any) => {
@@ -311,6 +360,7 @@ async function harvest(
   fetchPage: (page: number) => Promise<RawObfProduct[]>,
   maxPages: number,
   sink: Map<string, RawObfProduct>,
+  pageSize: number = PAGE_SIZE,
 ): Promise<void> {
   for (let page = 1; page <= maxPages; page++) {
     const products = await fetchPage(page);
@@ -323,7 +373,7 @@ async function harvest(
     process.stdout.write(
       `\r${label.padEnd(24)} page ${page}/${maxPages}  +${fresh}  (total ${sink.size})   `,
     );
-    if (products.length < PAGE_SIZE) break; // last page
+    if (products.length < pageSize) break; // last page
     await sleep(PACE_MS);
   }
   process.stdout.write('\n');
@@ -335,7 +385,13 @@ async function main() {
 
   console.log('=== OBF harvest: text search (cgi/search.pl) ===');
   for (const term of SEARCH_TERMS) {
-    await harvest(`term: ${term}`, (p) => fetchTermPage(term, p), MAX_PAGES_PER_TERM, sink);
+    await harvest(
+      `term: ${term}`,
+      (p) => fetchTermPage(term, p),
+      MAX_PAGES_PER_TERM,
+      sink,
+      CGI_PAGE_SIZE,
+    );
     await sleep(PACE_MS);
   }
 
@@ -358,6 +414,21 @@ async function main() {
   const withInci = products.filter((p) => (p.ingredients_tags ?? []).length >= 8).length;
   const withImage = products.filter((p) => !!p.image_url).length;
   const withBrand = products.filter((p) => !!p.brands).length;
+
+  // Не пишем бесполезный дамп. Пустой data/obf-products-raw.json опаснее
+  // отсутствующего: билдер каталога на нём собрал бы базу из одних seed-карточек.
+  // Порог — не «хоть что-то», а минимум, ниже которого сборку делать нельзя
+  // (в build-products-db.ts стоит парный порог по INCI-богатым товарам).
+  const MIN_HARVEST = 500;
+  if (withInci < MIN_HARVEST) {
+    console.error(
+      `\n✖ Харвест не удался: товаров=${products.length}, с ≥8 тегами INCI=${withInci} ` +
+        `(нужно ≥ ${MIN_HARVEST}). Файл НЕ записан. Смотрите строки «fetch failed» выше: ` +
+        `обычно это обрыв соединения или смена параметров API.`,
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   const out = {
     harvestedAt: new Date().toISOString(),

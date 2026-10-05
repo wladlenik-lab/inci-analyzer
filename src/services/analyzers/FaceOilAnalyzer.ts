@@ -98,9 +98,6 @@ const ACNE_RISKY_OILS = [
   'cocos nucifera',
 ];
 
-// Масла для чувствительной кожи (anti-inflammatory)
-const SOOTHING_OILS = ['calendula oil', 'chamomile oil', 'helichrysum oil', 'tamanu oil'];
-
 // ═══════════════════════════════════════════════════════════════
 //  ИНТЕРФЕЙС ВХОДНЫХ ДАННЫХ
 // ═══════════════════════════════════════════════════════════════
@@ -117,10 +114,10 @@ export interface FaceOilAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. Анализ масел
-  const oilAnalysis = analyzeOils(ingredients);
+  const oilAnalysis = analyzeOils(ingredients, dbMap);
 
   // 2. Анализ антиоксидантов/стабилизаторов
   const stabilityAnalysis = analyzeOilStability(ingredients);
@@ -263,7 +260,10 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
 //  АНАЛИЗАТОРЫ
 // ═══════════════════════════════════════════════════════════════
 
-function analyzeOils(ingredients: Ingredient[]): {
+function analyzeOils(
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+): {
   foundOils: { name: string; linoleic: number; oleic: number; stability: string }[];
   linoleicDominant: boolean;
   oleicDominant: boolean;
@@ -280,7 +280,10 @@ function analyzeOils(ingredients: Ingredient[]): {
   const unstableOils: string[] = [];
 
   for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
+    // Учитываем алиасы записи (общие имена масел), а не только ing.name — иначе
+    // INCI-имена («Helianthus Annuus Seed Oil») не матчили бы общие ключи списка.
+    const dbEntry = dbMap.get(ing.name.toLowerCase());
+    const name = (ing.name + ' ' + (dbEntry?.aliases?.join(' ') ?? '')).toLowerCase();
 
     // Проверяем все категории масел
     const allOils = [...LINOLEIC_RICH_OILS, ...OLEIC_RICH_OILS, ...BALANCED_OILS];

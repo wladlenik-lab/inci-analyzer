@@ -10,6 +10,8 @@
  *   → scripts/build-products-db.ts (writes src/data/products-compiled.json)
  */
 
+import type { CuratedFaceProduct } from './faceTypes';
+
 export type MatchCategoryId =
   | 'serum'
   | 'cream'
@@ -22,6 +24,122 @@ export type MatchCategoryId =
 
 /** 0 = budget, 1 = mid, 2 = premium, 3 = luxury */
 export type BudgetTier = 0 | 1 | 2 | 3;
+
+/**
+ * Декоративная (тон/губы/глаза) косметика, которая из-за слов в названии попадает
+ * в уходовые категории каталога: «Long-wear cream shadow stick» → `cream`.
+ * Показывать её в подборе ухода — обещать не то, что просили. Критерий только
+ * по имени/бренду: состава для вывода не хватает. Используется и поиском «Мэтча»,
+ * и анкетами подбора, чтобы две поверхности не давали разный ответ.
+ *
+ * Для кириллицы граница `\b` непригодна (в JS `\w` — только ASCII), поэтому левая
+ * граница слова сделана через `(?<![\p{L}])` с флагом `u`: без неё «тени»
+ * находилось внутри «растений», и крем с экстрактом растений молча исчезал
+ * из подбора. Правая граница не ставится намеренно: альтернативы — основа
+ * («помад», «румян»), которую надо ловить во всех падежах.
+ */
+const DECORATIVE_RE =
+  /\b(shadow|shadows|blush|concealer|foundation|lipstick|mascara|eyeliner|lip tint|lip gloss|highlighter|bronzer|setting spray|nail)\b|\bbb cream\b|\bcc cream\b|\bface powder\b|\bmineral powder\b|(?<![\p{L}])тени|(?<![\p{L}])помад|(?<![\p{L}])тональн|(?<![\p{L}])кушон|(?<![\p{L}])румян|(?<![\p{L}])пудра|(?<![\p{L}])карандаш для глаз/iu;
+
+export function isDecorativeCosmetic(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  // Кура-позиции собраны руками из разделов ухода — перепроверять их по названию
+  // смысла нет, а «Foundation» в названии кура-крема был бы ложным отсевом.
+  if (p.face) return false;
+  return DECORATIVE_RE.test(`${p.b ?? ''} ${p.n ?? ''}`);
+}
+
+/**
+ * Аромат, который каталог из-за слова в названии записал в уход:
+ * «Eternity Amber Essence for Women Parfum Intense» → `serum` (из-за «Essence»).
+ * Показать духи в подборе сыворотки — то же самое обещание не того, что просили,
+ * что и декоративка, поэтому они отсекаются тем же механизмом.
+ */
+const FRAGRANCE_RE =
+  /\b(eau de (parfum|toilette|cologne)|parfum|perfume|body spray|body mist|fragrance mist|cologne)\b|(?<![\p{L}])парфюмерн|(?<![\p{L}])колонка|(?<![\p{L}])туалетная вода|(?<![\p{L}])духи/iu;
+
+/** «Sans parfum» = «без отдушки»: это косметика, а не аромат. */
+const FRAGRANCE_NEGATION_RE =
+  /sans parfum|ohne parfum|fragrance.?free|parfum.?free|unscented|без отдуш|не аромат/i;
+
+/**
+ * Формат ухода в том же названии: «Hair Perfume» и «Body Spray Solare SPF» —
+ * реальные средства (несмываемый уход для волос, солнцезащитный спрей для тела),
+ * а не духи. Без этой границы правило отсявало бы их из подбора.
+ *
+ * Короткие токены обязаны быть с границами слова: без `\b` «oil» находилось
+ * внутри «Toilette», и Eau de Toilette молча оставалось в подборе ухода.
+ * `spray` сюда намеренно НЕ входит: «body spray» — это и есть аромат.
+ */
+const CARE_FORMAT_RE =
+  /hair|волос|scalp|кожи головы|shampoo|sampu|şampuan|conditioner|кондиционер|бальзам|\bspf\b|solare|\bsun\b|sunscreen|suncare|солнц|lotion|молочк|creme|crèm|cream|крем|\bgel\b|\bгел\b|\boils?\b|\bbalm\b|butter|баттер|deodor|дезодорант|antiperspir|\bwash\b|умыв|soap|\bmask\b|маска|serum|сыворотк|\btonic\b|\bтоник\b|\bcleanser\b|\beye\b/i;
+
+export function isFragranceProduct(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  if (p.face) return false;
+  const text = `${p.b ?? ''} ${p.n ?? ''}`;
+  if (FRAGRANCE_NEGATION_RE.test(text) || CARE_FORMAT_RE.test(text)) return false;
+  return FRAGRANCE_RE.test(text);
+}
+
+/**
+ * Краска для волос — не уход. Перманентный краситель меняет цвет, а не состояние
+ * волос, и цели подбора («против перхоти», «восстановление») к нему неприменимы:
+ * их маркеры в краске ничего не значат, а карточка всё равно попадала в выдачу
+ * «уход за волосами». Замер по каталогу: 9 таких записей (Wella Koleston, Revlon
+ * ColorSilk, L'Oréal Casting, «tinta per capelli»).
+ *
+ * Уход с защитой цвета намеренно НЕ задет: в шаблонах нет ни голого `color`, ни
+ * «цвета», поэтому «Color Protect Shampoo», «Elseve Color Vive» и «шампунь для
+ * защиты цвета» остаются в подборе.
+ */
+const HAIR_DYE_RE =
+  /hair ?dye|dye cream|koleston|colorsilk|color silk|tinta per capelli|tinta capelli|saç boyası|sac boyasi|coloration|haarfärb|haarfarb|farba do włosów|permanent colo[u]?r|color kit|окрашива/i;
+
+export function isHairDyeProduct(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  if (p.face) return false;
+  return HAIR_DYE_RE.test(`${p.b ?? ''} ${p.n ?? ''}`);
+}
+
+/**
+ * Один вопрос на две поверхности (поиск «Мэтча» и анкеты подбора): показывать ли
+ * эту карточку в подборе ухода. Две отдельные проверки в двух местах рано или
+ * поздно разошлись бы ответами, поэтому они собраны здесь.
+ */
+export function isNonCareProduct(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  return isDecorativeCosmetic(p) || isFragranceProduct(p) || isHairDyeProduct(p);
+}
+
+/**
+ * Hair sub-type. The Match category `hair` is monolithic (one bucket for every
+ * hair product), which makes "what kind of hair product do you need?" impossible
+ * to ask. `hc` refines a `c:['hair']` product into a concrete step so goals,
+ * questions and filters can be product-type aware. Derived purely from the
+ * brand + display name (offline). Undefined for non-hair or unrecognized names.
+ */
+export type HairSubCategory =
+  | 'shampoo'
+  | 'conditioner'
+  | 'hair_mask'
+  | 'hair_oil'
+  | 'hair_serum'
+  | 'leave_in'
+  | 'scalp'
+  | 'styling';
 
 export interface RawProductRecord {
   code: string;
@@ -60,7 +178,27 @@ export interface CompactProduct {
   rt?: string[]; // retailer ids where the brand is sold (plan Step 6)
   q?: number; // quality score 0..100 (plan Step 7) — gate low-quality out
   pop?: number; // popularity proxy 0..100 (retail+tier+seed) (plan Step 7)
+  /** Hair sub-type for `c:['hair']` products (see HairSubCategory). Derived offline. */
+  hc?: HairSubCategory;
+  /** Top-positioned actives (subset of `ci`) for result-card chips. Derived offline. */
+  hero?: string[];
+  /**
+   * Полнота состава 0..1 = распознанные теги / все теги этикетки (resolvedRaw/total).
+   * Заполняется билдером из сырых данных; `ci` — это ТОЛЬКО совпавшее подмножество,
+   * поэтому `cmp < 1` (или отсутствует) означает, что часть строки этикетки не
+   * распознана и позиции в `ci` не гарантируют полную формулу. Отсутствует, когда
+   * полнота неизвестна (напр. собранный каталог без сырых данных).
+   */
+  cmp?: number;
+  /**
+   * Флаг intended-use «для кожи вокруг глаз» (1 = да). Выводится из названия офлайн.
+   * Не даёт рутине выдавать обычный крем за крем для глаз: отсутствие флага —
+   * средство НЕ подтверждено как eye-care.
+   */
+  eye?: 1;
   src: 'obf' | 'seed';
+  /** Source-checked face data, independent of legacy q/pop proxies. */
+  face?: CuratedFaceProduct;
 }
 
 // ─── INCI canonization ───────────────────────────────────────────────────────
@@ -72,12 +210,7 @@ export interface CompactProduct {
  */
 export function canonizeObfTag(tag: string): string | null {
   if (!tag.startsWith('en:')) return null;
-  const raw = tag
-    .slice(3)
-    .replace(/-/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  const raw = tag.slice(3).replace(/-/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   if (raw.length < 2) return null;
   return raw;
 }
@@ -112,7 +245,10 @@ export function buildInciNameIndex(
     if (noHyphens !== key) addVariant(noHyphens, canonical);
     const noDots = key.replace(/\./g, '').trim();
     if (noDots !== key) addVariant(noDots, canonical);
-    const noParens = key.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    const noParens = key
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (noParens !== key) addVariant(noParens, canonical);
     // Slash blends: "Caprylic/Capric Triglyceride" — OBF often tags only the
     // tail part ("en:capric-triglyceride").
@@ -145,6 +281,13 @@ export interface ResolvedInci {
   matched: string[];
   /** Total usable (en:) ingredient tags on the raw product. */
   total: number;
+  /**
+   * Сколько тегов удалось сопоставить с каноническими именами ДО дедупликации.
+   * Вместе с `total` даёт честную полноту состава (resolvedRaw/total): доля
+   * строки этикетки, которую каталог действительно распознал. `matched` для
+   * этого не годится — он схлопывает дубликаты/синонимы.
+   */
+  resolvedRaw: number;
 }
 
 /** Resolve OBF ingredient tags against the name index. Order preserved. */
@@ -152,17 +295,76 @@ export function resolveInci(tags: string[], index: Map<string, string>): Resolve
   const matched: string[] = [];
   const seen = new Set<string>();
   let total = 0;
+  let resolvedRaw = 0;
   for (const tag of tags) {
     const key = canonizeObfTag(tag);
     if (!key) continue;
     total++;
     const canonical = index.get(key);
-    if (canonical && !seen.has(canonical)) {
-      seen.add(canonical);
-      matched.push(canonical);
+    if (canonical) {
+      resolvedRaw++;
+      if (!seen.has(canonical)) {
+        seen.add(canonical);
+        matched.push(canonical);
+      }
     }
   }
-  return { matched, total };
+  return { matched: repairSplitNames(matched, index), total, resolvedRaw };
+}
+
+/**
+ * Слова-формы, которые сами по себе не являются ингредиентом: «butter», «oil»,
+ * «extract». OBF иногда отдаёт их отдельным тегом вслед за полным названием
+ * («butyrospermum parkii butter» + «butter»), и в составе появляется лишний
+ * «ингредиент», который ещё и сдвигает позиции для оценки концентраций.
+ */
+const GENERIC_FORM_WORDS = new Set([
+  'butter',
+  'oil',
+  'extract',
+  'powder',
+  'water',
+  'seed',
+  'leaf',
+  'flower',
+  'kernel',
+]);
+
+/**
+ * OBF режет названия со слэшем на два тега: «Styrene/Acrylates Copolymer»
+ * приезжает как `en:styrene` + `en:acrylates-copolymer`, и оба резолвятся в
+ * COSING по отдельности — в составе появляются стирол и акрилатный сополимер
+ * вместо одного сополимера. Для разбора карточки это не косметика: фантомные
+ * строки пугают пользователя и ломают оценку «N из M активов в рабочей дозе».
+ *
+ * Склеиваем обратно только соседние пары и только если объединённое имя
+ * действительно есть в индексе — то есть ничего не выдумываем: «aqua» +
+ * «glycerin» остаются двумя ингредиентами, потому что «aqua/glycerin» в COSING
+ * нет. Тем же проходом убираем одиночное слово-форму, которым заканчивается
+ * предыдущее название.
+ */
+export function repairSplitNames(names: string[], index: Map<string, string>): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < names.length; i++) {
+    const current = names[i];
+    const next = names[i + 1];
+    if (next) {
+      const joined = index.get(`${current}/${next}`);
+      if (joined) {
+        out.push(joined);
+        i++; // второй тег поглощён склейкой
+        continue;
+      }
+      const nextIsForm = !next.includes(' ') && GENERIC_FORM_WORDS.has(next);
+      if (nextIsForm && current.split(' ').pop() === next) {
+        out.push(current);
+        i++; // хвост-дубликат («butter» после «… parkii butter») поглощён
+        continue;
+      }
+    }
+    out.push(current);
+  }
+  return out;
 }
 
 // ─── Categorization ──────────────────────────────────────────────────────────
@@ -284,6 +486,144 @@ export function parseSpf(text: string): number | undefined {
   if (!m) return undefined;
   const v = Number(m[1]);
   return v >= 2 && v <= 100 ? v : undefined;
+}
+
+// ─── Hair sub-type + hero-actives derivation (offline, pure) ────────────────
+
+/**
+ * Ordered hair sub-type classifiers. FIRST match wins, so more specific /
+ * dominant formats are listed before generic ones (a "leave-in conditioner" is a
+ * leave-in, not a rinse-out conditioner; a "dandruff shampoo" is a shampoo even
+ * though it mentions the scalp). Word boundaries on ambiguous tokens
+ * (`\bspray\b`) keep "hairspray" (styling) out of leave-in. Returns undefined
+ * when the name carries no recognizable hair-step signal — the product then only
+ * participates in generic (sub-type-agnostic) hair flows, never mis-filtered.
+ */
+const HAIR_SUBTYPE_RULES: Array<[HairSubCategory, RegExp]> = [
+  ['shampoo', /shamp|sampu|şampuan|шампунь|champ[uú]|szampon|\bwash\b|cleansing wash/i],
+  [
+    'hair_mask',
+    // `maska\b`, а не `maska`: «Saç Maskarası» — это тушь для волос (стайлинг),
+    // а не маска. Голый `\bkur\b` убран: по-турецки «kur» — сухой.
+    /hair ?mask|masque|\bmask\b|маска|deep condition|intense treatment|repair pack|maschera|mascarilla|maska\b|maskesi|haarkur|bakım kürü|bakim kuru|kürü/i,
+  ],
+  [
+    'leave_in',
+    /leave[- ]?in|несмываем|несмываемый|detangl|\bspray\b|термозащит|heat protect|heat defense|liquid crystal|styling cream|daily hair (mist|water)/i,
+  ],
+  [
+    'conditioner',
+    /conditioner|conditioning|co-?wash|бальзам|кондиционер|rinse[- ]out|\bcreme rinse|odżywka|odzywka|acondicionador|balsamo|après[- ]shampooing|apres[- ]shampooing|spülung|spulung|saç kremi|sac kremi/i,
+  ],
+  [
+    'hair_oil',
+    /hair oil|масл|\boil\b|argan|replenishing oil|nourishing oil|shimmering|aceite|olejek|haaröl|haarol|huile|\bolio\b|saç yağı|sac yagi/i,
+  ],
+  [
+    'hair_serum',
+    /serum|сыворотк|ampoule|ампул|elixir|эликсир|concentrate|booster|peptide (?:drop|treatment)|sérum|serumu|siero/i,
+  ],
+  [
+    'styling',
+    /styling|hairspray|hair spray|lacque|\bgel\b|mousse|\bwax\b|paste|pomade|texture (?:spray|paste|cream)|\bclay\b|(?<![\p{L}])(фиксац|укладк|гел[ьё]|желе|мусс|пенка|пенки|лака?|воск|паст[аы])/iu,
+  ],
+  [
+    'scalp',
+    /scalp|кожи головы|头皮|peeling|\bscrub\b|\blotion\b|tonic|сыворотка для кожи головы|anti[- ]?dandruff.*(scalp|treatment)/i,
+  ],
+];
+
+export function classifyHairSubtype(brand: string, name: string): HairSubCategory | undefined {
+  const text = `${brand} ${name}`;
+  for (const [subtype, re] of HAIR_SUBTYPE_RULES) {
+    if (re.test(text)) return subtype;
+  }
+  return undefined;
+}
+
+/**
+ * Назначение «для кожи вокруг глаз» по названию. `\beye(s|lid)?\b` не задевает
+ * «eyelash»/«eyebrow» (нет границы слова после «eye»), а lash/brow-средства и так
+ * вне каталога. Чистая функция от названия → идемпотентна.
+ *
+ * Этот же тест использует разбор строки поиска (`parseMatchQuery`), поэтому
+ * расширение списка языков обязано оставаться про ЗОНУ, а не про упоминание
+ * глаза вообще: «under-eye», «под глазами», «Augenpflege», «contorno occhi» —
+ * да; «eyelash serum» — нет (границы слова не пускают).
+ */
+const EYE_USE_RE =
+  /\beye(?:s|lid|lids)?\b|under[- ]?eye|ocular|periocular|around the eyes|contour des yeux|\byeux\b|augen|occh|(?:для )?(?:кожи )?вокруг глаз|для век|под глаз|периорбитальн/i;
+
+export function deriveEyeUse(name: string): boolean {
+  return EYE_USE_RE.test(name);
+}
+
+/** Substrings that mark a canonical INCI name as a display-worthy "hero" active
+ *  (matched case-insensitively against each label-ordered name). Deliberately
+ *  broad-but-curated: enough to decorate result cards, not a scientific set. */
+const HERO_ACTIVE_TOKENS = [
+  'niacinamide',
+  'retinol',
+  'retinal',
+  'ascorbic',
+  'ascorbyl',
+  'hyaluronic acid',
+  'sodium hyaluronate',
+  'ceramide',
+  'salicylic acid',
+  'glycolic acid',
+  'lactic acid',
+  'azelaic',
+  'mandelic',
+  'tranexamic',
+  'bakuchiol',
+  'peptide',
+  'caffeine',
+  'panthenol',
+  'madecassoside',
+  'centella',
+  'snail secretion',
+  'galactomyces',
+  'tocopherol',
+  'keratin',
+  'arginine',
+  'biotin',
+];
+
+/** Top-positioned hero actives in label order (max 6). Names come straight from
+ *  `ci` so result chips stay clickable (canonical, known to the ingredient DB). */
+export function deriveHeroActives(canonicalInci: string[], limit = 6): string[] {
+  const out: string[] = [];
+  for (const name of canonicalInci) {
+    const lower = name.toLowerCase();
+    if (lower === 'aqua' || lower === 'water' || lower === 'butylene glycol') continue;
+    if (HERO_ACTIVE_TOKENS.some((tok) => lower.includes(tok))) {
+      out.push(name);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Recompute the derived, offline-only fields of a compiled product. Pure and
+ * idempotent: running it again over already-enriched entries yields the same
+ * result, so the enrichment script and the builder share one definition.
+ */
+export function enrichProduct(p: CompactProduct): CompactProduct {
+  const next: CompactProduct = { ...p };
+  if (p.c.includes('hair')) {
+    const hc = classifyHairSubtype(p.b, p.n);
+    if (hc) next.hc = hc;
+    else delete next.hc;
+  }
+  const hero = deriveHeroActives(p.ci);
+  if (hero.length > 0) next.hero = hero;
+  else delete next.hero;
+  // Intended-use «вокруг глаз»: идемпотентно, чисто от названия.
+  if (deriveEyeUse(p.n)) next.eye = 1;
+  else delete next.eye;
+  return next;
 }
 
 // ─── Traits ──────────────────────────────────────────────────────────────────
@@ -508,10 +848,7 @@ export function tierForBrand(brand: string, tiers: Record<string, BudgetTier>): 
 }
 
 /** Retailer ids where the brand is sold (substring match, plan Step 6). */
-export function retailersForBrand(
-  brand: string,
-  retailers: Record<string, string[]>,
-): string[] {
+export function retailersForBrand(brand: string, retailers: Record<string, string[]>): string[] {
   const lower = brand.toLowerCase();
   const out = new Set<string>();
   for (const [key, ids] of Object.entries(retailers)) {

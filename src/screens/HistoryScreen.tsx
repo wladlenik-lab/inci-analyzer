@@ -1,10 +1,26 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
-import { Search, Trash2, ChevronRight, Calendar, Scale, History, Package, X, Undo2, Sun, Moon } from 'lucide-react';
+import {
+  Search,
+  Trash2,
+  ChevronRight,
+  Calendar,
+  Scale,
+  History,
+  Package,
+  X,
+  Undo2,
+  Sun,
+  Moon,
+} from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { clsx } from 'clsx';
-import { formatAnalysesCount, getProductTypeLabel, normalizeBagProductType } from '../utils/translationUtils';
+import {
+  formatAnalysesCount,
+  getProductTypeLabel,
+  normalizeBagProductType,
+} from '../utils/translationUtils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
 
@@ -14,8 +30,16 @@ const HAIR_PRODUCT_TYPE_IDS = new Set(HAIR_CATEGORIES.map((c) => c.id));
 type SortMode = 'newest' | 'oldest' | 'scoreDesc' | 'scoreAsc';
 
 export function HistoryScreen() {
-  const { historyMeta, clearHistory, deleteAnalysis, loadAnalysis, saveAnalysis, addToCosmeticBag, profile, addToast } =
-    useAppStore();
+  const {
+    historyMeta,
+    clearHistory,
+    deleteAnalysis,
+    loadAnalysis,
+    saveAnalysis,
+    addToCosmeticBag,
+    profile,
+    addToast,
+  } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -106,12 +130,12 @@ export function HistoryScreen() {
       if (!analysis) return;
       addToCosmeticBag({
         id: crypto.randomUUID(),
-        name:
-          analysis.productName ?? String(t(`categories.${analysis.productType}.title`)),
+        name: analysis.productName ?? String(t(`categories.${analysis.productType}.title`)),
         productType: normalizeBagProductType(analysis.productType),
         ingredients: analysis.ingredients,
         rawComposition: analysis.rawComposition,
         isFromCatalog: false,
+        compositionComplete: true,
         addedAt: new Date().toISOString(),
         timeOfDay: dest,
       });
@@ -313,14 +337,14 @@ export function HistoryScreen() {
                     <button
                       onClick={() => handleAddToBag(item.id, 'am')}
                       aria-label={`${t('history.addToBag')} → ${t('cosmeticBag.tabAm')}`}
-                      className="text-text-tertiary hover:text-amber-600 hover:bg-amber-50 rounded-md p-1.5 transition-colors"
+                      className="text-text-tertiary rounded-md p-1.5 transition-colors hover:bg-amber-50 hover:text-amber-600"
                     >
                       <Sun size={13} />
                     </button>
                     <button
                       onClick={() => handleAddToBag(item.id, 'pm')}
                       aria-label={`${t('history.addToBag')} → ${t('cosmeticBag.tabPm')}`}
-                      className="text-text-tertiary hover:text-indigo-600 hover:bg-indigo-50 rounded-md p-1.5 transition-colors"
+                      className="text-text-tertiary rounded-md p-1.5 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
                     >
                       <Moon size={13} />
                     </button>

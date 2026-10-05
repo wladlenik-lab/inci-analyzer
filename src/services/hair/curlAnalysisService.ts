@@ -170,8 +170,6 @@ const MOISTURE_KEYWORDS = [
   'trehalose',
 ];
 
-const SEALING_KEYWORDS = ['oil', 'butter', 'wax', 'silicone', 'dimethicone', 'occlusive'];
-
 // ═══════════════════════════════════════════════════════════════
 // ANALYSIS FUNCTIONS
 // ═══════════════════════════════════════════════════════════════
@@ -319,7 +317,6 @@ export function analyzeCurlTypeCompatibility(
       const dbEntry = dbMap.get(cleanIngredientName(ingredient.name)) as
         | (IngredientDBEntry & {
             hairPorosityFit?: { low: number; medium: number; high: number };
-            hairTypeFit?: { fine: number; medium: number; thick: number };
             waterSoluble?: boolean;
             filmForming?: boolean;
           })
@@ -336,12 +333,13 @@ export function analyzeCurlTypeCompatibility(
           }
         }
 
-        // Check density/fine tolerance
-        if (curlProfile.density === 'fine' && dbEntry.hairTypeFit) {
-          if (dbEntry.hairTypeFit.fine === -1) {
-            typeScore -= 15; // Too heavy for fine hair
-          }
-        }
+        // NOTE: density/«fine hair» tolerance is intentionally not scored here —
+        // the ingredient model carries curl-pattern fit (hairTypeFit:
+        // straight/wavy/curly/coily) and porosity fit, but NO hair-density fit
+        // field. A previous check read hairTypeFit.fine, a key that never exists
+        // in HairTypeFit, so it was permanently dead code that falsely claimed to
+        // penalize heavy ingredients on fine hair. Adding real density data would
+        // require a curated source-verified field, not a guess.
 
         // Check silicone preferences
         if (curlProfile.siliconePreference === 'water_soluble') {
@@ -362,7 +360,9 @@ export function analyzeCurlTypeCompatibility(
   // Generate specific warnings for user curl type
   if (profile.oilTolerance === 'low') {
     const heavyOils = ingredients.filter((i) =>
-      ['coconut oil', 'castor oil', 'olive oil'].some((oil) => i.name.toLowerCase().includes(oil)),
+      ['coconut oil', 'cocos nucifera', 'castor oil', 'olive oil'].some((oil) =>
+        i.name.toLowerCase().includes(oil),
+      ),
     );
     if (heavyOils.length > 0) {
       warnings.push(

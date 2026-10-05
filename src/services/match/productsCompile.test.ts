@@ -6,10 +6,16 @@ import {
   canonizeObfTag,
   buildInciNameIndex,
   resolveInci,
+  repairSplitNames,
   categorizeProduct,
   parseSpf,
   extractTraits,
   tierForBrand,
+  classifyHairSubtype,
+  deriveHeroActives,
+  deriveEyeUse,
+  enrichProduct,
+  type CompactProduct,
 } from './productsCompile';
 
 // ─── canonizeObfTag ──────────────────────────────────────────────────────────
@@ -38,10 +44,7 @@ describe('resolveInci', () => {
   const index = buildInciNameIndex(cosing, ['centella asiatica extract']);
 
   it('matches via COSING name, alias and knowledge key', () => {
-    const r = resolveInci(
-      ['en:aqua', 'en:vitamin-b3', 'en:centella-asiatica-extract'],
-      index,
-    );
+    const r = resolveInci(['en:aqua', 'en:vitamin-b3', 'en:centella-asiatica-extract'], index);
     expect(r.matched).toEqual(['aqua', 'niacinamide', 'centella asiatica extract']);
     expect(r.total).toBe(3);
   });
@@ -49,12 +52,17 @@ describe('resolveInci', () => {
   it('deduplicates aliases that resolve to the same canonical name', () => {
     const r = resolveInci(['en:niacinamide', 'en:nicotinamide'], index);
     expect(r.matched).toEqual(['niacinamide']);
+    // Оба тега распознаны (resolvedRaw=2), хотя matched схлопнул их в один.
+    expect(r.resolvedRaw).toBe(2);
+    expect(r.total).toBe(2);
   });
 
   it('counts unmatched tags in total but not in matched', () => {
     const r = resolveInci(['en:aqua', 'en:some-obscure-polymer'], index);
     expect(r.matched).toEqual(['aqua']);
     expect(r.total).toBe(2);
+    // Полнота = resolvedRaw/total = 1/2: один из двух токенов этикетки не распознан.
+    expect(r.resolvedRaw).toBe(1);
   });
 
   it('matches parenthetical COSING names via paren-free alias', () => {
@@ -95,10 +103,7 @@ describe('resolveInci', () => {
   });
 
   it('matches slash-blend tail aliases', () => {
-    const idx = buildInciNameIndex(
-      [{ n: 'CAPRYLIC/CAPRIC TRIGLYCERIDE', a: [] as string[] }],
-      [],
-    );
+    const idx = buildInciNameIndex([{ n: 'CAPRYLIC/CAPRIC TRIGLYCERIDE', a: [] as string[] }], []);
     expect(resolveInci(['en:capric-triglyceride'], idx).matched).toEqual([
       'caprylic/capric triglyceride',
     ]);
@@ -134,7 +139,9 @@ describe('categorizeProduct', () => {
   });
 
   it('hard-excludes lip products even with a sun tag face-signal', () => {
-    expect(categorizeProduct('Blistex Lip Infusions Hydration SPF15', '', ['sunscreens'])).toEqual([]);
+    expect(categorizeProduct('Blistex Lip Infusions Hydration SPF15', '', ['sunscreens'])).toEqual(
+      [],
+    );
     expect(categorizeProduct('Blistex Dudak Bakım Kremi', '', [])).toEqual([]);
   });
 
@@ -145,9 +152,9 @@ describe('categorizeProduct', () => {
   });
 
   it('does not treat cream soap bars as cream', () => {
-    expect(categorizeProduct('Moisturising Rose & Lavender Cream Soap', '', ['facial-cleansers'])).toEqual([
-      'cleanser',
-    ]);
+    expect(
+      categorizeProduct('Moisturising Rose & Lavender Cream Soap', '', ['facial-cleansers']),
+    ).toEqual(['cleanser']);
   });
 
   it('excludes body/lip without a face signal; hair goes to hair', () => {
@@ -245,17 +252,24 @@ describe('extractTraits', () => {
   });
 
   it('flags comedo-risk from knowledge comedogenic >= 3', () => {
-    const ctx = { comedogenicOf: (n: string) => (n === 'coconut oil' ? 4 : null), uvTypeOf: noUv as any };
+    const ctx = {
+      comedogenicOf: (n: string) => (n === 'coconut oil' ? 4 : null),
+      uvTypeOf: noUv as any,
+    };
     expect(extractTraits(['aqua', 'coconut oil'], ctx)).toContain('comedo-risk');
     expect(extractTraits(['aqua', 'glycerin'], ctx)).not.toContain('comedo-risk');
   });
 
   it('flags fungal-acne-risk from Malassezia-feeding esters and triglycerides', () => {
     expect(extractTraits(['aqua', 'isopropyl myristate'], base)).toContain('fungal-acne-risk');
-    expect(extractTraits(['aqua', 'caprylic/capric triglyceride'], base)).toContain('fungal-acne-risk');
+    expect(extractTraits(['aqua', 'caprylic/capric triglyceride'], base)).toContain(
+      'fungal-acne-risk',
+    );
     expect(extractTraits(['aqua', 'polysorbate 80'], base)).toContain('fungal-acne-risk');
     // ester suffix heuristic on a generic ester not in the list
-    expect(extractTraits(['aqua', 'ethylhexyl isononanoate'], base)).not.toContain('fungal-acne-risk');
+    expect(extractTraits(['aqua', 'ethylhexyl isononanoate'], base)).not.toContain(
+      'fungal-acne-risk',
+    );
     expect(extractTraits(['aqua', 'cetyl palmitate'], base)).toContain('fungal-acne-risk');
     // metal soaps are not triggers
     expect(extractTraits(['aqua', 'sodium stearate'], base)).not.toContain('fungal-acne-risk');
@@ -268,8 +282,12 @@ describe('extractTraits', () => {
   it('flags vegan-friendly when no animal-derived markers present', () => {
     expect(extractTraits(['aqua', 'glycerin', 'niacinamide'], base)).toContain('vegan-friendly');
     // ferments are microbial, not animal — still vegan
-    expect(extractTraits(['aqua', 'galactomyces ferment filtrate'], base)).toContain('vegan-friendly');
-    expect(extractTraits(['aqua', 'snail secretion filtrate'], base)).not.toContain('vegan-friendly');
+    expect(extractTraits(['aqua', 'galactomyces ferment filtrate'], base)).toContain(
+      'vegan-friendly',
+    );
+    expect(extractTraits(['aqua', 'snail secretion filtrate'], base)).not.toContain(
+      'vegan-friendly',
+    );
     expect(extractTraits(['aqua', 'beeswax'], base)).not.toContain('vegan-friendly');
     expect(extractTraits(['aqua', 'hydrolyzed collagen'], base)).not.toContain('vegan-friendly');
     expect(extractTraits(['aqua', 'lanolin'], base)).not.toContain('vegan-friendly');
@@ -278,14 +296,17 @@ describe('extractTraits', () => {
   it('classifies UV filter composition', () => {
     const uvTypeOf = (n: string) =>
       n === 'zinc oxide' ? ('mineral' as const) : n === 'avobenzone' ? ('chemical' as const) : null;
-    expect(extractTraits(['aqua', 'zinc oxide'], { comedogenicOf: noComedogenic, uvTypeOf })).toContain(
-      'mineral-filters',
-    );
-    expect(extractTraits(['aqua', 'avobenzone'], { comedogenicOf: noComedogenic, uvTypeOf })).toContain(
-      'chemical-filters',
-    );
     expect(
-      extractTraits(['aqua', 'zinc oxide', 'avobenzone'], { comedogenicOf: noComedogenic, uvTypeOf }),
+      extractTraits(['aqua', 'zinc oxide'], { comedogenicOf: noComedogenic, uvTypeOf }),
+    ).toContain('mineral-filters');
+    expect(
+      extractTraits(['aqua', 'avobenzone'], { comedogenicOf: noComedogenic, uvTypeOf }),
+    ).toContain('chemical-filters');
+    expect(
+      extractTraits(['aqua', 'zinc oxide', 'avobenzone'], {
+        comedogenicOf: noComedogenic,
+        uvTypeOf,
+      }),
     ).toContain('mixed-filters');
   });
 });
@@ -303,5 +324,185 @@ describe('tierForBrand', () => {
 
   it('defaults unknown brands to mid (1)', () => {
     expect(tierForBrand('Obscure Indie Brand', tiers)).toBe(1);
+  });
+});
+
+// ─── classifyHairSubtype ─────────────────────────────────────────────────────
+
+describe('classifyHairSubtype', () => {
+  it('tags dominant formats before generic scalp mentions', () => {
+    expect(classifyHairSubtype('Head & Shoulders', 'Anti-Dandruff Shampoo')).toBe('shampoo');
+    expect(classifyHairSubtype('Olaplex', 'No. 3 Hair Perfector Treatment Mask')).toBe('hair_mask');
+    expect(classifyHairSubtype('Moroccanoil', 'Treatment Light Hair Oil')).toBe('hair_oil');
+  });
+  it('separates leave-in, styling spray and rinse-out conditioner', () => {
+    expect(classifyHairSubtype("It's a 10", 'Leave-In Miracle Detangler')).toBe('leave_in');
+    expect(classifyHairSubtype('Got2b', 'Hairspray Ultra Hold')).toBe('styling');
+    expect(classifyHairSubtype('Virtue', 'Recovery Conditioner')).toBe('conditioner');
+  });
+
+  /**
+   * Кириллические названия шага: без них карточка «Гель для волос» оставалась
+   * без `hc`, а разбор запроса относил «гель» к styling — и жёсткий фильтр по
+   * шагу молча выкидывал бы именно то средство, которое пользователь и просил.
+   */
+  it('recognises Cyrillic styling names, not only Latin ones', () => {
+    expect(classifyHairSubtype('Natura Sibirica', 'Гель для волос укладочный')).toBe('styling');
+    expect(classifyHairSubtype('Syoss', 'Лак сильной фиксации')).toBe('styling');
+    expect(classifyHairSubtype('Schwarzkopf', 'Пенка для объёма волос')).toBe('styling');
+    expect(classifyHairSubtype('Garnier', 'Мусс для стайлинга')).toBe('styling');
+  });
+  it('returns undefined for generic hair names with no step signal', () => {
+    expect(classifyHairSubtype('SomeBrand', 'Hair Ritual No. 5')).toBeUndefined();
+  });
+
+  /**
+   * Каталог мультиязычный (OBF): до этого правила знали в основном английский и
+   * русский, и 105 из 325 волосных карточек оставались без шага — «маска для
+   * волос» не могла отфильтроваться, а «Saç Kremi» не считался кондиционером.
+   * Все примеры — реальные названия из каталога.
+   */
+  it('узнаёт шаг на турецком, польском, испанском, немецком и итальянском', () => {
+    expect(classifyHairSubtype('Morfose', 'Nemlendirici Bakım Saç Kremi')).toBe('conditioner');
+    expect(classifyHairSubtype('Hyp Me', 'Hyaluron Nemlendirici Saç Maskesi 50 ml')).toBe(
+      'hair_mask',
+    );
+    expect(classifyHairSubtype('Isana', 'Saç Bakım Kürü Argan Yağı 25 ml')).toBe('hair_mask');
+    expect(classifyHairSubtype('Ultrex', 'Champú anticaspa')).toBe('shampoo');
+    expect(classifyHairSubtype('Bioélixire', 'Odżywka do włosów zniszczonych')).toBe('conditioner');
+    expect(classifyHairSubtype('Farmona', 'Szampon wzmocnienie')).toBe('shampoo');
+    expect(classifyHairSubtype('Garnier', 'Acondicionador Hair Food Aguacate')).toBe('conditioner');
+    expect(classifyHairSubtype('Omia', 'Balsamo per capelli colorati')).toBe('conditioner');
+  });
+
+  it('«Saç Maskarası» — тушь для волос, а не маска: граница слова обязательна', () => {
+    expect(classifyHairSubtype('Hyp Me', 'Bebek Saç Maskarası 7 ml')).not.toBe('hair_mask');
+  });
+
+  it('приоритет формата сохраняется: «Argan Oil Shampoo» — шампунь, а не масло', () => {
+    expect(classifyHairSubtype('kitsch', 'Argan Oil Shampoo')).toBe('shampoo');
+  });
+});
+
+// ─── deriveHeroActives ───────────────────────────────────────────────────────
+
+describe('deriveHeroActives', () => {
+  it('keeps label order, skips water, caps at the limit', () => {
+    const hero = deriveHeroActives(
+      ['aqua', 'niacinamide', 'glycerin', 'panthenol', 'ceramide np'],
+      2,
+    );
+    expect(hero).toEqual(['niacinamide', 'panthenol']);
+  });
+  it('returns [] when no known actives are present', () => {
+    expect(deriveHeroActives(['aqua', 'glycerin', 'xanthan gum'])).toEqual([]);
+  });
+});
+
+// ─── deriveEyeUse (intended-use «вокруг глаз») ────────────────────────
+
+describe('deriveEyeUse', () => {
+  it('detects eye-area products across languages', () => {
+    expect(deriveEyeUse('Hyaluron Eye Cream')).toBe(true);
+    expect(deriveEyeUse('Contour des Yeux Gel')).toBe(true);
+    expect(deriveEyeUse('Augencreme Hyaluron')).toBe(true);
+    expect(deriveEyeUse('Крем для кожи вокруг глаз')).toBe(true);
+    expect(deriveEyeUse('Eye Lid Balm')).toBe(true);
+  });
+  it('does not flag ordinary face products', () => {
+    expect(deriveEyeUse('Daily Moisturizer')).toBe(false);
+    expect(deriveEyeUse('Niacinamide Serum')).toBe(false);
+  });
+  it('does not mistake eyelash/brow for eye-area (no word boundary)', () => {
+    expect(deriveEyeUse('Eyelash Growth Serum')).toBe(false);
+    expect(deriveEyeUse('Eyebrow Pomade')).toBe(false);
+  });
+});
+
+// ─── enrichProduct (idempotent derived fields) ───────────────────────────────
+
+describe('enrichProduct', () => {
+  const base: CompactProduct = {
+    i: 'obf:x',
+    b: 'Virtue',
+    n: 'Recovery Conditioner',
+    c: ['hair'],
+    ci: ['water', 'keratin', 'panthenol'],
+    tr: ['no-sls'],
+    t: 1,
+    img: '',
+    q: 60,
+    pop: 40,
+    src: 'obf',
+  };
+
+  it('derives hair sub-type and hero actives', () => {
+    const e = enrichProduct(base);
+    expect(e.hc).toBe('conditioner');
+    expect(e.hero).toEqual(['keratin', 'panthenol']);
+  });
+
+  it('is idempotent', () => {
+    const once = enrichProduct(base);
+    const twice = enrichProduct(once);
+    expect(twice).toEqual(once);
+  });
+
+  it('never sets hc on non-hair products', () => {
+    const serum = { ...base, c: ['serum'] as CompactProduct['c'], n: 'Niacinamide Serum' };
+    expect(enrichProduct(serum).hc).toBeUndefined();
+  });
+
+  it('derives the eye intended-use flag and stays idempotent', () => {
+    const eyeCream: CompactProduct = { ...base, c: ['cream'], n: 'Retinol Eye Cream' };
+    const once = enrichProduct(eyeCream);
+    expect(once.eye).toBe(1);
+    expect(enrichProduct(once)).toEqual(once);
+    // Обычный крем не получает флаг (не выдумываем назначение).
+    expect(enrichProduct({ ...base, c: ['cream'], n: 'Daily Moisturizer' }).eye).toBeUndefined();
+  });
+});
+
+// ─── repairSplitNames: обрывки названий из тегов OBF ────────────────────────
+
+describe('repairSplitNames', () => {
+  const cosing = [
+    { n: 'STYRENE/ACRYLATES COPOLYMER', a: [] as string[] },
+    { n: 'STYRENE', a: [] as string[] },
+    { n: 'ACRYLATES COPOLYMER', a: [] as string[] },
+    { n: 'BUTYROSPERMUM PARKII BUTTER', a: ['Shea Butter'] },
+    { n: 'BUTTER', a: [] as string[] },
+    { n: 'AQUA', a: ['Water'] },
+    { n: 'GLYCERIN', a: [] as string[] },
+  ];
+  const index = buildInciNameIndex(cosing, []);
+
+  it('склеивает разрезанный слэшем сополимер обратно', () => {
+    expect(repairSplitNames(['styrene', 'acrylates copolymer'], index)).toEqual([
+      'styrene/acrylates copolymer',
+    ]);
+  });
+
+  it('не склеивает соседей, которых в COSING нет как пару', () => {
+    expect(repairSplitNames(['aqua', 'glycerin'], index)).toEqual(['aqua', 'glycerin']);
+  });
+
+  it('убирает хвост-форму, но не само название', () => {
+    expect(repairSplitNames(['butyrospermum parkii butter', 'butter', 'aqua'], index)).toEqual([
+      'butyrospermum parkii butter',
+      'aqua',
+    ]);
+  });
+
+  it('одиночное слово-форму без полного названия рядом не трогает', () => {
+    expect(repairSplitNames(['aqua', 'butter'], index)).toEqual(['aqua', 'butter']);
+  });
+
+  it('resolveInci отдаёт склеенный состав, не меняя полноту этикетки', () => {
+    const r = resolveInci(['en:styrene', 'en:acrylates-copolymer', 'en:water'], index);
+    expect(r.matched).toEqual(['styrene/acrylates copolymer', 'aqua']);
+    // Полнота считается по тегам этикетки: склейка не должна её занижать.
+    expect(r.total).toBe(3);
+    expect(r.resolvedRaw).toBe(3);
   });
 });

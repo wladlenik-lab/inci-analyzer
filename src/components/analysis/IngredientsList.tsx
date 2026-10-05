@@ -22,6 +22,8 @@ import { findIngredientByName } from '../../services/ingredientDbService';
 import { resolvePregnancyUiState } from '../../services/pregnancySafety';
 import { EvidenceTierBadge, IngredientInteractions } from './ingredientCardParts';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { relevantDisplayFunctions } from '../../services/productTypeRelevance';
+import { pickIngredientDisplay } from '../../utils/inciParser';
 
 // Per-row derived-value memo: inferRole runs several regexes for every
 // ingredient on every render of the results list. Caching by a stable key
@@ -103,9 +105,17 @@ const ROLE_LABELS: Record<string, { ru: string; en: string }> = {
   preservative: { ru: 'Консерв.', en: 'Preserv.' },
 };
 
-export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?: boolean }) {
+export function IngredientsList({
+  defaultExpanded = false,
+  hideHeaderToggle = false,
+}: {
+  defaultExpanded?: boolean;
+  /** Внешний контейнер сам решает, показывать список (ResultScreen) — прячем
+   *  собственный переключатель, чтобы не было двух кнопок «Скрыть состав». */
+  hideHeaderToggle?: boolean;
+}) {
   const { currentAnalysis, profile } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { t, tt } = useTranslation(profile.language);
   const navigate = useNavigate();
 
   const [showIngredients, setShowIngredients] = useState(defaultExpanded);
@@ -114,7 +124,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
   );
   const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
   const [selectedIngredient, setSelectedIngredient] = useState<IngredientDBEntry | null>(null);
-  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [, setLoadingDetail] = useState(false);
 
   useEffect(() => {
     if (!selectedIngredientName) {
@@ -161,23 +171,25 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
 
   return (
     <div className="mx-4 mt-3">
-      <button
-        onClick={() => setShowIngredients(!showIngredients)}
-        className="bg-surface border-border-main flex w-full items-center justify-between rounded-2xl border p-4 transition-transform active:scale-[0.98]"
-      >
-        <span className="text-text-primary font-sans text-[15px] font-medium">
-          {showIngredients
-            ? t('result.hideIngredients')
-            : t('result.showIngredients').replace(
-                '{{count}}',
-                visibleIngredients.length.toString(),
-              )}
-        </span>
-        <ChevronDown
-          size={18}
-          className={`text-text-tertiary transition-transform ${showIngredients ? 'rotate-180' : ''}`}
-        />
-      </button>
+      {!hideHeaderToggle && (
+        <button
+          onClick={() => setShowIngredients(!showIngredients)}
+          className="bg-surface border-border-main flex w-full items-center justify-between rounded-2xl border p-4 transition-transform active:scale-[0.98]"
+        >
+          <span className="text-text-primary font-sans text-[15px] font-medium">
+            {showIngredients
+              ? t('result.hideIngredients')
+              : t('result.showIngredients').replace(
+                  '{{count}}',
+                  visibleIngredients.length.toString(),
+                )}
+          </span>
+          <ChevronDown
+            size={18}
+            className={`text-text-tertiary transition-transform ${showIngredients ? 'rotate-180' : ''}`}
+          />
+        </button>
+      )}
 
       <AnimatePresence>
         {showIngredients && (
@@ -212,15 +224,15 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                   setFilter(v)
                 }
               >
-                <Select.Trigger className="text-primary data-placeholder:text-primary inline-flex h-8.75 items-center justify-between gap-1.25 rounded-lg bg-white px-3.75 text-[13px] leading-none shadow-[0_2px_10px] shadow-black/10 outline-none hover:bg-gray-50 focus:shadow-[0_0_0_2px] focus:shadow-black">
+                <Select.Trigger className="bg-surface text-primary data-placeholder:text-primary hover:bg-surface-secondary inline-flex h-8.75 items-center justify-between gap-1.25 rounded-lg px-3.75 text-[13px] leading-none shadow-[0_2px_10px] shadow-black/10 outline-none focus:shadow-[0_0_0_2px] focus:shadow-black">
                   <Select.Value placeholder={t('result.filterAll')} />
                   <Select.Icon className="text-primary">
                     <ChevronDown size={14} />
                   </Select.Icon>
                 </Select.Trigger>
                 <Select.Portal>
-                  <Select.Content className="z-50 overflow-hidden rounded-md bg-white shadow-[0px_10px_38px_-10px_rgba(22,23,24,0.35),0px_10px_20px_-15px_rgba(22,23,24,0.2)]">
-                    <Select.ScrollUpButton className="text-primary flex h-6.25 cursor-default items-center justify-center bg-white">
+                  <Select.Content className="bg-surface z-50 overflow-hidden rounded-md shadow-[0px_10px_38px_-10px_rgba(22,23,24,0.35),0px_10px_20px_-15px_rgba(22,23,24,0.2)]">
+                    <Select.ScrollUpButton className="bg-surface text-primary flex h-6.25 cursor-default items-center justify-center">
                       <ChevronDown size={14} className="rotate-180" />
                     </Select.ScrollUpButton>
                     <Select.Viewport className="p-1.25">
@@ -240,7 +252,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                                   : f === 'bad'
                                     ? t('result.filterBad')
                                     : f === 'neutral'
-                                      ? t('result.filterNeutral') || 'Neutral'
+                                      ? tt('result.filterNeutral', 'Neutral')
                                       : t('result.filterUnknown')}
                           </Select.ItemText>
                           <Select.ItemIndicator className="absolute left-0 inline-flex w-6.25 items-center justify-center">
@@ -249,7 +261,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                         </Select.Item>
                       ))}
                     </Select.Viewport>
-                    <Select.ScrollDownButton className="text-primary flex h-6.25 cursor-default items-center justify-center bg-white">
+                    <Select.ScrollDownButton className="bg-surface text-primary flex h-6.25 cursor-default items-center justify-center">
                       <ChevronDown size={14} />
                     </Select.ScrollDownButton>
                   </Select.Content>
@@ -298,7 +310,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                           )}
                         />
                         <span className="text-text-primary truncate font-sans text-[14px] font-semibold">
-                          {ing.name}
+                          {pickIngredientDisplay(ing.russianName ?? ing.name, ing.name)}
                         </span>
                         {isContributor && (
                           <span className="bg-primary/10 text-primary ml-1.5 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold">
@@ -359,14 +371,16 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                     )}
 
                     <div className="mt-2 ml-4 flex flex-wrap gap-1.5">
-                      {(Array.isArray(ing.functions) ? ing.functions : []).map((f) => (
-                        <span
-                          key={f}
-                          className="bg-primary/10 text-primary rounded-md px-2 py-0.5 font-sans text-[11px]"
-                        >
-                          {ingredientFunctionLabel(profile.language, f)}
-                        </span>
-                      ))}
+                      {relevantDisplayFunctions(ing.functions, currentAnalysis.productType).map(
+                        (f) => (
+                          <span
+                            key={f}
+                            className="bg-primary/10 text-primary rounded-md px-2 py-0.5 font-sans text-[11px]"
+                          >
+                            {ingredientFunctionLabel(profile.language, f)}
+                          </span>
+                        ),
+                      )}
                       {ing.isMarketing && (
                         <span className="bg-status-danger-light text-status-danger rounded-md px-2 py-0.5 font-sans text-[11px]">
                           {t('result.marketingDose')}
@@ -406,7 +420,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                   <p className="text-text-tertiary mt-1 font-sans text-[12px]">
                     {selectedIngredient?.category
                       ? ingredientCategoryLabel(profile.language, selectedIngredient.category)
-                      : t('ingredient.categoryUnknown') || 'Ингредиент'}
+                      : tt('ingredient.categoryUnknown', 'Ингредиент')}
                   </p>
                 </div>
                 <button
@@ -478,7 +492,10 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                         : t('cosmeticBag.ingredientDetail.comedogenicUnknown')}
                     </span>
                     {(() => {
-                      const st = resolvePregnancyUiState(selectedIngredient.name, selectedIngredient);
+                      const st = resolvePregnancyUiState(
+                        selectedIngredient.name,
+                        selectedIngredient,
+                      );
                       const cls =
                         st === 'unsafe'
                           ? 'bg-red-50 text-red-700'
@@ -509,7 +526,10 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                         {t('cosmeticBag.ingredientDetail.functions')}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
-                        {selectedIngredient.functions.map((f) => (
+                        {relevantDisplayFunctions(
+                          selectedIngredient.functions,
+                          currentAnalysis.productType,
+                        ).map((f) => (
                           <span
                             key={f}
                             className="bg-primary/10 text-primary rounded-md px-2 py-0.5 font-sans text-[11px]"
@@ -542,7 +562,7 @@ export function IngredientsList({ defaultExpanded = false }: { defaultExpanded?:
                     className="bg-primary mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl font-sans text-[13px] font-medium text-white active:opacity-90"
                   >
                     <ExternalLink size={14} />
-                    {t('ingredient.moreDetails') || 'Подробнее об ингредиенте'}
+                    {tt('ingredient.moreDetails', 'Подробнее об ингредиенте')}
                   </button>
                 </>
               ) : (

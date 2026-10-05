@@ -541,14 +541,21 @@
     },
     {
       "name": "pvp",
-      "hairFunctions": ["film_forming", "styling", "hold"],
+      "hairFunctions": ["hold", "styling", "film_forming"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true
+    },
+    {
+      "name": "vp/va copolymer",
+      "hairFunctions": ["hold", "styling", "film_forming"],
       "scalpIrritant": false,
       "waterSoluble": true,
       "filmForming": true
     },
     {
       "name": "vp/acrylates/lauryl methacrylate copolymer",
-      "hairFunctions": ["film_forming", "styling", "hold"],
+      "hairFunctions": ["hold", "styling", "film_forming"],
       "scalpIrritant": false,
       "waterSoluble": false,
       "filmForming": true

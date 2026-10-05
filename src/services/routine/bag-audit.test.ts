@@ -66,9 +66,7 @@ describe('auditCosmeticBag', () => {
     const conflict = findings.find((f) => f.id === 'conflict-retinoid-acid-pm');
     expect(conflict).toBeTruthy();
     // Both are pm-only: the fix suggests moving one to the other phase.
-    expect(
-      conflict!.actions.some((a) => a.kind === 'move' && a.to === 'am'),
-    ).toBe(true);
+    expect(conflict!.actions.some((a) => a.kind === 'move' && a.to === 'am')).toBe(true);
   });
 
   it('detects benzoyl peroxide + retinoid as critical', () => {
@@ -80,23 +78,28 @@ describe('auditCosmeticBag', () => {
       profile,
       goals: [],
     });
-    expect(findings.some((f) => f.id === 'conflict-bpo-retinoid-am' && f.severity === 'critical')).toBe(
-      true,
-    );
+    expect(
+      findings.some((f) => f.id === 'conflict-bpo-retinoid-am' && f.severity === 'critical'),
+    ).toBe(true);
   });
 
   it('flags duplicate actives in one phase as info', () => {
     const findings = auditCosmeticBag({
       bag: [
         item({ name: 'Niacinamide 10', timeOfDay: 'am', rawComposition: 'Aqua, Niacinamide' }),
-        item({ name: 'Niacinamide Toner', productType: 'toner', timeOfDay: 'am', rawComposition: 'Aqua, Niacinamide, Zinc PCA' }),
+        item({
+          name: 'Niacinamide Toner',
+          productType: 'toner',
+          timeOfDay: 'am',
+          rawComposition: 'Aqua, Niacinamide, Zinc PCA',
+        }),
       ],
       profile,
       goals: [],
     });
-    expect(findings.some((f) => f.id.startsWith('duplicate-niacinamide') && f.severity === 'info')).toBe(
-      true,
-    );
+    expect(
+      findings.some((f) => f.id.startsWith('duplicate-niacinamide') && f.severity === 'info'),
+    ).toBe(true);
   });
 
   it('flags expired products with an archive action', () => {
@@ -151,16 +154,23 @@ describe('auditCosmeticBag', () => {
     const findings = auditCosmeticBag({
       bag: [
         item({ name: 'Retinol AM', timeOfDay: 'am', rawComposition: 'Aqua, Retinol' }),
-        item({ name: 'Glycolic AM', productType: 'toner', timeOfDay: 'am', rawComposition: 'Aqua, Glycolic Acid' }),
+        item({
+          name: 'Glycolic AM',
+          productType: 'toner',
+          timeOfDay: 'am',
+          rawComposition: 'Aqua, Glycolic Acid',
+        }),
       ],
       profile,
       goals: ['antiaging'],
     });
     const order = findings.map((f) => f.severity);
-    expect(order).toEqual([...order].sort((a, b) => {
-      const rank = { critical: 0, warning: 1, info: 2 } as const;
-      return rank[a] - rank[b];
-    }));
+    expect(order).toEqual(
+      [...order].sort((a, b) => {
+        const rank = { critical: 0, warning: 1, info: 2 } as const;
+        return rank[a] - rank[b];
+      }),
+    );
     expect(order[0]).toBe('critical'); // missing SPF first
   });
 });

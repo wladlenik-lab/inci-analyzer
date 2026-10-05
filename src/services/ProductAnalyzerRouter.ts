@@ -13,6 +13,8 @@ import {
   buildFungalAcneAnalysis,
 } from './unifiedAnalysis';
 import { Ingredient, UserProfile, Subcategory, AnalysisResult, ProductAction } from '../types';
+import type { ScoreAdjustment, ScorePart } from '../types';
+import { collectAllergenNames } from './allergenSafety';
 import { computeProductActions } from './productActions';
 import { buildUVAnalysis } from './uvAnalysis';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
@@ -87,7 +89,8 @@ import {
   getFlashVerdictForScore,
   getScoreExplanationForBand,
 } from './scoring/calibration';
-import { computeUniversalOverallScore } from './scoring/universalScore';
+import { computeUniversalOverallScoreBreakdown } from './scoring/universalScore';
+import { buildScoreParts, SCORE_ADJUSTMENT_LABELS } from './scoring/scoreParts';
 import { assembleProductProfile } from './productProfileAssembly';
 import {
   applyProfileContextToAnalysis,
@@ -194,12 +197,15 @@ export async function analyzeProductWithRouter(
     const originalRaw = originalTokens[idx] ?? name;
     const checkRaw = originalRaw.toLowerCase();
 
+    // «Маркетинговая доза» = следовое количество ради красивой этикетки, а не
+    // факт «это вспомогательный ингредиент». Раньше сюда попадали все
+    // category==='additive', из-за чего вода и загустители получали красный
+    // бейдж «маркетинг». Оставлены только реальные сигналы следа.
     const isMarketing =
       checkRaw.includes('(trace)') ||
       checkRaw.includes('trace amount') ||
       /\b0\.0{2,}\d+%?\b/.test(name) ||
       entry?.typicalConcentration?.toLowerCase()?.includes('trace') ||
-      entry?.category === 'additive' ||
       (entry?.rating === 'warning' && entry?.notes?.includes('Маркетинг'));
 
     return {
@@ -545,16 +551,32 @@ export async function analyzeProductWithRouter(
     // Determine product family for hair-aware scoring
     const productFamily = HAIR_PRODUCT_TYPES.has(typeId) ? ('hair' as const) : ('face' as const);
 
-    detailedAnalysis.overallScore = computeUniversalOverallScore(ingredients, dbMap, {
+    const universal = computeUniversalOverallScoreBreakdown(ingredients, dbMap, {
       declaredConcentrations: originalTokens.map((token) => extractConcentration(token) || null),
       activeSignals: concentrationAnalysis.activeSignals,
       productFamily,
     });
+    detailedAnalysis.overallScore = universal.score;
+
+    // Потолки внутри универсального скорера (restricted / carcinogen) и подрезка
+    // до 95 — не «части» формулы, а отдельные шаги. Без них разбор балла не
+    // сходится с числом, и пользователь видит «5.0» там, где посчитано 3.0.
+    const partsSum = Object.values(universal.parts).reduce((a, b) => a + b, 0);
+    const hardCapDelta = universal.score - partsSum;
+    const hardCapLabelKey = universal.notes.includes('carcinogen cap')
+      ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
+      : universal.notes.some((n) => n.startsWith('restricted'))
+        ? SCORE_ADJUSTMENT_LABELS.restrictedCap
+        : SCORE_ADJUSTMENT_LABELS.ceiling;
+    const traceAdjustments: ScoreAdjustment[] = [];
+    if (hardCapDelta !== 0)
+      traceAdjustments.push({ id: 'hardCap', labelKey: hardCapLabelKey, delta: hardCapDelta });
 
     // Wash-off discount: beneficial ingredients in rinse-off products
     // wash off the skin/hair, so their contribution is overstated.
     // Nuanced approach: full wash-off for pure rinse-off, partial for
     // products that stay partially, zero for leave-on products.
+    const scoreBeforeWashOff = detailedAnalysis.overallScore;
     const FULL_WASH_OFF_TYPES = new Set(['cleanser', 'shampoo', 'scalp_scrub']);
     const PARTIAL_WASH_OFF_TYPES = new Set(['mask', 'conditioner', 'hair_mask']);
     if (FULL_WASH_OFF_TYPES.has(typeId)) {
@@ -565,15 +587,32 @@ export async function analyzeProductWithRouter(
       detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.9));
     }
     // Leave-in, hair_oil, hair_serum, styling, hair_spf: no wash-off discount
+    const washOffDelta = detailedAnalysis.overallScore - scoreBeforeWashOff;
+    if (washOffDelta !== 0)
+      traceAdjustments.push({
+        id: 'washOff',
+        labelKey: SCORE_ADJUSTMENT_LABELS.washOff,
+        delta: washOffDelta,
+      });
 
     // v2: категорийные safety-капы (SPF/retinol/exfoliant/…) применяются поверх
     // универсального балла — иначе после унификации они молча терялись.
+    const scoreBeforeTypeCap = detailedAnalysis.overallScore;
     if (detailedAnalysis.safetyCap != null && detailedAnalysis.safetyCap < 100) {
       detailedAnalysis.overallScore = Math.min(
         detailedAnalysis.overallScore,
         detailedAnalysis.safetyCap,
       );
     }
+    const typeCapDelta = detailedAnalysis.overallScore - scoreBeforeTypeCap;
+    if (typeCapDelta !== 0)
+      traceAdjustments.push({
+        id: 'typeSafetyCap',
+        labelKey: SCORE_ADJUSTMENT_LABELS.typeSafetyCap,
+        delta: typeCapDelta,
+      });
+
+    detailedAnalysis.scoreTrace = { parts: universal.parts, adjustments: traceAdjustments };
 
     if (detailedAnalysis) {
       // Enrich with Phase 4 data
@@ -602,6 +641,7 @@ export async function analyzeProductWithRouter(
       // Профильный контекст (беременность / strictMode / аллергии)
       // применяется централизованно ДО калибровки scores,
       // дополняя — а не дублируя — pregnancy-логику самих анализаторов.
+      const scoreBeforeContext = detailedAnalysis.overallScore;
       const contextOutcome = profileContext
         ? applyProfileContextToAnalysis(detailedAnalysis, profileContext, {
             ingredients,
@@ -609,6 +649,13 @@ export async function analyzeProductWithRouter(
             cleanNameFn: cleanName,
           })
         : undefined;
+      const contextDelta = detailedAnalysis.overallScore - scoreBeforeContext;
+      if (contextDelta !== 0 && detailedAnalysis.scoreTrace)
+        detailedAnalysis.scoreTrace.adjustments.push({
+          id: 'pregnancy',
+          labelKey: SCORE_ADJUSTMENT_LABELS.pregnancy,
+          delta: contextDelta,
+        });
 
       const legacyResult = convertToLegacyResult(
         detailedAnalysis,
@@ -845,6 +892,12 @@ function convertToLegacyResult(
     warnings = [...warnings, ...new Set(phase5ExtraWarnings)];
   }
 
+  // Аромат-аллергены из обязательного к декларации в ЕС списка. Специализированные
+  // анализаторы их не выдавали (и не выдают до сих пор), поэтому без этого
+  // факта секция «На что обратить внимание» печатала «формула чистая» на
+  // средстве с Linalool и Limonene в составе.
+  const allergens = collectAllergenNames(dbMatches);
+
   // Собираем комедогенные ингредиенты из COSING базы
   const comedogenic: { name: string; rating: number; description: string }[] = [];
   if (dbMap) {
@@ -899,12 +952,7 @@ function convertToLegacyResult(
       const db = dbMap.get(cleanName(ing.name));
       // Пропускаем null И 0 (в т.ч. class_inferred 0 у пептидов): ноль не должен
       // размывать знаменатель индекса. Согласовано с calculateProductComedogenicIndex.
-      if (
-        !db ||
-        db.comedogenic === null ||
-        db.comedogenic === undefined ||
-        db.comedogenic === 0
-      )
+      if (!db || db.comedogenic === null || db.comedogenic === undefined || db.comedogenic === 0)
         continue;
       const positionWeight = ing.position < 3 ? 3 : ing.position < 6 ? 2 : 1;
       totalWeight += db.comedogenic * positionWeight;
@@ -977,6 +1025,21 @@ function convertToLegacyResult(
     weight: 1,
   } as const;
 
+  // Разбор итогового числа: строки складываются в validScore. Потолок по
+  // уровню доказательности — последний шаг цепочки, его тоже показываем.
+  let scoreParts: ScorePart[] | undefined;
+  if (detailed.scoreTrace) {
+    const adjustments: ScoreAdjustment[] = [...detailed.scoreTrace.adjustments];
+    const evidenceDelta = calibratedScore ? calibratedScore.score - detailed.overallScore : 0;
+    if (Math.round(evidenceDelta) !== 0)
+      adjustments.push({
+        id: 'evidence',
+        labelKey: SCORE_ADJUSTMENT_LABELS.evidence,
+        delta: evidenceDelta,
+      });
+    scoreParts = buildScoreParts(detailed.scoreTrace.parts, adjustments, validScore);
+  }
+
   const dimensionBreakdownItems = scales.map((s) => {
     const hasConflict = detailed.redFlags.some(
       (f) => f.id.includes('conflict') || f.id.includes('incompatible'),
@@ -1026,6 +1089,7 @@ function convertToLegacyResult(
     scoreBreakdown: isLegacyMode
       ? dimensionBreakdownItems
       : [overallBreakdownItem, ...dimensionBreakdownItems],
+    scoreParts,
     nextSteps: detailed.nextSteps,
     productProfile: {
       archetype: detailed.verdict.category,
@@ -1060,6 +1124,7 @@ function convertToLegacyResult(
     comedogenicIndex,
     comedogenicRisk,
     scoreExplanation,
+    allergens,
   };
 
   // Legacy-режим (без profileContext): возвращаем результат как есть,
@@ -1169,109 +1234,6 @@ function convertToLegacyResult(
   result.doseWarnings = detectHighDoseWarnings(result, profile);
 
   return result;
-}
-
-/**
- * Проверка доступности специфичного анализатора
- */
-export function isSpecializedAnalyzerAvailable(productTypeId: string): boolean {
-  const supportedTypes = [
-    'cleanser',
-    'toner',
-    'serum',
-    'essence',
-    'ampoule',
-    'cream',
-    'eye_cream',
-    'mask',
-    'spf',
-    'face_oil',
-    'spot_treatment',
-    'shampoo',
-    'conditioner',
-    'hair_mask',
-    'hair_oil',
-    'hair_serum',
-    'leave_in',
-    'scalp_care',
-    'hair_spf',
-    'styling',
-    'scalp_scrub',
-  ];
-  return supportedTypes.includes(productTypeId.toLowerCase());
-}
-
-/**
- * Получить статус миграции анализаторов
- */
-export function getAnalyzerMigrationStatus(): {
-  total: number;
-  implemented: number;
-  pending: string[];
-  implementedList: string[];
-} {
-  const allTypes = [
-    // Face
-    'cleanser',
-    'toner',
-    'serum',
-    'essence',
-    'ampoule',
-    'cream',
-    'eye_cream',
-    'mask',
-    'spf',
-    'exfoliant',
-    'face_oil',
-    'retinol',
-    'spot_treatment',
-    // Hair
-    'shampoo',
-    'conditioner',
-    'hair_mask',
-    'hair_oil',
-    'hair_serum',
-    'leave_in',
-    'scalp_care',
-    'hair_spf',
-    'styling',
-    'scalp_scrub',
-  ];
-
-  const implemented = [
-    'serum',
-    'retinol',
-    'exfoliant',
-    'spf',
-    'cleanser',
-    'eye_cream',
-    'toner',
-    'face_oil',
-    'spot_treatment',
-    'mask',
-    'cream',
-    'essence',
-    'ampoule',
-    'face-wash',
-    'moisturizer',
-    'shampoo',
-    'conditioner',
-    'hair_mask',
-    'hair_oil',
-    'hair_serum',
-    'leave_in',
-    'scalp_care',
-    'hair_spf',
-    'styling',
-    'scalp_scrub',
-  ];
-
-  return {
-    total: allTypes.length,
-    implemented: implemented.length,
-    implementedList: implemented,
-    pending: allTypes.filter((t) => !implemented.includes(t)),
-  };
 }
 
 /**

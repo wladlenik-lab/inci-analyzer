@@ -120,6 +120,7 @@ const HEAVY_TEXTURE_INGREDIENTS = [
   'candelilla wax',
   'high concentration oils',
   'coconut oil',
+  'cocos nucifera',
   'shea butter in high %',
 ];
 
@@ -140,7 +141,7 @@ export interface EyeCreamAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName, targetConcerns = [] } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. Окулярная безопасность
   const ocularSafety = analyzeOcularSafety(ingredients);
@@ -156,9 +157,6 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
   // 4. Консистенция
   const textureAnalysis = analyzeEyeTexture(ingredients);
 
-  // 5. Совместимость с типом кожи
-  const skinMatch = analyzeEyeSkinMatch(ingredients, profile);
-
   const activeGentlenessScore = Math.min(
     100,
     50 +
@@ -173,9 +171,29 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
   );
 
   // 6. Red flags
-  const redFlags = collectEyeCreamRedFlags(ocularSafety, textureAnalysis, ingredients, profile, dbMap);
+  const redFlags = collectEyeCreamRedFlags(
+    ocularSafety,
+    textureAnalysis,
+    ingredients,
+    profile,
+    dbMap,
+  );
 
-  // 7. Измерения
+  // 7. Общий score через единый manifest/scoring engine
+  const { overallScore, weightsUsed } = calculateScoreFromManifest('eye_cream', 'default', [
+    { id: 'ocularSafety', score: ocularSafety.score },
+    { id: 'activeGentleness', score: activeGentlenessScore },
+    { id: 'targetConcerns', score: targetConcernsCoverage },
+    { id: 'hydration', score: hydrationAnalysis.score },
+    { id: 'texture', score: textureAnalysis.score },
+  ]);
+
+  // 8. Измерения
+  // В scoring engine пять измерений, и у каждого обязана быть своя строка на
+  // экране: иначе полоски объясняют не весь балл. activeGentleness и hydration
+  // раньше вообще не показывались (35 % оценки), а targetConcerns разнесён по
+  // трём целевым полоскам — вес делится на три.
+  const concernWeight = (weightsUsed.targetConcerns ?? 0) / 3;
   const dimensions: ProductDimension[] = [
     {
       id: 'ocular_safety',
@@ -184,6 +202,20 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
       maxScore: 100,
       description: ocularSafety.summary,
       impact: ocularSafety.isSafe ? 'positive' : 'negative',
+      weight: weightsUsed.ocularSafety,
+    },
+    {
+      id: 'active_gentleness',
+      name: 'Мягкость активов',
+      score: activeGentlenessScore,
+      maxScore: 100,
+      description: antiAgingAnalysis.hasRetinoid
+        ? 'Есть ретиноид — следите за переносимостью'
+        : activeGentlenessScore >= 60
+          ? 'Формула мягкая для зоны вокруг глаз'
+          : 'Средняя мягкость формулы',
+      impact: activeGentlenessScore >= 60 ? 'positive' : 'neutral',
+      weight: weightsUsed.activeGentleness,
     },
     {
       id: 'dark_circle_treatment',
@@ -195,6 +227,7 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
           ? `${darkCircleAnalysis.found.length} активов: ${darkCircleAnalysis.found.slice(0, 2).join(', ')}`
           : 'Нет специфичных активов',
       impact: darkCircleAnalysis.score > 50 ? 'positive' : 'neutral',
+      weight: concernWeight,
     },
     {
       id: 'puffiness_reduction',
@@ -206,6 +239,7 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
           ? `${puffinessAnalysis.found.length} активов: ${puffinessAnalysis.found.slice(0, 2).join(', ')}`
           : 'Нет специфичных активов',
       impact: puffinessAnalysis.score > 50 ? 'positive' : 'neutral',
+      weight: concernWeight,
     },
     {
       id: 'anti_aging',
@@ -217,6 +251,18 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
           ? `${antiAgingAnalysis.found.length} активов: ${antiAgingAnalysis.found.slice(0, 2).join(', ')}`
           : 'Нет антивозрастных активов',
       impact: antiAgingAnalysis.score > 50 ? 'positive' : 'neutral',
+      weight: concernWeight,
+    },
+    {
+      id: 'hydration_support',
+      name: 'Поддержка увлажнения',
+      score: hydrationAnalysis.score,
+      maxScore: 100,
+      description: hydrationAnalysis.hasHydrators
+        ? `${hydrationAnalysis.hydratorCount} увлажняющих агентов`
+        : 'Без увлажнителей',
+      impact: hydrationAnalysis.score > 50 ? 'positive' : 'neutral',
+      weight: weightsUsed.hydration,
     },
     {
       id: 'texture_suitability',
@@ -227,17 +273,9 @@ export function analyzeEyeCream(input: EyeCreamAnalysisInput): DetailedProductAn
         ? 'Легкая текстура подходит для глаз'
         : 'Тяжелая текстура может создавать отеки',
       impact: textureAnalysis.isAppropriate ? 'positive' : 'negative',
+      weight: weightsUsed.texture,
     },
   ];
-
-  // 8. Общий score через единый manifest/scoring engine
-  const { overallScore } = calculateScoreFromManifest('eye_cream', 'default', [
-    { id: 'ocularSafety', score: ocularSafety.score },
-    { id: 'activeGentleness', score: activeGentlenessScore },
-    { id: 'targetConcerns', score: targetConcernsCoverage },
-    { id: 'hydration', score: hydrationAnalysis.score },
-    { id: 'texture', score: textureAnalysis.score },
-  ]);
 
   // 9. Формируем профиль
   const typeSpecificProfile: EyeCreamProfile = {
@@ -494,36 +532,6 @@ function analyzeEyeTexture(ingredients: Ingredient[]): {
   score = Math.max(0, score);
 
   return { isAppropriate, heavyFound, score };
-}
-
-function analyzeEyeSkinMatch(
-  ingredients: Ingredient[],
-  profile: UserProfile,
-): { score: number; recommendations: string[] } {
-  let score = 80;
-  const recommendations: string[] = [];
-
-  if (profile.skinType === 'sensitive') {
-    const hasGentleActives = ingredients.some((ing) =>
-      ['bisabolol', 'allantoin', 'panthenol'].some((g) => ing.name.toLowerCase().includes(g)),
-    );
-    if (!hasGentleActives) {
-      score -= 15;
-      recommendations.push('Добавьте успокаивающие компоненты для чувствительной кожи глаз');
-    }
-  }
-
-  if (profile.concerns?.includes('dark_circles')) {
-    const hasCaffeine = ingredients.some(
-      (ing) =>
-        ing.name.toLowerCase().includes('caffeine') || ing.name.toLowerCase().includes('coffee'),
-    );
-    if (!hasCaffeine) {
-      recommendations.push('Для темных кругов добавьте кофеин');
-    }
-  }
-
-  return { score, recommendations };
 }
 
 // ═══════════════════════════════════════════════════════════════

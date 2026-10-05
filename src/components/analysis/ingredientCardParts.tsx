@@ -11,13 +11,7 @@ import type { EvidenceTier } from '../../data/ingredientsDatabase';
  */
 
 /** Бейдж уровня достоверности: expert / class_inferred / registry_only. */
-export function EvidenceTierBadge({
-  tier,
-  language,
-}: {
-  tier?: EvidenceTier;
-  language: string;
-}) {
+export function EvidenceTierBadge({ tier, language }: { tier?: EvidenceTier; language: string }) {
   const { t } = useTranslation(language === 'en' ? 'en' : 'ru');
   const cfg =
     tier === 'expert'
@@ -129,7 +123,9 @@ export function IngredientInteractions({
           <div className="divide-border-main/30 divide-y">
             {synergies.map((s, i) => (
               <div key={`${s.with}-${i}`} className="px-4 py-3">
-                <span className="text-text-primary font-sans text-[13px] font-medium">{s.with}</span>
+                <span className="text-text-primary font-sans text-[13px] font-medium">
+                  {s.with}
+                </span>
                 {reasonOf(s) && (
                   <p className="text-text-secondary mt-1 font-sans text-[12px] leading-relaxed">
                     {reasonOf(s)}

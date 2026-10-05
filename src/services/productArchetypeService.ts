@@ -38,7 +38,6 @@ export function determineProductArchetype(
 ): ProductArchetype {
   const type = normalizeCategory(productType);
   const label = displayLabel ?? productType;
-  const goals: string[] = [];
 
   // Собираем функции всех ингредиентов с весом по позиции
   const functionScores: Record<string, number> = {};

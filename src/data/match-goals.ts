@@ -6,7 +6,7 @@
  * hidden scoring markers. Copy (titles, why-we-ask) lives in i18n under
  * match.goals.<id>.* and match.questions.<id>.*.
  */
-import type { MatchCategoryId } from '../services/match/productsCompile';
+import type { MatchCategoryId, HairSubCategory } from '../services/match/productsCompile';
 import type { MatchPalette } from './matchPalettes';
 
 export interface GoalDef {
@@ -15,6 +15,8 @@ export interface GoalDef {
   categories: MatchCategoryId[];
   /** Hidden INCI markers this goal scores against. */
   markers: string[];
+  /** For `hair` goals: the hair steps this outcome is relevant to. */
+  hairSub?: HairSubCategory[];
 }
 
 export interface QuestionEffect {
@@ -35,7 +37,14 @@ export const GOALS: GoalDef[] = [
     id: 'blackheads',
     palette: 'acids',
     categories: ['serum', 'cleanser', 'mask', 'toner', 'cream'],
-    markers: ['salicylic acid', 'niacinamide', 'kaolin', 'charcoal powder', 'bentonite', 'witch hazel'],
+    markers: [
+      'salicylic acid',
+      'niacinamide',
+      'kaolin',
+      'charcoal powder',
+      'bentonite',
+      'witch hazel',
+    ],
   },
   {
     id: 'dryness',
@@ -55,7 +64,14 @@ export const GOALS: GoalDef[] = [
     id: 'wrinkles',
     palette: 'antiage',
     categories: ['serum', 'cream'],
-    markers: ['retinol', 'retinal', 'adenosine', 'palmitoyl tripeptide-1', 'ascorbic acid', 'bakuchiol'],
+    markers: [
+      'retinol',
+      'retinal',
+      'adenosine',
+      'palmitoyl tripeptide-1',
+      'ascorbic acid',
+      'bakuchiol',
+    ],
   },
   {
     id: 'redness',
@@ -111,14 +127,25 @@ export const GOALS: GoalDef[] = [
     id: 'glow',
     palette: 'radiance',
     categories: ['mask', 'serum', 'toner'],
-    markers: ['galactomyces ferment filtrate', 'ascorbic acid', 'rosa damascena flower water', 'niacinamide'],
+    markers: [
+      'galactomyces ferment filtrate',
+      'ascorbic acid',
+      'rosa damascena flower water',
+      'niacinamide',
+    ],
   },
   // ── Face pads: the goal IS the desired effect (one of, plan Step 7) ──
   {
     id: 'pad-sooth',
     palette: 'soothing',
     categories: ['pads'],
-    markers: ['centella asiatica extract', 'panthenol', 'allantoin', 'madecassoside', 'aloe barbadensis leaf juice'],
+    markers: [
+      'centella asiatica extract',
+      'panthenol',
+      'allantoin',
+      'madecassoside',
+      'aloe barbadensis leaf juice',
+    ],
   },
   {
     id: 'pad-exfol',
@@ -138,30 +165,118 @@ export const GOALS: GoalDef[] = [
     categories: ['pads'],
     markers: ['sodium hyaluronate', 'hyaluronic acid', 'glycerin', 'panthenol'],
   },
-  // ── Hair care goals (plan Step 7) ──
+  // ── Hair care goals (plan Step 7) — now sub-type aware with real actives ──
   {
     id: 'hair-loss',
     palette: 'antiage',
     categories: ['hair'],
-    markers: ['caffeine', 'niacinamide', 'rosmarinus officinalis leaf extract', 'panthenol'],
+    hairSub: ['shampoo', 'scalp', 'hair_serum'],
+    markers: [
+      'caffeine',
+      'niacinamide',
+      'rosmarinus officinalis leaf oil',
+      'serenoa serrulata fruit extract',
+      'acetyl tetrapeptide-3',
+      'biotinoyl tripeptide-1',
+      'adenosine',
+      'panthenol',
+    ],
   },
   {
     id: 'hair-dandruff',
     palette: 'clay',
     categories: ['hair'],
-    markers: ['melaleuca alternifolia leaf oil', 'salicylic acid', 'zinc oxide', 'panthenol'],
+    hairSub: ['shampoo', 'scalp'],
+    markers: [
+      'zinc pyrithione',
+      'piroctone olamine',
+      'climbazole',
+      'ketoconazole',
+      'salicylic acid',
+      'melaleuca alternifolia leaf oil',
+      'selenium sulfide',
+      'zinc pca',
+      'pantothenic acid',
+    ],
   },
   {
     id: 'hair-dry',
     palette: 'oils',
     categories: ['hair'],
-    markers: ['squalane', 'panthenol', 'argania spinosa kernel oil', 'glycerin'],
+    hairSub: ['shampoo', 'conditioner', 'hair_mask', 'hair_oil', 'leave_in', 'hair_serum'],
+    markers: [
+      'glycerin',
+      'panthenol',
+      'sodium hyaluronate',
+      'aloe barbadensis leaf juice',
+      'butyrospermum parkii butter',
+      'argania spinosa kernel oil',
+      'cetyl alcohol',
+      'behentrimonium methosulfate',
+    ],
+  },
+  {
+    id: 'hair-damage',
+    palette: 'repair',
+    categories: ['hair'],
+    hairSub: ['hair_mask', 'conditioner', 'shampoo', 'hair_serum', 'leave_in'],
+    markers: [
+      'hydrolyzed keratin',
+      'hydrolyzed wheat protein',
+      'hydrolyzed soy protein',
+      'hydrolyzed corn protein',
+      'hydrolyzed rice protein',
+      'hydrolyzed silk',
+      'creatine',
+      'bis-aminopropyl diglycol dimaleate',
+      'ceramide np',
+    ],
+  },
+  {
+    id: 'hair-frizz',
+    palette: 'oils',
+    categories: ['hair'],
+    hairSub: ['leave_in', 'hair_oil', 'hair_mask', 'conditioner', 'styling'],
+    markers: [
+      'dimethicone',
+      'cyclopentasiloxane',
+      'behentrimonium chloride',
+      'argania spinosa kernel oil',
+      'camelina sativa seed oil',
+      'hydroxyethyl cetearamidopropyl dimonium chloride',
+    ],
+  },
+  {
+    id: 'hair-color',
+    palette: 'radiance',
+    categories: ['hair'],
+    hairSub: ['shampoo', 'conditioner', 'hair_mask', 'leave_in', 'hair_serum'],
+    markers: [
+      'panthenol',
+      'tocopherol',
+      'hydrolyzed wheat protein',
+      'cetrimonium chloride',
+      'helianthus annuus seed oil',
+    ],
   },
   {
     id: 'hair-volume',
     palette: 'neutral',
     categories: ['hair'],
-    markers: ['caffeine', 'niacinamide', 'panthenol'],
+    hairSub: ['shampoo', 'conditioner', 'leave_in', 'styling'],
+    markers: ['hydrolyzed rice protein', 'panthenol', 'caffeine', 'keratin', 'biotin'],
+  },
+  {
+    id: 'hair-heat',
+    palette: 'repair',
+    categories: ['hair'],
+    hairSub: ['leave_in', 'styling', 'hair_oil'],
+    markers: [
+      'dimethicone',
+      'cyclopentasiloxane',
+      'panthenol',
+      'hydroxyethyl cetearamidopropyl dimonium chloride',
+    ],
   },
 ];
 
@@ -181,7 +296,9 @@ export const QUESTIONS: QuestionDef[] = [
   {
     id: 'q-inflam',
     categories: ['serum', 'cream', 'toner', 'mask', 'cleanser'],
-    yes: { boostMarkers: ['centella asiatica extract', 'panthenol', 'azelaic acid', 'salicylic acid'] },
+    yes: {
+      boostMarkers: ['centella asiatica extract', 'panthenol', 'azelaic acid', 'salicylic acid'],
+    },
     no: {},
   },
   {
@@ -306,6 +423,33 @@ export const QUESTIONS: QuestionDef[] = [
     yes: { boostMarkers: ['niacinamide', 'silica'] },
     no: {},
   },
+  // ── More discriminating hair questions (plan Step 7 upgrade) ──
+  {
+    id: 'q-hair-heat',
+    categories: ['hair'],
+    yes: { boostMarkers: ['dimethicone', 'cyclopentasiloxane', 'panthenol'] },
+    no: {},
+  },
+  {
+    id: 'q-hair-protein',
+    categories: ['hair'],
+    yes: {
+      boostMarkers: ['hydrolyzed keratin', 'hydrolyzed wheat protein', 'creatine'],
+    },
+    no: { boostMarkers: ['behentrimonium methosulfate', 'cetyl alcohol'] },
+  },
+  {
+    id: 'q-hair-silicone-free',
+    categories: ['hair'],
+    yes: { boostTraits: ['no-silicones'] },
+    no: {},
+  },
+  {
+    id: 'q-hair-treated',
+    categories: ['hair'],
+    yes: { boostMarkers: ['keratin', 'panthenol', 'ceramide np', 'tocopherol'] },
+    no: {},
+  },
 ];
 
 export function goalsFor(category: MatchCategoryId): GoalDef[] {
@@ -318,4 +462,73 @@ export function questionsFor(category: MatchCategoryId): QuestionDef[] {
 
 export function getGoal(id: string): GoalDef | undefined {
   return GOALS.find((g) => g.id === id);
+}
+
+/** Hair sub-types (steps) relevant to a hair goal; empty = all hair steps. */
+export function hairSubtypesForGoal(goalId: string): HairSubCategory[] {
+  return getGoal(goalId)?.hairSub ?? [];
+}
+
+/** Face concern key → best goal id. */
+const CONCERN_TO_GOAL: Record<string, string> = {
+  acne: 'blackheads',
+  pore_care: 'blackheads',
+  hydration: 'dryness',
+  dryness: 'dryness',
+  barrier: 'redness',
+  sensitive: 'redness',
+  brightening: 'postacne',
+  even_tone: 'postacne',
+  post_acne: 'postacne',
+  anti_aging: 'wrinkles',
+  antiaging: 'wrinkles',
+};
+
+/** Hair concern key (UserProfile.hairConcerns) → best hair goal id. */
+const HAIR_CONCERN_TO_GOAL: Record<string, string> = {
+  growth: 'hair-loss',
+  dandruff: 'hair-dandruff',
+  frizz: 'hair-frizz',
+  volume: 'hair-volume',
+  breakage: 'hair-damage',
+  split_ends: 'hair-damage',
+  dryness: 'hair-dry',
+  oiliness: 'hair-volume',
+  color_protection: 'hair-color',
+  heat_protection: 'hair-heat',
+};
+
+/**
+ * Suggest a starting goal for a category from the user's saved concerns so the
+ * picker opens pre-focused. `hairConcerns` are consulted only for the hair
+ * category. Returns null when nothing maps.
+ */
+export function startingGoalFor(
+  category: MatchCategoryId,
+  concerns: string[] = [],
+  hairConcerns: string[] = [],
+): string | null {
+  const ids = new Set(goalsFor(category).map((g) => g.id));
+  const map = category === 'hair' ? HAIR_CONCERN_TO_GOAL : CONCERN_TO_GOAL;
+  const source = category === 'hair' ? hairConcerns : concerns;
+  for (const c of source) {
+    const g = map[c];
+    if (g && ids.has(g)) return g;
+  }
+  return null;
+}
+
+/**
+ * Questions we can answer from the profile without asking (shortens the quiz and
+ * keeps safety consistent). Never overrides an explicit user answer — the caller
+ * merges these UNDER the real answers.
+ */
+export function autoAnswers(
+  category: MatchCategoryId,
+  profile: { sensitivity?: string; colorTreated?: boolean },
+): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  if (category !== 'hair' && profile.sensitivity === 'high') out['q-react'] = true;
+  if (category === 'hair' && profile.colorTreated) out['q-hair-treated'] = true;
+  return out;
 }

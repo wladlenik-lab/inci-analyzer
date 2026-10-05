@@ -1,16 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Sun,
-  Moon,
-  Calendar,
-  ChevronDown,
-  ChevronUp,
-  AlertCircle,
-} from 'lucide-react';
+import { Sun, Moon, Calendar, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import type { CosmeticBagItem } from '../../types';
 import type { RoutinePlan, WeeklyDayPlan } from '../../services/routine';
 import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
+import { ruCountForm } from '../../utils/ruCount';
 import { resolvePlanText } from './planUtils';
 
 interface WeeklyPlanProps {
@@ -95,11 +89,12 @@ export function WeeklyPlan({
   const { t } = useTranslation(language);
   const [open, setOpen] = useState(false);
 
+  const typesById = useMemo(() => new Map(bag.map((i) => [i.id, i.productType])), [bag]);
+
   const schedule = plan.weekly;
   if (!schedule || schedule.length === 0) return null;
 
   const namesById = new Map(bag.map((i) => [i.id, i.name]));
-  const typesById = useMemo(() => new Map(bag.map((i) => [i.id, i.productType])), [bag]);
   const nameOf = (id: string) => namesById.get(id) ?? '';
 
   const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1; // Mon=0, Sun=6
@@ -132,10 +127,13 @@ export function WeeklyPlan({
       phase === 'am'
         ? 'bg-amber-50 text-amber-700 border border-amber-100'
         : 'bg-indigo-50 text-indigo-700 border border-indigo-100';
-    const stepCount = String(t('cosmeticBag.weeklyStepCount')).replace(
-      '{{count}}',
-      String(ids.length),
-    );
+    // Склоняем «шаг/шага/шагов» по числу вместо жёсткого «{{count}} шагов»
+    // (пользователь видел «2 шагов», «1 шагов»). EN-формы ['step','steps','steps'].
+    const stepForms = t('cosmeticBag.weeklyStepCountForms') as unknown as [string, string, string];
+    const stepCount =
+      Array.isArray(stepForms) && stepForms.length === 3
+        ? `${ids.length} ${ruCountForm(ids.length, stepForms)}`
+        : String(t('cosmeticBag.weeklyStepCount')).replace('{{count}}', String(ids.length));
 
     if (ids.length === 0) {
       return (
@@ -220,7 +218,9 @@ export function WeeklyPlan({
             </div>
           </div>
           {!locked &&
-            (open ? <ChevronUp size={16} className="text-text-tertiary shrink-0" /> : (
+            (open ? (
+              <ChevronUp size={16} className="text-text-tertiary shrink-0" />
+            ) : (
               <ChevronDown size={16} className="text-text-tertiary shrink-0" />
             ))}
         </button>
@@ -275,7 +275,11 @@ export function WeeklyPlan({
                   <span>{String(t(day.dayKey))}</span>
                   <span
                     className={`text-[8px] leading-none font-semibold ${
-                      isSelected ? 'text-white' : day.restDay ? 'text-text-tertiary' : 'text-text-secondary'
+                      isSelected
+                        ? 'text-white'
+                        : day.restDay
+                          ? 'text-text-tertiary'
+                          : 'text-text-secondary'
                     }`}
                   >
                     {String(t(EVENING_SHORT_KEYS[day.eveningKind]))}

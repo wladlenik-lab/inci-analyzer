@@ -178,12 +178,6 @@ export function buildSkinTypeFitAnalysis(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
 ): SkinTypeFitAnalysis {
-  const skinTypes: Array<'oily' | 'dry' | 'sensitive' | 'acne'> = [
-    'oily',
-    'dry',
-    'sensitive',
-    'acne',
-  ];
   let totalRecognizedSkinFit = 0;
 
   // Count how many ingredients have ANY skin type fit data
@@ -316,6 +310,7 @@ export function buildFungalAcneAnalysis(
     const nameLower = ing.name.toLowerCase();
     const heuristicTriggers = [
       'coconut oil',
+      'cocos nucifera',
       'isopropyl palmitate',
       'isopropyl myristate',
       'oleic acid',

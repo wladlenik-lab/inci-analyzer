@@ -19,7 +19,7 @@ import {
   ProductDimension,
 } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
-import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
+import { hasNormalizedFunction } from '../../data/ingestRegistry';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
 
@@ -112,6 +112,7 @@ const CLEANSING_EMOLLIENTS = [
   'bisabolol',
   'squalane',
   'jojoba oil',
+  'simmondsia chinensis',
   'sweet almond oil',
 ];
 
@@ -211,7 +212,7 @@ function determineCleanserGoal(ingredients: Ingredient[]): CleanserGoal {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeCleanser(input: CleanserAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName, claimedPh } = input;
+  const { ingredients, dbMap, profile, claimedPh } = input;
 
   // 0. Определение цели продукта
   const goal = determineCleanserGoal(ingredients);
@@ -230,9 +231,6 @@ export function analyzeCleanser(input: CleanserAnalysisInput): DetailedProductAn
 
   // 5. Анализ раздражителей
   const irritantAnalysis = analyzeCleanserIrritants(ingredients);
-
-  // 6. Проверка совместимости с типом кожи
-  const skinTypeMatch = analyzeSkinTypeMatch(surfactantAnalysis, irritantAnalysis, profile);
 
   // 7. Red flags
   const redFlags = collectCleanserRedFlags(
@@ -720,47 +718,6 @@ function analyzeCleanserIrritants(ingredients: Ingredient[]): {
   const score = found.length * 15;
 
   return { found, hasDryingAlcohol, hasMenthol, hasFragrance, score };
-}
-
-function analyzeSkinTypeMatch(
-  surfactantAnalysis: ReturnType<typeof analyzeSurfactants>,
-  irritantAnalysis: ReturnType<typeof analyzeCleanserIrritants>,
-  profile: UserProfile,
-): { score: number; warnings: string[] } {
-  const warnings: string[] = [];
-  let score = 100;
-
-  if (profile.skinType === 'sensitive') {
-    if (surfactantAnalysis.harshSurfactants > 0) {
-      score -= 30;
-      warnings.push('Жесткие ПАВ не подходят для чувствительной кожи');
-    }
-    if (irritantAnalysis.hasFragrance) {
-      score -= 20;
-      warnings.push('Отдушка может раздражать чувствительную кожу');
-    }
-  }
-
-  if (profile.skinType === 'dry') {
-    if (surfactantAnalysis.harshSurfactants > 0) {
-      score -= 25;
-      warnings.push('Пересушит сухую кожу');
-    }
-    if (irritantAnalysis.hasDryingAlcohol) {
-      score -= 20;
-      warnings.push('Спирт еще больше сушит');
-    }
-  }
-
-  if (profile.skinType === 'oily') {
-    if (surfactantAnalysis.gentlenessScore > 80 && surfactantAnalysis.harshSurfactants === 0) {
-      // Очень мягкое очищение может быть недостаточным для жирной кожи
-      score -= 10;
-      warnings.push('Может недостаточно очищать очень жирную кожу');
-    }
-  }
-
-  return { score: Math.max(0, score), warnings };
 }
 
 // ═══════════════════════════════════════════════════════════════

@@ -273,12 +273,12 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
   const { ingredients, dbMap, profile } = input;
   const analysis = analyzeScrub(ingredients);
 
-  const overallScore = calculateScoreFromManifest('scalp_scrub', 'default', [
+  const { overallScore, weightsUsed } = calculateScoreFromManifest('scalp_scrub', 'default', [
     { id: 'exfoliation', score: analysis.exfoliationScore },
     { id: 'cleansing', score: analysis.cleansingScore },
     { id: 'soothing', score: analysis.soothingScore },
     { id: 'moisturizing', score: analysis.moisturizingScore },
-  ]).overallScore;
+  ]);
 
   const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap);
   const verdict = generateVerdict(analysis);
@@ -297,6 +297,7 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
             ? `${analysis.physicalAbrasives.length} физических + ${analysis.chemicalExfoliants.length} химических эксфолиантов`
             : 'Эксфолианты не обнаружены',
         impact: analysis.exfoliationScore > 50 ? 'positive' : 'negative',
+        weight: weightsUsed.exfoliation,
       },
       {
         id: 'cleansing',
@@ -308,6 +309,7 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
             ? `ПАВ: ${analysis.cleansingSurfactants.join(', ')}`
             : 'Без моющих ПАВ',
         impact: analysis.cleansingScore > 50 ? 'positive' : 'neutral',
+        weight: weightsUsed.cleansing,
       },
       {
         id: 'soothing',
@@ -319,6 +321,7 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
             ? `Успокаивающие: ${analysis.soothing.join(', ')}`
             : 'Без успокаивающих компонентов',
         impact: analysis.soothingScore > 50 ? 'positive' : 'neutral',
+        weight: weightsUsed.soothing,
       },
       {
         id: 'moisturizing',
@@ -330,6 +333,7 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
             ? `Увлажнители: ${analysis.moisturizing.join(', ')}`
             : 'Без увлажнителей',
         impact: analysis.moisturizingScore > 50 ? 'positive' : 'neutral',
+        weight: weightsUsed.moisturizing,
       },
       {
         id: 'gentleness',
@@ -350,6 +354,9 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
               ? 'Средняя абразивность'
               : 'Мягкое отшелушивание',
         impact: analysis.harshnessLevel === 'high' ? 'warning' : 'neutral',
+        // Показываем абразивность как предостережение, но в базовый балл она
+        // не входит — вес нулевой, чтобы полоски честно складывались в 100 %.
+        weight: 0,
       },
     ],
     redFlags,

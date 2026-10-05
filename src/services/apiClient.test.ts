@@ -127,6 +127,10 @@ describe('exportMyData', () => {
   });
 
   it('throws on profile fetch error', async () => {
+    // Экспорт запрашивает user_profiles только при наличии сессии.
+    (supabase.auth.getSession as any).mockResolvedValue({
+      data: { session: { access_token: 'tok' } },
+    });
     (supabase.from as any).mockImplementation((table: string) => {
       if (table === 'user_profiles') {
         return {
@@ -145,10 +149,24 @@ describe('exportMyData', () => {
     const revokeObjectURL = vi.fn();
     global.URL = { createObjectURL, revokeObjectURL } as any;
 
-    (supabase.from as any).mockImplementation((table: string) => {
+    (supabase.auth.getSession as any).mockResolvedValue({
+      data: { session: { access_token: 'tok' } },
+    });
+    (supabase.from as any).mockImplementation((_table: string) => {
       return { select: vi.fn().mockResolvedValue({ data: [{ id: 2 }], error: null }) };
     });
 
+    await expect(exportMyData()).resolves.toBeUndefined();
+  });
+
+  it('exports local data for a guest (no session) without querying user_profiles', async () => {
+    const createObjectURL = vi.fn().mockReturnValue('blob:url');
+    const revokeObjectURL = vi.fn();
+    global.URL = { createObjectURL, revokeObjectURL } as any;
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: null } });
+    (supabase.from as any).mockImplementation(() => {
+      throw new Error('should not query user_profiles for a guest');
+    });
     await expect(exportMyData()).resolves.toBeUndefined();
   });
 });

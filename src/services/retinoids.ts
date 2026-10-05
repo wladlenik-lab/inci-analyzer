@@ -52,6 +52,12 @@ export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [...RETINOID_PATTERNS, /\bhyd
 export const PREGNANCY_CAUTION_PATTERNS: RegExp[] = [
   /\bsalicylic acid\b/i,
   /\bbenzoyl peroxide\b/i,
+  // AHA при беременности: безопасны в низких косметических дозах (консенсус derm/SCCS,
+  // ≤10%), но высокие пилинги 20-30% не рекомендованы → «с осторожностью», не «избегать».
+  // Данные pregnancySafe для них = null (не false), поэтому резолвер даёт caution.
+  /\bglycolic acid\b/i,
+  /\blactic acid\b/i,
+  /\bmandelic acid\b/i,
 ];
 
 export function isRetinoidName(ingredientName: string): boolean {

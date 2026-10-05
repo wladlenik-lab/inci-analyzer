@@ -18,7 +18,7 @@ import type { Ingredient, UserProfile } from '../types';
 import type { DetailedProductAnalysis } from '../types/productAnalysis';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { classifyProductPregnancySafety } from './pregnancySafety';
-import { useTranslation } from '../i18n';
+import { getTranslator } from '../i18n';
 
 export interface ProfileAnalysisContext {
   pregnancy?: boolean;
@@ -76,7 +76,7 @@ export function applyProfileContextToAnalysis(
   options: ApplyProfileContextOptions,
 ): ApplyProfileContextOutcome {
   const outcome: ApplyProfileContextOutcome = {};
-  const { t } = useTranslation(context.language === 'en' ? 'en' : 'ru');
+  const { t } = getTranslator(context.language === 'en' ? 'en' : 'ru');
 
   // ═══════════════════════════════════════════════════════════════
   //  1. Беременность — центральная классификация для ВСЕХ типов

@@ -602,6 +602,33 @@ const CONCERN_RU: Record<string, string> = {
   'very sensitive': 'очень чувствительная',
   hydration: 'увлажнение',
   breastfeeding: 'грудное вскармливание',
+  // Дескрипторы из `cf` каталога и словаря CONCERN_TO_CF (goalEngine): они
+  // попадают в «Под ваши задачи» на карточках подбора. Замер по живому каталогу:
+  // 61 достижимый токен, 23 без подписи — без них в русский интерфейс утекал
+  // внутренний английский id («Под ваши задачи: lines»).
+  'acne scars': 'следы от акне',
+  blemish: 'несовершенства',
+  breakout: 'высыпания',
+  damaged: 'повреждённая кожа',
+  'expression lines': 'мимические морщины',
+  'fine lines': 'мелкие морщинки',
+  firming: 'подтянутость',
+  glycation: 'гликация',
+  irritated: 'раздражённая кожа',
+  'large pores': 'заметные поры',
+  lifting: 'лифтинг-эффект',
+  mature: 'зрелая кожа',
+  'post-acne': 'постакне',
+  'post-procedure': 'после процедур',
+  radiance: 'сияние',
+  'retinol-intolerant': 'непереносимость ретинола',
+  sagging: 'потеря упругости',
+  sebum: 'избыток себума',
+  shine: 'жирный блеск',
+  sunburn: 'солнечный ожог',
+  tired: 'усталая кожа',
+  'uneven tone': 'неровный тон',
+  'very dry body skin': 'очень сухая кожа тела',
 };
 
 const CONCERN_EN: Record<string, string> = {
@@ -644,6 +671,31 @@ const CONCERN_EN: Record<string, string> = {
   'very sensitive': 'very sensitive skin',
   hydration: 'hydration',
   breastfeeding: 'breastfeeding',
+  // Те же дескрипторы, что в CONCERN_RU: словари обязаны быть симметричны,
+  // иначе в английском режиме подпись пропадёт и строка скроется.
+  'acne scars': 'acne scars',
+  blemish: 'blemishes',
+  breakout: 'breakouts',
+  damaged: 'damaged skin',
+  'expression lines': 'expression lines',
+  'fine lines': 'fine lines',
+  firming: 'firming',
+  glycation: 'glycation',
+  irritated: 'irritated skin',
+  'large pores': 'visible pores',
+  lifting: 'lifting',
+  mature: 'mature skin',
+  'post-acne': 'post-acne marks',
+  'post-procedure': 'post-procedure care',
+  radiance: 'radiance',
+  'retinol-intolerant': 'retinol intolerance',
+  sagging: 'sagging',
+  sebum: 'excess sebum',
+  shine: 'shine',
+  sunburn: 'sunburn',
+  tired: 'tired-looking skin',
+  'uneven tone': 'uneven tone',
+  'very dry body skin': 'very dry body skin',
 };
 
 function humanize(key: string): string {
@@ -663,6 +715,32 @@ export function functionLabel(lang: Lang, key: string): string {
 export function concernLabel(lang: Lang, key: string): string {
   const map = lang === 'en' ? CONCERN_EN : CONCERN_RU;
   return map[key] ?? humanize(key);
+}
+
+/**
+ * То же, что concernLabel, но БЕЗ гуманизации неизвестного ключа: возвращает
+ * null, если подписи нет. Нужно там, где показать сырой id хуже, чем не
+ * показать ничего — например в «Под ваши задачи» на карточках подбора, где
+ * внутренний токен каталога («no-fragrance», «lines») не должен доезжать до
+ * пользователя.
+ */
+export function concernLabelStrict(lang: Lang, key: string): string | null {
+  const map = lang === 'en' ? CONCERN_EN : CONCERN_RU;
+  return map[key] ?? null;
+}
+
+/**
+ * Label for a knowledge-overlay `bestFor`/`avoidIf` token. Those tokens are
+ * concern-like ("acne", "sensitive") but a few are function keys ("barrier_repair"),
+ * so resolve against the concern map first, then the function map, before
+ * falling back to a humanized key. Prevents raw snake_case DB keys leaking to UI.
+ */
+export function concernOrFunctionLabel(lang: Lang, key: string): string {
+  const cMap = lang === 'en' ? CONCERN_EN : CONCERN_RU;
+  if (cMap[key]) return cMap[key];
+  const fMap = lang === 'en' ? FUNCTION_EN : FUNCTION_RU;
+  if (fMap[key]) return fMap[key];
+  return humanize(key);
 }
 
 export const RATING_EMOJI: Record<string, string> = {

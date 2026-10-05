@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { clsx } from 'clsx';
 import type { HairConcern } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   open: boolean;
@@ -48,7 +48,7 @@ export function HairConcernsModal({ open, onClose, initialConcerns, onSave, t }:
   const [searchQuery, setSearchQuery] = useState('');
   const [tempConcerns, setTempConcerns] = useState<HairConcern[]>(initialConcerns);
 
-  const labels = t('profile.hairConcernsList') as Record<string, string>;
+  const labels = t('profile.hairConcernsList') as unknown as Record<string, string>;
 
   useEffect(() => {
     if (open) {

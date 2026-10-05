@@ -21,6 +21,7 @@ import {
   HairPorosity,
   ScalpType,
   HairConcern,
+  UserProfile,
 } from '../types';
 
 // Component to render legal document with proper formatting
@@ -147,8 +148,9 @@ export function OnboardingScreen() {
   const [consentMedical, setConsentMedical] = useState(false);
   const [consentData, setConsentData] = useState(false);
 
+  const slides = t('onboarding.slides') as unknown as { title: string; subtitle: string }[];
   const SLIDES = [
-    { icon: Search, ...t('onboarding.slides')[0] },
+    { icon: Search, ...slides[0] },
     {
       icon: UserRound,
       title: t('onboarding.profileSlideTitle'),
@@ -169,8 +171,8 @@ export function OnboardingScreen() {
       title: t('profile.hairConcerns'),
       subtitle: t('onboarding.profileSlideSubtitle'),
     },
-    { icon: Sparkles, ...t('onboarding.slides')[1] },
-    { icon: ShieldCheck, ...t('onboarding.slides')[3] },
+    { icon: Sparkles, ...slides[1] },
+    { icon: ShieldCheck, ...slides[3] },
   ];
 
   const PERSONALIZATION_SLIDE = 2;
@@ -195,7 +197,7 @@ export function OnboardingScreen() {
       hairDensity,
       hairPorosity,
       scalpType,
-      curlType: curlType as any,
+      curlType: curlType as UserProfile['curlType'],
       hairConcerns: selectedHairConcerns,
       colorTreated: isColorTreated,
     });
@@ -334,7 +336,7 @@ export function OnboardingScreen() {
                         <button
                           key={st}
                           type="button"
-                          onClick={() => updateProfile({ skinType: st as any })}
+                          onClick={() => updateProfile({ skinType: st as UserProfile['skinType'] })}
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
@@ -342,7 +344,7 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.skinTypes') as Record<string, string>)[st] ?? st}
+                          {(t('profile.skinTypes') as unknown as Record<string, string>)[st] ?? st}
                         </button>
                       );
                     })}
@@ -369,7 +371,8 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.sensitivities') as Record<string, string>)[sv] ?? sv}
+                          {(t('profile.sensitivities') as unknown as Record<string, string>)[sv] ??
+                            sv}
                         </button>
                       );
                     })}
@@ -484,7 +487,7 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.hairTypes') as Record<string, string>)[ht] ?? ht}
+                          {(t('profile.hairTypes') as unknown as Record<string, string>)[ht] ?? ht}
                         </button>
                       );
                     })}
@@ -511,7 +514,9 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.hairThicknessOptions') as Record<string, string>)[th] ?? th}
+                          {(t('profile.hairThicknessOptions') as unknown as Record<string, string>)[
+                            th
+                          ] ?? th}
                         </button>
                       );
                     })}
@@ -530,7 +535,7 @@ export function OnboardingScreen() {
                         <button
                           key={hd}
                           type="button"
-                          onClick={() => setHairDensity(hd as any)}
+                          onClick={() => setHairDensity(hd as HairDensity)}
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
@@ -538,7 +543,9 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.hairDensityOptions') as Record<string, string>)[hd] ?? hd}
+                          {(t('profile.hairDensityOptions') as unknown as Record<string, string>)[
+                            hd
+                          ] ?? hd}
                         </button>
                       );
                     })}
@@ -565,7 +572,9 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.scalpTypeOptions') as Record<string, string>)[st] ?? st}
+                          {(t('profile.scalpTypeOptions') as unknown as Record<string, string>)[
+                            st
+                          ] ?? st}
                         </button>
                       );
                     })}
@@ -592,7 +601,9 @@ export function OnboardingScreen() {
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                         >
-                          {(t('profile.hairPorosityOptions') as Record<string, string>)[p] ?? p}
+                          {(t('profile.hairPorosityOptions') as unknown as Record<string, string>)[
+                            p
+                          ] ?? p}
                         </button>
                       );
                     })}
@@ -669,7 +680,7 @@ export function OnboardingScreen() {
                   <div className="flex flex-wrap gap-2">
                     {HAIR_CONCERN_KEYS.map((key) => {
                       const active = selectedHairConcerns.includes(key);
-                      const hairConcernLabels = t('profile.hairConcernsList') as Record<
+                      const hairConcernLabels = t('profile.hairConcernsList') as unknown as Record<
                         string,
                         string
                       >;

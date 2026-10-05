@@ -4,7 +4,9 @@ import { ScoreBreakdownSection } from './ScoreBreakdownSection';
 import { useAppStore } from '../../store';
 
 vi.mock('../../store', () => ({ useAppStore: vi.fn() }));
-vi.mock('../../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('../../i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k, tt: (k: string) => k }),
+}));
 vi.mock('clsx', () => ({ clsx: (...args: any[]) => args.filter(Boolean).join(' ') }));
 
 const mockUseAppStore = vi.mocked(useAppStore);

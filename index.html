@@ -18,12 +18,24 @@
     <meta name="format-detection" content="telephone=no" />
     <!-- CSP: strict but allowing inline scripts/styles required by React/Vite -->
     <!-- script-src allows https://telegram.org for the Mini App SDK (window.Telegram.WebApp). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://world.openbeautyfacts.org https://api.open-meteo.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.openbeautyfacts.org https://static.openbeautyfacts.org https://world.openbeautyfacts.org; manifest-src 'self'; media-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none';">
+    <!-- img-src: хосты картинок из привезённых данных каталога. Их перечень
+         сторожит тест src/data/product-image-csp.test.ts — новый ритейлер в
+         данных без строки здесь даёт серый placeholder вместо фото. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://world.openbeautyfacts.org https://api.open-meteo.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.openbeautyfacts.org https://static.openbeautyfacts.org https://world.openbeautyfacts.org https://hollyshop.ru; manifest-src 'self'; media-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none';">
 
-    <!-- Telegram Mini App SDK: injects window.Telegram.WebApp when the PWA is
-         opened inside Telegram (no-op in a normal browser). Must load before
-         the app bundle so the bridge is available on first paint. -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Telegram Mini App SDK НЕ грузится тегом отсюда.
+
+         Раньше здесь стоял <script src="https://telegram.org/js/telegram-web-app.js">:
+         синхронный вариант держал парсинг HTML до TCP-таймаута, когда хост
+         недоступен (замер: ~21 с белого экрана), а async всё равно задерживал
+         событие load и давал красную ошибку консоли на каждой загрузке — в том
+         числе у тех, кто открыл сайт в обычном браузере и в офлайн-PWA, где этот
+         SDK не нужен вовсе.
+
+         Теперь его инжектит src/services/telegram/sdkLoader.ts — только когда
+         приложение действительно открыто внутри Telegram (хэш tgWebApp*,
+         User-Agent, реферер с t.me или сохранённый признак), и неблокирующе.
+         Строка https://telegram.org в script-src выше для этого сохранена. -->
 
 
     <link rel="manifest" href="/manifest.webmanifest" />

@@ -128,7 +128,8 @@ export function useSafeArea() {
       const parsePx = (val: string) => parseInt(val.replace('px', ''), 10) || 0;
 
       setInsets({
-        top: parsePx(safeAreaTop) || (window as any).screen?.availTop || 0,
+        top:
+          parsePx(safeAreaTop) || (window.screen as unknown as { availTop?: number }).availTop || 0,
         bottom: parsePx(safeAreaBottom),
         left: 0,
         right: 0,

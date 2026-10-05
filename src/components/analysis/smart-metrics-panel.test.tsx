@@ -15,6 +15,7 @@ vi.mock('../../store', () => ({
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
+    tt: (key: string) => key,
   }),
 }));
 

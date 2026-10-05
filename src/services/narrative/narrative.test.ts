@@ -9,7 +9,11 @@ import { EFFECT_SUMMARY_EN } from './pools/effectSummaryEn';
 import { ACTIVE_GLOSS } from './pools/activeGloss';
 import { ACTIVE_GLOSS_EN } from './pools/activeGlossEn';
 
-function makeIngredient(name: string, position: number, rating: Ingredient['rating'] = 'good'): Ingredient {
+function makeIngredient(
+  name: string,
+  position: number,
+  rating: Ingredient['rating'] = 'good',
+): Ingredient {
   return {
     name,
     rating,
@@ -47,8 +51,20 @@ function makeAnalysis(productType: string, overallScore: number): AnalysisResult
       archetypeLabelRu: 'Тест',
       oneLiner: 'Тестовая формула',
       actions: [
-        { axis: 'hydration', labelRu: 'Увлажнение', strength: 2, weight: 3, contributors: ['Glycerin'] },
-        { axis: 'brightening', labelRu: 'Осветление', strength: 1, weight: 1.5, contributors: ['Niacinamide'] },
+        {
+          axis: 'hydration',
+          labelRu: 'Увлажнение',
+          strength: 2,
+          weight: 3,
+          contributors: ['Glycerin'],
+        },
+        {
+          axis: 'brightening',
+          labelRu: 'Осветление',
+          strength: 1,
+          weight: 1.5,
+          contributors: ['Niacinamide'],
+        },
       ],
       flags: [{ code: 'FRAGRANCE_HIGH', labelRu: 'Отдушка высоко в составе', tone: 'warning' }],
       bestFor: [],
@@ -226,6 +242,19 @@ describe('buildNarrative situational logic', () => {
     expect(card?.expandable).toEqual(['Niacinamide']);
   });
 
+  it('hides the unknown-data card when every ingredient is recognized, even at low analysisConfidence', () => {
+    const analysis = makeAnalysis('serum', 8);
+    // Every ingredient resolves, but the confidence score stays low — this used to
+    // fabricate a banner with an empty "Посмотреть список".
+    analysis.ingredients = analysis.ingredients.map((i) => ({ ...i, rating: 'good' as const }));
+    analysis.analysisConfidence = { level: 'low', source: 'database', score: 40 };
+    const model = buildNarrative(analysis, PROFILE, []);
+    expect(model.unknownCount).toBe(0);
+    expect(model.attention.some((a) => a.expandable)).toBe(false);
+    const transparency = model.rationale.find((r) => r.id === 'transparency');
+    expect(transparency?.subline).toBe('Все компоненты опознаны базой');
+  });
+
   it('retinol product drops acids/retinol from compatible chips and goes PM', () => {
     const analysis = makeAnalysis('serum', 8);
     analysis.ingredients = [
@@ -253,7 +282,13 @@ describe('buildNarrative situational logic', () => {
   it('avoids tautology titles for cleanser with cleansing axis', () => {
     const analysis = makeAnalysis('cleanser', 8);
     analysis.productProfile!.actions = [
-      { axis: 'cleansing' as any, labelRu: 'Очищение (волосы)', strength: 2, weight: 3, contributors: ['Aqua'] },
+      {
+        axis: 'cleansing' as any,
+        labelRu: 'Очищение (волосы)',
+        strength: 2,
+        weight: 3,
+        contributors: ['Aqua'],
+      },
     ];
     const model = buildNarrative(analysis, PROFILE, []);
     expect(model.title).toBe('Очищение');
@@ -421,20 +456,28 @@ describe('effect summary pools — аудит всех 96 вариантов', (
   });
 
   it('every marketing variant carries the minimal-effect qualifier (RU + EN)', () => {
-    for (const { band, template } of variantsOf(EFFECT_SUMMARY).filter((v) => v.ch === 'marketing')) {
+    for (const { band, template } of variantsOf(EFFECT_SUMMARY).filter(
+      (v) => v.ch === 'marketing',
+    )) {
       expect(template, `RU ${band}`).toMatch(/минимальн|фон|слаб|не стоит ждать/i);
     }
-    for (const { band, template } of variantsOf(EFFECT_SUMMARY_EN).filter((v) => v.ch === 'marketing')) {
+    for (const { band, template } of variantsOf(EFFECT_SUMMARY_EN).filter(
+      (v) => v.ch === 'marketing',
+    )) {
       expect(template, `EN ${band}`).toMatch(/minimal|background/i);
     }
   });
 
   it('every poor variant names a risk and never promises a positive outcome', () => {
     for (const { ch, template } of variantsOf(EFFECT_SUMMARY).filter((v) => v.band === 'poor')) {
-      expect(template, `RU ${ch}`).toMatch(/сухост|раздраж|риск|спорн|вред|агрессив|ничего|пустой/i);
+      expect(template, `RU ${ch}`).toMatch(
+        /сухост|раздраж|риск|спорн|вред|агрессив|ничего|пустой/i,
+      );
     }
     for (const { ch, template } of variantsOf(EFFECT_SUMMARY_EN).filter((v) => v.band === 'poor')) {
-      expect(template, `EN ${ch}`).toMatch(/risk|irritat|dry|harm|questionable|aggressive|empty|nothing/i);
+      expect(template, `EN ${ch}`).toMatch(
+        /risk|irritat|dry|harm|questionable|aggressive|empty|nothing/i,
+      );
     }
   });
 
@@ -493,5 +536,18 @@ describe('actives glosses — «что это и зачем»', () => {
     const model = buildNarrative(a, PROFILE, []);
     expect(model.actives.some((x) => x.name === 'Aqua')).toBe(false);
     expect(model.actives.some((x) => x.name === 'Aloe Barbadensis Leaf Juice')).toBe(true);
+  });
+});
+
+describe('unknown-count pluralization', () => {
+  it('RU: карточка «N компонент…» согласована (не «1 компонентов»)', () => {
+    // makeAnalysis даёт ровно 1 компонент с rating 'unknown' → count = 1.
+    const m = buildNarrative(makeAnalysis('serum', 8), PROFILE, []);
+    const title = m.attention.map((a) => a.title).join('|');
+    // Допустимы: корректные формы склонения или бесколичественный вариант.
+    expect(title).toMatch(
+      /(\b1 компонент\b|\b[234] компонента\b|\b(0|[5-9]|\d{2,}) компонентов\b|Не все компоненты)/,
+    );
+    expect(title).not.toContain('1 компонентов');
   });
 });

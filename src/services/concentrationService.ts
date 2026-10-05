@@ -468,11 +468,7 @@ export function estimateConcentrationByPosition(
     }
 
     est = Math.max(0.05, Math.round(est * 1000) / 1000);
-    const confidence: ConfidenceLevel = anchored
-      ? 'low'
-      : pos <= 8
-        ? 'medium'
-        : 'low';
+    const confidence: ConfidenceLevel = anchored ? 'low' : pos <= 8 ? 'medium' : 'low';
 
     return {
       ingredient: ing.name,
@@ -755,29 +751,4 @@ export function buildConcentrationAnalysis(
     coverage,
     confidenceScore: calculateConfidenceScore(detected, activeSignals),
   };
-}
-
-/**
- * Проверка, достаточно ли концентрации актива для эффекта
- *
- * @param estimatedPct Оцененный %
- * @param minEffectivePct Минимальный эффективный % из БД
- */
-export function isConcentrationEffective(
-  estimatedPct: number,
-  minEffectivePct: number | null | undefined,
-): boolean | null {
-  if (minEffectivePct === null || minEffectivePct === undefined) return null;
-  return estimatedPct >= minEffectivePct;
-}
-
-/**
- * Получить текстовое описание вероятной концентрации
- */
-export function getConcentrationLabel(pos: number, total: number): string {
-  if (pos === 0) return 'Основа (>50%)';
-  if (pos < 3) return 'Высокая (10-30%)';
-  if (pos < 7) return 'Средняя (2-10%)';
-  if (pos > total - 5) return 'Следовая (<1%)';
-  return 'Низкая (1-2%)';
 }

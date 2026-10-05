@@ -4,8 +4,9 @@
  * advance, results render with the honest metric.
  */
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { faceFixture, MATCH_NOW } from '../test/matchFixtures';
 import { MemoryRouter } from 'react-router';
 import { MatchScreen } from './MatchScreen';
 import { buildIndexes } from '../services/match/productDb';
@@ -31,7 +32,12 @@ vi.mock('../services/match/productDb', async () => {
   );
   return {
     ...actual,
-    loadProductDb: async () => buildIndexes(fixture),
+    loadProductDb: async () =>
+      buildIndexes([
+        ...fixture,
+        faceFixture({ i: 'test:cream', n: 'Verified moisturizer' }),
+        faceFixture({ i: 'test:cream2', n: 'Alternative moisturizer' }),
+      ]),
   };
 });
 
@@ -46,64 +52,98 @@ vi.mock('../store', () => ({
       allergies: [],
       skinType: 'normal',
     },
+    cosmeticBag: [],
+    addToCosmeticBag: vi.fn(),
+    addToast: vi.fn(),
+    createScenario: vi.fn(),
   }),
 }));
 
 describe('MatchScreen', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.setSystemTime(MATCH_NOW);
   });
-
-  it('renders picker with gated categories and starts the goal stage', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const open = async () => {
     render(
       <MemoryRouter>
         <MatchScreen />
       </MemoryRouter>,
     );
+    await screen.findByTestId('match-quick-start');
+  };
 
-    // loading first
-    expect(screen.getByText('Загружаем базу продуктов…')).toBeTruthy();
+  it('starts with one-click recommendations and no mandatory quiz', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-quick-start'));
+    await screen.findByTestId('match-result-test:cream');
+    expect(screen.queryByTestId('match-answer-yes')).toBeNull();
+    expect(screen.queryAllByTestId(/^match-metric-/)).toHaveLength(0);
+    const link = screen.getByTestId('match-retailer-test:cream-holyshop');
+    expect(link.getAttribute('href')).toContain('https://hollyshop.ru/catalog/product/');
+  });
 
-    // db resolves
+  it('keeps unknown answers optional and never persists health answers', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-comfort-unknown'));
+    fireEvent.click(screen.getByTestId('match-reactive-unknown'));
+    fireEvent.click(screen.getByTestId('match-quick-start'));
+    await screen.findByTestId('match-result-test:cream');
+    const saved = JSON.parse(localStorage.getItem('inci-match-shopping-v1')!);
+    expect(Object.keys(saved).sort()).toEqual(['budget', 'retailers']);
+  });
+
+  it('shows retailer coverage gaps without recommending unverified legacy products', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-quick-start'));
+    fireEvent.change(screen.getByLabelText('Предпочитаемые магазины'), {
+      target: { value: 'goldapple' },
+    });
+    expect(screen.queryAllByTestId(/^match-result-/)).toHaveLength(0);
+    expect(screen.getByText('В выбранном магазине нет проверенной карточки товара.')).toBeTruthy();
+  });
+
+  it('rejects invalid custom budgets and moves stale offers out of recommendations', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-quick-start'));
+    fireEvent.click(screen.getByText('Своя сумма'));
+    fireEvent.change(screen.getByLabelText('Своя сумма'), { target: { value: '-1' } });
+    expect((screen.getByTestId('match-quick-start') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('match-quick-results')).toBeNull();
+    fireEvent.click(screen.getByTestId('match-budget-3000'));
+    vi.setSystemTime(MATCH_NOW + 8 * 86400000);
+    fireEvent.click(screen.getByTestId('match-quick-start'));
+    expect(screen.getByTestId('match-check-offers')).toBeTruthy();
+    expect(
+      screen.getByText('Для этих условий пока нет проверенного направленного варианта.'),
+    ).toBeTruthy();
+  });
+
+  it('retains category browsing and routes face categories to quick selection', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-mode-discovery'));
     const start = await screen.findByTestId('match-start');
-    // toner is below the 80 gate → disabled
     expect((screen.getByTestId('match-cat-toner') as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByTestId('match-cat-serum') as HTMLButtonElement).disabled).toBe(false);
-
     fireEvent.click(screen.getByTestId('match-cat-serum'));
     fireEvent.click(start);
-
-    // goal stage: understandable goal cards
-    await screen.findByTestId('match-goal-postacne');
-    expect(screen.getByTestId('match-goal-dryness')).toBeTruthy();
+    await screen.findByTestId('match-quick-start');
+    expect(screen.queryByTestId('match-answer-yes')).toBeNull();
   });
 
-  it('goal → yes/no questions → results with metric', async () => {
-    render(
-      <MemoryRouter>
-        <MatchScreen />
-      </MemoryRouter>,
-    );
-    await screen.findByTestId('match-start');
-    fireEvent.click(screen.getByTestId('match-cat-serum'));
-    fireEvent.click(screen.getByTestId('match-start'));
-
-    await screen.findByTestId('match-goal-postacne');
-    fireEvent.click(screen.getByTestId('match-goal-postacne'));
-
-    // wait for the first question, then answer all yes/no until results appear
-    await screen.findByTestId('match-answer-yes', {}, { timeout: 3000 });
-    for (let i = 0; i < 16; i++) {
-      const yes = screen.queryByTestId('match-answer-yes');
-      if (!yes) break;
-      await act(async () => {
-        fireEvent.click(yes);
-      });
-    }
-
-    // results stage: products render with percent metric chips
-    await screen.findByTestId('match-open-wishlist');
-    const metricChips = screen.getAllByTestId(/^match-metric-/);
-    expect(metricChips.length).toBeGreaterThan(0);
+  it('retains routine phases and makes optional extras opt-in', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-mode-routine'));
+    await screen.findByTestId('match-rgoal-hydration');
+    expect(
+      (screen.getByLabelText('Добавить необязательные шаги') as HTMLInputElement).checked,
+    ).toBe(false);
+    fireEvent.click(screen.getByTestId('match-rgoal-hydration'));
+    fireEvent.click(screen.getByTestId('match-routine-start'));
+    await screen.findByTestId('match-routine-add-all');
+    expect(screen.getByTestId('match-routine-serum:am')).toBeTruthy();
+    expect(screen.getByTestId('match-routine-serum:pm')).toBeTruthy();
   });
 });

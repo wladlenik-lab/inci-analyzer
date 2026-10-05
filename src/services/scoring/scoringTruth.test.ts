@@ -4,7 +4,10 @@
  * отсутствие сверхдоверия маркетинговым %.
  */
 import { describe, expect, it } from 'vitest';
-import { estimateConcentrationByPosition, buildConcentrationAnalysis } from '../concentrationService';
+import {
+  estimateConcentrationByPosition,
+  buildConcentrationAnalysis,
+} from '../concentrationService';
 import { computeUniversalOverallScoreBreakdown } from './universalScore';
 import type { Ingredient } from '../../types';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
@@ -40,7 +43,12 @@ describe('anchor-based concentration model v2', () => {
       'Retinol',
       'Parfum',
     ];
-    const est = estimateConcentrationByPosition(makeIngredients(names), names.length, EMPTY_DB, clean);
+    const est = estimateConcentrationByPosition(
+      makeIngredients(names),
+      names.length,
+      EMPTY_DB,
+      clean,
+    );
     const phenoPos = names.indexOf('Phenoxyethanol');
     expect(est[phenoPos].estimatedPct).toBeLessThanOrEqual(1);
     for (let i = phenoPos + 1; i < names.length; i++) {
@@ -67,7 +75,12 @@ describe('anchor-based concentration model v2', () => {
   it('is monotonic: estimates never increase down the INCI list', () => {
     const names = Array.from({ length: 24 }, (_, i) => (i === 0 ? 'Aqua' : `Ingredient ${i}`));
     names[10] = 'Phenoxyethanol';
-    const est = estimateConcentrationByPosition(makeIngredients(names), names.length, EMPTY_DB, clean);
+    const est = estimateConcentrationByPosition(
+      makeIngredients(names),
+      names.length,
+      EMPTY_DB,
+      clean,
+    );
     for (let i = 1; i < est.length; i++) {
       expect(est[i].estimatedPct).toBeLessThanOrEqual(est[i - 1].estimatedPct);
     }
@@ -75,7 +88,12 @@ describe('anchor-based concentration model v2', () => {
 
   it('position-only estimates never claim high confidence', () => {
     const names = ['Aqua', 'Glycerin', 'Niacinamide', 'Panthenol', 'Parfum'];
-    const est = estimateConcentrationByPosition(makeIngredients(names), names.length, EMPTY_DB, clean);
+    const est = estimateConcentrationByPosition(
+      makeIngredients(names),
+      names.length,
+      EMPTY_DB,
+      clean,
+    );
     for (const e of est) {
       if (e.source === 'inci_position_estimate') {
         expect(e.confidence).not.toBe('high');
@@ -116,11 +134,9 @@ describe('universal score monotonicity', () => {
   });
 
   it('adding alcohol denat early never raises the score', () => {
-    const withAlcohol = [
-      base[0],
-      makeIngredients(['Alcohol Denat'])[0],
-      ...base.slice(1),
-    ].map((ing, idx) => ({ ...ing, position: idx }));
+    const withAlcohol = [base[0], makeIngredients(['Alcohol Denat'])[0], ...base.slice(1)].map(
+      (ing, idx) => ({ ...ing, position: idx }),
+    );
     const a = computeUniversalOverallScoreBreakdown(base, EMPTY_DB, {});
     const b = computeUniversalOverallScoreBreakdown(withAlcohol, EMPTY_DB, {});
     expect(b.score).toBeLessThanOrEqual(a.score);

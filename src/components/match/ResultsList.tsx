@@ -1,39 +1,58 @@
 /**
  * ResultsList — «Мэтч» stage 3: ranked product cards with the honest
- * "X/Y of your choices" metric, relax banner, wishlist toggle, ODbL attribution.
+ * "X/Y of your choices" metric, matched-active reasons, hero-ingredient chips,
+ * wishlist + compare toggles, add-to-bag, ODbL attribution.
  */
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
-import { Heart, RotateCcw, Store } from 'lucide-react';
+import { Check, GitCompareArrows, Heart, RotateCcw, Store } from 'lucide-react';
 import type { GoalResult } from '../../services/match/goalEngine';
 import { ProductDetailSheet } from './ProductDetailSheet';
 import { ProductImage } from './ProductImage';
+import { FaceEvidence } from './FaceEvidence';
+import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
+import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 
 const TIER_KEYS = ['budget', 'mid', 'premium', 'luxury'] as const;
 
 interface ResultsListProps {
   results: GoalResult[];
+  hideFooter?: boolean;
   wishlistIds: Set<string>;
+  comparedIds: Set<string>;
+  bagIds: Set<string>;
   onToggleWishlist: (result: GoalResult) => void;
+  onToggleCompare: (result: GoalResult) => void;
+  onAddToBag: (result: GoalResult) => void;
   onNewSearch: () => void;
   onOpenWishlist: () => void;
   wishlistCount: number;
+  language: 'ru' | 'en';
   t: (key: string, params?: Record<string, unknown>) => string;
 }
 
 export function ResultsList({
   results,
+  hideFooter = false,
   wishlistIds,
+  comparedIds,
+  bagIds,
   onToggleWishlist,
+  onToggleCompare,
+  onAddToBag,
   onNewSearch,
   onOpenWishlist,
   wishlistCount,
+  language,
   t,
 }: ResultsListProps) {
   const [openResult, setOpenResult] = useState<GoalResult | null>(null);
+  const display = (inci: string) =>
+    language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
+
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4">
+    <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
       {results.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="text-text-primary font-serif text-[20px] font-bold">
@@ -47,19 +66,25 @@ export function ResultsList({
         results.map((r, i) => {
           const p = r.product;
           const inWishlist = wishlistIds.has(p.i);
+          const compared = comparedIds.has(p.i);
           const retailers = (p.rt ?? []).slice(0, 2);
+          const hero = (p.hero ?? []).slice(0, 4);
+          // Внутренние id каталога не должны доезжать до подписей: «Активы под
+          // цель: no-fragrance» и «Под ваши задачи: lines» — это утекающие ключи.
+          const matchedNames = matchedTokenLabels(t, language, r.matched, display);
+          const concernNames = matchTokenLabels(t, language, r.matchedConcerns);
           return (
             <motion.article
               key={p.i}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(i * 0.05, 0.4) }}
+              transition={{ delay: Math.min(i * 0.04, 0.35) }}
               onClick={() => setOpenResult(r)}
               className="bg-surface border-border-light flex cursor-pointer gap-3 rounded-2xl border p-3 shadow-sm"
               data-testid={`match-result-${p.i}`}
             >
               <div className="bg-surface-secondary flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                <ProductImage src={p.img} alt={p.n} />
+                <ProductImage src={p.img} alt={p.n} brand={p.b} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
@@ -71,42 +96,111 @@ export function ResultsList({
                       {p.n}
                     </h3>
                   </div>
-                  <button
-                    aria-label={inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')}
-                    data-testid={`match-wishlist-${p.i}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleWishlist(r);
-                    }}
-                    className={clsx(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-90',
-                      inWishlist ? 'bg-status-error/10 text-status-error' : 'bg-surface-secondary text-text-tertiary',
-                    )}
-                  >
-                    <Heart size={18} fill={inWishlist ? 'currentColor' : 'none'} />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      aria-label={t('match.results.compare')}
+                      data-testid={`match-compare-${p.i}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleCompare(r);
+                      }}
+                      className={clsx(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-90',
+                        compared
+                          ? 'bg-primary-soft text-primary'
+                          : 'bg-surface-secondary text-text-tertiary',
+                      )}
+                    >
+                      {compared ? <Check size={18} /> : <GitCompareArrows size={18} />}
+                    </button>
+                    <button
+                      aria-label={
+                        inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')
+                      }
+                      data-testid={`match-wishlist-${p.i}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleWishlist(r);
+                      }}
+                      className={clsx(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-90',
+                        inWishlist
+                          ? 'bg-status-error/10 text-status-error'
+                          : 'bg-surface-secondary text-text-tertiary',
+                      )}
+                    >
+                      <Heart size={18} fill={inWishlist ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
                 </div>
+
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={clsx(
-                      'rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold',
-                      r.percent >= 60
-                        ? 'bg-status-good-light text-status-good'
-                        : 'bg-primary-soft text-primary',
-                    )}
-                    data-testid={`match-metric-${p.i}`}
-                  >
-                    {t('match.goalStage.matchPercent', { percent: r.percent })}
-                  </span>
-                  <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]">
-                    {t(`match.picker.tiers.${TIER_KEYS[p.t]}`)}
-                  </span>
+                  {p.c.includes('hair') && (
+                    <>
+                      <span
+                        className={clsx(
+                          'rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold',
+                          r.percent >= 60
+                            ? 'bg-status-good-light text-status-good'
+                            : 'bg-primary-soft text-primary',
+                        )}
+                        data-testid={`match-metric-${p.i}`}
+                      >
+                        {t('match.goalStage.matchPercent', { percent: r.percent })}
+                      </span>
+                      <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]">
+                        {t(`match.picker.tiers.${TIER_KEYS[p.t]}`)}
+                      </span>
+                    </>
+                  )}
                   {p.spf != null && (
                     <span className="rounded-full bg-orange-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
                       SPF {p.spf}
                     </span>
                   )}
+                  {p.hc && (
+                    <span className="bg-surface-secondary text-text-tertiary rounded-full px-2 py-0.5 font-sans text-[11px]">
+                      {t(`match.hairSub.${p.hc}`)}
+                    </span>
+                  )}
                 </div>
+
+                {r.face && <FaceEvidence result={r} language={language} t={t} />}
+                {bagIds.has(p.i) && (
+                  <p
+                    className="text-status-good mt-2 text-[12px]"
+                    data-testid={`match-owned-${p.i}`}
+                  >
+                    {t('match.quick.owned')}
+                  </p>
+                )}
+                {!r.face && !p.c.includes('hair') && (
+                  <p className="text-text-tertiary text-[11px]">{t('match.quick.legacyNote')}</p>
+                )}
+                {/* Why it matched */}
+                {matchedNames.length > 0 && (
+                  <p className="text-text-secondary mt-1.5 truncate font-sans text-[11px]">
+                    {t('match.results.matchedActives', { names: matchedNames.join(' · ') })}
+                  </p>
+                )}
+                {concernNames.length > 0 && (
+                  <p className="text-status-good mt-0.5 truncate font-sans text-[11px]">
+                    {t('match.results.forConcerns', { names: concernNames.join(' · ') })}
+                  </p>
+                )}
+                {hero.length > 0 && matchedNames.length === 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {hero.map((h) => (
+                      <span
+                        key={h}
+                        className="bg-surface-secondary text-text-tertiary rounded-full px-2 py-0.5 font-sans text-[10px]"
+                      >
+                        {display(h)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 {retailers.length > 0 && (
                   <div className="text-text-tertiary mt-1 flex items-center gap-1 font-sans text-[11px]">
                     <Store size={12} />
@@ -120,35 +214,39 @@ export function ResultsList({
         })
       )}
 
-      <div className="mt-auto flex flex-col items-center gap-3 pt-2">
-        <div className="flex w-full gap-3">
-          <button
-            onClick={onNewSearch}
-            data-testid="match-new-search"
-            className="bg-surface border-border-light text-text-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border font-sans text-[14px] font-semibold transition-transform active:scale-95"
-          >
-            <RotateCcw size={16} />
-            {t('match.results.newSearch')}
-          </button>
-          <button
-            onClick={onOpenWishlist}
-            data-testid="match-open-wishlist"
-            className="bg-primary text-text-on-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-sans text-[14px] font-semibold transition-transform active:scale-95"
-          >
-            <Heart size={16} />
-            {t('match.results.openWishlist', { count: wishlistCount })}
-          </button>
+      {!hideFooter && (
+        <div className="mt-auto flex flex-col items-center gap-3 pt-2">
+          <div className="flex w-full gap-3">
+            <button
+              onClick={onNewSearch}
+              data-testid="match-new-search"
+              className="bg-surface border-border-light text-text-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border font-sans text-[14px] font-semibold transition-transform active:scale-95"
+            >
+              <RotateCcw size={16} />
+              {t('match.results.newSearch')}
+            </button>
+            <button
+              onClick={onOpenWishlist}
+              data-testid="match-open-wishlist"
+              className="bg-primary text-text-on-primary flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-sans text-[14px] font-semibold transition-transform active:scale-95"
+            >
+              <Heart size={16} />
+              {t('match.results.openWishlist', { count: wishlistCount })}
+            </button>
+          </div>
+          <p className="text-text-tertiary max-w-72 text-center font-sans text-[11px] leading-snug">
+            {t(results.some((r) => r.face) ? 'match.quick.checkout' : 'match.results.attribution')}
+          </p>
         </div>
-        <p className="text-text-tertiary max-w-72 text-center font-sans text-[11px] leading-snug">
-          {t('match.results.attribution')}
-        </p>
-      </div>
+      )}
 
       <ProductDetailSheet
-        product={openResult?.product ?? null}
-        matchedChoices={openResult?.matched ?? []}
+        result={openResult}
         inWishlist={openResult ? wishlistIds.has(openResult.product.i) : false}
+        inBag={openResult ? bagIds.has(openResult.product.i) : false}
+        language={language}
         onToggleWishlist={() => openResult && onToggleWishlist(openResult)}
+        onAddToBag={() => openResult && onAddToBag(openResult)}
         onClose={() => setOpenResult(null)}
         t={t}
       />

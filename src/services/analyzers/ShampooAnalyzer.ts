@@ -20,7 +20,6 @@ import {
   buildHairVerdict,
   createHairScenario,
   createHairVerdictList,
-  pickHairVerdictCopy,
   selectHairVerdictScenario,
 } from './hairVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
@@ -585,7 +584,7 @@ function generateRedFlags(
     flags.push({
       id: 'color_treated_sulfate_warning',
       type: 'warning',
-      severity: 'medium' as any,
+      severity: 'medium',
       message: 'Сульфаты могут вымывать цвет окрашенных волос',
     });
   }
@@ -593,7 +592,7 @@ function generateRedFlags(
     flags.push({
       id: 'sensitive_scalp_irritant_warning',
       type: 'warning',
-      severity: 'medium' as any,
+      severity: 'medium',
       message: `${scalpAnalysis.irritantsFound.length} потенциальных раздражителя`,
     });
   }
@@ -604,7 +603,7 @@ function generateRedFlags(
     flags.push({
       id: 'curly_insoluble_silicone_warning',
       type: 'warning',
-      severity: 'low' as any,
+      severity: 'low',
       message: 'Нерстворимые силиконы могут накапливаться',
     });
   }
@@ -612,7 +611,7 @@ function generateRedFlags(
     flags.push({
       id: 'multiple_sulfates_info',
       type: 'info',
-      severity: 'low' as any,
+      severity: 'low',
       message: `${surfactantAnalysis.sulfatesFound.length} разных сульфатов — может быть слишком агрессивным`,
     });
   }
@@ -677,16 +676,12 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
   ];
 
   // Расчёт score
-  const { overallScore: baseScore, baselineBonus } = calculateScoreFromManifest(
-    'shampoo',
-    'default',
-    [
-      { id: 'surfactants', score: surfactantAnalysis.score },
-      { id: 'scalp', score: scalpAnalysis.score },
-      { id: 'colorSafe', score: colorSafeAnalysis.score },
-      { id: 'curlFriendly', score: curlFriendlyAnalysis.score },
-    ],
-  );
+  const { overallScore: baseScore } = calculateScoreFromManifest('shampoo', 'default', [
+    { id: 'surfactants', score: surfactantAnalysis.score },
+    { id: 'scalp', score: scalpAnalysis.score },
+    { id: 'colorSafe', score: colorSafeAnalysis.score },
+    { id: 'curlFriendly', score: curlFriendlyAnalysis.score },
+  ]);
 
   const profileFitBonus =
     (profile.hairType && curlFriendlyAnalysis.approvedFor.includes(profile.hairType) ? 3 : 0) +

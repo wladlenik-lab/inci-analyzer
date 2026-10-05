@@ -17,12 +17,7 @@
 import { Ingredient, UserProfile } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
-import {
-  DetailedProductAnalysis,
-  ProductVerdict,
-  RedFlag,
-  ProductDimension,
-} from '../../types/productAnalysis';
+import { DetailedProductAnalysis, ProductVerdict, RedFlag } from '../../types/productAnalysis';
 import { WeatherData } from '../../services/hair/weatherService';
 import { checkProductWeatherCompatibility } from '../../services/hair/dewPointService';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
@@ -303,14 +298,6 @@ function findIngredientsByCategory(
   return found;
 }
 
-/** Проверка, является ли ингредиент силиконом */
-function isSilicone(name: string): boolean {
-  const lower = name.toLowerCase();
-  return [...WATER_SOLUBLE_SILICONES, ...NON_SOLUBLE_SILICONES].some((s) =>
-    lower.includes(s.toLowerCase()),
-  );
-}
-
 /** Определение типа силикона */
 function getSiliconeType(
   name: string,
@@ -328,16 +315,6 @@ function getSiliconeType(
     return 'non_soluble';
   }
   return 'none';
-}
-
-/** Проверка, является ли масло лёгким */
-function isLightOil(name: string): boolean {
-  return LIGHT_OILS.some((o) => name.toLowerCase().includes(o.toLowerCase()));
-}
-
-/** Проверка, является ли масло тяжёлым */
-function isHeavyOil(name: string): boolean {
-  return HEAVY_OILS.some((o) => name.toLowerCase().includes(o.toLowerCase()));
 }
 
 /** Подсчёт силиконов по типу */
@@ -384,101 +361,6 @@ function analyzeSilicones(
   return { waterSoluble, nonSoluble, total, score, risk };
 }
 
-/** Подсчёт протеинов */
-function countProteins(
-  ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>,
-): { count: number; names: string[]; hasKeratin: boolean } {
-  const proteins = findIngredientsByCategory(ingredients, dbMap, PROTEINS);
-  const names = proteins.map((p) => p.name);
-  const hasKeratin = names.some((n) => n.toLowerCase().includes('keratin'));
-
-  return {
-    count: proteins.length,
-    names,
-    hasKeratin,
-  };
-}
-
-/** Подсчёт увлажнителей */
-function countHumectants(
-  ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>,
-): { count: number; names: string[]; topHumectants: string[] } {
-  const humectants = findIngredientsByCategory(ingredients, dbMap, HUMECTANTS);
-  const names = humectants.map((h) => h.name);
-
-  // Top humectants by effectiveness
-  const priorityHumectants = ['glycerin', 'panthenol', 'sodium hyaluronate', 'aloe'];
-  const topHumectants = names.filter((n) =>
-    priorityHumectants.some((ph) => n.toLowerCase().includes(ph)),
-  );
-
-  return { count: humectants.length, names, topHumectants };
-}
-
-/** Анализ масел */
-function analyzeOils(
-  ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>,
-): {
-  light: string[];
-  medium: string[];
-  heavy: string[];
-  total: number;
-  isLightweight: boolean;
-  isHeavy: boolean;
-} {
-  const lightFound: string[] = [];
-  const mediumFound: string[] = [];
-  const heavyFound: string[] = [];
-
-  for (const ing of ingredients) {
-    const name = normalizeIngredientName(ing.name);
-    const dbEntry = dbMap.get(name);
-
-    if (dbEntry?.category === 'emollient') {
-      if (dbEntry.hairPorosityFit?.low === 1) {
-        lightFound.push(ing.name);
-      } else if (dbEntry.hairPorosityFit?.high === 1) {
-        heavyFound.push(ing.name);
-      } else {
-        mediumFound.push(ing.name);
-      }
-    } else {
-      // Fallback to name match
-      if (LIGHT_OILS.some((o) => name.includes(o.toLowerCase()))) lightFound.push(ing.name);
-      else if (HEAVY_OILS.some((o) => name.includes(o.toLowerCase()))) heavyFound.push(ing.name);
-      else if (MEDIUM_OILS.some((o) => name.includes(o.toLowerCase()))) mediumFound.push(ing.name);
-    }
-  }
-
-  const total = lightFound.length + mediumFound.length + heavyFound.length;
-
-  return {
-    light: lightFound,
-    medium: mediumFound,
-    heavy: heavyFound,
-    total,
-    isLightweight: heavyFound.length === 0 && total > 0,
-    isHeavy: heavyFound.length > 1 || (heavyFound.length > 0 && total > 2),
-  };
-}
-
-/** Анализ pH баланса */
-function analyzePhBalance(
-  ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>,
-): { hasAcidic: boolean; adjusters: string[]; isBalanced: boolean } {
-  const adjusters = findIngredientsByCategory(ingredients, dbMap, PH_ADJUSTERS).map((p) => p.name);
-
-  return {
-    hasAcidic: adjusters.length > 0,
-    adjusters,
-    isBalanced: adjusters.length > 0, // Simplified - ideally would need pH testing
-  };
-}
-
 /** Анализ спиртов */
 function analyzeAlcohols(ingredients: Ingredient[]): {
   hasDrying: boolean;
@@ -505,48 +387,6 @@ function analyzeAlcohols(ingredients: Ingredient[]): {
     dryingNames: drying,
     fattyNames: fatty,
   };
-}
-
-/** Расчёт распутывающей силы */
-function calculateDetanglingScore(
-  cationicCount: number,
-  siliconeCount: number,
-  emollientCount: number,
-): { score: number; strength: 'low' | 'medium' | 'high' } {
-  let score = 40; // base
-  score += cationicCount * 15;
-  score += siliconeCount * 8;
-  score += emollientCount * 5;
-  score = Math.min(100, score);
-
-  let strength: 'low' | 'medium' | 'high';
-  if (score >= 80) strength = 'high';
-  else if (score >= 60) strength = 'medium';
-  else strength = 'low';
-
-  return { score, strength };
-}
-
-/** Расчёт увлажняющей силы */
-function calculateMoistureScore(
-  humectantCount: number,
-  waterSolubleSiliconeCount: number,
-  phAdjusterCount: number,
-  fattyAlcoholCount: number,
-): { score: number; level: 'low' | 'medium' | 'high' } {
-  let score = 35; // base
-  score += humectantCount * 12;
-  score += waterSolubleSiliconeCount * 5;
-  score += phAdjusterCount * 8;
-  score += fattyAlcoholCount * 4;
-  score = Math.min(100, score);
-
-  let level: 'low' | 'medium' | 'high';
-  if (score >= 75) level = 'high';
-  else if (score >= 55) level = 'medium';
-  else level = 'low';
-
-  return { score, level };
 }
 
 /** Protein-moisture баланс */
@@ -643,26 +483,6 @@ function calculateHairTypeFit(
     // Coily: needs maximum moisture and slip
     coily: hasHeavyOils || hasProteins ? 1 : isLightweight ? -1 : 0,
   };
-}
-
-/** Расчёт CG-friendly score */
-function calculateCGFriendly(
-  nonSolubleSiliconeCount: number,
-  sulfateCount: number,
-): { score: number; isCGApproved: boolean; issues: string[] } {
-  const issues: string[] = [];
-
-  if (nonSolubleSiliconeCount > 0) {
-    issues.push(`${nonSolubleSiliconeCount} нерастворимых силиконов`);
-  }
-  if (sulfateCount > 0) {
-    issues.push('Сульфаты');
-  }
-
-  const isCGApproved = issues.length === 0;
-  const score = isCGApproved ? 95 : issues.length === 1 ? 60 : 30;
-
-  return { score, isCGApproved, issues };
 }
 
 // ==========================================
@@ -997,7 +817,7 @@ const analyzeProteinMoistureBalance = (
 // ==========================================
 
 export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. ДЕТЕКТИРОВАНИЕ КЛЮЧЕВЫХ КОМПОНЕНТОВ
   const cationicSurfactants = findIngredientsByCategory(
@@ -1027,7 +847,6 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
   const proteins = findIngredientsByCategory(ingredients, dbMap, PROTEINS, 'protein');
   const lightOils = findIngredientsByCategory(ingredients, dbMap, LIGHT_OILS);
   const heavyOils = findIngredientsByCategory(ingredients, dbMap, HEAVY_OILS);
-  const mediumOils = findIngredientsByCategory(ingredients, dbMap, MEDIUM_OILS);
   const allOils = findIngredientsByCategory(
     ingredients,
     dbMap,
@@ -1101,7 +920,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
   const redFlags = detectRedFlags(ingredients, dbMap, profile, input.weatherData);
 
   // 8. ОБЩАЯ ОЦЕНКА (взвешенное среднее)
-  const { overallScore } = calculateScoreFromManifest('conditioner', 'default', [
+  const { overallScore, weightsUsed } = calculateScoreFromManifest('conditioner', 'default', [
     { id: 'detangling', score: detanglingScore },
     { id: 'moisture', score: moistureScore },
     { id: 'nourishment', score: nourishmentScore },
@@ -1142,6 +961,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
             ? `Катионные ПАВ: ${cationicSurfactants.map((c) => c.name).join(', ')}`
             : 'Слабое распутывание без катионных ПАВ',
         impact: detanglingScore > 70 ? 'positive' : detanglingScore > 50 ? 'neutral' : 'negative',
+        weight: weightsUsed.detangling,
       },
       {
         id: 'moisture',
@@ -1156,6 +976,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
                 .join(', ')}${humectants.length > 3 ? '...' : ''}`
             : 'Ограниченное увлажнение',
         impact: moistureScore > 70 ? 'positive' : moistureScore > 50 ? 'neutral' : 'negative',
+        weight: weightsUsed.moisture,
       },
       {
         id: 'nourishment',
@@ -1167,6 +988,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
             ? `${allOils.length} масел, ${emollients.length} эмолентов`
             : 'Лёгкое питание без масел',
         impact: nourishmentScore > 70 ? 'positive' : 'neutral',
+        weight: weightsUsed.nourishment,
       },
       {
         id: 'repair',
@@ -1178,6 +1000,26 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
             ? `Протеины: ${proteins.map((p) => p.name).join(', ')}`
             : 'Без протеинов - чистое увлажнение',
         impact: proteins.length > 0 ? 'positive' : 'neutral',
+        weight: weightsUsed.repair,
+      },
+      {
+        id: 'silicone_balance',
+        name: 'Баланс силиконов',
+        score: Math.round(siliconeAnalysis.score),
+        maxScore: 100,
+        description:
+          siliconeAnalysis.total === 0
+            ? 'Без силиконов'
+            : `${siliconeAnalysis.waterSoluble.length} водорастворимых, ${siliconeAnalysis.nonSoluble.length} нерастворимых`,
+        impact:
+          siliconeAnalysis.risk === 'low'
+            ? 'positive'
+            : siliconeAnalysis.risk === 'medium'
+              ? 'neutral'
+              : 'negative',
+        // 15 % базового балла кондиционера давали силиконы, но отдельной
+        // полоски не было — пользователь видел только 85 % посчитанного.
+        weight: weightsUsed.siliconeBalance,
       },
       {
         id: 'cg_friendly',
@@ -1189,6 +1031,9 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
             ? 'Без нерастворимых силиконов - идеально для Curly Girl'
             : `Содержит ${nonSolubleSilicones.length} нерастворимых силиконов`,
         impact: cgFriendlyScore > 80 ? 'positive' : cgFriendlyScore > 50 ? 'neutral' : 'negative',
+        // Бытовая проверка метода Curly Girl: показываем как контекст, в балл
+        // она не входит (за силиконы отвечает silicone_balance).
+        weight: 0,
       },
     ],
     redFlags,

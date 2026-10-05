@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../../../constants/legal';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   which: 'privacy' | 'terms' | null;

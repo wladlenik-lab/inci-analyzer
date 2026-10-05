@@ -57,7 +57,7 @@ export function calculateDewPoint(tempF: number, humidity: number): number {
 export function analyzeDewPoint(
   tempF: number,
   humidity: number,
-  userLocation?: string,
+  _userLocation?: string,
 ): DewPointAnalysis {
   const dewPoint = calculateDewPoint(tempF, humidity);
 

@@ -88,6 +88,33 @@ export interface ScoreBreakdownItem {
   weight?: number; // adaptive weight applied for goal-driven scoring (0-1)
 }
 
+/**
+ * Одна строка разбора итогового балла: слагаемое, которое реально входит в
+ * число на экране. Числа берутся из универсального скорера (единый источник
+ * overallScore), а не из измерений типоспецифичного анализатора.
+ */
+export interface ScorePart {
+  id: string;
+  /** Ключ i18n для подписи строки. */
+  labelKey: string;
+  /** Вклад в итог по 10-балльной шкале, со знаком (одна десятичная). */
+  points: number;
+}
+
+/** Шаг пост-обработки балла (потолок, wash-off, потолок доказательности). */
+export interface ScoreAdjustment {
+  id: string;
+  labelKey: string;
+  /** Сдвиг в 100-балльном масштабе (отрицательный для скидок и потолков). */
+  delta: number;
+}
+
+/** Полный след расчёта: слагаемые формулы + применённые к ней шаги. */
+export interface ScoreTrace {
+  parts: Record<string, number>;
+  adjustments: ScoreAdjustment[];
+}
+
 export interface AlternativeBlueprint {
   title: string;
   why: string;
@@ -334,6 +361,8 @@ export type ClaimEvidenceIngredient = {
   position: number;
   /** «<1%», «2%», «3-10%» — как оценили дозу. */
   estimatedLabel: string;
+  /** Числовая оценка дозы (%) из сигнала — для позиционирования в рабочем диапазоне. */
+  estimatedPctValue?: number | null;
   /** Рабочий порог ингредиента из базы (минимум для эффекта). */
   minEffectivePct: number | null;
   /** Верхняя граница рабочего диапазона из базы. */
@@ -421,7 +450,6 @@ export type IngredientRoutineAnalysis = {
   summary: string;
 };
 
-
 export interface AnalysisResult {
   id: string;
   date: string;
@@ -446,6 +474,11 @@ export interface AnalysisResult {
   structuredReport?: StructuredReport; // Новый: структурированный микрорепорт
   isFromPhoto?: boolean;
   scoreBreakdown?: ScoreBreakdownItem[];
+  /**
+   * Разбор именно итогового балла: строки складываются в overallScore.
+   * Отсутствует у анализов, посчитанных до появления поля (история в IndexedDB).
+   */
+  scoreParts?: ScorePart[];
   nextSteps?: string[];
   alternativeBlueprints?: AlternativeBlueprint[];
   /** New v2 product overview from ProductProfiler. */
@@ -458,8 +491,8 @@ export interface AnalysisResult {
   endocrine?: EndocrineAnalysis;
   concentrationAnalysis?: ConcentrationAnalysis;
   analysisConfidence?: MetricConfidence;
-  phConflicts?: any[];
-  archetype?: any;
+  phConflicts?: ReturnType<typeof import('./services/phService').checkPHConflicts>;
+  archetype?: import('./services/productArchetypeService').ProductArchetype;
   productFit?: ProductTypeScore;
   routineAnalysis?: IngredientRoutineAnalysis;
   /** Phase 5: Dew point weather context for hair products */
@@ -505,6 +538,12 @@ export interface AnalysisResult {
   pregnancySafety?: 'safe' | 'unsafe' | 'unknown';
   pregnancyUnsafeIngredients?: string[];
   pregnancyUnknownIngredients?: string[];
+  /**
+   * Аромат-аллергены из обязательного к декларации в ЕС списка (COSING
+   * `allergenFlag`). Отдельное поле, а не строка в `warnings`: предупреждение
+   * должно доходить до экрана, а не оседать в нечитаемом массиве.
+   */
+  allergens?: string[];
 
   /**
    * Заявленное назначение средства («зачем я его купил»). Заполняется вручную
@@ -661,6 +700,15 @@ export interface CosmeticBagItem {
   rawComposition?: string;
   isFromCatalog?: boolean;
   catalogProductId?: string;
+  /** Immutable provenance of a source-checked catalog formula at the time of saving. */
+  catalogFormula?: { sourceUrl: string; checkedAt: string; version: string };
+  /**
+   * Является ли состав ПОЛНОЙ, сверенной с этикеткой формулой. `true` — ввёл/отсканировал
+   * сам пользователь; `false` — состав взят из каталога (только совпавшее подмножество
+   * INCI, может быть неполным, позиции не гарантируют полную формулу). Отсутствие —
+   * полнота неизвестна. Не даёт выдавать частичный каталожный состав за полную формулу.
+   */
+  compositionComplete?: boolean;
   addedAt: string;
   timeOfDay: 'am' | 'pm' | 'both' | 'shelf'; // когда использовать
   position?: number; // позиция в рутине для drag&drop

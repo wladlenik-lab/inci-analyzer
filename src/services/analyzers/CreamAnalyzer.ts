@@ -117,7 +117,7 @@ export interface CreamAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeCream(input: CreamAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. Анализ состава
   const composition = analyzeCreamComposition(ingredients, dbMap);

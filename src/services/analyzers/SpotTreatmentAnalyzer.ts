@@ -89,7 +89,7 @@ export interface SpotTreatmentAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeSpotTreatment(input: SpotTreatmentAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. Анализ активных компонентов
   const activeAnalysis = analyzeSpotActives(ingredients, dbMap);

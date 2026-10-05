@@ -96,14 +96,23 @@ export const resolveTranslationKey = (t: TranslateFn, key: string): string => {
   // Handle parameterized keys (e.g., "cosmeticBag.concernMissingTip:acne:salicylic")
   if (key.includes(':')) {
     const [baseKey, ...params] = key.split(':');
-    let translated = String(t(baseKey as any));
+    let translated = String(t(baseKey));
+    let resolved = translated !== baseKey;
 
-    // Try adding prefix if not found
-    if (translated === baseKey && !baseKey.startsWith('cosmeticBag.')) {
-      translated = String(t(`cosmeticBag.${baseKey}` as any));
+    // Try adding the cosmeticBag. prefix if the bare key missed
+    if (!resolved && !baseKey.startsWith('cosmeticBag.')) {
+      const prefixedKey = `cosmeticBag.${baseKey}`;
+      const prefixed = String(t(prefixedKey));
+      // Only count it as resolved when the prefixed lookup returned a real translation
+      // (not the prefixed key itself). Otherwise fall through and return the ORIGINAL key
+      // instead of leaking a fabricated `cosmeticBag.<base>` string into the UI.
+      if (prefixed !== prefixedKey) {
+        translated = prefixed;
+        resolved = true;
+      }
     }
 
-    if (translated !== baseKey) {
+    if (resolved) {
       if (baseKey.includes('concernMissingTip')) {
         return translated
           .replace('{{concern}}', params[0] ?? '')
@@ -112,15 +121,16 @@ export const resolveTranslationKey = (t: TranslateFn, key: string): string => {
       // Universal replacement for {{count}} or {{items}}
       return translated.replace('{{count}}', params[0] ?? '').replace('{{items}}', params[0] ?? '');
     }
+    // Not resolved → fall through to the standard lookup (returns the original key on a total miss).
   }
 
   // Standard key lookup
-  const translated = t(key as any);
+  const translated = t(key);
   if (translated !== key) return String(translated);
 
   // Try fallback with prefix
   if (!key.startsWith('cosmeticBag.')) {
-    const withPrefix = t(`cosmeticBag.${key}` as any);
+    const withPrefix = t(`cosmeticBag.${key}`);
     if (withPrefix !== `cosmeticBag.${key}`) return String(withPrefix);
   }
 

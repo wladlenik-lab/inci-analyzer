@@ -1,7 +1,46 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store';
 import type { NarrativeModel, NarrativeRationaleRow } from '../../services/narrative';
+import type { ScorePart } from '../../types';
+
+/**
+ * Разбор итогового числа: каждая строка — слагаемое из универсального скорера
+ * (плюс потолки и скидки), и строки складываются в тот балл, что в круге.
+ * Раньше вместо этого показывались измерения типоспецифичного анализатора,
+ * которые к числу отношения не имеют.
+ */
+function ScorePartRow({ part, maxAbs }: { part: ScorePart; maxAbs: number }) {
+  const { profile } = useAppStore();
+  const { t } = useTranslation(profile.language);
+  const positive = part.points >= 0;
+
+  return (
+    <div className="px-5 py-2" data-testid="narrative-score-part-row">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-text-secondary text-[12px]">{t(part.labelKey)}</span>
+        <span
+          className={clsx(
+            'text-[12px] font-semibold',
+            positive ? 'text-[#2E7D32] dark:text-[#A5D6A7]' : 'text-[#C62828] dark:text-[#EF9A9A]',
+          )}
+          data-testid="narrative-score-part-value"
+        >
+          {positive ? '+' : '−'}
+          {Math.abs(part.points).toFixed(1)}
+        </span>
+      </div>
+      <div className="bg-border-main/40 mt-1 h-1.5 w-full overflow-hidden rounded-full">
+        <div
+          className={clsx('h-full rounded-full', positive ? 'bg-[#66BB6A]' : 'bg-[#EF5350]')}
+          style={{ width: `${Math.max(3, (Math.abs(part.points) / maxAbs) * 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Секция 3: вещественная разбивка оценки. Каждая строка — бар 0–10,
@@ -60,11 +99,47 @@ function RationaleRowItem({ row }: { row: NarrativeRationaleRow }) {
 }
 
 export function ScoreRationaleSection({ narrative }: { narrative: NarrativeModel }) {
+  const { profile, currentAnalysis } = useAppStore();
+  const { t } = useTranslation(profile.language);
+  const parts = currentAnalysis?.scoreParts ?? [];
+  const maxAbs = Math.max(1, ...parts.map((p) => Math.abs(p.points)));
+
   return (
     <div
       className="bg-surface border-border-main divide-border-main/40 divide-y border-t"
       data-testid="narrative-rationale"
     >
+      {parts.length > 0 && (
+        <div className="border-border-main/40 border-b pb-1">
+          <p
+            className="text-text-tertiary px-5 pt-3 pb-1 text-[10px] font-semibold tracking-[1.2px] uppercase"
+            data-testid="narrative-score-math-title"
+          >
+            {t('narrative.scoreMathTitle')}
+          </p>
+          {parts.map((part) => (
+            <ScorePartRow key={part.id} part={part} maxAbs={maxAbs} />
+          ))}
+          <div className="flex items-center justify-between px-5 py-2">
+            <span className="text-text-secondary text-[12px] font-semibold">
+              {t('scorePart.total')}
+            </span>
+            <span
+              className="text-text-primary text-[12px] font-bold"
+              data-testid="narrative-score-parts-total"
+            >
+              {currentAnalysis?.overallScore}/10
+            </span>
+          </div>
+        </div>
+      )}
+      <p
+        className="text-text-tertiary px-5 pt-3 pb-1 text-[11px] leading-snug"
+        data-testid="narrative-rationale-weighted-note"
+      >
+        {t('narrative.rationaleWeightedNote')}
+        {parts.length > 0 ? ` ${t('narrative.rationaleSeeScoreMath')}` : ''}
+      </p>
       {narrative.rationale.map((row) => (
         <RationaleRowItem key={row.id} row={row} />
       ))}

@@ -10,7 +10,7 @@ export function MobileContainer({ children }: { children: React.ReactNode }) {
       return (
         window.matchMedia('(display-mode: standalone)').matches ||
         // iOS Safari specific detection
-        (window.navigator as any).standalone === true
+        (window.navigator as { standalone?: boolean }).standalone === true
       );
     };
 

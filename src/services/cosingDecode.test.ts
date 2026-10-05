@@ -139,9 +139,10 @@ describe('cosingDecode — частотно-курируемые safety-запи
   const compact = JSON.parse(
     readFileSync('src/data/cosing-compiled.json', 'utf8'),
   ) as CompactEntry[];
-  const overlay = JSON.parse(
-    readFileSync('src/data/ingredient-knowledge.json', 'utf8'),
-  ) as Record<string, KnowledgeOverlayEntry>;
+  const overlay = JSON.parse(readFileSync('src/data/ingredient-knowledge.json', 'utf8')) as Record<
+    string,
+    KnowledgeOverlayEntry
+  >;
   const entries = decodeAll(compact, overlay);
   const find = (n: string) => entries.find((e) => e.name.toLowerCase() === n);
 
@@ -176,9 +177,56 @@ describe('cosingDecode — частотно-курируемые safety-запи
   });
 
   it('частотная партия E: ключевые записи резолвятся как expert (spot-check)', () => {
-    for (const n of ['terpineol', 'chlorhexidine digluconate', 'ricinus communis seed oil', 'caprylic/capric glycerides']) {
+    for (const n of [
+      'terpineol',
+      'chlorhexidine digluconate',
+      'ricinus communis seed oil',
+      'caprylic/capric glycerides',
+    ]) {
       expect(find(n)?.evidenceTier, n).toBe('expert');
     }
     expect(find('tartaric acid')?.pregnancySafe).toBe(true);
+  });
+});
+
+describe('cosingDecode — F2: алиасы общих имён масел (common → INCI)', () => {
+  it('навешивает общее имя как алиас на каноническую INCI-запись', () => {
+    const entries = decodeAll([compactEntry('Cocos Nucifera Oil')], null);
+    const coconut = entries.find((e) => e.name === 'Cocos Nucifera Oil');
+    expect(coconut?.aliases).toContain('coconut oil');
+  });
+
+  it('покрывает все пять масел F2 (канон → общие алиасы)', () => {
+    const entries = decodeAll(
+      [
+        compactEntry('Cocos Nucifera Oil'),
+        compactEntry('Argania Spinosa Kernel Oil'),
+        compactEntry('Helianthus Annuus Seed Oil'),
+        compactEntry('Prunus Armeniaca Kernel Oil'),
+        compactEntry('Simmondsia Chinensis Seed Oil'),
+      ],
+      null,
+    );
+    const byName = new Map(entries.map((e) => [e.name.toLowerCase(), e]));
+    expect(byName.get('cocos nucifera oil')?.aliases).toContain('coconut oil');
+    expect(byName.get('argania spinosa kernel oil')?.aliases).toEqual(
+      expect.arrayContaining(['argan oil', 'moroccan argan oil']),
+    );
+    expect(byName.get('helianthus annuus seed oil')?.aliases).toContain('sunflower oil');
+    expect(byName.get('prunus armeniaca kernel oil')?.aliases).toContain('apricot kernel oil');
+    expect(byName.get('simmondsia chinensis seed oil')?.aliases).toContain('jojoba oil');
+  });
+
+  it('не трогает записи без курируемого общего имени', () => {
+    const entries = decodeAll([compactEntry('Niacinamide')], null);
+    expect(entries.find((e) => e.name === 'Niacinamide')?.aliases ?? []).not.toContain(
+      'coconut oil',
+    );
+  });
+
+  it('сохраняет существующие алиасы COSING (добавляет, не перезаписывает)', () => {
+    const entries = decodeAll([compactEntry('Cocos Nucifera Oil', { a: ['Coconut'] })], null);
+    const coconut = entries.find((e) => e.name === 'Cocos Nucifera Oil');
+    expect(coconut?.aliases).toEqual(expect.arrayContaining(['Coconut', 'coconut oil']));
   });
 });

@@ -79,6 +79,11 @@ function main(): void {
   lines.push('export interface HairEnrichmentEntry {');
   lines.push('  hairFunctions?: string[];');
   lines.push('  scalpIrritant?: boolean;');
+  lines.push('  // Провенанс: hairPorosityFit/hairTypeFit — КЛАССОВЫЕ эвристики (-1/0/1) на основе');
+  lines.push('  // косметической химии (окклюзивность/проникновение/плёнка), а не верифицированные');
+  lines.push('  // измерения по конкретному ингредиенту. UI/анализаторы должны подавать их как');
+  lines.push('  // «общую тенденцию», а не как точную рекомендацию. Источник: обзорные справки по');
+  lines.push('  // уходу за волосами; при курировании (Волна 1) уточнять по ингредиенту.');
   lines.push('  hairPorosityFit?: { low: number; medium: number; high: number };');
   lines.push('  hairTypeFit?: { straight: number; wavy: number; curly: number; coily: number };');
   lines.push('  sulfateFree?: boolean;');
@@ -137,27 +142,71 @@ function main(): void {
 
   lines.push('};');
   lines.push('');
-  lines.push('/**');
-  lines.push(' * Apply hair enrichment overlay to decoded IngredientDBEntry array.');
-  lines.push(' * Mutates entries in-place for performance (called once at load time).');
-  lines.push(' */');
-  lines.push('export function applyHairEnrichment(entries: IngredientDBEntry[]): void {');
-  lines.push('  for (const entry of entries) {');
-  lines.push('    const key = entry.name.toLowerCase();');
-  lines.push('    const enrichment = HAIR_ENRICHMENT_OVERLAY[key];');
-  lines.push('    if (!enrichment) continue;');
-  lines.push('    if (enrichment.hairFunctions) entry.hairFunctions = enrichment.hairFunctions;');
-  lines.push('    if (enrichment.scalpIrritant !== undefined) entry.scalpIrritant = enrichment.scalpIrritant;');
-  lines.push('    if (enrichment.hairPorosityFit) entry.hairPorosityFit = enrichment.hairPorosityFit;');
-  lines.push('    if (enrichment.hairTypeFit) entry.hairTypeFit = enrichment.hairTypeFit;');
-  lines.push('    if (enrichment.sulfateFree !== undefined) entry.sulfateFree = enrichment.sulfateFree;');
-  lines.push('    if (enrichment.waterSoluble !== undefined) entry.waterSoluble = enrichment.waterSoluble;');
-  lines.push('    if (enrichment.filmForming !== undefined) entry.filmForming = enrichment.filmForming;');
-  lines.push('    if (enrichment.dhtBlocker !== undefined) entry.dhtBlocker = enrichment.dhtBlocker;');
-  lines.push('    if (enrichment.proteinSensitive !== undefined) entry.proteinSensitive = enrichment.proteinSensitive;');
-  lines.push('    if (enrichment.fungalScalpSafe !== undefined) entry.fungalScalpSafe = enrichment.fungalScalpSafe;');
-  lines.push('  }');
-  lines.push('}');
+  // Wave-2 matching logic (канонические алиасы + нормализация пунктуации +
+  // матчинг по имени И алиасам). Эмитится дословно, чтобы повторный запуск
+  // генератора НЕ затирал ручную логику матчинга (иначе castor oil / alcohol
+  // denat. / saw palmetto и др. снова перестанут обогащаться).
+  lines.push(`/**
+ * COSING хранит канонические INCI-имена (часто в верхнем регистре, с дефисами и
+ * «seed oil»), которые не совпадают с обывательскими ключами выше. Без этого
+ * castor oil, sodium coco sulfate, saw palmetto и др. никогда не обогащались.
+ * Пробрасываем те же данные под канонические ключи (без дублирования объектов).
+ */
+const HAIR_CANONICAL_ALIASES: Record<string, string> = {
+  'ricinus communis seed oil': 'castor oil',
+  'sodium coco-sulfate': 'sodium coco sulfate',
+  'serenoa serrulata fruit extract': 'saw palmetto',
+  'serenoa serrulata fruit oil': 'saw palmetto',
+  'avena sativa kernel extract': 'avena sativa',
+  'avena sativa kernel oil': 'avena sativa',
+  'bacopa monnieri extract': 'bacopa monnieri',
+  'bacopa monnieri leaf extract': 'bacopa monnieri',
+};
+for (const [canonical, sourceKey] of Object.entries(HAIR_CANONICAL_ALIASES)) {
+  const data = HAIR_ENRICHMENT_OVERLAY[sourceKey];
+  if (data) HAIR_ENRICHMENT_OVERLAY[canonical] = data;
+}
+
+/** Нормализация ключа: lowercase + strip trailing period («Alcohol Denat.» → «alcohol denat»). */
+function hairKey(s: string): string {
+  return s.trim().toLowerCase().replace(/\\.+$/, '');
+}
+
+/**
+ * Индекс overlay по нормализованным ключам. Позволяет матчить независимо от
+ * пунктуации COSING («alcohol denat» ↔ «Alcohol Denat.»).
+ */
+const HAIR_LOOKUP: Record<string, HairEnrichmentEntry> = Object.fromEntries(
+  Object.entries(HAIR_ENRICHMENT_OVERLAY).map(([k, v]) => [hairKey(k), v]),
+);
+
+/**
+ * Apply hair enrichment overlay to decoded IngredientDBEntry array.
+ * Матчит по каноническому имени И алиасам (как резолвер) с нормализацией
+ * пунктуации — иначе ключи-обывательские названия и «alcohol denat» мертвы.
+ * Mutates entries in-place for performance (called once at load time).
+ */
+export function applyHairEnrichment(entries: IngredientDBEntry[]): void {
+  for (const entry of entries) {
+    const candidates = [entry.name, ...(entry.aliases || [])];
+    let enrichment: HairEnrichmentEntry | undefined;
+    for (const cand of candidates) {
+      enrichment = HAIR_LOOKUP[hairKey(cand)];
+      if (enrichment) break;
+    }
+    if (!enrichment) continue;
+    if (enrichment.hairFunctions) entry.hairFunctions = enrichment.hairFunctions;
+    if (enrichment.scalpIrritant !== undefined) entry.scalpIrritant = enrichment.scalpIrritant;
+    if (enrichment.hairPorosityFit) entry.hairPorosityFit = enrichment.hairPorosityFit;
+    if (enrichment.hairTypeFit) entry.hairTypeFit = enrichment.hairTypeFit;
+    if (enrichment.sulfateFree !== undefined) entry.sulfateFree = enrichment.sulfateFree;
+    if (enrichment.waterSoluble !== undefined) entry.waterSoluble = enrichment.waterSoluble;
+    if (enrichment.filmForming !== undefined) entry.filmForming = enrichment.filmForming;
+    if (enrichment.dhtBlocker !== undefined) entry.dhtBlocker = enrichment.dhtBlocker;
+    if (enrichment.proteinSensitive !== undefined) entry.proteinSensitive = enrichment.proteinSensitive;
+    if (enrichment.fungalScalpSafe !== undefined) entry.fungalScalpSafe = enrichment.fungalScalpSafe;
+  }
+}`);
   lines.push('');
 
   const output = lines.join('\n');

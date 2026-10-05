@@ -9,49 +9,56 @@ export interface CategoryCopyEn {
 
 export const CATEGORY_COPY_EN: Record<string, CategoryCopyEn> = {
   cleanser: {
-    nuance: 'This is rinse-off: actives work for 30–60 seconds, so what matters most is a mild base without overdrying.',
+    nuance:
+      'This is rinse-off: actives work for 30–60 seconds, so what matters most is a mild base without overdrying.',
     routineNotes: [
       'Work over damp skin and rinse within 30–60 seconds.',
       'Don’t hold the foam longer than a minute: cleansing should not “work” for hours.',
     ],
   },
   exfoliant: {
-    nuance: 'An acid step demands evening use and SPF the next day — even if your skin “tolerates it fine”.',
+    nuance:
+      'An acid step demands evening use and SPF the next day — even if your skin “tolerates it fine”.',
     routineNotes: [
       'Use in the evening 2–3 times a week; SPF is mandatory in the morning.',
       'Apply to dry skin, avoiding the eye area.',
     ],
   },
   scalp_scrub: {
-    nuance: 'This is a deep scalp cleanse: once a week is enough; more often risks overdrying the scalp.',
+    nuance:
+      'This is a deep scalp cleanse: once a week is enough; more often risks overdrying the scalp.',
     routineNotes: [
       'Once a week is enough: apply to the damp scalp before washing.',
       'Massage delicately, without pressure — the scrub works by chemistry and a mild abrasive.',
     ],
   },
   toner: {
-    nuance: 'A toner stays on the skin — anything irritating in it will contact your skin for hours.',
+    nuance:
+      'A toner stays on the skin — anything irritating in it will contact your skin for hours.',
     routineNotes: [
       'Apply with hands or a pad right after washing.',
       'Don’t wait for it to dry: the next step goes on slightly damp skin.',
     ],
   },
   pads: {
-    nuance: 'Pads stay on the skin longer than a regular toner, so concentration and mildness matter twice as much.',
+    nuance:
+      'Pads stay on the skin longer than a regular toner, so concentration and mildness matter twice as much.',
     routineNotes: [
       'Wipe the face along massage lines, avoiding the eye area.',
       'One pad — one use; keep the opened jar closed and away from sun.',
     ],
   },
   essence: {
-    nuance: 'An essence is a light leave-on layer: its job is to prep the skin and add background support.',
+    nuance:
+      'An essence is a light leave-on layer: its job is to prep the skin and add background support.',
     routineNotes: [
       'Pat it in with your palms, don’t rub — the essence works better this way.',
       'A thinner layer than a serum: this is preparation, not treatment.',
     ],
   },
   mask: {
-    nuance: 'A mask is intensive contact for 10–20 minutes: working doses matter more than in a toner, but so do irritants.',
+    nuance:
+      'A mask is intensive contact for 10–20 minutes: working doses matter more than in a toner, but so do irritants.',
     routineNotes: [
       'Hold for 10–20 minutes per the instructions and don’t let the sheet dry on the face.',
       'Don’t rinse the residue — pat it into the skin and seal with a cream.',
@@ -65,7 +72,8 @@ export const CATEGORY_COPY_EN: Record<string, CategoryCopyEn> = {
     ],
   },
   retinol: {
-    nuance: 'Retinoids work only in the evening and require a ladder introduction plus mandatory morning SPF.',
+    nuance:
+      'Retinoids work only in the evening and require a ladder introduction plus mandatory morning SPF.',
     routineNotes: [
       'Introduce with a ladder: 2 evenings a week, then gradually more.',
       'A pea for the whole face, on dry skin; SPF in the morning is mandatory.',
@@ -79,14 +87,16 @@ export const CATEGORY_COPY_EN: Record<string, CategoryCopyEn> = {
     ],
   },
   eye_cream: {
-    nuance: 'The eye area is thinner and more reactive: fragrance and strong actives risk more here.',
+    nuance:
+      'The eye area is thinner and more reactive: fragrance and strong actives risk more here.',
     routineNotes: [
       'Apply along the orbital bone with the ring finger, not under the lashes.',
       'A rice-grain drop for both eyes is enough.',
     ],
   },
   cream: {
-    nuance: 'A cream seals the routine with occlusion: its base and lipids matter more than rare actives.',
+    nuance:
+      'A cream seals the routine with occlusion: its base and lipids matter more than rare actives.',
     routineNotes: [
       'Seal your serum with it: the cream is the last leave-on layer before SPF.',
       'Apply to slightly damp skin — the lipids will lay more evenly.',
@@ -100,42 +110,48 @@ export const CATEGORY_COPY_EN: Record<string, CategoryCopyEn> = {
     ],
   },
   spf: {
-    nuance: 'In SPF what matters is the filters and their stability: care actives are secondary here.',
+    nuance:
+      'In SPF what matters is the filters and their stability: care actives are secondary here.',
     routineNotes: [
       'Apply 10–15 minutes before going out: two finger-lengths for face and neck.',
       'Reapply every 2 hours under active sun.',
     ],
   },
   hair_spf: {
-    nuance: 'UV protection of hair matters for colored and light hair: filters prevent fading and dryness.',
+    nuance:
+      'UV protection of hair matters for colored and light hair: filters prevent fading and dryness.',
     routineNotes: [
       'Spray on dry hair before sun, reapply after swimming.',
       'Especially important for colored and light hair.',
     ],
   },
   shampoo: {
-    nuance: 'A shampoo is first of all a surfactant base that you rinse off: care actives in it barely have time to work.',
+    nuance:
+      'A shampoo is first of all a surfactant base that you rinse off: care actives in it barely have time to work.',
     routineNotes: [
       'Work it over the scalp, not the length: the length cleanses with the foam on rinse.',
       'Rinse thoroughly: surfactant residue is a frequent cause of itch.',
     ],
   },
   conditioner: {
-    nuance: 'A conditioner works in 1–2 minutes: cationic agents and silicones/oils matter more than “extracts”.',
+    nuance:
+      'A conditioner works in 1–2 minutes: cationic agents and silicones/oils matter more than “extracts”.',
     routineNotes: [
       'Apply to the length and ends, 3–5 cm away from the roots.',
       'Hold for 1–2 minutes and rinse with cool water.',
     ],
   },
   hair_mask: {
-    nuance: 'A mask holds for 5–10 minutes — the maximum contact for rinse-off: here the INCI unfolds more fully.',
+    nuance:
+      'A mask holds for 5–10 minutes — the maximum contact for rinse-off: here the INCI unfolds more fully.',
     routineNotes: [
       'Hold for 5–10 minutes; don’t apply to the roots unless the mask is for the scalp.',
       'Under a warm towel the mask works better.',
     ],
   },
   hair_serum: {
-    nuance: 'A leave-in serum stays on the hair until the next wash — the INCI works for a long time.',
+    nuance:
+      'A leave-in serum stays on the hair until the next wash — the INCI works for a long time.',
     routineNotes: [
       'Apply to towel-dried hair, from mid-length.',
       '1–2 drops are enough: more gives a greasy-hair effect.',
@@ -149,7 +165,8 @@ export const CATEGORY_COPY_EN: Record<string, CategoryCopyEn> = {
     ],
   },
   leave_in: {
-    nuance: 'A leave-in works all day: lightness of texture and heat protection matter more than marketing extracts.',
+    nuance:
+      'A leave-in works all day: lightness of texture and heat protection matter more than marketing extracts.',
     routineNotes: [
       'Distribute over damp hair before drying.',
       'For heat protection apply before the dryer, not after.',
@@ -163,7 +180,8 @@ export const CATEGORY_COPY_EN: Record<string, CategoryCopyEn> = {
     ],
   },
   scalp_care: {
-    nuance: 'The product stays on the scalp for hours: soothing and antimicrobial components decide.',
+    nuance:
+      'The product stays on the scalp for hours: soothing and antimicrobial components decide.',
     routineNotes: [
       'Apply along the partings on a clean scalp, do not rinse.',
       'Works as a 4–6 week course: single applications give little.',
@@ -209,7 +227,6 @@ export const CONCERN_GOAL_EN: Record<string, string> = {
   pore_minimizing: 'clear pores',
 };
 
-export const BASIC_CARE_EN = 'basic care';
 export const BASIC_CARE_CAP_EN = 'Basic care';
 
 /** EN category nouns for the serif title (mirror of i18n categories.*.title). */

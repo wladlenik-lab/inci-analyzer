@@ -31,13 +31,7 @@ import { normalizeIngredientName } from '../data/ingestRegistry';
 import { isHairProductType } from './hair/curlAnalysisService';
 
 /** Категории, которые смываются (короткое время контакта с кожей/кожей головы). */
-const RINSE_OFF_TYPES = new Set([
-  'cleanser',
-  'shampoo',
-  'scalp_scrub',
-  'conditioner',
-  'hair_mask',
-]);
+const RINSE_OFF_TYPES = new Set(['cleanser', 'shampoo', 'scalp_scrub', 'conditioner', 'hair_mask']);
 
 /**
  * Позиционная оценка должна превысить порог с этим запасом, чтобы мы рискнули

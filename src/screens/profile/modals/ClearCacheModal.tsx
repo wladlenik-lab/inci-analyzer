@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import type { UserProfile } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   open: boolean;
@@ -18,7 +18,7 @@ interface Props {
  * update the displayed cache size.  This component just renders the
  * confirm/cancel chrome.
  */
-export function ClearCacheModal({ open, onClose, onConfirm, profile, t }: Props) {
+export function ClearCacheModal({ open, onClose, onConfirm, t }: Props) {
   return (
     <AnimatePresence>
       {open && (

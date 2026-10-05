@@ -114,9 +114,7 @@ describe('SubscriptionPlans', () => {
     mockIsTelegramMiniApp.mockReturnValue(false);
     render(<SubscriptionPlans onClose={mockOnClose} />);
     fireEvent.click(screen.getByText('Оплатить 99 ★'));
-    await waitFor(() =>
-      expect(mockAddToast).toHaveBeenCalledWith('Откройте в Telegram', 'info'),
-    );
+    await waitFor(() => expect(mockAddToast).toHaveBeenCalledWith('Откройте в Telegram', 'info'));
     expect(mockOpenLink).toHaveBeenCalledWith('https://t.me/test_bot?start=premium');
     expect(mockSetSubscriptionTier).not.toHaveBeenCalled();
   });

@@ -23,25 +23,10 @@ import { detectUvFilterProfile } from '../uvAnalysis';
 import { findUvFilter } from '../../data/uvRegistry';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
-import { normalizeIngredientName } from '../../data/ingestRegistry';
 
 // ═══════════════════════════════════════════════════════════════
 //  UV ФИЛЬТРЫ (Fallback)
 // ═══════════════════════════════════════════════════════════════
-
-/** @deprecated Используйте dbEntry.category === 'antioxidant' */
-// Антиоксиданты для усиления защиты
-const UV_BOOSTING_ANTIOXIDANTS = [
-  'vitamin c',
-  'l-ascorbic acid',
-  'tocopherol',
-  'vitamin e',
-  'green tea extract',
-  'camellia sinensis',
-  'resveratrol',
-  'ferulic acid',
-  'niacinamide',
-];
 
 // ═══════════════════════════════════════════════════════════════
 //  ИНТЕРФЕЙС ВХОДНЫХ ДАННЫХ
@@ -62,8 +47,7 @@ export interface SPFAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName, claimedSpf, claimedUva, isWaterResistant } =
-    input;
+  const { ingredients, dbMap, profile, isWaterResistant } = input;
 
   // 1. Находим UV фильтры
   const uvbFilters = findUVBFilters(ingredients, dbMap);
@@ -83,9 +67,6 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
 
   // 4. Безопасность
   const safety = analyzeSafety(ingredients, allUvaFilters, dbMap);
-
-  // 5. Антиоксиданты (v2: DB-категория antioxidant приоритетна, лист — fallback)
-  const antioxidants = findUVBoostingAntioxidants(ingredients, dbMap);
 
   // 6. Red flags
   const redFlags = collectSPFRedFlags(uvbFilters, uva1Filters, stability, safety, ingredients);
@@ -229,11 +210,18 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
 //  ПОИСК ФИЛЬТРОВ
 // ═══════════════════════════════════════════════════════════════
 
+type UvFilterDetection = NonNullable<ReturnType<typeof detectUvFilterProfile>>;
+interface FoundFilter {
+  name: string;
+  type: string;
+  details: UvFilterDetection;
+}
+
 function findUVBFilters(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
-): { name: string; type: string; details: any }[] {
-  const found: { name: string; type: string; details: any }[] = [];
+): FoundFilter[] {
+  const found: FoundFilter[] = [];
 
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
@@ -255,8 +243,8 @@ function findUVBFilters(
 function findUVA1Filters(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
-): { name: string; type: string; details: any }[] {
-  const found: { name: string; type: string; details: any }[] = [];
+): FoundFilter[] {
+  const found: FoundFilter[] = [];
 
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
@@ -278,8 +266,8 @@ function findUVA1Filters(
 function findUVA2Filters(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
-): { name: string; type: string; details: any }[] {
-  const found: { name: string; type: string; details: any }[] = [];
+): FoundFilter[] {
+  const found: FoundFilter[] = [];
 
   for (const ing of ingredients) {
     const name = ing.name.toLowerCase();
@@ -352,7 +340,7 @@ function analyzeStability(
 
 function analyzeSafety(
   ingredients: Ingredient[],
-  allFilters: { name: string; type: string; details: any }[],
+  allFilters: FoundFilter[],
   dbMap: Map<string, IngredientDBEntry>,
 ): {
   score: number;
@@ -417,28 +405,6 @@ function analyzeSafety(
     hasIrritatingFilters,
     summary: summaryParts.join(' | ') || 'Стандартная безопасность',
   };
-}
-
-function findUVBoostingAntioxidants(
-  ingredients: Ingredient[],
-  dbMap?: Map<string, IngredientDBEntry>,
-): string[] {
-  const found: string[] = [];
-
-  for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
-    for (const ant of UV_BOOSTING_ANTIOXIDANTS) {
-      if (name.includes(ant) && !found.includes(ant)) {
-        found.push(ant);
-      }
-    }
-    if (dbMap?.get(normalizeIngredientName(ing.name))?.category === 'antioxidant') {
-      const label = ing.name.toLowerCase();
-      if (!found.includes(label)) found.push(label);
-    }
-  }
-
-  return found;
 }
 
 // ═══════════════════════════════════════════════════════════════

@@ -8,7 +8,7 @@ const TIER_COLORS: Record<SubscriptionTier, string> = {
   premium: 'bg-primary-light text-primary',
 };
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   profile: UserProfile;

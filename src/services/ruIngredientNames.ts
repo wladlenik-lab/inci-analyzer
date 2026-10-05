@@ -338,7 +338,7 @@ export const RU_TO_EN_INGREDIENT: Record<string, string> = {
   ароматизатор: 'fragrance',
   'эфирное масло': 'fragrance',
   кетоконазол: 'ketoconazole',
-  'гидроксиэтилцеллюлоза': 'hydroxyethylcellulose',
+  гидроксиэтилцеллюлоза: 'hydroxyethylcellulose',
   'гуаровая камедь': 'cyamopsis tetragonoloba gum',
   альгин: 'algin',
   каррагинан: 'carrageenan',

@@ -503,13 +503,13 @@ function getActiveSignals(
   analysis: AnalysisResult | Partial<AnalysisResult>,
 ): ActiveEvidenceSignal[] {
   const structuredSignals = analysis?.concentrationAnalysis?.activeSignals;
-  if (structuredSignals && (structuredSignals as any).length > 0) {
+  if (structuredSignals && structuredSignals.length > 0) {
     return structuredSignals;
   }
 
   const legacySignals = analysis?.concentrationAnalysis?.keyActives || [];
   const cache = getIngredientsCache();
-  return (legacySignals as any[])
+  return legacySignals
     .filter((item) => {
       const dbEntry = cache.get(cleanName(item.name));
       return (

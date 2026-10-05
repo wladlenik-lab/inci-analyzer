@@ -1,4 +1,4 @@
-export { RoutineBoard, PlanSlotList, PlanMessages, PRODUCT_TYPE_META } from './RoutineBoard';
+export { RoutineBoard, PlanSlotList, PlanMessages } from './RoutineBoard';
 export type { SlotActions, MissingSlotActions } from './RoutineBoard';
 export { AddProductModal } from './AddProductModal';
 export { EditProductModal } from './EditProductModal';

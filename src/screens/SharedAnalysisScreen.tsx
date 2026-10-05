@@ -135,7 +135,7 @@ export function SharedAnalysisScreen() {
           </div>
           <div
             className={clsx(
-              'mt-3 mb-6 w-full max-w-65 rounded-3xl border border-black/5 p-5 shadow-sm bg-linear-to-b',
+              'mt-3 mb-6 w-full max-w-65 rounded-3xl border border-black/5 bg-linear-to-b p-5 shadow-sm',
               BAND_STYLE[getNarrativeBand(displayPayload.score)].heroBg,
             )}
           >

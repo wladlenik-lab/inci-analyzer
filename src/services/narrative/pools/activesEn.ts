@@ -8,12 +8,10 @@ export const BADGE_LABELS_EN: Record<ActiveBadge, string> = {
   likely: 'Likely working',
   trace: 'Trace dose',
   marketing: 'Marketing',
+  uv_filter: 'UV filter',
 };
 
-export const ACTIVE_COMMENTS_EN: Record<
-  ActiveBadge,
-  { leaveOn: string[]; rinseOff: string[] }
-> = {
+export const ACTIVE_COMMENTS_EN: Record<ActiveBadge, { leaveOn: string[]; rinseOff: string[] }> = {
   working: {
     leaveOn: [
       'The dose is working: the effect should be noticeable.',
@@ -21,7 +19,7 @@ export const ACTIVE_COMMENTS_EN: Record<
     ],
     rinseOff: [
       'For a rinse-off step the dose is convincing — it has time to work during contact.',
-      'A working share even after adjusting for the short contact with skin.',
+      'A working share even after adjusting for the short contact.',
     ],
   },
   likely: {
@@ -37,7 +35,7 @@ export const ACTIVE_COMMENTS_EN: Record<
   trace: {
     leaveOn: [
       'A marketing share: there is some contribution, but it does not define the result.',
-      'A trace dose — the active works for the label, not for the skin.',
+      'A trace dose — the active works for the label, not for the result.',
     ],
     rinseOff: [
       'A trace share in a rinse-off product is a purely decorative role.',
@@ -52,6 +50,16 @@ export const ACTIVE_COMMENTS_EN: Record<
     rinseOff: [
       'In a rinse-off product this component is a label decoration.',
       'The concentration is below working, and the contact is short on top of that.',
+    ],
+  },
+  uv_filter: {
+    leaveOn: [
+      'A recognized UV filter — the functional basis of sun protection. Its exact share and the product’s actual SPF/UVA rating are not determined from the INCI list; protection is confirmed by testing the finished product.',
+      'This is a sunscreen filter, not a label filler. The specific concentration and the final protection level are not disclosed by the composition — they are established by product testing.',
+    ],
+    rinseOff: [
+      'A UV filter in a rinse-off format: it may contribute to protection, but the short contact time and lack of dose data mean the actual protection cannot be estimated from the composition.',
+      'A recognized filter, but for a rinse-off product the actual protection is determined by testing, not by the ingredient list.',
     ],
   },
 };

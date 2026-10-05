@@ -17,16 +17,15 @@ import {
 } from 'lucide-react';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
 import { useAppStore } from '../store';
-import {
-  getEnrichedIngredient,
-  type EnrichedIngredient,
-} from '../services/knowledgeOverlay';
+import { getEnrichedIngredient, type EnrichedIngredient } from '../services/knowledgeOverlay';
+import { concernOrFunctionLabel, functionLabel } from '../services/ingredientLabels';
 import {
   EvidenceTierBadge,
   IngredientInteractions,
 } from '../components/analysis/ingredientCardParts';
 import { ensureCosingLoaded } from '../services/cosingLoader';
 import { resolvePregnancyUiState, type PregnancyUiState } from '../services/pregnancySafety';
+import { resolveSafetyTier } from '../services/safetyTier';
 import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
 import { EmptyState } from '../components/common';
 
@@ -35,13 +34,7 @@ export function IngredientDetailScreen() {
   const navigate = useNavigate();
   const { profile } = useAppStore();
   const lang = profile.language === 'en' ? 'en' : 'ru';
-  const { t } = useTranslation(profile.language);
-  // t() возвращает сам ключ, если перевода нет, поэтому `t(k) || fallback` ломается.
-  // tt() использует реальный перевод, когда ключ существует, иначе ru/en-фолбэк.
-  const tt = (key: string, ru: string, en: string): string => {
-    const v = t(key);
-    return v && v !== key ? v : lang === 'en' ? en : ru;
-  };
+  const { tt } = useTranslation(profile.language);
 
   const [enriched, setEnriched] = useState<EnrichedIngredient | null>(null);
   const [loading, setLoading] = useState(true);
@@ -145,15 +138,23 @@ export function IngredientDetailScreen() {
     icon: <Info size={18} />,
     label: tt('ingredient.noExpertRating', 'Нет экспертной оценки', 'No expert rating'),
   };
-  // Рейтинг-бейдж: курируемые safety-флаги важнее реестрового rating (иначе
+  // Рейтинг-бейдж: единый резолвер честной безопасности (safetyTier). Курируемые
+  // safety-флаги и уровень достоверности важнее реестрового rating COSING (иначе
   // oxybenzone с endocrineDisruptor показал бы зелёный «Безопасен»).
-  const rc = !isExpert
-    ? neutralRating
-    : cosing?.carcinogenFlag
-      ? ratingConfig.bad
-      : cosing?.endocrineDisruptor
+  const safetyTier = resolveSafetyTier({
+    rating: enriched.rating,
+    evidenceTier: cosing?.evidenceTier,
+    carcinogenFlag: cosing?.carcinogenFlag,
+    endocrineDisruptor: cosing?.endocrineDisruptor,
+  });
+  const rc =
+    safetyTier === 'safe'
+      ? ratingConfig.good
+      : safetyTier === 'caution'
         ? ratingConfig.warning
-        : (ratingConfig[enriched.rating] ?? neutralRating);
+        : safetyTier === 'danger'
+          ? ratingConfig.bad
+          : neutralRating;
 
   // ── Беременность: единый 4-состоянийный резолвер (общий с попапом анализа) ──
   const rawName = decodeURIComponent(name ?? enriched.name);
@@ -283,7 +284,7 @@ export function IngredientDetailScreen() {
   if (cosing?.hairFunctions && cosing.hairFunctions.length > 0) {
     hairItems.push({
       label: tt('ingredient.hairFunctions', 'Функции для волос', 'Hair functions'),
-      value: cosing.hairFunctions.join(', '),
+      value: cosing.hairFunctions.map((h) => functionLabel(lang, h)).join(', '),
     });
   }
   if (cosing?.scalpIrritant) {
@@ -400,6 +401,19 @@ export function IngredientDetailScreen() {
                       'Data from the COSING registry without expert safety review',
                     )}
               </p>
+              {/* Утверждение «проверено экспертами» обязано быть проверяемым: в
+                  оверлее знаний у всех 685 записей заполнено поле source (CIR,
+                  PMC-идентификаторы), но до этой правки оно нигде не
+                  показывалось — пользователь видел голословный бейдж. */}
+              {overlay?.source && (
+                <p
+                  className="text-text-tertiary mt-1.5 font-sans text-[11px] leading-snug"
+                  data-testid="ingredient-source"
+                >
+                  {tt('ingredient.sourceLabel', 'Источник', 'Source')}
+                  {overlay.evidenceGrade ? ` (${overlay.evidenceGrade})` : ''}: {overlay.source}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -455,9 +469,9 @@ export function IngredientDetailScreen() {
                   {bestFor.map((b) => (
                     <span
                       key={b}
-                      className="bg-emerald-50 text-emerald-700 rounded-lg px-2.5 py-1 font-sans text-[12px]"
+                      className="rounded-lg bg-emerald-50 px-2.5 py-1 font-sans text-[12px] text-emerald-700"
                     >
-                      {b}
+                      {concernOrFunctionLabel(lang, b)}
                     </span>
                   ))}
                 </div>
@@ -473,9 +487,9 @@ export function IngredientDetailScreen() {
                   {avoidIf.map((a) => (
                     <span
                       key={a}
-                      className="bg-amber-50 text-amber-700 rounded-lg px-2.5 py-1 font-sans text-[12px]"
+                      className="rounded-lg bg-amber-50 px-2.5 py-1 font-sans text-[12px] text-amber-700"
                     >
-                      {a}
+                      {concernOrFunctionLabel(lang, a)}
                     </span>
                   ))}
                 </div>

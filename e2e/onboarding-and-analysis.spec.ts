@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { seedAppState, baseSeedState, waitForAppBoot } from './helpers';
+import { seedAppState, baseSeedState, waitForAppBoot, blockThirdPartyHosts } from './helpers';
 
 /**
  * E2E Test Suite: Critical User Journeys for INCI Analyzer
@@ -54,6 +54,10 @@ async function clickCategoryCard(page: Page, name: string): Promise<void> {
 
 test.describe('Onboarding & First Analysis', () => {
   test.beforeEach(async ({ page }) => {
+    // До первой же навигации: этот beforeEach делает goto + reload ещё до сида,
+    // а обе навигации ждут `load`. С живым telegram.org это стоило ~21 c на
+    // каждую, и тесты «Face → Serum → результат» не доезжали до проверки.
+    await blockThirdPartyHosts(page);
     // Clear localStorage so onboarding starts fresh
     await page.goto('/');
     await page.evaluate(() => localStorage.clear());
@@ -115,7 +119,10 @@ test.describe('Onboarding & First Analysis', () => {
     // in Playwright: WebKit AND Firefox reject context.grantPermissions with
     // "Unknown permission: clipboard-read/write", so the clipboard fallback
     // cannot be exercised there.
-    test.skip(browserName !== 'chromium', `${browserName} has no clipboard permissions in Playwright`);
+    test.skip(
+      browserName !== 'chromium',
+      `${browserName} has no clipboard permissions in Playwright`,
+    );
 
     // Grant clipboard permissions
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -216,7 +223,10 @@ test.describe('InputScreen edge cases', () => {
     // Same limitation as the share test: Playwright's WebKit AND Firefox
     // reject grantPermissions for clipboard-read/clipboard-write with
     // "Unknown permission".
-    test.skip(browserName !== 'chromium', `${browserName} has no clipboard permissions in Playwright`);
+    test.skip(
+      browserName !== 'chromium',
+      `${browserName} has no clipboard permissions in Playwright`,
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.evaluate(async () => {
       await navigator.clipboard.writeText('Water, Glycerin');

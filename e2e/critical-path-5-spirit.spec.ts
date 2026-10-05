@@ -10,6 +10,7 @@ test.describe('Critical Path 5: «Мэтч» replaces Spirit', () => {
     // Disable motion animations (validates the reduced-motion MotionConfig) so
     // stage transitions are instant and clicks are stable across browsers.
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date('2026-09-21T12:00:00Z'));
     // Seed onboarding-completed state (versioned envelope, race-proof).
     await seedAppState(page, baseSeedState({ profile: { language: 'ru', skinType: 'normal' } }));
   });
@@ -24,63 +25,81 @@ test.describe('Critical Path 5: «Мэтч» replaces Spirit', () => {
     await expect(page).toHaveURL(/\/match$/, { timeout: 10000 });
   });
 
-  test('match picker renders categories with launch gate', async ({ page }) => {
+  test('match picker renders launchable categories', async ({ page }) => {
     await page.goto('/match');
+    await page.getByTestId('match-mode-discovery').click();
     await expect(page.getByTestId('match-cat-serum')).toBeVisible({ timeout: 15000 });
-    // Toner is below the 80-product launch gate → disabled with «Скоро»
-    await expect(page.getByTestId('match-cat-toner')).toBeDisabled();
-    await expect(page.getByText('Скоро')).toBeVisible();
+    // Каталог вырос: все категории выше своих порогов запуска (порог тонера
+    // снижен до 40, в каталоге 48; см. productDb LAUNCH_GATES) → все активны.
+    await expect(page.getByTestId('match-cat-serum')).toBeEnabled();
+    await expect(page.getByTestId('match-cat-toner')).toBeEnabled();
+    await expect(page.getByTestId('match-cat-cream')).toBeEnabled();
   });
 
-  test('full goal session reaches results', async ({ page }) => {
+  test('one click produces sourced recommendations without a quiz', async ({ page }) => {
     await page.goto('/match');
-    await page.getByTestId('match-cat-serum').click();
-    await page.getByTestId('match-start').click();
-    // goal stage
-    await page.getByTestId('match-goal-blackheads').waitFor({ timeout: 10000 });
-    await page.getByTestId('match-goal-blackheads').click();
-    // wait for the first question to enter before answering
-    await page.getByTestId('match-answer-yes').waitFor({ timeout: 5000 });
-    // answer yes/no questions until the adaptive selector stops
-    for (let i = 0; i < 16; i++) {
-      const yes = page.getByTestId('match-answer-yes');
-      if (!(await yes.count())) break;
-      await yes.click();
-      await page.waitForTimeout(450);
-    }
-    await expect(page.getByTestId('match-open-wishlist')).toBeVisible({ timeout: 10000 });
-    // retail availability chip is shown for buyable products
-    await expect(page.getByText(/Можно купить|Available at/).first()).toBeVisible();
+    await page.getByTestId('match-quick-start').click();
+    await expect(page.getByTestId('match-quick-results')).toBeVisible();
+    await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible();
+    await expect(page.getByTestId('match-answer-yes')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="match-metric-"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid^="match-retailer-"]').first()).toHaveAttribute(
+      'href',
+      /^https:\/\/(hollyshop\.ru|cream\.shop|goldapple\.ru)\//,
+    );
   });
 
-  test('happy path: goal → questions → results → wishlist', async ({ page }) => {
+  test('quick results support comparison, product details, bag and wishlist', async ({ page }) => {
     await page.goto('/match');
-    await page.getByTestId('match-cat-cream').click();
-    await page.getByTestId('match-start').click();
-    await page.getByTestId('match-goal-dryness').waitFor({ timeout: 10000 });
-    await page.getByTestId('match-goal-dryness').click();
-
-    // yes, no, then finish remaining questions
-    await page.getByTestId('match-answer-yes').click();
-    await page.waitForTimeout(450);
-    const no = page.getByTestId('match-answer-no');
-    if (await no.count()) await no.click();
-    await page.waitForTimeout(450);
-    for (let i = 0; i < 16; i++) {
-      const yes = page.getByTestId('match-answer-yes');
-      if (!(await yes.count())) break;
-      await yes.click();
-      await page.waitForTimeout(450);
-    }
-    await expect(page.getByTestId('match-open-wishlist')).toBeVisible({ timeout: 10000 });
-
-    // save the first result to the wishlist
-    await page.locator('[data-testid^="match-wishlist-obf:"], [data-testid^="match-wishlist-seed:"]').first().click();
-    await page.waitForTimeout(300);
-
-    // open the wishlist sheet and see the saved item
-    await page.getByTestId('match-open-wishlist').click();
-    await expect(page.getByTestId('match-wishlist-sheet')).toBeVisible({ timeout: 5000 });
+    await page.getByTestId('match-quick-goal-dryness').click();
+    const cards = page.locator('[data-testid^="match-result-"]');
+    await expect(cards.first()).toBeVisible();
+    await cards.first().locator('button[data-testid^="match-wishlist-"]').click();
+    await cards.nth(0).locator('button[data-testid^="match-compare-"]').click();
+    await cards.nth(1).locator('button[data-testid^="match-compare-"]').click();
+    await page.getByTestId('match-open-compare').click();
+    await expect(page.getByTestId('match-compare-tray')).toBeVisible();
+    await page.getByTestId('match-compare-tray').locator('button').first().click();
+    await cards.first().click();
+    await expect(page.getByTestId('match-product-sheet')).toBeVisible();
+    await page.getByTestId('match-sheet-addbag').click();
+    await expect(page.getByTestId('match-sheet-addbag')).toBeDisabled();
+    await page.getByTestId('match-product-sheet').locator('button').first().click();
+    await page.getByTestId('match-wishlist-entry').click();
+    await expect(page.getByTestId('match-wishlist-sheet')).toBeVisible();
     await expect(page.getByText(/Убрать|Remove/).first()).toBeVisible();
+  });
+
+  test('unknown refinement, strict budget and unavailable retailer remain honest', async ({
+    page,
+  }) => {
+    await page.goto('/match');
+    await page.getByTestId('match-quick-refine').locator('summary').click();
+    await page.getByTestId('match-comfort-unknown').click();
+    await page.getByTestId('match-reactive-unknown').click();
+    await page.getByTestId('match-budget-1500').click();
+    await page.getByTestId('match-quick-start').click();
+    await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible();
+    await page.getByLabel('Предпочитаемые магазины').selectOption('goldapple');
+    await expect(
+      page.getByText('Для этих условий пока нет проверенного направленного варианта.'),
+    ).toBeVisible();
+    await expect(page.locator('[data-testid^="match-result-"]')).toHaveCount(0);
+  });
+
+  test('cached catalog works offline and expired offers are separated', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/match');
+    await page.getByTestId('match-quick-start').click();
+    await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible();
+    await context.setOffline(true);
+    await page.getByTestId('match-quick-goal-sun').click();
+    await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible();
+    await page.clock.setFixedTime(new Date('2026-10-01T12:00:00Z'));
+    await page.getByTestId('match-quick-start').click();
+    await expect(page.getByTestId('match-check-offers')).toBeVisible();
+    await context.setOffline(false);
   });
 });

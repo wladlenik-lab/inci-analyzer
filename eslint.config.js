@@ -17,6 +17,25 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // t()/tt() из useTranslation возвращают сам ключ / фолбэк (truthy), поэтому
+      // идиома `t(k) || fallback` — мёртвая: пропущенный ключ рендерится как «a.b.c».
+      // Используйте tt(key, fallback) из useTranslation (страховка поверх i18n-key-coverage.test.ts).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "LogicalExpression[operator='||'][left.callee.name='t']",
+          message:
+            't() возвращает сам ключ при промахе, поэтому `t(k) || fallback` никогда не срабатывает. Используйте tt(k, fallback) из useTranslation.',
+        },
+      ],
+    },
+  },
+  {
+    // Тесты/моки легитимно используют `any` для заглушек типов и фиксаций —
+    // ослабляем правило только там; продакшн-код по-прежнему получает warning на `any`.
+    files: ['**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
     },
   },
 );

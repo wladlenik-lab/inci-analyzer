@@ -7,7 +7,7 @@
  * 3. Придают блеск, снижают пушистость и защищают от повреждений
  */
 
-import { Ingredient, UserProfile, AnalysisResult, Subcategory } from '../../types';
+import { Ingredient, UserProfile } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
 import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
@@ -136,7 +136,7 @@ function analyzePenetration(ingredients: Ingredient[], dbMap: Map<string, Ingred
   return { penetrating, sealing, score };
 }
 
-function analyzeOilWeight(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
+export function analyzeOilWeight(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {
   const heavy = findByCategory(ingredients, dbMap, HEAVY_OILS);
   const medium = findByCategory(ingredients, dbMap, MEDIUM_OILS);
   const all = [
@@ -214,17 +214,6 @@ function analyzePorosityFit(
 
   const bestFor = high > low ? 'high' : low > high ? 'low' : 'all';
   return { low, medium: med, high, bestFor };
-}
-
-function analyzeHairTypeFit(weight: ReturnType<typeof analyzeOilWeight>) {
-  const heavy = weight.overall === 'heavy' || weight.overall === 'very_heavy';
-  const light = weight.overall === 'light';
-  return {
-    straight: light ? 1 : heavy ? -1 : 0,
-    wavy: light || weight.overall === 'medium' ? 1 : heavy ? 0 : 0,
-    curly: heavy ? 1 : weight.overall === 'medium' ? 0.5 : 0,
-    coily: heavy ? 1 : weight.overall === 'medium' ? 0.5 : -0.5,
-  };
 }
 
 function detectRedFlags(
@@ -372,15 +361,18 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
   const antioxidantProtection = analyzeAntioxidants(ingredients, dbMap);
   const scalpBenefits = analyzeScalpBenefits(ingredients, dbMap);
   const porosityFit = analyzePorosityFit(weight, penetration);
-  const hairTypeFit = analyzeHairTypeFit(weight);
 
-  const { overallScore: baseScore } = calculateScoreFromManifest('hair_oil', 'default', [
-    { id: 'penetration', score: penetration.score },
-    { id: 'shine', score: shine.shineScore },
-    { id: 'frizzControl', score: shine.frizzScore },
-    { id: 'heatProtection', score: heatProtection.score },
-    { id: 'uvAntioxidant', score: antioxidantProtection.uvProtectionScore },
-  ]);
+  const { overallScore: baseScore, weightsUsed } = calculateScoreFromManifest(
+    'hair_oil',
+    'default',
+    [
+      { id: 'penetration', score: penetration.score },
+      { id: 'shine', score: shine.shineScore },
+      { id: 'frizzControl', score: shine.frizzScore },
+      { id: 'heatProtection', score: heatProtection.score },
+      { id: 'uvAntioxidant', score: antioxidantProtection.uvProtectionScore },
+    ],
+  );
   const versatilityBonus =
     porosityFit.bestFor === 'all'
       ? calculateHeadroomScaledBonus(baseScore, 4, {
@@ -408,6 +400,7 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
             ? `${penetration.penetrating.length} проникающих масел`
             : 'В основном запечатывающие масла',
         impact: penetration.penetrating.length > 0 ? 'positive' : 'neutral',
+        weight: weightsUsed.penetration,
       },
       {
         id: 'sealing',
@@ -419,6 +412,8 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
             ? `${penetration.sealing.length} масел удерживают влагу`
             : 'Ограниченное запечатывание',
         impact: penetration.sealing.length > 0 ? 'positive' : 'neutral',
+        // Поведение масла, а не отдельное измерение скоринга: на балл не влияет.
+        weight: 0,
       },
       {
         id: 'shine',
@@ -430,6 +425,7 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
             ? `Шайн-бустеры: ${shine.boosters.join(', ')}`
             : 'Блеск средней интенсивности',
         impact: shine.shineScore > 70 ? 'positive' : 'neutral',
+        weight: weightsUsed.shine,
       },
       {
         id: 'frizz_control',
@@ -438,6 +434,7 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
         maxScore: 100,
         description: 'Сглаживает кутикулу и снижает пушистость',
         impact: shine.frizzScore > 70 ? 'positive' : 'neutral',
+        weight: weightsUsed.frizzControl,
       },
       {
         id: 'heat_protection',
@@ -448,6 +445,21 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
           ? `Термозащита за счёт: ${heatProtection.protectants.join(', ')}`
           : 'Ограниченная термозащита',
         impact: heatProtection.hasHeatProtection ? 'positive' : 'neutral',
+        weight: weightsUsed.heatProtection,
+      },
+      {
+        id: 'uv_antioxidant',
+        name: 'UV/антиоксидантная защита',
+        score: antioxidantProtection.uvProtectionScore,
+        maxScore: 100,
+        description:
+          antioxidantProtection.antioxidants.length > 0
+            ? `${antioxidantProtection.antioxidants.length} антиоксидантных масел`
+            : 'Без антиоксидантной поддержки',
+        impact: antioxidantProtection.uvProtectionScore > 50 ? 'positive' : 'neutral',
+        // 0.10 базового балла hair_oil приходились на это измерение, но строки
+        // на экране не было — полоски показывали только 90 % посчитанного.
+        weight: weightsUsed.uvAntioxidant,
       },
     ],
     redFlags,

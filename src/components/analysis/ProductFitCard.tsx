@@ -62,7 +62,7 @@ const getFitLabel = (score: number) => {
 
 export function ProductFitCard({ productFit }: ProductFitCardProps) {
   const { profile, currentAnalysis } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { tt } = useTranslation(profile.language);
 
   if (!productFit) return null;
 
@@ -107,7 +107,7 @@ export function ProductFitCard({ productFit }: ProductFitCardProps) {
             <div className="flex items-center gap-2">
               <Package size={18} className={colors.text} />
               <span className={`text-sm font-semibold ${colors.text}`}>
-                {t('analysis.productFit') || 'Соответствие категории'}
+                {tt('analysis.productFit', 'Соответствие категории')}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -186,7 +186,7 @@ export function ProductFitCard({ productFit }: ProductFitCardProps) {
 
           {/* Seasonal Advice — non-critical contextual tips */}
           {warnings
-            .filter((w) => /^[\u2600\u2744\uFE0F]/.test(w))
+            .filter((w) => /^[\u2600\u2744]/.test(w))
             .map((w, i) => (
               <div
                 key={`season-${i}`}

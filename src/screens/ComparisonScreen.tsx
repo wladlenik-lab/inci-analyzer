@@ -12,9 +12,14 @@ import {
 import { useNavigate, useLocation } from 'react-router';
 import { getAnalysis } from '../services/analysisDb';
 import { ComparisonResult, GoalVerdict, compareTwoProducts } from '../services/comparisonService';
-import type { AnalysisResult, CosmeticBagItem, ProductType } from '../types';
+import type { AnalysisResult, CosmeticBagItem, ProductType, UserProfile } from '../types';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
+import {
+  analyzeCatalogProduct,
+  weakestCompleteness,
+  type CatalogCompleteness,
+} from '../services/match/catalogAnalysis';
 
 const PRODUCT_TYPES: readonly ProductType[] = [
   'cleanser',
@@ -51,6 +56,38 @@ function toBagItem(id: string, analysis: AnalysisResult): CosmeticBagItem {
     ingredients: analysis.ingredients,
     addedAt: new Date().toISOString(),
     timeOfDay: 'both',
+  };
+}
+
+interface CatalogPair {
+  a: { item: CosmeticBagItem; analysis: AnalysisResult } | null;
+  b: { item: CosmeticBagItem; analysis: AnalysisResult } | null;
+  /** Самый слабый из двух составов: «partial» или «unknown» — оба надо назвать. */
+  completeness: CatalogCompleteness;
+}
+
+async function analyseCatalogPair(
+  idA: string | null,
+  idB: string | null,
+  profile: UserProfile,
+): Promise<CatalogPair> {
+  // Общий построитель с одиночным разбором (/result?src=match): сравнение и
+  // «полный анализ» одного средства считаются одними и теми же данными.
+  const one = async (id: string | null) => {
+    if (!id) return null;
+    const built = await analyzeCatalogProduct(id, profile);
+    if (!built) return null;
+    return {
+      item: toBagItem(id, built.analysis),
+      analysis: built.analysis,
+      completeness: built.completeness,
+    };
+  };
+  const [a, b] = await Promise.all([one(idA), one(idB)]);
+  return {
+    a: a ? { item: a.item, analysis: a.analysis } : null,
+    b: b ? { item: b.item, analysis: b.analysis } : null,
+    completeness: weakestCompleteness(a?.completeness ?? 'verified', b?.completeness ?? 'verified'),
   };
 }
 
@@ -159,6 +196,7 @@ export function ComparisonScreen() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const profile = useAppStore((s) => s.profile);
   const storeLanguage = useAppStore(
     (s) => (s as { profile?: { language?: 'ru' | 'en' } } | undefined)?.profile?.language,
   );
@@ -179,38 +217,50 @@ export function ComparisonScreen() {
   const params = new URLSearchParams(location.search);
   const idA = params.get('a');
   const idB = params.get('b');
+  /** src=match — сравниваем два средства из каталога «Мэтча», а не из Истории. */
+  const source = params.get('src');
 
   const [productA, setProductA] = useState<AnalysisResult | null>(null);
   const [productB, setProductB] = useState<AnalysisResult | null>(null);
   const [comparison, setComparison] = useState<ComparisonResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [catalogCompleteness, setCatalogCompleteness] = useState<CatalogCompleteness>('verified');
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      const results = await Promise.all([
-        idA ? getAnalysis(idA) : Promise.resolve(null),
-        idB ? getAnalysis(idB) : Promise.resolve(null),
-      ]);
-      if (!cancelled) {
-        setProductA(results[0]);
-        setProductB(results[1]);
-
-        if (results[0] && results[1]) {
-          const mockItemA = toBagItem(idA!, results[0]);
-          const mockItemB = toBagItem(idB!, results[1]);
-
-          const result = compareTwoProducts(mockItemA, results[0], mockItemB, results[1]);
-          setComparison(result);
-        }
-        setLoading(false);
+      let resultsA: AnalysisResult | null = null;
+      let resultsB: AnalysisResult | null = null;
+      let itemA: CosmeticBagItem | null = null;
+      let itemB: CosmeticBagItem | null = null;
+      if (source === 'match') {
+        const pair = await analyseCatalogPair(idA, idB, profile);
+        itemA = pair.a?.item ?? null;
+        itemB = pair.b?.item ?? null;
+        resultsA = pair.a?.analysis ?? null;
+        resultsB = pair.b?.analysis ?? null;
+        setCatalogCompleteness(pair.completeness);
+      } else {
+        resultsA = idA ? await getAnalysis(idA) : null;
+        resultsB = idB ? await getAnalysis(idB) : null;
+        itemA = resultsA && idA ? toBagItem(idA, resultsA) : null;
+        itemB = resultsB && idB ? toBagItem(idB, resultsB) : null;
       }
+      if (cancelled) return;
+      setProductA(resultsA);
+      setProductB(resultsB);
+      if (resultsA && resultsB && itemA && itemB) {
+        setComparison(compareTwoProducts(itemA, resultsA, itemB, resultsB));
+      }
+      setLoading(false);
     }
     load();
     return () => {
       cancelled = true;
     };
-  }, [idA, idB]);
+    // profile не в зависимостях: он меняется на каждое сохранение, а пересчитывать
+    // сравнение ради этого не нужно — профиль нужен только локальному анализатору.
+  }, [idA, idB, source]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -251,6 +301,16 @@ export function ComparisonScreen() {
       </div>
 
       <div className="space-y-6 p-4">
+        {source === 'match' && (
+          <p
+            className="bg-surface-secondary text-text-secondary rounded-xl px-3 py-2 text-[12px] leading-snug"
+            data-testid="comparison-catalog-note"
+          >
+            {t('comparison.catalogNote')}
+            {catalogCompleteness === 'partial' ? ` ${t('comparison.catalogPartialNote')}` : ''}
+            {catalogCompleteness === 'unknown' ? ` ${t('comparison.catalogUnknownNote')}` : ''}
+          </p>
+        )}
         {/* Side-by-Side Header */}
         <div className="flex gap-4">
           <div
@@ -297,6 +357,26 @@ export function ComparisonScreen() {
         {/* Comparison Sections */}
         {comparison && (
           <div className="space-y-4">
+            {/* Честный исход сравнения + совпадение составов (не «идентичность формулы») */}
+            <div
+              data-testid="comparison-outcome"
+              className="bg-surface-secondary border-border-main rounded-xl border p-3"
+            >
+              <p className="text-text-primary text-[12px] font-bold">
+                {t(`comparison.outcome.${comparison.outcome}`)}
+              </p>
+              <p className="text-text-secondary mt-1 text-[11px] leading-relaxed">
+                {t('comparison.formulaOverlap', {
+                  pct: Math.round(comparison.formulaMatch.overlapRatio * 100),
+                })}
+              </p>
+              {comparison.formulaMatch.likelySameFormula && (
+                <p className="text-text-tertiary mt-0.5 text-[11px]">
+                  {t('comparison.likelySameFormula')}
+                </p>
+              )}
+            </div>
+
             {/* Goal Verdicts: "Кому что подойдёт" */}
             {comparison.goalVerdicts.length > 0 &&
               (() => {
@@ -647,39 +727,45 @@ export function ComparisonScreen() {
                   </div>
                 </div>
 
-                {/* Comedogenic */}
-                <div className="flex items-center justify-between p-4">
-                  <div
-                    className={`flex-1 text-center text-[13px] ${comparison.sideBySide.comedogenic.winner === 'A' ? 'text-primary font-bold' : 'text-text-secondary'}`}
-                  >
-                    {comparison.sideBySide.comedogenic.a.label}
-                  </div>
-                  <div className="text-text-tertiary w-28 text-center text-[10px] leading-tight font-bold tracking-wider uppercase">
-                    {t('comparison.poresClean')}
-                  </div>
-                  <div
-                    className={`flex-1 text-center text-[13px] ${comparison.sideBySide.comedogenic.winner === 'B' ? 'text-primary font-bold' : 'text-text-secondary'}`}
-                  >
-                    {comparison.sideBySide.comedogenic.b.label}
-                  </div>
-                </div>
+                {/* Comedogenic + Skin Type — кожные метрики: для пары средств
+                    для волос они неправда (пора не орган волос, тип лица не
+                    про длину), поэтому строки показываются только когда обе
+                    стороны — уход за кожей. */}
+                {comparison.skinOnlyMetricsRelevant && (
+                  <>
+                    <div className="flex items-center justify-between p-4">
+                      <div
+                        className={`flex-1 text-center text-[13px] ${comparison.sideBySide.comedogenic.winner === 'A' ? 'text-primary font-bold' : 'text-text-secondary'}`}
+                      >
+                        {comparison.sideBySide.comedogenic.a.label}
+                      </div>
+                      <div className="text-text-tertiary w-28 text-center text-[10px] leading-tight font-bold tracking-wider uppercase">
+                        {t('comparison.poresClean')}
+                      </div>
+                      <div
+                        className={`flex-1 text-center text-[13px] ${comparison.sideBySide.comedogenic.winner === 'B' ? 'text-primary font-bold' : 'text-text-secondary'}`}
+                      >
+                        {comparison.sideBySide.comedogenic.b.label}
+                      </div>
+                    </div>
 
-                {/* Skin Type */}
-                <div className="flex items-center justify-between p-4">
-                  <div
-                    className={`flex-1 text-center text-[13px] ${comparison.sideBySide.skinTypeFit.winner === 'A' ? 'text-primary font-bold' : 'text-text-secondary'}`}
-                  >
-                    {comparison.sideBySide.skinTypeFit.a.label}
-                  </div>
-                  <div className="text-text-tertiary w-28 text-center text-[10px] leading-tight font-bold tracking-wider uppercase">
-                    {t('comparison.skinTypeFit')}
-                  </div>
-                  <div
-                    className={`flex-1 text-center text-[13px] ${comparison.sideBySide.skinTypeFit.winner === 'B' ? 'text-primary font-bold' : 'text-text-secondary'}`}
-                  >
-                    {comparison.sideBySide.skinTypeFit.b.label}
-                  </div>
-                </div>
+                    <div className="flex items-center justify-between p-4">
+                      <div
+                        className={`flex-1 text-center text-[13px] ${comparison.sideBySide.skinTypeFit.winner === 'A' ? 'text-primary font-bold' : 'text-text-secondary'}`}
+                      >
+                        {comparison.sideBySide.skinTypeFit.a.label}
+                      </div>
+                      <div className="text-text-tertiary w-28 text-center text-[10px] leading-tight font-bold tracking-wider uppercase">
+                        {t('comparison.skinTypeFit')}
+                      </div>
+                      <div
+                        className={`flex-1 text-center text-[13px] ${comparison.sideBySide.skinTypeFit.winner === 'B' ? 'text-primary font-bold' : 'text-text-secondary'}`}
+                      >
+                        {comparison.sideBySide.skinTypeFit.b.label}
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 {/* UV Protection (if available) */}
                 {comparison.sideBySide.uvProtection && (

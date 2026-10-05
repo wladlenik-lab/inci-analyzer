@@ -144,7 +144,7 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
     state.deferredPrompt.prompt();
 
     // Wait for the user to respond to the prompt
-    const { outcome } = await state.deferredPrompt.userChoice;
+    await state.deferredPrompt.userChoice;
 
     // Log could be added here for analytics if needed
 
@@ -160,10 +160,13 @@ export function usePWA(): PWAState & { install: () => Promise<void> } {
 }
 
 /**
- * Tracks online/offline state via navigator.onLine + the `online`/`offline`
- * events. `navigator.onLine` lies on some platforms (it only checks if the
- * device has *any* network adapter up), so we also opportunistically poll a
- * tiny endpoint when the browser claims online.
+ * Tracks online/offline state. Primary signal is the window `online`/`offline`
+ * events; because those can be missed on mobile when the tab is backgrounded
+ * (iOS/Android throttle event delivery), we also re-read the authoritative
+ * `navigator.onLine` whenever the app regains visibility or focus — the same
+ * "user came back" moment at which a stale banner would otherwise linger.
+ * Note `navigator.onLine` only reports whether a network adapter is up (not true
+ * reachability); it is the best browser-standard signal without polling a server.
  */
 export function useOnlineStatus(): { isOnline: boolean; wasOffline: boolean } {
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -172,18 +175,30 @@ export function useOnlineStatus(): { isOnline: boolean; wasOffline: boolean } {
   const [wasOffline, setWasOffline] = useState(false);
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
+    const apply = (online: boolean) => {
+      setIsOnline(online);
+      if (!online) setWasOffline(true);
     };
-    const handleOffline = () => {
-      setIsOnline(false);
-      setWasOffline(true);
+    // Instant, primary signal.
+    const handleOnline = () => apply(true);
+    const handleOffline = () => apply(false);
+    // Safety net for missed events: re-sync from navigator.onLine when the app
+    // becomes visible again or regains focus.
+    const reSync = () => apply(navigator.onLine);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') reSync();
     };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', reSync);
+    window.addEventListener('pageshow', reSync);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', reSync);
+      window.removeEventListener('pageshow', reSync);
     };
   }, []);
 

@@ -6,6 +6,8 @@ import { pathToFileURL } from 'url';
 import { resolve } from 'path';
 import { normalizeInci, extractInciList } from '../src/utils/inciParser';
 import { estimateConcentrationByPosition } from '../src/services/concentrationService';
+import type { Ingredient } from '../src/types';
+import type { IngredientDBEntry } from '../src/data/ingredientsDatabase';
 
 console.log('╔══════════════════════════════════════════════════════════════╗');
 console.log('║  АУДИТ: Парсинг концентраций + корректность анализаторов    ║');
@@ -42,7 +44,7 @@ testCases.forEach((raw) => {
 
 console.log('\n2️⃣  ОЦЕНКА КОНЦЕНТРАЦИИ ПО ПОЗИЦИИ (estimateConcentrationByPosition)\n');
 
-const fakeIngredients = [
+const fakeIngredients: Ingredient[] = [
   { name: 'Water', position: 0, rating: 'good', functions: [], concentration: '', isMarketing: false, russianName: 'Water' },
   { name: 'Niacinamide', position: 1, rating: 'good', functions: [], concentration: '', isMarketing: false, russianName: 'Niacinamide' },
   { name: 'Glycerin', position: 2, rating: 'good', functions: [], concentration: '', isMarketing: false, russianName: 'Glycerin' },
@@ -53,7 +55,17 @@ const fakeIngredients = [
   { name: 'Fragrance', position: 7, rating: 'good', functions: [], concentration: '', isMarketing: false, russianName: 'Fragrance' },
 ];
 
-const concs = estimateConcentrationByPosition(fakeIngredients, fakeIngredients.length);
+// dbMap пуст намеренно: инструмент проверяет именно позиционную кривую, а не
+// якоря по базе. cleanName — приведение к нижнему регистру, как в приложении.
+const emptyDb = new Map<string, IngredientDBEntry>();
+const cleanName = (name: string) => name.toLowerCase().trim();
+
+const concs = estimateConcentrationByPosition(
+  fakeIngredients,
+  fakeIngredients.length,
+  emptyDb,
+  cleanName,
+);
 concs.forEach((c) => {
   console.log(`   #${c.position + 1} ${c.ingredient.padEnd(20)} → ${c.range.padEnd(10)} (est: ${c.estimatedPct}%, conf: ${c.confidence})`);
 });
@@ -75,7 +87,9 @@ const activesWithMin = [
 activesWithMin.forEach((a) => {
   const est = estimateConcentrationByPosition(
     [{ name: a.name, position: a.position, rating: 'good', functions: [], concentration: '', isMarketing: false, russianName: a.name }],
-    8
+    8,
+    emptyDb,
+    cleanName,
   )[0];
   const effective = est.estimatedPct >= a.minEffective;
   console.log(`   ${a.name.padEnd(20)} pos=${a.position + 1} → est=${est.estimatedPct}% | min=${a.minEffective}% | ${effective ? '✅' : '❌'} | ${a.expected}`);

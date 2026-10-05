@@ -58,7 +58,18 @@ export interface NarrativePromise {
   negative: boolean;
 }
 
-export type ActiveBadge = 'working' | 'likely' | 'trace' | 'marketing';
+export type ActiveBadge =
+  | 'working'
+  | 'likely'
+  | 'trace'
+  | 'marketing'
+  /**
+   * Признанный UV-фильтр: функция определена (защита от УФ), но вклад и доза
+   * по списку INCI не определяются. Отдельный бейдж, чтобы не выдавать «рабочую
+   * дозу» там, где концентрация и фактический SPF/UVA не измерялись (они
+   * подтверждаются тестами готового продукта, а не составом).
+   */
+  | 'uv_filter';
 
 export interface NarrativeActiveRow {
   name: string;

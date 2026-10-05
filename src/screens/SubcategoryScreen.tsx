@@ -86,10 +86,10 @@ export function SubcategoryScreen() {
               >
                 <Icon size={28} className="text-primary mb-2" />
                 <h3 className="text-text-primary mb-1 font-sans text-[15px] leading-tight font-semibold">
-                  {t(`categories.${cat.id}.title` as any)}
+                  {t(`categories.${cat.id}.title`)}
                 </h3>
                 <p className="text-primary font-sans text-[12px] leading-tight">
-                  {t(`categories.${cat.id}.description` as any)}
+                  {t(`categories.${cat.id}.description`)}
                 </p>
               </button>
             );

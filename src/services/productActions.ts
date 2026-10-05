@@ -51,15 +51,36 @@ const FUNCTION_TO_AXIS: Record<string, string> = {
   uv_protection: 'sun_protection',
   anti_acne: 'anti_acne',
   antimicrobial: 'anti_acne',
-  // Hair
+  // Hair — словарь hairFunctions из data/hair-ingredient-enrichment.json.
+  // Без этих маппингов волосные функции вроде 'antidandruff'/'hold'/'styling'
+  // молча терялись и ось не возникала: анти-перхоть шампунь не показывал
+  // «контроль перхоти», стайлинг — «фиксацию». Ключи — только волос-специфичные
+  // (не пересекаются с кожными функциями), поэтому лицо не затрагивается.
   cleansing: 'cleansing',
+  clarifying: 'cleansing',
   conditioning: 'conditioning',
+  detangling: 'conditioning',
+  penetrating_oil: 'conditioning',
   smoothing: 'smoothing',
   strengthening: 'strengthening',
+  bond_repair: 'strengthening',
   dandruff_control: 'dandruff_control',
+  antidandruff: 'dandruff_control',
+  antifungal: 'dandruff_control',
   scalp_soothing: 'scalp_soothing',
+  scalp_care: 'scalp_soothing',
+  anti_irritant: 'soothing',
   film_forming: 'film_forming',
+  heat_protection: 'film_forming',
+  sealing_oil: 'film_forming',
+  hold: 'hold',
+  styling: 'hold',
+  hair_fixing: 'hold',
   volume: 'volume',
+  growth_stimulation: 'growth',
+  dht_blocking: 'growth',
+  color_protection: 'antioxidant',
+  uv_filter: 'sun_protection',
 };
 
 /** Russian label per canonical axis. */
@@ -81,7 +102,9 @@ const AXIS_LABEL_RU: Record<string, string> = {
   dandruff_control: 'Против перхоти',
   scalp_soothing: 'Успокоение кожи головы',
   film_forming: 'Защитная пленка',
+  hold: 'Фиксация',
   volume: 'Объем',
+  growth: 'Стимуляция роста',
 };
 
 /**
@@ -101,12 +124,14 @@ const AXIS_PRIORITY: string[] = [
   'antioxidant',
   'hydration',
   // hair
+  'growth',
   'dandruff_control',
   'strengthening',
   'smoothing',
   'conditioning',
   'scalp_soothing',
   'volume',
+  'hold',
   'film_forming',
   'cleansing',
 ];
@@ -324,22 +349,31 @@ export function computeProductActions(
     // Ф5: в signal-driven режиме пропускаем ингредиенты без сигнала, НО
     // оставляем известные UV-фильтры и potent-активы: иначе фильтр/ретинол/
     // кислота без записи в БД/без declared-дозы обнуляет соответствующую ось.
+    // Для волос дополнительно НЕ пропускаем ингредиенты с hairFunctions:
+    // функциональная база (полимеры фиксации, силиконы, катионные ПАВ) не
+    // является «активом» в косметологическом смысле, но именно она определяет
+    // действие продукта (фиксация/кондиционирование/плёнка/перхоть).
+    const isHairFunctional = isHairProduct && (db?.hairFunctions?.length ?? 0) > 0;
     if (
       useSignalDrivenWeights &&
       !signal &&
       !isKnownUvFilter(ing.name) &&
-      !isPotentActive(db?.name || ing.name, db?.category)
+      !isPotentActive(db?.name || ing.name, db?.category) &&
+      !isHairFunctional
     ) {
       continue;
     }
 
-    // Get functions from DB: only include hairFunctions if it's a hair product
+    // Get functions from DB: only include hairFunctions if it's a hair product.
+    // Для волос hairFunctions идут ПЕРЕД обычными: определяющая волосная
+    // функция (antidandruff/hold/conditioning) становится главной осью с полным
+    // весом, а общая (напр. sebum_control у цинк-пиритиона) — вторичной. Иначе
+    // анти-перхотный агент отдавал полный вес себум-оси, а dandruff_control — 0.4.
     let fns: string[] = [];
     if (db) {
-      fns = normalizeIngredientFunctions([...(db.functions || [])]);
-      if (isHairProduct) {
-        fns = normalizeIngredientFunctions([...fns, ...(db.hairFunctions || [])]);
-      }
+      fns = isHairProduct
+        ? normalizeIngredientFunctions([...(db.hairFunctions || []), ...(db.functions || [])])
+        : normalizeIngredientFunctions([...(db.functions || [])]);
     }
 
     // Fallback: manually inject 'uv_protection' for known UV filters

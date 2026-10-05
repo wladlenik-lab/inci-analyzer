@@ -35,6 +35,23 @@ export const ROUTE_PM_NOTE_EN = [
   'This is an evening step: SPF is mandatory in the morning.',
 ];
 
+/**
+ * Evening note for hair families (hair_rinse / hair_leave).
+ * The skin-oriented “SPF is mandatory in the morning” does not belong on hair.
+ * Leave-on and rinse-off are split: a rinse-off mask/scrub/shampoo is washed
+ * out right away, and a leave-on must not be told “wash it out in the morning”.
+ */
+export const ROUTE_PM_NOTE_HAIR_EN = [
+  'This is an evening step: apply before bed — the formula works until morning.',
+  'In the evening the actives have more time to work.',
+];
+
+/** Evening note for rinse-off hair steps. */
+export const ROUTE_PM_NOTE_HAIR_RINSE_EN = [
+  'Evening is a good time for this rinse-off step.',
+  'Rinse in the evening: the scalp and hair rest overnight.',
+];
+
 export const COMPATIBLE_CHIPS_EN: Record<string, string> = {
   retinol: 'Retinol',
   vitamin_c: 'Vitamin C',

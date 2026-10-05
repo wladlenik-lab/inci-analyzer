@@ -97,20 +97,3 @@ export {
   type CurlTypeAnalysis,
   type ProteinMoistureResult,
 } from '../hair';
-
-// TODO: Phase 3+ — добавить остальные анализаторы
-// export { analyzeSPF } from './SPFAnalyzer';
-// export { analyzeEyeCream } from './EyeCreamAnalyzer';
-// export { analyzeCleanser } from './CleanserAnalyzer';
-// export { analyzeFaceOil } from './FaceOilAnalyzer';
-// export { analyzeSpotTreatment } from './SpotTreatmentAnalyzer';
-// export { analyzeToner } from './TonerAnalyzer';
-// export { analyzeMask } from './MaskAnalyzer';
-// export { analyzeCream } from './CreamAnalyzer';
-// export { analyzeEssence } from './EssenceAnalyzer';
-
-// Hair analyzers — Phase 4+
-// export { analyzeHairMask } from './hair/HairMaskAnalyzer';
-// export { analyzeShampoo } from './hair/ShampooAnalyzer';
-// export { analyzeConditioner } from './hair/ConditionerAnalyzer';
-// export { analyzeHairTreatment } from './hair/HairTreatmentAnalyzer';

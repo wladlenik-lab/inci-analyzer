@@ -58,4 +58,36 @@ describe('i18n key coverage (ноль сырых ключей)', () => {
     // Санити: тест реально проверил существенное число ключей.
     expect(used.size).toBeGreaterThan(100);
   });
+
+  /**
+   * Динамические ключи: `t(reasonKey)` невидим для предыдущей проверки, а
+   * ошибочный префикс в union-типе рендерится в UI как сырой ключ (реальный
+   * случай: 'search.pair.nextStep' вместо 'match.search.pair.nextStep').
+   * Собираем все строковые литералы union-типов `type *Key = …`, похожие на
+   * путь i18n (с точками), и требуем их наличие в ru и en.
+   */
+  it('литералы union-типов *Key, похожие на пути i18n, переведены в ru и en', () => {
+    const typeRe = /export\s+type\s+\w*Key\w*\s*=[^;]+;/g;
+    const literalRe = /['"]([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)['"]/g;
+    const dynamic = new Set<string>();
+    for (const f of walk('src')) {
+      const src = readFileSync(f, 'utf8');
+      for (const decl of src.match(typeRe) ?? []) {
+        let m: RegExpExecArray | null;
+        while ((m = literalRe.exec(decl))) dynamic.add(m[1]);
+      }
+    }
+
+    const missingRu: string[] = [];
+    const missingEn: string[] = [];
+    for (const k of dynamic) {
+      if (typeof resolve(translations.ru, k) !== 'string') missingRu.push(k);
+      if (typeof resolve(translations.en, k) !== 'string') missingEn.push(k);
+    }
+
+    expect(missingRu, `Динамические ключи отсутствуют в ru: ${missingRu.join(', ')}`).toEqual([]);
+    expect(missingEn, `Динамические ключи отсутствуют в en: ${missingEn.join(', ')}`).toEqual([]);
+    // Санити: механизм реально находит хотя бы проверяемый union-тип.
+    expect(dynamic.size).toBeGreaterThan(0);
+  });
 });

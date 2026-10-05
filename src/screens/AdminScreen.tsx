@@ -50,7 +50,7 @@ interface UnknownIngredient {
 
 export function AdminScreen() {
   const { profile, account, addToast } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { t, tt } = useTranslation(profile.language);
   const navigate = useNavigate();
 
   const [stats, setStats] = useState<AdminStats>({
@@ -91,14 +91,23 @@ export function AdminScreen() {
 
       if (profilesError) throw profilesError;
 
-      const userList: AdminUser[] = (profilesData || []).map((p: any) => ({
-        id: p.user_id,
-        email: p.email || '—',
-        created_at: p.created_at,
-        is_premium: !!p.is_premium,
-        is_admin: !!p.is_admin,
-        auth_provider: p.auth_provider || 'email',
-      }));
+      const userList: AdminUser[] = (profilesData || []).map(
+        (p: {
+          user_id: string;
+          email?: string | null;
+          created_at: string;
+          is_premium?: boolean | null;
+          is_admin?: boolean | null;
+          auth_provider?: string | null;
+        }) => ({
+          id: p.user_id,
+          email: p.email || '—',
+          created_at: p.created_at,
+          is_premium: !!p.is_premium,
+          is_admin: !!p.is_admin,
+          auth_provider: p.auth_provider || 'email',
+        }),
+      );
 
       setUsers(userList);
 
@@ -141,7 +150,7 @@ export function AdminScreen() {
       } catch {
         setUnknownIngredients([]);
       }
-    } catch (err: any) {
+    } catch {
       setError('Failed to load admin data. Please try again.');
     } finally {
       setLoading(false);
@@ -237,7 +246,7 @@ export function AdminScreen() {
         ...s,
         premiumUsers: next.filter((u) => u.is_premium).length,
       }));
-    } catch (err: any) {
+    } catch {
       setError('Failed to update user. Please try again.');
     }
   };
@@ -308,7 +317,7 @@ export function AdminScreen() {
                 : 'text-text-tertiary'
             }`}
           >
-            {t('admin.verification') || 'Верификация'}
+            {tt('admin.verification', 'Верификация')}
           </button>
           <button
             onClick={() => setActiveTab('curation')}
@@ -316,7 +325,7 @@ export function AdminScreen() {
               activeTab === 'curation' ? 'bg-surface text-primary shadow-sm' : 'text-text-tertiary'
             }`}
           >
-            {t('admin.curation') || 'Приоритет'}
+            {tt('admin.curation', 'Приоритет')}
           </button>
         </div>
       </div>
@@ -458,8 +467,10 @@ export function AdminScreen() {
             <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
               <AlertCircle size={20} className="text-primary shrink-0" />
               <p className="text-text-secondary text-[13px] leading-relaxed">
-                {t('admin.verificationHint') ||
-                  'Эти ингредиенты часто встречаются в составах пользователей, но отсутствуют в базе. Рекомендуется добавить их в первую очередь.'}
+                {tt(
+                  'admin.verificationHint',
+                  'Эти ингредиенты часто встречаются в составах пользователей, но отсутствуют в базе. Рекомендуется добавить их в первую очередь.',
+                )}
               </p>
             </div>
 
@@ -467,7 +478,7 @@ export function AdminScreen() {
               <div className="border-border-light bg-surface-secondary/50 flex flex-wrap items-center gap-2 border-b px-4 py-3">
                 <Database size={16} className="text-primary" />
                 <span className="text-text-primary text-[13px] font-bold">
-                  {t('admin.priorityQueue') || 'Очередь верификации'}
+                  {tt('admin.priorityQueue', 'Очередь верификации')}
                 </span>
                 <span className="text-text-tertiary text-[11px]">({visibleQueue.length})</span>
                 <div className="ml-auto flex items-center gap-1.5">
@@ -539,7 +550,7 @@ export function AdminScreen() {
                               )}
                             </div>
                             <div className="text-text-tertiary mt-0.5 text-[11px]">
-                              {t('admin.occurrences') || 'Встречается'}:{' '}
+                              {tt('admin.occurrences', 'Встречается')}:{' '}
                               <span className="text-primary font-bold">{ing.count}</span>
                             </div>
                             {hint && (
@@ -552,15 +563,15 @@ export function AdminScreen() {
                         <div className="flex shrink-0 items-center">
                           <button
                             onClick={() => setPublishList([ing])}
-                            aria-label={t('admin.publishToBase') || 'Добавить в базу знаний'}
-                            title={t('admin.publishToBase') || 'Добавить в базу знаний'}
+                            aria-label={tt('admin.publishToBase', 'Добавить в базу знаний')}
+                            title={tt('admin.publishToBase', 'Добавить в базу знаний')}
                             className="text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
                           >
                             <BookPlus size={16} />
                           </button>
                           <button
                             onClick={() => removeQueueEntry(ing.name)}
-                            aria-label={t('admin.queueRemove') || 'Удалить запись'}
+                            aria-label={tt('admin.queueRemove', 'Удалить запись')}
                             className="text-text-tertiary hover:text-status-danger hover:bg-status-danger/10 rounded-lg p-2 transition-colors"
                           >
                             <Trash2 size={16} />
@@ -594,7 +605,7 @@ export function AdminScreen() {
               }}
               className="bg-primary w-full rounded-2xl py-4 text-[15px] font-bold text-white shadow-sm transition-transform active:scale-[0.98]"
             >
-              {t('admin.exportQueue') || 'Экспортировать список'}
+              {tt('admin.exportQueue', 'Экспортировать список')}
             </button>
           </div>
         ) : (
@@ -603,14 +614,16 @@ export function AdminScreen() {
             <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
               <TrendingUp size={20} className="text-primary shrink-0" />
               <p className="text-text-secondary text-[13px] leading-relaxed">
-                {t('admin.curationHint') ||
-                  'Топ ингредиентов по реальной встречаемости в составах, у которых пока нет экспертных данных. Курирование повышает частотно-взвешенное покрытие.'}
+                {tt(
+                  'admin.curationHint',
+                  'Топ ингредиентов по реальной встречаемости в составах, у которых пока нет экспертных данных. Курирование повышает частотно-взвешенное покрытие.',
+                )}
               </p>
             </div>
 
             <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
               <div className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
-                {t('admin.curationCoverage') || 'Частотно-взвешенное экспертное покрытие'}
+                {tt('admin.curationCoverage', 'Частотно-взвешенное экспертное покрытие')}
               </div>
               <div className="text-text-primary text-[24px] font-bold">
                 {curationPriority.frequencyWeightedExpertCoverage}%
@@ -621,7 +634,7 @@ export function AdminScreen() {
               <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
                 <Database size={16} className="text-primary" />
                 <span className="text-text-primary text-[13px] font-bold">
-                  {t('admin.curationTitle') || 'Приоритет курирования'}
+                  {tt('admin.curationTitle', 'Приоритет курирования')}
                 </span>
                 <span className="text-text-tertiary text-[11px]">
                   ({curationPriority.items.length})
@@ -638,15 +651,15 @@ export function AdminScreen() {
                         {item.name}
                       </span>
                       <div className="text-text-tertiary mt-0.5 text-[11px]">
-                        {t('admin.occurrences') || 'Встречается'}:{' '}
+                        {tt('admin.occurrences', 'Встречается')}:{' '}
                         <span className="text-primary font-bold">{item.count}</span>
                         {item.categories?.length ? ` · ${item.categories.join(', ')}` : ''}
                       </div>
                     </div>
                     <button
                       onClick={() => setPublishList([{ name: item.name, count: item.count }])}
-                      aria-label={t('admin.publishToBase') || 'Курировать'}
-                      title={t('admin.publishToBase') || 'Курировать'}
+                      aria-label={tt('admin.publishToBase', 'Курировать')}
+                      title={tt('admin.publishToBase', 'Курировать')}
                       className="text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
                     >
                       <BookPlus size={16} />

@@ -102,9 +102,6 @@ const DRYING_ALCOHOLS = [
 // Антивлажные / humidity-resistant
 const ANTI_HUMECTANTS = ['silicone', 'dimethicone', 'cyclomethicone', 'vp/va copolymer'];
 
-// Моющие/очищающие (для смываемости)
-const WASHABLE_AGENTS = ['water', 'aqua', 'alcohol', 'sodium cocoyl isethionate'];
-
 // ===== ХЕЛПЕРЫ =====
 
 function n(name: string): string {

@@ -4,10 +4,34 @@
 import type { CategoryFamily, NarrativeBand } from '../types';
 
 export const HERO_HEADLINES_EN: Record<NarrativeBand, string[]> = {
-  excellent: ['Take it', 'Safe for your routine', 'Strong formula', 'Well-earned buy', 'A working INCI'],
-  good: ['Good option', 'Take it, with a nuance', 'Decent formula', 'Reliable support', 'Buy if it fits your goal'],
-  mixed: ['Questionable formula', 'Questions about the INCI', 'A mixed bag', 'More promises than work', 'Average — but worse exists'],
-  poor: ['Better skip it', 'The INCI lets you down', 'Not for your goal', 'Weak formula', 'Pass on this one'],
+  excellent: [
+    'Take it',
+    'Safe for your routine',
+    'Strong formula',
+    'Well-earned buy',
+    'A working INCI',
+  ],
+  good: [
+    'Good option',
+    'Take it, with a nuance',
+    'Decent formula',
+    'Reliable support',
+    'Buy if it fits your goal',
+  ],
+  mixed: [
+    'Questionable formula',
+    'Questions about the INCI',
+    'A mixed bag',
+    'More promises than work',
+    'Average — but worse exists',
+  ],
+  poor: [
+    'Better skip it',
+    'The INCI lets you down',
+    'Not for your goal',
+    'Weak formula',
+    'Pass on this one',
+  ],
 };
 
 type FamilyPool = Record<CategoryFamily, string[]>;
@@ -35,7 +59,7 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
       'An honest formula: a cleansing base without overdrying, {activesLine}. Your scalp will say thanks.',
     ],
     hair_leave: [
-      'The INCI works on the length without weighing it down: {activesLine}. Safe to leave in until the next wash.',
+      'The INCI works toward its purpose without weighing hair down: {activesLine}. Safe to leave in until the next wash.',
       'The formula covers your goal — {goal} — without questionable components. A reliable finishing layer of the routine.',
     ],
   },
@@ -61,8 +85,8 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
       'A working formula with a caveat: {nuance}',
     ],
     hair_leave: [
-      'The INCI supports the length, although not all actives are in working doses. A good support layer.',
-      'A decent finishing care: protects and smooths, but without strong actives. For a basic routine — yes.',
+      'The INCI supports the declared goal, although not all actives are in working doses. A good support layer.',
+      'A decent finishing care: it works along the “{axis}” axis, but without a pronounced transformation. For a basic routine — yes.',
     ],
   },
   mixed: {

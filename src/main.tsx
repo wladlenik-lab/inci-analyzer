@@ -77,7 +77,9 @@ if (import.meta.env.PROD) {
             60 * 60 * 1000,
           );
           // Store for potential cleanup (e.g. during testing)
-          (window as any).__pwaUpdateInterval = intervalId;
+          (
+            window as unknown as { __pwaUpdateInterval: ReturnType<typeof setInterval> }
+          ).__pwaUpdateInterval = intervalId;
         },
       });
       window.__pwaUpdateSW = updateSW;

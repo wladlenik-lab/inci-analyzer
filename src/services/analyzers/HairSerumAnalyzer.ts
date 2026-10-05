@@ -175,10 +175,6 @@ function find(
   return Array.from(new Set(found));
 }
 
-function countScore(found: string[], weight: number): number {
-  return Math.min(100, found.length * weight);
-}
-
 function analyzePorosityFit(
   ingredients: Ingredient[],
   profile: UserProfile,
@@ -617,6 +613,18 @@ export function analyzeHairSerum(input: HairSerumAnalysisInput): DetailedProduct
             : 'Без успокаивающих компонентов',
         impact: scalpScore > 60 ? 'positive' : 'neutral',
         weight: weightsUsed.scalp,
+      },
+      {
+        id: 'dht_blockade',
+        name: 'Блокирование DHT',
+        score: dhtScore,
+        maxScore: 100,
+        description:
+          dht.length > 0 ? `Агенты: ${dht.join(', ')}` : 'Без компонентов с DHT-профилем',
+        impact: dhtScore > 50 ? 'positive' : 'neutral',
+        // В treatment-режиме на долю DHT приходится 0.18 базового балла.
+        // Без этой строки полоски показывали бы только 82% того, что посчитано.
+        weight: weightsUsed.dht,
       },
       {
         id: 'hair_strength',

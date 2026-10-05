@@ -239,7 +239,7 @@ export function InputScreen() {
             onChange={(e) => setProductName(e.target.value)}
             placeholder={String(t('input.productNamePlaceholder'))}
             aria-label={String(t('input.productNameLabel'))}
-            className="border-border-main bg-surface text-text-primary focus:border-primary/50 w-full rounded-xl border px-4 py-3 text-[14px] outline-none focus:ring-2 focus:ring-primary/20"
+            className="border-border-main bg-surface text-text-primary focus:border-primary/50 focus:ring-primary/20 w-full rounded-xl border px-4 py-3 text-[14px] outline-none focus:ring-2"
           />
         </div>
 

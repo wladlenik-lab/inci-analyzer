@@ -19,7 +19,7 @@ import { getProductTypeLabel } from '../../utils/translationUtils';
 import { resolvePlanText, translateActiveTag } from './planUtils';
 
 /* Цвета типов продуктов — общая визуальная система приложения. */
-export const PRODUCT_TYPE_META: Record<
+const PRODUCT_TYPE_META: Record<
   ProductType,
   { bg: string; text: string; border: string; dot: string }
 > = {

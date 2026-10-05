@@ -2,7 +2,7 @@ import { ChevronDown, Check, Shield, HelpCircle, Globe } from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
 import type { UserProfile } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   profile: UserProfile;
@@ -24,7 +24,7 @@ interface Props {
  * opaque ±10–20 points and duplicated concerns/sensitivity settings.
  */
 export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
-  const languages = t('profile.languages') as Record<string, string>;
+  const languages = t('profile.languages') as unknown as Record<string, string>;
 
   return (
     <div className="mt-6">
@@ -95,7 +95,7 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
           <Select.Root
             value={profile.language}
             onValueChange={(value) => {
-              updateProfile({ language: value as any });
+              updateProfile({ language: value as UserProfile['language'] });
             }}
           >
             <Select.Trigger className="text-primary focus:ring-primary/20 border-border-main inline-flex h-8 items-center justify-between gap-1 rounded-lg border bg-white px-3 text-[14px] shadow-sm hover:bg-gray-50 focus:ring-2 focus:outline-none">

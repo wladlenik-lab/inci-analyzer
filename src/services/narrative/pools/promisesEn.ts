@@ -35,7 +35,10 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
       '{contributors} are present below the level at which they were studied for hydration.',
     ),
     hair: skin(
-      ['Less dryness and breakage along the length', 'Hair feels softer and more manageable right after use'],
+      [
+        'Less dryness and breakage along the length',
+        'Hair feels softer and more manageable right after use',
+      ],
       '{contributors} retain moisture inside the hair — the length tangles and breaks less.',
       ['Light support of length hydration', 'Softness of hair with regular use'],
       '{contributors} work on hair moisture, but the effect depends on porosity.',
@@ -68,6 +71,14 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
       ['Repair is mostly visual', 'Hair won’t get stronger from this'],
       '{contributors} are in a trace share: the effect is limited to cosmetics.',
     ),
+    scalp: skin(
+      ['The scalp barrier recovers', 'Less scalp dryness and flaking'],
+      '{contributors} support the scalp’s lipid barrier — tightness and flaking fade.',
+      ['Scalp barrier support', 'A calmer scalp with regular use'],
+      '{contributors} give moderate scalp-barrier support, the effect is cumulative.',
+      ['Scalp barrier support is weak', 'This won’t fix scalp dryness'],
+      '{contributors} are in a trace share — too little for the scalp barrier.',
+    ),
   },
   antioxidant: {
     skin: skin(
@@ -85,6 +96,17 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
       '{contributors} give moderate protection; the effect is noticeable on colored hair.',
       ['Color protection is mostly decorative', 'There is shine, but little protection'],
       '{contributors} are in a trace share — no UV-antioxidant effect to expect.',
+    ),
+    scalp: skin(
+      [
+        'Scalp protection from oxidative stress',
+        'The scalp suffers less from the urban environment',
+      ],
+      '{contributors} neutralize free radicals on the scalp — background protection every day.',
+      ['Moderate antioxidant support for the scalp', 'Protection of the scalp from urban stress'],
+      '{contributors} give moderate antioxidant support to the scalp.',
+      ['Scalp antioxidant support is symbolic', 'Scalp protection only on the label'],
+      '{contributors} are in a trace share — they carry no real scalp protection.',
     ),
   },
   soothing: {
@@ -277,10 +299,23 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
       '{contributors} are in a trace share — this won’t give volume.',
     ),
   },
+  hold: {
+    hair: skin(
+      ['The style holds all day', 'Shape stays without crunch or stickiness'],
+      '{contributors} form a holding film — the style stays while hair remains movable.',
+      ['Moderate hold', 'The shape holds, but not all day'],
+      '{contributors} give a medium hold; it may be not enough for a long-lasting style.',
+      ['Hold is weak', 'The shape falls quickly'],
+      '{contributors} are in a trace share — no noticeable hold to expect.',
+    ),
+  },
 };
 
 export const GENERIC_PROMISE_EN: SurfaceCopyEn = skin(
-  ['A noticeable working effect along its action profile', 'The formula works in the declared direction'],
+  [
+    'A noticeable working effect along its action profile',
+    'The formula works in the declared direction',
+  ],
   '{contributors} are in working shares — the effect is backed by the base.',
   ['A moderate effect with regular use', 'Support in the declared direction'],
   '{contributors} give a moderate effect; the pronouncedness depends on the real dose.',
@@ -337,5 +372,77 @@ export const NEGATIVE_PROMISES_EN: Record<string, { titles: string[]; bodies: st
       'A pH shift from the physiological range weakens the barrier and microflora with regular use.',
       'The formula’s acidity is not maintained: for the skin this is chronic micro-stress.',
     ],
+  },
+};
+
+/**
+ * Surface overrides for negative promises (EN mirror).
+ * For hair/scalp the skin wordings are replaced with hair-oriented ones.
+ * Empty skin = use the base pool.
+ */
+export const NEGATIVE_PROMISES_BY_SURFACE_EN: Record<
+  NarrativeSurface,
+  Record<string, { titles: string[]; bodies: string[] }>
+> = {
+  skin: {},
+  hair: {
+    drying: {
+      titles: ['The base may overdry the hair', 'Drying components in the base'],
+      bodies: [
+        'A cleansing or alcohol base strips the lipid layer from hair and scalp — with frequent use the length becomes dry and brittle.',
+        'Overdrying here is more likely than benefit: dryness and scalp itch appear first.',
+      ],
+    },
+    irritant: {
+      titles: ['May irritate the scalp', 'There are potential scalp irritants'],
+      bodies: [
+        'Irritant components may cause scalp itch and burning on contact — especially on a sensitive scalp.',
+        'Irritants work cumulatively: unnoticeable at first, then — scalp itch and flaking.',
+      ],
+    },
+    alcohol: {
+      titles: ['Alcohols may dry the hair', 'Volatile alcohols in the INCI'],
+      bodies: [
+        'Volatile alcohols give instant lightness, but with regular use they dry the length and scalp.',
+        'An alcohol base accelerates moisture loss — dry and color-treated hair won’t suit it.',
+      ],
+    },
+    ph: {
+      titles: ['pH may harm the cuticle', 'Acidity is not balanced'],
+      bodies: [
+        'A pH shift from the slightly acidic range lifts the cuticle — hair loses shine and tangles.',
+        'The formula’s acidity is not maintained: for the cuticle and scalp this is chronic stress.',
+      ],
+    },
+  },
+  scalp: {
+    drying: {
+      titles: ['The base may overdry the scalp', 'Drying components in the base'],
+      bodies: [
+        'The cleansing base strips the scalp’s lipid layer more than needed — with frequent washing dryness and itch appear.',
+        'Overdrying here is more likely than benefit: scalp tightness and flaking are the first sign.',
+      ],
+    },
+    irritant: {
+      titles: ['May irritate the scalp', 'There are potential scalp irritants'],
+      bodies: [
+        'Irritant components may cause scalp itch and burning on contact — especially on a sensitive scalp.',
+        'Irritants work cumulatively: unnoticeable at first, then — sustained itch and flaking.',
+      ],
+    },
+    alcohol: {
+      titles: ['Alcohols may dry the scalp', 'Volatile alcohols in the INCI'],
+      bodies: [
+        'Volatile alcohols give instant freshness, but with regular use they dry the scalp and weaken its barrier.',
+        'An alcohol base accelerates moisture loss — a dry and sensitive scalp won’t suit it.',
+      ],
+    },
+    ph: {
+      titles: ['pH may harm the scalp', 'Acidity is not balanced'],
+      bodies: [
+        'A pH shift from the slightly acidic range weakens the scalp’s protective barrier and microflora.',
+        'The formula’s acidity is not maintained: for the scalp this is chronic micro-stress.',
+      ],
+    },
   },
 };

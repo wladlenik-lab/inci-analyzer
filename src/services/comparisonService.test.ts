@@ -772,3 +772,139 @@ describe('comparisonService', () => {
     expect(brightVerdict!.strengthA).toBe(brightVerdict!.strengthB);
   });
 });
+
+describe('comparisonService — честный исход (outcome) и совпадение составов', () => {
+  const ing = (name: string, position: number) => ({
+    name,
+    position,
+    rating: 'good' as const,
+    functions: [] as string[],
+    concentration: '',
+    isMarketing: false,
+  });
+
+  function serumProfile(
+    axis: 'hydration' | 'soothing' | 'brightening',
+    labelRu: string,
+    contributors: string[],
+  ) {
+    return {
+      archetype: 'serum',
+      archetypeLabelRu: '',
+      oneLiner: '',
+      actions: [{ axis, labelRu, strength: 3 as const, contributors }],
+      flags: [],
+      bestFor: [],
+      avoidIf: [],
+      concentrationConfidence: 1,
+    };
+  }
+
+  it('почти идентичные средства → practically_equivalent, без победителя', () => {
+    const list = () => [
+      ing('Niacinamide', 0),
+      ing('Glycerin', 1),
+      ing('Panthenol', 2),
+      ing('Allantoin', 3),
+      ing('Aqua', 4),
+    ];
+    const productA = makeBagItem('Serum One', list());
+    const productB = makeBagItem('Serum Two', list());
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      overallScore: 7,
+      productProfile: serumProfile('hydration', 'Увлажнение', ['Niacinamide']),
+    });
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      overallScore: 7,
+      productProfile: serumProfile('hydration', 'Увлажнение', ['Niacinamide']),
+    });
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+    expect(result.outcome).toBe('practically_equivalent');
+    expect(result.recommendation.winner).toBe('Tie');
+    expect(result.formulaMatch.overlapRatio).toBe(1);
+    expect(result.formulaMatch.likelySameFormula).toBe(true);
+  });
+
+  it('разное назначение (serum vs cleanser) → different_purposes, без победителя', () => {
+    const productA = makeBagItem('Serum', [ing('Niacinamide', 0)]);
+    const productB = makeBagItem('Cleanser', [ing('Aqua', 0)]);
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productType: 'serum',
+      productProfile: serumProfile('hydration', 'Увлажнение', ['Niacinamide']),
+    });
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productType: 'cleanser',
+      productProfile: serumProfile('hydration', 'Увлажнение', []),
+    });
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+    expect(result.outcome).toBe('different_purposes');
+    expect(result.recommendation.winner).toBe('Tie');
+  });
+
+  it('частичное совпадение состава → честный Jaccard, не «идентичность»', () => {
+    // A: {niacinamide, glycerin, aqua}; B: {niacinamide, panthenol, aqua}
+    // общие = {niacinamide, aqua} = 2; объединение = 4 → 0.5
+    const productA = makeBagItem('A', [ing('Niacinamide', 0), ing('Glycerin', 1), ing('Aqua', 2)]);
+    const productB = makeBagItem('B', [ing('Niacinamide', 0), ing('Panthenol', 1), ing('Aqua', 2)]);
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      productProfile: serumProfile('hydration', 'Увлажнение', ['Niacinamide']),
+    });
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      productProfile: serumProfile('hydration', 'Увлажнение', ['Niacinamide']),
+    });
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+    expect(result.formulaMatch.sharedCount).toBe(2);
+    expect(result.formulaMatch.totalCount).toBe(4);
+    expect(result.formulaMatch.overlapRatio).toBe(0.5);
+    expect(result.formulaMatch.likelySameFormula).toBe(false);
+  });
+
+  it('взаимодополняющие средства (каждое лучше под свою цель) → НЕ эквивалент', () => {
+    const productA = makeBagItem('Hydra', [ing('Hyaluronic Acid', 0)]);
+    const productB = makeBagItem('Calm', [ing('Centella Asiatica', 0)]);
+    const analysisA = makeAnalysis({
+      ingredients: productA.ingredients,
+      overallScore: 7,
+      productProfile: serumProfile('hydration', 'Увлажнение', ['Hyaluronic Acid']),
+    });
+    const analysisB = makeAnalysis({
+      ingredients: productB.ingredients,
+      overallScore: 7,
+      productProfile: serumProfile('soothing', 'Успокоение', ['Centella']),
+    });
+    const result = compareTwoProducts(productA, analysisA, productB, analysisB);
+    expect(result.outcome).toBe('meaningfully_different');
+  });
+
+  it('кожные метрики не предлагаются сравнивать средства для волос', () => {
+    const faceA = makeAnalysis({ ingredients: [ing('Niacinamide', 0)], productType: 'serum' });
+    const faceB = makeAnalysis({ ingredients: [ing('Glycerin', 0)], productType: 'cream' });
+    const hairA = makeAnalysis({
+      ingredients: [ing('Argania Spinosa Kernel Oil', 0)],
+      productType: 'hair_oil',
+    });
+    const hairB = makeAnalysis({
+      ingredients: [ing('Behentrimonium Chloride', 0)],
+      productType: 'conditioner',
+    });
+    const item = (a: AnalysisResult) => makeBagItem(a.productType, a.ingredients);
+
+    expect(compareTwoProducts(item(faceA), faceA, item(faceB), faceB).skinOnlyMetricsRelevant).toBe(
+      true,
+    );
+    // Пара для волос: «чистые поры» и «подход типу кожи» — не про них.
+    expect(compareTwoProducts(item(hairA), hairA, item(hairB), hairB).skinOnlyMetricsRelevant).toBe(
+      false,
+    );
+    // Смешанная пара тоже: сравнение по порах было бы неправдой об одной стороне.
+    expect(compareTwoProducts(item(faceA), faceA, item(hairA), hairA).skinOnlyMetricsRelevant).toBe(
+      false,
+    );
+  });
+});

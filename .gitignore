@@ -22,6 +22,7 @@ chroma_db/
  
 # Тестовые артефакты
 test-results/
+test-results-*/
 playwright-report/
 playwright/.cache/
  
@@ -52,6 +53,11 @@ Thumbs.db
 # Screenshots and temp images
 screenshot-*.png
 cosing-page*.png
+# Снимки ручных аудитов и проверок (одноразовые, в history не нужны)
+audit-*.png
+step*.png
+qa-match-*.png
+recheck-*.png
 
 # Temp data dumps
 data/cosing-raw-*.json

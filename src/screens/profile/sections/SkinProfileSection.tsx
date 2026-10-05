@@ -3,7 +3,7 @@ import * as Select from '@radix-ui/react-select';
 import type { UserProfile } from '../../../types';
 import { concernLabel } from '../../../i18n';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   profile: UserProfile;
@@ -20,8 +20,8 @@ interface Props {
  * control on the right. Selects have a fixed width so they line up.
  */
 export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }: Props) {
-  const skinTypes = t('profile.skinTypes') as Record<string, string>;
-  const sensitivityLabels = t('profile.sensitivities') as Record<string, string>;
+  const skinTypes = t('profile.skinTypes') as unknown as Record<string, string>;
+  const sensitivityLabels = t('profile.sensitivities') as unknown as Record<string, string>;
 
   const controlWrap =
     'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-9 w-45 shrink-0 ' +
@@ -45,7 +45,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
           <Select.Root
             value={profile.skinType}
             onValueChange={(value) => {
-              updateProfile({ skinType: value as any });
+              updateProfile({ skinType: value as UserProfile['skinType'] });
             }}
           >
             <Select.Trigger className={controlWrap}>
@@ -86,7 +86,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
           <Select.Root
             value={profile.sensitivity}
             onValueChange={(value) => {
-              updateProfile({ sensitivity: value as any });
+              updateProfile({ sensitivity: value as UserProfile['sensitivity'] });
             }}
           >
             <Select.Trigger className={controlWrap}>

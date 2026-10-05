@@ -1334,6 +1334,26 @@ describe('FaceOilAnalyzer', () => {
     expect(result).toBeDefined();
   });
 
+  it('detects an INCI-named oil via its injected common-name alias (F2 fix)', () => {
+    const ingredients = buildIngredients(['Helianthus Annuus Seed Oil']);
+    const db = buildDbMap(['Helianthus Annuus Seed Oil']);
+    // Simulate cosingDecode's common-name alias injection on the canonical entry:
+    db.get('helianthus annuus seed oil')!.aliases = ['sunflower oil'];
+
+    const profile = analyzeFaceOil({ ingredients, dbMap: db, profile: oilyProfile })
+      .typeSpecificProfile as any;
+    // Sunflower (linoleic 65) is now detected from the INCI name via the alias.
+    expect(profile.comedogenicity.nonComedogenicOils).toContain('sunflower oil');
+  });
+
+  it('misses the INCI-named oil WITHOUT the alias (proves the alias is the fix)', () => {
+    const ingredients = buildIngredients(['Helianthus Annuus Seed Oil']);
+    const db = buildDbMap(['Helianthus Annuus Seed Oil']); // aliases: [] — no injection
+    const profile = analyzeFaceOil({ ingredients, dbMap: db, profile: oilyProfile })
+      .typeSpecificProfile as any;
+    expect(profile.comedogenicity.nonComedogenicOils).not.toContain('sunflower oil');
+  });
+
   it('approves non-comedogenic oils', () => {
     const result = analyzeFaceOil({
       ingredients: buildIngredients(['Squalane', 'Rosehip Oil', 'Jojoba Oil']),

@@ -1,0 +1,530 @@
+[
+  {
+    "goal": "basic",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809925136649",
+        "name": "Water Bank Hyaluronique Bleu",
+        "score": 22
+      },
+      {
+        "id": "seed:boj-dynasty-cream",
+        "name": "Dynasty Cream",
+        "score": 21
+      },
+      {
+        "id": "obf:8809783322635",
+        "name": "Isntree Onion Newpair Gel Cream",
+        "score": 18
+      }
+    ]
+  },
+  {
+    "goal": "basic",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809925136649",
+        "name": "Water Bank Hyaluronique Bleu",
+        "score": 22
+      },
+      {
+        "id": "seed:boj-dynasty-cream",
+        "name": "Dynasty Cream",
+        "score": 21
+      },
+      {
+        "id": "obf:8809783322635",
+        "name": "Isntree Onion Newpair Gel Cream",
+        "score": 18
+      }
+    ]
+  },
+  {
+    "goal": "basic",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809925136649",
+        "name": "Water Bank Hyaluronique Bleu",
+        "score": 22
+      },
+      {
+        "id": "seed:boj-dynasty-cream",
+        "name": "Dynasty Cream",
+        "score": 21
+      },
+      {
+        "id": "obf:8809783322635",
+        "name": "Isntree Onion Newpair Gel Cream",
+        "score": 18
+      }
+    ]
+  },
+  {
+    "goal": "dryness",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809925136649",
+        "name": "Water Bank Hyaluronique Bleu",
+        "score": 22
+      },
+      {
+        "id": "seed:boj-dynasty-cream",
+        "name": "Dynasty Cream",
+        "score": 21
+      },
+      {
+        "id": "obf:8809783322635",
+        "name": "Isntree Onion Newpair Gel Cream",
+        "score": 18
+      }
+    ]
+  },
+  {
+    "goal": "dryness",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809925136649",
+        "name": "Water Bank Hyaluronique Bleu",
+        "score": 22
+      },
+      {
+        "id": "seed:boj-dynasty-cream",
+        "name": "Dynasty Cream",
+        "score": 21
+      },
+      {
+        "id": "obf:8809783322635",
+        "name": "Isntree Onion Newpair Gel Cream",
+        "score": 18
+      }
+    ]
+  },
+  {
+    "goal": "dryness",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809925136649",
+        "name": "Water Bank Hyaluronique Bleu",
+        "score": 22
+      },
+      {
+        "id": "seed:boj-dynasty-cream",
+        "name": "Dynasty Cream",
+        "score": 21
+      },
+      {
+        "id": "obf:8809783322635",
+        "name": "Isntree Onion Newpair Gel Cream",
+        "score": 18
+      }
+    ]
+  },
+  {
+    "goal": "breakouts",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:3600542433266",
+        "name": "Brightening serum",
+        "score": 12
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "breakouts",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:3600542433266",
+        "name": "Brightening serum",
+        "score": 12
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "breakouts",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:3600542433266",
+        "name": "Brightening serum",
+        "score": 12
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "blackheads",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:3600542433266",
+        "name": "Brightening serum",
+        "score": 12
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "blackheads",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:3600542433266",
+        "name": "Brightening serum",
+        "score": 12
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "blackheads",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:3600542433266",
+        "name": "Brightening serum",
+        "score": 12
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "redness",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809563103430",
+        "name": "Purito Seoul Mighty Bamboo Panthenol Cream",
+        "score": 12
+      },
+      {
+        "id": "seed:cosrx-snail-92-cream",
+        "name": "Advanced Snail 92 All in One Cream",
+        "score": 12
+      },
+      {
+        "id": "obf:4362963313044",
+        "name": "Cetaphil PRO Oil Control Moisturizer with SPF 30",
+        "score": 12
+      }
+    ]
+  },
+  {
+    "goal": "redness",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809563103430",
+        "name": "Purito Seoul Mighty Bamboo Panthenol Cream",
+        "score": 12
+      },
+      {
+        "id": "seed:cosrx-snail-92-cream",
+        "name": "Advanced Snail 92 All in One Cream",
+        "score": 12
+      },
+      {
+        "id": "obf:4362963313044",
+        "name": "Cetaphil PRO Oil Control Moisturizer with SPF 30",
+        "score": 12
+      }
+    ]
+  },
+  {
+    "goal": "redness",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809563103430",
+        "name": "Purito Seoul Mighty Bamboo Panthenol Cream",
+        "score": 12
+      },
+      {
+        "id": "seed:cosrx-snail-92-cream",
+        "name": "Advanced Snail 92 All in One Cream",
+        "score": 12
+      },
+      {
+        "id": "obf:4362963313044",
+        "name": "Cetaphil PRO Oil Control Moisturizer with SPF 30",
+        "score": 12
+      }
+    ]
+  },
+  {
+    "goal": "marks",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "seed:boj-glow-deep-serum",
+        "name": "Glow Deep Serum: Rice + Alpha-Arbutin",
+        "score": 15
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "marks",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "seed:boj-glow-deep-serum",
+        "name": "Glow Deep Serum: Rice + Alpha-Arbutin",
+        "score": 15
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "marks",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "seed:boj-glow-deep-serum",
+        "name": "Glow Deep Serum: Rice + Alpha-Arbutin",
+        "score": 15
+      },
+      {
+        "id": "seed:boj-ginseng-essence",
+        "name": "Ginseng Essence Water",
+        "score": 11
+      },
+      {
+        "id": "seed:boj-glow-serum",
+        "name": "Glow Serum: Propolis + Niacinamide",
+        "score": 11
+      }
+    ]
+  },
+  {
+    "goal": "lines",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809647392668",
+        "name": "Some By Mi Retinol Intense Reactivating Serum 50ml",
+        "score": 17
+      },
+      {
+        "id": "obf:3600542541633",
+        "name": "Garnier C Vitamini Süper Aydınlatıcı Gece Serumu",
+        "score": 12
+      },
+      {
+        "id": "obf:8809738316146",
+        "name": "Beauty of Joseon Revive Eye Serum",
+        "score": 12
+      }
+    ]
+  },
+  {
+    "goal": "lines",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809647392668",
+        "name": "Some By Mi Retinol Intense Reactivating Serum 50ml",
+        "score": 17
+      },
+      {
+        "id": "obf:3600542541633",
+        "name": "Garnier C Vitamini Süper Aydınlatıcı Gece Serumu",
+        "score": 12
+      },
+      {
+        "id": "obf:8809738316146",
+        "name": "Beauty of Joseon Revive Eye Serum",
+        "score": 12
+      }
+    ]
+  },
+  {
+    "goal": "lines",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "obf:8809647392668",
+        "name": "Some By Mi Retinol Intense Reactivating Serum 50ml",
+        "score": 17
+      },
+      {
+        "id": "obf:3600542541633",
+        "name": "Garnier C Vitamini Süper Aydınlatıcı Gece Serumu",
+        "score": 12
+      },
+      {
+        "id": "obf:8809738316146",
+        "name": "Beauty of Joseon Revive Eye Serum",
+        "score": 12
+      }
+    ]
+  },
+  {
+    "goal": "sun",
+    "budget": 1500,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "seed:skin1004-hyalu-cica-sun",
+        "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++",
+        "score": 14
+      },
+      {
+        "id": "obf:8809576261592",
+        "name": "centella sun cream",
+        "score": 13
+      },
+      {
+        "id": "obf:3337875702478",
+        "name": "SkinCeuticals Advanced Brightening UV Defense Sunscreen SPF 50",
+        "score": 13
+      }
+    ]
+  },
+  {
+    "goal": "sun",
+    "budget": 3000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "seed:skin1004-hyalu-cica-sun",
+        "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++",
+        "score": 14
+      },
+      {
+        "id": "obf:8809576261592",
+        "name": "centella sun cream",
+        "score": 13
+      },
+      {
+        "id": "obf:3337875702478",
+        "name": "SkinCeuticals Advanced Brightening UV Defense Sunscreen SPF 50",
+        "score": 13
+      }
+    ]
+  },
+  {
+    "goal": "sun",
+    "budget": 5000,
+    "note": "Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.",
+    "top": [
+      {
+        "id": "seed:skin1004-hyalu-cica-sun",
+        "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++",
+        "score": 14
+      },
+      {
+        "id": "obf:8809576261592",
+        "name": "centella sun cream",
+        "score": 13
+      },
+      {
+        "id": "obf:3337875702478",
+        "name": "SkinCeuticals Advanced Brightening UV Defense Sunscreen SPF 50",
+        "score": 13
+      }
+    ]
+  }
+]

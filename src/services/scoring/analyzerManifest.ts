@@ -19,8 +19,16 @@ export interface AnalyzerManifestEntry {
   family: AnalyzerFamily;
   strategy: AnalyzerStrategy;
   filePath: string;
-  dimensionCount: number;
+  /** Ровно те scale.id, которые анализатор отдаёт пользователю (порядок не важен). */
   dimensions: string[];
+  /**
+   * Ключ из modes[].weights → id видимой шкалы, которую это измерение объясняет.
+   * Ключ отсутствует = тождество (имя веса и есть id шкалы). Отображение нужно,
+   * потому что имена скоринга и подписи полосок в UI разошлись исторически:
+   * `protein` показывает шкала `hair_strength`, `scarPrevention` — `pih_prevention`.
+   * Массив — одно измерение, разнесённое по нескольким полоскам (eye_cream).
+   */
+  scaleIds?: Record<string, string | string[]>;
   modes: AnalyzerScoringMode[];
   scoreModifiers?: string[];
   calibrationPriority: CalibrationPriority;
@@ -52,6 +60,16 @@ export const EXPECTED_SPECIALIZED_ANALYZERS = [
   'scalp_scrub',
 ] as const;
 
+/**
+ * Какие видимые шкалы объясняют измерение с ключом `key` из modes[].weights.
+ * Без записи в scaleIds действует тождество: id шкалы = имя веса.
+ */
+export function scaleIdsFor(entry: AnalyzerManifestEntry, key: string): string[] {
+  const mapped = entry.scaleIds?.[key];
+  if (mapped === undefined) return [key];
+  return Array.isArray(mapped) ? mapped : [mapped];
+}
+
 export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
   {
     analyzerId: 'serum',
@@ -59,8 +77,8 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'adaptive_weighted_average',
     filePath: 'src/services/analyzers/SerumAnalyzer.ts',
-    dimensionCount: 4,
     dimensions: ['actives_concentration', 'actives_compatibility', 'penetration', 'stability'],
+    scaleIds: { concentration: 'actives_concentration', compatibility: 'actives_compatibility' },
     modes: [
       {
         modeId: 'anti_aging',
@@ -105,8 +123,8 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/RetinolAnalyzer.ts',
-    dimensionCount: 4,
     dimensions: ['retinol_concentration', 'stabilization', 'gentleness', 'compatibility'],
+    scaleIds: { concentration: 'retinol_concentration' },
     modes: [
       {
         modeId: 'default',
@@ -124,8 +142,12 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/ExfoliantAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['strength', 'ph', 'safety', 'gentleness'],
+    dimensions: ['exfoliant_strength', 'ph_optimization', 'safety_profile', 'gentleness'],
+    scaleIds: {
+      strength: 'exfoliant_strength',
+      ph: 'ph_optimization',
+      safety: 'safety_profile',
+    },
     modes: [
       { modeId: 'default', weights: { strength: 0.25, ph: 0.3, safety: 0.25, gentleness: 0.2 } },
     ],
@@ -138,8 +160,8 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'weighted_average_with_caps',
     filePath: 'src/services/analyzers/SPFAnalyzer.ts',
-    dimensionCount: 4,
     dimensions: ['uvb_protection', 'uva_protection', 'photostability', 'safety_profile'],
+    scaleIds: { uvb: 'uvb_protection', uva: 'uva_protection', safety: 'safety_profile' },
     modes: [
       { modeId: 'default', weights: { uvb: 0.3, uva: 0.25, photostability: 0.25, safety: 0.2 } },
     ],
@@ -159,8 +181,12 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'adaptive_weighted_average',
     filePath: 'src/services/analyzers/CleanserAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['cleansing_efficacy', 'ph', 'gentleness', 'post_cleanse_care'],
+    dimensions: ['cleansing_efficacy', 'ph_balance', 'gentleness', 'post_cleanse_care'],
+    scaleIds: {
+      efficacy: 'cleansing_efficacy',
+      ph: 'ph_balance',
+      postCleanse: 'post_cleanse_care',
+    },
     modes: [
       {
         modeId: 'gentle_cleanse',
@@ -201,14 +227,24 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/EyeCreamAnalyzer.ts',
-    dimensionCount: 5,
     dimensions: [
       'ocular_safety',
       'active_gentleness',
-      'target_concerns',
+      'dark_circle_treatment',
+      'puffiness_reduction',
+      'anti_aging',
       'hydration_support',
-      'texture_fit',
+      'texture_suitability',
     ],
+    // targetConcerns — покрытие трёх целевых проблем; в UI оно разбито на три
+    // отдельные полоски, поэтому вес у каждой трети измерения.
+    scaleIds: {
+      ocularSafety: 'ocular_safety',
+      activeGentleness: 'active_gentleness',
+      targetConcerns: ['dark_circle_treatment', 'puffiness_reduction', 'anti_aging'],
+      hydration: 'hydration_support',
+      texture: 'texture_suitability',
+    },
     modes: [
       {
         modeId: 'default',
@@ -230,8 +266,12 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'adaptive_weighted_average',
     filePath: 'src/services/analyzers/TonerAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['hydration', 'ph', 'gentleness', 'functional_benefits'],
+    dimensions: ['hydration_level', 'ph_appropriateness', 'gentleness', 'functional_benefits'],
+    scaleIds: {
+      hydration: 'hydration_level',
+      ph: 'ph_appropriateness',
+      functional: 'functional_benefits',
+    },
     modes: [
       {
         modeId: 'hydrating',
@@ -275,8 +315,12 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/FaceOilAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['fatty_acid_balance', 'comedogenicity', 'absorption', 'oxidation_stability'],
+    dimensions: ['fatty_acid_balance', 'oxidation_stability', 'comedogenicity', 'absorption_speed'],
+    scaleIds: {
+      fattyAcidBalance: 'fatty_acid_balance',
+      oxidationStability: 'oxidation_stability',
+      absorption: 'absorption_speed',
+    },
     modes: [
       {
         modeId: 'default',
@@ -297,8 +341,13 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/SpotTreatmentAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['active_strength', 'drying_risk', 'anti_inflammatory_support', 'scar_prevention'],
+    dimensions: ['active_strength', 'drying_risk', 'anti_inflammatory', 'pih_prevention'],
+    scaleIds: {
+      activeStrength: 'active_strength',
+      dryingRisk: 'drying_risk',
+      antiInflammatory: 'anti_inflammatory',
+      scarPrevention: 'pih_prevention',
+    },
     modes: [
       {
         modeId: 'default',
@@ -321,8 +370,8 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/MaskAnalyzer.ts',
-    dimensionCount: 4,
     dimensions: ['intensity', 'occlusion', 'treatment_time', 'gentleness'],
+    scaleIds: { treatmentTime: 'treatment_time' },
     modes: [
       {
         modeId: 'default',
@@ -338,8 +387,13 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'adaptive_weighted_average',
     filePath: 'src/services/analyzers/CreamAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['hydration_balance', 'barrier_repair', 'texture', 'anti_aging'],
+    dimensions: ['hydration_balance', 'barrier_repair', 'texture_appropriateness', 'anti_aging'],
+    scaleIds: {
+      hydration: 'hydration_balance',
+      barrier: 'barrier_repair',
+      texture: 'texture_appropriateness',
+      antiAging: 'anti_aging',
+    },
     modes: [
       {
         modeId: 'barrier-repair',
@@ -378,13 +432,18 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'face',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/EssenceAnalyzer.ts',
-    dimensionCount: 4,
     dimensions: [
       'fermentation_quality',
       'active_concentration',
       'penetration_boost',
       'texture_lightness',
     ],
+    scaleIds: {
+      fermentation: 'fermentation_quality',
+      actives: 'active_concentration',
+      penetration: 'penetration_boost',
+      texture: 'texture_lightness',
+    },
     modes: [
       {
         modeId: 'default',
@@ -402,8 +461,7 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'weighted_average_with_bonus',
     filePath: 'src/services/analyzers/ShampooAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['surfactants', 'scalp', 'color_safe', 'curl_friendly'],
+    dimensions: ['surfactants', 'scalp', 'colorSafe', 'curlFriendly'],
     modes: [
       {
         modeId: 'default',
@@ -430,8 +488,17 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/ConditionerAnalyzer.ts',
-    dimensionCount: 5,
-    dimensions: ['detangling', 'moisture', 'nourishment', 'repair', 'silicone_balance'],
+    dimensions: [
+      'detangling',
+      'moisture',
+      'nourishment',
+      'repair',
+      'silicone_balance',
+      'cg_friendly',
+    ],
+    // cg_friendly — бытовая проверка метода Curly Girl, в балл не входит;
+    // силиконовый баланс (0.15) наоборот, входит — поэтому он отдельной шкалой.
+    scaleIds: { siliconeBalance: 'silicone_balance' },
     modes: [
       {
         modeId: 'default',
@@ -453,8 +520,7 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'weighted_average_with_bonus',
     filePath: 'src/services/analyzers/HairMaskAnalyzer.ts',
-    dimensionCount: 3,
-    dimensions: ['repair', 'conditioning', 'nourishment'],
+    dimensions: ['conditioning', 'repair', 'nourishment', 'protection'],
     modes: [
       {
         modeId: 'default',
@@ -476,8 +542,21 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'weighted_average_with_bonus',
     filePath: 'src/services/analyzers/HairOilAnalyzer.ts',
-    dimensionCount: 5,
-    dimensions: ['penetration', 'shine', 'frizz_control', 'heat_protection', 'uv_antioxidant'],
+    dimensions: [
+      'penetration',
+      'sealing',
+      'shine',
+      'frizz_control',
+      'heat_protection',
+      'uv_antioxidant',
+    ],
+    // sealing — описание поведения масла, в балл не входит (0.10 уносит
+    // uv_antioxidant); вес penetration и shine совпадают с id шкал.
+    scaleIds: {
+      frizzControl: 'frizz_control',
+      heatProtection: 'heat_protection',
+      uvAntioxidant: 'uv_antioxidant',
+    },
     modes: [
       {
         modeId: 'default',
@@ -505,8 +584,23 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'adaptive_weighted_average',
     filePath: 'src/services/analyzers/HairSerumAnalyzer.ts',
-    dimensionCount: 6,
-    dimensions: ['growth', 'scalp', 'dht', 'antioxidant', 'protein', 'moisture'],
+    dimensions: [
+      'growth_stimulation',
+      'scalp_health',
+      'dht_blockade',
+      'hair_strength',
+      'antioxidant_protection',
+      'hydration',
+    ],
+    scaleIds: {
+      growth: 'growth_stimulation',
+      scalp: 'scalp_health',
+      dht: 'dht_blockade',
+      antioxidant: 'antioxidant_protection',
+      // Протеины показаны как «Укрепление», влажность — как «Увлажнение».
+      protein: 'hair_strength',
+      moisture: 'hydration',
+    },
     modes: [
       {
         modeId: 'hair_treatment',
@@ -544,8 +638,8 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/LeaveInAnalyzer.ts',
-    dimensionCount: 5,
     dimensions: ['detangling', 'moisture', 'heat_protection', 'anti_frizz', 'lightweight'],
+    scaleIds: { heatProtection: 'heat_protection', antiFrizz: 'anti_frizz' },
     modes: [
       {
         modeId: 'default',
@@ -599,8 +693,18 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/ScalpCareAnalyzer.ts',
-    dimensionCount: 5,
-    dimensions: ['soothing', 'antimicrobial', 'exfoliating', 'growth', 'moisturizing'],
+    dimensions: [
+      'scalp_soothing',
+      'antimicrobial',
+      'exfoliation',
+      'growth_stimulation',
+      'moisturizing',
+    ],
+    scaleIds: {
+      soothing: 'scalp_soothing',
+      exfoliating: 'exfoliation',
+      growth: 'growth_stimulation',
+    },
     modes: [
       {
         modeId: 'default',
@@ -664,8 +768,22 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/HairSPFAnalyzer.ts',
-    dimensionCount: 6,
-    dimensions: ['uv', 'color', 'moisture', 'water_resistance', 'antioxidant', 'heat'],
+    dimensions: [
+      'uv_protection',
+      'color_protection',
+      'moisture_retention',
+      'water_resistance',
+      'antioxidant_boost',
+      'heat_protection',
+    ],
+    scaleIds: {
+      uv: 'uv_protection',
+      color: 'color_protection',
+      moisture: 'moisture_retention',
+      waterResistance: 'water_resistance',
+      antioxidant: 'antioxidant_boost',
+      heat: 'heat_protection',
+    },
     modes: [
       {
         modeId: 'default',
@@ -690,8 +808,8 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/StylingAnalyzer.ts',
-    dimensionCount: 5,
     dimensions: ['hold', 'volume', 'texture', 'humidity_resistance', 'conditioning'],
+    scaleIds: { humidityResistance: 'humidity_resistance' },
     modes: [
       {
         modeId: 'default',
@@ -713,8 +831,9 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'hair',
     strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/ScalpScrubAnalyzer.ts',
-    dimensionCount: 4,
-    dimensions: ['exfoliation', 'cleansing', 'soothing', 'moisturizing'],
+    dimensions: ['exfoliation', 'cleansing', 'soothing', 'moisturizing', 'gentleness'],
+    // gentleness показывается как контекст (риск перегнуть палку при
+    // отшелушивании), в базовый балл не входит.
     modes: [
       {
         modeId: 'default',
@@ -730,7 +849,6 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     family: 'legacy',
     strategy: 'adaptive_weighted_average',
     filePath: 'src/services/localAnalysisService.ts',
-    dimensionCount: 4,
     dimensions: ['ingredient_quality', 'type_fit', 'safety', 'compatibility'],
     modes: [
       {

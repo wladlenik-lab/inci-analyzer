@@ -42,7 +42,11 @@ export function QuestionStage({
               key={qq.id}
               className={clsx(
                 'h-1.5 rounded-full transition-all',
-                i < cursor ? 'bg-primary w-4' : i === cursor ? 'bg-primary/60 w-4' : 'bg-border-light w-1.5',
+                i < cursor
+                  ? 'bg-primary w-4'
+                  : i === cursor
+                    ? 'bg-primary/60 w-4'
+                    : 'bg-border-light w-1.5',
               )}
             />
           ))}

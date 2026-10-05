@@ -11,7 +11,9 @@ vi.mock('../store', () => ({
     account: { isAdmin: true },
   })),
 }));
-vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+vi.mock('../i18n', () => ({
+  useTranslation: () => ({ t: (k: string) => k, tt: (k: string) => k }),
+}));
 vi.mock('react-router', async (orig) => {
   const actual: any = await orig();
   return { ...actual, useNavigate: () => navigate };
@@ -21,13 +23,9 @@ vi.mock('react-router', async (orig) => {
 const mockSelect = vi.fn();
 const mockOrder = vi.fn();
 const mockLimit = vi.fn();
-const mockFrom = vi.fn();
 mockSelect.mockReturnValue({ order: mockOrder, limit: mockLimit });
 mockOrder.mockReturnValue({ limit: mockLimit });
 mockLimit.mockResolvedValue({ data: [], error: null });
-
-const mockSelectCount = vi.fn().mockReturnValue({});
-const mockHead = vi.fn().mockResolvedValue({ count: 0, error: null });
 
 vi.mock('../lib/supabase', () => ({
   supabase: {

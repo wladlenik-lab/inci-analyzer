@@ -8,6 +8,7 @@
  */
 import type { MatchCategoryId } from './productsCompile';
 import type { MatchProduct } from './types';
+import { mergeCuratedProducts } from './curatedCatalog';
 
 /** Plan Step 0 acceptance: a category launches at >= 80 products. */
 export const CATEGORY_LAUNCH_GATE = 80;
@@ -24,17 +25,22 @@ export const ALL_CATEGORIES: MatchCategoryId[] = [
   'hair',
 ];
 
-/** Per-category launch gate (plan Step 7): pads/hair have thinner OBF coverage. */
+/** Per-category launch gate (plan Step 7): pads/hair/toner have thinner OBF coverage. */
 export const LAUNCH_GATES: Record<MatchCategoryId, number> = {
   serum: CATEGORY_LAUNCH_GATE,
   cream: CATEGORY_LAUNCH_GATE,
   spf: CATEGORY_LAUNCH_GATE,
   mask: CATEGORY_LAUNCH_GATE,
-  toner: CATEGORY_LAUNCH_GATE,
+  // 48 toners exist — opening at 40 rather than locking the whole category.
+  toner: 40,
   cleanser: CATEGORY_LAUNCH_GATE,
   pads: 10,
   hair: 40,
 };
+
+/** Below the launch gate but with at least this many products → show as "beta"
+ *  instead of a hard "Скоро" lock (plan Part B, Step B7). */
+export const BETA_FLOOR = 12;
 
 export interface MatchDb {
   products: MatchProduct[];
@@ -82,9 +88,14 @@ export async function loadProductDb(): Promise<MatchDb> {
   if (loadingPromise) return loadingPromise;
 
   loadingPromise = (async () => {
-    const mod = await import('../../data/products-compiled.json');
+    const [mod, curated] = await Promise.all([
+      import('../../data/products-compiled.json'),
+      import('../../data/match-curated-compiled.json'),
+    ]);
     const products = (mod.default ?? mod) as unknown as MatchProduct[];
-    dbCache = buildIndexes(products);
+    dbCache = buildIndexes(
+      mergeCuratedProducts(products, curated.default as unknown as MatchProduct[]),
+    );
     return dbCache;
   })();
 

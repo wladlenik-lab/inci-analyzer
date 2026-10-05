@@ -69,7 +69,7 @@ export function RegistrationScreen() {
 
       addToast(t('auth.registerSuccess'), 'success');
       navigate('/');
-    } catch (error: any) {
+    } catch {
       addToast(t('auth.registerError'), 'error');
     } finally {
       setIsLoading(false);

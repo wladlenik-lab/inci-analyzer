@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { blockThirdPartyHosts } from './helpers';
 
 test.describe('Critical Path 6: Profile Screen', () => {
   test.beforeEach(async ({ page }) => {
+    // Сторонние хосты не должны влиять на событие `load` (см. helpers).
+    await blockThirdPartyHosts(page);
     // zustand persist hydrates asynchronously, so an early store write can
     // clobber a freshly seeded localStorage — seed → reload → verify, retry.
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -14,17 +17,20 @@ test.describe('Critical Path 6: Profile Screen', () => {
         .catch(() => {});
       await page.waitForTimeout(500);
       await page.evaluate(() => {
-        localStorage.setItem('inci-analyzer-storage', JSON.stringify({
-          state: {
-            onboardingCompleted: true,
-            privacyAccepted: true,
-            privacyVersion: '1.0',
-            privacyAcceptedDate: new Date().toISOString(),
-            profile: { language: 'ru', skinType: 'normal', concerns: [], theme: 'system' },
-            history: []
-          },
-          version: 5
-        }));
+        localStorage.setItem(
+          'inci-analyzer-storage',
+          JSON.stringify({
+            state: {
+              onboardingCompleted: true,
+              privacyAccepted: true,
+              privacyVersion: '1.0',
+              privacyAcceptedDate: new Date().toISOString(),
+              profile: { language: 'ru', skinType: 'normal', concerns: [], theme: 'system' },
+              history: [],
+            },
+            version: 5,
+          }),
+        );
       });
       await page.reload();
       await page.waitForTimeout(400);
@@ -40,7 +46,9 @@ test.describe('Critical Path 6: Profile Screen', () => {
     }
   });
 
-  test('should display profile sections (skin + hair forms, no notifications tab)', async ({ page }) => {
+  test('should display profile sections (skin + hair forms, no notifications tab)', async ({
+    page,
+  }) => {
     await page.goto('/profile');
 
     // Main sections (the Notifications section was removed — no assert for it)
@@ -99,7 +107,7 @@ test.describe('Critical Path 6: Profile Screen', () => {
 
     // Verify dark class is applied to html
     const hasDarkClass = await page.evaluate(() =>
-      document.documentElement.classList.contains('dark')
+      document.documentElement.classList.contains('dark'),
     );
     expect(hasDarkClass).toBe(true);
   });

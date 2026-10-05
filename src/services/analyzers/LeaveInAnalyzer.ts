@@ -89,8 +89,11 @@ const SEALING_EMOLLIENTS = [
   'shea butter',
   'butyrospermum parkii',
   'argan oil',
+  'argania spinosa',
   'coconut oil',
+  'cocos nucifera',
   'jojoba oil',
+  'simmondsia chinensis',
   'avocado oil',
   'sunflower seed oil',
 ];

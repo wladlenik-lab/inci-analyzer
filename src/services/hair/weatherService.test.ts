@@ -306,4 +306,36 @@ describe('weatherService', () => {
       }
     });
   });
+
+  describe('таймаут запроса к Open-Meteo', () => {
+    /**
+     * Регрессия: роутер анализа ждёт погоду, а запрос к api.open-meteo.com шёл
+     * без таймаута. На сетях, где хост недоступен, разбор зависал до TCP-таймаута
+     * (десятки секунд) — в e2e это выглядело как «нажали Анализировать, ничего не
+     * произошло». Проверяем, что запрос уходит с сигналом, обрывается и не держит
+     * вызывающий код: дальше срабатывает сезонный фолбэк.
+     */
+    it('обрывает висящий запрос и не блокирует анализ', async () => {
+      vi.useFakeTimers();
+      mockGeolocation();
+      const hanging = vi.fn(
+        (_url: string, init?: { signal?: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            );
+          }),
+      );
+      vi.stubGlobal('fetch', hanging);
+
+      const pending = getCurrentWeatherData();
+      await vi.advanceTimersByTimeAsync(6000);
+      const weather = await pending;
+
+      expect(hanging).toHaveBeenCalledTimes(1);
+      expect(hanging.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+      // Данные не получены — значит источник не API, а фолбэк, и вызов завершился.
+      expect(weather?.source).not.toBe('api');
+    });
+  });
 });

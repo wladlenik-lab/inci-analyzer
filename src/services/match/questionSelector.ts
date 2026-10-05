@@ -40,7 +40,10 @@ function yesApplies(q: QuestionDef, ci: Set<string>, tr: string[]): boolean {
 }
 
 /** How evenly a question splits the top candidates (higher = more informative). */
-export function discrimination(q: QuestionDef, candidates: { ci: string[]; tr: string[] }[]): number {
+export function discrimination(
+  q: QuestionDef,
+  candidates: { ci: string[]; tr: string[] }[],
+): number {
   if (candidates.length === 0) return 0;
   let yes = 0;
   for (const c of candidates) {

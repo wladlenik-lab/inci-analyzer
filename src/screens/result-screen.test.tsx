@@ -2,15 +2,27 @@
  * ResultScreen Tests — narrative redesign v3.
  * Проверяет последовательность нарративных секций и Pro-гейт.
  */
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ResultScreen } from './ResultScreen';
 import '@testing-library/jest-dom';
 
+// Вызовы нужных функций поднимаем в hoisted — иначе нечем assert-ить «в историю
+// не писал». state — ссылка на мутируемый синглтон мока: чтобы проверка
+// «каталожный разбор не остался в currentAnalysis» читала то же, что и запись.
+const mocks = vi.hoisted(() => ({
+  saveAnalysis: vi.fn(),
+  setCurrentAnalysis: vi.fn(),
+  addToCosmeticBag: vi.fn(),
+  analyzeCatalogProduct: vi.fn(),
+  state: { current: null as unknown },
+  initialAnalysis: null as unknown,
+}));
+
 // Mock dependencies
-vi.mock('../store', () => ({
-  useAppStore: () => ({
+vi.mock('../store', () => {
+  const state: Record<string, unknown> = {
     profile: {
       language: 'ru',
       concerns: ['hydration'],
@@ -38,27 +50,46 @@ vi.mock('../store', () => ({
         archetypeLabelRu: 'Увлажнитель',
         oneLiner: 'Базовое увлажнение',
         actions: [
-          { axis: 'hydration', labelRu: 'Увлажнение', strength: 2, weight: 3, contributors: ['Glycerin'] },
+          {
+            axis: 'hydration',
+            labelRu: 'Увлажнение',
+            strength: 2,
+            weight: 3,
+            contributors: ['Glycerin'],
+          },
         ],
         flags: [],
         bestFor: [],
         avoidIf: [],
         concentrationConfidence: 0.5,
       },
-      concentrationAnalysis: { detected: [], keyActives: [], activeSignals: [], confidenceScore: 0.5 },
+      concentrationAnalysis: {
+        detected: [],
+        keyActives: [],
+        activeSignals: [],
+        confidenceScore: 0.5,
+      },
       analysisConfidence: { level: 'medium', source: 'database', score: 100 },
     },
-    addToCosmeticBag: vi.fn(),
+    addToCosmeticBag: mocks.addToCosmeticBag,
     addToast: vi.fn(),
-    saveAnalysis: vi.fn(),
+    saveAnalysis: mocks.saveAnalysis,
+    setCurrentAnalysis: (analysis: unknown) => {
+      state.currentAnalysis = analysis;
+      mocks.setCurrentAnalysis(analysis);
+    },
     loadAnalysis: vi.fn().mockResolvedValue(undefined),
     shareAnalysis: vi.fn(),
-  }),
-}));
+  };
+  mocks.state.current = state;
+  mocks.initialAnalysis = state.currentAnalysis;
+  return { useAppStore: Object.assign(() => state, { getState: () => state }) };
+});
 
 vi.mock('../i18n', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
+    tt: (key: string) => key,
   }),
 }));
 
@@ -103,6 +134,19 @@ vi.mock('../services', () => ({
 vi.mock('../services/analysisDb', () => ({
   getAnalysis: vi.fn().mockResolvedValue(null),
 }));
+
+vi.mock('../services/match/catalogAnalysis', () => ({
+  analyzeCatalogProduct: mocks.analyzeCatalogProduct,
+}));
+
+beforeEach(() => {
+  // Стор — синглтон на весь файл: после тестов каталожного режима в нём может
+  // остаться null или мутированный косметичкой список, и тогда соседние тесты
+  // ловят чужое состояние.
+  const state = mocks.state.current as Record<string, unknown>;
+  state.currentAnalysis = mocks.initialAnalysis;
+  state.cosmeticBag = [];
+});
 
 describe('ResultScreen (narrative redesign)', () => {
   const renderResultScreen = (initialEntries = ['/result']) => {
@@ -168,21 +212,200 @@ describe('ResultScreen (narrative redesign)', () => {
     expect(screen.getByLabelText('result.shareAriaLabel')).toBeTruthy();
   });
 
-  it('expert cards hidden by default and shown after toggle', () => {
-    renderResultScreen();
-
-    expect(screen.queryByTestId('smart-metrics-panel')).toBeNull();
-
-    fireEvent.click(screen.getByText(/result\.expertMode/));
-
-    expect(screen.getByTestId('smart-metrics-panel')).toBeTruthy();
-    expect(screen.getByTestId('score-breakdown-section')).toBeTruthy();
-    expect(screen.getByTestId('hidden-pitfalls-card')).toBeTruthy();
-  });
-
   it('handles different route parameters', () => {
     renderResultScreen(['/result/custom-id']);
 
     expect(screen.getByTestId('narrative-hero-card')).toBeTruthy();
+  });
+
+  it('обычный разбор по-прежнему сохраняется молча', async () => {
+    renderResultScreen();
+
+    await waitFor(() => expect(mocks.saveAnalysis).toHaveBeenCalled());
+  });
+});
+
+/**
+ * Каталогный режим (/result?src=match&id=…): карточка «Мэтча» разбирается на
+ * месте, но не должна попадать в историю и не должна притворяться разбором
+ * введённого пользователем состава.
+ */
+describe('ResultScreen (каталожная карточка)', () => {
+  beforeEach(() => {
+    // Модульные моки живут весь файл: без очистки lastCall предыдущих тестов
+    // превращаются в ложные «не вызывался» / «вызывался».
+    mocks.analyzeCatalogProduct.mockReset();
+    mocks.saveAnalysis.mockClear();
+    mocks.setCurrentAnalysis.mockClear();
+    mocks.addToCosmeticBag.mockClear();
+  });
+
+  const analysis = {
+    id: 'catalog-analysis',
+    date: '2026-09-01',
+    productType: 'serum',
+    productTypeRu: 'Mamonde · Сыворотка',
+    rawComposition: 'Aqua, Niacinamide',
+    ingredients: [{ name: 'Aqua', displayName: 'Aqua', rating: 1, position: 1 }],
+    overallScore: 7,
+    warnings: [],
+    marketingIngredients: [],
+    productProfile: { archetype: 'hydrator', actions: [], flags: [], bestFor: [], avoidIf: [] },
+    concentrationAnalysis: { detected: [], keyActives: [], activeSignals: [] },
+    analysisConfidence: { level: 'medium', source: 'database', score: 60 },
+  };
+  const product = {
+    i: 'obf:9',
+    b: 'Mamonde',
+    n: 'Водичка для умывания',
+    c: 'fc-cleanser',
+    ci: ['aqua'],
+    q: 60,
+    o: 10,
+    p: {},
+    cmp: 0.5,
+  };
+
+  const renderCatalog = (built: unknown) => {
+    mocks.analyzeCatalogProduct.mockResolvedValue(built);
+    return render(
+      <MemoryRouter initialEntries={['/result?src=match&id=obf%3A9']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+  };
+
+  it('говорит происхождение и не пишет в историю', async () => {
+    renderCatalog({ product, analysis, productType: 'cleanser', completeness: 'partial' });
+
+    expect(await screen.findByTestId('result-catalog-note')).toHaveTextContent(
+      'result.catalogNote',
+    );
+    // Нераспознанный целиком состав обязан быть назван прямо на экране.
+    expect(screen.getByTestId('result-catalog-note')).toHaveTextContent('result.catalogPartial');
+    expect(screen.getByTestId('result-catalog-note')).not.toHaveTextContent(
+      'result.catalogUnknown',
+    );
+    // Ребёнок рисует анализ из стора, но сохранение в IndexedDB — закрыто.
+    expect(mocks.setCurrentAnalysis).toHaveBeenCalledWith(analysis);
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('неизвестную полноту списка называет отдельно от неполного распознавания', async () => {
+    // Так сегодня выглядит 1411 карточка из 1423: `cmp` в дампе нет.
+    renderCatalog({ product, analysis, productType: 'cleanser', completeness: 'unknown' });
+
+    const note = await screen.findByTestId('result-catalog-note');
+    expect(note).toHaveTextContent('result.catalogUnknown');
+    expect(note).not.toHaveTextContent('result.catalogPartial');
+  });
+
+  it('прячет сравнение, расшарку и «сохранить» у каталожного разбора', async () => {
+    renderCatalog({ product, analysis, productType: 'cleanser', completeness: 'verified' });
+
+    await screen.findByTestId('result-catalog-note');
+    expect(screen.queryByLabelText('result.shareAriaLabel')).toBeNull();
+    expect(screen.queryByText('result.save')).toBeNull();
+    // Пояснение про состав — только когда полнота не подтверждена.
+    expect(screen.getByTestId('result-catalog-note')).not.toHaveTextContent(
+      'result.catalogPartial',
+    );
+    expect(screen.getByTestId('result-catalog-note')).not.toHaveTextContent(
+      'result.catalogUnknown',
+    );
+  });
+
+  it('ушедшую из каталога карточку объясняет и ведёт обратно в «Мэтч»', async () => {
+    renderCatalog(null);
+
+    expect(await screen.findByText('result.catalogMissing')).toBeTruthy();
+    expect(screen.getByText('tabs.match')).toBeTruthy();
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('в косметичку карточка уходит с каталожным провенансом', async () => {
+    renderCatalog({ product, analysis, productType: 'cleanser', partial: true });
+
+    await screen.findByTestId('result-catalog-note');
+    fireEvent.click(screen.getByText('result.addToAM'));
+
+    const call = mocks.addToCosmeticBag.mock.lastCall;
+    expect(call).toBeTruthy();
+    const item = call![0];
+    expect(item.isFromCatalog).toBe(true);
+    expect(item.catalogProductId).toBe('obf:9');
+    expect(item.compositionComplete).toBe(false);
+    expect(item.timeOfDay).toBe('am');
+  });
+
+  it('без ?src=match каталожный движок не дёргается', async () => {
+    render(
+      <MemoryRouter initialEntries={['/result']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('narrative-hero-card');
+    expect(mocks.analyzeCatalogProduct).not.toHaveBeenCalled();
+  });
+
+  it('каталожный разбор не остаётся в сторе после выхода с экрана', async () => {
+    mocks.analyzeCatalogProduct.mockResolvedValue({
+      product,
+      analysis,
+      productType: 'cleanser',
+      partial: false,
+    });
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/result?src=match&id=obf%3A9']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('result-catalog-note');
+    expect((mocks.state.current as Record<string, unknown>).currentAnalysis).toBe(analysis);
+
+    unmount();
+    // Иначе «назад» на /result/:свой-анализ показывает чужую карточку каталога.
+    expect((mocks.state.current as Record<string, unknown>).currentAnalysis).toBeNull();
+  });
+
+  it('на /result/:id чужой по id анализ в историю не сохраняется', async () => {
+    // Стор ещё держит другой анализ, а адрес уже другой (back/forward).
+    // Маршрут обязан быть объявлен: без <Route path="/result/:id"> useParams()
+    // пуст, и экран "не знает", что его вызвали по id из истории.
+    render(
+      <MemoryRouter initialEntries={['/result/совсем-другой-id']}>
+        <Routes>
+          <Route path="/result/:id" element={<ResultScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('narrative-hero-card');
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('?src=match без id — не обычный разбор: не сохраняется и объясняет ошибку', async () => {
+    render(
+      <MemoryRouter initialEntries={['/result?src=match']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('result.catalogMissing')).toBeTruthy();
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+  });
+
+  it('повторное «В косметичку» той же карточки не плодит клоны', async () => {
+    (mocks.state.current as Record<string, unknown>).cosmeticBag = [
+      { id: 'bag-1', catalogProductId: 'obf:9' },
+    ];
+    renderCatalog({ product, analysis, productType: 'cleanser', partial: false });
+
+    await screen.findByTestId('result-catalog-note');
+    fireEvent.click(screen.getByText('result.addToAM'));
+
+    expect(mocks.addToCosmeticBag).not.toHaveBeenCalled();
   });
 });

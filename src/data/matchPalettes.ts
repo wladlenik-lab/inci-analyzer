@@ -114,9 +114,3 @@ export const MATCH_PALETTES: Record<MatchPalette, PaletteDef> = {
     icon: Sparkles,
   },
 };
-
-/** Full gradient class string (light + dark) for a palette. */
-export function paletteGradient(palette: MatchPalette): string {
-  const p = MATCH_PALETTES[palette];
-  return `${p.gradient} ${p.gradientDark}`;
-}

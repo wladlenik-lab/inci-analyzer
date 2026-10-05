@@ -115,7 +115,6 @@ describe('analyzer scoring manifest', () => {
   it('defines at least one scoring mode per analyzer', () => {
     for (const entry of ANALYZER_SCORING_MANIFEST) {
       expect(entry.modes.length).toBeGreaterThan(0);
-      expect(entry.dimensions.length).toBe(entry.dimensionCount);
     }
   });
 

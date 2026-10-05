@@ -94,7 +94,7 @@ export function routineCardToScenario(
 export function toSupabaseFormat(
   profile: UserProfile,
   _scenarios?: RoutineScenario[],
-): Record<string, any> {
+): Record<string, unknown> {
   return {
     first_name: profile.firstName,
     last_name: profile.lastName,
@@ -136,8 +136,8 @@ export function toSupabaseFormat(
 export function toSupabasePhase2Format(
   profile: UserProfile,
   scenarios?: RoutineScenario[],
-): Record<string, any> {
-  const payload: Record<string, any> = {};
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
   if (scenarios) {
     payload.routine_cards = slimScenariosForSync(scenarios).map(scenarioToRoutineCard);
   }
@@ -152,8 +152,36 @@ export function toSupabasePhase2Format(
  * значение, а не «дефолт из ниоткуда».
  */
 export function fromSupabaseFormat(
-  data: Record<string, any>,
+  rawData: Record<string, unknown>,
 ): Partial<UserProfile> & { routineCards?: RoutineScenario[] } {
+  const data = rawData as {
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    age?: number;
+    gender?: UserProfile['gender'];
+    skin_type?: UserProfile['skinType'];
+    sensitivity?: UserProfile['sensitivity'];
+    concerns?: UserProfile['concerns'];
+    allergies?: UserProfile['allergies'];
+    pregnancy?: UserProfile['pregnancy'];
+    hair_type?: UserProfile['hairType'];
+    hair_thickness?: UserProfile['hairThickness'];
+    hair_density?: UserProfile['hairDensity'];
+    scalp_type?: UserProfile['scalpType'];
+    hair_porosity?: UserProfile['hairPorosity'];
+    curl_type?: UserProfile['curlType'];
+    color_treated?: UserProfile['colorTreated'];
+    hair_concerns?: UserProfile['hairConcerns'];
+    strict_mode?: UserProfile['strictMode'];
+    show_unknown_ingredients?: UserProfile['showUnknownIngredients'];
+    concentration_unit?: UserProfile['concentrationUnit'];
+    show_conflicts?: UserProfile['showConflicts'];
+    language?: UserProfile['language'];
+    theme?: UserProfile['theme'];
+    cosmetic_bag?: UserProfile['cosmeticBag'];
+    routine_cards?: (Partial<RoutineCardRecord> & { id: string })[];
+  };
   return {
     firstName: data.first_name,
     lastName: data.last_name,
@@ -185,8 +213,8 @@ export function fromSupabaseFormat(
     routineCards:
       Array.isArray(data.routine_cards) && data.routine_cards.length > 0
         ? data.routine_cards
-            .filter((card: any) => card && typeof card.id === 'string')
-            .map((card: any) => routineCardToScenario(card))
+            .filter((card) => card && typeof card.id === 'string')
+            .map((card) => routineCardToScenario(card))
         : undefined,
   };
 }
@@ -301,9 +329,9 @@ export async function saveProfileToSupabase(
 
     if (import.meta.env.DEV) console.log('Profile saved to Supabase successfully');
     return { success: true };
-  } catch (error: any) {
+  } catch (error) {
     if (import.meta.env.DEV) console.error('Error in saveProfileToSupabase:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 

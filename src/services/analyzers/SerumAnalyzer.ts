@@ -29,7 +29,11 @@ import {
   scoreActiveEvidence,
   isFormulaBaseIngredient,
 } from '../scoring/activeEvidenceScoring';
-import { isRetinoid, isPregnancyUnsafeIngredient, isPregnancyCautionIngredient } from '../retinoids';
+import {
+  isRetinoid,
+  isPregnancyUnsafeIngredient,
+  isPregnancyCautionIngredient,
+} from '../retinoids';
 import { normalizeIngredientFunctions } from '../../data/ingestRegistry';
 import { getFamilyBestForLabels } from '../ingredientFamilyDossiers';
 

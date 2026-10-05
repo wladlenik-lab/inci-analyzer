@@ -12,7 +12,7 @@ import type {
   CurlType,
 } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 const NONE = '__none__';
 
@@ -56,11 +56,20 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
   const curlOptions = curlOptionsForHairType(profile.hairType);
   const showCurlType = curlOptions.length > 0;
 
-  const HAIR_TYPE_LABELS: Record<HairType, string> = t('profile.hairTypes');
-  const HAIR_THICKNESS_LABELS: Record<HairThickness, string> = t('profile.hairThicknessOptions');
-  const SCALP_TYPE_LABELS: Record<ScalpType, string> = t('profile.scalpTypeOptions');
-  const HAIR_POROSITY_LABELS: Record<HairPorosity, string> = t('profile.hairPorosityOptions');
-  const HAIR_CONCERN_LABELS: Record<HairConcern, string> = t('profile.hairConcernsList');
+  const HAIR_TYPE_LABELS = t('profile.hairTypes') as unknown as Record<HairType, string>;
+  const HAIR_THICKNESS_LABELS = t('profile.hairThicknessOptions') as unknown as Record<
+    HairThickness,
+    string
+  >;
+  const SCALP_TYPE_LABELS = t('profile.scalpTypeOptions') as unknown as Record<ScalpType, string>;
+  const HAIR_POROSITY_LABELS = t('profile.hairPorosityOptions') as unknown as Record<
+    HairPorosity,
+    string
+  >;
+  const HAIR_CONCERN_LABELS = t('profile.hairConcernsList') as unknown as Record<
+    HairConcern,
+    string
+  >;
 
   const controlWrap =
     'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-9 w-45 shrink-0 ' +
@@ -249,7 +258,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
                 <Select.Content className="border-border-main z-50 w-55 overflow-hidden rounded-xl border bg-white shadow-lg">
                   <Select.Viewport className="p-1">
                     <Select.Item
-                      value={undefined as any}
+                      value={undefined as unknown as string}
                       className="text-text-tertiary hover:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
                     >
                       <Select.ItemText>{t('profile.autoCurl')}</Select.ItemText>

@@ -1,0 +1,409 @@
+/**
+ * routineBuilder.ts — «Мэтч» full-routine mode (plan Part B, Step B6).
+ *
+ * Turns a set of CosmeticGoals into concrete catalog product picks, one per
+ * needed step, reusing the SAME slot knowledge as the Cosmetic Bag wizard
+ * (`getGoalSlots`) so Match and the mentor never disagree about what a routine
+ * requires. Safety (pregnancy, declared allergies) and our quality gate are
+ * enforced per pick, and picks are de-duplicated so one product is not counted
+ * twice across steps. This layer is pure + deterministic (no store/React); the
+ * only side-effecting helper is `toBagItem`, which produces a CosmeticBagItem the
+ * store's `addToCosmeticBag` can accept directly.
+ */
+import type { CosmeticBagItem, CosmeticGoal, Ingredient, ProductType } from '../../types';
+import { getGoalSlots, ladderRank, type GoalSlot } from '../../data/goalSynergy';
+import type { MatchDb } from './productDb';
+import { allergyExcludes, QUALITY_GATE } from './goalEngine';
+import type { MatchProduct, MatchProfileContext } from './types';
+import type { BudgetTier, HairSubCategory, MatchCategoryId } from './productsCompile';
+import { activeStringsToTags, classifyInciList } from '../routine/ingredientTags';
+import type { ActiveTag } from '../routine/types';
+import { rankFaceProducts } from './faceRanking';
+import { DEFAULT_FACE_INTENT, type FaceIntent, type FaceGoal } from './faceTypes';
+
+/** A Match category (+ optional hair step) that can fill a routine step type. */
+const TYPE_TO_MATCH: Record<
+  ProductType,
+  { cat: MatchCategoryId; hairSub?: HairSubCategory } | null
+> = {
+  cleanser: { cat: 'cleanser' },
+  toner: { cat: 'toner' },
+  essence: { cat: 'serum' },
+  serum: { cat: 'serum' },
+  ampoule: { cat: 'serum' },
+  eye_cream: { cat: 'cream' },
+  cream: { cat: 'cream' },
+  spf: { cat: 'spf' },
+  mask: { cat: 'mask' },
+  pads: { cat: 'pads' },
+  shampoo: { cat: 'hair', hairSub: 'shampoo' },
+  conditioner: { cat: 'hair', hairSub: 'conditioner' },
+  hair_mask: { cat: 'hair', hairSub: 'hair_mask' },
+  hair_oil: { cat: 'hair', hairSub: 'hair_oil' },
+  hair_serum: { cat: 'hair', hairSub: 'hair_serum' },
+  leave_in: { cat: 'hair', hairSub: 'leave_in' },
+  scalp_care: { cat: 'hair', hairSub: 'scalp' },
+  scalp_scrub: { cat: 'hair', hairSub: 'scalp' },
+  hair_spf: { cat: 'hair', hairSub: 'leave_in' },
+  styling: { cat: 'hair', hairSub: 'styling' },
+  other: null,
+};
+
+const HAIR_SUB_TO_TYPE: Record<HairSubCategory, ProductType> = {
+  shampoo: 'shampoo',
+  conditioner: 'conditioner',
+  hair_mask: 'hair_mask',
+  hair_oil: 'hair_oil',
+  hair_serum: 'hair_serum',
+  leave_in: 'leave_in',
+  scalp: 'scalp_care',
+  styling: 'styling',
+};
+
+/** Best-effort ProductType for a catalog product (used when adding to the bag
+ *  directly from discovery results, where there is no authoritative slot). */
+export function matchProductType(p: MatchProduct): ProductType {
+  if (p.c.includes('hair')) {
+    return p.hc ? HAIR_SUB_TO_TYPE[p.hc] : 'other';
+  }
+  const order: Array<[MatchCategoryId, ProductType]> = [
+    ['spf', 'spf'],
+    ['serum', 'serum'],
+    ['toner', 'toner'],
+    ['cleanser', 'cleanser'],
+    ['mask', 'mask'],
+    ['pads', 'pads'],
+    ['cream', 'cream'],
+  ];
+  for (const [cat, type] of order) {
+    if (!p.c.includes(cat)) continue;
+    // Крем с подтверждённым назначением «вокруг глаз» — это eye_cream, а не
+    // универсальный cream. Без флага `eye` НЕ выдаём обычный крем за глазной.
+    if (cat === 'cream' && p.eye) return 'eye_cream';
+    return type;
+  }
+  return 'other';
+}
+
+/** Build a CosmeticBagItem from a catalog product.
+ *
+ *  ВАЖНО про честность данных: `p.ci` — это ТОЛЬКО совпавшее подмножество INCI,
+ *  распознанное каталогом (нераспознанные токены этикетки отсутствуют, позиции
+ *  идут подряд без учёта пропусков). Это НЕ гарантия полной формулы, поэтому
+ *  `compositionComplete: false` — downstream/UI обязаны трактовать такой состав
+ *  как «из каталога, сверьте с этикеткой», а не как введённый пользователем полный
+ *  список. Имена канонические и в порядке этикетки, так что mentor/classifier
+ *  может тегировать активы как обычно (по имени, а не по позиции). */
+export function toBagItem(
+  p: MatchProduct,
+  productType: ProductType,
+  timeOfDay: 'am' | 'pm' | 'both',
+): CosmeticBagItem {
+  const ingredients: Ingredient[] = (p.face?.rawInci ?? p.ci).map((name, idx) => ({
+    name: name.charAt(0).toUpperCase() + name.slice(1),
+    russianName: name,
+    rating: 'unknown' as const,
+    functions: [],
+    concentration: '',
+    isMarketing: false,
+    position: idx,
+  }));
+  return {
+    id: globalThis.crypto?.randomUUID?.() ?? `cat:${p.i}:${Math.random().toString(36).slice(2)}`,
+    name: p.n,
+    productType,
+    ingredients,
+    rawComposition: ingredients.map((i) => i.name).join(', '),
+    isFromCatalog: true,
+    catalogProductId: p.i,
+    ...(p.face
+      ? {
+          catalogFormula: {
+            sourceUrl: p.face.formulaSource.url,
+            checkedAt: p.face.formulaSource.checkedAt,
+            version: p.face.formulaVersion,
+          },
+        }
+      : {}),
+    // Состав из каталога — совпавшее подмножество, а не сверенная с этикеткой
+    // полная формула. Флаг честно помечает неполноту для downstream/UI.
+    compositionComplete: p.face?.complete === true,
+    addedAt: new Date().toISOString(),
+    timeOfDay,
+  };
+}
+
+function positionScore(actives: string[], ci: string[]): { early: number; total: number } {
+  const pos = new Map<string, number>();
+  ci.forEach((n, idx) => {
+    if (!pos.has(n)) pos.set(n, idx);
+  });
+  let early = 0;
+  let total = 0;
+  for (const a of actives) {
+    const p = pos.get(a.toLowerCase());
+    if (p !== undefined) {
+      total++;
+      if (p <= 7) early++;
+    }
+  }
+  return { early, total };
+}
+
+/**
+ * Содержит ли каталожный продукт нужный актив слота. Общий критерий с движком
+ * наставника: сначала дешёвый подстрочный поиск по каноническим INCI-именам
+ * («ceramide» → «ceramide np», «peptide» → «acetyl hexapeptide-8», «zinc» →
+ * «zinc pca»), затем — те же теги активов, что использует classifyItem
+ * («retinol» в плане ловит и retinal/retinyl через тег 'retinoid').
+ */
+function productSatisfiesActives(
+  p: MatchProduct,
+  actives: string[],
+  wantedTags: ActiveTag[],
+  type: ProductType,
+): boolean {
+  // Базовый шаг: ни строк активов, ни тегов — продукт подходит по типу.
+  if (actives.length === 0 && wantedTags.length === 0) return true;
+  // 1) Дешёвый подстрочный поиск по каноническим INCI-именам.
+  const sub = actives.some((a) => {
+    const al = a.toLowerCase();
+    return p.ci.some((n) => n.includes(al));
+  });
+  if (sub) return true;
+  // 2) Общий с наставником критерий по тегам активов (classifyItem-сигнатуры).
+  if (wantedTags.length > 0) {
+    const tags = classifyInciList(p.ci, p.n, type);
+    return wantedTags.some((tg) => tags.includes(tg));
+  }
+  return false;
+}
+
+/** Фазы пика → время суток для косметички (сохраняет AM/PM-назначение рутины). */
+export function phaseToTimeOfDay(phases: Array<'am' | 'pm'>): 'am' | 'pm' | 'both' {
+  const hasAm = phases.includes('am');
+  const hasPm = phases.includes('pm');
+  if (hasAm && hasPm) return 'both';
+  if (hasAm) return 'am';
+  if (hasPm) return 'pm';
+  return 'both';
+}
+
+export interface RoutinePickOptions {
+  tier?: BudgetTier;
+  faceIntent?: FaceIntent;
+  now?: number;
+  includeOptional?: boolean;
+  /** How many alternates to keep per step. */
+  alternateLimit?: number;
+}
+
+export interface TypePick {
+  productType: ProductType;
+  phases: Array<'am' | 'pm'>;
+  required: boolean;
+  actives: string[];
+  product: MatchProduct | null;
+  alternates: MatchProduct[];
+}
+
+export interface RoutineBuildResult {
+  picks: TypePick[];
+  /** Required step types for which the catalog had no acceptable product. */
+  unmet: ProductType[];
+}
+
+/** Rank catalog candidates for a single routine step type.
+ *
+ *  Когда у шага есть обязательные активы, в список попадают ТОЛЬКО продукты,
+ *  реально содержащие один из них (общий критерий с наставником) — иначе шаг
+ *  остаётся незакрытым, а не заполняется «чем попало». Слот eye_cream принимает
+ *  только продукты с подтверждённым назначением «вокруг глаз» (p.eye). */
+function rankForType(
+  db: MatchDb,
+  type: ProductType,
+  actives: string[],
+  wantedTags: ActiveTag[],
+  profile: MatchProfileContext,
+  opts: RoutinePickOptions,
+): MatchProduct[] {
+  const map = TYPE_TO_MATCH[type];
+  if (!map) return [];
+  const requireEligibility = actives.length > 0 || wantedTags.length > 0;
+  if (map.cat !== 'hair') {
+    const candidates = db.products.filter(
+      (p) =>
+        p.face &&
+        p.c.includes(map.cat) &&
+        (type !== 'eye_cream' || p.eye === 1) &&
+        (!requireEligibility || productSatisfiesActives(p, actives, wantedTags, type)),
+    );
+    const tags = [...wantedTags, ...activeStringsToTags(actives)];
+    const goal: FaceGoal =
+      type === 'spf'
+        ? 'sun'
+        : type === 'cleanser'
+          ? 'basic'
+          : tags.includes('retinoid') || tags.includes('peptide')
+            ? 'lines'
+            : tags.some((t) => ['vitamin_c', 'arbutin', 'tranexamic', 'niacinamide'].includes(t))
+              ? 'marks'
+              : tags.includes('bha') || tags.includes('aha')
+                ? 'blackheads'
+                : tags.includes('azelaic') || tags.includes('benzoyl_peroxide')
+                  ? 'breakouts'
+                  : tags.includes('centella')
+                    ? 'redness'
+                    : type === 'cream' || type === 'eye_cream'
+                      ? 'basic'
+                      : 'dryness';
+    const role =
+      type === 'spf'
+        ? 'sunscreen'
+        : type === 'cleanser'
+          ? 'cleanser'
+          : type === 'eye_cream' ||
+              (type === 'cream' && ['basic', 'dryness', 'redness'].includes(goal))
+            ? 'moisturizer'
+            : 'treatment';
+    const intent = { ...DEFAULT_FACE_INTENT, ...opts.faceIntent, goal, category: map.cat };
+    return rankFaceProducts(candidates, intent, profile, opts.now ?? Date.now(), role).eligible.map(
+      (r) => r.product,
+    );
+  }
+  const scored: Array<{ p: MatchProduct; s: number }> = [];
+  for (const p of db.products) {
+    if (!p.c.includes(map.cat)) continue;
+    if (map.hairSub && p.hc !== undefined && p.hc !== map.hairSub) continue; // respect known step
+    // Intended-use: не выдаём обычный крем за крем для глаз (finding: eye_cream).
+    if (type === 'eye_cream' && p.eye !== 1) continue;
+    if (opts.tier !== undefined && p.t !== opts.tier) continue;
+    if (profile.pregnancy && p.p === 1) continue;
+    if (allergyExcludes(p, profile.allergies)) continue;
+    if ((p.q ?? 0) < QUALITY_GATE) continue;
+    if (requireEligibility && !productSatisfiesActives(p, actives, wantedTags, type)) continue;
+    const { early, total } = positionScore(actives, p.ci);
+    let s = 4 * early + 2 * (total - early) + (p.q ?? 0) / 20 + (p.pop ?? 0) / 40;
+    if (p.rt && p.rt.length > 0) s += 1;
+    scored.push({ p, s });
+  }
+  scored.sort((a, b) => b.s - a.s || a.p.i.localeCompare(b.p.i));
+  return scored.map((x) => x.p);
+}
+
+/**
+ * Recommend catalog products for a single routine step (used by the Cosmetic Bag
+ * "Find in Match" slot fill). Принимает теги активов слота (ActiveTag из
+ * missingSlot.wantedActives) и применяет тот же критерий соответствия, что и
+ * наставник, — рекомендации не расходятся с проверкой движка. Те же правила
+ * безопасности и качества, что и для пиков рутины.
+ */
+export function recommendForSlot(
+  db: MatchDb,
+  type: ProductType,
+  wantedTags: ActiveTag[],
+  profile: MatchProfileContext,
+  opts: RoutinePickOptions = {},
+  limit = 6,
+): MatchProduct[] {
+  return rankForType(db, type, [], wantedTags, profile, opts).slice(0, limit);
+}
+
+/**
+ * Assemble routine picks for the given goals.
+ *
+ * Требования по фазам НЕ схлопываются: getGoalSlots уже разделил am:serum и
+ * pm:serum, а здесь мы сохраняем это разделение, чтобы утренний витамин C и
+ * вечерний ретиноид были РАЗНЫМИ шагами с разными продуктами. Схлопываются
+ * только базовые шаги без активов (один и тот же cleanser утром и вечером —
+ * один пик на обе фазы). Обязательный шаг с активами, который каталог не может
+ * закрыть подходящим средством, честно попадает в `unmet`, а не заполняется
+ * «чем попало».
+ */
+export function buildRoutinePicks(
+  db: MatchDb,
+  goals: CosmeticGoal[],
+  profile: MatchProfileContext,
+  opts: RoutinePickOptions = {},
+): RoutineBuildResult {
+  const alternateLimit = opts.alternateLimit ?? 3;
+  const { required, optional } = getGoalSlots(goals);
+  const allSlots: GoalSlot[] = [...required, ...(opts.includeOptional ? optional : [])];
+
+  interface Req {
+    productType: ProductType;
+    phases: Set<'am' | 'pm'>;
+    actives: string[];
+    required: boolean;
+  }
+  const reqs: Req[] = [];
+  // Базовые шаги (без активов) одного типа схлопываются в один req на обе фазы.
+  const baseByType = new Map<ProductType, Req>();
+
+  for (const s of allSlots) {
+    if (s.actives.length === 0) {
+      const existing = baseByType.get(s.productType);
+      if (existing) {
+        existing.phases.add(s.timeOfDay);
+        existing.required = existing.required || s.required;
+      } else {
+        const req: Req = {
+          productType: s.productType,
+          phases: new Set([s.timeOfDay]),
+          actives: [],
+          required: s.required,
+        };
+        baseByType.set(s.productType, req);
+        reqs.push(req);
+      }
+    } else {
+      // Шаг с активами — отдельное требование на свою фазу (не объединяем с другой).
+      reqs.push({
+        productType: s.productType,
+        phases: new Set([s.timeOfDay]),
+        actives: [...s.actives],
+        required: s.required,
+      });
+    }
+  }
+
+  const used = new Set<string>();
+  const picks: TypePick[] = [];
+  const unmet: ProductType[] = [];
+
+  // Обязательные шаги первыми — им лучшие (и уникальные) продукты.
+  const ordered = [...reqs].sort((a, b) => Number(b.required) - Number(a.required));
+
+  for (const req of ordered) {
+    const ranked = rankForType(
+      db,
+      req.productType,
+      req.actives,
+      activeStringsToTags(req.actives),
+      profile,
+      opts,
+    );
+    const product = ranked.find((p) => !used.has(p.i)) ?? null;
+    if (product) used.add(product.i);
+    const alternates = ranked.filter((p) => p.i !== product?.i).slice(0, alternateLimit);
+    if (!product && req.required && !unmet.includes(req.productType)) unmet.push(req.productType);
+    picks.push({
+      productType: req.productType,
+      phases: [...req.phases],
+      required: req.required,
+      actives: req.actives,
+      product,
+      alternates,
+    });
+  }
+
+  // Порядок отображения: по лестнице ухода, затем утро раньше вечера.
+  // (Порядок ВЫБОРА выше — по required; здесь только порядок показа.)
+  picks.sort((a, b) => {
+    const byLadder = ladderRank(a.productType) - ladderRank(b.productType);
+    if (byLadder !== 0) return byLadder;
+    return (a.phases[0] === 'pm' ? 1 : 0) - (b.phases[0] === 'pm' ? 1 : 0);
+  });
+
+  return { picks, unmet };
+}

@@ -153,6 +153,9 @@ const EMPTY_GOALS: CosmeticGoal[] = [];
 const EMPTY_OVERRIDES: Record<string, string> = {};
 const EMPTY_ALLERGIES: string[] = [];
 
+/** Сколько максимум показываем «Уточняем UV-индекс…» (см. эффект ниже). */
+const UV_HINT_DEADLINE_MS = 8000;
+
 export interface UseRoutinePlanResult {
   plan: RoutinePlan;
   /** true, пока UV-индекс ещё грузится (план уже доступен с uv=null). */
@@ -182,19 +185,32 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
 
   useEffect(() => {
     let isMounted = true;
+    // Жёсткий потолок ожидания. Геолокация (до 8 с) и погодный запрос (до 6 с)
+    // идут последовательно, поэтому без потолка подсказка «Уточняем UV-индекс…»
+    // висела бы до ~14 с, а на сети без доступа к api.open-meteo.com — и того
+    // дольше. План уже доступен с uv=null, так что ждать дольше смысла нет;
+    // если значение придёт позже, оно просто уточнит план.
+    const deadline = setTimeout(() => {
+      if (!isMounted) return;
+      setUvLoading(false);
+    }, UV_HINT_DEADLINE_MS);
+
     getUvIndex()
       .then((res) => {
         if (!isMounted) return;
+        clearTimeout(deadline);
         setUv(res ? { value: res.value, estimated: res.estimated } : null);
         setUvLoading(false);
       })
       .catch(() => {
         if (!isMounted) return;
+        clearTimeout(deadline);
         setUv(null);
         setUvLoading(false);
       });
     return () => {
       isMounted = false;
+      clearTimeout(deadline);
     };
   }, []);
 

@@ -156,9 +156,6 @@ const ANTIOXIDANTS = [
   'grape seed extract',
 ];
 
-// pH balancers — кислый pH закрывает кутикулу
-const PH_BALANCERS = ['citric acid', 'lactic acid', 'malic acid', 'tartaric acid'];
-
 // ==========================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==========================================
@@ -433,7 +430,7 @@ function generateMaskVerdict(
   sealingOils: Array<{ name: string }>,
   humectants: Array<{ name: string }>,
   profile: UserProfile,
-): any {
+): ReturnType<typeof buildHairVerdict> {
   const bestFor = createHairVerdictList();
   const avoidIf = createHairVerdictList();
   const hasStrongRepair = repairScore >= 75 && (proteins.length > 0 || ceramides.length > 0);
@@ -598,7 +595,7 @@ function generateMaskNextSteps(
 // ==========================================
 
 export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. ДЕТЕКТИРОВАНИЕ КОМПОНЕНТОВ
   const proteins = findByCategory(ingredients, dbMap, REPAIR_PROTEINS);
@@ -665,11 +662,18 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     },
   ];
 
-  const { overallScore: baseScore } = calculateScoreFromManifest('hair_mask', 'default', [
-    { id: 'repair', score: repairAnalysis.score },
-    { id: 'conditioning', score: conditioningAnalysis.score },
-    { id: 'nourishment', score: nourishmentAnalysis.score },
-  ]);
+  const { overallScore: baseScore, weightsUsed } = calculateScoreFromManifest(
+    'hair_mask',
+    'default',
+    [
+      { id: 'repair', score: repairAnalysis.score },
+      { id: 'conditioning', score: conditioningAnalysis.score },
+      { id: 'nourishment', score: nourishmentAnalysis.score },
+    ],
+  );
+
+  // id измерений и id шкал совпадают, поэтому вес подставляется по имени.
+  const scoredDimensions = dimensionsList.map((d) => ({ ...d, weight: weightsUsed[d.id] }));
 
   const protectionBonus =
     antioxidants.length > 0
@@ -719,7 +723,7 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     productType: 'hair_mask',
     overallScore,
     dimensions: [
-      ...dimensionsList,
+      ...scoredDimensions,
       {
         id: 'protection',
         name: 'Защита',
@@ -727,6 +731,9 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
         maxScore: 100,
         description: `${antioxidants.length} антиоксидантов, ${vitamins.length} витаминов.`,
         impact: antioxidants.length > 0 ? 'positive' : 'neutral',
+        // Антиоксиданты влияют на балл только как небольшой headroom-бонус,
+        // отдельного веса у этого измерения нет.
+        weight: 0,
       },
     ],
     redFlags,

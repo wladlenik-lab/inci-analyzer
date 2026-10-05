@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildIndexes } from './productDb';
-import { collectSignals, rankByGoal } from './goalEngine';
+import { collectSignals, rankByGoal, allergyExcludes, concernFit } from './goalEngine';
 import type { MatchProduct } from './types';
 import type { MatchProfileContext } from './types';
 
@@ -60,7 +60,13 @@ describe('goalEngine', () => {
     const unsafe = prod({ i: 't:unsafe', ci: ['retinol'], p: 1 });
     const safe = prod({ i: 't:safe', ci: ['glycerin'] });
     const db = buildIndexes([unsafe, safe]);
-    const res = rankByGoal(db, { category: 'serum' }, 'wrinkles', {}, { ...profile, pregnancy: true });
+    const res = rankByGoal(
+      db,
+      { category: 'serum' },
+      'wrinkles',
+      {},
+      { ...profile, pregnancy: true },
+    );
     expect(res.some((r) => r.product.i === 't:unsafe')).toBe(false);
   });
 
@@ -74,7 +80,74 @@ describe('goalEngine', () => {
   });
 
   it('high sensitivity + strict adds calm-formula trait boosts', () => {
-    const sig = collectSignals('redness', {}, 'serum', { ...profile, sensitivity: 'high', strictMode: true });
+    const sig = collectSignals('redness', {}, 'serum', {
+      ...profile,
+      sensitivity: 'high',
+      strictMode: true,
+    });
     expect(sig.traitBoosts).toContain('no-fragrance');
+  });
+
+  it('allergies hard-exclude products that contain them (safety)', () => {
+    const withAllergen = prod({ i: 't:perfumed', ci: ['aqua', 'parfum', 'niacinamide'] });
+    const clean = prod({ i: 't:clean', ci: ['aqua', 'niacinamide'] });
+    const db = buildIndexes([withAllergen, clean]);
+    const res = rankByGoal(
+      db,
+      { category: 'serum' },
+      'postacne',
+      {},
+      {
+        ...profile,
+        allergies: ['Fragrance'],
+      },
+    );
+    expect(res.some((r) => r.product.i === 't:perfumed')).toBe(false);
+    expect(res.some((r) => r.product.i === 't:clean')).toBe(true);
+    expect(allergyExcludes(withAllergen, ['Fragrance'])).toBe(true);
+    expect(allergyExcludes(clean, ['Fragrance'])).toBe(false);
+  });
+
+  it('rewards products whose concern-fit tags match the user concerns', () => {
+    const fits = prod({ i: 't:fits', ci: ['glycerin'], cf: ['dry', 'sensitive'] });
+    const miss = prod({ i: 't:miss', ci: ['glycerin'], cf: ['oily'] });
+    const db = buildIndexes([miss, fits]);
+    const res = rankByGoal(
+      db,
+      { category: 'serum' },
+      'dryness',
+      {},
+      {
+        ...profile,
+        concerns: ['dryness'],
+      },
+    );
+    expect(res[0].product.i).toBe('t:fits');
+    expect(res[0].matchedConcerns).toContain('dry');
+    expect(concernFit(fits, ['dryness'])).toContain('dry');
+  });
+
+  it('prefers a goal marker early in the label over the same marker at trace depth', () => {
+    const early = prod({ i: 't:early', ci: ['niacinamide', 'glycerin', 'aqua'] });
+    const late = prod({
+      i: 't:late',
+      ci: ['glycerin', 'aqua', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'niacinamide'],
+    });
+    const db = buildIndexes([late, early]);
+    const res = rankByGoal(db, { category: 'serum' }, 'postacne', {}, profile);
+    expect(res[0].product.i).toBe('t:early');
+  });
+
+  it('returns the full eligible set (no premature top-20 truncation)', () => {
+    // 25 подходящих сывороток; раньше limit=20 обрезал набор, и фильтр в UI не
+    // мог достать товары ниже топ-20 (finding #6). Теперь возвращаем все.
+    const many = Array.from({ length: 25 }, (_, k) =>
+      prod({ i: `t:s${k}`, ci: ['niacinamide'], pop: k }),
+    );
+    const db = buildIndexes(many);
+    const res = rankByGoal(db, { category: 'serum' }, 'postacne', {}, profile);
+    expect(res.length).toBe(25);
+    // Самый слабый по pop остаётся в наборе (последним) — значит достижим фильтром.
+    expect(res[res.length - 1].product.i).toBe('t:s0');
   });
 });

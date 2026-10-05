@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {
@@ -27,13 +27,7 @@ vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-let storeState: any;
-
-vi.mock('../../store', () => ({
-  useAppStore: () => storeState,
-}));
-
-storeState = {
+const storeState: any = {
   isAuthenticated: false,
   account: null,
   subscriptionTier: 'free',
@@ -41,6 +35,10 @@ storeState = {
   addToast: vi.fn(),
   profile: { language: 'ru' },
 };
+
+vi.mock('../../store', () => ({
+  useAppStore: () => storeState,
+}));
 
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({

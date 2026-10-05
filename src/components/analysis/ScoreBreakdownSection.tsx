@@ -12,7 +12,7 @@ const scoreImpactConfig: Record<string, { bar: string; text: string; icon: typeo
 
 export function ScoreBreakdownSection() {
   const { currentAnalysis, profile } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { tt } = useTranslation(profile.language);
 
   if (!currentAnalysis?.scoreBreakdown || currentAnalysis.scoreBreakdown.length === 0) {
     return null;
@@ -32,7 +32,7 @@ export function ScoreBreakdownSection() {
         <div className="border-border-light flex items-center gap-2 border-b px-4 py-3">
           <BarChart3 size={18} className="text-primary" />
           <span className="text-text-primary text-sm font-semibold">
-            {t('result.whyScore') || 'Разбор оценки'}
+            {tt('result.whyScore', 'Разбор оценки')}
           </span>
         </div>
 

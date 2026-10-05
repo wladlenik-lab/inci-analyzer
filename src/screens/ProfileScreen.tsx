@@ -5,6 +5,9 @@ import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { useTranslation } from '../i18n';
 import { deleteMyAccount, exportMyData } from '../services';
+import { deleteAllAnalyses } from '../services/analysisDb';
+import { useWishlistStore } from '../services/match/wishlistStore';
+import { clearVerificationQueue } from '../services/verificationQueueService';
 import {
   AccountSection,
   SkinProfileSection,
@@ -86,7 +89,7 @@ export function ProfileScreen() {
     try {
       await exportMyData();
       addToast(t('profile.exportStarted'), 'success');
-    } catch (e) {
+    } catch {
       addToast(t('profile.exportError'), 'error');
     }
   };
@@ -96,6 +99,21 @@ export function ProfileScreen() {
     emailConfirmation?: string;
   }) => {
     await deleteMyAccount(payload);
+    // Полное удаление ЛОКАЛЬНЫХ данных: модалка обещает «удалится история
+    // анализов, косметичка и рутины». onLogout сбрасывает только zustand-срез,
+    // а полные записи анализов (IndexedDB), wishlist и очередь верификации
+    // живут отдельно — стираем их явно, иначе они остаются на устройстве.
+    try {
+      await deleteAllAnalyses();
+      useWishlistStore.getState().clearWishlist();
+      clearVerificationQueue();
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('inci-input-draft:')) localStorage.removeItem(k);
+      }
+    } catch {
+      /* private mode / quota — best effort */
+    }
     setDeleteAccountOpen(false);
     addToast(t('profile.accountDeleted'), 'success');
     onLogout();

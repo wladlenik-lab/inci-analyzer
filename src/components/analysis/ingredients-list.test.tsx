@@ -19,6 +19,7 @@ vi.mock('../../i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../i18n')>()),
   useTranslation: () => ({
     t: (key: string) => key,
+    tt: (key: string) => key,
   }),
 }));
 

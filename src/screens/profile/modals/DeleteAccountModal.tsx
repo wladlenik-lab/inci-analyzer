@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import type { AccountInfo } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   open: boolean;
   account: AccountInfo | null;
   onClose: () => void;
   onConfirm: (payload: { password?: string; emailConfirmation?: string }) => Promise<void>;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   t: Translator;
 }
 
@@ -55,7 +55,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
     setError(null);
     try {
       await onConfirm(isEmailAuth ? { password } : { emailConfirmation: emailConfirmation.trim() });
-    } catch (e) {
+    } catch {
       setError('Не удалось удалить аккаунт. Попробуйте позже.');
       setSubmitting(false);
     }

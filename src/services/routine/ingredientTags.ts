@@ -10,7 +10,7 @@
  *   просто «пептидом».
  */
 
-import type { CosmeticBagItem } from '../../types';
+import type { CosmeticBagItem, Ingredient, ProductType } from '../../types';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../../data/ingestRegistry';
 import { resolveIngredientsByNamesSync } from '../ingredientDbService';
@@ -280,7 +280,6 @@ export function classifyItem(
   const names = ingredientNamesOf(item);
   const raw = lower(item.rawComposition || '');
   const productName = lower(item.name || '');
-  const haystacks = [raw, productName];
 
   // --- Ретиноиды (переиспользуем единый registry из retinoids.ts) ---
   if (
@@ -390,3 +389,81 @@ export const PREGNANCY_UNSAFE_TAGS: ActiveTag[] = [
   'bha',
   'benzoyl_peroxide',
 ];
+
+// ---------------------------------------------------------------------------
+// Общий язык активов: «Мэтч» (каталог) и наставник (косметичка) должны решать
+// «содержит ли средство нужный актив» ОДИНАКОВО. Иначе слот, которому движок
+// хочет ретиноид, каталог заполняет «чем попало», а проверка всё равно ругается.
+// ---------------------------------------------------------------------------
+
+/**
+ * Строка актива из GOAL_PLANS (напр. 'ascorbic acid', 'retinol', 'peptide') →
+ * тег движка. Порядок важен: медь проверяется до пептидов (как в сигнатурах).
+ * Не все активы имеют тег ('zinc', 'cholesterol') — для них остаётся
+ * подстрочный поиск по каноническим INCI-именам в routineBuilder.
+ */
+const ACTIVE_STRING_TO_TAG: Array<{ re: RegExp; tag: ActiveTag }> = [
+  { re: /copper tripeptide|ghk-cu|copper peptide|медн/i, tag: 'copper' },
+  { re: /ascorbic|vitamin c|аскорб/i, tag: 'vitamin_c' },
+  { re: /retinol|retinoid|retinal|retinyl|tretinoin|adapalene|ретино/i, tag: 'retinoid' },
+  { re: /niacinamide|nicotinamide|vitamin b3|ниацинамид/i, tag: 'niacinamide' },
+  { re: /salicylic|салицил/i, tag: 'bha' },
+  { re: /glycolic|lactic acid|mandelic|\baha\b|гликол|молочн/i, tag: 'aha' },
+  { re: /azelaic|азелаи/i, tag: 'azelaic' },
+  { re: /arbutin|арбутин/i, tag: 'arbutin' },
+  { re: /tranexamic|транексам/i, tag: 'tranexamic' },
+  { re: /hydroquinone|гидрохинон/i, tag: 'hydroquinone' },
+  { re: /hyaluronic|hyaluronate|гиалурон/i, tag: 'hyaluronic' },
+  { re: /panthenol|pantothen|пантенол/i, tag: 'panthenol' },
+  { re: /ceramide|церамид|керамид/i, tag: 'ceramide' },
+  { re: /centella|madecassoside|asiaticoside|центелл|мадекасс/i, tag: 'centella' },
+  { re: /peptide|пептид/i, tag: 'peptide' },
+  { re: /tea tree|melaleuca|чайн/i, tag: 'tea_tree' },
+  { re: /benzoyl peroxide/i, tag: 'benzoyl_peroxide' },
+];
+
+/** Строки активов слота → множество тегов движка (пусто, если тегов нет). */
+export function activeStringsToTags(actives: string[]): ActiveTag[] {
+  const out = new Set<ActiveTag>();
+  for (const a of actives) {
+    for (const { re, tag } of ACTIVE_STRING_TO_TAG) {
+      if (re.test(a)) {
+        out.add(tag);
+        break;
+      }
+    }
+  }
+  return [...out];
+}
+
+/**
+ * Классифицирует СПИСОК канонических INCI-имён теми же сигнатурами, что и
+ * средство из косметички (classifyItem). Это даёт каталогу «Мэтч» и движку
+ * наставника общий ответ на «какие активы здесь есть» — без дублирования правил.
+ */
+export function classifyInciList(
+  names: string[],
+  productName: string,
+  productType: ProductType,
+): ActiveTag[] {
+  const item: CosmeticBagItem = {
+    id: '',
+    name: productName,
+    productType,
+    ingredients: names.map(
+      (n, i): Ingredient => ({
+        name: n,
+        russianName: n,
+        rating: 'unknown',
+        functions: [],
+        concentration: '',
+        isMarketing: false,
+        position: i,
+      }),
+    ),
+    rawComposition: names.join(', '),
+    addedAt: '',
+    timeOfDay: 'both',
+  };
+  return classifyItem(item);
+}

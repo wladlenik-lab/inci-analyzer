@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { blockThirdPartyHosts } from './helpers';
 
 /**
  * Guest → registered user migration.
@@ -86,12 +87,22 @@ const MOCK_PROFILE_ROW = {
 
 /** Intercept all Supabase auth/REST traffic with deterministic mocks. */
 async function mockSupabaseBackend(page: import('@playwright/test').Page) {
+  // Сторонние хосты не должны влиять на событие `load` (см. helpers).
+  await blockThirdPartyHosts(page);
   await page.route(`${SUPABASE_URL}/auth/v1/token**`, async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK_SESSION) });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_SESSION),
+    });
   });
 
   await page.route(`${SUPABASE_URL}/auth/v1/user**`, async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK_USER) });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_USER),
+    });
   });
 
   await page.route(`${SUPABASE_URL}/auth/v1/logout**`, async (route) => {
@@ -138,7 +149,9 @@ async function mockSupabaseBackend(page: import('@playwright/test').Page) {
 }
 
 test.describe('Guest to User Migration', () => {
-  test('guest adds a product via UI, logs in, and the product survives the merge', async ({ page }) => {
+  test('guest adds a product via UI, logs in, and the product survives the merge', async ({
+    page,
+  }) => {
     // 1. Guest state: no products yet, onboarding done.
     // The zustand persist hydration race is fixed in the app (skipHydration +
     // controlled rehydrate + write-gate until hydrated), so after the reload
@@ -206,7 +219,12 @@ test.describe('Guest to User Migration', () => {
     await page.getByTestId('add-product-submit').click();
 
     // The guest product is visible on the products tab.
-    await expect(page.getByText('Guest Cream')).toBeVisible({ timeout: 5000 });
+    // Первый парсинг состава ждёт холодного декода COSING (~5.8МБ в воркере),
+    // поэтому даём запас по времени — поток корректен, просто медленный на старте.
+    // Скоуп на строку товара: успешный тост тоже содержит «Guest Cream».
+    await expect(page.getByTestId('item-row').getByText('Guest Cream')).toBeVisible({
+      timeout: 30000,
+    });
 
     // 3. Mock the Supabase backend, then log in through the real login form.
     await mockSupabaseBackend(page);
@@ -222,8 +240,12 @@ test.describe('Guest to User Migration', () => {
     // 4. Merged bag: guest product preserved AND cloud product added.
     await page.goto('/cosmeticbag');
     await page.getByTestId('bag-tab-products').click();
-    await expect(page.getByText('Guest Cream')).toBeVisible({ timeout: 8000 });
-    await expect(page.getByText('Cloud Serum')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('item-row').getByText('Guest Cream')).toBeVisible({
+      timeout: 8000,
+    });
+    await expect(page.getByTestId('item-row').getByText('Cloud Serum')).toBeVisible({
+      timeout: 8000,
+    });
 
     // Profile merge: backend wins for non-empty fields (cloud skinType 'oily').
     const mergedSkinType = await page.evaluate(() => {

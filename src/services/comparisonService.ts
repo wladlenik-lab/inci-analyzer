@@ -7,6 +7,7 @@ import {
   RoutineSynergy,
 } from '../types';
 import { normalizeIngredientName } from '../data/ingestRegistry';
+import { isHairProductType } from './hair/curlAnalysisService';
 import { getIngredientsCache } from './cosingResolver';
 import { scoreActiveEvidence } from './scoring/activeEvidenceScoring';
 
@@ -25,9 +26,40 @@ export interface GoalVerdict {
   contributorsB: string[];
 }
 
+/**
+ * Честный исход сравнения. «Что лучше» определено не всегда: средства разного
+ * назначения не сравниваются впрямую, почти равные — эквивалентны, а при
+ * нехватке данных честнее сказать «недостаточно сведений», чем выбрать победителя.
+ */
+export type ComparisonOutcome =
+  | 'meaningfully_different'
+  | 'practically_equivalent'
+  | 'different_purposes'
+  | 'insufficient_evidence';
+
+/**
+ * Совпадение составов по СПИСКУ INCI (Jaccard). Это НЕ «процент идентичности
+ * формулы»: концентрации, источник и версия продукта по списку не определяются.
+ */
+export interface FormulaSimilarity {
+  /** Доля общих канонических ингредиентов (0..1, Jaccard = общие / объединение). */
+  overlapRatio: number;
+  sharedCount: number;
+  totalCount: number;
+  /** Подсказка «составы почти совпадают» (высокий overlap), не гарантия идентичности. */
+  likelySameFormula: boolean;
+}
+
 export interface ComparisonResult {
   // Overlap & Duplication
   duplicateActives: ActiveOverlap[];
+
+  /**
+   * Имеет ли смысл сравнивать «кожные» метрики (комедогенность, подход типу
+   * кожи). Для средств для волос пора — не тот орган: шампунь не «забивает
+   * поры», а тип кожи лица не характеризует средство для длины.
+   */
+  skinOnlyMetricsRelevant: boolean;
 
   // Layering Compatibility
   layeringConflicts: RoutineConflict[];
@@ -120,6 +152,11 @@ export interface ComparisonResult {
 
   // Best-for quick reference: maps goal -> product name
   bestFor: { goal: string; labelRu: string; winner: 'A' | 'B' | 'Tie'; reason: string }[];
+
+  /** Честный исход сравнения (см. ComparisonOutcome). */
+  outcome: ComparisonOutcome;
+  /** Совпадение составов по списку INCI (не идентичность формулы). */
+  formulaMatch: FormulaSimilarity;
 
   // Summary text generated dynamically based on the comparison
   summary: string;
@@ -733,6 +770,73 @@ function strengthLabelEn(s: number): string {
   return 'mild effect';
 }
 
+/** Классы назначения: нельзя честно сравнивать «что лучше» между разными классами.
+ *  productType в AnalysisResult типизирован как string, поэтому наборы строковые. */
+const HAIR_TYPES = new Set<string>([
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'hair_oil',
+  'hair_serum',
+  'leave_in',
+  'scalp_care',
+  'scalp_scrub',
+  'hair_spf',
+  'styling',
+]);
+const WASH_OFF_TYPES = new Set<string>(['cleanser', 'mask', 'pads']);
+const LEAVE_ON_TREAT_TYPES = new Set<string>([
+  'serum',
+  'cream',
+  'eye_cream',
+  'essence',
+  'ampoule',
+  'toner',
+]);
+
+type PurposeClass = 'hair' | 'spf' | 'wash_off' | 'leave_on' | 'other';
+
+function purposeClass(t: string | undefined): PurposeClass {
+  if (!t) return 'other';
+  if (HAIR_TYPES.has(t)) return 'hair';
+  if (t === 'spf') return 'spf';
+  if (WASH_OFF_TYPES.has(t)) return 'wash_off';
+  if (LEAVE_ON_TREAT_TYPES.has(t)) return 'leave_on';
+  return 'other';
+}
+
+/**
+ * Разное назначение: волосы vs лицо, SPF vs уход, смываемое vs несмываемое.
+ * Консервативно: если класс одного из средств не определён ('other'), НЕ
+ * утверждаем «разные цели» — нет данных, чтобы так говорить.
+ */
+function isDifferentPurposes(a?: string, b?: string): boolean {
+  const ca = purposeClass(a);
+  const cb = purposeClass(b);
+  if (ca === 'other' || cb === 'other') return false;
+  return ca !== cb;
+}
+
+/** Совпадение составов по списку INCI (Jaccard). Честно: не идентичность формулы. */
+function computeFormulaMatch(a: CosmeticBagItem, b: CosmeticBagItem): FormulaSimilarity {
+  const setA = new Set(
+    (a.ingredients ?? []).map((i) => cleanName(i.name)).filter((n): n is string => !!n),
+  );
+  const setB = new Set(
+    (b.ingredients ?? []).map((i) => cleanName(i.name)).filter((n): n is string => !!n),
+  );
+  let shared = 0;
+  for (const x of setA) if (setB.has(x)) shared++;
+  const union = new Set([...setA, ...setB]).size;
+  const overlapRatio = union > 0 ? shared / union : 0;
+  return {
+    overlapRatio: Math.round(overlapRatio * 100) / 100,
+    sharedCount: shared,
+    totalCount: union,
+    likelySameFormula: overlapRatio >= 0.85 && shared >= 5,
+  };
+}
+
 export function compareTwoProducts(
   productA: CosmeticBagItem,
   analysisA: AnalysisResult,
@@ -1044,7 +1148,50 @@ export function compareTwoProducts(
     activesB: signalsB.slice(0, 4).map(({ normalizedName: _normalizedName, ...item }) => item),
   };
 
-  // 7. Recommendation Logic
+  // 7. Goal verdicts + best-for (нужны до вычисления честного исхода сравнения)
+  const goalVerdicts = buildGoalVerdicts(analysisA, analysisB, productA.name, productB.name);
+  const bestFor = goalVerdicts
+    .filter((v) => v.winner !== 'Tie')
+    .slice(0, 8)
+    .map((v) => ({
+      goal: v.goal,
+      labelRu: v.labelRu,
+      winner: v.winner,
+      reason: v.verdictRu,
+    }));
+
+  const tieCount = goalVerdicts.filter((v) => v.winner === 'Tie').length;
+  const totalGoals = goalVerdicts.length;
+  const similarityRatio = totalGoals > 0 ? tieCount / totalGoals : 0;
+
+  // Совпадение составов по списку INCI (Jaccard) — честно: не идентичность формулы.
+  const formulaMatch = computeFormulaMatch(productA, productB);
+
+  // 8. Честный исход: почти равные / разные цели / мало данных / есть различия.
+  const scoreDiff = Math.abs(sideBySide.overallScore.a - sideBySide.overallScore.b);
+  const activeSupportClose = Math.abs(activeSupportA.score - activeSupportB.score) <= 5;
+  const aGoalWins = bestFor.filter((b) => b.winner === 'A').length;
+  const bGoalWins = bestFor.filter((b) => b.winner === 'B').length;
+  // Каждое средство сильнее под разные задачи → взаимодополняющие, не эквивалент.
+  const complementary = aGoalWins > 0 && bGoalWins > 0;
+  const insufficientEvidence =
+    totalGoals === 0 &&
+    functionalComparison.length === 0 &&
+    signalsA.length === 0 &&
+    signalsB.length === 0;
+
+  let outcome: ComparisonOutcome;
+  if (isDifferentPurposes(analysisA.productType, analysisB.productType)) {
+    outcome = 'different_purposes';
+  } else if (insufficientEvidence) {
+    outcome = 'insufficient_evidence';
+  } else if (!complementary && similarityRatio >= 0.6 && scoreDiff <= 1 && activeSupportClose) {
+    outcome = 'practically_equivalent';
+  } else {
+    outcome = 'meaningfully_different';
+  }
+
+  // 9. Recommendation Logic
   let overallWinner: 'A' | 'B' | 'Tie' = 'Tie';
   let reason = '';
 
@@ -1085,7 +1232,17 @@ export function compareTwoProducts(
     (sideBySide.overallScore.winner === 'B' ? 1 : 0) +
     (sideBySide.activeSupport.winner === 'B' ? 1 : 0);
 
-  if (scoreA > scoreB + 1) {
+  if (outcome === 'different_purposes') {
+    overallWinner = 'Tie';
+    reason = `Это средства разного назначения (${productA.name} и ${productB.name}). Прямое сравнение «что лучше» некорректно: они решают разные задачи и обычно дополняют друг друга, а не заменяют.`;
+  } else if (outcome === 'insufficient_evidence') {
+    overallWinner = 'Tie';
+    reason =
+      'Данных слишком мало, чтобы уверенно сравнить эти средства: нет ни сопоставимых задач, ни рабочих активов. Любой вывод был бы догадкой.';
+  } else if (outcome === 'practically_equivalent') {
+    overallWinner = 'Tie';
+    reason = `Различия между ${productA.name} и ${productB.name} — в пределах погрешности оценки: сопоставимый профиль качества и одни и те же задачи. Существенного преимущества ни у одного нет.`;
+  } else if (scoreA > scoreB + 1) {
     overallWinner = 'A';
     reason = `Средство ${productA.name} выигрывает по сумме сигналов: лучше поддержка активов, сильнее соответствие ключевым задачам и более уверенный профиль формулы.`;
   } else if (scoreB > scoreA + 1) {
@@ -1102,36 +1259,20 @@ export function compareTwoProducts(
       'Оба средства имеют практически идентичный профиль качества. Выбирайте, исходя из предпочтительной текстуры или цены.';
   }
 
-  // 8. Build rich goal verdicts (24+ goals)
-  const goalVerdicts = buildGoalVerdicts(analysisA, analysisB, productA.name, productB.name);
-
-  // 9. Build best-for quick reference
-  const bestFor = goalVerdicts
-    .filter((v) => v.winner !== 'Tie')
-    .slice(0, 8)
-    .map((v) => ({
-      goal: v.goal,
-      labelRu: v.labelRu,
-      winner: v.winner,
-      reason: v.verdictRu,
-    }));
-
-  // 10. Generate summary
+  // 10. Generate summary (outcome-aware; честная семантика «совпадения»)
   let summary = '';
-  const tieCount = goalVerdicts.filter((v) => v.winner === 'Tie').length;
-  const totalGoals = goalVerdicts.length;
-  const similarityRatio = totalGoals > 0 ? tieCount / totalGoals : 0;
-
-  if (duplicateActives.length > 0) {
+  if (outcome === 'different_purposes') {
+    summary = `Средства разного назначения — прямое сравнение «что лучше» здесь некорректно. ${productA.name} и ${productB.name} решают разные задачи; оценивайте их по своей роли в уходе, а не друг против друга. `;
+  } else if (outcome === 'insufficient_evidence') {
+    summary =
+      'Недостаточно данных для уверенного сравнения: слишком мало сопоставимых сигналов. Сверите составы вручную или добавьте больше сведений о средствах. ';
+  } else if (outcome === 'practically_equivalent') {
+    const overlapPct = Math.round(formulaMatch.overlapRatio * 100);
+    summary = `Средства практически эквивалентны по эффекту: различия оценок в пределах погрешности, задачи совпадают. Совпадение составов по списку ингредиентов — ${overlapPct}% (это не гарантия идентичной формулы: концентрации и версия по INCI не определяются). Выбирайте по текстуре, цене или переносимости. `;
+  } else if (duplicateActives.length > 0) {
     summary = `Внимание: Оба средства содержат схожие активы (${duplicateActives.map((d) => d.labelRu).join(', ')}). Их совместное использование может перегрузить кожу. `;
   } else if (layeringConflicts.length > 0) {
     summary = `Средства имеют конфликтующие компоненты и не рекомендуются к наслаиванию в одной рутине. `;
-  } else if (similarityRatio >= 0.7 && totalGoals >= 3) {
-    // Products are very similar - most goals are ties
-    summary = `Оба средства практически идентичны по назначению (${Math.round(similarityRatio * 100)}% совпадений). Они решают одни и те же задачи: ${goalVerdicts
-      .slice(0, 3)
-      .map((v) => v.labelRu.toLowerCase())
-      .join(', ')}. Выбирайте по текстуре, цене или личным предпочтениям. `;
   } else if (bestFor.length >= 2) {
     const topA = bestFor.find((b) => b.winner === 'A');
     const topB = bestFor.find((b) => b.winner === 'B');
@@ -1148,6 +1289,8 @@ export function compareTwoProducts(
 
   return {
     duplicateActives,
+    skinOnlyMetricsRelevant:
+      !isHairProductType(analysisA.productType) && !isHairProductType(analysisB.productType),
     layeringConflicts,
     layeringSynergies,
     sideBySide,
@@ -1156,6 +1299,8 @@ export function compareTwoProducts(
     goalWinners,
     goalVerdicts,
     bestFor,
+    outcome,
+    formulaMatch,
     recommendation: {
       winner: overallWinner,
       reason,

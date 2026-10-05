@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { withRetry } from '../utils/retry';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import { buildProfileAnalysisContext } from './profileContextAnalysis';
+import { getAllMeta, getAnalysis } from './analysisDb';
 
 export const compressImage = async (file: File, maxWidth = 1024): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -112,15 +113,35 @@ export async function exportMyData(): Promise<void> {
     localState = { history: [], parseError: true };
   }
 
-  const { data: profileData, error: profileError } = await supabase
-    .from('user_profiles')
-    .select('*');
-  if (profileError) throw new Error('Unable to load your profile');
+  // Полные записи анализов из IndexedDB. localState.history — только лёгкие
+  // метаданные; без этого экспорт не содержал бы самих разборов (GDPR-полнота).
+  let analyses: unknown[] = [];
+  try {
+    const meta = await getAllMeta();
+    const full = await Promise.all(meta.map((m) => getAnalysis(m.id)));
+    analyses = full.filter((a): a is NonNullable<typeof a> => a != null);
+  } catch {
+    /* IndexedDB недоступен (private mode) — экспортируем что есть */
+  }
+
+  // Профиль из Supabase — только для авторизованных. Гость экспортирует локальные
+  // данные (раньше экспорт гостя падал на запросе user_profiles без сессии).
+  let userProfiles: unknown[] = [];
+  const sessionData = await supabase.auth.getSession();
+  const session = sessionData?.data?.session;
+  if (session) {
+    const { data: profileData, error: profileError } = await supabase
+      .from('user_profiles')
+      .select('*');
+    if (profileError) throw new Error('Unable to load your profile');
+    userProfiles = profileData || [];
+  }
 
   const exportPayload = {
     exportedAt: new Date().toISOString(),
     localState,
-    userProfiles: profileData || [],
+    analyses,
+    userProfiles,
   };
 
   const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });

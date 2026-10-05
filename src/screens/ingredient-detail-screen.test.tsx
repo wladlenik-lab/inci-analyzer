@@ -162,7 +162,11 @@ describe('IngredientDetailScreen', () => {
   it('renders caution for salicylic acid (caution pattern)', async () => {
     mockUseParams.mockReturnValue({ name: 'Salicylic Acid' });
     mockGetEnriched.mockResolvedValue(
-      makeEnriched({ name: 'Salicylic Acid', cosing: { pregnancySafe: null }, pregnancySafe: null }),
+      makeEnriched({
+        name: 'Salicylic Acid',
+        cosing: { pregnancySafe: null },
+        pregnancySafe: null,
+      }),
     );
     renderScreen();
     await waitFor(() => {

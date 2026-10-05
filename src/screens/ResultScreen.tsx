@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Share2, Scale, Zap, ChevronDown, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, Share2, Scale, Plus } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { normalizeBagProductType } from '../utils/translationUtils';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { saveSharedAnalysis } from '../services';
 import { buildNarrative } from '../services/narrative';
+import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
+import { toBagItem } from '../services/match/routineBuilder';
 import type { CosmeticBagItem } from '../types';
-import { useSubscriptionFeatures } from '../hooks';
-import { ErrorBoundary } from '../components/ErrorBoundary';
 
 import {
   IngredientsList,
@@ -20,23 +20,12 @@ import {
   ActivesDosesSection,
   AttentionSection,
   RoutinePlacementSection,
-  // Deep-dive Pro cards (expert mode)
-  HairPorosityMatchCard,
-  ProteinMoistureCard,
-  CurlCompatibilityCard,
-  DewPointCard,
-  HiddenPitfallsCard,
-  ScoreBreakdownSection,
-  SmartMetricsPanel,
-  ProFeature,
-  ProConcentrationAnalysis,
-  ProFormulaQuality,
-  ProSynergiesConflicts,
 } from '../components/analysis';
 
 export function ResultScreen() {
   const {
     currentAnalysis,
+    setCurrentAnalysis,
     saveAnalysis,
     loadAnalysis,
     profile,
@@ -45,27 +34,95 @@ export function ResultScreen() {
     cosmeticBag,
   } = useAppStore();
   const { t } = useTranslation(profile.language);
-  const { hasActiveProSubscription } = useSubscriptionFeatures();
   const navigate = useNavigate();
   const { id: routeId } = useParams();
-  const [isLoading, setIsLoading] = useState(false);
+  const [searchParams] = useSearchParams();
+  /**
+   * /result?src=match&id=… — разбор карточки каталога «Мэтча». Он считается на
+   * месте и в историю НЕ пишется: просмотр чужой карточки не должен выглядеть
+   * как анализ, который человек ввёл сам. Дети читают анализ из стора, поэтому
+   * кладём его в currentAnalysis, а автосохранение ниже прикрыто.
+   */
+  const catalogRequested = searchParams.get('src') === 'match';
+  const catalogId = catalogRequested ? (searchParams.get('id') ?? '') : '';
+  const [catalog, setCatalog] = useState<CatalogAnalysis | null>(null);
+  const [catalogMissing, setCatalogMissing] = useState(false);
+  // Первая отрисовка по каталожной ссылке: разбор ещё не посчитан, и показать
+  // «Анализ не найден» — значит соврать человеку, открывшему ссылку или F5.
+  const [isLoading, setIsLoading] = useState(catalogRequested);
   const [showFullInci, setShowFullInci] = useState(false);
-  const [expertMode, setExpertMode] = useState(false);
+  const catalogDocIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setCatalog(null);
+    catalogDocIdRef.current = null;
+    if (!catalogRequested) {
+      setCatalogMissing(false);
+      return;
+    }
+    // «src=match» без id — это не обычный разбор: молча возвращаться в прошлый
+    // анализ нельзя, иначе чужой состав сохранится как наш.
+    if (!catalogId) {
+      setCatalogMissing(true);
+      setIsLoading(false);
+      return;
+    }
+    let alive = true;
+    setCatalogMissing(false);
+    setIsLoading(true);
+    analyzeCatalogProduct(catalogId, profile)
+      .then((built) => {
+        if (!alive) return;
+        if (built) {
+          setCatalog(built);
+          catalogDocIdRef.current = built.analysis.id;
+          setCurrentAnalysis(built.analysis);
+        } else {
+          setCatalogMissing(true);
+        }
+      })
+      .catch(() => {
+        if (alive) setCatalogMissing(true);
+      })
+      .finally(() => {
+        if (alive) setIsLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+    // profile намеренно вне зависимостей: разбор тяжёлый, а профиль пишется часто.
+  }, [catalogRequested, catalogId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Каталожный разбор не должен переживать выход с экрана: дети читают
+  // currentAnalysis из стора, и «назад» на /result/:свой-анализ иначе показывает
+  // чужую карточку из каталога.
+  useEffect(
+    () => () => {
+      const { currentAnalysis: held, setCurrentAnalysis: reset } = useAppStore.getState();
+      if (catalogDocIdRef.current && held?.id === catalogDocIdRef.current) reset(null);
+      catalogDocIdRef.current = null;
+    },
+    [],
+  );
 
   // Load analysis from IndexedDB when navigating via /result/:id
   useEffect(() => {
-    if (routeId && (!currentAnalysis || currentAnalysis.id !== routeId)) {
+    if (routeId && !catalogId && (!currentAnalysis || currentAnalysis.id !== routeId)) {
       setIsLoading(true);
       loadAnalysis(routeId).finally(() => setIsLoading(false));
     }
-  }, [routeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [routeId, catalogId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-save analysis so user never loses it when navigating back
+  // Auto-save analysis so user never loses it when navigating back.
+  // Две оговорки: каталожная карточка — не «наш анализ» (см. выше), а на
+  // /result/:id в сторе ещё может лежать другой анализ — сохранять его под
+  // этим адресом нельзя (back/forward плодил бы чужую запись в истории).
+  const isOwnAnalysis = !routeId || !currentAnalysis || currentAnalysis.id === routeId;
   useEffect(() => {
-    if (currentAnalysis) {
+    if (currentAnalysis && !catalogRequested && isOwnAnalysis) {
       saveAnalysis(currentAnalysis);
     }
-  }, [currentAnalysis, saveAnalysis]);
+  }, [currentAnalysis, catalogRequested, isOwnAnalysis, saveAnalysis]);
 
   // Narrative model: human-readable story over the computed analysis.
   const narrative = useMemo(() => {
@@ -88,18 +145,19 @@ export function ResultScreen() {
     );
   }
 
-  if (!currentAnalysis) {
-    // Белый экран — не вариант: запись могла быть удалена/pruned из IndexedDB.
+  if (!currentAnalysis || catalogMissing) {
+    // Белый экран — не вариант: запись могла быть удалена/pruned из IndexedDB,
+    // а карточка каталога — исчезнуть из свежей сборки каталога.
     return (
       <div className="bg-background flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-text-secondary text-[14px] leading-relaxed">
-          {t('result.notFoundAnalysis')}
+          {t(catalogMissing ? 'result.catalogMissing' : 'result.notFoundAnalysis')}
         </p>
         <button
-          onClick={() => navigate('/history')}
+          onClick={() => navigate(catalogId ? '/match' : '/history')}
           className="bg-primary rounded-xl px-4 py-2 text-[13px] font-bold text-white active:scale-95"
         >
-          {t('tabs.history')}
+          {t(catalogId ? 'tabs.match' : 'tabs.history')}
         </button>
       </div>
     );
@@ -111,7 +169,35 @@ export function ResultScreen() {
     }
   };
 
+  /**
+   * Каталогный разбор открыт из шторки «Мэтча», где ответ живёт в URL: возврат
+   * должен вести назад к выдаче, а не на главный экран (иначе поиск потерян).
+   */
+  const handleBack = () => {
+    if (!catalogId) {
+      navigate('/');
+      return;
+    }
+    const idx = (window.history.state as { idx?: number } | null)?.idx;
+    if (typeof idx === 'number' && idx > 0) navigate(-1);
+    else navigate('/match');
+  };
+
   const handleAddToBag = (timeOfDay: 'am' | 'pm') => {
+    // Карточка каталога уходит в косметичку со своим провенансом (isFromCatalog,
+    // catalogProductId, compositionComplete) — наставник должен отличать её от
+    // состава, который человек ввёл сам.
+    if (catalog) {
+      // Повторное «В косметичку» с того же разбора не должно плодить клоны:
+      // у toBagItem каждый раз новый id, а addToCosmeticBag не дедуплицирует.
+      if (cosmeticBag.some((item) => item.catalogProductId === catalog.product.i)) {
+        addToast(t('match.detail.inBag'), 'info');
+        return;
+      }
+      addToCosmeticBag(toBagItem(catalog.product, catalog.productType, timeOfDay));
+      addToast(timeOfDay === 'am' ? t('result.addedToAM') : t('result.addedToPM'), 'success');
+      return;
+    }
     const bagItem: CosmeticBagItem = {
       id:
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -193,8 +279,10 @@ export function ResultScreen() {
       {/* Sticky header: back / title+date / compare+share+save */}
       <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b px-2 pt-4 backdrop-blur-sm">
         <button
-          onClick={() => navigate('/')}
+          onClick={handleBack}
           className="flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
+          aria-label={t('result.back')}
+          data-testid="result-back"
         >
           <ChevronLeft size={24} className="text-text-primary" />
         </button>
@@ -216,28 +304,43 @@ export function ResultScreen() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            onClick={handleCompare}
-            className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-lg active:opacity-70"
-            aria-label={t('result.compare')}
-          >
-            <Scale size={16} />
-          </button>
-          <button
-            onClick={handleShare}
-            className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-lg active:opacity-70"
-            aria-label={t('result.shareAriaLabel')}
-          >
-            <Share2 size={16} />
-          </button>
-          <button
-            onClick={() => saveAnalysis(currentAnalysis)}
-            className="text-primary font-sans text-[14px] font-medium active:opacity-50"
-          >
-            {t('result.save')}
-          </button>
+          {!catalogId && (
+            <>
+              <button
+                onClick={handleCompare}
+                className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-lg active:opacity-70"
+                aria-label={t('result.compare')}
+              >
+                <Scale size={16} />
+              </button>
+              <button
+                onClick={handleShare}
+                className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-lg active:opacity-70"
+                aria-label={t('result.shareAriaLabel')}
+              >
+                <Share2 size={16} />
+              </button>
+              <button
+                onClick={() => saveAnalysis(currentAnalysis)}
+                className="text-primary font-sans text-[14px] font-medium active:opacity-50"
+              >
+                {t('result.save')}
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      {catalogId && (
+        <p
+          className="bg-surface-secondary text-text-secondary px-4 py-2 font-sans text-[11px] leading-snug"
+          data-testid="result-catalog-note"
+        >
+          {t('result.catalogNote')}
+          {catalog?.completeness === 'partial' ? ` ${t('result.catalogPartial')}` : ''}
+          {catalog?.completeness === 'unknown' ? ` ${t('result.catalogUnknown')}` : ''}
+        </p>
+      )}
 
       {/* ===== Section 0–1: header chip row + serif title ===== */}
       {narrative && <ResultTitleHeader narrative={narrative} />}
@@ -260,87 +363,6 @@ export function ResultScreen() {
       {/* ===== Section 7: routine placement ===== */}
       {narrative && <RoutinePlacementSection narrative={narrative} />}
 
-      {/* ===== Expert Details Toggle (Pro) ===== */}
-      <div className="px-4 pt-4">
-        <button
-          onClick={() => {
-            if (hasActiveProSubscription) {
-              setExpertMode(!expertMode);
-            } else {
-              // Show subscription prompt
-              addToast(t('result.proRequired') || 'Эта функция доступна в подписке Pro', 'info');
-              // Navigate to profile to show subscription plans
-              navigate('/profile');
-            }
-          }}
-          className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 transition-all ${expertMode ? 'bg-primary/10 border-primary/20 text-primary shadow-sm' : 'bg-surface border-border-main text-text-secondary'}`}
-        >
-          <div className="flex items-center gap-2">
-            <Zap size={18} className={expertMode ? 'text-primary' : 'text-text-tertiary'} />
-            <span className="text-[13px] font-semibold">
-              {expertMode
-                ? t('result.expertModeOn') || 'Свернуть подробности'
-                : t('result.expertModeButton') || 'Экспертный разбор (Pro)'}
-            </span>
-            {!hasActiveProSubscription && (
-              <span className="bg-primary/10 text-primary ml-2 rounded-full px-2 py-0.5 text-[10px]">
-                Pro
-              </span>
-            )}
-          </div>
-          <ChevronDown
-            size={18}
-            className={`transition-transform duration-300 ${expertMode ? 'rotate-180' : ''}`}
-          />
-        </button>
-      </div>
-
-      {/* Expert mode content with REALLY UNIQUE Pro features */}
-      <ErrorBoundary>
-        <ProFeature featureType="analysis">
-          {expertMode && hasActiveProSubscription && (
-            <div className="animate-in fade-in slide-in-from-top-2 space-y-0 duration-300">
-              {/* Deep dive metrics moved here to reduce noise from the main screen */}
-              <SmartMetricsPanel />
-
-              {/* Unique Pro: Concentration Analysis */}
-              <ProConcentrationAnalysis />
-
-              {/* Unique Pro: Formula Quality */}
-              <ProFormulaQuality />
-
-              {/* Unique Pro: Synergies & Conflicts */}
-              <ProSynergiesConflicts />
-
-              {/* Additional deep dives for Pro */}
-              <div className="px-4 pt-4">
-                <ScoreBreakdownSection />
-              </div>
-
-              {/* Hair analysis cards */}
-              <HairPorosityMatchCard
-                porosityMatch={currentAnalysis.hairPorosityMatch}
-                productType={currentAnalysis.productType}
-              />
-              <ProteinMoistureCard
-                analysis={currentAnalysis.proteinMoistureAnalysis}
-                productType={currentAnalysis.productType}
-              />
-              <CurlCompatibilityCard
-                curlCompatibility={currentAnalysis.curlCompatibility}
-                productType={currentAnalysis.productType}
-              />
-              <DewPointCard
-                weatherContext={currentAnalysis.weatherContext}
-                productType={currentAnalysis.productType}
-              />
-
-              <HiddenPitfallsCard />
-            </div>
-          )}
-        </ProFeature>
-      </ErrorBoundary>
-
       {/* ===== Section 8: Full INCI ===== */}
       <div className="mt-4 px-4">
         <button
@@ -354,7 +376,7 @@ export function ResultScreen() {
 
         {showFullInci && (
           <div className="animate-in fade-in slide-in-from-top-2 mt-4 duration-300">
-            <IngredientsList defaultExpanded />
+            <IngredientsList defaultExpanded hideHeaderToggle />
           </div>
         )}
       </div>

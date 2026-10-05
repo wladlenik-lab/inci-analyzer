@@ -30,4 +30,42 @@ describe('findSafetyFlags (Ступень 4 — курируемые safety-фл
     expect(f?.source).toBeTruthy();
     expect(['A', 'B', 'C']).toContain(f?.evidenceGrade);
   });
+
+  it('EU-запрещённые длинноцепочечные парабены → эндокринные дизрапторы', () => {
+    for (const n of ['Pentylparaben', 'Benzylparaben', 'Phenylparaben']) {
+      expect(findSafetyFlags(n)?.endocrineDisruptor).toBe(true);
+    }
+    // Изоформы ловятся подстроками propyl-/butylparaben (регресс-гард).
+    expect(findSafetyFlags('Isopropylparaben')?.endocrineDisruptor).toBe(true);
+    expect(findSafetyFlags('Isobutylparaben')?.endocrineDisruptor).toBe(true);
+  });
+
+  it('короткоцепочечные парабены намеренно НЕ помечены (консервативный реестр)', () => {
+    expect(findSafetyFlags('Methylparaben')).toBeUndefined();
+    expect(findSafetyFlags('Ethylparaben')).toBeUndefined();
+  });
+
+  it('формальдегид-релизеры → канцероген (высвобождают IARC Group 1)', () => {
+    for (const n of [
+      'DMDM Hydantoin',
+      'Quaternium-15',
+      'Diazolidinyl Urea',
+      'Imidazolidinyl Urea',
+      'Sodium Hydroxymethylglycinate',
+      'Bronopol',
+    ]) {
+      expect(findSafetyFlags(n)?.carcinogenFlag).toBe(true);
+    }
+  });
+
+  it('релизеры не дают ложных срабатываний на обычной мочевине', () => {
+    expect(findSafetyFlags('Urea')).toBeUndefined();
+    expect(findSafetyFlags('Hydroxyethyl Urea')).toBeUndefined();
+  });
+
+  it('пальмитиновая/стеариновая кислоты → fungal-unsafe; металлические мыла — нет', () => {
+    expect(findSafetyFlags('Palmitic Acid')?.fungalAcneSafe).toBe(false);
+    expect(findSafetyFlags('Stearic Acid')?.fungalAcneSafe).toBe(false);
+    expect(findSafetyFlags('Sodium Stearate')).toBeUndefined();
+  });
 });

@@ -6,6 +6,62 @@ import {
   isPeptideLikeName,
 } from './ingredientSignalFamilies';
 
+/**
+ * Product-family-aware display filter for COSING functions. Removes clearly
+ * off-domain functions so a face serum doesn't list "oral care" or hair-only
+ * functions (and vice versa). Used only where the product type is known (the
+ * analysis result); the generic ingredient reference page still lists every
+ * COSING function.
+ */
+const HAIR_PRODUCT_TYPES = new Set([
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'hair_oil',
+  'hair_serum',
+  'leave_in',
+  'scalp_care',
+  'scalp_scrub',
+  'hair_spf',
+  'styling',
+]);
+// Functions that never describe a face/hair cosmetic (this app's scope).
+const OFF_DOMAIN_FUNCTIONS = new Set([
+  'oral_care',
+  'depilatory',
+  'antiperspirant',
+  'deodorant',
+  'tanning',
+]);
+// Hair/scalp-specific functions — noise on a face product.
+const HAIR_ONLY_FUNCTIONS = new Set([
+  'hair_conditioning',
+  'hair_dyeing',
+  'hair_fixing',
+  'detangling',
+  'antistatic',
+  'scalp_soothing',
+  'dandruff_control',
+  'growth_stimulation',
+  'heat_protection',
+  'frizz_control',
+  'bond_repair',
+]);
+const fnKey = (f: string) => (f || '').trim().toLowerCase().replace(/\s+/g, '_');
+export function relevantDisplayFunctions(
+  functions: string[] | undefined,
+  productType: string | undefined,
+): string[] {
+  const list = Array.isArray(functions) ? functions : [];
+  const isHair = HAIR_PRODUCT_TYPES.has((productType || '').toLowerCase());
+  return list.filter((f) => {
+    const k = fnKey(f);
+    if (OFF_DOMAIN_FUNCTIONS.has(k)) return false;
+    if (!isHair && HAIR_ONLY_FUNCTIONS.has(k)) return false;
+    return true;
+  });
+}
+
 const SUPPORTIVE_SIGNAL_CATEGORIES = new Set<IngredientDBEntry['category']>([
   'active',
   'antioxidant',
@@ -75,6 +131,27 @@ const PRODUCT_RELEVANCE_PROFILES: ProductRelevanceProfile[] = [
     functionMarkers: ['soothing', 'anti_inflammatory', 'hydration', 'conditioning', 'repair'],
     primaryCategories: ['active', 'soothing'],
     supportiveCategories: ['humectant', 'moisturizer'],
+    hairAware: true,
+  },
+  {
+    // Остальные волосные типы: без профиля они падали в общий кожный fallback
+    // (isPerformanceRelevantActive), из-за чего функциональная база волос
+    // (полимеры, силиконы, катионные ПАВ, масла) получала заниженную релевантность.
+    exactTypes: ['shampoo', 'conditioner', 'hair_oil', 'hair_spf', 'styling', 'scalp_scrub'],
+    functionMarkers: [
+      'cleansing',
+      'conditioning',
+      'smoothing',
+      'strengthening',
+      'hydration',
+      'soothing',
+      'film_forming',
+      'hold',
+      'dandruff_control',
+      'sun_protection',
+    ],
+    primaryCategories: ['active', 'soothing'],
+    supportiveCategories: ['humectant', 'moisturizer', 'emollient'],
     hairAware: true,
   },
 ];

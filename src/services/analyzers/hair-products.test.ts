@@ -67,12 +67,6 @@ const oilyScalpProfile: UserProfile = {
   hairConcerns: ['oiliness'],
 };
 
-const colorTreatedProfile: UserProfile = {
-  ...defaultProfile,
-  colorTreated: true,
-  hairConcerns: ['color_protection'],
-};
-
 function buildIngredients(names: string[]) {
   return names.map((name, idx) => ({
     name,

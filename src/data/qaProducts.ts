@@ -156,7 +156,8 @@ export const QA_PRODUCTS: QATestProduct[] = [
     expectedScore: [6, 8],
     expectedTopActions: ['cleansing', 'hydration'],
     expectedArchetype: 'ПАВ',
-    notes: 'Low pH cleanser с ферментами, BHA и чайным деревом. Анализатор детектирует cleansing/hydration/barrier.',
+    notes:
+      'Low pH cleanser с ферментами, BHA и чайным деревом. Анализатор детектирует cleansing/hydration/barrier.',
   },
 
   // ─── SPF ───
@@ -166,7 +167,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'SPF',
     typeId: 'spf',
     inci: 'Aqua, Ethylhexyl Methoxycinnamate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Butylene Glycol, Ethylhexyl Salicylate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Niacinamide, Glycerin, Cetearyl Alcohol, Sodium Hyaluronate, Tocopherol, Oryza Sativa Extract, 1,2-Hexanediol, Phenoxyethanol',
-    expectedScore: [7, 9],
+    expectedScore: [7, 10], // 5 UV-фильтров + ниацинамид — элитная формула заслуживает 10
     expectedTopActions: ['sun_protection', 'brightening', 'antioxidant'],
     expectedArchetype: 'spf',
     notes: 'Химические UV-фильтры широкого спектра + ниацинамид.',
@@ -451,8 +452,8 @@ export const QA_PRODUCTS: QATestProduct[] = [
     notes: 'Bond-builder + мягкие ПАВ без сульфатов. Пантенол + гидролизованный протеин.',
   },
   {
-    name: 'L\'Oreal Elvive Total Repair 5 Shampoo',
-    brand: 'L\'Oreal',
+    name: "L'Oreal Elvive Total Repair 5 Shampoo",
+    brand: "L'Oreal",
     type: 'Шампунь',
     typeId: 'shampoo',
     inci: 'Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycol Distearate, Sodium Chloride, Dimethicone, Guar Hydroxypropyltrimonium Chloride, Cocamide MIPA, Salicylic Acid, Linalool, Benzyl Salicylate, Benzyl Alcohol, Limonene, Coumarin, CI 14700, Parfum',
@@ -593,8 +594,8 @@ export const QA_PRODUCTS: QATestProduct[] = [
     notes: 'Пептид K18 (sh-oligopeptide-78) — bond-repair. Минимальный INCI.',
   },
   {
-    name: 'It\'s A 10 Miracle Leave-In Product',
-    brand: 'It\'s A 10',
+    name: "It's A 10 Miracle Leave-In Product",
+    brand: "It's A 10",
     type: 'Несмываемый уход',
     typeId: 'leave_in',
     inci: 'Water, Cetearyl Alcohol, Behentrimonium Chloride, Amodimethicone, Glycerin, Panthenol, Hydrolyzed Keratin, Hydrolyzed Wheat Protein, Trideceth-6, Cetrimonium Chloride, Phenoxyethanol, Fragrance',

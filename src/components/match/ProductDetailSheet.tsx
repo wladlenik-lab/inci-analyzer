@@ -1,36 +1,66 @@
 /**
- * ProductDetailSheet — tap on a matched product: INCI chips linking to the
- * existing /ingredient/:name screen, brand/tier info, wishlist toggle.
+ * ProductDetailSheet — tap on a matched product: honest quality + why-it-matched
+ * (goal actives, concern fit, calm-formula traits), INCI chips linking to the
+ * ingredient screen, add-to-bag and wishlist actions.
  */
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
-import { Heart, X } from 'lucide-react';
+import { FlaskConical, Heart, ShoppingBag, X } from 'lucide-react';
 import { clsx } from 'clsx';
-import type { MatchProduct } from '../../services/match/types';
-import { useAppStore } from '../../store';
+import type { GoalResult } from '../../services/match/goalEngine';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { ProductImage } from './ProductImage';
+import { FaceEvidence } from './FaceEvidence';
+import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
+
+const POSITIVE_TRAITS = [
+  'no-fragrance',
+  'no-alcohol',
+  'no-silicones',
+  'no-essential-oils',
+  'no-sls',
+  'vegan-friendly',
+  'mineral-filters',
+  'chemical-filters',
+];
 
 interface ProductDetailSheetProps {
-  product: MatchProduct | null;
-  matchedChoices: string[];
+  result: GoalResult | null;
   inWishlist: boolean;
+  inBag: boolean;
+  language: 'ru' | 'en';
   onToggleWishlist: () => void;
+  onAddToBag: () => void;
   onClose: () => void;
   t: (key: string, params?: Record<string, unknown>) => string;
 }
 
 export function ProductDetailSheet({
-  product,
-  matchedChoices,
+  result,
   inWishlist,
+  inBag,
+  language,
   onToggleWishlist,
+  onAddToBag,
   onClose,
   t,
 }: ProductDetailSheetProps) {
   const navigate = useNavigate();
-  const { profile } = useAppStore();
+  const product = result?.product ?? null;
+  const matched = new Set(result?.matched ?? []);
+
+  const display = (inci: string) =>
+    language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
+
+  // Подписи вместо внутренних id каталога (см. matchTokenLabel). Лимит — весь
+  // список: здесь развёрнутая карточка, а не однострочная подпись в ленте.
+  const matchedNames = result
+    ? matchedTokenLabels(t, language, result.matched, display, result.matched.length)
+    : [];
+  const concernNames = result
+    ? matchTokenLabels(t, language, result.matchedConcerns, result.matchedConcerns.length)
+    : [];
 
   return (
     <AnimatePresence>
@@ -43,7 +73,7 @@ export function ProductDetailSheet({
             className="fixed inset-0 z-[110] bg-black/60"
             onClick={onClose}
           />
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[75vh] justify-center">
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[80vh] justify-center">
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
@@ -54,7 +84,7 @@ export function ProductDetailSheet({
             >
               <div className="border-border-light flex items-start gap-3 border-b px-5 py-4">
                 <div className="bg-surface-secondary flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                  <ProductImage src={product.img} alt={product.n} />
+                  <ProductImage src={product.img} alt={product.n} brand={product.b} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-text-tertiary truncate font-sans text-[11px] font-medium tracking-wide uppercase">
@@ -63,58 +93,138 @@ export function ProductDetailSheet({
                   <h3 className="text-text-primary font-sans text-[15px] leading-snug font-semibold">
                     {product.n}
                   </h3>
-                  {product.spf != null && (
-                    <span className="mt-1 inline-block rounded-full bg-orange-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
-                      SPF {product.spf}
-                    </span>
-                  )}
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {result && product.c.includes('hair') && (
+                      <span className="bg-primary-soft text-primary rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold">
+                        {t('match.goalStage.matchPercent', { percent: result.percent })}
+                      </span>
+                    )}
+                    {product.q != null && product.c.includes('hair') && (
+                      <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]">
+                        {t('match.detail.quality', { score: product.q })}
+                      </span>
+                    )}
+                    {product.spf != null && (
+                      <span className="rounded-full bg-orange-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+                        SPF {product.spf}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <button onClick={onClose} className="text-text-tertiary -mt-1 -mr-1 p-2">
                   <X size={20} />
                 </button>
               </div>
 
+              {result?.face && (
+                <div className="px-5 pt-3">
+                  <FaceEvidence result={result} language={language} t={t} detailed />
+                </div>
+              )}
+              {result && matchedNames.length > 0 && (
+                <div className="px-5 pt-4">
+                  <p className="text-status-good font-sans text-[12px] font-medium">
+                    {t('match.results.matchedActives', { names: matchedNames.join(' · ') })}
+                  </p>
+                  {concernNames.length > 0 && (
+                    <p className="text-text-secondary mt-1 font-sans text-[12px]">
+                      {t('match.results.forConcerns', { names: concernNames.join(' · ') })}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {product.tr.filter((tr) => POSITIVE_TRAITS.includes(tr)).length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5 px-5">
+                  {product.tr
+                    .filter((tr) => POSITIVE_TRAITS.includes(tr))
+                    .map((tr) => (
+                      <span
+                        key={tr}
+                        className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]"
+                      >
+                        {t(`match.traits.${tr}`)}
+                      </span>
+                    ))}
+                </div>
+              )}
+
               <div className="px-5 py-4">
                 <h4 className="text-text-secondary mb-2 font-sans text-[12px] font-semibold tracking-wide uppercase">
                   {t('match.results.ingredients')}
                 </h4>
+                <p
+                  className="text-text-tertiary mb-2.5 font-sans text-[11px] leading-snug"
+                  data-testid="match-composition-note"
+                >
+                  {t(
+                    product.face?.complete
+                      ? 'match.quick.formulaNote'
+                      : 'match.detail.compositionNote',
+                  )}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {product.ci.map((inci) => {
-                    const matched = matchedChoices.includes(inci);
+                  {product.ci.map((inci, index) => {
+                    const isMatched = matched.has(inci);
                     return (
                       <button
-                        key={inci}
+                        key={`${index}:${inci}`}
                         onClick={() => navigate(`/ingredient/${encodeURIComponent(inci)}`)}
                         className={clsx(
                           'rounded-full border px-2.5 py-1 font-sans text-[12px] transition-transform active:scale-95',
-                          matched
+                          isMatched
                             ? 'border-primary bg-primary-soft text-primary font-semibold'
                             : 'border-border-light bg-surface-secondary text-text-secondary',
                         )}
                         data-testid={`match-inci-${inci}`}
                         title={inci}
                       >
-                        {profile.language === 'ru'
-                          ? (getRuIngredientDisplayName(inci) ?? inci)
-                          : inci}
+                        {display(inci)}
                       </button>
                     );
                   })}
                 </div>
 
                 <button
-                  onClick={onToggleWishlist}
-                  className={clsx(
-                    'mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl font-sans text-[14px] font-semibold transition-transform active:scale-95',
-                    inWishlist
-                      ? 'bg-status-error/10 text-status-error'
-                      : 'bg-primary text-text-on-primary',
-                  )}
-                  data-testid="match-sheet-wishlist"
+                  onClick={() => navigate(`/result?src=match&id=${encodeURIComponent(product.i)}`)}
+                  className="text-primary mt-5 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--primary-soft,#eef2ff)] py-3 font-sans text-[13px] font-semibold active:scale-95"
+                  data-testid="match-sheet-full-analysis"
                 >
-                  <Heart size={16} fill={inWishlist ? 'currentColor' : 'none'} />
-                  {inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')}
+                  <FlaskConical size={15} aria-hidden />
+                  {t('match.detail.fullAnalysis')}
                 </button>
+
+                <div className="mt-5 flex gap-3">
+                  <button
+                    onClick={onAddToBag}
+                    disabled={inBag}
+                    className={clsx(
+                      'flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl font-sans text-[14px] font-semibold transition-transform active:scale-95',
+                      inBag
+                        ? 'bg-status-good-light text-status-good'
+                        : 'bg-primary text-text-on-primary',
+                    )}
+                    data-testid="match-sheet-addbag"
+                  >
+                    <ShoppingBag size={16} />
+                    {inBag ? t('match.detail.inBag') : t('match.detail.addToBag')}
+                  </button>
+                  <button
+                    onClick={onToggleWishlist}
+                    className={clsx(
+                      'flex h-12 w-14 items-center justify-center rounded-2xl font-sans text-[14px] font-semibold transition-transform active:scale-95',
+                      inWishlist
+                        ? 'bg-status-error/10 text-status-error'
+                        : 'bg-surface-secondary text-text-secondary',
+                    )}
+                    data-testid="match-sheet-wishlist"
+                    aria-label={
+                      inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')
+                    }
+                  >
+                    <Heart size={18} fill={inWishlist ? 'currentColor' : 'none'} />
+                  </button>
+                </div>
               </div>
             </motion.div>
           </div>

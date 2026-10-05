@@ -260,7 +260,7 @@ async function migrateAnalysis(analysis: AnalysisResult): Promise<AnalysisResult
         showUnknownIngredients: true,
         concentrationUnit: 'percent',
         showConflicts: true,
-      } as any,
+      } as unknown as Parameters<typeof analyzeProductWithRouter>[0]['profile'],
     });
 
     // Preserve stored scores/ingredients; only add missing sections

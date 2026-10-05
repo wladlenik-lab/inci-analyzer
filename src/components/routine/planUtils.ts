@@ -79,6 +79,20 @@ export function localizePlanParams(
   if (typeof out.type === 'string' && out.type.trim() !== '') {
     out.type = getProductTypeLabel(t as (key: string) => unknown, out.type as ProductType);
   }
+  // «раз/раза/раз» (EN time/times) по числу — русский склоняется, английский нет.
+  if (typeof out.timesPerWeek === 'number') {
+    const n = out.timesPerWeek;
+    const m10 = n % 10;
+    const m100 = n % 100;
+    const cat =
+      m10 === 1 && m100 !== 11
+        ? 'one'
+        : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)
+          ? 'few'
+          : 'many';
+    const w = t(`cosmeticBag.mentor.timesWord.${cat}`);
+    if (typeof w === 'string' && !w.includes('.')) out.timesWord = w;
+  }
 
   return out;
 }

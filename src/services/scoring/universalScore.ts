@@ -21,6 +21,7 @@ import type { ActiveEvidenceSignal } from '../../types';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
 import { buildUVAnalysis } from '../uvAnalysis';
+import { findUvFilter } from '../../data/uvRegistry';
 
 // ═══════════════════════════════════════════════════════════════
 //  Справочники фактов формулы (тип-независимые)
@@ -113,6 +114,11 @@ const HAIR_HERO_MARKERS = [
   'saw palmetto',
   'serenoa serrulata',
   'panthenol', // для волос — сильный увлажнитель/кондиционер
+  'zinc pyrithione', // анти-перхотный актив (hero для scalp)
+  'ketoconazole', // лекарственный анти-перхотный
+  'piroctone olamine', // мягкий анти-перхотный
+  'climbazole', // анти-перхотный
+  'acetyl tetrapeptide-3', // Redensyl (рост волос)
 ];
 const HAIR_HERO_PREFIXES = ['hydrolyzed', 'acetyl tetrapeptide', 'biotinoyl tripeptide'];
 
@@ -167,6 +173,19 @@ const ALCOHOL_DENAT_NAMES = [
   'sd alcohol',
 ];
 const FRAGRANCE_NAMES = ['fragrance', 'parfum', 'perfume', 'aroma'];
+
+/**
+ * Аэрозольные пропелленты — функциональный формат доставки (dry shampoo,
+ * hairspray), не активный ингредиент. Warning-пенальти снижается на 50%.
+ */
+const AEROSOL_PROPELLANT_NAMES = [
+  'isobutane',
+  'propane',
+  'butane',
+  'isopentane',
+  'hydrofluorocarbon 152a',
+  'dimethyl ether',
+];
 
 const SUPPORT_CATEGORIES = new Set([
   'humectant',
@@ -254,7 +273,13 @@ const UV_MIN_FILTERS_FOR_BONUS = 2; // одиночный ZnO в не-SPF — н
 const UV_BROAD_BONUS = 20;
 const UV_PARTIAL_BONUS = 12;
 const UV_STABLE_BONUS = 5;
+/** Бонус за ≥3 UV-фильтров (премиальная многофильтровая формула). */
+const UV_MULTI_FILTER_BONUS = 8;
+/** Бонус за ≥4 UV-фильтров (элитная формула: Anthelios, BoJ и т.д.). */
+const UV_ELITE_FILTER_BONUS = 6;
 const USTABILIZED_AVOBENZONE_PENALTY = 30;
+/** Скидка на спирт-пенальти когда присутствуют UV-фильтры (спирт функционален в санскринах). */
+const ALCOHOL_SPF_DISCOUNT = 0.5;
 
 const HARSH_HIGH_PENALTY = 25;
 const HARSH_MEDIUM_PENALTY = 14;
@@ -282,6 +307,14 @@ const UNKNOWN_PENALTY_CAP = 6;
 const IRRITANT_POOL_CAP = 23;
 /** Жёсткий потолок при наличии ограниченных/запрещённых ингредиентов. */
 const RESTRICTED_SCORE_CAP = 65;
+/**
+ * Ослабленный потолок когда ограниченный ингредиент является hair-hero
+ * (напр. zinc pyrithione в anti-dandruff шампуне). Терапевтический контекст
+ * смягчает кап: ZPT запрещён в EU как CMR, но в шампуне это основной актив.
+ */
+const RESTRICTED_HAIR_HERO_CAP = 78;
+/** Жёсткий потолок при наличии курируемого канцерогена (IARC Group 1 / формальдегид-релизер). */
+const CARCINOGEN_SCORE_CAP = 55;
 
 /** Порог суммарных бонусов, выше которого включается сжатие (бонус-stacking penalty). */
 const BONUS_COMPRESSION_THRESHOLD = 22;
@@ -344,8 +377,7 @@ function isHeroActive(name: string): boolean {
 
 function isHairHeroActive(name: string): boolean {
   return (
-    HAIR_HERO_MARKERS.includes(name) ||
-    HAIR_HERO_PREFIXES.some((prefix) => name.startsWith(prefix))
+    HAIR_HERO_MARKERS.includes(name) || HAIR_HERO_PREFIXES.some((prefix) => name.startsWith(prefix))
   );
 }
 
@@ -395,7 +427,8 @@ export function computeUniversalOverallScoreBreakdown(
       const declaredWorking =
         s.source === 'declared_by_brand' &&
         (s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range');
-      const eligible = declaredWorking || (entry != null && !BULK_SCORE_CATEGORIES.has(entry.category));
+      const eligible =
+        declaredWorking || (entry != null && !BULK_SCORE_CATEGORIES.has(entry.category));
       const bonus = !eligible
         ? 0
         : s.verdict === 'above_effective_threshold'
@@ -450,7 +483,9 @@ export function computeUniversalOverallScoreBreakdown(
       }
 
       const isActive =
-        ACTIVE_CATEGORIES.has(entry.category) && entry.rating !== 'bad' && entry.rating !== 'warning';
+        ACTIVE_CATEGORIES.has(entry.category) &&
+        entry.rating !== 'bad' &&
+        entry.rating !== 'warning';
       if (isActive) {
         rawActiveBonus += position <= ACTIVE_EARLY_POS ? ACTIVE_EARLY_BONUS : ACTIVE_LATE_BONUS;
         activeCount += 1;
@@ -496,7 +531,9 @@ export function computeUniversalOverallScoreBreakdown(
     // Hair: silicones and proteins are functional support (conditioning, sealing)
     const isHairSupport =
       isHair &&
-      (entry.category === 'silicone' || entry.category === 'protein' || name.startsWith('hydrolyzed')) &&
+      (entry.category === 'silicone' ||
+        entry.category === 'protein' ||
+        name.startsWith('hydrolyzed')) &&
       entry.rating !== 'bad';
     if (!isSupport && !isHairSupport) continue;
     const tier = position <= 2 ? 0 : position <= 6 ? 1 : 2;
@@ -518,9 +555,19 @@ export function computeUniversalOverallScoreBreakdown(
     if (matchesAny(name, OIL_PHASE_MARKERS)) hasOilPhase = true;
     if (isHair && isPenetratingHairOil(name)) penetratingOilCount += 1;
   }
+  // Композитный барьерный бонус: 3+ церамида + холестерин = полноценный
+  // барьерный комплекс (CeraVe-формула). Значительно сильнее суммы отдельных.
+  const ceramideCount = resolved.filter(({ name }) => name.startsWith('ceramide')).length;
+  const hasCholesterol = resolved.some(({ name }) => name === 'cholesterol');
+  const hasPhytosphingosine = resolved.some(({ name }) => name === 'phytosphingosine');
+  if (ceramideCount >= 3 && (hasCholesterol || hasPhytosphingosine)) {
+    barrierBonus += 10;
+    notes.push('triple-ceramide-barrier-complex');
+  }
   const proteinOverload = proteinCount >= 3 && !hasOilPhase ? PROTEIN_OVERLOAD_PENALTY : 0;
   // Hair: penetrating oils bonus (nourishing the cortex is a core hair benefit)
-  const penetratingOilBonus = isHair && penetratingOilCount > 0 ? Math.min(penetratingOilCount * 4, 8) : 0;
+  const penetratingOilBonus =
+    isHair && penetratingOilCount > 0 ? Math.min(penetratingOilCount * 4, 8) : 0;
   parts.barrier =
     Math.min(barrierBonus, CERAMIDE_BONUS_CAP) +
     (proteinCount > 0 ? PROTEIN_BONUS : 0) +
@@ -567,11 +614,20 @@ export function computeUniversalOverallScoreBreakdown(
     const hasAvobenzone = uv.filters.some(
       (f) => f.name.toLowerCase() === 'avobenzone' && !f.stable,
     );
-    const hasStabilizer = resolved.some(({ name }) => name === 'octocrylene');
+    // Проверяем стабилизаторы авобензона через UV-реестр (не только октокрилен)
+    const hasStabilizer = resolved.some(({ name }) => {
+      const reg = findUvFilter(name);
+      return reg?.stability?.stabilizesAvobenzone === true;
+    });
     if (hasAvobenzone && !hasStabilizer) {
       uvPenalty = USTABILIZED_AVOBENZONE_PENALTY;
       notes.push('unstabilized avobenzone');
     }
+
+    // Бонус за многофильтровую формулу (3+ и 4+ фильтров)
+    const filterCount = uv.filters.length;
+    if (filterCount >= 3) uvBonus += UV_MULTI_FILTER_BONUS;
+    if (filterCount >= 4) uvBonus += UV_ELITE_FILTER_BONUS;
   }
   parts.uv = uvBonus;
 
@@ -625,11 +681,16 @@ export function computeUniversalOverallScoreBreakdown(
   for (const { entry, name, position, ing } of resolved) {
     // Спирт
     if (ALCOHOL_DENAT_NAMES.includes(name)) {
+      // Спирт функционален в санскринах (текстура/распределяемость) —
+      // снижаем пенальти когда присутствуют UV-фильтры.
+      const hasUvFilters = (parts.uv ?? 0) > 0;
+      const spfDiscount = hasUvFilters ? ALCOHOL_SPF_DISCOUNT : 1;
       if (firstActivePosition !== null && position < firstActivePosition) {
         alcoholPenalty =
           activeCount >= 3
             ? ALCOHOL_BEFORE_ACTIVE_WITH_ACTIVES_PENALTY
             : ALCOHOL_BEFORE_ACTIVE_PENALTY;
+        alcoholPenalty = Math.round(alcoholPenalty * spfDiscount);
       } else if (position <= 2) {
         // Спирт после hero-актива — частично оправдан как растворитель.
         if (heroBonus > 0 && firstActivePosition !== null) {
@@ -638,10 +699,11 @@ export function computeUniversalOverallScoreBreakdown(
           alcoholPenalty =
             activeCount >= 3 ? ALCOHOL_EARLY_WITH_ACTIVES_PENALTY : ALCOHOL_EARLY_PENALTY;
         }
+        alcoholPenalty = Math.round(alcoholPenalty * spfDiscount);
       } else if (position === 3) {
-        alcoholPenalty = ALCOHOL_POS3_PENALTY;
+        alcoholPenalty = Math.round(ALCOHOL_POS3_PENALTY * spfDiscount);
       } else {
-        alcoholPenalty = ALCOHOL_LATE_PENALTY;
+        alcoholPenalty = Math.round(ALCOHOL_LATE_PENALTY * spfDiscount);
       }
       continue;
     }
@@ -667,13 +729,15 @@ export function computeUniversalOverallScoreBreakdown(
 
     // Warning-рейтинг (консерванты типа феноксиэтанола не штрафуем — они стандарт;
     // жёсткие ПАВ уже наказаны по списку harsh — без двойного счёта).
+    // Аэрозольные пропелленты — функциональный формат доставки: пенальти × 0.5.
+    const isPropellant = AEROSOL_PROPELLANT_NAMES.includes(name);
     if (
       entry.rating === 'warning' &&
       entry.category !== 'preservative' &&
       !ing.isMarketing &&
       !harshPenalizedNames.has(name)
     ) {
-      warningPenalty += WARNING_PENALTY;
+      warningPenalty += isPropellant ? Math.round(WARNING_PENALTY * 0.5) : WARNING_PENALTY;
     }
   }
 
@@ -698,8 +762,10 @@ export function computeUniversalOverallScoreBreakdown(
     let nonSolubleSiliconeCount = 0;
     let hasClarifying = false;
     for (const { name, entry } of resolved) {
-      if (NON_SOLUBLE_SILICONE_MARKERS.some((m) => name.includes(m)) ||
-          (entry?.category === 'silicone' && entry?.waterSoluble === false)) {
+      if (
+        NON_SOLUBLE_SILICONE_MARKERS.some((m) => name.includes(m)) ||
+        (entry?.category === 'silicone' && entry?.waterSoluble === false)
+      ) {
         nonSolubleSiliconeCount += 1;
       }
       if (CLARIFYING_MARKERS.includes(name)) hasClarifying = true;
@@ -748,9 +814,28 @@ export function computeUniversalOverallScoreBreakdown(
     parts.gentle;
 
   // Ограниченные/запрещённые ингредиенты ставят жёсткий потолок.
-  if (resolved.some(({ name }) => matchesAny(name, RESTRICTED_MARKERS))) {
-    score = Math.min(score, RESTRICTED_SCORE_CAP);
-    notes.push('restricted ingredient cap');
+  // Исключение: hair-hero контекст (ZPT в anti-dandruff) — кап ослабляется.
+  const hasRestricted = resolved.some(({ name }) => matchesAny(name, RESTRICTED_MARKERS));
+  if (hasRestricted) {
+    const restrictedIsHairHero =
+      isHair &&
+      resolved.some(
+        ({ name, position }) =>
+          matchesAny(name, RESTRICTED_MARKERS) && isHairHeroActive(name) && position <= 4,
+      );
+    const cap = restrictedIsHairHero ? RESTRICTED_HAIR_HERO_CAP : RESTRICTED_SCORE_CAP;
+    score = Math.min(score, cap);
+    notes.push(restrictedIsHairHero ? 'restricted hair-hero cap' : 'restricted ingredient cap');
+  }
+
+  // A1: курируемый канцероген (IARC Group 1 / формальдегид-релизер) — серьёзный
+  // safety-сигнал, который регуляторный rating COSING не отражает (Active→good, из-за
+  // чего ветки `rating === 'bad'` никогда не срабатывали). Ставим жёсткий потолок
+  // по образцу ограниченных ингредиентов. endocrineDisruptor НАМЕРЕННО не штрафуем:
+  // это «под наблюдением», а штраф обрушил бы балл SPF-средств (см. goldenDataset).
+  if (resolved.some(({ entry }) => entry?.carcinogenFlag === true)) {
+    score = Math.min(score, CARCINOGEN_SCORE_CAP);
+    notes.push('carcinogen cap');
   }
 
   score = clamp(Math.round(score), 0, 95); // 95 = near-perfect; 100 reserved for impossible perfection

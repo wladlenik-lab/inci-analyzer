@@ -192,7 +192,7 @@ export function normalizeIngredientName(name: string): string {
   s = s.replace(/\s*\((?!CI\s*\d)([^)]*)\)\s*$/, '').trim();
 
   // Strip percentages like "5%", "0.5%", "5.5 %"
-  s = s.replace(/\d+[\.,]?\d*\s*%/g, '').trim();
+  s = s.replace(/\d+[.,]?\d*\s*%/g, '').trim();
 
   // Remove asterisks
   s = s.replace(/\*/g, '').trim();

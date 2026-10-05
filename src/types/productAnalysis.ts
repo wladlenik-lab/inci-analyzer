@@ -6,11 +6,11 @@
  */
 
 import {
-  MetricConfidence,
   ComedogenicAnalysis,
   SkinTypeFitAnalysis,
   EndocrineAnalysis,
   FungalAcneAnalysis,
+  ScoreTrace,
 } from '../types';
 
 // ═══════════════════════════════════════════════════════════════
@@ -485,7 +485,7 @@ export interface HairTreatmentProfile {
   };
   porosityFit: HairPorosityFit;
   hairTypeFit?: HairPorosityFit;
-  oilWeight?: any;
+  oilWeight?: ReturnType<typeof import('../services/analyzers/HairOilAnalyzer').analyzeOilWeight>;
   proteinMoisture: ProteinMoistureAnalysis;
   scalpBenefits: {
     stimulatesGrowth: boolean;
@@ -581,6 +581,13 @@ export interface DetailedProductAnalysis {
    */
   safetyCap?: number;
 
+  /**
+   * След расчёта итогового балла: слагаемые универсального скорера и шаги,
+   * применённые к нему (потолки, wash-off, беременность). Роутер заполняет его,
+   * чтобы UI мог показать разбор, который складывается ровно в показанное число.
+   */
+  scoreTrace?: ScoreTrace;
+
   // Новая система: разбивка по категориям
   dimensions: ProductDimension[];
 
@@ -620,8 +627,8 @@ export interface DetailedProductAnalysis {
 
   // Новые поля Phase 4
   concentrationAnalysis?: import('../types').ConcentrationAnalysis;
-  phConflicts?: any[];
-  archetype?: any;
+  phConflicts?: ReturnType<typeof import('../services/phService').checkPHConflicts>;
+  archetype?: import('../services/productArchetypeService').ProductArchetype;
 
   // Универсальные анализы
   comedogenicAnalysis?: ComedogenicAnalysis;

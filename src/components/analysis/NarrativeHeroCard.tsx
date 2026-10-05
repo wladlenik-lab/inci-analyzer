@@ -20,11 +20,22 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
 
   const style = BAND_STYLE[narrative.band];
   const personal = narrative.personal;
+  // Кнопка обязана обещать содержимое: со слагаемыми балла внутри лежит и
+  // «Как сложился балл», и профиль средства. Без слагаемых (анализы из
+  // истории) — только профиль.
+  const hasScoreParts = (currentAnalysis.scoreParts?.length ?? 0) > 0;
+  const rationaleTitle = hasScoreParts
+    ? t('narrative.rationaleTitleWithScore')
+    : t('narrative.rationaleTitle');
 
   return (
     <div className="mx-4 mt-4" data-testid="narrative-hero-card">
       <div
-        className={clsx('overflow-hidden rounded-3xl border border-black/5 shadow-sm', 'bg-linear-to-b', style.heroBg)}
+        className={clsx(
+          'overflow-hidden rounded-3xl border border-black/5 shadow-sm',
+          'bg-linear-to-b',
+          style.heroBg,
+        )}
       >
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
@@ -32,18 +43,28 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
               <p className="text-[10px] font-semibold tracking-[1.5px] uppercase opacity-60">
                 {t('narrative.verdictLabel')}
               </p>
-              <h2 className={clsx('mt-1 font-serif text-[28px] leading-tight font-bold', style.headline)}>
+              <h2
+                className={clsx(
+                  'mt-1 font-serif text-[28px] leading-tight font-bold',
+                  style.headline,
+                )}
+              >
                 {narrative.headline}
               </h2>
             </div>
-            <div
-              className={clsx(
-                'flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-serif text-[18px] font-bold shadow-sm',
-                style.scoreCircle,
-              )}
-            >
-              {currentAnalysis.overallScore}
-              <span className="text-[11px] font-normal opacity-70">/10</span>
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              <div
+                className={clsx(
+                  'flex h-14 w-14 items-center justify-center rounded-full font-serif text-[18px] font-bold shadow-sm',
+                  style.scoreCircle,
+                )}
+              >
+                {currentAnalysis.overallScore}
+                <span className="text-[11px] font-normal opacity-70">/10</span>
+              </div>
+              <span className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                {t('narrative.weightedBadge')}
+              </span>
             </div>
           </div>
 
@@ -53,7 +74,7 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
         </div>
 
         {/* Персональная полоса */}
-        <div className="bg-white/60 dark:bg-black/20 grid grid-cols-3 divide-x divide-black/5 border-t border-black/5">
+        <div className="grid grid-cols-3 divide-x divide-black/5 border-t border-black/5 bg-white/60 dark:bg-black/20">
           <div className="p-3">
             <p className="text-[9px] font-semibold tracking-[1.2px] uppercase opacity-60">
               {t('narrative.personalGoal')}
@@ -93,7 +114,9 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
             <p
               className={clsx(
                 'mt-1 text-[12px] leading-snug font-bold',
-                personal.sensitiveTone === 'nuance' ? 'text-[#B26A00] dark:text-[#FFCC80]' : 'text-text-primary',
+                personal.sensitiveTone === 'nuance'
+                  ? 'text-[#B26A00] dark:text-[#FFCC80]'
+                  : 'text-text-primary',
               )}
             >
               {personal.sensitive}
@@ -107,10 +130,13 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
           className="bg-surface border-border-main text-text-primary flex w-full items-center justify-between border-t px-5 py-3.5 text-[13px] font-semibold"
           aria-expanded={showRationale}
         >
-          {t('narrative.rationaleTitle')}
+          {rationaleTitle}
           <ChevronDown
             size={16}
-            className={clsx('text-text-secondary transition-transform duration-300', showRationale && 'rotate-180')}
+            className={clsx(
+              'text-text-secondary transition-transform duration-300',
+              showRationale && 'rotate-180',
+            )}
           />
         </button>
         {showRationale && <ScoreRationaleSection narrative={narrative} />}

@@ -129,7 +129,7 @@ function buildMetrics(analysis: AnalysisResult | null | undefined): SmartMetric[
 
 export function SmartMetricsPanel() {
   const { profile, currentAnalysis } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { tt } = useTranslation(profile.language);
 
   const metrics = buildMetrics(currentAnalysis);
 
@@ -142,10 +142,10 @@ export function SmartMetricsPanel() {
           <BarChart3 size={16} className="text-primary" />
           <div className="min-w-0">
             <span className="text-text-primary block text-[14px] font-semibold">
-              {t('result.keyScores') || 'Ключевые оценки'}
+              {tt('result.keyScores', 'Ключевые оценки')}
             </span>
             <span className="text-text-tertiary block text-[11px]">
-              {t('result.keyScoresSubtitle') || 'Это параметры, которые формируют итоговую оценку.'}
+              {tt('result.keyScoresSubtitle', 'Это параметры, которые формируют итоговую оценку.')}
             </span>
           </div>
         </div>
@@ -214,8 +214,10 @@ export function SmartMetricsPanel() {
 
           <div className="border-border-light bg-surface-secondary/40 rounded-xl border px-3 py-2">
             <p className="text-text-tertiary text-[11px] leading-snug">
-              {t('result.keyScoresFootnote') ||
-                'Блок показывает не общие обещания средства, а реальные измерения, из которых собрана итоговая оценка.'}
+              {tt(
+                'result.keyScoresFootnote',
+                'Блок показывает не общие обещания средства, а реальные измерения, из которых собрана итоговая оценка.',
+              )}
             </p>
           </div>
         </div>

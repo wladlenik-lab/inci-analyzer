@@ -3,7 +3,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент гвоздики.",
     "descriptionEn": "A fragrance allergen (official EU list); an aromatic component of clove.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III + Reg. 2023/1545 (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -26,7 +26,7 @@
     "descriptionRu": "Оксид железа (жёлтый пигмент, CI 77492); минеральный краситель для декоративной косметики.",
     "descriptionEn": "Iron Oxide (yellow pigment, CI 77492); a mineral colorant used in makeup.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CI colorant index)",
+    "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -34,7 +34,7 @@
     "descriptionRu": "Растворитель и увлажнитель; улучшает текстуру и усиливает проникновение других компонентов.",
     "descriptionEn": "A solvent and humectant; improves texture and enhances penetration of other ingredients.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -42,7 +42,7 @@
     "descriptionRu": "Увлажнитель и компонент натурального увлажняющего фактора; удерживает влагу.",
     "descriptionEn": "A humectant and part of the natural moisturizing factor; helps retain moisture.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -50,7 +50,7 @@
     "descriptionRu": "Гидротропный агент/растворитель; повышает прозрачность и стабильность жидких формул.",
     "descriptionEn": "A hydrotrope/solvent; boosts clarity and stability of liquid formulas.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -58,7 +58,7 @@
     "descriptionRu": "Загуститель, антикомкующий и плёнкообразующий агент; улучшает текстуру и стойкость.",
     "descriptionEn": "A thickener, anti-caking and film-forming agent; improves texture and wear.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -66,7 +66,7 @@
     "descriptionRu": "Диспергатор и эмульгатор; помогает равномерно распределять пигменты и UV-фильтры.",
     "descriptionEn": "A dispersant and emulsifier; helps evenly disperse pigments and UV filters.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -74,7 +74,7 @@
     "descriptionRu": "Растворитель и регулятор вязкости; часто в парфюмерии и средствах для волос.",
     "descriptionEn": "A solvent and viscosity controller; common in fragrances and hair products.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -82,7 +82,7 @@
     "descriptionRu": "Стабилизатор системы консервантов MCI/MI; также регулятор вязкости.",
     "descriptionEn": "A stabilizer for the MCI/MI preservative system; also a viscosity controller.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -90,7 +90,7 @@
     "descriptionRu": "Синтетический ароматический мускус (Iso E Super); используется в отдушках.",
     "descriptionEn": "A synthetic fragrance musk (Iso E Super); used in fragrance blends.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -98,7 +98,7 @@
     "descriptionRu": "Синтетический полициклический мускус (Galaxolide); ароматический компонент отдушк.",
     "descriptionEn": "A synthetic polycyclic musk (Galaxolide); a fragrance component.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -106,7 +106,7 @@
     "descriptionRu": "Соль салициловой кислоты; кератолитический/консервирующий компонент, мягче чистой салициловой кислоты.",
     "descriptionEn": "A salt of salicylic acid; a keratolytic/preservative component, milder than pure salicylic acid.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -129,7 +129,7 @@
     "descriptionRu": "Анионный ПАВ (очищающий/пенообразующий); эффективный, но может быть более жёстким для сухой/чувствительной кожи.",
     "descriptionEn": "An anionic surfactant (cleansing/foaming); effective but can be harsher for dry or sensitive skin.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -138,7 +138,7 @@
     "descriptionEn": "A chelating agent: binds metal ions, stabilizes the formula and boosts preservative efficacy. Essentially not absorbed through skin; CIR considers it safe as used.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (CIR safety assessment)",
+    "source": "CIR safety assessment",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -147,7 +147,7 @@
     "descriptionEn": "Sea buckthorn oil: rich in carotenoids, tocopherols and omega-3/6/9 (incl. rare palmitoleic omega-7). Antioxidant, anti-inflammatory and skin-repairing; helps with dryness, rosacea and eczema. Moderately comedogenic (~2).",
     "comedogenic": 2,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic + antioxidant literature)",
+    "source": "comedogenic + antioxidant literature",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -156,7 +156,7 @@
     "descriptionEn": "An emollient and texturizer that gives skin a smooth, silky feel. NOTE: high comedogenicity (5/5) — may clog pores; not recommended for oily, acne-prone skin.",
     "comedogenic": 5,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale, CIR)",
+    "source": "comedogenic scale; CIR",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -165,7 +165,7 @@
     "descriptionEn": "A light branched-chain emollient/solvent with a dry, non-occlusive feel. Non-comedogenic; suitable for oily and acne-prone skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -173,7 +173,7 @@
     "descriptionRu": "Консервант (парабен), эффективен против грибков и бактерий. Suspected эндокринный дизраптор — в ЕС ограничен до 0,14%. CIR признаёт безопасным в применяемых концентрациях; метка эндокринного риска выводится отдельно.",
     "descriptionEn": "A preservative (paraben) effective against fungi and bacteria. Suspected endocrine disruptor — EU-limited to 0.14%. CIR considers it safe as used; the endocrine-risk flag is surfaced separately.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CIR / EU CosIng)",
+    "source": "CIR; EU CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -182,7 +182,7 @@
     "descriptionEn": "A mineral salt: viscosity/buffering agent and magnesium source. Inert and well tolerated by skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -191,7 +191,7 @@
     "descriptionEn": "A non-ionic emulsifier/emollient and cleansing surfactant (polyglyceryl ester). Mild and well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (EU CosIng function)",
+    "source": "EU CosIng (function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -200,7 +200,7 @@
     "descriptionEn": "A copolymer thickener and emulsion stabilizer that builds light gel-cream textures. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -209,7 +209,7 @@
     "descriptionEn": "An anionic surfactant/hydrotrope and solubilizer used in cleansing products. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -218,7 +218,7 @@
     "descriptionEn": "A non-ionic emulsifier/surfactant (PEG ether of tridecyl alcohol); stabilizes emulsions and improves rinse-off. Inert.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -227,7 +227,7 @@
     "descriptionEn": "A lactic-acid-bacteria ferment: natural preservative/antimicrobial and skin-conditioning agent. Mild and well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -236,7 +236,7 @@
     "descriptionEn": "A natural preservative (Leucidal) from radish-root ferment: antimicrobial action plus mild skin conditioning. An alternative to synthetic preservatives.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -256,7 +256,7 @@
     "descriptionEn": "A blend of mild non-ionic glucoside surfactants (palm-kernel/coconut derived); cleanses gently, suitable for sensitive skin and baby products.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -265,7 +265,7 @@
     "descriptionEn": "An inert mineral opacifier/bulking agent and absorbent; often used with mineral UV filters to stabilize and soften texture. CIR considers it safe in cosmetics.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (CIR / INCI function)",
+    "source": "CIR; EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -274,7 +274,7 @@
     "descriptionEn": "A mild chelator (gluconic acid salt): binds metal ions and stabilizes the formula, a gentler alternative to EDTA. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -283,7 +283,7 @@
     "descriptionEn": "A synthetic azo colorant, Sunset Yellow FCF (yellow-orange). Approved as a cosmetic colorant in the EU/US; used in small amounts. Rare individuals may be sensitive to azo dyes.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (EU approved colorant)",
+    "source": "EU approved colorant (CosIng Annex IV)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -292,7 +292,7 @@
     "descriptionEn": "A natural food-grade colorant (caramel) that imparts a brown tint. Safe and well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -300,7 +300,7 @@
     "descriptionRu": "Ароматический компонент (ванильный ароматизатор); придаёт сладкий запах. У чувствительных к отдушкам людей может вызывать лёгкое раздражение.",
     "descriptionEn": "A fragrance/flavor component (vanilla aroma) that adds a sweet scent. May cause mild irritation in fragrance-sensitive individuals.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (fragrance component)",
+    "source": "EU CosIng (fragrance component)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -309,7 +309,7 @@
     "descriptionEn": "A hair conditioning/antistatic agent (BTMS). Despite the name it is NOT a sulfate, derived from rapeseed oil; very mild and detangling. Well tolerated by the scalp.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (CIR / EWG)",
+    "source": "CIR; EWG",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -318,7 +318,7 @@
     "descriptionEn": "A modified starch: sebum absorber, anti-caking and viscosity agent giving a matte finish in powders and foundations. CIR considers it safe within aluminum-content limits.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (CIR safety assessment)",
+    "source": "CIR safety assessment",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -327,7 +327,7 @@
     "descriptionEn": "A light, non-greasy emollient/solvent that improves spreadability with a dry feel. Non-comedogenic (0); CIR deems it safe (0.005-8%).",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic + CIR)",
+    "source": "comedogenic scale; CIR",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -336,7 +336,7 @@
     "descriptionEn": "A light diester emollient (caprylic/capric C8-C10); softens skin as a silicone alternative. Very low comedogenicity (0-1); suitable for acne-prone skin.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -345,7 +345,7 @@
     "descriptionEn": "Iron Oxide Black — a mineral pigment. Non-comedogenic (0/5), well tolerated by all skin types including sensitive; safe in pregnancy. FDA/EU approved.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (EU/FDA approved colorant)",
+    "source": "EU/FDA approved colorant (CosIng Annex IV)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -353,7 +353,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU), синтетический ароматизатор с жасминовым запахом. Может вызывать контактную аллергию у чувствительных людей.",
     "descriptionEn": "A fragrance allergen (official EU list), a synthetic jasmine-like fragrance. May cause contact allergy in sensitive individuals.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -378,7 +378,7 @@
     "descriptionEn": "A volatile hydrocarbon emollient/solvent giving a light dry feel, long-wear and non-greasy texture. Non-comedogenic; suitable for oily skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -387,7 +387,7 @@
     "descriptionEn": "Silicone microspheres providing soft-focus, slip and a silky texture; optically blur pores and fine lines. Non-comedogenic and inert.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -396,7 +396,7 @@
     "descriptionEn": "A non-ionic emulsifier (PEG ether of cetearyl alcohol) that stabilizes oil-in-water emulsions. Low comedogenicity; in very acne-prone skin it can be mildly comedogenic when combined with fatty alcohols.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -405,7 +405,7 @@
     "descriptionEn": "A light ester emollient/solvent (analog of diisopropyl adipate); improves spreadability, gives a non-greasy feel and enhances penetration. Very low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -414,7 +414,7 @@
     "descriptionEn": "An alkylsilane binder and pigment surface treatment (esp. in mineral sunscreens); improves wear, dispersion and water-resistance. Non-comedogenic and inert.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -423,7 +423,7 @@
     "descriptionEn": "Canola (rapeseed) oil: an emollient rich in oleic, linoleic and omega-3 fatty acids; nourishes and supports the barrier. Moderately comedogenic (~2) — may not suit very oily/acne-prone skin.",
     "comedogenic": 2,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -432,7 +432,7 @@
     "descriptionEn": "A synthetic colorant, Red 33 (D&C Red No. 33), a red pigment. FDA/EU approved for cosmetics with a low EWG hazard rating; used in small amounts.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (EU/FDA approved colorant)",
+    "source": "EU/FDA approved colorant (CosIng Annex IV)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -462,7 +462,7 @@
     "descriptionEn": "A plant-derived hydrator (Pentavitin): mimics skin sugars and binds to keratin for long-lasting moisture (up to 72 h in leave-ons). Supports the barrier and soothes. ECOCERT/NATRUE, well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (manufacturer + safety literature)",
+    "source": "manufacturer + safety literature",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -471,7 +471,7 @@
     "descriptionEn": "An anionic sulfate surfactant from coconut-oil fatty acids; cleanses and foams. Milder than SLS, but it is a sulfate — can be drying/irritating for dry or sensitive skin. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -501,7 +501,7 @@
     "descriptionEn": "A humectant and skin-conditioning agent (precursor/relative of panthenol); softens skin and supports the barrier. Non-comedogenic and well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -510,7 +510,12 @@
     "descriptionEn": "Hydrolyzed wheat protein: a film-former and conditioner that strengthens hair and skin, retains moisture and adds body. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "CIR Final Report on Hydrolyzed Wheat Protein; Sage Journals 2018 (safety assessment); FormuNova (formulation and manufacturing guide)",
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 5,
+      "typical": "0.5-5%"
+    },
+    "source": "CIR Final Report on Hydrolyzed Wheat Protein; Sage Journals 2018 (safety assessment); FormuNova (formulation and manufacturing guide); рабочий диапазон 0.5-5% (leave-in до 2%, Avena Lab TDS; CIR 2013 use levels)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Гидролизованный пшеничный белок → плёнкообразующий агент → создаёт защитный барьер, предотвращающий сухость кожи → улучшает управляемость, гладкость и блеск волос → укрепляет волосы → добавляет объём → уменьшает ломкость → проникает в кортекс волоса.",
@@ -526,7 +531,7 @@
     "descriptionEn": "A citric-acid ester: a deodorant active that inhibits odor-causing bacteria, also an antioxidant and solvent. Non-comedogenic and well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -546,7 +551,7 @@
     "descriptionEn": "A pH buffer (sodium phosphate) that maintains a stable acid balance in the formula. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -555,7 +560,7 @@
     "descriptionEn": "A polymeric thickener and emulsion stabilizer (ammonium salt) that builds a light silky texture and tolerates a wide pH range. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -564,7 +569,7 @@
     "descriptionEn": "Tapioca starch: a natural sebum absorber, thickener and texturizer giving a matte, silky finish. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -573,7 +578,7 @@
     "descriptionEn": "Hydrated silica: an absorbent, mattifying and anti-caking agent and mild abrasive (scrubs, toothpaste). Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -582,7 +587,7 @@
     "descriptionEn": "A blend of wax esters (fatty alcohols + acids): an emollient, thickener and emulsion stabilizer adding body and a velvety feel. Low comedogenicity (1).",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -591,7 +596,7 @@
     "descriptionEn": "A plant-derived humectant (part of the Aquaxyl complex): improves hydration, strengthens the skin barrier and stimulates natural moisturizing factors. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -600,7 +605,7 @@
     "descriptionEn": "A very mild amphoteric surfactant from coconut oil; cleanses gently and is used in baby and tear-free products. Non-comedogenic; suitable for sensitive skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -609,7 +614,7 @@
     "descriptionEn": "Esters of jojoba oil: a stable non-greasy emollient and gentle exfoliating beads. Non-comedogenic, non-toxic and suitable for sensitive skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic + INCI function)",
+    "source": "comedogenic scale; EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -617,7 +622,7 @@
     "descriptionRu": "Ботанический экстракт (гринделия): противовоспалительное, антибактериальное и антиоксидантное действие; используется как успокаивающий/тонизирующий компонент.",
     "descriptionEn": "A botanical extract (grindelia/gumweed): anti-inflammatory, antibacterial and antioxidant action; used as a soothing/tonic skin agent.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (botanical literature)",
+    "source": "botanical literature",
     "evidenceGrade": "C",
     "lastReviewed": "2026-09"
   },
@@ -625,7 +630,7 @@
     "descriptionRu": "Эфирное масло бей (вест-индийское лавровое): содержит 44–56% эвгенола — сильный сенсибилизатор/аллерген. Антиоксидантное, противовоспалительное и ароматическое действие; избегать чувствительной коже.",
     "descriptionEn": "West Indian bay essential oil: contains 44-56% eugenol — a potent sensitizer/allergen. Antioxidant, anti-inflammatory and aromatic; avoid on sensitive skin.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (essential-oil composition literature)",
+    "source": "essential-oil composition literature",
     "evidenceGrade": "C",
     "lastReviewed": "2026-09"
   },
@@ -634,7 +639,7 @@
     "descriptionEn": "Microcrystalline wax (petroleum-derived): an inert occlusive emollient, binder and thickener adding body and stability. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -643,7 +648,7 @@
     "descriptionEn": "A cationic conditioning polymer (guar derivative): antistatic agent that improves combability and softness of hair and skin. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -651,7 +656,7 @@
     "descriptionRu": "Фрагранс-компонент (терпеновый спирт) — входит в официальный список аллергенов EU (Annex III), требует маркировки. Может вызывать контактную аллергию у чувствительных людей.",
     "descriptionEn": "A fragrance component (terpene alcohol) on the official EU allergen list (Annex III), requiring labeling. May cause contact allergy in sensitive individuals.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -660,7 +665,7 @@
     "descriptionEn": "A light ester emollient giving a silky, non-greasy feel and improved spreadability. Very low comedogenicity.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -669,7 +674,7 @@
     "descriptionEn": "A mild non-ionic thickener/emulsifier (glucose derivative) that builds viscosity in cleansers without irritation. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -678,7 +683,7 @@
     "descriptionEn": "A non-ionic surfactant/emulsifier (PEG ether of lauryl alcohol); cleanses, emulsifies and stabilizes. Low comedogenicity (can be mildly comedogenic in very acne-prone skin).",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -686,7 +691,7 @@
     "descriptionRu": "Экстракт полыни лимонной (southernwood): богат полифенолами, антиоксидантное и противовоспалительное действие, защищает кожу (в т.ч. фотоповреждённую), поддерживает упругость.",
     "descriptionEn": "Southernwood (Artemisia abrotanum) extract: rich in polyphenols with antioxidant and anti-inflammatory action; protects skin (incl. photodamaged) and supports firmness.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (botanical literature)",
+    "source": "botanical literature",
     "evidenceGrade": "C",
     "lastReviewed": "2026-09"
   },
@@ -695,7 +700,7 @@
     "descriptionEn": "A non-ionic emulsifier/solubilizer that blends otherwise unmixable components and stabilizes emulsions. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -704,7 +709,7 @@
     "descriptionEn": "A pH buffer (potassium phosphate) that maintains a stable acid balance in the formula. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -713,7 +718,7 @@
     "descriptionEn": "Sucrose: a natural humectant and osmolyte that binds moisture and softens skin; in scrubs a mild abrasive. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -721,7 +726,7 @@
     "descriptionRu": "Эфирное масло цитрусовой цедры (апельсин): ароматизатор и антисептик. Содержит фуранокумарины — возможна умеренная фототоксичность и сенсибилизация; наносить осторожно перед выходом на солнце.",
     "descriptionEn": "Citrus (orange) peel essential oil: a fragrance and antiseptic. Contains furanocoumarins — possible mild phototoxicity and sensitization; apply with caution before sun exposure.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CIR citrus peel-oil assessment)",
+    "source": "CIR citrus peel-oil assessment",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -730,7 +735,7 @@
     "descriptionEn": "A water-soluble silicone emulsifier/conditioner adding silkiness and emulsion stability without a greasy film. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -739,7 +744,7 @@
     "descriptionEn": "An emollient/solubilizer from coconut fatty acids (caprylic C8/capric C10); light moisturizing that supports the lipid barrier. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -748,7 +753,7 @@
     "descriptionEn": "A non-ionic thickener/emulsifier that builds viscosity and stabilizes emulsions in cleansers and creams. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -757,7 +762,7 @@
     "descriptionEn": "Charcoal (powder): an adsorbent that draws out excess sebum and impurities; used in cleansing/detox products and to mattify. Non-comedogenic and inert.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -766,7 +771,12 @@
     "descriptionEn": "Hydrolyzed soy protein: a film-former and conditioner that strengthens hair and skin, retains moisture and adds body. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "CIR Final Report on Hydrolyzed Soy Protein; PMC10528889 (peptidomics analysis); SNI Global 2023 (clinical trial on skin health)",
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 5,
+      "typical": "0.5-5%"
+    },
+    "source": "CIR Final Report on Hydrolyzed Soy Protein; PMC10528889 (peptidomics analysis); SNI Global 2023 (clinical trial on skin health); рабочий диапазон 0.5-5% (CIR use levels для гидролизованных белков)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Гидролизованный соевый белок → создаёт плёнку, связывающую влагу, на поверхности кожи → поставляет аминокислоты, необходимые для здоровья кожи → антиоксидантное действие → противовоспалительное → улучшает гидратацию кожи (на 39-68%) → уменьшает выраженность морщин.",
@@ -782,7 +792,7 @@
     "descriptionEn": "A low-molecular-weight polyethylene glycol: humectant, solvent and carrier for actives; improves texture and stability. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -791,7 +801,7 @@
     "descriptionEn": "Lilial (BMHCA) — a synthetic fragrance. NOTE: BANNED in EU cosmetics since 1 Mar 2022 — classified as toxic to reproduction (CMR 1B, Repr. 1B), Annex II. Do NOT use in pregnancy; if present in an old product, discontinue.",
     "comedogenic": 0,
     "pregnancySafe": false,
-    "source": "INCI Analyzer curation (EU Reg. 1223/2009 Annex II ban)",
+    "source": "EU Reg. 1223/2009 Annex II (ban)",
     "evidenceGrade": "A",
     "lastReviewed": "2026-09"
   },
@@ -800,7 +810,7 @@
     "descriptionEn": "Phospholipids — skin-identical lipids: an emollient that reinforces the barrier, enhances delivery of actives and retains moisture. Non-comedogenic and well tolerated.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -809,7 +819,7 @@
     "descriptionEn": "A preservative booster and fragrance component (light rose scent) that inhibits bacterial growth and is well tolerated. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -818,7 +828,7 @@
     "descriptionEn": "Castor oil: a rich emollient high in ricinoleic acid; antimicrobial, nourishes hair and skin, popular for oil cleansing. Low comedogenicity (1).",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic + dermatology review)",
+    "source": "comedogenic scale; dermatology review",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -827,7 +837,7 @@
     "descriptionEn": "A synthetic azo colorant, Red 4 (Ponceau SX, FD&C Red No. 4), a red pigment. FDA/EU approved for cosmetics; used in small amounts. Rare individuals may be sensitive to azo dyes.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (EU/FDA approved colorant)",
+    "source": "EU/FDA approved colorant (CosIng Annex IV)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -836,7 +846,7 @@
     "descriptionEn": "A modified starch: thickener, texturizer and emulsion stabilizer adding a silky body. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -845,7 +855,7 @@
     "descriptionEn": "Tartaric acid — an AHA (alpha-hydroxy acid): a gentle exfoliant (milder than glycolic) that smooths texture and tone, adjusts pH and acts as an antioxidant. AHAs are considered pregnancy-safe; they increase sun sensitivity — use SPF.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (AHA dermatology guidance)",
+    "source": "AHA dermatology guidance",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -854,7 +864,7 @@
     "descriptionEn": "Paraffin (mineral wax): an inert occlusive emollient that forms a protective film and locks in moisture. Non-comedogenic and does not penetrate the skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -863,7 +873,7 @@
     "descriptionEn": "Sodium sulfate (a salt): viscosity controller, bulking agent and stabilizer, mostly in rinse-off products. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -872,7 +882,7 @@
     "descriptionEn": "An emollient/emulsifier (hydrogenated palm-oil glycerides with citrate) that softens and stabilizes emulsions. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -881,7 +891,7 @@
     "descriptionEn": "Hydrogenated castor oil (castor wax): a rich emollient, binder and thickener that boosts stability and water-resistance. Low comedogenicity (1).",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -890,7 +900,12 @@
     "descriptionEn": "Hydrolyzed keratin: a protein related to hair structure; conditions, strengthens and repairs damaged hair and adds shine. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "CIR Final Report on Hydrolyzed Keratin; MDPI 2025 (performance and mechanism for hair photoaging prevention); Chenlang 2025 (hair strengthening mechanism)",
+    "workingConcentrations": {
+      "min": 1,
+      "max": 5,
+      "typical": "1-5%"
+    },
+    "source": "CIR Final Report on Hydrolyzed Keratin; MDPI 2025 (performance and mechanism for hair photoaging prevention); Chenlang 2025 (hair strengthening mechanism); рабочий диапазон 0.5-5% в кондиционерах и ~2% для восстановления в rinse-off (ZXCHEM/Ataman technical data; ACS Omega 2025 2.5-10%)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Гидролизованный кератин → проникает внутрь кортекса волоса → создаёт новые белковые сшивки → восстанавливает прочность на разрыв и эластичность → ремонтирует дисульфидные связи → укрепляет волосы → улучшает управляемость и блеск.",
@@ -901,12 +916,33 @@
       "hair_shine"
     ]
   },
+  "hydrolyzed silk": {
+    "descriptionRu": "Гидролизованный шёлк (белки фиброин/серицин): кондиционирует и укрепляет волосы, образует лёгкую влагоудерживающую плёнку, придаёт гладкость и блеск. Некомедогенен.",
+    "descriptionEn": "Hydrolyzed silk (fibroin/sericin proteins): conditions and strengthens hair, forms a light moisture-binding film, adds smoothness and shine. Non-comedogenic.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 5,
+      "typical": "0.5-5%"
+    },
+    "source": "CIR Safety Assessment of Silk Protein Ingredients (2016/2020); formulachemistry.com (typical use 0.5-5% для жидкого гидролизованного шёлка в кондиционерах/масках); Spec-Chem SpecPure HSP (hair film-forming/moisturizing); примечание: CIR указывает следовые доли в аэрозольных hairspray (до 0.024%) — диапазон 0.5-5% относится к leave-on/rinse-off уходу",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-09",
+    "mechanismRu": "Гидролизованный шёлк → низкомолекулярные пептиды фиброина/серицина связываются с поверхностью волоса → образуют влагоудерживающую плёнку → уменьшают трение и пушистость → придают гладкость и блеск → поддерживают прочность волоса.",
+    "mechanismEn": "Hydrolyzed silk → low-molecular fibroin/sericin peptides bind to the hair surface → form a moisture-binding film → reduce friction and frizz → add smoothness and shine → support hair strength.",
+    "bestFor": [
+      "hair_repair",
+      "hair_shine",
+      "hydration"
+    ]
+  },
   "trideceth-12": {
     "descriptionRu": "Неионный эмульгатор и ПАВ (ПЭГ-эфир тридецилового спирта); солюбилизирует и стабилизирует эмульсии. Инертен, некомедогенен.",
     "descriptionEn": "A non-ionic emulsifier/surfactant (PEG ether of tridecyl alcohol); solubilizes and stabilizes emulsions. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -915,7 +951,7 @@
     "descriptionEn": "A light volatile hydrocarbon emollient/solvent giving a dry, non-greasy feel, often paired with tridecane as a lightweight silicone alternative. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -924,7 +960,7 @@
     "descriptionEn": "An amino-acid derivative (glycine + caprylic acid): regulates sebum, helps with acne, antimicrobial and deodorizing, supports the microflora. Possible mild sensitization in some individuals. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (CIR amino-acid alkyl amides)",
+    "source": "CIR amino-acid alkyl amides assessment",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -943,7 +979,7 @@
     "descriptionRu": "Экстракт кукурузы (стержень/зёрна): кондиционирующий и успокаивающий компонент, антиоксидант; смягчает кожу. Некомедогенен.",
     "descriptionEn": "Corn (cob/kernel) extract: a skin-conditioning and soothing agent with antioxidant activity; softens skin. Non-comedogenic.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (botanical literature)",
+    "source": "botanical literature",
     "evidenceGrade": "C",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -962,7 +998,7 @@
     "descriptionRu": "Эфирное масло герани (розовой герани): балансирует себум, противовоспалительное, антиоксидантное и вяжущее действие; подходит жирной/проблемной и чувствительной коже. Возможна индивидуальная сенсибилизация (эфирное масло).",
     "descriptionEn": "Geranium (rose geranium) essential oil: balances sebum with anti-inflammatory, antioxidant and astringent action; suits oily/acne-prone and sensitive skin. Possible individual sensitization (essential oil).",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (essential-oil literature)",
+    "source": "essential-oil literature",
     "evidenceGrade": "C",
     "lastReviewed": "2026-09"
   },
@@ -971,7 +1007,7 @@
     "descriptionEn": "An inert polymer: film-former, bulking/binding agent, formerly microbeads in scrubs. Does not penetrate skin; non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -979,7 +1015,7 @@
     "descriptionRu": "Антисептик/консервант: противомикробное действие в средствах на водной основе. При косметических концентрациях обычно не раздражает (CIR), но известный потенциальный аллерген — в редких случаях серьёзные реакции (вплоть до анафилаксии). Некомедогенен.",
     "descriptionEn": "An antiseptic/preservative with antimicrobial action in water-based products. Generally non-irritating at cosmetic concentrations (CIR), but a known potential allergen — rare serious reactions (up to anaphylaxis). Non-comedogenic.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CIR + FDA allergy warning)",
+    "source": "CIR; FDA allergy warning",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -988,7 +1024,7 @@
     "descriptionEn": "An anionic surfactant/emulsifier (sulfate of cetearyl alcohol); cleanses and stabilizes emulsions, milder than lauryl sulfates. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -997,7 +1033,7 @@
     "descriptionEn": "A silicone elastomer emulsifier/thickener giving a silky, soft texture and stabilizing the formula. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1006,7 +1042,7 @@
     "descriptionEn": "An inert hydrocarbon propellant gas for aerosols (sprays, mousses). Evaporates and does not remain on skin; non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1031,7 +1067,7 @@
     "descriptionEn": "Acetic acid: a pH adjuster and mild astringent (in dilute form) that maintains the formula's acid balance. Well tolerated at cosmetic concentrations.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1040,7 +1076,7 @@
     "descriptionEn": "An emollient/emulsifier (hydrogenated palm-oil glycerides) that softens, adds body and stabilizes emulsions. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1049,7 +1085,7 @@
     "descriptionEn": "Fructose (a sugar): a natural humectant and osmolyte that binds moisture and softens skin. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1058,7 +1094,7 @@
     "descriptionEn": "A light hydrocarbon emollient/solvent; paired with undecane it gives a dry, non-greasy feel as a volatile-silicone alternative. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1067,7 +1103,7 @@
     "descriptionEn": "A very mild amphoteric surfactant from coconut oil; cleanses and foams gently, suitable for sensitive skin and baby products. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1076,7 +1112,7 @@
     "descriptionEn": "A non-ionic surfactant/emulsifier (PEG ether of lauryl alcohol); cleanses and stabilizes emulsions. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1085,7 +1121,7 @@
     "descriptionEn": "A non-ionic surfactant/emulsifier (PEG ether of lauryl alcohol); often paired with polyacrylamide as an emulsifying thickener. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1094,7 +1130,7 @@
     "descriptionEn": "A non-ionic surfactant/emulsifier with a high degree of ethoxylation; milder and more water-soluble than low-EO laureths. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1102,7 +1138,7 @@
     "descriptionRu": "Полимер: плёнкообразователь, загуститель и связующее (часто с laureth-7). CIR признаёт безопасным в применяемых концентрациях; остаточный мономер акриламид — строго лимитируемая следовая примесь (подозреваемый канцероген).",
     "descriptionEn": "A polymer film-former, thickener and binder (often with laureth-7). CIR deems it safe as used; residual acrylamide monomer is a strictly limited trace impurity (a suspected carcinogen).",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CIR polyacrylamide/acrylamide assessment)",
+    "source": "CIR polyacrylamide/acrylamide assessment",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1111,7 +1147,7 @@
     "descriptionEn": "A cationic conditioning polymer and thickener; antistatic, improves combability and adds softness and body to hair. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1136,7 +1172,7 @@
     "descriptionEn": "An organoclay (modified hectorite): a rheology modifier and thickener that stabilizes emulsions/suspensions and adds a silky texture. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1145,7 +1181,7 @@
     "descriptionEn": "A behenic-acid triglyceride: a wax-like emollient and thickener adding body and silkiness; used in lip balms and sticks. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1154,7 +1190,7 @@
     "descriptionEn": "A light, spreadable ester emollient that softens skin and hair with a dry silky feel and no heaviness. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1163,7 +1199,7 @@
     "descriptionEn": "A dicarboxylic acid: pH adjuster, mild exfoliant and antioxidant that improves skin texture. Considered safe for topical use.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1172,7 +1208,7 @@
     "descriptionEn": "A humectant (part of the Aquaxyl complex with xylitylglucoside) that improves hydration and strengthens the skin barrier. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1181,7 +1217,7 @@
     "descriptionEn": "A modified starch: thickener, sebum absorber and texturizer giving a silky matte body. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1190,7 +1226,7 @@
     "descriptionEn": "Hydrogenated rapeseed (canola) oil: a rich emollient high in fatty acids that nourishes and supports the barrier. Moderately comedogenic (~2) — may not suit very oily/acne-prone skin.",
     "comedogenic": 2,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1199,7 +1235,7 @@
     "descriptionEn": "Beeswax (cera alba/flava): a natural emollient, occlusive and thickener that forms a protective film and adds body to balms and sticks. Low comedogenicity (0-2), well tolerated.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1208,7 +1244,7 @@
     "descriptionEn": "A non-ionic emulsifier (PEG ether of stearyl alcohol) that stabilizes oil-in-water emulsions. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1217,7 +1253,7 @@
     "descriptionEn": "Gum arabic (acacia resin): a natural thickener, film-former and soothing agent that stabilizes emulsions. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1225,7 +1261,7 @@
     "descriptionRu": "Мягкий охлаждающий агент (производное ментола и молочной кислоты): даёт длительное охлаждение, заметно менее раздражающий, чем чистый ментол, плюс лёгкое увлажнение. Некомедогенен.",
     "descriptionEn": "A mild cooling agent (derived from menthol + lactic acid): long-lasting cooling that is noticeably less irritating than pure menthol, plus light moisturizing. Non-comedogenic.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1233,7 +1269,7 @@
     "descriptionRu": "Консервант-релизер формальдегида: высвобождает малые количества формальдегида для защиты от бактерий. Потенциальный сенсибилизатор (аллергия на формальдегид, 0.5–1.4% в Европе); CIR признаёт безопасным при ≤0.5% с ограничением высвобождения формальдегида.",
     "descriptionEn": "A formaldehyde-releasing preservative: releases small amounts of formaldehyde to protect against bacteria. A potential sensitizer (formaldehyde contact allergy, 0.5-1.4% in Europe); CIR deems it safe at ≤0.5% when formulated to limit formaldehyde release.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CIR + formaldehyde-releaser literature)",
+    "source": "CIR; formaldehyde-releaser literature",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1242,7 +1278,7 @@
     "descriptionEn": "Honey: a natural humectant that softens and soothes skin, with antioxidant and mild antimicrobial action; supports healing. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1251,7 +1287,7 @@
     "descriptionEn": "Honey (Latin INCI name, = honey): a natural humectant and emollient with antioxidant action that soothes and supports skin healing. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1260,7 +1296,7 @@
     "descriptionEn": "An inert hydrocarbon propellant gas for aerosols. Evaporates and does not remain on skin; non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1269,7 +1305,7 @@
     "descriptionEn": "A mild non-ionic emulsifier/surfactant (polyglyceryl ester of lauric acid); cleanses and solubilizes gently, suitable for sensitive skin. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1277,7 +1313,7 @@
     "descriptionRu": "Фрагранс-компонент (сесквитерпеновый спирт) — входит в официальный список аллергенов EU (Annex III), требует маркировки свыше 0.001% в несмываемых средствах. Может вызывать контактную аллергию у чувствительных людей.",
     "descriptionEn": "A fragrance component (sesquiterpene alcohol) on the official EU allergen list (Annex III), requiring labeling above 0.001% in leave-ons. May cause contact allergy in sensitive individuals.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1286,7 +1322,7 @@
     "descriptionEn": "Sea salt: a mineral ingredient, absorbent/bulking agent and mild exfoliant; contains trace minerals and soothes. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1295,7 +1331,7 @@
     "descriptionEn": "Hydrolyzed jojoba esters: a mild emollient and gentle exfoliating particles; moisturize without greasiness. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1304,7 +1340,7 @@
     "descriptionEn": "A copolymer film-former that provides water-resistance and long-wear (in sunscreens and long-wear makeup) and improves film integrity. Inert and non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1312,7 +1348,7 @@
     "descriptionRu": "Консервант/антиоксидант (восстановитель, сульфит): защищает формулу от окисления. У людей с чувствительностью к сульфитам возможна реакция; в косметических концентрациях обычно хорошо переносится. Некомедогенен.",
     "descriptionEn": "A preservative/antioxidant (reducing agent, a sulfite) that protects the formula from oxidation. Sulfite-sensitive individuals may react; generally well tolerated at cosmetic concentrations. Non-comedogenic.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -1331,7 +1367,7 @@
     "descriptionEn": "An oleic-acid ester emollient that softens skin and improves spreadability. Moderate-to-low comedogenicity (oleates can clog pores in acne-prone skin).",
     "comedogenic": 2,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1339,7 +1375,7 @@
     "descriptionRu": "Промежуточный компонент окислительных красок для волос. В EU ограничен до 2% (1% с пероксидом в готовом к применению средстве). Потенциальный сенсибилизатор/аллерген (перекрёстная реакция с PPD). Не для несмываемого ухода за кожей.",
     "descriptionEn": "An intermediate in oxidative hair dyes. EU-limited to 2% (1% with peroxide in ready-to-use product). A potential sensitizer/allergen (cross-reacts with PPD). Not for leave-on skin care.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU CosIng hair-dye limits)",
+    "source": "EU CosIng Annex III (hair-dye limits)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1348,7 +1384,7 @@
     "descriptionEn": "A mild anionic surfactant (sulfosuccinate): its large molecule does not penetrate skin, so it cleanses and foams gently; a staple of sulfate-free cleansers. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1357,7 +1393,7 @@
     "descriptionEn": "An inert hydrocarbon propellant gas for aerosols. Evaporates and does not remain on skin; non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1366,7 +1402,7 @@
     "descriptionEn": "A diol humectant and preservative booster: softens skin, improves texture and enhances microbial protection. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1374,7 +1410,7 @@
     "descriptionRu": "Консервант (противогрибковый/антибактериальный). Строго ограничен в EU (очень низкая максимальная концентрация, запрещён в средствах для полости рта). Потенциальный сенсибилизатор; содержит йод — с осторожностью.",
     "descriptionEn": "A preservative (antifungal/antibacterial). Strictly limited in the EU (very low maximum concentration; not allowed in oral products). A potential sensitizer; contains iodine — use with caution.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU CosIng preservative limits)",
+    "source": "EU CosIng Annex V (preservative limits)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1382,7 +1418,7 @@
     "descriptionRu": "LHA (липогидроксикислота, производное салициловой кислоты): мягкий эксфолиант, противовоспалительное и антисептическое действие, выравнивает текстуру. Как салицилаты — с осторожностью при беременности (статус «caution», как у салициловой кислоты).",
     "descriptionEn": "An LHA (lipohydroxy acid, a salicylic-acid derivative): a gentle exfoliant with anti-inflammatory and antiseptic action that smooths texture. As a salicylate — use caution in pregnancy (a 'caution' status, like salicylic acid).",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (salicylate/LHA guidance)",
+    "source": "CIR Amended Safety Assessment of Salicylic Acid and Salicylates (2018); C8-LHA peel clinical study, DOI 10.1111/j.1473-2165.2008.00403.x",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -1402,7 +1438,7 @@
     "descriptionEn": "A very light ester emollient with a dry silky feel; improves spreadability without heaviness. Low comedogenicity.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1411,7 +1447,7 @@
     "descriptionEn": "A light ester emollient that softens skin with a silky, non-greasy feel and improves spreadability. Low comedogenicity.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1420,7 +1456,7 @@
     "descriptionEn": "A stearic-acid salt: bulking agent, anti-caking agent and emulsifier adding body and silkiness (in powders). Low comedogenicity.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1429,7 +1465,7 @@
     "descriptionEn": "A blend of coconut-oil fatty acids (mainly lauric): cleanses, emulsifies and nourishes. Moderate comedogenicity (coconut fatty acids can clog pores in acne-prone skin).",
     "comedogenic": 2,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1438,7 +1474,7 @@
     "descriptionEn": "Vegetable oil (a generic INCI name): an emollient that nourishes and softens skin. Composition and comedogenicity depend on the source — a general low estimate, but acne-prone skin should consider the origin.",
     "comedogenic": 1,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (comedogenic scale)",
+    "source": "comedogenic scale (dermatology literature)",
     "evidenceGrade": "C",
     "lastReviewed": "2026-09"
   },
@@ -1447,7 +1483,7 @@
     "descriptionEn": "An anionic sulfate surfactant (ALS): an effective cleansing and foaming agent. Can be drying/irritating for dry or sensitive skin and hair. Non-comedogenic.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1455,7 +1491,7 @@
     "descriptionRu": "Перламутровый/замутняющий агент и эмолент; придаёт шампуням и кремам жемчужный вид и плотность.",
     "descriptionEn": "A pearling/opacifying agent and emollient; gives shampoos and creams a pearly look and body.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1463,14 +1499,14 @@
     "descriptionRu": "Регулятор pH и эмульгатор; нейтрализует кислоты (например, карбомеры) для стабилизации формулы.",
     "descriptionEn": "A pH adjuster and emulsifier; neutralizes acids (e.g. carbomers) to stabilize the formula.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
   "dibutyl adipate": {
     "descriptionRu": "Лёгкий эмолент и растворитель; часто используется в солнцезащитных средствах для улучшения растекаемости фильтров.",
     "descriptionEn": "A light emollient and solvent; often used in sunscreens to improve the spreadability of filters.",
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0
@@ -1494,7 +1530,7 @@
     "descriptionRu": "Диоксид титана — белый минеральный пигмент (CI 77891); также минеральный UV-фильтр.",
     "descriptionEn": "Titanium Dioxide — a white mineral pigment (CI 77891); also a mineral UV filter.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CI colorant index)",
+    "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1502,7 +1538,7 @@
     "descriptionRu": "Оксид железа (красный пигмент, CI 77491); минеральный краситель для декоративной косметики.",
     "descriptionEn": "Iron Oxide (red pigment, CI 77491); a mineral colorant used in makeup.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CI colorant index)",
+    "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1510,7 +1546,7 @@
     "descriptionRu": "Тартразин (Yellow 5, CI 19140) — синтетический жёлтый краситель.",
     "descriptionEn": "Tartrazine (Yellow 5, CI 19140) — a synthetic yellow colorant.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CI colorant index)",
+    "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1518,7 +1554,7 @@
     "descriptionRu": "Бриллиантовый синий FCF (Blue 1, CI 42090) — синтетический синий краситель.",
     "descriptionEn": "Brilliant Blue FCF (Blue 1, CI 42090) — a synthetic blue colorant.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (CI colorant index)",
+    "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1556,7 +1592,7 @@
     "descriptionRu": "Минеральное масло — окклюзионный эмолент; образует защитную плёнку, удерживая влагу. Косметическая степень очищенности некомедогенна и инертна.",
     "descriptionEn": "Mineral oil — an occlusive emollient that forms a protective film to retain moisture. Cosmetic-grade is inert and non-comedogenic.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1564,7 +1600,7 @@
     "descriptionRu": "Катионный кондиционирующий и антистатический агент для волос; облегчает расчёсывание.",
     "descriptionEn": "A cationic conditioning and antistatic agent for hair; improves combability.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1572,14 +1608,14 @@
     "descriptionRu": "Катионный кондиционирующий агент для волос; смягчает и облегчает расчёсывание.",
     "descriptionEn": "A cationic hair-conditioning agent; softens and improves combability.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
   "ceteareth-20": {
     "descriptionRu": "Неионогенный эмульгатор/ПАВ; помогает смешивать масляную и водную фазы в кремах.",
     "descriptionEn": "A non-ionic emulsifier/surfactant; helps blend oil and water phases in creams.",
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0
@@ -1588,7 +1624,7 @@
     "descriptionRu": "Плёнкообразователь и загуститель/связующее; создаёт гелевую текстуру и фиксирующую плёнку.",
     "descriptionEn": "A film-former and thickener/binder; creates gel texture and a hold film.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1596,7 +1632,7 @@
     "descriptionRu": "Консервант (парабен) с мягкой антимикробной активностью; наименее спорный из парабенов, широко используется.",
     "descriptionEn": "A preservative (paraben) with mild antimicrobial activity; the least controversial of the parabens, widely used.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1612,7 +1648,7 @@
     "descriptionRu": "Растворитель и пеногаситель; быстро испаряется. В высокой концентрации может сушить кожу.",
     "descriptionEn": "A solvent and antifoaming agent; evaporates quickly. At high concentration it can be drying.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1620,7 +1656,7 @@
     "descriptionRu": "Мягкий анионный ПАВ и эмульгатор; деликатно очищает, хорошо переносится.",
     "descriptionEn": "A mild anionic surfactant and emulsifier; cleanses gently and is well tolerated.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1643,7 +1679,7 @@
     "descriptionRu": "Усилитель пены и загуститель (ПАВ-бустер) из кокосовых жирных кислот; стабилизирует пену в очищающих средствах.",
     "descriptionEn": "A foam booster and thickener (surfactant booster) from coconut fatty acids; stabilizes foam in cleansers.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1651,7 +1687,7 @@
     "descriptionRu": "Ароматический компонент (эфир линалоола, из лаванды); используется в отдушках.",
     "descriptionEn": "An aromatic component (linalool ester, from lavender); used in fragrances.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1659,7 +1695,7 @@
     "descriptionRu": "Катионный кондиционирующий агент; смягчает кожу и волосы, улучшает растекаемость.",
     "descriptionEn": "A cationic conditioning agent; softens skin and hair and improves spreadability.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI function)",
+    "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1667,7 +1703,7 @@
     "descriptionRu": "Отдушка / ароматическая композиция. Обобщённое название смеси ароматических веществ, конкретный состав не раскрывается. Частая причина контактной сенсибилизации у чувствительных — при реактивной коже или экземе лучше выбирать средства без отдушки.",
     "descriptionEn": "Fragrance / aromatic composition. An umbrella term for a blend of aromatic substances whose exact composition is not disclosed. A common cause of contact sensitization in susceptible people — for reactive skin or eczema, fragrance-free is usually preferable.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (INCI convention)",
+    "source": "INCI naming convention (EU CosIng)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1691,7 +1727,7 @@
     "descriptionRu": "Охлаждающий агент и ароматический компонент. Даёт ощущение прохлады; в высокой концентрации может раздражать чувствительную кожу.",
     "descriptionEn": "A cooling agent and aromatic component. Produces a cooling sensation; at high concentration it can irritate sensitive skin.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation",
+    "source": "CIR Amended Safety Assessment of Mentha piperita (Peppermint)-Derived Ingredients (2023); SCCS: ментол — контактный аллерген",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1700,8 +1736,12 @@
     "descriptionEn": "A soothing active (from chamomile). Reduces irritation and redness and is well tolerated by sensitive skin.",
     "comedogenic": 0,
     "pregnancySafe": true,
-    "workingConcentrations": { "min": null, "max": null, "typical": "0.1-1%" },
-    "source": "INCI Analyzer curation",
+    "workingConcentrations": {
+      "min": 0.1,
+      "max": 1,
+      "typical": "0.1-1%"
+    },
+    "source": "α-Bisabolol противовоспалительное: PubMed 24894548 (Curr Pharm Biotechnol 2014;15:173-181); PMC9002489 (обзор)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Ботанический экстракт: содержит полифенолы и флавоноиды, обладает противовоспалительным и успокаивающим действием, уменьшает покраснения.",
@@ -1733,7 +1773,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с запахом свежескошенного сена.",
     "descriptionEn": "A fragrance allergen (official EU list); an aromatic component with a fresh-hay scent.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1741,7 +1781,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с цветочным запахом.",
     "descriptionEn": "A fragrance allergen (official EU list); a floral-scented aromatic component.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1809,7 +1849,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU). Ароматический компонент эфирных масел; основная значимость — сенсибилизация у чувствительных людей.",
     "descriptionEn": "A fragrance allergen (official EU list). An aromatic component of essential oils; the main relevance is sensitization in susceptible people.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1817,7 +1857,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); цитрусовый ароматический компонент.",
     "descriptionEn": "A fragrance allergen (official EU list); a citrus aromatic component.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1825,7 +1865,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент розы и герани.",
     "descriptionEn": "A fragrance allergen (official EU list); an aromatic component of rose and geranium.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1833,7 +1873,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент гераниевого и розового масел.",
     "descriptionEn": "A fragrance allergen (official EU list); an aromatic component of geranium and rose oils.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1841,7 +1881,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с цветочным запахом.",
     "descriptionEn": "A fragrance allergen (official EU list); a floral-scented aromatic component.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1849,7 +1889,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент со слабым UV-поглощением.",
     "descriptionEn": "A fragrance allergen (official EU list); an aromatic component with weak UV absorption.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1857,7 +1897,7 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с фиалковым запахом.",
     "descriptionEn": "A fragrance allergen (official EU list); a violet-scented aromatic component.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -1865,14 +1905,18 @@
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент цитрусовых масел.",
     "descriptionEn": "A fragrance allergen (official EU list); an aromatic component of citrus oils.",
     "comedogenic": 0,
-    "source": "INCI Analyzer curation (EU allergen list)",
+    "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
   "ketoconazole": {
     "descriptionRu": "Противогрибковый актив для лечения себорейного дерматита и перхоти. В OTC-шампунях обычно 1-2%.",
     "descriptionEn": "Antifungal active for seborrheic dermatitis and dandruff. Typically 1-2% in OTC shampoos.",
-    "workingConcentrations": { "min": 0.5, "max": 2, "typical": "1-2%" },
+    "workingConcentrations": {
+      "min": 0.5,
+      "max": 2,
+      "typical": "1-2%"
+    },
     "source": "prescription RCTs (antifungal) + CIR",
     "evidenceGrade": "A",
     "lastReviewed": "2026-09",
@@ -1887,7 +1931,11 @@
   "zinc pyrithione": {
     "descriptionRu": "Противогрибковый и антибактериальный актив против перхоти. Типичная рабочая доза 0.3-1.5%.",
     "descriptionEn": "Antifungal and antibacterial antidandruff active. Typical working range 0.3-1.5%.",
-    "workingConcentrations": { "min": 0.3, "max": 1.5, "typical": "0.5-1.5%" },
+    "workingConcentrations": {
+      "min": 0.3,
+      "max": 1.5,
+      "typical": "0.5-1.5%"
+    },
     "source": "FDA OTC antidandruff monograph + CIR",
     "evidenceGrade": "A",
     "lastReviewed": "2026-09",
@@ -1902,8 +1950,12 @@
   "piroctone olamine": {
     "descriptionRu": "Мягкий противогрибковый актив против перхоти, частая альтернатива цинк-пиритиону. Рабочая доза 0.3-1%.",
     "descriptionEn": "Mild antifungal antidandruff active, a common alternative to zinc pyrithione. Working range 0.3-1%.",
-    "workingConcentrations": { "min": 0.3, "max": 1, "typical": "0.5-1%" },
-    "source": "dermatology antifungal studies",
+    "workingConcentrations": {
+      "min": 0.3,
+      "max": 1,
+      "typical": "0.5-1%"
+    },
+    "source": "EU CosIng Annex V (Piroctone Olamine — консервант); dermatology antifungal/antidandruff studies",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0,
@@ -1917,7 +1969,11 @@
   "selenium sulfide": {
     "descriptionRu": "Противогрибковый актив против перхоти и себорейного дерматита. OTC-доза 1-2.5%.",
     "descriptionEn": "Antifungal active for dandruff and seborrheic dermatitis. OTC strength 1-2.5%.",
-    "workingConcentrations": { "min": 1, "max": 2.5, "typical": "1-2.5%" },
+    "workingConcentrations": {
+      "min": 1,
+      "max": 2.5,
+      "typical": "1-2.5%"
+    },
     "source": "FDA OTC antidandruff monograph + CIR",
     "evidenceGrade": "A",
     "lastReviewed": "2026-09",
@@ -1952,15 +2008,18 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Комплексное увлажнение и регенерация"
+        "reason": "Комплексное увлажнение и регенерация",
+        "reasonEn": "Comprehensive hydration and regeneration"
       },
       {
         "with": "Peptides",
-        "reason": "Усиление восстановления и анти-эйдж эффекта"
+        "reason": "Усиление восстановления и анти-эйдж эффекта",
+        "reasonEn": "Boosted repair and anti-aging effect"
       },
       {
         "with": "Niacinamide",
-        "reason": "Противовоспалительное действие и укрепление барьера"
+        "reason": "Противовоспалительное действие и укрепление барьера",
+        "reasonEn": "Anti-inflammatory action and barrier strengthening"
       },
       {
         "with": "Retinol",
@@ -2006,8 +2065,8 @@
     "descriptionEn": "Apricot kernel oil — lightweight nourishing oil rich in vitamins A and E. Excellent moisturizer, softens skin, improves complexion. Suitable for all skin types including sensitive and mature.",
     "workingConcentrations": {
       "min": 1,
-      "max": 100,
-      "typical": "5-20%"
+      "max": 15,
+      "typical": "1-15%"
     },
     "comedogenic": 2,
     "pregnancySafe": true,
@@ -2015,11 +2074,13 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Антиоксидантная защита и питание"
+        "reason": "Антиоксидантная защита и питание",
+        "reasonEn": "Antioxidant protection and nourishment"
       },
       {
         "with": "Jojoba Oil",
-        "reason": "Сбалансированное увлажнение"
+        "reason": "Сбалансированное увлажнение",
+        "reasonEn": "Balanced hydration"
       }
     ],
     "bestFor": [
@@ -2059,11 +2120,13 @@
     "synergies": [
       {
         "with": "Panthenol",
-        "reason": "Усиление успокаивающего эффекта"
+        "reason": "Усиление успокаивающего эффекта",
+        "reasonEn": "Enhanced soothing effect"
       },
       {
         "with": "Allantoin",
-        "reason": "Комплексное снятие раздражения"
+        "reason": "Комплексное снятие раздражения",
+        "reasonEn": "Comprehensive irritation relief"
       },
       {
         "with": "Centella Asiatica",
@@ -2118,11 +2181,13 @@
     "synergies": [
       {
         "with": "Tea Tree Oil",
-        "reason": "Антибактериальное действие при акне"
+        "reason": "Антибактериальное действие при акне",
+        "reasonEn": "Antibacterial action against acne"
       },
       {
         "with": "Zinc",
-        "reason": "Противовоспалительный эффект"
+        "reason": "Противовоспалительный эффект",
+        "reasonEn": "Anti-inflammatory effect"
       },
       {
         "with": "Centella Asiatica",
@@ -2176,11 +2241,13 @@
     "synergies": [
       {
         "with": "Vitamin C",
-        "reason": "Усиление антиоксидантной защиты"
+        "reason": "Усиление антиоксидантной защиты",
+        "reasonEn": "Boosted antioxidant protection"
       },
       {
         "with": "Niacinamide",
-        "reason": "Контроль себума + антиоксидант"
+        "reason": "Контроль себума + антиоксидант",
+        "reasonEn": "Sebum control + antioxidant"
       },
       {
         "with": "Tocopherol",
@@ -2233,11 +2300,13 @@
     "synergies": [
       {
         "with": "Vitamin C",
-        "reason": "Сияние и антиоксидантная защита"
+        "reason": "Сияние и антиоксидантная защита",
+        "reasonEn": "Glow and antioxidant protection"
       },
       {
         "with": "Peptides",
-        "reason": "Антивозрастной эффект"
+        "reason": "Антивозрастной эффект",
+        "reasonEn": "Anti-aging effect"
       }
     ],
     "bestFor": [
@@ -2277,21 +2346,25 @@
       {
         "with": "L-Ascorbic Acid",
         "reason": "Могут снижать эффективность друг друга при низком pH. Разделяйте нанесение на 5-10 мин.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "May reduce each other's efficacy at low pH. Space applications by 5–10 min."
       }
     ],
     "synergies": [
       {
         "with": "Zinc PCA",
-        "reason": "Усиление контроля себума"
+        "reason": "Усиление контроля себума",
+        "reasonEn": "Enhanced sebum control"
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Комплексное увлажнение и барьер"
+        "reason": "Комплексное увлажнение и барьер",
+        "reasonEn": "Comprehensive hydration and barrier support"
       },
       {
         "with": "Retinol",
-        "reason": "Смягчает раздражение от ретинола"
+        "reason": "Смягчает раздражение от ретинола",
+        "reasonEn": "Softens retinol irritation"
       },
       {
         "with": "Vitamin C",
@@ -2349,17 +2422,20 @@
       {
         "with": "AHA/BHA acids",
         "reason": "Чрезмерное отшелушивание и раздражение. Чередуйте через день.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Over-exfoliation and irritation. Alternate every other day."
       },
       {
         "with": "Vitamin C (L-Ascorbic Acid)",
         "reason": "Разные оптимальные pH. Используйте в разное время суток.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Different optimal pH. Use at different times of day."
       },
       {
         "with": "Benzoyl Peroxide",
         "reason": "Инактивирует ретинол. Не использовать вместе.",
-        "severity": "high"
+        "severity": "high",
+        "reasonEn": "Inactivates retinol. Do not use together."
       },
       {
         "with": "Glycolic Acid",
@@ -2377,15 +2453,18 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Снижает раздражение, усиливает барьер"
+        "reason": "Снижает раздражение, усиливает барьер",
+        "reasonEn": "Reduces irritation, strengthens the barrier"
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Компенсирует сухость от ретинола"
+        "reason": "Компенсирует сухость от ретинола",
+        "reasonEn": "Offsets retinol dryness"
       },
       {
         "with": "Ceramides",
-        "reason": "Восстановление барьера"
+        "reason": "Восстановление барьера",
+        "reasonEn": "Barrier restoration"
       },
       {
         "with": "Retinal",
@@ -2445,15 +2524,18 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Усиление увлажнения и барьера"
+        "reason": "Усиление увлажнения и барьера",
+        "reasonEn": "Boosted hydration and barrier support"
       },
       {
         "with": "Ceramides",
-        "reason": "Комплексное восстановление барьера"
+        "reason": "Комплексное восстановление барьера",
+        "reasonEn": "Comprehensive barrier repair"
       },
       {
         "with": "Glycerin",
-        "reason": "Синергия увлажнителей"
+        "reason": "Синергия увлажнителей",
+        "reasonEn": "Humectant synergy"
       },
       {
         "with": "Sodium Hyaluronate",
@@ -2504,11 +2586,13 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Синергия увлажнителей"
+        "reason": "Синергия увлажнителей",
+        "reasonEn": "Humectant synergy"
       },
       {
         "with": "Ceramides",
-        "reason": "Увлажнение + восстановление барьера"
+        "reason": "Увлажнение + восстановление барьера",
+        "reasonEn": "Hydration + barrier repair"
       },
       {
         "with": "Sodium Hyaluronate",
@@ -2559,17 +2643,18 @@
       "typical": "1-2%"
     },
     "comedogenic": 0,
-    "pregnancySafe": false,
     "conflicts": [
       {
         "with": "Retinol",
         "reason": "Чрезмерное раздражение и сухость. Чередуйте.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Excessive irritation and dryness. Alternate."
       },
       {
         "with": "Vitamin C",
         "reason": "Может усилить раздражение. Разделяйте по времени.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "May increase irritation. Separate by time."
       },
       {
         "with": "Benzoyl Peroxide",
@@ -2581,11 +2666,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Контроль себума + очищение пор"
+        "reason": "Контроль себума + очищение пор",
+        "reasonEn": "Sebum control + pore cleansing"
       },
       {
         "with": "Zinc",
-        "reason": "Усиление противовоспалительного эффекта"
+        "reason": "Усиление противовоспалительного эффекта",
+        "reasonEn": "Enhanced anti-inflammatory effect"
       },
       {
         "with": "Willow Bark Extract",
@@ -2645,17 +2732,18 @@
       "typical": "5-10%"
     },
     "comedogenic": 0,
-    "pregnancySafe": false,
     "conflicts": [
       {
         "with": "Retinol",
         "reason": "Двойное отшелушивание, раздражение. Чередуйте через день.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Double exfoliation, irritation. Alternate every other day."
       },
       {
         "with": "Vitamin C",
         "reason": "Оба при низком pH — может быть раздражение.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Both work at low pH — may cause irritation."
       },
       {
         "with": "Benzoyl Peroxide",
@@ -2667,11 +2755,13 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Компенсирует сухость после пилинга"
+        "reason": "Компенсирует сухость после пилинга",
+        "reasonEn": "Offsets dryness after peeling"
       },
       {
         "with": "Niacinamide",
-        "reason": "Усиление осветляющего эффекта"
+        "reason": "Усиление осветляющего эффекта",
+        "reasonEn": "Enhanced brightening effect"
       }
     ],
     "bestFor": [
@@ -2717,12 +2807,12 @@
       "typical": "5-12%"
     },
     "comedogenic": 0,
-    "pregnancySafe": false,
     "conflicts": [
       {
         "with": "Retinol",
         "reason": "Двойное отшелушивание. Чередуйте.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Double exfoliation. Alternate."
       },
       {
         "with": "Benzoyl Peroxide",
@@ -2734,11 +2824,13 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Увлажнение + отшелушивание"
+        "reason": "Увлажнение + отшелушивание",
+        "reasonEn": "Hydration + exfoliation"
       },
       {
         "with": "Ceramides",
-        "reason": "Мягкое обновление + барьер"
+        "reason": "Мягкое обновление + барьер",
+        "reasonEn": "Gentle renewal + barrier"
       }
     ],
     "bestFor": [
@@ -2786,17 +2878,20 @@
       {
         "with": "Retinol",
         "reason": "Разные оптимальные pH. Используйте утром витамин C, вечером ретинол.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Different optimal pH. Use vitamin C in the morning, retinol at night."
       },
       {
         "with": "Niacinamide",
         "reason": "Снижение эффективности при низком pH (маловероятно при pH > 5).",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "Reduced efficacy at low pH (unlikely at pH > 5)."
       },
       {
         "with": "AHA/BHA",
         "reason": "Может усилить раздражение.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "May increase irritation."
       },
       {
         "with": "Copper Tripeptide-1",
@@ -2814,15 +2909,18 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Усиление антиоксидантной защиты в 4 раза"
+        "reason": "Усиление антиоксидантной защиты в 4 раза",
+        "reasonEn": "Antioxidant protection boosted 4×"
       },
       {
         "with": "Ferulic Acid",
-        "reason": "Стабилизация витамина C + усиление в 8 раз"
+        "reason": "Стабилизация витамина C + усиление в 8 раз",
+        "reasonEn": "Vitamin C stabilization + 8× boost"
       },
       {
         "with": "SPF",
-        "reason": "Дополнительная защита от фотостарения"
+        "reason": "Дополнительная защита от фотостарения",
+        "reasonEn": "Extra protection against photoaging"
       },
       {
         "with": "L-ascorbic Acid",
@@ -2880,12 +2978,14 @@
       {
         "with": "Retinol",
         "reason": "Разные pH. Разделяйте по времени суток.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Different pH. Separate by time of day."
       },
       {
         "with": "Niacinamide",
         "reason": "Снижение эффективности при pH < 3.5.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "Reduced efficacy at pH < 3.5."
       },
       {
         "with": "Copper Tripeptide-1",
@@ -2903,11 +3003,13 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Антиоксидантная синергия"
+        "reason": "Антиоксидантная синергия",
+        "reasonEn": "Antioxidant synergy"
       },
       {
         "with": "Ferulic Acid",
-        "reason": "Стабилизация + усиление"
+        "reason": "Стабилизация + усиление",
+        "reasonEn": "Stabilization + boost"
       },
       {
         "with": "Vitamin C",
@@ -2964,15 +3066,18 @@
     "synergies": [
       {
         "with": "Cholesterol",
-        "reason": "Оптимальное восстановление барьера (3:1:1 церамиды:холестерин:жирные кислоты)"
+        "reason": "Оптимальное восстановление барьера (3:1:1 церамиды:холестерин:жирные кислоты)",
+        "reasonEn": "Optimal barrier repair (3:1:1 ceramides:cholesterol:fatty acids)"
       },
       {
         "with": "Fatty Acids",
-        "reason": "Полное восстановление липидного барьера"
+        "reason": "Полное восстановление липидного барьера",
+        "reasonEn": "Complete lipid-barrier restoration"
       },
       {
         "with": "Niacinamide",
-        "reason": "Стимулирует синтез собственных церамидов"
+        "reason": "Стимулирует синтез собственных церамидов",
+        "reasonEn": "Stimulates the skin's own ceramide synthesis"
       },
       {
         "with": "Ceramide AP",
@@ -3023,11 +3128,13 @@
     "synergies": [
       {
         "with": "Retinol",
-        "reason": "Снижает раздражение и сухость"
+        "reason": "Снижает раздражение и сухость",
+        "reasonEn": "Reduces irritation and dryness"
       },
       {
         "with": "Vitamin C",
-        "reason": "Антиоксидантная синергия + увлажнение"
+        "reason": "Антиоксидантная синергия + увлажнение",
+        "reasonEn": "Antioxidant synergy + hydration"
       },
       {
         "with": "Ceramide NP",
@@ -3082,11 +3189,13 @@
     "synergies": [
       {
         "with": "Centella Asiatica",
-        "reason": "Усиление заживления и успокоения"
+        "reason": "Усиление заживления и успокоения",
+        "reasonEn": "Enhanced healing and soothing"
       },
       {
         "with": "Allantoin",
-        "reason": "Комплексное восстановление и увлажнение"
+        "reason": "Комплексное восстановление и увлажнение",
+        "reasonEn": "Comprehensive repair and hydration"
       },
       {
         "with": "Madecassoside",
@@ -3131,9 +3240,9 @@
     "descriptionRu": "Центелла азиатская (CICA) — мощный заживляющий и противовоспалительный компонент. Успокаивает раздраженную кожу, укрепляет сосуды, стимулирует синтез коллагена и борется с постакне. Это не просто увлажнение, а активное восстановление и оздоровление кожи.",
     "descriptionEn": "Centella asiatica (CICA) is a powerful healing and anti-inflammatory component. It soothes irritated skin, strengthens blood vessels, stimulates collagen synthesis, and combats post-acne marks. It's not just about hydration, but active skin restoration and healing.",
     "workingConcentrations": {
-      "min": 1,
-      "max": 50,
-      "typical": "5-40%"
+      "min": 0.5,
+      "max": 10,
+      "typical": "1-5%"
     },
     "comedogenic": 0,
     "pregnancySafe": true,
@@ -3141,15 +3250,18 @@
     "synergies": [
       {
         "with": "Panthenol",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Niacinamide",
-        "reason": "Противовоспалительное + барьер"
+        "reason": "Противовоспалительное + барьер",
+        "reasonEn": "Anti-inflammatory + barrier"
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Увлажнение + восстановление"
+        "reason": "Увлажнение + восстановление",
+        "reasonEn": "Hydration + repair"
       },
       {
         "with": "Centella Asiatica Extract",
@@ -3202,11 +3314,13 @@
     "synergies": [
       {
         "with": "Titanium Dioxide",
-        "reason": "Полная UV-защита (UVA + UVB)"
+        "reason": "Полная UV-защита (UVA + UVB)",
+        "reasonEn": "Full UV protection (UVA + UVB)"
       },
       {
         "with": "Antioxidants",
-        "reason": "Двойная защита от фотостарения"
+        "reason": "Двойная защита от фотостарения",
+        "reasonEn": "Dual protection against photoaging"
       },
       {
         "with": "Avobenzone",
@@ -3256,17 +3370,18 @@
       "typical": "2.5-5%"
     },
     "comedogenic": 0,
-    "pregnancySafe": false,
     "conflicts": [
       {
         "with": "Retinol",
         "reason": "Инактивирует ретинол. Не использовать вместе!",
-        "severity": "high"
+        "severity": "high",
+        "reasonEn": "Inactivates retinol. Do not use together!"
       },
       {
         "with": "Vitamin C",
         "reason": "Окисляет витамин C, делая его бесполезным.",
-        "severity": "high"
+        "severity": "high",
+        "reasonEn": "Oxidizes vitamin C, rendering it useless."
       },
       {
         "with": "Retinol",
@@ -3278,7 +3393,8 @@
     "synergies": [
       {
         "with": "Clindamycin",
-        "reason": "Усиление антибактериального эффекта (по назначению врача)"
+        "reason": "Усиление антибактериального эффекта (по назначению врача)",
+        "reasonEn": "Enhanced antibacterial effect (as directed by a doctor)"
       },
       {
         "with": "Niacinamide",
@@ -3347,7 +3463,8 @@
       {
         "with": "Retinol",
         "reason": "Может усилить раздражение.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "May increase irritation."
       },
       {
         "with": "Salicylic Acid",
@@ -3359,11 +3476,13 @@
     "synergies": [
       {
         "with": "Salicylic Acid",
-        "reason": "Двойной удар по акне"
+        "reason": "Двойной удар по акне",
+        "reasonEn": "Double action against acne"
       },
       {
         "with": "Niacinamide",
-        "reason": "Антибактериальное + контроль себума"
+        "reason": "Антибактериальное + контроль себума",
+        "reasonEn": "Antibacterial + sebum control"
       },
       {
         "with": "Zinc PCA",
@@ -3445,7 +3564,8 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Удержание влаги от увлажнителей"
+        "reason": "Удержание влаги от увлажнителей",
+        "reasonEn": "Seals in moisture from humectants"
       },
       {
         "with": "Glycerin",
@@ -3495,7 +3615,8 @@
     "synergies": [
       {
         "with": "Zinc Oxide",
-        "reason": "Полный спектр UV-защиты"
+        "reason": "Полный спектр UV-защиты",
+        "reasonEn": "Full-spectrum UV protection"
       },
       {
         "with": "Avobenzone",
@@ -3553,11 +3674,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Усиление осветления и контроля себума"
+        "reason": "Усиление осветления и контроля себума",
+        "reasonEn": "Enhanced brightening and sebum control"
       },
       {
         "with": "Salicylic Acid",
-        "reason": "Комплексная борьба с акне"
+        "reason": "Комплексная борьба с акне",
+        "reasonEn": "Comprehensive acne fight"
       },
       {
         "with": "Vitamin C",
@@ -3613,21 +3736,25 @@
       {
         "with": "Strong acids (pH < 3.5)",
         "reason": "Низкий pH разрушает пептиды. Разделяйте по времени.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Low pH degrades peptides. Separate by time."
       }
     ],
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Усиление барьерной функции и антивозрастного эффекта"
+        "reason": "Усиление барьерной функции и антивозрастного эффекта",
+        "reasonEn": "Boosted barrier function and anti-aging effect"
       },
       {
         "with": "Retinol",
-        "reason": "Двойная стимуляция коллагена"
+        "reason": "Двойная стимуляция коллагена",
+        "reasonEn": "Dual collagen stimulation"
       },
       {
         "with": "Vitamin C",
-        "reason": "Комплексная антиоксидантная защита"
+        "reason": "Комплексная антиоксидантная защита",
+        "reasonEn": "Comprehensive antioxidant protection"
       }
     ],
     "bestFor": [
@@ -3668,7 +3795,8 @@
       {
         "with": "Strong acids (pH < 3.5)",
         "reason": "Сильнокислая среда может снижать стабильность белково-пептидных сигнальных систем.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "A strongly acidic environment may reduce the stability of protein-peptide signaling systems."
       },
       {
         "with": "Glycolic Acid",
@@ -3680,11 +3808,13 @@
     "synergies": [
       {
         "with": "Peptides",
-        "reason": "Сигнальные пептиды могут дополнять каскад восстановления и антивозрастной ответ."
+        "reason": "Сигнальные пептиды могут дополнять каскад восстановления и антивозрастной ответ.",
+        "reasonEn": "Signal peptides may complement the repair cascade and the anti-aging response."
       },
       {
         "with": "Ceramides",
-        "reason": "Поддержка барьера помогает реализовать потенциал регенеративных сигналов мягче и стабильнее."
+        "reason": "Поддержка барьера помогает реализовать потенциал регенеративных сигналов мягче и стабильнее.",
+        "reasonEn": "Barrier support helps deliver regenerative signals more gently and stably."
       },
       {
         "with": "Retinol",
@@ -3736,15 +3866,18 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Комбинация часто поддерживает барьер и переносимость активного ухода."
+        "reason": "Комбинация часто поддерживает барьер и переносимость активного ухода.",
+        "reasonEn": "The combination often supports the barrier and the tolerance of active care."
       },
       {
         "with": "Ceramides",
-        "reason": "Ферменты и барьерные липиды усиливают восстановительный профиль формулы."
+        "reason": "Ферменты и барьерные липиды усиливают восстановительный профиль формулы.",
+        "reasonEn": "Enzymes and barrier lipids strengthen the formula's restorative profile."
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Постбиотический сигнал + гидратация помогают уменьшить ощущение сухости и реактивности."
+        "reason": "Постбиотический сигнал + гидратация помогают уменьшить ощущение сухости и реактивности.",
+        "reasonEn": "A postbiotic signal + hydration help reduce feelings of dryness and reactivity."
       },
       {
         "with": "Galactomyces Ferment Filtrate",
@@ -3789,11 +3922,13 @@
     "synergies": [
       {
         "with": "Panthenol",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Centella Asiatica",
-        "reason": "Комплексное успокоение"
+        "reason": "Комплексное успокоение",
+        "reasonEn": "Comprehensive calming"
       },
       {
         "with": "Madecassoside",
@@ -3846,11 +3981,13 @@
     "synergies": [
       {
         "with": "Ceramides",
-        "reason": "Полное восстановление барьера"
+        "reason": "Полное восстановление барьера",
+        "reasonEn": "Complete barrier restoration"
       },
       {
         "with": "Vitamin E",
-        "reason": "Усиление антиоксидантного и питательного эффекта"
+        "reason": "Усиление антиоксидантного и питательного эффекта",
+        "reasonEn": "Enhanced antioxidant and nourishing effect"
       },
       {
         "with": "Ceramide NP",
@@ -3898,8 +4035,8 @@
     "descriptionEn": "Jojoba oil — technically a liquid wax, similar to skin sebum. Moisturizes, protects, doesn't oxidize.",
     "workingConcentrations": {
       "min": 1,
-      "max": 100,
-      "typical": "5-15%"
+      "max": 15,
+      "typical": "1-15%"
     },
     "comedogenic": 2,
     "pregnancySafe": true,
@@ -3907,7 +4044,8 @@
     "synergies": [
       {
         "with": "Retinol",
-        "reason": "Снижает раздражение"
+        "reason": "Снижает раздражение",
+        "reasonEn": "Reduces irritation"
       },
       {
         "with": "Squalane",
@@ -3956,7 +4094,8 @@
       {
         "with": "Sensitive skin",
         "reason": "Может усилить раздражение и сухость.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "May increase irritation and dryness."
       },
       {
         "with": "Retinol",
@@ -4006,7 +4145,8 @@
       {
         "with": "Sensitive skin",
         "reason": "Высокий риск аллергической реакции и раздражения.",
-        "severity": "high"
+        "severity": "high",
+        "reasonEn": "High risk of allergic reaction and irritation."
       },
       {
         "with": "Retinol",
@@ -4055,11 +4195,13 @@
     "synergies": [
       {
         "with": "Vitamin C",
-        "reason": "Антиоксидантная синергия (усиление в 4 раза)"
+        "reason": "Антиоксидантная синергия (усиление в 4 раза)",
+        "reasonEn": "Antioxidant synergy (4× boost)"
       },
       {
         "with": "Ferulic Acid",
-        "reason": "Стабилизация и усиление обоих витаминов"
+        "reason": "Стабилизация и усиление обоих витаминов",
+        "reasonEn": "Stabilization and boost of both vitamins"
       },
       {
         "with": "Tocopheryl Acetate",
@@ -4114,11 +4256,13 @@
     "synergies": [
       {
         "with": "Retinol",
-        "reason": "Можно сочетать — усиление без раздражения"
+        "reason": "Можно сочетать — усиление без раздражения",
+        "reasonEn": "Can be combined — a boost without irritation"
       },
       {
         "with": "Niacinamide",
-        "reason": "Барьер + антивозрастное"
+        "reason": "Барьер + антивозрастное",
+        "reasonEn": "Barrier + anti-aging"
       },
       {
         "with": "Retinal",
@@ -4171,11 +4315,13 @@
     "synergies": [
       {
         "with": "Vitamin K",
-        "reason": "Усиление против тёмных кругов"
+        "reason": "Усиление против тёмных кругов",
+        "reasonEn": "Enhanced action against dark circles"
       },
       {
         "with": "Niacinamide",
-        "reason": "Антиоксидант + барьер"
+        "reason": "Антиоксидант + барьер",
+        "reasonEn": "Antioxidant + barrier"
       },
       {
         "with": "Dipeptide-2",
@@ -4238,11 +4384,13 @@
     "synergies": [
       {
         "with": "Lactic Acid",
-        "reason": "Усиление увлажнения и отшелушивания"
+        "reason": "Усиление увлажнения и отшелушивания",
+        "reasonEn": "Enhanced hydration and exfoliation"
       },
       {
         "with": "Ceramides",
-        "reason": "Полное восстановление барьера"
+        "reason": "Полное восстановление барьера",
+        "reasonEn": "Complete barrier restoration"
       },
       {
         "with": "Hyaluronic Acid",
@@ -4299,15 +4447,18 @@
     "synergies": [
       {
         "with": "Vitamin C",
-        "reason": "Усиление осветляющего эффекта"
+        "reason": "Усиление осветляющего эффекта",
+        "reasonEn": "Enhanced brightening effect"
       },
       {
         "with": "Niacinamide",
-        "reason": "Комплексная борьба с гиперпигментацией"
+        "reason": "Комплексная борьба с гиперпигментацией",
+        "reasonEn": "Comprehensive fight against hyperpigmentation"
       },
       {
         "with": "Kojic Acid",
-        "reason": "Двойная блокировка тирозиназы"
+        "reason": "Двойная блокировка тирозиназы",
+        "reasonEn": "Dual tyrosinase blockade"
       },
       {
         "with": "L-ascorbic Acid",
@@ -4358,17 +4509,20 @@
       {
         "with": "Strong acids",
         "reason": "Может усилить раздражение при сочетании с AHA/BHA.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "May increase irritation when combined with AHA/BHA."
       }
     ],
     "synergies": [
       {
         "with": "Alpha Arbutin",
-        "reason": "Двойная блокировка меланина"
+        "reason": "Двойная блокировка меланина",
+        "reasonEn": "Dual melanin blockade"
       },
       {
         "with": "Vitamin C",
-        "reason": "Усиление осветления"
+        "reason": "Усиление осветления",
+        "reasonEn": "Enhanced brightening"
       },
       {
         "with": "L-ascorbic Acid",
@@ -4425,11 +4579,13 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Усиление антиоксидантной защиты"
+        "reason": "Усиление антиоксидантной защиты",
+        "reasonEn": "Boosted antioxidant protection"
       },
       {
         "with": "Vitamin C",
-        "reason": "Комплексная защита от фотостарения"
+        "reason": "Комплексная защита от фотостарения",
+        "reasonEn": "Comprehensive protection against photoaging"
       },
       {
         "with": "Tocopherol",
@@ -4484,7 +4640,8 @@
       {
         "with": "Sensitive/dry skin",
         "reason": "Разрушает липидный барьер, вызывает сухость.",
-        "severity": "high"
+        "severity": "high",
+        "reasonEn": "Disrupts the lipid barrier, causes dryness."
       },
       {
         "with": "Salicylic Acid",
@@ -4530,8 +4687,8 @@
     "descriptionEn": "Coconut oil — popular emollient with lauric acid. Antibacterial but highly comedogenic. Better for body than face.",
     "workingConcentrations": {
       "min": 1,
-      "max": 100,
-      "typical": "5-30%"
+      "max": 20,
+      "typical": "1-20%"
     },
     "comedogenic": 4,
     "pregnancySafe": true,
@@ -4558,7 +4715,7 @@
     ],
     "usageTimingEn": "Morning and evening.",
     "funFactEn": "Coconut lauric acid kills P. acnes, but the oil’s comedogenicity cancels the acne benefit.",
-    "source": "dermatology studies (emollient/antimicrobial plant oil)",
+    "source": "CIR Final Report on the Safety Assessment of Cocos nucifera (Coconut) Oil and Related Ingredients; PubMed 21772024",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -4576,7 +4733,8 @@
     "synergies": [
       {
         "with": "Humectants",
-        "reason": "Запечатывает увлажнители в коже"
+        "reason": "Запечатывает увлажнители в коже",
+        "reasonEn": "Seals humectants into the skin"
       },
       {
         "with": "Hyaluronic Acid",
@@ -4623,7 +4781,8 @@
     "synergies": [
       {
         "with": "Humectants (Glycerin, HA)",
-        "reason": "Запечатывает влагу в коже"
+        "reason": "Запечатывает влагу в коже",
+        "reasonEn": "Seals moisture into the skin"
       },
       {
         "with": "Hyaluronic Acid",
@@ -4673,7 +4832,8 @@
       {
         "with": "Dry skin",
         "reason": "Спиртосодержащие версии могут сушить.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "Alcohol-containing versions may be drying."
       },
       {
         "with": "Retinol",
@@ -4685,7 +4845,8 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Двойной контроль себума"
+        "reason": "Двойной контроль себума",
+        "reasonEn": "Dual sebum control"
       },
       {
         "with": "Zinc PCA",
@@ -4724,7 +4885,7 @@
       "Allantoin"
     ],
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology astringent/soothing studies",
+    "source": "CIR Safety Assessment of Hamamelis virginiana (Witch Hazel)-Derived Ingredients (2017); PMC12250947 (review); dermatology astringent/soothing studies",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Ботанический экстракт: содержит полифенолы и флавоноиды, обладает противовоспалительным и успокаивающим действием, уменьшает покраснения.",
@@ -4744,13 +4905,15 @@
       {
         "with": "Dry/sensitive skin",
         "reason": "Может пересушить при частом использовании.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "May over-dry with frequent use."
       }
     ],
     "synergies": [
       {
         "with": "Kaolin Clay",
-        "reason": "Усиление очищения пор"
+        "reason": "Усиление очищения пор",
+        "reasonEn": "Enhanced pore cleansing"
       },
       {
         "with": "Niacinamide",
@@ -4801,8 +4964,8 @@
     "descriptionEn": "Sunflower oil — light emollient rich in linoleic acid and vitamin E. Restores barrier, non-comedogenic.",
     "workingConcentrations": {
       "min": 1,
-      "max": 100,
-      "typical": "5-15%"
+      "max": 15,
+      "typical": "1-15%"
     },
     "comedogenic": 0,
     "pregnancySafe": true,
@@ -4810,7 +4973,8 @@
     "synergies": [
       {
         "with": "Ceramides",
-        "reason": "Восстановление липидного барьера"
+        "reason": "Восстановление липидного барьера",
+        "reasonEn": "Lipid-barrier restoration"
       },
       {
         "with": "Niacinamide",
@@ -4855,13 +5019,15 @@
       {
         "with": "Retinol",
         "reason": "Оба содержат формы витамина A — может быть чрезмерно.",
-        "severity": "low"
+        "severity": "low",
+        "reasonEn": "Both contain vitamin A forms — may be excessive."
       }
     ],
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Стабилизация и усиление"
+        "reason": "Стабилизация и усиление",
+        "reasonEn": "Stabilization and boost"
       },
       {
         "with": "Vitamin C",
@@ -4910,11 +5076,13 @@
     "synergies": [
       {
         "with": "Ceramides",
-        "reason": "Полное восстановление барьера"
+        "reason": "Полное восстановление барьера",
+        "reasonEn": "Complete barrier restoration"
       },
       {
         "with": "Panthenol",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Centella Asiatica",
@@ -4970,7 +5138,8 @@
     "synergies": [
       {
         "with": "Ceramides",
-        "reason": "Увлажнение + барьер"
+        "reason": "Увлажнение + барьер",
+        "reasonEn": "Hydration + barrier"
       },
       {
         "with": "Hyaluronic Acid",
@@ -5022,12 +5191,12 @@
       "typical": "5-10%"
     },
     "comedogenic": 0,
-    "pregnancySafe": false,
     "conflicts": [
       {
         "with": "Retinol",
         "reason": "Двойное обновление — раздражение. Чередуйте.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Double renewal — irritation. Alternate."
       },
       {
         "with": "Benzoyl Peroxide",
@@ -5039,7 +5208,8 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Осветление + контроль себума"
+        "reason": "Осветление + контроль себума",
+        "reasonEn": "Brightening + sebum control"
       },
       {
         "with": "Azelaic Acid",
@@ -5092,11 +5262,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Двойное осветление"
+        "reason": "Двойное осветление",
+        "reasonEn": "Dual brightening"
       },
       {
         "with": "Kojic Acid",
-        "reason": "Многоуровневая блокировка меланина"
+        "reason": "Многоуровневая блокировка меланина",
+        "reasonEn": "Multi-level melanin blockade"
       },
       {
         "with": "Vitamin C",
@@ -5149,11 +5321,13 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Усиление увлажнения"
+        "reason": "Усиление увлажнения",
+        "reasonEn": "Enhanced hydration"
       },
       {
         "with": "Niacinamide",
-        "reason": "Заживление + барьер"
+        "reason": "Заживление + барьер",
+        "reasonEn": "Healing + barrier"
       }
     ],
     "bestFor": [
@@ -5195,7 +5369,8 @@
     "synergies": [
       {
         "with": "Vitamin C + E",
-        "reason": "Золотой треугольник антиоксидантов (усиление в 8 раз)"
+        "reason": "Золотой треугольник антиоксидантов (усиление в 8 раз)",
+        "reasonEn": "The golden triangle of antioxidants (8× boost)"
       },
       {
         "with": "Tocopherol",
@@ -5253,7 +5428,8 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Многоуровневое увлажнение"
+        "reason": "Многоуровневое увлажнение",
+        "reasonEn": "Multi-level hydration"
       },
       {
         "with": "Sodium Hyaluronate",
@@ -5301,7 +5477,7 @@
     "descriptionRu": "Медный пептид (GHK-Cu) — сигнальный пептид, стимулирующий заживление и выработку коллагена. Ускоряет регенерацию, уменьшает рубцы.",
     "workingConcentrations": {
       "min": 0.05,
-      "max": 3,
+      "max": 2,
       "typical": "0.5-2%"
     },
     "comedogenic": 0,
@@ -5310,12 +5486,14 @@
       {
         "with": "Vitamin C",
         "reason": "Медь окисляет витамин C, снижая эффективность обоих.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Copper oxidizes vitamin C, reducing the efficacy of both."
       },
       {
         "with": "Strong acids",
         "reason": "Низкий pH разрушает пептид.",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Low pH degrades the peptide."
       },
       {
         "with": "Copper Tripeptide-1",
@@ -5339,11 +5517,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Заживление + барьер"
+        "reason": "Заживление + барьер",
+        "reasonEn": "Healing + barrier"
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Увлажнение + регенерация"
+        "reason": "Увлажнение + регенерация",
+        "reasonEn": "Hydration + regeneration"
       }
     ],
     "bestFor": [
@@ -5381,11 +5561,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Микробиом + барьер"
+        "reason": "Микробиом + барьер",
+        "reasonEn": "Microbiome + barrier"
       },
       {
         "with": "Ceramides",
-        "reason": "Восстановление защитного слоя"
+        "reason": "Восстановление защитного слоя",
+        "reasonEn": "Restoring the protective layer"
       },
       {
         "with": "Galactomyces Ferment Filtrate",
@@ -5442,11 +5624,13 @@
     "synergies": [
       {
         "with": "Centella Asiatica",
-        "reason": "Усиление успокоения"
+        "reason": "Усиление успокоения",
+        "reasonEn": "Enhanced soothing"
       },
       {
         "with": "Tea Tree",
-        "reason": "Антибактериальное"
+        "reason": "Антибактериальное",
+        "reasonEn": "Antibacterial"
       },
       {
         "with": "Madecassoside",
@@ -5500,11 +5684,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Двойное осветление"
+        "reason": "Двойное осветление",
+        "reasonEn": "Dual brightening"
       },
       {
         "with": "Vitamin C",
-        "reason": "Антиоксидант + осветление"
+        "reason": "Антиоксидант + осветление",
+        "reasonEn": "Antioxidant + brightening"
       },
       {
         "with": "Centella Asiatica",
@@ -5571,7 +5757,8 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Очищение пор + контроль себума"
+        "reason": "Очищение пор + контроль себума",
+        "reasonEn": "Pore cleansing + sebum control"
       },
       {
         "with": "Zinc PCA",
@@ -5631,7 +5818,8 @@
     "synergies": [
       {
         "with": "Glycerin",
-        "reason": "Синергия увлажнителей"
+        "reason": "Синергия увлажнителей",
+        "reasonEn": "Humectant synergy"
       },
       {
         "with": "Hyaluronic Acid",
@@ -5689,7 +5877,8 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Многоуровневое увлажнение"
+        "reason": "Многоуровневое увлажнение",
+        "reasonEn": "Multi-level hydration"
       },
       {
         "with": "Sodium Hyaluronate",
@@ -5748,7 +5937,8 @@
     "synergies": [
       {
         "with": "Phenoxyethanol",
-        "reason": "Усиление консервации"
+        "reason": "Усиление консервации",
+        "reasonEn": "Enhanced preservation"
       },
       {
         "with": "Caprylyl Glycol",
@@ -5918,11 +6108,13 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Стабилизация и дополнительное увлажнение"
+        "reason": "Стабилизация и дополнительное увлажнение",
+        "reasonEn": "Stabilization and extra hydration"
       },
       {
         "with": "Squalane",
-        "reason": "Легкая, некомедогенная увлажняющая смесь"
+        "reason": "Легкая, некомедогенная увлажняющая смесь",
+        "reasonEn": "Light, non-comedogenic hydrating blend"
       }
     ],
     "bestFor": [
@@ -5960,11 +6152,13 @@
     "synergies": [
       {
         "with": "Honey",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Centella Asiatica",
-        "reason": "Противовоспалительное"
+        "reason": "Противовоспалительное",
+        "reasonEn": "Anti-inflammatory"
       }
     ],
     "bestFor": [
@@ -6002,7 +6196,8 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Усиление осветления"
+        "reason": "Усиление осветления",
+        "reasonEn": "Enhanced brightening"
       },
       {
         "with": "Galactomyces Ferment Filtrate",
@@ -6049,11 +6244,13 @@
     "synergies": [
       {
         "with": "Panthenol",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Увлажнение"
+        "reason": "Увлажнение",
+        "reasonEn": "Hydration"
       },
       {
         "with": "Centella Asiatica",
@@ -6099,8 +6296,8 @@
     "descriptionRu": "Масло арганы — ‘жидкое золото’ из Марокко. Богато витамином E, олеиновой и линолевой кислотами. Питает, восстанавливает, не забивает поры.",
     "workingConcentrations": {
       "min": 1,
-      "max": 100,
-      "typical": "5-20%"
+      "max": 10,
+      "typical": "1-10%"
     },
     "comedogenic": 0,
     "pregnancySafe": true,
@@ -6108,7 +6305,8 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Антиоксидантная синергия"
+        "reason": "Антиоксидантная синергия",
+        "reasonEn": "Antioxidant synergy"
       },
       {
         "with": "Squalane",
@@ -6155,11 +6353,13 @@
     "synergies": [
       {
         "with": "Ceramide NP",
-        "reason": "Полное восстановление барьера"
+        "reason": "Полное восстановление барьера",
+        "reasonEn": "Complete barrier restoration"
       },
       {
         "with": "Cholesterol",
-        "reason": "Оптимальное соотношение 3:1:1"
+        "reason": "Оптимальное соотношение 3:1:1",
+        "reasonEn": "Optimal 3:1:1 ratio"
       },
       {
         "with": "Ceramide EOP",
@@ -6193,7 +6393,7 @@
     ],
     "usageTimingEn": "Morning and evening.",
     "descriptionEn": "Ceramide AP — the second most abundant skin ceramide (~21%). Critical for the integrity of the lipid barrier.",
-    "source": "dermatology barrier-repair literature",
+    "source": "CIR Safety Assessment of Ceramides as Used in Cosmetics (2020), PubMed 33203269; dermatology barrier-repair literature",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Церамид: восстанавливает липидный барьер кожи, удерживает влагу, защищает от внешних агрессоров и уменьшает трансэпидермальную потерю воды.",
@@ -6212,11 +6412,13 @@
     "synergies": [
       {
         "with": "Ceramide NP",
-        "reason": "Полное восстановление"
+        "reason": "Полное восстановление",
+        "reasonEn": "Complete restoration"
       },
       {
         "with": "Ceramide AP",
-        "reason": "Синергия церамидов"
+        "reason": "Синергия церамидов",
+        "reasonEn": "Ceramide synergy"
       },
       {
         "with": "Ceramide NS",
@@ -6249,7 +6451,7 @@
     ],
     "usageTimingEn": "Morning and evening.",
     "descriptionEn": "Ceramide EOP — a ceramide containing an omega-hydroxy acid. A key component of the skin’s lipid barrier.",
-    "source": "dermatology barrier-repair literature",
+    "source": "CIR Safety Assessment of Ceramides as Used in Cosmetics (2020), PubMed 33203269; dermatology barrier-repair literature",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "mechanismRu": "Церамид: восстанавливает липидный барьер кожи, удерживает влагу, защищает от внешних агрессоров и уменьшает трансэпидермальную потерю воды.",
@@ -6268,11 +6470,13 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Двойной контроль себума"
+        "reason": "Двойной контроль себума",
+        "reasonEn": "Dual sebum control"
       },
       {
         "with": "Salicylic Acid",
-        "reason": "Очищение пор + антибактериальное"
+        "reason": "Очищение пор + антибактериальное",
+        "reasonEn": "Pore cleansing + antibacterial"
       },
       {
         "with": "Zinc Gluconate",
@@ -6311,71 +6515,12 @@
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
-  "adenoine": {
-    "descriptionRu": "Аденозин — пуриновый нуклеозид, активирует рецепторы A2A. Стимулирует выработку коллагена, уменьшает морщины. Один из немногих активов, одобренных KFDA.",
-    "workingConcentrations": {
-      "min": 0.04,
-      "max": 1,
-      "typical": "0.04-0.1%"
-    },
-    "comedogenic": 0,
-    "pregnancySafe": true,
-    "conflicts": [],
-    "synergies": [
-      {
-        "with": "Niacinamide",
-        "reason": "Усиление антивозрастного эффекта"
-      },
-      {
-        "with": "Peptides",
-        "reason": "Двойная стимуляция коллагена"
-      },
-      {
-        "with": "Retinol",
-        "reason": "Стимуляция коллагена + сигнальные пептиды: комплементарные антивозрастные механизмы",
-        "reasonEn": "Collagen stimulation + signal peptides: complementary anti-aging mechanisms"
-      },
-      {
-        "with": "Retinal",
-        "reason": "Стимуляция коллагена + сигнальные пептиды: комплементарные антивозрастные механизмы",
-        "reasonEn": "Collagen stimulation + signal peptides: complementary anti-aging mechanisms"
-      },
-      {
-        "with": "Hyaluronic Acid",
-        "reason": "Увлажнение сглаживает адаптацию к ретиноидам и пептидам",
-        "reasonEn": "Hydration smooths the adaptation to retinoids and peptides"
-      }
-    ],
-    "bestFor": [
-      "aging",
-      "wrinkles",
-      "all skin types"
-    ],
-    "avoidIf": [],
-    "funFactRu": "Аденозин одобрен корейским FDA как антивозрастной ингредиент — в Корее продукт должен содержать ≥0.04% для маркировки ‘anti-wrinkle’.",
-    "usageTiming": "Утро и вечер. Работает в любой концентрации от 0.04%.",
-    "alternatives": [
-      "Adenosine",
-      "Palmitoyl Pentapeptide-4",
-      "Retinol",
-      "Bakuchiol",
-      "Niacinamide"
-    ],
-    "usageTimingEn": "Morning and evening. Works at any concentration from 0.04%.",
-    "funFactEn": "Adenosine is approved by the Korean FDA as an anti-wrinkle ingredient — in Korea a product must contain ≥0.04% to claim “anti-wrinkle”.",
-    "descriptionEn": "Adenosine — a purine nucleoside that activates A2A receptors. Stimulates collagen production, reduces wrinkles. One of the few KFDA-approved actives.",
-    "source": "cosmeceutical anti-wrinkle studies (adenosine variant)",
-    "evidenceGrade": "B",
-    "lastReviewed": "2026-09",
-    "mechanismRu": "Активный ингредиент с доказанной эффективностью в косметических формулах.",
-    "mechanismEn": "Active ingredient with proven efficacy in cosmetic formulations."
-  },
   "madecassoside": {
     "descriptionRu": "Мадекассосид — активный компонент центеллы азиатской. Мощное противовоспалительное и заживляющее действие. Стимулирует синтез коллагена I типа.",
     "workingConcentrations": {
-      "min": 0.1,
-      "max": 5,
-      "typical": "0.5-2%"
+      "min": 0.05,
+      "max": 0.5,
+      "typical": "0.1-0.5%"
     },
     "comedogenic": 0,
     "pregnancySafe": true,
@@ -6383,11 +6528,13 @@
     "synergies": [
       {
         "with": "Panthenol",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Centella Asiatica",
-        "reason": "Комплексное действие центеллы"
+        "reason": "Комплексное действие центеллы",
+        "reasonEn": "Comprehensive centella action"
       },
       {
         "with": "Asiaticoside",
@@ -6440,7 +6587,8 @@
     "synergies": [
       {
         "with": "Vitamin C",
-        "reason": "Усиление осветления"
+        "reason": "Усиление осветления",
+        "reasonEn": "Enhanced brightening"
       },
       {
         "with": "L-ascorbic Acid",
@@ -6525,11 +6673,13 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Стабилизация и дополнительное увлажнение"
+        "reason": "Стабилизация и дополнительное увлажнение",
+        "reasonEn": "Stabilization and extra hydration"
       },
       {
         "with": "Squalane",
-        "reason": "Легкая, некомедогенная увлажняющая смесь"
+        "reason": "Легкая, некомедогенная увлажняющая смесь",
+        "reasonEn": "Light, non-comedogenic hydrating blend"
       }
     ],
     "bestFor": [
@@ -6560,11 +6710,13 @@
     "synergies": [
       {
         "with": "Vitamin E",
-        "reason": "Стабилизация и дополнительное увлажнение"
+        "reason": "Стабилизация и дополнительное увлажнение",
+        "reasonEn": "Stabilization and extra hydration"
       },
       {
         "with": "Squalane",
-        "reason": "Легкая, некомедогенная увлажняющая смесь"
+        "reason": "Легкая, некомедогенная увлажняющая смесь",
+        "reasonEn": "Light, non-comedogenic hydrating blend"
       }
     ],
     "bestFor": [
@@ -6642,9 +6794,9 @@
     "descriptionRu": "Центелла азиатская (CICA) — мощный заживляющий и противовоспалительный компонент. Успокаивает раздраженную кожу, укрепляет сосуды, стимулирует синтез коллагена и борется с постакне. Это не просто увлажнение, а активное восстановление и оздоровление кожи.",
     "descriptionEn": "Centella asiatica (CICA) is a powerful healing and anti-inflammatory component. It soothes irritated skin, strengthens blood vessels, stimulates collagen synthesis, and combats post-acne marks. It's not just about hydration, but active skin restoration and healing.",
     "workingConcentrations": {
-      "min": 1,
-      "max": 50,
-      "typical": "5-40%"
+      "min": 0.5,
+      "max": 10,
+      "typical": "1-5%"
     },
     "comedogenic": 0,
     "pregnancySafe": true,
@@ -6652,15 +6804,18 @@
     "synergies": [
       {
         "with": "Panthenol",
-        "reason": "Усиление заживления"
+        "reason": "Усиление заживления",
+        "reasonEn": "Enhanced healing"
       },
       {
         "with": "Niacinamide",
-        "reason": "Противовоспалительное + барьер"
+        "reason": "Противовоспалительное + барьер",
+        "reasonEn": "Anti-inflammatory + barrier"
       },
       {
         "with": "Hyaluronic Acid",
-        "reason": "Увлажнение + восстановление"
+        "reason": "Увлажнение + восстановление",
+        "reasonEn": "Hydration + repair"
       },
       {
         "with": "Centella Asiatica",
@@ -7115,7 +7270,7 @@
       "typical": "1-3%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "humectant/barrier studies",
+    "source": "CIR Safety Assessment of Mannitol, Sorbitol, and Xylitol as Used in Cosmetics (2024); PubMed 39555956",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0,
@@ -8846,7 +9001,7 @@
       "anti_aging"
     ],
     "usageTimingEn": "Morning. Works well under SPF.",
-    "source": "peptide/antioxidant antiglycation literature",
+    "source": "Carnosine anti-glycation (AGEs): PMC6262686 (topical facial cream study); peptide/antioxidant antiglycation literature",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0
@@ -8907,7 +9062,7 @@
       "brightening"
     ],
     "usageTimingEn": "Morning. Works well under SPF.",
-    "source": "dermatology brightening/antioxidant studies",
+    "source": "Topical glutathione skin-lightening: PMC11862975 (systematic review); double-blind placebo-controlled RCT (topical GSSG); dermatology brightening/antioxidant studies",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0
@@ -9976,7 +10131,7 @@
       "conditioning"
     ],
     "usageTimingEn": "Morning and evening.",
-    "source": "ferment cosmeceutical barrier studies",
+    "source": "Probiotic ferment lysate (skin barrier): PMC10558477 (lotion RCT — barrier enhancement); PMC10574390 (probiotic constituents in cosmetics, review)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "workingConcentrations": {
@@ -12273,7 +12428,7 @@
       "typical": "1-15%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (sunflower oil — emollient/barrier)",
+    "source": "CIR Safety Assessment of Helianthus annuus (Sunflower)-Derived Ingredients as Used in Cosmetics (2023); PubMed 36994824",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12295,7 +12450,7 @@
       "typical": "1-15%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (olive oil — emollient/antioxidant)",
+    "source": "CIR Safety Assessment of Plant-Derived Fatty Acid Oils (2017), Int J Toxicol 36(Suppl 3)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12340,7 +12495,7 @@
       "typical": "1-10%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (argan oil — emollient/antioxidant)",
+    "source": "CIR Safety Assessment of Plant-Derived Fatty Acid Oils (2017), Int J Toxicol 36(Suppl 3)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12362,7 +12517,7 @@
       "typical": "1-10%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (rosehip oil — emollient/antioxidant)",
+    "source": "Rosa canina (rosehip) oil: MDPI Cosmetics 2025;12(3):125 (topical facial pilot study); PMC11043540 (review); dermatology emollient/antioxidant",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12384,7 +12539,7 @@
       "typical": "1-15%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (sweet almond oil — emollient)",
+    "source": "CIR Safety Assessment of Plant-Derived Fatty Acid Oils (2017); CIR Sweet Almond Oil & Almond Meal Final Report",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12406,7 +12561,7 @@
       "typical": "1-15%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (apricot kernel oil — emollient)",
+    "source": "CIR Safety Assessment of Plant-Derived Fatty Acid Oils (2017), Int J Toxicol 36(Suppl 3)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12428,7 +12583,7 @@
       "typical": "1-10%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (grape seed oil — emollient/antioxidant)",
+    "source": "CIR Safety Assessment of Vitis vinifera (Grape)-Derived Ingredients as Used in Cosmetics",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12450,7 +12605,7 @@
       "typical": "1-15%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (avocado oil — emollient/barrier)",
+    "source": "CIR Safety Assessment of Plant-Derived Fatty Acid Oils (2017), Int J Toxicol 36(Suppl 3)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12603,7 +12758,7 @@
       "typical": "1-10%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "dermatology studies (soybean oil — emollient/barrier)",
+    "source": "CIR Safety Assessment of Soy-Derived Ingredients as Used in Cosmetics (2020)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09"
   },
@@ -12871,7 +13026,7 @@
     "usageTimingEn": "Morning and evening.",
     "foundInEn": "Body and hair oils, “natural” creams.",
     "actionEn": "Avoid on the face for oily/acne skin; replace with squalane or jojoba.",
-    "source": "dermatology studies (coconut oil — emollient/antimicrobial)",
+    "source": "CIR Final Report on the Safety Assessment of Cocos nucifera (Coconut) Oil and Related Ingredients; PubMed 21772024",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 4
@@ -13687,7 +13842,7 @@
       "typical": "0.5%"
     },
     "usageTimingEn": "Morning and evening.",
-    "source": "antioxidant/preservative-booster literature",
+    "source": "CIR Safety Assessment of Hydroxyacetophenone as Used in Cosmetics (Final Report, 2022)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0,
@@ -14679,7 +14834,7 @@
       "soothing"
     ],
     "usageTimingEn": "Morning and evening.",
-    "source": "cosmeceutical anti-wrinkle studies",
+    "source": "MFDS(KFDA) функциональный антивозрастной актив; adenosine 0.04–0.1% — PMC9804842 (обзор), PMC4950680 (инструментальная оценка anti-aging)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0,
@@ -14730,7 +14885,7 @@
       "4-Butylresorcinol"
     ],
     "descriptionEn": "Alpha-arbutin — a tyrosinase inhibitor that lightens pigmentation and post-acne. Working studies at 1–2%.",
-    "source": "dermatology tyrosinase-inhibition studies",
+    "source": "SCCS opinion on α-arbutin (2023): ≤2% face / 0.5% body; dermatology tyrosinase-inhibition studies",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0,
@@ -15091,7 +15246,7 @@
     ],
     "avoidIf": [],
     "usageTimingEn": "Evening. Some ingredients increase sun sensitivity.",
-    "source": "PHA gentle-exfoliation/barrier studies",
+    "source": "CIR Safety Assessment of Glycolactones as Used in Cosmetics (2022)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
     "comedogenic": 0
@@ -16261,8 +16416,8 @@
     "mechanismEn": "Octocrylene — chemical UV filter, absorbs UVB and short UVA rays. Stable in sun, doesn't degrade. Often used as stabilizer for avobenzone. Water-resistant. May cause contact allergy in a small percentage of people. Not recommended for children's skin.",
     "workingConcentrations": {
       "min": 0.1,
-      "max": 5,
-      "typical": "1-3%"
+      "max": 10,
+      "typical": "3-10%"
     },
     "comedogenic": 0,
     "pregnancySafe": true,
@@ -16306,8 +16461,8 @@
       "Avobenzone"
     ],
     "usageTimingEn": "Morning and evening.",
-    "source": "CIR safety assessment",
-    "evidenceGrade": "B",
+    "source": "EU CosIng Annex VI #8, max 10% (Reg. 2022/1176; SCCS/1629/21)",
+    "evidenceGrade": "A",
     "lastReviewed": "2026-09"
   },
   "mannitol": {
@@ -16601,7 +16756,8 @@
       {
         "with": "Glycolic Acid",
         "reason": "Повышает риск раздражения при одновременном нанесении",
-        "severity": "medium"
+        "severity": "medium",
+        "reasonEn": "Raises the risk of irritation when applied together"
       },
       {
         "with": "Benzoyl Peroxide",
@@ -16625,7 +16781,8 @@
     "synergies": [
       {
         "with": "Niacinamide",
-        "reason": "Ниацинамид смягчает ретиноидное раздражение"
+        "reason": "Ниацинамид смягчает ретиноидное раздражение",
+        "reasonEn": "Niacinamide softens retinoid irritation"
       },
       {
         "with": "Retinol",
@@ -16659,7 +16816,7 @@
     "actionRu": "Вечером, с адаптацией 2-4 недели; утром SPF. При беременности — исключить.",
     "foundInEn": "Advanced anti-age serums and creams.",
     "actionEn": "Evening, with a 2-4 week adaptation; morning SPF. Exclude in pregnancy.",
-    "source": "dermatology RCTs (retinoid)",
+    "source": "Retinaldehyde 0.1%/0.05% RCT (photoaged skin, 40 women, 3 мес); PMC9618501 (retinoids in topical antiaging); PMC12928007 (stabilized retinaldehyde 0.1%)",
     "evidenceGrade": "A",
     "lastReviewed": "2026-09",
     "bestFor": [
@@ -16928,7 +17085,8 @@
     "synergies": [
       {
         "with": "Hyaluronic Acid",
-        "reason": "Двойная защита и увлажнение для стрессовой кожи"
+        "reason": "Двойная защита и увлажнение для стрессовой кожи",
+        "reasonEn": "Dual protection and hydration for stressed skin"
       },
       {
         "with": "Centella Asiatica",
@@ -17403,7 +17561,8 @@
     "synergies": [
       {
         "with": "Acetyl Hexapeptide-8",
-        "reason": "Два миорелаксанта усиливают разглаживание мимических линий"
+        "reason": "Два миорелаксанта усиливают разглаживание мимических линий",
+        "reasonEn": "Two muscle-relaxing actives boost the smoothing of expression lines"
       },
       {
         "with": "Retinol",
@@ -17832,7 +17991,8 @@
     "synergies": [
       {
         "with": "Alpha-Glucan Oligosaccharide",
-        "reason": "Классическая пребиотическая пара для микробиома"
+        "reason": "Классическая пребиотическая пара для микробиома",
+        "reasonEn": "A classic prebiotic pair for the microbiome"
       },
       {
         "with": "Galactomyces Ferment Filtrate",

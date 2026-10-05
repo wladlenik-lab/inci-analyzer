@@ -1,12 +1,17 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType } from '../../types';
 import { parseRawCompositionLocally, autoDetectProductType } from '../../services';
 import type { PlanSlot } from '../../services/routine';
+import { loadProductDb } from '../../services/match/productDb';
+import { recommendForSlot, toBagItem } from '../../services/match/routineBuilder';
+import { faceIntentFromProfile } from '../../services/match/faceRanking';
+import { readShoppingPreferences } from '../../services/match/shoppingPreferences';
+import type { MatchProduct, MatchProfileContext } from '../../services/match/types';
 import { MAX_INCI_LENGTH } from '../../utils/inciParser';
 import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
-import { AlertCircle, Sparkles, ArrowRightLeft } from 'lucide-react';
+import { AlertCircle, Sparkles, ArrowRightLeft, Search } from 'lucide-react';
 
 interface SlotFillModalProps {
   slot: PlanSlot;
@@ -27,12 +32,54 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
   const slotType: ProductType = slot.missingSlot?.type ?? 'other';
   const phase: 'am' | 'pm' = slot.slotKey.startsWith('pm') ? 'pm' : 'am';
   const slotLabel = getProductTypeLabel(t, slotType);
+  // Активы, которые наставник хочет в этом слоте (finding #7: раньше передавали [],
+  // и рекомендация игнорировала требование слота — движок всё равно браковал выбор).
+  const wantedActives = useMemo(() => slot.missingSlot?.wantedActives ?? [], [slot.missingSlot]);
 
   const [name, setName] = useState('');
   const [rawComposition, setRawComposition] = useState('');
   const [detected, setDetected] = useState<ProductType | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState('');
+
+  // «Match catalog» tab: recommend real products for this slot (plan B6).
+  const [tab, setTab] = useState<'manual' | 'catalog'>('manual');
+  const [recs, setRecs] = useState<MatchProduct[] | null>(null);
+  const appProfile = useAppStore((s) => s.profile);
+  useEffect(() => {
+    if (tab !== 'catalog' || recs !== null) return;
+    let alive = true;
+    (async () => {
+      const db = await loadProductDb();
+      const ctx: MatchProfileContext = {
+        pregnancy: appProfile.pregnancy,
+        sensitivity: appProfile.sensitivity,
+        strictMode: appProfile.strictMode,
+        allergies: appProfile.allergies,
+        concerns: appProfile.concerns,
+      };
+      const list = recommendForSlot(
+        db,
+        slotType,
+        wantedActives,
+        ctx,
+        { faceIntent: { ...faceIntentFromProfile(appProfile), ...readShoppingPreferences() } },
+        6,
+      );
+      if (alive) setRecs(list);
+    })().catch(() => {
+      if (alive) setRecs([]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [tab, recs, slotType, wantedActives, appProfile]);
+
+  const handleCatalogAdd = (p: MatchProduct) => {
+    addToCosmeticBag(toBagItem(p, slotType, phase));
+    addToast(String(t('match.bag.added', { name: p.n })), 'success');
+    onClose();
+  };
 
   const handleCompositionChange = useCallback((value: string) => {
     if (value.length > MAX_INCI_LENGTH) return;
@@ -65,6 +112,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         ingredients,
         rawComposition: rawComposition.trim(),
         isFromCatalog: false,
+        compositionComplete: true,
         addedAt: new Date().toISOString(),
         timeOfDay: phase,
       };
@@ -112,89 +160,151 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
           </button>
         </div>
 
-        <div className="space-y-5 p-5">
-          <div>
-            <label className="text-text-primary mb-2 block text-sm font-medium">
-              {t('cosmeticBag.addProduct.nameLabel')}
-            </label>
-            <input
-              data-testid="slot-fill-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={String(t('cosmeticBag.addProduct.namePlaceholder'))}
-              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full rounded-xl border px-4 py-3 focus:ring-2 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="text-text-primary mb-2 block text-sm font-medium">
-              {t('cosmeticBag.addProduct.inciLabel')}{' '}
-              <span className="text-status-danger">*</span>
-            </label>
-            <p className="text-text-tertiary mb-2 text-xs">{t('cosmeticBag.addProduct.inciHint')}</p>
-            <textarea
-              data-testid="slot-fill-inci"
-              value={rawComposition}
-              onChange={(e) => handleCompositionChange(e.target.value)}
-              maxLength={MAX_INCI_LENGTH}
-              placeholder="Aqua, Niacinamide, Zinc PCA, Glycerin..."
-              rows={5}
-              className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full resize-none rounded-xl border px-4 py-3 text-sm focus:ring-2 focus:outline-none"
-            />
-            {error && (
-              <div className="text-status-danger mt-2 flex items-center gap-1.5 text-xs">
-                <AlertCircle size={14} />
-                <span>{error}</span>
+        {/* Tabs: manual paste vs Match catalog recommendations */}
+        <div className="border-border-light flex gap-2 border-b px-5 py-2">
+          <button
+            data-testid="slot-tab-manual"
+            onClick={() => setTab('manual')}
+            className={
+              tab === 'manual'
+                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-1.5 text-sm font-semibold'
+                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-1.5 text-sm'
+            }
+          >
+            {t('cosmeticBag.slotFill.tabManual')}
+          </button>
+          <button
+            data-testid="slot-tab-catalog"
+            onClick={() => setTab('catalog')}
+            className={
+              tab === 'catalog'
+                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-1.5 text-sm font-semibold'
+                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-1.5 text-sm'
+            }
+          >
+            {t('cosmeticBag.slotFill.tabCatalog')}
+          </button>
+        </div>
+        {tab === 'manual' && (
+          <>
+            <div className="space-y-5 p-5">
+              <div>
+                <label className="text-text-primary mb-2 block text-sm font-medium">
+                  {t('cosmeticBag.addProduct.nameLabel')}
+                </label>
+                <input
+                  data-testid="slot-fill-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={String(t('cosmeticBag.addProduct.namePlaceholder'))}
+                  className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full rounded-xl border px-4 py-3 focus:ring-2 focus:outline-none"
+                />
               </div>
+
+              <div>
+                <label className="text-text-primary mb-2 block text-sm font-medium">
+                  {t('cosmeticBag.addProduct.inciLabel')}{' '}
+                  <span className="text-status-danger">*</span>
+                </label>
+                <p className="text-text-tertiary mb-2 text-xs">
+                  {t('cosmeticBag.addProduct.inciHint')}
+                </p>
+                <textarea
+                  data-testid="slot-fill-inci"
+                  value={rawComposition}
+                  onChange={(e) => handleCompositionChange(e.target.value)}
+                  maxLength={MAX_INCI_LENGTH}
+                  placeholder="Aqua, Niacinamide, Zinc PCA, Glycerin..."
+                  rows={5}
+                  className="border-border-main focus:ring-primary/30 focus:border-primary bg-background text-text-primary w-full resize-none rounded-xl border px-4 py-3 text-sm focus:ring-2 focus:outline-none"
+                />
+                {error && (
+                  <div className="text-status-danger mt-2 flex items-center gap-1.5 text-xs">
+                    <AlertCircle size={14} />
+                    <span>{error}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Авто-определение расходится со слотом: честно предупреждаем. */}
+              {detectedDiffers && (
+                <div
+                  data-testid="slot-fill-retyped-note"
+                  className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3"
+                >
+                  <ArrowRightLeft size={15} className="mt-0.5 shrink-0 text-blue-600" />
+                  <p className="text-[12px] leading-relaxed text-blue-700">
+                    {String(
+                      t('cosmeticBag.slotFill.detectedDiff', {
+                        type: getProductTypeLabel(t, detected),
+                        slot: slotLabel,
+                      }),
+                    )}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+              <button
+                onClick={onClose}
+                className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"
+              >
+                {t('cosmeticBag.addProduct.cancel')}
+              </button>
+              <button
+                data-testid="slot-fill-submit"
+                onClick={handleSubmit}
+                disabled={isAdding}
+                className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium text-white disabled:opacity-50"
+              >
+                {isAdding ? (
+                  <>
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    {t('cosmeticBag.addProduct.adding')}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles size={16} />
+                    {String(t('cosmeticBag.slotFill.submit', { slot: slotLabel }))}
+                  </>
+                )}
+              </button>
+            </div>
+          </>
+        )}
+
+        {tab === 'catalog' && (
+          <div className="flex flex-col gap-2 p-5">
+            {recs === null ? (
+              <p className="text-text-tertiary py-6 text-center text-sm">{t('match.loading')}</p>
+            ) : recs.length === 0 ? (
+              <p className="text-text-tertiary py-6 text-center text-sm">
+                {t('match.routine.nothing')}
+              </p>
+            ) : (
+              recs.map((p) => (
+                <div
+                  key={p.i}
+                  data-testid={`slot-rec-${p.i}`}
+                  className="bg-surface-secondary flex items-center gap-3 rounded-xl p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-text-tertiary truncate text-[11px] uppercase">{p.b}</p>
+                    <p className="text-text-primary truncate text-sm font-medium">{p.n}</p>
+                  </div>
+                  <button
+                    onClick={() => handleCatalogAdd(p)}
+                    className="bg-primary text-text-on-primary flex items-center gap-1 rounded-lg px-3 py-1.5 text-[12px] font-semibold"
+                  >
+                    <Search size={14} /> {t('match.routine.add')}
+                  </button>
+                </div>
+              ))
             )}
           </div>
-
-          {/* Авто-определение расходится со слотом: честно предупреждаем. */}
-          {detectedDiffers && (
-            <div
-              data-testid="slot-fill-retyped-note"
-              className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3"
-            >
-              <ArrowRightLeft size={15} className="mt-0.5 shrink-0 text-blue-600" />
-              <p className="text-[12px] leading-relaxed text-blue-700">
-                {String(
-                  t('cosmeticBag.slotFill.detectedDiff', {
-                    type: getProductTypeLabel(t, detected),
-                    slot: slotLabel,
-                  }),
-                )}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
-          <button
-            onClick={onClose}
-            className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"
-          >
-            {t('cosmeticBag.addProduct.cancel')}
-          </button>
-          <button
-            data-testid="slot-fill-submit"
-            onClick={handleSubmit}
-            disabled={isAdding}
-            className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium text-white disabled:opacity-50"
-          >
-            {isAdding ? (
-              <>
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                {t('cosmeticBag.addProduct.adding')}
-              </>
-            ) : (
-              <>
-                <Sparkles size={16} />
-                {String(t('cosmeticBag.slotFill.submit', { slot: slotLabel }))}
-              </>
-            )}
-          </button>
-        </div>
+        )}
       </div>
     </div>
   );

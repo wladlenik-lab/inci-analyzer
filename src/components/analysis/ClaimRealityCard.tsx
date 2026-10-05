@@ -1,6 +1,6 @@
 import React from 'react';
 import { clsx } from 'clsx';
-import { AlertTriangle, CheckCircle2, Scale, Tag } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Lightbulb, Scale, Tag } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 import type { NarrativeModel } from '../../services/narrative';
@@ -11,6 +11,8 @@ import {
   reconcileClaim,
 } from '../../services/claimReconciliation';
 import type { ProductActionAxis } from '../../types';
+import { resolveDoseGuidance } from '../../services/claimDoseGuidance';
+import { resolveIngredientsByNamesSync } from '../../services/ingredientDbService';
 
 /**
  * Секция «Заявлено vs фактически».
@@ -40,7 +42,10 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
       ...currentAnalysis,
       declaredClaim: isClearing ? undefined : axis,
     };
-    updated.claimCheck = reconcileClaim(updated) ?? undefined;
+    // dbMap нужен, чтобы reconcileClaim обогатил evidence верхней границей рабочего
+    // диапазона (maxSafePct) — без неё dose-guidance не сможет определить уровень.
+    const dbMap = resolveIngredientsByNamesSync(updated.ingredients.map((i) => i.name));
+    updated.claimCheck = reconcileClaim(updated, dbMap) ?? undefined;
     setCurrentAnalysis(updated);
   };
 
@@ -49,6 +54,20 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
     (claimCheck.verdict === 'weak_dose' ||
       claimCheck.verdict === 'mismatch' ||
       claimCheck.verdict === 'absent');
+
+  // Guidance: подсказка по дозе для подтверждённого обещания (низ/середина/верх
+  // рабочего диапазона). Показывается, только когда уровень определим по данным дозы.
+  const doseGuidance = resolveDoseGuidance(claimCheck);
+  const guidanceText =
+    doseGuidance && claimCheck
+      ? t(
+          doseGuidance.level === 'low'
+            ? 'claimCheck.guidance.low'
+            : doseGuidance.level === 'medium'
+              ? 'claimCheck.guidance.medium'
+              : 'claimCheck.guidance.high',
+        ).replace('{{axis}}', lang === 'en' ? claimCheck.claimedLabelEn : claimCheck.claimedLabelRu)
+      : '';
 
   return (
     <div
@@ -107,6 +126,21 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
               </p>
             </div>
           </div>
+
+          {/* Guidance: кому подойдёт подтверждённая доза */}
+          {!isGap && doseGuidance && (
+            <div className="border-primary/20 bg-primary/5 mt-2 flex items-start gap-2 rounded-2xl border p-3.5">
+              <Lightbulb size={15} className="text-primary mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-text-primary text-[12.5px] leading-snug font-semibold">
+                  {t('claimCheck.guidance.title')}
+                </p>
+                <p className="text-text-secondary mt-1 text-[12px] leading-relaxed">
+                  {guidanceText}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Что видим в составе (только ингредиенты заявленной оси) */}
           {claimCheck.evidence.length > 0 && (

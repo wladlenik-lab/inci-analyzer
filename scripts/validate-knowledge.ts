@@ -10,6 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { PREGNANCY_UNSAFE_PATTERNS } from '../src/services/retinoids';
+import { checkProvenanceQuality } from './lib/provenanceQuality';
 
 type Entry = Record<string, unknown>;
 
@@ -65,6 +66,12 @@ function check(key: string, entry: Entry): void {
     !(entry.evidenceGrade === 'A' || entry.evidenceGrade === 'B' || entry.evidenceGrade === 'C')
   ) {
     errors.push(`${key}: evidenceGrade must be 'A'|'B'|'C'`);
+  }
+
+  // Достоверность provenance (аудит 2026-09): self-citation запрещён; grade 'A' ⇒ конкретная ссылка.
+  // Инварианты вынесены в scripts/lib/provenanceQuality.ts (тестируемо, переиспользуется аудитом).
+  for (const problem of checkProvenanceQuality(key, entry)) {
+    errors.push(problem);
   }
 
   const wc = entry.workingConcentrations as Entry | undefined;

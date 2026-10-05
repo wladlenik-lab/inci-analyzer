@@ -227,7 +227,7 @@ function ProductRow({
               onClick={() => onMove(item.id, 'am')}
               aria-label={String(t('cosmeticBag.menuMoveAm'))}
               title={String(t('cosmeticBag.menuMoveAm'))}
-              className="text-text-tertiary hover:text-amber-600 hover:bg-amber-50 rounded-full p-1.5 transition-colors"
+              className="text-text-tertiary rounded-full p-1.5 transition-colors hover:bg-amber-50 hover:text-amber-600"
             >
               <Sun size={14} />
             </button>
@@ -237,7 +237,7 @@ function ProductRow({
               onClick={() => onMove(item.id, 'pm')}
               aria-label={String(t('cosmeticBag.menuMovePm'))}
               title={String(t('cosmeticBag.menuMovePm'))}
-              className="text-text-tertiary hover:text-indigo-600 hover:bg-indigo-50 rounded-full p-1.5 transition-colors"
+              className="text-text-tertiary rounded-full p-1.5 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
             >
               <Moon size={14} />
             </button>
@@ -344,7 +344,6 @@ export function CosmeticBagScreen() {
     language,
     activeCard,
     subscriptionTier,
-    markBagAnalyzed,
     setDayEdit,
   } = useAppStore(
     useShallow((s) => ({
@@ -403,7 +402,7 @@ export function CosmeticBagScreen() {
       onEdit: (slot: PlanSlot) => setEditingSlot(slot),
       onFill: (slot: PlanSlot) => setFillingSlot(slot),
     }),
-    [dismissSlot, addToast, t],
+    [dismissSlot],
   );
 
   /* Средства «на полке» без назначенного времени — подсказываем их в недостающих слотах. */
@@ -700,17 +699,9 @@ export function CosmeticBagScreen() {
           {/* Intro встречает пользователя первым и пропадает после шаблона/средств */}
           {showIntro &&
             (activeTab === 'am' ? (
-              <EmptyAM
-                onAdd={() => openAdd('am')}
-                onWizard={() => setWizard({})}
-                lang={language}
-              />
+              <EmptyAM onAdd={() => openAdd('am')} onWizard={() => setWizard({})} lang={language} />
             ) : (
-              <EmptyPM
-                onAdd={() => openAdd('pm')}
-                onWizard={() => setWizard({})}
-                lang={language}
-              />
+              <EmptyPM onAdd={() => openAdd('pm')} onWizard={() => setWizard({})} lang={language} />
             ))}
 
           {/* Mentor subtitle + UV loading hint */}
@@ -874,15 +865,16 @@ export function CosmeticBagScreen() {
 
       {/* Modals */}
       {showAddModal && (
-        <AddProductModalComponent initialTimeOfDay={addDest} onClose={() => setShowAddModal(false)} />
+        <AddProductModalComponent
+          initialTimeOfDay={addDest}
+          onClose={() => setShowAddModal(false)}
+        />
       )}
       {editingItem && (
         <EditProductModal product={editingItem} onClose={() => setEditingItem(null)} />
       )}
       {editingSlot && <EditSlotModal slot={editingSlot} onClose={() => setEditingSlot(null)} />}
-      {fillingSlot && (
-        <SlotFillModal slot={fillingSlot} onClose={() => setFillingSlot(null)} />
-      )}
+      {fillingSlot && <SlotFillModal slot={fillingSlot} onClose={() => setFillingSlot(null)} />}
       {showAudit && (
         <BagAuditModal
           onClose={() => setShowAudit(false)}

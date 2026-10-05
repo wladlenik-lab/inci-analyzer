@@ -134,7 +134,11 @@ export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
     switch (action.kind) {
       case 'move':
         return String(
-          t(action.to === 'am' ? 'cosmeticBag.audit.actionMoveAm' : 'cosmeticBag.audit.actionMovePm'),
+          t(
+            action.to === 'am'
+              ? 'cosmeticBag.audit.actionMoveAm'
+              : 'cosmeticBag.audit.actionMovePm',
+          ),
         );
       case 'shelf':
         return String(t('cosmeticBag.audit.actionShelf'));
@@ -144,7 +148,11 @@ export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
         return String(t('cosmeticBag.audit.actionSearch'));
       case 'add':
         return String(
-          t(action.dest === 'am' ? 'cosmeticBag.audit.actionAddAm' : 'cosmeticBag.audit.actionAddPm'),
+          t(
+            action.dest === 'am'
+              ? 'cosmeticBag.audit.actionAddAm'
+              : 'cosmeticBag.audit.actionAddPm',
+          ),
         );
     }
   };

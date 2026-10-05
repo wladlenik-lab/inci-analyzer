@@ -257,6 +257,7 @@ export function reconcileClaim(
       name: signal?.name ?? rawName,
       position,
       estimatedLabel: signal?.concentrationLabel ?? '',
+      estimatedPctValue: signal?.estimatedPctValue ?? null,
       minEffectivePct: min,
       maxSafePct: max,
       verdict: signal?.verdict ?? 'insufficient_data',

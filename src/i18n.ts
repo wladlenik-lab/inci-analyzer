@@ -3,6 +3,9 @@ import {
   functionLabel as taxonomyFunctionLabel,
 } from './services/ingredientLabels';
 
+import { MATCH_QUICK_EN, MATCH_QUICK_RU } from './data/matchQuickCopy';
+import { MATCH_SEARCH_EN, MATCH_SEARCH_RU } from './data/matchSearchCopy';
+
 export const translations = {
   ru: {
     expertTips: {
@@ -140,7 +143,7 @@ export const translations = {
         'Внимание: Строгий режим фильтрует любые компоненты с минимальным риском. Большинство продуктов получат плохую оценку. Рекомендуется ТОЛЬКО для людей с кожными заболеваниями в период обострения.',
       enable: 'Включить',
       unknownIngredients: 'Неизвестные ингредиенты',
-      unknownIngredientsSub: 'Показывать ингредиенты не найденные в базе',
+      unknownIngredientsSub: 'Показывать ингредиенты, не найденные в базе',
       concentrationUnitsLabel: 'Единицы концентраций',
       ingredientConflicts: 'Конфликты ингредиентов',
       ingredientConflictsSub: 'Предупреждать о несовместимых компонентах',
@@ -187,6 +190,9 @@ export const translations = {
       clearCacheTitle: 'Очистить кэш?',
       clearCacheDesc:
         'Сохранённые данные будут удалены.\nИстория анализов сохранится.\nСледующие загрузки будут медленнее.',
+      storageNoteTitle: 'Где хранятся данные:',
+      storageNoteBody:
+        'приложение работает локально (local-first). Полная история анализов хранится на этом устройстве и автоматически очищается (до 50 записей / 30 дней), между устройствами не синхронизируется. Профиль, косметичка и рутины синхронизируются с облаком при входе в аккаунт.',
       clear: 'Очистить',
       kbTitle: 'Источники данных',
       kbOBFDesc1: '• 200,000+ косметических продуктов',
@@ -801,13 +807,18 @@ export const translations = {
       medium: 'Ограниченно надежно',
       low: 'Низкая надежность',
     },
-    errorBoundary: {
-      title: 'Что-то пошло не так',
-      description: 'При отображении этого раздела произошла ошибка.',
-    },
     result: {
       analysis: 'Анализ состава',
+      back: 'Назад',
       notFoundAnalysis: 'Анализ не найден — возможно, запись была удалена.',
+      catalogNote:
+        'Это разбор карточки из каталога «Мэтча»: он рассчитан по списку INCI каталога и не сохраняется в историю.',
+      catalogPartial:
+        'Каталог распознал этикетку не полностью — отсутствие актива в списке не значит, что его нет в формуле.',
+      catalogUnknown:
+        'Полноту этого списка мы подтвердить не можем: в каталоге лежат только распознанные теги этикетки, поэтому отсутствие актива в списке — не доказательство, что его нет в формуле.',
+      catalogMissing:
+        'Этой карточки больше нет в каталоге — составы обновляются. Выберите средство в «Мэтче» заново.',
       save: 'Сохранить',
       fromPhoto: 'Состав распознан с фото',
       overallScore: 'Итоговая оценка',
@@ -1106,6 +1117,8 @@ export const translations = {
           'По составу это «{{type}}», а не «{{slot}}». Добавим и поставим в соответствующий слот — порядок ухода важнее ячейки.',
         matchedToast: '«{{name}}» — в слоте «{{slot}}».',
         retypedToast: '«{{name}}» распознан как «{{type}}» — поставили в его слот.',
+        tabManual: 'Ввести состав',
+        tabCatalog: 'Найти в Мэтч',
       },
       audit: {
         button: 'Проверить косметичку',
@@ -1402,6 +1415,7 @@ export const translations = {
       weeklyPlanNoProducts: 'Нет продуктов',
       weeklyRestDays: '{{count}} дн. отдыха',
       weeklyStepCount: '{{count}} шагов',
+      weeklyStepCountForms: ['шаг', 'шага', 'шагов'],
       boardMoveAm: 'В утро',
       boardMovePm: 'В вечер',
       boardMoveBoth: 'В оба',
@@ -1929,8 +1943,11 @@ export const translations = {
         // Причины выбора
         reasonOverride: 'Вы вручную назначили «{{product}}» в этот слот.',
         reasonChosen: '«{{product}}» закрывает цели: {{goals}}.',
+        reasonChosenStep: '«{{product}}» закрывает этот шаг рутины.',
         reasonActive: 'Актив {{active}} в «{{product}}» работает на вашу цель.',
-        reasonFrequency: '«{{product}}»: {{timesPerWeek}} раз(а) в неделю по частотной матрице.',
+        reasonFrequency:
+          '«{{product}}»: {{timesPerWeek}} {{timesWord}} в неделю по частотной матрице.',
+        timesWord: { one: 'раз', few: 'раза', many: 'раз' },
         reasonMissing: 'Докупите: {{type}} с активами {{actives}}.',
         reasonMissingPlain: 'Докупите: {{type}}.',
         // Конфликты
@@ -1958,9 +1975,9 @@ export const translations = {
         noteHydratingNight: 'Увлажняющий вечер: гиалуроновая кислота, пантенол, центелла.',
         // Подсказки
         retinoidLadderTip:
-          'Ретинол: {{timesPerWeek}} раз(а) в неделю, только вечером. Вводите лесенкой и всегда используйте SPF утром.',
+          'Ретинол: {{timesPerWeek}} {{timesWord}} в неделю, только вечером. Вводите лесенкой и всегда используйте SPF утром.',
         exfoliantLimitTip:
-          'Кислоты и энзимы: суммарно {{timesPerWeek}} раз(а) в неделю и не в один вечер с ретинолом.',
+          'Кислоты и энзимы: суммарно {{timesPerWeek}} {{timesWord}} в неделю и не в один вечер с ретинолом.',
         vitcMorningTip:
           'Витамин C предпочтительно утром — он усиливает защиту SPF от фотостарения.',
         niacinamideDailyTip:
@@ -2167,6 +2184,7 @@ export const translations = {
       categoryUnknown: 'Ингредиент',
       verified: 'Проверено экспертами',
       unverified: 'Не проверено',
+      sourceLabel: 'Источник',
       notes: 'Примечания',
       aliases: 'Синонимы',
       hairSection: 'Для волос',
@@ -2206,6 +2224,8 @@ export const translations = {
       analyzeFirst: 'Анализировать средство',
     },
     match: {
+      quick: MATCH_QUICK_RU,
+      search: MATCH_SEARCH_RU,
       goalStage: {
         chooseGoal: 'Что хотите решить?',
         yes: 'Да',
@@ -2218,8 +2238,8 @@ export const translations = {
       retailers: {
         prefix: 'Можно купить:',
         goldapple: 'Золотое Яблоко',
-        cremshop: 'Crem Shop',
-        holyshop: 'Holy Shop',
+        cremshop: 'Cream.Shop',
+        holyshop: 'Hollyshop',
         pharmacy: 'Аптеки',
       },
       goals: {
@@ -2241,6 +2261,10 @@ export const translations = {
         'hair-dandruff': { title: 'Против перхоти и зуда' },
         'hair-dry': { title: 'Питание и гладкость' },
         'hair-volume': { title: 'Объём у корней' },
+        'hair-damage': { title: 'Восстановление и сила' },
+        'hair-frizz': { title: 'Против пушистости' },
+        'hair-color': { title: 'Защита цвета' },
+        'hair-heat': { title: 'Термозащита' },
       },
       questions: {
         'q-shine': {
@@ -2325,6 +2349,22 @@ export const translations = {
         'q-spf-matte': {
           title: 'Нужен матовый финиш под макияж?',
           why: 'Подберём лёгкие себорегулирующие SPF.',
+        },
+        'q-hair-heat': {
+          title: 'Часто пользуетесь феном или утюжком?',
+          why: 'Добавим средства с термозащитой.',
+        },
+        'q-hair-protein': {
+          title: 'Волосы повреждены и ломкие?',
+          why: 'Усилим протеины и компоненты восстановления.',
+        },
+        'q-hair-silicone-free': {
+          title: 'Хотите уход без силиконов?',
+          why: 'Будем отдавать предпочтение формулам без силиконов.',
+        },
+        'q-hair-treated': {
+          title: 'Волосы окрашены или после химии?',
+          why: 'Подберём бережный уход с защитой цвета.',
         },
       },
       cards: {
@@ -2589,6 +2629,8 @@ export const translations = {
         chooseBudget: 'Бюджет',
         start: 'Начать подбор',
         soon: 'Скоро',
+        beta: 'Бета',
+        count: '{{count}} средств',
         categories: {
           serum: 'Сыворотка',
           cream: 'Крем',
@@ -2632,6 +2674,10 @@ export const translations = {
         attribution:
           'Фото и составы: Open Beauty Facts (ODbL). Данные могут быть неполными — проверяйте этикетку.',
         pregnancyNote: 'Учтена беременность: средства с небезопасными активами исключены.',
+        count: 'Найдено: {{count}}',
+        compare: 'Сравнить',
+        matchedActives: 'Активы под цель: {{names}}',
+        forConcerns: 'Под ваши задачи: {{names}}',
       },
       wishlist: {
         title: 'Вишлист',
@@ -2639,6 +2685,90 @@ export const translations = {
         remove: 'Убрать',
         added: 'Добавлено в вишлист',
         removed: 'Удалено из вишлиста',
+      },
+      mode: {
+        search: 'Описать словами',
+        discovery: 'Найти средство',
+        routine: 'Собрать рутину',
+      },
+      filters: {
+        title: 'Фильтры',
+        clear: 'Сбросить фильтры',
+        fragrance: 'Без отдушек',
+        alcohol: 'Без спирта',
+        silicones: 'Без силиконов',
+        essentialOils: 'Без эфирных масел',
+        sls: 'Без SLS',
+        vegan: 'Веган',
+        eye: 'Только для кожи вокруг глаз',
+        hairSub: { any: 'Любой шаг' },
+        spf: { any: 'Любые фильтры', mineral: 'Минеральные', chemical: 'Химические' },
+      },
+      sort: {
+        match: 'По совпадению',
+        quality: 'По качеству',
+        popularity: 'По популярности',
+        'budget-asc': 'Сначала дешевле',
+      },
+      hairSub: {
+        shampoo: 'Шампунь',
+        conditioner: 'Кондиционер',
+        hair_mask: 'Маска для волос',
+        leave_in: 'Несмываемый уход',
+        hair_oil: 'Масло для волос',
+        hair_serum: 'Сыворотка для волос',
+        scalp: 'Уход за кожей головы',
+        styling: 'Стайлинг',
+      },
+      traits: {
+        'no-fragrance': 'Без отдушек',
+        'no-alcohol': 'Без спирта',
+        'no-silicones': 'Без силиконов',
+        'no-essential-oils': 'Без эфирных масел',
+        'no-sls': 'Без SLS',
+        'vegan-friendly': 'Веган-формула',
+        'mineral-filters': 'Минеральные фильтры',
+        'chemical-filters': 'Химические фильтры',
+      },
+      detail: {
+        quality: 'Качество {{score}}/100',
+        addToBag: 'В косметичку',
+        inBag: 'Уже в косметичке',
+        fullAnalysis: 'Разобрать состав целиком',
+        compositionNote:
+          'Показаны ингредиенты, распознанные каталогом. Список может быть неполным — перед анализом сверьте его с этикеткой вашего средства.',
+      },
+      compare: {
+        title: 'Сравнение',
+        product: 'Средство',
+        match: 'Совпадение',
+        quality: 'Качество',
+        tier: 'Категория',
+        actives: 'Активы',
+        remove: 'Убрать',
+        open: 'Сравнить ({{count}})',
+      },
+      bag: {
+        added: '«{{name}}» добавлено в косметичку',
+      },
+      routine: {
+        title: 'Рутина под ключ',
+        chooseGoals: 'Какие задачи решить?',
+        goalsHint: 'Выберите до {{max}} целей — соберём полный уход.',
+        start: 'Собрать рутину',
+        required: 'Обязательно',
+        nothing: 'Нет подходящего средства в базе',
+        add: 'Добавить',
+        added: 'Добавлено',
+        addAll: 'Добавить всё в косметичку',
+        allAdded: 'Все средства уже в косметичке',
+        replan: 'Пересобрать',
+        handoff: 'Откройте «Косметичку» — там утро/вечер, частота и конфликты.',
+        unmet: 'Не смогли подобрать: {{steps}}',
+        phase: { am: 'Утро', pm: 'Вечер' },
+        cardName: 'Рутина из Мэтча',
+        createdCard:
+          'Создана карточка рутины с вашими целями и распределением утро/вечер. Откройте «Косметичку».',
       },
     },
     claimCheck: {
@@ -2652,6 +2782,40 @@ export const translations = {
       prompt:
         'Ожидаете от средства конкретного эффекта? Отметьте обещание бренда — покажем, подтверждает ли его состав.',
       adjustHint: 'Нажмите, чтобы уточнить назначение. Повторное нажатие снимет выбор.',
+      guidance: {
+        title: 'Оценка дозы',
+        low: 'По составу доза ближе к нижней границе рабочего диапазона «{{axis}}» (это оценка, а не измерение). Действие, как правило, мягкое; при выраженной проблеме такой дозы может не хватить.',
+        medium:
+          'По составу доза в середине рабочего диапазона «{{axis}}» (оценка, а не измерение). Баланс потенциальной эффективности и переносимости при регулярном применении.',
+        high: 'По составу доза ближе к верхней границе рабочего диапазона «{{axis}}» (оценка, а не измерение). Потенциально более выраженное действие, но и выше риск реактивности — вводите средство постепенно.',
+      },
+    },
+    scorePart: {
+      base: 'Базовая оценка формулы',
+      actives: 'Активы и их дозы',
+      support: 'Поддержка базы (увлажнение, эмоленты, успокаивающие)',
+      barrier: 'Липиды, протеины, кондиционирование',
+      mildSystem: 'Мягкая моющая система',
+      uv: 'UV-фильтры',
+      gentle: 'Мягкая формула без раздражителей',
+      irritants: 'Раздражители и спорные компоненты',
+      unknown: 'Компоненты без данных в базе',
+      uvPenalty: 'Нестабильная UV-система',
+      bonusCompression: 'Сжатие накопленных бонусов',
+      other: 'Прочее по составу',
+      rounding: 'Округление до целого балла',
+      unaccounted: 'Неучтённый шаг расчёта',
+      carcinogenCap: 'Потолок: канцероген в курируемом списке',
+      restrictedCap: 'Потолок: ограниченный ингредиент',
+      ceiling: 'Потолок 9,5 из 10',
+      washOff: 'Смываемая форма',
+      typeSafetyCap: 'Потолок безопасности для этого типа средства',
+      pregnancyPenalty: 'Ограничение из-за беременности',
+      conflicts: 'Конфликты компонентов',
+      synergies: 'Синергии в рабочих дозах',
+      activeCoverage: 'Покрытие активов',
+      evidenceCap: 'Ограничение по уровню доказательности',
+      total: 'Итог',
     },
     narrative: {
       header: 'Разбор состава',
@@ -2660,7 +2824,16 @@ export const translations = {
       personalGoal: 'Цель',
       personalPregnancy: 'Беременность',
       personalSensitive: 'Чувствительная кожа',
-      rationaleTitle: 'Из чего сложилась оценка',
+      rationaleTitle: 'Профиль средства',
+      // Кнопка обязана обещать то, что внутри: когда есть слагаемые балла,
+      // в этом коллапсе лежит и разбор числа, и профиль. Подпись «Профиль
+      // средства» этого не обещала, и объяснение оценки оставалось закрытым.
+      rationaleTitleWithScore: 'Как сложился балл и профиль средства',
+      rationaleWeightedNote:
+        'Строки ниже — профиль средства: насколько состав подходит вашей цели, есть ли рабочие дозы, чем подтверждено действие и насколько прозрачен список INCI. Это не слагаемые итогового балла.',
+      rationaleSeeScoreMath: 'Разбор числа — в блоке «Как сложился балл» выше.',
+      scoreMathTitle: 'Как сложился балл',
+      weightedBadge: 'взвешенно',
       promisesTitleSkin: 'Что это сделает с кожей',
       promisesTitleHair: 'Что это сделает с волосами',
       promisesTitleScalp: 'Что это сделает с кожей головы',
@@ -2825,9 +2998,25 @@ export const translations = {
       loading: 'Загрузка…',
       selectTwo: 'Выберите два продукта для сравнения',
       back: 'Назад',
+      catalogNote:
+        'Сравниваем средства из каталога «Мэтча»: анализ построен на распознанном списке INCI, а не на введённом вами составе.',
+      catalogPartialNote:
+        'Хотя бы у одного средства этикетка распознана не полностью — отсутствие актива в списке не означает, что его нет в формуле.',
+      catalogUnknownNote:
+        'Хотя бы у одного средства полноту списка мы подтвердить не можем: в каталоге лежат только распознанные теги этикетки.',
       backToHome: 'Вернуться на главную',
       goalVerdictsTitle: 'Кому что подойдёт',
       goalVerdictsSubtitle: 'По каким задачам каждое средство выигрывает',
+      outcome: {
+        meaningfully_different: 'Есть существенные различия',
+        practically_equivalent: 'Практически эквивалентны',
+        different_purposes: 'Разное назначение',
+        insufficient_evidence: 'Недостаточно данных для сравнения',
+      },
+      formulaOverlap:
+        'Совпадение составов по списку ингредиентов: {{pct}}%. Это не гарантия идентичной формулы: концентрации и версия по INCI не определяются.',
+      likelySameFormula:
+        'Списки ингредиентов почти совпадают — возможно, это одна формула или очень близкие средства.',
       verdictTitle: 'Наш вердикт',
       recommendation: 'Рекомендация',
       bothGood: 'Оба средства хороши',
@@ -3116,6 +3305,9 @@ export const translations = {
       clearCacheTitle: 'Clear cache?',
       clearCacheDesc:
         'Saved data will be cleared.\nAnalysis history will be kept.\nNext loads will be slower.',
+      storageNoteTitle: 'Where your data lives:',
+      storageNoteBody:
+        'the app is local-first. Full analysis history is stored on this device and auto-pruned (up to 50 entries / 30 days); it is not synced across devices. Your profile, cosmetic bag and routines sync to the cloud when you sign in.',
       clear: 'Clear',
       kbTitle: 'Data Sources',
       kbOBFDesc1: '• 200,000+ cosmetic products',
@@ -3720,13 +3912,18 @@ export const translations = {
       medium: 'Limited confidence',
       low: 'Low confidence',
     },
-    errorBoundary: {
-      title: 'Something went wrong',
-      description: 'An error occurred while rendering this section.',
-    },
     result: {
       analysis: 'Ingredients Analysis',
+      back: 'Back',
       notFoundAnalysis: 'Analysis not found — the record may have been deleted.',
+      catalogNote:
+        'This is an analysis of a Match catalog card: it is computed from the catalog INCI list and is not saved to your history.',
+      catalogPartial:
+        'The catalog only recognised part of this label — a missing active in the list does not mean it is absent from the formula.',
+      catalogUnknown:
+        'We cannot confirm this list is complete: the catalog stores only the recognised label tags, so a missing active is not proof that it is absent from the formula.',
+      catalogMissing:
+        'This card is no longer in the catalog — formulas are refreshed. Pick a product in Match again.',
       save: 'Save',
       fromPhoto: 'Ingredients recognized from photo',
       overallScore: 'Overall Score',
@@ -4026,6 +4223,8 @@ export const translations = {
           'By the composition this is "{{type}}", not "{{slot}}". We will add it and place it in the matching slot — the routine order matters more than the cell.',
         matchedToast: '"{{name}}" is now in the "{{slot}}" slot.',
         retypedToast: '"{{name}}" was detected as "{{type}}" — placed in its own slot.',
+        tabManual: 'Enter INCI',
+        tabCatalog: 'Find in Match',
       },
       audit: {
         button: 'Check the bag',
@@ -4323,6 +4522,7 @@ export const translations = {
       weeklyPlanNoProducts: 'No products',
       weeklyRestDays: '{{count}} rest days',
       weeklyStepCount: '{{count}} steps',
+      weeklyStepCountForms: ['step', 'steps', 'steps'],
       boardMoveAm: 'Move to AM',
       boardMovePm: 'Move to PM',
       boardMoveBoth: 'Use both',
@@ -4851,9 +5051,11 @@ export const translations = {
         // Selection reasons
         reasonOverride: 'You manually assigned "{{product}}" to this slot.',
         reasonChosen: '"{{product}}" covers your goals: {{goals}}.',
+        reasonChosenStep: '"{{product}}" covers this routine step.',
         reasonActive: 'The active {{active}} in "{{product}}" works towards your goal.',
         reasonFrequency:
-          '"{{product}}": {{timesPerWeek}} time(s) per week according to the frequency matrix.',
+          '"{{product}}": {{timesPerWeek}} {{timesWord}} per week according to the frequency matrix.',
+        timesWord: { one: 'time', few: 'times', many: 'times' },
         reasonMissing: 'Buy: {{type}} with actives {{actives}}.',
         reasonMissingPlain: 'Buy: {{type}}.',
         // Conflicts
@@ -4881,9 +5083,9 @@ export const translations = {
         noteHydratingNight: 'Hydrating evening: hyaluronic acid, panthenol, centella.',
         // Tips
         retinoidLadderTip:
-          'Retinol: {{timesPerWeek}} time(s) a week, evenings only. Introduce it gradually and always use SPF in the morning.',
+          'Retinol: {{timesPerWeek}} {{timesWord}} a week, evenings only. Introduce it gradually and always use SPF in the morning.',
         exfoliantLimitTip:
-          'Acids and enzymes: {{timesPerWeek}} time(s) a week in total, never on the same evening as retinol.',
+          'Acids and enzymes: {{timesPerWeek}} {{timesWord}} a week in total, never on the same evening as retinol.',
         vitcMorningTip:
           'Vitamin C is best in the morning — it boosts the photoprotection of your SPF.',
         niacinamideDailyTip:
@@ -5087,6 +5289,7 @@ export const translations = {
       categoryUnknown: 'Ingredient',
       verified: 'Verified by experts',
       unverified: 'Not verified',
+      sourceLabel: 'Source',
       notes: 'Notes',
       aliases: 'Also known as',
       hairSection: 'For Hair',
@@ -5133,6 +5336,8 @@ export const translations = {
       analyzeFirst: 'Analyze product',
     },
     match: {
+      quick: MATCH_QUICK_EN,
+      search: MATCH_SEARCH_EN,
       goalStage: {
         chooseGoal: 'What do you want to solve?',
         yes: 'Yes',
@@ -5145,8 +5350,8 @@ export const translations = {
       retailers: {
         prefix: 'Available at:',
         goldapple: 'Gold Apple',
-        cremshop: 'Crem Shop',
-        holyshop: 'Holy Shop',
+        cremshop: 'Cream.Shop',
+        holyshop: 'Hollyshop',
         pharmacy: 'Pharmacies',
       },
       goals: {
@@ -5168,6 +5373,10 @@ export const translations = {
         'hair-dandruff': { title: 'Against dandruff & itch' },
         'hair-dry': { title: 'Nourishment & smoothness' },
         'hair-volume': { title: 'Root volume' },
+        'hair-damage': { title: 'Repair & strength' },
+        'hair-frizz': { title: 'Anti-frizz' },
+        'hair-color': { title: 'Color protection' },
+        'hair-heat': { title: 'Heat protection' },
       },
       questions: {
         'q-shine': {
@@ -5255,6 +5464,22 @@ export const translations = {
         'q-spf-matte': {
           title: 'Need a matte finish under makeup?',
           why: 'We will pick light sebum-regulating SPFs.',
+        },
+        'q-hair-heat': {
+          title: 'Do you often use a dryer or straightener?',
+          why: 'We will add heat-protective products.',
+        },
+        'q-hair-protein': {
+          title: 'Are your hair damaged and brittle?',
+          why: 'We will boost proteins and repair ingredients.',
+        },
+        'q-hair-silicone-free': {
+          title: 'Prefer silicone-free hair care?',
+          why: 'We will favor silicone-free formulas.',
+        },
+        'q-hair-treated': {
+          title: 'Colored or chemically treated hair?',
+          why: 'We will pick gentle, color-protecting care.',
         },
       },
       cards: {
@@ -5506,6 +5731,8 @@ export const translations = {
         chooseBudget: 'Budget',
         start: 'Start matching',
         soon: 'Soon',
+        beta: 'Beta',
+        count: '{{count}} products',
         categories: {
           serum: 'Serum',
           cream: 'Cream',
@@ -5549,6 +5776,10 @@ export const translations = {
         attribution:
           'Photos and formulas: Open Beauty Facts (ODbL). Data may be incomplete — check the label.',
         pregnancyNote: 'Pregnancy accounted for: products with unsafe actives are excluded.',
+        count: 'Found: {{count}}',
+        compare: 'Compare',
+        matchedActives: 'Actives for your goal: {{names}}',
+        forConcerns: 'Fits your concerns: {{names}}',
       },
       wishlist: {
         title: 'Wishlist',
@@ -5556,6 +5787,90 @@ export const translations = {
         remove: 'Remove',
         added: 'Added to wishlist',
         removed: 'Removed from wishlist',
+      },
+      mode: {
+        search: 'Describe it',
+        discovery: 'Find a product',
+        routine: 'Build a routine',
+      },
+      filters: {
+        title: 'Filters',
+        clear: 'Clear filters',
+        fragrance: 'Fragrance-free',
+        alcohol: 'Alcohol-free',
+        silicones: 'Silicone-free',
+        essentialOils: 'Essential-oil-free',
+        sls: 'SLS-free',
+        vegan: 'Vegan',
+        eye: 'Only for the eye area',
+        hairSub: { any: 'Any step' },
+        spf: { any: 'Any filters', mineral: 'Mineral', chemical: 'Chemical' },
+      },
+      sort: {
+        match: 'By match',
+        quality: 'By quality',
+        popularity: 'By popularity',
+        'budget-asc': 'Price: low to high',
+      },
+      hairSub: {
+        shampoo: 'Shampoo',
+        conditioner: 'Conditioner',
+        hair_mask: 'Hair mask',
+        leave_in: 'Leave-in',
+        hair_oil: 'Hair oil',
+        hair_serum: 'Hair serum',
+        scalp: 'Scalp care',
+        styling: 'Styling',
+      },
+      traits: {
+        'no-fragrance': 'Fragrance-free',
+        'no-alcohol': 'Alcohol-free',
+        'no-silicones': 'Silicone-free',
+        'no-essential-oils': 'Essential-oil-free',
+        'no-sls': 'SLS-free',
+        'vegan-friendly': 'Vegan formula',
+        'mineral-filters': 'Mineral filters',
+        'chemical-filters': 'Chemical filters',
+      },
+      detail: {
+        quality: 'Quality {{score}}/100',
+        addToBag: 'Add to bag',
+        inBag: 'Already in bag',
+        fullAnalysis: 'Analyse the full formula',
+        compositionNote:
+          'These are the ingredients matched from the catalog. The list may be incomplete — verify it against your product label before analysis.',
+      },
+      compare: {
+        title: 'Compare',
+        product: 'Product',
+        match: 'Match',
+        quality: 'Quality',
+        tier: 'Tier',
+        actives: 'Actives',
+        remove: 'Remove',
+        open: 'Compare ({{count}})',
+      },
+      bag: {
+        added: '“{{name}}” added to your bag',
+      },
+      routine: {
+        title: 'Routine builder',
+        chooseGoals: 'Which goals to address?',
+        goalsHint: 'Pick up to {{max}} goals — we will assemble a full routine.',
+        start: 'Build routine',
+        required: 'Essential',
+        nothing: 'No suitable product in the database',
+        add: 'Add',
+        added: 'Added',
+        addAll: 'Add all to my bag',
+        allAdded: 'All products are in your bag',
+        replan: 'Replan',
+        handoff: 'Open the Cosmetic Bag for AM/PM, frequency and conflicts.',
+        unmet: 'Could not fill: {{steps}}',
+        phase: { am: 'Morning', pm: 'Evening' },
+        cardName: 'Match routine',
+        createdCard:
+          'Created a routine card with your goals and AM/PM assignments. Open the Cosmetic Bag.',
       },
     },
     claimCheck: {
@@ -5569,6 +5884,40 @@ export const translations = {
       prompt:
         'Expecting a specific effect? Tap the brand promise — we will show whether the formula backs it up.',
       adjustHint: 'Tap to adjust the purpose. Tap again to clear your choice.',
+      guidance: {
+        title: 'Dose estimate',
+        low: 'Based on the composition, the dose sits toward the low end of the "{{axis}}" working range (an estimate, not a measurement). The effect is usually mild; for a pronounced concern this dose may not be enough.',
+        medium:
+          'Based on the composition, the dose sits in the middle of the "{{axis}}" working range (an estimate, not a measurement). A balance of potential efficacy and tolerance with regular use.',
+        high: 'Based on the composition, the dose sits toward the high end of the "{{axis}}" working range (an estimate, not a measurement). Potentially a more pronounced effect, but also a higher chance of reactivity — introduce the product gradually.',
+      },
+    },
+    scorePart: {
+      base: 'Formula baseline',
+      actives: 'Actives and their doses',
+      support: 'Base support (humectants, emollients, soothing agents)',
+      barrier: 'Lipids, proteins, conditioning',
+      mildSystem: 'Mild cleansing system',
+      uv: 'UV filters',
+      gentle: 'Gentle, irritant-free formula',
+      irritants: 'Irritants and questionable ingredients',
+      unknown: 'Ingredients missing from the database',
+      uvPenalty: 'Unstable UV system',
+      bonusCompression: 'Accumulated bonus compression',
+      other: 'Other formula factors',
+      rounding: 'Rounding to a whole score',
+      unaccounted: 'Unaccounted scoring step',
+      carcinogenCap: 'Cap: carcinogen on the curated list',
+      restrictedCap: 'Cap: restricted ingredient',
+      ceiling: 'Cap at 9.5 out of 10',
+      washOff: 'Rinse-off format',
+      typeSafetyCap: 'Safety cap for this product type',
+      pregnancyPenalty: 'Pregnancy precaution',
+      conflicts: 'Ingredient conflicts',
+      synergies: 'Synergies at working doses',
+      activeCoverage: 'Active coverage',
+      evidenceCap: 'Limited by evidence on the label',
+      total: 'Total',
     },
     narrative: {
       header: 'Ingredient Breakdown',
@@ -5577,7 +5926,13 @@ export const translations = {
       personalGoal: 'Goal',
       personalPregnancy: 'Pregnancy',
       personalSensitive: 'Sensitive skin',
-      rationaleTitle: 'How the score was built',
+      rationaleTitle: 'Product profile',
+      rationaleTitleWithScore: 'How the score adds up & product profile',
+      rationaleWeightedNote:
+        'The rows below are the product profile: how well the formula fits your goal, whether doses are working, what backs the action and how transparent the INCI list is. They are not the summands of the final score.',
+      rationaleSeeScoreMath: 'The score breakdown is in “How the score adds up” above.',
+      scoreMathTitle: 'How the score adds up',
+      weightedBadge: 'weighted',
       promisesTitleSkin: 'What it will do for your skin',
       promisesTitleHair: 'What it will do for your hair',
       promisesTitleScalp: 'What it will do for your scalp',
@@ -5690,9 +6045,25 @@ export const translations = {
       loading: 'Loading…',
       selectTwo: 'Select two products to compare',
       back: 'Back',
+      catalogNote:
+        'These two products come from the Match catalog: the analysis is built on the recognised INCI list, not on a composition you typed in.',
+      catalogPartialNote:
+        'At least one label was only partly recognised — a missing active in the list does not mean it is absent from the formula.',
+      catalogUnknownNote:
+        'For at least one of these we cannot confirm the list is complete — the catalog stores only recognised label tags.',
       backToHome: 'Back to Home',
       goalVerdictsTitle: 'Best For Each Goal',
       goalVerdictsSubtitle: 'Which product wins for each skincare goal',
+      outcome: {
+        meaningfully_different: 'Meaningfully different',
+        practically_equivalent: 'Practically equivalent',
+        different_purposes: 'Different purposes',
+        insufficient_evidence: 'Not enough data to compare',
+      },
+      formulaOverlap:
+        'Ingredient-list overlap: {{pct}}%. Not a guarantee of an identical formula — concentrations and version are not determined from INCI.',
+      likelySameFormula:
+        'The ingredient lists nearly match — possibly the same formula or very close products.',
       verdictTitle: 'Our Verdict',
       recommendation: 'Recommendation',
       bothGood: 'Both products are good',
@@ -5759,7 +6130,7 @@ export type Language = 'ru' | 'en';
  * so no snake_case key ever reaches the UI.
  */
 export function concernLabel(
-  t: (key: string, params?: Record<string, any>) => string,
+  t: (key: string, params?: Record<string, unknown>) => string,
   key: string,
 ): string {
   if (!key) return key;
@@ -5784,25 +6155,45 @@ export function ingredientFunctionLabel(language: string | undefined, key: strin
 
 export function useTranslation(language: Language) {
   const activeLang = (translations[language] ? language : 'ru') as Language;
-  return {
-    t: (key: string, params?: Record<string, any>) => {
-      const keys = key.split('.');
-      let value: any = translations[activeLang];
-      for (const k of keys) {
-        if (value === undefined || value === null) {
-          value = undefined;
-          break;
-        }
-        value = value[k];
-      }
 
-      if (typeof value === 'string' && params) {
-        Object.entries(params).forEach(([k, v]) => {
-          value = value.replace(`{{${k}}}`, String(v));
-        });
+  const t = (key: string, params?: Record<string, unknown>): string => {
+    const keys = key.split('.');
+    let value: unknown = translations[activeLang];
+    for (const k of keys) {
+      if (value === undefined || value === null) {
+        value = undefined;
+        break;
       }
+      value = (value as Record<string, unknown>)[k];
+    }
 
-      return value !== undefined ? value : key;
-    },
+    if (typeof value === 'string' && params) {
+      Object.entries(params).forEach(([k, v]) => {
+        value = (value as string).replace(`{{${k}}}`, String(v));
+      });
+    }
+
+    return value !== undefined ? (value as string) : key;
   };
+
+  /**
+   * Miss-safe перевод. t() возвращает САМ КЛЮЧ при промахе, поэтому идиома
+   * `t(k) || fallback` никогда не срабатывает (ключ — truthy) и пропущенный ключ
+   * рендерится как сырая строка «a.b.c». tt() возвращает реальный перевод, если ключ
+   * существует, иначе фолбэк (ru; en — для англоязычного UI). Страховка поверх
+   * i18n-key-coverage.test.ts, который гарантирует наличие всех литеральных ключей.
+   */
+  const tt = (key: string, ru: string, en?: string): string => {
+    const v = t(key);
+    return v && v !== key ? v : activeLang === 'en' && en !== undefined ? en : ru;
+  };
+
+  return { t, tt, lang: activeLang };
 }
+
+/**
+ * Алиас useTranslation БЕЗ префикса `use` — для вызова в сервисах (вне React-рендера).
+ * useTranslation — чистая функция (без React-хуков внутри), поэтому вызов вне компонента
+ * безопасен; алиас без `use` удовлетворяет eslint react-hooks/rules-of-hooks.
+ */
+export const getTranslator = useTranslation;

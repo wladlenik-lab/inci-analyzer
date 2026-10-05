@@ -152,6 +152,8 @@ export interface KnowledgeOverlayEntry {
   workingConcentrations?: { min: number | null; max: number | null; typical: string };
   comedogenic?: number;
   pregnancySafe?: boolean;
+  /** Для различения «актив vs технологический компонент» (см. auxiliaryIngredients). */
+  bestFor?: string[];
   conflicts?: Array<{ with: string; reason: string; reasonEn?: string; severity?: string }>;
   synergies?: Array<{ with: string; reason: string; reasonEn?: string }>;
   // Волна 1 (схема v2): provenance курируемой записи (для честного бейджа и аудита).
@@ -282,6 +284,12 @@ function mergeKnowledgeIntoEntry(entry: IngredientDBEntry, knowledge: KnowledgeO
   }
   if (knowledge.comedogenic != null && entry.comedogenic == null) {
     entry.comedogenic = knowledge.comedogenic;
+  }
+  // Заявленная польза переносится из курируемой базы: без неё не отличить
+  // актив от технологического компонента (у соли функции только
+  // вспомогательные, а в «Активы и их дозы» её поднимает категория COSING).
+  if (knowledge.bestFor?.length && !entry.bestFor?.length) {
+    entry.bestFor = [...new Set(knowledge.bestFor)];
   }
   if (knowledge.conflicts?.length) {
     entry.conflicts = [...new Set([...entry.conflicts, ...knowledge.conflicts.map((c) => c.with)])];
@@ -425,6 +433,7 @@ function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): Ingredient
     pregnancySafe: k.pregnancySafe ?? null,
     comedogenic: k.comedogenic ?? null,
     functions: resolveFunctions(nameLower, []),
+    bestFor: k.bestFor ? [...new Set(k.bestFor)] : [],
     conflicts: k.conflicts?.map((c) => c.with) ?? [],
     synergies: k.synergies?.map((s) => s.with) ?? [],
     interactions: {
@@ -575,6 +584,30 @@ function applyUvRegistryData(entries: IngredientDBEntry[]): void {
   }
 }
 
+/**
+ * Курируемые алиасы общих имён масел (common → канонический INCI). Навешиваются на
+ * каноническую запись COSING, чтобы анализаторы, матчаящие ing.name+aliases, и поиск
+ * ловили масло по INCI-имени («Helianthus Annuus Seed Oil» → sunflower) и по общему.
+ */
+const COMMON_NAME_ALIASES: Record<string, string[]> = {
+  'cocos nucifera oil': ['coconut oil'],
+  'argania spinosa kernel oil': ['argan oil', 'moroccan argan oil'],
+  'helianthus annuus seed oil': ['sunflower oil'],
+  'prunus armeniaca kernel oil': ['apricot kernel oil'],
+  'simmondsia chinensis seed oil': ['jojoba oil'],
+};
+
+/** Attach curated common-name aliases to their canonical entries (before indexing). */
+function applyCommonNameAliases(entries: IngredientDBEntry[]): void {
+  for (const e of entries) {
+    const common = COMMON_NAME_ALIASES[e.name.toLowerCase()];
+    if (!common) continue;
+    const merged = new Set(e.aliases ?? []);
+    for (const c of common) merged.add(c);
+    e.aliases = [...merged];
+  }
+}
+
 /** Decode the compact payload (+ optional knowledge overlay) and precompute lookups. */
 export function decodeAll(
   compact: CompactEntry[],
@@ -582,6 +615,10 @@ export function decodeAll(
 ): IngredientDBEntry[] {
   let entries = compact.map(decodeCompact);
   if (overlay) entries = applyKnowledgeOverlay(entries, overlay);
+  // Общие имена масел → алиасы канонических записей ДО hair-enrichment/индексации,
+  // чтобы applyHairEnrichment (смотрит name+aliases) и alias-inclusive анализаторы
+  // ловили масло по INCI-имени («Cocos Nucifera Oil» → coconut).
+  applyCommonNameAliases(entries);
   // Apply hair-specific enrichment (hairFunctions, sulfateFree, etc.)
   applyHairEnrichment(entries);
   // Ступень 4: курируемые safety-флаги (endocrine/carcinogen/fungal) + провенанс.

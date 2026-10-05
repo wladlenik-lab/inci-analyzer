@@ -12,6 +12,18 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   const enableHmr = env.ENABLE_HMR === 'true';
 
+  // NODE_ENV в .env — мина замедленного действия: Vite использует его как
+  // переключатель режима, и `NODE_ENV=development` в production-сборке делает
+  // import.meta.env.PROD === false. Молча вырезается регистрация service worker
+  // (PWA не работает офлайн) и остаются включёнными dev-ветки. Режим задаётся
+  // командами `vite`/`vite build`, поэтому предупреждаем, а не чиним тихо.
+  if (mode === 'production' && env.NODE_ENV && env.NODE_ENV !== 'production') {
+    console.warn(
+      `[vite] NODE_ENV=${env.NODE_ENV} задан в .env — production-сборка получит import.meta.env.PROD=false, ` +
+        'PWA-воркер не зарегистрируется. Уберите NODE_ENV из файла .env.',
+    );
+  }
+
   return {
     plugins: [
       react(),
@@ -27,6 +39,11 @@ export default defineConfig(({ mode }) => {
           'cream-icon-120.png', 'cream-icon-152.png', 'cream-icon-167.png', 'cream-icon-180.png',
         ],
         workbox: {
+          // Брейс-паттерн снова безопасен: убран package.json override
+          // «brace-expansion: ^2.1.4», из-за которого glob-потребитель, ждущий
+          // именованный экспорт { expand }, получал function-версию и не раскрывал
+          // {…} (precache пустел до одних иконок). Теперь каждый резолвится своей
+          // (пропатченной)brace-expansion; при желании паттерн можно и перечислить.
           globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'cream-icon-*.png'],
           // Splash screens are huge (~5MB combined) and only used by iOS via
           // <link rel="apple-touch-startup-image"> — the browser fetches them

@@ -43,11 +43,6 @@ const DEFAULT_SCENARIO_NAME = 'Основная';
 // ═══════════════════════════════════════════════════════════════
 let rehydrateSettled = false;
 
-/** Тестовый хелпер: сброс флага гейта. */
-export function _setRehydrateSettledForTests(value: boolean): void {
-  rehydrateSettled = value;
-}
-
 // Trailing debounce for profile → backend sync (updateProfile calls).
 const PROFILE_SYNC_DEBOUNCE_MS = 500;
 let profileSyncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -328,7 +323,7 @@ export function migrateLegacyToV4(persistedState: unknown): Partial<AppState> {
   }
 
   // Migrate old localStorage history → IndexedDB (one-time)
-  const rawHistory = ((state as any).history || []) as AnalysisResult[];
+  const rawHistory = (state as { history?: AnalysisResult[] }).history || [];
   if (rawHistory.length > 0) {
     // Fire-and-forget: migrate full records to IDB
     idbMigrate(rawHistory).catch(() => {});
@@ -717,11 +712,10 @@ export const useAppStore = create<AppState>()(
           // so the UI never shows stale Premium.
           const expiryIso: string | null = profileRow?.subscription_expiry ?? null;
           const notExpired = !expiryIso || new Date(expiryIso).getTime() > Date.now();
-          const dbPremium =
-            !!profileRow?.is_premium || profileRow?.subscription_tier === 'premium';
-          const tier = (dbPremium && notExpired ? 'premium' : 'free') as import(
-            '../types'
-          ).SubscriptionTier;
+          const dbPremium = !!profileRow?.is_premium || profileRow?.subscription_tier === 'premium';
+          const tier = (
+            dbPremium && notExpired ? 'premium' : 'free'
+          ) as import('../types').SubscriptionTier;
 
           set({
             subscriptionTier: tier,

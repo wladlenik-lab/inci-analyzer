@@ -1,7 +1,7 @@
 import { Sun, Moon, Smartphone } from 'lucide-react';
 import type { UserProfile } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   profile: UserProfile;

@@ -14,17 +14,19 @@ vi.mock('../../store', () => ({
 }));
 
 vi.mock('../../i18n', () => ({
-  useTranslation: () => ({
-    t: (key: string) => {
-      const map: Record<string, string> = {
-        'analysis.safetySummary': 'Сводка безопасности',
-        'cosmeticBag.ingredientDetail.pregnancySafe': 'безопасно',
-        'cosmeticBag.ingredientDetail.pregnancyUnknown': 'нет данных',
-        'cosmeticBag.wizardUnsafePregnancy': 'Небезопасно при беременности',
-      };
-      return map[key] ?? key;
-    },
-  }),
+  useTranslation: () => {
+    const map: Record<string, string> = {
+      'analysis.safetySummary': 'Сводка безопасности',
+      'cosmeticBag.ingredientDetail.pregnancySafe': 'безопасно',
+      'cosmeticBag.ingredientDetail.pregnancyUnknown': 'нет данных',
+      'cosmeticBag.wizardUnsafePregnancy': 'Небезопасно при беременности',
+    };
+    return {
+      t: (key: string) => map[key] ?? key,
+      // tt зеркалит t (map → иначе ключ), сохраняя прежний рендер в тестах.
+      tt: (key: string) => map[key] ?? key,
+    };
+  },
 }));
 
 const mockUseAppStore = vi.mocked(useAppStore);

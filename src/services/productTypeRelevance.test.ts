@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
-import { scoreProductTypeRelevance } from './productTypeRelevance';
+import { scoreProductTypeRelevance, relevantDisplayFunctions } from './productTypeRelevance';
 
 function makeEntry(name: string, overrides: Partial<IngredientDBEntry> = {}): IngredientDBEntry {
   return {
@@ -48,5 +48,22 @@ describe('scoreProductTypeRelevance', () => {
     expect(scoreProductTypeRelevance('toner', growthFactor)).toBeLessThan(
       scoreProductTypeRelevance('serum', growthFactor),
     );
+  });
+});
+
+describe('relevantDisplayFunctions', () => {
+  it('drops off-domain "oral care" on a face product (the WATER case)', () => {
+    const water = ['solvent', 'skin_conditioning', 'oral_care'];
+    expect(relevantDisplayFunctions(water, 'serum')).toEqual(['solvent', 'skin_conditioning']);
+  });
+  it('drops hair-only functions on a face product but keeps them on hair', () => {
+    const fns = ['hair_conditioning', 'frizz_control', 'antioxidant'];
+    expect(relevantDisplayFunctions(fns, 'cream')).toEqual(['antioxidant']);
+    expect(relevantDisplayFunctions(fns, 'shampoo')).toEqual(fns);
+  });
+  it('normalizes spacing/case and tolerates empty/undefined input', () => {
+    expect(relevantDisplayFunctions(['Oral Care', 'Bond Repair'], 'serum')).toEqual([]);
+    expect(relevantDisplayFunctions(undefined, 'serum')).toEqual([]);
+    expect(relevantDisplayFunctions([], undefined)).toEqual([]);
   });
 });

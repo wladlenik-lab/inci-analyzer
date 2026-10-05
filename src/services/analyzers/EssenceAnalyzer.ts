@@ -75,7 +75,7 @@ export interface EssenceAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeEssence(input: EssenceAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, profile } = input;
 
   // 1. Анализ ферментации
   const fermentationAnalysis = analyzeFermentation(ingredients);

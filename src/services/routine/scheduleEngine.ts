@@ -78,14 +78,6 @@ const ACTIVE_NAME_TO_TAG: Record<string, ActiveTag> = {
   centella: 'centella',
 };
 
-/** Активы, которые применяются только вечером. */
-const PM_ONLY_TAGS: ReadonlySet<ActiveTag> = new Set<ActiveTag>([
-  'retinoid',
-  'aha',
-  'bha',
-  'enzyme',
-]);
-
 /** Активы, допустимые ежедневно (в неконтрольные дни). */
 const DAILY_SAFE_TAGS: ReadonlySet<ActiveTag> = new Set<ActiveTag>(['niacinamide', 'tea_tree']);
 
@@ -574,10 +566,17 @@ function toPlanSlot(
     const tags = ctx.tagsByItem.get(item.id) ?? [];
     if (overridden) {
       reasons.push({ key: `${MENTOR_I18N}.reasonOverride`, params: { product: item.name } });
-    } else {
+    } else if (slot.goals.length > 0) {
       reasons.push({
         key: `${MENTOR_I18N}.reasonChosen`,
         params: { product: item.name, goals: slot.goals.join(', ') },
+      });
+    } else {
+      // No named goals for this step — avoid rendering "закрывает цели: ." with an
+      // empty list; fall back to a generic "covers this step" reason.
+      reasons.push({
+        key: `${MENTOR_I18N}.reasonChosenStep`,
+        params: { product: item.name },
       });
     }
     const matchedTag = slot.wantedTags.find((t) => tags.includes(t));

@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router';
 import type { AccountInfo } from '../../../types';
 import { useAppStore } from '../../../store';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   account: AccountInfo | null;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   t: Translator;
   onExportData: () => void;
   onDeleteAccount: () => void;

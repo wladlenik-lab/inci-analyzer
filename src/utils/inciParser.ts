@@ -125,7 +125,7 @@ export const MAX_INCI_LENGTH = 10_000;
 export function stripInciHeader(raw: string): string {
   return raw
     .trim()
-    .replace(/^\s*(ingredients|inci|composition|formula|состав|ingredientes)\s*[:\-]?\s*/i, '');
+    .replace(/^\s*(ingredients|inci|composition|formula|состав|ingredientes)\s*[:-]?\s*/i, '');
 }
 
 import { normalizeIngredientName } from '../data/ingestRegistry';
@@ -185,4 +185,27 @@ export function normalizeInci(raw: string): string[] {
   return splitInci(cleanedRaw)
     .map((s) => normalizeIngredientName(s))
     .filter((s) => s.length > 2);
+}
+
+/**
+ * Отображаемое/резолвочное имя распознанного ингредиента.
+ *
+ * COSING в поле `name` иногда хранит химический синоним (IUPAC/CAS-«кашу»:
+ * «2-Phenoxyethanol», «Benzoic acid, 2-hydroxy-», 150-символьное описание
+ * красителя), а не канонический INCI. Такой `name` показывает пользователю
+ * нечитаемую подпись вместо введённого INCI. Когда имя записи похоже на
+ * хим-блоб, оставляем канонический INCI, который указал сам человек (в верхнем
+ * регистре — как и остальные опознанные имена). Для нормальных записей имя не
+ * меняем, поэтому канонизация распространённых названий («Vitamin B3» →
+ * Niacinamide) сохраняется. Общая для обеих веток разбора (роутер и legacy).
+ */
+export function pickIngredientDisplay(inputName: string, entryName?: string): string {
+  const trimmed = inputName.trim();
+  if (!entryName) return trimmed;
+  const looksLikeChemicalBlob =
+    /[;,()\n\r]/.test(entryName) || // разделители синонимов / радикалы в скобках
+    /\s\/\s/.test(entryName) || // «… / Octinoxate» — синонимы через пробел-слэш
+    /^\d/.test(entryName) || // IUPAC/CAS с цифры: 2-Phenoxy…, 3-(p…, 2H-1…
+    entryName.length > 45; // длинные описательные блобы (красители CI)
+  return looksLikeChemicalBlob ? trimmed.toUpperCase() : entryName;
 }

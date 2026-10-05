@@ -19,21 +19,23 @@ vi.mock('../store', () => ({
 
 vi.mock('../i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../i18n')>()),
-  useTranslation: () => ({
-    t: (key: string) => {
-      const map: Record<string, string> = {
-        'common.search': 'Поиск',
-        'input.searching': 'Поиск...',
-        'common.nothingFound': 'Ничего не найдено',
-        'search.emptyDesc': 'Попробуйте другое название',
-        'ingredient.ratingGood': 'Безопасен',
-        'ingredient.ratingWarning': 'Осторожно',
-        'ingredient.ratingBad': 'Опасен',
-        'ingredient.ratingUnknown': 'Неизвестно',
-      };
-      return map[key] || key;
-    },
-  }),
+  useTranslation: () => {
+    const map: Record<string, string> = {
+      'common.search': 'Поиск',
+      'input.searching': 'Поиск...',
+      'common.nothingFound': 'Ничего не найдено',
+      'search.emptyDesc': 'Попробуйте другое название',
+      'ingredient.ratingGood': 'Безопасен',
+      'ingredient.ratingWarning': 'Осторожно',
+      'ingredient.ratingBad': 'Опасен',
+      'ingredient.ratingUnknown': 'Неизвестно',
+    };
+    return {
+      t: (key: string) => map[key] || key,
+      // tt зеркалит t (map → иначе ключ), сохраняя прежний рендер в тестах.
+      tt: (key: string) => map[key] || key,
+    };
+  },
 }));
 
 vi.mock('../services/ingredientDbService', () => ({

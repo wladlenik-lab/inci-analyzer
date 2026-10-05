@@ -31,6 +31,7 @@ import {
   retailersForBrand,
   computeQuality,
   computePopularity,
+  enrichProduct,
   type BudgetTier,
   type CompactProduct,
   type MatchCategoryId,
@@ -39,6 +40,8 @@ import {
   type TraitContext,
 } from '../src/services/match/productsCompile';
 import { findUvFilter } from '../src/data/uvRegistry';
+import { compileCuratedCatalog, resolveCatalogSources } from '../src/services/match/curatedCatalog';
+import type { CuratedCatalog } from '../src/services/match/faceTypes';
 
 export {};
 
@@ -131,6 +134,26 @@ async function main() {
   const raw = loadJson<{ products: RawProductRecord[] }>(
     join('data', 'obf-products-raw.json'),
   ).products;
+
+  // Защита от тихой потери каталога. Сырой дамп OBF НЕ коммитится
+  // (data/obf-products-raw.json в .gitignore), а харвест умеет «успешно»
+  // отработать в пустую: так было, когда v1-эндпоинт обрывал соединение на
+  // page_size=100 и каждый запрос молча возвращал null. Сборка на таком дампе
+  // оставила бы только seed-карточки, то есть стёрла бы ~1.3k карточек OBF.
+  // Порог взят от фактического размера каталога в git, а не с потолка.
+  const MIN_INCI_RICH_RAW = 1000;
+  const inciRich = raw.filter((p) => (p.ingredients_tags?.length ?? 0) >= 8).length;
+  if (inciRich < MIN_INCI_RICH_RAW) {
+    throw new Error(
+      `Сырой дамп OBF неполный: товаров=${raw.length}, с ≥8 тегами INCI=${inciRich} ` +
+        `(нужно не меньше ${MIN_INCI_RICH_RAW}). Сборка на таком дампе стёрла бы почти весь ` +
+        `каталог. Сначала перезапустите npx tsx scripts/download-obf-products.ts и убедитесь, ` +
+        `что в его логе нет «fetch failed» и «+0» на каждой странице.`,
+    );
+  }
+  console.log(
+    `raw dump: products=${raw.length} inciRich=${inciRich} (порог ${MIN_INCI_RICH_RAW})`,
+  );
   const seedFile = loadJson<{ products: SeedProduct[] }>(join('data', 'products-seed.json'));
   const tierTableRaw = loadJson<Record<string, BudgetTier | string>>(
     join('data', 'brand-tiers.json'),
@@ -242,7 +265,7 @@ async function main() {
       stats.outOfScope++;
       continue;
     }
-    const { matched } = resolveInci(p.ingredients_tags ?? [], index);
+    const { matched, total, resolvedRaw } = resolveInci(p.ingredients_tags ?? [], index);
     if (matched.length < 8) {
       stats.fewInci++;
       continue;
@@ -274,6 +297,9 @@ async function main() {
     const tier = tierForBrand(brand, tiers);
     entry.q = computeQuality(entry.tr, entry.ci);
     entry.pop = computePopularity(entry.rt, tier, false);
+    // Полнота состава: доля распознанных тегов этикетки (провенанс для честного
+    // «состав может быть неполным» при переводе каталог → косметичка).
+    if (total > 0) entry.cmp = Math.round((resolvedRaw / total) * 100) / 100;
     if (cats.includes('spf')) {
       const spf = parseSpf(`${p.product_name ?? ''} ${p.generic_name ?? ''}`);
       if (spf) entry.spf = spf;
@@ -294,7 +320,7 @@ async function main() {
   // ── Compile seed products ──────────────────────────────────────────────────
   for (const s of seedFile.products) {
     const tags = s.inci.map((name) => `en:${name.toLowerCase().replace(/\s+/g, '-')}`);
-    const { matched } = resolveInci(tags, index);
+    const { matched, total, resolvedRaw } = resolveInci(tags, index);
     // Fall back to raw lowercase for names the index doesn't know (curated anyway).
     const ci = matched.length > 0 ? matched : s.inci.map(inciKey);
     if (ci.length === 0) continue;
@@ -316,6 +342,7 @@ async function main() {
     const stier = s.tier ?? tierForBrand(s.brand, tiers);
     entry.q = computeQuality(entry.tr, entry.ci);
     entry.pop = computePopularity(entry.rt, stier, true);
+    if (total > 0) entry.cmp = Math.round((resolvedRaw / total) * 100) / 100;
     if (s.categories.includes('spf')) {
       entry.spf = s.spf ?? parseSpf(s.name);
     }
@@ -334,7 +361,7 @@ async function main() {
   }
 
   // ── Output ─────────────────────────────────────────────────────────────────
-  const products = [...compiled.values()].sort((a, b) => {
+  const products = [...compiled.values()].map(enrichProduct).sort((a, b) => {
     // Image-bearing and INCI-rich first — helps QA and any "top-N" sampling.
     const score = (p: CompactProduct) => (p.img ? 1000 : 0) + p.ci.length;
     return score(b) - score(a);
@@ -351,6 +378,8 @@ async function main() {
 
   const target = join('src', 'data', 'products-compiled.json');
   writeFileSync(target, JSON.stringify(products));
+  const curated = resolveCatalogSources(loadJson(join('data', 'match-curated-products.json'))) as CuratedCatalog;
+  writeFileSync(join('src', 'data', 'match-curated-compiled.json'), `${JSON.stringify(compileCuratedCatalog(curated, buildInciNameIndex(cosing, [], [['fragrance', 'parfum']])))}\n`);
 
   const sizeKb = Math.round(JSON.stringify(products).length / 1024);
   console.log('\n=== build-products-db report ===');

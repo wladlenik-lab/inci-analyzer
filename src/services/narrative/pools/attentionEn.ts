@@ -1,6 +1,8 @@
 /**
  * pools/attentionEn.ts — EN mirror of attention.ts.
  */
+import type { NarrativeSurface } from '../types';
+
 export interface AttentionCopyEn {
   titles: string[];
   bodies: string[];
@@ -17,6 +19,17 @@ export const ATTENTION_GROUPS_EN: Record<string, AttentionCopyEn> = {
     actions: [
       'Do a patch test on the inner elbow for 2 days',
       'Apply to a small area first and observe for a day',
+    ],
+  },
+  allergen: {
+    titles: ['EU-listed fragrance allergens', 'Components the EU requires to be listed separately'],
+    bodies: [
+      'Fragrance components the EU singles out in a separate INCI line: they are the most frequent cause of contact reactions. Their presence is not a diagnosis — it is a reason to check tolerance.',
+      'The declaration threshold is low: usually everything stays neutral, but with a tendency to contact reactions these are the first candidates.',
+    ],
+    actions: [
+      'Before the first use, apply to a small area and wait 2 days',
+      'If you have reacted before, look for a formula without these components',
     ],
   },
   irritant: {
@@ -86,7 +99,10 @@ export const ATTENTION_GROUPS_EN: Record<string, AttentionCopyEn> = {
     ],
   },
   endocrine: {
-    titles: ['A component with a questionable endocrine profile', 'An endocrine nuance in the INCI'],
+    titles: [
+      'A component with a questionable endocrine profile',
+      'An endocrine nuance in the INCI',
+    ],
     bodies: [
       'One component is discussed in the context of endocrine disruption; the doses here are small, but the residue remains.',
       'A component with a questionable endocrine profile: with daily use the cumulative contact grows.',
@@ -110,7 +126,10 @@ export const ATTENTION_GROUPS_EN: Record<string, AttentionCopyEn> = {
 };
 
 export const UNKNOWN_DATA_COPY_EN = {
-  titles: ['{count} components without public data', 'Not all components are recognized by the base'],
+  titles: [
+    '{count} {countWord} without public data',
+    'Not all components are recognized by the base',
+  ],
   bodies: [
     'These are texture and stabilizing substances — there is no public research on them, rather than a “hidden danger”. They barely affect the result.',
     'Unrecognized components are usually auxiliary base (emulsifiers, stabilizers). There is no risk in them, but we cannot evaluate them either.',
@@ -122,3 +141,130 @@ export const ATTENTION_CLEAN_EN = [
   'The formula is clean: no questionable components were found.',
   'No red flags — a rare find in this category.',
 ];
+
+/**
+ * Surface overrides for attention cards (EN mirror).
+ * For hair/scalp the skin wordings are replaced with hair-oriented ones.
+ * Empty skin = use the base ATTENTION_GROUPS_EN. comedogenic and fungal are
+ * not shown on hair at all (skin concepts — see context.ts).
+ */
+export const ATTENTION_GROUPS_BY_SURFACE_EN: Record<
+  NarrativeSurface,
+  Record<string, AttentionCopyEn>
+> = {
+  skin: {},
+  hair: {
+    fragrance: {
+      titles: ['Fragrance in the INCI', 'Perfume at a noticeable position'],
+      bodies: [
+        'Parfum in the upper positions is a frequent cause of scalp irritation and allergy with regular contact.',
+        'The fragrance sits high: for a sensitive scalp it is the main candidate for a reaction.',
+      ],
+      actions: [
+        'Do a patch test behind the ear or on the inner elbow for 2 days',
+        'If the scalp itches — stop using it',
+      ],
+    },
+    irritant: {
+      titles: ['Scalp irritants', 'Potential irritants present'],
+      bodies: [
+        'Some components may cause scalp itch and burning with regular contact.',
+        'Irritants work cumulatively: unnoticeable at first, then — scalp itch and flaking.',
+      ],
+      actions: [
+        'Introduce gradually and watch the scalp’s reaction for 3–4 days',
+        'At the first burning or itch — take a pause',
+      ],
+    },
+    drying: {
+      titles: ['The base may overdry the hair', 'Drying components in the base'],
+      bodies: [
+        'The cleansing base strips the lipid layer from hair and scalp — with frequent use the length dries and breaks.',
+        'Overdrying here is more likely than benefit: dryness and scalp itch are the first sign.',
+      ],
+      actions: [
+        'Alternate with a mild product and seal the care with a conditioner',
+        'If the hair dries after washing — reduce the frequency',
+      ],
+    },
+    alcohol: {
+      titles: ['Alcohols at noticeable positions', 'Volatile alcohols in the INCI'],
+      bodies: [
+        'Alcohols give instant lightness, but with regular use they dry the length and scalp.',
+        'An alcohol base accelerates moisture loss — dry and color-treated hair won’t suit it.',
+      ],
+      actions: [
+        'Don’t apply to a damaged scalp',
+        'For dry hair choose a formula without volatile alcohols',
+      ],
+    },
+    ph: {
+      titles: ['pH is not balanced', 'Acidity outside the slightly acidic zone'],
+      bodies: [
+        'A pH shift lifts the cuticle — hair loses shine, tangles and becomes porous.',
+        'The formula’s acidity is not maintained: for the cuticle and scalp this is chronic stress.',
+      ],
+      actions: [
+        'Don’t combine with other acid steps in one application',
+        'Watch the reaction: itch and flaking are a signal to stop',
+      ],
+    },
+  },
+  scalp: {
+    fragrance: {
+      titles: ['Fragrance in the INCI', 'Perfume at a noticeable position'],
+      bodies: [
+        'Parfum in the upper positions is a frequent cause of scalp irritation and allergy.',
+        'The fragrance sits high: for a sensitive scalp it is the main candidate for a reaction.',
+      ],
+      actions: [
+        'Do a patch test behind the ear or on the inner elbow for 2 days',
+        'If the scalp itches — stop using it',
+      ],
+    },
+    irritant: {
+      titles: ['Scalp irritants', 'Potential irritants present'],
+      bodies: [
+        'Some components may cause scalp itch and burning with regular contact.',
+        'Irritants work cumulatively: unnoticeable at first, then — sustained itch and flaking.',
+      ],
+      actions: [
+        'Introduce gradually and watch the scalp’s reaction for 3–4 days',
+        'At the first burning or itch — take a pause',
+      ],
+    },
+    drying: {
+      titles: ['The base may overdry the scalp', 'Drying components in the base'],
+      bodies: [
+        'The cleansing base strips the scalp’s lipid layer more than needed — with frequent washing dryness and itch appear.',
+        'Overdrying here is more likely than benefit: scalp tightness and flaking are the first sign.',
+      ],
+      actions: [
+        'Alternate with a milder product',
+        'If the scalp feels tight after washing — reduce the frequency',
+      ],
+    },
+    alcohol: {
+      titles: ['Alcohols at noticeable positions', 'Volatile alcohols in the INCI'],
+      bodies: [
+        'Alcohols give instant freshness, but with regular use they dry the scalp and weaken its barrier.',
+        'An alcohol base accelerates moisture loss — a dry and sensitive scalp won’t suit it.',
+      ],
+      actions: [
+        'Don’t apply to a damaged scalp',
+        'For a dry scalp choose a formula without volatile alcohols',
+      ],
+    },
+    ph: {
+      titles: ['pH is not balanced', 'Acidity outside the slightly acidic zone'],
+      bodies: [
+        'A pH shift from the slightly acidic range weakens the scalp’s protective barrier and microflora.',
+        'The formula’s acidity is not maintained: for the scalp this is chronic micro-stress.',
+      ],
+      actions: [
+        'Don’t combine with other acid steps in one application',
+        'Watch the reaction: itch and flaking are a signal to stop',
+      ],
+    },
+  },
+};

@@ -1,5 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/**
+ * Офлайн-спека проверяет собранный бандл и поднимает свой `vite preview` на
+ * фиксированном порту. Если бы она шла в каждом chromium-проекте (Desktop Chrome
+ * и Pixel 5 — оба на chromium), два воркера одновременно пересобирали бы один
+ * `dist/`. Вынесена в отдельный проект, из остальных — исключена.
+ */
+const OFFLINE_PRODUCTION_SPEC = /offline-cold-load/;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -26,22 +34,34 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
+      testIgnore: OFFLINE_PRODUCTION_SPEC,
     },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      testIgnore: OFFLINE_PRODUCTION_SPEC,
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      testIgnore: OFFLINE_PRODUCTION_SPEC,
     },
     {
       name: 'Mobile Chrome',
       use: { ...devices['Pixel 5'] },
+      testIgnore: OFFLINE_PRODUCTION_SPEC,
     },
     {
       name: 'Mobile Safari',
       use: { ...devices['iPhone 12'] },
+      testIgnore: OFFLINE_PRODUCTION_SPEC,
+    },
+    {
+      // Единственный прогон офлайн-холодной загрузки: production-бандл + свой
+      // preview-сервер (сервис-воркер регистрируется только в PROD).
+      name: 'offline-production',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: OFFLINE_PRODUCTION_SPEC,
     },
   ],
 

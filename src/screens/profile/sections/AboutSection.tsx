@@ -1,6 +1,6 @@
 import { ChevronRight, Shield, FileText } from 'lucide-react';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   t: Translator;

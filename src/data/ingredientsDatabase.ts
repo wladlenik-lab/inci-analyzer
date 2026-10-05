@@ -100,6 +100,12 @@ export interface IngredientDBEntry {
   functions: string[];
   conflicts: string[];
   synergies: string[];
+  /**
+   * Заявленная польза из курированной базы (concern-теги). Нужна не для
+   * косметических обещаний, а как различение «актив vs технологический
+   * компонент»: у соли и загустителя базовых функций нет, но и bestFor пуст.
+   */
+  bestFor?: string[];
   skinTypeFit: SkinTypeFit;
   uvFilterGeneration: number | null; // 1=legacy, 2=acceptable, 3=modern
   minEffectivePct: number | null; // minimum % for efficacy

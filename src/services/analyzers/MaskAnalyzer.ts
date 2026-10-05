@@ -73,7 +73,7 @@ export interface MaskAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeMask(input: MaskAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName } = input;
+  const { ingredients, dbMap, profile } = input;
 
   // 1. Определяем тип маски
   const maskType = analyzeMaskType(ingredients);

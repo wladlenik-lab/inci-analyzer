@@ -15,6 +15,7 @@ import {
   showBackButton,
   hideBackButton,
   telegramLogin,
+  loadTelegramSdk,
 } from './services/telegram';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
@@ -197,6 +198,25 @@ export default function App() {
   // the theme and (once) trade the validated initData for a Supabase session.
   // setSession fires onAuthStateChange -> onLogin -> hydrateFromBackend, so
   // this reuses the exact same path as any other sign-in.
+  //
+  // SDK в index.html грузится с `async` и не блокирует первую отрисовку, значит
+  // мост может появиться уже после монтирования. Без этой подписи эффекты ниже
+  // отработали бы один раз с isTelegramMiniApp() === false, и внутри Telegram не
+  // включились бы ни нативный хром, ни тихий вход.
+  const [telegramSdkReady, setTelegramSdkReady] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.Telegram?.WebApp),
+  );
+  useEffect(() => {
+    if (telegramSdkReady) return;
+    const onSdk = () => setTelegramSdkReady(true);
+    window.addEventListener('tg-sdk', onSdk);
+    // SDK инжектится только внутри Telegram и неблокирующе: в обычном браузере
+    // и в офлайн-PWA запрос к telegram.org не нужен, а пока хост недоступен он
+    // задерживал событие load на десятки секунд (см. services/telegram/sdkLoader).
+    loadTelegramSdk();
+    return () => window.removeEventListener('tg-sdk', onSdk);
+  }, [telegramSdkReady]);
+
   const telegramLoginAttempted = useRef(false);
   useEffect(() => {
     if (!isHydrated || !isTelegramMiniApp()) return;
@@ -214,7 +234,7 @@ export default function App() {
         if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);
       });
     }
-  }, [isHydrated, isAuthenticated, profile.theme]);
+  }, [isHydrated, isAuthenticated, profile.theme, telegramSdkReady]);
 
   // ---- Telegram Mini App: native BackButton <-> router --------------------
   useEffect(() => {
@@ -236,7 +256,7 @@ export default function App() {
       showBackButton(onBack);
     }
     return () => hideBackButton(onBack);
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, telegramSdkReady]);
 
   // ---- Telegram Mini App: "Купить Premium" deep link ----------------------
   // web_app buttons open ?screen=premium (or t.me ?startapp=premium). Apply it
@@ -247,7 +267,9 @@ export default function App() {
     if (getStartParam() !== 'premium') return;
     premiumDeepLinkDone.current = true;
     navigate('/profile', { state: { openPlans: true } });
-  }, [isHydrated, onboardingCompleted, navigate]);
+    // telegramSdkReady в зависимостях: start_param приходит из initData, а он
+    // появляется вместе с SDK — иначе поздняя загрузка теряла бы диплинк.
+  }, [isHydrated, onboardingCompleted, navigate, telegramSdkReady]);
 
   // Apply the chosen theme to the document root so the CSS tokens
   // (.dark overrides) and the class-based tailwind ``dark:`` variant stay

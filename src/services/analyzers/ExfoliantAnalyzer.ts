@@ -309,7 +309,7 @@ function formatIngredientList(items: string[]): string {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, productName, claimedPh, concentrationAnalysis } = input;
+  const { ingredients, dbMap, profile, claimedPh, concentrationAnalysis } = input;
 
   // 1. Классификация типа эксфолианта
   const exfoliantType = classifyExfoliantType(ingredients, concentrationAnalysis);
@@ -331,9 +331,6 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
 
   // 7. Проверка фотосенсибилизаторов
   const photosensCheck = checkPhotosensitizers(ingredients);
-
-  // 8. Оценка концентрации
-  const concentrationScore = estimateConcentration(ingredients, acidAnalysis);
 
   // 9. Red flags
   const redFlags = collectExfoliantRedFlags(
@@ -725,7 +722,6 @@ function analyzePH(
   alkalineAdjusters: string[];
   acidBuffers: string[];
 } {
-  const signalMap = buildExfoliantSignalMap(concentrationAnalysis);
   const alkalineAdjusters: string[] = [];
   const acidBuffers: string[] = [];
   let alkalineSupport = 0;
@@ -1061,13 +1057,6 @@ function checkPhotosensitizers(ingredients: Ingredient[]): {
   }
 
   return { hasPhotosensitizers: found.length > 0, found };
-}
-
-function estimateConcentration(
-  ingredients: Ingredient[],
-  acidAnalysis: ReturnType<typeof analyzeAcids>,
-): 'low' | 'medium' | 'high' | 'very_high' {
-  return acidAnalysis.totalAcidConc;
 }
 
 // ═══════════════════════════════════════════════════════════════

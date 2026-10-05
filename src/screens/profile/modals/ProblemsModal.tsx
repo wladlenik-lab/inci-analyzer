@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { clsx } from 'clsx';
 import { PROBLEMS_LIST } from '../data';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   open: boolean;

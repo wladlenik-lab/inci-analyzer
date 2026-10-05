@@ -472,7 +472,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
 
               {/* Что искать при покупке */}
               <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase text-emerald-700">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-emerald-700 uppercase">
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100">
                     <ShoppingBag size={13} className="text-emerald-600" />
                   </span>
@@ -507,7 +507,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
 
               {/* Как сочетать */}
               <div className="rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase text-violet-700">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-violet-700 uppercase">
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-100">
                     <Layers size={13} className="text-violet-600" />
                   </span>
@@ -533,7 +533,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
 
               {/* Утро и вечер */}
               <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase text-amber-700">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-amber-700 uppercase">
                   <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100">
                     <SunMoon size={13} className="text-amber-600" />
                   </span>

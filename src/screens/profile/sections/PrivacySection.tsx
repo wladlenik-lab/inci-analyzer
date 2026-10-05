@@ -1,11 +1,11 @@
-import { ChevronRight, Download, Trash, Eraser } from 'lucide-react';
+import { ChevronRight, Download, Trash, Eraser, Info } from 'lucide-react';
 import type { UserProfile } from '../../../types';
 
-type Translator = (key: string) => any;
+type Translator = (key: string) => string;
 
 interface Props {
   profile: UserProfile;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   t: Translator;
   onClearCache: () => void;
   onExportData: () => void;
@@ -22,12 +22,20 @@ interface Props {
  * "Конфиденциальность и данные" because users hunt for them under
  * either label.
  */
-export function PrivacySection({ profile, t, onClearCache, onExportData, onDeleteAccount }: Props) {
+export function PrivacySection({ t, onClearCache, onExportData, onDeleteAccount }: Props) {
   return (
     <div className="mt-6">
       <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
         {t('profile.privacyTitle')}
       </h3>
+      {/* Где хранятся данные + удержание: история локальна и не синхронизируется. */}
+      <div className="bg-primary/5 border-primary/10 mx-4 mb-3 flex items-start gap-2 rounded-xl border p-3">
+        <Info size={15} className="text-primary mt-0.5 shrink-0" />
+        <p className="text-text-secondary text-[11.5px] leading-relaxed">
+          <span className="text-text-primary font-semibold">{t('profile.storageNoteTitle')}</span>{' '}
+          {t('profile.storageNoteBody')}
+        </p>
+      </div>
       <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         <button
           type="button"

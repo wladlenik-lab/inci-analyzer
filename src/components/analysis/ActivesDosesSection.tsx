@@ -10,6 +10,9 @@ const BADGE_STYLE: Record<ActiveBadge, string> = {
   likely: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
   trace: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
   marketing: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
+  // UV-фильтр: информационный (не «подтверждённая доза» и не «тревога») — без
+  // зелёной галочки, т.к. фактическая защита по составу не измеряется.
+  uv_filter: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300',
 };
 
 /**
@@ -31,7 +34,9 @@ export function ActivesDosesSection({ narrative }: { narrative: NarrativeModel }
           {t('narrative.activesTitle')}
         </h3>
       </div>
-      <p className="text-text-secondary mt-1 text-[12px] leading-snug">{narrative.activesSummary}</p>
+      <p className="text-text-secondary mt-1 text-[12px] leading-snug">
+        {narrative.activesSummary}
+      </p>
 
       {narrative.actives.length > 0 && (
         <div className="border-border-main/40 mt-3 divide-y">

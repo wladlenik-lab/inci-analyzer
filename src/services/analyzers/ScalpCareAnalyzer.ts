@@ -279,7 +279,7 @@ function generateVerdict(
   analysis: ReturnType<typeof _analyzeScalpCareIngredients>,
   profile: UserProfile,
   mode: ScalpCareMode,
-  overallScore: number,
+  _overallScore: number,
 ) {
   const parts = createHairVerdictList()
     .addWhen(

@@ -126,7 +126,11 @@ export function resolveActiveGloss(
   if (!catLabel) return '';
 
   if (fns.length > 0) {
-    return lang === 'en' ? `${catLabel}: ${fns.join(' and ')}.` : `${catLabel}: ${fns.join(' и ')}.`;
+    return lang === 'en'
+      ? `${catLabel}: ${fns.join(' and ')}.`
+      : `${catLabel}: ${fns.join(' и ')}.`;
   }
-  return lang === 'en' ? `${catLabel} — works for the formula base.` : `${catLabel} — работает на базу формулы.`;
+  return lang === 'en'
+    ? `${catLabel} — works for the formula base.`
+    : `${catLabel} — работает на базу формулы.`;
 }

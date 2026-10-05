@@ -117,8 +117,7 @@ export function applyEvidenceAwareScoreCalibration(
 
   const maxDiscount = MAX_EVIDENCE_DISCOUNT[confidence.level];
   const confidenceRatio = clamp(confidence.score, 0, 100) / 100;
-  const discount =
-    maxDiscount * (1 - confidenceRatio) * smoothstep(normalizedScore, 60, 90);
+  const discount = maxDiscount * (1 - confidenceRatio) * smoothstep(normalizedScore, 60, 90);
   const calibratedScore = Math.round((normalizedScore - discount) * 10) / 10;
 
   if (discount > 0.5) {

@@ -4,7 +4,10 @@
  */
 export const ACTIVE_GLOSS_EN: [RegExp, string][] = [
   [/niacinamide/, 'Vitamin B3: barrier, sebum and even tone.'],
-  [/retinol|retinal|retinyl|tretinoin|adapalene/, 'Retinoid: renewal and anti-aging; introduce gradually.'],
+  [
+    /retinol|retinal|retinyl|tretinoin|adapalene/,
+    'Retinoid: renewal and anti-aging; introduce gradually.',
+  ],
   [/ascorb|vitamin c/, 'Vitamin C: antioxidant, glow and even tone.'],
   [/glycolic acid/, 'AHA acid: exfoliation and texture renewal.'],
   [/lactic acid/, 'Mild AHA: exfoliation plus hydration.'],
@@ -39,7 +42,10 @@ export const ACTIVE_GLOSS_EN: [RegExp, string][] = [
   [/ectoin/, 'Ectoin: stress protection and hydration.'],
   [/beta-glucan|betaglucan|beta glucan/, 'Beta-glucan: soothing and barrier support.'],
   [/cholesterol/, 'Cholesterol: a lipid of the skin barrier complex.'],
-  [/cetearyl alcohol|cetyl alcohol|stearyl alcohol/, 'Fatty alcohol: an emollient, not a drying alcohol.'],
+  [
+    /cetearyl alcohol|cetyl alcohol|stearyl alcohol/,
+    'Fatty alcohol: an emollient, not a drying alcohol.',
+  ],
   [/dimethicone|cyclopentasiloxane|silicone/, 'Silicone: protective film and smoothness.'],
   [/kaolin/, 'Kaolin: absorbs sebum and mattifies.'],
   [/charcoal/, 'Charcoal: adsorbent for deep cleansing.'],

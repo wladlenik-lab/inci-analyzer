@@ -10,6 +10,7 @@ import {
 } from '../services/ingredientDbService';
 import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { resolveSafetyTier } from '../services/safetyTier';
 import { EmptyState } from '../components/common';
 import { clsx } from 'clsx';
 
@@ -21,7 +22,7 @@ const HAS_FUNGAL_ACNE_DATA = true;
 
 export function SearchScreen() {
   const { profile } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { t, tt } = useTranslation(profile.language);
   const navigate = useNavigate();
   const location = useLocation();
   /* Аудит косметички шлёт «Подобрать в поиске» с предустановленным запросом. */
@@ -97,7 +98,7 @@ export function SearchScreen() {
     performSearch(query, newFilters);
   };
 
-  const setFilterValue = (key: keyof SearchFilters, value: any) => {
+  const setFilterValue = (key: keyof SearchFilters, value: SearchFilters[keyof SearchFilters]) => {
     const newFilters = { ...filters, [key]: filters[key] === value ? undefined : value };
     setFilters(newFilters);
     performSearch(query, newFilters);
@@ -109,29 +110,31 @@ export function SearchScreen() {
     setSearched(false);
   };
 
-  const getRatingColor = (rating: string) => {
-    switch (rating) {
-      case 'good':
+  const getSafetyColor = (ing: IngredientDBEntry) => {
+    switch (resolveSafetyTier(ing)) {
+      case 'safe':
         return 'text-emerald-600 bg-emerald-50 border-emerald-200';
-      case 'warning':
+      case 'caution':
         return 'text-amber-600 bg-amber-50 border-amber-200';
-      case 'bad':
+      case 'danger':
         return 'text-red-600 bg-red-50 border-red-200';
       default:
         return 'text-text-tertiary bg-surface-secondary border-border-light';
     }
   };
 
-  const getRatingLabel = (rating: string) => {
-    switch (rating) {
-      case 'good':
-        return t('ingredient.ratingGood') || 'Безопасен';
-      case 'warning':
-        return t('ingredient.ratingWarning') || 'Осторожно';
-      case 'bad':
-        return t('ingredient.ratingBad') || 'Опасен';
+  // Честная safety-метка (Ступень 3): регуляторный rating COSING не выдаём за
+  // безопасность — не-экспертные записи дают «Неизвестно», а не зелёный «Безопасен».
+  const getSafetyLabel = (ing: IngredientDBEntry) => {
+    switch (resolveSafetyTier(ing)) {
+      case 'safe':
+        return tt('ingredient.ratingGood', 'Безопасен');
+      case 'caution':
+        return tt('ingredient.ratingWarning', 'Осторожно');
+      case 'danger':
+        return tt('ingredient.ratingBad', 'Опасен');
       default:
-        return t('ingredient.ratingUnknown') || 'Неизвестно';
+        return tt('ingredient.ratingUnknown', 'Неизвестно');
     }
   };
 
@@ -157,7 +160,7 @@ export function SearchScreen() {
               type="text"
               value={query}
               onChange={(e) => handleChange(e.target.value)}
-              placeholder={t('common.search') || 'Поиск ингредиентов...'}
+              placeholder={tt('common.search', 'Поиск ингредиентов...')}
               className="bg-surface-secondary border-border-main text-text-primary placeholder:text-text-tertiary focus:ring-primary/20 h-10 w-full rounded-xl border pr-9 pl-9 font-sans text-[14px] focus:ring-2 focus:outline-none"
               autoFocus
             />
@@ -198,7 +201,7 @@ export function SearchScreen() {
                     : 'bg-surface border-border-main text-text-secondary',
                 )}
               >
-                {t('search.filterPregnancySafe') || 'Для беременных'}
+                {tt('search.filterPregnancySafe', 'Для беременных')}
               </button>
               {HAS_FUNGAL_ACNE_DATA && (
                 <button
@@ -210,7 +213,7 @@ export function SearchScreen() {
                       : 'bg-surface border-border-main text-text-secondary',
                   )}
                 >
-                  {t('search.filterFungalSafe') || 'Fungal Acne Safe'}
+                  {tt('search.filterFungalSafe', 'Fungal Acne Safe')}
                 </button>
               )}
             </div>
@@ -218,10 +221,10 @@ export function SearchScreen() {
             {/* Rating Filter */}
             <div className="space-y-2">
               <p className="text-text-tertiary text-[11px] font-bold tracking-wider uppercase">
-                {t('search.filterRating') || 'Рейтинг'}
+                {tt('search.filterRating', 'Рейтинг')}
               </p>
               <div className="flex gap-2">
-                {['good', 'warning', 'bad'].map((r) => (
+                {(['good', 'warning', 'bad'] as const).map((r) => (
                   <button
                     key={r}
                     onClick={() => setFilterValue('rating', r)}
@@ -245,25 +248,32 @@ export function SearchScreen() {
             {/* Category Filter (Horizontal Scroll) */}
             <div className="space-y-2">
               <p className="text-text-tertiary text-[11px] font-bold tracking-wider uppercase">
-                {t('search.filterCategory') || 'Категория'}
+                {tt('search.filterCategory', 'Категория')}
               </p>
               <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {['active', 'surfactant', 'humectant', 'emollient', 'preservative', 'soothing'].map(
-                  (cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setFilterValue('category', cat)}
-                      className={clsx(
-                        'rounded-lg border px-3 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all',
-                        filters.category === cat
-                          ? 'bg-primary border-primary text-white'
-                          : 'bg-surface border-border-main text-text-secondary',
-                      )}
-                    >
-                      {ingredientCategoryLabel(profile.language, cat)}
-                    </button>
-                  ),
-                )}
+                {(
+                  [
+                    'active',
+                    'surfactant',
+                    'humectant',
+                    'emollient',
+                    'preservative',
+                    'soothing',
+                  ] as const
+                ).map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setFilterValue('category', cat)}
+                    className={clsx(
+                      'rounded-lg border px-3 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all',
+                      filters.category === cat
+                        ? 'bg-primary border-primary text-white'
+                        : 'bg-surface border-border-main text-text-secondary',
+                    )}
+                  >
+                    {ingredientCategoryLabel(profile.language, cat)}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -282,10 +292,11 @@ export function SearchScreen() {
         {!loading && searched && results.length === 0 && (
           <EmptyState
             icon={FlaskConical}
-            title={t('common.nothingFound') || 'Ничего не найдено'}
-            description={
-              t('search.emptyDesc') || 'Попробуйте ввести название на английском или русском'
-            }
+            title={tt('common.nothingFound', 'Ничего не найдено')}
+            description={tt(
+              'search.emptyDesc',
+              'Попробуйте ввести название на английском или русском',
+            )}
           />
         )}
 
@@ -327,11 +338,11 @@ export function SearchScreen() {
                   )}
                 </div>
                 <span
-                  className={`shrink-0 rounded-md border px-2 py-0.5 font-sans text-[10px] font-medium ${getRatingColor(
-                    ing.rating,
+                  className={`shrink-0 rounded-md border px-2 py-0.5 font-sans text-[10px] font-medium ${getSafetyColor(
+                    ing,
                   )}`}
                 >
-                  {getRatingLabel(ing.rating)}
+                  {getSafetyLabel(ing)}
                 </span>
               </div>
             </button>

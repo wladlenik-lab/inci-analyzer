@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["scripts"],
+  "exclude": [
+    "node_modules",
+    "dist"
+    // Список исключений пуст: долг по типам в scripts/ закрыт (устаревшие
+    // одноразовые аудиты удалены, @types/pg добавлен). Новый скрипт
+    // проверяется автоматически — не добавляйте сюда файлы без причины.
+  ],
+  "compilerOptions": {
+    // vite/client нужен из-за import.meta.env в src/lib/supabase.ts, который
+    // скрипты импортируют; node — из-за process/fs в самих скриптах.
+    "types": ["node", "vite/client", "vite-plugin-pwa/client"]
+  }
+}

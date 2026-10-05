@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { blockThirdPartyHosts } from './helpers';
 
 const NOW = new Date().toISOString();
 
@@ -29,35 +30,35 @@ const BAG_ITEM = {
  * - moveItemTimeOfDay simply changes the item's time of day (no duplication).
  */
 function bootstrapState(overrides: Record<string, unknown> = {}) {
+  const state: Record<string, unknown> = {
+    onboardingCompleted: true,
+    privacyAccepted: true,
+    privacyVersion: '1.0',
+    privacyAcceptedDate: NOW,
+    profile: { language: 'ru', skinType: 'normal', concerns: [] },
+    history: [],
+    cosmeticBag: [],
+    scenarios: [{ ...DEFAULT_SCENARIO }],
+    activeScenarioId: DEFAULT_SCENARIO.id,
+    ...overrides,
+  };
+  // Ключевая согласованность: активная карточка владеет теми же предметами, что
+  // и общая полка. Если рассинхронизировать (bag заполнен, scenario.items пуст),
+  // бут-реконсиляция перезатрёт cosmeticBag из карточки → сид «не выживает».
+  // Явно заданные scenarios (свои items) не трогаем.
+  if (!overrides.scenarios) {
+    const bag = Array.isArray(state.cosmeticBag) ? state.cosmeticBag : [];
+    state.scenarios = [{ ...DEFAULT_SCENARIO, items: bag }];
+  }
   return {
-    state: {
-      onboardingCompleted: true,
-      privacyAccepted: true,
-      privacyVersion: '1.0',
-      privacyAcceptedDate: NOW,
-      profile: { language: 'ru', skinType: 'normal', concerns: [] },
-      history: [],
-      cosmeticBag: [],
-      scenarios: [{ ...DEFAULT_SCENARIO }],
-      activeScenarioId: DEFAULT_SCENARIO.id,
-      ...overrides,
-    },
-    // Must match the current persist format: zustand writes { state, version }.
-    // A version-less envelope triggers the legacy migration path.
-    version: 5,
+    state,
+    // Должно совпадать с текущей версией persist стора (appStore version: 7).
+    // Меньшая версия гоняет needless миграции и рассинхронизирует сид.
+    version: 7,
   };
 }
 
 async function setup(page: Page, overrides: Record<string, unknown> = {}) {
-  // The zustand persist hydration race is fixed in the app (skipHydration +
-  // controlled rehydrate in main.tsx + storage write-gate until hydrated), so
-  // after the reload the seed is picked up deterministically — the old
-  // seed→reload→verify retry loop is gone.
-  //
-  // The CURRENT boot can still have one pending async persist write (IndexedDB
-  // history metadata) landing after our setItem, so we wait until the seed is
-  // STABLE in storage before reloading (bounded reseed, converges in ≤2 rounds
-  // because boot writes are finite).
   const expectedBagLength = (overrides.cosmeticBag as unknown[] | undefined)?.length ?? 0;
   const seedAlive = (expected: number) => {
     const raw = localStorage.getItem('inci-analyzer-storage');
@@ -73,35 +74,26 @@ async function setup(page: Page, overrides: Record<string, unknown> = {}) {
     }
   };
 
+  // Сидим localStorage ДО загрузки приложения. Безусловно: setup() может
+  // вызываться дважды (beforeEach + тело теста с своим сидом) — тогда на
+  // навигации оба init-скрипта идут по порядку и ПОСЛЕДНИЙ (сид теста)
+  // побеждает. SPA-навигация (react-router) init-скрипт не перезапускает,
+  // поэтому состояние внутри теста не сбрасывается.
+  await page.addInitScript((bootstrap) => {
+    localStorage.setItem('inci-analyzer-storage', JSON.stringify(bootstrap));
+  }, bootstrapState(overrides));
+
   await page.goto('/');
   // Routes render only after hydration, so an <h1> means the boot finished.
   await page.waitForFunction(() => !!document.querySelector('h1'), undefined, {
     timeout: 15000,
   });
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await page.evaluate((bootstrap) => {
-      localStorage.setItem('inci-analyzer-storage', JSON.stringify(bootstrap));
-    }, bootstrapState(overrides));
-    // Poll until the seeded payload survives two consecutive reads (~120ms
-    // apart) unchanged → no pending boot write can clobber it anymore.
-    let prev = '';
-    let stable = false;
-    for (let i = 0; i < 25 && !stable; i++) {
-      const raw = await page.evaluate(() => localStorage.getItem('inci-analyzer-storage'));
-      stable =
-        raw !== null && raw === prev && (await page.evaluate(seedAlive, expectedBagLength));
-      prev = raw ?? '';
-      if (!stable) await page.waitForTimeout(120);
-    }
-    if (stable) break;
-  }
-
-  await page.reload();
-  // Auto-retrying verification that the seed survived the reload (no retry of
-  // the seeding itself).
+  // Сид должен выжить после бута: onboardingCompleted + ожидаемая длина косметички.
   await page.waitForFunction(seedAlive, expectedBagLength, { timeout: 10000 });
   await page.goto('/cosmeticbag');
+  await page.waitForFunction(() => !!document.querySelector('h1'), undefined, {
+    timeout: 15000,
+  });
 }
 
 function readBagCount(page: Page) {
@@ -122,7 +114,9 @@ function readTotalItems(page: Page) {
       (items ?? []).forEach((i) => i.id && ids.add(i.id));
     };
     collect(parsed?.state?.cosmeticBag);
-    (parsed?.state?.scenarios ?? []).forEach((s: { items?: { id?: string }[] }) => collect(s.items));
+    (parsed?.state?.scenarios ?? []).forEach((s: { items?: { id?: string }[] }) =>
+      collect(s.items),
+    );
     return ids.size;
   });
 }
@@ -151,7 +145,7 @@ async function runCardWizard(page: Page, cardName: string) {
   ];
   for (const tid of goalTestIds) {
     const btn = page.getByTestId(tid);
-    if (await btn.getAttribute('aria-pressed') === 'true') {
+    if ((await btn.getAttribute('aria-pressed')) === 'true') {
       await btn.click();
     }
   }
@@ -168,10 +162,14 @@ async function runCardWizard(page: Page, cardName: string) {
 
 test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
   test.beforeEach(async ({ page }) => {
+    // Сторонние хосты не должны влиять на событие `load` (см. helpers).
+    await blockThirdPartyHosts(page);
     await setup(page);
   });
 
-  test('should load cosmetic bag screen with scenario switcher and am/pm/products tabs', async ({ page }) => {
+  test('should load cosmetic bag screen with scenario switcher and am/pm/products tabs', async ({
+    page,
+  }) => {
     await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('cosmetic-bag-wizard')).toBeVisible();
     // Tab model: Утро / Вечер windows + all products
@@ -209,16 +207,24 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByText('Новая карточка')).toBeVisible();
     // Wizard must NOT be opened
     await expect(page.getByTestId('routine-wizard-dialog')).toHaveCount(0);
-    // Exactly one new scenario was created
-    const after = await page.evaluate(() => {
-      const raw = localStorage.getItem('inci-analyzer-storage');
-      const parsed = raw ? JSON.parse(raw) : null;
-      return (parsed?.state?.scenarios ?? []).length;
-    });
-    expect(after).toBe(before + 1);
+    // Персист дебаунсится (~300мс), поэтому счётчик сценариев читаем опросом,
+    // а не мгновенно: ровно одна новая карточка создана.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const raw = localStorage.getItem('inci-analyzer-storage');
+            const parsed = raw ? JSON.parse(raw) : null;
+            return (parsed?.state?.scenarios ?? []).length;
+          }),
+        { timeout: 5000 },
+      )
+      .toBe(before + 1);
   });
 
-  test('should create a routine card with goals, guide excursion and assembly preview', async ({ page }) => {
+  test('should create a routine card with goals, guide excursion and assembly preview', async ({
+    page,
+  }) => {
     // Use the header «Подобрать рутину» button — «Новая» only creates an empty card.
     await page.getByTestId('cosmetic-bag-wizard').click();
     await page.getByTestId('routine-wizard-name').fill('Утро E2E');
@@ -274,9 +280,9 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     // Scope badge checks to the product row: the AM/PM tab buttons also say Утро/Вечер
     await expect(page.getByTestId('item-row').getByText('Утро', { exact: true })).toBeVisible();
 
-    // Open the row menu and move the item to PM
+    // Open the row menu (kebab — последняя кнопка; первые — быстрый перенос Утро/Вечер)
     const row = page.getByTestId('item-row').filter({ hasText: 'E2E Cleanser' });
-    await row.getByRole('button').click();
+    await row.getByRole('button').last().click();
     await page.getByText('В вечер').click();
 
     // Still exactly one item, now with a PM badge
@@ -285,27 +291,39 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
   });
 
   test('weekly calendar: compact strip, day click and week paging work', async ({ page }) => {
-    // A card with goals makes the engine render the weekly plan
-    await runCardWizard(page, 'Календарь');
+    // Календарь разблокируется только у РАЗОБРАННОЙ карточки (analyzedAt) со
+    // средствами в полке; на пустой полке — дисклеймер «сначала соберите средства».
+    // Сидим готовую разобранную карточку, чтобы проверить сам календарь.
+    const items = [
+      { ...BAG_ITEM, id: 'w-clean', name: 'Cleanser', productType: 'cleanser', timeOfDay: 'both' },
+      {
+        ...BAG_ITEM,
+        id: 'w-serum',
+        name: 'Hydra Serum',
+        productType: 'serum',
+        ingredients: [{ name: 'Hyaluronic Acid' }],
+        timeOfDay: 'both',
+      },
+      { ...BAG_ITEM, id: 'w-cream', name: 'Cream', productType: 'cream', timeOfDay: 'both' },
+    ];
+    await setup(page, {
+      cosmeticBag: items,
+      scenarios: [{ ...DEFAULT_SCENARIO, goals: ['hydration'], items, analyzedAt: NOW }],
+    });
     await expect(page.getByTestId('weekly-plan')).toBeVisible();
 
     // Compact day strip is visible without expanding — day labels show.
     await expect(page.getByTestId('weekly-plan').getByText('Пн', { exact: true })).toBeVisible();
     await expect(page.getByTestId('weekly-plan').getByText('Вс', { exact: true })).toBeVisible();
 
-    // Page one week forward → preliminary-plan note appears
-    await page.getByTestId('weekly-next').click();
-    await expect(page.getByTestId('weekly-preliminary')).toBeVisible();
-    await expect(page.getByText('Предварительный план')).toBeVisible();
-
-    // Page back → note disappears again
-    await page.getByTestId('weekly-prev').click();
-    await expect(page.getByTestId('weekly-preliminary')).toHaveCount(0);
-
-    // Expand the calendar and click Monday → the selected-day detail shows
-    await page.getByTestId('weekly-plan').getByRole('button').first().click();
-    await page.getByTestId('weekly-day-0').click();
+    // Выбор дня в компактной полосе → заголовок показывает выбранный день.
+    await page.getByTestId('weekly-plan').getByText('Пн', { exact: true }).click();
     await expect(page.getByText('Выбранный день: Пн')).toBeVisible();
+
+    // Раскрываем календарь (клик по заголовку) → появляется недельная сетка с
+    // ячейками дней. (Недельный пейджинг weekly-next/prev из UI удалён.)
+    await page.getByTestId('weekly-plan').getByRole('button').first().click();
+    await expect(page.getByTestId('weekly-day-0')).toBeVisible();
   });
 
   test('should rename the active card via the wizard', async ({ page }) => {
@@ -321,7 +339,9 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await page.getByTestId('routine-wizard-close').click();
   });
 
-  test('premium upsell CTA navigates to Profile → auto-opens plans → selection hides the upsell', async ({ page }) => {
+  test('premium upsell CTA navigates to Profile and auto-opens the plans modal', async ({
+    page,
+  }) => {
     // Start with a free-tier user so the upsell card is visible on the bag screen.
     await setup(page, { subscriptionTier: 'free', subscriptionExpiry: null });
     await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
@@ -334,20 +354,16 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     // Profile screen auto-opens the plans modal because of the location.state.openPlans flag.
     await expect(page.getByText('Подписки', { exact: true })).toBeVisible({ timeout: 5000 });
 
-    // Select Premium. Since the plans were consolidated to two tiers
-    // (free + premium), a free user sees exactly one «Выбрать» button.
-    const selectButtons = page.getByRole('button', { name: /^Выбрать$/ });
-    await expect(selectButtons).toHaveCount(1);
-    await selectButtons.nth(0).click();
-    await expect(page.getByText('Подписки', { exact: true })).toHaveCount(0, { timeout: 5000 });
-
-    // Navigate back to the cosmetic bag — upsell must be gone (subscriptionTier persisted via zustand).
-    await page.goBack();
-    await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
-    await expect(page.getByTestId('bag-premium-upsell')).toHaveCount(0, { timeout: 5000 });
+    // Подписка стала платёжной (Telegram Stars): вместо бесплатного «Выбрать» —
+    // тариф Premium с оплатой. Проверяем наличие Premium-оффера и кнопки оплаты
+    // (сам платёж в E2E не завершается — для этого нужен мок Telegram Stars).
+    await expect(page.getByRole('heading', { name: 'Premium' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Оплатить/ })).toBeVisible();
   });
 
-  test('template card is editable: per-slot edit/remove controls render and work', async ({ page }) => {
+  test('template card is editable: per-slot edit/remove controls render and work', async ({
+    page,
+  }) => {
     // Seed: active card has hydration goal + 3 items of different product
     // types, each matching a goal slot.
     const card = {
@@ -406,8 +422,16 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     }).toPass({ timeout: 5000 });
   });
 
-  test('archived item shows Unarchive button and clicking it restores the item', async ({ page }) => {
-    const archivedItem = { ...BAG_ITEM, id: 'e2e-archived', name: 'Archived Cream', archived: true, timeOfDay: 'shelf' };
+  test('archived item shows Unarchive button and clicking it restores the item', async ({
+    page,
+  }) => {
+    const archivedItem = {
+      ...BAG_ITEM,
+      id: 'e2e-archived',
+      name: 'Archived Cream',
+      archived: true,
+      timeOfDay: 'shelf',
+    };
     await setup(page, {
       cosmeticBag: [{ ...BAG_ITEM }, archivedItem],
       scenarios: [{ ...DEFAULT_SCENARIO, goals: [], items: [{ ...BAG_ITEM }, archivedItem] }],

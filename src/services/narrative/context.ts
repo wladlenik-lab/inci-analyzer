@@ -6,12 +6,15 @@
  */
 import type { AnalysisResult, CosmeticBagItem, DoseWarning, UserProfile } from '../../types';
 import { getDominantAction, sortActions } from '../productActions';
+import { isAuxiliaryIngredient } from '../auxiliaryIngredients';
+import { isKnownUvFilter } from '../uvAnalysis';
 import { analyzeRoutineInline } from '../localAnalysisService';
 import { reconcileClaim } from '../claimReconciliation';
 import { detectHighDoseWarnings } from '../highDoseService';
 import { getNarrativeBand } from './bands';
 import { getCategoryConfig } from './categoryConfig';
 import { fill, pickVariant } from './pick';
+import { ruCountForm } from '../../utils/ruCount';
 import type {
   ActiveBadge,
   FormulaCharacter,
@@ -24,21 +27,50 @@ import type {
   PromiseEvidence,
 } from './types';
 import { HERO_HEADLINES, HERO_PARAGRAPHS } from './pools/hero';
-import { GENERIC_PROMISE, NEGATIVE_PROMISES, PROMISES } from './pools/promises';
+import {
+  GENERIC_PROMISE,
+  NEGATIVE_PROMISES,
+  NEGATIVE_PROMISES_BY_SURFACE,
+  PROMISES,
+} from './pools/promises';
 import { EFFECT_SUMMARY } from './pools/effectSummary';
 import { EFFECT_SUMMARY_EN } from './pools/effectSummaryEn';
 import { ACTIVE_COMMENTS, BADGE_LABELS } from './pools/actives';
-import { ATTENTION_CLEAN, ATTENTION_GROUPS, UNKNOWN_DATA_COPY } from './pools/attention';
-import { BAG_NOTES, EMPTY_STATES, ROUTE_PM_NOTE, ROUTE_STEP_LINES } from './pools/routine';
+import {
+  ATTENTION_CLEAN,
+  ATTENTION_GROUPS,
+  ATTENTION_GROUPS_BY_SURFACE,
+  UNKNOWN_DATA_COPY,
+} from './pools/attention';
+import {
+  BAG_NOTES,
+  EMPTY_STATES,
+  ROUTE_PM_NOTE,
+  ROUTE_PM_NOTE_HAIR,
+  ROUTE_PM_NOTE_HAIR_RINSE,
+  ROUTE_STEP_LINES,
+} from './pools/routine';
 import { HERO_HEADLINES_EN, HERO_PARAGRAPHS_EN } from './pools/heroEn';
-import { GENERIC_PROMISE_EN, NEGATIVE_PROMISES_EN, PROMISES_EN } from './pools/promisesEn';
+import {
+  GENERIC_PROMISE_EN,
+  NEGATIVE_PROMISES_EN,
+  NEGATIVE_PROMISES_BY_SURFACE_EN,
+  PROMISES_EN,
+} from './pools/promisesEn';
 import { ACTIVE_COMMENTS_EN, BADGE_LABELS_EN } from './pools/activesEn';
-import { ATTENTION_CLEAN_EN, ATTENTION_GROUPS_EN, UNKNOWN_DATA_COPY_EN } from './pools/attentionEn';
+import {
+  ATTENTION_CLEAN_EN,
+  ATTENTION_GROUPS_EN,
+  ATTENTION_GROUPS_BY_SURFACE_EN,
+  UNKNOWN_DATA_COPY_EN,
+} from './pools/attentionEn';
 import {
   BAG_NOTES_EN,
   COMPATIBLE_CHIPS_EN,
   EMPTY_STATES_EN,
   ROUTE_PM_NOTE_EN,
+  ROUTE_PM_NOTE_HAIR_EN,
+  ROUTE_PM_NOTE_HAIR_RINSE_EN,
   ROUTE_STEP_LINES_EN,
 } from './pools/routineEn';
 import {
@@ -175,6 +207,14 @@ const AXIS_ADJECTIVE: Record<string, Record<Gender, string>> = {
   },
   film_forming: { m: 'Защитный', f: 'Защитная', n: 'Защитное', pl: 'Защитные' },
   volume: { m: 'Объёмный', f: 'Объёмная', n: 'Объёмное', pl: 'Объёмные' },
+  // Title-only оси для волос (приходят из размерностей анализатора, не из функций).
+  growth: {
+    m: 'Стимулирующий рост',
+    f: 'Стимулирующая рост',
+    n: 'Стимулирующее рост',
+    pl: 'Стимулирующие рост',
+  },
+  hold: { m: 'Фиксирующий', f: 'Фиксирующая', n: 'Фиксирующее', pl: 'Фиксирующие' },
 };
 
 const ROLE_RU: Record<string, string> = {
@@ -186,6 +226,23 @@ const ROLE_RU: Record<string, string> = {
 
 const ROLE_EN: Record<string, string> = {
   core: 'Core active',
+  supportive: 'Support',
+  weak: 'Weak signal',
+  trace: 'Trace',
+};
+
+// Для волос «core» — это часто функциональная база (ПАВ, силиконы, жирные
+// спирты, полимеры фиксации), а не косметологический «актив». Поэтому
+// «Основной актив» → «Ключевой компонент» (точнее и для шампуня, и для сыворотки).
+const ROLE_RU_HAIR: Record<string, string> = {
+  core: 'Ключевой компонент',
+  supportive: 'Поддержка',
+  weak: 'Слабый сигнал',
+  trace: 'Следовой',
+};
+
+const ROLE_EN_HAIR: Record<string, string> = {
+  core: 'Key component',
   supportive: 'Support',
   weak: 'Weak signal',
   trace: 'Trace',
@@ -246,6 +303,90 @@ const AXIS_ADJECTIVE_EN: Record<string, string> = {
   scalp_soothing: 'Soothing',
   film_forming: 'Protective',
   volume: 'Volumizing',
+  // Title-only hair axes (come from analyzer dimensions, not from functions).
+  growth: 'Growth-stimulating',
+  hold: 'Strong-hold',
+};
+
+/**
+ * Размерности специализированных волосных анализаторов → ось нарратива.
+ * Используется только для заголовка/подзаголовка волос, чтобы цель продукта
+ * бралась из hair-анализатора (рост/ремонт/фиксация/UV…), а не из общей кожной оси.
+ */
+const HAIR_DIMENSION_TO_AXIS: Record<string, string> = {
+  growth_stimulation: 'growth',
+  hold: 'hold',
+  scalp_health: 'scalp_soothing',
+  scalp: 'scalp_soothing',
+  scalp_soothing: 'scalp_soothing',
+  soothing: 'soothing',
+  hair_strength: 'strengthening',
+  repair: 'strengthening',
+  strengthening: 'strengthening',
+  antioxidant_protection: 'antioxidant',
+  antioxidant_boost: 'antioxidant',
+  hydration: 'hydration',
+  moisture: 'hydration',
+  moisturizing: 'hydration',
+  moisture_retention: 'hydration',
+  nourishment: 'hydration',
+  penetration: 'hydration',
+  conditioning: 'conditioning',
+  detangling: 'conditioning',
+  cg_friendly: 'conditioning',
+  // Новые строки шкал (после синхронизации манифеста): силиконовый баланс
+  // кондиционера и антиоксидантная защита масла.
+  silicone_balance: 'conditioning',
+  uv_antioxidant: 'antioxidant',
+  lightweight: 'conditioning',
+  smoothing: 'smoothing',
+  anti_frizz: 'smoothing',
+  frizz_control: 'smoothing',
+  texture: 'smoothing',
+  shine: 'smoothing',
+  sealing: 'film_forming',
+  film_forming: 'film_forming',
+  protection: 'film_forming',
+  heat_protection: 'film_forming',
+  humidity_resistance: 'film_forming',
+  water_resistance: 'film_forming',
+  volume: 'volume',
+  surfactants: 'cleansing',
+  cleansing: 'cleansing',
+  exfoliation: 'exfoliation',
+  dandruff_control: 'dandruff_control',
+  antimicrobial: 'dandruff_control',
+  uv_protection: 'sun_protection',
+  color_protection: 'sun_protection',
+  sebum_control: 'sebum_control',
+};
+
+/**
+ * Оси-цели, однозначно относящиеся к коже головы. Если у волосного продукта
+ * (surface='hair') доминирует такая цель, поверхность переключается на 'scalp',
+ * чтобы обещания/слоты были про кожу головы, а не про длину (сыворотка для роста).
+ */
+const SCALP_PURPOSE_AXES = new Set(['growth', 'scalp_soothing', 'dandruff_control']);
+
+/** Подписи осей для подзаголовка волос (RU/EN), т.к. labelRu оси — из productActions. */
+const HAIR_AXIS_LABEL: Record<string, { ru: string; en: string }> = {
+  growth: { ru: 'стимуляция роста', en: 'growth stimulation' },
+  hold: { ru: 'фиксация', en: 'hold' },
+  strengthening: { ru: 'укрепление', en: 'strengthening' },
+  conditioning: { ru: 'кондиционирование', en: 'conditioning' },
+  hydration: { ru: 'увлажнение', en: 'hydration' },
+  smoothing: { ru: 'разглаживание', en: 'smoothing' },
+  film_forming: { ru: 'защитная плёнка', en: 'film protection' },
+  volume: { ru: 'объём', en: 'volume' },
+  antioxidant: { ru: 'антиоксидантная защита', en: 'antioxidant protection' },
+  cleansing: { ru: 'очищение', en: 'cleansing' },
+  soothing: { ru: 'успокоение', en: 'soothing' },
+  scalp_soothing: { ru: 'успокоение кожи головы', en: 'scalp soothing' },
+  dandruff_control: { ru: 'контроль перхоти', en: 'dandruff control' },
+  sun_protection: { ru: 'UV-защита', en: 'UV protection' },
+  exfoliation: { ru: 'отшелушивание', en: 'exfoliation' },
+  sebum_control: { ru: 'контроль жирности', en: 'sebum control' },
+  barrier: { ru: 'восстановление', en: 'repair' },
 };
 
 const CHIP_KEYS = ['retinol', 'vitamin_c', 'acids', 'peptides', 'niacinamide', 'ceramides'];
@@ -266,13 +407,55 @@ const RATING_SCORE: Record<string, number> = {
   avoid: 2,
 };
 
-function ruPlural(n: number, forms: [string, string, string]): string {
-  const abs = Math.abs(n) % 100;
-  const d = abs % 10;
-  if (abs > 10 && abs < 20) return forms[2];
-  if (d === 1) return forms[0];
-  if (d >= 2 && d <= 4) return forms[1];
-  return forms[2];
+// Склонение существительных при числительном — общий хелпер из utils/ruCount,
+// алиас сохранён, чтобы не дублировать правило и не трогать все места вызова.
+const ruPlural = ruCountForm;
+
+/**
+ * Глаголы-сказуемые в пулах обещаний/эффектов стоят во множественном числе
+ * («{contributors} удерживают…»). Когда актив ровно один, сказуемое обязано
+ * быть в единственном, иначе пользователь читает «NIACINAMIDE работают с тоном»
+ * и «PANTHENOL снижают реактивность». Подменяем только ПЕРВОЕ вхождение — оно
+ * стоит сразу после подставленных {contributors} и относится к ним; для
+ * английского (EN-шаблоны) русские глаголы не матчатся, поэтому no-op.
+ */
+const PLURAL_VERB_SINGULAR: Record<string, string> = {
+  удерживают: 'удерживает',
+  дают: 'даёт',
+  присутствуют: 'присутствует',
+  работают: 'работает',
+  поддерживают: 'поддерживает',
+  выравнивают: 'выравнивает',
+  нейтрализуют: 'нейтрализует',
+  защищают: 'защищает',
+  снижают: 'снижает',
+  обновляют: 'обновляет',
+  стимулируют: 'стимулирует',
+  регулируют: 'регулирует',
+  закрывают: 'закрывает',
+  убирают: 'убирает',
+  снимают: 'снимает',
+  растворяют: 'растворяет',
+  укрепляют: 'укрепляет',
+  образуют: 'образует',
+  приподнимают: 'приподнимает',
+};
+const CONTRIBUTOR_VERB_RE = new RegExp(Object.keys(PLURAL_VERB_SINGULAR).join('|'));
+function conjugateContributorVerb(body: string, contributorCount: number): string {
+  if (contributorCount !== 1) return body;
+  return body.replace(CONTRIBUTOR_VERB_RE, (m) => PLURAL_VERB_SINGULAR[m] ?? m);
+}
+
+/**
+ * Lowercase для отображения, но косметические аббревиатуры остаются читаемыми
+ * (SPF/UV/CG/DHT, pH). Иначе «SPF для волос» превращается в «spf для волос»,
+ * а «UV-защита» — в «uv-защита».
+ */
+function lowerKeepAcronyms(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/\b(spf|uv|cg|dht)\b/g, (m) => m.toUpperCase())
+    .replace(/\bph\b/g, 'pH');
 }
 
 // ─── Классификация флагов по группам ────────────────────────────────────────
@@ -294,7 +477,7 @@ function classifyIssue(text: string): string | null {
   return null;
 }
 
-function collectIssueGroups(analysis: AnalysisResult): string[] {
+function collectIssueGroups(analysis: AnalysisResult, surface: NarrativeSurface): string[] {
   const groups = new Set<string>();
 
   for (const flag of analysis.productProfile?.flags ?? []) {
@@ -307,12 +490,19 @@ function collectIssueGroups(analysis: AnalysisResult): string[] {
     if (g) groups.add(g);
   }
   if (analysis.endocrine?.hasDisruptors) groups.add('endocrine');
+  // EU-аллергены: структурированный факт анализа, а не разбор строки. Релевантны
+  // любой поверхности — несмываемые средства для волос тоже контактируют с кожей
+  // головы, поэтому ниже фильтром по поверхности группа не выбрасывается.
+  if (analysis.allergens && analysis.allergens.length > 0) groups.add('allergen');
   if (analysis.fungalAcne && !analysis.fungalAcne.isSafe) groups.add('fungal');
   const comedo = analysis.comedogenicAnalysis;
   if (comedo && ['moderate', 'high', 'very_high'].includes(comedo.riskLevel)) {
     groups.add('comedogenic');
   }
-  return [...groups];
+  // Комедогенность и грибковое акне — кожные (лицо) концепции: на волосах/
+  // коже головы их текст и данные нерелевантны, поэтому не показываем их там.
+  const result = [...groups];
+  return surface === 'skin' ? result : result.filter((g) => g !== 'comedogenic' && g !== 'fungal');
 }
 
 // ─── Детекторы активов для рутины ───────────────────────────────────────────
@@ -361,8 +551,26 @@ export function buildNarrative(
   const seed = analysis.id || 'narrative';
   const band = getNarrativeBand(analysis.overallScore);
   const config = getCategoryConfig(analysis.productType);
-  const surface: NarrativeSurface = config.surface;
+  const configSurface: NarrativeSurface = config.surface;
   const L = profile.language === 'en';
+
+  // Волосы/скальп: цель продукта берём из доминирующей размерности
+  // специализированного анализатора (рост/ремонт/фиксация/UV…), а не из общей
+  // кожной оси productActions — иначе «сыворотка для роста» становится
+  // «Осветляющей» из-за ниацинамида в составе.
+  const topHairDimension =
+    configSurface !== 'skin'
+      ? [...(analysis.scales ?? [])]
+          .filter((s) => s.id !== 'overall')
+          .sort((a, b) => b.score - a.score)[0]
+      : undefined;
+  const hairAxis = topHairDimension ? HAIR_DIMENSION_TO_AXIS[topHairDimension.id] : undefined;
+  // Purpose-aware поверхность: волосный продукт со скальп-целью (рост/успокоение
+  // скальпа/перхоть) рассказывает про кожу головы, а не про длину.
+  const surface: NarrativeSurface =
+    configSurface === 'hair' && hairAxis && SCALP_PURPOSE_AXES.has(hairAxis)
+      ? 'scalp'
+      : configSurface;
 
   // Языковой выбор пулов (EN — зеркальные копии той же формы/длины).
   const HEADLINES = L ? HERO_HEADLINES_EN : HERO_HEADLINES;
@@ -370,13 +578,30 @@ export function buildNarrative(
   const PROMISES_L = L ? PROMISES_EN : PROMISES;
   const GENERIC_L = L ? GENERIC_PROMISE_EN : GENERIC_PROMISE;
   const NEG_L = L ? NEGATIVE_PROMISES_EN : NEGATIVE_PROMISES;
+  const NEG_BY_SURFACE = L ? NEGATIVE_PROMISES_BY_SURFACE_EN : NEGATIVE_PROMISES_BY_SURFACE;
   const COMMENTS_L = L ? ACTIVE_COMMENTS_EN : ACTIVE_COMMENTS;
   const BADGES_L = L ? BADGE_LABELS_EN : BADGE_LABELS;
   const ATT_L = L ? ATTENTION_GROUPS_EN : ATTENTION_GROUPS;
+  const ATT_BY_SURFACE = L ? ATTENTION_GROUPS_BY_SURFACE_EN : ATTENTION_GROUPS_BY_SURFACE;
   const UNK_L = L ? UNKNOWN_DATA_COPY_EN : UNKNOWN_DATA_COPY;
   const CLEAN_L = L ? ATTENTION_CLEAN_EN : ATTENTION_CLEAN;
   const STEPS_L = L ? ROUTE_STEP_LINES_EN : ROUTE_STEP_LINES;
-  const PM_L = L ? ROUTE_PM_NOTE_EN : ROUTE_PM_NOTE;
+  // Для волосных семейств вечернее примечание не должно содержать кожное
+  // «утром обязателен SPF» — у волос свой контекст (см. ROUTE_PM_NOTE_HAIR).
+  // Определяем по поверхности (а не по family), чтобы любой волосный/скальп
+  // продукт получал волосное примечание даже при нестандартном family.
+  const isHairFamily = surface !== 'skin';
+  const PM_L = isHairFamily
+    ? config.rinseOff
+      ? L
+        ? ROUTE_PM_NOTE_HAIR_RINSE_EN
+        : ROUTE_PM_NOTE_HAIR_RINSE
+      : L
+        ? ROUTE_PM_NOTE_HAIR_EN
+        : ROUTE_PM_NOTE_HAIR
+    : L
+      ? ROUTE_PM_NOTE_EN
+      : ROUTE_PM_NOTE;
   const BAG_L = L ? BAG_NOTES_EN : BAG_NOTES;
   const EMPTY_L = L ? EMPTY_STATES_EN : EMPTY_STATES;
   const catCopy = L
@@ -387,12 +612,27 @@ export function buildNarrative(
     : { nuance: config.nuance, routineNotes: config.routineNotes };
 
   const actions = analysis.productProfile?.actions ?? [];
-  const dominant = getDominantAction(actions);
-  const signals = analysis.concentrationAnalysis?.activeSignals ?? [];
-  const workingSignals = signals.filter(
+  // Волосы/скальп: исключаем оси, у которых нет копира под текущую поверхность.
+  // Иначе заголовок и «обещания» откатываются на кожный текст — «Осветляющая
+  // сыворотка для волос», «Барьер восстановится» на шампуне. Для кожи берём все оси.
+  const axisFitsSurface = (axis: string): boolean =>
+    surface === 'skin' || !!PROMISES_L[axis]?.[surface];
+  const surfaceActions = actions.filter((a) => axisFitsSurface(a.axis));
+  const dominant = getDominantAction(surfaceActions);
+  const allSignals = analysis.concentrationAnalysis?.activeSignals ?? [];
+  const workingSignalsAll = allSignals.filter(
     (s) => s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range',
   );
   const marketingList = analysis.marketingIngredients ?? [];
+  // БД-справочник по всем именам раздела нужен дважды: для глоссов и чтобы не
+  // выдавать технологические компоненты за «активы в рабочих дозах» (соль в
+  // шампуне, загустители). Считаем один раз на весь блок.
+  const glossNames = [...allSignals.map((s) => s.name), ...marketingList];
+  const glossDb: Map<string, IngredientDBEntry> =
+    glossNames.length > 0 ? resolveIngredientsByNamesSync(glossNames) : new Map();
+  const dbFor = (name: string) => glossDb.get(normalizeIngredientName(name));
+  const signals = allSignals.filter((s) => !isAuxiliaryIngredient(dbFor(s.name)));
+  const workingSignals = workingSignalsAll.filter((s) => !isAuxiliaryIngredient(dbFor(s.name)));
   const character = getFormulaCharacter(
     signals.length,
     workingSignals.length,
@@ -413,39 +653,46 @@ export function buildNarrative(
   const nounEn = CATEGORY_NOUN_EN[config.id] ?? FALLBACK_NOUN_EN;
   // Fallback-существительное «Средство» — средний род; неизвестные id берут его.
   const gender = CATEGORY_GENDER[config.id] ?? 'n';
+  // Цель продукта (hairAxis) уже вычислена выше вместе с purpose-aware surface.
+  const titleAxis = hairAxis ?? dominant?.axis;
   const adjective = L
-    ? dominant
-      ? AXIS_ADJECTIVE_EN[dominant.axis]
+    ? titleAxis
+      ? AXIS_ADJECTIVE_EN[titleAxis]
       : undefined
-    : dominant
-      ? AXIS_ADJECTIVE[dominant.axis]?.[gender]
+    : titleAxis
+      ? AXIS_ADJECTIVE[titleAxis]?.[gender]
       : undefined;
-  // Защита от тавтологий вида «Очищающее очищение».
-  const tautology = config.id === 'cleanser' && (dominant?.axis as string) === 'cleansing';
+  // Защита от тавтологий вида «Очищающее очищение», «Кондиционирующий кондиционер».
+  const tautology =
+    (config.id === 'cleanser' && titleAxis === 'cleansing') ||
+    (config.id === 'conditioner' && titleAxis === 'conditioning');
   const title =
     adjective && !tautology
       ? L
-        ? `${adjective} ${nounEn.toLowerCase()}`
-        : `${adjective} ${config.noun.toLowerCase()}`
+        ? `${adjective} ${lowerKeepAcronyms(nounEn)}`
+        : `${adjective} ${lowerKeepAcronyms(config.noun)}`
       : L
         ? nounEn
         : config.noun;
   // «Очищение (волосы)» — хвост для волос не должен торчать в face-категориях.
-  const axisLabel = L
-    ? dominant
-      ? (AXIS_LABEL_EN[dominant.axis] ?? 'basic care')
-      : 'basic care'
-    : (dominant?.labelRu ?? '').replace(' (волосы)', '') || 'базовый уход';
+  const axisLabel = hairAxis
+    ? ((L ? HAIR_AXIS_LABEL[hairAxis]?.en : HAIR_AXIS_LABEL[hairAxis]?.ru) ??
+      (L ? 'basic care' : 'базовый уход'))
+    : L
+      ? dominant
+        ? (AXIS_LABEL_EN[dominant.axis] ?? 'basic care')
+        : 'basic care'
+      : (dominant?.labelRu ?? '').replace(' (волосы)', '') || 'базовый уход';
   const subtitle = L
-    ? `${nounEn} · ${axisLabel.toLowerCase()}`
-    : `${config.noun} · ${axisLabel.toLowerCase()}`;
+    ? `${nounEn} · ${lowerKeepAcronyms(axisLabel)}`
+    : `${config.noun} · ${lowerKeepAcronyms(axisLabel)}`;
 
   // ── Персональные слоты ──
   const goalDict = L ? CONCERN_GOAL_EN : CONCERN_GOAL_RU;
   const userGoal = (profile.concerns ?? [])
     .map((c) => goalDict[c])
     .find((g): g is string => typeof g === 'string');
-  const goal = userGoal ?? axisLabel.toLowerCase();
+  const goal = userGoal ?? lowerKeepAcronyms(axisLabel);
 
   const activesLine =
     workingSignals.length === 0
@@ -483,13 +730,16 @@ export function buildNarrative(
   }
 
   // ── Проблемные группы → негативные promise / attention ──
-  const issues = collectIssueGroups(analysis);
+  const issues = collectIssueGroups(analysis, surface);
   const negGroups = issues.filter((g) => NEGATIVE_PROMISE_GROUPS.includes(g)).slice(0, 2);
   const warnGroups = issues.filter((g) => !NEGATIVE_PROMISE_GROUPS.includes(g)).slice(0, 3);
 
   // ── Promises ──
+  // Берём оси, подходящие поверхности; если таких нет — GENERIC-копир
+  // (surface-нейтральный), но НИКОГДА не кожный текст на волосах/скальпе.
+  const promiseSource = surfaceActions.length > 0 ? surfaceActions : actions;
   const promises: NarrativePromise[] = [];
-  for (const action of sortActions(actions).slice(0, 3)) {
+  for (const action of sortActions(promiseSource).slice(0, 3)) {
     if (action.strength < 1) continue;
     const contributors = action.contributors ?? [];
     const contributorSignal = signals.find((s) =>
@@ -501,11 +751,14 @@ export function buildNarrative(
         : contributorSignal?.verdict === 'possible_working_range' || action.strength >= 2
           ? 'likely'
           : 'weak';
-    const copy = PROMISES_L[action.axis]?.[surface] ?? PROMISES_L[action.axis]?.skin ?? GENERIC_L;
+    const copy = PROMISES_L[action.axis]?.[surface] ?? GENERIC_L;
     const entry = copy[evidence];
     promises.push({
       title: pickVariant(entry.titles, `${seed}:promise:${action.axis}:${evidence}`),
-      body: fill(entry.body, { contributors: contributors.slice(0, 3).join(', ') }),
+      body: conjugateContributorVerb(
+        fill(entry.body, { contributors: contributors.slice(0, 3).join(', ') }),
+        Math.min(contributors.length, 3),
+      ),
       evidence,
       ingredients: contributors.slice(0, 3),
       negative: false,
@@ -513,7 +766,7 @@ export function buildNarrative(
     if (promises.length >= 3) break;
   }
   for (const g of negGroups) {
-    const copy = NEG_L[g];
+    const copy = NEG_BY_SURFACE[surface]?.[g] ?? NEG_L[g];
     promises.push({
       title: pickVariant(copy.titles, `${seed}:neg:${g}`),
       body: pickVariant(copy.bodies, `${seed}:negb:${g}`),
@@ -528,41 +781,55 @@ export function buildNarrative(
   const summaryContributors = (workingSignals.length > 0 ? workingSignals : signals)
     .slice(0, 3)
     .map((s) => s.name);
-  const effectSummary = fill(
-    pickVariant(
-      (L ? EFFECT_SUMMARY_EN : EFFECT_SUMMARY)[band][character],
-      `${seed}:effect:${band}:${character}`,
+  const effectContributors =
+    summaryContributors.length > 0 ? summaryContributors : marketingList.slice(0, 2);
+  const effectSummary = conjugateContributorVerb(
+    fill(
+      pickVariant(
+        (L ? EFFECT_SUMMARY_EN : EFFECT_SUMMARY)[band][character],
+        `${seed}:effect:${band}:${character}`,
+      ),
+      {
+        ...slots,
+        contributors: effectContributors.join(', '),
+      },
     ),
-    {
-      ...slots,
-      contributors: (summaryContributors.length > 0
-        ? summaryContributors
-        : marketingList.slice(0, 2)
-      ).join(', '),
-    },
+    effectContributors.length,
   );
 
   // ── Активы и дозы ──
   const sortedSignals = [...signals].sort(
     (a, b) => b.overallEvidenceScore - a.overallEvidenceScore,
   );
-  // Глоссы «что это и зачем»: БД резолвим один раз на все строки активов.
-  const glossNames = [...signals.map((s) => s.name), ...marketingList];
-  const glossDb: Map<string, IngredientDBEntry> =
-    glossNames.length > 0 ? resolveIngredientsByNamesSync(glossNames) : new Map();
-  const glossFor = (name: string) =>
-    resolveActiveGloss(name, L ? 'en' : 'ru', glossDb.get(normalizeIngredientName(name)));
+  // Глоссы «что это и зачем»: БД уже порезолвлена выше (см. glossDb).
+  const glossFor = (name: string) => resolveActiveGloss(name, L ? 'en' : 'ru', dbFor(name));
   const actives: NarrativeActiveRow[] = sortedSignals.slice(0, 4).map((s) => {
+    // Признанный UV-фильтр — функциональный актив (SPF/UV-защита), а не
+    // «маркетинг/следовой»: у фильтров нет minEffectivePct, поэтому без этой
+    // поправки они получали badge 'trace' и комментарий «Маркетинговая доля».
+    // Но и «рабочая доза» была бы нечестной: по списку INCI мы не измеряли ни
+    // концентрацию, ни фактический SPF/UVA. Отдельный бейдж 'uv_filter'
+    // подтверждает функцию, не утверждая проверенную дозу/эффект.
+    const isUvFilter = isKnownUvFilter(s.name);
     const badge: ActiveBadge =
       s.verdict === 'above_effective_threshold'
         ? 'working'
         : s.verdict === 'possible_working_range'
           ? 'likely'
-          : 'trace';
+          : isUvFilter
+            ? 'uv_filter'
+            : 'trace';
     const pool = COMMENTS_L[badge][config.rinseOff ? 'rinseOff' : 'leaveOn'];
+    // UV-фильтр — функциональное ядро SPF/UV-защиты: роль не должна оставаться
+    // «слабый/следовой сигнал», иначе строка противоречит назначению ингредиента.
+    const effectiveRole = isUvFilter && (s.role === 'weak' || s.role === 'trace') ? 'core' : s.role;
+    const roleLabel =
+      surface === 'skin'
+        ? (L ? ROLE_EN : ROLE_RU)[effectiveRole]
+        : (L ? ROLE_EN_HAIR : ROLE_RU_HAIR)[effectiveRole];
     return {
       name: s.name,
-      meta: `${(L ? ROLE_EN : ROLE_RU)[s.role]} · ${s.concentrationLabel}`,
+      meta: `${roleLabel} · ${s.concentrationLabel}`,
       badge,
       badgeLabel: BADGES_L[badge],
       gloss: glossFor(s.name),
@@ -626,7 +893,7 @@ export function buildNarrative(
   const attention: NarrativeAttentionCard[] = [
     ...doseCards,
     ...warnGroups.map((g) => {
-      const copy = ATT_L[g];
+      const copy = ATT_BY_SURFACE[surface]?.[g] ?? ATT_L[g];
       return {
         kind: 'warning' as const,
         title: pickVariant(copy.titles, `${seed}:att:${g}`),
@@ -636,21 +903,28 @@ export function buildNarrative(
     }),
   ];
 
-  // Нераспознанные компоненты: предпочитаем фактический список (rating ===
-  // 'unknown'), а счётчик дополняем оценкой по analysisConfidence.
+  // Нераспознанные компоненты: показываем карточку и «без открытых данных»
+  // только по ФАКТИЧЕСКИ нераспознанным (rating === 'unknown') позициям.
+  // Оценка через analysisConfidence здесь не используется: она порождает
+  // «призрачную» карточку с пустым списком, когда все компоненты разобраны.
   const unknownNames = analysis.ingredients
     .filter((i) => i.rating === 'unknown')
     .map((i) => i.name);
-  const confidenceUnknown = analysis.analysisConfidence
-    ? Math.round(
-        analysis.ingredients.length * (1 - Math.min(100, analysis.analysisConfidence.score) / 100),
-      )
-    : 0;
-  const unknownCount = unknownNames.length > 0 ? unknownNames.length : confidenceUnknown;
+  const unknownCount = unknownNames.length;
   if (unknownCount > 0) {
+    // Склоняем числительное: «1 компонент», «2 компонента», «5 компонентов»
+    // (и EN «1 component» / «N components») — иначе «1 компонентов».
+    const unknownCountWord = L
+      ? unknownCount === 1
+        ? 'component'
+        : 'components'
+      : ruPlural(unknownCount, ['компонент', 'компонента', 'компонентов']);
     attention.push({
       kind: 'info',
-      title: fill(pickVariant(UNK_L.titles, `${seed}:unk`), { count: unknownCount }),
+      title: fill(pickVariant(UNK_L.titles, `${seed}:unk`), {
+        count: unknownCount,
+        countWord: unknownCountWord,
+      }),
       body: pickVariant(UNK_L.bodies, `${seed}:unkb`),
       action: UNK_L.action,
       expandable: unknownNames,
@@ -678,6 +952,51 @@ export function buildNarrative(
         : `Доминирует ось «${axisLabel}» — сила ${dominant.strength}/3`,
       contributors: (dominant.contributors ?? []).slice(0, 4),
     });
+  } else if (surface !== 'skin') {
+    // Волосы/скальп: соответствие типу завитка или пористости волос вместо
+    // кожного «Соответствие типу кожи» (skinTypeFit — лицомная концепция).
+    const curl = analysis.curlCompatibility;
+    const porosity = analysis.hairPorosityMatch;
+    const POROSITY_RU: Record<string, string> = {
+      low: 'низкой',
+      medium: 'средней',
+      high: 'высокой',
+    };
+    if (curl) {
+      rationale.push({
+        id: 'hair_match',
+        title: L ? 'Match with your hair type' : 'Соответствие вашему типу волос',
+        score: Math.round(curl.score / 10),
+        subline: L
+          ? `Your type ${curl.userCurlType}: compatibility ${Math.round(curl.score)}/100`
+          : `Ваш тип ${curl.userCurlType}: совместимость ${Math.round(curl.score)}/100`,
+        contributors: (curl.compatibleTypes ?? []).slice(0, 4),
+      });
+    } else if (porosity) {
+      const userPorosity = (profile.hairPorosity ?? 'medium') as 'low' | 'medium' | 'high';
+      const fit = porosity[userPorosity] ?? 0; // -1..+1
+      const score = Math.round(((fit + 1) / 2) * 10);
+      const verdict = L
+        ? fit > 0
+          ? 'suits'
+          : fit < 0
+            ? 'use with caution'
+            : 'neutral'
+        : fit > 0
+          ? 'подходит'
+          : fit < 0
+            ? 'с осторожностью'
+            : 'нейтрально';
+      rationale.push({
+        id: 'hair_match',
+        title: L ? 'Match with your hair porosity' : 'Соответствие пористости волос',
+        score,
+        subline: L
+          ? `For ${userPorosity} porosity: ${verdict}`
+          : `Для ${POROSITY_RU[userPorosity] ?? userPorosity} пористости: ${verdict}`,
+        contributors: [],
+      });
+    }
   } else if (analysis.skinTypeFit) {
     const fit = analysis.skinTypeFit;
     const key =
@@ -723,7 +1042,7 @@ export function buildNarrative(
       subline: L
         ? `${workingSignals.length} of ${totalActives} actives in working doses`
         : `${workingSignals.length} из ${totalActives} активов в рабочих дозах`,
-      contributors: workingSignals.slice(0, 4).map((s) => s.name),
+      contributors: workingSignals.map((s) => s.name),
     });
     const avgEvidence =
       signals.reduce((acc, s) => acc + s.overallEvidenceScore, 0) / signals.length;

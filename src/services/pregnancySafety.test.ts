@@ -231,7 +231,9 @@ describe('pregnancySafety — уровни достоверности (Волн�
 
   it('контракт: все pregnancySafe:false в журнале знаний → unsafe (совпадает с анализатором)', () => {
     const unsafeKeys = Object.keys(knowledge).filter((k) => knowledge[k].pregnancySafe === false);
-    expect(unsafeKeys.length).toBeGreaterThanOrEqual(12);
+    // После реклассификации AHA/BHA/BPO в «caution» (pregnancySafe:false убран) остались
+    // только реально небезопасные при беременности: ретиноиды + оксибензон.
+    expect(unsafeKeys.length).toBeGreaterThanOrEqual(7);
     for (const key of unsafeKeys) {
       const dbEntry = makeDbEntry({ name: key, pregnancySafe: false });
       expect(classifyIngredientPregnancySafety(key, dbEntry), key).toBe('unsafe');
@@ -267,5 +269,30 @@ describe('resolvePregnancyUiState (Ступень 3 — единый 4-state д�
         makeDbEntry({ name: 'Peptide X', pregnancySafe: true, evidenceTier: 'class_inferred' }),
       ),
     ).toBe('unknown');
+  });
+
+  it('AHA/BHA/BPO → caution: pregnancySafe:false убран из данных, паттерн даёт «с осторожностью»', () => {
+    // (b): эти кислоты не рекомендованы только в высоких пилингах, поэтому «осторожно»,
+    // а не «избегать». Данные журнала больше не помечают их pregnancySafe:false.
+    for (const key of [
+      'salicylic acid',
+      'glycolic acid',
+      'lactic acid',
+      'mandelic acid',
+      'benzoyl peroxide',
+    ]) {
+      expect(knowledge[key]?.pregnancySafe, key).not.toBe(false);
+    }
+    for (const name of [
+      'Salicylic Acid',
+      'Glycolic Acid',
+      'Lactic Acid',
+      'Mandelic Acid',
+      'Benzoyl Peroxide',
+    ]) {
+      expect(resolvePregnancyUiState(name, makeDbEntry({ name, pregnancySafe: null })), name).toBe(
+        'caution',
+      );
+    }
   });
 });

@@ -24,8 +24,16 @@ jobs:
       - name: TypeScript typecheck
         run: npx tsc --noEmit
 
+      # Скрипты живут вне основного tsconfig, а два из них теперь гейт CI:
+      # без этой проверки их типы не проверял никто (tsx только транспилирует).
+      - name: TypeScript typecheck (scripts)
+        run: npm run lint:scripts
+
       - name: Validate knowledge journal (ingredient-knowledge.json)
         run: npm run validate:data
+
+      - name: Validate source-checked Match catalog
+        run: npm run validate:match
 
       - name: ESLint
         run: npx eslint src --max-warnings 0
@@ -35,6 +43,19 @@ jobs:
 
       - name: Unit tests
         run: npm test -- --run
+
+      # Аудит-харнесы на реальных данных: инварианты анализаторов (разбор балла
+      # сходится с числом, манифест = показанные шкалы, нет утечек в текстах) и
+      # обещания «Мэтча» (ни одна цель анкеты не пуста, ни один предложенный
+      # фильтр не обнуляет выдачу). Наблюдения печатаются, но CI не роняют;
+      # решение о провале — scripts/lib/auditGate.ts, покрыт тестом.
+      - name: Audit invariants (analyzers + Match catalog)
+        run: |
+          npm run audit:analyzers
+          npm run audit:match
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
 
       - name: Build
         run: npm run build
@@ -61,7 +82,9 @@ jobs:
         run: npx playwright install chromium --with-deps
 
       - name: Run E2E tests
-        run: npm run test:e2e -- --project=chromium
+        # offline-production — та же сборка на chromium, но отдельным проектом:
+        # она проверяет service worker на собранном бандле (см. playwright.config).
+        run: npm run test:e2e -- --project=chromium --project=offline-production
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder' }}

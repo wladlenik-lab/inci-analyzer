@@ -19,10 +19,7 @@
 import { Ingredient, UserProfile } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { RedFlag } from '../../types/productAnalysis';
-import {
-  isPregnancyUnsafeIngredient,
-  isPregnancyCautionIngredient,
-} from '../retinoids';
+import { isPregnancyUnsafeIngredient, isPregnancyCautionIngredient } from '../retinoids';
 
 export interface PregnancyCheckInput {
   ingredients: Ingredient[];

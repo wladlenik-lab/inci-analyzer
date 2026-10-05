@@ -56,7 +56,7 @@ export function SafetySummaryCard({
   warnings = [],
 }: SafetySummaryCardProps) {
   const { profile } = useAppStore();
-  const { t } = useTranslation(profile.language);
+  const { tt } = useTranslation(profile.language);
 
   const rating = ratingConfig[overallRating];
 
@@ -72,14 +72,6 @@ export function SafetySummaryCard({
     );
   });
 
-  const hasRisks =
-    pregnancySafety === 'unsafe' ||
-    endocrine?.hasDisruptors ||
-    carcinogenRisk ||
-    allergenRisk ||
-    !!bhtWarning ||
-    !!alcoholWarning;
-
   const getPregnancyConfig = (status: PregnancySafetyStatus) => {
     switch (status) {
       case 'safe':
@@ -87,14 +79,14 @@ export function SafetySummaryCard({
           bg: 'bg-emerald-100',
           text: 'text-emerald-700',
           iconColor: 'text-emerald-600',
-          label: t('cosmeticBag.ingredientDetail.pregnancySafe') || '✅ Безопасно при беременности',
+          label: tt('cosmeticBag.ingredientDetail.pregnancySafe', '✅ Безопасно при беременности'),
         };
       case 'unsafe':
         return {
           bg: 'bg-red-100',
           text: 'text-red-700',
           iconColor: 'text-red-600',
-          label: t('cosmeticBag.wizardUnsafePregnancy') || '❌ Небезопасно при беременности',
+          label: tt('cosmeticBag.wizardUnsafePregnancy', '❌ Небезопасно при беременности'),
         };
       case 'unknown':
       default:
@@ -102,8 +94,10 @@ export function SafetySummaryCard({
           bg: 'bg-gray-100',
           text: 'text-gray-600',
           iconColor: 'text-gray-500',
-          label:
-            t('cosmeticBag.ingredientDetail.pregnancyUnknown') || '❓ Нет данных о беременности',
+          label: tt(
+            'cosmeticBag.ingredientDetail.pregnancyUnknown',
+            '❓ Нет данных о беременности',
+          ),
         };
     }
   };
@@ -117,7 +111,7 @@ export function SafetySummaryCard({
           <div className="flex items-center gap-2">
             <Shield size={18} className={rating.color} />
             <span className={`text-sm font-semibold ${rating.color}`}>
-              {t('analysis.safetySummary') || 'Сводка безопасности'}
+              {tt('analysis.safetySummary', 'Сводка безопасности')}
             </span>
           </div>
         </div>

@@ -126,11 +126,13 @@ export class OfflineQueue {
         // Re-sync current profile state from Zustand via profileSyncService.
         // This uses the correct camelCase → snake_case serialization and
         // writes to `user_profiles` table with proper `user_id` lookup.
-        const result = await saveProfileToSupabase(item.data as any);
+        const result = await saveProfileToSupabase(
+          item.data as unknown as Parameters<typeof saveProfileToSupabase>[0],
+        );
         return result.success;
       }
       return false;
-    } catch (error) {
+    } catch {
       return false;
     }
   }

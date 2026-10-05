@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const upsertMock = vi.fn().mockResolvedValue({ error: null });
 const updateEqMock = vi.fn().mockResolvedValue({ error: null });
-const updateMock = vi.fn((payload: any) => ({ eq: updateEqMock }));
+const updateMock = vi.fn((_payload: any) => ({ eq: updateEqMock }));
 const singleMock = vi.fn();
 
 vi.mock('../lib/supabase', () => ({
@@ -93,13 +93,13 @@ describe('toSupabasePhase2Format', () => {
   it('includes routine_cards', () => {
     const row = toSupabasePhase2Format(baseProfile, [makeScenario()]);
     expect(row.routine_cards).toHaveLength(1);
-    expect(row.routine_cards[0]).toMatchObject({
+    expect((row.routine_cards as any[])[0]).toMatchObject({
       id: 'card-1',
       name: 'Основная',
       goals: ['hydration'],
       manualOverrides: { cleanser: 'item-1' },
     });
-    expect(row.routine_cards[0].items).toHaveLength(1);
+    expect((row.routine_cards as any[])[0].items).toHaveLength(1);
   });
 
   it('omits keys that are not provided', () => {

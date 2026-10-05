@@ -64,10 +64,8 @@ interface Props {
 }
 
 export function ProductProfileCard({ profile }: Props) {
-  if (!profile) return null;
-
   const { profile: userProfile, currentAnalysis } = useAppStore();
-  const { t } = useTranslation(userProfile.language);
+  const { t, tt } = useTranslation(userProfile.language);
 
   const resolveKey = (key: string): string => {
     if (!key) return key;
@@ -87,22 +85,22 @@ export function ProductProfileCard({ profile }: Props) {
   const resolveOneLiner = (raw: string): string => {
     if (raw.startsWith('cosmeticBag.reportOneLiner:')) {
       const action = raw.slice('cosmeticBag.reportOneLiner:'.length);
-      return String(t('cosmeticBag.reportOneLiner' as any)).replace(
-        '{{action}}',
-        resolveKey(action),
-      );
+      return String(t('cosmeticBag.reportOneLiner')).replace('{{action}}', resolveKey(action));
     }
     return resolveKey(raw);
   };
 
   // Sort actions by weight desc (deterministic) so the dominant axis renders first.
   const visibleActions = useMemo(
-    () => sortActions(profile.actions.filter((a) => getActionDisplayStrength(a) > 0)).slice(0, 6),
-    [profile.actions],
+    () =>
+      profile
+        ? sortActions(profile.actions.filter((a) => getActionDisplayStrength(a) > 0)).slice(0, 6)
+        : [],
+    [profile],
   );
 
-  const confidencePct = Math.round((profile.concentrationConfidence || 0) * 100);
   const suitability = useMemo(() => {
+    if (!profile) return { bestFor: [] as string[], avoidIf: [] as string[] };
     if (!currentAnalysis) {
       return { bestFor: profile.bestFor, avoidIf: profile.avoidIf };
     }
@@ -118,7 +116,11 @@ export function ProductProfileCard({ profile }: Props) {
           ? proAnalysis.suitability.avoidIf
           : profile.avoidIf,
     };
-  }, [currentAnalysis, profile.avoidIf, profile.bestFor]);
+  }, [currentAnalysis, profile]);
+
+  if (!profile) return null;
+
+  const confidencePct = Math.round((profile.concentrationConfidence || 0) * 100);
 
   return (
     <section
@@ -128,7 +130,7 @@ export function ProductProfileCard({ profile }: Props) {
       {/* Archetype + one-liner */}
       <header className="space-y-1">
         <div className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
-          {t('cosmeticBag.productProfileWhat') || 'Что это за средство'}
+          {tt('cosmeticBag.productProfileWhat', 'Что это за средство')}
         </div>
         <h2 className="text-text-primary font-serif text-[20px] leading-tight">
           {profile.archetypeLabelRu}
@@ -142,7 +144,7 @@ export function ProductProfileCard({ profile }: Props) {
       {visibleActions.length > 0 && (
         <div>
           <div className="text-text-tertiary mb-2 text-[11px] font-medium tracking-wide uppercase">
-            {t('cosmeticBag.productProfileDoes') || 'Что делает'}
+            {tt('cosmeticBag.productProfileDoes', 'Что делает')}
           </div>
           <ul className="space-y-2">
             {visibleActions.map((action) => {
@@ -200,7 +202,7 @@ export function ProductProfileCard({ profile }: Props) {
           {suitability.bestFor.length > 0 && (
             <div className="bg-status-good-light border-status-good-border rounded-lg border p-3">
               <div className="text-status-good mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
-                <CheckCircle2 size={12} /> {t('cosmeticBag.productProfileBestFor') || 'Подойдёт'}
+                <CheckCircle2 size={12} /> {tt('cosmeticBag.productProfileBestFor', 'Подойдёт')}
               </div>
               <ul className="text-text-primary space-y-0.5 text-[13px]">
                 {suitability.bestFor.map((b) => (
@@ -213,7 +215,7 @@ export function ProductProfileCard({ profile }: Props) {
             <div className="bg-status-warning-light border-status-warning-border rounded-lg border p-3">
               <div className="text-status-warning mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
                 <AlertTriangle size={12} />{' '}
-                {t('cosmeticBag.productProfileAvoidIf') || 'Осторожно если'}
+                {tt('cosmeticBag.productProfileAvoidIf', 'Осторожно если')}
               </div>
               <ul className="text-text-primary space-y-0.5 text-[13px]">
                 {suitability.avoidIf.map((a) => (
@@ -227,7 +229,7 @@ export function ProductProfileCard({ profile }: Props) {
 
       {/* Confidence indicator */}
       <div className="text-text-tertiary border-border-light border-t pt-2 text-[11px] leading-snug">
-        {t('cosmeticBag.productProfileConfidence') || 'Точность профиля'}:{' '}
+        {tt('cosmeticBag.productProfileConfidence', 'Точность профиля')}:{' '}
         <span className="text-text-secondary font-medium">{confidencePct}%</span>
       </div>
     </section>

@@ -6,7 +6,10 @@
  */
 export const ACTIVE_GLOSS: [RegExp, string][] = [
   [/niacinamide/, 'Витамин B3: барьер, себум и ровный тон.'],
-  [/retinol|retinal|retinyl|tretinoin|adapalene/, 'Ретиноид: обновление и anti-age; вводить постепенно.'],
+  [
+    /retinol|retinal|retinyl|tretinoin|adapalene/,
+    'Ретиноид: обновление и anti-age; вводить постепенно.',
+  ],
   [/ascorb|vitamin c/, 'Витамин C: антиоксидант, сияние и ровный тон.'],
   [/glycolic acid/, 'AHA-кислота: отшелушивание и обновление текстуры.'],
   [/lactic acid/, 'Мягкая AHA: отшелушивание плюс увлажнение.'],
