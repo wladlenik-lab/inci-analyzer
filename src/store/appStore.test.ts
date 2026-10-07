@@ -355,6 +355,40 @@ describe('appStore — scenarios', () => {
     useAppStore.getState().updateScenario(id, { name: 'Gym' });
     expect(useAppStore.getState().scenarios[0].name).toBe('Gym');
   });
+
+  /** Шторка «Куда добавить?» создаёт карточку и тут же пишет в неё средство. */
+  it('createScenario returns the id of the card it activated', () => {
+    const id = useAppStore.getState().createScenario('Travel');
+    expect(useAppStore.getState().activeScenarioId).toBe(id);
+    expect(useAppStore.getState().scenarios.at(-1)!.id).toBe(id);
+  });
+
+  it('addItemToCard writes into a non-active card and leaves the open one alone', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    const defaultId = useAppStore.getState().scenarios[0].id;
+    const travelId = useAppStore.getState().createScenario('Travel');
+    useAppStore.getState().switchScenario(defaultId);
+
+    useAppStore.getState().addItemToCard(travelId, makeItem('c2'));
+
+    // Открытая карточка не изменилась, а чужая получила средство.
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1']);
+    useAppStore.getState().switchScenario(travelId);
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c2']);
+  });
+
+  it('addItemToCard on the active card appends to the open bag', () => {
+    const id = useAppStore.getState().activeScenarioId!;
+    useAppStore.getState().addItemToCard(id, makeItem('c9'));
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c9']);
+    expect(useAppStore.getState().scenarios[0].items.map((i) => i.id)).toEqual(['c9']);
+  });
+
+  it('addItemToCard with an unknown id changes nothing', () => {
+    useAppStore.getState().addToCosmeticBag(makeItem('c1'));
+    useAppStore.getState().addItemToCard('no-such-card', makeItem('c2'));
+    expect(useAppStore.getState().cosmeticBag.map((i) => i.id)).toEqual(['c1']);
+  });
 });
 
 describe('appStore — subscription', () => {

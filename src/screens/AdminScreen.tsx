@@ -36,16 +36,30 @@ interface AdminUser {
 
 interface AdminStats {
   totalUsers: number;
-  totalAnalyses: number;
+  /** `null` = сервер этих данных не имеет, а не «нуль событий». */
+  totalAnalyses: number | null;
   premiumUsers: number;
-  todayAnalyses: number;
+  todayAnalyses: number | null;
 }
+
+/** Сколько профилей реально возвращает `admin_list_users` (p_limit). */
+const USER_LIST_LIMIT = 100;
 
 interface UnknownIngredient {
   name: string;
   count: number;
   example?: string;
   status?: string;
+  /** 'unknown' — имени нет в реестре; 'thin' — есть, но без экспертных данных. */
+  reason?: string;
+}
+
+/** Строка очереди СРЕДСТВ (миграция 013): чего не хватает каталогу. */
+interface ProductQueueItem {
+  query: string;
+  brand: string | null;
+  count: number;
+  last_seen: string;
 }
 
 export function AdminScreen() {
@@ -55,16 +69,19 @@ export function AdminScreen() {
 
   const [stats, setStats] = useState<AdminStats>({
     totalUsers: 0,
-    totalAnalyses: 0,
+    totalAnalyses: null,
     premiumUsers: 0,
-    todayAnalyses: 0,
+    todayAnalyses: null,
   });
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [unknownIngredients, setUnknownIngredients] = useState<UnknownIngredient[]>([]);
+  const [productQueue, setProductQueue] = useState<ProductQueueItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'users' | 'ingredients' | 'curation'>('users');
+  const [activeTab, setActiveTab] = useState<'users' | 'ingredients' | 'curation' | 'products'>(
+    'users',
+  );
   // Фаза 14: выборочная обработка очереди (галочки, по 1–2 за раз).
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [showSkipped, setShowSkipped] = useState(false);
@@ -115,9 +132,12 @@ export function AdminScreen() {
       const totalUsers = userList.length;
       const premiumUsers = userList.filter((u) => u.is_premium).length;
 
-      // Stats: analyses are now stored locally (not in Supabase) — show static or skip
-      const totalAnalyses = 0; // Local storage only — no Supabase count available
-      const todayAnalyses = 0; // Local storage only
+      // Анализы живут в IndexedDB на устройстве человека, на сервере их счётчика
+      // нет. Раньше сюда писался голый `0` — и панель показывала «0 анализов»
+      // там, где она ничего не знает. `null` читается как «нет данных», ноль
+      // читается как «никто ничего не разбирал»: это разные утверждения.
+      const totalAnalyses: number | null = null;
+      const todayAnalyses: number | null = null;
 
       setStats({
         totalUsers,
@@ -139,16 +159,43 @@ export function AdminScreen() {
               count: number;
               example?: string;
               status?: string;
+              reason?: string;
             }>
           ).map((r) => ({
             name: r.name,
             count: r.count,
             example: r.example,
             status: r.status,
+            reason: r.reason,
           })),
         );
       } catch {
         setUnknownIngredients([]);
+      }
+
+      // Очередь средств (миграция 013): отдельный спрос каталога, который раньше
+      // не собирался вовсе — пополнять «Мэтч» было нечем, кроме как вслепую.
+      try {
+        const { data: productData } = await supabase.rpc('admin_list_product_queue', {
+          p_limit: 100,
+        });
+        setProductQueue(
+          (
+            (productData ?? []) as Array<{
+              query: string;
+              brand: string | null;
+              count: number;
+              last_seen: string;
+            }>
+          ).map((r) => ({
+            query: r.query,
+            brand: r.brand ?? null,
+            count: r.count,
+            last_seen: r.last_seen,
+          })),
+        );
+      } catch {
+        setProductQueue([]);
       }
     } catch {
       setError('Failed to load admin data. Please try again.');
@@ -165,6 +212,17 @@ export function AdminScreen() {
       return;
     }
     setUnknownIngredients((prev) => prev.filter((i) => i.name !== name));
+  };
+
+  /** Убрать из очереди средство, которое админ уже внёс в каталог (или осознанно отверг). */
+  const removeProductEntry = async (query: string) => {
+    const { error } = await supabase.rpc('admin_remove_product_entry', { p_query: query });
+    if (error) {
+      setError('Failed to remove entry. Please try again.');
+      return;
+    }
+    setProductQueue((prev) => prev.filter((q) => q.query !== query));
+    addToast(t('admin.productQueueRemoved'), 'success');
   };
 
   // ── Фаза 14: выборочная верификация ─────────────────────────────────────
@@ -327,6 +385,20 @@ export function AdminScreen() {
           >
             {tt('admin.curation', 'Приоритет')}
           </button>
+          <button
+            onClick={() => setActiveTab('products')}
+            data-testid="admin-tab-products"
+            className={`flex-1 rounded-lg py-2 text-[13px] font-bold transition-all ${
+              activeTab === 'products' ? 'bg-surface text-primary shadow-sm' : 'text-text-tertiary'
+            }`}
+          >
+            {t('admin.tabProducts')}
+            {productQueue.length > 0 && (
+              <span className="bg-primary text-text-on-primary ml-1 rounded-full px-1.5 py-0.5 text-[10px]">
+                {productQueue.length}
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -348,7 +420,11 @@ export function AdminScreen() {
                     {t('admin.users')}
                   </span>
                 </div>
-                <div className="text-text-primary text-[24px] font-bold">{stats.totalUsers}</div>
+                <div className="text-text-primary text-[24px] font-bold">
+                  {/* RPC отдаёт последние 100 профилей: «100» как «всего» —
+                      обещание, которого мы не делали бы при 500 клиентах. */}
+                  {stats.totalUsers >= USER_LIST_LIMIT ? `${stats.totalUsers}+` : stats.totalUsers}
+                </div>
               </div>
               <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
                 <div className="mb-2 flex items-center gap-2">
@@ -357,7 +433,9 @@ export function AdminScreen() {
                     {t('admin.analyses')}
                   </span>
                 </div>
-                <div className="text-text-primary text-[24px] font-bold">{stats.totalAnalyses}</div>
+                <div className="text-text-primary text-[24px] font-bold">
+                  {stats.totalAnalyses ?? '—'}
+                </div>
               </div>
               <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
                 <div className="mb-2 flex items-center gap-2">
@@ -375,7 +453,9 @@ export function AdminScreen() {
                     {t('admin.today')}
                   </span>
                 </div>
-                <div className="text-text-primary text-[24px] font-bold">{stats.todayAnalyses}</div>
+                <div className="text-text-primary text-[24px] font-bold">
+                  {stats.todayAnalyses ?? '—'}
+                </div>
               </div>
             </div>
 
@@ -548,6 +628,13 @@ export function AdminScreen() {
                                   {t('admin.queueSkippedBadge')}
                                 </span>
                               )}
+                              {/* Причина постановки: чинить «нет в реестре» и
+                                  «нет экспертных данных» — две разные работы. */}
+                              {ing.reason === 'thin' && (
+                                <span className="bg-primary-soft text-primary shrink-0 rounded-md px-1.5 py-0.5 text-[10px]">
+                                  {t('admin.reasonThin')}
+                                </span>
+                              )}
                             </div>
                             <div className="text-text-tertiary mt-0.5 text-[11px]">
                               {tt('admin.occurrences', 'Встречается')}:{' '}
@@ -608,7 +695,7 @@ export function AdminScreen() {
               {tt('admin.exportQueue', 'Экспортировать список')}
             </button>
           </div>
-        ) : (
+        ) : activeTab === 'curation' ? (
           /* Curation Priority Tab (Волна 1) — топ по реальной встречаемости без экспертных данных */
           <div className="space-y-4">
             <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
@@ -666,6 +753,80 @@ export function AdminScreen() {
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /*
+           * Очередь СРЕДСТВ (миграция 013). Фидбек 07.10.2026 был прямо про это:
+           * «не может предложить нормальное средство, а пишет, что не нашёл».
+           * Пока админ не видит, чего именно искали и не нашли, каталог
+           * пополняется вслепую — этот список и есть очередь на наполнение.
+           */
+          <div className="space-y-4">
+            <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
+              <Search size={20} className="text-primary shrink-0" />
+              <p className="text-text-secondary text-[13px] leading-relaxed">
+                {t('admin.productQueueNote')}
+              </p>
+            </div>
+
+            <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
+              <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
+                <Database size={16} className="text-primary" />
+                <span className="text-text-primary text-[13px] font-bold">
+                  {t('admin.productQueueTitle')}
+                </span>
+                <span className="text-text-tertiary text-[11px]">({productQueue.length})</span>
+              </div>
+              <div className="divide-border-light divide-y">
+                {productQueue.length === 0 ? (
+                  <div className="text-text-tertiary px-4 py-8 text-center text-[13px]">
+                    {t('admin.productQueueEmpty')}
+                  </div>
+                ) : (
+                  productQueue.map((item) => (
+                    <div
+                      key={item.query}
+                      data-testid={`admin-product-entry-${item.query}`}
+                      className="hover:bg-surface-secondary/30 flex items-start justify-between p-4 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1 pr-2">
+                        <span className="text-text-primary truncate text-[14px] font-medium">
+                          {item.query}
+                        </span>
+                        <div className="text-text-tertiary mt-0.5 text-[11px]">
+                          {t('admin.productQueueSeen', { count: item.count })}
+                          {item.brand
+                            ? ` · ${t('admin.productQueueBrand', { brand: item.brand })}`
+                            : ''}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {/* Ищем средство по его же названию — решение о наполнении
+                            принимается на живой выдаче, а не вслепую. */}
+                        <button
+                          onClick={() =>
+                            window.open(
+                              `https://www.google.com/search?q=${encodeURIComponent(item.query + ' косметика')}`,
+                              '_blank',
+                            )
+                          }
+                          className="text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
+                        >
+                          <ArrowRight size={18} />
+                        </button>
+                        <button
+                          onClick={() => removeProductEntry(item.query)}
+                          aria-label={t('admin.productQueueRemove')}
+                          className="text-text-tertiary hover:text-status-danger hover:bg-status-danger/10 rounded-lg p-2 transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>

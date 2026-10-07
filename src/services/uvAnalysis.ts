@@ -17,7 +17,16 @@ export function detectUvFilterProfile(
   ingredientName: string,
   db?: IngredientDBEntry | null,
 ): DetectedUvFilterProfile | null {
-  const filter = findUvFilter(ingredientName) || (db?.name ? findUvFilter(db.name) : undefined);
+  const filter =
+    findUvFilter(ingredientName) ||
+    (db?.name ? findUvFilter(db.name) : undefined) ||
+    // COSING пишет в `name` химический синоним («2,2'-Methylene bis(6-(2H-
+    // benzotriazol-2-yl)-4-(1,1,3,3-tetramethylbutyl)phenol)»,
+    // «Benzoic acid, 2-hydroxy-»), и тогда канонического INCI там нет — он
+    // живёт только в `aliases`. Без этого шага реальный санскрин терял фильтр
+    // в блоке защиты: ETHYLHEXYL TRIAZONE не попал в список при проверке
+    // браузером 05.10.2026, хотя в составе он был.
+    db?.aliases?.map(findUvFilter).find(Boolean);
   if (!filter) return null;
 
   return {

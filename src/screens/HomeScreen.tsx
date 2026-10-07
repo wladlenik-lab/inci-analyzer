@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, Lightbulb, Search, Sprout, Wheat } from 'lucide-react';
 import { useAppStore } from '../store';
 import { concernsToGoals } from '../store/appStore';
-import { concernLabel, useTranslation } from '../i18n';
+import { useTranslation } from '../i18n';
 import { buildDailyTips, getDaySeed } from '../utils/tipsRotation';
 import { useNavigate } from 'react-router';
 
@@ -29,46 +29,6 @@ export function HomeScreen() {
 
     return buildDailyTips(allTips, contextPools, getDaySeed());
   }, [t, profile.concerns, profile.skinType]);
-
-  const personalizedNotes = useMemo(() => {
-    const notes: { type: 'good' | 'warning'; text: string }[] = [];
-
-    if (profile.skinType && profile.skinType !== 'normal') {
-      const text = t(`home.notes.${profile.skinType}`);
-      if (text && text !== `home.notes.${profile.skinType}`) {
-        notes.push({ type: 'good', text });
-      }
-    }
-
-    if ((profile.concerns?.length ?? 0) > 0) {
-      notes.push({
-        type: 'good',
-        text: (t('home.notes.concerns') as string).replace(
-          '{{concerns}}',
-          profile.concerns
-            .slice(0, 3)
-            .map((c) => concernLabel(t, c))
-            .join(', '),
-        ),
-      });
-    }
-
-    if (profile.pregnancy) {
-      notes.push({
-        type: 'warning',
-        text: t('home.notes.pregnancy') as string,
-      });
-    }
-
-    if (profile.sensitivity === 'high') {
-      notes.push({
-        type: 'warning',
-        text: t('home.notes.sensitivity') as string,
-      });
-    }
-
-    return notes.slice(0, 3);
-  }, [profile.concerns, profile.pregnancy, profile.sensitivity, profile.skinType, t]);
 
   return (
     <div className="momentum-scroll bg-background min-h-0 flex-1 overflow-y-auto pb-28">
@@ -155,29 +115,9 @@ export function HomeScreen() {
         </div>
       </div>
 
-      {personalizedNotes.length > 0 && (
-        <div className="mt-8 px-5">
-          <h3 className="text-text-tertiary pb-3 font-sans text-[13px] font-semibold tracking-[1px] uppercase">
-            {t('home.personalizedTips')}
-          </h3>
-          <div className="space-y-2.5">
-            {personalizedNotes.map((note, index) => (
-              <article
-                key={`${note.type}-${index}`}
-                className={`rounded-2xl border p-4 ${
-                  note.type === 'warning'
-                    ? 'bg-status-warning-light border-status-warning-border'
-                    : 'bg-status-good-light border-status-good/40'
-                }`}
-              >
-                <p className="text-text-primary font-sans text-[13px] leading-relaxed">
-                  {note.text}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Персональные подсказки профиля убраны (фидбек 07.10.2026): они
+          пересказывали то, что человек уже выбрал в профиле, и занимали место
+          над «Советом дня». Сам профиль по-прежнему влияет на анализ. */}
 
       {/* Tip of the day */}
       <div className="mt-10">

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useAppStore } from '../../store';
 import { CosmeticBagItem, ProductType, RoutineType } from '../../types';
 import { parseRawCompositionLocally, autoDetectProductType } from '../../services';
@@ -11,12 +11,17 @@ import { Sparkles, AlertCircle, Sun, Moon, Package } from 'lucide-react';
 const PRODUCT_TYPES: ProductType[] = [
   'cleanser',
   'toner',
+  'exfoliant',
   'serum',
   'essence',
   'ampoule',
+  'retinol',
+  'spot_treatment',
   'cream',
+  'face_oil',
   'eye_cream',
   'mask',
+  'pads',
   'spf',
   'other',
   'shampoo',
@@ -29,7 +34,6 @@ const PRODUCT_TYPES: ProductType[] = [
   'hair_spf',
   'styling',
   'scalp_scrub',
-  'pads',
 ];
 
 interface AddProductModalProps {
@@ -54,6 +58,15 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
 
   const [name, setName] = useState('');
   const [productType, setProductType] = useState<ProductType>('other');
+  /**
+   * Человек нажимал чип типа сам. Автоопределение больше не имеет права
+   * перезаписывать этот выбор: до 07.10.2026 модалка молча ставила результат
+   * детектора при каждом вводе, и средство уезжало в косметичку с неверной
+   * формой (а тип средства — это ещё и слот рутины, и заголовок разбора).
+   */
+  const [typeTouched, setTypeTouched] = useState(false);
+  /** Что видно по составу, если выбор уже сделан руками — только подсказка. */
+  const [suggestion, setSuggestion] = useState<ProductType | null>(null);
   const [rawComposition, setRawComposition] = useState('');
   const [timeOfDay, setTimeOfDay] = useState<RoutineType>(initialTimeOfDay);
   const [isAdding, setIsAdding] = useState(false);
@@ -65,10 +78,34 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
     if (value.length > MAX_INCI_LENGTH) return; // silently ignore oversized input
     setRawComposition(value);
     setParseError('');
-    if (value.trim().length > 20) {
-      setProductType(autoDetectProductType(value));
-    }
   }, []);
+
+  /**
+   * Форма пересчитывается по составу И по названию. Порядок ввода не предсказуем:
+   * человек мог вставить INCI первым и только потом написать «Тонер …» — либо
+   * наоборот. Прежняя версия детектировала лишь в обработнике вставки, поэтому
+   * название, дописанное после, на тип не влияло вовсе.
+   *
+   * Пока чип типа не тронут руками, детектор заполняет его; после ручного выбора
+   * он только предлагает вариант в один тап.
+   */
+  useEffect(() => {
+    if (rawComposition.trim().length <= 20) {
+      setSuggestion(null);
+      return;
+    }
+    const detected = autoDetectProductType(rawComposition, name);
+    if (detected === 'other') {
+      setSuggestion(null);
+      return;
+    }
+    if (typeTouched) {
+      setSuggestion(detected === productType ? null : detected);
+    } else {
+      // Identical setState is a no-op in React, so this does not oscillate.
+      setProductType(detected);
+    }
+  }, [rawComposition, name, typeTouched, productType]);
 
   const destLabel = (dest: RoutineType) =>
     dest === 'am' ? tk('destAm') : dest === 'pm' ? tk('destPm') : tk('destShelf');
@@ -222,7 +259,12 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
                   <button
                     key={value}
                     type="button"
-                    onClick={() => setProductType(value)}
+                    data-testid={`add-product-type-${value}`}
+                    onClick={() => {
+                      setProductType(value);
+                      setTypeTouched(true);
+                      setSuggestion(null);
+                    }}
                     aria-pressed={isActive}
                     className={`rounded-xl border px-3.5 py-2 text-[13px] font-medium transition-all ${
                       isActive
@@ -240,6 +282,24 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
                 <Sparkles size={12} className="mr-1 inline" />
                 {tk('autoDetected')}
               </p>
+            )}
+            {/* Выбор человека не переписывается: предложение — отдельный тап. */}
+            {suggestion && suggestion !== productType && (
+              <button
+                type="button"
+                data-testid="add-product-type-suggestion"
+                onClick={() => {
+                  setProductType(suggestion);
+                  setSuggestion(null);
+                }}
+                className="border-primary text-primary bg-primary-soft mt-2 flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-medium active:scale-[0.99]"
+              >
+                <Sparkles size={13} className="shrink-0" />
+                <span className="flex-1">
+                  {tk('typeSuggestion', { type: getProductTypeLabel(t, suggestion) })}
+                </span>
+                <span className="font-bold">{tk('typeSuggestionApply')}</span>
+              </button>
             )}
           </div>
 

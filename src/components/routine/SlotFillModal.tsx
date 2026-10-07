@@ -39,6 +39,12 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
   const [name, setName] = useState('');
   const [rawComposition, setRawComposition] = useState('');
   const [detected, setDetected] = useState<ProductType | null>(null);
+  /**
+   * Предложение принято тапом. Без этого флажка тип слота считался определённым
+   * из состава (`detected ?? autoDetect(...)`), и крем, вставленный в слот
+   * «тоник», уезжал в косметичку с формой, названной детектором в 35% случаев.
+   */
+  const [acceptDetected, setAcceptDetected] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [error, setError] = useState('');
 
@@ -81,12 +87,16 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
     onClose();
   };
 
-  const handleCompositionChange = useCallback((value: string) => {
-    if (value.length > MAX_INCI_LENGTH) return;
-    setRawComposition(value);
-    setError('');
-    if (value.trim().length > 20) setDetected(autoDetectProductType(value));
-  }, []);
+  const handleCompositionChange = useCallback(
+    (value: string) => {
+      if (value.length > MAX_INCI_LENGTH) return;
+      setRawComposition(value);
+      setError('');
+      // Название — сильнейший признак формы, его надо давать детектору.
+      if (value.trim().length > 20) setDetected(autoDetectProductType(value, name));
+    },
+    [name],
+  );
 
   const handleSubmit = async () => {
     if (isAdding) return;
@@ -103,7 +113,8 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         setError(String(t('cosmeticBag.addProduct.errorParse')));
         return;
       }
-      const finalType = detected ?? autoDetectProductType(rawComposition);
+      // Слот важнее догадки: форму меняет только явный тап по подсказке.
+      const finalType = detected && acceptDetected ? detected : slotType;
       const finalName = name.trim() || getProductTypeLabel(t, finalType);
       const item: CosmeticBagItem = {
         id: crypto.randomUUID(),
@@ -227,7 +238,8 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
                 )}
               </div>
 
-              {/* Авто-определение расходится со слотом: честно предупреждаем. */}
+              {/* Авто-определение расходится со слотом: предупреждаем и даём
+                  один тап, чтобы человек сам решил, кого слушать. */}
               {detectedDiffers && (
                 <div
                   data-testid="slot-fill-retyped-note"
@@ -242,6 +254,26 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
                       }),
                     )}
                   </p>
+                  <button
+                    type="button"
+                    data-testid="slot-fill-accept-detected"
+                    aria-pressed={acceptDetected}
+                    onClick={() => setAcceptDetected((prev) => !prev)}
+                    className={`ml-auto shrink-0 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      acceptDetected
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-blue-300 text-blue-700'
+                    }`}
+                  >
+                    {String(
+                      t(
+                        acceptDetected
+                          ? 'cosmeticBag.slotFill.detectedAccepted'
+                          : 'cosmeticBag.slotFill.detectedApply',
+                        { type: getProductTypeLabel(t, detected) },
+                      ),
+                    )}
+                  </button>
                 </div>
               )}
             </div>

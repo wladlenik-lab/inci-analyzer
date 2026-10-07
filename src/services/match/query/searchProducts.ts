@@ -1,11 +1,11 @@
 /**
  * searchProducts.ts — поиск по каталогу «Мэтча» по разобранной строке запроса.
  *
- * ОТЛИЧИЕ ОТ quick-подбора: quick ранжирует только курастный, сверенный с
- * первоисточниками набор (faceRanking). Поиск честно идёт по ВСЕМУ каталогу,
- * иначе «умывалка Mamonde» возвращала бы пустоту при 12 кура-позициях. Поэтому
- * набранная в строке цель — это скоринг и пометки карточки, а не медицинский
- * допуск: медицинский допуск по-прежнему делает rankFaceProducts.
+ * ОТЛИЧИЕ ОТ курастного подбора: quick-ранжирование (faceRanking) перебирает
+ * только сверенный с первоисточниками набор, и по-прежнему решает, что ставить
+ * в шаги рутины. Поиск честно идёт по ВСЕМУ каталогу, иначе «умывалка Mamonde»
+ * возвращала бы пустоту при 12 кура-позициях. Поэтому набранная в строке цель —
+ * это скоринг и пометки карточки, а не медицинский допуск.
  *
  * Два режима строгости цели (goal) — осознанные:
  *  • текст запроса (strictGoals=false): «сыворотка от прыщей» не должно превращать
@@ -23,12 +23,12 @@ import type { GoalResult } from '../goalEngine';
 import { QUALITY_GATE } from '../goalEngine';
 import { allergyBlocked } from '../faceRanking';
 import type { MatchProduct, MatchProfileContext } from '../types';
-import type { FaceGoal, MatchGoalId } from '../faceTypes';
+import type { FaceGoal, MatchGoalId, RetailOffer } from '../faceTypes';
 import { isHairGoal } from '../faceTypes';
 import { getGoal } from '../../../data/match-goals';
 import { isNonCareProduct, type MatchCategoryId } from '../productsCompile';
 import { brandOriginOf, originMatchesRegion } from './brandOrigin';
-import { compactOf, type MatchQueryFacets } from './parseMatchQuery';
+import { brandFamilyMatches, termSearchVariants, type MatchQueryFacets } from './parseMatchQuery';
 
 /** «Смывает макияж» — признак в названии/составе, а не категория каталога. */
 const MAKEUP_REMOVER_RE =
@@ -56,9 +56,18 @@ export type RelaxableFacet =
   | 'hairSub'
   /** Назначение «для кожи вокруг глаз» (`eye`): обычный крем для лица не
    *  отвечает запросу про глаза, даже если категория совпадает. */
-  | 'eyeOnly';
+  | 'eyeOnly'
+  /**
+   * Марка. Снимается последней и только когда карточек не осталось вовсе:
+   * догадка о бренде обязана иметь выход, иначе опечатка в названии марки
+   * («syoss» при трёх карточках ниже порога) превращалась в пустой экран без
+   * единого объяснения.
+   */
+  | 'brand';
 
-/** Сколько карточек показывает экран поиска: счётчики уточнений обязаны это учитывать. */
+/**
+ * Сколько карточек показывает экран поиска: счётчики уточнений обязаны это учитывать.
+ */
 export const SEARCH_DISPLAY_CAP = 30;
 
 export interface SearchOutcome {
@@ -81,6 +90,7 @@ export interface Scored {
   product: MatchProduct;
   score: number;
   matched: string[];
+  /** В поиске — подтверждённые цели (MatchGoalId), в «похожих» — теги bestFor. */
   matchedConcerns: string[];
   matchedTraits: string[];
   originVerified: boolean;
@@ -144,7 +154,9 @@ export function supportsGoal(p: MatchProduct, goal: MatchGoalId): boolean {
 
 function textHit(p: MatchProduct, term: string): boolean {
   const hay = `${p.b} ${p.n} ${p.ci.join(' ')} ${(p.cf ?? []).join(' ')}`.toLowerCase();
-  return hay.includes(term);
+  // Русская форма ищется и своими переводами: каталог подписан по-английски,
+  // и «скраб» без вариантов не встречался бы ни в одной карточке.
+  return termSearchVariants(term).some((variant) => hay.includes(variant));
 }
 
 /** Цена товара, если она нам известна (кура-оффер), иначе undefined. */
@@ -154,6 +166,45 @@ export function knownPrice(p: MatchProduct): number | undefined {
     .map((o) => o.price?.value)
     .filter((v): v is number => typeof v === 'number' && v > 0);
   return prices.length ? Math.min(...prices) : undefined;
+}
+
+/**
+ * Оффер, который человек увидит на полке: самый дешёвый из известных.
+ * Тот же критерий, что у `knownPrice` — иначе подпись цены на карточке и
+ * фильтр бюджета смотрели бы в разные предложения.
+ *
+ * Нарочно НЕ требует свежести цены: протухшее наблюдение — это помеченная
+ * карточка (`FaceEvidence` сама печатает `match.quick.stale`), а не
+ * исчезнувшее средство. Раньше строгость была убийственной: все 12 курастных
+ * позиций имели цены старше семидневного коридора, и «подобрать за меня»
+ * честно отвечал пустотой.
+ */
+export function cheapestOffer(p: MatchProduct): RetailOffer | undefined {
+  const offers = p.face?.offers ?? [];
+  if (!offers.length) return undefined;
+  return [...offers].sort(
+    (a, b) =>
+      (a.price?.value ?? Number.POSITIVE_INFINITY) - (b.price?.value ?? Number.POSITIVE_INFINITY) ||
+      a.retailer.localeCompare(b.retailer),
+  )[0];
+}
+
+/**
+ * Кура-причина в карточке обязана относиться к запрошенной цели: support[0]
+ * у многоцелевого средства — это «базовое увлажнение», и показывать её вместо
+ * ответа на «постакне» значит объяснять не то, за что карточку подняли.
+ */
+function pickSupport(face: NonNullable<MatchProduct['face']>, goal?: MatchGoalId) {
+  const fallback = {
+    goal: 'basic' as const,
+    level: 'supporting' as const,
+    basis: 'formula' as const,
+    sources: [],
+    reason: { en: '', ru: '' },
+  };
+  if (!goal) return face.support[0] ?? fallback;
+  const direct = face.support.find((s) => s.goal === goal && s.level === 'direct');
+  return direct ?? face.support.find((s) => s.goal === goal) ?? face.support[0] ?? fallback;
 }
 
 /**
@@ -177,7 +228,9 @@ export function hardMatch(
     !facets.origin || off.has('origin') || originMatchesRegion(origin, facets.origin);
 
   let pass = true;
-  if (facets.brand && compactOf(p.b) !== facets.brandCompact) pass = false;
+  // Марка ищется по «семье», а не точным равенством имени: линейки одной марки
+  // («Nivea Sun», «Garnier Ultra Doux») записаны в каталоге отдельными значениями.
+  if (facets.brand && !off.has('brand') && !brandFamilyMatches(p.b, facets.brand)) pass = false;
   if (!off.has('category') && !matchesCategory(p, facets.category)) pass = false;
   // Названный шаг для волос — такое же требование, как категория: без него
   // «маска для волос» и «шампунь от перхоти» выдавали один и тот же список.
@@ -323,19 +376,18 @@ function scoreOne(p: MatchProduct, facets: MatchQueryFacets, hard: HardMatch): S
 }
 
 /** Scored → GoalResult: переиспользуем карточку результатов Match без правок UI. */
-export function toGoalResult(s: Scored): GoalResult {
+export function toGoalResult(s: Scored, requestedGoals: MatchGoalId[] = []): GoalResult {
   const percent = s.signals === 0 ? 0 : Math.round((Math.min(s.hits, s.signals) / s.signals) * 100);
+  // Объяснение берём по цели, которую подтвердила ИМЕННО эта карточка. В
+  // «похожих средствах» запрошенных целей нет, и matchedConcerns там хранят
+  // теги bestFor — для них остаётся первое кура-объяснение.
+  const goal = requestedGoals.find((g) => (s.matchedConcerns as string[]).includes(g));
   return {
     product: s.product,
     face: s.product.face
       ? {
-          support: s.product.face.support[0] ?? {
-            goal: 'basic',
-            level: 'supporting',
-            basis: 'formula',
-            sources: [],
-            reason: { en: '', ru: '' },
-          },
+          support: pickSupport(s.product.face, goal ?? requestedGoals[0]),
+          offer: cheapestOffer(s.product),
           status: 'eligible',
           components: {
             fit: Math.round(s.score),
@@ -370,6 +422,9 @@ export const byScore = (a: Scored, b: Scored): number =>
  * снять категорию ради чужого органа. С названным брендом — наоборот: категория
  * у бренда вполне может отсутствовать («у Mamonde нет умывалок»), и снять её
  * честнее, чем молча снять пожелания.
+ *
+ * Марка замыкает оба порядка: раньше она не снималась вообще, и любое слово,
+ * которое догадка ошибочно приняла за бренд, означало пустой экран.
  */
 export function ladderFor(facets: MatchQueryFacets): RelaxableFacet[] {
   // Зона вокруг глаз снимается последней из «форматных» требований: молча
@@ -377,13 +432,14 @@ export function ladderFor(facets: MatchQueryFacets): RelaxableFacet[] {
   // «мы не нашли, вот похожее». Пожелания («без …»), активы и бюджет уходят
   // раньше.
   return facets.brand
-    ? ['hairSub', 'category', 'eyeOnly', 'origin', 'budget', 'ingredients', 'traits']
-    : ['traits', 'ingredients', 'budget', 'origin', 'hairSub', 'category', 'eyeOnly'];
+    ? ['hairSub', 'category', 'eyeOnly', 'origin', 'budget', 'ingredients', 'traits', 'brand']
+    : ['traits', 'ingredients', 'budget', 'origin', 'hairSub', 'category', 'eyeOnly', 'brand'];
 }
 
 /** Явно выбранный пользователем фильтр не снимаем молча: он и есть запрос. */
 const userChosen = (facets: MatchQueryFacets): Set<RelaxableFacet> =>
   new Set<RelaxableFacet>([
+    ...(facets.brand ? ['brand' as const] : []),
     ...(facets.traits.length ? ['traits' as const] : []),
     ...(facets.ingredients.length ? ['ingredients' as const] : []),
     ...(facets.budget != null ? ['budget' as const] : []),
@@ -395,15 +451,22 @@ const userChosen = (facets: MatchQueryFacets): Set<RelaxableFacet> =>
 
 /**
  * «Можно показать в подборе»: безопасность профиля (аллергии, беременность),
- * отсутствие декоративной косметики и порог качества. Одно место на поиск,
- * «похожие средства» и уточнения, чтобы эти списки никогда не расходились.
+ * отсутствие декоративной косметики, реальное наличие и порог качества.
+ * Одно место на поиск, «похожие средства», шаги рутины и уточнения, чтобы эти
+ * списки никогда не расходились.
+ *
+ * Порог качества отключается явно (`qualityGate: false`): он описывает политику
+ * ПОДБОРА («не советуем сомнительное»), а не право карточки существовать в
+ * ответе на конкретный запрос.
  */
 export function recommendable(
   products: MatchProduct[],
   profile: MatchProfileContext,
   wantPregnancySafe = false,
+  opts: { qualityGate?: boolean } = {},
 ): { eligible: MatchProduct[]; safetyExcluded: number } {
   const preg = wantPregnancySafe || profile.pregnancy;
+  const gate = opts.qualityGate !== false;
   let safetyExcluded = 0;
   const eligible = products.filter((p) => {
     // Декоративная косметика и ароматы попадают в уходовые категории каталога
@@ -418,10 +481,47 @@ export function recommendable(
       safetyExcluded++;
       return false;
     }
-    if (!p.face && (p.q ?? 0) < QUALITY_GATE) return false;
+    if (gate && !p.face && (p.q ?? 0) < QUALITY_GATE) return false;
+    // «Нет в наличии» — факт, а не устаревшая цифра: свежесть цены прощает,
+    // отсутствие — нет. Снимается только та карточка, про наличие которой мы
+    // знаем достоверно и у которой НИ ОДИН оффер не in_stock; 1411 карточек без
+    // офферов остаются в выдаче (правило наследует решение `cheapestOffer`).
+    const offers = p.face?.offers ?? [];
+    if (
+      offers.length > 0 &&
+      !offers.some((o) => o.stock?.value === 'in_stock') &&
+      offers.some((o) => o.stock?.value === 'out_of_stock')
+    ) {
+      return false;
+    }
     return true;
   });
   return { eligible, safetyExcluded };
+}
+
+/**
+ * Набор, по которому живёт выдача поиска: безопасность всегда, порог качества —
+ * только когда человек просит «подбери», а не «покажи конкретное».
+ *
+ * Замер на живом каталоге: `q` — это гигиена формулы (отдушка, спирт,
+ * комедогенность), и из-за него марку было невозможно НАЙТИ: у «Syoss» 4
+ * карточки, 3 ниже порога → «syoss» отвечал пустотой, «Nivea» показывал 20 из
+ * 74, «Garnier» — 36 из 70. Искать-то средство человек не переставал.
+ * Ранжирование при этом опускает такие карточки вниз, а не прячет.
+ *
+ * Один помощник на `searchProducts` и на панель уточнений: иначе «пилюля
+ * обещает N» и «выдача покажет N» снова разойдутся.
+ */
+export function searchEligible(
+  products: MatchProduct[],
+  profile: MatchProfileContext,
+  facets: MatchQueryFacets,
+): { eligible: MatchProduct[]; safetyExcluded: number } {
+  const lookingForSomething =
+    Boolean(facets.brand) || Boolean(facets.brandGuess) || facets.textTerms.length > 0;
+  return recommendable(products, profile, facets.pregnancySafe, {
+    qualityGate: !lookingForSomething,
+  });
 }
 
 /**
@@ -466,7 +566,7 @@ export function searchProducts(
   profile: MatchProfileContext,
   limit = SEARCH_DISPLAY_CAP,
 ): SearchOutcome {
-  const { eligible, safetyExcluded } = recommendable(products, profile, facets.pregnancySafe);
+  const { eligible, safetyExcluded } = searchEligible(products, profile, facets);
   const { scored, relaxed } = rankWithin(eligible, facets);
 
   const results = scored.filter((s) => s.originVerified).slice(0, limit);
@@ -495,15 +595,21 @@ export function searchProducts(
   // Запрос свёлся к одному тексту, и ни одно слово не совпало ни с одной
   // карточкой — значит честный ответ «ничего не найдено». Пустой экран в UI уже
   // есть (match.search.emptyTitle + панель уточнений как выход).
+  // Второе условие — разговорные слова без признаков выбора: «какой-нибудь
+  // хороший уход», «посоветуй средство». Разбор такие слова отбрасывает как
+  // шум, поэтому `textTerms` пуст: человек получил 30 случайных карточек, хотя
+  // спросил не средство, а «что-нибудь». Это не режим просмотра (там строка
+  // пустая), а непонятый запрос — отвечать надо честной пустотой с выходом.
   const nothingFound =
     !facetsRecognized &&
-    facets.textTerms.length > 0 &&
-    unmatchedTerms.length === facets.textTerms.length;
+    (facets.textTerms.length === 0
+      ? facets.raw.trim().length > 0
+      : unmatchedTerms.length === facets.textTerms.length);
 
   return {
     facets,
-    results: nothingFound ? [] : results.map(toGoalResult),
-    unverified: nothingFound ? [] : unverified.map(toGoalResult),
+    results: nothingFound ? [] : results.map((x) => toGoalResult(x, facets.goals)),
+    unverified: nothingFound ? [] : unverified.map((x) => toGoalResult(x, facets.goals)),
     relaxed: nothingFound ? [] : relaxed,
     unmatchedTerms,
     safetyExcluded,

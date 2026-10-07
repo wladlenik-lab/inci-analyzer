@@ -128,6 +128,53 @@ export function refineOptionLabelKey(kind: RefineKind, value: string): string {
   }
 }
 
+/**
+ * Набранная фраза — это новый запрос, но молча выбрасывать то, что человек
+ * выбрал руками (тип средства и бюджет на шаге подбора), нельзя: после «с
+ * ниацинамидом» в подборке кремов он получил бы шампунь и чужую цену, то есть
+ * ровно тот же класс поломки, что и подмена режима.
+ *
+ * Наследуем только то, о чём текст ничего не сказал, и вместе с пометкой
+ * «выбрано нажатием» — иначе лестница ослабления сняла бы бюджет без спроса.
+ * Снятый вручную чип при этом остаётся снятым: facet уже undefined.
+ */
+export function mergeTypedQuery(
+  next: MatchQueryFacets,
+  prev: MatchQueryFacets | null,
+): MatchQueryFacets {
+  if (!prev) return next;
+  const merged: MatchQueryFacets = { ...next };
+  const explicit = new Set<ExplicitFacet>(next.explicit);
+  if (!next.category && prev.category) {
+    merged.category = prev.category;
+    if (prev.explicit.includes('category')) explicit.add('category');
+    // Подтип волоса живёт вместе с категорией: «уход за волосами» без шага
+    // — это другой вопрос, чем «маска для волос».
+    if (!next.hairSub && prev.hairSub) merged.hairSub = prev.hairSub;
+  }
+  if (next.budget == null && prev.budget != null) {
+    merged.budget = prev.budget;
+    if (prev.explicit.includes('budget')) explicit.add('budget');
+  }
+  if (!next.goals.length && prev.goals.length) {
+    merged.goals = prev.goals;
+    if (prev.explicit.includes('goals')) explicit.add('goals');
+  }
+  // Порядок фиксирован: `explicit` попадает в ссылку, а ссылка обязана быть
+  // одинаковой для одинакового состояния, а не зависеть от истории кликов.
+  const ORDER: ExplicitFacet[] = [
+    'category',
+    'goals',
+    'origin',
+    'traits',
+    'ingredients',
+    'budget',
+    'eyeOnly',
+  ];
+  merged.explicit = ORDER.filter((f) => explicit.has(f));
+  return merged;
+}
+
 /** Новый набор фасетов с включённым/выключенным вариантом. */
 export function applyRefinement(facets: MatchQueryFacets, option: RefineOption): MatchQueryFacets {
   const on = !option.active;

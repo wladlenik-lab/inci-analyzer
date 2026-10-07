@@ -87,30 +87,38 @@ vi.mock('./localAnalysisService', () => ({
   })),
 }));
 
-vi.mock('../utils/inciParser', () => ({
-  normalizeInci: vi.fn((text: string) =>
-    text
-      .split(',')
-      .map((s: string) => s.trim())
-      .filter(Boolean),
-  ),
-  splitInci: vi.fn((text: string) =>
-    text
-      .split(',')
-      .map((s: string) => s.trim())
-      .filter(Boolean),
-  ),
-  stripInciHeader: vi.fn((text: string) => text.trim()),
-  extractConcentration: vi.fn((raw: string) => {
-    const match = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
-    return match ? `${match[1]}%` : '';
-  }),
-  parseDeclaredConcentration: vi.fn((declared: string) => {
-    if (!declared) return null;
-    const value = Number.parseFloat(declared.replace('%', '').replace(',', '.'));
-    return Number.isFinite(value) ? value : null;
-  }),
-}));
+vi.mock('../utils/inciParser', async (importOriginal) => {
+  // Настоящий модуль подмешан целиком: `pickIngredientDisplay` — правила
+  // отображаемого имени (не менять канонический INCI на хим-блоб из реестра),
+  // и дублировать их в заглушке значило бы иметь два разных ответа на один
+  // вопрос. Стабы ниже остаются ровно теми, что были.
+  const actual = (await importOriginal()) as Record<string, unknown>;
+  return {
+    ...actual,
+    normalizeInci: vi.fn((text: string) =>
+      text
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean),
+    ),
+    splitInci: vi.fn((text: string) =>
+      text
+        .split(',')
+        .map((s: string) => s.trim())
+        .filter(Boolean),
+    ),
+    stripInciHeader: vi.fn((text: string) => text.trim()),
+    extractConcentration: vi.fn((raw: string) => {
+      const match = raw.match(/(\d+(?:[.,]\d+)?)\s*%/);
+      return match ? `${match[1]}%` : '';
+    }),
+    parseDeclaredConcentration: vi.fn((declared: string) => {
+      if (!declared) return null;
+      const value = Number.parseFloat(declared.replace('%', '').replace(',', '.'));
+      return Number.isFinite(value) ? value : null;
+    }),
+  };
+});
 
 vi.mock('./cosingLoader', () => ({
   isCosingLoaded: vi.fn(() => true),

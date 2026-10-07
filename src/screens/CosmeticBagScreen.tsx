@@ -159,9 +159,6 @@ function ProductRow({
           ? 'bg-green-400'
           : 'bg-gray-300';
 
-  const addedAtText = item.addedAt
-    ? new Date(item.addedAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
-    : '';
   const expiryDateFormatted = item.expiryDate
     ? new Date(item.expiryDate).toLocaleDateString(locale, {
         day: 'numeric',
@@ -205,47 +202,25 @@ function ProductRow({
               </span>
             )}
           </div>
-          {(addedAtText || expiryText) && (
+          {expiryText && (
             <div className="mt-1 flex items-center gap-2">
-              {addedAtText && (
-                <span className="text-text-tertiary text-[10px]">
-                  {String(t('cosmeticBag.addedAt')).replace('{{date}}', addedAtText)}
-                </span>
-              )}
-              {expiryText && (
-                <span
-                  className={`text-[10px] ${isExpired ? 'text-status-danger' : 'text-text-tertiary'}`}
-                >
-                  {expiryText}
-                </span>
-              )}
+              <span
+                className={`text-[10px] ${isExpired ? 'text-status-danger' : 'text-text-tertiary'}`}
+              >
+                {expiryText}
+              </span>
             </div>
           )}
         </div>
+        {/* Только один орган управления на строке: «⋯». Быстрые ☀/☾ убраны —
+            они дублировали «⋯ → Переместить» и превращали список в панель из
+            мелких иконок (фидбек 07.10.2026). Дата добавления тоже ушла: на
+            неё нельзя опереться ни в одном решении, а место она занимала. */}
         <div className="flex shrink-0 items-center gap-0.5">
-          {/* Быстрый перенос Утро/Вечер без меню ⋯ */}
-          {item.timeOfDay !== 'am' && !item.archived && (
-            <button
-              onClick={() => onMove(item.id, 'am')}
-              aria-label={String(t('cosmeticBag.menuMoveAm'))}
-              title={String(t('cosmeticBag.menuMoveAm'))}
-              className="text-text-tertiary rounded-full p-1.5 transition-colors hover:bg-amber-50 hover:text-amber-600"
-            >
-              <Sun size={14} />
-            </button>
-          )}
-          {item.timeOfDay !== 'pm' && !item.archived && (
-            <button
-              onClick={() => onMove(item.id, 'pm')}
-              aria-label={String(t('cosmeticBag.menuMovePm'))}
-              title={String(t('cosmeticBag.menuMovePm'))}
-              className="text-text-tertiary rounded-full p-1.5 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
-            >
-              <Moon size={14} />
-            </button>
-          )}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={String(t('cosmeticBag.menuAria'))}
+            aria-expanded={menuOpen}
             className="text-text-tertiary hover:text-text-secondary hover:bg-surface-secondary rounded-full p-2"
           >
             <MoreHorizontal size={18} />
@@ -255,7 +230,7 @@ function ProductRow({
       {menuOpen && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
-          <div className="bg-surface border-border-main absolute top-full right-0 z-30 mt-1 w-48 rounded-xl border py-1 shadow-xl">
+          <div className="bg-surface border-border-main absolute top-full right-0 z-50 mt-1 w-48 rounded-xl border py-1 shadow-xl">
             <button
               onClick={() => {
                 onEdit(item);
@@ -532,45 +507,33 @@ export function CosmeticBagScreen() {
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
       {/* Header */}
       <div className="bg-surface px-5 pt-5 pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-text-primary font-serif text-[24px] font-bold">{t('tabs.bag')}</h1>
+        {/* flex-wrap держит обязательным: без переноса три подписанные кнопки
+            влезали в ширину экрана только «на глазок», и на узких телефонах
+            «Подобрать рутину» уезжала за правый край приложения. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-text-primary min-w-0 flex-1 truncate font-serif text-[24px] font-bold">
+            {t('tabs.bag')}
+          </h1>
           <div className="flex items-center gap-2">
-            {cosmeticBag.length > 0 && (
-              <button
-                data-testid="cosmetic-bag-clear"
-                onClick={() => {
-                  if (window.confirm(String(t('cosmeticBag.clearBagConfirm')))) {
-                    clearCosmeticBag();
-                  }
-                }}
-                className="text-text-tertiary hover:text-status-danger flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors hover:bg-red-50"
-                aria-label={String(t('cosmeticBag.clearBag'))}
-                title={String(t('cosmeticBag.clearBag'))}
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
-            <button
-              data-testid="cosmetic-bag-add"
-              onClick={openAddForTab}
-              className="bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors"
-              aria-label={String(t('cosmeticBag.addProductAriaLabel'))}
-            >
-              <Plus size={16} />
-            </button>
+            {/* «Очистить косметичку» ушло из шапки: необратимое действие на
+                видном месте рядом с «добавить» — это ловушка, а не функция.
+                Переехало во вкладку «Все средства», где список и чистят.
+                Плюсик шапки ушёл следом (фидбек 07.10.2026): внизу списка, на
+                пустых вкладках и у слота рутины уже есть «Добавить средство» —
+                две кнопки одного действия только спорят, куда именно попадёт
+                средство (в шапку или в конец списка). */}
             <button
               data-testid="cosmetic-bag-audit"
               onClick={() => setShowAudit(true)}
-              className="border-border-main text-text-secondary hover:border-primary hover:text-primary flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors"
-              aria-label={String(t('cosmeticBag.audit.button'))}
-              title={String(t('cosmeticBag.audit.button'))}
+              className="border-border-main text-text-secondary hover:border-primary hover:text-primary flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors"
             >
               <ClipboardCheck size={16} />
+              {t('cosmeticBag.audit.button')}
             </button>
             <button
               data-testid="cosmetic-bag-wizard"
               onClick={() => setWizard({ cardId: activeCard?.id })}
-              className="bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors"
+              className="bg-primary/10 text-primary hover:bg-primary/20 flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors"
             >
               <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
             </button>
@@ -636,17 +599,34 @@ export function CosmeticBagScreen() {
           })}
         </div>
         {activeTab === 'products' && (
-          <div className="mt-3 flex items-center justify-between px-1">
+          <div className="mt-3 flex items-center justify-between gap-2 px-1">
             <span className="text-text-tertiary text-[11px] font-bold tracking-widest uppercase">
               {t('cosmeticBag.allProducts')}
             </span>
-            <button
-              onClick={() => setShowArchived(!showArchived)}
-              className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold transition-all ${showArchived ? 'bg-primary/10 text-primary' : 'text-text-tertiary hover:text-text-secondary'}`}
-            >
-              <Archive size={12} />
-              {showArchived ? t('cosmeticBag.hideArchive') : t('cosmeticBag.showArchive')}
-            </button>
+            <div className="flex items-center gap-1">
+              {cosmeticBag.length > 0 && (
+                <button
+                  data-testid="cosmetic-bag-clear"
+                  onClick={() => {
+                    // Необратимо (в отличие от архива) — спрашиваем подтверждение.
+                    if (window.confirm(String(t('cosmeticBag.clearBagConfirm')))) {
+                      clearCosmeticBag();
+                    }
+                  }}
+                  className="text-text-tertiary hover:text-status-danger flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors hover:bg-red-50"
+                >
+                  <Trash2 size={12} />
+                  {t('cosmeticBag.clearBag')}
+                </button>
+              )}
+              <button
+                onClick={() => setShowArchived(!showArchived)}
+                className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold transition-all ${showArchived ? 'bg-primary/10 text-primary' : 'text-text-tertiary hover:text-text-secondary'}`}
+              >
+                <Archive size={12} />
+                {showArchived ? t('cosmeticBag.hideArchive') : t('cosmeticBag.showArchive')}
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -666,6 +646,7 @@ export function CosmeticBagScreen() {
                 {t('cosmeticBag.emptyProductsDesc')}
               </p>
               <button
+                data-testid="bag-add-inline"
                 onClick={() => openAdd('shelf')}
                 className="bg-primary hover:bg-primary-dark mt-5 flex items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
               >
@@ -735,51 +716,22 @@ export function CosmeticBagScreen() {
               На пустом экране их прячем: интро уже рассказывает про SPF и базу. */}
           {!showIntro && <PlanMessages messages={plan.warnings} lang={language} />}
 
-          {/* Premium upsell — вернули оверлей «Глубокий анализ», который исчез вместе с HealthBar */}
-          {!isPremium && (
-            <div
-              data-testid="bag-premium-upsell"
-              className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-linear-to-br from-amber-50 to-white p-4"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                <Crown size={18} className="text-amber-500" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h4 className="text-text-primary text-[13px] font-bold">
-                  {t('cosmeticBag.premiumDeepTitle')}
-                </h4>
-                <p className="text-text-secondary mt-0.5 text-[11px] leading-relaxed">
-                  {t('cosmeticBag.premiumDeepDesc')}
-                </p>
-                <button
-                  data-testid="bag-premium-cta"
-                  onClick={() => navigate('/profile', { state: { openPlans: true } })}
-                  className="mt-2 rounded-lg bg-amber-500 px-3.5 py-1.5 text-[12px] font-bold text-white shadow-sm transition-all hover:bg-amber-600 active:scale-95"
-                >
-                  {t('cosmeticBag.premiumDeepCta')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Card without goals but with own products → CTA to pick goals */}
+          {/* Цели не выбраны → одна компактная строка, а не карточка на экран:
+              под ней уже лежит план недели, и раньше оффер «выбери цели»
+              выталкивал его из первого экрана (фидбек: «много мусора, суть
+              ниже сгиба»). Премиум-блок уехал вниз списка по той же причине. */}
           {!hasGoals && !showIntro && (
             <div
-              className="border-border-main bg-surface rounded-2xl border p-4 text-center"
+              className="border-border-main bg-surface flex items-center gap-3 rounded-2xl border p-3"
               data-testid="bag-no-goals"
             >
-              <div className="bg-primary/10 mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl">
-                <Target size={22} className="text-primary" />
-              </div>
-              <h3 className="text-text-primary font-serif text-[16px] font-bold">
-                {t('cosmeticBag.cards.noGoalsTitle')}
-              </h3>
-              <p className="text-text-secondary mt-1.5 text-[12px] leading-relaxed">
+              <Target size={18} className="text-primary shrink-0" />
+              <p className="text-text-secondary min-w-0 flex-1 text-[12px] leading-snug">
                 {t('cosmeticBag.cards.noGoalsDesc')}
               </p>
               <button
                 onClick={() => setWizard({ cardId: activeCard?.id })}
-                className="bg-primary hover:bg-primary-dark mt-3 rounded-xl px-5 py-2.5 text-[13px] font-medium text-white transition-colors"
+                className="text-primary shrink-0 rounded-lg px-2 py-1.5 text-[12px] font-bold active:scale-95"
               >
                 {t('cosmeticBag.cards.setGoals')}
               </button>
@@ -856,6 +808,35 @@ export function CosmeticBagScreen() {
             </div>
           )}
 
+          {/* Премиум — ВНИЗУ списка, после плана, советов и своих средств.
+              Раньше он стоял первым и выталкивал сам план недели за первый
+              экран: открыть косметичку и увидеть не уход, а продажу. */}
+          {!isPremium && (
+            <div
+              data-testid="bag-premium-upsell"
+              className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-linear-to-br from-amber-50 to-white p-4"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
+                <Crown size={18} className="text-amber-500" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-text-primary text-[13px] font-bold">
+                  {t('cosmeticBag.premiumDeepTitle')}
+                </h4>
+                <p className="text-text-secondary mt-0.5 text-[11px] leading-relaxed">
+                  {t('cosmeticBag.premiumDeepDesc')}
+                </p>
+                <button
+                  data-testid="bag-premium-cta"
+                  onClick={() => navigate('/profile', { state: { openPlans: true } })}
+                  className="mt-2 rounded-lg bg-amber-500 px-3.5 py-1.5 text-[12px] font-bold text-white shadow-sm transition-all hover:bg-amber-600 active:scale-95"
+                >
+                  {t('cosmeticBag.premiumDeepCta')}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Кнопка добавления всегда на месте: и на пустой вкладке, и на собранной. */}
           <button
             data-testid="bag-add-inline"
@@ -865,17 +846,6 @@ export function CosmeticBagScreen() {
             <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
           </button>
         </div>
-      )}
-
-      {/* FAB — hidden when empty */}
-      {cosmeticBag.length > 0 && (
-        <button
-          onClick={openAddForTab}
-          className="bg-primary shadow-primary/30 fixed right-5 bottom-20 z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-xl transition-all hover:scale-105 active:scale-95"
-          aria-label={t('cosmeticBag.addProductAriaLabel')}
-        >
-          <Plus size={24} />
-        </button>
       )}
 
       {/* Modals */}

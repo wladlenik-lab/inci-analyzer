@@ -35,16 +35,6 @@ export interface FaceRanking {
   excluded: Record<FaceExclusion, number>;
 }
 
-export function freshOffer(o: RetailOffer, now: number): boolean {
-  return (
-    !!o.price &&
-    o.price.value > 0 &&
-    !o.conditions &&
-    fresh(o.price.source, 7, now) &&
-    o.stock?.value === 'in_stock' &&
-    fresh(o.stock.source, 7, now)
-  );
-}
 export function pricePer100(o: RetailOffer): number | undefined {
   return o.price && o.package.quantity > 0 ? (o.price.value * 100) / o.package.quantity : undefined;
 }
@@ -166,7 +156,22 @@ export function rankFaceProducts(
       out.excluded.retailer++;
       continue;
     }
-    const available = offers.filter((o) => freshOffer(o, now));
+    /**
+     * Свежесть наблюдения — это пометка на карточке, а не допуск. Жёсткое
+     * требование «цена не старше 7 дней» означало, что через неделю после
+     * ручной проверки раздел пустеет целиком: именно это и случилось
+     * (12 курастных позиций с датами 21.09.2026 против 05.10.2026 давали
+     * `eligible = 0`, и подбор отвечал «проверенного варианта нет», а рутина
+     * не находила средств на шаги). `FaceEvidence` сама печатает
+     * `match.quick.stale`, когда наблюдение устарело, — пользователь видит и
+     * цену, и оговорку.
+     *
+     * Отсутствующего в продаже товара это не касается: «нет в наличии» — факт,
+     * а не устаревшая цифра, и рекомендовать его нельзя.
+     */
+    const available = offers.filter(
+      (o) => o.price && o.price.value > 0 && !o.conditions && o.stock?.value !== 'out_of_stock',
+    );
     const affordable = available.filter(
       (o) => intent.budget === null || o.price!.value <= intent.budget,
     );
@@ -275,37 +280,6 @@ export function rankFaceProducts(
   out.supporting.sort(compare);
   out.checkOffers.sort(compare);
   return out;
-}
-
-export function shortlistFace(results: GoalResult[]): GoalResult[] {
-  if (!results.length) return [];
-  const main = results[0];
-  const comparable = results
-    .slice(1)
-    .filter(
-      (r) =>
-        r.face &&
-        main.face &&
-        r.face.components.fit >= main.face.components.fit &&
-        r.face.components.tolerance >= main.face.components.tolerance - 2 &&
-        r.product.face?.role === main.product.face?.role,
-    );
-  const value = comparable
-    .filter((r) => r.face!.offer!.price!.value < main.face!.offer!.price!.value)
-    .sort((a, b) => a.face!.offer!.price!.value - b.face!.offer!.price!.value)[0];
-  const popular = comparable
-    .filter(
-      (r) =>
-        r.product.i !== value?.product.i &&
-        r.face!.components.popularity > 0 &&
-        ((r.face!.offer?.rating?.value.count ?? 0) >= 50 || r.face!.components.popularity >= 5),
-    )
-    .sort((a, b) => b.face!.components.popularity - a.face!.components.popularity)[0];
-  return [
-    { ...main, face: { ...main.face!, label: 'main' as const } },
-    ...(value ? [{ ...value, face: { ...value.face!, label: 'value' as const } }] : []),
-    ...(popular ? [{ ...popular, face: { ...popular.face!, label: 'popular' as const } }] : []),
-  ];
 }
 
 export function faceIntentFromProfile(profile: {

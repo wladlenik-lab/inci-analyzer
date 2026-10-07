@@ -106,3 +106,19 @@ export function resolvePlanText(
   const res = t(message.key, params);
   return typeof res === 'string' ? res : message.key;
 }
+
+/**
+ * Имя карточки для показа. Дефолтное «Основная» и суффикс копии захардкожены в
+ * сторе по-русски (они едут в персист и в облако), поэтому переводятся здесь, в
+ * слое рендера. Один помощник на переключатель карточек и на шторку «Куда
+ * добавить», иначе два отдельных резолвера разошлись бы по одному ключу.
+ */
+export function resolveCardDisplayName(t: TranslateFn, name: string): string {
+  const COPY_SUFFIX_RU = '(копия)';
+  if (name === 'Основная') return String(t('cosmeticBag.defaultCardName'));
+  if (name.endsWith(` ${COPY_SUFFIX_RU}`)) {
+    const base = name.slice(0, -(COPY_SUFFIX_RU.length + 1));
+    return `${resolveCardDisplayName(t, base)} ${t('cosmeticBag.copySuffix')}`;
+  }
+  return name;
+}

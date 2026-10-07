@@ -346,18 +346,6 @@ export const translations = {
       tipOfDay: 'Совет дня',
       tipToday: 'Сегодняшний совет',
       tipSwipe: 'Листайте для новых советов',
-      personalizedTips: 'Персональные подсказки',
-      notes: {
-        dry: 'Ищите в составе глицерин, церамиды и сквалан для укрепления барьера.',
-        oily: 'Для жирной кожи полезны ниацинамид и мягкие себорегулирующие ингредиенты.',
-        sensitive: 'Избегайте отдушек и эфирных масел, выбирайте успокаивающие формулы.',
-        combination: 'Комбинированной коже подходят легкие текстуры с балансом увлажнения.',
-        concerns: 'Учитываем ваши цели: {{concerns}}. Анализ будет более персональным.',
-        pregnancy:
-          'Включен режим беременности/ГВ: ретиноиды и часть активов будут подсвечены как риск.',
-        sensitivity:
-          'Высокая чувствительность: проверяйте предупреждения о раздражающих компонентах.',
-      },
     },
     auth: {
       loginTitle: 'Вход',
@@ -465,6 +453,10 @@ export const translations = {
       charCount: '{{count}} символов',
       productNameLabel: 'Название средства (необязательно)',
       productNamePlaceholder: 'Например: The Ordinary Niacinamide 10%',
+      detectedType:
+        'По составу это больше похоже на «{{detected}}», а разбираем как «{{current}}».',
+      detectedAction: 'Разобрать как «{{type}}»',
+      typeApplied: 'Тип средства изменён: {{type}}',
       recognizedFromPhoto: '📷 Распознано с фото · Проверьте точность',
       pasteError:
         'Браузер блокирует доступ к буферу. Пожалуйста, вставьте текст вручную (Ctrl+V / Cmd+V).',
@@ -811,6 +803,10 @@ export const translations = {
       analysis: 'Анализ состава',
       back: 'Назад',
       notFoundAnalysis: 'Анализ не найден — возможно, запись была удалена.',
+      typeSummary: 'Разбираем как «{{type}}»',
+      typeNote:
+        'Тип средства выбирают до вставки состава, а оценку считает анализатор именно этого типа: один и тот же состав как сыворотка и как SPF оценивается по разным критериям. Если тип угадан неверно — выберите нужный, пересчитаем по этому же списку INCI.',
+      reclassified: 'Пересчитали как «{{type}}»',
       catalogNote:
         'Это разбор карточки из каталога «Мэтча»: он рассчитан по списку INCI каталога и не сохраняется в историю.',
       catalogPartial:
@@ -1086,7 +1082,7 @@ export const translations = {
       recommendation: 'Рекомендация: {{text}}',
       duplicateActivesDesc:
         'Некоторые активные компоненты встречаются несколько раз. Это может привести к перегрузке кожи.',
-      addProductBtn: 'Добавить продукт',
+      addProductBtn: 'Добавить средство',
       addProduct: {
         title: 'Добавить продукт',
         closeAria: 'Закрыть',
@@ -1100,6 +1096,9 @@ export const translations = {
         destShelf: 'Полка',
         typeLabel: 'Тип продукта',
         autoDetected: 'Определено автоматически по составу',
+        // Автоопределение предлагает, но не переписывает выбор человека.
+        typeSuggestion: 'По составу похоже на «{{type}}»',
+        typeSuggestionApply: 'Применить',
         expiryLabel: 'Срок годности (необязательно)',
         cancel: 'Отмена',
         submitAm: 'Добавить в утро',
@@ -1111,13 +1110,15 @@ export const translations = {
         errorParse: 'Не удалось распознать состав. Проверьте формат и попробуйте снова.',
       },
       slotFill: {
-        title: 'Добавить в слот «{{slot}}»',
+        title: 'Добавить на шаг «{{slot}}»',
         submit: 'Добавить в «{{slot}}»',
-        addButton: 'Заполнить слот',
+        addButton: 'Подобрать на этот шаг',
         detectedDiff:
-          'По составу это «{{type}}», а не «{{slot}}». Добавим и поставим в соответствующий слот — порядок ухода важнее ячейки.',
-        matchedToast: '«{{name}}» — в слоте «{{slot}}».',
-        retypedToast: '«{{name}}» распознан как «{{type}}» — поставили в его слот.',
+          'По составу это похоже на «{{type}}», а не на «{{slot}}». Оставляем слот «{{slot}}»: форму меняет только ваше нажатие ниже.',
+        detectedApply: 'Считать «{{type}}»',
+        detectedAccepted: 'Теперь «{{type}}»',
+        matchedToast: '«{{name}}» — на шаге «{{slot}}».',
+        retypedToast: '«{{name}}» распознан как «{{type}}» — поставили на его шаг.',
         tabManual: 'Ввести состав',
         tabCatalog: 'Найти в Мэтч',
       },
@@ -1170,9 +1171,9 @@ export const translations = {
           'Оставьте что-то одно. Мягкая альтернатива для сияния — ниацинамид 4–5%.',
         duplicateActiveTitle: '«{{a}}» и «{{b}}» — один актив дважды',
         duplicateActiveWhy:
-          'Два средства с одним активом в одной фазе не усиливают эффект, а повышают риск раздражения.',
+          'Два средства с одним активом за одно время (утро или вечер) эффект не усиливают, а риск раздражения повышают.',
         duplicateActiveFix:
-          'Оставьте одно, второе перенесите в другую фазу или уберите на полку до следующего курса.',
+          'Оставьте одно, второе перенесите на другое время или отложите до следующего курса.',
         expiredTitle: '«{{name}}» просрочен',
         expiredWhy:
           'После срока годности консерванты не работают: растёт риск раздражения и инфекции.',
@@ -1255,7 +1256,7 @@ export const translations = {
       concernMissing: 'Не хватает: {{items}}',
       allProducts: 'Все продукты',
       routineMine: 'Ваша рутина',
-      sectionOccasional: 'Доп. средства',
+      sectionOccasional: 'Иногда',
       sectionHair: 'Волосы',
       premiumDeepTitle: 'Глубокий анализ доступен в Premium',
       premiumDeepDesc: 'Узнайте о скрытых конфликтах и получите персональные рекомендации.',
@@ -1285,13 +1286,14 @@ export const translations = {
       badgeAm: 'Утро',
       badgePm: 'Вечер',
       badgeBoth: 'Утро+вечер',
-      badgeShelf: 'На полке · не в рутине',
+      badgeShelf: 'Отложено · не в рутине',
       badgeArchive: 'Архив',
       badgeExpired: 'Просрочен',
-      badgePlaceholder: 'заглушка',
+      badgePlaceholder: 'пустой шаг',
       addedAt: 'Добавлен: {{date}}',
       expiryDate: 'Срок: {{date}}',
       menuEdit: 'Редактировать',
+      menuAria: 'Действия со средством',
       menuMoveTo: 'Перенести',
       menuMoveAm: 'В утро',
       menuMovePm: 'В вечер',
@@ -1400,7 +1402,7 @@ export const translations = {
       weeklyPrevWeek: 'Прошлая неделя',
       weeklyEditEvening: 'Вечер дня:',
       weeklyLocked:
-        'Сначала соберите средства: утро, вечер и при желании общую полку; маски и разовые процедуры — в доп. средствах. Когда полка заполнена, нажмите «Проверить косметичку» — и по составам, типу кожи и целям соберётся неделя: спокойные вечера, вечера с кислотой или ретинолом, чего не хватает.',
+        'Сначала соберите средства: утро, вечер и при желании общую полку; маски и разовые процедуры — в блок «Иногда». Когда полка заполнена, нажмите «Проверить косметичку» — и по составам, типу кожи и целям соберётся неделя: спокойные вечера, вечера с кислотой или ретинолом, чего не хватает.',
       eveningKindShort: {
         retinoid: 'ретинол',
         exfoliant: 'кислоты',
@@ -1441,7 +1443,7 @@ export const translations = {
       slotEdit: 'Редактировать',
       slotRemove: 'Удалить из шаблона',
       slotRemoveConfirm: 'Удалить «{{name}}» из активной карточки? Средство останется на полке.',
-      editSlotTitle: 'Настроить слот',
+      editSlotTitle: 'Изменить шаг',
       editSlotType: 'Тип продукта',
       editSlotActives: 'Желаемые активы',
       editSlotHint: 'Шаблон будет предлагать средства под выбранный тип и активы.',
@@ -1520,46 +1522,55 @@ export const translations = {
           'Слишком много эксфолиирующих целей одновременно: кислоты и ретиноиды перегрузят кожу. Начните с чего-то одного.',
         goals: {
           brightening: {
+            title: 'Сияние',
             description:
               'Борется с тусклостью и возвращает коже сияние. Витамин C и мягкие кислоты бережно выравнивают цвет.',
             benefits: 'Сияние, ровный цвет, профилактика пигментации',
           },
           antiaging: {
+            title: 'Антивозрастной уход',
             description:
               'Защищает от фотостарения и стимулирует коллаген. База: витамин C утром, ретинол вечером и SPF каждый день.',
             benefits: 'Разглаживание морщин, упругость, защита от фотостарения',
           },
           hydration: {
+            title: 'Увлажнение',
             description:
               'Насыщает кожу влагой и убирает стянутость. Гиалуроновая кислота и ниацинамид притягивают воду, крем закрепляет её.',
             benefits: 'Комфорт, эластичность, крепкий защитный барьер',
           },
           acne: {
+            title: 'Против высыпаний',
             description:
               'Контролирует себум и уменьшает воспаления. Салициловая кислота и ниацинамид работают, лёгкие текстуры не забивают поры.',
             benefits: 'Чистая кожа, меньше высыпаний, профилактика пост-акне',
           },
           pore_minimizing: {
+            title: 'Поры и матовость',
             description:
               'Визуально сужает поры и матирует. Ниацинамид и BHA очищают поры изнутри и выравнивают рельеф.',
             benefits: 'Ровный рельеф, матовость, чистые поры',
           },
           barrier_repair: {
+            title: 'Восстановление барьера',
             description:
               'Восстанавливает защитный барьер раздражённой и повреждённой кожи. Церамиды, пантенол и холестерол «чинят» липидный слой.',
             benefits: 'Меньше раздражений, плотная и устойчивая кожа',
           },
           even_tone: {
+            title: 'Ровный цвет лица',
             description:
               'Осветляет пятна пост-акне и пигментацию. Витамин C, азелаиновая и транексамовая кислоты плюс строгий SPF.',
             benefits: 'Ровный тон, светлые пятна вместо тёмных, защита от солнца',
           },
           soothing: {
+            title: 'Успокоение',
             description:
               'Снимает покраснения и реактивность. Минимум активов, максимум комфорта: центелла, пантенол, аллантоин.',
             benefits: 'Спокойная кожа без красноты и зуда',
           },
           firming: {
+            title: 'Упругость и овал',
             description:
               'Укрепляет овал и повышает плотность кожи. Пептиды и ретинол стимулируют выработку коллагена.',
             benefits: 'Упругость, плотность, подтянутый овал',
@@ -1926,7 +1937,7 @@ export const translations = {
       productProfileConfidence: 'Точность профиля',
       mentor: {
         title: 'Косметичка-наставник',
-        subtitle: 'Персональный AM/PM-план из ваших средств',
+        subtitle: 'Личный план утра и вечера из ваших средств',
         missingTitle: 'Что докупить',
         // SPF-страж
         spfMissingCritical:
@@ -2046,9 +2057,8 @@ export const translations = {
         todayTitle: 'План на сегодня',
         cautionAllowed:
           'Комбинация допустима с осторожностью — следуйте подсказкам наставника ниже.',
-        noGoalsTitle: 'Выберите цели ухода',
         noGoalsDesc:
-          'Карточка без целей — просто список средств. Выберите 1–2 цели, и наставник соберёт AM/PM-план из ваших продуктов.',
+          'Карточка без целей — просто список средств. Выберите 1–2 цели, и наставник соберёт план утра и вечера из ваших продуктов.',
         setGoals: 'Выбрать цели',
         goalsLabel: 'Цели карточки',
         emptyPlan:
@@ -2231,6 +2241,13 @@ export const translations = {
     match: {
       quick: MATCH_QUICK_RU,
       search: MATCH_SEARCH_RU,
+      finder: {
+        priceNote:
+          'Цену и наличие мы видели только у {{count}} средств каталога. Остальные подобраны по классу цены — что они в ваш бюджет, мы не обещаем.',
+        goalsTitle: 'Цель — по желанию',
+        goalsOptional: 'Можно не выбирать: уточнить легче уже в подборке.',
+        phraseNote: 'Необязательно. Если напишете фразу, она уточнит выбор выше, а не отменит его.',
+      },
       goalStage: {
         chooseGoal: 'Что хотите решить?',
         yes: 'Да',
@@ -2692,8 +2709,6 @@ export const translations = {
         removed: 'Удалено из вишлиста',
       },
       mode: {
-        search: 'Описать словами',
-        discovery: 'Найти средство',
         routine: 'Собрать рутину',
       },
       filters: {
@@ -2752,17 +2767,44 @@ export const translations = {
         actives: 'Активы',
         remove: 'Убрать',
         open: 'Сравнить ({{count}})',
+        // Строки короткого сравнения: решение, а не отчёт движка.
+        price: 'Цена / 100 мл',
+        dose: 'Актив и доза',
+        verdict: 'Почему подобран',
+        buy: 'Где взять',
+        noPrice: 'цены нет',
+        noData: '—',
+        detailsNote: 'Источники, оговорки и полные данные — в подробном сравнении.',
       },
       bag: {
         added: '«{{name}}» добавлено в косметичку',
+        addedTo: '«{{name}}» — в карточке «{{card}}»',
+        pick: {
+          title: 'Куда добавить?',
+          card: 'В какую карточку',
+          current: 'открыта сейчас',
+          newCard: 'Новая карточка',
+          when: 'Когда использовать',
+          am: 'Утро',
+          pm: 'Вечер',
+          both: 'Утро и вечер',
+          submit: 'Добавить',
+          subjectRoutine: 'Рутина целиком, по шагам',
+        },
       },
       routine: {
         title: 'Рутина под ключ',
+        purpose:
+          'Подберём средства по шагам: что наносить утром, что вечером и чего не хватает. Всё ляжет в «Косметичку» — там можно править.',
         chooseGoals: 'Какие задачи решить?',
         goalsHint: 'Выберите до {{max}} целей — соберём полный уход.',
         start: 'Собрать рутину',
         required: 'Обязательно',
         nothing: 'Нет подходящего средства в базе',
+        // Движок считает альтернативы на каждый шаг, но раньше их не рисовал
+        // никто: не подошло первое средство — человеку некуда деться.
+        alternativesTitle: 'Ещё {{count}} вариант(ов) на этот шаг',
+        alternativesNote: 'Те же требования шага, другие карточки каталога.',
         add: 'Добавить',
         added: 'Добавлено',
         addAll: 'Добавить всё в косметичку',
@@ -2772,8 +2814,7 @@ export const translations = {
         unmet: 'Не смогли подобрать: {{steps}}',
         phase: { am: 'Утро', pm: 'Вечер' },
         cardName: 'Рутина из Мэтча',
-        createdCard:
-          'Создана карточка рутины с вашими целями и распределением утро/вечер. Откройте «Косметичку».',
+        addedTo: 'Рутина добавлена в карточку «{{card}}». Откройте «Косметичку».',
       },
     },
     claimCheck: {
@@ -2962,6 +3003,36 @@ export const translations = {
       publishFunctions: 'Функции (через запятую, напр. anti_aging, soothing)',
       publishMechanism: 'Как работает (механизм)',
       publishFunFact: 'Интересный факт',
+      // Критерии, которых в форме не было вообще: без них админ не мог
+      // записать «по всем критериям», а EN-пары требовал собственный валидатор.
+      publishDescEn: 'Описание (EN)',
+      publishMechanismEn: 'Механизм (EN)',
+      publishFunFactEn: 'Интересный факт (EN)',
+      publishRating: 'Оценка безопасности',
+      publishRatingUnchanged: 'как в реестре',
+      publishRatingGood: 'полезен',
+      publishRatingNeutral: 'нейтрален / технологический',
+      publishRatingWarning: 'осторожно',
+      publishRatingBad: 'нежелателен',
+      publishSource: 'Источник (обязателен для бейджа «проверено»)',
+      publishSourceHint:
+        'Напр. SCCS/1625/21, CIR 2025, EU 2024/1. Без ссылки запись останется непроверенной.',
+      publishNoSource:
+        'Источника нет: значения применятся, но бейдж «подтверждено экспертом» поставлен не будет.',
+      publishEvidence: 'Сила доказательств',
+      publishUsage: 'Когда наносить',
+      publishFoundIn: 'В каких средствах встречается',
+      publishAction: 'Что делать (практическая рекомендация)',
+      publishBestFor: 'Кому подходит (через запятую)',
+      publishAvoidIf: 'Кому не стоит (через запятую)',
+      publishMinConc: 'Минимальная рабочая, %',
+      publishMaxConc: 'Предельная безопасная, %',
+      publishInherited:
+        'Конфликты и синергии наследуются из досье семейства «{{family}}» и в этой форме не редактируются.',
+      publishDelete: 'Удалить запись',
+      publishDeleteConfirm:
+        'Удалить опубликованную запись об «{{name}}»? Данные вернутся к COSING.',
+      publishDeleted: 'Запись удалена — ингредиент снова разбился только по COSING',
       publishSave: 'Опубликовать',
       publishSaved: 'Запись опубликована в базе знаний',
       publishSuggestedBanner: 'Поля предложены системой по семейству',
@@ -2977,10 +3048,25 @@ export const translations = {
       hintPregnancyUnknown: 'беременность: нет данных',
       hintComedogenic: 'комедогенность',
       exportQueue: 'Скопировать список',
+      // Очередь СРЕДСТВ (миграция 013): чего не хватает каталогу.
+      tabProducts: 'Средства',
+      productQueueTitle: 'Чего нет в каталоге',
+      productQueueNote:
+        'Строки поиска без ответа и марки, которых у нас нет. Это не жалобы, а список того, чем пополнять каталог.',
+      productQueueEmpty: 'Пока никто не искал то, чего у нас нет.',
+      productQueueSeen: 'искали {{count}} раз(а)',
+      productQueueBrand: 'марка: {{brand}}',
+      productQueueRemove: 'Убрать',
+      productQueueRemoved: 'Запись убрана из очереди',
+      // Причина постановки ингредиента: раньше оба сигнала были неразличимы.
+      reasonUnknown: 'нет в реестре',
+      reasonThin: 'есть, но без экспертных данных',
     },
     uv: {
       noFilters: 'UV-фильтры не обнаружены',
-      summary: '{{count}} фильтр(ов): {{coverage}}. {{stability}}.',
+      summary: 'UV-фильтров в составе: {{count}} — {{coverage}}, {{stability}}.',
+      title: 'Защита от солнца',
+      lead: 'В составе есть UV-фильтры — вот чем именно средство защищает.',
       coverage: {
         none: 'нет защиты',
         uvb_only: 'только UVB',
@@ -2993,6 +3079,27 @@ export const translations = {
         unstable: 'Есть нестабильные',
         mixed: 'Есть нестабильные',
       },
+      covers: {
+        uvb: 'UVB-защита',
+        uva: 'UVA-защита',
+        both: 'UVB + UVA',
+      },
+      type: {
+        mineral: 'минеральный',
+        chemical: 'органический',
+      },
+      generation: {
+        1: 'старое поколение',
+        2: 'стандартное поколение',
+        3: 'современное поколение',
+      },
+      photostable: 'фотостабильный',
+      unstable: 'нестабильный на свету',
+      reefUnsafe: 'не риф-сейф',
+      endocrineFlag: 'спорный эндокринный профиль',
+      badFiltersNote: 'Ограничены или спорны: {{names}}.',
+      caveat:
+        'Насколько сильная защита — по списку ингредиентов не вычисляется: SPF и UVA-фактор присваиваются средству по тестам готовой продукции. Сверяйте маркировку на упаковке (SPF 50+, значок UVA в кружке) и обновляйте слой каждые 2 часа.',
     },
     scoreExplanation: {
       workingFormulaForGoal:
@@ -3231,6 +3338,34 @@ export const translations = {
       publishFunctions: 'Functions (comma-separated, e.g. anti_aging, soothing)',
       publishMechanism: 'How it works (mechanism)',
       publishFunFact: 'Fun fact',
+      publishDescEn: 'Description (EN)',
+      publishMechanismEn: 'Mechanism (EN)',
+      publishFunFactEn: 'Fun fact (EN)',
+      publishRating: 'Safety rating',
+      publishRatingUnchanged: 'as in registry',
+      publishRatingGood: 'beneficial',
+      publishRatingNeutral: 'neutral / functional',
+      publishRatingWarning: 'caution',
+      publishRatingBad: 'unwanted',
+      publishSource: 'Source (required for the "verified" badge)',
+      publishSourceHint:
+        'E.g. SCCS/1625/21, CIR 2025, EU 2024/1. Without a link the entry stays unverified.',
+      publishNoSource:
+        'No source: the values will apply, but the “verified by an expert” badge will not be granted.',
+      publishEvidence: 'Evidence strength',
+      publishUsage: 'When to apply',
+      publishFoundIn: 'Found in which product types',
+      publishAction: 'What to do (practical advice)',
+      publishBestFor: 'Best for (comma-separated)',
+      publishAvoidIf: 'Avoid if (comma-separated)',
+      publishMinConc: 'Minimum working, %',
+      publishMaxConc: 'Safety ceiling, %',
+      publishInherited:
+        'Conflicts and synergies are inherited from the "{{family}}" family dossier and are not editable here.',
+      publishDelete: 'Delete entry',
+      publishDeleteConfirm:
+        'Delete the published entry for "{{name}}"? The ingredient falls back to COSING only.',
+      publishDeleted: 'Entry deleted — the ingredient now resolves from COSING only',
       publishSave: 'Publish',
       publishSaved: 'Entry published to the knowledge base',
       publishSuggestedBanner: 'Fields pre-filled by the system for the family',
@@ -3246,6 +3381,17 @@ export const translations = {
       hintPregnancyUnknown: 'pregnancy: no data',
       hintComedogenic: 'comedogenicity',
       exportQueue: 'Copy List',
+      tabProducts: 'Products',
+      productQueueTitle: 'What the catalog is missing',
+      productQueueNote:
+        'Searches that came back empty and brands we do not have. Not complaints — a list of what to add to the catalog.',
+      productQueueEmpty: 'Nobody has searched for something we lack yet.',
+      productQueueSeen: 'searched {{count}} times',
+      productQueueBrand: 'brand: {{brand}}',
+      productQueueRemove: 'Remove',
+      productQueueRemoved: 'Entry removed from the queue',
+      reasonUnknown: 'not in registry',
+      reasonThin: 'known, but no expert data',
     },
     profile: {
       title: 'Profile',
@@ -3465,17 +3611,6 @@ export const translations = {
       tipOfDay: 'Tip of the Day',
       tipToday: "Today's tip",
       tipSwipe: 'Swipe for more tips',
-      personalizedTips: 'Personalized Tips',
-      notes: {
-        dry: 'Look for glycerin, ceramides and squalane to strengthen the barrier.',
-        oily: 'Niacinamide and mild sebum-regulating ingredients are beneficial for oily skin.',
-        sensitive: 'Avoid fragrances and essential oils; choose soothing formulas.',
-        combination: 'Light textures with balanced hydration work well for combination skin.',
-        concerns: 'Considering your goals: {{concerns}}. Analysis will be more personalized.',
-        pregnancy:
-          'Pregnancy/nursing mode enabled: retinoids and some actives will be flagged as risk.',
-        sensitivity: 'High sensitivity: check warnings about irritating ingredients.',
-      },
     },
     auth: {
       loginTitle: 'Welcome Back!',
@@ -3576,6 +3711,10 @@ export const translations = {
       charCount: '{{count}} characters',
       productNameLabel: 'Product name (optional)',
       productNamePlaceholder: 'e.g. The Ordinary Niacinamide 10%',
+      detectedType:
+        'By composition this looks more like "{{detected}}", but we are analysing it as "{{current}}".',
+      detectedAction: 'Analyse as "{{type}}"',
+      typeApplied: 'Product type changed: {{type}}',
       recognizedFromPhoto: '📷 Recognized from photo · Check accuracy',
       pasteError: 'Browser blocks clipboard access. Please paste manually (Ctrl+V / Cmd+V).',
       tooLong: 'Composition too long. Maximum {{max}} characters allowed.',
@@ -3921,6 +4060,10 @@ export const translations = {
       analysis: 'Ingredients Analysis',
       back: 'Back',
       notFoundAnalysis: 'Analysis not found — the record may have been deleted.',
+      typeSummary: 'Analysed as “{{type}}”',
+      typeNote:
+        'The product type is chosen before you paste the composition, and the score is computed by the analyser for that exact type: the same list is judged differently as a serum and as an SPF. If the type is wrong, pick the right one — we recompute from the same INCI list.',
+      reclassified: 'Recomputed as “{{type}}”',
       catalogNote:
         'This is an analysis of a Match catalog card: it is computed from the catalog INCI list and is not saved to your history.',
       catalogPartial:
@@ -4211,6 +4354,9 @@ export const translations = {
         destShelf: 'Shelf',
         typeLabel: 'Product type',
         autoDetected: 'Detected automatically from the composition',
+        // Auto-detection suggests; it never overwrites the user's explicit pick.
+        typeSuggestion: 'Looks like "{{type}}" by composition',
+        typeSuggestionApply: 'Apply',
         expiryLabel: 'Expiry date (optional)',
         cancel: 'Cancel',
         submitAm: 'Add to morning',
@@ -4222,13 +4368,15 @@ export const translations = {
         errorParse: 'Could not recognize the composition. Check the format and try again.',
       },
       slotFill: {
-        title: 'Add to the "{{slot}}" slot',
+        title: 'Add to the "{{slot}}" step',
         submit: 'Add to "{{slot}}"',
-        addButton: 'Fill this slot',
+        addButton: 'Fill this step',
         detectedDiff:
-          'By the composition this is "{{type}}", not "{{slot}}". We will add it and place it in the matching slot — the routine order matters more than the cell.',
-        matchedToast: '"{{name}}" is now in the "{{slot}}" slot.',
-        retypedToast: '"{{name}}" was detected as "{{type}}" — placed in its own slot.',
+          'By composition this looks like "{{type}}", not "{{slot}}". Keeping the "{{slot}}" step: only your tap below changes the form.',
+        detectedApply: 'Treat as "{{type}}"',
+        detectedAccepted: 'Now "{{type}}"',
+        matchedToast: '"{{name}}" is now on the "{{slot}}" step.',
+        retypedToast: '"{{name}}" was detected as "{{type}}" — placed on its own step.',
         tabManual: 'Enter INCI',
         tabCatalog: 'Find in Match',
       },
@@ -4282,9 +4430,9 @@ export const translations = {
           'Keep just one. A gentle glow alternative is niacinamide 4–5%.',
         duplicateActiveTitle: '“{{a}}” and “{{b}}” — the same active twice',
         duplicateActiveWhy:
-          'Two products with one active in the same phase do not boost the effect, they raise irritation risk.',
+          'Two products with one active at the same time of day do not boost the effect, they raise irritation risk.',
         duplicateActiveFix:
-          'Keep one; move the other to another phase or shelve it until the next course.',
+          'Keep one; move the other to the other time of day or set it aside until the next course.',
         expiredTitle: '“{{name}}” is expired',
         expiredWhy:
           'Past the expiry date preservatives stop working: irritation and infection risk grows.',
@@ -4368,7 +4516,7 @@ export const translations = {
       concernMissing: 'Missing: {{items}}',
       allProducts: 'All products',
       routineMine: 'Your routine',
-      sectionOccasional: 'Occasional',
+      sectionOccasional: 'Now and then',
       sectionHair: 'Hair',
       premiumDeepTitle: 'Deep analysis available in Premium',
       premiumDeepDesc: 'Discover hidden conflicts and get personalized recommendations.',
@@ -4398,13 +4546,14 @@ export const translations = {
       badgeAm: 'Morning',
       badgePm: 'Evening',
       badgeBoth: 'Morning+Evening',
-      badgeShelf: 'On shelf · not in routine',
+      badgeShelf: 'Set aside · not in routine',
       badgeArchive: 'Archive',
       badgeExpired: 'Expired',
-      badgePlaceholder: 'placeholder',
+      badgePlaceholder: 'empty step',
       addedAt: 'Added: {{date}}',
       expiryDate: 'Expires: {{date}}',
       menuEdit: 'Edit',
+      menuAria: 'Actions for this product',
       menuMoveTo: 'Move to',
       menuMoveAm: 'Morning',
       menuMovePm: 'Evening',
@@ -4512,7 +4661,7 @@ export const translations = {
       weeklyPrevWeek: 'Previous week',
       weeklyEditEvening: 'That evening:',
       weeklyLocked:
-        'First, gather your products: morning, evening and, if you like, the shared shelf; masks and one-off treatments go to Occasional. Once the shelf is filled, press “Check the bag” — and the week will be assembled from your compositions, skin type and goals: calm evenings, acid or retinol nights, and what is missing.',
+        'First, gather your products: morning, evening and, if you like, the shared shelf; masks and one-off treatments go to “Now and then”. Once the shelf is filled, press “Check the bag” — and the week will be assembled from your compositions, skin type and goals: calm evenings, acid or retinol nights, and what is missing.',
       eveningKindShort: {
         retinoid: 'retinol',
         exfoliant: 'acids',
@@ -4553,7 +4702,7 @@ export const translations = {
       slotEdit: 'Edit',
       slotRemove: 'Remove from template',
       slotRemoveConfirm: 'Remove “{{name}}” from the active card? The product stays on your shelf.',
-      editSlotTitle: 'Customize slot',
+      editSlotTitle: 'Change this step',
       editSlotType: 'Product type',
       editSlotActives: 'Desired actives',
       editSlotHint: 'The template will suggest products matching the chosen type and actives.',
@@ -4633,46 +4782,55 @@ export const translations = {
           'Too many exfoliating goals at once: acids and retinoids will overload your skin. Start with just one.',
         goals: {
           brightening: {
+            title: 'Radiance',
             description:
               'Fights dullness and brings back a healthy glow. Vitamin C and gentle acids even out the tone.',
             benefits: 'Radiance, even tone, pigmentation prevention',
           },
           antiaging: {
+            title: 'Anti-aging',
             description:
               'Protects from photoaging and boosts collagen. The base: vitamin C in the morning, retinol in the evening, SPF every day.',
             benefits: 'Smoother wrinkles, firmness, photoaging protection',
           },
           hydration: {
+            title: 'Hydration',
             description:
               'Saturates skin with moisture and relieves tightness. Hyaluronic acid and niacinamide attract water, the cream seals it in.',
             benefits: 'Comfort, elasticity, a strong skin barrier',
           },
           acne: {
+            title: 'Against breakouts',
             description:
               'Controls sebum and reduces inflammation. Salicylic acid and niacinamide do the work, light textures do not clog pores.',
             benefits: 'Clear skin, fewer breakouts, post-acne prevention',
           },
           pore_minimizing: {
+            title: 'Pores & shine',
             description:
               'Visibly tightens pores and mattifies. Niacinamide and BHA clean pores from within and smooth texture.',
             benefits: 'Smooth texture, matte finish, clean pores',
           },
           barrier_repair: {
+            title: 'Barrier repair',
             description:
               'Rebuilds the protective barrier of irritated, damaged skin. Ceramides, panthenol and cholesterol repair the lipid layer.',
             benefits: 'Less irritation, resilient and resistant skin',
           },
           even_tone: {
+            title: 'Even skin tone',
             description:
               'Fades post-acne marks and pigmentation. Vitamin C, azelaic and tranexamic acids plus strict SPF.',
             benefits: 'Even tone, lighter spots, sun protection',
           },
           soothing: {
+            title: 'Calming',
             description:
               'Calms redness and reactivity. Minimum actives, maximum comfort: centella, panthenol, allantoin.',
             benefits: 'Calm skin without redness and itch',
           },
           firming: {
+            title: 'Firmness & oval',
             description:
               'Strengthens the facial oval and increases skin density. Peptides and retinol stimulate collagen production.',
             benefits: 'Firmness, density, lifted contour',
@@ -5039,7 +5197,7 @@ export const translations = {
       productProfileConfidence: 'Profile accuracy',
       mentor: {
         title: 'Cosmetic Bag Mentor',
-        subtitle: 'A personal AM/PM plan built from your own products',
+        subtitle: 'A personal morning-and-evening plan built from your own products',
         missingTitle: 'What to buy',
         // SPF guard
         spfMissingCritical:
@@ -5158,9 +5316,8 @@ export const translations = {
         weekTitle: 'Plan for the week',
         todayTitle: "Today's plan",
         cautionAllowed: 'This combination is allowed with caution — follow the mentor hints below.',
-        noGoalsTitle: 'Choose care goals',
         noGoalsDesc:
-          'A card without goals is just a product list. Pick 1–2 goals and the mentor will assemble an AM/PM plan from your products.',
+          'A card without goals is just a product list. Pick 1–2 goals and the mentor will assemble a morning and evening plan from your products.',
         setGoals: 'Choose goals',
         goalsLabel: 'Card goals',
         emptyPlan:
@@ -5348,6 +5505,13 @@ export const translations = {
     match: {
       quick: MATCH_QUICK_EN,
       search: MATCH_SEARCH_EN,
+      finder: {
+        priceNote:
+          'We have only seen a price and stock for {{count}} catalog products. The rest are matched by price class — we do not promise they fit your budget.',
+        goalsTitle: 'Goal — optional',
+        goalsOptional: 'You can skip it: refining is easier once the picks are on screen.',
+        phraseNote: 'Optional. A phrase refines the choices above — it does not discard them.',
+      },
       goalStage: {
         chooseGoal: 'What do you want to solve?',
         yes: 'Yes',
@@ -5799,8 +5963,6 @@ export const translations = {
         removed: 'Removed from wishlist',
       },
       mode: {
-        search: 'Describe it',
-        discovery: 'Find a product',
         routine: 'Build a routine',
       },
       filters: {
@@ -5859,17 +6021,41 @@ export const translations = {
         actives: 'Actives',
         remove: 'Remove',
         open: 'Compare ({{count}})',
+        price: 'Price / 100 ml',
+        dose: 'Active and dose',
+        verdict: 'Why it was picked',
+        buy: 'Where to get it',
+        noPrice: 'no price',
+        noData: '—',
+        detailsNote: 'Sources, caveats and full data live in the detailed comparison.',
       },
       bag: {
         added: '“{{name}}” added to your bag',
+        addedTo: '“{{name}}” added to “{{card}}”',
+        pick: {
+          title: 'Where should it go?',
+          card: 'Which card',
+          current: 'open now',
+          newCard: 'New card',
+          when: 'When to use it',
+          am: 'Morning',
+          pm: 'Evening',
+          both: 'Morning & evening',
+          submit: 'Add',
+          subjectRoutine: 'The whole routine, step by step',
+        },
       },
       routine: {
         title: 'Routine builder',
+        purpose:
+          'We pick products step by step: what goes on in the morning, what in the evening, and what is missing. It all lands in the Cosmetic Bag, where you can adjust it.',
         chooseGoals: 'Which goals to address?',
         goalsHint: 'Pick up to {{max}} goals — we will assemble a full routine.',
         start: 'Build routine',
         required: 'Essential',
         nothing: 'No suitable product in the database',
+        alternativesTitle: '{{count}} more for this step',
+        alternativesNote: 'Same step requirements, other catalog cards.',
         add: 'Add',
         added: 'Added',
         addAll: 'Add all to my bag',
@@ -5879,8 +6065,7 @@ export const translations = {
         unmet: 'Could not fill: {{steps}}',
         phase: { am: 'Morning', pm: 'Evening' },
         cardName: 'Match routine',
-        createdCard:
-          'Created a routine card with your goals and AM/PM assignments. Open the Cosmetic Bag.',
+        addedTo: 'Routine added to the “{{card}}” card. Open the Cosmetic Bag.',
       },
     },
     claimCheck: {
@@ -6032,7 +6217,9 @@ export const translations = {
     },
     uv: {
       noFilters: 'No UV filters detected',
-      summary: '{{count}} filter(s): {{coverage}}. {{stability}}.',
+      summary: 'UV filters in the formula: {{count}} — {{coverage}}, {{stability}}.',
+      title: 'Sun protection',
+      lead: 'The formula contains UV filters — here is what actually protects.',
       coverage: {
         none: 'no protection',
         uvb_only: 'UVB only',
@@ -6045,6 +6232,27 @@ export const translations = {
         unstable: 'Some unstable filters',
         mixed: 'Some unstable filters',
       },
+      covers: {
+        uvb: 'UVB coverage',
+        uva: 'UVA coverage',
+        both: 'UVB + UVA',
+      },
+      type: {
+        mineral: 'mineral',
+        chemical: 'organic',
+      },
+      generation: {
+        1: 'legacy generation',
+        2: 'standard generation',
+        3: 'modern generation',
+      },
+      photostable: 'photostable',
+      unstable: 'not photostable',
+      reefUnsafe: 'not reef-safe',
+      endocrineFlag: 'contested endocrine profile',
+      badFiltersNote: 'Restricted or contested: {{names}}.',
+      caveat:
+        'How strong the protection is cannot be computed from an ingredient list: SPF and the UVA-PF are assigned to a finished product by testing. Check the pack label (SPF 50+, the UVA circle mark) and reapply every 2 hours.',
     },
     scoreExplanation: {
       workingFormulaForGoal:

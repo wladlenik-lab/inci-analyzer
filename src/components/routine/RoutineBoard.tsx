@@ -50,6 +50,33 @@ const PRODUCT_TYPE_META: Record<
     dot: 'bg-amber-400',
   },
   cream: { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', dot: 'bg-rose-400' },
+  // Цвета следуют семантике, а не заполняют свободные слоты: кислоты — свой
+  // оттек от тоника, ретиноид держится той же «лечебной» семьи, что сыворотка
+  // и ампула (amber), масло для лица — семьи масел (yellow).
+  exfoliant: {
+    bg: 'bg-fuchsia-50',
+    text: 'text-fuchsia-700',
+    border: 'border-fuchsia-200',
+    dot: 'bg-fuchsia-400',
+  },
+  retinol: {
+    bg: 'bg-amber-50',
+    text: 'text-amber-700',
+    border: 'border-amber-200',
+    dot: 'bg-amber-400',
+  },
+  spot_treatment: {
+    bg: 'bg-red-50',
+    text: 'text-red-700',
+    border: 'border-red-200',
+    dot: 'bg-red-400',
+  },
+  face_oil: {
+    bg: 'bg-yellow-50',
+    text: 'text-yellow-700',
+    border: 'border-yellow-200',
+    dot: 'bg-yellow-400',
+  },
   eye_cream: {
     bg: 'bg-rose-50',
     text: 'text-rose-700',

@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   setCurrentAnalysis: vi.fn(),
   addToCosmeticBag: vi.fn(),
   analyzeCatalogProduct: vi.fn(),
+  analyzeTextThroughAPI: vi.fn(),
+  analyzeProductLocally: vi.fn(),
   state: { current: null as unknown },
   initialAnalysis: null as unknown,
 }));
@@ -129,6 +131,8 @@ vi.mock('../hooks', () => ({
 
 vi.mock('../services', () => ({
   saveSharedAnalysis: vi.fn(),
+  analyzeTextThroughAPI: mocks.analyzeTextThroughAPI,
+  analyzeProductLocally: mocks.analyzeProductLocally,
 }));
 
 vi.mock('../services/analysisDb', () => ({
@@ -146,6 +150,8 @@ beforeEach(() => {
   const state = mocks.state.current as Record<string, unknown>;
   state.currentAnalysis = mocks.initialAnalysis;
   state.cosmeticBag = [];
+  mocks.analyzeTextThroughAPI.mockReset();
+  mocks.analyzeProductLocally.mockReset();
 });
 
 describe('ResultScreen (narrative redesign)', () => {
@@ -407,5 +413,110 @@ describe('ResultScreen (каталожная карточка)', () => {
     fireEvent.click(screen.getByText('result.addToAM'));
 
     expect(mocks.addToCosmeticBag).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Фидбек 05.10.2026: «вставил SPF Beauty of Joseon — приложение посчитало его
+ * сывороткой, а про силу защиты ничего не показало». Тип выбирают до вставки
+ * состава и иногда угадывают неверно, поэтому на экране разбора обязана быть
+ * возможность пересчитать тем же составом другим типом.
+ */
+describe('ResultScreen — блок защиты и исправление типа', () => {
+  const renderResult = () =>
+    render(
+      <MemoryRouter initialEntries={['/result']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+  it('не показывает блок защиты, когда фильтров в разборе нет', () => {
+    renderResult();
+    expect(screen.queryByTestId('narrative-uv')).toBeNull();
+  });
+
+  it('показывает распознанные UV-фильтры', () => {
+    (mocks.state.current as Record<string, unknown>).currentAnalysis = {
+      ...(mocks.initialAnalysis as object),
+      productType: 'spf',
+      uvProtection: {
+        hasUVFilters: true,
+        filters: [
+          {
+            name: 'Uvinul A Plus',
+            generation: 3,
+            type: 'chemical',
+            uvb: false,
+            uva: true,
+            stable: true,
+            reefSafe: true,
+            endocrineRisk: false,
+          },
+        ],
+        coverage: 'broad_spectrum',
+        stability: 'stable',
+        hasMineral: false,
+        hasChemical: true,
+        badFilters: [],
+        summary: 'uv.summary',
+      },
+    };
+    renderResult();
+
+    expect(screen.getByTestId('narrative-uv')).toBeTruthy();
+    expect(screen.getByTestId('uv-filter-Uvinul A Plus')).toBeTruthy();
+  });
+
+  it('позволяет пересчитать тот же состав другим типом', async () => {
+    const base = mocks.initialAnalysis as { rawComposition: string };
+    mocks.analyzeTextThroughAPI.mockResolvedValue({
+      ...(mocks.initialAnalysis as object),
+      id: 'reclassified-spf',
+      productType: 'spf',
+    });
+    renderResult();
+
+    // В базовом разборе тип — cleanser, значит SPF среди вариантов есть.
+    fireEvent.click(screen.getByTestId('result-type-spf'));
+
+    await waitFor(() => expect(mocks.analyzeTextThroughAPI).toHaveBeenCalled());
+    expect(mocks.analyzeTextThroughAPI.mock.calls[0][0]).toBe(base.rawComposition);
+    expect(mocks.setCurrentAnalysis).toHaveBeenCalled();
+  });
+
+  it('при недоступном сервере пересчёт идёт локально, а не падает', async () => {
+    mocks.analyzeTextThroughAPI.mockRejectedValue(new Error('offline'));
+    mocks.analyzeProductLocally.mockResolvedValue({
+      ...(mocks.initialAnalysis as object),
+      id: 'reclassified-local',
+      productType: 'spf',
+    });
+    renderResult();
+
+    fireEvent.click(screen.getByTestId('result-type-spf'));
+
+    await waitFor(() => expect(mocks.analyzeProductLocally).toHaveBeenCalled());
+    expect(mocks.setCurrentAnalysis).toHaveBeenCalled();
+  });
+
+  it('не предлагает менять тип на каталожной карточке', async () => {
+    mocks.analyzeCatalogProduct.mockResolvedValue({
+      product: { i: 'obf:9', b: 'Mamonde', n: 'Сыворотка', c: ['serum'], ci: ['aqua'] },
+      analysis: {
+        ...(mocks.initialAnalysis as object),
+        id: 'catalog-analysis',
+        productType: 'serum',
+      },
+      productType: 'serum',
+      completeness: 'verified',
+    });
+    render(
+      <MemoryRouter initialEntries={['/result?src=match&id=obf%3A9']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('result-catalog-note');
+    expect(screen.queryByTestId('result-type-details')).toBeNull();
   });
 });

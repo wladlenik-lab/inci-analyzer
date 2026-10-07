@@ -153,8 +153,18 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
                   const working =
                     e.verdict === 'above_effective_threshold' ||
                     e.verdict === 'possible_working_range';
+                  // Нейтральная точка — когда обещание подтверждено самим
+                  // наличием распознанного фильтра (долю по INCI не измерить):
+                  // янтарная читалась бы как «доза мала», а это не так.
+                  const neutral = !working && claimCheck.verdict === 'confirmed';
                   const range = formatWorkingRange(e.minEffectivePct, e.maxSafePct, lang);
-                  const meta = [`#${e.position + 1}`, e.estimatedLabel, range]
+                  // position -1 = позицию не установили (COSING дал химический
+                  // синоним вместо INCI): показываем пусто, а не выдуманное «#1».
+                  const meta = [
+                    e.position >= 0 ? `#${e.position + 1}` : '',
+                    e.estimatedLabel,
+                    range,
+                  ]
                     .filter(Boolean)
                     .join(' · ');
                   return (
@@ -163,7 +173,11 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
                         <span
                           className={clsx(
                             'h-1.5 w-1.5 shrink-0 rounded-full',
-                            working ? 'bg-emerald-500' : 'bg-amber-500',
+                            working
+                              ? 'bg-emerald-500'
+                              : neutral
+                                ? 'bg-text-tertiary'
+                                : 'bg-amber-500',
                           )}
                         />
                         <span className="text-text-primary truncate text-[12.5px] font-semibold">

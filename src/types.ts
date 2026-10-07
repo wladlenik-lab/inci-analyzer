@@ -667,6 +667,14 @@ export type ProductType =
   | 'eye_cream'
   | 'essence'
   | 'ampoule'
+  // Лицевые формы, которые экран выбора предлагает, а косметичка раньше не умела
+  // хранить: тип приходилось подменять «сывороткой» или «кремом», и разбор
+  // уходил не в тот анализатор. Для каждого есть своя категория
+  // (src/constants/categories.ts) и своя подпись в i18n (categories.<id>.title).
+  | 'exfoliant'
+  | 'face_oil'
+  | 'retinol'
+  | 'spot_treatment'
   | 'shampoo'
   | 'conditioner'
   | 'hair_mask'

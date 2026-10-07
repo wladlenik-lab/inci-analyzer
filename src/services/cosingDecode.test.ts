@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { decodeAll, type CompactEntry, type KnowledgeOverlayEntry } from './cosingDecode';
+import { findUvFilter } from '../data/uvRegistry';
 
 /** Минимальная компактная запись COSING (все поля обязательны в CompactEntry). */
 function compactEntry(n: string, extra: Partial<CompactEntry> = {}): CompactEntry {
@@ -129,6 +130,108 @@ describe('cosingDecode — инвариант честности на реаль
     expect(oxy?.endocrineDisruptor).toBe(true);
     expect(oxy?.pregnancySafe).toBe(false);
     expect(entries.length).toBeGreaterThan(36000);
+  });
+
+  /**
+   * Реестр UV-фильтров и отображение должны говорить об одном составе одинаково.
+   * Раньше фильтр, у которого COSING не дал ни одной функции (имя — химический
+   * синоним, канонический INCI после «/»: «… / Bisoctrizole»), молчал в полном
+   * списке ингредиентов, хотя блок «Защита от солнца» его показывал.
+   *
+   * Граница правила сознательно узкая: дополняется только запись, о которой
+   * COSING молчит (пустые функции и категория `other`). Подстрочный поиск реестра
+   * находит и пигменты/смеси («ALUMINUM ZINC OXIDE», «TITANIUM/TITANIUM
+   * DIOXIDE»), и гибриды вроде BUTYLOCTYL SALICYLATE — у них есть собственные
+   * функции, и навязывать им «УФ-защиту» нельзя: это верный способ начать
+   * показывать защиту там, где её никто не обещал.
+   */
+  it('UV-реестр доводит функцию до «молчащей» записи — и только до неё', () => {
+    const cases: Array<[string, CompactEntry, 'uv' | 'plain' | 'pigment']> = [
+      [
+        'фильтр без функций (c=other, f=[])',
+        compactEntry('Ethylhexyl Triazone', { c: 'other', f: [] }),
+        'uv',
+      ],
+      [
+        'то же под химическим синонимом («… / Bisoctrizole»)',
+        compactEntry("2,2'-Methylene bis(6-(2H-benzotriazol-2-yl)…) / Bisoctrizole", {
+          c: 'other',
+          f: [],
+          a: ['Bisoctrizole', 'Methylene Bis-Benzotriazolyl Tetramethylbutylphenol'],
+        }),
+        'uv',
+      ],
+      [
+        // Имя осталось «блобом»: единственный канонический INCI-алиас слишком
+        // длинный и проходит как blob (decodeCompact его не выберет), так что
+        // реестр обязан достать запись по алиасу, а не только по имени.
+        'блоб-имя с каноническим INCI в алиасах',
+        compactEntry("2,4,6-Trianilino-(p-carbo-2'-ethylhexyl-1'-oxy)-1,3,5-triazine", {
+          c: 'other',
+          f: [],
+          a: ['Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine', '187355-90-0'],
+        }),
+        'uv',
+      ],
+      [
+        'пигмент со своими функциями',
+        compactEntry('ALUMINUM ZINC OXIDE', {
+          c: 'additive',
+          f: ['binding', 'bulking', 'deodorant', 'opacifying'],
+        }),
+        'pigment',
+      ],
+      [
+        'гибрид: реестр знает, но COSING назвал функции сам',
+        compactEntry('BUTYLOCTYL SALICYLATE', {
+          c: 'emollient',
+          f: ['conditioning', 'emollient', 'solvent'],
+        }),
+        'plain',
+      ],
+    ];
+
+    for (const [title, raw, expectation] of cases) {
+      const [e] = decodeAll([raw], {});
+      const tagged = e.category === 'uv_filter' && (e.functions ?? []).includes('uv_protection');
+      if (expectation === 'uv') {
+        expect(tagged, title).toBe(true);
+      } else {
+        expect((e.functions ?? []).includes('uv_protection'), title).toBe(false);
+        expect(e.category, title).not.toBe('uv_filter');
+      }
+    }
+  });
+
+  it('на реальных данных: молчаливые фильтры получили тег, пигменты — нет', () => {
+    const compact = JSON.parse(
+      readFileSync('src/data/cosing-compiled.json', 'utf8'),
+    ) as CompactEntry[];
+    const overlay = JSON.parse(
+      readFileSync('src/data/ingredient-knowledge.json', 'utf8'),
+    ) as Record<string, KnowledgeOverlayEntry>;
+    const entries = decodeAll(compact, overlay);
+    const byName = (needle: string) =>
+      entries.filter((e) => e.name.toLowerCase().includes(needle.toLowerCase()));
+
+    // Настоящие фильтры, у которых COSING не дал функций (оба — из состава,
+    // который прислал пользователь: Tinosorb M и Tinosorb S).
+    for (const needle of ['Bisoctrizole', 'Bemotrizinol']) {
+      const found = byName(needle).filter((e) => findUvFilter(e.name));
+      expect(found.length, needle).toBeGreaterThan(0);
+      for (const e of found) {
+        expect(e.functions ?? [], `${needle}: ${e.name}`).toContain('uv_protection');
+        expect(e.category, `${needle}: ${e.name}`).toBe('uv_filter');
+      }
+    }
+
+    // Пигменты/смеси, найденные реестром по подстроке, UV-статус не получили.
+    for (const name of ['aluminum zinc oxide', 'silicon/titanium/cerium/zinc oxides']) {
+      for (const e of entries.filter((x) => x.name.toLowerCase() === name)) {
+        expect(e.functions ?? [], name).not.toContain('uv_protection');
+        expect(e.category, name).not.toBe('uv_filter');
+      }
+    }
   });
 });
 

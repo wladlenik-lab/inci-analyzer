@@ -37,6 +37,14 @@ export interface GoldenProduct {
   };
 }
 
+/**
+ * Ребейс коридоров 2026-10 (11 средств, каждое ровно +1, ширина сохранена).
+ * Причина та же, что и в qaProducts.ts: разбор кладёт в `ing.name` имя записи
+ * реестра, а скорер/акции ищут по нему же в карте, собранной по введённым
+ * именам. Химические синонимы реестра давали ложный штраф «неизвестный
+ * ингредиент» и выключали бонус «чистой мягкой формулы». Значения коридоров
+ * равны замеру после починки — планка не поднималась как «стало щедрее».
+ */
 export const GOLDEN_DATASET: GoldenProduct[] = [
   {
     id: 'gd-spf-1',
@@ -140,7 +148,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [4, 8], // Solid basic, but nothing mind-blowing, cream analyzer seems to give ~40-50 for basic creams
+      scoreRange: [5, 9], // Solid basic, but nothing mind-blowing, cream analyzer seems to give ~40-50 for basic creams
       efficacyRange: [5, 7],
     },
   },
@@ -160,7 +168,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [7, 9], // Good, gentle retinol with ceramides
+      scoreRange: [8, 10], // Good, gentle retinol with ceramides
       keyFindings: ['retinol'],
     },
   },
@@ -195,7 +203,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [7, 9], // Gentle AHA with soothing
+      scoreRange: [8, 10], // Gentle AHA with soothing
       keyFindings: ['кислот(ы)', 'успокаивающих'],
     },
   },
@@ -320,7 +328,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [6, 9], // v2 rebasing: heat protectant + conditioning credited
+      scoreRange: [7, 10], // v2 rebasing: heat protectant + conditioning credited
       keyFindings: ['термозащитных агентов'],
     },
   },
@@ -511,7 +519,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8], // v2 rebasing
+      scoreRange: [6, 9], // v2 rebasing
       keyFindings: ['активами'],
     },
   },
@@ -563,7 +571,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8], // Good hydrating mask, adjusted
+      scoreRange: [6, 9], // Good hydrating mask, adjusted
       keyFindings: ['маска для усиленного ухода'],
     },
   },
@@ -581,7 +589,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8], // Very good for curly, but may lack heat protection
+      scoreRange: [6, 9], // Very good for curly, but may lack heat protection
       keyFindings: [],
     },
   },
@@ -611,7 +619,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [6, 8], // Safe but very basic, not a powerhouse
+      scoreRange: [7, 9], // Safe but very basic, not a powerhouse
       keyFindings: [],
     },
   },
@@ -680,7 +688,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [6, 9], // Good exfoliating toner
+      scoreRange: [7, 10], // Good exfoliating toner
       keyFindings: [],
     },
   },
@@ -718,7 +726,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8],
+      scoreRange: [6, 9],
       keyFindings: [],
     },
   },
@@ -755,7 +763,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [6, 9],
+      scoreRange: [7, 10],
       keyFindings: ['катионных пав'],
     },
   },

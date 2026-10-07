@@ -8,7 +8,13 @@
  * что осталось текстом.
  */
 import { describe, expect, it, beforeEach } from 'vitest';
-import { parseMatchQuery, stemMatches, _resetBrandIndexForTests } from './parseMatchQuery';
+import {
+  brandFamilyMatches,
+  parseMatchQuery,
+  stemMatches,
+  termSearchVariants,
+  _resetBrandIndexForTests,
+} from './parseMatchQuery';
 import { classifyHairSubtype } from '../productsCompile';
 import type { MatchProduct } from '../types';
 
@@ -349,5 +355,105 @@ describe('parseMatchQuery', () => {
       const leaked = f.textTerms.filter((t) => zoneWords.some((w) => t.includes(w)));
       expect(leaked, `«${phrase}» оставило глазные слова: ${leaked.join(', ')}`).toEqual([]);
     }
+  });
+});
+
+/**
+ * Обычные слова не должны становиться маркой (диагноз 07.10.2026), и русская
+ * форма обязана переводиться на язык каталога.
+ */
+describe('parseMatchQuery — слово предметной области не бренд', () => {
+  beforeEach(() => _resetBrandIndexForTests());
+
+  const shelf: MatchProduct[] = [
+    product('obf:1', 'Mamonde', 'Rose Water Toner', ['toner']),
+    product('obf:2', "Kiehl's Since 1851", 'Ultra Facial Cream', ['cream']),
+    // Мусорные значения `b`, которые живьём ловились догадкой о бренде.
+    product('obf:3', 'RETINOL', 'Retinol Cream', ['cream']),
+    product('obf:4', 'Collagen By Watsons', 'Collagen Balm', ['cream']),
+    product('obf:5', 'VitaminSea.beauty', 'After Sun Lotion', ['spf']),
+    product('obf:6', 'Clean & Clear', 'Cleansing Toner', ['toner']),
+  ];
+
+  for (const phrase of ['retinol cream', 'collagen cream', 'vitamin cream', 'clean skin']) {
+    it(`«${phrase}» читается как свойство, а не как марка`, () => {
+      const f = parseMatchQuery(phrase, shelf);
+      expect(f.brand, `«${phrase}» всё ещё съедается брендом`).toBeUndefined();
+      expect(f.brandGuess).toBeUndefined();
+    });
+  }
+
+  it('настоящая марка по-прежнему находится, в том числе по началу названия', () => {
+    expect(parseMatchQuery('cream mamonde', shelf).brand).toBe('Mamonde');
+    expect(parseMatchQuery('kiehls', shelf).brand).toBe("Kiehl's Since 1851");
+  });
+});
+
+describe('помощники текстового поиска', () => {
+  it('русская форма переводится на язык каталога', () => {
+    expect(termSearchVariants('скраб')).toEqual([
+      'скраб',
+      'scrub',
+      'exfoliat',
+      'peeling',
+      'gommage',
+    ]);
+    expect(termSearchVariants('мыла')).toContain('soap');
+    expect(termSearchVariants('рук')).toContain('hand');
+    // Мёд после фолдинга ё→е попадает на ту же основу.
+    expect(termSearchVariants('мёд')).toContain('honey');
+  });
+
+  it('незнакомое слово остаётся самим собой', () => {
+    expect(termSearchVariants('zzzqqq')).toEqual(['zzzqqq']);
+    expect(termSearchVariants('terminka')).toEqual(['terminka']);
+  });
+
+  it('семья бренда ловит линейки, но не чужие имена', () => {
+    expect(brandFamilyMatches('Nivea Sun', 'Nivea')).toBe(true);
+    expect(brandFamilyMatches('nivea', 'NIVEA SUN')).toBe(false);
+    expect(brandFamilyMatches('Niveax', 'Nivea')).toBe(false);
+    expect(brandFamilyMatches('La roche-posay', 'La Roche-Posay')).toBe(true);
+  });
+});
+
+/**
+ * Замер 07.10.2026: из 20 бытовых формулировок цель терялась в 10 — словарь
+ * знал только именительный падеж («сухост», но не «сухой/сухого»). Теперь 0.
+ * Эти кейсы — не «regex сработал», а обещание, что самое важное слово в
+ * запросе не будет выброшено.
+ */
+describe('parseMatchQuery — падежные формы цели (регрессия 10/20 потерянных целей)', () => {
+  const cases: Array<[string, string]> = [
+    ['крем для сухой кожи', 'dryness'],
+    ['крем для сухого лица', 'dryness'],
+    ['тоник для сухой кожи', 'dryness'],
+    ['крем от шелушений', 'dryness'],
+    ['крем от высыпаний', 'breakouts'],
+    ['средство от раздражения', 'redness'],
+    ['умывалка для чувствительной кожи', 'redness'],
+    ['солнцезащитный крем', 'sun'],
+    ['крем с spf', 'sun'],
+    ['средство от солнца', 'sun'],
+    ['санскрин для лица', 'sun'],
+  ];
+
+  for (const [query, goal] of cases) {
+    it(`«${query}» → цель ${goal}`, () => {
+      const facets = parseMatchQuery(query, products);
+      expect(facets.goals, `цель не распознана: goals=[${facets.goals}]`).toContain(goal);
+    });
+  }
+
+  it('чувствительность остаётся собственностью шага реактивности', () => {
+    // Регрессия на правке: «чувствит», добавленный в GOAL_STEMS, съедал токен
+    // раньше шага 8 и запрос терял reactive:'yes'. Один токен — один владелец.
+    const facets = parseMatchQuery('уход для чувствительной кожи', products);
+    expect(facets.reactive).toBe('yes');
+    expect(facets.goals).toContain('redness');
+  });
+
+  it('солнцезащита не притворяется подсолнечником', () => {
+    expect(parseMatchQuery('крем с подсолнечным маслом', products).goals).not.toContain('sun');
   });
 });

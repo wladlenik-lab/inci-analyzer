@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase';
 import { saveProfileToSupabase, loadProfileFromSupabase } from '../services/profileSyncService';
 import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat';
 import { flushVerificationQueue } from '../services/verificationQueueService';
+import { flushProductQueue } from '../services/productQueueService';
 import { CURRENT_PRIVACY_VERSION } from '../constants/legal';
 import {
   type HistoryMeta,
@@ -244,6 +245,11 @@ interface AppState {
 
   // Cosmetic Bag methods (AM/PM routines)
   addToCosmeticBag: (item: CosmeticBagItem) => void;
+  /**
+   * Положить средство в КОНКРЕТНУЮ карточку, а не молча в активную: перенос
+   * из «Мэтча» обязан попадать туда, куда человек указал (фидбек 07.10.2026).
+   */
+  addItemToCard: (cardId: string, item: CosmeticBagItem) => void;
   replaceWizardPlaceholders: (items: CosmeticBagItem[]) => void;
   removeFromCosmeticBag: (id: string) => void;
   updateCosmeticBag: (id: string, updates: Partial<CosmeticBagItem>) => void;
@@ -255,7 +261,9 @@ interface AppState {
 
   // Scenarios
   ensureDefaultScenario: () => void;
-  createScenario: (name: string, goals?: CosmeticGoal[], comboId?: string) => void;
+  /** Создаёт карточку, делает её активной и возвращает id — чтобы вызвавший
+   *  код мог тут же дописать в неё средства (`addItemToCard`). */
+  createScenario: (name: string, goals?: CosmeticGoal[], comboId?: string) => string;
   switchScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
   addScenario: (scenario: RoutineScenario) => void;
@@ -670,6 +678,8 @@ export const useAppStore = create<AppState>()(
           // Шаг 12: гостевой агрегат неизвестных INCI уезжает в очередь
           // верификации после логина (fire-and-forget).
           flushVerificationQueue().catch(() => {});
+          // Миграция 013: там же — спрос на СРЕДСТВА, которых нет в каталоге.
+          flushProductQueue().catch(() => {});
 
           // Фоновая ре-гидратация slim-формата: облачные предметы приходят
           // «сырьём» (без ingredients) — разбор пересчитывается локально.
@@ -757,6 +767,28 @@ export const useAppStore = create<AppState>()(
         set((state) => {
           const newBag = [...state.cosmeticBag, item];
           return withCosmeticBagUpdate(state, newBag);
+        }),
+
+      addItemToCard: (cardId, item) =>
+        set((state) => {
+          const target = state.scenarios.find((s) => s.id === cardId);
+          if (!target) return state;
+          if (cardId === state.activeScenarioId) {
+            return withCosmeticBagUpdate(state, [...state.cosmeticBag, item]);
+          }
+          // Чужая карточка: сначала доезжает активный список (его правки не
+          // должны потеряться), затем добавление в выбранную папку.
+          const saved = saveActiveScenarioBag(
+            state.scenarios,
+            state.activeScenarioId,
+            state.cosmeticBag,
+          );
+          scheduleProfileSync();
+          return {
+            scenarios: saved.map((s) =>
+              s.id === cardId ? { ...s, items: [...s.items, item] } : s,
+            ),
+          };
         }),
 
       replaceWizardPlaceholders: (items) =>
@@ -849,14 +881,14 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      createScenario: (name, goals, comboId) =>
+      createScenario: (name, goals, comboId) => {
+        const id = crypto.randomUUID();
         set((state) => {
           const savedScenarios = saveActiveScenarioBag(
             state.scenarios,
             state.activeScenarioId,
             state.cosmeticBag,
           );
-          const id = crypto.randomUUID();
           const scenario: RoutineScenario = {
             id,
             name: name.trim() || DEFAULT_SCENARIO_NAME,
@@ -872,7 +904,9 @@ export const useAppStore = create<AppState>()(
             cosmeticBag: [],
             profile: { ...state.profile, cosmeticBag: [] },
           };
-        }),
+        });
+        return id;
+      },
 
       switchScenario: (id) =>
         set((state) => {

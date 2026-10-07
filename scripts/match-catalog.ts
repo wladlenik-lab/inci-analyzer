@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { compileCuratedCatalog, resolveCatalogSources, validateCuratedCatalog, fresh } from '../src/services/match/curatedCatalog';
-import { buildInciNameIndex, type CompactProduct } from '../src/services/match/productsCompile';
+import { buildInciNameIndex, resolveCategoryCollisions, type CompactProduct } from '../src/services/match/productsCompile';
 import { FACE_GOALS, type CuratedCatalog } from '../src/services/match/faceTypes';
 import { buildIndexes } from '../src/services/match/productDb';
 import { rankByGoal } from '../src/services/match/goalEngine';
@@ -35,4 +35,27 @@ if (process.argv.includes('--baseline')) {
 const roles = Object.fromEntries(['cleanser', 'moisturizer', 'sunscreen', 'treatment'].map(role => [role, verified.products.filter(p => p.role === role).length]));
 const retailers = Object.fromEntries(['goldapple', 'holyshop', 'cremshop'].map(id => [id, verified.products.filter(p => p.offers.some(o => o.retailer === id)).length]));
 const due = verified.products.filter(p => !p.offers.some(o => fresh(o.price?.source, 7, Date.now()) && fresh(o.stock?.source, 7, Date.now()))).map(p => p.id);
-console.log(JSON.stringify({ verified: verified.products.length, target: verified.target, roles, retailers, weeklyRecheckDue: due }, null, 2));
+
+/**
+ * Инвариант нормализации «шаг vs текстура», которую применяет
+ * productDb.loadProductDb на входе каталога («cream-to-foam cleanser» —
+ * очищение, а не крем). Правка обязана (а) не оставлять карточку без категории
+ * и (б) чистить ровно то, что объясняется названием: резкий скачок числа
+ * ниже — сигнал, что правило поехало не туда.
+ */
+const shippedRaw = load('src/data/products-compiled.json') as unknown;
+const shipped = (Array.isArray(shippedRaw) ? shippedRaw : (shippedRaw as { products: unknown[] }).products) as Array<{ n?: string; c?: CompactProduct['c'] }>;
+let categoryCollisionsResolved = 0;
+const emptied: string[] = [];
+for (const p of shipped) {
+  if (!p.c?.length) continue;
+  const next = resolveCategoryCollisions(p.c, p.n ?? '');
+  if (next.length === 0) emptied.push(p.n ?? '(без имени)');
+  else if (next.length !== p.c.length) categoryCollisionsResolved++;
+}
+if (emptied.length) {
+  console.error(`CATEGORY_COLLISION emptied ${emptied.length} cards: ${emptied.slice(0, 5).join(' | ')}`);
+  process.exit(1);
+}
+
+console.log(JSON.stringify({ verified: verified.products.length, target: verified.target, roles, retailers, weeklyRecheckDue: due, catalogSize: shipped.length, categoryCollisionsResolved }, null, 2));

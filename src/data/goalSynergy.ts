@@ -416,15 +416,24 @@ export function validateGoalCombo(goals: CosmeticGoal[]): GoalComboValidation {
 /** Базовые шаги, без которых рутина нежизнеспособна. */
 const CORE_TYPES: ProductType[] = ['cleanser', 'serum', 'cream', 'spf'];
 
-/** Порядок отображения слотов (от очищения к SPF). Маски — не в ежедневной лестнице. */
+/**
+ * Порядок отображения слотов (от очищения к SPF). Маски — не в ежедневной
+ * лестнице. Кислоты стоят сразу за тоником (их наносят на сухую кожу после
+ * тонера), ретиноид и точечное средство — за сывороткой, масло — поверх крема
+ * как запирающий слой.
+ */
 export const TYPE_ORDER: ProductType[] = [
   'cleanser',
   'toner',
   'essence',
+  'exfoliant',
   'serum',
   'ampoule',
+  'retinol',
+  'spot_treatment',
   'eye_cream',
   'cream',
+  'face_oil',
   'spf',
 ];
 

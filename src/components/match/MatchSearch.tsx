@@ -19,7 +19,7 @@
  *  • история запросов живёт только в localStorage этого устройства.
  */
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { CornerDownLeft, History, Search, Share2, X } from 'lucide-react';
+import { ChevronLeft, CornerDownLeft, History, Search, Share2, X } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import type { GoalResult } from '../../services/match/goalEngine';
 import type { MatchProduct, MatchProfileContext } from '../../services/match/types';
@@ -37,7 +37,8 @@ import {
   noticeSignature,
 } from '../../services/match/query/noticeDismissals';
 import {
-  recommendable,
+  knownPrice,
+  searchEligible,
   searchProducts,
   SEARCH_DISPLAY_CAP,
   type RelaxableFacet,
@@ -46,6 +47,7 @@ import {
   applyRefinement,
   canSortByPrice,
   goalLabelKey,
+  mergeTypedQuery,
   refineOptions,
   sortSearchResults,
   type RefineOption,
@@ -57,6 +59,7 @@ import {
   rememberSearch,
 } from '../../services/match/query/searchHistory';
 import { relatedProducts } from '../../services/match/query/relatedProducts';
+import { reportUnmatchedSearch } from '../../services/productQueueService';
 import { ResultsList } from './ResultsList';
 
 type ListProps = Omit<ComponentProps<typeof ResultsList>, 'results' | 'onNewSearch' | 'hideFooter'>;
@@ -193,6 +196,8 @@ export function MatchSearch({
   listProps,
   onComparePair,
   onShare,
+  initialFacets,
+  onExit,
 }: {
   products: MatchProduct[];
   matchProfile: MatchProfileContext;
@@ -201,30 +206,41 @@ export function MatchSearch({
   onComparePair: (anchor: GoalResult, other: GoalResult) => void;
   /** Копирование ссылки на текущий ответ (и тост) — забота экрана, не виджета. */
   onShare: (url: string) => void;
+  /**
+   * Фасеты, с которыми экран открыт (выбор типа и бюджета из шага подбора).
+   * Ссылка из URL важнее: она описывает полное состояние ответа, а выбор на
+   * шаге — только начало.
+   */
+  initialFacets?: MatchQueryFacets | null;
+  /** Вернуться к выбору типа и бюджета. Без неё экран ловушка: выход один. */
+  onExit?: () => void;
 }) {
   const { t } = listProps;
-  const inputRef = useRef<HTMLInputElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   /** Ссылка — полное состояние ответа: перезагрузка или пересланная ссылка
    *  возвращают ровно тот же экран, включая снятые чипы и выбранный вид. */
   const [boot] = useState(() => {
     const decoded = decodeSearchState(searchParams, (compact) => brandByCompact(compact, products));
-    if (!decoded) return null;
-    if (decoded.unknownBrand) decoded.facets.brandGuess = decoded.unknownBrand;
-    const f = decoded.facets;
-    const bare =
-      !decoded.serialized &&
-      f.raw.length > 0 &&
-      !f.category &&
-      !f.brand &&
-      !f.origin &&
-      f.goals.length === 0 &&
-      f.traits.length === 0 &&
-      f.ingredients.length === 0 &&
-      f.budget == null;
-    // Ссылка вида /match?q=корейская умывалка (набранная человеком, не экраном)
-    // должна вести себя как живой запрос: текст разбирается заново.
-    return bare ? { ...decoded, facets: parseMatchQuery(f.raw, products) } : decoded;
+    if (decoded) {
+      if (decoded.unknownBrand) decoded.facets.brandGuess = decoded.unknownBrand;
+      const f = decoded.facets;
+      const bare =
+        !decoded.serialized &&
+        f.raw.length > 0 &&
+        !f.category &&
+        !f.brand &&
+        !f.origin &&
+        f.goals.length === 0 &&
+        f.traits.length === 0 &&
+        f.ingredients.length === 0 &&
+        f.budget == null;
+      // Ссылка вида /match?q=корейская умывалка (набранная человеком, не экраном)
+      // должна вести себя как живой запрос: текст разбирается заново.
+      return bare ? { ...decoded, facets: parseMatchQuery(f.raw, products) } : decoded;
+    }
+    return initialFacets
+      ? { facets: initialFacets, sort: 'relevance' as SearchSortMode, serialized: false }
+      : null;
   });
   const [text, setText] = useState(boot?.facets.raw ?? '');
   const [facets, setFacets] = useState<MatchQueryFacets | null>(boot?.facets ?? null);
@@ -233,10 +249,6 @@ export function MatchSearch({
   const [history, setHistory] = useState<string[]>(() => readSearchHistory());
   /** какие пояснения о снятых фильтрах человек уже закрыл в этой вкладке */
   const [hidden, setHidden] = useState<Set<string>>(() => new Set(hiddenNotices()));
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
 
   useEffect(() => {
     const next = new URLSearchParams(facets ? encodeSearchState(facets, sort) : {});
@@ -251,13 +263,22 @@ export function MatchSearch({
   );
   /** Тот же набор «можно показать», на котором считает и refineOptions. */
   const eligible = useMemo(
-    () => recommendable(products, matchProfile, facets?.pregnancySafe ?? false).eligible,
-    [products, matchProfile, facets?.pregnancySafe],
+    () => (facets ? searchEligible(products, matchProfile, facets).eligible : []),
+    [products, matchProfile, facets],
   );
   const groups = useMemo(() => (facets ? refineOptions(eligible, facets) : []), [facets, eligible]);
   const visible = useMemo(
     () => (outcome ? sortSearchResults(outcome.results, sort) : []),
     [outcome, sort],
+  );
+  /**
+   * Сколько карточек имеют цену, которую мы вообще видели. Без этой цифры
+   * фильтр «до 3000 ₽» выглядел бы обещанием на тех позициях, где цена нам
+   * неизвестна (то есть на всём каталоге, кроме курастных 12).
+   */
+  const pricedCount = useMemo(
+    () => visible.filter((r) => knownPrice(r.product) !== undefined).length,
+    [visible],
   );
   /** Рейка «аналоги/в пару» строим вокруг первой карточки текущего вида. */
   const anchor = visible[0]?.product;
@@ -268,6 +289,22 @@ export function MatchSearch({
   const chips = useMemo(() => (facets ? chipsFor(facets, t) : []), [facets, t]);
   const relaxedKey = noticeSignature('relaxed', outcome?.relaxed ?? []);
   const originLabel = facets?.origin ? t(`match.search.origins.${facets.origin}`) : '';
+
+  /**
+   * Сколько служебных пояснений накопилось. Экран ответа — про средства, а не
+   * про отчёт движка: раньше снятые фильтры, нераспознанные слова, отсутствующий
+   * бренд и покрытие ценами шли пятью блоками между чипами и списком, и
+   * человек видел служебный шум вместо выдачи. Всё это осталось, но под одним
+   * раскрытием — ровно для тех случаев, когда есть что сказать.
+   */
+  const showPriceCoverage =
+    !!outcome && outcome.facets.budget != null && pricedCount < visible.length;
+  const showRelaxed = !!outcome && outcome.relaxed.length > 0 && !hidden.has(relaxedKey);
+  const diagnosticsCount =
+    (showRelaxed ? 1 : 0) +
+    (outcome && outcome.unmatchedTerms.length > 0 ? 1 : 0) +
+    (facets?.brandGuess ? 1 : 0) +
+    (showPriceCoverage ? 1 : 0);
 
   /** Как мы прочтём текст, если человек нажмёт «найти» прямо сейчас. */
   const preview = useMemo(() => {
@@ -282,6 +319,28 @@ export function MatchSearch({
       setHistory(rememberSearch(outcome.facets.raw, outcome.results.length));
   }, [outcome]);
 
+  /**
+   * Незамеченный спрос — в очередь средств (миграция 013): без неё админ видел,
+   * каких ИМЁН не хватает базе знаний, но не видел, каких СРЕДСТВ не хватает
+   * каталогу. Пишем два случая: пустой ответ и марка, которой нет в каталоге
+   * (её человек назвал сам, и молча проходить мимо неё нельзя).
+   *
+   * Подпись на строку запроса обязательна: `outcome` пересоздаётся при смене
+   * сортировки и профиля, и без защиты счётчик рос бы на каждом рендере.
+   */
+  const reportedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const query = facets?.raw.trim() ?? '';
+    if (!outcome || !query) return;
+    const brand = facets?.brandGuess;
+    const answered = outcome.results.length > 0 || outcome.unverified.length > 0;
+    if (answered && !brand) return;
+    const signature = `${query}::${brand ?? ''}`;
+    if (reportedRef.current === signature) return;
+    reportedRef.current = signature;
+    reportUnmatchedSearch(query, brand);
+  }, [outcome, facets]);
+
   const submit = (value?: string) => {
     const raw = (value ?? text).trim();
     if (!raw) {
@@ -289,7 +348,8 @@ export function MatchSearch({
       return;
     }
     if (value !== undefined) setText(value);
-    setFacets(parseMatchQuery(raw, products));
+    // Текст уточняет выбор, сделанный на шаге подбора, а не обнуляет его.
+    setFacets((prev) => mergeTypedQuery(parseMatchQuery(raw, products), prev));
     setSort('relevance');
     setOpenUnverified(false);
   };
@@ -362,12 +422,23 @@ export function MatchSearch({
           submit();
         }}
       >
+        {onExit && (
+          <button
+            type="button"
+            data-testid="match-search-exit"
+            onClick={onExit}
+            aria-label={t('match.search.exit')}
+            className="text-text-secondary -ml-1 flex h-9 shrink-0 items-center gap-0.5 px-1 font-sans text-[12px] active:scale-95"
+          >
+            <ChevronLeft size={16} aria-hidden />
+            {t('match.search.exit')}
+          </button>
+        )}
         <label className="sr-only" htmlFor="match-search-input">
           {t('match.search.label')}
         </label>
         <Search size={17} className="text-text-tertiary shrink-0" aria-hidden />
         <input
-          ref={inputRef}
           id="match-search-input"
           data-testid="match-search-input"
           type="search"
@@ -382,7 +453,7 @@ export function MatchSearch({
               setFacets(null);
             }
           }}
-          className="text-text-primary min-h-11 flex-1 border-0 bg-inherit bg-transparent text-[14px] outline-none placeholder:text-[color:var(--text-tertiary)]"
+          className="text-text-primary placeholder:text-text-tertiary min-h-11 flex-1 border-0 bg-inherit bg-transparent text-[14px] outline-none"
         />
         {text && (
           <button
@@ -509,45 +580,66 @@ export function MatchSearch({
             )}
           </div>
 
-          {outcome && outcome.relaxed.length > 0 && !hidden.has(relaxedKey) && (
-            <p
-              className="bg-primary-soft text-primary mt-3 rounded-xl px-3 py-2 font-sans text-[12px] leading-snug"
-              data-testid="match-search-relaxed"
-            >
-              {t('match.search.relaxed', {
-                facet: outcome.relaxed
-                  .map((f: RelaxableFacet) => t(`match.search.relaxedFacets.${f}`))
-                  .join(', '),
-              })}
-              <button
-                type="button"
-                data-testid="match-search-dismiss-relaxed"
-                aria-label={t('match.search.dismissNotice')}
-                onClick={() => setHidden(new Set(hideNotice(relaxedKey)))}
-                className="text-text-tertiary float-right ml-2 active:scale-90"
-              >
-                <X size={13} aria-hidden />
-              </button>
-            </p>
-          )}
+          {diagnosticsCount > 0 && (
+            <details className="mt-3" data-testid="match-search-diagnostics">
+              <summary className="text-text-tertiary cursor-pointer list-none font-sans text-[11px] underline decoration-dotted">
+                {t('match.search.diagnosticsTitle', { count: diagnosticsCount })}
+              </summary>
+              <div className="mt-2 space-y-2">
+                {showRelaxed && outcome && (
+                  <p
+                    className="bg-primary-soft text-primary rounded-xl px-3 py-2 font-sans text-[12px] leading-snug"
+                    data-testid="match-search-relaxed"
+                  >
+                    {t('match.search.relaxed', {
+                      facet: outcome.relaxed
+                        .map((f: RelaxableFacet) => t(`match.search.relaxedFacets.${f}`))
+                        .join(', '),
+                    })}
+                    <button
+                      type="button"
+                      data-testid="match-search-dismiss-relaxed"
+                      aria-label={t('match.search.dismissNotice')}
+                      onClick={() => setHidden(new Set(hideNotice(relaxedKey)))}
+                      className="text-text-tertiary float-right ml-2 active:scale-90"
+                    >
+                      <X size={13} aria-hidden />
+                    </button>
+                  </p>
+                )}
 
-          {outcome && outcome.unmatchedTerms.length > 0 && (
-            <p
-              className="text-text-tertiary mt-2 font-sans text-[11px]"
-              data-testid="match-search-unmatched"
-            >
-              {`${t('match.search.unmatched', { terms: `«${outcome.unmatchedTerms.join('», «')}»` })} ${t('match.search.unmatchedNote')}`}
-            </p>
-          )}
+                {outcome && outcome.unmatchedTerms.length > 0 && (
+                  <p
+                    className="text-text-tertiary font-sans text-[11px]"
+                    data-testid="match-search-unmatched"
+                  >
+                    {`${t('match.search.unmatched', { terms: `«${outcome.unmatchedTerms.join('», «')}»` })} ${t('match.search.unmatchedNote')}`}
+                  </p>
+                )}
 
-          {facets.brandGuess && (
-            <p
-              className="text-text-secondary mt-3 font-sans text-[12px]"
-              data-testid="match-search-no-brand"
-            >
-              {t('match.search.noBrandTitle', { brand: facets.brandGuess })}{' '}
-              {t('match.search.noBrandText')}
-            </p>
+                {facets.brandGuess && (
+                  <p
+                    className="text-text-secondary font-sans text-[12px]"
+                    data-testid="match-search-no-brand"
+                  >
+                    {t('match.search.noBrandTitle', { brand: facets.brandGuess })}{' '}
+                    {t('match.search.noBrandText')}
+                  </p>
+                )}
+
+                {showPriceCoverage && outcome && (
+                  <p
+                    className="text-text-tertiary font-sans text-[11px]"
+                    data-testid="match-search-price-coverage"
+                  >
+                    {t('match.search.priceCoverage', {
+                      known: pricedCount,
+                      total: visible.length,
+                    })}
+                  </p>
+                )}
+              </div>
+            </details>
           )}
         </div>
       )}
@@ -576,6 +668,9 @@ export function MatchSearch({
                     { count: visible.length },
                   )}
                 </p>
+                {/* Бюджет выбран руками — обязано быть сказано, на каких
+                    позициях он опирается на цену, а на каких только на класс.
+                    Само пояснение живёт в раскрытии «что учли и что сняли». */}
                 {visible.length > 1 && (
                   <label className="text-text-secondary flex items-center gap-1.5 font-sans text-[11px]">
                     {t('match.search.sortLabel')}

@@ -75,4 +75,34 @@ test.describe('Critical Path 1: Text Analysis', () => {
       0.1 * count + 0.05,
     );
   });
+
+  // Регресс дефекта «имя реестра вместо INCI»: COSING хранит в поле name и
+  // химические синонимы («2-Phenoxyethanol», «Benzoic acid, 2-hydroxy-»). Их
+  // нельзя показывать человеку, и по такому имени переставал находиться запись
+  // в карте — ингредиент, который база знает, штрафовался как «без данных».
+  test('синонимы реестра не показываются вместо INCI и не штрафуются как «без данных»', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.click('text=Универсальный анализ');
+    await expect(page.locator('textarea')).toBeVisible();
+    await page.fill(
+      'textarea',
+      'Aqua, Glycerin, Niacinamide, Salicylic Acid, Panthenol, Phenoxyethanol, Chlorphenesin',
+    );
+    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
+
+    await page.click('button:has-text("Профиль средства")');
+    await expect(page.getByTestId('narrative-score-math-title')).toBeVisible();
+    // Ни один из семи компонентов не остался неизвестным базе.
+    await expect(page.locator('text=Компоненты без данных в базе')).toHaveCount(0);
+
+    await page.click('button:has-text("Полный состав")');
+    await expect(page.getByText('PHENOXYETHANOL', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('SALICYLIC ACID', { exact: true }).first()).toBeVisible();
+    await expect(page.locator('text=2-Phenoxyethanol')).toHaveCount(0);
+    await expect(page.locator('text=Benzoic acid, 2-hydroxy-')).toHaveCount(0);
+    await expect(page.locator('text=Chlorophenoxy')).toHaveCount(0);
+  });
 });

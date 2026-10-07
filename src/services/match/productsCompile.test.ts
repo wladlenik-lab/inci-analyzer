@@ -10,12 +10,15 @@ import {
   categorizeProduct,
   parseSpf,
   extractTraits,
+  resolveCategoryCollisions,
+  normalizeProductCategories,
   tierForBrand,
   classifyHairSubtype,
   deriveHeroActives,
   deriveEyeUse,
   enrichProduct,
   type CompactProduct,
+  type MatchCategoryId,
 } from './productsCompile';
 
 // ─── canonizeObfTag ──────────────────────────────────────────────────────────
@@ -504,5 +507,98 @@ describe('repairSplitNames', () => {
     // Полнота считается по тегам этикетки: склейка не должна её занижать.
     expect(r.total).toBe(3);
     expect(r.resolvedRaw).toBe(3);
+  });
+});
+
+// ─── resolveCategoryCollisions — «шаг vs текстура» ───────────────────────────
+
+/**
+ * Категории ставятся по названию, а производитель пишет в него и формат, и
+ * текстуру. Пока Match был четырьмя режимами, это было незаметно; в сценарии
+ * «сначала тип средства» карточка «cream-to-foam cleanser» в выдаче «Крем» —
+ * уже обещание, которое не выполнено. Названия ниже — из живого каталога.
+ */
+describe('resolveCategoryCollisions', () => {
+  it('смываемое средство задаёт шаг против leave-on слова-текстуры', () => {
+    expect(
+      resolveCategoryCollisions(['cleanser', 'cream'], 'Hydrating cream-to-foam cleanser'),
+    ).toEqual(['cleanser']);
+    expect(
+      resolveCategoryCollisions(
+        ['cleanser', 'cream'],
+        'Travel Size Greek Yoghurt Foaming Cream Cleanser',
+      ),
+    ).toEqual(['cleanser']);
+    expect(resolveCategoryCollisions(['cleanser', 'serum'], 'Cleansing serum wash')).toEqual([
+      'cleanser',
+    ]);
+  });
+
+  it('«увлажняющий» не делает из тоника и маски крем', () => {
+    expect(resolveCategoryCollisions(['cream', 'toner'], 'Nemlendirici Sprey Tonik')).toEqual([
+      'toner',
+    ]);
+    expect(
+      resolveCategoryCollisions(
+        ['cream', 'mask'],
+        'Ferahlatici Dengeleyici Nemlendirici Yuz Maskesi',
+      ),
+    ).toEqual(['mask']);
+  });
+
+  it('названное комбо остаётся двумя шагами', () => {
+    expect(resolveCategoryCollisions(['cleanser', 'toner'], '2 in 1 Cleanser + Toner')).toEqual([
+      'cleanser',
+      'toner',
+    ]);
+    expect(
+      resolveCategoryCollisions(['mask', 'serum'], 'Anti-Aging No Rinse 2in1 Face Serum + Mask'),
+    ).toEqual(['mask', 'serum']);
+    expect(
+      resolveCategoryCollisions(['cleanser', 'mask'], 'Limpiador, exfoliante y mascarilla'),
+    ).toEqual(['cleanser', 'mask']);
+  });
+
+  it('турецкий союз «ve» склеивает типы кожи, а не шаги ухода', () => {
+    // Ложное срабатывание первой версии правила: «и» внутри «Kuru ve Hassas
+    // Ciltler» (= «для сухой и чувствительной кожи») спасало крем в очищении.
+    expect(
+      resolveCategoryCollisions(
+        ['cleanser', 'cream'],
+        'Celenes By Sweden Youth Nemlendirici Cloudberry Yüz Yıkama Jeli Kuru ve Hassas Ciltler',
+      ),
+    ).toEqual(['cleanser']);
+  });
+
+  it('SPF не трогает: дневной крем с SPF — действительно и крем, и защита', () => {
+    expect(resolveCategoryCollisions(['spf', 'cream'], 'Day Cream SPF20 Yuz Kremi')).toEqual([
+      'spf',
+      'cream',
+    ]);
+    expect(resolveCategoryCollisions(['cleanser', 'cream', 'spf'], 'Cleansing cream SPF')).toEqual([
+      'cleanser',
+      'spf',
+    ]);
+  });
+
+  it('cream+serum не судим: это два равноправных leave-on слоя', () => {
+    expect(resolveCategoryCollisions(['cream', 'serum'], 'Retinal Shot Booster krem')).toEqual([
+      'cream',
+      'serum',
+    ]);
+  });
+
+  it('идемпотентно и без лишних копий объекта', () => {
+    const once = resolveCategoryCollisions(['cleanser', 'cream'], 'Foaming Cream Cleanser');
+    expect(resolveCategoryCollisions(once, 'Foaming Cream Cleanser')).toEqual(once);
+    const clean = { n: 'Just A Cream', c: ['cream'] as MatchCategoryId[] };
+    expect(normalizeProductCategories(clean)).toBe(clean);
+    const dirty = { n: 'Foaming Cream Cleanser', c: ['cleanser', 'cream'] as MatchCategoryId[] };
+    expect(normalizeProductCategories(dirty)).not.toBe(dirty);
+    expect(normalizeProductCategories(dirty).c).toEqual(['cleanser']);
+  });
+
+  it('categorizeProduct применяет то же правило на выходе', () => {
+    expect(categorizeProduct('Hydrating Cream to Foam Cleanser', '', [])).toEqual(['cleanser']);
   });
 });

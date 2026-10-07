@@ -188,7 +188,7 @@ test.describe('Offline cold-load (production precache)', () => {
 
     // 2) Ленивый маршрут: чанк «Мэтча» тоже обязан лежать в precache.
     await page.goto(`${ORIGIN}/match`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('match-mode-quick')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('match-mode-find')).toBeVisible({ timeout: 20_000 });
 
     // 3) Страница вещества: ленивый чанк + JSON базы знаний (5+ МБ) офлайн.
     await page.goto(`${ORIGIN}/ingredient/Niacinamide`, { waitUntil: 'domcontentloaded' });

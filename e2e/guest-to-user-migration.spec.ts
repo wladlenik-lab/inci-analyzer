@@ -207,7 +207,7 @@ test.describe('Guest to User Migration', () => {
     // 2. Guest adds a product through the real AddProductModal UI.
     await page.goto('/cosmeticbag');
     await page.getByTestId('bag-tab-products').click();
-    await page.getByTestId('cosmetic-bag-add').click();
+    await page.getByTestId('bag-add-inline').click();
 
     await page.getByPlaceholder('Например: The Ordinary Niacinamide').fill('Guest Cream');
     await page

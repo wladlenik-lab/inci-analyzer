@@ -154,3 +154,14 @@ export const HAIR_CATEGORIES: Subcategory[] = [
     type: 'hair',
   },
 ];
+
+/**
+ * Все типы средств одним списком: поиск по id нужен там, где тип приходит из
+ * другой поверхности (автоопределение по составу, смена типа на экране разбора),
+ * а `selectedCategory` уже ничего не подсказывает.
+ */
+export const ALL_PRODUCT_TYPES: Subcategory[] = [...FACE_CATEGORIES, ...HAIR_CATEGORIES];
+
+export function productTypeById(id: string): Subcategory | undefined {
+  return ALL_PRODUCT_TYPES.find((c) => c.id === id);
+}

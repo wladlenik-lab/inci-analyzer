@@ -1,71 +1,92 @@
 /**
- * MatchScreen — «Мэтч» product finder + routine builder (plan Part B).
+ * MatchScreen — «Мэтч»: подбор средства и сборка рутины.
  *
- * Two modes:
- *  - Discovery: picker (category+budget) → goal → questions → ranked results
- *    with preference filters, sorting, compare and add-to-bag.
- *  - Routine: pick up to two goals → one catalog product per required step →
- *    add all to the Cosmetic Bag, where the existing mentor engine takes over.
+ * Два режима, и оба начинаются с того, что человек умеет ответить сразу:
+ *  - «Подобрать»: тип средства → бюджет → (по желанию) цель → выдача. Строка
+ *    «опишите словами» живёт внутри выдачи как уточнение, а не как отдельный
+ *    режим: это тот же движок (parseMatchQuery → searchProducts → refineQuery).
+ *  - «Собрать рутину»: до двух целей → по одному средству на обязательный шаг →
+ *    карточка рутины в косметичке, где её ведает существующий наставник.
  *
- * Thin orchestrator over goalEngine / resultFilters / routineBuilder (all pure).
+ * Что было и сломалось (фидбек 05.10.2026): режимов было четыре, «Найти средство»
+ * для лица перескакивало в «Подобрать за меня», а тот перебирал только 12
+ * курастных позиций и отвечал пустотой, как только их цены выходили из
+ * семидневного коридора. Один источник ранжирования закрывает обе проблемы:
+ * пустой раздел — это больше не цена, которую мы не успели перепроверить.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Heart, Search, Wand2 } from 'lucide-react';
+import { ChevronLeft, Heart, Wand2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { loadProductDb, ALL_CATEGORIES, type MatchDb } from '../services/match/productDb';
-import { rankByGoal, type GoalResult } from '../services/match/goalEngine';
-import { decideNextQuestion } from '../services/match/questionSelector';
-import {
-  applyFilters,
-  sortResults,
-  EMPTY_FILTERS,
-  type MatchResultFilters,
-  type MatchSortMode,
-} from '../services/match/resultFilters';
 import {
   buildRoutinePicks,
   matchProductType,
   phaseToTimeOfDay,
   toBagItem,
-  type RoutineBuildResult,
 } from '../services/match/routineBuilder';
-import { startingGoalFor, autoAnswers, type QuestionDef } from '../data/match-goals';
-import type { BudgetTier, MatchCategoryId } from '../services/match/productsCompile';
-import type { MatchProfileContext } from '../services/match/types';
+import type { RoutineBuildResult } from '../services/match/routineBuilder';
 import { recommendable } from '../services/match/query/searchProducts';
+import { decodeSearchState } from '../services/match/query/queryCodec';
+import { mergeTypedQuery } from '../services/match/query/refineQuery';
+import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
+import type { ExplicitFacet, MatchQueryFacets } from '../services/match/query/parseMatchQuery';
+import { faceIntentFromProfile } from '../services/match/faceRanking';
+import {
+  readShoppingPreferences,
+  readExplicitShoppingBudget,
+  saveShoppingPreferences,
+} from '../services/match/shoppingPreferences';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { ALL_GOALS, MAX_GOALS_PER_CARD, validateGoalCombo } from '../data/goalSynergy';
 import type { CosmeticGoal, ProductType } from '../types';
-import type { MatchProduct } from '../services/match/types';
-import type { HairSubCategory } from '../services/match/productsCompile';
-import { CategoryPicker } from '../components/match/CategoryPicker';
-import { GoalPicker } from '../components/match/GoalPicker';
-import { QuestionStage } from '../components/match/QuestionStage';
-import { ResultsList } from '../components/match/ResultsList';
-import { ResultsControls } from '../components/match/ResultsControls';
+import type { BudgetTier } from '../services/match/productsCompile';
+import type { MatchCategoryId } from '../services/match/productsCompile';
+import type { MatchProduct, MatchProfileContext } from '../services/match/types';
+import type { GoalResult } from '../services/match/goalEngine';
+import type { MatchGoalId } from '../services/match/faceTypes';
+import { MatchFinder } from '../components/match/MatchFinder';
+import { MatchSearch } from '../components/match/MatchSearch';
 import { CompareTray } from '../components/match/CompareTray';
 import { RoutineStage } from '../components/match/RoutineStage';
-import { FaceQuickStart } from '../components/match/FaceQuickStart';
-import { MatchSearch } from '../components/match/MatchSearch';
-import { faceIntentFromProfile } from '../services/match/faceRanking';
-import { decodeSearchState } from '../services/match/query/queryCodec';
-import { readShoppingPreferences } from '../services/match/shoppingPreferences';
+import { AddToBagDestination, type BagDestination } from '../components/routine';
+import { resolveCardDisplayName } from '../components/routine/planUtils';
 import { copyToClipboard } from '../services/telegram/miniApp';
 
-type Stage = 'picker' | 'goal' | 'questions' | 'results' | 'routine-goals' | 'routine';
-type Mode = 'quick' | 'discovery' | 'routine' | 'search';
+type Mode = 'find' | 'routine';
+
+/**
+ * Что человек попросил положить в косметичку. Адресат (карточка и время суток)
+ * он выбирает в шторке `AddToBagDestination`, а не получает молча активную
+ * папку: «добавил крем и умывалку» означало, что они осели в той карточке,
+ * которая была открыта в последний раз (фидбек 07.10.2026).
+ */
+type BagRequest =
+  | {
+      kind: 'product';
+      /** Тип средства и фаза по умолчанию — из карточки результата или из шага. */
+      product: MatchProduct;
+      productType: ProductType;
+      defaultTimeOfDay: 'am' | 'pm' | 'both';
+    }
+  /** Рутина переносится целиком: время суток каждому шагу даёт движок. */
+  | { kind: 'routine' };
 
 const MAX_COMPARE = 3;
 const MAX_ROUTINE_GOALS = MAX_GOALS_PER_CARD;
-/** Сколько карточек рендерим за раз. Фильтры/сортировка применяются к ПОЛНОМУ
- *  набору до этой обрезки, поэтому любой подходящий товар достижим фильтром. */
-const RESULTS_DISPLAY_LIMIT = 30;
 
 export function MatchScreen() {
-  const { profile, cosmeticBag, addToCosmeticBag, addToast, createScenario } = useAppStore();
+  const {
+    profile,
+    cosmeticBag,
+    scenarios,
+    activeScenarioId,
+    addItemToCard,
+    createScenario,
+    addToast,
+  } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,38 +94,35 @@ export function MatchScreen() {
 
   const [db, setDb] = useState<MatchDb | null>(null);
   const [loadError, setLoadError] = useState(false);
-  // Ссылка открывает результат поиска, а не витрину режимов. Решает НЕ наличие
-  // текста `q`: состояние без фразы (ссылка, где остались только чипы — бюджет,
-  // цель, подтип волос, снятый текст) тоже состояние, и раньше оно молча
-  // открывало «быстрый подбор», игнорируя то, что человек скопировал.
-  const [mode, setMode] = useState<Mode>(() =>
-    // Бренд здесь ещё не резолвится (БД грузится асинхронно) — это не важно:
-    // сам факт неизвестного бренда состояние тоже создаёт, а имена фасетов
-    // разбирает уже MatchSearch, когда products на руках.
-    decodeSearchState(searchParams, () => undefined) ? 'search' : 'quick',
+  const [mode, setMode] = useState<Mode>('find');
+  /**
+   * Ссылка открывает готовую выдачу, а не шаг выбора: перезагрузка или
+   * пересланная ссылка обязаны вернуть тот же ответ (это и есть обещание
+   * кнопки «поделиться» в строке уточнения).
+   */
+  const [started, setStarted] = useState(() =>
+    Boolean(decodeSearchState(searchParams, () => undefined)),
   );
-  const [stage, setStage] = useState<Stage>('picker');
-  const [category, setCategory] = useState<MatchCategoryId | null>(null);
-  const [tier, setTier] = useState<BudgetTier | undefined>(undefined);
-  const [goalId, setGoalId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
-  const [asked, setAsked] = useState<string[]>([]);
-  const [currentQ, setCurrentQ] = useState<QuestionDef | null>(null);
-  const [results, setResults] = useState<GoalResult[]>([]);
-  const [showWishlist, setShowWishlist] = useState(false);
+  /** MatchSearch читает начальное состояние один раз при монтаже, поэтому
+   *  каждый новый выбор должен монтировать его заново. */
+  const [searchNonce, setSearchNonce] = useState(0);
 
-  const [filters, setFilters] = useState<MatchResultFilters>(EMPTY_FILTERS);
-  const [sort, setSort] = useState<MatchSortMode>('match');
+  const [category, setCategory] = useState<MatchCategoryId | null>(null);
+  const [budget, setBudget] = useState<number | null | undefined>(undefined);
+  const [goals, setGoals] = useState<MatchGoalId[]>([]);
+  /** Фаза «опишите словами» на шаге выбора: необязательная, но равноправная. */
+  const [phrase, setPhrase] = useState('');
+  const [initialFacets, setInitialFacets] = useState<MatchQueryFacets | null>(null);
+
   const [compared, setCompared] = useState<GoalResult[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [showWishlist, setShowWishlist] = useState(false);
 
-  const [faceIntent, setFaceIntent] = useState(() => ({
-    ...faceIntentFromProfile(profile),
-    ...readShoppingPreferences(),
-  }));
-  const [includeOptional, setIncludeOptional] = useState(false);
   const [routineGoals, setRoutineGoals] = useState<CosmeticGoal[]>([]);
   const [routineBuild, setRoutineBuild] = useState<RoutineBuildResult | null>(null);
+  const [includeOptional, setIncludeOptional] = useState(false);
+  /** Открытая шторка «Куда добавить?» — запрос человека, ещё не записанный. */
+  const [bagRequest, setBagRequest] = useState<BagRequest | null>(null);
 
   const matchProfile = useMemo<MatchProfileContext>(
     () => ({
@@ -122,10 +140,26 @@ export function MatchScreen() {
   profileRef.current = matchProfile;
   const dbRef = useRef(db);
 
-  const bagIds = useMemo(
-    () => new Set((cosmeticBag ?? []).map((i) => i.catalogProductId).filter(Boolean) as string[]),
-    [cosmeticBag],
+  /**
+   * Профиль покупателя: бюджет и магазины переживают перезагрузку и влияют на
+   * рутину. Выбор бюджета на шаге подбора сохраняется сюда же — иначе две
+   * половины раздела спорили бы о том, сколько человек готов потратить.
+   */
+  const faceIntent = useMemo(
+    () => ({ ...faceIntentFromProfile(profile), ...readShoppingPreferences() }),
+    [profile],
   );
+
+  const bagIds = useMemo(() => {
+    // «Уже в косметичке» по ВСЕМ карточкам: средство, положенное в «Волосы»,
+    // не должно предлагаться заново, когда открыта «Основная».
+    const ids = new Set<string>();
+    for (const sc of scenarios) {
+      const items = sc.id === activeScenarioId ? cosmeticBag : sc.items;
+      for (const i of items) if (i.catalogProductId) ids.add(i.catalogProductId);
+    }
+    return ids;
+  }, [scenarios, activeScenarioId, cosmeticBag]);
 
   useEffect(() => {
     let alive = true;
@@ -149,169 +183,86 @@ export function MatchScreen() {
     const out = {} as Record<MatchCategoryId, number>;
     if (!db) return out;
     for (const c of ALL_CATEGORIES) {
-      // Обещание обязано совпадать с выдачей: считаем то, что подбор
-      // действительно может показать, а не всё, что лежит в каталоге.
-      // `recommendable` отбрасывает декоративку, ароматы и записи ниже порога
-      // качества — ровно то же, что делают и анкета, и текстовый поиск. Замер до
-      // правки: «Крем 416 средств», а рекомендовать можно 237 (−42%), «Уход за
-      // волосами 325» против 205.
+      // Обещание обязано совпадать с выдачей: считаем то, что подбор реально
+      // может показать (без декоративки, ароматов и ниже порога качества), а не
+      // всё, что лежит в категории.
       out[c] = recommendable(db.byCategory.get(c) ?? [], matchProfile).eligible.length;
     }
     return out;
   }, [db, matchProfile]);
 
-  const questions = useMemo(() => {
-    const answered = asked
-      .map((id) => ({ id }) as QuestionDef)
-      .filter((q) => q.id !== currentQ?.id);
-    return currentQ ? [...answered, currentQ] : answered;
-  }, [asked, currentQ]);
+  /** Сколько позиций каталога имеют хотя бы одну виденную нами цену. */
+  const pricedCount = useMemo(
+    () =>
+      (db?.products ?? []).filter((p) => (p.face?.offers ?? []).some((o) => o.price?.value)).length,
+    [db],
+  );
 
-  // Фильтры/сортировка применяются к ПОЛНОМУ подходящему набору (results), и
-  // только потом обрезается до видимых N — иначе фильтр не достал бы товары ниже
-  // топ-20 (finding #6). Безопасность уже применена выше в rankByGoal.
-  const filteredResults = useMemo(
-    () => sortResults(applyFilters(results, filters), sort),
-    [results, filters, sort],
-  );
-  const visibleResults = useMemo(
-    () => filteredResults.slice(0, RESULTS_DISPLAY_LIMIT),
-    [filteredResults],
-  );
-  const availableRetailers = useMemo(() => {
-    const s = new Set<string>();
-    for (const r of results) for (const id of r.product.rt ?? []) s.add(id);
-    return [...s];
-  }, [results]);
-  /** Шаги, которыми текущая выдача действительно может ответить. */
-  const availableHairSubs = useMemo(() => {
-    const s = new Set<HairSubCategory>();
-    for (const r of results) if (r.product.hc) s.add(r.product.hc);
-    return [...s];
-  }, [results]);
+  const toggleGoal = useCallback((goal: MatchGoalId) => {
+    setGoals((prev) => (prev.includes(goal) ? prev.filter((g) => g !== goal) : [...prev, goal]));
+  }, []);
 
   /**
-   * Смена режима: уходим из поиска — убираем и его параметры, иначе перезагрузка
-   * вернула бы человека в поиск, который он явно закрыл.
+   * Шаг подбора → фасеты поиска. Явно выбранные фильтры помечаются `explicit`,
+   * чтобы лестница ослабления не снимала молча то, что человек выбрал руками
+   *(«бюджет 1500» не превращается в «вот вам люкс, просто дешевле»).
+   */
+  const startFind = useCallback(() => {
+    const typed = phrase.trim();
+    if (!category && !typed) return;
+    const explicit: ExplicitFacet[] = [];
+    if (category) explicit.push('category');
+    if (budget != null) explicit.push('budget');
+    if (goals.length) explicit.push('goals');
+    const chosen: MatchQueryFacets = {
+      raw: typed,
+      lang: profile.language === 'en' ? 'en' : 'ru',
+      category: category ?? undefined,
+      makeupRemover: false,
+      eyeOnly: false,
+      goals,
+      traits: [],
+      ingredients: [],
+      textTerms: [],
+      pregnancySafe: false,
+      explicit,
+      ...(budget != null ? { budget } : {}),
+    };
+    // Фраза разбирается тем же движком, что и уточнение в выдаче, и только
+    // потом дополняет то, что выбрано руками: «с ниацинамидом» не должно
+    // превращать подборку кремов в список шампуней.
+    setInitialFacets(
+      typed && db ? mergeTypedQuery(parseMatchQuery(typed, db.products), chosen) : chosen,
+    );
+    if (budget != null) saveShoppingPreferences(budget, readShoppingPreferences().retailers);
+    setSearchNonce((n) => n + 1);
+    setStarted(true);
+  }, [category, budget, goals, phrase, db, profile.language]);
+
+  /** Выдача → шаг выбора. Адрес чистим, иначе перезагрузка вернёт в выдачу. */
+  const exitFind = useCallback(() => {
+    setStarted(false);
+    setInitialFacets(null);
+    setSearchParams({}, { replace: true });
+  }, [setSearchParams]);
+
+  /**
+   * Смена вкладки обязана быть предсказуемой: «Подобрать» — это всегда шаг
+   * выбора (иначе возврат из рутины показывал бы пустую строку уточнения без
+   * контекста), а уход в рутину чистит адрес, чтобы расшаренная ссылка не
+   * «возвращала» выдачу, когда человек её уже закрыл.
    */
   const switchMode = useCallback(
     (next: Mode) => {
-      if (next !== 'search') setSearchParams({}, { replace: true });
       setMode(next);
+      setSearchParams({}, { replace: true });
+      if (next === 'find') {
+        setStarted(false);
+        setInitialFacets(null);
+      }
     },
     [setSearchParams],
   );
-
-  const resetDiscovery = useCallback(() => {
-    setCategory(null);
-    setTier(undefined);
-    setGoalId(null);
-    setAnswers({});
-    setAsked([]);
-    setCurrentQ(null);
-    setResults([]);
-    setFilters(EMPTY_FILTERS);
-    setSort('match');
-    setCompared([]);
-    setCompareOpen(false);
-  }, []);
-
-  const beginGoal = useCallback(
-    (id: string) => {
-      if (!category) return;
-      setGoalId(id);
-      const auto = autoAnswers(category, profileRef.current);
-      const seedAnswers = { ...auto };
-      const seedAsked = Object.keys(auto);
-      setAnswers(seedAnswers);
-      setAsked(seedAsked);
-      const decision = decideNextQuestion(
-        dbRef.current!,
-        { category, tier },
-        { category, goalId: id, answers: seedAnswers, asked: seedAsked },
-        profileRef.current,
-      );
-      setCurrentQ(decision.question);
-      if (decision.stop) {
-        setResults(
-          rankByGoal(dbRef.current!, { category, tier }, id, seedAnswers, profileRef.current),
-        );
-        setStage('results');
-      } else {
-        setStage('questions');
-      }
-    },
-    [category, tier],
-  );
-
-  const handleStart = useCallback(() => {
-    if (!category) return;
-    if (category !== 'hair') {
-      setMode('quick');
-      return;
-    }
-    setGoalId(null);
-    setResults([]);
-    const seeded = startingGoalFor(
-      category,
-      profileRef.current.concerns,
-      profileRef.current.hairConcerns,
-    );
-    if (seeded) {
-      beginGoal(seeded);
-    } else {
-      setAnswers({});
-      setAsked([]);
-      setCurrentQ(null);
-      setStage('goal');
-    }
-  }, [category, beginGoal]);
-
-  const handleGoal = useCallback((id: string) => beginGoal(id), [beginGoal]);
-
-  const applyAnswer = useCallback(
-    (value: boolean | null) => {
-      if (!category || !goalId || !currentQ) return;
-      const nextAnswers = value === null ? answers : { ...answers, [currentQ.id]: value };
-      const nextAsked = [...asked, currentQ.id];
-      setAnswers(nextAnswers);
-      setAsked(nextAsked);
-      const decision = decideNextQuestion(
-        dbRef.current!,
-        { category, tier },
-        { category, goalId, answers: nextAnswers, asked: nextAsked },
-        profileRef.current,
-      );
-      if (decision.stop) {
-        setResults(
-          rankByGoal(dbRef.current!, { category, tier }, goalId, nextAnswers, profileRef.current),
-        );
-        setStage('results');
-      } else {
-        setCurrentQ(decision.question);
-      }
-    },
-    [category, goalId, tier, answers, asked, currentQ],
-  );
-
-  const handleAnswer = useCallback((v: boolean) => applyAnswer(v), [applyAnswer]);
-  const handleSkip = useCallback(() => applyAnswer(null), [applyAnswer]);
-
-  const handleUndo = useCallback(() => {
-    if (asked.length === 0) return;
-    const lastId = asked[asked.length - 1];
-    const nextAsked = asked.slice(0, -1);
-    const nextAnswers = { ...answers };
-    delete nextAnswers[lastId];
-    setAsked(nextAsked);
-    setAnswers(nextAnswers);
-    setCurrentQ({ id: lastId } as QuestionDef);
-  }, [asked, answers]);
-
-  const handleNewSearch = useCallback(() => {
-    resetDiscovery();
-    setStage('picker');
-  }, [resetDiscovery]);
 
   const handleToggleWishlist = useCallback(
     (r: GoalResult) => {
@@ -325,21 +276,17 @@ export function MatchScreen() {
     setCompared((prev) => {
       if (prev.some((x) => x.product.i === r.product.i))
         return prev.filter((x) => x.product.i !== r.product.i);
-      if (prev.length >= MAX_COMPARE) return prev; // tray caps selection
+      if (prev.length >= MAX_COMPARE) return prev;
       return [...prev, r];
     });
   }, []);
 
-  /** Кнопка «сравнить с этим» в выдаче поиска: анкер и аналог кладутся сразу. */
   const comparePair = useCallback((anchor: GoalResult, other: GoalResult) => {
     setCompared([anchor, other]);
     setCompareOpen(true);
   }, []);
 
-  /**
-   * Подробное сравнение — тот же экран и тот же движок, что у Истории
-   * (/compare?src=match): MATCH-карточки пересобираются в анализ по INCI.
-   */
+  /** Подробное сравнение — тот же экран и движок, что у Истории. */
   const openDeepCompare = useCallback(() => {
     if (compared.length !== 2) return;
     const q = new URLSearchParams({
@@ -350,11 +297,6 @@ export function MatchScreen() {
     navigate(`/compare?${q.toString()}`);
   }, [compared, navigate]);
 
-  /**
-   * Копирование ссылки на ответ. Кликаем сюда, а не в navigator.share: ссылка
-   * воспроизводит ровно тот же экран, включая уточнения и сортировку — это и есть
-   * обещание, которое мы даем тостом.
-   */
   const handleShare = useCallback(
     async (url: string) => {
       const ok = await copyToClipboard(url);
@@ -366,15 +308,21 @@ export function MatchScreen() {
     [addToast, t],
   );
 
+  /**
+   * Кнопка «в косметичку» больше не пишет молча в открытую карточку: сначала
+   * спрашиваем адресат (шторка `AddToBagDestination`), затем кладём именно туда.
+   */
   const addProductToBag = useCallback(
     (product: MatchProduct, type: ProductType, timeOfDay?: 'am' | 'pm' | 'both') => {
       if (bagIds.has(product.i)) return;
-      // По умолчанию SPF — утренний шаг; для пиков рутины передают их фазу явно.
-      const tod = timeOfDay ?? (type === 'spf' ? 'am' : 'both');
-      addToCosmeticBag(toBagItem(product, type, tod));
-      addToast(String(t('match.bag.added', { name: product.n })), 'success');
+      setBagRequest({
+        kind: 'product',
+        product,
+        productType: type,
+        defaultTimeOfDay: timeOfDay ?? (type === 'spf' ? 'am' : 'both'),
+      });
     },
-    [bagIds, addToCosmeticBag, addToast, t],
+    [bagIds],
   );
 
   const handleAddToBag = useCallback(
@@ -382,7 +330,7 @@ export function MatchScreen() {
     [addProductToBag],
   );
 
-  // ── Routine mode ──
+  // ── Routine ──
   const toggleRoutineGoal = useCallback((g: CosmeticGoal) => {
     setRoutineGoals((prev) => {
       if (prev.includes(g)) return prev.filter((x) => x !== g);
@@ -394,14 +342,19 @@ export function MatchScreen() {
   const startRoutine = useCallback(() => {
     if (routineGoals.length === 0 || !validateGoalCombo(routineGoals).valid || !dbRef.current)
       return;
-    const build = buildRoutinePicks(dbRef.current, routineGoals, profileRef.current, {
-      tier,
-      faceIntent,
-      includeOptional,
-    });
-    setRoutineBuild(build);
-    setStage('routine');
-  }, [routineGoals, tier, faceIntent, includeOptional]);
+    // Бюджет шагам передаётся только если человек назвал его сам. Молча
+    // подставлять дефолтные 3000 ₽ — значит снова получать пустые шаги вместо
+    // ответа на тот вопрос, который его не касался.
+    const explicit = readExplicitShoppingBudget();
+    setRoutineBuild(
+      buildRoutinePicks(dbRef.current, routineGoals, profileRef.current, {
+        tier: undefined as BudgetTier | undefined,
+        faceIntent,
+        includeOptional,
+        budget: explicit === 'unlimited' ? null : explicit,
+      }),
+    );
+  }, [routineGoals, faceIntent, includeOptional]);
 
   const addAllToBag = useCallback(() => {
     if (!routineBuild) return;
@@ -410,22 +363,58 @@ export function MatchScreen() {
       addToast(String(t('match.routine.nothing')), 'info');
       return;
     }
-    // Переносим рутину КАК рутину (finding #8): отдельная карточка с теми же
-    // целями и с сохранением фаз каждого пика, а не «все продукты в оба приёма».
-    createScenario(String(t('match.routine.cardName')), routineGoals);
-    for (const pick of picks) {
-      addToCosmeticBag(toBagItem(pick.product!, pick.productType, phaseToTimeOfDay(pick.phases)));
-    }
-    addToast(String(t('match.routine.createdCard')), 'success');
-  }, [routineBuild, routineGoals, createScenario, addToCosmeticBag, addToast, t]);
+    setBagRequest({ kind: 'routine' });
+  }, [routineBuild, addToast, t]);
+
+  /** Адресат: существующая карточка по id либо новая с выбранным именем.
+   *  Имя возвращается вместе с id — тост обязан назвать ту карточку, куда
+   *  средство реально легло, а не ту, что была открыта до клика. */
+  const resolveTargetCard = useCallback(
+    (dest: BagDestination, goalsOfNewCard: CosmeticGoal[]) => {
+      if (dest.cardId) {
+        const card = scenarios.find((s) => s.id === dest.cardId);
+        return { id: dest.cardId, name: card ? resolveCardDisplayName(t, card.name) : '' };
+      }
+      const name = dest.newCardName.trim() || String(t('cosmeticBag.scenarios.untitledCard'));
+      return { id: createScenario(name, goalsOfNewCard), name: resolveCardDisplayName(t, name) };
+    },
+    [scenarios, createScenario, t],
+  );
+
+  const handleDestinationConfirm = useCallback(
+    (dest: BagDestination) => {
+      if (!bagRequest) return;
+      if (bagRequest.kind === 'product') {
+        const card = resolveTargetCard(dest, []);
+        addItemToCard(
+          card.id,
+          toBagItem(bagRequest.product, bagRequest.productType, dest.timeOfDay),
+        );
+        addToast(
+          String(t('match.bag.addedTo', { name: bagRequest.product.n, card: card.name })),
+          'success',
+        );
+      } else if (routineBuild) {
+        const picks = routineBuild.picks.filter((p) => p.product);
+        // Рутина переносится как рутина: цели новой карточки — цели рутины, а
+        // время суток каждого шага берётся из фаз, которые решил движок.
+        const card = resolveTargetCard(dest, routineGoals);
+        for (const pick of picks) {
+          addItemToCard(
+            card.id,
+            toBagItem(pick.product!, pick.productType, phaseToTimeOfDay(pick.phases)),
+          );
+        }
+        addToast(String(t('match.routine.addedTo', { card: card.name })), 'success');
+      }
+      setBagRequest(null);
+    },
+    [bagRequest, routineBuild, routineGoals, resolveTargetCard, addItemToCard, addToast, t],
+  );
 
   const wishlistIds = useMemo(() => new Set(wishlist.items.map((p) => p.i)), [wishlist.items]);
   const comparedIds = useMemo(() => new Set(compared.map((c) => c.product.i)), [compared]);
 
-  /**
-   * Один набор пропсов карточки результата на quick-подбор, discovery и поиск:
-   * избранное, сравнение и «в косметичку» работают одинаково во всех режимах.
-   */
   const listProps = {
     wishlistIds,
     comparedIds,
@@ -443,20 +432,29 @@ export function MatchScreen() {
 
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col pb-24">
-      {/* Header */}
-      <div className="border-border-light bg-surface flex items-center gap-3 border-b px-5 pt-4 pb-3">
-        <div>
-          <h1 className="text-text-primary font-serif text-[22px] font-bold">{headerTitle}</h1>
-          {stage === 'picker' && (
-            <p className="text-text-secondary font-sans text-[13px]">
-              {t(mode === 'quick' ? 'match.quick.subtitle' : 'match.subtitle')}
-            </p>
+      {/* Header: выход из раздела обязана быть на каждой стадии, а не только на первой. */}
+      <div className="border-border-light bg-surface flex items-center gap-2 border-b px-3 pt-4 pb-3">
+        <button
+          type="button"
+          data-testid="match-back"
+          onClick={() => navigate('/')}
+          aria-label={t('common.back')}
+          className="text-text-primary -ml-1 flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
+        >
+          <ChevronLeft size={24} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-text-primary truncate font-serif text-[20px] font-bold">
+            {headerTitle}
+          </h1>
+          {mode === 'find' && !started && (
+            <p className="text-text-secondary font-sans text-[12px]">{t('match.subtitle')}</p>
           )}
         </div>
         <button
           onClick={() => setShowWishlist(true)}
           aria-label={t('match.wishlist.title')}
-          className="bg-surface-secondary text-text-secondary relative ml-auto flex h-10 w-10 items-center justify-center rounded-full"
+          className="bg-surface-secondary text-text-secondary relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
           data-testid="match-wishlist-entry"
         >
           <Heart size={19} />
@@ -468,67 +466,30 @@ export function MatchScreen() {
         </button>
       </div>
 
-      {/* Строка «опишите одной фразой» — всегда сверху, пока мы не в поиске. */}
-      {db && mode !== 'search' && (
-        <button
-          type="button"
-          data-testid="match-search-entry"
-          onClick={() => switchMode('search')}
-          className="border-border-light bg-surface flex items-center gap-2 border-b px-5 py-3 text-left"
-        >
-          <Search size={16} className="text-text-tertiary shrink-0" aria-hidden />
-          <span className="text-text-tertiary truncate font-sans text-[13px]">
-            {t('match.search.placeholder')}
-          </span>
-        </button>
-      )}
-
-      {/* Mode toggle — виден и в режиме поиска, чтобы из него можно было выйти */}
-      {(stage === 'picker' || mode === 'search') && db && (
+      {/* Два режима, и они видны всегда: прятать переключатель внутри выдачи —
+          значит оставить человека в разделе без дверей. */}
+      {db && (
         <div className="border-border-light bg-surface flex gap-2 border-b px-5 py-2">
           <button
-            data-testid="match-mode-search"
-            onClick={() => switchMode('search')}
+            type="button"
+            data-testid="match-mode-find"
+            onClick={() => switchMode('find')}
             className={
-              mode === 'search'
-                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-1.5 font-sans text-[13px] font-semibold'
-                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-1.5 font-sans text-[13px]'
-            }
-          >
-            {t('match.mode.search')}
-          </button>
-          <button
-            data-testid="match-mode-quick"
-            onClick={() => {
-              setCategory(null);
-              switchMode('quick');
-            }}
-            className={
-              mode === 'quick'
-                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-2 text-[12px] font-semibold'
-                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-2 text-[12px]'
+              mode === 'find'
+                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-2 font-sans text-[13px] font-semibold'
+                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-2 font-sans text-[13px]'
             }
           >
             {t('match.quick.mode')}
           </button>
           <button
-            data-testid="match-mode-discovery"
-            onClick={() => switchMode('discovery')}
-            className={
-              mode === 'discovery'
-                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-1.5 font-sans text-[13px] font-semibold'
-                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-1.5 font-sans text-[13px]'
-            }
-          >
-            {t('match.mode.discovery')}
-          </button>
-          <button
+            type="button"
             data-testid="match-mode-routine"
             onClick={() => switchMode('routine')}
             className={
               mode === 'routine'
-                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-1.5 font-sans text-[13px] font-semibold'
-                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-1.5 font-sans text-[13px]'
+                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-2 font-sans text-[13px] font-semibold'
+                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-2 font-sans text-[13px]'
             }
           >
             {t('match.mode.routine')}
@@ -536,7 +497,6 @@ export function MatchScreen() {
         </div>
       )}
 
-      {/* Stage body */}
       <AnimatePresence mode="wait">
         {loadError ? (
           <motion.div
@@ -556,132 +516,61 @@ export function MatchScreen() {
           >
             {t('match.loading')}
           </motion.div>
-        ) : mode === 'search' ? (
-          <MatchSearch
-            key="search"
-            products={db.products}
-            matchProfile={matchProfile}
-            listProps={listProps}
-            onComparePair={comparePair}
-            onShare={handleShare}
-          />
-        ) : mode === 'quick' ? (
-          <FaceQuickStart
-            key={`quick:${category ?? 'any'}`}
-            products={db.products}
-            profile={profile}
-            matchProfile={matchProfile}
-            category={category === 'hair' ? undefined : (category ?? undefined)}
-            onIntentChange={setFaceIntent}
-            listProps={listProps}
-          />
-        ) : mode === 'routine' && stage === 'picker' ? (
-          <motion.div key="routine-intro" className="flex min-h-0 flex-1 flex-col">
-            <p className="text-text-secondary px-5 pt-3 text-[12px]">
-              {t('match.quick.budget')}:{' '}
-              {faceIntent.budget === null ? t('match.quick.unlimited') : `${faceIntent.budget} ₽`}
-            </p>
-            <label className="text-text-secondary flex items-center gap-2 px-5 pt-3 text-[12px]">
-              <input
-                type="checkbox"
-                checked={includeOptional}
-                onChange={(e) => setIncludeOptional(e.target.checked)}
-              />
-              {t('match.quick.optional')}
-            </label>
-            <RoutineGoalsPicker
-              goals={routineGoals}
-              onToggle={toggleRoutineGoal}
-              onStart={startRoutine}
-              t={t}
-            />
-          </motion.div>
-        ) : mode === 'routine' && stage === 'routine' && routineBuild ? (
+        ) : mode === 'routine' && routineBuild ? (
           <motion.div key="routine" className="flex min-h-0 flex-1 flex-col">
             <RoutineStage
               build={routineBuild}
               addedIds={bagIds}
               onAddProduct={addProductToBag}
               onAddAll={addAllToBag}
-              onNewRoutine={() => setStage('picker')}
+              onNewRoutine={() => setRoutineBuild(null)}
               language={profile.language}
               t={t}
             />
           </motion.div>
-        ) : stage === 'picker' ? (
-          <motion.div
-            key="picker"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <CategoryPicker
-              counts={counts}
-              category={category}
-              tier={tier}
-              onCategory={setCategory}
-              onTier={setTier}
-              onStart={handleStart}
+        ) : mode === 'routine' ? (
+          <motion.div key="routine-intro" className="flex min-h-0 flex-1 flex-col">
+            <RoutineGoalsPicker
+              goals={routineGoals}
+              onToggle={toggleRoutineGoal}
+              onStart={startRoutine}
+              budget={faceIntent.budget}
+              includeOptional={includeOptional}
+              onIncludeOptional={setIncludeOptional}
               t={t}
             />
           </motion.div>
-        ) : stage === 'goal' && category ? (
-          <motion.div
-            key="goal"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <GoalPicker category={category} selected={goalId} onSelect={handleGoal} t={t} />
-          </motion.div>
-        ) : stage === 'questions' ? (
-          <motion.div
-            key="questions"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <QuestionStage
-              questions={questions}
-              cursor={asked.length}
-              canUndo={asked.length > 0}
-              onAnswer={handleAnswer}
-              onSkip={handleSkip}
-              onUndo={handleUndo}
-              t={t}
-            />
-          </motion.div>
+        ) : started ? (
+          /**
+           * Ссылка или перезагрузка: MatchSearch сам читает состояние из URL,
+           * поэтому `initialFacets` здесь может и не быть — важное условие.
+           * Требовать его значило бы, что расшаренный ответ открывает шаг
+           * выбора, а не выдачу (именно так и было первой версией).
+           */
+          <MatchSearch
+            key={`find:${searchNonce}`}
+            products={db.products}
+            matchProfile={matchProfile}
+            listProps={listProps}
+            onComparePair={comparePair}
+            onShare={handleShare}
+            initialFacets={initialFacets}
+            onExit={exitFind}
+          />
         ) : (
-          <motion.div key="results" className="flex min-h-0 flex-1 flex-col">
-            {results.length > 0 && (
-              <ResultsControls
-                filters={filters}
-                onChange={setFilters}
-                sort={sort}
-                onSort={setSort}
-                availableRetailers={availableRetailers}
-                availableHairSubs={availableHairSubs}
-                isHair={category === 'hair'}
-                hasSpf={category === 'spf'}
-                resultCount={filteredResults.length}
-                t={t}
-              />
-            )}
-            <ResultsList
-              results={visibleResults}
-              wishlistIds={wishlistIds}
-              comparedIds={comparedIds}
-              bagIds={bagIds}
-              onToggleWishlist={handleToggleWishlist}
-              onToggleCompare={toggleCompare}
-              onAddToBag={handleAddToBag}
-              onNewSearch={handleNewSearch}
-              onOpenWishlist={() => setShowWishlist(true)}
-              wishlistCount={wishlist.items.length}
-              language={profile.language}
+          <motion.div key="finder" className="flex min-h-0 flex-1 flex-col">
+            <MatchFinder
+              counts={counts}
+              pricedCount={pricedCount}
+              category={category}
+              onCategory={setCategory}
+              budget={budget}
+              onBudget={setBudget}
+              goals={goals}
+              onToggleGoal={toggleGoal}
+              phrase={phrase}
+              onPhrase={setPhrase}
+              onStart={startFind}
               t={t}
             />
           </motion.div>
@@ -689,7 +578,7 @@ export function MatchScreen() {
       </AnimatePresence>
 
       {/* Compare floating button */}
-      {compared.length >= 2 && (stage === 'results' || mode === 'quick' || mode === 'search') && (
+      {compared.length >= 2 && mode === 'find' && (
         <button
           data-testid="match-open-compare"
           onClick={() => setCompareOpen(true)}
@@ -709,6 +598,25 @@ export function MatchScreen() {
         onDeepCompare={openDeepCompare}
         t={t}
       />
+
+      {/* «Куда добавить?»: карточка-адресат и время суток. Пока шторка открыта,
+          ничего в косметичке не меняется — отмена обязана быть безопасной. */}
+      {bagRequest && (
+        <AddToBagDestination
+          subject={
+            bagRequest.kind === 'routine'
+              ? String(t('match.bag.pick.subjectRoutine'))
+              : bagRequest.product.n
+          }
+          askTimeOfDay={bagRequest.kind === 'product'}
+          initialTimeOfDay={bagRequest.kind === 'product' ? bagRequest.defaultTimeOfDay : 'both'}
+          defaultNewCardName={
+            bagRequest.kind === 'routine' ? String(t('match.routine.cardName')) : ''
+          }
+          onClose={() => setBagRequest(null)}
+          onConfirm={handleDestinationConfirm}
+        />
+      )}
 
       {/* Wishlist overlay */}
       <AnimatePresence>
@@ -781,21 +689,44 @@ export function MatchScreen() {
   );
 }
 
-/** Compact face-goal multi-select for routine building (max 2, validated). */
+/** Компактный выбор целей рутины (до двух, с проверкой сочетания). */
 function RoutineGoalsPicker({
   goals,
   onToggle,
   onStart,
+  budget,
+  includeOptional,
+  onIncludeOptional,
   t,
 }: {
   goals: CosmeticGoal[];
   onToggle: (g: CosmeticGoal) => void;
   onStart: () => void;
+  budget: number | null;
+  includeOptional: boolean;
+  onIncludeOptional: (v: boolean) => void;
   t: (key: string, params?: Record<string, unknown>) => string;
 }) {
   const validation = validateGoalCombo(goals);
   return (
-    <div className="flex min-h-0 flex-1 flex-col px-5 py-6">
+    <div className="flex min-h-0 flex-1 flex-col px-5 py-5">
+      {/* Одна строка о назначении раздела: без неё «Собрать рутину» выглядит
+          как очередной список целей, а не как обещанный уход по шагам. */}
+      <p className="text-text-secondary mb-3 text-[13px] leading-snug">
+        {t('match.routine.purpose')}
+      </p>
+      <p className="text-text-tertiary mb-1 text-[12px]">
+        {t('match.quick.budget')}: {budget === null ? t('match.quick.unlimited') : `${budget} ₽`}
+      </p>
+      <label className="text-text-secondary mb-4 flex items-center gap-2 text-[12px]">
+        <input
+          type="checkbox"
+          data-testid="match-routine-optional"
+          checked={includeOptional}
+          onChange={(e) => onIncludeOptional(e.target.checked)}
+        />
+        {t('match.quick.optional')}
+      </label>
       <h2 className="text-text-primary mb-1 font-sans text-[15px] font-semibold">
         {t('match.routine.chooseGoals')}
       </h2>

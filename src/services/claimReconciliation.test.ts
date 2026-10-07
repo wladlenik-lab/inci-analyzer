@@ -7,6 +7,8 @@ import type {
   ProductActionAxis,
 } from '../types';
 import { detectClaim, reconcileClaim } from './claimReconciliation';
+import { normalizeIngredientName } from '../data/ingestRegistry';
+import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 
 function makeSignal(overrides: Partial<ActiveEvidenceSignal> = {}): ActiveEvidenceSignal {
   return {
@@ -308,6 +310,157 @@ describe('reconcileClaim', () => {
 
     expect(check!.verdict).toBe('confirmed');
     expect(check!.claimedAxis).toBe(check!.actualAxis);
+  });
+
+  /**
+   * Санскрин рынка K-beauty: фильтры в составе есть, а позиционная оценка дозы
+   * у них «ниже порога» — потому что долю фильтра по INCI не определить. Раньше
+   * карточка «Заявлено vs фактически» на этом основании выдавала «субрабочие
+   * дозы» и «фактически работает как увлажнение», то есть лучший солнцезащитный
+   * продукт выглядел бесполезным. Сила защиты — результат тестов готового
+   * продукта, и говорить об этом обязано и сверка заявления.
+   */
+  it('confirms sun protection from recognized filters, not from position doses', () => {
+    const spfWithFilters = makeAnalysis({
+      productType: 'spf',
+      uvProtection: {
+        hasUVFilters: true,
+        filters: [
+          {
+            name: 'Uvinul A Plus',
+            generation: 3,
+            type: 'chemical',
+            uvb: false,
+            uva: true,
+            stable: true,
+            reefSafe: true,
+            endocrineRisk: false,
+          },
+        ],
+        coverage: 'broad_spectrum',
+        stability: 'stable',
+        hasMineral: false,
+        hasChemical: true,
+        badFilters: [],
+        summary: 'uv.summary',
+      },
+      ingredients: [makeIngredient('Water', 0), makeIngredient('Uvinul A Plus', 3)],
+      productProfile: {
+        archetype: 'sunscreen',
+        archetypeLabelRu: 'Санскрин',
+        oneLiner: '',
+        actions: [
+          makeAction('hydration', 2, 2, ['Glycerin'], 'Увлажнение'),
+          makeAction('sun_protection', 1, 1, ['Uvinul A Plus'], 'Солнцезащита'),
+        ],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 0.4,
+      },
+      concentrationAnalysis: {
+        detected: [],
+        keyActives: [],
+        activeSignals: [
+          makeSignal({
+            name: 'Uvinul A Plus',
+            verdict: 'below_likely_threshold',
+            concentrationLabel: '<0.1%',
+            minEffectivePct: 2,
+          }),
+        ],
+        confidenceScore: 0.4,
+      },
+    });
+
+    const check = reconcileClaim(spfWithFilters);
+    expect(check?.verdict).toBe('confirmed');
+    expect(check?.explanationRu).toContain('Uvinul A Plus');
+    expect(check?.explanationRu).toContain('тестам готовой продукции');
+    expect(check?.explanationRu).not.toContain('субрабочих');
+    expect(check?.explanationEn).toContain('assigned to the finished product by testing');
+    // «Фактически» не должно спорить с подтверждённым обещанием.
+    expect(check?.actualLabelRu).toBe('Солнцезащита');
+    // Список «что видим в составе» = те же фильтры, что названы в тексте.
+    expect(check?.evidence.map((e) => e.name)).toEqual(['Uvinul A Plus']);
+  });
+
+  /**
+   * Позиция в списке «что видим в составе» берётся из строки INCI, но COSING
+   * пишет в `name` химический синоним — без записи базы позиция не находится,
+   * и карточка обязана скрыть номер, а не врать «#1».
+   */
+  it('resolves filter positions through the DB entry, and hides unknown ones', () => {
+    const blob = "2,2'-Methylene bis(6-(2H-benzotriazol-2-yl)-4-(1,1,3,3-tetramethylbutyl)phenol)";
+    const base: Partial<AnalysisResult> = {
+      productType: 'spf',
+      ingredients: [makeIngredient('Water', 0), makeIngredient(blob, 7)],
+      uvProtection: {
+        hasUVFilters: true,
+        filters: [
+          {
+            name: 'Tinosorb M',
+            generation: 3,
+            type: 'chemical',
+            uvb: true,
+            uva: true,
+            stable: true,
+            reefSafe: true,
+            endocrineRisk: false,
+          },
+        ],
+        coverage: 'broad_spectrum',
+        stability: 'stable',
+        hasMineral: false,
+        hasChemical: true,
+        badFilters: [],
+        summary: 'uv.summary',
+      },
+    };
+    const analysis = makeAnalysis(base);
+    // Без базы позиция не установлена → -1 (карточка не печатает номер).
+    expect(reconcileClaim(analysis)?.evidence[0].position).toBe(-1);
+
+    const dbMap = new Map<string, IngredientDBEntry>([
+      [
+        normalizeIngredientName(blob),
+        { name: blob, aliases: ['Bisoctrizole'] } as IngredientDBEntry,
+      ],
+    ]);
+    expect(reconcileClaim(analysis, dbMap)?.evidence[0].position).toBe(7);
+  });
+
+  it('does not invent sun protection where no filter was recognized', () => {
+    const withoutFilters = makeAnalysis({
+      productType: 'spf',
+      ingredients: [makeIngredient('Water', 0), makeIngredient('Uvinul A Plus', 3)],
+      productProfile: {
+        archetype: 'sunscreen',
+        archetypeLabelRu: 'Санскрин',
+        oneLiner: '',
+        actions: [makeAction('sun_protection', 1, 1, ['Uvinul A Plus'], 'Солнцезащита')],
+        flags: [],
+        bestFor: [],
+        avoidIf: [],
+        concentrationConfidence: 0.4,
+      },
+      concentrationAnalysis: {
+        detected: [],
+        keyActives: [],
+        activeSignals: [
+          makeSignal({
+            name: 'Uvinul A Plus',
+            verdict: 'below_likely_threshold',
+            concentrationLabel: '<0.1%',
+            minEffectivePct: 2,
+          }),
+        ],
+        confidenceScore: 0.4,
+      },
+    });
+
+    // Без распознанного фильтра остаётся прежнее честное «доза ниже рабочей».
+    expect(reconcileClaim(withoutFilters)?.verdict).toBe('weak_dose');
   });
 
   it('returns null for hair product types (face-first scope)', () => {

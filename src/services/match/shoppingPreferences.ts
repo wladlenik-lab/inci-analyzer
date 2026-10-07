@@ -25,3 +25,26 @@ export function saveShoppingPreferences(budget: number | null, retailers: Retail
     /* Preferences are optional. */
   }
 }
+
+/**
+ * Бюджет, который человек выбрал ОСОЗНАННО.
+ *
+ * `readShoppingPreferences()` возвращает 3000 как запасное значение, когда в
+ * хранилище ничего нет, — и по цифре невозможно отличить «я хочу до 3000» от
+ * «я ничего не выбирал». Для поиска это безразлично, а для подбора рутины
+ * решения разные: молча наложить лимит на каждый шаг означало бы, что человек
+ * получает пустые шаги вместо того, чего он не просил (именно так и было,
+ * пока рутина не перешла на общий поиск по каталогу).
+ *
+ * `undefined` — выбора не было; `'unlimited'` — выбрано «любая цена».
+ */
+export function readExplicitShoppingBudget(): number | 'unlimited' | undefined {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (!data || typeof data !== 'object' || !('budget' in data)) return undefined;
+    if (data.budget === null) return 'unlimited';
+    return Number.isFinite(data.budget) && data.budget > 0 ? (data.budget as number) : undefined;
+  } catch {
+    return undefined;
+  }
+}

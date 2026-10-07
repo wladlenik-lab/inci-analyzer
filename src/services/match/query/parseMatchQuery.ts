@@ -24,6 +24,7 @@ import {
   CATEGORY_PHRASES,
   CATEGORY_STEMS,
   COMFORT_STEMS,
+  DOMAIN_TOKEN_STEMS,
   EYE_QUERY_STEMS,
   FILLER_WORDS,
   GOAL_PHRASES,
@@ -42,6 +43,7 @@ import {
   ORIGIN_STEMS,
   PREGNANCY_STEMS,
   REACTIVE_STEMS,
+  TEXT_SYNONYMS,
   TIER_HINT_STEMS,
   TRAIT_STEMS,
 } from './lexicon';
@@ -191,12 +193,33 @@ interface BrandEntry {
 const PREFIX_MIN = 5;
 
 /**
- * Слова предметной области: категории, цели, трейты, шаги волос.
+ * Названия активов (русские и INCI) выводятся из словаря переводов, чтобы не
+ * жить в двух местах. Нужны ровно для одного решения: слово-актив не может быть
+ * маркой (см. VOCAB_STEMS). Короткие служебные формы («b3», «c») не попадают:
+ * они и так не проходят минимальную длину догадки о бренде.
+ */
+const INGREDIENT_TOKENS: string[] = (() => {
+  const out = new Set<string>();
+  for (const [ru, inci] of Object.entries(RU_TO_EN_INGREDIENT)) {
+    for (const word of `${ru} ${inci}`.split(/[^0-9a-zа-я]+/i)) {
+      const key = normalizeQuery(word);
+      if (key.length >= 5) out.add(key);
+    }
+  }
+  return [...out];
+})();
+
+/**
+ * Слова предметной области: категории, цели, трейты, шаги волос, формы и
+ * названия активов.
  *
  * Они не могут быть брендом. Иначе запрос «serum» (самое частое слово
  * категории) через догадку по префиксу находил в каталоге карточку, у которой в
  * поле бренда записано название товара — «Serum aktywne do twarzy C.B3», — и
- * поиск сывороток превращался в фильтр по одному мусорному «бренду».
+ * поиск сывороток превращался в фильтр по одному мусорному «бренду». То же
+ * происходило с «retinol cream» и «collagen cream»: обычное слово-актив
+ * съедалось как марка, а молча снять марку лестница не умеет — человек получал
+ * пустой экран вместо сотен подходящих карточек.
  */
 const VOCAB_STEMS: string[] = [
   ...CATEGORY_STEMS.map(([s]) => s),
@@ -207,6 +230,8 @@ const VOCAB_STEMS: string[] = [
   ...HAIR_SUB_STEMS.map(([s]) => s),
   ...HAIR_SUB_PHRASES.map(([s]) => s),
   ...HAIR_SUB_CONTEXT_STEMS.map(([s]) => s),
+  ...DOMAIN_TOKEN_STEMS,
+  ...INGREDIENT_TOKENS,
 ];
 
 const isVocabToken = (token: string): boolean =>
@@ -260,6 +285,55 @@ function findAliasWindow(
 
 /** Слитая нормализованная форма имени (для сравнения брендов без пробелов). */
 export const compactOf = (raw: string) => normalizeBrandKey(raw).replace(/ /g, '');
+
+/**
+ * Ключ «семьи» бренда — нормализованное имя с сохранением слов.
+ *
+ * Поиск по марке обязан находить и её линейки: в каталоге «Nivea», «Nivea Sun»,
+ * «Nivea Men» и «nivea sun» — разные значения поля `b`, и прежнее точное
+ * равенство оставляло человеку 20 карточек из 74 его же марки. Граница
+ * сравнивается по пробелу, чтобы «nivea» не притягивало выдуманное «niveax».
+ */
+export const brandFamilyOf = (raw: string) => normalizeBrandKey(raw ?? '');
+
+/** Принадлежит ли карточка семье запрошенного бренда. */
+export function brandFamilyMatches(productBrand: string, wantedBrand: string): boolean {
+  const wanted = brandFamilyOf(wantedBrand);
+  if (!wanted) return true;
+  const key = brandFamilyOf(productBrand);
+  return key === wanted || key.startsWith(`${wanted} `);
+}
+
+/**
+ * Совпадение с основой синонима: коротким основам (3 буквы — «мыл», «рук»,
+ * «губ») разрешаем быть началом слова, иначе «мыло» и «рук» не нашлись бы.
+ */
+function synonymMatches(token: string, stem: string): boolean {
+  return token === stem || (stem.length >= 3 && token.startsWith(stem));
+}
+
+let synonymIndex: Array<[string, string[]]> | null = null;
+
+/**
+ * Слово запроса → все формы, которыми оно ищется в карточке.
+ *
+ * Каталог собран с европейских полок и подписан по-английски, а человек пишет
+ * «скраб», «мыло», «термальная вода». Без перевода такое слово не встречалось
+ * ни в одном названии и составе, поиск объявлял его ненайденным и на запросе
+ * из трёх понятных слов отвечал пустотой.
+ */
+export function termSearchVariants(term: string): string[] {
+  if (!synonymIndex) {
+    synonymIndex = TEXT_SYNONYMS.map(
+      ([stem, variants]) => [normalizeQuery(stem), variants] as [string, string[]],
+    );
+  }
+  const token = normalizeQuery(term);
+  const extra = synonymIndex
+    .filter(([stem]) => synonymMatches(token, stem))
+    .flatMap(([, variants]) => variants);
+  return extra.length ? [term, ...extra] : [term];
+}
 
 /**
  * Отображаемое имя бренда каталога по его слитной форме — нужно восстановлению
@@ -528,6 +602,24 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
         if (!facets.goals.includes(got)) facets.goals.push(got);
       }
     }
+    // Просьба к полке SPF — это и есть цель «защита от солнца», даже когда
+    // слово уже съедено категорией. Без этого шага «солнцезащитный крем» и
+    // «крем с spf» теряли цель (замер: goals=[], cat=cream) и ответ
+    // состоял из обычных кремов без фильтров.
+    if (facets.category === 'spf' && !facets.goals.includes('sun')) {
+      facets.goals.push('sun');
+    }
+    // Слово формы в списке категорий стоит раньше «солнцезащит», поэтому
+    // «солнцезащитный крем» разбирается в cat=cream и токен уже съеден шагом 4.
+    // Цель от этого не исчезает: ищем по исходной строке, отдельно отсекая
+    // «подсолнечник» (он тоже содержит «солнц»). Прежняя версия ловила
+    // «uv» только как точный токен и пропускала «uv-фильтр», «spf 50».
+    if (
+      !facets.goals.includes('sun') &&
+      /(^|[^д])солнц|санскрин|sunscreen|sun[-\s]?screen|\bspf\b|\buva?\b/i.test(normalized)
+    ) {
+      facets.goals.push('sun');
+    }
   }
 
   // 7. «Без X» → требуемый трейт.
@@ -553,6 +645,13 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
     REACTIVE_STEMS.map((s) => [s, 'yes' as const]),
   );
   if (reactive) facets.reactive = reactive;
+  // Реактивная/чувствительная кожа просит успокаивающий уход. Цель выводится
+  // ПОСЛЕ шага реактивности, а не добавляется в GOAL_STEMS: «чувствит» в списке
+  // целей съедал токен раньше шага 8, и «уход для чувствительной кожи» терял
+  // `reactive: 'yes'` (падение существующего теста). Один токен — один владелец.
+  if (facets.reactive === 'yes' && !facets.goals.includes('redness')) {
+    facets.goals.push('redness');
+  }
 
   // 9. Беременность.
   if (

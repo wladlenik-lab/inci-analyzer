@@ -8,8 +8,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import type { GoalResult } from '../../services/match/goalEngine';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
+import { cheapestOffer } from '../../services/match/query/searchProducts';
+import { pricePer100 } from '../../services/match/faceRanking';
 import { ProductImage } from './ProductImage';
-import { FaceEvidence } from './FaceEvidence';
 
 const TIER_KEYS = ['budget', 'mid', 'premium', 'luxury'] as const;
 
@@ -29,11 +30,13 @@ interface CompareTrayProps {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[80px_1fr] items-start gap-2 border-b border-[color:var(--border-light,#eee)] py-2">
+    <div className="border-border-light grid grid-cols-[80px_1fr] items-start gap-2 border-b py-2">
       <span className="text-text-tertiary font-sans text-[11px] font-semibold tracking-wide uppercase">
         {label}
       </span>
-      <div className="flex flex-col gap-2">{children}</div>
+      {/* Строки сравнения читаются по колонкам: значения должны стоять ровно
+          под своими карточками, иначе «какое средство дороже» не понять. */}
+      <div className="flex gap-2 [&>*]:min-w-0 [&>*]:flex-1">{children}</div>
     </div>
   );
 }
@@ -142,19 +145,112 @@ export function CompareTray({
                     </Row>
                   </>
                 ) : (
-                  <div className="space-y-4">
-                    {items.map((r) => (
-                      <div key={r.product.i} className="border-border-light border-b pb-3">
-                        <h3 className="text-text-primary text-[13px] font-semibold">
-                          {r.product.b} · {r.product.n}
-                        </h3>
-                        {r.face ? (
-                          <FaceEvidence result={r} language={language} t={t} detailed />
+                  /*
+                   * Короткое сравнение: шесть строк решения, а не отчёт движка.
+                   * Прежняя версия печатала `FaceEvidence detailed` на каждый
+                   * товар: статус, причину, basis, оговорку, ВСЕ источники с
+                   * датами, затем на каждый оффер цену, цену/100, дату,
+                   * «устарело», условия, рейтинг с датой, «pooled», бестселлер и
+                   * ссылку — ~40 строк на двух средствах внутри шторки в 85vh.
+                   * Полные данные остаются в подробном сравнении (одна кнопка).
+                   */
+                  <div className="space-y-1">
+                    <Row label={t('match.compare.match')}>
+                      {items.map((r) => (
+                        <span key={r.product.i} className="text-primary text-center font-bold">
+                          {r.percent}%
+                        </span>
+                      ))}
+                    </Row>
+
+                    <Row label={t('match.compare.dose')}>
+                      {items.map((r) => {
+                        const hero = r.product.hero?.[0];
+                        const conc = hero
+                          ? r.product.face?.concentrations?.find((c) =>
+                              c.ingredient.toLowerCase().includes(hero.toLowerCase()),
+                            )
+                          : undefined;
+                        return (
+                          <p
+                            key={r.product.i}
+                            className="text-text-primary truncate text-center text-[12px]"
+                          >
+                            {hero ? display(hero) : t('match.compare.noData')}
+                            {conc?.percent != null ? ` · ${conc.percent}%` : ''}
+                          </p>
+                        );
+                      })}
+                    </Row>
+
+                    <Row label={t('match.compare.price')}>
+                      {items.map((r) => {
+                        const offer = cheapestOffer(r.product);
+                        const per100 = offer?.price ? pricePer100(offer) : undefined;
+                        const money = new Intl.NumberFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
+                          maximumFractionDigits: 0,
+                        });
+                        return (
+                          <p
+                            key={r.product.i}
+                            className="text-text-primary text-center text-[12px]"
+                          >
+                            {per100 ? (
+                              `${money.format(per100)} ₽ / 100 ${
+                                offer!.package.unit === 'ml' && language === 'ru'
+                                  ? 'мл'
+                                  : offer!.package.unit
+                              }`
+                            ) : (
+                              <span className="text-text-tertiary">
+                                {t('match.compare.noPrice')}
+                              </span>
+                            )}
+                          </p>
+                        );
+                      })}
+                    </Row>
+
+                    <Row label={t('match.compare.verdict')}>
+                      {items.map((r) => (
+                        <p
+                          key={r.product.i}
+                          className="text-text-secondary line-clamp-2 text-center text-[11px] leading-snug"
+                        >
+                          {r.face?.support.reason[language] ?? t('match.quick.legacyNote')}
+                        </p>
+                      ))}
+                    </Row>
+
+                    <Row label={t('match.compare.buy')}>
+                      {items.map((r) => {
+                        const offer = cheapestOffer(r.product);
+                        return offer ? (
+                          <a
+                            key={r.product.i}
+                            href={offer.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-primary text-center text-[12px] font-semibold underline"
+                            data-testid={`match-compare-buy-${r.product.i}`}
+                          >
+                            {t(`match.retailers.${offer.retailer}`)}
+                          </a>
                         ) : (
-                          <p>{t('match.quick.legacyNote')}</p>
-                        )}
-                      </div>
-                    ))}
+                          <span
+                            key={r.product.i}
+                            className="text-text-tertiary text-center text-[12px]"
+                          >
+                            {t('match.compare.noData')}
+                          </span>
+                        );
+                      })}
+                    </Row>
+
+                    <p className="text-text-tertiary pt-1 text-center text-[11px] leading-snug">
+                      {t('match.compare.detailsNote')}
+                    </p>
                   </div>
                 )}
 

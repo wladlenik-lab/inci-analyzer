@@ -38,6 +38,43 @@ describe('uvAnalysis', () => {
     expect(profile?.name).toBe('Avobenzone'); // Canonical name
   });
 
+  /**
+   * COSING пишет в `name` химический синоним, а канонический INCI остаётся
+   * только в `aliases`. Реальный санскрин терял так фильтр в блоке защиты:
+   * ETHYLHEXYL TRIAZONE в составе есть, а в имени записи он не встречается.
+   */
+  it('reads the registry through DB aliases when the entry name is a chemical synonym', () => {
+    const blob: IngredientDBEntry = {
+      name: '1,3-Benzenediol, 2,4-bis(1,1-dimethylethyl)-, ethyl ester phosphate something',
+      aliases: ['Ethylhexyl Triazone', 'Uvinul T 150'],
+      category: 'uv_filter',
+      rating: 'good',
+      pregnancySafe: true,
+      comedogenic: 0,
+      functions: [],
+      conflicts: [],
+      synergies: [],
+      skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
+      uvFilterGeneration: 3,
+      minEffectivePct: null,
+      maxSafePct: null,
+      typicalConcentration: '',
+      fungalAcneSafe: true,
+      endocrineDisruptor: false,
+      carcinogenFlag: false,
+      allergenFlag: false,
+      description: '',
+      notes: '',
+      source: '',
+      tier: 1,
+      verified: true,
+    };
+    // Имя из INCI (его видит пользователь) и алиасы записи обязаны давать один
+    // и тот же фильтр.
+    expect(detectUvFilterProfile('Ethylhexyl Triazone', blob)?.name).toBe('Uvinul T 150');
+    expect(detectUvFilterProfile('Что-то нераспознанное', blob)?.name).toBe('Uvinul T 150');
+  });
+
   it('does not trust raw DB category without canonical UV registry match', () => {
     const mockDb: IngredientDBEntry = {
       name: 'New Fancy Filter',

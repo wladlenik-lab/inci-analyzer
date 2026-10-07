@@ -169,11 +169,16 @@ export async function getEnrichedIngredient(
 
   // Also try overlay by normalized name
   const normalized = name.toLowerCase().trim();
-  const overlay =
-    customMap.get(normalized) ??
-    overlayMap.get(normalized) ??
-    normalizeFamilyOverlay(getFamilyKnowledgeOverlayEntry(name, cosing ?? undefined)) ??
-    null;
+  // Слои склеиваются ПО ПОЛЯМ, а не заменяют друг друга целиком. Прежний
+  // `customMap.get(...) ?? overlayMap.get(...) ?? family` означал: админ
+  // опубликовал одно поле (например pregnancySafe) — и карточка ингредиента
+  // потеряла механизм, тайминг, «где встречается», рекомендацию и источники из
+  // JSON-оверлея. Приоритет каждого поля прежний: custom > json > семья.
+  const overlay = mergeOverlayLayers(
+    normalizeFamilyOverlay(getFamilyKnowledgeOverlayEntry(name, cosing ?? undefined)),
+    overlayMap.get(normalized),
+    customMap.get(normalized),
+  );
 
   // If neither COSING nor overlay has this ingredient, return null
   if (!cosing && !overlay) {
@@ -189,6 +194,29 @@ export async function getEnrichedIngredient(
 /** Title-case an INCI-ish term: "salicylic acid" → "Salicylic Acid". */
 function titleCase(term: string): string {
   return term.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1));
+}
+
+/**
+ * Склейка слоёв оверлея по полям: последние слои важнее, но не затирают
+ * незаполненное. Пустые строки и пустые массивы значениями не считаются —
+ * иначе одна опубликованная «галочка» обнулила бы весь курированный текст.
+ */
+export function mergeOverlayLayers(
+  ...layers: Array<KnowledgeOverlayEntry | null | undefined>
+): KnowledgeOverlayEntry | null {
+  const out: Record<string, unknown> = {};
+  let any = false;
+  for (const layer of layers) {
+    if (!layer) continue;
+    for (const [key, value] of Object.entries(layer)) {
+      if (value === undefined || value === null) continue;
+      if (typeof value === 'string' && !value.trim()) continue;
+      if (Array.isArray(value) && value.length === 0) continue;
+      out[key] = value;
+      any = true;
+    }
+  }
+  return any ? (out as KnowledgeOverlayEntry) : null;
 }
 
 function normalizeFamilyOverlay(
@@ -234,9 +262,13 @@ export async function listOverlayEntries(): Promise<
   Array<{ name: string; entry: KnowledgeOverlayEntry }>
 > {
   const [base, custom] = await Promise.all([loadOverlay(), loadCustomOverlay()]);
+  // Те же поля-за-полями, что и на экране ингредиента: иначе «композиционный
+  // подбор» и карточка показывали бы разный набор знаний об одном имени.
   const merged = new Map<string, KnowledgeOverlayEntry>();
   for (const [k, v] of base) merged.set(k, v);
-  for (const [k, v] of custom) merged.set(k, v);
+  for (const [k, v] of custom) {
+    merged.set(k, mergeOverlayLayers(merged.get(k), v) ?? v);
+  }
   return [...merged.entries()].map(([name, entry]) => ({ name, entry }));
 }
 

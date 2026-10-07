@@ -192,7 +192,8 @@ describe('CosmeticBagScreen', () => {
     ];
     renderScreen();
     expect(screen.getByTestId('bag-no-goals')).toBeTruthy();
-    expect(screen.getByText('cosmeticBag.cards.noGoalsTitle')).toBeTruthy();
+    // Компактная строка: пояснение + действие, без заголовка на весь экран.
+    expect(screen.getByText('cosmeticBag.cards.noGoalsDesc')).toBeTruthy();
     expect(screen.getByText('cosmeticBag.cards.setGoals')).toBeTruthy();
     expect(screen.queryByTestId('bag-empty-am')).toBeNull();
   });
@@ -261,9 +262,10 @@ describe('CosmeticBagScreen', () => {
     renderScreen();
     fireEvent.click(screen.getByTestId('bag-tab-products'));
     expect(screen.getByText('cosmeticBag.emptyProductsTitle')).toBeTruthy();
-    // Header add button is icon-only; the empty state keeps the text label.
-    expect(screen.getByText('cosmeticBag.addProductBtn')).toBeTruthy();
-    expect(screen.getByTestId('cosmetic-bag-add')).toBeTruthy();
+    // Одно действие — одна кнопка: «добавить» живёт в самом списке (и в пустом
+    // состоянии), дублирующего плюсика в шапке больше нет (фидбек 07.10.2026).
+    expect(screen.getByTestId('bag-add-inline')).toBeTruthy();
+    expect(screen.queryByTestId('cosmetic-bag-add')).toBeNull();
     expect(screen.getByTestId('cosmetic-bag-audit')).toBeTruthy();
   });
 
@@ -304,6 +306,21 @@ describe('CosmeticBagScreen', () => {
     expect(screen.getByText('cosmeticBag.premiumDeepTitle')).toBeTruthy();
     expect(screen.getByText('cosmeticBag.premiumDeepDesc')).toBeTruthy();
     expect(screen.getByTestId('bag-premium-cta')).toBeTruthy();
+  });
+
+  /**
+   * Порядок, а не только наличие: раньше блок «Глубокий анализ в Premium» шёл
+   * первым, и, открыв косметичку, пользователь видел продажу, а не план ухода.
+   * Проверка сравнивает позиции в DOM — так тест не зависит от высоты экрана.
+   */
+  it('premium upsell sits below the weekly plan, not above it', () => {
+    renderScreen();
+    const premium = screen.getByTestId('bag-premium-upsell');
+    const weekly = screen.getByTestId('weekly-plan');
+    // «weekly идёт до premium» = DOCUMENT_POSITION_FOLLOWING у weekly.
+    const weeklyComesFirst =
+      (weekly.compareDocumentPosition(premium) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(weeklyComesFirst).toBe(true);
   });
 
   it('hides the premium upsell for premium users', () => {

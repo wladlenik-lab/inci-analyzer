@@ -49,6 +49,29 @@ describe('GOAL_INFO', () => {
     }
   });
 
+  /**
+   * Системная защита от сырых ключей в UI. Часть подписей собирается динамически
+   * (`t(\`cosmeticBag.goalCombos.goals.${goal}.title\`)`), и i18n-key-coverage
+   * такого не видит — а `t()` на отсутствующий ключ возвращает сам ключ, так что
+   * «cosmeticBag.goalCombos.goals.hydration.title» доезжает до экрана. Прежний
+   * тест проверял существование description/benefits, но не title — ровно в эту
+   * дыру кнопка целей рутины и провалилась. Проверяем все три поля для каждой
+   * цели и в ru, и в en.
+   */
+  it('у каждой цели есть title/description/benefits в ru и en', () => {
+    for (const goal of ALL_GOALS) {
+      for (const field of ['title', 'description', 'benefits'] as const) {
+        const key = `cosmeticBag.goalCombos.goals.${goal}.${field}`;
+        for (const lang of ['ru', 'en'] as const) {
+          const value = resolve(translations[lang] as Record<string, unknown>, key);
+          expect(typeof value === 'string' && value.trim().length > 0, `${lang}: ${key}`).toBe(
+            true,
+          );
+        }
+      }
+    }
+  });
+
   it('активы переиспользуют словарь GOAL_PLANS', () => {
     for (const goal of ALL_GOALS) {
       const expected = new Set<string>();

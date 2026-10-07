@@ -6,7 +6,9 @@
  */
 
 import { IngredientDBEntry, SearchFilters } from '../data/ingredientsDatabase';
+import { normalizeIngredientName } from '../data/ingestRegistry';
 import { translateRuIngredientQuery } from './ruIngredientNames';
+import { resolveSafetyTier } from './safetyTier';
 
 // In-memory cache of ingredient database
 let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
@@ -77,9 +79,20 @@ export function resolveIngredients(rawNames: string[]): Map<string, IngredientDB
       entry = ingredientsByNameIndex.get(deaccent(normalized));
     }
 
-    if (entry) {
-      results.set(normalized, entry);
-    }
+    if (!entry) continue;
+
+    results.set(normalized, entry);
+    // Карта обязана находиться и по имени самой записи. Дальше по коду
+    // `ing.name` = `entry.name` (COSING хранит в `name` и химические синонимы:
+    // «Phenoxyethanol» → «2-Phenoxyethanol», «Salicylic Acid» → «Benzoic acid,
+    // 2-hydroxy-»), а universalScore, productActions, дозы и функции ищут здесь
+    // по `normalizeIngredientName(ing.name)`. Без этого ключа ингредиент,
+    // который база знает, считался неизвестным: штраф в балле и нулевой вклад
+    // в активы. Замер по QA+golden: 101 такое вхождение.
+    // Отображаемое имя это не меняет — оно остаётся задачей рендера
+    // (IngredientsList + pickIngredientDisplay).
+    const canonical = normalizeIngredientName(entry.name);
+    if (canonical !== normalized) results.set(canonical, entry);
   }
 
   return results;
@@ -250,7 +263,20 @@ export async function advancedSearchIngredients(
       (entry.comedogenic === null || entry.comedogenic > filters.comedogenicMax)
     )
       continue;
-    if (filters.rating && entry.rating !== filters.rating) continue;
+    // A1: чипы фильтра «Безопасен/Осторожно/Опасен» — про безопасность, а не про
+    // регуляторный rating COSING (Active→good). Сравниваем с честным safety-tier —
+    // тем же, что драйвит бейдж результата, иначе фильтр и бейдж разъезжаются.
+    if (filters.rating) {
+      const wantedTier =
+        filters.rating === 'good'
+          ? 'safe'
+          : filters.rating === 'warning'
+            ? 'caution'
+            : filters.rating === 'bad'
+              ? 'danger'
+              : 'unknown';
+      if (resolveSafetyTier(entry) !== wantedTier) continue;
+    }
 
     results.push(entry);
     if (results.length >= limit) break;

@@ -4,7 +4,6 @@ import { DEFAULT_FACE_INTENT, FACE_GOALS, type FaceIntent, type CuratedCatalog }
 import {
   rankFaceProducts,
   popularityPoints,
-  shortlistFace,
   faceIntentFromProfile,
   pricePer100,
 } from './faceRanking';
@@ -124,15 +123,27 @@ describe('face ranking invariants', () => {
     );
     expect(rank([p], { ...ready, retailers: ['cremshop'] }).eligible).toEqual([]);
   });
-  it('stale, absent and out-of-stock offers earn no value or main recommendation', () => {
+  /**
+   * Протухшая цена — пометка на карточке, а не исключение. Семидневный
+   * коридор свежести раньше обесценивал весь раздел: пока курастные даты не
+   * перепроверены руками, подбор и рутина обязаны показывать средство и
+   * честно писать, что цену мы видели давно (`FaceEvidence` → stale).
+   */
+  it('stale price still recommends (marked), while no-stock and no-price do not', () => {
     const p = faceFixture();
     const stale = rankFaceProducts([p], ready, profile, MATCH_NOW + 8 * 86400000);
-    expect(stale.eligible).toEqual([]);
-    expect(stale.checkOffers[0].face!.components.value).toBe(0);
-    p.face!.offers[0].stock!.value = 'out_of_stock';
-    expect(rank([p]).eligible).toEqual([]);
-    delete p.face!.offers[0].price;
-    expect(rank([p]).checkOffers).toHaveLength(1);
+    expect(stale.eligible.map((x) => x.product.i)).toEqual([p.i]);
+    expect(stale.checkOffers).toEqual([]);
+    // Та же цена в бюджете остаётся основанием и для бюджета, и для ценности.
+    expect(stale.eligible[0].face!.offer!.price!.value).toBeGreaterThan(0);
+
+    const outOfStock = faceFixture();
+    outOfStock.face!.offers[0].stock!.value = 'out_of_stock';
+    expect(rank([outOfStock]).eligible).toEqual([]);
+
+    const noPrice = faceFixture();
+    delete noPrice.face!.offers[0].price;
+    expect(rank([noPrice]).checkOffers).toHaveLength(1);
   });
   it('does not convert ml to g for value comparison', () => {
     const ml = faceFixture({ i: 'ml' });
@@ -161,16 +172,15 @@ describe('face ranking invariants', () => {
     hit.face!.offers[0].bestseller = { value: 'Hit', source: MATCH_SOURCE };
     expect(rank([faceFixture({ i: 'a-other' }), hit]).eligible[0].product.i).toBe('z-hit');
   });
-  it('produces distinct evidence-backed alternatives, never fabricated labels', () => {
+  it('never lists the same product twice across the three baskets', () => {
     const p = faceFixture({ i: 'main' });
     p.face!.offers[0].bestseller = { value: 'Hit', source: MATCH_SOURCE };
     const cheap = faceFixture({ i: 'cheap' });
     cheap.face!.offers[0].price!.value = 1400;
-    const list = shortlistFace(rank([p, cheap]).eligible);
-    expect(new Set(list.map((r) => r.product.i)).size).toBe(list.length);
-    const single = shortlistFace(rank([p]).eligible);
-    expect(single).toHaveLength(1);
-    expect(single[0].face!.label).toBe('main');
+    const r = rank([p, cheap]);
+    const all = [...r.eligible, ...r.supporting, ...r.checkOffers].map((x) => x.product.i);
+    expect(new Set(all).size).toBe(all.length);
+    expect(r.eligible.map((x) => x.product.i)).toEqual(['main', 'cheap']);
   });
   it('preserves full raw formula, duplicate positions and provenance in the bag', () => {
     const p = faceFixture({}, { rawInci: ['Water', 'Unknown Extract', 'Water'] });
@@ -179,14 +189,19 @@ describe('face ranking invariants', () => {
     expect(bag.compositionComplete).toBe(true);
     expect(bag.catalogFormula?.version).toBe('test-v1');
   });
-  it('uses the same verified purchase gates for routine slots', () => {
+  it('uses the same purchase gates for routine slots — and a stale price is not one', () => {
     const p = faceFixture();
     expect(
       recommendForSlot(buildIndexes([p]), 'cream', [], profile, { now: MATCH_NOW }),
     ).toHaveLength(1);
+    // Рутина обязана находить средства и через неделю после проверки цены:
+    // раньше именно это делало разделы «Подобрать» и «Собрать рутину» пустыми.
     expect(
       recommendForSlot(buildIndexes([p]), 'cream', [], profile, { now: MATCH_NOW + 8 * 86400000 }),
-    ).toEqual([]);
+    ).toHaveLength(1);
+    const gone = faceFixture();
+    gone.face!.offers[0].stock!.value = 'out_of_stock';
+    expect(recommendForSlot(buildIndexes([gone]), 'cream', [], profile)).toEqual([]);
   });
 });
 

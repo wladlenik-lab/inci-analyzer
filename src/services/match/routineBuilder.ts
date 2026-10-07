@@ -18,10 +18,17 @@ import type { MatchProduct, MatchProfileContext } from './types';
 import type { BudgetTier, HairSubCategory, MatchCategoryId } from './productsCompile';
 import { activeStringsToTags, classifyInciList } from '../routine/ingredientTags';
 import type { ActiveTag } from '../routine/types';
-import { rankFaceProducts } from './faceRanking';
-import { DEFAULT_FACE_INTENT, type FaceIntent, type FaceGoal } from './faceTypes';
+import type { FaceIntent, MatchGoalId } from './faceTypes';
+import { parseMatchQuery, type MatchQueryFacets } from './query/parseMatchQuery';
+import { rankWithin, searchEligible } from './query/searchProducts';
 
-/** A Match category (+ optional hair step) that can fill a routine step type. */
+/**
+ * A Match category (+ optional hair step) that can fill a routine step type.
+ *
+ * Это маппинг на ПОЛКУ каталога, а не утверждение о средстве: у «Мэтча» нет
+ * отдельных стеллажей под кислоты, ретиноид или точечное средство, и шаг
+ * закрывается тем, что на своей полке действительно работает.
+ */
 const TYPE_TO_MATCH: Record<
   ProductType,
   { cat: MatchCategoryId; hairSub?: HairSubCategory } | null
@@ -36,6 +43,12 @@ const TYPE_TO_MATCH: Record<
   spf: { cat: 'spf' },
   mask: { cat: 'mask' },
   pads: { cat: 'pads' },
+  // Кислоты живут на полке тоников (и пэдов), ретиноид и точечное средство —
+  // на полке сывороток, масло для лица — эмолентная полка крема.
+  exfoliant: { cat: 'toner' },
+  retinol: { cat: 'serum' },
+  spot_treatment: { cat: 'serum' },
+  face_oil: { cat: 'cream' },
   shampoo: { cat: 'hair', hairSub: 'shampoo' },
   conditioner: { cat: 'hair', hairSub: 'conditioner' },
   hair_mask: { cat: 'hair', hairSub: 'hair_mask' },
@@ -196,6 +209,12 @@ export interface RoutinePickOptions {
   includeOptional?: boolean;
   /** How many alternates to keep per step. */
   alternateLimit?: number;
+  /**
+   * Бюджет, названный человеком сам (`undefined` — не называл). По умолчанию
+   * шаг цену не ограничивает: подставить туда дефолтные 3000 ₽ — тот же вид
+   * «мы не нашли», только вызванный фильтром, о котором его не просили.
+   */
+  budget?: number | null;
 }
 
 export interface TypePick {
@@ -213,6 +232,82 @@ export interface RoutineBuildResult {
   unmet: ProductType[];
 }
 
+/**
+ * Шаг рутины обязан отвечать по всему каталогу.
+ *
+ * Прежняя лицевая ветвь фильтровала `p.face` — то есть 12 курастных карточек
+ * (cleanser 1, toner 1, serum 3, cream 5, eye_cream 0, spf 2, mask 0) — и
+ * дополнительно требовала точного совпадения цели с `face.support`, а гейт
+ * `reactive:'unknown' && activeLevel!=='basic' && !activeConfirmed` отбрасывал
+ * все `targeted`/`intensive` формулы как потенциально опасные. Замер на живом
+ * каталоге: 3 шага закрыто из 5–6 при любой цели, шаг «сыворотка» не закрывался
+ * НИ ПРИ ОДНОЙ цели (9 целей × 6 комбо), крем для глаз не закрывался вовсе.
+ * Человек видел «каталог не смог закрыть шаг» при 1423 карточках в базе.
+ *
+ * Теперь шаг идёт тем же путём, что и строка поиска: `recommendable` (честь
+ * безопасности и порога качества) + `rankWithin` (единый ранжировщик с
+ * бонусом курастной карточке). Цель шага — OR-набор: подтверждённая цель
+ * поднимает карточку вверх, а отсутствие подтверждения не превращает ответ
+ * в пустоту. Бюджет шагом не спрашивали — молча ограничивать его дефолтными
+ * 3000 ₽ значит воспроизвести ту же пустоту другим фильтром.
+ */
+
+/** Косметические цели косметички → цели подбора, которые их обслуживают. */
+const COSMETIC_GOAL_TO_MATCH_GOALS: Record<CosmeticGoal, MatchGoalId[]> = {
+  hydration: ['dryness', 'basic'],
+  acne: ['breakouts', 'blackheads'],
+  brightening: ['marks'],
+  even_tone: ['marks'],
+  antiaging: ['lines'],
+  firming: ['lines'],
+  soothing: ['redness', 'basic'],
+  barrier_repair: ['basic', 'dryness'],
+  pore_minimizing: ['blackheads'],
+};
+
+/** Тег актива шага → цели, которым этот актив служит. */
+const TAG_TO_MATCH_GOALS: Array<[ActiveTag, MatchGoalId[]]> = [
+  ['retinoid', ['lines']],
+  ['peptide', ['lines']],
+  ['vitamin_c', ['marks']],
+  ['arbutin', ['marks']],
+  ['tranexamic', ['marks']],
+  ['niacinamide', ['marks', 'blackheads']],
+  ['aha', ['blackheads', 'marks']],
+  ['bha', ['blackheads']],
+  ['azelaic', ['breakouts', 'marks']],
+  ['benzoyl_peroxide', ['breakouts']],
+  ['centella', ['redness']],
+  ['hyaluronic', ['dryness']],
+  ['ceramide', ['basic', 'dryness']],
+];
+
+/** Базовые цели по форме шага, когда активов и выбранных целей нет вовсе. */
+function stepBaseGoals(type: ProductType): MatchGoalId[] {
+  if (type === 'spf') return ['sun'];
+  if (type === 'cleanser') return ['basic'];
+  if (type === 'eye_cream' || type === 'cream') return ['basic', 'dryness', 'redness'];
+  if (type === 'toner' || type === 'essence' || type === 'pads') return ['basic', 'dryness'];
+  return ['dryness', 'basic'];
+}
+
+/** OR-набор целей шага: выбранные цели + цели его активов + база по форме. */
+function stepGoals(
+  type: ProductType,
+  actives: string[],
+  wantedTags: ActiveTag[],
+  routineGoals: CosmeticGoal[],
+): MatchGoalId[] {
+  const out = new Set<MatchGoalId>();
+  for (const g of routineGoals) for (const m of COSMETIC_GOAL_TO_MATCH_GOALS[g] ?? []) out.add(m);
+  const tags = new Set<ActiveTag>([...wantedTags, ...activeStringsToTags(actives)]);
+  for (const [tag, goals] of TAG_TO_MATCH_GOALS) {
+    if (tags.has(tag)) for (const m of goals) out.add(m);
+  }
+  for (const g of stepBaseGoals(type)) out.add(g);
+  return [...out];
+}
+
 /** Rank catalog candidates for a single routine step type.
  *
  *  Когда у шага есть обязательные активы, в список попадают ТОЛЬКО продукты,
@@ -226,6 +321,7 @@ function rankForType(
   wantedTags: ActiveTag[],
   profile: MatchProfileContext,
   opts: RoutinePickOptions,
+  routineGoals: CosmeticGoal[] = [],
 ): MatchProduct[] {
   const map = TYPE_TO_MATCH[type];
   if (!map) return [];
@@ -233,43 +329,24 @@ function rankForType(
   if (map.cat !== 'hair') {
     const candidates = db.products.filter(
       (p) =>
-        p.face &&
         p.c.includes(map.cat) &&
         (type !== 'eye_cream' || p.eye === 1) &&
         (!requireEligibility || productSatisfiesActives(p, actives, wantedTags, type)),
     );
-    const tags = [...wantedTags, ...activeStringsToTags(actives)];
-    const goal: FaceGoal =
-      type === 'spf'
-        ? 'sun'
-        : type === 'cleanser'
-          ? 'basic'
-          : tags.includes('retinoid') || tags.includes('peptide')
-            ? 'lines'
-            : tags.some((t) => ['vitamin_c', 'arbutin', 'tranexamic', 'niacinamide'].includes(t))
-              ? 'marks'
-              : tags.includes('bha') || tags.includes('aha')
-                ? 'blackheads'
-                : tags.includes('azelaic') || tags.includes('benzoyl_peroxide')
-                  ? 'breakouts'
-                  : tags.includes('centella')
-                    ? 'redness'
-                    : type === 'cream' || type === 'eye_cream'
-                      ? 'basic'
-                      : 'dryness';
-    const role =
-      type === 'spf'
-        ? 'sunscreen'
-        : type === 'cleanser'
-          ? 'cleanser'
-          : type === 'eye_cream' ||
-              (type === 'cream' && ['basic', 'dryness', 'redness'].includes(goal))
-            ? 'moisturizer'
-            : 'treatment';
-    const intent = { ...DEFAULT_FACE_INTENT, ...opts.faceIntent, goal, category: map.cat };
-    return rankFaceProducts(candidates, intent, profile, opts.now ?? Date.now(), role).eligible.map(
-      (r) => r.product,
-    );
+    // Тот же путь, что у строки поиска: цель НЕ является явным фильтром
+    // (`explicit: []`), поэтому она ранжирует, а не сужает пул до нуля.
+    const facets: MatchQueryFacets = {
+      ...parseMatchQuery('', db.products),
+      category: map.cat,
+      eyeOnly: type === 'eye_cream',
+      goals: stepGoals(type, actives, wantedTags, routineGoals),
+      ingredients: actives.map((a) => a.toLowerCase()),
+      ...(opts.budget != null ? { budget: opts.budget } : {}),
+    };
+    // Порог качества здесь включён: шаг рутины — это «подбери», а не «найди
+    // конкретную марку», поэтому политика `searchEligible` для него верна.
+    const { eligible } = searchEligible(candidates, profile, facets);
+    return rankWithin(eligible, facets).scored.map((s) => s.product);
   }
   const scored: Array<{ p: MatchProduct; s: number }> = [];
   for (const p of db.products) {
@@ -382,6 +459,7 @@ export function buildRoutinePicks(
       activeStringsToTags(req.actives),
       profile,
       opts,
+      goals,
     );
     const product = ranked.find((p) => !used.has(p.i)) ?? null;
     if (product) used.add(product.i);

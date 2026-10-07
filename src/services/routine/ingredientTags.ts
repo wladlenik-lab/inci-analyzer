@@ -246,6 +246,12 @@ const FACE_PRODUCT_TYPES = new Set([
   'eye_cream',
   'essence',
   'ampoule',
+  // Формы, ставшие доступными после расширения ProductType: без них тег
+  // «увлажняющий крем» не доезжал до кислот, ретиноида и масла для лица.
+  'exfoliant',
+  'retinol',
+  'spot_treatment',
+  'face_oil',
   'other',
 ]);
 

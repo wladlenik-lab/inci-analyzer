@@ -211,3 +211,80 @@ describe('recommendForSlot — shares the mentor active semantics', () => {
     expect(recs.map((p) => p.i)).toEqual(['t:eye']);
   });
 });
+
+/**
+ * Живой каталог, а не фикстуры: именно на нём рутина молчала.
+ *
+ * До 07.10.2026 лицевой шаг искал средства только среди курастных карточек
+ * (`p.face`) и требовал точного совпадения цели с `face.support`. Замер:
+ * при любой из 9 целей закрывалось 3 шага из 5–6, шаг «сыворотка» не
+ * закрывался НИ ПРИ ОДНОЙ цели, «крем для глаз» — никогда. Человек видел
+ * «не найдено» при 1423 карточках в базе.
+ */
+import { readFileSync } from 'node:fs';
+import { normalizeProductCategories } from './productsCompile';
+import { mergeCuratedProducts } from './curatedCatalog';
+
+const live = JSON.parse(readFileSync('src/data/products-compiled.json', 'utf8')) as MatchProduct[];
+const liveCurated = JSON.parse(
+  readFileSync('src/data/match-curated-compiled.json', 'utf8'),
+) as MatchProduct[];
+const liveDb = buildIndexes(
+  mergeCuratedProducts(live, liveCurated).map(normalizeProductCategories),
+);
+
+const ALL_GOALS: CosmeticGoal[] = [
+  'hydration',
+  'acne',
+  'brightening',
+  'antiaging',
+  'barrier_repair',
+  'soothing',
+  'even_tone',
+  'pore_minimizing',
+  'firming',
+];
+
+describe('buildRoutinePicks — живой каталог (регрессия пустой рутины)', () => {
+  it('каталог достаточно большой, чтобы тест что-то значил', () => {
+    expect(liveDb.products.length).toBeGreaterThan(1000);
+    // Пул курастных карточек заведомо меньше числа шагов — иначе тест ниже
+    // не доказывал бы, что поиск идёт по всему каталогу.
+    expect(liveDb.products.filter((p) => p.face).length).toBeLessThan(20);
+  });
+
+  it('шаг «сыворотка» закрывается при каждой цели', () => {
+    const emptySerum: string[] = [];
+    for (const goal of ALL_GOALS) {
+      const res = buildRoutinePicks(liveDb, [goal], profile);
+      const serumSteps = res.picks.filter((p) => p.productType === 'serum');
+      expect(serumSteps.length, `цель ${goal}: шагов сыворотки нет вовсе`).toBeGreaterThan(0);
+      if (!serumSteps.some((s) => s.product)) emptySerum.push(goal);
+    }
+    expect(emptySerum, `цели без сыворотки: ${emptySerum.join(', ')}`).toEqual([]);
+  });
+
+  it('ни одна цель не оставляет обязательный шаг пустым при полном каталоге', () => {
+    const unmetByGoal = new Map<string, string[]>();
+    for (const goal of ALL_GOALS) {
+      const res = buildRoutinePicks(liveDb, [goal], profile);
+      const filled = res.picks.filter((p) => p.product).length;
+      // Раньше было ровно 3 на каждой цели; теперь — весь список шагов.
+      if (res.unmet.length > 0) unmetByGoal.set(goal, res.unmet);
+      expect(filled, `цель ${goal}: закрыто ${filled} из ${res.picks.length}`).toBe(
+        res.picks.length,
+      );
+    }
+    expect([...unmetByGoal.entries()], 'unmet-шаги').toEqual([]);
+  });
+
+  it('подбор косметички предлагает альтернативы, а не единственную карточку', () => {
+    // Смысл whole-catalog поиска: у шага есть чем заменить первый ответ.
+    const res = buildRoutinePicks(liveDb, ['hydration'], profile, {
+      ...options,
+      alternateLimit: 5,
+    });
+    const serum = res.picks.find((p) => p.productType === 'serum');
+    expect(serum?.alternates.length).toBeGreaterThan(0);
+  });
+});

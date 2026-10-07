@@ -582,7 +582,11 @@ function applySafetyFlags(entries: IngredientDBEntry[]): void {
  */
 function applyUvRegistryData(entries: IngredientDBEntry[]): void {
   for (const entry of entries) {
-    const uv = findUvFilter(entry.name);
+    // Имя может остаться «блобом» (COSING хранит IUPAC-синоним, а канонический
+    // INCI лежит в алиасах, и не всякий алиас проходит фильтр `looksLikeChemicalBlob`),
+    // поэтому реестр спрашиваем и по имени, и по алиасам — ровно как в
+    // detectUvFilterProfile.
+    const uv = findUvFilter(entry.name) ?? entry.aliases?.map(findUvFilter).find(Boolean);
     if (!uv) continue;
     if (uv.safety.endocrineRisk && entry.endocrineDisruptor == null) {
       entry.endocrineDisruptor = true;
@@ -592,6 +596,35 @@ function applyUvRegistryData(entries: IngredientDBEntry[]): void {
     }
     if (entry.uvFilterGeneration == null) {
       entry.uvFilterGeneration = uv.generation;
+    }
+    /**
+     * Функция и категория фильтра. Реестр уже решает «что такое UV-фильтр»
+     * там, где COSING что-то наговорил: `sanitizeFunctions` вычёркивает
+     * `uv_protection` у записи, которой нет в реестре. Обратное зерно того же
+     * правила не было достроено: у 15 записей COSING не дал НИ одной функции и
+     * поставил категорию `other` (имя — химический синоним, а канонический INCI
+     * стоит после «/»: «2,2'-Methylene bis(6-(2H-benzotriazol-2-yl)…) /
+     * Bisoctrizole»), из-за чего фильтр молчал в полном списке ингредиентов,
+     * хотя блок «Защита от солнца» его показывал — два экрана спорили об одном
+     * составе.
+     *
+     * Условие «COSING молчит» — не косметика, а защита от ложных срабатываний
+     * подстрочного поиска: пигменты и смеси (ALUMINUM ZINC OXIDE,
+     * TITANIUM/TITANIUM DIOXIDE, SILICON/TITANIUM/CERIUM/ZINC OXIDES, хлор
+     * серебра на TiO2) реестр тоже находит по подстроке, но их собственные
+     * функции (colorant, opacifying, deodorant, film_forming) прямо говорят,
+     * что это такое — навязывать им UV-статус нельзя. Туда же сознательно
+     * относим гибриды (BUTYLOCTYL SALICYLATE — и поглотитель, и эмолент): они
+     * остаются на стороне COSING, потому что начать показывать «защиту» там,
+     * где её никто не обещал, дороже, чем одна ненадёжная плашка.
+     */
+    if (
+      !(entry.functions ?? []).includes('uv_protection') &&
+      (entry.functions?.length ?? 0) === 0 &&
+      (entry.category ?? 'other') === 'other'
+    ) {
+      entry.functions = ['uv_protection'];
+      entry.category = 'uv_filter';
     }
     // UV-реестр — курируемые данные → повышаем до expert (честный бейдж + покрытие).
     applyTier(entry, 'expert');

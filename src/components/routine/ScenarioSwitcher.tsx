@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import type { RoutineScenario } from '../../types';
-import { translateGoal } from './planUtils';
+import { translateGoal, resolveCardDisplayName } from './planUtils';
 
 interface ScenarioSwitcherProps {
   language: 'ru' | 'en';
@@ -51,16 +51,8 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
   };
 
   // Дефолтное имя карточки и суффикс копии захардкожены в appStore (RU).
-  // Резолвим их через i18n на уровне рендера, не трогая стор.
-  const resolveDisplayName = (name: string): string => {
-    const COPY_SUFFIX_RU = '(копия)';
-    if (name === 'Основная') return String(t('cosmeticBag.defaultCardName'));
-    if (name.endsWith(` ${COPY_SUFFIX_RU}`)) {
-      const base = name.slice(0, -(COPY_SUFFIX_RU.length + 1));
-      return `${resolveDisplayName(base)} ${t('cosmeticBag.copySuffix')}`;
-    }
-    return name;
-  };
+  // Резолвим их через i18n на уровне рендера (общий со шторкой «Куда добавить»).
+  const resolveDisplayName = (name: string): string => resolveCardDisplayName(t, name);
 
   const startRename = (scenario: RoutineScenario) => {
     setRenamingId(scenario.id);

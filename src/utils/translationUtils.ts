@@ -87,6 +87,22 @@ export function getProductTypeLabel(t: TranslateFn, type: string): string {
 }
 
 /**
+ * Подпись типа средства для мест, где тип стоит рядом с шапкой разбора.
+ *
+ * `getProductTypeLabel` предпочитает короткое имя косметички («SPF»), а экраны
+ * выбора и разбора называют тот же тип по справочнику категорий
+ * («SPF / Санскрин»). В одном экране тип не должен называться двумя способами:
+ * подсказка «разбираем как „SPF“» над заголовком «SPF / Санскрин» читается как
+ * расхождение данных, а не как одна и та же категория.
+ */
+export function getCategoryTypeLabel(t: TranslateFn, type: string): string {
+  const categoryKey = `categories.${type}.title`;
+  const categoryLabel = t(categoryKey);
+  if (typeof categoryLabel === 'string' && categoryLabel !== categoryKey) return categoryLabel;
+  return getProductTypeLabel(t, type);
+}
+
+/**
  * Resolves a translation key that might have parameters or needs a prefix.
  * Used primarily in Cosmetic Bag for dynamic content.
  */

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { buildIndexes } from '../src/services/match/productDb';
 import { mergeCuratedProducts } from '../src/services/match/curatedCatalog';
 import { parseMatchQuery, describeFacets } from '../src/services/match/query/parseMatchQuery';
-import { recommendable, searchProducts } from '../src/services/match/query/searchProducts';
+import { searchEligible, searchProducts } from '../src/services/match/query/searchProducts';
 import { refineOptions } from '../src/services/match/query/refineQuery';
 import { relatedProducts } from '../src/services/match/query/relatedProducts';
 import type { MatchProduct, MatchProfileContext } from '../src/services/match/types';
@@ -44,15 +44,35 @@ const QUERIES = [
   'санскрин для жирной кожи',
   'патчи под глаза',
   'что-нибудь для чувствительной кожи от покраснений',
+  // Формы и марки из диагноза «пустой выдачи» (07.10.2026): каждый запрос ниже
+  // когда-то отвечал нулём, хотя карточки в каталоге лежат.
+  'скраб для лица',
+  'пилинг для лица',
+  'термальная вода',
+  'мыло для умывания',
+  'крем для рук',
+  'гидрофильное масло',
+  'несмываемый уход для волос',
+  'retinol cream',
+  'collagen cream',
+  'vitamin cream',
+  'syoss',
+  'nivea',
+  'garnier',
+  'eye cream',
+  'micellar water',
+  'hair mask',
 ];
 
 const cli = process.argv.slice(2);
 const queries = cli.length ? cli : QUERIES;
 
 console.log(`catalog: ${db.products.length} products (${base.length} + ${curated.length} curated)\n`);
+let empty = 0;
 for (const q of queries) {
   const facets = parseMatchQuery(q, db.products);
   const out = searchProducts(db.products, facets, profile);
+  if (out.results.length === 0) empty++;
   const top = out.results.slice(0, 3).map((r) => `${r.product.b} · ${r.product.n}`);
   console.log(`❯ ${q}`);
   console.log(`  понял:      ${describeFacets(facets) || '—'}`);
@@ -63,7 +83,7 @@ for (const q of queries) {
   if (out.relaxed.length) console.log(`  сняли:       ${out.relaxed.join(', ')}`);
   if (out.unmatchedTerms.length) console.log(`  не помогло:  ${out.unmatchedTerms.join(', ')}`);
   top.forEach((t, i) => console.log(`  ${i + 1}. ${t}`));
-  const eligible = recommendable(db.products, profile, facets.pregnancySafe).eligible;
+  const eligible = searchEligible(db.products, profile, facets).eligible;
   if (out.results.length) {
     for (const group of refineOptions(eligible, facets)) {
       const pills = group.options
@@ -83,3 +103,11 @@ for (const q of queries) {
   }
   console.log('');
 }
+
+/**
+ * Главная метрика прогона: сколько типовых запросов вернули пустой экран.
+ * Число обязано быть нулевым для запросов, под которые в каталоге есть
+ * карточки, — иначе регрессия поиска заметна только по жалобе пользователя.
+ */
+console.log(`\nпустых выдач: ${empty}/${queries.length}`);
+if (empty > 0) process.exitCode = 1;

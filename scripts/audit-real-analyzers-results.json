@@ -4,9 +4,11 @@
     "categoryId": "toner",
     "family": "face",
     "product": "Paula's Choice Skin Perfecting 2% BHA Liquid",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
-    "keyFindings": [],
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
+    "keyFindings": [
+      "pH кислотного тонера слишком высокий — кислоты не работают"
+    ],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
@@ -32,7 +34,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Успокаивающий тонер — Смело в рутину",
     "ingredientCount": 20,
@@ -54,15 +56,13 @@
     "categoryId": "pads",
     "family": "face",
     "product": "Some By Mi AHA-BHA-PHA 30 Days Miracle Toner Pad",
-    "score": 8,
+    "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "☀️ Летом обязательно используйте SPF 30+ после этого средства"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющие пэды для лица — Рабочий состав",
+    "narrativeSummary": "Увлажняющие пэды для лица — Берите, если подходит цель",
     "ingredientCount": 17,
     "resolvedCount": 17,
     "expects": [
@@ -84,13 +84,11 @@
     "product": "COSRX One Step Green Hero Calming Pad",
     "score": 9,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "☀️ Летом обязательно используйте SPF 30+ после этого средства"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Успокаивающие пэды для лица — Сильная формула",
+    "narrativeSummary": "Успокаивающие пэды для лица — Можно брать",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -108,13 +106,13 @@
     "categoryId": "serum",
     "family": "face",
     "product": "The Ordinary Niacinamide 10% + Zinc 1%",
-    "score": 7,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
       "NIACINAMIDE ~22.5% (по позиции) — выше комфортного порога"
     ],
-    "narrativeSummary": "Увлажняющая сыворотка — Можно брать с нюансом",
+    "narrativeSummary": "Увлажняющая сыворотка — Сильная формула",
     "ingredientCount": 11,
     "resolvedCount": 11,
     "expects": [
@@ -140,7 +138,7 @@
     "safetyFlags": [
       "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Увлажняющая сыворотка — Можно брать",
+    "narrativeSummary": "Увлажняющая сыворотка — Рабочий состав",
     "ingredientCount": 18,
     "resolvedCount": 17,
     "expects": [
@@ -160,13 +158,13 @@
     "categoryId": "cream",
     "family": "face",
     "product": "CeraVe Moisturizing Cream",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающий крем — Сильная формула",
+    "narrativeSummary": "Восстанавливающий крем — Заслуженная покупка",
     "ingredientCount": 21,
     "resolvedCount": 21,
     "expects": [
@@ -194,7 +192,7 @@
     "safetyFlags": [
       "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Увлажняющий крем — Можно брать с нюансом",
+    "narrativeSummary": "Увлажняющий крем — Надёжная поддержка",
     "ingredientCount": 10,
     "resolvedCount": 9,
     "expects": [
@@ -219,7 +217,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Не подходит при грибковых акне"
+      "Есть «пища» для Malassezia"
     ],
     "narrativeSummary": "Солнцезащитный SPF — Смело в рутину",
     "ingredientCount": 18,
@@ -242,13 +240,13 @@
     "categoryId": "spf",
     "family": "face",
     "product": "Beauty of Joseon Relief Sun SPF50+",
-    "score": 9,
+    "score": 10,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющий SPF — Можно брать",
+    "narrativeSummary": "Солнцезащитный SPF — Можно брать",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -273,9 +271,9 @@
     "overallVerdict": "Средний продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Восстанавливающее очищение — Берите, если подходит цель",
+    "narrativeSummary": "Восстанавливающее очищение — Достойная формула",
     "ingredientCount": 20,
     "resolvedCount": 20,
     "expects": [
@@ -302,7 +300,7 @@
     "safetyFlags": [
       "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Очищение — Можно брать с нюансом",
+    "narrativeSummary": "Очищение — Надёжная поддержка",
     "ingredientCount": 16,
     "resolvedCount": 15,
     "expects": [
@@ -325,13 +323,13 @@
     "categoryId": "eye_cream",
     "family": "face",
     "product": "Kiehl's Creamy Eye Treatment with Avocado",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающий крем для глаз — Можно брать",
+    "narrativeSummary": "Восстанавливающий крем для глаз — Смело в рутину",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -350,13 +348,15 @@
     "categoryId": "eye_cream",
     "family": "face",
     "product": "The Ordinary Caffeine Solution 5% + EGCG",
-    "score": 7,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      "HYALURONIC ACID (Широкий диапазон) и SALICYLIC ACID (Низкий pH (кислый)) требуют разного pH для эффективности. Их совместное использование в одной формуле может снизить эффективность одного из них."
+    ],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющий крем для глаз — Берите, если подходит цель",
+    "narrativeSummary": "Увлажняющий крем для глаз — Смело в рутину",
     "ingredientCount": 22,
     "resolvedCount": 22,
     "expects": [
@@ -382,9 +382,9 @@
     "overallVerdict": "Средний продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющая маска — Берите, если подходит цель",
+    "narrativeSummary": "Увлажняющая маска — Надёжная поддержка",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -409,9 +409,9 @@
     "overallVerdict": "Требует внимания",
     "keyFindings": [],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Маска — Есть вопросы к составу",
+    "narrativeSummary": "Маска — Средне — но бывает хуже",
     "ingredientCount": 1,
     "resolvedCount": 0,
     "expects": [
@@ -435,7 +435,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Увлажняющий эксфолиант — Заслуженная покупка",
     "ingredientCount": 24,
@@ -490,9 +490,9 @@
       "Не обнаружены масла"
     ],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Масло для лица — Достойная формула",
+    "narrativeSummary": "Масло для лица — Надёжная поддержка",
     "ingredientCount": 1,
     "resolvedCount": 1,
     "expects": [
@@ -514,7 +514,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "2 компонента без открытых данных"
     ],
     "narrativeSummary": "Восстанавливающее масло для лица — Достойная формула",
     "ingredientCount": 14,
@@ -542,9 +542,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Успокаивающая эссенция — Можно брать",
+    "narrativeSummary": "Успокаивающая эссенция — Сильная формула",
     "ingredientCount": 11,
     "resolvedCount": 11,
     "expects": [
@@ -572,7 +572,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающая эссенция — Рабочий состав",
+    "narrativeSummary": "Восстанавливающая эссенция — Смело в рутину",
     "ingredientCount": 12,
     "resolvedCount": 12,
     "expects": [
@@ -597,9 +597,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Антиоксидантное ретинол-средство — Хороший вариант",
+    "narrativeSummary": "Антиоксидантное ретинол-средство — Берите, если подходит цель",
     "ingredientCount": 9,
     "resolvedCount": 9,
     "expects": [
@@ -622,9 +622,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Восстанавливающее ретинол-средство — Можно брать",
+    "narrativeSummary": "Восстанавливающее ретинол-средство — Смело в рутину",
     "ingredientCount": 19,
     "resolvedCount": 19,
     "expects": [
@@ -649,7 +649,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "1 компонент без открытых данных"
+      "Не все компоненты опознаются базой"
     ],
     "narrativeSummary": "Восстанавливающее точечное средство — Сильная формула",
     "ingredientCount": 11,
@@ -676,9 +676,9 @@
       "Нет активных компонентов против акне"
     ],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "5 компонентов без открытых данных"
     ],
-    "narrativeSummary": "Защитное точечное средство — Средне — но бывает хуже",
+    "narrativeSummary": "Защитное точечное средство — Обещаний больше, чем работы",
     "ingredientCount": 6,
     "resolvedCount": 1,
     "expects": [
@@ -701,14 +701,11 @@
     "product": "Olaplex No.4 Bond Maintenance Shampoo",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Очищающий шампунь — Хороший вариант",
+    "narrativeSummary": "Очищающий шампунь — Достойная формула",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -734,7 +731,7 @@
     "safetyFlags": [
       "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Очищающий шампунь — Спорная формула",
+    "narrativeSummary": "Очищающий шампунь — Неоднозначный вариант",
     "ingredientCount": 18,
     "resolvedCount": 17,
     "expects": [
@@ -758,13 +755,9 @@
     "product": "Olaplex No.5 Bond Maintenance Conditioner",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [
-      "",
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
     "narrativeSummary": "Кондиционер — Надёжная поддержка",
     "ingredientCount": 14,
@@ -788,15 +781,11 @@
     "product": "SheaMoisture Jamaican Black Castor Oil Strengthen & Restore Conditioner",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "",
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Кондиционер — Можно брать с нюансом",
+    "narrativeSummary": "Кондиционер — Достойная формула",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -820,10 +809,7 @@
     "product": "Olaplex No.3 Hair Perfector",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
@@ -850,14 +836,11 @@
     "product": "Macadamia Natural Oil Deep Repair Masque",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Кондиционирующая маска для волос — Можно брать с нюансом",
+    "narrativeSummary": "Кондиционирующая маска для волос — Надёжная поддержка",
     "ingredientCount": 15,
     "resolvedCount": 14,
     "expects": [
@@ -878,17 +861,15 @@
     "categoryId": "hair_serum",
     "family": "hair",
     "product": "The Ordinary Multi-Peptide Serum for Hair Density",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [
-      "Heavy oils (PEG-40 HYDROGENATED CASTOR OIL) may weigh down fine waves",
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN, ETHYLHEXYLGLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
+      "Heavy oils (PEG-40 HYDROGENATED CASTOR OIL) may weigh down fine waves"
     ],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Стимулирующая рост сыворотка для волос — Можно брать",
+    "narrativeSummary": "Стимулирующая рост сыворотка для волос — Сильная формула",
     "ingredientCount": 21,
     "resolvedCount": 21,
     "expects": [
@@ -915,9 +896,10 @@
       "Потенциальные раздражители: BUTYLPHENYL METHYLPROPIONAL, LINALOOL, PARFUM."
     ],
     "safetyFlags": [
-      "Отдушка в составе"
+      "Ароматизатор на заметной позиции",
+      "Аллергены из EU-списка"
     ],
-    "narrativeSummary": "Успокаивающая сыворотка для волос — Неоднозначный вариант",
+    "narrativeSummary": "Успокаивающая сыворотка для волос — Средне — но бывает хуже",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -940,9 +922,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Разглаживающее масло для волос — Берите, если подходит цель",
+    "narrativeSummary": "Разглаживающее масло для волос — Можно брать с нюансом",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -970,7 +952,7 @@
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Разглаживающее масло для волос — Надёжная поддержка",
+    "narrativeSummary": "Разглаживающее масло для волос — Достойная формула",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -992,11 +974,7 @@
     "product": "It's A 10 Miracle Leave-In Conditioner",
     "score": 9,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: ETHYLHEXYLGLYCERIN",
-      "Current dew point (66.5°F) is not optimal for: ETHYLHEXYLGLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
@@ -1024,15 +1002,12 @@
     "score": 8,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves",
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
+      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
     ],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющий несмываемый уход — Можно брать",
+    "narrativeSummary": "Увлажняющий несмываемый уход — Смело в рутину",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -1052,15 +1027,15 @@
     "categoryId": "scalp_care",
     "family": "hair",
     "product": "The Ordinary Multi-Peptide Serum for Hair Density (Scalp)",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [
       "Heavy oils (PEG-40 HYDROGENATED CASTOR OIL) may weigh down fine waves"
     ],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Стимулирующий рост уход за кожей головы — Смело в рутину",
+    "narrativeSummary": "Стимулирующий рост уход за кожей головы — Рабочий состав",
     "ingredientCount": 19,
     "resolvedCount": 19,
     "expects": [
@@ -1081,16 +1056,13 @@
     "categoryId": "scalp_care",
     "family": "hair",
     "product": "Nizoral Anti-Dandruff Shampoo (Scalp Treatment)",
-    "score": 7,
-    "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "score": 6,
+    "overallVerdict": "Средний продукт",
+    "keyFindings": [],
     "safetyFlags": [
       "KETOCONAZOLE ~14.286% (по позиции) — выше комфортного порога"
     ],
-    "narrativeSummary": "Противоперхотный уход за кожей головы — Можно брать с нюансом",
+    "narrativeSummary": "Противоперхотный уход за кожей головы — Достойная формула",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1118,7 +1090,8 @@
       "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
     ],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Эндокринный нюанс состава",
+      "Аллергены из EU-списка"
     ],
     "narrativeSummary": "Солнцезащитный SPF для волос — Берите, если подходит цель",
     "ingredientCount": 15,
@@ -1138,16 +1111,13 @@
     "categoryId": "hair_spf",
     "family": "hair",
     "product": "Shu Uemura Color Lustre Brilliance Balm (UV Protection)",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
+    "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Эндокринный нюанс состава"
     ],
-    "narrativeSummary": "Солнцезащитный SPF для волос — Надёжная поддержка",
+    "narrativeSummary": "Солнцезащитный SPF для волос — Можно брать с нюансом",
     "ingredientCount": 13,
     "resolvedCount": 13,
     "expects": [
@@ -1169,14 +1139,11 @@
     "product": "Living Proof Perfect hair Day (PhD) Dry Shampoo",
     "score": 4,
     "overallVerdict": "Требует внимания",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: ETHYLHEXYLGLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Фиксирующий стайлинг — Неоднозначный вариант",
+    "narrativeSummary": "Фиксирующий стайлинг — Обещаний больше, чем работы",
     "ingredientCount": 16,
     "resolvedCount": 14,
     "expects": [
@@ -1201,9 +1168,9 @@
     "overallVerdict": "Средний продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Аллергены из EU-списка"
     ],
-    "narrativeSummary": "Фиксирующий стайлинг — Берите, если подходит цель",
+    "narrativeSummary": "Фиксирующий стайлинг — Надёжная поддержка",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1224,12 +1191,10 @@
     "categoryId": "scalp_scrub",
     "family": "hair",
     "product": "Briogeo Scalp Revival Charcoal + Coconut Oil Micro-exfoliating Shampoo",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
     "keyFindings": [
-      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves",
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN, ETHYLHEXYLGLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
+      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
     ],
     "safetyFlags": [
       "Не все компоненты опознаются базой"
@@ -1255,16 +1220,13 @@
     "categoryId": "scalp_scrub",
     "family": "hair",
     "product": "Drunk Elephant Healthy Scalp Scrub",
-    "score": 6,
+    "score": 5,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [
-      "Current dew point (66.5°F) is not optimal for: GLYCERIN",
-      "Dew point 66.5°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Надёжная поддержка",
+    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Обещаний больше, чем работы",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [

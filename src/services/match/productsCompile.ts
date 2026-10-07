@@ -451,6 +451,62 @@ const CATEGORY_RULES: Array<{ cat: MatchCategoryId; re: RegExp }> = [
 ];
 
 /**
+ * «Оставь на коже» — форматы, слово которых в названии часто описывает
+ * текстуру, а не шаг ухода: «cream-to-foam cleanser», «Nemlendirici Sprey
+ * Tonik», «Nemlendirici Yüz Maskesi».
+ */
+const LEAVE_ON_CATS: MatchCategoryId[] = ['cream', 'serum', 'toner', 'pads'];
+
+/**
+ * Многоступенчатое средство, названное прямо: «2 in 1», «2-en-1»,
+ * «Cleanser + Toner», «Limpiador, exfoliante, mascarilla». Такие карточки
+ * закрывают несколько шагов, и снимать у них категорию нельзя — это уже не
+ * текстура, а обещание двух продуктов в одном.
+ *
+ * Союзы «y» и «ve» сюда не входят (замер на живом каталоге): в турецких
+ * названиях они склеивают типы кожи — «Yüz Yıkama Jeli Kuru ve Hassas
+ * Ciltler» — и каждая такая связка ошибочно спасала крем внутри очищения.
+ */
+const COMBO_RE =
+  /\b[23]\s?(?:in|en|w)\s?[12]\b|\b[23]\+1\b|[23]\s?[- ]?\s?steps?\b|\s\+\s|\s&\s|\s\band\b|\s\bet\b|\s\bund\b|,\s/i;
+
+/**
+ * Разрешает коллизию «шаг vs текстура» в списке категорий.
+ *
+ * Категория проставляется по названию, а производитель пишет в название и
+ * формат, и ощущение от него: «Foaming Cream Cleanser» — это очищение, крем
+ * там лишь текстура. После слияния Match в один сценарий «сначала тип
+ * средства» такая карточка попадала в выдачу «Крем», то есть подбор
+ * обещал одно, а показывал другое (замер 07.10.2026: 18 карточек
+ * очищение+крем, 3 тоник+крем, 2 маска+крем из 119 двухкатегорийных;
+ * 63 пары крем+SPF при этом настоящие — крем с SPF действительно и то и
+ * другое, его не трогаем).
+ *
+ * Убранная категория не теряет путь в подбор: средство остаётся в своём шаге
+ * и в поиске по названию/составу.
+ */
+export function resolveCategoryCollisions(
+  cats: MatchCategoryId[],
+  productName: string,
+): MatchCategoryId[] {
+  if (cats.length < 2) return cats;
+  // Основание снять категорию есть только рядом со смываемым шагом, тоником или
+  // маской: cream+serum остаются как есть — это два равноправных leave-on слоя.
+  const combo = COMBO_RE.test(productName);
+  let out = cats;
+  const stepWins = (step: MatchCategoryId, losers: MatchCategoryId[]) => {
+    if (combo || !out.includes(step)) return;
+    out = out.filter((c) => !losers.includes(c) || c === step);
+  };
+  // Смываемое средство задаёт шаг против любого leave-on слова в названии.
+  stepWins('cleanser', LEAVE_ON_CATS);
+  // Тоник и маска — шаг; «увлажняющий/кремовый» в их названии — характеристика.
+  stepWins('toner', ['cream']);
+  stepWins('mask', ['cream']);
+  return out;
+}
+
+/**
  * Assign match categories from product name + OBF category tags.
  * Returns priority-ordered categories (spf > mask > serum > toner > cleanser
  * > cream); empty array = out of scope (body/hair/lip) or unrecognized.
@@ -477,7 +533,18 @@ export function categorizeProduct(
   for (const [obfCat, cat] of OBF_CAT_MAP) {
     if (lowerTags.includes(obfCat) && !result.includes(cat)) result.push(cat);
   }
-  return result;
+  return resolveCategoryCollisions(result, text);
+}
+
+/**
+ * Те же коллизии для уже собранного каталога: `products-compiled.json` —
+ * генерируемый артефакт с ручными правками, и пересобирать его ради этой
+ * поправки не нужно. Нормализация идемпотентна и вызывает ровно ту же
+ * функцию, что и сборщик, поэтому две поверхности не могут разойтись.
+ */
+export function normalizeProductCategories<T extends { n: string; c: MatchCategoryId[] }>(p: T): T {
+  const resolved = resolveCategoryCollisions(p.c, p.n);
+  return resolved.length === p.c.length ? p : { ...p, c: resolved };
 }
 
 /** Parse SPF value from product name (SPF or German LSF). Undefined when absent/implausible. */

@@ -18,7 +18,13 @@ const DB_NAME = 'inci-cosing-cache';
 const STORE = 'decoded';
 // v3: bumped to invalidate caches that pre-date evidence tiers (evidenceTier/
 // verified), structured interactions и пересмотренный knowledge-overlay (Волна 0/1).
-const CACHE_KEY = 'v3';
+// v4: разворачивание UV-статуса из реестра (applyUvRegistryData: функция
+// uv_protection + категория uv_filter там, где COSING молчит) меняет ВЫВОД
+// decodeAll, а не только код. Дисциплина: любое изменение результата decodeAll
+// обязано поднять этот ключ, иначе возвращающийся пользователь проигрывает
+// старый разбор и правку не видит (localStorage.clear от этого не спасает —
+// разобранная база живёт в IndexedDB).
+const CACHE_KEY = 'v4';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

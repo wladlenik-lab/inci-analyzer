@@ -9,6 +9,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { loadCosingData } from './cosingLoader';
 import { resolveIngredientsByNames } from './ingredientDbService';
+import { normalizeIngredientName } from '../data/ingestRegistry';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import type { UserProfile, Subcategory } from '../types';
 
@@ -111,5 +112,57 @@ describe('Ф3б: классификация беременности идент�
     expect(withoutFlag.pregnancyUnknownIngredients).toEqual([]);
     expect(withFlag.pregnancyUnknownIngredients).toEqual([]);
     expect(withoutFlag.pregnancyUnsafeIngredients).toEqual(withFlag.pregnancyUnsafeIngredients);
+  });
+});
+
+/**
+ * Контракт «карта находится и по имени самой записи».
+ *
+ * Разбор кладёт в `ing.name` имя записи реестра, а universalScore, productActions
+ * и дозы ищут запись в этой же карте по `normalizeIngredientName(ing.name)`.
+ * COSING хранит в `name` и химические синонимы («Phenoxyethanol» →
+ * «2-Phenoxyethanol», «Salicylic Acid» → «Benzoic acid, 2-hydroxy-»), поэтому
+ * без второго ключа прекрасно известный базе ингредиент штрафовался как
+ * неизвестный и не давал вклада в активы (замер: 101 вхождение).
+ */
+describe('карта резолвинга: запись обязана находиться по своему имени', () => {
+  beforeAll(async () => {
+    await loadCosingData();
+  });
+
+  const SYNONYM_INPUTS = [
+    'Phenoxyethanol',
+    'Salicylic Acid',
+    'Chlorphenesin',
+    'Coumarin',
+    'Ethylhexyl Methoxycinnamate',
+    'Ethylhexyl Salicylate',
+    'Ethoxydiglycol',
+    'Menthol',
+  ];
+
+  it('для любого ключа карты get(normalize(entry.name)) возвращает ту же запись', async () => {
+    const map = await resolveIngredientsByNames(SYNONYM_INPUTS);
+    expect(map.size).toBeGreaterThan(0);
+    for (const entry of map.values()) {
+      expect(map.get(normalizeIngredientName(entry.name))).toBe(entry);
+    }
+  });
+
+  it('несуществующее имя не порождает фантомных ключей', async () => {
+    const map = await resolveIngredientsByNames(['Zzyzx Not A Real Ingredient']);
+    expect(map.size).toBe(0);
+  });
+
+  it('средство с синонимами реестра не получает штраф за «unknown»', async () => {
+    const res = await analyzeProductWithRouter({
+      rawComposition: 'Aqua, Glycerin, Niacinamide, Salicylic Acid, Phenoxyethanol, Chlorphenesin',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    });
+
+    const unknownPart = (res.scoreParts ?? []).find((p) => p.id === 'unknown');
+    expect(unknownPart === undefined || unknownPart.points === 0).toBe(true);
+    expect(res.ingredients.filter((i) => i.rating === 'unknown').map((i) => i.name)).toEqual([]);
   });
 });

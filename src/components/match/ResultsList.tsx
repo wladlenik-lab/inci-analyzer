@@ -96,42 +96,6 @@ export function ResultsList({
                       {p.n}
                     </h3>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      aria-label={t('match.results.compare')}
-                      data-testid={`match-compare-${p.i}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleCompare(r);
-                      }}
-                      className={clsx(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-90',
-                        compared
-                          ? 'bg-primary-soft text-primary'
-                          : 'bg-surface-secondary text-text-tertiary',
-                      )}
-                    >
-                      {compared ? <Check size={18} /> : <GitCompareArrows size={18} />}
-                    </button>
-                    <button
-                      aria-label={
-                        inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')
-                      }
-                      data-testid={`match-wishlist-${p.i}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleWishlist(r);
-                      }}
-                      className={clsx(
-                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-90',
-                        inWishlist
-                          ? 'bg-status-error/10 text-status-error'
-                          : 'bg-surface-secondary text-text-tertiary',
-                      )}
-                    >
-                      <Heart size={18} fill={inWishlist ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
                 </div>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -208,6 +172,54 @@ export function ResultsList({
                     {retailers.map((id) => t(`match.retailers.${id}`)).join(' · ')}
                   </div>
                 )}
+
+                {/*
+                 * Действия карточки — внизу, отдельным рядом. Пока иконки
+                 * сравнения и «избранного» стояли в шапке, они попадали ровно
+                 * под зоной тапа «открыть средство»: 36-пиксельная цель рядом с
+                 * тапом по всей карточке = промахи, а главное действие (открыть)
+                 * не имело никакой видимой подсказки.
+                 */}
+                <div className="border-border-light mt-2 flex gap-2 border-t pt-2">
+                  <button
+                    aria-label={t('match.results.compare')}
+                    data-testid={`match-compare-${p.i}`}
+                    aria-pressed={compared}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleCompare(r);
+                    }}
+                    className={clsx(
+                      'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
+                      compared
+                        ? 'bg-primary-soft text-primary font-semibold'
+                        : 'bg-surface-secondary text-text-secondary',
+                    )}
+                  >
+                    {compared ? <Check size={15} /> : <GitCompareArrows size={15} />}
+                    {t('match.results.compare')}
+                  </button>
+                  <button
+                    aria-label={
+                      inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')
+                    }
+                    data-testid={`match-wishlist-${p.i}`}
+                    aria-pressed={inWishlist}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleWishlist(r);
+                    }}
+                    className={clsx(
+                      'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
+                      inWishlist
+                        ? 'bg-status-error/10 text-status-error font-semibold'
+                        : 'bg-surface-secondary text-text-secondary',
+                    )}
+                  >
+                    <Heart size={15} fill={inWishlist ? 'currentColor' : 'none'} />
+                    {inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')}
+                  </button>
+                </div>
               </div>
             </motion.article>
           );
@@ -246,7 +258,13 @@ export function ResultsList({
         inBag={openResult ? bagIds.has(openResult.product.i) : false}
         language={language}
         onToggleWishlist={() => openResult && onToggleWishlist(openResult)}
-        onAddToBag={() => openResult && onAddToBag(openResult)}
+        onAddToBag={() => {
+          if (!openResult) return;
+          // Ответ «куда положить» даёт отдельная шторка — эта обязана уступить
+          // ей место, иначе две панели спорят за клики.
+          onAddToBag(openResult);
+          setOpenResult(null);
+        }}
         onClose={() => setOpenResult(null)}
         t={t}
       />

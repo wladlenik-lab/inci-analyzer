@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { AddProductModal } from './AddProductModal';
-import { parseRawCompositionLocally } from '../../services';
+import { autoDetectProductType, parseRawCompositionLocally } from '../../services';
 
 const addToCosmeticBag = vi.fn();
 const addToast = vi.fn();
@@ -27,6 +27,7 @@ vi.mock('../../services', () => ({
 }));
 
 const parseMock = parseRawCompositionLocally as unknown as ReturnType<typeof vi.fn>;
+const detectMock = autoDetectProductType as unknown as ReturnType<typeof vi.fn>;
 const onClose = vi.fn();
 
 describe('AddProductModal', () => {
@@ -96,5 +97,42 @@ describe('AddProductModal', () => {
     expect(screen.getByTestId('add-product-submit').textContent).toBe(
       'cosmeticBag.addProduct.submitPm',
     );
+  });
+
+  it('re-detects the form when the name is typed AFTER the composition', async () => {
+    // Название — сильнейший признак формы («тоник» в INCI не встречается), а
+    // порядок ввода не предсказуем. Прежняя версия детектировала только в
+    // обработнике вставки: дописанное после название на тип не влияло.
+    const inci = 'Aqua, Glycerin, Sodium Hyaluronate, Panthenol, Phenoxyethanol';
+    render(<AddProductModal onClose={onClose} />);
+    fireEvent.change(screen.getByTestId('add-product-inci'), { target: { value: inci } });
+    await waitFor(() => expect(detectMock).toHaveBeenCalledWith(inci, ''));
+
+    detectMock.mockClear();
+    fireEvent.change(screen.getByTestId('add-product-name'), {
+      target: { value: 'Тонер для сухой кожи' },
+    });
+    await waitFor(() => expect(detectMock).toHaveBeenCalledWith(inci, 'Тонер для сухой кожи'));
+  });
+
+  it('offers instead of overwriting once the person picked a type manually', async () => {
+    detectMock.mockReturnValue('toner');
+    render(<AddProductModal onClose={onClose} />);
+    fireEvent.change(screen.getByTestId('add-product-inci'), {
+      target: { value: 'Aqua, Glycerin, Sodium Hyaluronate, Panthenol, Phenoxyethanol' },
+    });
+    await waitFor(() => expect(screen.getByTestId('add-product-type-toner')).toBeTruthy());
+
+    // Ручной выбор сильнее догадки: тип остаётся, детектор превращается в чип.
+    fireEvent.click(screen.getByTestId('add-product-type-cream'));
+    fireEvent.change(screen.getByTestId('add-product-inci'), {
+      target: { value: 'Aqua, Glycerin, Sodium Hyaluronate, Panthenol, Phenoxyethanol, Betaine' },
+    });
+    await waitFor(() => expect(screen.getByTestId('add-product-type-suggestion')).toBeTruthy());
+    expect(screen.getByTestId('add-product-type-cream').getAttribute('aria-pressed')).toBe('true');
+
+    // Тап по предложению — единственный способ сменить тип после ручного выбора.
+    fireEvent.click(screen.getByTestId('add-product-type-suggestion'));
+    expect(screen.getByTestId('add-product-type-toner').getAttribute('aria-pressed')).toBe('true');
   });
 });

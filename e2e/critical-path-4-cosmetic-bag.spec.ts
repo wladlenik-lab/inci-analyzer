@@ -414,6 +414,9 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await setup(page, { cosmeticBag: [{ ...BAG_ITEM }] });
     page.on('dialog', (dialog) => dialog.accept());
 
+    // «Очистить» больше не живёт в шапке рядом с «добавить»: необратимое
+    // действие переехало во вкладку «Все средства», где чистят список.
+    await page.getByTestId('bag-tab-products').click();
     await expect(page.getByTestId('cosmetic-bag-clear')).toBeVisible({ timeout: 5000 });
     await page.getByTestId('cosmetic-bag-clear').click();
 

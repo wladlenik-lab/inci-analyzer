@@ -19,7 +19,12 @@ import {
   clearCache as clearCosingCache,
 } from './cosingResolver';
 import { loadCosingData } from './cosingLoader';
-import { IngredientDBEntry, IngredientCategory } from '../data/ingredientsDatabase';
+import {
+  IngredientDBEntry,
+  IngredientCategory,
+  IngredientInteractions,
+  IngredientRating,
+} from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { supabase } from '../lib/supabase';
 
@@ -32,39 +37,102 @@ import { supabase } from '../lib/supabase';
 // ВЫШЕ значений записи в pregnancySafety-классификаторе.
 // ---------------------------------------------------------------------------
 
+/**
+ * Запись журнала знаний (`ingredient_knowledge_custom.data`).
+ *
+ * Тип обязан перечислять ВСЕ поля, которые форма публикации умеет писать.
+ * Прежняя версия объявляла 7 полей из ~13 и молча не читала mechanismRu,
+ * funFactRu, alternatives, bestFor, avoidIf, usageTiming, foundIn и action:
+ * админ заполнял их, видел «Опубликовано», и в интерфейсе не менялось ничего.
+ * Конфликты/синергии также хранились как `{ with }`, то есть причина и тяжесть
+ * терялись на пути в анализ.
+ */
 interface CustomOverlayRow {
   descriptionRu?: string;
   descriptionEn?: string;
+  mechanismRu?: string;
+  mechanismEn?: string;
+  funFactRu?: string;
+  funFactEn?: string;
+  usageTiming?: string;
+  usageTimingEn?: string;
+  foundInRu?: string;
+  foundInEn?: string;
+  actionRu?: string;
+  actionEn?: string;
+  rating?: IngredientRating;
   pregnancySafe?: boolean;
   comedogenic?: number;
   functions?: string[];
-  conflicts?: Array<{ with: string }>;
-  synergies?: Array<{ with: string }>;
-  workingConcentrations?: { typical?: string };
+  bestFor?: string[];
+  avoidIf?: string[];
+  alternatives?: string[];
+  conflicts?: Array<{
+    with: string;
+    reason?: string;
+    reasonEn?: string;
+    severity?: 'low' | 'medium' | 'high';
+  }>;
+  synergies?: Array<{ with: string; reason?: string; reasonEn?: string }>;
+  workingConcentrations?: { min?: number | null; max?: number | null; typical?: string };
+  source?: string;
+  evidenceGrade?: 'A' | 'B' | 'C';
+  lastReviewed?: string;
 }
 
 let customRawCache: Map<string, CustomOverlayRow> | null = null;
 let customCacheAt = 0;
 const CUSTOM_TTL_MS = 10 * 60 * 1000;
 
+/** Структурированные взаимодействия: причина и тяжесть важны для объяснения. */
+function interactionsOf(e: CustomOverlayRow): IngredientInteractions | undefined {
+  const conflicts = e.conflicts ?? [];
+  const synergies = e.synergies ?? [];
+  if (conflicts.length === 0 && synergies.length === 0) return undefined;
+  return {
+    conflicts: conflicts.map((c) => ({
+      with: c.with,
+      reason: c.reason,
+      reasonEn: c.reasonEn,
+      severity: c.severity === 'low' || c.severity === 'high' ? c.severity : 'medium',
+    })),
+    synergies: synergies.map((s) => ({ with: s.with, reason: s.reason, reasonEn: s.reasonEn })),
+  };
+}
+
+/**
+ * Честность уровня достоверности. `verified` означает «подтверждено
+ * экспертом», и инвариант проекта (cosingDecode.test) — `verified ⟺
+ * evidenceTier:'expert'`. Публикация админа заслуживает этого бейджа
+ * ТОЛЬКО когда указан источник: раньше любой тап «Сохранить» — даже с
+ * пустой формой — ставил `expert/verified`, и непроверенное значение
+ * получало знак «подтверждено экспертом» у всех клиентов, минуя
+ * требование provenance, которое CI проверяет для JSON-оверлея.
+ */
+function hasProvenance(e: CustomOverlayRow): boolean {
+  return Boolean(e.source && e.source.trim().length > 0);
+}
+
 /** Конвертация записи журнала знаний в формат движка анализа. */
 function customToDbEntry(name: string, e: CustomOverlayRow): IngredientDBEntry {
+  const expert = hasProvenance(e);
   return {
     name: name.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1)),
     aliases: [],
     category: 'other',
     // neutral = «известен, но не актив»: беременность/комедогенность учитываются,
     // а в «известные активы» сводки ингредиент не попадает.
-    rating: 'neutral',
+    rating: e.rating ?? 'neutral',
     pregnancySafe: e.pregnancySafe ?? null,
     comedogenic: e.comedogenic ?? null,
     functions: e.functions ?? [],
     conflicts: (e.conflicts ?? []).map((c) => c.with),
     synergies: (e.synergies ?? []).map((s) => s.with),
+    bestFor: e.bestFor ?? [],
     skinTypeFit: { oily: 0, dry: 0, sensitive: 0, acne: 0 },
     uvFilterGeneration: null,
-    minEffectivePct: null,
-    maxSafePct: null,
+    minEffectivePct: e.workingConcentrations?.min ?? null,
+    maxSafePct: e.workingConcentrations?.max ?? null,
     typicalConcentration: e.workingConcentrations?.typical ?? '',
     fungalAcneSafe: null,
     endocrineDisruptor: null,
@@ -74,8 +142,14 @@ function customToDbEntry(name: string, e: CustomOverlayRow): IngredientDBEntry {
     notes: '',
     source: 'custom-overlay',
     tier: 2,
-    verified: true,
-    evidenceTier: 'expert',
+    verified: expert,
+    // Без источника запись остаётся непроверенной: это единственное честное
+    // значение из существующих (class_inferred означало бы вывод о классе).
+    evidenceTier: expert ? 'expert' : 'registry_only',
+    interactions: interactionsOf(e),
+    provenance: expert
+      ? { source: e.source, evidenceGrade: e.evidenceGrade, lastReviewed: e.lastReviewed }
+      : undefined,
   };
 }
 
@@ -89,17 +163,34 @@ function mergeCustomInto(entry: IngredientDBEntry, e: CustomOverlayRow): Ingredi
   const out: IngredientDBEntry = { ...entry };
   if (e.pregnancySafe !== undefined) out.pregnancySafe = e.pregnancySafe;
   if (e.comedogenic !== undefined) out.comedogenic = e.comedogenic;
+  if (e.rating !== undefined) out.rating = e.rating;
   if (e.functions !== undefined) out.functions = e.functions;
+  if (e.bestFor !== undefined && e.bestFor.length > 0) out.bestFor = e.bestFor;
   if (e.conflicts !== undefined) out.conflicts = e.conflicts.map((c) => c.with);
   if (e.synergies !== undefined) out.synergies = e.synergies.map((s) => s.with);
+  const interactions = interactionsOf(e);
+  if (interactions) out.interactions = interactions;
   if (e.workingConcentrations?.typical !== undefined) {
     out.typicalConcentration = e.workingConcentrations.typical;
   }
+  if (e.workingConcentrations?.min != null) out.minEffectivePct = e.workingConcentrations.min;
+  if (e.workingConcentrations?.max != null) out.maxSafePct = e.workingConcentrations.max;
   const desc = e.descriptionRu ?? e.descriptionEn;
   if (desc) out.description = desc;
-  // Публикация админа = экспертная курировка.
-  out.evidenceTier = 'expert';
-  out.verified = true;
+  // Бейдж «эксперт» — только при источнике (см. hasProvenance). Значения при
+  // этом применяются: админ обязан иметь возможность ИСПРАВИТЬ COSING,
+  // не подтверждая при этом собственную экспертизу.
+  if (hasProvenance(e)) {
+    out.evidenceTier = 'expert';
+    out.verified = true;
+    out.provenance = {
+      source: e.source,
+      evidenceGrade: e.evidenceGrade,
+      lastReviewed: e.lastReviewed,
+    };
+  } else {
+    out.verified = false;
+  }
   return out;
 }
 

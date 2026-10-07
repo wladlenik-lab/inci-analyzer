@@ -273,6 +273,12 @@ export function generateProductProfile(
     exfoliant: 'Отшелушивающее средство',
     essence: primaryAction ? `Эссенция: ${primaryAction}` : 'Активная эссенция',
     retinol: 'Ретинол-средство',
+    // Формы, ставшие отдельными типами: без строк сюда архетип показывал бы
+    // сырой токен («face_oil: …») в интерфейсе.
+    ampoule: primaryAction ? `Ампула: ${primaryAction}` : 'Концентрированная ампула',
+    spot_treatment: 'Точечное средство',
+    face_oil: primaryAction ? `Масло: ${primaryAction}` : 'Питательное масло для лица',
+    pads: primaryAction ? `Пэды: ${primaryAction}` : 'Пэды для лица',
   };
   // Unknown product types must not leak the raw type token (e.g. "universal: ...")
   // into the UI — fall back to the localized primary action or the bare type.

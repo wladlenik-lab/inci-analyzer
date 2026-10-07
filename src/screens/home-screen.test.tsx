@@ -37,9 +37,6 @@ vi.mock('../i18n', async (importOriginal) => ({
         'home.tipOfDay': 'Tip of the Day',
         'home.tipToday': 'Today',
         'home.tipSwipe': 'Swipe',
-        'home.personalizedTips': 'Personalized Tips',
-        'home.notes.oily': 'Oily skin note',
-        'home.notes.concerns': 'We consider your goals: {{concerns}}.',
         'common.search': 'Search',
         tips: GENERAL_TIPS,
         'tipsContext.byGoal.acne': [
@@ -130,5 +127,18 @@ describe('HomeScreen', () => {
     // Total carousel size stays at 10.
     const shownGeneral = GENERAL_TIPS.filter((tip) => screen.queryByText(tip));
     expect(shownGeneral.length + shownContext.length).toBe(10);
+  });
+
+  // Персональные подсказки удалены с экрана (фидбек 07.10.2026): профиль обязан
+  // влиять на анализ, а не превращать домашний экран в пересказ анкет.
+  it('does not render the personalized tips block even for a filled profile', () => {
+    mockUseAppStore.mockReturnValue({
+      ...defaultStore,
+      profile: { language: 'ru', skinType: 'oily', concerns: ['acne'], sensitivity: 'high' },
+    });
+    render(<HomeScreen />);
+    expect(screen.queryByText('Personalized Tips')).toBeNull();
+    expect(screen.queryByText('Oily skin note')).toBeNull();
+    expect(screen.queryByText(/We consider your goals/)).toBeNull();
   });
 });

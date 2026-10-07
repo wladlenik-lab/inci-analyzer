@@ -192,7 +192,9 @@ export function relatedProducts(
   }
 
   return {
-    similar: similar.slice(0, limit).map(toGoalResult),
+    // Второй параметр — goals, а не index: передавать функцию напрямую в map
+    // значит скормить ей индекс массива как «запрошенную цель».
+    similar: similar.slice(0, limit).map((x) => toGoalResult(x)),
     pairs,
   };
 }

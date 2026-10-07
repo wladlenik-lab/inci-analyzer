@@ -9,8 +9,16 @@ export const MATCH_SEARCH_EN = {
   placeholder: 'a Korean cleansing gel, or an anti-age serum up to 3000 ₽',
   submit: 'Search',
   clear: 'Clear',
+  /** Назад к выбору типа и бюджета: без этого экрана-выхода выдача — ловушка. */
+  exit: 'Change type',
+  /** Честность бюджета: у скольких карточек мы вообще видели цену. */
+  priceCoverage:
+    'We checked a price for {{known}} of {{total}} shown products. The rest are matched by price class — we do not promise they fit your budget.',
   hint: 'Category, brand, country, budget, “fragrance-free” — any part you want to say.',
   understood: 'What we understood',
+  // Экран ответа обязан быть про средства, а не про отчёт движка: пояснения
+  // собранные под одним раскрытием.
+  diagnosticsTitle: 'What we took into account and what we relaxed ({{count}})',
   noFilters: 'Just a free-text search — no filters were recognised.',
   makeupRemover: 'removes make-up',
   pregnancySafe: 'safe in pregnancy',
@@ -57,6 +65,7 @@ export const MATCH_SEARCH_EN = {
     hairSub: 'the hair step (mask / shampoo / leave-in)',
     eyeOnly: 'the “for the eye area” requirement',
     category: 'the product type',
+    brand: 'the brand (we have no cards of it that pass your filters)',
   },
   unverified: 'Other {{count}} — country not verified',
   unverifiedNote:
@@ -129,8 +138,12 @@ export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
   placeholder: 'корейский гель для умывания или антиэйдж-сыворотка до 3000 ₽',
   submit: 'Найти',
   clear: 'Сбросить',
+  exit: 'Сменить тип',
+  priceCoverage:
+    'Цену мы проверяли у {{known}} из {{total}} показанных средств. Остальные подобраны по классу цены — что они в ваш бюджет, мы не обещаем.',
   hint: 'Категория, бренд, страна, бюджет, «без отдушки» — что хотите, то и пишите.',
   understood: 'Что мы поняли',
+  diagnosticsTitle: 'Что учли и что сняли ({{count}})',
   noFilters: 'Фильтров не нашли — ищем просто по тексту запроса.',
   makeupRemover: 'смывает макияж',
   pregnancySafe: 'безопасно при беременности',
@@ -178,6 +191,7 @@ export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
     hairSub: 'шаг для волос (маска / шампунь / несмываемый)',
     eyeOnly: 'требование «для кожи вокруг глаз»',
     category: 'тип средства',
+    brand: 'марку (под неё не нашлось ни одной карточки)',
   },
   unverified: 'Ещё {{count}} — страна не подтверждена',
   unverifiedNote:

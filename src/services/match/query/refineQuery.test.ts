@@ -12,6 +12,7 @@ import {
   canSortByPrice,
   goalCandidates,
   goalLabelKey,
+  mergeTypedQuery,
   refineOptions,
   refineGroupLabelKey,
   refineOptionLabelKey,
@@ -28,6 +29,7 @@ import { recommendable, searchProducts } from './searchProducts';
 import { faceFixture } from '../../../test/matchFixtures';
 import type { MatchProduct, MatchProfileContext } from '../types';
 import type { GoalResult } from '../goalEngine';
+import type { ExplicitFacet } from './parseMatchQuery';
 
 const profile: MatchProfileContext = {
   pregnancy: false,
@@ -308,5 +310,68 @@ describe('пилюя «зона вокруг глаз»', () => {
     expect(searchProducts(pool, pressed, profile).results.map((r) => r.product.i)).toEqual([
       'obf:eye-cream',
     ]);
+  });
+});
+
+/**
+ * Шаг подбора (тип + бюджет) и строка уточнения ведут в один и тот же движок.
+ * Текст обязан ДОПОВНЯТЬ выбор, а не стереть его: «с ниацинамидом» внутри
+ * подборки кремов не должно показывать шампунь дороже лимита.
+ */
+describe('mergeTypedQuery — фраза уточняет выбор, а не отменяет его', () => {
+  /** Состояние «как после шага подбора»: фасет прочитан из текста и помечен
+   *  выбранным руками (тогда лестница ослабления его не трогает). */
+  const chosen = (query: string, explicit: ExplicitFacet[]) => ({
+    ...facetsFor(query),
+    explicit,
+  });
+
+  it('наследует тип и бюджет, если текст о них молчит', () => {
+    const merged = mergeTypedQuery(
+      facetsFor('с ниацинамидом'),
+      chosen('крем до 3000 рублей', ['category', 'budget']),
+    );
+    expect(merged.category).toBe('cream');
+    expect(merged.budget).toBe(3000);
+    expect(merged.explicit).toEqual(['category', 'budget']);
+    // Текст при этом остаётся тем, что человек набрал.
+    expect(merged.raw).toBe('с ниацинамидом');
+  });
+
+  it('названный в тексте тип важнее выбранного руками', () => {
+    const merged = mergeTypedQuery(facetsFor('шампунь от перхоти'), chosen('крем', ['category']));
+    expect(merged.category).toBe('hair');
+    expect(merged.explicit).not.toContain('category');
+  });
+
+  it('названный в тексте бюджет вытесняет выбранный руками', () => {
+    const merged = mergeTypedQuery(
+      facetsFor('умывалка до 900 рублей'),
+      chosen('крем до 3000 рублей', ['category', 'budget']),
+    );
+    expect(merged.budget).toBe(900);
+    expect(merged.explicit).not.toContain('budget');
+  });
+
+  it('без прежнего состояния текст и есть состояние', () => {
+    const next = facetsFor('корейская умывалка');
+    expect(mergeTypedQuery(next, null)).toBe(next);
+  });
+
+  it('выбранная цель не теряется, если текст о ней молчит', () => {
+    const merged = mergeTypedQuery(facetsFor('с ниацинамидом'), {
+      ...facetsFor('крем'),
+      goals: ['lines'],
+      explicit: ['category', 'goals'],
+    });
+    expect(merged.goals).toEqual(['lines']);
+    expect(merged.explicit).toEqual(['category', 'goals']);
+  });
+
+  it('снятый чип остаётся снятым: наследуем только живые фасеты', () => {
+    const cleared = { ...facetsFor('крем'), category: undefined, budget: undefined, explicit: [] };
+    const merged = mergeTypedQuery(facetsFor('увлажняющее'), cleared);
+    expect(merged.category).toBeUndefined();
+    expect(merged.budget).toBeUndefined();
   });
 });

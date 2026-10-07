@@ -109,6 +109,64 @@ export function RoutineStage({
                 );
               })()
             )}
+
+            {/*
+             * Альтернативы шага. Движок (`buildRoutinePicks`) считает их давно и
+             * складывает в `pick.alternates`, но на экране был только первый
+             * ответ: не подошло первое средство — человеку некуда деться, кроме
+             * как пересобрать всю рутину. Раскрытие свёрнуто, чтобы не утяжелять
+             * список, и показывает ровно те карточки, что прошли те же требования
+             * шага.
+             */}
+            {pick.alternates.length > 0 && (
+              <details
+                className="border-border-light mt-2 border-t pt-2"
+                data-testid={`match-routine-alternates-${pickKey}`}
+              >
+                <summary className="text-text-secondary cursor-pointer list-none font-sans text-[12px]">
+                  {t('match.routine.alternativesTitle', { count: pick.alternates.length })}
+                </summary>
+                <p className="text-text-tertiary mt-1 font-sans text-[11px] leading-snug">
+                  {t('match.routine.alternativesNote')}
+                </p>
+                <div className="mt-2 flex flex-col gap-2">
+                  {pick.alternates.map((alt) => {
+                    const altAdded = addedIds.has(alt.i);
+                    return (
+                      <div
+                        key={alt.i}
+                        className="bg-surface-secondary flex items-center gap-2 rounded-xl p-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
+                            {alt.b}
+                          </p>
+                          <p className="text-text-primary truncate font-sans text-[12px]">
+                            {alt.n}
+                          </p>
+                        </div>
+                        <button
+                          data-testid={`match-routine-alternate-${pickKey}-${alt.i}`}
+                          onClick={() =>
+                            onAddProduct(alt, pick.productType, phaseToTimeOfDay(pick.phases))
+                          }
+                          disabled={altAdded}
+                          className={clsx(
+                            'flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 font-sans text-[11px] font-semibold transition-transform active:scale-95',
+                            altAdded
+                              ? 'bg-status-good-light text-status-good'
+                              : 'border-border-primary text-primary border',
+                          )}
+                        >
+                          {altAdded ? <Check size={14} /> : <Plus size={14} />}
+                          {altAdded ? t('match.routine.added') : t('match.routine.add')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
           </div>
         );
       })}

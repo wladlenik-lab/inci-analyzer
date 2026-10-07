@@ -4,6 +4,16 @@
  *
  * Each product is a real cosmetic product with a known INCI declaration
  * and expected analysis outcomes.
+ *
+ * Ребейс коридоров 2026-10: исправлено резолвинг-имя. `ing.name` = имя записи
+ * реестра, а потребители (universalScore, productActions, дозы) ищут в карте по
+ * `normalizeIngredientName(ing.name)`; для химических синонимов реестра
+ * («Phenoxyethanol» → «2-Phenoxyethanol», «Salicylic Acid» → «Benzoic acid,
+ * 2-hydroxy-») поиск промахивался, и известный базе ингредиент штрафовался как
+ * неизвестный (101 вхождение в этом наборе + золотом). Ложный штраф блокировал и
+ * бонус «чистой мягкой формулы» (+0.8). После починки 12 средств поднялись ровно
+ * на 1 балл — коридоры сдвинуты на +1 с сохранением ширины, значения не «щедрее
+ * по умолчанию», а равны замеру.
  */
 
 export interface QATestProduct {
@@ -26,7 +36,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Сыворотка',
     typeId: 'serum',
     inci: 'Aqua, Niacinamide, Pentylene Glycol, Zinc PCA, Dimethyl Isosorbide, Tamarindus Indica Seed Gum, Xanthan Gum, Isoceteth-20, Ethoxydiglycol, Phenoxyethanol, Chlorphenesin',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['sebum_control', 'brightening', 'anti_acne'],
     expectedArchetype: 'сыворотка',
     notes: 'Рабочие концентрации: Niacinamide 10%, Zinc PCA 1%.',
@@ -37,7 +47,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Сыворотка',
     typeId: 'serum',
     inci: 'Aqua, Niacinamide, Glycerin, Zinc PCA, Panthenol, Sodium Hyaluronate, Allantoin, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['sebum_control', 'brightening', 'hydration'],
     expectedArchetype: 'сыворотка',
     notes: 'Рабочий ниацинамид 5% + цинк.',
@@ -59,7 +69,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Сыворотка',
     typeId: 'serum',
     inci: 'Aqua, Glycerin, Retinol, Niacinamide, Adenosine, Sodium Hyaluronate, Panthenol, Tocopherol, Ceramide NP, Caprylic/Capric Triglyceride, Hydrogenated Lecithin, Butylene Glycol, 1,2-Hexanediol, Phenoxyethanol',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['anti_aging', 'brightening', 'barrier_repair'],
     expectedArchetype: 'сыворотка',
     notes: 'Ретинол + ниацинамид + церамиды.',
@@ -70,7 +80,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Сыворотка',
     typeId: 'serum',
     inci: 'Aqua, Sodium Hyaluronate, Glycerin, Panthenol, Allantoin, Sodium PCA, Betaine, Hydrolyzed Hyaluronic Acid, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['hydration', 'soothing'],
     expectedArchetype: 'сыворотка',
     notes: 'Чистая увлажняющая сыворотка. ГК + пантенол.',
@@ -118,7 +128,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Крем',
     typeId: 'cream',
     inci: 'Aqua, Glycerin, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Ceramide NP, Niacinamide, Panthenol, Squalane, Sodium Hyaluronate, Allantoin, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['barrier', 'hydration', 'soothing'],
     expectedArchetype: 'крем',
     notes: 'Церамиды + ниацинамид + пантенол + сквалан.',
@@ -129,7 +139,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Крем',
     typeId: 'cream',
     inci: 'Aqua, Glycerin, Cetearyl Alcohol, Caprylic/Capric Triglyceride, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Sodium Hyaluronate, Ceramide NP, Panthenol, Tocopherol, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [6, 9],
+    expectedScore: [7, 10],
     expectedTopActions: ['anti_aging', 'barrier', 'hydration'],
     expectedArchetype: 'крем',
     notes: 'Матриксил (пептиды) + ниацинамид + церамиды.',
@@ -233,7 +243,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Эксфолиант',
     typeId: 'exfoliant',
     inci: 'Glycolic Acid, Aqua, Aloe Barbadensis Leaf Water, Sodium Hydroxide, Daucus Carota Sativa Extract, Propanediol, Cocamidopropyl Dimethylamine, Salicylic Acid, Lactic Acid, Tartaric Acid, Citric Acid, Panthenol, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/Leaf Extract, Glycerin, Pentylene Glycol, Xanthan Gum, Phenoxyethanol, Potassium Sorbate, Sodium Benzoate',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['exfoliation', 'brightening', 'anti_acne'],
     expectedArchetype: 'эксфолиант',
     notes: '30% AHA + 2% BHA. Мощный пилинг.',
@@ -247,7 +257,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Ретинол-средство',
     typeId: 'retinol',
     inci: 'Aqua, Glycerin, Retinol, Niacinamide, Adenosine, Sodium Hyaluronate, Panthenol, Tocopherol, Ceramide NP, Caprylic/Capric Triglyceride, Hydrogenated Lecithin, Butylene Glycol, 1,2-Hexanediol, Phenoxyethanol',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['anti_aging', 'brightening', 'barrier'],
     expectedArchetype: '',
     notes: 'RetinolAnalyzer: ретинол + ниацинамид + церамиды.',
@@ -258,7 +268,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Крем для глаз',
     typeId: 'eye_cream',
     inci: 'Aqua, Glycerin, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Caffeine, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Sodium Hyaluronate, Panthenol, Tocopherol, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [5, 8],
+    expectedScore: [6, 9],
     expectedTopActions: ['anti_aging', 'brightening', 'hydration'],
     expectedArchetype: '',
     notes: 'EyeCreamAnalyzer: кофеин + пептиды.',
@@ -335,7 +345,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Уход за кожей головы',
     typeId: 'scalp_care',
     inci: 'Aqua, Squalane, Salicylic Acid, Niacinamide, Panthenol, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [5, 8],
+    expectedScore: [6, 9],
     expectedTopActions: ['hydration', 'barrier'],
     expectedArchetype: '',
     notes: 'ScalpCareAnalyzer: BHA + ниацинамид + сквалан.',
@@ -346,7 +356,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'SPF для волос',
     typeId: 'hair_spf',
     inci: 'Water, Ethylhexyl Methoxycinnamate, Butylene Glycol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Glycerin, Tocopherol, Helianthus Annuus Seed Extract, Phenoxyethanol',
-    expectedScore: [7, 9],
+    expectedScore: [8, 10],
     expectedTopActions: ['sun_protection', 'antioxidant', 'hydration'],
     expectedArchetype: '',
     notes: 'HairSPFAnalyzer: UV-фильтры + токоферол.',
@@ -612,7 +622,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Уход за кожей головы',
     typeId: 'scalp_care',
     inci: 'Aqua, Squalane, Salicylic Acid, Niacinamide, Panthenol, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [5, 8],
+    expectedScore: [6, 9],
     expectedTopActions: ['hydration', 'barrier', 'soothing'],
     expectedArchetype: '',
     notes: 'BHA + ниацинамид + сквалан. Мягкий эксфолиант для скальпа.',

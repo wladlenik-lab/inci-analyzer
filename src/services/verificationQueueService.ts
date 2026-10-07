@@ -8,6 +8,11 @@
  *  3. при логине агрегат уезжает в Supabase через RPC
  *     report_unknown_ingredients (анонимных записей в БД нет — нет и спам-вектора);
  *  4. админ видит очередь через admin_list_verification_queue и копирует список.
+ *
+ * `reason` (миграция 013) различает два сигнала, которые раньше были неотличимы:
+ * имени нет в реестре — надо искать INCI и категорию COSING; имя есть, но без
+ * экспертных данных — надо только курировать характеристики. Прежняя версия
+ * вела оба через один вызов, и админ чинил не то.
  */
 
 import { normalizeIngredientName } from '../data/ingestRegistry';
@@ -17,10 +22,13 @@ const STORAGE_KEY = 'inci-verification-queue-v1';
 /** Защита от бесконечного роста: держим топ по счётчику. */
 const MAX_ENTRIES = 500;
 
+export type QueueReason = 'unknown' | 'thin';
+
 export interface QueueEntry {
   count: number;
   lastSeen: string;
   example?: string;
+  reason?: QueueReason;
 }
 
 export type QueueMap = Record<string, QueueEntry>;
@@ -50,7 +58,7 @@ function writeVerificationQueue(map: QueueMap): void {
  * «Aqua/Water» и «aqua» не плодили дубликаты.
  */
 export function reportUnknownIngredients(names: string[]): void {
-  enqueueNames(names);
+  enqueueNames(names, 'unknown');
 }
 
 /**
@@ -61,11 +69,11 @@ export function reportUnknownIngredients(names: string[]): void {
  * различных имён и не зависит от числа пользователей (free-tier safe).
  */
 export function reportThinIngredients(names: string[]): void {
-  enqueueNames(names);
+  enqueueNames(names, 'thin');
 }
 
 /** Общая агрегация имён в локальную очередь курирования (bounded, cap MAX_ENTRIES). */
-function enqueueNames(names: string[]): void {
+function enqueueNames(names: string[], reason: QueueReason): void {
   if (!names.length) return;
   const map = readVerificationQueue();
   const now = new Date().toISOString();
@@ -78,6 +86,9 @@ function enqueueNames(names: string[]): void {
       count: (prev?.count ?? 0) + 1,
       lastSeen: now,
       example: prev?.example ?? raw,
+      // «нет в реестре» не перетирается «есть, но тоще»: первое важнее,
+      // сервер держит то же правило (миграция 013).
+      reason: prev?.reason === 'unknown' || reason === 'unknown' ? 'unknown' : reason,
     };
   }
 
@@ -115,6 +126,7 @@ export async function flushVerificationQueue(): Promise<boolean> {
     name,
     count: e.count,
     example: e.example ?? null,
+    reason: e.reason ?? 'unknown',
   }));
   if (entries.length === 0) return true;
 

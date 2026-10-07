@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Share2, Scale, Plus } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
-import { normalizeBagProductType } from '../utils/translationUtils';
+import { normalizeBagProductType, getCategoryTypeLabel } from '../utils/translationUtils';
+import { FACE_CATEGORIES, HAIR_CATEGORIES, productTypeById } from '../constants/categories';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { saveSharedAnalysis } from '../services';
+import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
 import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
 import { toBagItem } from '../services/match/routineBuilder';
-import type { CosmeticBagItem } from '../types';
+import type { CosmeticBagItem, Subcategory } from '../types';
 
 import {
   IngredientsList,
@@ -18,6 +19,7 @@ import {
   ClaimRealityCard,
   SkinPromisesSection,
   ActivesDosesSection,
+  UVProtectionSection,
   AttentionSection,
   RoutinePlacementSection,
 } from '../components/analysis';
@@ -51,6 +53,8 @@ export function ResultScreen() {
   // «Анализ не найден» — значит соврать человеку, открывшему ссылку или F5.
   const [isLoading, setIsLoading] = useState(catalogRequested);
   const [showFullInci, setShowFullInci] = useState(false);
+  /** Пересчёт разбора другим типом средства (см. секцию «Тип разбора»). */
+  const [reclassifying, setReclassifying] = useState(false);
   const catalogDocIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -170,6 +174,39 @@ export function ResultScreen() {
   };
 
   /**
+   * Пересчитать этот же состав другим типом средства.
+   *
+   * Тип выбирается ДО вставки INCI и иногда угадан неверно, а анализатор (и
+   * вся оценка) зависят именно от типа: один и тот же состав как SPF и как
+   * сыворотка оценивается по-разному. Без этой кнопки человек был бы вынужден
+   * идти назад и вставлять состав заново.
+   */
+  const reclassify = async (sub: Subcategory) => {
+    const raw = currentAnalysis.rawComposition;
+    if (!raw || reclassifying || sub.id === currentAnalysis.productType) return;
+    setReclassifying(true);
+    try {
+      let analysis;
+      try {
+        analysis = await analyzeTextThroughAPI(raw, sub, profile);
+      } catch {
+        analysis = await analyzeProductLocally(raw, sub.id, sub.title, profile);
+        addToast(String(t('input.offlineFallback')), 'warning');
+      }
+      if (currentAnalysis.productName) analysis.productName = currentAnalysis.productName;
+      setCurrentAnalysis(analysis);
+      addToast(
+        String(t('result.reclassified', { type: getCategoryTypeLabel(t, sub.id) })),
+        'success',
+      );
+    } catch {
+      addToast(String(t('input.analysisError')), 'error');
+    } finally {
+      setReclassifying(false);
+    }
+  };
+
+  /**
    * Каталогный разбор открыт из шторки «Мэтча», где ответ живёт в URL: возврат
    * должен вести назад к выдаче, а не на главный экран (иначе поиск потерян).
    */
@@ -274,6 +311,12 @@ export function ResultScreen() {
     }
   };
 
+  // Варианты исправления типа: только внутри того же органа — лицом нельзя
+  // «пересчитать» шампунь, и наоборот. Текущий тип остаётся в списке: без него
+  // не видно, чем именно средство разобрано сейчас.
+  const currentFamily = productTypeById(currentAnalysis.productType)?.type ?? 'face';
+  const typeChoices = currentFamily === 'hair' ? HAIR_CATEGORIES : FACE_CATEGORIES;
+
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
       {/* Sticky header: back / title+date / compare+share+save */}
@@ -348,6 +391,46 @@ export function ResultScreen() {
       {/* ===== Section 0–1: header chip row + serif title ===== */}
       {narrative && <ResultTitleHeader narrative={narrative} />}
 
+      {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
+          и угадать несложно (санскрин выглядит как сыворотка). Оценку считает
+          анализатор конкретного типа, поэтому даём исправить без возвращения
+          назад. Каталогную карточку не пересчитываем: это чужой разбор. ===== */}
+      {!catalogId && (
+        <details
+          className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-3"
+          data-testid="result-type-details"
+        >
+          <summary className="text-text-secondary cursor-pointer text-[12px] font-semibold">
+            {t('result.typeSummary', {
+              type: getCategoryTypeLabel(t, currentAnalysis.productType),
+            })}
+          </summary>
+          <p className="text-text-tertiary mt-2 text-[11px] leading-snug">{t('result.typeNote')}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {typeChoices.map((c) => {
+              const active = c.id === currentAnalysis.productType;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  disabled={reclassifying || active}
+                  aria-pressed={active}
+                  data-testid={`result-type-${c.id}`}
+                  onClick={() => reclassify(c)}
+                  className={
+                    active
+                      ? 'border-primary bg-primary-soft text-primary min-h-9 rounded-full border px-3 text-[12px] font-semibold'
+                      : 'border-border-light bg-surface-secondary text-text-primary min-h-9 rounded-full border px-3 text-[12px] font-medium active:scale-95 disabled:opacity-50'
+                  }
+                >
+                  {getCategoryTypeLabel(t, c.id)}
+                </button>
+              );
+            })}
+          </div>
+        </details>
+      )}
+
       {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
       {narrative && <NarrativeHeroCard narrative={narrative} />}
 
@@ -359,6 +442,11 @@ export function ResultScreen() {
 
       {/* ===== Section 5: actives and their doses ===== */}
       {narrative && <ActivesDosesSection narrative={narrative} />}
+
+      {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
+          а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
+          молчит). ===== */}
+      {currentAnalysis.uvProtection && <UVProtectionSection uv={currentAnalysis.uvProtection} />}
 
       {/* ===== Section 6: what to watch for ===== */}
       {narrative && <AttentionSection narrative={narrative} />}

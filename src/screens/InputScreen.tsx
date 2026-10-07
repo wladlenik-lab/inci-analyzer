@@ -1,16 +1,20 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search } from 'lucide-react';
 import { useAppStore } from '../store';
-import { analyzeTextThroughAPI, analyzeProductLocally } from '../services';
+import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
+import { productTypeById } from '../constants/categories';
+import { getCategoryTypeLabel } from '../utils/translationUtils';
 import { MAX_INCI_LENGTH } from '../utils/inciParser';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router';
 import { useIOSKeyboard } from '../hooks';
+import type { ProductType } from '../types';
 
 export function InputScreen() {
-  const { selectedSubcategory, setCurrentAnalysis, profile, addToast } = useAppStore();
+  const { selectedSubcategory, setCurrentAnalysis, selectSubcategory, profile, addToast } =
+    useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const { isIOS } = useIOSKeyboard();
@@ -40,6 +44,29 @@ export function InputScreen() {
     }
     localStorage.removeItem(draftKey);
   }, [draftKey, text]);
+
+  /**
+   * Тип средства по самому составу. Человек обязан выбрать тип ДО вставки INCI
+   * и часто угадывает: реальный фидбек 05.10.2026 — санскрин с современными
+   * фильтрами разобрали как «сыворотку», и оценка была про сыворотку, а не про
+   * защиту. Показываем, что видно по составу, и даём один тап на исправление.
+   */
+  const detectedType = useMemo(
+    () => (text.trim().length > 20 ? autoDetectProductType(text, productName) : null),
+    [text, productName],
+  );
+  const typeMismatch =
+    !!detectedType && detectedType !== 'other' && detectedType !== selectedSubcategory?.id;
+
+  const applyDetectedType = (type: ProductType) => {
+    const sub = productTypeById(type);
+    if (!sub) return;
+    // Черновик хранится под id типа: без переноса текста смена типа очищала
+    // поле, и человек терял только что вставленный состав.
+    localStorage.setItem(`inci-input-draft:${sub.id}`, text);
+    selectSubcategory(sub);
+    addToast(String(t('input.typeApplied', { type: getCategoryTypeLabel(t, sub.id) })), 'info');
+  };
 
   const handlePaste = async () => {
     try {
@@ -230,6 +257,33 @@ export function InputScreen() {
             {t('input.charCount', { count: text.length })}
           </span>
         </div>
+
+        {/* Что видно про тип средства из самого состава — и возможность не
+            разбирать SPF как сыворотку только потому, что тип угадали заранее. */}
+        {typeMismatch && detectedType && (
+          <div
+            className="border-border-main bg-surface-secondary mx-4 mt-3 rounded-2xl border p-3"
+            data-testid="input-type-suggestion"
+          >
+            <p className="text-text-secondary text-[12px] leading-snug">
+              {t('input.detectedType', {
+                current:
+                  selectedSubcategory?.id === 'universal'
+                    ? String(t('subcategory.universalAnalysis'))
+                    : getCategoryTypeLabel(t, selectedSubcategory?.id ?? 'other'),
+                detected: getCategoryTypeLabel(t, detectedType),
+              })}
+            </p>
+            <button
+              type="button"
+              data-testid="input-type-apply"
+              onClick={() => applyDetectedType(detectedType)}
+              className="border-primary text-primary mt-2 rounded-xl border px-3 py-2 text-[13px] font-semibold active:scale-95"
+            >
+              {t('input.detectedAction', { type: getCategoryTypeLabel(t, detectedType) })}
+            </button>
+          </div>
+        )}
 
         {/* Optional product name: history and bag show it instead of «Сыворотка». */}
         <div className="mx-4 mt-3">

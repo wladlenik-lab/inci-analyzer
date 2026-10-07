@@ -23,6 +23,7 @@ import type {
 } from '../types';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { getDominantAction } from './productActions';
+import { detectUvFilterProfile } from './uvAnalysis';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { isHairProductType } from './hair/curlAnalysisService';
 
@@ -274,8 +275,49 @@ export function reconcileClaim(
 
   const dominantIsClaim = dominant?.axis === claim.axis;
 
+  /**
+   * Солнцезащита — единственная ось, где оценка дозы по позиции неинформативна.
+   * Фильтры работают плёнкой, а их доля и итоговый SPF/UVA-PF присваиваются
+   * готовому продукту тестами, а не выводятся из списка INCI. Называть
+   * распознанные фильтры «субрабочими дозами» — значит врать: один из лучших
+   * санскринов рынка читался как «фактически работает как увлажнение».
+   */
+  const sunFilters = claim.axis === 'sun_protection' ? (analysis.uvProtection?.filters ?? []) : [];
+  const sunConfirmed = sunFilters.length > 0;
+
+  /**
+   * Список «что видим в составе» обязан называть те же фильтры, что и текст.
+   * Вкладчики оси `productActions` собирает по функциям COSING, а у части
+   * фильтров функций в записи нет (Ethylhexyl Triazone) — объяснение говорило
+   * «четыре фильтра», а список под ним показывал три.
+   */
+  const finalEvidence: ClaimEvidenceIngredient[] = sunConfirmed
+    ? sunFilters.map((f) => {
+        // Ищем и по имени, и по записи базы: COSING хранит в `name` химический
+        // синоним, и без dbMap позиция не находится (Uvinul T 150 показывался
+        // «#1», хотя в списке он шестой).
+        const ing = ingredients.find(
+          (i) =>
+            detectUvFilterProfile(i.name, dbMap?.get(normalizeIngredientName(i.name)))?.name ===
+            f.name,
+        );
+        return {
+          name: f.name,
+          // -1 = позицию не установили: карточка скрывает номер, а не показывает
+          // выдуманное «#1».
+          position: ing?.position ?? -1,
+          estimatedLabel: '',
+          estimatedPctValue: null,
+          minEffectivePct: null,
+          maxSafePct: null,
+          // Долю фильтра по списку INCI не определить — это не «доза мала».
+          verdict: 'insufficient_data' as const,
+        };
+      })
+    : evidence;
+
   let verdict: ClaimVerdict;
-  if (support === 'working') verdict = 'confirmed';
+  if (sunConfirmed || support === 'working') verdict = 'confirmed';
   else if (support === 'none') verdict = 'absent';
   else verdict = dominantIsClaim ? 'weak_dose' : 'mismatch';
 
@@ -296,10 +338,38 @@ export function reconcileClaim(
           : 'low';
   }
 
-  const actualAxis: ProductActionAxis | null = dominant?.axis ?? null;
-  const actualLabelRu = dominant?.labelRu
-    ? dominant.labelRu.replace(' (волосы)', '')
-    : axisLabel(actualAxis, 'ru');
+  /**
+   * «Фактически» для подтверждённой солнцезащиты — та же солнцезащита, а не
+   * доминирующий по дозам увлажняющий слой: иначе карточка показывала бы
+   * «ОБЕЩАНИЕ: Солнцезащита · ПО СОСТАВУ: Увлажнение» рядом с бейджем
+   * «обещание подтверждается», то есть спорила сама с собой.
+   */
+  const actualAxis: ProductActionAxis | null = sunConfirmed ? claim.axis : (dominant?.axis ?? null);
+  const actualLabelRu = sunConfirmed
+    ? axisLabel(claim.axis, 'ru')
+    : dominant?.labelRu
+      ? dominant.labelRu.replace(' (волосы)', '')
+      : axisLabel(actualAxis, 'ru');
+
+  /**
+   * Для подтверждённой по фильтрам солнцезащиты обычная формулировка
+   * «подтверждается: <дозы>» печатала бы «доза не подтверждена» как доказательство.
+   * Здесь доказательство — сами фильтры, а про силу защиты сказано прямо.
+   */
+  const sunExplanation = sunConfirmed
+    ? {
+        ru: `Назначение «${axisLabel('sun_protection', 'ru')}» подтверждается составом: фильтры ${sunFilters
+          .map((f) => f.name)
+          .join(
+            ', ',
+          )}. Насколько сильная защита — по списку INCI не вычисляется: SPF и UVA-фактор присваиваются средству по тестам готовой продукции.`,
+        en: `The "${axisLabel('sun_protection', 'en')}" purpose is backed by the formula: filters ${sunFilters
+          .map((f) => f.name)
+          .join(
+            ', ',
+          )}. How strong the protection is cannot be computed from an ingredient list: SPF and the UVA-PF are assigned to the finished product by testing.`,
+      }
+    : null;
 
   return {
     claimedAxis: claim.axis,
@@ -309,21 +379,19 @@ export function reconcileClaim(
     actualLabelRu,
     actualLabelEn: axisLabel(actualAxis, 'en'),
     verdict,
-    evidence,
-    explanationRu: buildExplanation(
-      verdict,
-      axisLabel(claim.axis, 'ru'),
-      actualLabelRu,
-      evidence,
-      'ru',
-    ),
-    explanationEn: buildExplanation(
-      verdict,
-      axisLabel(claim.axis, 'en'),
-      axisLabel(actualAxis, 'en'),
-      evidence,
-      'en',
-    ),
+    evidence: finalEvidence,
+    explanationRu:
+      sunExplanation?.ru ??
+      buildExplanation(verdict, axisLabel(claim.axis, 'ru'), actualLabelRu, finalEvidence, 'ru'),
+    explanationEn:
+      sunExplanation?.en ??
+      buildExplanation(
+        verdict,
+        axisLabel(claim.axis, 'en'),
+        axisLabel(actualAxis, 'en'),
+        finalEvidence,
+        'en',
+      ),
     confidence,
     claimSource: claim.source,
   };

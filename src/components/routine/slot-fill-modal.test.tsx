@@ -56,7 +56,7 @@ describe('SlotFillModal', () => {
     expect(addToast.mock.calls[0][0]).toBe('cosmeticBag.slotFill.matchedToast');
   });
 
-  it('warns and re-slots when the detected type differs from the slot', async () => {
+  it('keeps the slot type when detection disagrees — and never overwrites silently', async () => {
     detectMock.mockReturnValue('cleanser');
     render(<SlotFillModal slot={spfSlot} onClose={vi.fn()} />);
     fireEvent.change(screen.getByTestId('slot-fill-inci'), {
@@ -64,6 +64,24 @@ describe('SlotFillModal', () => {
     });
     // Live auto-detect shows the honest "this is a cleanser" note.
     expect(screen.getByTestId('slot-fill-retyped-note')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('slot-fill-submit'));
+    await waitFor(() => expect(addToCosmeticBag).toHaveBeenCalledTimes(1));
+    const item = addToCosmeticBag.mock.calls[0][0];
+    // Регрессия 07.10.2026: раньше модалка молча ставила тип, названный
+    // детектором (`detected ?? autoDetect(...)`), и при точности детектора 35%
+    // средство уезжало в косметичку с чужой формой — а форма это слот рутины,
+    // AM/PM и заголовок разбора. Теперь без тапа выбор человека сильнее.
+    expect(item.productType).toBe('spf');
+    expect(addToast.mock.calls[0][0]).toBe('cosmeticBag.slotFill.matchedToast');
+  });
+
+  it('adopts the detected type only after an explicit tap on the suggestion', async () => {
+    detectMock.mockReturnValue('cleanser');
+    render(<SlotFillModal slot={spfSlot} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByTestId('slot-fill-inci'), {
+      target: { value: 'Aqua, Sodium Laureth Sulfate, Glycerin, Cocamidopropyl Betaine' },
+    });
+    fireEvent.click(screen.getByTestId('slot-fill-accept-detected'));
     fireEvent.click(screen.getByTestId('slot-fill-submit'));
     await waitFor(() => expect(addToCosmeticBag).toHaveBeenCalledTimes(1));
     const item = addToCosmeticBag.mock.calls[0][0];

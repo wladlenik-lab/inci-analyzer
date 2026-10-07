@@ -32,5 +32,6 @@ export { ClaimRealityCard } from './ClaimRealityCard';
 export { ScoreRationaleSection } from './ScoreRationaleSection';
 export { SkinPromisesSection } from './SkinPromisesSection';
 export { ActivesDosesSection } from './ActivesDosesSection';
+export { UVProtectionSection } from './UVProtectionSection';
 export { AttentionSection } from './AttentionSection';
 export { RoutinePlacementSection } from './RoutinePlacementSection';

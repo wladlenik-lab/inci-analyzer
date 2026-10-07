@@ -258,6 +258,17 @@ describe('searchProducts', () => {
       const r = searchProducts(catalog, parseMatchQuery('', catalog), profile);
       expect(r.results.length).toBeGreaterThan(0);
     });
+
+    it('разговорное «какой-нибудь хороший уход» не выдаёт случайные карточки', () => {
+      // Замер 07.10.2026: такой запрос получал 30 карточек каталога, потому что
+      // разбор отбрасывает шум как textTerms=[] и прежний `nothingFound` не
+      // срабатывал. Пустой строке (режим просмотра) противостоит НЕ пустой
+      // запрос, из которого мы не поняли ничего.
+      for (const q of ['какой-нибудь хороший уход', 'посоветуй средство', 'подбери что-нибудь']) {
+        const r = search(q);
+        expect(r.results, `«${q}» вернул случайную выдачу`).toHaveLength(0);
+      }
+    });
   });
 
   describe('зона вокруг глаз — фильтр, а не пожелание', () => {
@@ -362,5 +373,85 @@ describe('searchProducts', () => {
       expect(r.results[0].product.i).toBe('obf:panthenol-mask');
       expect(r.results[0].matchedConcerns).toContain('hair-dry');
     });
+  });
+});
+
+/**
+ * Диагноз 07.10.2026: «средств по моему запросу не нашлось, хотя их тысячи».
+ * Отдельная полка — точные списки в основных тестах не должны зависеть от этих
+ * карточек.
+ */
+describe('searchProducts — пустая выдача на том, что в каталоге есть', () => {
+  const shelf: MatchProduct[] = [
+    make('obf:nivea-cream', 'Nivea', 'Soft Cream', ['cream'], { q: 30 }),
+    make('obf:nivea-sun', 'Nivea Sun', 'Sun Protect Spray', ['spf'], { q: 41 }),
+    make('obf:nivea-men', 'Nivea Men', 'Deep Impact Wash', ['cleanser'], { q: 70 }),
+    make('obf:garnier-hair', 'Garnier Ultra Doux', 'Olive Oil Mask', ['hair'], {
+      hc: 'hair_mask',
+      q: 33,
+    }),
+    make('obf:syoss-shampoo', 'Syoss', 'Repair Shampoo', ['hair'], { hc: 'shampoo', q: 53 }),
+    make('obf:scrub-wash', 'TestLab', 'Sugar Face Scrub', ['cleanser'], { q: 60 }),
+    make('obf:hand-creme', 'dm Balea', 'Handcreme Urea 5%', ['cream'], { q: 62 }),
+    // Мусорное значение поля `b`: в живом каталоге такие «марки» есть, и раньше
+    // слово-актив превращало запрос в фильтр по ним.
+    make('obf:retinol-garbage', 'RETINOL', 'Retinol Night Cream', ['cream'], { q: 40 }),
+    make('obf:expect-cream', 'Expect Brand', 'Retinoid Night Cream', ['cream'], { p: 1, q: 80 }),
+  ];
+  const searchShelf = (q: string, ctx = profile) =>
+    searchProducts(shelf, parseMatchQuery(q, shelf), ctx);
+
+  it('марка находит и свои линейки, а не только точкое написание', () => {
+    const r = searchShelf('nivea');
+    expect(r.facets.brand).toBeTruthy();
+    expect(r.results.map((x) => x.product.i).sort()).toEqual([
+      'obf:nivea-cream',
+      'obf:nivea-men',
+      'obf:nivea-sun',
+    ]);
+    expect(r.results.map((x) => x.product.i)).not.toContain('obf:garnier-hair');
+  });
+
+  it('порог качества не прячет карточки названной марки', () => {
+    // Единственная карточка Syoss ниже порога подбора, но искали именно её.
+    expect(searchShelf('syoss').results.map((x) => x.product.i)).toEqual(['obf:syoss-shampoo']);
+  });
+
+  it('обзор категории остаётся подбором: порог качества продолжает работать', () => {
+    const r = searchShelf('крем');
+    expect(r.results.map((x) => x.product.i)).toContain('obf:hand-creme');
+    // q<55 — гигиена формулы, и в «подбери крем» такая карточка не едет.
+    expect(r.results.map((x) => x.product.i)).not.toContain('obf:nivea-cream');
+  });
+
+  it('русское название формы находит латинское название карточки', () => {
+    const scrub = searchShelf('скраб для лица');
+    expect(scrub.results.map((x) => x.product.i)).toContain('obf:scrub-wash');
+    // Слово не должно светиться в «не учли»: мы его поняли и перевели.
+    expect(scrub.unmatchedTerms).toEqual([]);
+
+    const hand = searchShelf('крем для рук');
+    expect(hand.unmatchedTerms).toEqual([]);
+    expect(hand.results[0].product.i).toBe('obf:hand-creme');
+  });
+
+  it('обычное слово-актив не становится фильтром по мусорной марке', () => {
+    const r = searchShelf('retinol cream');
+    expect(r.facets.brand).toBeUndefined();
+    expect(r.facets.category).toBe('cream');
+    expect(r.facets.textTerms).toContain('retinol');
+    expect(r.results.length).toBeGreaterThan(0);
+  });
+
+  it('марка замыкает лестницу и обязана быть названа, когда её сняли', () => {
+    const ladder = ladderFor(parseMatchQuery('умывалка Nivea', shelf));
+    expect(ladder[ladder.length - 1]).toBe('brand');
+
+    // Под маркой нет ни одной карточки, которую разрешает безопасность: выдача
+    // не пустая, а снятие названа.
+    const r = searchShelf('Expect Brand', { ...profile, pregnancy: true });
+    expect(r.results.length).toBeGreaterThan(0);
+    expect(r.relaxed).toEqual(['brand']);
+    expect(r.results.map((x) => x.product.i)).not.toContain('obf:expect-cream');
   });
 });

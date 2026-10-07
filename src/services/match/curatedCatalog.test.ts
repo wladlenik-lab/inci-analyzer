@@ -15,7 +15,23 @@ const fixture = (): CuratedCatalog => ({ version: 1, target: 60, products: [face
 
 describe('curated catalog provenance gate', () => {
   it('validates the real starter catalog with named evidence references', () => {
-    expect(validateCuratedCatalog(resolveCatalogSources(data), MATCH_NOW)).toEqual([]);
+    /**
+     * Живой каталог сверяют в магазине и штампуют реальной датой. Фиксированный
+     * MATCH_NOW (2026-09-21) нужен синтетическим фикстурам, но для настоящих
+     * данных он превращает любую честную перепроверку в «дату из будущего» и
+     * валидатор валит все 98 полей, имеющих источник. Поэтому стартовый
+     * каталог проверяется на момент его же самого свежего наблюдения, а
+     * «не заглянули ли даты за сегодня» отдельно проверяется против реального
+     * часа (свежесть против календаря CI измеряет validate:match/match:compile).
+     */
+    const resolved = resolveCatalogSources(data);
+    const observed = [...JSON.stringify(resolved).matchAll(/"checkedAt":"([^"]+)"/g)].map((m) =>
+      Date.parse(m[1]),
+    );
+    expect(observed.length).toBeGreaterThan(0);
+    expect(validateCuratedCatalog(resolved, Math.max(...observed) + 12 * 3600_000)).toEqual([]);
+    const now = Date.now();
+    for (const at of observed) expect(at <= now).toBe(true);
   });
   it('is idempotent and preserves unknown ingredients, duplicates and source dates', () => {
     const input = fixture();

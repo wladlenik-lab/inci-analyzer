@@ -1,37 +1,57 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { seedAppState, baseSeedState } from './helpers';
 
 /**
- * Critical Path 11: строка «опишите одной фразой» вверху «Мэтча».
+ * Critical Path 11: свободная фраза в «Мэтче».
  *
- * Проверяем то, ради чего фича делалась: свободная формулировка превращается
- * в фильтры; каждый понятый фильтр снимается, а недостающий добавляется нажатием
- * (сценарий «нажал антиэйдж — показали сыворотки с антиэйдж-эффектом»); «похожее»
- * сравнивается тем же подробным сравнением, что и в Истории; набранное остаётся
- * под рукой в истории запросов. Существующие режимы (quick/discovery/routine)
- * ничего не теряют — последний тест сторожит это.
+ * Фраза больше не отдельный режим: она живёт на шаге выбора (как необязательный
+ * второй вход) и в выдаче (как уточнение). Разбирается одним и тем же движком,
+ * поэтому «описать словами» и «подобрать за меня» не могут показать разные
+ * правила — раньше это и было причиной пустых экранов.
+ *
+ * Проверяем то, ради чего фича делалась: свободная формулировка превращается в
+ * фильтры; каждый понятый фильтр снимается, а недостающий добавляется нажатием;
+ * «похожее» сравнивается тем же подробным сравнением, что и в Истории; набранное
+ * остаётся под рукой в истории запросов; ответ полностью живёт в ссылке.
  */
+const openFinder = async (page: Page) => {
+  await page.goto('/match');
+  await expect(page.getByTestId('match-finder')).toBeVisible({ timeout: 15000 });
+};
+
+/** Фраза с шага выбора → выдача. Тот же путь, что руками у пользователя. */
+const searchFromFinder = async (page: Page, phrase: string) => {
+  await openFinder(page);
+  await page.getByTestId('match-phrase-input').fill(phrase);
+  await page.getByTestId('match-start').click();
+};
+
 test.describe('Critical Path 11: Match free-text search', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.clock.setFixedTime(new Date('2026-09-21T12:00:00Z'));
+    // Часы не должны отставать от самой свежей сверки цен в курируемом
+    // каталоге (2026-10-07), иначе «возраст» данных становится отрицательным.
+    await page.clock.setFixedTime(new Date('2026-10-07T12:00:00Z'));
     await seedAppState(page, baseSeedState({ profile: { language: 'ru', skinType: 'normal' } }));
   });
 
-  test('the search line sits above the Match modes', async ({ page }) => {
-    await page.goto('/match');
-    await expect(page.getByTestId('match-search-entry')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('match-search-entry').click();
+  test('фраза — на шаге выбора, фальшивой строки с лупой больше нет', async ({ page }) => {
+    await openFinder(page);
+    await expect(page.getByTestId('match-phrase-input')).toBeVisible();
+    // Раньше сверху висела строка-обманка, которая перекидывала в другую вкладку.
+    await expect(page.getByTestId('match-search-entry')).toHaveCount(0);
+    await expect(page.getByTestId('match-mode-search')).toHaveCount(0);
+
+    await page.getByTestId('match-phrase-input').fill('умывалка');
+    await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-input')).toBeVisible();
-    // Подсказки-примеры появляются до первого запроса.
+    // Сброс запроса возвращает подсказки-примеры — выход из пустоты есть.
+    await page.getByTestId('match-search-clear').click();
     await expect(page.getByTestId('match-search-example-1')).toBeVisible();
   });
 
   test('a plain sentence becomes filters and product cards', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('мне нужна корейская умывалка');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'мне нужна корейская умывалка');
 
     await expect(page.getByTestId('match-search-results')).toBeVisible();
     await expect(page.getByTestId('match-search-chip-category')).toContainText('Очищение');
@@ -40,13 +60,13 @@ test.describe('Critical Path 11: Match free-text search', () => {
   });
 
   test('removing a chip widens the answer', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('французская мицеллярная вода');
-    await page.getByTestId('match-search-input').press('Enter');
+    // Узкий запрос: экран выдачи показывает 30 карточек, и на широкой фразе
+    // «стало больше» было бы неотличимо от «упёрлось в потолок».
+    await searchFromFinder(page, 'французский тоник');
     await expect(page.getByTestId('match-search-chip-origin')).toBeVisible();
     const before = await page.locator('[data-testid^="match-result-"]').count();
     expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(30);
 
     await page.getByTestId('match-search-chip-origin').click();
     await expect(page.getByTestId('match-search-chip-origin')).toHaveCount(0);
@@ -56,10 +76,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
   });
 
   test('an analog goes into the detailed comparison', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('умывалка');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'умывалка');
 
     await expect(page.getByTestId('match-search-similar')).toBeVisible({ timeout: 15000 });
     await page.locator('[data-testid^="match-search-compare-"]').first().click();
@@ -75,10 +92,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
   test('a catalog card opens a full single-product analysis, history stays clean', async ({
     page,
   }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('умывалка');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'умывалка');
     await page.locator('[data-testid^="match-result-"]').first().waitFor({ timeout: 15000 });
 
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
@@ -114,9 +128,8 @@ test.describe('Critical Path 11: Match free-text search', () => {
 
     // А возврат с разбора ведёт обратно к выдаче поиска, а не на главный экран.
     await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('умывалка');
-    await page.getByTestId('match-search-input').press('Enter');
+    await page.getByTestId('match-phrase-input').fill('умывалка');
+    await page.getByTestId('match-start').click();
     await page.locator('[data-testid^="match-result-"]').first().waitFor({ timeout: 15000 });
     await page.locator('[data-testid^="match-result-"]').first().click();
     await page.getByTestId('match-sheet-full-analysis').click();
@@ -127,30 +140,30 @@ test.describe('Critical Path 11: Match free-text search', () => {
   });
 
   test('an unknown brand is reported, not silently ignored', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('сыворотка Несуществующей Марки ХХ');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'сыворотка Несуществующей Марки ХХ');
+    // Служебные пояснения свёрнуты в одно раскрытие «что учли и что сняли»:
+    // экран ответа — про средства, а не про отчёт движка. Проверить их можно
+    // только раскрыв, поэтому клик по summary — часть ожидания, а не шум.
+    await page.getByTestId('match-search-diagnostics').locator('summary').click();
     await expect(page.getByTestId('match-search-unmatched')).toBeVisible();
   });
 
   test('a plain sentence is interpreted before it is submitted', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
+    await openFinder(page);
+    await page.getByTestId('match-cat-serum').click();
+    await page.getByTestId('match-start').click();
+    await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
+
+    // В поле уточнения текст разбирается на глазах, до отправки.
     await page.getByTestId('match-search-input').fill('корейская умывалка до 2000 рублей');
     const preview = page.getByTestId('match-search-preview');
     await expect(preview).toContainText('корейский');
     await expect(preview).toContainText('Очищение');
     await expect(preview).toContainText('≤ 2000 ₽');
-    // Это только предпросмотр: выдача появляется после отправки.
-    await expect(page.getByTestId('match-search-results')).toHaveCount(0);
   });
 
   test('a tapped refinement narrows the answer without retyping', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('сыворотка');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'сыворотка');
     await expect(page.getByTestId('match-search-refine')).toBeVisible({ timeout: 15000 });
 
     const before = await page.locator('[data-testid^="match-result-"]').count();
@@ -168,10 +181,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
   });
 
   test('sorting reorders the same answer', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('крем');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'крем');
     const select = page.getByTestId('match-search-sort');
     await expect(select).toBeVisible({ timeout: 15000 });
     const before = await page.locator('[data-testid^="match-result-"]').count();
@@ -182,10 +192,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
   });
 
   test('a successful query comes back from the recent list', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('мицеллярная вода');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'мицеллярная вода');
     await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible({
       timeout: 15000,
     });
@@ -214,7 +221,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await expect(page.getByTestId('match-search-chip-goal:lines')).toBeVisible({ timeout: 15000 });
 
     // Ушёл в другой режим — ссылка очищается, иначе поиск бы «возвращался».
-    await page.getByTestId('match-mode-quick').click();
+    await page.getByTestId('match-mode-routine').click();
     await expect.poll(() => new URL(page.url()).search).toBe('');
   });
 
@@ -235,10 +242,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
       });
     });
 
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('сыворотка');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'сыворотка');
     await page.getByTestId('match-search-pill-goal:lines').click();
     await page.getByTestId('match-search-share').click();
 
@@ -252,6 +256,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
 
     await page.getByTestId('match-search-input').fill('умывалка Mamonde');
     await page.getByTestId('match-search-input').press('Enter');
+    await page.getByTestId('match-search-diagnostics').locator('summary').click();
     await expect(page.getByTestId('match-search-relaxed')).toBeVisible();
     await page.getByTestId('match-search-dismiss-relaxed').click();
     await expect(page.getByTestId('match-search-relaxed')).toHaveCount(0);
@@ -263,10 +268,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
    * перхоти» давали один и тот же список, и чип над выдачей был обманом.
    */
   test('named hair step narrows the answer or says what was dropped', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-search-entry').click();
-    await page.getByTestId('match-search-input').fill('маска для волос');
-    await page.getByTestId('match-search-input').press('Enter');
+    await searchFromFinder(page, 'маска для волос');
 
     await expect(page.getByTestId('match-search-chip-hairSub')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('match-search-chip-hairSub')).toContainText('Маска');
@@ -274,6 +276,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
     const masks = await page.locator('[data-testid^="match-result-"]').count();
     if (masks === 0) {
       // Ни одна маска не прошла порог качества → снятие обязано быть названо.
+      await page.getByTestId('match-search-diagnostics').locator('summary').click();
       await expect(page.getByTestId('match-search-relaxed')).toContainText('шаг для волос');
     } else {
       await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible();
@@ -298,11 +301,68 @@ test.describe('Critical Path 11: Match free-text search', () => {
     }
   });
 
-  test('existing Match modes keep working', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-quick-start').click();
-    await expect(page.getByTestId('match-quick-results')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('match-mode-discovery').click();
-    await expect(page.getByTestId('match-cat-serum')).toBeVisible();
+  /**
+   * Выбор руками и фраза не должны спорить: набранное уточняет тип и бюджет,
+   * а не стирает их молча (тот же класс поломки, что и подмена режима).
+   */
+  test('the chosen type and budget survive a typed refinement', async ({ page }) => {
+    await openFinder(page);
+    await page.getByTestId('match-cat-cream').click();
+    await page.getByTestId('match-budget-3000').click();
+    await page.getByTestId('match-start').click();
+    await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
+    await expect(page.getByTestId('match-search-chip-budget')).toBeVisible();
+
+    await page.getByTestId('match-search-input').fill('увлажняющий');
+    await page.getByTestId('match-search-input').press('Enter');
+    await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
+    await expect(page.getByTestId('match-search-chip-budget')).toBeVisible();
+  });
+
+  /**
+   * Перенос из подбора обязан спрашивать адресата (фидбек 07.10.2026): раньше
+   * средство молча ложилось в ту карточку косметички, что была открыта последней.
+   */
+  test('adding to the bag asks which card, and honours the answer', async ({ page }) => {
+    await searchFromFinder(page, 'сыворотка');
+    await page.locator('[data-testid^="match-result-"]').first().click();
+    await page.getByTestId('match-sheet-addbag').click();
+
+    const sheet = page.getByTestId('bag-destination');
+    await expect(sheet).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('bag-dest-new').click();
+    await page.getByTestId('bag-dest-new-name').fill('Из подбора');
+    await page.getByTestId('bag-dest-tod-am').click();
+    await page.getByTestId('bag-dest-submit').click();
+    await expect(sheet).toHaveCount(0);
+
+    // Средство легло ровно в ту карточку, которую выбрали, и с выбранным временем.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const raw = localStorage.getItem('inci-analyzer-storage');
+            const parsed = raw ? JSON.parse(raw) : null;
+            const cards = parsed?.state?.scenarios ?? [];
+            const target = cards.find((s: { name?: string }) => s.name === 'Из подбора') as
+              | { items?: { timeOfDay?: string }[] }
+              | undefined;
+            return `${cards.length}:${target?.items?.length ?? 0}:${target?.items?.[0]?.timeOfDay ?? ''}`;
+          }),
+        { timeout: 8000 },
+      )
+      .toBe('2:1:am');
+  });
+
+  test('оба режима остаются рабочими', async ({ page }) => {
+    await openFinder(page);
+    await page.getByTestId('match-cat-serum').click();
+    await page.getByTestId('match-start').click();
+    await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible({
+      timeout: 15000,
+    });
+
+    await page.getByTestId('match-mode-routine').click();
+    await expect(page.getByTestId('match-rgoal-hydration')).toBeVisible();
   });
 });

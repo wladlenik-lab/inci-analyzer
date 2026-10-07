@@ -154,6 +154,28 @@ describe('loadProductDb', () => {
     const db = await loadProductDb(); // loadingPromise was reset → retry works
     expect(db.products).toHaveLength(1);
   });
+
+  /**
+   * Ключевое для подбора «сначала тип средства»: карточка
+   * «cream-to-foam cleanser» лежала и в «Очищении», и в «Креме», и выбранный
+   * «Крем» показывал мицеллярку. Нормализация обязана применяться на входе
+   * каталога, а не только в сборщике.
+   */
+  it('нормализует коллизию «шаг vs текстура» на входе каталога', async () => {
+    jsonState.products = [
+      {
+        i: 'obf:1',
+        n: 'Hydrating cream-to-foam cleanser',
+        c: ['cleanser', 'cream'],
+        ci: ['aqua'],
+        tr: [],
+        t: 1,
+      } as unknown as MatchProduct,
+    ];
+    const db = await loadProductDb();
+    expect(db.byCategory.get('cleanser')).toHaveLength(1);
+    expect(db.byCategory.get('cream')).toBeUndefined();
+  });
 });
 
 describe('getProductDbSync / _resetProductDbForTests', () => {
