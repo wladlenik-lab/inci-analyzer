@@ -69,6 +69,9 @@ data/curated-drafts/
 
 # Temp outputs
 cov*.txt
+# Артефакты смоук-замера экранов (скриншоты + report.json): доказательная база
+# для разового аудита, в историю не идёт
+.smoke/
 test-results.txt
 TASK*.md
 

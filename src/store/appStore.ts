@@ -1174,6 +1174,21 @@ export const useAppStore = create<AppState>()(
         rehydrateSettled = true;
         return state as Partial<AppState>;
       },
+      // Кастомный merge обязателен: по умолчанию zustand мержит поверхностно, и
+      // payload, в котором у profile нет массива (гость, либо запись от более
+      // раннего билда на ТОЙ ЖЕ версии persist), доезжает до компонента как
+      // undefined. Смоук 08.10.2026: вкладка «Профиль» падала целиком на
+      // profile.concerns.map, и пользователь видел ErrorBoundary
+      // «Что-то пошло не так» вместо профиля.
+      // migrate этого не ловит: при совпавшей версии он не вызывается.
+      merge: (persistedState: unknown, currentState: AppState) => {
+        const p = (persistedState ?? {}) as Partial<AppState>;
+        return {
+          ...currentState,
+          ...p,
+          profile: { ...DEFAULT_PROFILE, ...(p.profile ?? {}) },
+        };
+      },
       partialize: (state) => ({
         onboardingCompleted: state.onboardingCompleted,
         profilePersonalized: state.profilePersonalized,

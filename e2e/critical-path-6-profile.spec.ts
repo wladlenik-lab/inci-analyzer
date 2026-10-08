@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { blockThirdPartyHosts } from './helpers';
+import { baseSeedState, blockThirdPartyHosts, seedAppState } from './helpers';
 
 test.describe('Critical Path 6: Profile Screen', () => {
   test.beforeEach(async ({ page }) => {
@@ -44,6 +44,22 @@ test.describe('Critical Path 6: Profile Screen', () => {
       });
       if (survived) break;
     }
+  });
+
+  test('профиль не падает, если сохранённый profile беднее дефолтов', async ({ page }) => {
+    // Слепую зону раньше не ловили по двум причинам: сид выше всегда отдаёт
+    // `concerns: []`, а version 5 проходит через migrate, который мержит
+    // DEFAULT_PROFILE. Но пользователь с записью ТЕКУЩЕЙ версии (гость, или
+    // поле, добавленное без bumped версии) мимо migrate не идёт — и 08.10.2026
+    // вкладка «Профиль» падала целиком на profile.concerns.map.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedAppState(page, baseSeedState({ profile: { language: 'ru' } }));
+
+    await page.goto('/profile');
+    await expect(page.locator('text=/Мой профиль кожи/i')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('text=/Что-то пошло не так/i')).toHaveCount(0);
+    // Чипы проблем рендерятся пустым списком, а не падением.
+    await expect(page.getByRole('button', { name: /добавить/i }).first()).toBeVisible();
   });
 
   test('should display profile sections (skin + hair forms, no notifications tab)', async ({
