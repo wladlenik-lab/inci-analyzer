@@ -823,6 +823,11 @@ export const translations = {
       metrics: 'Показатели',
       hideIngredients: '▲ Скрыть состав',
       showIngredients: '▼ Показать полный состав ({{count}})',
+      alsoLike: {
+        title: 'Также вам может подойти',
+        note: 'Тот же тип средства и общие активы, другие марки — подборка по составу из нашей базы, а не по ценам магазина.',
+        seeMore: 'Посмотреть ещё',
+      },
       good: 'хороших',
       warning: 'спорных',
       bad: 'плохих',
@@ -4080,6 +4085,11 @@ export const translations = {
       metrics: 'Metrics',
       hideIngredients: '▲ Hide ingredients',
       showIngredients: '▼ Show all ingredients ({{count}})',
+      alsoLike: {
+        title: 'You may also like',
+        note: 'Same product type and shared actives, other brands — picked from our formula database, not from shop prices.',
+        seeMore: 'See more',
+      },
       good: 'good',
       warning: 'warning',
       bad: 'bad',

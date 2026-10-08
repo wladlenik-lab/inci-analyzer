@@ -115,6 +115,14 @@ function wantedPairs(anchor: MatchProduct, actives: Set<string>): PairWish[] {
     return out;
   }
   for (const cat of NEXT_FACE_STEPS[anchor.c[0]] ?? []) {
+    // SPF при кислотах/ретиноидах — не «следующий шаг», а защита (см. ниже).
+    // Без этого отдельная причина никогда не доживает до своего слота:
+    // тот же самый крем закрывается более ранним пожеланием, и ровно для
+    // кислотного средства человек видит мягкое «обычно берут вместе» там,
+    // где мы обязаны сказать «без этого нельзя».
+    if (cat === 'spf' && SUN_REQUIRED.some((t) => actives.has(t)) && !anchor.c.includes('spf')) {
+      continue;
+    }
     out.push({ cat, reasonKey: 'match.search.pair.nextStep' });
   }
   if (SUN_REQUIRED.some((t) => actives.has(t)) && !anchor.c.includes('spf')) {

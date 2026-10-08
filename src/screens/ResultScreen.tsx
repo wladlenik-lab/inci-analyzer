@@ -9,6 +9,15 @@ import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from
 import { buildNarrative } from '../services/narrative';
 import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
 import { toBagItem } from '../services/match/routineBuilder';
+import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import {
+  anchorFromAnalysis,
+  shelfForAnalysis,
+  similarForAnalysis,
+} from '../services/match/analysisAnchor';
+import { toMatchProfileContext } from '../services/match/profileContext';
+import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
+import { encodeSearchState } from '../services/match/query/queryCodec';
 import type { CosmeticBagItem, Subcategory } from '../types';
 
 import {
@@ -22,6 +31,7 @@ import {
   UVProtectionSection,
   AttentionSection,
   RoutinePlacementSection,
+  SimilarProductsSection,
 } from '../components/analysis';
 
 export function ResultScreen() {
@@ -140,6 +150,69 @@ export function ResultScreen() {
       return null;
     }
   }, [currentAnalysis, profile, cosmeticBag]);
+
+  /**
+   * «Также вам может подойти». Каталог грузится только если типу разбора
+   * соответствует хотя бы одна полка: тянуть 1.2 МБ ради заведомо пустого блока
+   * — значит замедлить каждый разбор впустую.
+   */
+  const [db, setDb] = useState<MatchDb | null>(null);
+  // Полку считает одна функция на двоих (здесь и в якоре): если экран возьмёт
+  // её из productType, а якорь — из детектора, «посмотреть ещё» уйдёт на одну
+  // полку, а блок показывал другую.
+  const shelf = useMemo(
+    () => (currentAnalysis ? shelfForAnalysis(currentAnalysis) : null),
+    [currentAnalysis],
+  );
+  useEffect(() => {
+    if (!shelf || db) return;
+    let alive = true;
+    loadProductDb()
+      .then((loaded) => {
+        if (alive) setDb(loaded);
+      })
+      .catch(() => {
+        /* каталог недоступен: блок не покажется, разбору это не мешает */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [shelf, db]);
+
+  // Разбор карточки каталога — та же карточка и есть якорь (с настоящими cf и
+  // ролью); ручной ввод получает синтетический якорь из analysisAnchor.
+  const anchor = useMemo(() => {
+    if (!db || !currentAnalysis) return null;
+    if (catalog?.product) return catalog.product;
+    if (!shelf) return null;
+    return anchorFromAnalysis(
+      currentAnalysis,
+      db.products.filter((p) => p.c.includes(shelf.cat)),
+    );
+  }, [db, currentAnalysis, catalog, shelf]);
+
+  const similar = useMemo(() => {
+    if (!db || !currentAnalysis || !anchor) return [];
+    return similarForAnalysis(db.products, {
+      analysis: currentAnalysis,
+      catalogAnchor: anchor,
+      profile: toMatchProfileContext(profile),
+    });
+  }, [db, currentAnalysis, anchor, profile]);
+
+  /**
+   * «Посмотреть ещё» ведёт в тот же «Мэтч» с той же полкой, а не на отдельный
+   * экран-клон. Активы в запрос не кладём: маркеры классификатора («aha»,
+   * «retinoid») — не INCI-имена, и фасет `ingredients` ждал бы каноническое
+   * название; молча подмешать туда неверный словарь — значит получить пустую
+   * выдачу, объяснения которой человек не поймёт.
+   */
+  const openAllSimilar = () => {
+    if (!db || !shelf) return;
+    const facets = { ...parseMatchQuery('', db.products), category: shelf.cat };
+    const params = new URLSearchParams(encodeSearchState(facets, 'relevance')).toString();
+    navigate(`/match?${params}`);
+  };
 
   if (isLoading) {
     return (
@@ -471,6 +544,15 @@ export function ResultScreen() {
           </div>
         )}
       </div>
+
+      {/* ===== Section 8.5: также вам может подойти ===== */}
+      <SimilarProductsSection
+        items={similar}
+        onOpenProduct={(productId) =>
+          navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
+        }
+        onSeeMore={openAllSimilar}
+      />
 
       {/* ===== Section 9: actions ===== */}
       <div className="mt-6 mb-8 grid grid-cols-2 gap-3 px-4">

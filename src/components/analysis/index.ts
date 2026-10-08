@@ -5,6 +5,7 @@ export { IngredientsList } from './IngredientsList';
 export { ProductProfileCard } from './ProductProfileCard';
 export { SafetyStatsGrid } from './SafetyStatsGrid';
 export { ScoreBreakdownSection } from './ScoreBreakdownSection';
+export { SimilarProductsSection } from './SimilarProductsSection';
 export { SynergiesConflictsSection } from './SynergiesConflictsSection';
 export { ProFeature } from './ProFeature';
 

@@ -62,6 +62,20 @@ const TYPE_TO_MATCH: Record<
   other: null,
 };
 
+/**
+ * Полка каталога для типа средства из разбора.
+ *
+ * Наружу эта таблица затем, чтобы «похожие средства» на экране результата и
+ * сборка рутины брали один и тот же маппинг. Второй маппинг «работает» ровно
+ * до того дня, как два экрана начнут советовать разное на одном и том же
+ * составе, — заметить это по одному экрану невозможно.
+ */
+export function matchShelfForProductType(
+  type: ProductType,
+): { cat: MatchCategoryId; hairSub?: HairSubCategory } | null {
+  return TYPE_TO_MATCH[type] ?? null;
+}
+
 const HAIR_SUB_TO_TYPE: Record<HairSubCategory, ProductType> = {
   shampoo: 'shampoo',
   conditioner: 'conditioner',

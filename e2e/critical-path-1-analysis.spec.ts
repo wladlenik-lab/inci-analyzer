@@ -40,6 +40,53 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await expect(page.getByText('Итог для вас')).toBeVisible();
   });
 
+  /**
+   * Блок «Также вам может подойти». Отдельные сценарии на вход и на каждый
+   * выход: проверка «тап открыл разбор» и «тап открыл Мэтч» в одном тесте
+   * заставила бы второй зависеть от back-навигации по SPA, а это как раз то,
+   * что ломается молча.
+   */
+  const openSerumAnalysis = async (page: import('@playwright/test').Page) => {
+    await page.goto('/');
+    await page.click('text=Универсальный анализ');
+    await expect(page.locator('textarea')).toBeVisible();
+    await page.fill(
+      'textarea',
+      'Aqua, Niacinamide, Zinc PCA, Panthenol, Glycerin, Xanthan Gum, Phenoxyethanol',
+    );
+    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await expect(page.getByTestId('also-like')).toBeVisible({ timeout: 30000 });
+  };
+
+  test('после разбора предлагает похожие средства и открывает их разбор', async ({ page }) => {
+    await openSerumAnalysis(page);
+
+    const items = page.locator('[data-testid^="also-like-item-"]');
+    expect(await items.count(), 'на полке сывороток достаточно похожих').toBeGreaterThanOrEqual(2);
+
+    const firstId = (await items.first().getAttribute('data-testid'))?.replace(
+      'also-like-item-',
+      '',
+    );
+    expect(firstId).toBeTruthy();
+    await items.first().click();
+
+    // Тап по карточке — разбор ЭТОГО средства из каталога. id вида `obf:880…`
+    // едет в адресе процент-кодированным (так делает navigate + encodeURIComponent
+    // в экране), поэтому сравниваем именно закодированное значение.
+    await expect(page).toHaveURL(new RegExp(`src=match&id=${encodeURIComponent(firstId!)}`));
+    await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
+  });
+
+  test('«Посмотреть ещё» ведёт в «Мэтч» с той же полкой', async ({ page }) => {
+    await openSerumAnalysis(page);
+
+    await page.getByTestId('also-like-see-more').click();
+    await expect(page).toHaveURL(/\/match\?/);
+    await expect(page).toHaveURL(/cat=serum/);
+    await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 30000 });
+  });
+
   test('разбор балла в UI складывается в показанный итог', async ({ page }) => {
     await page.goto('/');
     await page.click('text=Универсальный анализ');

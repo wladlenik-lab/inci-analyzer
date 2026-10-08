@@ -45,6 +45,7 @@ import type { CosmeticGoal, ProductType } from '../types';
 import type { BudgetTier } from '../services/match/productsCompile';
 import type { MatchCategoryId } from '../services/match/productsCompile';
 import type { MatchProduct, MatchProfileContext } from '../services/match/types';
+import { toMatchProfileContext } from '../services/match/profileContext';
 import type { GoalResult } from '../services/match/goalEngine';
 import type { MatchGoalId } from '../services/match/faceTypes';
 import { MatchFinder } from '../components/match/MatchFinder';
@@ -125,15 +126,7 @@ export function MatchScreen() {
   const [bagRequest, setBagRequest] = useState<BagRequest | null>(null);
 
   const matchProfile = useMemo<MatchProfileContext>(
-    () => ({
-      pregnancy: profile.pregnancy,
-      sensitivity: profile.sensitivity,
-      strictMode: profile.strictMode,
-      allergies: profile.allergies,
-      concerns: profile.concerns,
-      hairConcerns: profile.hairConcerns,
-      colorTreated: profile.colorTreated,
-    }),
+    () => toMatchProfileContext(profile),
     [profile],
   );
   const profileRef = useRef(matchProfile);
