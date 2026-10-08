@@ -358,7 +358,7 @@ export function MatchSearch({
     setFacets((prev) => (prev ? applyRefinement(prev, option) : prev));
 
   const pill =
-    'bg-surface-secondary text-text-secondary flex items-center gap-1 rounded-full px-2.5 py-1 font-sans text-[11px]';
+    'bg-surface-secondary text-text-secondary flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 font-sans text-[11px]';
   const activePill =
     'border-primary bg-primary-soft text-primary flex items-center gap-1 rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold';
 
@@ -428,7 +428,7 @@ export function MatchSearch({
             data-testid="match-search-exit"
             onClick={onExit}
             aria-label={t('match.search.exit')}
-            className="text-text-secondary -ml-1 flex h-9 shrink-0 items-center gap-0.5 px-1 font-sans text-[12px] active:scale-95"
+            className="text-text-secondary -ml-1 flex h-11 shrink-0 items-center gap-0.5 px-1 font-sans text-[12px] active:scale-95"
           >
             <ChevronLeft size={16} aria-hidden />
             {t('match.search.exit')}
@@ -464,7 +464,7 @@ export function MatchSearch({
               setFacets(null);
             }}
             aria-label={t('match.search.clear')}
-            className="text-text-tertiary flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
+            className="text-text-tertiary flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
           >
             <X size={17} />
           </button>
@@ -473,7 +473,7 @@ export function MatchSearch({
           type="submit"
           data-testid="match-search-submit"
           aria-label={t('match.search.submit')}
-          className="bg-primary text-text-on-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full active:scale-90"
+          className="bg-primary text-text-on-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90"
         >
           <CornerDownLeft size={17} />
         </button>
@@ -689,14 +689,18 @@ export function MatchSearch({
                     </select>
                   </label>
                 )}
+                {/* Иконка вместо подписанной кнопки: действие остаётся, но
+                    перестаёт конкурировать с карточками за внимание в
+                    покупательском потоке. */}
                 <button
                   type="button"
                   data-testid="match-search-share"
                   onClick={() => onShare(matchShareUrl(outcome.facets, sort))}
-                  className="border-border-light text-text-secondary ml-auto flex items-center gap-1 rounded-full border px-2.5 py-1 font-sans text-[11px] active:scale-95"
+                  aria-label={t('match.search.share')}
+                  title={t('match.search.share')}
+                  className="border-border-light text-text-secondary flex h-11 w-11 shrink-0 items-center justify-center rounded-full border active:scale-95"
                 >
-                  <Share2 size={12} aria-hidden />
-                  {t('match.search.share')}
+                  <Share2 size={15} aria-hidden />
                 </button>
               </div>
               <ResultsList

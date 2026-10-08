@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Lightbulb, Scale, Tag } from 'lucide-react
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 import type { NarrativeModel } from '../../services/narrative';
+import { CollapsibleProse } from '../common/CollapsibleProse';
 import {
   SELECTABLE_CLAIM_AXES,
   formatWorkingRange,
@@ -121,9 +122,12 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
               <p className="text-text-primary text-[13px] leading-snug font-bold">
                 {isGap ? t('claimCheck.gapTitle') : t('claimCheck.confirmedTitle')}
               </p>
-              <p className="text-text-secondary mt-1.5 text-[12px] leading-relaxed">
-                {lang === 'en' ? claimCheck.explanationEn : claimCheck.explanationRu}
-              </p>
+              <CollapsibleProse
+                text={lang === 'en' ? claimCheck.explanationEn : claimCheck.explanationRu}
+                lines={3}
+                testid="claim-check-explanation"
+                className="text-text-secondary mt-1.5 text-[12px] leading-relaxed"
+              />
             </div>
           </div>
 
@@ -135,9 +139,11 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
                 <p className="text-text-primary text-[12.5px] leading-snug font-semibold">
                   {t('claimCheck.guidance.title')}
                 </p>
-                <p className="text-text-secondary mt-1 text-[12px] leading-relaxed">
-                  {guidanceText}
-                </p>
+                <CollapsibleProse
+                  text={guidanceText}
+                  lines={3}
+                  className="text-text-secondary mt-1 text-[12px] leading-relaxed"
+                />
               </div>
             </div>
           )}

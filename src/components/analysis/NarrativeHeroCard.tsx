@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 import { BAND_STYLE, type NarrativeModel } from '../../services/narrative';
 import { ScoreRationaleSection } from './ScoreRationaleSection';
+import { CollapsibleProse } from '../common/CollapsibleProse';
 
 /**
  * Секция 2: hero-вердикт с цветом бенда, персональной полосой (ЦЕЛЬ /
@@ -68,9 +69,12 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
             </div>
           </div>
 
-          <p className="text-text-primary mt-3 font-sans text-[13.5px] leading-relaxed">
-            {narrative.paragraph}
-          </p>
+          <CollapsibleProse
+            text={narrative.paragraph}
+            lines={4}
+            testid="narrative-hero-paragraph"
+            className="text-text-primary mt-3 font-sans text-[13.5px] leading-relaxed"
+          />
         </div>
 
         {/* Персональная полоса */}

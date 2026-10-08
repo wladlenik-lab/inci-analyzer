@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronDown, Info, ShieldCheck } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 import type { NarrativeModel } from '../../services/narrative';
+import { CollapsibleProse } from '../common/CollapsibleProse';
 
 /**
  * Секция 6: «На что обратить внимание» — amber-карточки с action-строкой
@@ -48,9 +49,11 @@ export function AttentionSection({ narrative }: { narrative: NarrativeModel }) {
               <div className="min-w-0 flex-1">
                 <p className="text-text-primary text-[13px] leading-snug font-bold">{card.title}</p>
                 {card.body && (
-                  <p className="text-text-secondary mt-1.5 text-[12px] leading-relaxed">
-                    {card.body}
-                  </p>
+                  <CollapsibleProse
+                    text={card.body}
+                    lines={3}
+                    className="text-text-secondary mt-1.5 text-[12px] leading-relaxed"
+                  />
                 )}
                 {card.action && card.expandable && card.expandable.length > 0 ? (
                   <button

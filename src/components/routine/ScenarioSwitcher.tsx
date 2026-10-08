@@ -189,7 +189,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                     e.stopPropagation();
                     toggleMenu(scenario.id, e.currentTarget);
                   }}
-                  className="bg-surface border-border-main text-text-tertiary hover:text-primary absolute -top-1.5 -right-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full border shadow-sm"
+                  className="bg-surface border-border-main text-text-tertiary hover:text-primary absolute -top-1.5 -right-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full border shadow-sm after:absolute after:-inset-3 after:content-['']"
                   aria-label={String(t('cosmeticBag.scenarios.manage'))}
                 >
                   <MoreHorizontal size={10} />

@@ -22,13 +22,30 @@ export function FaceEvidence({
     new Intl.NumberFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
       maximumFractionDigits: 0,
     }).format(n);
+  /**
+   * Дата наблюдения в списке показывается ОДИН раз — у цены (это самое
+   * изменчивое). Раньше «Проверено 07.10.2026» шло отдельной строкой и у цены,
+   * и у рейтинга, плюс оговорка про «семейство» отзывов: три строки из четырёх
+   * на карточке рассказывали не о средстве, а о том, откуда мы его знаем.
+   * В подробном виде (`detailed`) остаются все — там человек читает доказательств,
+   * а не выбирает между полками.
+   */
+  const observed = (iso: string, show: boolean) =>
+    show ? ` · ${t('match.quick.observed', { date: date(iso) })}` : '';
   return (
     <div
       className="mt-2 space-y-2 text-left font-sans text-[12px]"
       data-testid={`match-evidence-${result.product.i}`}
     >
       <p className="text-primary font-semibold">{t(`match.quick.${data.label ?? 'verified'}`)}</p>
-      <p className="text-text-primary leading-relaxed">{data.support.reason[language]}</p>
+      {/* В списке объяснение свёрнуто до трёх строк: полное — в шторке карточки,
+          куда и ведёт тап. Тридцать карточек по пять строк текста = 14 экранов. */}
+      <p
+        className={`text-text-primary leading-relaxed ${detailed ? '' : 'line-clamp-3'}`}
+        data-testid={`match-evidence-reason-${result.product.i}`}
+      >
+        {data.support.reason[language]}
+      </p>
       {detailed && (
         <>
           <p className="text-text-secondary">{t(`match.quick.basis.${data.support.basis}`)}</p>
@@ -66,8 +83,8 @@ export function FaceEvidence({
               {t('match.quick.per100', {
                 price: number(pricePer100(o)!),
                 unit: language === 'ru' ? (o.package.unit === 'ml' ? 'мл' : 'г') : o.package.unit,
-              })}{' '}
-              · {t('match.quick.observed', { date: date(o.price.source.checkedAt) })}
+              })}
+              {observed(o.price.source.checkedAt, true)}
             </p>
           )}
           {(data.status === 'check-offer' ||
@@ -84,10 +101,10 @@ export function FaceEvidence({
                   rating: o.rating.value.value,
                   scale: o.rating.value.scale,
                   count: o.rating.value.count,
-                })}{' '}
-                · {t('match.quick.observed', { date: date(o.rating.source.checkedAt) })}
+                })}
+                {observed(o.rating.source.checkedAt, detailed)}
               </p>
-              {o.rating.value.scope === 'product-family' && (
+              {o.rating.value.scope === 'product-family' && detailed && (
                 <p className="text-text-tertiary text-[10px]">{t('match.quick.pooled')}</p>
               )}
             </>

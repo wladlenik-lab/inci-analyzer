@@ -10,6 +10,7 @@ import { buildNarrative } from '../services/narrative';
 import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
 import { toBagItem } from '../services/match/routineBuilder';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import { ReadingDensityProvider } from '../components/common/ReadingDensity';
 import {
   anchorFromAnalysis,
   shelfForAnalysis,
@@ -391,194 +392,198 @@ export function ResultScreen() {
   const typeChoices = currentFamily === 'hair' ? HAIR_CATEGORIES : FACE_CATEGORIES;
 
   return (
-    <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
-      {/* Sticky header: back / title+date / compare+share+save */}
-      <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b px-2 pt-4 backdrop-blur-sm">
-        <button
-          onClick={handleBack}
-          className="flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
-          aria-label={t('result.back')}
-          data-testid="result-back"
-        >
-          <ChevronLeft size={24} className="text-text-primary" />
-        </button>
-        <div className="min-w-0 flex-1 text-center">
-          <h1 className="text-text-primary truncate font-sans text-[16px] font-semibold">
-            {t('result.analysis')}
-          </h1>
-          <p className="text-text-secondary font-sans text-[13px]">
-            {(() => {
-              const d = new Date(currentAnalysis.date);
-              return isNaN(d.getTime())
-                ? currentAnalysis.date
-                : d.toLocaleDateString(profile.language === 'ru' ? 'ru-RU' : 'en-US', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  });
-            })()}
+    <ReadingDensityProvider>
+      <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
+        {/* Sticky header: back / title+date / compare+share+save */}
+        <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b px-2 pt-4 backdrop-blur-sm">
+          <button
+            onClick={handleBack}
+            className="flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
+            aria-label={t('result.back')}
+            data-testid="result-back"
+          >
+            <ChevronLeft size={24} className="text-text-primary" />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <h1 className="text-text-primary truncate font-sans text-[16px] font-semibold">
+              {t('result.analysis')}
+            </h1>
+            <p className="text-text-secondary font-sans text-[13px]">
+              {(() => {
+                const d = new Date(currentAnalysis.date);
+                return isNaN(d.getTime())
+                  ? currentAnalysis.date
+                  : d.toLocaleDateString(profile.language === 'ru' ? 'ru-RU' : 'en-US', {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    });
+              })()}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {!catalogId && (
+              <>
+                <button
+                  onClick={handleCompare}
+                  className="bg-surface-secondary text-text-secondary flex h-11 w-11 items-center justify-center rounded-lg active:opacity-70"
+                  aria-label={t('result.compare')}
+                >
+                  <Scale size={16} />
+                </button>
+                <button
+                  onClick={handleShare}
+                  className="bg-surface-secondary text-text-secondary flex h-11 w-11 items-center justify-center rounded-lg active:opacity-70"
+                  aria-label={t('result.shareAriaLabel')}
+                >
+                  <Share2 size={16} />
+                </button>
+                <button
+                  onClick={() => {
+                    saveAnalysis(currentAnalysis);
+                    addToast(String(t('result.saved')), 'success');
+                  }}
+                  className="text-primary flex min-h-[44px] items-center px-1 font-sans text-[14px] font-medium active:opacity-50"
+                >
+                  {t('result.save')}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {catalogId && (
+          <p
+            className="bg-surface-secondary text-text-secondary px-4 py-2 font-sans text-[11px] leading-snug"
+            data-testid="result-catalog-note"
+          >
+            {t('result.catalogNote')}
+            {catalog?.completeness === 'partial' ? ` ${t('result.catalogPartial')}` : ''}
+            {catalog?.completeness === 'unknown' ? ` ${t('result.catalogUnknown')}` : ''}
           </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {!catalogId && (
-            <>
-              <button
-                onClick={handleCompare}
-                className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-lg active:opacity-70"
-                aria-label={t('result.compare')}
-              >
-                <Scale size={16} />
-              </button>
-              <button
-                onClick={handleShare}
-                className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-lg active:opacity-70"
-                aria-label={t('result.shareAriaLabel')}
-              >
-                <Share2 size={16} />
-              </button>
-              <button
-                onClick={() => {
-                  saveAnalysis(currentAnalysis);
-                  addToast(String(t('result.saved')), 'success');
-                }}
-                className="text-primary font-sans text-[14px] font-medium active:opacity-50"
-              >
-                {t('result.save')}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+        )}
 
-      {catalogId && (
-        <p
-          className="bg-surface-secondary text-text-secondary px-4 py-2 font-sans text-[11px] leading-snug"
-          data-testid="result-catalog-note"
-        >
-          {t('result.catalogNote')}
-          {catalog?.completeness === 'partial' ? ` ${t('result.catalogPartial')}` : ''}
-          {catalog?.completeness === 'unknown' ? ` ${t('result.catalogUnknown')}` : ''}
-        </p>
-      )}
+        {/* ===== Section 0–1: header chip row + serif title ===== */}
+        {narrative && <ResultTitleHeader narrative={narrative} />}
 
-      {/* ===== Section 0–1: header chip row + serif title ===== */}
-      {narrative && <ResultTitleHeader narrative={narrative} />}
-
-      {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
+        {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
           и угадать несложно (санскрин выглядит как сыворотка). Оценку считает
           анализатор конкретного типа, поэтому даём исправить без возвращения
           назад. Каталогную карточку не пересчитываем: это чужой разбор. ===== */}
-      {!catalogId && (
-        <details
-          className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-3"
-          data-testid="result-type-details"
-        >
-          <summary className="text-text-secondary cursor-pointer text-[12px] font-semibold">
-            {t('result.typeSummary', {
-              type: getCategoryTypeLabel(t, currentAnalysis.productType),
-            })}
-          </summary>
-          <p className="text-text-tertiary mt-2 text-[11px] leading-snug">{t('result.typeNote')}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {typeChoices.map((c) => {
-              const active = c.id === currentAnalysis.productType;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  disabled={reclassifying || active}
-                  aria-pressed={active}
-                  data-testid={`result-type-${c.id}`}
-                  onClick={() => reclassify(c)}
-                  className={
-                    active
-                      ? 'border-primary bg-primary-soft text-primary min-h-9 rounded-full border px-3 text-[12px] font-semibold'
-                      : 'border-border-light bg-surface-secondary text-text-primary min-h-9 rounded-full border px-3 text-[12px] font-medium active:scale-95 disabled:opacity-50'
-                  }
-                >
-                  {getCategoryTypeLabel(t, c.id)}
-                </button>
-              );
-            })}
-          </div>
-        </details>
-      )}
+        {!catalogId && (
+          <details
+            className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-3"
+            data-testid="result-type-details"
+          >
+            <summary className="text-text-secondary cursor-pointer text-[12px] font-semibold">
+              {t('result.typeSummary', {
+                type: getCategoryTypeLabel(t, currentAnalysis.productType),
+              })}
+            </summary>
+            <p className="text-text-tertiary mt-2 text-[11px] leading-snug">
+              {t('result.typeNote')}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {typeChoices.map((c) => {
+                const active = c.id === currentAnalysis.productType;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={reclassifying || active}
+                    aria-pressed={active}
+                    data-testid={`result-type-${c.id}`}
+                    onClick={() => reclassify(c)}
+                    className={
+                      active
+                        ? 'border-primary bg-primary-soft text-primary min-h-11 rounded-full border px-3 text-[12px] font-semibold'
+                        : 'border-border-light bg-surface-secondary text-text-primary min-h-11 rounded-full border px-3 text-[12px] font-medium active:scale-95 disabled:opacity-50'
+                    }
+                  >
+                    {getCategoryTypeLabel(t, c.id)}
+                  </button>
+                );
+              })}
+            </div>
+          </details>
+        )}
 
-      {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
-      {narrative && <NarrativeHeroCard narrative={narrative} />}
+        {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
+        {narrative && <NarrativeHeroCard narrative={narrative} />}
 
-      {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
-      {narrative && <ClaimRealityCard narrative={narrative} />}
+        {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
+        {narrative && <ClaimRealityCard narrative={narrative} />}
 
-      {/* ===== Section 4: what it will do for skin/hair ===== */}
-      {narrative && <SkinPromisesSection narrative={narrative} />}
+        {/* ===== Section 4: what it will do for skin/hair ===== */}
+        {narrative && <SkinPromisesSection narrative={narrative} />}
 
-      {/* ===== Section 5: actives and their doses ===== */}
-      {narrative && <ActivesDosesSection narrative={narrative} />}
+        {/* ===== Section 5: actives and their doses ===== */}
+        {narrative && <ActivesDosesSection narrative={narrative} />}
 
-      {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
+        {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
           а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
           молчит). ===== */}
-      {currentAnalysis.uvProtection && <UVProtectionSection uv={currentAnalysis.uvProtection} />}
+        {currentAnalysis.uvProtection && <UVProtectionSection uv={currentAnalysis.uvProtection} />}
 
-      {/* ===== Section 6: what to watch for ===== */}
-      {narrative && <AttentionSection narrative={narrative} />}
+        {/* ===== Section 6: what to watch for ===== */}
+        {narrative && <AttentionSection narrative={narrative} />}
 
-      {/* ===== Section 7: routine placement ===== */}
-      {narrative && <RoutinePlacementSection narrative={narrative} />}
+        {/* ===== Section 7: routine placement ===== */}
+        {narrative && <RoutinePlacementSection narrative={narrative} />}
 
-      {/* ===== Section 8: Full INCI ===== */}
-      <div className="mt-4 px-4">
-        <button
-          onClick={() => setShowFullInci(!showFullInci)}
-          className="bg-surface border-border-main text-text-primary flex w-full items-center justify-center gap-2 rounded-2xl border py-4 text-[14px] font-semibold"
-        >
-          {showFullInci
-            ? t('result.hideIngredients')
-            : t('narrative.fullInci', { count: currentAnalysis.ingredients.length })}
-        </button>
+        {/* ===== Section 8: Full INCI ===== */}
+        <div className="mt-4 px-4">
+          <button
+            onClick={() => setShowFullInci(!showFullInci)}
+            className="bg-surface border-border-main text-text-primary flex w-full items-center justify-center gap-2 rounded-2xl border py-4 text-[14px] font-semibold"
+          >
+            {showFullInci
+              ? t('result.hideIngredients')
+              : t('narrative.fullInci', { count: currentAnalysis.ingredients.length })}
+          </button>
 
-        {showFullInci && (
-          <div className="animate-in fade-in slide-in-from-top-2 mt-4 duration-300">
-            <IngredientsList defaultExpanded hideHeaderToggle />
-          </div>
-        )}
+          {showFullInci && (
+            <div className="animate-in fade-in slide-in-from-top-2 mt-4 duration-300">
+              <IngredientsList defaultExpanded hideHeaderToggle />
+            </div>
+          )}
+        </div>
+
+        {/* ===== Section 8.5: также вам может подойти ===== */}
+        <SimilarProductsSection
+          items={similar}
+          onOpenProduct={(productId) =>
+            navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
+          }
+          onSeeMore={openAllSimilar}
+        />
+
+        {/* ===== Section 9: actions ===== */}
+        <div className="mt-6 mb-8 grid grid-cols-2 gap-3 px-4">
+          <button
+            onClick={() => handleAddToBag('am')}
+            className="flex flex-col items-center justify-center rounded-2xl border border-amber-100 bg-amber-50 p-4 transition-transform active:scale-95 dark:border-amber-900/40 dark:bg-amber-950/30"
+          >
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
+              <Plus size={20} className="text-amber-600 dark:text-amber-400" />
+            </div>
+            <span className="text-[12px] font-bold text-amber-900 dark:text-amber-200">
+              {t('result.addToAM')}
+            </span>
+          </button>
+          <button
+            onClick={() => handleAddToBag('pm')}
+            className="flex flex-col items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 p-4 transition-transform active:scale-95 dark:border-indigo-900/40 dark:bg-indigo-950/30"
+          >
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
+              <Plus size={20} className="text-indigo-600 dark:text-indigo-400" />
+            </div>
+            <span className="text-[12px] font-bold text-indigo-900 dark:text-indigo-200">
+              {t('result.addToPM')}
+            </span>
+          </button>
+        </div>
       </div>
-
-      {/* ===== Section 8.5: также вам может подойти ===== */}
-      <SimilarProductsSection
-        items={similar}
-        onOpenProduct={(productId) =>
-          navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
-        }
-        onSeeMore={openAllSimilar}
-      />
-
-      {/* ===== Section 9: actions ===== */}
-      <div className="mt-6 mb-8 grid grid-cols-2 gap-3 px-4">
-        <button
-          onClick={() => handleAddToBag('am')}
-          className="flex flex-col items-center justify-center rounded-2xl border border-amber-100 bg-amber-50 p-4 transition-transform active:scale-95 dark:border-amber-900/40 dark:bg-amber-950/30"
-        >
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
-            <Plus size={20} className="text-amber-600 dark:text-amber-400" />
-          </div>
-          <span className="text-[12px] font-bold text-amber-900 dark:text-amber-200">
-            {t('result.addToAM')}
-          </span>
-        </button>
-        <button
-          onClick={() => handleAddToBag('pm')}
-          className="flex flex-col items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 p-4 transition-transform active:scale-95 dark:border-indigo-900/40 dark:bg-indigo-950/30"
-        >
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
-            <Plus size={20} className="text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <span className="text-[12px] font-bold text-indigo-900 dark:text-indigo-200">
-            {t('result.addToPM')}
-          </span>
-        </button>
-      </div>
-    </div>
+    </ReadingDensityProvider>
   );
 }

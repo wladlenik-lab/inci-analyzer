@@ -190,7 +190,7 @@ export function ResultsList({
                       onToggleCompare(r);
                     }}
                     className={clsx(
-                      'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
+                      'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
                       compared
                         ? 'bg-primary-soft text-primary font-semibold'
                         : 'bg-surface-secondary text-text-secondary',
@@ -210,7 +210,7 @@ export function ResultsList({
                       onToggleWishlist(r);
                     }}
                     className={clsx(
-                      'flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
+                      'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
                       inWishlist
                         ? 'bg-status-error/10 text-status-error font-semibold'
                         : 'bg-surface-secondary text-text-secondary',
