@@ -63,6 +63,9 @@ recheck-*.png
 data/cosing-raw-*.json
 data/.cache-obf-*.json
 data/obf-products-raw.json
+# Черновики заготовщика карточек: возобновляемые рабочие файлы с датой сверки,
+# в каталог попадает только то, что прошло ручную проверку (scripts/draft-curated-card.ts)
+data/curated-drafts/
 
 # Temp outputs
 cov*.txt
