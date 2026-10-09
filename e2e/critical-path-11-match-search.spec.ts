@@ -365,4 +365,40 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await page.getByTestId('match-mode-routine').click();
     await expect(page.getByTestId('match-rgoal-hydration')).toBeVisible();
   });
+
+  /**
+   * Выдача показывается страницами по 10. Замер 09.10.2026: 30 карточек давали
+   * 14.7 экрана прокрутки — дальше первого экран уже не читался. Тест нужен,
+   * чтобы дозирование не вернулось к «всему списку» при следующей правке:
+   * проверяется и размер страницы, и то, что счётчик совпадений при этом
+   * остаётся честным (мы не прячем находки, а показываем по мере интереса).
+   */
+  test('выдача дозируется по 10 и раскрывается по кнопке', async ({ page }) => {
+    await openFinder(page);
+    await page.getByTestId('match-cat-serum').click();
+    await page.getByTestId('match-budget-3000').click();
+    await page.getByTestId('match-start').click();
+    await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
+
+    const cards = page.locator('[data-testid^="match-result-"]');
+    await expect(cards).toHaveCount(10);
+
+    // Совпадений больше — и кнопка обязана называть остаток числом, а не
+    // обещать «ещё» вслепую. (Первая версия этой проверки искала отсутствие
+    // цифры 0 и, разумеется, падала на «ещё 20» — assertion был неверен, не код.)
+    const more = page.getByTestId('match-search-show-more');
+    await expect(more).toBeVisible();
+    await expect(more).toContainText(/Показать ещё [1-9]\d*/);
+
+    await more.scrollIntoViewIfNeeded();
+    await more.click();
+    await expect(cards).toHaveCount(20);
+
+    // Новый запрос не наследует раскрытое: человек уже смотрит другую выдачу.
+    await page.getByTestId('match-search-exit').click();
+    await expect(page.getByTestId('match-finder')).toBeVisible();
+    await page.getByTestId('match-start').click();
+    await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
+    await expect(cards).toHaveCount(10);
+  });
 });

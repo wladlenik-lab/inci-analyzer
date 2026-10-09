@@ -190,6 +190,14 @@ function chipsFor(facets: MatchQueryFacets, t: ListProps['t']): Chip[] {
 
 const countLabel = (n: number) => (n > SEARCH_DISPLAY_CAP ? `${SEARCH_DISPLAY_CAP}+` : String(n));
 
+/**
+ * Сколько карточек показывать сразу. Причина не в эстетике: 30 карточек — это
+ * 14 экранов прокрутки (замер 09.10.2026), и дальше первого экрана выдача уже
+ * не читается, а листается. Потолок самого поиска (SEARCH_DISPLAY_CAP) при
+ * этом не меняется — мы не прячем совпадения, а показываем их по мере интереса.
+ */
+const RESULTS_PAGE = 10;
+
 export function MatchSearch({
   products,
   matchProfile,
@@ -271,6 +279,16 @@ export function MatchSearch({
     () => (outcome ? sortSearchResults(outcome.results, sort) : []),
     [outcome, sort],
   );
+  const [shownCount, setShownCount] = useState(RESULTS_PAGE);
+  /**
+   * Новый запрос или новая сортировка — новая выдача. Оставлять раскрытые
+   * «ещё 20» от предыдущего поиска нельзя: человек уже смотрит на другой
+   * список, а заголовок говорит о нём.
+   */
+  useEffect(() => {
+    setShownCount(RESULTS_PAGE);
+  }, [facets, sort]);
+  const page = useMemo(() => visible.slice(0, shownCount), [visible, shownCount]);
   /**
    * Сколько карточек имеют цену, которую мы вообще видели. Без этой цифры
    * фильтр «до 3000 ₽» выглядел бы обещанием на тех позициях, где цена нам
@@ -689,26 +707,43 @@ export function MatchSearch({
                     </select>
                   </label>
                 )}
-                {/* Иконка вместо подписанной кнопки: действие остаётся, но
-                    перестаёт конкурировать с карточками за внимание в
-                    покупательском потоке. */}
+              </div>
+              {/*
+               * «Поделиться» убрано из этого ряда: второстепенное действие не
+               * должно стоять над первой карточкой. Раньше здесь оно выглядело
+               * подписанной кнопкой в покупательском потоке, а когда я сделала
+               * его иконкой — осиротевшим кружком на второй строке (ряд
+               * flex-wrap, а select забирает ширину). Теперь оно внизу, рядом с
+               * «показать ещё».
+               */}
+              <ResultsList
+                {...listProps}
+                results={page}
+                hideFooter
+                onNewSearch={() => setFacets(null)}
+              />
+              <div className="flex flex-col items-stretch gap-2 px-5 pb-3">
+                {page.length < visible.length && (
+                  <button
+                    type="button"
+                    data-testid="match-search-show-more"
+                    onClick={() => setShownCount((n) => n + RESULTS_PAGE)}
+                    className="bg-surface border-border-main text-text-primary flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border py-3 font-sans text-[13px] font-semibold active:scale-95"
+                  >
+                    {t('match.search.showMore', { count: visible.length - page.length })}
+                  </button>
+                )}
                 <button
                   type="button"
                   data-testid="match-search-share"
                   onClick={() => onShare(matchShareUrl(outcome.facets, sort))}
                   aria-label={t('match.search.share')}
-                  title={t('match.search.share')}
-                  className="border-border-light text-text-secondary flex h-11 w-11 shrink-0 items-center justify-center rounded-full border active:scale-95"
+                  className="text-text-tertiary flex min-h-[44px] items-center justify-center gap-1.5 font-sans text-[11px] active:scale-95"
                 >
-                  <Share2 size={15} aria-hidden />
+                  <Share2 size={13} aria-hidden />
+                  {t('match.search.share')}
                 </button>
               </div>
-              <ResultsList
-                {...listProps}
-                results={visible}
-                hideFooter
-                onNewSearch={() => setFacets(null)}
-              />
               {refinePanel}
               {related && (related.similar.length > 0 || related.pairs.length > 0) && (
                 <div className="px-5 pb-2">

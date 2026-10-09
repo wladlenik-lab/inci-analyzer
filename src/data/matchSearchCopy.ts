@@ -51,6 +51,10 @@ export const MATCH_SEARCH_EN = {
   chipRemove: 'Remove this filter',
   resultsCount: '{{count}} match',
   resultsCountMany: '{{count}} matches',
+  // Без существительного: «ещё 20» не требует русской плюрализации, а она в
+  // этом приложении считается отдельно (localizePlanParams) и на одном
+  // {{count}} здесь была бы неверной для 21/22/23.
+  showMore: 'Show {{count}} more',
   emptyTitle: 'Nothing matched exactly',
   emptyText: 'Try a shorter line, or remove one of the filters above.',
   noBrandTitle: '“{{brand}}” is not in our catalog yet',
@@ -177,6 +181,7 @@ export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
   chipRemove: 'Убрать этот фильтр',
   resultsCount: '{{count}} совпадение',
   resultsCountMany: '{{count}} совпадений',
+  showMore: 'Показать ещё {{count}}',
   emptyTitle: 'Точных совпадений нет',
   emptyText: 'Напишите короче или уберите один из фильтров выше.',
   noBrandTitle: 'Бренда «{{brand}}» в каталоге пока нет',
