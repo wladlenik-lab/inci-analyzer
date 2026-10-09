@@ -68,7 +68,9 @@ export function ResultsList({
           const inWishlist = wishlistIds.has(p.i);
           const compared = comparedIds.has(p.i);
           const retailers = (p.rt ?? []).slice(0, 2);
-          const hero = (p.hero ?? []).slice(0, 4);
+          // Два чипа, не четыре: четыре не влезали в одну строку и вешали на
+          // карточку вторую строку (замер 10.10.2026: 65 px вместо 32 px).
+          const hero = (p.hero ?? []).slice(0, 2);
           // Внутренние id каталога не должны доезжать до подписей: «Активы под
           // цель: no-fragrance» и «Под ваши задачи: lines» — это утекающие ключи.
           const matchedNames = matchedTokenLabels(t, language, r.matched, display);
@@ -83,7 +85,9 @@ export function ResultsList({
               className="bg-surface border-border-light flex cursor-pointer gap-3 rounded-2xl border p-3 shadow-sm"
               data-testid={`match-result-${p.i}`}
             >
-              <div className="bg-surface-secondary flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+              {/* 56 px вместо 80: карточка в списке — это выбор «открывать или
+                  нет», а не витрина. Настоящее фото смотрят в шторке. */}
+              <div className="bg-surface-secondary flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl">
                 <ProductImage src={p.img} alt={p.n} brand={p.b} />
               </div>
               <div className="min-w-0 flex-1">

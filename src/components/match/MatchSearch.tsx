@@ -390,11 +390,15 @@ export function MatchSearch({
   const recovering = !!outcome && outcome.results.length === 0;
   const refinePanel =
     groups.length > 0 ? (
-      <div className="px-5 pt-1 pb-2 text-left" data-testid="match-search-refine">
-        <p className="text-text-primary font-sans text-[13px] font-semibold">
+      <details
+        open={recovering}
+        className="px-5 pt-1 pb-2 text-left"
+        data-testid="match-search-refine"
+      >
+        <summary className="text-text-primary cursor-pointer py-1 font-sans text-[13px] font-semibold">
           {t('match.search.refineTitle')}
-        </p>
-        <p className="text-text-tertiary mb-2 font-sans text-[11px] leading-snug">
+        </summary>
+        <p className="text-text-tertiary mt-1 mb-2 font-sans text-[11px] leading-snug">
           {t(recovering ? 'match.search.refineRecoverNote' : 'match.search.refineNote')}
         </p>
         {groups.map((group) => (
@@ -428,7 +432,7 @@ export function MatchSearch({
             </div>
           </div>
         ))}
-      </div>
+      </details>
     ) : null;
 
   return (

@@ -38,10 +38,10 @@ export function FaceEvidence({
       data-testid={`match-evidence-${result.product.i}`}
     >
       <p className="text-primary font-semibold">{t(`match.quick.${data.label ?? 'verified'}`)}</p>
-      {/* В списке объяснение свёрнуто до трёх строк: полное — в шторке карточки,
-          куда и ведёт тап. Тридцать карточек по пять строк текста = 14 экранов. */}
+      {/* В списке объяснение свёрнуто до двух строк: полное — в шторке карточки,
+          куда и ведёт тап. Тридцать карточек по три строки = лишние экраны. */}
       <p
-        className={`text-text-primary leading-relaxed ${detailed ? '' : 'line-clamp-3'}`}
+        className={`text-text-primary leading-relaxed ${detailed ? '' : 'line-clamp-2'}`}
         data-testid={`match-evidence-reason-${result.product.i}`}
       >
         {data.support.reason[language]}

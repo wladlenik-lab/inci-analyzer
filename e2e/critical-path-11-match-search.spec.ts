@@ -165,6 +165,10 @@ test.describe('Critical Path 11: Match free-text search', () => {
   test('a tapped refinement narrows the answer without retyping', async ({ page }) => {
     await searchFromFinder(page, 'сыворотка');
     await expect(page.getByTestId('match-search-refine')).toBeVisible({ timeout: 15000 });
+    // Панель уточнений свёрнута по умолчанию, когда результаты есть: 938 px
+    // служебных пилюль под списком (замер 10.10.2026) — это больше экрана.
+    // На пустом экране она раскрыта, потому что она и есть выход наружу.
+    await page.getByTestId('match-search-refine').locator('> summary').click();
 
     const before = await page.locator('[data-testid^="match-result-"]').count();
     const pill = page.getByTestId('match-search-pill-goal:lines');
@@ -211,6 +215,9 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
 
+    // Панель уточнений свёрнута, когда ответ есть, — раскрываем так же, как
+    // это делает человек.
+    await page.getByTestId('match-search-refine').locator('> summary').click();
     const pill = page.getByTestId('match-search-pill-goal:lines');
     await expect(pill).toBeVisible();
     await pill.click();
@@ -243,6 +250,8 @@ test.describe('Critical Path 11: Match free-text search', () => {
     });
 
     await searchFromFinder(page, 'сыворотка');
+    await expect(page.getByTestId('match-search-refine')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('match-search-refine').locator('> summary').click();
     await page.getByTestId('match-search-pill-goal:lines').click();
     await page.getByTestId('match-search-share').click();
 
