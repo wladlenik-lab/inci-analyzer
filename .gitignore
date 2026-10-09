@@ -63,6 +63,14 @@ recheck-*.png
 data/cosing-raw-*.json
 data/.cache-obf-*.json
 data/obf-products-raw.json
+# Сырые выгрузки реестров и магазинов: скачиваются заново одной командой, а весят
+# десятки мегабайт (замер 09.10.2026: 46.9 МБ в неотслеживаемых файлах)
+data/*.csv
+data/*.html
+data/cosing-*.json
+data/obf-ingredients.json
+data/*-found.json
+docs/*.png
 # Черновики заготовщика карточек: возобновляемые рабочие файлы с датой сверки,
 # в каталог попадает только то, что прошло ручную проверку (scripts/draft-curated-card.ts)
 data/curated-drafts/
