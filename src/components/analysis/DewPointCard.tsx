@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cloud, CloudRain, Sun, Droplets, Thermometer, Wind, Scale, Sparkles } from 'lucide-react';
+import { Cloud, CloudRain, Sun, Droplets, Thermometer, Wind, Scale } from 'lucide-react';
 import type { AnalysisResult } from '../../types';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
@@ -203,92 +203,7 @@ export function ProteinMoistureCard({
   );
 }
 
-export function HairPorosityMatchCard({
-  porosityMatch,
-  productType,
-}: {
-  porosityMatch?: AnalysisResult['hairPorosityMatch'];
-  productType?: string;
-}) {
-  if (!porosityMatch || !productType || !isHairProductType(productType)) return null;
-
-  const rows = [
-    { key: 'low', label: 'Низкая пористость', score: porosityMatch.low },
-    { key: 'medium', label: 'Средняя', score: porosityMatch.medium },
-    { key: 'high', label: 'Высокая', score: porosityMatch.high },
-  ];
-
-  return (
-    <div className="px-4 pt-4">
-      <div className="border-border-main bg-surface overflow-hidden rounded-2xl border">
-        <div className="border-border-main border-b px-4 py-3">
-          <span className="text-text-primary text-sm font-semibold">
-            Совместимость с пористостью
-          </span>
-        </div>
-        <div className="space-y-2 p-4">
-          {rows.map((row) => (
-            <div key={row.key} className="flex items-center justify-between text-sm">
-              <span className="text-text-secondary">{row.label}</span>
-              <span
-                className={
-                  row.score >= 1
-                    ? 'font-medium text-emerald-700'
-                    : row.score < 0
-                      ? 'font-medium text-amber-700'
-                      : 'text-text-tertiary'
-                }
-              >
-                {row.score >= 1 ? 'Подходит' : row.score < 0 ? 'Осторожно' : 'Нейтрально'}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function CurlCompatibilityCard({
-  curlCompatibility,
-  productType,
-}: {
-  curlCompatibility?: AnalysisResult['curlCompatibility'];
-  productType?: string;
-}) {
-  if (!curlCompatibility || !productType || !isHairProductType(productType)) return null;
-  const typeLabel = curlCompatibility.userCurlType.toUpperCase();
-  return (
-    <div className="px-4 pt-4">
-      <div className="overflow-hidden rounded-2xl border border-violet-200 bg-violet-50">
-        <div className="flex items-center gap-2 border-b border-violet-200 px-4 py-3">
-          <Sparkles size={18} className="text-violet-700" />
-          <span className="text-sm font-semibold text-violet-800">
-            Совместимость с кудрями ({typeLabel})
-          </span>
-          <span className="ml-auto rounded-full bg-white/80 px-2 py-1 text-xs font-bold text-violet-700">
-            {curlCompatibility.score}/100
-          </span>
-        </div>
-        <div className="space-y-3 p-4">
-          {curlCompatibility.compatibleTypes.length > 0 && (
-            <p className="text-text-secondary text-sm">
-              Также подходит:{' '}
-              {curlCompatibility.compatibleTypes.map((t) => t.toUpperCase()).join(', ')}
-            </p>
-          )}
-          {curlCompatibility.warnings.map((w, i) => (
-            <p key={`w-${i}`} className="text-sm text-amber-800">
-              ⚠️ {w}
-            </p>
-          ))}
-          {curlCompatibility.recommendations.map((r, i) => (
-            <p key={`r-${i}`} className="text-text-secondary text-sm">
-              • {r}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+// HairPorosityMatchCard и CurlCompatibilityCard отсюда удалены: пористость убрана
+// из продукта, а «ваш завиток» брался из профиля — в разборе состава такой
+// персонализации больше нет (совместимость формулы с типами волос показывается
+// строкой «Кому подойдёт по типу волос» в блоке «Как сложился балл»).

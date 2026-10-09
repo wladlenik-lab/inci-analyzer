@@ -44,7 +44,6 @@ const defaultProfile: UserProfile = {
   hairThickness: undefined,
   hairDensity: undefined,
   scalpType: undefined,
-  hairPorosity: undefined,
   colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true,
@@ -57,7 +56,6 @@ const defaultProfile: UserProfile = {
 const curlyProfile: UserProfile = {
   ...defaultProfile,
   hairType: 'curly',
-  hairPorosity: 'high',
   scalpType: 'sensitive',
 };
 
@@ -507,10 +505,7 @@ describe('Hair Product Analyzers — Real Products', () => {
     });
 
     it('does not present rich nourishing mask as full repair without protein-lipid support', () => {
-      const lowPorosityProfile: UserProfile = {
-        ...defaultProfile,
-        hairPorosity: 'low',
-      };
+      // Профиль по умолчанию: разбор не должен меняться от заполненности анкеты.
       const result = analyzeHairMask({
         ingredients: buildIngredients([
           'Water',
@@ -532,13 +527,13 @@ describe('Hair Product Analyzers — Real Products', () => {
           'Argan Oil',
           'Glycerin',
         ]),
-        profile: lowPorosityProfile,
+        profile: defaultProfile,
       });
 
       expect(result.verdict.category.toLowerCase()).toContain('питатель');
       expect(result.verdict.detailedExplanation.toLowerCase()).toContain('не равна');
       expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('repair');
-      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('buildup');
+      expect(result.verdict.avoidIf.join(' ').toLowerCase()).toContain('утяжелен');
     });
 
     it('recognizes repair mask when proteins and ceramides are present', () => {
@@ -732,27 +727,41 @@ describe('Hair Product Analyzers — Real Products', () => {
       expect(result.verdict.category).toBeDefined();
     });
 
-    it('anti-dandruff scenario rewards antimicrobial actives over soothing-only formula', () => {
+    it('anti-dandruff formula is recognised by its actives, not by the user profile', () => {
+      const therapeutic = analyzeScalpCare({
+        ingredients: buildIngredients(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
+        dbMap: buildDbMap(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
+        profile: defaultProfile,
+      });
+      const soothingOnly = analyzeScalpCare({
+        ingredients: buildIngredients(['Water', 'Aloe Vera', 'Panthenol', 'Glycerin']),
+        dbMap: buildDbMap(['Water', 'Aloe Vera', 'Panthenol', 'Glycerin']),
+        profile: defaultProfile,
+      });
+
+      // Разбор смотрит на состав: anti-dandruff опора видна в dimension-балле и
+      // в вердикте, а успокаивающая формула честно помечена как нецелевая.
+      const therapeuticAntimicrobial = therapeutic.dimensions.find((d) => d.id === 'antimicrobial');
+      const soothingAntimicrobial = soothingOnly.dimensions.find((d) => d.id === 'antimicrobial');
+      expect(therapeuticAntimicrobial?.score ?? 0).toBeGreaterThan(0);
+      expect(soothingAntimicrobial?.score || 0).toBe(0);
+      expect(therapeutic.verdict.category.toLowerCase()).toContain('dandruff');
+      expect(soothingOnly.verdict.avoidIf.join(' ').toLowerCase()).toContain('anti-dandruff');
+
+      // Инвариант объективности: профиль с перхотью не меняет ни балл, ни вердикт.
       const dandruffProfile = {
         ...defaultProfile,
         scalpType: 'dandruff' as const,
         hairConcerns: ['dandruff' as const],
       };
-      const therapeutic = analyzeScalpCare({
+      const therapeuticForUser = analyzeScalpCare({
         ingredients: buildIngredients(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
         dbMap: buildDbMap(['Water', 'Ketoconazole', 'Zinc Pyrithione', 'Panthenol']),
         profile: dandruffProfile,
       });
-      const soothingOnly = analyzeScalpCare({
-        ingredients: buildIngredients(['Water', 'Aloe Vera', 'Panthenol', 'Glycerin']),
-        dbMap: buildDbMap(['Water', 'Aloe Vera', 'Panthenol', 'Glycerin']),
-        profile: dandruffProfile,
-      });
-
-      expect(therapeutic.overallScore).toBeGreaterThan(soothingOnly.overallScore);
-      const soothingAntimicrobial = soothingOnly.dimensions.find((d) => d.id === 'antimicrobial');
-      expect(soothingAntimicrobial?.score || 0).toBe(0);
-      expect(soothingOnly.verdict.avoidIf.join(' ').toLowerCase()).toContain('anti-dandruff');
+      expect(therapeuticForUser.overallScore).toBe(therapeutic.overallScore);
+      expect(therapeuticForUser.verdict.category).toBe(therapeutic.verdict.category);
+      expect(therapeuticForUser.dimensions).toEqual(therapeutic.dimensions);
     });
 
     it('sensitive scalp scenario rewards soothing barrier support over harsh reset formula', () => {

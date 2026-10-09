@@ -125,10 +125,7 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
   // 3. Проверка комедогенности
   const comedogenicAnalysis = analyzeComedogenicity(ingredients, oilAnalysis, dbMap);
 
-  // 4. Совместимость с типом кожи
-  const skinTypeMatch = analyzeSkinTypeCompatibility(oilAnalysis, profile);
-
-  // 5. Red flags
+  // 4. Red flags
   const redFlags = collectFaceOilRedFlags(
     oilAnalysis,
     stabilityAnalysis,
@@ -138,7 +135,7 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
     dbMap,
   );
 
-  // 6. Измерения
+  // 5. Измерения
   const dimensions: ProductDimension[] = [
     {
       id: 'fatty_acid_balance',
@@ -190,7 +187,7 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
     },
   ];
 
-  // 7. Общий score через единый manifest/scoring engine
+  // 6. Общий score через единый manifest/scoring engine
   let overallScore = calculateScoreFromManifest('face_oil', 'default', [
     { id: 'fattyAcidBalance', score: oilAnalysis.balanceScore },
     { id: 'oxidationStability', score: stabilityAnalysis.score },
@@ -205,7 +202,7 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
     safetyCap = 50;
   }
 
-  // 8. Формируем профиль
+  // 7. Формируем профиль
   const typeSpecificProfile: FaceOilProfile = {
     fattyAcidProfile: {
       oleicAcidDominant: oilAnalysis.oleicDominant,
@@ -233,16 +230,11 @@ export function analyzeFaceOil(input: FaceOilAnalysisInput): DetailedProductAnal
     },
   };
 
-  // 9. Вердикт
-  const verdict = generateFaceOilVerdict(
-    oilAnalysis,
-    stabilityAnalysis,
-    comedogenicAnalysis,
-    skinTypeMatch,
-  );
+  // 8. Вердикт
+  const verdict = generateFaceOilVerdict(oilAnalysis, stabilityAnalysis, comedogenicAnalysis);
 
-  // 10. Рекомендации
-  const nextSteps = generateFaceOilRecommendations(oilAnalysis, stabilityAnalysis, profile);
+  // 9. Рекомендации
+  const nextSteps = generateFaceOilRecommendations(oilAnalysis, stabilityAnalysis);
 
   return {
     productType: 'face_oil',
@@ -408,35 +400,6 @@ function analyzeComedogenicity(
   };
 }
 
-function analyzeSkinTypeCompatibility(
-  oilAnalysis: ReturnType<typeof analyzeOils>,
-  profile: UserProfile,
-): { score: number; warnings: string[] } {
-  const warnings: string[] = [];
-  let score = 80;
-
-  if (profile.skinType === 'oily' || profile.concerns?.includes('acne')) {
-    if (oilAnalysis.oleicDominant) {
-      score -= 20;
-      warnings.push('Олеиновая кислота может усугубить акне у некоторых людей');
-    }
-    if (!oilAnalysis.linoleicDominant) {
-      score -= 10;
-      warnings.push('Для жирной кожи лучше масла с высоким содержанием линолевой кислоты');
-    }
-  }
-
-  if (profile.skinType === 'dry') {
-    if (oilAnalysis.fastAbsorbing) {
-      warnings.push(
-        'Быстро впитывающиеся масла могут быть недостаточно увлажняющими для сухой кожи',
-      );
-    }
-  }
-
-  return { score: Math.max(0, score), warnings };
-}
-
 // ═══════════════════════════════════════════════════════════════
 //  RED FLAGS
 // ═══════════════════════════════════════════════════════════════
@@ -461,11 +424,8 @@ function collectFaceOilRedFlags(
     });
   }
 
-  // Комедогенные масла для акне-кожи
-  if (
-    (profile.skinType === 'oily' || profile.concerns?.includes('acne')) &&
-    !comedogenicAnalysis.isSafeForAcne
-  ) {
+  // Комедогенность — свойство формулы для проблемной кожи (не проверка профиля)
+  if (!comedogenicAnalysis.isSafeForAcne) {
     flags.push({
       id: 'comedogenic_for_acne',
       severity: 'warning',
@@ -513,7 +473,6 @@ function generateFaceOilVerdict(
   oilAnalysis: ReturnType<typeof analyzeOils>,
   stabilityAnalysis: ReturnType<typeof analyzeOilStability>,
   comedogenicAnalysis: ReturnType<typeof analyzeComedogenicity>,
-  _skinTypeMatch: ReturnType<typeof analyzeSkinTypeCompatibility>,
 ): DetailedProductAnalysis['verdict'] {
   let category: string;
   let oneLiner: string;
@@ -564,7 +523,6 @@ function generateFaceOilVerdict(
 function generateFaceOilRecommendations(
   oilAnalysis: ReturnType<typeof analyzeOils>,
   stabilityAnalysis: ReturnType<typeof analyzeOilStability>,
-  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
 
@@ -588,10 +546,12 @@ function generateFaceOilRecommendations(
     recs.push('Быстро впитывается — не оставляет жирного блеска');
   }
 
-  // Для жирной кожи
-  if (profile.skinType === 'oily') {
-    recs.push("Используйте метод 'масло под масло' — наносите на влажную кожу с тонером");
-    recs.push('Можно использовать только вечером');
+  // Кому это масло удобнее — по свойствам самой формулы, а не по профилю
+  if (oilAnalysis.linoleicDominant) {
+    recs.push('Линолевое масло легче переносится жирной и проблемной кожей');
+  }
+  if (oilAnalysis.oleicDominant) {
+    recs.push("Олеиновая база плотнее: для жирной кожи лучше метод 'масло под масло'");
   }
 
   // Локальный уход

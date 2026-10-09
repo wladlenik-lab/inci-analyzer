@@ -157,7 +157,6 @@ function _analyzeLeaveInIngredients(ingredients: Ingredient[]) {
 
 function determineLeaveInMode(
   analysis: ReturnType<typeof _analyzeLeaveInIngredients>,
-  profile: UserProfile,
   weatherData?: WeatherData,
 ): LeaveInMode {
   const explicitWeather = weatherData?.source === 'api';
@@ -172,14 +171,13 @@ function determineLeaveInMode(
     }
   }
 
-  if (
-    (profile.hairConcerns || []).includes('heat_protection') ||
-    analysis.heatProtectants.length >= 2
-  ) {
+  // Режим выбирается по составу, а не по целям из профиля: «темо-защита»
+  // считается только если она реально есть в формуле.
+  if (analysis.heatProtectants.length >= 1) {
     return 'thermal_styling';
   }
 
-  if ((profile.hairConcerns || []).includes('dryness')) {
+  if (analysis.humectants.length >= 2) {
     return 'moisture_support';
   }
 
@@ -234,24 +232,24 @@ function detectRedFlags(
   weatherData?: WeatherData,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
-  if (profile.hairThickness === 'fine' && analysis.silicones.length > 2) {
+  if (analysis.silicones.length > 2) {
     flags.push({
       id: genId(),
       type: 'warning',
       severity: 'low',
-      message: 'Много силиконов для тонких волос — может утяжелять.',
+      message: 'Много силиконов — на тонких волосах этот leave-in утяжеляет.',
       ingredient: analysis.silicones[0],
       recommendation: 'Используйте минимальное количество или выбирайте более лёгкую формулу.',
     });
   }
-  if (profile.hairPorosity === 'low' && analysis.humectants.length > 3) {
+  if (analysis.humectants.length > 3) {
     flags.push({
       id: genId(),
       type: 'info',
       severity: 'low',
       message:
-        'Много увлажнителей для низкой пористости — может вызывать пушистость в высокой влажности.',
-      recommendation: 'В damp weather используйте меньшее количество.',
+        'Формула богата увлажнителями: во влажную погоду на гладкой длине может давать пушение.',
+      recommendation: 'Во влажную погоду используйте меньшее количество средства.',
     });
   }
   // Weather-based dew point warnings
@@ -388,7 +386,7 @@ function generateVerdict(
 export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnalysis {
   const { ingredients, dbMap, profile, weatherData } = input;
   const analysis = _analyzeLeaveInIngredients(ingredients);
-  const modeId = determineLeaveInMode(analysis, profile, weatherData);
+  const modeId = determineLeaveInMode(analysis, weatherData);
   const scenarioScores = buildLeaveInScenarioScores(analysis, weatherData);
 
   const { overallScore: weightedScore, weightsUsed } = calculateScoreFromManifest(
@@ -494,8 +492,13 @@ export function analyzeLeaveIn(input: LeaveInAnalysisInput): DetailedProductAnal
         silicones: analysis.silicones,
         score: analysis.detanglingScore,
       },
-      porosityFit: { low: 0, medium: 1, high: 1 },
-      hairTypeFit: { straight: 1, wavy: 1, curly: 0.5, coily: 0 },
+      hairTypeFit: {
+        // Совместимость с типами волос считается из лёгкости и slip-базы формулы.
+        straight: scenarioScores.lightweightScore >= 60 ? 1 : -1,
+        wavy: scenarioScores.lightweightScore >= 50 ? 1 : 0,
+        curly: analysis.detanglingScore >= 70 ? 1 : 0,
+        coily: analysis.humectants.length > 0 || analysis.proteins.length > 0 ? 1 : 0,
+      },
       proteinMoisture: {
         ratio:
           analysis.proteins.length /

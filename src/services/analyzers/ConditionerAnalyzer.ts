@@ -9,7 +9,7 @@
  * 5. Масла и эмоленты (лёгкие vs тяжёлые)
  * 6. Humectants для влаги
  * 7. РН-баланс (кислотные кондиционеры)
- * 8. Совместимость с типом волос и пористостью из профиля
+ * 8. Совместимость формулы с типами волос (из состава, не из профиля)
  * 9. Protein-moisture баланс
  * 10. Buildup риск от силиконов и масел
  */
@@ -143,7 +143,7 @@ const PROTEINS = [
   'hydrolyzed rice protein',
 ];
 
-/** @deprecated Используйте dbEntry.category === 'emollient' && dbEntry.hairPorosityFit.low === 1 */
+/** @deprecated Список-заглушка для лёгких масел; дальше — category 'emollient' + вес базы из формулы */
 const LIGHT_OILS = [
   'argan oil',
   'moroccan argan oil',
@@ -166,7 +166,7 @@ const LIGHT_OILS = [
   'tea seed oil',
 ];
 
-/** @deprecated Используйте dbEntry.category === 'emollient' && dbEntry.hairPorosityFit.high === 1 */
+/** @deprecated Список-заглушка для плотных масел; дальше — category 'emollient' + buildup-сигналы силиконов */
 const HEAVY_OILS = [
   'coconut oil',
   'cocos nucifera oil',
@@ -432,37 +432,6 @@ function calculateProteinMoistureBalance(
   return { ratio, category, risk, proteinIngredients, moistureIngredients };
 }
 
-/** Совместимость с пористостью волос */
-function calculatePorosityFit(
-  hasHeavyOils: boolean,
-  hasProteins: boolean,
-  hasLightOils: boolean,
-  siliconeRisk: 'low' | 'medium' | 'high',
-): { low: number; medium: number; high: number; bestFor: string } {
-  let low = 0; // low porosity
-  let medium = 0; // medium porosity
-  let high = 0; // high porosity
-
-  // Low porosity: likes light ingredients, dislikes buildup
-  if (hasLightOils && !hasHeavyOils) low += 1;
-  if (siliconeRisk === 'low') low += 1;
-  if (hasHeavyOils) low -= 1;
-  if (siliconeRisk === 'high') low -= 1;
-
-  // Medium porosity: pretty flexible
-  medium = 1; // generally OK
-
-  // High porosity: needs heavy oils and proteins
-  if (hasHeavyOils) high += 1;
-  if (hasProteins) high += 1;
-  if (hasLightOils && !hasHeavyOils) high -= 0.5;
-
-  // Determine best match
-  const bestFor = high > low ? 'high' : low > high ? 'low' : 'all';
-
-  return { low, medium, high, bestFor };
-}
-
 /** Совместимость с типом волос */
 function calculateHairTypeFit(
   hasHeavySilicones: boolean,
@@ -498,38 +467,34 @@ function detectRedFlags(
 ): RedFlag[] {
   const redFlags: RedFlag[] = [];
 
-  // Проверка на тяжёлые силиконы для тонких волос
-  if (profile.hairThickness === 'fine') {
-    const heavySilicones = findIngredientsByCategory(ingredients, dbMap, NON_SOLUBLE_SILICONES);
-    if (heavySilicones.length > 0) {
-      redFlags.push({
-        id: genId(),
-        type: 'warning',
-        severity: 'medium',
-        title: 'Тяжёлые силиконы для тонких волос',
-        description: `Обнаружены нерастворимые силиконы (${heavySilicones.map((s) => s.name).join(', ')}) которые могут утяжелять тонкие волосы.`,
-        ingredient: heavySilicones[0]?.name,
-        recommendation:
-          'Для тонких волос лучше использовать кондиционеры с водорастворимыми силиконами или без них.',
-      });
-    }
+  // Формульные факты без привязки к профилю: плотная база утяжеляет тонкие
+  // волосы и накапливается на длине — это свойство состава, а не «ваш тип».
+  const heavySilicones = findIngredientsByCategory(ingredients, dbMap, NON_SOLUBLE_SILICONES);
+  if (heavySilicones.length > 0) {
+    redFlags.push({
+      id: genId(),
+      type: 'warning',
+      severity: 'medium',
+      title: 'Тяжёлые нерастворимые силиконы',
+      description: `Обнаружены нерастворимые силиконы (${heavySilicones.map((s) => s.name).join(', ')}) — на тонких волосах они быстрее утяжеляют, а с промывкой требуют clarifying-шага.`,
+      ingredient: heavySilicones[0]?.name,
+      recommendation:
+        'Для частого мытья и тонких волос легче формулы с водорастворимыми силиконами или без них.',
+    });
   }
 
-  // Проверка на тяжёлые масла для низкой пористости
-  if (profile.hairPorosity === 'low') {
-    const heavyOils = findIngredientsByCategory(ingredients, dbMap, HEAVY_OILS);
-    if (heavyOils.length > 0) {
-      redFlags.push({
-        id: genId(),
-        type: 'warning',
-        severity: 'medium',
-        title: 'Тяжёлые масла для волос с низкой пористостью',
-        description: `Масла ${heavyOils.map((o) => o.name).join(', ')} могут накапливаться на волосах с низкой пористостью.`,
-        ingredient: heavyOils[0]?.name,
-        recommendation:
-          'Для низкой пористости выбирайте лёгкие масла (аргановое, жожоба) или кондиционеры без масел.',
-      });
-    }
+  const heavyOilsForBuildup = findIngredientsByCategory(ingredients, dbMap, HEAVY_OILS);
+  if (heavyOilsForBuildup.length > 0) {
+    redFlags.push({
+      id: genId(),
+      type: 'info',
+      severity: 'low',
+      title: 'Плотная масляная база',
+      description: `Масла (${heavyOilsForBuildup.map((o) => o.name).join(', ')}) дают питание, но смываются не полностью — при частом использовании накапливаются на длине.`,
+      ingredient: heavyOilsForBuildup[0]?.name,
+      recommendation:
+        'Держите количество минимальным и периодически используйте clarifying-шампунь.',
+    });
   }
 
   // Проверка на высокое содержание протеинов
@@ -621,7 +586,7 @@ function generateVerdict(
   heavyOils: Array<{ name: string }>,
   proteins: Array<{ name: string }>,
   proteinMoistureCategory: 'protein_heavy' | 'moisture_heavy' | 'balanced',
-  profile: UserProfile,
+  hairTypeFit: { straight: number; wavy: number; curly: number; coily: number },
   weatherData?: WeatherData,
 ): ProductVerdict {
   const weatherCompat = weatherData
@@ -720,13 +685,15 @@ function generateVerdict(
       'Текущая погода частично конфликтует с humectant-профилем формулы, поэтому сейчас сглаживание и контроль пушистости будут слабее ожидаемого.',
     );
   }
-  if (profile.hairPorosity === 'low' && heavyOils.length > 0) {
+  // Ограничения и «кому подойдёт» — из совместимости формулы с типами волос,
+  // а не из профиля пользователя.
+  if (hasHeavyBuildupRisk && hairTypeFit.straight < 0) {
     parts.add(
-      'Для низкой пористости это ограничение: тяжелые масла могут быстрее давать пленку и ощущение перегруза.',
+      'Для прямых и тонких волос формула может оказаться тяжеловатой по ощущению и объему.',
     );
   }
-  if (profile.hairThickness === 'fine' && hasHeavyBuildupRisk) {
-    parts.add('Для тонких волос формула может оказаться тяжеловатой по ощущению и объему.');
+  if (hasHeavyBuildupRisk && hairTypeFit.coily > 0) {
+    parts.add('Для спиральной и сильно сухой длины эта плотная база, наоборот, в тему.');
   }
 
   bestFor
@@ -734,19 +701,13 @@ function generateVerdict(
     .addWhen(moistureScore >= 70, 'Сухая и обезвоженная длина')
     .addWhen(repairScore >= 75, 'Поврежденные волосы')
     .addWhen(allOils.length > 0 && nourishmentScore >= 70, 'Смягчение и питание длины')
-    .addWhen(
-      profile.hairPorosity === 'high' && (proteins.length > 0 || heavyOils.length > 0),
-      'Высокая пористость',
-    );
+    .addWhen(hairTypeFit.curly > 0, 'Кудрявые и спиральные волосы')
+    .addWhen(hairTypeFit.straight > 0, 'Прямые волосы без утяжеления');
 
   avoidIf
     .addWhen(
-      profile.hairThickness === 'fine' && hasHeavyBuildupRisk,
-      'Очень тонкие волосы без аккуратной дозировки',
-    )
-    .addWhen(
-      profile.hairPorosity === 'low' && heavyOils.length > 0,
-      'Низкая пористость с быстрым buildup от тяжелых масел',
+      hasHeavyBuildupRisk && hairTypeFit.straight < 0,
+      'Тонкие прямые волосы без аккуратной дозировки',
     )
     .addWhen(nonSolubleSilicones.length > 0, 'Строгий CG-метод')
     .addWhen(
@@ -770,7 +731,6 @@ function generateVerdict(
 
 /** Генерация рекомендаций по использованию */
 function generateNextSteps(
-  profile: UserProfile,
   proteinMoistureCategory: 'protein_heavy' | 'moisture_heavy' | 'balanced' | 'unknown',
   hasOils: boolean,
 ): string[] {
@@ -787,9 +747,7 @@ function generateNextSteps(
     steps.push('Можно использовать чаще для поддержания влажности');
   }
 
-  if (profile.hairType === 'curly' || profile.hairType === 'coily') {
-    steps.push('Для кудрявых волос используйте технику "squish to condish"');
-  }
+  steps.push('На кудрявой длине удобнее техника "squish to condish"');
 
   steps.push('Тщательно смойте тёплой водой');
 
@@ -845,7 +803,6 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
   );
   const humectants = findIngredientsByCategory(ingredients, dbMap, HUMECTANTS, 'humectant');
   const proteins = findIngredientsByCategory(ingredients, dbMap, PROTEINS, 'protein');
-  const lightOils = findIngredientsByCategory(ingredients, dbMap, LIGHT_OILS);
   const heavyOils = findIngredientsByCategory(ingredients, dbMap, HEAVY_OILS);
   const allOils = findIngredientsByCategory(
     ingredients,
@@ -900,15 +857,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
   // 4. PROTEIN-MOISTURE БАЛАНС
   const proteinMoistureAnalysis = analyzeProteinMoistureBalance(ingredients, dbMap);
 
-  // 5. СОВМЕСТИМОСТЬ С ПОРИСТОСТЬЮ
-  const porosityFit = calculatePorosityFit(
-    heavyOils.length > 0,
-    proteins.length > 0,
-    lightOils.length > 0,
-    siliconeAnalysis.risk,
-  );
-
-  // 6. СОВМЕСТИМОСТЬ С ТИПОМ ВОЛОС
+  // 5. СОВМЕСТИМОСТЬ С ТИПОМ ВОЛОС (свойство формулы, не профиля)
   const hairTypeFit = calculateHairTypeFit(
     nonSolubleSilicones.length > 0,
     heavyOils.length > 0,
@@ -916,10 +865,10 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
     heavyOils.length === 0 && allOils.length > 0,
   );
 
-  // 7. RED FLAGS
+  // 6. RED FLAGS
   const redFlags = detectRedFlags(ingredients, dbMap, profile, input.weatherData);
 
-  // 8. ОБЩАЯ ОЦЕНКА (взвешенное среднее)
+  // 7. ОБЩАЯ ОЦЕНКА (взвешенное среднее)
   const { overallScore, weightsUsed } = calculateScoreFromManifest('conditioner', 'default', [
     { id: 'detangling', score: detanglingScore },
     { id: 'moisture', score: moistureScore },
@@ -928,7 +877,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
     { id: 'siliconeBalance', score: siliconeAnalysis.score },
   ]);
 
-  // 9. ГЕНЕРАЦИЯ ВЕРДИКТА
+  // 8. ГЕНЕРАЦИЯ ВЕРДИКТА
   const verdict = generateVerdict(
     overallScore,
     detanglingScore,
@@ -943,7 +892,7 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
     heavyOils,
     proteins,
     proteinMoistureAnalysis.category,
-    profile,
+    hairTypeFit,
     input.weatherData,
   );
 
@@ -1045,9 +994,6 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
         score: Math.round(detanglingScore),
       },
 
-      // Совместимость с пористостью
-      porosityFit,
-
       // Совместимость с типом волос
       hairTypeFit,
 
@@ -1107,6 +1053,6 @@ export function analyzeConditioner(input: ConditionerAnalysisInput): DetailedPro
       },
     },
     verdict,
-    nextSteps: generateNextSteps(profile, proteinMoistureAnalysis.category, allOils.length > 0),
+    nextSteps: generateNextSteps(proteinMoistureAnalysis.category, allOils.length > 0),
   };
 }

@@ -28,7 +28,6 @@ const profile = {
   sensitivity: 'medium',
   language: 'ru',
   hairType: 'wavy',
-  hairPorosity: 'medium',
   curlType: '2b',
   scalpType: 'normal',
   hairThickness: 'medium',

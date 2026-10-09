@@ -160,7 +160,9 @@ function detectRedFlags(
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
-  if (profile.scalpType === 'sensitive' && analysis.harshnessLevel === 'high') {
+  // Агрессивность абразива — свойство формулы: предупреждаем для чувствительной
+  // кожи головы вообще, а не «для вас» по данным профиля.
+  if (analysis.harshnessLevel === 'high') {
     flags.push({
       id: genId(),
       type: 'warning',
@@ -172,10 +174,7 @@ function detectRedFlags(
     });
   }
 
-  if (
-    profile.scalpType === 'sensitive' &&
-    analysis.chemicalExfoliants.some((e) => e.includes('salicylic acid'))
-  ) {
+  if (analysis.chemicalExfoliants.some((e) => e.includes('salicylic acid'))) {
     flags.push({
       id: genId(),
       type: 'info',
@@ -367,7 +366,8 @@ export function analyzeScalpScrub(input: ScalpScrubAnalysisInput): DetailedProdu
         score: analysis.cleansingScore,
       },
       scalpCompatibility: {
-        type: profile.scalpType || 'normal',
+        // Скраб — средство на очищение; целевого типа скальпа из профиля не берём.
+        type: 'unknown',
         phBalance: true,
         fungalSafe: analysis.chemicalExfoliants.some((e) => e.includes('salicylic')),
         irritantsFound: analysis.irritants,

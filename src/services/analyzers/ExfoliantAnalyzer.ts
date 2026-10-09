@@ -436,7 +436,7 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
       hasAntiInflammatory: soothingAnalysis.hasAntiInflammatory,
     },
     usageRecommendations: {
-      maxFrequency: calculateMaxFrequency(acidAnalysis, profile, phAnalysis),
+      maxFrequency: calculateMaxFrequency(acidAnalysis, phAnalysis),
       bestTime:
         photosensCheck.hasPhotosensitizers || exfoliantType.isChemical ? 'PM only' : 'AM or PM',
       requiresSunscreen: true, // Всегда для кислот
@@ -469,7 +469,6 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
     soothingAnalysis,
     hydrationAnalysis,
     conflicts,
-    profile,
   );
 
   return {
@@ -1160,9 +1159,10 @@ function soothingAgentsText(count: number): string {
 
 function calculateMaxFrequency(
   acidAnalysis: ReturnType<typeof analyzeAcids>,
-  profile: UserProfile,
   phAnalysis?: ReturnType<typeof analyzePH>,
 ): string {
+  // Частота выводится из силы формулы и pH, а не из типа кожи в профиле:
+  // рекомендация должна быть одинаковой для любого читателя разбора.
   const base =
     acidAnalysis.totalAcidConc === 'very_high'
       ? '1-2x неделю'
@@ -1173,20 +1173,11 @@ function calculateMaxFrequency(
           : 'ежедневно';
 
   if (phAnalysis?.irritationRisk) {
-    return profile.skinType === 'sensitive' ? '1x в 7-10 дней' : '1-2x неделю с короткого контакта';
+    return '1-2x неделю с короткого контакта';
   }
 
   if (phAnalysis?.effectivenessRisk && acidAnalysis.totalAcidConc !== 'low') {
-    return profile.skinType === 'sensitive'
-      ? '2-3x неделю как мягкий эксфолиант'
-      : '3-4x неделю как мягкий эксфолиант';
-  }
-
-  // Корректировка по типу кожи
-  if (profile.skinType === 'sensitive') {
-    if (acidAnalysis.totalAcidConc === 'high' || acidAnalysis.totalAcidConc === 'very_high') {
-      return '1x неделю';
-    }
+    return '3-4x неделю как мягкий эксфолиант';
   }
 
   return base;
@@ -1240,9 +1231,7 @@ function collectExfoliantRedFlags(
       severity: 'warning',
       message: `pH ${phAnalysis.estimatedPh} очень низкий`,
       recommendation:
-        profile.skinType === 'sensitive'
-          ? 'Риск раздражения высокий. Начните с короткого контакта 3-5 минут и редкого введения.'
-          : 'Риск раздражения повышен. Начните с короткого контакта 5-10 минут и оценивайте переносимость.',
+        'Риск раздражения повышен. Начните с короткого контакта 5-10 минут; при чувствительной коже — 3-5 минут и редкое введение.',
     });
   }
 
@@ -1426,7 +1415,6 @@ function generateExfoliantRecommendations(
   soothingAnalysis: ReturnType<typeof analyzeSoothingAgents>,
   hydrationAnalysis: ReturnType<typeof analyzeHydration>,
   conflicts: ReturnType<typeof analyzeConflicts>,
-  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
 
@@ -1435,7 +1423,7 @@ function generateExfoliantRecommendations(
   recs.push('Обязательно SPF 30+ на следующее утро');
 
   // Частота
-  const frequency = calculateMaxFrequency(acidAnalysis, profile, phAnalysis);
+  const frequency = calculateMaxFrequency(acidAnalysis, phAnalysis);
   recs.push(`Частота: ${frequency}`);
 
   // Время контакта
@@ -1474,14 +1462,13 @@ function generateExfoliantRecommendations(
     }
   }
 
-  // Для чувствительной кожи
-  if (profile.skinType === 'sensitive') {
-    recs.push(
-      phAnalysis.irritationRisk
-        ? 'Для чувствительной кожи не смешивайте с другими активами в этот вечер и вводите средство максимально постепенно'
-        : 'Для чувствительной кожи начинайте с редкого применения и не сочетайте в один вечер с ретиноидами и сильными кислотами',
-    );
-  }
+  // Для чувствительной кожи — обезличено: совет подходит любому читателю,
+  // а не только тому, кто отметил тип в профиле.
+  recs.push(
+    phAnalysis.irritationRisk
+      ? 'Для чувствительной кожи не смешивайте с другими активами в этот вечер и вводите средство максимально постепенно'
+      : 'Для чувствительной кожи начинайте с редкого применения и не сочетайте в один вечер с ретиноидами и сильными кислотами',
+  );
 
   if (phAnalysis.effectivenessRisk) {
     recs.push(

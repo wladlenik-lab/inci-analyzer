@@ -81,7 +81,6 @@ function makeProfile(lang: 'ru' | 'en'): UserProfile {
     concerns: [],
     pregnancy: false,
     strictMode: false,
-    hairPorosity: 'medium',
     language: lang,
     theme: 'light',
   } as unknown as UserProfile;
@@ -152,36 +151,38 @@ describe('hair narrative parity — no skin text leaks (RU)', () => {
     expect(m.routine?.stepLine ?? '').not.toContain('утром обязателен SPF');
   });
 
-  it('hair: rationale показывает тип/пористость волос, а не тип кожи', () => {
+  it('hair: rationale даёт «Кому подойдёт по типу волос», а не тип кожи', () => {
     const m = buildNarrative(
       makeHairAnalysis('hair_oil', 'ru', {
-        curlCompatibility: {
-          userCurlType: '2b',
-          compatibleTypes: ['2b', '2c'],
-          score: 85,
-          warnings: [],
-          recommendations: [],
-        },
+        hairTypeFit: { straight: -1, wavy: 1, curly: 1, coily: 1 },
       }),
       makeProfile('ru'),
       [],
     );
     const titles = m.rationale.map((r) => r.title).join('|');
-    expect(titles).toContain('типу волос');
+    expect(titles).toContain('Кому подойдёт по типу волос');
     expect(titles).not.toContain('типу кожи');
   });
 
-  it('hair: rationale использует пористость, если нет данных о завитке', () => {
+  // Честность без анкеты: пустой профиль не должен порождать ни строк про
+  // «ваш» тип, ни выдуманной пористости (раньше подставлялась 'medium').
+  it('hair: пустой профиль — никаких «ваших» типов и пористости в тексте', () => {
     const m = buildNarrative(
       makeHairAnalysis('conditioner', 'ru', {
-        hairPorosityMatch: { low: 0, medium: 1, high: 0 },
+        hairTypeFit: { straight: 1, wavy: 1, curly: 0, coily: -1 },
       }),
       makeProfile('ru'),
       [],
     );
-    const titles = m.rationale.map((r) => r.title).join('|');
-    expect(titles).toContain('пористости волос');
-    expect(titles).not.toContain('типу кожи');
+    const all = [
+      m.title,
+      m.subtitle,
+      m.headline,
+      m.paragraph,
+      ...m.rationale.flatMap((r) => [r.title, r.subline]),
+    ].join(' ');
+    expect(all).not.toMatch(/пористост/i);
+    expect(all).not.toMatch(/ваш(им|ой|)? (тип|типам|цели|коже)/i);
   });
 
   it('hair: негативные обещания переформулированы под волосы (drying)', () => {

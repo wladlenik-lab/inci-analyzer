@@ -352,12 +352,7 @@ export function analyzeCleanser(input: CleanserAnalysisInput): DetailedProductAn
   );
 
   // 12. Рекомендации
-  const nextSteps = generateCleanserRecommendations(
-    cleansingType,
-    surfactantAnalysis,
-    phAnalysis,
-    profile,
-  );
+  const nextSteps = generateCleanserRecommendations(cleansingType, surfactantAnalysis, phAnalysis);
 
   return {
     productType: 'cleanser',
@@ -897,7 +892,6 @@ function generateCleanserRecommendations(
   cleansingType: ReturnType<typeof analyzeCleansingType>,
   surfactantAnalysis: ReturnType<typeof analyzeSurfactants>,
   phAnalysis: ReturnType<typeof analyzeCleanserPH>,
-  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
 
@@ -924,12 +918,8 @@ function generateCleanserRecommendations(
     recs.push('Используйте тоник с pH 5.5 после очищения для восстановления баланса');
   }
 
-  // По типу кожи
-  if (profile.skinType === 'dry' || profile.skinType === 'sensitive') {
-    recs.push(
-      'Сразу после умывания наносите увлажняющий крем (влажная кожа удерживает влагу лучше)',
-    );
-  }
+  // Совет по обезвоживанию после умывания — общий, не по типу из профиля
+  recs.push('Сразу после умывания наносите увлажняющий крем (влажная кожа удерживает влагу лучше)');
 
   // Мицеллярная вода
   if (cleansingType.isMicellar) {

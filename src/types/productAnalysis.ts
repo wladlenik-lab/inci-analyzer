@@ -350,15 +350,16 @@ export interface LightweightActiveProfile {
 //  ВОЛОСЯНЫЕ ПРОФИЛИ (подготовка к Фазе 4-5)
 // ═══════════════════════════════════════════════════════════════
 
-export interface HairPorosityFit {
-  low: number; // -1 to +1
-  medium: number;
-  high: number;
-}
-
-export interface CurlTypeCompatibility {
-  compatibleTypes: ('2a' | '2b' | '2c' | '3a' | '3b' | '3c' | '4a' | '4b' | '4c')[];
-  score: number;
+/**
+ * Совместимость формулы с типами волос (-1..+1). Свойство состава: одинаково для
+ * любого профиля, поэтому profile-derived «ваш завиток» здесь больше не живёт.
+ */
+export interface HairTypeFit {
+  straight: number;
+  wavy: number;
+  curly: number;
+  coily: number;
+  damaged?: number;
 }
 
 export interface ProteinMoistureAnalysis {
@@ -393,7 +394,11 @@ export interface BuildupAnalysis {
 }
 
 export interface ScalpCompatibility {
-  type: 'dry' | 'oily' | 'sensitive' | 'dandruff' | 'normal';
+  /**
+   * На что ориентирована формула (вывод из состава), а не тип из профиля:
+   * 'unknown' — целевой скальп-сценарий в формуле не читается.
+   */
+  type: 'dry' | 'oily' | 'sensitive' | 'dandruff' | 'normal' | 'unknown';
   phBalance: boolean;
   fungalSafe: boolean;
   irritantsFound: string[];
@@ -403,14 +408,7 @@ export interface ScalpCompatibility {
 
 /** Hair Mask: профессиональный анализ маски для волос */
 export interface HairMaskProfile {
-  porosityFit: HairPorosityFit;
-  hairTypeFit: {
-    straight: number;
-    wavy: number;
-    curly: number;
-    coily: number;
-  };
-  curlCompatibility: CurlTypeCompatibility;
+  hairTypeFit: HairTypeFit;
   proteinMoisture: ProteinMoistureAnalysis;
   humectantAnalysis: HumectantAnalysis;
   buildup: BuildupAnalysis;
@@ -456,13 +454,7 @@ export interface ConditionerProfile {
     silicones: string[];
     score: number;
   };
-  porosityFit: HairPorosityFit;
-  hairTypeFit: {
-    straight: number;
-    wavy: number;
-    curly: number;
-    coily: number;
-  };
+  hairTypeFit: HairTypeFit;
   proteinMoisture: ProteinMoistureAnalysis;
   humectantAnalysis: HumectantAnalysis;
   buildup: BuildupAnalysis;
@@ -483,8 +475,7 @@ export interface HairTreatmentProfile {
     oilsFound?: string[];
     siliconesFound?: string[];
   };
-  porosityFit: HairPorosityFit;
-  hairTypeFit?: HairPorosityFit;
+  hairTypeFit?: HairTypeFit;
   oilWeight?: ReturnType<typeof import('../services/analyzers/HairOilAnalyzer').analyzeOilWeight>;
   proteinMoisture: ProteinMoistureAnalysis;
   scalpBenefits: {
@@ -558,8 +549,6 @@ export interface StylingProfile {
 /** Scalp Care: анализ средств для ухода за кожей головы */
 export interface ScalpCareProfile {
   scalpCompatibility: ScalpCompatibility;
-  porosityFit: HairPorosityFit;
-  curlCompatibility: CurlTypeCompatibility;
   proteinMoisture: ProteinMoistureAnalysis;
   humectantAnalysis: HumectantAnalysis;
   buildup: BuildupAnalysis;

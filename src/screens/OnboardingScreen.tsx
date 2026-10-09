@@ -18,7 +18,6 @@ import {
   HairType,
   HairThickness,
   HairDensity,
-  HairPorosity,
   ScalpType,
   HairConcern,
   UserProfile,
@@ -135,7 +134,6 @@ export function OnboardingScreen() {
   const [hairType, setHairType] = useState<HairType>('straight');
   const [hairThickness, setHairThickness] = useState<HairThickness>('medium');
   const [hairDensity, setHairDensity] = useState<HairDensity>('normal');
-  const [hairPorosity, setHairPorosity] = useState<HairPorosity>('medium');
   const [scalpType, setScalpType] = useState<ScalpType>('normal');
   const [curlType, setCurlType] = useState<string | undefined>(undefined);
   const [selectedHairConcerns, setSelectedHairConcerns] = useState<HairConcern[]>([]);
@@ -195,7 +193,6 @@ export function OnboardingScreen() {
       hairType,
       hairThickness,
       hairDensity,
-      hairPorosity,
       scalpType,
       curlType: curlType as UserProfile['curlType'],
       hairConcerns: selectedHairConcerns,
@@ -581,34 +578,8 @@ export function OnboardingScreen() {
                   </div>
                 </div>
 
-                {/* Porosity */}
-                <div>
-                  <p className="text-text-tertiary mb-2 font-sans text-[12px] font-semibold tracking-wide uppercase">
-                    {t('onboarding.personalizationHairPorosity')}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {['low', 'medium', 'high'].map((p) => {
-                      const active = hairPorosity === p;
-                      return (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setHairPorosity(p as HairPorosity)}
-                          className={clsx(
-                            'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
-                            active
-                              ? 'bg-primary border-primary text-white'
-                              : 'bg-surface border-border-main text-text-secondary',
-                          )}
-                        >
-                          {(t('profile.hairPorosityOptions') as unknown as Record<string, string>)[
-                            p
-                          ] ?? p}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                {/* Пористость волос со страницы онбординга убрана: этот параметр
+                    больше нигде не участвует ни в разборе, ни в подборе. */}
 
                 {/* Curl type for wavy/curly/coily */}
                 {['wavy', 'curly', 'coily'].includes(hairType) && (

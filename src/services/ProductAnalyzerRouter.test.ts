@@ -24,7 +24,6 @@ const defaultProfile: UserProfile = {
   hairThickness: undefined,
   hairDensity: undefined,
   scalpType: undefined,
-  hairPorosity: undefined,
   colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true,
@@ -146,7 +145,6 @@ vi.mock('./hair', () => ({
     proteinMoisture: { balance: 'balanced', score: 50, recommendation: '' },
     proteinMoistureExplanation: '',
     schedule: null,
-    curlCompatibility: null,
     humectantAnalysis: { weatherContext: null, humectantsFound: [] },
   })),
   isHairProductType: vi.fn((type: string) =>
@@ -381,21 +379,14 @@ describe('ProductAnalyzerRouter — Hair Products', () => {
     expect(result.productType).toBe('conditioner');
   });
 
-  it('attaches Phase 5 hair extras for conditioner with curly profile', async () => {
-    // For this test, override the hair mock to return curl data
+  it('attaches Phase 5 hair extras for conditioner — по формуле, не по профилю', async () => {
+    // Для этого теста подменяем mock волосных extras
     const { buildHairPhase5Extras } = await import('./hair');
     (buildHairPhase5Extras as any).mockReturnValueOnce({
       extraWarnings: [],
       proteinMoisture: { balance: 'protein-heavy', score: 40, recommendation: 'Add moisture' },
-      proteinMoistureExplanation: 'High porosity hair needs protein balance',
-      schedule: null,
-      curlCompatibility: {
-        userCurlType: '3c',
-        compatibleTypes: ['3a', '3b', '3c', '4a'],
-        score: 85,
-        warnings: [],
-        recommendations: ['Use lightweight oils'],
-      },
+      proteinMoistureExplanation: 'Protein-heavy formula needs a moisture counterweight',
+      schedule: 'Протеин 1-2 раза в неделю',
       humectantAnalysis: { weatherContext: null, humectantsFound: ['Glycerin'] },
     });
     const result = await analyzeProductWithRouter({
@@ -404,12 +395,14 @@ describe('ProductAnalyzerRouter — Hair Products', () => {
       profile: {
         ...defaultProfile,
         hairType: 'curly',
-        hairPorosity: 'high',
       },
     });
     expect(result.proteinMoistureAnalysis).toBeDefined();
     expect(result.weatherContext).toBeDefined();
-    expect(result.curlCompatibility?.userCurlType).toBe('3c');
+    // Совместимость с типами волос — свойство состава (-1..+1 на тип).
+    expect(result.hairTypeFit).toBeDefined();
+    // Профильного «ваш завиток» в результате больше не существует.
+    expect(JSON.stringify(result)).not.toMatch(/userCurlType/);
   });
 
   it('routes hair_mask to HairMaskAnalyzer', async () => {

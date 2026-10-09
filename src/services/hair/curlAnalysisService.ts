@@ -1,30 +1,19 @@
 /**
- * Curl Type & Protein/Moisture Analysis Service — Phase 5 Professional Hair Analysis
+ * Protein/Moisture & Humectant Analysis Service — волосная часть разбора
  *
- * Определяет совместимость продуктов с типами кудрей (2A-4C) и
- * анализирует баланс протеин/увлажнение.
+ * Баланс протеин/увлажнение и поведение humectant-базы считаются ТОЛЬКО по
+ * составу (плюс погода). Сюда нельзя добавлять профильные типы волос/завитка:
+ * разбор обязан быть одинаковым для пользователя с анкетой и без неё.
+ * Раньше здесь жил curl-type анализ (2A-4C) по profile.curlType/hairType — он
+ * удалён, потому что при незаполненном профиле давал выдуманный «ваш тип».
  */
 
-import { Ingredient, UserProfile } from '../../types';
+import { Ingredient } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { cleanIngredientName } from '../productActions';
-import type {
-  CurlTypeCompatibility,
-  HumectantAnalysis,
-  ProteinMoistureAnalysis,
-} from '../../types/productAnalysis';
+import type { HumectantAnalysis, ProteinMoistureAnalysis } from '../../types/productAnalysis';
 import { checkProductWeatherCompatibility } from './dewPointService';
 import type { WeatherData } from './weatherService';
-
-export type CurlType = '2a' | '2b' | '2c' | '3a' | '3b' | '3c' | '4a' | '4b' | '4c';
-
-export interface CurlTypeAnalysis {
-  userCurlType: CurlType;
-  compatibleCurlTypes: CurlType[];
-  score: number; // 0-100
-  warnings: string[];
-  recommendations: string[];
-}
 
 export interface ProteinMoistureResult {
   proteinScore: number; // 0-100
@@ -36,105 +25,6 @@ export interface ProteinMoistureResult {
   moistureIngredients: string[];
   explanation: string;
 }
-
-// ═══════════════════════════════════════════════════════════════
-// CURL TYPE CHARACTERISTICS
-// ═══════════════════════════════════════════════════════════════
-
-const CURL_TYPE_PROFILES: Record<
-  CurlType,
-  {
-    porosity: 'low' | 'medium' | 'high';
-    density: 'fine' | 'medium' | 'thick';
-    proteinNeed: 'low' | 'medium' | 'high' | 'very_high';
-    moistureNeed: 'medium' | 'high' | 'very_high';
-    oilTolerance: 'low' | 'medium' | 'high' | 'very_high';
-    siliconePreference: 'water_soluble' | 'light' | 'any';
-    washFrequency: 'daily' | '2-3_days' | 'weekly';
-  }
-> = {
-  '2a': {
-    porosity: 'low',
-    density: 'fine',
-    proteinNeed: 'low',
-    moistureNeed: 'medium',
-    oilTolerance: 'low',
-    siliconePreference: 'water_soluble',
-    washFrequency: '2-3_days',
-  },
-  '2b': {
-    porosity: 'low',
-    density: 'medium',
-    proteinNeed: 'low',
-    moistureNeed: 'medium',
-    oilTolerance: 'low',
-    siliconePreference: 'light',
-    washFrequency: '2-3_days',
-  },
-  '2c': {
-    porosity: 'medium',
-    density: 'medium',
-    proteinNeed: 'medium',
-    moistureNeed: 'medium',
-    oilTolerance: 'medium',
-    siliconePreference: 'light',
-    washFrequency: '2-3_days',
-  },
-  '3a': {
-    porosity: 'medium',
-    density: 'medium',
-    proteinNeed: 'medium',
-    moistureNeed: 'high',
-    oilTolerance: 'medium',
-    siliconePreference: 'any',
-    washFrequency: '2-3_days',
-  },
-  '3b': {
-    porosity: 'medium',
-    density: 'thick',
-    proteinNeed: 'medium',
-    moistureNeed: 'high',
-    oilTolerance: 'medium',
-    siliconePreference: 'any',
-    washFrequency: 'weekly',
-  },
-  '3c': {
-    porosity: 'high',
-    density: 'thick',
-    proteinNeed: 'high',
-    moistureNeed: 'high',
-    oilTolerance: 'high',
-    siliconePreference: 'any',
-    washFrequency: 'weekly',
-  },
-  '4a': {
-    porosity: 'high',
-    density: 'thick',
-    proteinNeed: 'high',
-    moistureNeed: 'very_high',
-    oilTolerance: 'high',
-    siliconePreference: 'any',
-    washFrequency: 'weekly',
-  },
-  '4b': {
-    porosity: 'high',
-    density: 'thick',
-    proteinNeed: 'high',
-    moistureNeed: 'very_high',
-    oilTolerance: 'very_high',
-    siliconePreference: 'any',
-    washFrequency: 'weekly',
-  },
-  '4c': {
-    porosity: 'high',
-    density: 'thick',
-    proteinNeed: 'very_high',
-    moistureNeed: 'very_high',
-    oilTolerance: 'very_high',
-    siliconePreference: 'any',
-    washFrequency: 'weekly',
-  },
-};
 
 // ═══════════════════════════════════════════════════════════════
 // PROTEIN INGREDIENTS DETECTION
@@ -271,7 +161,7 @@ export function analyzeProteinMoistureBalance(
       explanation = `High protein content (${proteinScore}/100) vs moisture (${moistureScore}/100). Risk of protein overload with repeated use.`;
       break;
     case 'moisture_heavy':
-      explanation = `Moisture-dominant formula (${moistureScore}/100). Excellent for dry or low porosity hair.`;
+      explanation = `Moisture-dominant formula (${moistureScore}/100). Good for dry lengths that need water rather than weight.`;
       break;
     case 'balanced':
       explanation = `Well-balanced protein (${proteinScore}/100) and moisture (${moistureScore}/100). Suitable for regular use.`;
@@ -290,181 +180,6 @@ export function analyzeProteinMoistureBalance(
     proteinIngredients,
     moistureIngredients,
     explanation,
-  };
-}
-
-/**
- * Analyze curl type compatibility
- */
-export function analyzeCurlTypeCompatibility(
-  ingredients: Ingredient[],
-  dbMap: Map<string, IngredientDBEntry>,
-  userCurlType: CurlType,
-): CurlTypeAnalysis {
-  const profile = CURL_TYPE_PROFILES[userCurlType];
-  const warnings: string[] = [];
-  const recommendations: string[] = [];
-  let score = 100;
-
-  // Determine compatible curl types based on ingredients
-  const compatibleCurlTypes: CurlType[] = [];
-
-  for (const [curlType, curlProfile] of Object.entries(CURL_TYPE_PROFILES)) {
-    let typeScore = 100;
-
-    for (const ingredient of ingredients) {
-      const name = ingredient.name.toLowerCase();
-      const dbEntry = dbMap.get(cleanIngredientName(ingredient.name)) as
-        | (IngredientDBEntry & {
-            hairPorosityFit?: { low: number; medium: number; high: number };
-            waterSoluble?: boolean;
-            filmForming?: boolean;
-          })
-        | undefined;
-
-      if (dbEntry) {
-        // Check porosity fit
-        if (dbEntry.hairPorosityFit) {
-          const porosityFit = dbEntry.hairPorosityFit[curlProfile.porosity];
-          if (porosityFit === -1) {
-            typeScore -= 20; // Not suitable for this porosity
-          } else if (porosityFit === 1) {
-            typeScore += 10; // Great fit
-          }
-        }
-
-        // NOTE: density/«fine hair» tolerance is intentionally not scored here —
-        // the ingredient model carries curl-pattern fit (hairTypeFit:
-        // straight/wavy/curly/coily) and porosity fit, but NO hair-density fit
-        // field. A previous check read hairTypeFit.fine, a key that never exists
-        // in HairTypeFit, so it was permanently dead code that falsely claimed to
-        // penalize heavy ingredients on fine hair. Adding real density data would
-        // require a curated source-verified field, not a guess.
-
-        // Check silicone preferences
-        if (curlProfile.siliconePreference === 'water_soluble') {
-          if (name.includes('dimethicone') && !name.includes('amodi')) {
-            if (!dbEntry.waterSoluble) {
-              typeScore -= 10; // Non-water-soluble silicone
-            }
-          }
-        }
-      }
-    }
-
-    if (typeScore >= 70) {
-      compatibleCurlTypes.push(curlType as CurlType);
-    }
-  }
-
-  // Generate specific warnings for user curl type
-  if (profile.oilTolerance === 'low') {
-    const heavyOils = ingredients.filter((i) =>
-      ['coconut oil', 'cocos nucifera', 'castor oil', 'olive oil'].some((oil) =>
-        i.name.toLowerCase().includes(oil),
-      ),
-    );
-    if (heavyOils.length > 0) {
-      warnings.push(
-        `Heavy oils (${heavyOils.map((i) => i.name).join(', ')}) may weigh down fine waves`,
-      );
-      score -= 15;
-    }
-  }
-
-  if (profile.proteinNeed === 'low') {
-    const proteins = ingredients.filter((i) =>
-      PROTEIN_KEYWORDS.some((kw) => i.name.toLowerCase().includes(kw)),
-    );
-    if (proteins.length > 2) {
-      warnings.push('Multiple proteins may cause overload for low-porosity waves');
-      score -= 10;
-    }
-  }
-
-  if (profile.porosity === 'high' && profile.moistureNeed === 'very_high') {
-    const hasHumectants = ingredients.some((i) =>
-      MOISTURE_KEYWORDS.some((kw) => i.name.toLowerCase().includes(kw)),
-    );
-    if (!hasHumectants) {
-      recommendations.push('Add humectants (glycerin, panthenol) for high porosity hydration');
-    }
-  }
-
-  // Wash frequency recommendations
-  if (profile.washFrequency === 'weekly') {
-    const mildSurfactants = ingredients.some(
-      (i) =>
-        i.name.toLowerCase().includes('sulfate') || i.name.toLowerCase().includes('coco-glucoside'),
-    );
-    if (!mildSurfactants) {
-      recommendations.push('Consider gentle/low-poo cleansing for weekly washing');
-    }
-  }
-
-  return {
-    userCurlType,
-    compatibleCurlTypes,
-    score: Math.max(0, Math.min(100, score)),
-    warnings,
-    recommendations,
-  };
-}
-
-/**
- * Get protein/moisture schedule recommendation
- */
-export function getProteinMoistureSchedule(
-  curlType: CurlType,
-  currentBalance: ProteinMoistureResult['category'],
-): {
-  schedule: string;
-  proteinFrequency: string;
-  moistureFrequency: string;
-} {
-  const profile = CURL_TYPE_PROFILES[curlType];
-
-  let proteinFrequency: string;
-  let moistureFrequency: string;
-
-  switch (profile.proteinNeed) {
-    case 'low':
-      proteinFrequency = 'Every 2-3 weeks or as needed';
-      break;
-    case 'medium':
-      proteinFrequency = 'Weekly to every 10 days';
-      break;
-    case 'high':
-    case 'very_high':
-      proteinFrequency = '2-3 times per week (light proteins)';
-      break;
-  }
-
-  switch (profile.moistureNeed) {
-    case 'medium':
-      moistureFrequency = 'Weekly deep conditioning';
-      break;
-    case 'high':
-      moistureFrequency = '2-3 times per week';
-      break;
-    case 'very_high':
-      moistureFrequency = 'Daily or every wash';
-      break;
-  }
-
-  let schedule: string;
-  if (currentBalance === 'protein_heavy') {
-    schedule = `Focus on moisture next ${moistureFrequency.toLowerCase()}. Hold protein for 1-2 weeks.`;
-  } else if (currentBalance === 'moisture_heavy') {
-    schedule = `Add light protein ${proteinFrequency.toLowerCase()} to restore balance.`;
-  } else {
-    schedule = `Maintain current balance. Protein: ${proteinFrequency}, Moisture: ${moistureFrequency}`;
-  }
-
-  return {
-    schedule,
-    proteinFrequency,
-    moistureFrequency,
   };
 }
 
@@ -507,24 +222,6 @@ export function detectHumectantNames(ingredients: Ingredient[]): string[] {
   return ingredients
     .filter((i) => HUMECTANT_KEYWORDS_INTEGRATION.some((kw) => i.name.toLowerCase().includes(kw)))
     .map((i) => i.name);
-}
-
-export function resolveCurlType(profile: UserProfile): CurlType | undefined {
-  if (profile.curlType) return profile.curlType;
-  switch (profile.hairType) {
-    case 'wavy':
-      if (profile.hairPorosity === 'low') return '2a';
-      if (profile.hairPorosity === 'high') return '2c';
-      return '2b';
-    case 'curly':
-      if (profile.hairPorosity === 'low') return '3a';
-      if (profile.hairPorosity === 'high') return '3c';
-      return '3b';
-    case 'coily':
-      return profile.hairPorosity === 'high' ? '4c' : '4b';
-    default:
-      return undefined;
-  }
 }
 
 function toProteinMoistureAnalysis(result: ProteinMoistureResult): ProteinMoistureAnalysis {
@@ -574,14 +271,24 @@ function buildHumectantAnalysisForRouter(
   };
 }
 
+/**
+ * График ввода средства — по балансу самой формулы. Прошлая версия брала
+ * частоту из «типа завитка пользователя», чего в разборе больше нет.
+ */
+export function getProteinMoistureSchedule(category: ProteinMoistureResult['category']): string {
+  switch (category) {
+    case 'protein_heavy':
+      return 'Формула протеиновая: следующие 1-2 недели делайте упор на увлажнение, протеин — не чаще 1-2 раз в неделю.';
+    case 'moisture_heavy':
+      return 'Формула увлажняющая: протеиновое средство можно добавлять раз в 7-10 дней, чтобы баланс не ушёл в воду без опоры.';
+    default:
+      return 'Баланс протеин/увлажнение в формуле спокойный: поддерживайте обычный график мытья и меняйте частоту по ощущению волос.';
+  }
+}
+
 export interface HairPhase5Extras {
   proteinMoisture: ProteinMoistureAnalysis;
   proteinMoistureExplanation: string;
-  curlCompatibility?: CurlTypeCompatibility & {
-    userCurlType: CurlType;
-    warnings: string[];
-    recommendations: string[];
-  };
   humectantAnalysis: HumectantAnalysis;
   schedule?: string;
   extraWarnings: string[];
@@ -590,31 +297,16 @@ export interface HairPhase5Extras {
 export function buildHairPhase5Extras(params: {
   ingredients: Ingredient[];
   dbMap: Map<string, IngredientDBEntry>;
-  profile: UserProfile;
   weatherData?: WeatherData;
   humectantNames?: string[];
 }): HairPhase5Extras {
-  const { ingredients, dbMap, profile, weatherData } = params;
+  const { ingredients, dbMap, weatherData } = params;
   const humectantNames = params.humectantNames ?? detectHumectantNames(ingredients);
 
   const rawPm = analyzeProteinMoistureBalance(ingredients, dbMap);
   const proteinMoisture = toProteinMoistureAnalysis(rawPm);
 
-  const curlType = resolveCurlType(profile);
-  let curlCompatibility: HairPhase5Extras['curlCompatibility'];
   const extraWarnings: string[] = [];
-
-  if (curlType) {
-    const curl = analyzeCurlTypeCompatibility(ingredients, dbMap, curlType);
-    curlCompatibility = {
-      compatibleTypes: curl.compatibleCurlTypes,
-      score: curl.score,
-      userCurlType: curlType,
-      warnings: curl.warnings,
-      recommendations: curl.recommendations,
-    };
-    extraWarnings.push(...curl.warnings);
-  }
 
   if (rawPm.risk === 'high' && rawPm.category === 'protein_heavy') {
     extraWarnings.push(
@@ -627,16 +319,11 @@ export function buildHairPhase5Extras(params: {
     extraWarnings.push(...humectantAnalysis.weatherContext.warnings);
   }
 
-  const schedule = curlType
-    ? getProteinMoistureSchedule(curlType, rawPm.category).schedule
-    : undefined;
-
   return {
     proteinMoisture,
     proteinMoistureExplanation: rawPm.explanation,
-    curlCompatibility,
     humectantAnalysis,
-    schedule,
+    schedule: getProteinMoistureSchedule(rawPm.category),
     extraWarnings,
   };
 }

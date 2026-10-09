@@ -41,7 +41,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
       ],
       '{contributors} retain moisture inside the hair — the length tangles and breaks less.',
       ['Light support of length hydration', 'Softness of hair with regular use'],
-      '{contributors} work on hair moisture, but the effect depends on porosity.',
+      '{contributors} work on hair moisture, but the result depends on how rich the base is and how often you wash.',
       ['Hydration is mostly decorative', 'Moisture on hair lasts until the next wash'],
       '{contributors} are in a trace share: noticeable length hydration is not to be expected.',
     ),

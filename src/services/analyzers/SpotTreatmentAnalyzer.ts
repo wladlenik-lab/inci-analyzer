@@ -194,7 +194,7 @@ export function analyzeSpotTreatment(input: SpotTreatmentAnalysisInput): Detaile
   );
 
   // 10. Рекомендации
-  const nextSteps = generateSpotRecommendations(activeAnalysis, dryingAnalysis, profile);
+  const nextSteps = generateSpotRecommendations(activeAnalysis, dryingAnalysis);
 
   return {
     productType: 'spot_treatment',
@@ -453,7 +453,6 @@ function generateSpotVerdict(
 function generateSpotRecommendations(
   activeAnalysis: ReturnType<typeof analyzeSpotActives>,
   dryingAnalysis: ReturnType<typeof analyzeDryingRisk>,
-  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
 
@@ -479,15 +478,15 @@ function generateSpotRecommendations(
     recs.push('Оставьте на 10-15 минут, затем смойте (если в инструкции не указано иное)');
   }
 
-  // Для сухой кожи
-  if (profile.skinType === 'dry' || profile.skinType === 'sensitive') {
-    recs.push('⚠️ Для сухой кожи: используйте через день и обязательно увлажняйте после');
-    recs.push('Наносите только на ночь');
-  }
-
-  // Для жирной кожи
-  if (profile.skinType === 'oily') {
-    recs.push('Можно использовать утром и вечером');
+  // Сушащий потенциал — свойство формулы: предупреждаем для сухой и
+  // чувствительной кожи вообще, а не по отметке в профиле.
+  if (dryingAnalysis.isHighDrying) {
+    recs.push(
+      '⚠️ Формула сушит: на сухой и чувствительной коже вводите через день и увлажняйте после',
+    );
+    recs.push('На таком активе лучше начинать с вечернего нанесения');
+  } else {
+    recs.push('При более сухом типе кожи уменьшите частоту и закрывайте уход кремом');
   }
 
   // Сочетание с уходом

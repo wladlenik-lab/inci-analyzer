@@ -22,7 +22,6 @@ function makeProfile(lang: 'ru' | 'en'): UserProfile {
     hairType: 'wavy',
     hairThickness: 'medium',
     hairDensity: 'medium',
-    hairPorosity: 'medium',
     scalpType: 'normal',
     colorTreated: false,
     hairConcerns: ['dryness'],

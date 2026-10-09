@@ -8,8 +8,8 @@ import { buildNarrative } from '../src/services/narrative';
 import type { Subcategory, UserProfile } from '../src/types';
 
 // A fully-populated profile so buildNarrative takes the SAME code path the user
-// sees (surface detection, hair porosity/curl, language). Without these fields
-// the hair narrative would fall back and we would not be testing what renders.
+// sees (surface detection, language). Hair-type fields are intentionally NOT
+// relied on by the analysis any more — the audit checks the formula-only output.
 const profile: UserProfile = {
   skinType: 'combination',
   concerns: [],
@@ -18,7 +18,6 @@ const profile: UserProfile = {
   sensitivity: 'medium',
   language: 'ru',
   hairType: 'wavy',
-  hairPorosity: 'medium',
   curlType: '2b',
   scalpType: 'normal',
   hairThickness: 'medium',

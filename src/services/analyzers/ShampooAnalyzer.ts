@@ -4,17 +4,20 @@
  * Реальная логика анализа шампуня:
  * 1. Детектирование sulfates (SLS, SLES) vs sulfate-free
  * 2. Анализ мягких ПАВ (coco-glucoside, SCI, etc.)
- * 3. Совместимость с типом кожи головы из профиля
- * 4. Color-safe для окрашенных волос
+ * 3. Ориентация формулы на сценарии кожи головы (выводится из состава, не из профиля)
+ * 4. Color-safe совместимость (свойство формулы для окрашенных волос)
  * 5. Clarifying power (хелаторы, очищающие агенты)
  * 6. CG-friendly (Curly Girl метод)
+ *
+ * WHY: разбор обязан быть независимым от профиля. Ни один балл, dimension или
+ * вердикт шампуня не читает profile.{scalpType,hairType,colorTreated,...} —
+ * тот же INCI даёт тот же вывод для пользователя с анкетой и без неё.
  */
 
 import { Ingredient, UserProfile, HairType, ScalpType } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { RedFlag, DetailedProductAnalysis, ProductDimension } from '../../types/productAnalysis';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
-import { calculateHeadroomScaledBonus } from '../scoring/calibration';
 import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
 import {
   buildHairVerdict,
@@ -225,7 +228,6 @@ interface ScalpAnalysis {
 function analyzeScalpCompatibility(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
-  profile: UserProfile,
 ): ScalpAnalysis {
   const irritantsFound: string[] = [];
   const soothingFound: string[] = [];
@@ -252,29 +254,34 @@ function analyzeScalpCompatibility(
     }
   }
 
+  // Ориентация формулы выводится из состава, а не из профиля: «для кого» этот
+  // шампунь, а не «подходит ли именно вам».
   let compatibility: ScalpAnalysis['compatibility'] = 'neutral';
   let details = 'Стандартный шампунь';
+  let target: ScalpAnalysis['type'] = 'unknown';
 
-  if (profile.scalpType === 'sensitive' && irritantsFound.length > 0) {
+  if (antifungalFound.length > 0) {
+    target = 'dandruff';
+    compatibility = irritantsFound.length > 0 ? 'good' : 'excellent';
+    details = `${antifungalFound.length} anti-dandruff компонента — формула нацелена на перхоть и зуд`;
+  } else if (irritantsFound.length === 0 && soothingFound.length > 0) {
+    target = 'sensitive';
+    compatibility = 'excellent';
+    details = `${soothingFound.length} успокаивающих компонента без явных раздражителей — подходит чувствительной коже головы`;
+  } else if (irritantsFound.length > 0) {
     compatibility = 'poor';
-    details = `${irritantsFound.length} раздражителя для чувствительной кожи`;
-  } else if (profile.scalpType === 'sensitive' && soothingFound.length > 0) {
-    compatibility = 'excellent';
-    details = `${soothingFound.length} успокаивающих компонента`;
-  } else if (profile.scalpType === 'dandruff' && antifungalFound.length > 0) {
-    compatibility = 'excellent';
-    details = `${antifungalFound.length} antifungal компонента`;
+    details = `${irritantsFound.length} раздражителя — аккуратнее при реактивной коже головы`;
   }
 
   let score = 70;
   if (irritantsFound.length === 0) score += 15;
   if (soothingFound.length > 0) score += 10;
-  if (profile.scalpType === 'dandruff' && antifungalFound.length > 0) score += 15;
-  if (profile.scalpType === 'sensitive' && irritantsFound.length > 0) score -= 20;
+  if (antifungalFound.length > 0) score += 15;
+  if (irritantsFound.length > 1) score -= 10;
   score = Math.max(20, Math.min(100, score));
 
   return {
-    type: profile.scalpType || 'unknown',
+    type: target,
     phBalance: true,
     fungalSafe: antifungalFound.length > 0 || irritantsFound.length === 0,
     irritantsFound,
@@ -399,10 +406,13 @@ function generateShampooVerdict(
   colorSafeAnalysis: ColorSafeAnalysis,
   curlFriendlyAnalysis: CurlFriendlyAnalysis,
   scalpAnalysis: ScalpAnalysis,
-  profile: UserProfile,
 ) {
-  const isCurlyProfile =
-    profile.hairType === 'curly' || profile.hairType === 'coily' || profile.hairType === 'wavy';
+  // Формульные сигналы — не профильные. «Кому подойдёт» выводится из состава,
+  // чтобы разбор не зависел от заполненности анкеты.
+  const isCurlFriendly =
+    curlFriendlyAnalysis.approvedFor.includes('curly') ||
+    curlFriendlyAnalysis.approvedFor.includes('coily') ||
+    curlFriendlyAnalysis.approvedFor.includes('wavy');
   const isGentleDaily =
     surfactantAnalysis.isSulfateFree &&
     surfactantAnalysis.isMildFormula &&
@@ -412,13 +422,13 @@ function generateShampooVerdict(
     (!surfactantAnalysis.isSulfateFree || surfactantAnalysis.sulfatesFound.length > 0);
   const hasAntiDandruffSupport = scalpAnalysis.antifungalFound.length > 0;
   const sensitiveFriendly =
-    profile.scalpType === 'sensitive' &&
-    scalpAnalysis.irritantsFound.length === 0 &&
-    surfactantAnalysis.isSulfateFree;
+    scalpAnalysis.irritantsFound.length === 0 && surfactantAnalysis.isSulfateFree;
+  const isDeepCleansing =
+    !surfactantAnalysis.isSulfateFree || surfactantAnalysis.hasClarifyingAgents;
 
   const scenario = selectHairVerdictScenario(
     [
-      createHairScenario(profile.scalpType === 'dandruff' && hasAntiDandruffSupport, {
+      createHairScenario(hasAntiDandruffSupport, {
         category: 'Шампунь с anti-dandruff опорой',
         oneLiner:
           'Главная сила формулы — противогрибковая и очищающая поддержка кожи головы, а не просто мягкое мытье.',
@@ -428,15 +438,12 @@ function generateShampooVerdict(
         oneLiner:
           'Это шампунь под периодический deep-cleanse сценарий, а не под максимально мягкое ежедневное мытье.',
       }),
-      createHairScenario(
-        Boolean(profile.colorTreated) && colorSafeAnalysis.safeForColor && isGentleDaily,
-        {
-          category: 'Мягкий color-safe шампунь',
-          oneLiner:
-            'Формула лучше всего раскрывается как мягкое очищение без лишнего давления на окрашенную длину.',
-        },
-      ),
-      createHairScenario(isCurlyProfile && curlFriendlyAnalysis.isCGApproved && isGentleDaily, {
+      createHairScenario(colorSafeAnalysis.safeForColor && isGentleDaily, {
+        category: 'Мягкий color-safe шампунь',
+        oneLiner:
+          'Формула лучше всего раскрывается как мягкое очищение без лишнего давления на окрашенную длину.',
+      }),
+      createHairScenario(isCurlFriendly && curlFriendlyAnalysis.isCGApproved && isGentleDaily, {
         category: 'Мягкий CG-friendly шампунь',
         oneLiner:
           'Основная роль формулы — бережно очищать кожу головы без лишней агрессии к кудрявой длине.',
@@ -446,8 +453,8 @@ function generateShampooVerdict(
         oneLiner:
           'Формула делает ставку на мягкое регулярное очищение и выглядит спокойнее для чувствительной кожи головы.',
       }),
-      createHairScenario(!surfactantAnalysis.isSulfateFree && profile.scalpType === 'oily', {
-        category: 'Очищающий шампунь для жирной кожи головы',
+      createHairScenario(isDeepCleansing, {
+        category: 'Очищающий шампунь для склонной к жирности кожи головы',
         oneLiner:
           'Формула ближе к более сильному очищению и лучше совпадает со сценарием избытка себума, чем с бережным уходом за длиной.',
       }),
@@ -477,25 +484,21 @@ function generateShampooVerdict(
     `В формуле ${surfactantAnalysis.sulfatesFound.length} сульфата(ов), ${surfactantAnalysis.mildSurfactantsFound.length} мягких ПАВ и ${surfactantAnalysis.clarifyingAgentsFound.length} clarifying-компонента(ов).`,
   );
 
-  if (profile.scalpType === 'dandruff') {
-    if (hasAntiDandruffSupport) {
-      parts.add(
-        `Для сценария перхоти это плюс: найдено ${scalpAnalysis.antifungalFound.length} anti-dandruff компонента(ов).`,
-      );
-    } else {
-      parts.add(
-        'При сценарии перхоти это ключевое ограничение: формула очищает кожу головы, но без противогрибковой опоры ее нельзя честно считать сильным anti-dandruff шампунем.',
-      );
-    }
-  } else if (profile.scalpType === 'sensitive') {
+  if (hasAntiDandruffSupport) {
     parts.add(
-      scalpAnalysis.irritantsFound.length > 0
-        ? `Для чувствительной кожи головы есть ограничение: найдено ${scalpAnalysis.irritantsFound.length} потенциальных раздражителя(ей).`
-        : 'Для чувствительной кожи головы формула выглядит спокойнее за счет отсутствия явных раздражителей.',
+      `Для сценария перхоти это плюс: найдено ${scalpAnalysis.antifungalFound.length} anti-dandruff компонента(ов).`,
     );
   } else {
-    parts.add(scalpAnalysis.details);
+    parts.add(
+      'Если нужна именно anti-dandruff поддержка — это ограничение: формула очищает кожу головы, но без противогрибковой опоры ее нельзя честно считать сильным anti-dandruff шампунем.',
+    );
   }
+
+  parts.add(
+    scalpAnalysis.irritantsFound.length > 0
+      ? `Для чувствительной кожи головы есть ограничение: найдено ${scalpAnalysis.irritantsFound.length} потенциальных раздражителя(ей).`
+      : 'Для чувствительной кожи головы формула выглядит спокойнее за счет отсутствия явных раздражителей.',
+  );
 
   parts.add(
     colorSafeAnalysis.safeForColor
@@ -503,11 +506,11 @@ function generateShampooVerdict(
       : 'По очищающей базе шампунь может ускорять вымывание цвета и не выглядит мягким color-safe вариантом.',
   );
 
-  if (isCurlyProfile) {
+  if (isCurlFriendly || curlFriendlyAnalysis.approvedFor.length > 0) {
     parts.add(
       curlFriendlyAnalysis.isCGApproved
-        ? 'Для кудрявых волос формула выглядит совместимой со строгим CG-подходом.'
-        : 'Для кудрявых волос есть ограничение: формула не выглядит полностью совместимой со строгим CG-подходом.',
+        ? 'Для кудрявых и вьющихся волос формула выглядит совместимой со строгим CG-подходом.'
+        : 'Для кудрявых и вьющихся волос есть ограничение: формула не выглядит полностью совместимой со строгим CG-подходом.',
     );
   } else if (curlFriendlyAnalysis.waterInsolubleSiliconesFound.length > 0) {
     parts.add('Нерастворимые силиконы снижают пригодность для тех, кто избегает buildup.');
@@ -521,32 +524,25 @@ function generateShampooVerdict(
 
   const bestFor = createHairVerdictList()
     .addWhen(isGentleDaily, 'Частое мягкое мытье')
-    .addWhen(profile.colorTreated && colorSafeAnalysis.safeForColor, 'Окрашенные волосы')
-    .addWhen(isCurlyProfile && curlFriendlyAnalysis.isCGApproved, 'Кудрявые волосы и CG-рутина')
-    .addWhen(
-      profile.scalpType === 'oily' &&
-        (!surfactantAnalysis.isSulfateFree || surfactantAnalysis.hasClarifyingAgents),
-      'Жирная кожа головы',
-    )
-    .addWhen(
-      profile.scalpType === 'sensitive' && scalpAnalysis.irritantsFound.length === 0,
-      'Чувствительная кожа головы',
-    )
-    .addWhen(profile.scalpType === 'dandruff' && hasAntiDandruffSupport, 'Перхоть и зуд')
+    .addWhen(colorSafeAnalysis.safeForColor, 'Окрашенные волосы')
+    .addWhen(curlFriendlyAnalysis.isCGApproved, 'Кудрявые волосы и CG-рутина')
+    .addWhen(isDeepCleansing, 'Склонная к жирности кожа головы')
+    .addWhen(sensitiveFriendly, 'Чувствительная кожа головы')
+    .addWhen(hasAntiDandruffSupport, 'Перхоть и зуд')
     .addWhen(surfactantAnalysis.hasClarifyingAgents, 'Периодическое глубокое очищение');
 
   const avoidIf = createHairVerdictList()
     .addWhen(
-      profile.scalpType === 'dandruff' && !hasAntiDandruffSupport,
+      !hasAntiDandruffSupport,
       'Ожидание выраженного anti-dandruff эффекта без противогрибковой опоры',
     )
     .addWhen(
       !colorSafeAnalysis.safeForColor,
       'Окрашенные волосы без риска ускоренного вымывания цвета',
     )
-    .addWhen(isCurlyProfile && !curlFriendlyAnalysis.isCGApproved, 'Строгий CG-метод')
+    .addWhen(!curlFriendlyAnalysis.isCGApproved, 'Строгий CG-метод')
     .addWhen(
-      profile.scalpType === 'sensitive' && scalpAnalysis.irritantsFound.length > 0,
+      scalpAnalysis.irritantsFound.length > 0,
       'Чувствительная кожа головы с низкой переносимостью раздражителей',
     )
     .addWhen(
@@ -580,7 +576,8 @@ function generateRedFlags(
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
-  if (profile.colorTreated && !colorSafeAnalysis.safeForColor) {
+  // Формульные факты — без оглядки на профиль: «для кого это риск», а не «вам риск».
+  if (!colorSafeAnalysis.safeForColor) {
     flags.push({
       id: 'color_treated_sulfate_warning',
       type: 'warning',
@@ -588,23 +585,20 @@ function generateRedFlags(
       message: 'Сульфаты могут вымывать цвет окрашенных волос',
     });
   }
-  if (profile.scalpType === 'sensitive' && scalpAnalysis.irritantsFound.length > 0) {
+  if (scalpAnalysis.irritantsFound.length > 0) {
     flags.push({
       id: 'sensitive_scalp_irritant_warning',
       type: 'warning',
       severity: 'medium',
-      message: `${scalpAnalysis.irritantsFound.length} потенциальных раздражителя`,
+      message: `${scalpAnalysis.irritantsFound.length} потенциальных раздражителя — аккуратно при чувствительной коже головы`,
     });
   }
-  if (
-    (profile.hairType === 'curly' || profile.hairType === 'coily') &&
-    curlFriendlyAnalysis.waterInsolubleSiliconesFound.length > 0
-  ) {
+  if (curlFriendlyAnalysis.waterInsolubleSiliconesFound.length > 0) {
     flags.push({
       id: 'curly_insoluble_silicone_warning',
       type: 'warning',
       severity: 'low',
-      message: 'Нерстворимые силиконы могут накапливаться',
+      message: 'Нерстворимые силиконы могут накапливаться на кудрявой длине',
     });
   }
   if (surfactantAnalysis.sulfatesFound.length > 1) {
@@ -616,7 +610,7 @@ function generateRedFlags(
     });
   }
 
-  // Pregnancy safety
+  // Pregnancy safety — safety-состояние, а не тип: остаётся в разборе.
   if (profile.pregnancy) {
     const pregnancyFlags = checkPregnancySafety({ ingredients, profile, dbMap });
     flags.push(...pregnancyFlags);
@@ -634,7 +628,7 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
 
   // РЕАЛЬНЫЙ АНАЛИЗ
   const surfactantAnalysis = analyzeSurfactants(ingredients, dbMap);
-  const scalpAnalysis = analyzeScalpCompatibility(ingredients, dbMap, profile);
+  const scalpAnalysis = analyzeScalpCompatibility(ingredients, dbMap);
   const colorSafeAnalysis = analyzeColorSafety(ingredients, surfactantAnalysis);
   const curlFriendlyAnalysis = analyzeCurlFriendliness(ingredients, dbMap);
 
@@ -675,7 +669,9 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
     },
   ];
 
-  // Расчёт score
+  // Расчёт score — только по формуле. Раньше сюда входил profileFitBonus
+  // (+3/+3/+2 за совпадение с типом волос/скальпа/окраской из профиля), из-за
+  // чего один и тот же INCI получал разный балл для разных анкет.
   const { overallScore: baseScore } = calculateScoreFromManifest('shampoo', 'default', [
     { id: 'surfactants', score: surfactantAnalysis.score },
     { id: 'scalp', score: scalpAnalysis.score },
@@ -683,16 +679,7 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
     { id: 'curlFriendly', score: curlFriendlyAnalysis.score },
   ]);
 
-  const profileFitBonus =
-    (profile.hairType && curlFriendlyAnalysis.approvedFor.includes(profile.hairType) ? 3 : 0) +
-    (profile.scalpType && scalpAnalysis.compatibility === 'excellent' ? 3 : 0) +
-    (profile.colorTreated && colorSafeAnalysis.safeForColor ? 2 : 0);
-  let overallScore =
-    baseScore +
-    calculateHeadroomScaledBonus(baseScore, profileFitBonus, {
-      maxBonus: 6,
-      headroomFraction: 0.22,
-    });
+  let overallScore = Math.min(100, baseScore);
 
   // Caps for harsh shampoos
   let safetyCap = 100;
@@ -714,7 +701,6 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
     colorSafeAnalysis,
     curlFriendlyAnalysis,
     scalpAnalysis,
-    profile,
   );
   const redFlags = generateRedFlags(
     surfactantAnalysis,
@@ -733,10 +719,10 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
     ...(curlFriendlyAnalysis.waterInsolubleSiliconesFound?.length
       ? ['Используйте clarifying шампунь раз в 2 недели']
       : []),
-    ...(profile.hairType === 'curly'
-      ? ['Наносите только на кожу головы, на длину — кондиционер']
+    ...(curlFriendlyAnalysis.isCGApproved
+      ? ['Для кудрявой длины: на кожу головы — шампунь, на длину — кондиционер']
       : []),
-    ...(profile.colorTreated ? ['Используйте прохладную воду для сохранения цвета'] : []),
+    ...(colorSafeAnalysis.safeForColor ? ['Для окрашенных волос — прохладная вода'] : []),
     ...(scalpAnalysis.antifungalFound.length > 0 ? ['Оставьте на 3-5 минут против перхоти'] : []),
   ];
 
@@ -753,7 +739,7 @@ export function analyzeShampoo(input: ShampooAnalysisInput): DetailedProductAnal
         score: surfactantAnalysis.score,
       },
       scalpCompatibility: {
-        type: scalpAnalysis.type === 'unknown' ? 'normal' : scalpAnalysis.type,
+        type: scalpAnalysis.type,
         phBalance: scalpAnalysis.phBalance,
         fungalSafe: scalpAnalysis.fungalSafe,
         irritantsFound: scalpAnalysis.irritantsFound,

@@ -237,7 +237,7 @@ function detectRedFlags(
   }
 
   const silicones = find(ingredients, dbMap, ['dimethicone', 'silicone']);
-  if (silicones.length > 2 && profile.hairType === 'coily') {
+  if (silicones.length > 2) {
     flags.push({
       id: genId(),
       type: 'info',

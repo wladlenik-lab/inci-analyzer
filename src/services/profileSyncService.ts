@@ -111,7 +111,8 @@ export function toSupabaseFormat(
     hair_thickness: profile.hairThickness,
     hair_density: profile.hairDensity,
     scalp_type: profile.scalpType,
-    hair_porosity: profile.hairPorosity,
+    // hair_porosity не отправляется: пористость убрана из продукта целиком
+    // (колонка в БД остаётся, но ничего не читает и не пишет её).
     curl_type: profile.curlType,
     color_treated: profile.colorTreated,
     hair_concerns: profile.hairConcerns,
@@ -169,7 +170,6 @@ export function fromSupabaseFormat(
     hair_thickness?: UserProfile['hairThickness'];
     hair_density?: UserProfile['hairDensity'];
     scalp_type?: UserProfile['scalpType'];
-    hair_porosity?: UserProfile['hairPorosity'];
     curl_type?: UserProfile['curlType'];
     color_treated?: UserProfile['colorTreated'];
     hair_concerns?: UserProfile['hairConcerns'];
@@ -198,7 +198,6 @@ export function fromSupabaseFormat(
     hairThickness: data.hair_thickness,
     hairDensity: data.hair_density,
     scalpType: data.scalp_type,
-    hairPorosity: data.hair_porosity,
     curlType: data.curl_type,
     colorTreated: data.color_treated ?? undefined,
     hairConcerns: data.hair_concerns ?? undefined,

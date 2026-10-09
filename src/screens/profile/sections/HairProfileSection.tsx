@@ -8,7 +8,6 @@ import type {
   HairThickness,
   ScalpType,
   HairConcern,
-  HairPorosity,
   CurlType,
 } from '../../../types';
 
@@ -62,10 +61,6 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
     string
   >;
   const SCALP_TYPE_LABELS = t('profile.scalpTypeOptions') as unknown as Record<ScalpType, string>;
-  const HAIR_POROSITY_LABELS = t('profile.hairPorosityOptions') as unknown as Record<
-    HairPorosity,
-    string
-  >;
   const HAIR_CONCERN_LABELS = t('profile.hairConcernsList') as unknown as Record<
     HairConcern,
     string
@@ -186,52 +181,8 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
           </Select.Root>
         </div>
 
-        {/* Hair porosity */}
-        <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <Heart size={18} className="text-primary shrink-0" />
-            <span className="text-text-primary truncate font-sans text-[15px] font-medium">
-              {t('profile.hairPorosity')}
-            </span>
-          </div>
-          <Select.Root
-            value={profile.hairPorosity || undefined}
-            onValueChange={(value) => {
-              updateProfile({ hairPorosity: value === NONE ? undefined : (value as HairPorosity) });
-            }}
-          >
-            <Select.Trigger className={controlWrap}>
-              <Select.Value className="truncate" placeholder={t('profile.notSelected')} />
-              <Select.Icon>
-                <ChevronDown size={14} />
-              </Select.Icon>
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Content className="border-border-main z-50 w-45 overflow-hidden rounded-xl border bg-white shadow-lg">
-                <Select.Viewport className="p-1">
-                  <Select.Item
-                    value={NONE}
-                    className="text-text-tertiary hover:bg-surface-secondary focus:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
-                  >
-                    <Select.ItemText>{t('profile.notSelected')}</Select.ItemText>
-                  </Select.Item>
-                  {Object.entries(HAIR_POROSITY_LABELS).map(([key, label]) => (
-                    <Select.Item
-                      key={key}
-                      value={key}
-                      className="text-text-primary hover:bg-surface-secondary focus:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
-                    >
-                      <Select.ItemText>{label}</Select.ItemText>
-                      <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
-                        <Check size={14} className="text-primary" />
-                      </Select.ItemIndicator>
-                    </Select.Item>
-                  ))}
-                </Select.Viewport>
-              </Select.Content>
-            </Select.Portal>
-          </Select.Root>
-        </div>
+        {/* Пористость волос из профиля убрана полностью: настройка никем не
+            понимается, а её значения подставлялись в разбор как «ваши». */}
 
         {/* Curl type (2A–4C) — for wavy/curly/coily */}
         {showCurlType && (

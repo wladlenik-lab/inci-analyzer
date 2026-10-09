@@ -17,12 +17,9 @@ export { ProductFitCard } from './ProductFitCard';
 export { SafetySummaryCard } from './SafetySummaryCard';
 
 // Phase 5: Professional hair analysis
-export {
-  DewPointCard,
-  ProteinMoistureCard,
-  CurlCompatibilityCard,
-  HairPorosityMatchCard,
-} from './DewPointCard';
+// HairPorosityMatchCard / CurlCompatibilityCard убраны: пористость выведена из
+// продукта, а совместимость с «вашим завитком» строилась на профиле.
+export { DewPointCard, ProteinMoistureCard } from './DewPointCard';
 
 export { SmartMetricsPanel } from './SmartMetricsPanel';
 

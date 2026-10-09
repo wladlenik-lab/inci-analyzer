@@ -240,10 +240,10 @@ export function analyzeCream(input: CreamAnalysisInput): DetailedProductAnalysis
   };
 
   // 8. Вердикт
-  const verdict = generateCreamVerdict(creamType, composition, textureAnalysis, profile);
+  const verdict = generateCreamVerdict(creamType, composition, textureAnalysis);
 
   // 9. Рекомендации
-  const nextSteps = generateCreamRecommendations(creamType, composition, textureAnalysis, profile);
+  const nextSteps = generateCreamRecommendations(creamType, composition, textureAnalysis);
 
   return {
     productType: 'cream',
@@ -397,11 +397,13 @@ function collectCreamRedFlags(
     });
   }
 
-  if (profile.skinType === 'oily' && composition.weightedOcclusives >= 2.5) {
+  // Много окклюзивов — факт формулы: она тяжелее для жирной кожи, независимо
+  // от того, что указано (или не указано) в профиле.
+  if (composition.weightedOcclusives >= 2.5) {
     flags.push({
       id: 'too_occlusive_for_oily',
       severity: 'info',
-      message: 'Много окклюзивов для жирной кожи',
+      message: 'Много окклюзивов — для жирной кожи это тяжело',
       recommendation: 'Используйте меньшее количество или только на ночь',
     });
   }
@@ -445,7 +447,6 @@ function generateCreamVerdict(
   creamType: string,
   composition: ReturnType<typeof analyzeCreamComposition>,
   textureAnalysis: ReturnType<typeof analyzeTexture>,
-  profile: UserProfile,
 ): DetailedProductAnalysis['verdict'] {
   const typeNames: Record<string, string> = {
     'barrier-repair': 'Восстанавливающий крем',
@@ -506,7 +507,7 @@ function generateCreamVerdict(
     .addWhen(creamType === 'nourishing', 'Сухая кожа')
     .addWhen(creamType === 'hydrating', 'Все типы кожи');
   const avoidIf = createFaceVerdictList().addWhen(
-    textureAnalysis.isHeavy && profile.skinType === 'oily',
+    textureAnalysis.isHeavy,
     'Жирная кожа (может утяжелять)',
   );
 
@@ -530,7 +531,6 @@ function generateCreamRecommendations(
   creamType: string,
   composition: ReturnType<typeof analyzeCreamComposition>,
   textureAnalysis: ReturnType<typeof analyzeTexture>,
-  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
 
@@ -545,8 +545,8 @@ function generateCreamRecommendations(
     recs.push('Используйте регулярно — эффект накопительный');
   }
 
-  if (profile.skinType === 'dry') {
-    recs.push('Можно наносить в 2 слоя на особо сухие зоны');
+  if (creamType === 'nourishing' || textureAnalysis.isHeavy) {
+    recs.push('На особо сухие зоны можно наносить в 2 слоя');
   }
 
   return recs;

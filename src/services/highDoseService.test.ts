@@ -222,16 +222,18 @@ describe('detectHighDoseWarnings', () => {
     expect(warnings[0].assertive).toBe(false);
   });
 
-  it('escalates severity for a sensitive-skin profile', () => {
+  // Инвариант объективности: severity считается только по формуле. Профиль
+  // (чувствительная кожа) не может делать один и тот же состав «опаснее».
+  it('does not take the profile into account any more', () => {
     const analysis = withSignals('serum', [
       makeSignal({ name: 'Niacinamide', estimatedPctValue: 16 }),
     ]);
 
-    const normal = detectHighDoseWarnings(analysis);
-    const sensitive = detectHighDoseWarnings(analysis, sensitiveProfile);
-
-    expect(normal[0].severity).toBe('warning');
-    expect(sensitive[0].severity).toBe('high');
+    expect(sensitiveProfile.skinType).toBe('sensitive');
+    const warnings = detectHighDoseWarnings(analysis);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].severity).toBe('warning');
+    expect(detectHighDoseWarnings.length).toBe(1);
   });
 
   it('excludes gentler vitamin C derivatives but keeps pure L-ascorbic acid', () => {

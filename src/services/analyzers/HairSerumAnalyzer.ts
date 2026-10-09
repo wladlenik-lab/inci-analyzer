@@ -175,22 +175,6 @@ function find(
   return Array.from(new Set(found));
 }
 
-function analyzePorosityFit(
-  ingredients: Ingredient[],
-  profile: UserProfile,
-  dbMap: Map<string, IngredientDBEntry>,
-) {
-  const light = find(ingredients, dbMap, ['water', 'aloe', 'hyaluronic']);
-  const heavy = find(ingredients, dbMap, ['oil', 'butter', 'silicone']);
-  let low = 0,
-    med = 0,
-    high = 0;
-  if (light.length > heavy.length) low += 2;
-  if (heavy.length > light.length) high += 2;
-  med = 1;
-  return { low, medium: med, high, bestFor: high > low ? 'high' : low > high ? 'low' : 'all' };
-}
-
 function countClinicalTreatmentSignatures(
   ingredients: Ingredient[],
   dbMap: Map<string, IngredientDBEntry>,
@@ -574,7 +558,6 @@ export function analyzeHairSerum(input: HairSerumAnalysisInput): DetailedProduct
     isTreatment && clinicalSignatureCount === 0 && dht.length === 0 ? 74 : 100;
   const overallScore = Math.min(100, baseScore + treatmentBonus, lowEvidenceTreatmentCap);
 
-  const porosityFit = analyzePorosityFit(ingredients, profile, dbMap);
   const redFlags = detectRedFlags(ingredients, dbMap, profile);
   const verdict = generateVerdict({
     score: overallScore,
@@ -667,7 +650,6 @@ export function analyzeHairSerum(input: HairSerumAnalysisInput): DetailedProduct
         oilsFound: [],
         siliconesFound: [],
       },
-      porosityFit,
       proteinMoisture: {
         ratio: proteins.length / Math.max(1, proteins.length + moisture.length),
         category:

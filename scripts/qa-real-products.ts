@@ -24,7 +24,7 @@ const profile: UserProfile = {
   skinType: 'normal', sensitivity: 'low', concerns: [], allergies: [],
   pregnancy: false, strictMode: false,
   hairType: undefined, hairThickness: undefined, hairDensity: undefined,
-  scalpType: undefined, hairPorosity: undefined, colorTreated: undefined,
+  scalpType: undefined, colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true, concentrationUnit: 'percent',
   showConflicts: true, language: 'ru', theme: 'system', haptics: true,

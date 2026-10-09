@@ -90,10 +90,7 @@ export {
   checkProductWeatherCompatibility,
   getSeasonalDewPointEstimate,
   analyzeProteinMoistureBalance,
-  analyzeCurlTypeCompatibility,
   getProteinMoistureSchedule,
   type DewPointAnalysis,
-  type CurlType,
-  type CurlTypeAnalysis,
   type ProteinMoistureResult,
 } from '../hair';

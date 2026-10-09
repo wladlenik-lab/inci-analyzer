@@ -32,7 +32,6 @@ const DEFAULT_PROFILE: UserProfile = {
   hairThickness: undefined,
   hairDensity: undefined,
   scalpType: undefined,
-  hairPorosity: undefined,
   colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true,

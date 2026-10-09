@@ -209,7 +209,6 @@ export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnal
     stabilization,
     irritantLevel,
     conflicts,
-    profile,
   );
 
   return {
@@ -563,7 +562,6 @@ function generateRetinolRecommendations(
   stabilization: { stabilizersFound: string[] },
   irritantLevel: { irritantsFound: string[] },
   conflicts: { conflictsFound: string[] },
-  profile: UserProfile,
 ): string[] {
   const recommendations: string[] = [];
 
@@ -589,8 +587,8 @@ function generateRetinolRecommendations(
     );
   }
 
-  // Для чувствительной кожи
-  if (profile.skinType === 'sensitive' || irritantLevel.irritantsFound.length > 0) {
+  // Для чувствительной кожи — подсказка по составу, а не по анкете профиля
+  if (irritantLevel.irritantsFound.length > 0) {
     recommendations.push(
       'Для чувствительной кожи: наносите через увлажняющий крем (сэндвич-метод)',
     );

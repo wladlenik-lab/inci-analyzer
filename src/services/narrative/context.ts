@@ -75,10 +75,8 @@ import {
 } from './pools/routineEn';
 import {
   AXIS_LABEL_EN,
-  BASIC_CARE_CAP_EN,
   CATEGORY_COPY_EN,
   CATEGORY_NOUN_EN,
-  CONCERN_GOAL_EN,
   FALLBACK_NOUN_EN,
 } from './categoryCopyEn';
 import { resolveActiveGloss } from './gloss';
@@ -87,23 +85,6 @@ import { resolveIngredientsByNamesSync } from '../ingredientDbService';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 
 // ─── Вспомогательные словари ────────────────────────────────────────────────
-
-const CONCERN_GOAL_RU: Record<string, string> = {
-  anti_aging: 'антивозрастной уход',
-  antiaging: 'антивозрастной уход',
-  acne: 'контроль воспалений',
-  sensitive: 'спокойствие кожи',
-  soothing: 'спокойствие кожи',
-  barrier: 'восстановление барьера',
-  barrier_repair: 'восстановление барьера',
-  brightening: 'ровный тон',
-  pigmentation: 'ровный тон',
-  postacne: 'ровный тон',
-  even_tone: 'ровный тон',
-  hydration: 'увлажнение',
-  pores: 'чистые поры',
-  pore_minimizing: 'чистые поры',
-};
 
 type Gender = 'm' | 'f' | 'n' | 'pl';
 
@@ -656,7 +637,7 @@ export function buildNarrative(
     (!analysis.declaredClaim || analysis.claimCheck.claimedAxis === analysis.declaredClaim)
       ? analysis.claimCheck
       : reconcileClaim(analysis);
-  const doseWarnings = analysis.doseWarnings ?? detectHighDoseWarnings(analysis, profile);
+  const doseWarnings = analysis.doseWarnings ?? detectHighDoseWarnings(analysis);
 
   // ── Заголовок и подзаголовок ──
   const nounEn = CATEGORY_NOUN_EN[config.id] ?? FALLBACK_NOUN_EN;
@@ -696,12 +677,10 @@ export function buildNarrative(
     ? `${nounEn} · ${lowerKeepAcronyms(axisLabel)}`
     : `${config.noun} · ${lowerKeepAcronyms(axisLabel)}`;
 
-  // ── Персональные слоты ──
-  const goalDict = L ? CONCERN_GOAL_EN : CONCERN_GOAL_RU;
-  const userGoal = (profile.concerns ?? [])
-    .map((c) => goalDict[c])
-    .find((g): g is string => typeof g === 'string');
-  const goal = userGoal ?? lowerKeepAcronyms(axisLabel);
+  // ── Слот назначения ──
+  // Называем назначение ФОРМУЛЫ, а не «вашу цель» из профиля: разбор не должен
+  // зависеть от того, заполнена анкета (цели используются в «Мэтче» и рутине).
+  const goal = lowerKeepAcronyms(axisLabel);
 
   const activesLine =
     workingSignals.length === 0
@@ -948,98 +927,96 @@ export function buildNarrative(
   }
 
   // ── Rationale («Из чего сложилась оценка») ──
+  // Это профиль СРЕДСТВА. Профиль пользователя здесь не участвует: тип кожи,
+  // тип волос и цели из анкеты не могут менять ни балл, ни формулировки —
+  // иначе один и тот же INCI даёт разный разбор («4 из 10» вместо «7 из 10»),
+  // а пользователь без анкеты получает выдуманный «ваш тип». Персонализация
+  // живёт в «Мэтче», подборе рутины и косметичке.
   const rationale: NarrativeRationaleRow[] = [];
 
-  if (userGoal && dominant) {
-    const goalScore = Math.min(10, 4 + dominant.strength * 2);
+  const FIT_RATING_RU: Record<string, string> = {
+    excellent: 'отлично',
+    good: 'хорошо',
+    neutral: 'нейтрально',
+    poor: 'скорее нет',
+    avoid: 'не подойдёт',
+  };
+  const FIT_RATING_EN: Record<string, string> = {
+    excellent: 'excellent',
+    good: 'good',
+    neutral: 'neutral',
+    poor: 'rather not',
+    avoid: 'not suitable',
+  };
+  const FIT_VALUE_RU = (v: number) =>
+    v > 0 ? 'подходит' : v < 0 ? 'с осторожностью' : 'нейтрально';
+  const FIT_VALUE_EN = (v: number) => (v > 0 ? 'suits' : v < 0 ? 'use with caution' : 'neutral');
+
+  if (dominant) {
     rationale.push({
-      id: 'goal',
-      title: L ? 'Match with your goal' : 'Соответствие вашей цели',
-      score: goalScore,
+      id: 'purpose',
+      title: L ? 'Dominant action' : 'Доминирующее действие',
+      score: Math.min(10, 4 + dominant.strength * 2),
       subline: L
-        ? `Dominant axis “${axisLabel}” — strength ${dominant.strength}/3`
-        : `Доминирует ось «${axisLabel}» — сила ${dominant.strength}/3`,
+        ? `Formula axis “${axisLabel}” — strength ${dominant.strength}/3`
+        : `Ось формулы «${axisLabel}» — сила ${dominant.strength}/3`,
       contributors: (dominant.contributors ?? []).slice(0, 4),
     });
-  } else if (surface !== 'skin') {
-    // Волосы/скальп: соответствие типу завитка или пористости волос вместо
-    // кожного «Соответствие типу кожи» (skinTypeFit — лицомная концепция).
-    const curl = analysis.curlCompatibility;
-    const porosity = analysis.hairPorosityMatch;
-    const POROSITY_RU: Record<string, string> = {
-      low: 'низкой',
-      medium: 'средней',
-      high: 'высокой',
-    };
-    if (curl) {
+  }
+
+  if (surface !== 'skin') {
+    // Волосы/скальп: совместимость формулы с типами волос (-1..+1 по каждому).
+    const fit = analysis.hairTypeFit;
+    if (fit) {
+      const rows: Array<[string, string, number]> = [
+        [L ? 'straight' : 'Прямые', L ? 'straight' : 'прямые', fit.straight],
+        [L ? 'wavy' : 'Волнистые', L ? 'wavy' : 'волнистые', fit.wavy],
+        [L ? 'curly' : 'Кудрявые', L ? 'curly' : 'кудрявые', fit.curly],
+        [L ? 'coily' : 'Спиральные', L ? 'coily' : 'спиральные', fit.coily],
+      ];
+      const score = Math.round(
+        rows.reduce((a, r) => a + (r[2] > 0 ? 8 : r[2] < 0 ? 3 : 5), 0) / rows.length,
+      );
       rationale.push({
-        id: 'hair_match',
-        title: L ? 'Match with your hair type' : 'Соответствие вашему типу волос',
-        score: Math.round(curl.score / 10),
-        subline: L
-          ? `Your type ${curl.userCurlType}: compatibility ${Math.round(curl.score)}/100`
-          : `Ваш тип ${curl.userCurlType}: совместимость ${Math.round(curl.score)}/100`,
-        contributors: (curl.compatibleTypes ?? []).slice(0, 4),
-      });
-    } else if (porosity) {
-      const userPorosity = (profile.hairPorosity ?? 'medium') as 'low' | 'medium' | 'high';
-      const fit = porosity[userPorosity] ?? 0; // -1..+1
-      const score = Math.round(((fit + 1) / 2) * 10);
-      const verdict = L
-        ? fit > 0
-          ? 'suits'
-          : fit < 0
-            ? 'use with caution'
-            : 'neutral'
-        : fit > 0
-          ? 'подходит'
-          : fit < 0
-            ? 'с осторожностью'
-            : 'нейтрально';
-      rationale.push({
-        id: 'hair_match',
-        title: L ? 'Match with your hair porosity' : 'Соответствие пористости волос',
+        id: 'hair_fit',
+        title: L ? 'Who it suits by hair type' : 'Кому подойдёт по типу волос',
         score,
-        subline: L
-          ? `For ${userPorosity} porosity: ${verdict}`
-          : `Для ${POROSITY_RU[userPorosity] ?? userPorosity} пористости: ${verdict}`,
+        subline: rows
+          .map(([, label, value]) =>
+            L ? `${label}: ${FIT_VALUE_EN(value)}` : `${label}: ${FIT_VALUE_RU(value)}`,
+          )
+          .join(' · '),
         contributors: [],
       });
     }
   } else if (analysis.skinTypeFit) {
     const fit = analysis.skinTypeFit;
-    const key =
-      profile.skinType === 'dry'
-        ? 'dry'
-        : profile.skinType === 'oily'
-          ? 'oily'
-          : profile.skinType === 'sensitive'
-            ? 'sensitive'
-            : null;
-    const scoreEntry = key ? fit[key] : null;
-    const avg =
-      Math.round(
-        ((RATING_SCORE[fit.oily.rating] +
-          RATING_SCORE[fit.dry.rating] +
-          RATING_SCORE[fit.sensitive.rating] +
-          RATING_SCORE[fit.acne.rating]) /
-          4) *
-          10,
-      ) / 10;
+    const rows: Array<[string, string, 'excellent' | 'good' | 'neutral' | 'poor' | 'avoid']> = [
+      [L ? 'oily' : 'Жирная', L ? 'oily' : 'жирная', fit.oily.rating],
+      [L ? 'dry' : 'Сухая', L ? 'dry' : 'сухая', fit.dry.rating],
+      [
+        L ? 'sensitive' : 'Чувствительная',
+        L ? 'sensitive' : 'чувствительная',
+        fit.sensitive.rating,
+      ],
+      [L ? 'acne-prone' : 'Проблемная', L ? 'acne-prone' : 'проблемная', fit.acne.rating],
+    ];
+    const score = Math.round(
+      rows.reduce((a, [, , rating]) => a + (RATING_SCORE[rating] ?? 5), 0) / rows.length,
+    );
+    const best = [...rows].sort((a, b) => (RATING_SCORE[b[2]] ?? 0) - (RATING_SCORE[a[2]] ?? 0))[0];
+    const bestScore =
+      fit[best[1] === 'acne-prone' ? 'acne' : (best[1] as 'oily' | 'dry' | 'sensitive')];
     rationale.push({
-      id: 'skin',
-      title: L ? 'Match with your skin type' : 'Соответствие типу кожи',
-      score: scoreEntry ? RATING_SCORE[scoreEntry.rating] : Math.round(avg),
-      subline: scoreEntry
-        ? L
-          ? `For your skin: ${scoreEntry.rating}`
-          : `Для вашей кожи: ${scoreEntry.rating}`
-        : L
-          ? 'Average compatibility with skin types'
-          : 'Средняя совместимость с типами кожи',
-      contributors: (scoreEntry?.contributors ?? fit.sensitive.contributors)
-        .slice(0, 4)
-        .map((c) => c.ingredient),
+      id: 'skin_fit',
+      title: L ? 'Who it suits by skin type' : 'Кому подойдёт по типу кожи',
+      score,
+      subline: rows
+        .map(([, label, rating]) =>
+          L ? `${label}: ${FIT_RATING_EN[rating]}` : `${label}: ${FIT_RATING_RU[rating]}`,
+        )
+        .join(' · '),
+      contributors: (bestScore?.contributors ?? []).slice(0, 4).map((c) => c.ingredient),
     });
   }
 
@@ -1092,8 +1069,10 @@ export function buildNarrative(
     ['fragrance', 'irritant', 'drying', 'alcohol'].includes(g),
   );
   const personal = {
-    goal: userGoal ?? (L ? BASIC_CARE_CAP_EN : axisLabel),
-    goalTone: (userGoal ? 'accent' : 'normal') as 'normal' | 'accent',
+    goal: axisLabel,
+    // Назначение средства больше не подсвечивается как персональное: оно всегда
+    // про формулу, поэтому тон нейтральный при любом профиле.
+    goalTone: 'normal' as 'normal' | 'accent',
     // v2: честный статус беременности — unsafe/unknown больше не маскируются под «Безопасно».
     pregnancy: pregnancyUnsafe
       ? L

@@ -67,12 +67,6 @@ export interface SkinTypeFit {
 //  HAIR-SPECIFIC FIT INTERFACES — Phase 4 Professional
 // ═══════════════════════════════════════════════════════════════
 
-export interface HairPorosityFit {
-  low: number; // -1 to +1
-  medium: number;
-  high: number;
-}
-
 export interface HairTypeFit {
   straight: number; // -1 to +1
   wavy: number;
@@ -121,7 +115,6 @@ export interface IngredientDBEntry {
   // ═══════════════════════════════════════════════════════════════
   hairFunctions?: string[]; // 'cleansing', 'conditioning', 'moisturizing', etc.
   scalpIrritant?: boolean; // Раздражает кожу головы?
-  hairPorosityFit?: HairPorosityFit; // Совместимость с пористостью
   hairTypeFit?: HairTypeFit; // Совместимость с типом волос
   scalpTypeFit?: ScalpTypeFit; // Совместимость с типом кожи головы
   sulfateFree?: boolean; // Sulfate-free?

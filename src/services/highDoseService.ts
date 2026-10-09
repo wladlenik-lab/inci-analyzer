@@ -13,16 +13,9 @@
  * Функция чистая: работает поверх уже посчитанного AnalysisResult, ничего не пересчитывая.
  */
 
-import type {
-  AnalysisResult,
-  ConfidenceLevel,
-  DoseWarning,
-  EvidenceSource,
-  UserProfile,
-} from '../types';
+import type { AnalysisResult, ConfidenceLevel, DoseWarning, EvidenceSource } from '../types';
 import {
   type DoseSeverity,
-  escalateSeverity,
   findIrritantDoseEntry,
   reduceSeverity,
 } from '../data/irritantDoseRegistry';
@@ -50,21 +43,16 @@ const POSITION_GATE_MAX_INDEX = 1;
 
 const SEVERITY_RANK: Record<DoseSeverity, number> = { high: 3, warning: 2, info: 1 };
 
-function isSensitiveProfile(profile?: UserProfile): boolean {
-  if (!profile) return false;
-  return profile.skinType === 'sensitive' || profile.sensitivity === 'high';
-}
-
 /**
  * Обнаружить предупреждения о высоких дозах реактивных активов.
  *
+ * Severity считается только по формуле (порог реестра + rinse-off скидка).
+ * Профиль здесь не участвует: чувствительная кожа из анкеты не должна
+ * делать один и тот же состав «более опасным» — разбор остаётся объективным.
+ *
  * @param analysis результат разбора (нужны concentrationAnalysis.activeSignals)
- * @param profile  опционально — для эскалации на чувствительной коже
  */
-export function detectHighDoseWarnings(
-  analysis: AnalysisResult,
-  profile?: UserProfile,
-): DoseWarning[] {
+export function detectHighDoseWarnings(analysis: AnalysisResult): DoseWarning[] {
   // Волна 2: волосяные категории используют скальп-реестр доз (findScalpDoseEntry)
   // вместо face-реестра. Раньше волосяные продукты полностью пропускались, поэтому
   // кетоконазол/цинк-пиритион/сульфид селена в высокой дозе не предупреждались.
@@ -76,7 +64,6 @@ export function detectHighDoseWarnings(
 
   const ingredients = analysis.ingredients ?? [];
   const rinseOff = RINSE_OFF_TYPES.has(analysis.productType);
-  const sensitive = isSensitiveProfile(profile);
 
   const warnings: DoseWarning[] = [];
   const seen = new Set<string>();
@@ -113,11 +100,6 @@ export function detectHighDoseWarnings(
     // Смываемое средство → меньше реального риска раздражения.
     if (entry.rinseOffReduced && rinseOff) {
       severity = reduceSeverity(severity);
-    }
-
-    // Чувствительная/реактивная кожа → выше осторожность.
-    if (sensitive) {
-      severity = escalateSeverity(severity);
     }
 
     seen.add(key);

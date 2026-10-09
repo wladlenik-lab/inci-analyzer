@@ -22,8 +22,7 @@ export type HairType = 'straight' | 'wavy' | 'curly' | 'coily';
 export type HairThickness = 'fine' | 'medium' | 'thick';
 export type HairDensity = 'sparse' | 'normal' | 'dense';
 export type ScalpType = 'dry' | 'oily' | 'normal' | 'sensitive' | 'dandruff';
-export type HairPorosity = 'low' | 'medium' | 'high';
-/** Curl chart pattern (Andre Walker), used for Phase 5 curl compatibility */
+/** Curl chart pattern (Andre Walker); профильное описание пользователя */
 export type CurlType = '2a' | '2b' | '2c' | '3a' | '3b' | '3c' | '4a' | '4b' | '4c';
 export type HairConcern =
   | 'growth'
@@ -515,16 +514,11 @@ export interface AnalysisResult {
     explanation?: string;
     schedule?: string;
   };
-  /** Phase 5: Curl type compatibility (when profile has curl/wavy/curly/coily) */
-  curlCompatibility?: {
-    userCurlType: string;
-    compatibleTypes: string[];
-    score: number;
-    warnings: string[];
-    recommendations: string[];
-  };
-  /** Phase H3: porosity fit from hair analyzer (-1..+1 per level) */
-  hairPorosityMatch?: { low: number; medium: number; high: number };
+  /**
+   * Совместимость формулы с типами волос (-1..+1). Это свойство состава, а не
+   * пользователя: разбор обязан показывать его одинаково для любого профиля.
+   */
+  hairTypeFit?: { straight: number; wavy: number; curly: number; coily: number; damaged?: number };
 
   /** Computed product-level comedogenic index (0-5) */
   comedogenicIndex: number;
@@ -592,6 +586,14 @@ export interface FrontScanResult {
   ingredientsText: string;
 }
 
+/**
+ * Профиль — источник персонализации ВНЕ разбора состава: «Мэтч», подбор рутины,
+ * косметичка. Разбор (анализаторы + нарратив + балл) обязан оставаться
+ * независимым от типов кожи/волос из этого среза: тот же INCI даёт тот же вывод
+ * независимо от того, заполнен профиль, заполнен наполовину или пропущен.
+ * Исключение — safety-состояния (pregnancy / strictMode / allergies): они
+ * добавляют предупреждения, а не «подстраивают вкус» оценки.
+ */
 export interface UserProfile {
   firstName?: string;
   lastName?: string;
@@ -616,8 +618,7 @@ export interface UserProfile {
   hairThickness?: HairThickness;
   hairDensity?: HairDensity;
   scalpType?: ScalpType;
-  hairPorosity?: HairPorosity;
-  /** Curl chart type (2A–4C); inferred from hairType if omitted */
+  /** Curl chart type (2A–4C) */
   curlType?: CurlType;
   colorTreated?: boolean;
   hairConcerns?: HairConcern[];

@@ -389,10 +389,9 @@ function buildWarnings(
       warnings.push(`Беременность: нет данных по ${pregnancy.unknown.slice(0, 5).join(', ')}`);
     }
   }
-  if (
-    profile.sensitivity === 'high' &&
-    dbMatches.some((d) => d.rating === 'bad' || d.category === 'surfactant')
-  ) {
+  // Раздражители — факт формулы: предупреждение видно всем, а не только тем,
+  // кто отметил высокую чувствительность в профиле.
+  if (dbMatches.some((d) => d.rating === 'bad' || d.category === 'surfactant')) {
     warnings.push('result.warnSensitive');
   }
 

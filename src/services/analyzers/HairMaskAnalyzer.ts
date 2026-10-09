@@ -246,37 +246,6 @@ function calculateNourishmentScore(
   return { score, richness };
 }
 
-function calculatePorosityFit(
-  penetratingOils: number,
-  butters: number,
-  proteins: number,
-  heavyIngredients: boolean,
-): { low: number; medium: number; high: number; bestMatch: string } {
-  // Low porosity: likes light ingredients, dislikes heavy buildup
-  // High porosity: needs heavy oils, butters, proteins to fill gaps
-
-  let low = 0;
-  let medium = 0;
-  let high = 0;
-
-  // Low porosity scoring
-  if (penetratingOils > 0 && butters === 0) low += 1;
-  if (!heavyIngredients) low += 1;
-  if (proteins > 0 && proteins <= 2) low += 0.5;
-
-  // Medium porosity scoring
-  medium = 1; // generally good for all
-
-  // High porosity scoring
-  if (butters > 0) high += 2;
-  if (penetratingOils > 0) high += 1;
-  if (proteins > 1) high += 1;
-
-  const bestMatch = high > low ? 'high' : low > high ? 'low' : 'all';
-
-  return { low, medium, high, bestMatch };
-}
-
 function calculateHairTypeCompatibility(
   isUltraRich: boolean,
   hasHeavyButters: boolean,
@@ -344,38 +313,36 @@ function detectMaskRedFlags(
 ): RedFlag[] {
   const redFlags: RedFlag[] = [];
 
-  // Too rich for fine/thin hair
-  if (profile.hairThickness === 'fine' && (richness === 'rich' || richness === 'ultra-rich')) {
+  // Насыщенность формулы — свойство состава: говорим «для каких волос это
+  // тяжело», а не «вам тяжело» (профиль на разбор не влияет).
+  if (richness === 'rich' || richness === 'ultra-rich') {
     const butters = findByCategory(ingredients, dbMap, BUTTERS);
     redFlags.push({
       id: genId(),
       type: 'warning',
       severity: 'medium',
-      title: 'Слишком насыщенная формула для тонких волос',
-      description: `Маска содержит ${butters.length} баттеров и масел, которые могут сильно утяжелять тонкие волосы.`,
+      title: 'Насыщенная формула — риск утяжеления',
+      description: `Маска содержит ${butters.length} баттеров и масел — на тонких и прямых волосах они сильно утяжеляют.`,
       ingredient: butters[0]?.name,
       recommendation:
         'Используйте не чаще 1 раза в неделю, наносите только на кончики, избегайте корней.',
     });
   }
 
-  // Too heavy for low porosity
-  if (profile.hairPorosity === 'low') {
-    const heavyStuff = [
-      ...findByCategory(ingredients, dbMap, BUTTERS),
-      ...findByCategory(ingredients, dbMap, SEALING_OILS),
-    ];
-    if (heavyStuff.length > 3) {
-      redFlags.push({
-        id: genId(),
-        type: 'warning',
-        severity: 'medium',
-        title: 'Может вызывать накопление на волосах с низкой пористостью',
-        description: `Много непроникающих масел и баттеров (${heavyStuff.length}) могут создавать плёнку на волосах с низкой пористостью.`,
-        recommendation:
-          'Используйте с шампунем глубокой очистки (clarifying) и не чаще 1 раза в неделю.',
-      });
-    }
+  const heavyStuff = [
+    ...findByCategory(ingredients, dbMap, BUTTERS),
+    ...findByCategory(ingredients, dbMap, SEALING_OILS),
+  ];
+  if (heavyStuff.length > 3) {
+    redFlags.push({
+      id: genId(),
+      type: 'info',
+      severity: 'low',
+      title: 'Плотная незасмываемая база',
+      description: `Много непроникающих масел и баттеров (${heavyStuff.length}) — на длине склонной к накоплению волос они создают плёнку.`,
+      recommendation:
+        'Используйте с шампунем глубокой очистки (clarifying) и не чаще 1 раза в неделю.',
+    });
   }
 
   // Too much protein (protein overload risk)
@@ -429,7 +396,7 @@ function generateMaskVerdict(
   penetratingOils: Array<{ name: string }>,
   sealingOils: Array<{ name: string }>,
   humectants: Array<{ name: string }>,
-  profile: UserProfile,
+  hairTypeFit: { straight: number; wavy: number; curly: number; coily: number },
 ): ReturnType<typeof buildHairVerdict> {
   const bestFor = createHairVerdictList();
   const avoidIf = createHairVerdictList();
@@ -450,7 +417,7 @@ function generateMaskVerdict(
           'Формула прежде всего работает на насыщение волос влагой и более эластичное полотно.',
       }),
       createHairScenario(isRichNourishing, {
-        category: 'Питательная маска для сухих и пористых волос',
+        category: 'Питательная маска для сухих и повреждённых волос',
         oneLiner:
           'Основная роль формулы — плотное питание и смягчение длины, а не легкий универсальный уход.',
       }),
@@ -502,34 +469,25 @@ function generateMaskVerdict(
       'Это важное ограничение: насыщенность по маслам и баттерам не равна реальному восстановлению поврежденных связей.',
     );
   }
-  if (profile.hairThickness === 'fine' && butters.length > 2) {
-    parts.add('Для тонких волос формула может оказаться тяжеловатой и быстрее съедать объем.');
-  }
-  if (profile.hairPorosity === 'low' && butters.length > 1) {
+  if (hairTypeFit.straight < 0 && butters.length > 2) {
     parts.add(
-      'Для низкой пористости есть риск пленки и накопления, особенно при частом использовании.',
+      'Для тонких прямых волос формула может оказаться тяжеловатой и быстрее съедать объем.',
     );
+  }
+  if (hairTypeFit.coily > 0 && (isRichNourishing || hasStrongRepair)) {
+    parts.add('Для спиральной и сильно сухой длины эта плотная база — прямой плюс.');
   }
 
   bestFor
     .addWhen(hasStrongRepair, 'Поврежденные волосы')
     .addWhen(deepConditioningScore >= 70, 'Глубокое увлажнение длины')
     .addWhen(isRichNourishing, 'Интенсивное питание и смягчение')
-    .addWhen(proteins.length > 2 || ceramides.length > 0, 'Поддержка ломких и пористых волос')
-    .addWhen(
-      profile.hairPorosity === 'high' && (isRichNourishing || hasStrongRepair),
-      'Высокая пористость',
-    );
+    .addWhen(proteins.length > 2 || ceramides.length > 0, 'Поддержка ломких волос')
+    .addWhen(hairTypeFit.coily > 0 || hairTypeFit.curly > 0, 'Кудрявые и спиральные волосы')
+    .addWhen(butters.length > 1, 'Сухая и обезвоженная длина');
 
   avoidIf
-    .addWhen(
-      profile.hairThickness === 'fine' && butters.length > 2,
-      'Тонкие волосы без риска утяжеления',
-    )
-    .addWhen(
-      profile.hairPorosity === 'low' && butters.length > 1,
-      'Низкая пористость с быстрым buildup',
-    )
+    .addWhen(hairTypeFit.straight < 0 && butters.length > 2, 'Тонкие волосы без риска утяжеления')
     .addWhen(
       !hasStrongRepair && (proteins.length > 0 || nourishmentScore >= 75),
       'Ожидание полноценного интенсивного repair-эффекта',
@@ -572,10 +530,8 @@ function generateMaskNextSteps(
     steps.push(`Оставьте на ${processingTime.optimalMinutes} минут под шапочкой`);
   }
 
-  // Additional steps based on hair type
-  if (profile.hairType === 'curly' || profile.hairType === 'coily') {
-    steps.push('Для кудрявых волос наносите секциями, прокручивая пряди');
-  }
+  // Совет по технике нанесения — общий для кудрявой длины, не из профиля
+  steps.push('На кудрявой длине удобнее наносить секциями, прокручивая пряди');
 
   if (proteinCount > 2) {
     steps.push('Чередуйте с увлажняющей маской без протеинов');
@@ -684,14 +640,7 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
       : 0;
   const overallScore = Math.min(100, baseScore + protectionBonus);
 
-  // 4. СОВМЕСТИМОСТЬ
-  const porosityFit = calculatePorosityFit(
-    penetratingOils.length,
-    butters.length,
-    proteins.length,
-    butters.length > 1,
-  );
-
+  // 4. СОВМЕСТИМОСТЬ С ТИПОМ ВОЛОС (свойство формулы, профиль не участвует)
   const hairTypeFit = calculateHairTypeCompatibility(
     nourishmentAnalysis.richness === 'ultra-rich',
     butters.length > 1,
@@ -716,7 +665,7 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     penetratingOils,
     sealingOils,
     humectants,
-    profile,
+    hairTypeFit,
   );
 
   return {
@@ -738,12 +687,7 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
     ],
     redFlags,
     typeSpecificProfile: {
-      porosityFit,
       hairTypeFit,
-      curlCompatibility: {
-        compatibleTypes: ['2a', '2b', '2c', '3a', '3b', '3c', '4a', '4b', '4c'],
-        score: 85,
-      },
       proteinMoisture: {
         ratio: proteins.length / (proteins.length + humectants.length || 1),
         category:
@@ -769,7 +713,8 @@ export function analyzeHairMask(input: HairMaskAnalysisInput): DetailedProductAn
         buildupRisk: nonSolubleSilicones.length > 0 || butters.length > 1 ? 'light' : 'none',
       },
       scalpCompatibility: {
-        type: profile.scalpType || 'normal',
+        // Маска — средство на длину, целевого скальп-сценария у формулы нет.
+        type: 'unknown',
         phBalance: true,
         fungalSafe: false,
         irritantsFound: [],

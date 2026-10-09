@@ -47,15 +47,15 @@ describe('hairVerdictBuilder', () => {
         undefined,
       ],
       fallbackDetailedExplanation: 'fallback text',
-      bestFor: [' Поврежденные волосы ', 'Поврежденные волосы', false, 'Высокая пористость'],
-      avoidIf: [' Тонкие волосы ', undefined, 'Тонкие волосы', 'Низкая пористость'],
+      bestFor: [' Поврежденные волосы ', 'Поврежденные волосы', false, 'Сухая длина'],
+      avoidIf: [' Тонкие волосы ', undefined, 'Тонкие волосы', 'Частое мытье'],
     });
 
     expect(verdict.detailedExplanation).toBe(
       '2 протеина дают repair-направление. Есть риск перегруза.',
     );
-    expect(verdict.bestFor).toEqual(['Поврежденные волосы', 'Высокая пористость']);
-    expect(verdict.avoidIf).toEqual(['Тонкие волосы', 'Низкая пористость']);
+    expect(verdict.bestFor).toEqual(['Поврежденные волосы', 'Сухая длина']);
+    expect(verdict.avoidIf).toEqual(['Тонкие волосы', 'Частое мытье']);
   });
 
   it('uses fallback explanation, suffix and default bestFor when details are empty', () => {

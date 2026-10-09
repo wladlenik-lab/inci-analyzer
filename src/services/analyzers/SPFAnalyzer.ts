@@ -47,7 +47,7 @@ export interface SPFAnalysisInput {
 // ═══════════════════════════════════════════════════════════════
 
 export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
-  const { ingredients, dbMap, profile, isWaterResistant } = input;
+  const { ingredients, dbMap, isWaterResistant } = input;
 
   // 1. Находим UV фильтры
   const uvbFilters = findUVBFilters(ingredients, dbMap);
@@ -190,7 +190,10 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
     coverage,
     stability,
     safety,
-    profile,
+    {
+      chemical: allFilters.filter((f) => f.type === 'chemical').length,
+      physical: allFilters.filter((f) => f.type === 'physical').length,
+    },
     isWaterResistant,
   );
 
@@ -580,7 +583,7 @@ function generateSPFRecommendations(
   coverage: ReturnType<typeof analyzeCoverage>,
   stability: ReturnType<typeof analyzeStability>,
   safety: ReturnType<typeof analyzeSafety>,
-  profile: UserProfile,
+  filterKinds: { chemical: number; physical: number },
   isWaterResistant?: boolean,
 ): string[] {
   const recs: string[] = [];
@@ -590,12 +593,14 @@ function generateSPFRecommendations(
   recs.push('Обновляйте каждые 2 часа на солнце');
   recs.push('Используйте 1/4 чайной ложки на лицо (2 мг/см²)');
 
-  // По типу кожи
-  if (profile.skinType === 'oily') {
-    recs.push('Для жирной кожи: гелевые или флюидные текстуры с цинком');
+  // Кому этот санскрин удобнее — по типу фильтров в формуле, а не по профилю
+  if (filterKinds.physical > 0) {
+    recs.push('Физические фильтры (цинк/титан) мягче для чувствительной кожи');
   }
-  if (profile.skinType === 'sensitive') {
-    recs.push('Для чувствительной кожи: физические фильтры (цинк/титан)');
+  if (filterKinds.physical === 0 && filterKinds.chemical > 0) {
+    recs.push(
+      'Только химические фильтры: текстура легче для жирной кожи, при реактивной коже возможно пощипывание',
+    );
   }
 
   // Водостойкость

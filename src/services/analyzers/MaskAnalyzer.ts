@@ -165,7 +165,7 @@ export function analyzeMask(input: MaskAnalysisInput): DetailedProductAnalysis {
   };
 
   // 8. Вердикт
-  const verdict = generateMaskVerdict(maskType, intensityAnalysis, occlusionAnalysis, profile);
+  const verdict = generateMaskVerdict(maskType, intensityAnalysis, occlusionAnalysis);
 
   // 9. Рекомендации
   const nextSteps = generateMaskRecommendations(maskType, intensityAnalysis, profile);
@@ -326,7 +326,6 @@ function generateMaskVerdict(
   maskType: MaskType,
   intensityAnalysis: ReturnType<typeof analyzeMaskIntensity>,
   occlusionAnalysis: ReturnType<typeof analyzeOcclusion>,
-  profile: UserProfile,
 ): DetailedProductAnalysis['verdict'] {
   const typeNames: Record<MaskType, string> = {
     sleeping: 'Ночная маска (Sleeping mask)',
@@ -352,10 +351,7 @@ function generateMaskVerdict(
     .addWhen(maskType === 'sheet', 'Экспресс-увлажнение перед мероприятием')
     .add(intensityAnalysis.hasStrongActives ? 'Зрелая кожа с явными проблемами' : 'Базовый уход');
   const avoidIf = createFaceVerdictList()
-    .addWhen(
-      maskType === 'wash_off_clay' && profile.skinType === 'dry',
-      'Сухая кожа (может пересушить)',
-    )
+    .addWhen(maskType === 'wash_off_clay', 'Сухая кожа (может пересушить)')
     .addWhen(intensityAnalysis.count > 5, 'Чувствительная кожа (слишком много активов)');
 
   return buildFaceVerdict({

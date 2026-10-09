@@ -459,7 +459,7 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     analyzerId: 'shampoo',
     productTypes: ['shampoo'],
     family: 'hair',
-    strategy: 'weighted_average_with_bonus',
+    strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/ShampooAnalyzer.ts',
     dimensions: ['surfactants', 'scalp', 'colorSafe', 'curlFriendly'],
     modes: [
@@ -467,19 +467,17 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
         modeId: 'default',
         weights: { surfactants: 0.35, scalp: 0.25, colorSafe: 0.2, curlFriendly: 0.2 },
         notes: [
-          'Profile-fit adjustments are now headroom-limited and capped to prevent user-specific inflation.',
+          'Score is a pure weighted average of formula dimensions. The old profile-fit bonus (+3 curl type / +3 scalp compatibility / +2 color-treated from the user profile) was removed: the same INCI must produce the same score regardless of the questionnaire.',
         ],
       },
     ],
     scoreModifiers: [
-      'Small capped bonus when curl profile matches the user.',
-      'Small capped bonus when scalp compatibility is excellent.',
-      'Small capped bonus when safe for color-treated hair and the user needs it.',
+      'Scalp dimension reflects formula signals (antifungal, soothing, irritants) — never profile fields.',
       'Sulfate shampoos are capped by harshness severity rather than a single fixed ceiling.',
     ],
     calibrationPriority: 'high',
     riskNotes: [
-      'User-profile fit still influences absolute score, but with materially lower distortion than before.',
+      'User profile no longer influences the shampoo score at all; personalization lives in Match/routine surfaces.',
     ],
   },
   {
@@ -540,7 +538,7 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
     analyzerId: 'hair_oil',
     productTypes: ['hair_oil'],
     family: 'hair',
-    strategy: 'weighted_average_with_bonus',
+    strategy: 'fixed_weighted_average',
     filePath: 'src/services/analyzers/HairOilAnalyzer.ts',
     dimensions: [
       'penetration',
@@ -568,15 +566,15 @@ export const ANALYZER_SCORING_MANIFEST: AnalyzerManifestEntry[] = [
           uvAntioxidant: 0.1,
         },
         notes: [
-          'Universal porosity fit now gives only a small headroom-limited versatility uplift.',
+          'The porosity-based "versatility uplift" is gone: porosity was dropped from the product, so the score is the weighted average of formula dimensions only.',
         ],
       },
     ],
-    scoreModifiers: ['Small capped versatility bonus when porosity fit is "all".'],
-    calibrationPriority: 'medium',
-    riskNotes: [
-      'Total weight remains 0.95 before the small versatility uplift, so normalization is still partially implicit.',
+    scoreModifiers: [
+      'No profile-based modifiers: weight, penetration and sealing are read from the INCI.',
     ],
+    calibrationPriority: 'medium',
+    riskNotes: ['Total weight remains 0.95, so normalization is still partially implicit.'],
   },
   {
     analyzerId: 'hair_serum',

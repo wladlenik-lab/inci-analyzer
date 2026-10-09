@@ -686,6 +686,18 @@ export async function analyzeProductWithRouter(
 }
 
 /**
+ * Вердикт «кому подойдёт» по совместимости формулы с типом волос (-1..+1).
+ * Формулировка обезличена: это свойство состава, а не вывод из профиля.
+ */
+function hairFitVerdict(fit: number | undefined): string {
+  if (fit == null) return 'ℹ️ Нет данных';
+  if (fit >= 1) return '✅ Подходит';
+  if (fit > 0) return '✅ Скорее подходит';
+  if (fit === 0) return '➖ Нейтрально';
+  return '⚠️ Осторожно';
+}
+
+/**
  * Конвертер: DetailedProductAnalysis → AnalysisResult (legacy format)
  * Необходим для обратной совместимости с UI до полной миграции
  */
@@ -730,8 +742,7 @@ function convertToLegacyResult(
 
   const typeProfile = detailed.typeSpecificProfile as Record<string, unknown> | undefined;
   let proteinMoistureAnalysis: AnalysisResult['proteinMoistureAnalysis'];
-  let curlCompatibility: AnalysisResult['curlCompatibility'];
-  let hairPorosityMatch: AnalysisResult['hairPorosityMatch'];
+  let hairTypeFit: AnalysisResult['hairTypeFit'];
   let weatherContext: AnalysisResult['weatherContext'];
 
   const existingHumectant = typeProfile?.humectantAnalysis as
@@ -752,7 +763,6 @@ function convertToLegacyResult(
     const phase5 = buildHairPhase5Extras({
       ingredients,
       dbMap,
-      profile,
       weatherData,
       humectantNames,
     });
@@ -764,21 +774,12 @@ function convertToLegacyResult(
       schedule: phase5.schedule,
     };
 
-    if (phase5.curlCompatibility) {
-      curlCompatibility = {
-        userCurlType: phase5.curlCompatibility.userCurlType,
-        compatibleTypes: phase5.curlCompatibility.compatibleTypes,
-        score: phase5.curlCompatibility.score,
-        warnings: phase5.curlCompatibility.warnings,
-        recommendations: phase5.curlCompatibility.recommendations,
-      };
-    }
-
-    const porosityFit = typeProfile?.porosityFit as
-      | { low: number; medium: number; high: number }
-      | undefined;
-    if (porosityFit) {
-      hairPorosityMatch = porosityFit;
+    // Совместимость с типами волос — свойство формулы (-1..+1 по каждому типу).
+    // Пористость и «ваш завиток» сюда не возвращаются: первое убрано из продукта,
+    // второе бралось из профиля и выглядело как персональный вывод без анкеты.
+    const fit = typeProfile?.hairTypeFit as AnalysisResult['hairTypeFit'] | undefined;
+    if (fit && typeof fit.straight === 'number') {
+      hairTypeFit = fit;
     }
 
     if (!weatherContext && phase5.humectantAnalysis.weatherContext) {
@@ -843,44 +844,50 @@ function convertToLegacyResult(
       name: flag.message || '',
       note: flag.recommendation || '',
     })),
-    skin_match:
-      isHairProductType(productType.id) && hairPorosityMatch
+    skin_match: isHairProductType(productType.id)
+      ? hairTypeFit
         ? [
             {
-              type: 'Низкая пористость',
-              verdict: hairPorosityMatch.low >= 0 ? '✅ Подходит' : '⚠️ Осторожно',
-              reason: 'Совместимость по пористости волос',
+              type: 'Прямые волосы',
+              verdict: hairFitVerdict(hairTypeFit.straight),
+              reason: 'Вес базы и риск утяжеления по составу',
             },
             {
-              type: 'Средняя пористость',
-              verdict: hairPorosityMatch.medium >= 0 ? '✅ Подходит' : '⚠️ Осторожно',
-              reason: 'Совместимость по пористости волос',
+              type: 'Волнистые волосы',
+              verdict: hairFitVerdict(hairTypeFit.wavy),
+              reason: 'Вес базы и slip-эффект по составу',
             },
             {
-              type: 'Высокая пористость',
-              verdict: hairPorosityMatch.high >= 0 ? '✅ Подходит' : '⚠️ Осторожно',
-              reason: 'Совместимость по пористости волос',
+              type: 'Кудрявые волосы',
+              verdict: hairFitVerdict(hairTypeFit.curly),
+              reason: 'Питание и увлажнение по составу',
+            },
+            {
+              type: 'Спиральные волосы',
+              verdict: hairFitVerdict(hairTypeFit.coily),
+              reason: 'Плотность базы и удержание влаги по составу',
             },
           ]
-        : !isHairProductType(productType.id) && dbMap
-          ? [
-              {
-                type: 'Жирная кожа',
-                verdict: calculateSkinVerdict(dbMatches, 'oily'),
-                reason: 'Анализ компонентов для жирной кожи',
-              },
-              {
-                type: 'Сухая кожа',
-                verdict: calculateSkinVerdict(dbMatches, 'dry'),
-                reason: 'Анализ компонентов для сухой кожи',
-              },
-              {
-                type: 'Чувствительная кожа',
-                verdict: calculateSkinVerdict(dbMatches, 'sensitive'),
-                reason: 'Анализ компонентов для чувствительной кожи',
-              },
-            ]
-          : [],
+        : []
+      : !isHairProductType(productType.id) && dbMap
+        ? [
+            {
+              type: 'Жирная кожа',
+              verdict: calculateSkinVerdict(dbMatches, 'oily'),
+              reason: 'Анализ компонентов для жирной кожи',
+            },
+            {
+              type: 'Сухая кожа',
+              verdict: calculateSkinVerdict(dbMatches, 'dry'),
+              reason: 'Анализ компонентов для сухой кожи',
+            },
+            {
+              type: 'Чувствительная кожа',
+              verdict: calculateSkinVerdict(dbMatches, 'sensitive'),
+              reason: 'Анализ компонентов для чувствительной кожи',
+            },
+          ]
+        : [],
     conclusion: aiConclusion,
   };
 
@@ -1110,8 +1117,7 @@ function convertToLegacyResult(
     },
     weatherContext,
     proteinMoistureAnalysis,
-    curlCompatibility,
-    hairPorosityMatch,
+    hairTypeFit,
     phConflicts: detailed.phConflicts,
     archetype: detailed.archetype,
     concentrationAnalysis: detailed.concentrationAnalysis,
@@ -1150,7 +1156,7 @@ function convertToLegacyResult(
     // Сверка «заявлено vs фактически» + предупреждения о высоких дозах.
     // В legacy-ветке productProfile.actions уже финализирован, поэтому считаем здесь.
     result.claimCheck = reconcileClaim(result, dbMap) ?? undefined;
-    result.doseWarnings = detectHighDoseWarnings(result, profile);
+    result.doseWarnings = detectHighDoseWarnings(result);
     return result;
   }
 
@@ -1231,7 +1237,7 @@ function convertToLegacyResult(
   // Считаем ПОСЛЕ assembleProductProfile, т.к. он пересобирает productProfile.actions,
   // а reconcileClaim опирается именно на финальные оси и их вкладчиков.
   result.claimCheck = reconcileClaim(result, dbMap) ?? undefined;
-  result.doseWarnings = detectHighDoseWarnings(result, profile);
+  result.doseWarnings = detectHighDoseWarnings(result);
 
   return result;
 }

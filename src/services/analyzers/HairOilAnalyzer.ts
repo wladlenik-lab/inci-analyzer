@@ -12,7 +12,6 @@ import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
 import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
-import { calculateHeadroomScaledBonus } from '../scoring/calibration';
 import { buildHairVerdict, createHairVerdictList } from './hairVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
 
@@ -196,26 +195,6 @@ function analyzeScalpBenefits(ingredients: Ingredient[], dbMap: Map<string, Ingr
   };
 }
 
-function analyzePorosityFit(
-  weight: ReturnType<typeof analyzeOilWeight>,
-  penetration: ReturnType<typeof analyzePenetration>,
-) {
-  let low = 0;
-  let med = 0;
-  let high = 0;
-
-  if (weight.overall === 'light') low += 2;
-  if (penetration.penetrating.length > 0 && weight.heavy.length === 0) low += 1;
-
-  med = 1; // универсальная совместимость
-
-  if (weight.heavy.length > 0) high += 2;
-  if (penetration.sealing.length > weight.light.length) high += 1;
-
-  const bestFor = high > low ? 'high' : low > high ? 'low' : 'all';
-  return { low, medium: med, high, bestFor };
-}
-
 function detectRedFlags(
   ingredients: Ingredient[],
   profile: UserProfile,
@@ -224,11 +203,13 @@ function detectRedFlags(
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
-  if (profile.hairThickness === 'fine' && weight.heavy.length > 0) {
+  // Формульные факты «для кого это»: вес базы и риск buildup читаются из
+  // состава, а не из профиля пользователя.
+  if (weight.heavy.length > 0) {
     flags.push({
       id: genId(),
-      type: 'warning',
-      severity: 'medium',
+      type: 'info',
+      severity: 'low',
       title: 'Тяжёлые масла могут утяжелять тонкие волосы',
       description: `В составе: ${weight.heavy.join(', ')}. Они подходят густым или кудрявым волосам, но могут сделать тонкие безжизненными.`,
       ingredient: weight.heavy[0],
@@ -237,13 +218,14 @@ function detectRedFlags(
     });
   }
 
-  if (profile.hairPorosity === 'low' && weight.overall === 'very_heavy') {
+  if (weight.overall === 'very_heavy') {
     flags.push({
       id: genId(),
       type: 'warning',
       severity: 'medium',
-      title: 'Вероятен билд-ап на волосах с низкой пористостью',
-      description: 'Очень тяжёлые масла могут накапливаться на гладкой кутикуле, утяжеляя волосы.',
+      title: 'Очень плотная масляная база',
+      description:
+        'Тяжёлые масла смываются не полностью и на гладкой, тонкой длине быстро оставляют плёнку.',
       recommendation:
         'Используйте на влажных волосах в микродозе и периодически очищайте шампунем глубокой очистки.',
     });
@@ -313,7 +295,7 @@ function generateVerdict(
     .addWhen(shine.shineScore > 70, 'Блеск и антифриз');
   const avoidIf = createHairVerdictList().addWhen(
     weight.overall === 'very_heavy',
-    'Тонкие/низкопористые волосы',
+    'Тонкие волосы и ежедневное мытье',
   );
 
   return buildHairVerdict({
@@ -326,18 +308,14 @@ function generateVerdict(
   });
 }
 
-function generateNextSteps(profile: UserProfile, weight: ReturnType<typeof analyzeOilWeight>) {
+function generateNextSteps(weight: ReturnType<typeof analyzeOilWeight>) {
   const steps: string[] = [
     'Наносите 2-4 капли на влажные или слегка сухие волосы',
     'Распределяйте от середины длины к кончикам, избегая корней',
     'Можно наносить на сухие волосы в качестве финиша',
   ];
 
-  if (profile.hairType === 'curly' || profile.hairType === 'coily') {
-    steps.push(
-      "Используйте метод 'praying hands' или скручивание прядей для равномерного распределения",
-    );
-  }
+  steps.push("На кудрявой длине удобнее метод 'praying hands' или скручивание прядей");
 
   if (weight.overall === 'heavy' || weight.overall === 'very_heavy') {
     steps.push('Тяжёлое масло: используйте микродозу и только на кончиках 1-2 раза в неделю');
@@ -360,7 +338,6 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
   const heatProtection = analyzeHeatProtection(ingredients, dbMap);
   const antioxidantProtection = analyzeAntioxidants(ingredients, dbMap);
   const scalpBenefits = analyzeScalpBenefits(ingredients, dbMap);
-  const porosityFit = analyzePorosityFit(weight, penetration);
 
   const { overallScore: baseScore, weightsUsed } = calculateScoreFromManifest(
     'hair_oil',
@@ -373,18 +350,13 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
       { id: 'uvAntioxidant', score: antioxidantProtection.uvProtectionScore },
     ],
   );
-  const versatilityBonus =
-    porosityFit.bestFor === 'all'
-      ? calculateHeadroomScaledBonus(baseScore, 4, {
-          maxBonus: 3,
-          headroomFraction: 0.15,
-        })
-      : 0;
-  const overallScore = Math.min(100, baseScore + versatilityBonus);
+  // Только формульные измерения: «универсальность» масла раньше бонусилась по
+  // porosityFit, который нигде больше не считается.
+  const overallScore = Math.min(100, baseScore);
 
   const redFlags = detectRedFlags(ingredients, profile, weight, dbMap);
   const verdict = generateVerdict(overallScore, penetration, shine, weight);
-  const nextSteps = generateNextSteps(profile, weight);
+  const nextSteps = generateNextSteps(weight);
 
   return {
     productType: 'hair_oil',
@@ -472,8 +444,14 @@ export function analyzeHairOil(input: HairOilAnalysisInput): DetailedProductAnal
         oilsFound: [...penetration.penetrating, ...penetration.sealing],
         siliconesFound: [],
       },
-      porosityFit,
-      hairTypeFit: porosityFit,
+      hairTypeFit: {
+        // Лёгкая проникающая база не утяжеляет прямые волосы; плотная — в тему
+        // кудрявым и спиральным.
+        straight: weight.overall === 'light' || weight.overall === 'medium' ? 1 : -1,
+        wavy: weight.overall === 'very_heavy' ? -1 : 1,
+        curly: weight.overall === 'heavy' || weight.overall === 'very_heavy' ? 1 : 0,
+        coily: weight.heavy.length > 0 || penetration.sealing.length > 0 ? 1 : -1,
+      },
       oilWeight: weight,
       shineAndFrizz: {
         antiFrizzIngredients: [...new Set([...penetration.penetrating, ...penetration.sealing])],

@@ -24,7 +24,6 @@ interface HairEnrichmentEntry {
   name: string;
   hairFunctions?: string[];
   scalpIrritant?: boolean;
-  hairPorosityFit?: { low: number; medium: number; high: number };
   hairTypeFit?: { straight: number; wavy: number; curly: number; coily: number };
   sulfateFree?: boolean;
   waterSoluble?: boolean;
@@ -79,12 +78,14 @@ function main(): void {
   lines.push('export interface HairEnrichmentEntry {');
   lines.push('  hairFunctions?: string[];');
   lines.push('  scalpIrritant?: boolean;');
-  lines.push('  // Провенанс: hairPorosityFit/hairTypeFit — КЛАССОВЫЕ эвристики (-1/0/1) на основе');
+  lines.push('  // Провенанс: hairTypeFit — КЛАССОВЫЕ эвристики (-1/0/1) на основе');
   lines.push('  // косметической химии (окклюзивность/проникновение/плёнка), а не верифицированные');
   lines.push('  // измерения по конкретному ингредиенту. UI/анализаторы должны подавать их как');
   lines.push('  // «общую тенденцию», а не как точную рекомендацию. Источник: обзорные справки по');
   lines.push('  // уходу за волосами; при курировании (Волна 1) уточнять по ингредиенту.');
-  lines.push('  hairPorosityFit?: { low: number; medium: number; high: number };');
+  lines.push(
+    '  // hairPorosityFit из оверлея убран: пористость выведена из продукта целиком.',
+  );
   lines.push('  hairTypeFit?: { straight: number; wavy: number; curly: number; coily: number };');
   lines.push('  sulfateFree?: boolean;');
   lines.push('  waterSoluble?: boolean;');
@@ -109,9 +110,6 @@ function main(): void {
     }
     if (entry.scalpIrritant !== undefined) {
       props.push(`scalpIrritant: ${entry.scalpIrritant}`);
-    }
-    if (entry.hairPorosityFit) {
-      props.push(`hairPorosityFit: { low: ${entry.hairPorosityFit.low}, medium: ${entry.hairPorosityFit.medium}, high: ${entry.hairPorosityFit.high} }`);
     }
     if (entry.hairTypeFit) {
       props.push(`hairTypeFit: { straight: ${entry.hairTypeFit.straight}, wavy: ${entry.hairTypeFit.wavy}, curly: ${entry.hairTypeFit.curly}, coily: ${entry.hairTypeFit.coily} }`);
@@ -197,7 +195,6 @@ export function applyHairEnrichment(entries: IngredientDBEntry[]): void {
     if (!enrichment) continue;
     if (enrichment.hairFunctions) entry.hairFunctions = enrichment.hairFunctions;
     if (enrichment.scalpIrritant !== undefined) entry.scalpIrritant = enrichment.scalpIrritant;
-    if (enrichment.hairPorosityFit) entry.hairPorosityFit = enrichment.hairPorosityFit;
     if (enrichment.hairTypeFit) entry.hairTypeFit = enrichment.hairTypeFit;
     if (enrichment.sulfateFree !== undefined) entry.sulfateFree = enrichment.sulfateFree;
     if (enrichment.waterSoluble !== undefined) entry.waterSoluble = enrichment.waterSoluble;

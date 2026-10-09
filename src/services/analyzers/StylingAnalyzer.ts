@@ -185,41 +185,38 @@ function detectRedFlags(
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
-  if (profile.hairType === 'curly' || profile.hairType === 'coily') {
-    if (analysis.dryingAlcohols.length > 0 && analysis.conditioning.length === 0) {
-      flags.push({
-        id: genId(),
-        type: 'warning',
-        severity: 'medium',
-        title: 'Сушащие спирты без увлажняющих компонентов',
-        message: `Обнаружены сушащие спирты (${analysis.dryingAlcohols.join(', ')}) без компенсирующего увлажнения.`,
-        recommendation:
-          'Для кудрявых волос выбирайте формулы без сушащих спиртов или с увлажняющими добавками.',
-      });
-    }
-  }
-
-  if (
-    profile.hairThickness === 'fine' &&
-    analysis.matteAgents.some((a) => a.includes('wax') || a.includes('cera'))
-  ) {
+  // Факты о формуле без привязки к профилю: «для какой длины это риск».
+  if (analysis.dryingAlcohols.length > 0 && analysis.conditioning.length === 0) {
     flags.push({
       id: genId(),
       type: 'warning',
-      severity: 'low',
-      title: 'Воски могут утяжелять тонкие волосы',
-      message: 'Натуральные воски хороши для текстуры, но могут утяжелять тонкие волосы.',
-      recommendation: 'Используйте минимальное количество или выбирайте лёгкие пудровые текстуры.',
+      severity: 'medium',
+      title: 'Сушащие спирты без увлажняющих компонентов',
+      message: `Обнаружены сушащие спирты (${analysis.dryingAlcohols.join(', ')}) без компенсирующего увлажнения — на кудрявой и сухой длине это заметнее.`,
+      recommendation:
+        'Для кудрявых волос выбирайте формулы без сушащих спиртов или с увлажняющими добавками.',
     });
   }
 
-  if (profile.hairPorosity === 'high' && analysis.holdLevel === 'extreme') {
+  if (analysis.matteAgents.some((a) => a.includes('wax') || a.includes('cera'))) {
     flags.push({
       id: genId(),
       type: 'info',
       severity: 'low',
-      title: 'Сильная фиксация для пористых волос',
-      message: 'Экстремальная фиксация может быть слишком жёсткой для высокопористых волос.',
+      title: 'Воски могут утяжелять тонкие волосы',
+      message: 'Натуральные воски хороши для текстуры, но на тонких волосах утяжеляют.',
+      recommendation: 'Используйте минимальное количество или выбирайте лёгкие пудровые текстуры.',
+    });
+  }
+
+  if (analysis.holdLevel === 'extreme' && analysis.conditioning.length === 0) {
+    flags.push({
+      id: genId(),
+      type: 'info',
+      severity: 'low',
+      title: 'Экстремальная фиксация без смягчающей базы',
+      message:
+        'Максимальная фиксация делает жёстким всё, что ниже первого нанесения, — на сухой и жёсткой длине это ощущается как «каменные» волосы.',
       recommendation: 'Рассмотрите среднюю фиксацию для более естественного движения волос.',
     });
   }
@@ -245,10 +242,7 @@ function detectRedFlags(
   return flags;
 }
 
-function generateVerdict(
-  analysis: ReturnType<typeof _analyzeStylingIngredients>,
-  _profile: UserProfile,
-) {
+function generateVerdict(analysis: ReturnType<typeof _analyzeStylingIngredients>) {
   const parts = createHairVerdictList()
     .addWhen(
       analysis.holdPolymers.length > 0,
@@ -314,7 +308,7 @@ export function analyzeStyling(input: StylingAnalysisInput): DetailedProductAnal
   ]).overallScore;
 
   const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap);
-  const verdict = generateVerdict(analysis, profile);
+  const verdict = generateVerdict(analysis);
 
   return {
     productType: 'styling',

@@ -5,7 +5,7 @@
  * Applied at runtime in cosingDecode.ts after compact data is decoded.
  *
  * Source: data/hair-ingredient-enrichment.json v1.0.0
- * Generated: 2026-09-16
+ * Generated: 2026-10-08
  *
  * DO NOT EDIT MANUALLY — re-run the enrichment script to regenerate.
  */
@@ -15,12 +15,12 @@ import type { IngredientDBEntry } from './ingredientsDatabase';
 export interface HairEnrichmentEntry {
   hairFunctions?: string[];
   scalpIrritant?: boolean;
-  // Провенанс: hairPorosityFit/hairTypeFit — КЛАССОВЫЕ эвристики (-1/0/1) на основе
+  // Провенанс: hairTypeFit — КЛАССОВЫЕ эвристики (-1/0/1) на основе
   // косметической химии (окклюзивность/проникновение/плёнка), а не верифицированные
   // измерения по конкретному ингредиенту. UI/анализаторы должны подавать их как
   // «общую тенденцию», а не как точную рекомендацию. Источник: обзорные справки по
   // уходу за волосами; при курировании (Волна 1) уточнять по ингредиенту.
-  hairPorosityFit?: { low: number; medium: number; high: number };
+  // hairPorosityFit из оверлея убран: пористость выведена из продукта целиком.
   hairTypeFit?: { straight: number; wavy: number; curly: number; coily: number };
   sulfateFree?: boolean;
   waterSoluble?: boolean;
@@ -38,7 +38,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'sodium lauryl sulfate': {
     hairFunctions: ['cleansing'],
     scalpIrritant: true,
-    hairPorosityFit: { low: 0, medium: 0, high: 0 },
     hairTypeFit: { straight: 0, wavy: 0, curly: -1, coily: -1 },
     sulfateFree: false,
     waterSoluble: true,
@@ -47,7 +46,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'sodium laureth sulfate': {
     hairFunctions: ['cleansing'],
     scalpIrritant: true,
-    hairPorosityFit: { low: 0, medium: 0, high: 0 },
     hairTypeFit: { straight: 0, wavy: 0, curly: -1, coily: -1 },
     sulfateFree: false,
     waterSoluble: true,
@@ -70,7 +68,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'coco-glucoside': {
     hairFunctions: ['cleansing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     sulfateFree: true,
     waterSoluble: true,
     fungalScalpSafe: true,
@@ -78,7 +75,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'decyl glucoside': {
     hairFunctions: ['cleansing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     sulfateFree: true,
     waterSoluble: true,
     fungalScalpSafe: true,
@@ -93,7 +89,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'sodium cocoyl isethionate': {
     hairFunctions: ['cleansing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     sulfateFree: true,
     waterSoluble: true,
     fungalScalpSafe: true,
@@ -136,7 +131,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'behentrimonium methosulfate': {
     hairFunctions: ['conditioning', 'detangling'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
     filmForming: true,
@@ -145,7 +139,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'behentrimonium chloride': {
     hairFunctions: ['conditioning', 'detangling', 'antistatic'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     hairTypeFit: { straight: 0, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
     filmForming: true,
@@ -154,7 +147,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'cetrimonium chloride': {
     hairFunctions: ['conditioning', 'detangling', 'antistatic'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 0 },
     waterSoluble: true,
     filmForming: true,
     fungalScalpSafe: true,
@@ -162,7 +154,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'steartrimonium chloride': {
     hairFunctions: ['conditioning', 'detangling'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
     filmForming: true,
     fungalScalpSafe: true,
@@ -170,7 +161,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'guar hydroxypropyltrimonium chloride': {
     hairFunctions: ['conditioning', 'detangling', 'antistatic'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: true,
     filmForming: true,
     fungalScalpSafe: true,
@@ -178,7 +168,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'polyquaternium-10': {
     hairFunctions: ['conditioning', 'film_forming', 'antistatic'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: true,
     filmForming: true,
     fungalScalpSafe: true,
@@ -200,7 +189,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   dimethicone: {
     hairFunctions: ['conditioning', 'smoothing', 'heat_protection'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     hairTypeFit: { straight: 0, wavy: 0, curly: 1, coily: 1 },
     waterSoluble: false,
     filmForming: true,
@@ -208,7 +196,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   amodimethicone: {
     hairFunctions: ['conditioning', 'smoothing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     hairTypeFit: { straight: 0, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
     filmForming: true,
@@ -216,138 +203,117 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   cyclopentasiloxane: {
     hairFunctions: ['solvent', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 0 },
     waterSoluble: false,
     filmForming: false,
   },
   dimethiconol: {
     hairFunctions: ['conditioning', 'smoothing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     waterSoluble: false,
     filmForming: true,
   },
   'phenyl trimethicone': {
     hairFunctions: ['conditioning', 'shine', 'heat_protection'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     waterSoluble: false,
     filmForming: true,
   },
   'peg-12 dimethicone': {
     hairFunctions: ['conditioning', 'humectant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 0 },
     waterSoluble: true,
     filmForming: false,
   },
   'dimethicone copolyol': {
     hairFunctions: ['conditioning', 'humectant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 0 },
     waterSoluble: true,
     filmForming: false,
   },
   'hydrolyzed keratin': {
     hairFunctions: ['repair', 'strengthening', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     hairTypeFit: { straight: 0, wavy: 1, curly: 1, coily: 1 },
     proteinSensitive: true,
   },
   'hydrolyzed collagen': {
     hairFunctions: ['repair', 'strengthening', 'humectant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     proteinSensitive: true,
   },
   'hydrolyzed wheat protein': {
     hairFunctions: ['repair', 'strengthening', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     proteinSensitive: true,
   },
   'hydrolyzed soy protein': {
     hairFunctions: ['repair', 'strengthening', 'humectant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     proteinSensitive: true,
   },
   'hydrolyzed silk': {
     hairFunctions: ['repair', 'shine', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 0 },
     proteinSensitive: true,
   },
   'hydrolyzed rice protein': {
     hairFunctions: ['repair', 'strengthening', 'humectant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     proteinSensitive: true,
   },
   'hydrolyzed oat protein': {
     hairFunctions: ['repair', 'humectant', 'soothing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     proteinSensitive: true,
   },
   'coconut oil': {
     hairFunctions: ['moisturizing', 'penetrating_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 1, high: 1 },
     hairTypeFit: { straight: -1, wavy: 0, curly: 1, coily: 1 },
     waterSoluble: false,
   },
   'cocos nucifera oil': {
     hairFunctions: ['moisturizing', 'penetrating_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 1, high: 1 },
     hairTypeFit: { straight: -1, wavy: 0, curly: 1, coily: 1 },
     waterSoluble: false,
   },
   'argan oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine', 'antioxidant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
   },
   'argania spinosa kernel oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine', 'antioxidant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
   },
   'jojoba oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'scalp_care'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
   },
   'simmondsia chinensis seed oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'scalp_care'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'sunflower seed oil': {
     hairFunctions: ['moisturizing', 'penetrating_oil', 'emollient'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'helianthus annuus seed oil': {
     hairFunctions: ['moisturizing', 'penetrating_oil', 'emollient'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'castor oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'growth_stimulation'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     hairTypeFit: { straight: -1, wavy: 0, curly: 1, coily: 1 },
     waterSoluble: false,
     dhtBlocker: false,
@@ -355,13 +321,11 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'ricinus communis oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'growth_stimulation'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     waterSoluble: false,
   },
   'rosemary oil': {
     hairFunctions: ['growth_stimulation', 'scalp_care', 'antioxidant'],
     scalpIrritant: true,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
     dhtBlocker: true,
   },
@@ -397,19 +361,16 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   caffeine: {
     hairFunctions: ['growth_stimulation', 'scalp_care', 'antioxidant'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: true,
   },
   niacinamide: {
     hairFunctions: ['scalp_care', 'growth_stimulation', 'sebum_control'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: true,
   },
   panthenol: {
     hairFunctions: ['moisturizing', 'conditioning', 'strengthening'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: true,
     filmForming: true,
@@ -417,25 +378,21 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   glycerin: {
     hairFunctions: ['humectant', 'moisturizing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 0 },
     waterSoluble: true,
   },
   'sodium hyaluronate': {
     hairFunctions: ['humectant', 'moisturizing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: true,
   },
   'hyaluronic acid': {
     hairFunctions: ['humectant', 'moisturizing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: true,
   },
   'aloe barbadensis leaf juice': {
     hairFunctions: ['humectant', 'scalp_soothing', 'moisturizing'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: true,
   },
   'saw palmetto': {
@@ -478,7 +435,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'bis-aminopropyl diglycol dimaleate': {
     hairFunctions: ['bond_repair', 'strengthening'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: true,
     filmForming: true,
@@ -519,38 +475,32 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   squalane: {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'shea butter': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     hairTypeFit: { straight: -1, wavy: 0, curly: 1, coily: 1 },
     waterSoluble: false,
   },
   'butyrospermum parkii butter': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     waterSoluble: false,
   },
   'ceramide np': {
     hairFunctions: ['repair', 'strengthening', 'barrier'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'ceramide ap': {
     hairFunctions: ['repair', 'strengthening', 'barrier'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   phytosphingosine: {
     hairFunctions: ['repair', 'barrier', 'scalp_care'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   biotin: {
@@ -579,12 +529,7 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
     waterSoluble: true,
     dhtBlocker: true,
   },
-  'alcohol denat': {
-    hairFunctions: ['solvent'],
-    scalpIrritant: true,
-    hairPorosityFit: { low: -1, medium: -1, high: 0 },
-    waterSoluble: true,
-  },
+  'alcohol denat': { hairFunctions: ['solvent'], scalpIrritant: true, waterSoluble: true },
   fragrance: { hairFunctions: ['fragrance'], scalpIrritant: true, waterSoluble: true },
   parfum: { hairFunctions: ['fragrance'], scalpIrritant: true, waterSoluble: true },
   limonene: { hairFunctions: ['fragrance'], scalpIrritant: true, waterSoluble: false },
@@ -592,20 +537,17 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'stearamidopropyl dimethylamine': {
     hairFunctions: ['conditioning', 'detangling'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
     filmForming: true,
   },
   'cetearyl alcohol': {
     hairFunctions: ['emollient', 'thickening', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'cetyl alcohol': {
     hairFunctions: ['emollient', 'thickening', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'sodium chloride': {
@@ -667,61 +609,51 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'olive oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     waterSoluble: false,
   },
   'olea europaea fruit oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: -1, medium: 0, high: 1 },
     waterSoluble: false,
   },
   'avocado oil': {
     hairFunctions: ['moisturizing', 'penetrating_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'persea gratissima oil': {
     hairFunctions: ['moisturizing', 'penetrating_oil', 'conditioning'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 0, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'grapeseed oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'heat_protection'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'vitis vinifera seed oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'heat_protection'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'macadamia seed oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'macadamia integrifolia seed oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'sweet almond oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'emollient'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'prunus amygdalus dulcis oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'emollient'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'pumpkin seed oil': {
@@ -1032,7 +964,6 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
   'camellia japonica seed oil': {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine'],
     scalpIrritant: false,
-    hairPorosityFit: { low: 1, medium: 1, high: 1 },
     waterSoluble: false,
   },
   'rosehip oil': {
@@ -1098,7 +1029,6 @@ export function applyHairEnrichment(entries: IngredientDBEntry[]): void {
     if (!enrichment) continue;
     if (enrichment.hairFunctions) entry.hairFunctions = enrichment.hairFunctions;
     if (enrichment.scalpIrritant !== undefined) entry.scalpIrritant = enrichment.scalpIrritant;
-    if (enrichment.hairPorosityFit) entry.hairPorosityFit = enrichment.hairPorosityFit;
     if (enrichment.hairTypeFit) entry.hairTypeFit = enrichment.hairTypeFit;
     if (enrichment.sulfateFree !== undefined) entry.sulfateFree = enrichment.sulfateFree;
     if (enrichment.waterSoluble !== undefined) entry.waterSoluble = enrichment.waterSoluble;

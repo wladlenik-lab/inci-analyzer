@@ -186,29 +186,21 @@ function _analyzeScalpCareIngredients(ingredients: Ingredient[]) {
 
 function determineScalpCareMode(
   analysis: ReturnType<typeof _analyzeScalpCareIngredients>,
-  profile: UserProfile,
 ): ScalpCareMode {
-  const concerns = profile.hairConcerns || [];
-
-  if (
-    profile.scalpType === 'dandruff' ||
-    concerns.includes('dandruff') ||
-    analysis.antimicrobial.length >= 2
-  ) {
+  // Режим (и веса измерений) выбирается по составу. Раньше сюда входили
+  // profile.scalpType и profile.hairConcerns — из-за этого один и тот же INCI
+  // получал разные шкалы у пользователей с разной анкетой.
+  if (analysis.antimicrobial.length >= 2) {
     return 'anti_dandruff';
   }
-  if (profile.scalpType === 'sensitive' || profile.scalpType === 'dry') {
-    return 'barrier_reset';
-  }
-  if (concerns.includes('growth') || analysis.growthStimulants.length >= 2) {
+  if (analysis.growthStimulants.length >= 2) {
     return 'growth_support';
   }
-  if (
-    profile.scalpType === 'oily' ||
-    concerns.includes('oiliness') ||
-    analysis.exfoliating.length >= 2
-  ) {
+  if (analysis.exfoliating.length >= 2) {
     return 'oil_control';
+  }
+  if (analysis.soothing.length >= 2) {
+    return 'barrier_reset';
   }
 
   return 'default';
@@ -222,7 +214,9 @@ function detectRedFlags(
 ): RedFlag[] {
   const flags: RedFlag[] = [];
 
-  if (profile.scalpType === 'sensitive' && analysis.irritants.length > 0) {
+  // Все ниже — свойства формулы: говорим «для какой кожи головы это риск»,
+  // а не «вам это риск» (профиль на разбор не влияет).
+  if (analysis.irritants.length > 0) {
     flags.push({
       id: genId(),
       type: 'warning',
@@ -234,34 +228,34 @@ function detectRedFlags(
     });
   }
 
-  if (profile.scalpType === 'dry' && analysis.exfoliating.length > 2) {
+  if (analysis.exfoliating.length > 2) {
     flags.push({
       id: genId(),
       type: 'warning',
       severity: 'low',
-      message: 'Много отшелушивающих кислот — может усилить сухость кожи головы.',
+      message: 'Много отшелушивающих кислот — на сухой коже головы может усилить сухость.',
       ingredient: analysis.exfoliating[0],
       recommendation: 'Используйте не чаще 1 раза в неделю и сочетайте с увлажняющими средствами.',
     });
   }
 
-  if (profile.scalpType === 'oily' && analysis.moisturizing.length > 3) {
+  if (analysis.moisturizing.length > 3) {
     flags.push({
       id: genId(),
       type: 'info',
       severity: 'low',
-      message: 'Много увлажняющих компонентов для жирной кожи — может утяжелять.',
+      message: 'Много увлажняющих компонентов — на склонной к жирности коже может утяжелять.',
       recommendation: 'Для жирной кожи головы выбирайте более лёгкие, не комедогенные формулы.',
     });
   }
 
-  if (analysis.antimicrobial.length === 0 && profile.scalpType === 'dandruff') {
+  if (analysis.antimicrobial.length === 0) {
     flags.push({
       id: genId(),
-      type: 'warning',
-      severity: 'high',
+      type: 'info',
+      severity: 'low',
       message:
-        'Для перхоти рекомендуются антимикробные/противогрибковые компоненты (цинк, кетоконазол, салициловая кислота).',
+        'Противогрибковой опоры в формуле нет: при перхоти это средство её не заменит (нужны цинк-пиритион, кетоконазол или салициловая кислота).',
       recommendation: 'Выбирайте средства с pyrithione zinc, ketoconazole или tea tree oil.',
     });
   }
@@ -277,7 +271,6 @@ function detectRedFlags(
 
 function generateVerdict(
   analysis: ReturnType<typeof _analyzeScalpCareIngredients>,
-  profile: UserProfile,
   mode: ScalpCareMode,
   _overallScore: number,
 ) {
@@ -399,6 +392,10 @@ function generateVerdict(
       'Чувствительная кожа головы с низкой переносимостью раздражителей',
     )
     .addWhen(
+      analysis.antimicrobial.length === 0,
+      'Ожидание anti-dandruff эффекта: противогрибковой опоры в формуле нет',
+    )
+    .addWhen(
       mode === 'anti_dandruff' && analysis.antimicrobial.length === 0,
       'Ожидание выраженного anti-dandruff эффекта',
     )
@@ -410,7 +407,7 @@ function generateVerdict(
   return buildHairVerdict({
     scenario,
     parts: parts.toArray(),
-    fallbackDetailedExplanation: `Базовый уход для поддержания здоровья кожи головы${profile.scalpType ? ` (${profile.scalpType})` : ''}.`,
+    fallbackDetailedExplanation: 'Базовый уход для поддержания здоровья кожи головы.',
     bestFor: bestFor.toArray(),
     avoidIf: avoidIf.toArray(),
     defaultBestFor: ['Здоровье кожи головы'],
@@ -422,7 +419,7 @@ function generateVerdict(
 export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProductAnalysis {
   const { ingredients, dbMap, profile } = input;
   const analysis = _analyzeScalpCareIngredients(ingredients);
-  const modeId = determineScalpCareMode(analysis, profile);
+  const modeId = determineScalpCareMode(analysis);
   const { overallScore: weightedScore, weightsUsed } = calculateScoreFromManifest(
     'scalp_care',
     modeId,
@@ -446,7 +443,7 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
   const overallScore = Math.min(weightedScore, scenarioCap);
 
   const redFlags = detectRedFlags(analysis, profile, ingredients, dbMap);
-  const verdict = generateVerdict(analysis, profile, modeId, overallScore);
+  const verdict = generateVerdict(analysis, modeId, overallScore);
 
   return {
     productType: 'scalp_care',
@@ -517,7 +514,8 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
     redFlags,
     typeSpecificProfile: {
       scalpCompatibility: {
-        type: profile.scalpType || 'normal',
+        // На что ориентирована формула (вывод из состава), а не тип из профиля.
+        type: analysis.antimicrobial.length >= 2 ? 'dandruff' : 'unknown',
         phBalance: analysis.phAdjusters.length > 0,
         fungalSafe: analysis.antimicrobial.some(
           (a) => a.includes('zinc') || a.includes('ketoconazole') || a.includes('tea tree'),
@@ -525,11 +523,6 @@ export function analyzeScalpCare(input: ScalpCareAnalysisInput): DetailedProduct
         irritantsFound: analysis.irritants,
         soothingIngredients: analysis.soothing,
         score: analysis.soothingScore,
-      },
-      porosityFit: { low: 0, medium: 0, high: 0 },
-      curlCompatibility: {
-        compatibleTypes: ['2a', '2b', '2c', '3a', '3b', '3c', '4a', '4b', '4c'],
-        score: 90,
       },
       proteinMoisture: {
         ratio: 0.3,

@@ -16,7 +16,7 @@ import {
   checkProductWeatherCompatibility,
   getSeasonalDewPointEstimate,
 } from './dewPointService';
-import { buildHairPhase5Extras, resolveCurlType, isHairProductType } from './curlAnalysisService';
+import { buildHairPhase5Extras, isHairProductType } from './curlAnalysisService';
 import type { UserProfile } from '../../types';
 import { analyzeConditioner } from '../analyzers/ConditionerAnalyzer';
 import { analyzeLeaveIn } from '../analyzers/LeaveInAnalyzer';
@@ -210,7 +210,6 @@ describe('Dew Point Integration with Analyzers', () => {
     hairThickness: undefined,
     hairDensity: undefined,
     scalpType: undefined,
-    hairPorosity: undefined,
     colorTreated: undefined,
     hairConcerns: [] as string[],
     showUnknownIngredients: true,
@@ -264,37 +263,13 @@ describe('Dew Point Integration with Analyzers', () => {
 });
 
 describe('Phase 5 — buildHairPhase5Extras', () => {
-  const baseProfile: UserProfile = {
-    firstName: '',
-    lastName: '',
-    skinType: 'normal',
-    sensitivity: 'low',
-    concerns: [],
-    pregnancy: false,
-    strictMode: false,
-    showUnknownIngredients: true,
-    concentrationUnit: 'percent',
-    showConflicts: true,
-    language: 'ru',
-    theme: 'system',
-    hairType: 'curly',
-    hairPorosity: 'high',
-  };
-
   it('isHairProductType recognizes hair categories', () => {
     expect(isHairProductType('conditioner')).toBe(true);
     expect(isHairProductType('serum')).toBe(false);
   });
 
-  it('resolveCurlType maps curly + high porosity to 3c', () => {
-    expect(resolveCurlType(baseProfile)).toBe('3c');
-  });
-
-  it('resolveCurlType prefers explicit curlType from profile', () => {
-    expect(resolveCurlType({ ...baseProfile, curlType: '3b' })).toBe('3b');
-  });
-
-  it('buildHairPhase5Extras returns protein/moisture for keratin formula', () => {
+  // Phase 5 больше не берёт тип завитка из профиля: разбор не зависит от анкеты.
+  it('buildHairPhase5Extras accepts no profile at all', () => {
     const names = ['Water', 'Hydrolyzed Keratin', 'Glycerin', 'Panthenol'];
     const ingredients = names.map((name, i) => ({
       name,
@@ -304,13 +279,23 @@ describe('Phase 5 — buildHairPhase5Extras', () => {
       isMarketing: false,
       position: i,
     }));
-    const dbMap = new Map();
-    const extras = buildHairPhase5Extras({
-      ingredients,
-      dbMap,
-      profile: baseProfile,
-    });
+    const extras = buildHairPhase5Extras({ ingredients, dbMap: new Map() });
     expect(extras.proteinMoisture.proteinIngredients.length).toBeGreaterThan(0);
-    expect(extras.curlCompatibility?.userCurlType).toBe('3c');
+    expect('curlCompatibility' in extras).toBe(false);
+  });
+
+  it('schedule is derived from the formula balance, not from a user curl type', () => {
+    const names = ['Water', 'Hydrolyzed Keratin', 'Hydrolyzed Wheat Protein', 'Keratin'];
+    const ingredients = names.map((name, i) => ({
+      name,
+      rating: 'good' as const,
+      functions: [],
+      concentration: '',
+      isMarketing: false,
+      position: i,
+    }));
+    const extras = buildHairPhase5Extras({ ingredients, dbMap: new Map() });
+    expect(extras.schedule ?? '').toMatch(/протеин|увлажнен/i);
+    expect(extras.schedule ?? '').not.toMatch(/ваш|вашему/i);
   });
 });

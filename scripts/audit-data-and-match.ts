@@ -52,9 +52,12 @@ console.log(`  конкретный источник: ${cited} (${pct(cited, kEn
 console.log(`  workingConcentrations: ${working} (${pct(working, kEntries.length)}); из них с max: ${withMax}`);
 console.log(`  mechanism(RU/EN): ${mechanism} (${pct(mechanism, kEntries.length)}); EN-текст: ${enText}; hairFunctions в базе: ${hairFn} (они живут в hair-оверлее)`);
 console.log(`cosing-compiled: ${cosing.length}; hair-обогатитель: ${Object.keys(HAIR_ENRICHMENT_OVERLAY).length} ингредиентов`);
-const overlay = Object.values(HAIR_ENRICHMENT_OVERLAY) as { hairFunctions?: string[]; hairPorosityFit?: Record<string, string> }[];
+const overlay = Object.values(HAIR_ENRICHMENT_OVERLAY) as {
+  hairFunctions?: string[];
+  hairTypeFit?: Record<string, number>;
+}[];
 console.log(
-  `  с hairFunctions: ${overlay.filter((o) => o.hairFunctions?.length).length}; с hairPorosityFit: ${overlay.filter((o) => o.hairPorosityFit && Object.keys(o.hairPorosityFit).length).length}`,
+  `  с hairFunctions: ${overlay.filter((o) => o.hairFunctions?.length).length}; с hairTypeFit: ${overlay.filter((o) => o.hairTypeFit && Object.keys(o.hairTypeFit).length).length}`,
 );
 
 // ─── B. Покрытие реального каталога ──────────────────────────────────────────

@@ -228,7 +228,7 @@ export function analyzeToner(input: TonerAnalysisInput): DetailedProductAnalysis
   const verdict = generateTonerVerdict(tonerType, hydrationAnalysis, phAnalysis, activesAnalysis);
 
   // 11. Рекомендации
-  const nextSteps = generateTonerRecommendations(tonerType, phAnalysis, profile);
+  const nextSteps = generateTonerRecommendations(tonerType, phAnalysis);
 
   return {
     productType: 'toner',
@@ -657,10 +657,10 @@ function collectTonerRedFlags(
     });
   }
 
-  // WHY: для чувствительной и сухой кожи один ранний сушащий спирт уже
-  // важнее, чем два поздних второстепенных раздражителя.
+  // WHY: ранний сушащий спирт — факт формулы, важный для сухой и реактивной
+  // кожи. Раньше флаг поднимался только если в профиле стоял dry/high
+  // sensitivity — теперь он виден всем, кто читает разбор.
   if (
-    (profile.skinType === 'dry' || profile.sensitivity === 'high') &&
     facts.some(
       (fact) =>
         fact.ingredient.position < 5 &&
@@ -770,7 +770,6 @@ function generateTonerVerdict(
 function generateTonerRecommendations(
   tonerType: ReturnType<typeof analyzeTonerType>,
   phAnalysis: ReturnType<typeof analyzeTonerPH>,
-  profile: UserProfile,
 ): string[] {
   const recs: string[] = [];
 
@@ -793,9 +792,9 @@ function generateTonerRecommendations(
     recs.push('Ждите 20-30 минут перед нанесением ретинола (передержка pH)');
   }
 
-  // По типу кожи
-  if (profile.skinType === 'sensitive') {
-    recs.push('Тестируйте на шее перед использованием на лице');
+  // Общие советы по переносимости — без данных профиля
+  if (tonerType.isExfoliating) {
+    recs.push('При чувствительной коже сначала тестируйте на шее перед использованием на лице');
   }
 
   return recs;
