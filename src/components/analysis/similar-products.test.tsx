@@ -29,9 +29,15 @@ function card(i: string, b: string, n: string, over: Partial<MatchProduct> = {})
   } as MatchProduct;
 }
 
-function result(i: string, b: string, n: string, matched: string[]): GoalResult {
+function result(
+  i: string,
+  b: string,
+  n: string,
+  matched: string[],
+  ci: string[] = ['aqua', 'niacinamide'],
+): GoalResult {
   return {
-    product: card(i, b, n),
+    product: card(i, b, n, { ci }),
     score: 42,
     percent: 50,
     matchedMarkers: matched.length,
@@ -66,14 +72,34 @@ describe('SimilarProductsSection', () => {
     expect(screen.queryByText(/result\.alsoLike/)).toBeNull();
   });
 
-  it('называет общий актив и ведёт по тапу на карточку', () => {
+  it('называет общий актив по-русски и ведёт по тапу на карточку', () => {
     const onOpen = vi.fn();
     render(<SimilarProductsSection items={TWO} onOpenProduct={onOpen} onSeeMore={vi.fn()} />);
-    // Переведа INCI-имён в приложении нет, поэтому маркер-ингредиент показывается
-    // латиницей в верхнем регистре — тем же соглашением, что и список состава.
-    expect(screen.getAllByText('NIACINAMIDE').length).toBeGreaterThan(0);
+    // Кураторский словарь ruIngredientNames общий со списком состава:
+    // «niacinamide» → «Ниацинамид». (Раньше чип показывал латиницу, и я
+    // утверждала, что перевода INCI-имён в приложении нет, — это было
+    // неверно: словарь существует, я его просто не нашла.)
+    expect(screen.getAllByText('Ниацинамид').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByTestId('also-like-item-p2'));
     expect(onOpen).toHaveBeenCalledWith('p2');
+  });
+
+  it('слово вне кураторского словаря остаётся латиницей, а не выдуманным переводом', () => {
+    // «panthenol» в словаре есть («Витамин в5»), а вот редкий синоним — нет:
+    // тогда чип обязан показать написание этикетки, а не молча промолчать
+    // и не сочинить перевод.
+    const rare = [
+      result(
+        'p1',
+        'Anua',
+        'Heartleaf Serum',
+        ['c12-15 alkyl benzoate'],
+        ['aqua', 'c12-15 alkyl benzoate'],
+      ),
+      ...TWO.slice(1),
+    ];
+    render(<SimilarProductsSection items={rare} onOpenProduct={vi.fn()} onSeeMore={vi.fn()} />);
+    expect(screen.getAllByText('C12-15 ALKYL BENZOATE').length).toBeGreaterThan(0);
   });
 
   it('«посмотреть ещё» — отдельное действие, а не тап по карточке', () => {
@@ -104,6 +130,6 @@ describe('SimilarProductsSection', () => {
       ...TWO.slice(1),
     ];
     render(<SimilarProductsSection items={dup} onOpenProduct={vi.fn()} onSeeMore={vi.fn()} />);
-    expect(screen.getAllByText('NIACINAMIDE')).toHaveLength(1);
+    expect(screen.getAllByText('Ниацинамид')).toHaveLength(1);
   });
 });
