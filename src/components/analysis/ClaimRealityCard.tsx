@@ -221,7 +221,7 @@ export function ClaimRealityCard({ narrative }: { narrative: NarrativeModel }) {
                 onClick={() => handleSelectClaim(axis)}
                 aria-pressed={isActive}
                 className={clsx(
-                  'rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-colors',
+                  'min-h-[44px] rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-colors',
                   isActive
                     ? 'bg-primary/10 border-primary/30 text-primary'
                     : 'bg-surface border-border-main text-text-secondary active:opacity-60',
