@@ -105,7 +105,7 @@ export function AccountSection({ account, t, onExportData, onDeleteAccount, onLo
                 <button
                   type="button"
                   onClick={onLogin}
-                  className="bg-primary flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-[13px] font-medium text-white transition-opacity active:opacity-90"
+                  className="bg-primary flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-[13px] font-medium text-white transition-opacity active:opacity-90"
                 >
                   <LogIn size={14} />
                   {t('profile.accountLogin')}

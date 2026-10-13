@@ -67,7 +67,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
   >;
 
   const controlWrap =
-    'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-9 w-45 shrink-0 ' +
+    'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-11 w-45 shrink-0 ' +
     'bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
     'border border-border-main';
 
@@ -340,7 +340,7 @@ export function HairProfileSection({ profile, updateProfile, t }: Props) {
               onClick={() => {
                 setConcernsModalOpen(true);
               }}
-              className="border-1.5 border-primary active:bg-primary-light hover:bg-primary-light/50 flex items-center gap-1 rounded-full border-dashed px-3 py-1.5 transition-colors"
+              className="border-1.5 border-primary active:bg-primary-light hover:bg-primary-light/50 flex min-h-[44px] items-center gap-1 rounded-full border-dashed px-3 py-1.5 transition-colors"
             >
               <Plus size={12} className="text-primary" />
               <span className="text-primary font-sans text-[12px] font-medium">

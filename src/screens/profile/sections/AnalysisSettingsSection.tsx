@@ -98,7 +98,7 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
               updateProfile({ language: value as UserProfile['language'] });
             }}
           >
-            <Select.Trigger className="text-primary focus:ring-primary/20 border-border-main inline-flex h-8 items-center justify-between gap-1 rounded-lg border bg-white px-3 text-[14px] shadow-sm hover:bg-gray-50 focus:ring-2 focus:outline-none">
+            <Select.Trigger className="text-primary focus:ring-primary/20 border-border-main inline-flex h-11 items-center justify-between gap-1 rounded-lg border bg-white px-3 text-[14px] shadow-sm hover:bg-gray-50 focus:ring-2 focus:outline-none">
               <Select.Value />
               <Select.Icon>
                 <ChevronDown size={14} />

@@ -20,7 +20,7 @@ export function WishlistSection({ t }: WishlistSectionProps) {
     <div className="bg-surface border-border-light mx-4 mt-3 rounded-2xl border p-4">
       <button
         onClick={() => navigate('/match')}
-        className="flex w-full items-center gap-3 text-left"
+        className="flex min-h-[44px] w-full items-center gap-3 text-left"
         data-testid="profile-wishlist-entry"
       >
         <span className="bg-primary-soft text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-full">

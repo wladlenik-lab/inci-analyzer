@@ -155,7 +155,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                 type="button"
                 data-testid={`scenario-tab-${scenario.id}`}
                 onClick={() => switchScenario(scenario.id)}
-                className={`flex flex-col items-start gap-0.5 rounded-2xl border px-3 py-1.5 text-[12px] font-semibold transition-all ${
+                className={`flex min-h-[44px] flex-col items-start justify-center gap-0.5 rounded-2xl border px-3 py-1.5 text-[12px] font-semibold transition-all ${
                   isActive
                     ? 'bg-primary border-primary text-white shadow-sm'
                     : 'bg-surface border-border-main text-text-secondary hover:border-primary/30'
@@ -239,7 +239,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
           type="button"
           data-testid="scenario-create"
           onClick={startCreate}
-          className="border-border-main text-text-tertiary hover:text-primary hover:border-primary/40 flex shrink-0 items-center gap-1 rounded-full border border-dashed px-2.5 py-1.5 text-[12px] font-medium"
+          className="border-border-main text-text-tertiary hover:text-primary hover:border-primary/40 flex min-h-[44px] shrink-0 items-center gap-1 rounded-full border border-dashed px-2.5 py-1.5 text-[12px] font-medium"
         >
           <FolderPlus size={14} />
           {t('cosmeticBag.scenarios.new')}
