@@ -146,7 +146,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
             ))}
             <button
               onClick={onAddProblems}
-              className="border-1.5 border-primary active:bg-primary-light hover:bg-primary-light/50 flex min-h-[44px] items-center gap-1 rounded-full border-dashed px-3 py-1.5 transition-colors"
+              className="border-1.5 border-primary active:bg-primary-light hover:bg-primary-light/50 flex min-h-11 items-center gap-1 rounded-full border-dashed px-3 py-1.5 transition-colors"
             >
               <Plus size={12} className="text-primary" />
               <span className="text-primary font-sans text-[12px] font-medium">

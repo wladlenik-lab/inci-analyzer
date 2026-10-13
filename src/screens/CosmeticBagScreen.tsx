@@ -74,7 +74,7 @@ function EmptyAM({
       </button>
       <button
         onClick={onWizard}
-        className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-[44px] items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
+        className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
       >
         <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
       </button>
@@ -114,7 +114,7 @@ function EmptyPM({
       </button>
       <button
         onClick={onWizard}
-        className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-[44px] items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
+        className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
       >
         <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
       </button>
@@ -648,13 +648,13 @@ export function CosmeticBagScreen() {
               <button
                 data-testid="bag-add-inline"
                 onClick={() => openAdd('shelf')}
-                className="bg-primary hover:bg-primary-dark mt-5 flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark mt-5 flex min-h-11 items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
               >
                 <Plus size={18} /> {t('cosmeticBag.addProductBtn')}
               </button>
               <button
                 onClick={() => setWizard({})}
-                className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-[44px] items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
+                className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
               >
                 <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
               </button>
@@ -681,7 +681,7 @@ export function CosmeticBagScreen() {
             <button
               data-testid="bag-add-inline"
               onClick={() => openAdd('shelf')}
-              className="border-border-light text-text-tertiary hover:border-primary hover:text-primary mt-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
+              className="border-border-light text-text-tertiary hover:border-primary hover:text-primary mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
             >
               <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
             </button>
@@ -829,7 +829,7 @@ export function CosmeticBagScreen() {
                 <button
                   data-testid="bag-premium-cta"
                   onClick={() => navigate('/profile', { state: { openPlans: true } })}
-                  className="mt-2 min-h-[44px] rounded-lg bg-amber-500 px-3.5 py-1.5 text-[12px] font-bold text-white shadow-sm transition-all hover:bg-amber-600 active:scale-95"
+                  className="mt-2 min-h-11 rounded-lg bg-amber-500 px-3.5 py-1.5 text-[12px] font-bold text-white shadow-sm transition-all hover:bg-amber-600 active:scale-95"
                 >
                   {t('cosmeticBag.premiumDeepCta')}
                 </button>
@@ -841,7 +841,7 @@ export function CosmeticBagScreen() {
           <button
             data-testid="bag-add-inline"
             onClick={() => openAdd(activeTab)}
-            className="border-border-light text-text-tertiary hover:border-primary hover:text-primary flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
+            className="border-border-light text-text-tertiary hover:border-primary hover:text-primary flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
           >
             <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
           </button>

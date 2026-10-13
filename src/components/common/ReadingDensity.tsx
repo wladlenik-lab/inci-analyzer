@@ -43,7 +43,7 @@ function SideCollapseToggle({ compact, onToggle }: { compact: boolean; onToggle:
       data-testid="reading-collapse"
       aria-pressed={compact}
       title={t(compact ? 'reading.expand' : 'reading.collapse')}
-      className="bg-surface border-border-main text-text-secondary shadow-float fixed top-1/2 right-0 z-40 flex min-h-[44px] -translate-y-1/2 items-center gap-1.5 rounded-l-full border border-r-0 px-2.5 py-2 active:scale-95"
+      className="bg-surface border-border-main text-text-secondary shadow-float fixed top-1/2 right-0 z-40 flex min-h-11 -translate-y-1/2 items-center gap-1.5 rounded-l-full border border-r-0 px-2.5 py-2 active:scale-95"
     >
       {compact ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
       <span className="font-sans text-[10px] font-semibold">{t('reading.short')}</span>

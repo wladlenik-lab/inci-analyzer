@@ -443,7 +443,7 @@ export function ResultScreen() {
                     saveAnalysis(currentAnalysis);
                     addToast(String(t('result.saved')), 'success');
                   }}
-                  className="text-primary flex min-h-[44px] items-center px-1 font-sans text-[14px] font-medium active:opacity-50"
+                  className="text-primary flex min-h-11 items-center px-1 font-sans text-[14px] font-medium active:opacity-50"
                 >
                   {t('result.save')}
                 </button>

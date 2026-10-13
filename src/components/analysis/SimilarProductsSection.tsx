@@ -92,7 +92,7 @@ export function SimilarProductsSection({
         type="button"
         onClick={onSeeMore}
         data-testid="also-like-see-more"
-        className="border-border-main text-primary mt-3 flex min-h-[44px] w-full items-center justify-center gap-1 rounded-2xl border py-2.5 font-sans text-[13px] font-semibold transition-colors hover:opacity-80"
+        className="border-border-main text-primary mt-3 flex min-h-11 w-full items-center justify-center gap-1 rounded-2xl border py-2.5 font-sans text-[13px] font-semibold transition-colors hover:opacity-80"
       >
         {t('result.alsoLike.seeMore')}
         <ChevronRight size={14} />

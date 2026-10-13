@@ -98,6 +98,9 @@ describe('плотность чтения', () => {
         <CollapsibleProse text={LONG} />
       </ReadingDensityProvider>,
     );
-    expect(screen.getByTestId('reading-collapse').className).toMatch(/min-h-\[44px\]/);
+    // 44px = min-h-11 по шкале Tailwind (в репо конвенция — токен, а не
+    // произвольное min-h-[44px]). Проверяем класс, а не вычисленную высоту:
+    // jsdom стили не считает, поэтому getBoundingClientRect тут всегда 0.
+    expect(screen.getByTestId('reading-collapse').className).toMatch(/min-h-11/);
   });
 });

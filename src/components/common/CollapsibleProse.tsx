@@ -71,7 +71,7 @@ export function CollapsibleProse({
         onClick={() => setOverride(!clamped)}
         aria-expanded={!clamped}
         data-testid={testid ? `${testid}-toggle` : undefined}
-        className="text-primary mt-1 min-h-[44px] font-sans text-[11px] font-semibold underline-offset-2 active:underline"
+        className="text-primary mt-1 min-h-11 font-sans text-[11px] font-semibold underline-offset-2 active:underline"
       >
         {t(clamped ? 'reading.showFull' : 'reading.collapseHere')}
       </button>

@@ -376,7 +376,7 @@ export function MatchSearch({
     setFacets((prev) => (prev ? applyRefinement(prev, option) : prev));
 
   const pill =
-    'bg-surface-secondary text-text-secondary flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1 font-sans text-[11px]';
+    'bg-surface-secondary text-text-secondary flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[11px]';
   const activePill =
     'border-primary bg-primary-soft text-primary flex items-center gap-1 rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold';
 
@@ -732,7 +732,7 @@ export function MatchSearch({
                     type="button"
                     data-testid="match-search-show-more"
                     onClick={() => setShownCount((n) => n + RESULTS_PAGE)}
-                    className="bg-surface border-border-main text-text-primary flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border py-3 font-sans text-[13px] font-semibold active:scale-95"
+                    className="bg-surface border-border-main text-text-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border py-3 font-sans text-[13px] font-semibold active:scale-95"
                   >
                     {t('match.search.showMore', { count: visible.length - page.length })}
                   </button>
@@ -742,7 +742,7 @@ export function MatchSearch({
                   data-testid="match-search-share"
                   onClick={() => onShare(matchShareUrl(outcome.facets, sort))}
                   aria-label={t('match.search.share')}
-                  className="text-text-tertiary flex min-h-[44px] items-center justify-center gap-1.5 font-sans text-[11px] active:scale-95"
+                  className="text-text-tertiary flex min-h-11 items-center justify-center gap-1.5 font-sans text-[11px] active:scale-95"
                 >
                   <Share2 size={13} aria-hidden />
                   {t('match.search.share')}
