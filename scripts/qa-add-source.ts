@@ -91,11 +91,15 @@ async function verifyAll(
   prune: boolean,
 ): Promise<number> {
   const failed: string[] = [];
+  const orphans: string[] = [];
   for (const [id, source] of Object.entries(sources)) {
     const product = QA_MATRIX.find((item) => item.id === id);
     if (!product) {
-      console.log(`✗ ${id}: нет в корпусе`);
-      failed.push(id);
+      // Запись реестра может относиться к кандидату, который не попал в выборку
+      // (квоты типов/брендов). Это не сгнивший источник: проверять нечего, но
+      // и краснить CI из-за лишней строки в реестре нельзя — orphan отдельно.
+      console.log(`· ${id}: нет в выборке корпуса (запись кандидата)`);
+      orphans.push(id);
       continue;
     }
     const inci = await inciForUrl(source.url);
@@ -112,8 +116,10 @@ async function verifyAll(
     if (!ok) failed.push(id);
   }
   if (prune) {
-    for (const id of failed) delete sources[id];
-    console.log(`\nудалено неподтверждённых записей: ${failed.length}`);
+    for (const id of [...failed, ...orphans]) delete sources[id];
+    console.log(`\nудалено записей: ${failed.length + orphans.length}`);
+  } else if (orphans.length > 0) {
+    console.log(`\nзаписей вне выборки корпуса (не ошибка): ${orphans.length}`);
   }
   return failed.length;
 }

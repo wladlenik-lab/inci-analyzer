@@ -209,10 +209,15 @@ async function loadCurated(): Promise<{
  */
 async function verifyRecords(records: Record<string, RefreshRecord>): Promise<void> {
   let ok = 0;
+  let orphan = 0;
   for (const [id, record] of Object.entries(records)) {
     const product = QA_MATRIX.find((item) => item.id === id);
     if (!product) {
-      console.log(`✗ ${id}: нет в корпусе`);
+      // Кандидат, который не попал в выборку корпуса: проверять нечего, и это
+      // не сгнивший источник — отдельный счётчик, чтобы недельный CI краснел
+      // только на настоящие расхождения.
+      console.log(`· ${id}: нет в выборке корпуса (кандидат)`);
+      orphan += 1;
       continue;
     }
     const live: Probe[] = [];
@@ -232,8 +237,9 @@ async function verifyRecords(records: Record<string, RefreshRecord>): Promise<vo
       `${passed ? '✓' : '✗'} ${id}: доменов ${hosts.size}, источники согласуются: ${agree}, совпадение с текущим корпусом ${Math.round(compare(product.inci, record.inci).containment * 100)}%`,
     );
   }
-  console.log(`\nподтверждено записей: ${ok}/${Object.keys(records).length}`);
-  if (ok < Object.keys(records).length) process.exitCode = 1;
+  const checked = Object.keys(records).length - orphan;
+  console.log(`\nподтверждено записей: ${ok}/${checked}${orphan ? ` (ещё ${orphan} вне выборки)` : ''}`);
+  if (ok < checked) process.exitCode = 1;
 }
 
 async function main(): Promise<void> {
