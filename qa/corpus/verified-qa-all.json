@@ -1,0 +1,877 @@
+{
+  "generatedAt": "2026-10-24T17:47:14.772Z",
+  "entries": [
+    {
+      "id": "the-ordinary-niacinamide-10-zinc-1",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "The Ordinary Niacinamide 10% + Zinc 1%",
+      "categoryId": "serum",
+      "inci": "Aqua (Water), Niacinamide 10.0%, Pentylene Glycol, Zinc Pca 1.0%, Dimethyl Isosorbide, Tamarindus Indica Seed Gum, Xanthan Gum, Isoceteth-20, Ethoxydiglycol, Phenoxyethanol, Chlorphenesin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-niacinamide-10-zinc-1-serum1",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua (Water), Niacinamide 10.0%, Pentylene Glycol, Zinc Pca 1.0%, Dimethyl Isosorbide, Tamarindus Indica Seed Gum, Xanthan Gum, Isoceteth-20, Ethoxydiglycol, Phenoxyethanol, Chlorphenesin",
+      "idUrl": "https://incidecoder.com/products/the-ordinary-niacinamide-10-zinc-1-serum1"
+    },
+    {
+      "id": "art-fact-niacinamide-5-zinc-pca",
+      "brand": "Art&Fact",
+      "brandGroup": "ru",
+      "name": "Art&Fact Niacinamide 5% + Zinc PCA",
+      "categoryId": "serum",
+      "inci": "Aqua, Niacinamide, Glycerin, Zinc PCA, Panthenol, Sodium Hyaluronate, Allantoin, Phenoxyethanol, Ethylhexylglycerin",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "skin1004-madagascar-centella-ampoule",
+      "brand": "Skin1004",
+      "brandGroup": "kbeauty",
+      "name": "Skin1004 Madagascar Centella Ampoule",
+      "categoryId": "serum",
+      "inci": "Water, Glycerin, Butylene Glycol, Centella Asiatica Extract, 1,2-Hexanediol, Cellulose Gum, Ethylhexylglycerin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/skin1004-madagascar-centella-ampoule",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Glycerin, Butylene Glycol, Centella Asiatica Extract, 1,2-Hexanediol, Cellulose Gum, Ethylhexylglycerin",
+      "idUrl": "https://incidecoder.com/products/skin1004-madagascar-centella-ampoule"
+    },
+    {
+      "id": "celimax-the-vita-a-retinol-shot-serum",
+      "brand": "Celimax",
+      "brandGroup": "kbeauty",
+      "name": "Celimax The Vita-A Retinol Shot (serum)",
+      "categoryId": "serum",
+      "inci": "Water, Methylpropanediol, Glycerin, 1,2-Hexanediol, Caprylic/​Capric Triglyceride, Panthenol, Polypropylsilsesquioxane, C14-22 Alcohols, Glyceryl Stearates, Ammonium Acryloyldimethyltaurate/​VP Copolymer, Hydrolyzed Sponge, Helianthus Annuus (Sunflower) Seed Oil, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Tocopherol, Retinol (0.1%), Allantoin, Arginine, Undecane, Xanthan Gum, Ethylhexylglycerin, C12-20 Alkyl Glucoside, Lauryl Glucoside, Polyglyceryl-6 Laurate, Adenosine, Tridecane, Disodium EDTA, Daucus Carota Sativa (Carrot) Root Extract, Myristyl Glucoside, Glyceryl Acrylate/​Acrylic Acid Copolymer, Pvm/​Ma Copolymer, Butylene Glycol, Beta-Carotene, Glucose, Tripeptide-1, Palmitoyl Tripeptide-1, Nonapeptide-1, Hexapeptide-9, Dipeptide-2, Copper Tripeptide-1, Acetyl Tetrapeptide-5, Acetyl Hexapeptide-8, Palmitoyl Pentapeptide-4",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/celimax-the-vita-a-retinol-shot-thightening-serum",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Methylpropanediol, Glycerin, 1,2-Hexanediol, Caprylic/​Capric Triglyceride, Panthenol, Polypropylsilsesquioxane, C14-22 Alcohols, Glyceryl Stearates, Ammonium Acryloyldimethyltaurate/​VP Copolymer, Hydrolyzed Sponge, Helianthus Annuus (Sunflower) Seed Oil, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Tocopherol, Retinol (0.1%), Allantoin, Arginine, Undecane, Xanthan Gum, Ethylhexylglycerin, C12-20 Alkyl Glucoside, Lauryl Glucoside, Polyglyceryl-6 Laurate, Adenosine, Tridecane, Disodium EDTA, Daucus Carota Sativa (Carrot) Root Extract, Myristyl Glucoside, Glyceryl Acrylate/​Acrylic Acid Copolymer, Pvm/​Ma Copolymer, Butylene Glycol, Beta-Carotene, Glucose, Tripeptide-1, Palmitoyl Tripeptide-1, Nonapeptide-1, Hexapeptide-9, Dipeptide-2, Copper Tripeptide-1, Acetyl Tetrapeptide-5, Acetyl Hexapeptide-8, Palmitoyl Pentapeptide-4",
+      "idUrl": "https://incidecoder.com/products/celimax-the-vita-a-retinol-shot-thightening-serum"
+    },
+    {
+      "id": "mixit-hyaluronic-acid-serum",
+      "brand": "Mixit",
+      "brandGroup": "ru",
+      "name": "Mixit Hyaluronic Acid Serum",
+      "categoryId": "serum",
+      "inci": "Aqua, Sodium Hyaluronate, Glycerin, Panthenol, Allantoin, Sodium PCA, Betaine, Hydrolyzed Hyaluronic Acid, Phenoxyethanol, Ethylhexylglycerin",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "skin1004-madagascar-centella-toning-toner",
+      "brand": "Skin1004",
+      "brandGroup": "kbeauty",
+      "name": "Skin1004 Madagascar Centella Toning Toner",
+      "categoryId": "toner",
+      "inci": "Centella Asiatica Extract (84%), Purified Water, Dipropylene Glycol, 1,2-Hexanediol, Niacinamide, Gluconolactone, Tromethamine, Carbomer, Sodium Citrate, Adenosine, Disodium EDTA, Dipotassium Glyceride, Betaine, Hyaluronic Acid, Ethylhexylglycerin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/skin1004-madagascar-centella-toning-toner",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Centella Asiatica Extract (84%), Purified Water, Dipropylene Glycol, 1,2-Hexanediol, Niacinamide, Gluconolactone, Tromethamine, Carbomer, Sodium Citrate, Adenosine, Disodium EDTA, Dipotassium Glyceride, Betaine, Hyaluronic Acid, Ethylhexylglycerin",
+      "idUrl": "https://incidecoder.com/products/skin1004-madagascar-centella-toning-toner"
+    },
+    {
+      "id": "some-by-mi-aha-bha-pha-30-days-miracle-toner",
+      "brand": "Some By Mi",
+      "brandGroup": "gap",
+      "name": "Some By Mi AHA-BHA-PHA 30 Days Miracle Toner",
+      "categoryId": "toner",
+      "inci": "Water, Butylene Glycol, Dipropylene Glycol, Glycerin, Niacinamide, Melaleuca Alternifolia (Tea Tree) Leaf Water, Polyglyceryl-4 Caprate, Carica Papaya (Papaya) Fruit Extract, Lens Esculenta (Lentil) Seed Extract, Hamamelis Virginiana (Witch Hazel) Extract, Nelumbo Nucifera Flower Extract, Swiftlet Nest Extract, Sodium Hyaluronate, Fructan, Allantoin, Adenosine, Hydroxyethyl Urea, Xylitol, Salicylic Acid, Lactobionic Acid, Citric Acid, Sodium Citrate, 1,2-Hexanediol, Benzyl Glycol, Ethylhexylglycerin, Raspberry Ketone, Mentha Piperita (Peppermint) Oil",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/some-by-mi-aha-bha-pha-30-days-miracle-toner",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Butylene Glycol, Dipropylene Glycol, Glycerin, Niacinamide, Melaleuca Alternifolia (Tea Tree) Leaf Water, Polyglyceryl-4 Caprate, Carica Papaya (Papaya) Fruit Extract, Lens Esculenta (Lentil) Seed Extract, Hamamelis Virginiana (Witch Hazel) Extract, Nelumbo Nucifera Flower Extract, Swiftlet Nest Extract, Sodium Hyaluronate, Fructan, Allantoin, Adenosine, Hydroxyethyl Urea, Xylitol, Salicylic Acid, Lactobionic Acid, Citric Acid, Sodium Citrate, 1,2-Hexanediol, Benzyl Glycol, Ethylhexylglycerin, Raspberry Ketone, Mentha Piperita (Peppermint) Oil",
+      "idUrl": "https://incidecoder.com/products/some-by-mi-aha-bha-pha-30-days-miracle-toner"
+    },
+    {
+      "id": "cerave-moisturising-cream",
+      "brand": "CeraVe",
+      "brandGroup": "mass",
+      "name": "CeraVe Moisturising Cream",
+      "categoryId": "cream",
+      "inci": "Dimethicone (1.2%), Water, Glycerin, Cetearyl Alcohol, Caprylic/​Capric Triglyceride, Cetyl Alcohol, Ceteareth-20, Petrolatum, Potassium Phosphate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Behentrimonium Methosulfate, Sodium Lauroyl Lactylate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Dipotassium Phosphate, Disodium EDTA, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/cerave-baby-moisturising-cream",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Dimethicone (1.2%), Water, Glycerin, Cetearyl Alcohol, Caprylic/​Capric Triglyceride, Cetyl Alcohol, Ceteareth-20, Petrolatum, Potassium Phosphate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Behentrimonium Methosulfate, Sodium Lauroyl Lactylate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Dipotassium Phosphate, Disodium EDTA, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin",
+      "idUrl": "https://incidecoder.com/products/cerave-baby-moisturising-cream"
+    },
+    {
+      "id": "mixit-cera-barrier-cream",
+      "brand": "Mixit",
+      "brandGroup": "ru",
+      "name": "Mixit Cera Barrier Cream",
+      "categoryId": "cream",
+      "inci": "Aqua, Glycerin, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Ceramide NP, Niacinamide, Panthenol, Squalane, Sodium Hyaluronate, Allantoin, Phenoxyethanol, Ethylhexylglycerin",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "art-fact-peptide-cream",
+      "brand": "Art&Fact",
+      "brandGroup": "ru",
+      "name": "Art&Fact Peptide Cream",
+      "categoryId": "cream",
+      "inci": "Aqua, Glycerin, Cetearyl Alcohol, Caprylic/Capric Triglyceride, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Sodium Hyaluronate, Ceramide NP, Panthenol, Tocopherol, Phenoxyethanol, Ethylhexylglycerin",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "cerave-hydrating-cleanser",
+      "brand": "CeraVe",
+      "brandGroup": "mass",
+      "name": "CeraVe Hydrating Cleanser",
+      "categoryId": "cleanser",
+      "inci": "Aqua/​Water, Glycerin, Cetearyl Alcohol, PEG-40 Stearate, Stearyl Alcohol, Potassium Phosphate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Behentrimonium Methosulfate, Sodium Lauroyl Lactylate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Disodium EDTA, Dipotassium Phosphate, Tocopherol, Phytosphingosine, Xanthan Gum, Cetyl Alcohol, Polysorbate 20, Ethylhexylglycerin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/cerave-hydrating-cleanser",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua/​Water, Glycerin, Cetearyl Alcohol, PEG-40 Stearate, Stearyl Alcohol, Potassium Phosphate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Behentrimonium Methosulfate, Sodium Lauroyl Lactylate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Disodium EDTA, Dipotassium Phosphate, Tocopherol, Phytosphingosine, Xanthan Gum, Cetyl Alcohol, Polysorbate 20, Ethylhexylglycerin",
+      "idUrl": "https://incidecoder.com/products/cerave-hydrating-cleanser"
+    },
+    {
+      "id": "cosrx-low-ph-good-morning-gel-cleanser",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "Cosrx Low pH Good Morning Gel Cleanser",
+      "categoryId": "cleanser",
+      "inci": "Water, Cocamidopropyl Betaine, Sodium Lauroyl Methyl Isethionate, Sodium Chloride, Polysorbate 20, Styrax Japonicus Branch/​Fruit/​Leaf Extract, Butylene Glycol, Saccharomyces Ferment, Cryptomeria Japonica Leaf Extract, Nelumbo Nucifera Leaf Extract, Pinus Palustris Leaf Extract, Ulmus Davidiana Root Extract, Oenothera Biennis (Evening Primrose) Flower Extract, Pueraria Lobata Root Extract, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Allantoin, Caprylyl Glycol, Ethylhexylglycerin, Betaine Salicylate, Citric Acid, Ethyl Hexanediol, 1,2-Hexanediol, Trisodium Ethylenediamine Disuccinate, Sodium Benzoate, Disodium EDTA",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/cosrx-low-ph-good-morning-gel-cleanser",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Cocamidopropyl Betaine, Sodium Lauroyl Methyl Isethionate, Sodium Chloride, Polysorbate 20, Styrax Japonicus Branch/​Fruit/​Leaf Extract, Butylene Glycol, Saccharomyces Ferment, Cryptomeria Japonica Leaf Extract, Nelumbo Nucifera Leaf Extract, Pinus Palustris Leaf Extract, Ulmus Davidiana Root Extract, Oenothera Biennis (Evening Primrose) Flower Extract, Pueraria Lobata Root Extract, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Allantoin, Caprylyl Glycol, Ethylhexylglycerin, Betaine Salicylate, Citric Acid, Ethyl Hexanediol, 1,2-Hexanediol, Trisodium Ethylenediamine Disuccinate, Sodium Benzoate, Disodium EDTA",
+      "idUrl": "https://incidecoder.com/products/cosrx-low-ph-good-morning-gel-cleanser"
+    },
+    {
+      "id": "beauty-of-joseon-relief-sun-spf50",
+      "brand": "Beauty of Joseon",
+      "brandGroup": "kbeauty",
+      "name": "Beauty of Joseon Relief Sun SPF50+",
+      "categoryId": "spf",
+      "inci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Niacinamide, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Coco-Caprylate/​Caprate, Caprylyl Methicone, Diethylhexyl Butamido Triazone, Glycerin, 1,2-Hexanediol, Butylene Glycol, Pentylene Glycol, Behenyl Alcohol, Poly C10-30 Alkyl Acrylate, Polyglyceryl-3 Methylglucose Distearate, Decyl Glucoside, Oryza Sativa (Rice) Extract, Tromethamine, Carbomer, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Sodium Stearoyl Glutamate, Polyacrylate Crosspolymer-6, Ethylhexylglycerin, Adenosine, Xanthan Gum, T-Butyl Alcohol, Tocopherol, Oryza Sativa (Rice) Germ Extract, Camellia Sinensis Leaf Extract, Lactobacillus/​Rice Ferment, Lactobacillus/​Pumpkin Ferment Extract, Monascus/​Rice Ferment, Bacillus/​Soybean Ferment Extract, Saccharum Officinarum (Sugarcane) Extract, Aspergillus Ferment, Macrocystis Pyrifera (Kelp) Extract, Cocos Nucifera (Coconut) Fruit Extract, Panax Ginseng Root Extract, Saccharomyces/​Rice Ferment Filtrate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/beauty-of-joseon-relief-sun-spf50",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Niacinamide, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Coco-Caprylate/​Caprate, Caprylyl Methicone, Diethylhexyl Butamido Triazone, Glycerin, 1,2-Hexanediol, Butylene Glycol, Pentylene Glycol, Behenyl Alcohol, Poly C10-30 Alkyl Acrylate, Polyglyceryl-3 Methylglucose Distearate, Decyl Glucoside, Oryza Sativa (Rice) Extract, Tromethamine, Carbomer, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Sodium Stearoyl Glutamate, Polyacrylate Crosspolymer-6, Ethylhexylglycerin, Adenosine, Xanthan Gum, T-Butyl Alcohol, Tocopherol, Oryza Sativa (Rice) Germ Extract, Camellia Sinensis Leaf Extract, Lactobacillus/​Rice Ferment, Lactobacillus/​Pumpkin Ferment Extract, Monascus/​Rice Ferment, Bacillus/​Soybean Ferment Extract, Saccharum Officinarum (Sugarcane) Extract, Aspergillus Ferment, Macrocystis Pyrifera (Kelp) Extract, Cocos Nucifera (Coconut) Fruit Extract, Panax Ginseng Root Extract, Saccharomyces/​Rice Ferment Filtrate",
+      "idUrl": "https://incidecoder.com/products/beauty-of-joseon-relief-sun-spf50"
+    },
+    {
+      "id": "mixit-hydrating-sheet-mask",
+      "brand": "Mixit",
+      "brandGroup": "ru",
+      "name": "Mixit Hydrating Sheet Mask",
+      "categoryId": "mask",
+      "inci": "Aqua, Glycerin, Sodium Hyaluronate, Butylene Glycol, Panthenol, Allantoin, Niacinamide, Aloe Barbadensis Leaf Extract, Betaine, Hydroxyethylcellulose, Phenoxyethanol, Ethylhexylglycerin",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "the-ordinary-100-plant-derived-squalane",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "The Ordinary 100% Plant-Derived Squalane",
+      "categoryId": "face_oil",
+      "inci": "Squalane",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "cosrx-advanced-snail-96-mucin-power-essence",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "COSRX Advanced Snail 96 Mucin Power Essence",
+      "categoryId": "essence",
+      "inci": "Snail Secretion Filtrate, Betaine, Butylene Glycol, 1,2-Hexanediol, Sodium Polyacrylate, Phenoxyethanol, Sodium Hyaluronate, Allantoin, Ethyl Hexanediol, Carbomer, Panthenol, Arginine",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/cosrx-advanced-snail-96-mucin-power-essence-3",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Snail Secretion Filtrate, Betaine, Butylene Glycol, 1,2-Hexanediol, Sodium Polyacrylate, Phenoxyethanol, Sodium Hyaluronate, Allantoin, Ethyl Hexanediol, Carbomer, Panthenol, Arginine",
+      "idUrl": "https://incidecoder.com/products/cosrx-advanced-snail-96-mucin-power-essence-3"
+    },
+    {
+      "id": "mixit-professional-repair-shampoo",
+      "brand": "Mixit",
+      "brandGroup": "ru",
+      "name": "Mixit Professional Repair Shampoo",
+      "categoryId": "shampoo",
+      "inci": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycerin, Hydrolyzed Keratin, Panthenol, Argania Spinosa Kernel Oil, Polyquaternium-10, Citric Acid, Sodium Chloride, Phenoxyethanol, Parfum",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "the-ordinary-aha-30-bha-2-peeling-solution",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "The Ordinary AHA 30% + BHA 2% Peeling Solution",
+      "categoryId": "exfoliant",
+      "inci": "Glycolic Acid, Aqua (Water), Aloe Barbadensis Leaf Water, Sodium Hydroxide, Daucus Carota Sativa Extract, Propanediol, Cocamidopropyl Dimethylamine, Salicylic Acid, Lactic Acid, Tartaric Acid, Citric Acid, Panthenol, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/​Leaf Extract, Glycerin, Pentylene Glycol, Xanthan Gum, Polysorbate 20, Trisodium Ethylenediamine Disuccinate, Potassium Sorbate, Sodium Benzoate, Ethylhexylglycerin, 1,2-Hexanediol, Caprylyl Glycol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-aha-30-bha-2-peeling-solution-7",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Glycolic Acid, Aqua (Water), Aloe Barbadensis Leaf Water, Sodium Hydroxide, Daucus Carota Sativa Extract, Propanediol, Cocamidopropyl Dimethylamine, Salicylic Acid, Lactic Acid, Tartaric Acid, Citric Acid, Panthenol, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/​Leaf Extract, Glycerin, Pentylene Glycol, Xanthan Gum, Polysorbate 20, Trisodium Ethylenediamine Disuccinate, Potassium Sorbate, Sodium Benzoate, Ethylhexylglycerin, 1,2-Hexanediol, Caprylyl Glycol",
+      "idUrl": "https://incidecoder.com/products/the-ordinary-aha-30-bha-2-peeling-solution-7"
+    },
+    {
+      "id": "celimax-the-vita-a-retinol-shot",
+      "brand": "Celimax",
+      "brandGroup": "kbeauty",
+      "name": "Celimax The Vita-A Retinol Shot",
+      "categoryId": "retinol",
+      "inci": "Water, Methylpropanediol, Glycerin, 1,2-Hexanediol, Caprylic/​Capric Triglyceride, Panthenol, Polypropylsilsesquioxane, C14-22 Alcohols, Glyceryl Stearates, Ammonium Acryloyldimethyltaurate/​VP Copolymer, Hydrolyzed Sponge, Helianthus Annuus (Sunflower) Seed Oil, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Tocopherol, Retinol (0.1%), Allantoin, Arginine, Undecane, Xanthan Gum, Ethylhexylglycerin, C12-20 Alkyl Glucoside, Lauryl Glucoside, Polyglyceryl-6 Laurate, Adenosine, Tridecane, Disodium EDTA, Daucus Carota Sativa (Carrot) Root Extract, Myristyl Glucoside, Glyceryl Acrylate/​Acrylic Acid Copolymer, Pvm/​Ma Copolymer, Butylene Glycol, Beta-Carotene, Glucose, Tripeptide-1, Palmitoyl Tripeptide-1, Nonapeptide-1, Hexapeptide-9, Dipeptide-2, Copper Tripeptide-1, Acetyl Tetrapeptide-5, Acetyl Hexapeptide-8, Palmitoyl Pentapeptide-4",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/celimax-the-vita-a-retinol-shot-thightening-serum",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Methylpropanediol, Glycerin, 1,2-Hexanediol, Caprylic/​Capric Triglyceride, Panthenol, Polypropylsilsesquioxane, C14-22 Alcohols, Glyceryl Stearates, Ammonium Acryloyldimethyltaurate/​VP Copolymer, Hydrolyzed Sponge, Helianthus Annuus (Sunflower) Seed Oil, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Tocopherol, Retinol (0.1%), Allantoin, Arginine, Undecane, Xanthan Gum, Ethylhexylglycerin, C12-20 Alkyl Glucoside, Lauryl Glucoside, Polyglyceryl-6 Laurate, Adenosine, Tridecane, Disodium EDTA, Daucus Carota Sativa (Carrot) Root Extract, Myristyl Glucoside, Glyceryl Acrylate/​Acrylic Acid Copolymer, Pvm/​Ma Copolymer, Butylene Glycol, Beta-Carotene, Glucose, Tripeptide-1, Palmitoyl Tripeptide-1, Nonapeptide-1, Hexapeptide-9, Dipeptide-2, Copper Tripeptide-1, Acetyl Tetrapeptide-5, Acetyl Hexapeptide-8, Palmitoyl Pentapeptide-4",
+      "idUrl": "https://incidecoder.com/products/celimax-the-vita-a-retinol-shot-thightening-serum"
+    },
+    {
+      "id": "mixit-eye-care-peptide-cream",
+      "brand": "Mixit",
+      "brandGroup": "ru",
+      "name": "Mixit Eye Care Peptide Cream",
+      "categoryId": "eye_cream",
+      "inci": "Aqua, Glycerin, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Caffeine, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Sodium Hyaluronate, Panthenol, Tocopherol, Phenoxyethanol, Ethylhexylglycerin",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "cosrx-ac-collection-blemish-spot-cream",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "COSRX AC Collection Blemish Spot Cream",
+      "categoryId": "spot_treatment",
+      "inci": "Aqua, Salicylic Acid, Niacinamide, Zinc Oxide, Calamine, Centella Asiatica Extract, Tea Tree Leaf Oil, Panthenol, Allantoin, Phenoxyethanol",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "ogx-renewing-argan-oil-of-morocco-conditioner",
+      "brand": "OGX",
+      "brandGroup": "gap",
+      "name": "OGX Renewing Argan Oil of Morocco Conditioner",
+      "categoryId": "conditioner",
+      "inci": "Aqua/​Water/​Eau, Cetearyl Alcohol, Cetyl Alcohol, Behentrimonium Chloride, Argania Spinosa (Argan) Kernel Oil, Glycerin, PPG-3 Benzyl Ether Myristate, Dimethicone, Polyquaternium-47, Steareth-20, Disodium EDTA, Isopropyl Alcohol, Citric Acid, Sodium Hydroxide, Sodium Benzoate, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Sodium Chloride, Sodium Carbonate, Parfum/​Fragrance, Alpha-Isomethyl Ionone, Benzyl Benzoate, Benzyl Salicylate, Limonene, Hexyl Cinnamal, Linalool, Ci 19140/​Yellow 5, Ci 16035/​Red 40",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/ogx-renewing-argan-oil-of-morocco-ph-balanced-conditioner",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua/​Water/​Eau, Cetearyl Alcohol, Cetyl Alcohol, Behentrimonium Chloride, Argania Spinosa (Argan) Kernel Oil, Glycerin, PPG-3 Benzyl Ether Myristate, Dimethicone, Polyquaternium-47, Steareth-20, Disodium EDTA, Isopropyl Alcohol, Citric Acid, Sodium Hydroxide, Sodium Benzoate, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Sodium Chloride, Sodium Carbonate, Parfum/​Fragrance, Alpha-Isomethyl Ionone, Benzyl Benzoate, Benzyl Salicylate, Limonene, Hexyl Cinnamal, Linalool, Ci 19140/​Yellow 5, Ci 16035/​Red 40",
+      "idUrl": "https://incidecoder.com/products/ogx-renewing-argan-oil-of-morocco-ph-balanced-conditioner"
+    },
+    {
+      "id": "shea-moisture-manuka-honey-mafura-oil-hair-masque",
+      "brand": "Shea Moisture",
+      "brandGroup": "gap",
+      "name": "Shea Moisture Manuka Honey & Mafura Oil Hair Masque",
+      "categoryId": "hair_mask",
+      "inci": "Water (Eau), Cetearyl Alcohol, Cocos Nucifera (Coconut) Oil, Butyrospermum Parkii (Shea) Butter, Glycerin (Vegetable/​Vžgžtale), Stearyl Alcohol, Behentrimonium Methosulfate, Cetyl Alcohol, Fragrance (Parfum), Behentrimonium Chloride, Panthenol, Mangifera Indica (Mango) Seed Butter, Trichilia Emetica (Mafura) Seed Butter, Adansonia Digitata (Baobab) Seed Oil, Hydrolyzed Rice Protein, Hydrogenated Vegetable Oil, Persea Gratissima (Avocado) Oil, Tocopheryl Acetate, Honey (Miel), Cetrimonium Chloride, Ficus Carica (Fig) Fruit/​Leaf Extract, Tocopherol, Glycine Soja (Soybean) Oil, Propanediol, Caprylyl Glycol, Caprylhydroxamic Acid, Benzoic Acid",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/shea-moisture-manuka-honey-mafura-oil-intensive-hydration-hair-masque",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water (Eau), Cetearyl Alcohol, Cocos Nucifera (Coconut) Oil, Butyrospermum Parkii (Shea) Butter, Glycerin (Vegetable/​Vžgžtale), Stearyl Alcohol, Behentrimonium Methosulfate, Cetyl Alcohol, Fragrance (Parfum), Behentrimonium Chloride, Panthenol, Mangifera Indica (Mango) Seed Butter, Trichilia Emetica (Mafura) Seed Butter, Adansonia Digitata (Baobab) Seed Oil, Hydrolyzed Rice Protein, Hydrogenated Vegetable Oil, Persea Gratissima (Avocado) Oil, Tocopheryl Acetate, Honey (Miel), Cetrimonium Chloride, Ficus Carica (Fig) Fruit/​Leaf Extract, Tocopherol, Glycine Soja (Soybean) Oil, Propanediol, Caprylyl Glycol, Caprylhydroxamic Acid, Benzoic Acid",
+      "idUrl": "https://incidecoder.com/products/shea-moisture-manuka-honey-mafura-oil-intensive-hydration-hair-masque"
+    },
+    {
+      "id": "the-ordinary-100-organic-argan-oil",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "The Ordinary 100% Organic Argan Oil",
+      "categoryId": "hair_oil",
+      "inci": "Argania Spinosa Kernel Oil",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "the-ordinary-multi-peptide-serum-for-hair-density",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "The Ordinary Multi-Peptide Serum for Hair Density",
+      "categoryId": "hair_serum",
+      "inci": "Aqua (Water), Propanediol, Butylene Glycol, Glycerin, Caffeine, Biotinoyl Tripeptide-1, Acetyl Tetrapeptide-3, Larix Europaea Wood Extract, Pisum Sativum Extract, Scutellaria Baicalensis Root Extract, Triticum Vulgare Germ Extract, Glycine Soja Germ Extract, Trifolium Pratense Flower Extract, Camellia Sinensis Leaf Extract, Apigenin, Oleanolic Acid, Arginine, Glycine, Calcium Gluconate, Zinc Chloride, Lactic Acid, Gluconolactone, Dextran, Maltodextrin, Hydroxyethylcellulose, Xanthan Gum, Pentylene Glycol, Dimethyl Isosorbide, Polysorbate 20, Ppg-26-Buteth-26, Peg-40 Hydrogenated Castor Oil, Trisodium Ethylenediamine Disuccinate, Sodium Metabisulfite, Sodium Benzoate, Phenoxyethanol, Chlorphenesin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-multi-peptide-serum-for-hair-density",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua (Water), Propanediol, Butylene Glycol, Glycerin, Caffeine, Biotinoyl Tripeptide-1, Acetyl Tetrapeptide-3, Larix Europaea Wood Extract, Pisum Sativum Extract, Scutellaria Baicalensis Root Extract, Triticum Vulgare Germ Extract, Glycine Soja Germ Extract, Trifolium Pratense Flower Extract, Camellia Sinensis Leaf Extract, Apigenin, Oleanolic Acid, Arginine, Glycine, Calcium Gluconate, Zinc Chloride, Lactic Acid, Gluconolactone, Dextran, Maltodextrin, Hydroxyethylcellulose, Xanthan Gum, Pentylene Glycol, Dimethyl Isosorbide, Polysorbate 20, Ppg-26-Buteth-26, Peg-40 Hydrogenated Castor Oil, Trisodium Ethylenediamine Disuccinate, Sodium Metabisulfite, Sodium Benzoate, Phenoxyethanol, Chlorphenesin",
+      "idUrl": "https://incidecoder.com/products/the-ordinary-multi-peptide-serum-for-hair-density"
+    },
+    {
+      "id": "olaplex-no-6-bond-smoother",
+      "brand": "Olaplex",
+      "brandGroup": "gap",
+      "name": "Olaplex No.6 Bond Smoother",
+      "categoryId": "leave_in",
+      "inci": "Water, Cetearyl Alcohol, Dimethicone, Isohexadecane, Coco-Caprylate, Neopentyl Glycol Diheptanoate, Behentrimonium Chloride, Isododecane, Phenyl Trimethicone, Propanediol, Bis-Aminopropyl Diglycol Dimaleate, Fragrance (Parfum), Cetrimonium Chloride, Phenoxyethanol, Glyceryl Stearate, Isopropyl Alcohol, Hydroxyethylcellulose, Hydroxypropyl Guar, Sodium Stearoyl Lactylate, Hydroxypropyl Cyclodextrin, Hexyl Cinnamal, Limonene, Citral, Hydrolyzed Vegetable Protein Pg-Propyl Silanetriol, Disodium EDTA, Linalool, Citronellol, Iodopropynyl Butylcarbamate, Hydroxycitronellal, Etidronic Acid, Tocopherol, Geraniol, Potassium Sorbate, Helianthus Annuus (Sunflower) Seed Oil, Phytantriol, Sodium Benzoate, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Tocopheryl Acetate, Vitis Vinifera (Grape) Seed Oil, Aloe Barbadensis Leaf Juice, Panthenol, Citric Acid, Gigartina Stellata Extract, Chondrus Crispus (Carrageenan) Extract, Ascorbic Acid, Cocos Nucifera (Coconut) Oil",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/olaplex-no-6-bond-smoother-reparative-styling-creme",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Cetearyl Alcohol, Dimethicone, Isohexadecane, Coco-Caprylate, Neopentyl Glycol Diheptanoate, Behentrimonium Chloride, Isododecane, Phenyl Trimethicone, Propanediol, Bis-Aminopropyl Diglycol Dimaleate, Fragrance (Parfum), Cetrimonium Chloride, Phenoxyethanol, Glyceryl Stearate, Isopropyl Alcohol, Hydroxyethylcellulose, Hydroxypropyl Guar, Sodium Stearoyl Lactylate, Hydroxypropyl Cyclodextrin, Hexyl Cinnamal, Limonene, Citral, Hydrolyzed Vegetable Protein Pg-Propyl Silanetriol, Disodium EDTA, Linalool, Citronellol, Iodopropynyl Butylcarbamate, Hydroxycitronellal, Etidronic Acid, Tocopherol, Geraniol, Potassium Sorbate, Helianthus Annuus (Sunflower) Seed Oil, Phytantriol, Sodium Benzoate, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Tocopheryl Acetate, Vitis Vinifera (Grape) Seed Oil, Aloe Barbadensis Leaf Juice, Panthenol, Citric Acid, Gigartina Stellata Extract, Chondrus Crispus (Carrageenan) Extract, Ascorbic Acid, Cocos Nucifera (Coconut) Oil",
+      "idUrl": "https://incidecoder.com/products/olaplex-no-6-bond-smoother-reparative-styling-creme"
+    },
+    {
+      "id": "the-inkey-list-salicylic-acid-scalp-treatment",
+      "brand": "The Inkey List",
+      "brandGroup": "gap",
+      "name": "The Inkey List Salicylic Acid Scalp Treatment",
+      "categoryId": "scalp_care",
+      "inci": "Water (Aqua/​Eau), Propanediol, Salicylic Acid, Betaine, Panthenol, PEG-40 Hydrogenated Castor Oil, Phenoxyethanol, Polyquaternium-37, Hexylene Glycol, Capryloyl Glycine, Citronellyl Methylcrotonate, Sodium Hydroxide, Ethylhexylglycerin, Xylitylglucoside, Trisodium Ethylenediamine Disuccinate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-inkey-list-salicylic-acid-exfoliating-scalp-treatment",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water (Aqua/​Eau), Propanediol, Salicylic Acid, Betaine, Panthenol, PEG-40 Hydrogenated Castor Oil, Phenoxyethanol, Polyquaternium-37, Hexylene Glycol, Capryloyl Glycine, Citronellyl Methylcrotonate, Sodium Hydroxide, Ethylhexylglycerin, Xylitylglucoside, Trisodium Ethylenediamine Disuccinate",
+      "idUrl": "https://incidecoder.com/products/the-inkey-list-salicylic-acid-exfoliating-scalp-treatment"
+    },
+    {
+      "id": "aveda-sun-care-protective-hair-veil",
+      "brand": "Aveda",
+      "brandGroup": "gap",
+      "name": "Aveda Sun Care Protective Hair Veil",
+      "categoryId": "hair_spf",
+      "inci": "Alcohol Denat, Dimethicone, Phenyl Trimethicone, Glycerin, Isopropyl Palmitate, Helianthus Annuus (Sunflower) Seed Oil, Cocos Nucifera (Coconut) Oil, Elaeis Guineensis (Palm) Oil, Calophyllum Tacamahaca Seed Oil, Butyrospermum Parkii (Shea Butter), Camellia Oleifera Seed Oil, Palmamidopropyl Trimonium Methosulfate, Tocopherol, Amyl Salicylate, Isoamyl Cinnamate, Fragrance (Parfum), Limonene, Linalool, Citronellol, Geraniol, Benzyl Benzoate, Benzyl Salicylate, Farnesol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/aveda-sun-care-protective-hair-veil",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Alcohol Denat, Dimethicone, Phenyl Trimethicone, Glycerin, Isopropyl Palmitate, Helianthus Annuus (Sunflower) Seed Oil, Cocos Nucifera (Coconut) Oil, Elaeis Guineensis (Palm) Oil, Calophyllum Tacamahaca Seed Oil, Butyrospermum Parkii (Shea Butter), Camellia Oleifera Seed Oil, Palmamidopropyl Trimonium Methosulfate, Tocopherol, Amyl Salicylate, Isoamyl Cinnamate, Fragrance (Parfum), Limonene, Linalool, Citronellol, Geraniol, Benzyl Benzoate, Benzyl Salicylate, Farnesol",
+      "idUrl": "https://incidecoder.com/products/aveda-sun-care-protective-hair-veil"
+    },
+    {
+      "id": "living-proof-full-thickening-mousse",
+      "brand": "Living Proof",
+      "brandGroup": "gap",
+      "name": "Living Proof Full Thickening Mousse",
+      "categoryId": "styling",
+      "inci": "Water, Butane, Vp/​Methacrylamide/​Vinyl Imidazole Copolymer, Isobutane, Polyalkylaminoester-1 (Pbae), Decyl Glucoside, PPG-2 Myristyl Ether Propionate, Oleth-10, Oleth-5, Panthenol, Phenoxyethanol, Fragrance/​Parfum, Xanthan Gum, Acacia Senegal Gum, Propanediol, Methylisothiazolinone, Limonene, Hexyl Cinnamal, Linalool, Citronellol, Butylphenyl Methylpropional, Citral",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/living-proof-full-thickening-mousse",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Butane, Vp/​Methacrylamide/​Vinyl Imidazole Copolymer, Isobutane, Polyalkylaminoester-1 (Pbae), Decyl Glucoside, PPG-2 Myristyl Ether Propionate, Oleth-10, Oleth-5, Panthenol, Phenoxyethanol, Fragrance/​Parfum, Xanthan Gum, Acacia Senegal Gum, Propanediol, Methylisothiazolinone, Limonene, Hexyl Cinnamal, Linalool, Citronellol, Butylphenyl Methylpropional, Citral",
+      "idUrl": "https://incidecoder.com/products/living-proof-full-thickening-mousse"
+    },
+    {
+      "id": "briogeo-scalp-revival-charcoal-scrub",
+      "brand": "Briogeo",
+      "brandGroup": "gap",
+      "name": "Briogeo Scalp Revival Charcoal Scrub",
+      "categoryId": "scalp_scrub",
+      "inci": "Water/​Aqua/​Eau, Sodium Lauroyl Methyl Isethionate*, Cocos Nucifera (Coconut) Oil*, Glyceryl Stearate*, Glycerin*, Microcrystalline Cellulose*, Cocamidopropyl Betaine*, Sodium Methyl Oleoyl Taurate*, Sodium Cocoyl Isethionate*, Hydrogenated Castor Oil*, Lithium Magnesium Sodium Silicate, Panthenol, Xylitylglucoside*, Charcoal Powder*, Melaleuca Alternifolia (Tea Tree) Leaf Oil*, Mentha Piperita (Peppermint) Oil*, Zingiber Officinale (Ginger) Root Oil*, Mentha Viridis (Spearmint) Leaf Oil*, Anhydroxylitol*, Bisabolol, Menthyl Lactate*, Xylitol*, Polyquaternium-7, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Dehydroacetic Acid, Benzyl Alcohol, Fragrance (Parfum), Citric Acid*, Sodium Hydroxide",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/briogeo-scalp-revival-charcoal-coconut-oil-micro-exfoliating-scalp-scrub-shampoo-2",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water/​Aqua/​Eau, Sodium Lauroyl Methyl Isethionate*, Cocos Nucifera (Coconut) Oil*, Glyceryl Stearate*, Glycerin*, Microcrystalline Cellulose*, Cocamidopropyl Betaine*, Sodium Methyl Oleoyl Taurate*, Sodium Cocoyl Isethionate*, Hydrogenated Castor Oil*, Lithium Magnesium Sodium Silicate, Panthenol, Xylitylglucoside*, Charcoal Powder*, Melaleuca Alternifolia (Tea Tree) Leaf Oil*, Mentha Piperita (Peppermint) Oil*, Zingiber Officinale (Ginger) Root Oil*, Mentha Viridis (Spearmint) Leaf Oil*, Anhydroxylitol*, Bisabolol, Menthyl Lactate*, Xylitol*, Polyquaternium-7, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Dehydroacetic Acid, Benzyl Alcohol, Fragrance (Parfum), Citric Acid*, Sodium Hydroxide",
+      "idUrl": "https://incidecoder.com/products/briogeo-scalp-revival-charcoal-coconut-oil-micro-exfoliating-scalp-scrub-shampoo-2"
+    },
+    {
+      "id": "vaseline-original-petroleum-jelly",
+      "brand": "Vaseline",
+      "brandGroup": "gap",
+      "name": "Vaseline Original Petroleum Jelly",
+      "categoryId": "universal",
+      "inci": "Petrolatum",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "sensibio-h2o",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Sensibio H2O",
+      "categoryId": "cleanser",
+      "inci": "Aqua/​Water/​Eau, Peg-6 Caprylic/​Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium Edta",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-sensibio-h2o",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua/​Water/​Eau, Peg-6 Caprylic/​Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium Edta",
+      "idUrl": "https://incidecoder.com/products/bioderma-sensibio-h2o"
+    },
+    {
+      "id": "hydrabio-serum",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Hydrabio Serum",
+      "categoryId": "serum",
+      "inci": "Water, Glycerin, Xylitol, Sodium Polyacrylate, Mannitol, Rhamnose, Fructooligosaccharides, Laminaria Ochroleuca Extract, Niacinamide, Pyrus Malus (Apple) Fruit Extract, Dimethicone, Cyclopentasiloxane, Trideceth-6, PEG/​PPG-18/​18 Dimethicone, Sodium Hyaluronate, Hexyldecanol, Caprylic/​Capric Triglyceride, Disodium EDTA, Chlorphenesin, Phenoxyethanol, Fragrance (Parfum)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-hydrabio-serum-2",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Glycerin, Xylitol, Sodium Polyacrylate, Mannitol, Rhamnose, Fructooligosaccharides, Laminaria Ochroleuca Extract, Niacinamide, Pyrus Malus (Apple) Fruit Extract, Dimethicone, Cyclopentasiloxane, Trideceth-6, PEG/​PPG-18/​18 Dimethicone, Sodium Hyaluronate, Hexyldecanol, Caprylic/​Capric Triglyceride, Disodium EDTA, Chlorphenesin, Phenoxyethanol, Fragrance (Parfum)",
+      "idUrl": "https://incidecoder.com/products/bioderma-hydrabio-serum-2"
+    },
+    {
+      "id": "cicative-boosting-toner",
+      "brand": "A'pieu",
+      "brandGroup": "gap",
+      "name": "Cicative Boosting Toner",
+      "categoryId": "toner",
+      "inci": "Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Adenosine, Betaine, Butylene Glycol, Calcium Chloride, Copper Gluconate, Diethylene Glycol, Dipropylene Glycol, Disodium EDTA, Glycereth-26, Hexanediol, Hexylglycerin, Magnesium Aspartate, Mineral Water, Niacinamide, Ocimum Basilicum (Basil) Leaf Extract, Phenoxyethanol, PPG-20 Methyl Glucose Ether, Propanediol, Tromethamine, Water, Xanthan Gum, Zinc Gluconate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/apieu-cicative-boosting-toner",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Adenosine, Betaine, Butylene Glycol, Calcium Chloride, Copper Gluconate, Diethylene Glycol, Dipropylene Glycol, Disodium EDTA, Glycereth-26, Hexanediol, Hexylglycerin, Magnesium Aspartate, Mineral Water, Niacinamide, Ocimum Basilicum (Basil) Leaf Extract, Phenoxyethanol, PPG-20 Methyl Glucose Ether, Propanediol, Tromethamine, Water, Xanthan Gum, Zinc Gluconate",
+      "idUrl": "https://incidecoder.com/products/apieu-cicative-boosting-toner"
+    },
+    {
+      "id": "s-bium-sensitive",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Sébium Sensitive",
+      "categoryId": "cream",
+      "inci": "Aqua/​Water/​Eau, Glycerin, Methyl Methacrylate Crosspolymer, Dipropylene Glycol, Zinc Gluconate, Coco-Caprylate/​Caprate, Vinyl Dimethicone/​Methicone Silsesquioxane Crosspolymer, Caprylic/​Capric Triglyceride, Arachidyl Alcohol, Behenyl Alcohol, Polyacrylate Crosspolymer-6, Sodium Polyacrylate, Glycyrrhetinic Acid, Propylene Glycol, Arachidyl Glucoside, Bakuchiol, Laminaria Ochroleuca Extract, Mannitol, Xylitol, Sodium Metabisulfite, Rhamnose, Ginkgo Biloba Leaf Extract, Tocopherol, Fructooligosaccharides, Fragrance (Parfum)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-sebium-sensitive",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua/​Water/​Eau, Glycerin, Methyl Methacrylate Crosspolymer, Dipropylene Glycol, Zinc Gluconate, Coco-Caprylate/​Caprate, Vinyl Dimethicone/​Methicone Silsesquioxane Crosspolymer, Caprylic/​Capric Triglyceride, Arachidyl Alcohol, Behenyl Alcohol, Polyacrylate Crosspolymer-6, Sodium Polyacrylate, Glycyrrhetinic Acid, Propylene Glycol, Arachidyl Glucoside, Bakuchiol, Laminaria Ochroleuca Extract, Mannitol, Xylitol, Sodium Metabisulfite, Rhamnose, Ginkgo Biloba Leaf Extract, Tocopherol, Fructooligosaccharides, Fragrance (Parfum)",
+      "idUrl": "https://incidecoder.com/products/bioderma-sebium-sensitive"
+    },
+    {
+      "id": "olaplex-no-4-bond-maintenance-shampoo",
+      "brand": "Olaplex",
+      "brandGroup": "gap",
+      "name": "Olaplex No.4 Bond Maintenance Shampoo",
+      "categoryId": "shampoo",
+      "inci": "Water, Sodium Lauroyl Methyl Isethionate, Cocamidopropyl Hydroxysultaine, Potassium Cocoyl Glycinate, Disodium Cocoyl Glutamate, Potassium Cocoate, Sodium Lauroyl Sarcosinate, Glycereth-26, Decyl Glucoside, Fragrance, Phenoxyethanol, Cocamidopropylamine Oxide, Sodium Cocoyl Glutamate, Glycol Distearate, Disodium Laureth Sulfosuccinate, Methyl Gluceth-20, Acrylates Copolymer, PEG-120 Methyl Glucose Dioleate, Amodimethicone, Polyquaternium-10, Citric Acid, Ethylhexylglycerin, Sodium Lauryl Sulfoacetate, Divinyldimethicone/​Dimethicone Copolymer, Chlorphenesin, Polyquaternium-11, Guar Hydroxypropyltrimonium Chloride, C11-15 Pareth-7, Trisodium Ethylenediamine Disuccinate, Laureth-9, Glycerin, Trideceth-12, Panthenol, Hydrolyzed Vegetable Protein Pg-Propyl Silanetriol, C12-13 Pareth-3, C12-13 Pareth-23, Helianthus Annuus (Sunflower) Seed Oil, Tocopherol, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Pseudozyma Epicola/​Argania Spinosa Kernel Oil Ferment Filtrate, Prunus Armeniaca (Apricot) Kernel Oil, Quaternium-95, Propanediol, Helianthus Annuus (Sunflower) Seed Extract, PEG-8, Bis-Aminopropyl Diglycol Dimaleate, Euterpe Oleracea Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Punica Granatum Extract, Origanum Vulgare Leaf Extract, Musa Sapientum (Banana) Fruit Extract, Morinda Citrifolia Fruit Extract, Sodium Hyaluronate, PEG-8/​Smdi Copolymer, Arctium Lappa Root Extract, Sodium Polyacrylate, Palmitoyl Myristyl Serinate, Citral, Hexyl Cinnamal, Limonene, Biotin, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Potassium Sorbate, Disodium EDTA, Acetic Acid, Pentasodium Triphosphate, Benzoic Acid, Tetrasodium EDTA",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/olaplex-no-4-bond-maintenance-shampoo-4",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Sodium Lauroyl Methyl Isethionate, Cocamidopropyl Hydroxysultaine, Potassium Cocoyl Glycinate, Disodium Cocoyl Glutamate, Potassium Cocoate, Sodium Lauroyl Sarcosinate, Glycereth-26, Decyl Glucoside, Fragrance, Phenoxyethanol, Cocamidopropylamine Oxide, Sodium Cocoyl Glutamate, Glycol Distearate, Disodium Laureth Sulfosuccinate, Methyl Gluceth-20, Acrylates Copolymer, PEG-120 Methyl Glucose Dioleate, Amodimethicone, Polyquaternium-10, Citric Acid, Ethylhexylglycerin, Sodium Lauryl Sulfoacetate, Divinyldimethicone/​Dimethicone Copolymer, Chlorphenesin, Polyquaternium-11, Guar Hydroxypropyltrimonium Chloride, C11-15 Pareth-7, Trisodium Ethylenediamine Disuccinate, Laureth-9, Glycerin, Trideceth-12, Panthenol, Hydrolyzed Vegetable Protein Pg-Propyl Silanetriol, C12-13 Pareth-3, C12-13 Pareth-23, Helianthus Annuus (Sunflower) Seed Oil, Tocopherol, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Pseudozyma Epicola/​Argania Spinosa Kernel Oil Ferment Filtrate, Prunus Armeniaca (Apricot) Kernel Oil, Quaternium-95, Propanediol, Helianthus Annuus (Sunflower) Seed Extract, PEG-8, Bis-Aminopropyl Diglycol Dimaleate, Euterpe Oleracea Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Punica Granatum Extract, Origanum Vulgare Leaf Extract, Musa Sapientum (Banana) Fruit Extract, Morinda Citrifolia Fruit Extract, Sodium Hyaluronate, PEG-8/​Smdi Copolymer, Arctium Lappa Root Extract, Sodium Polyacrylate, Palmitoyl Myristyl Serinate, Citral, Hexyl Cinnamal, Limonene, Biotin, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Potassium Sorbate, Disodium EDTA, Acetic Acid, Pentasodium Triphosphate, Benzoic Acid, Tetrasodium EDTA",
+      "idUrl": "https://incidecoder.com/products/olaplex-no-4-bond-maintenance-shampoo-4"
+    },
+    {
+      "id": "l-oreal-elvive-total-repair-5-shampoo",
+      "brand": "L'Oréal Paris",
+      "brandGroup": "mass",
+      "name": "L'Oreal Elvive Total Repair 5 Shampoo",
+      "categoryId": "shampoo",
+      "inci": "Aqua/​Water, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Dimethicone, Sodium Chloride, Parfum/​Fragrance, Ci 77891/​Titanium Dioxide, Guar Hydroxypropyltrimonium Chloride, Mica, Coco-Betaine, Sodium Benzoate, Sodium Hydroxide, Phenoxyethanol, Steareth-6, Acetic Acid, PEG-100 Stearate, Arginine, Trideceth-10, Trideceth 3, Salicylic Acid, Limonene, Fumaric Acid, Linalool, 2-Oleamido-1,3-Octadecanediol, Alpha-Isomethyl Ionone, Carbomer, Serine, Citric Acid, Citronellol, Hexylene Glycol, Hexyl Cinnamal, Glycol Distearate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/loreal-paris-elvive-total-repair-5-reconstruction-shampoo",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua/​Water, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Dimethicone, Sodium Chloride, Parfum/​Fragrance, Ci 77891/​Titanium Dioxide, Guar Hydroxypropyltrimonium Chloride, Mica, Coco-Betaine, Sodium Benzoate, Sodium Hydroxide, Phenoxyethanol, Steareth-6, Acetic Acid, PEG-100 Stearate, Arginine, Trideceth-10, Trideceth 3, Salicylic Acid, Limonene, Fumaric Acid, Linalool, 2-Oleamido-1,3-Octadecanediol, Alpha-Isomethyl Ionone, Carbomer, Serine, Citric Acid, Citronellol, Hexylene Glycol, Hexyl Cinnamal, Glycol Distearate",
+      "idUrl": "https://incidecoder.com/products/loreal-paris-elvive-total-repair-5-reconstruction-shampoo"
+    },
+    {
+      "id": "natura-siberica-oblepikha-shampoo",
+      "brand": "Natura Siberica",
+      "brandGroup": "ru",
+      "name": "Natura Siberica Oblepikha Shampoo",
+      "categoryId": "shampoo",
+      "inci": "Aqua, Sodium Coco-Sulfate, Lauryl Glucoside, Cocamidopropyl Betaine, Sodium Chloride, Panthenol, Glyceryl Oleate, Hippophae Rhamnoidesamidopropyl Betaine(Hr), Pineamidopropyl Betaine(Ps), Hippophae Rhamnoides Fruit Oil(*), Linum Usitatissimum Seed Oil(*), Argania Spinosa Kernel Oil(*), Panax Ginseng Root Extract(*), Larix Sibirica Needle Extract(*), Polyquaternium-44, Guar Hydroxypropyltrimonium Chloride, Hydrolyzed Wheat Protein, Achilles Asiatics Extract(Wh), Pinus Sylvestris Bark Extract(*), Styrene/​Acrylates Copolymer, Coco-Glucoside, Biotin, Folic Acid, Cyanocobalamin, Niacinamide, Pantothenic Acid, Pyridoxine, Riboflavin, Thiamine, Yeast Polypeptides, Glycerin, Sodium PCA, Sodium Lactate, Arginine, Aspartic Acid, Pca, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Histidine, Phenylalanine, Citric Acid, Benzyl Alcohol, Dehydroacetic Acid, Sodium Benzoate, Potassium Sorbate, Parfum, Ci 15985, Ci 19140, Limonene",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/natura-siberica-oblepikha-shampoo",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua, Sodium Coco-Sulfate, Lauryl Glucoside, Cocamidopropyl Betaine, Sodium Chloride, Panthenol, Glyceryl Oleate, Hippophae Rhamnoidesamidopropyl Betaine(Hr), Pineamidopropyl Betaine(Ps), Hippophae Rhamnoides Fruit Oil(*), Linum Usitatissimum Seed Oil(*), Argania Spinosa Kernel Oil(*), Panax Ginseng Root Extract(*), Larix Sibirica Needle Extract(*), Polyquaternium-44, Guar Hydroxypropyltrimonium Chloride, Hydrolyzed Wheat Protein, Achilles Asiatics Extract(Wh), Pinus Sylvestris Bark Extract(*), Styrene/​Acrylates Copolymer, Coco-Glucoside, Biotin, Folic Acid, Cyanocobalamin, Niacinamide, Pantothenic Acid, Pyridoxine, Riboflavin, Thiamine, Yeast Polypeptides, Glycerin, Sodium PCA, Sodium Lactate, Arginine, Aspartic Acid, Pca, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Histidine, Phenylalanine, Citric Acid, Benzyl Alcohol, Dehydroacetic Acid, Sodium Benzoate, Potassium Sorbate, Parfum, Ci 15985, Ci 19140, Limonene",
+      "idUrl": "https://incidecoder.com/products/natura-siberica-oblepikha-shampoo"
+    },
+    {
+      "id": "olaplex-no-5-bond-maintenance-conditioner",
+      "brand": "Olaplex",
+      "brandGroup": "gap",
+      "name": "Olaplex No.5 Bond Maintenance Conditioner",
+      "categoryId": "conditioner",
+      "inci": "Water, Cetearyl Alcohol, PPG-3 Benzyl Ether Myristate, Caprylic/​Capric Triglyceride, Cetyl Alcohol, Octyldodecyl Ricinoleate, Quaternium-91, Cetrimonium Chloride, Divinyldimethicone/​Dimethicone Copolymer, Behentrimonium Chloride, Glycerin, Cetyl Esters, Isododecane, Bis-Aminopropyl Diglycol Dimaleate, Fragrance, Panthenol, Phospholipids, Dimethicone PEG-7 Isostearate, Pseudozyma Epicola/​Argania Spinosa Kernel Oil Ferment Filtrate, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Tocopheryl Linoleate/​Oleate, Quaternium-95, Propanediol, Punica Granatum Extract, Morinda Citrifolia Fruit Extract, PEG-8, Euterpe Oleracea Fruit Extract, Camellia Sinensis Seed Oil, Crambe Abyssinica Seed Oil, Hydroxypropyl Cyclodextrin, Persea Gratissima (Avocado) Oil, Vitis Vinifera (Grape) Seed Oil, Disodium EDTA, Polysilicone-15, C11-15 Pareth-7, Hydroxypropyl Guar, Glycine Soja (Soybean) Oil, PEG-45M, Peg-7 Amodimethicone, Amodimethicone, C12-13 Pareth-23, C12-13 Pareth-3, Laureth-9, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, PEG-4, Phenoxyethanol, Hexyl Cinnamal",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/olaplex-no-5-bond-maintenance-conditioner",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Cetearyl Alcohol, PPG-3 Benzyl Ether Myristate, Caprylic/​Capric Triglyceride, Cetyl Alcohol, Octyldodecyl Ricinoleate, Quaternium-91, Cetrimonium Chloride, Divinyldimethicone/​Dimethicone Copolymer, Behentrimonium Chloride, Glycerin, Cetyl Esters, Isododecane, Bis-Aminopropyl Diglycol Dimaleate, Fragrance, Panthenol, Phospholipids, Dimethicone PEG-7 Isostearate, Pseudozyma Epicola/​Argania Spinosa Kernel Oil Ferment Filtrate, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Tocopheryl Linoleate/​Oleate, Quaternium-95, Propanediol, Punica Granatum Extract, Morinda Citrifolia Fruit Extract, PEG-8, Euterpe Oleracea Fruit Extract, Camellia Sinensis Seed Oil, Crambe Abyssinica Seed Oil, Hydroxypropyl Cyclodextrin, Persea Gratissima (Avocado) Oil, Vitis Vinifera (Grape) Seed Oil, Disodium EDTA, Polysilicone-15, C11-15 Pareth-7, Hydroxypropyl Guar, Glycine Soja (Soybean) Oil, PEG-45M, Peg-7 Amodimethicone, Amodimethicone, C12-13 Pareth-23, C12-13 Pareth-3, Laureth-9, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, PEG-4, Phenoxyethanol, Hexyl Cinnamal",
+      "idUrl": "https://incidecoder.com/products/olaplex-no-5-bond-maintenance-conditioner"
+    },
+    {
+      "id": "redken-acidic-bonding-concentrate-conditioner",
+      "brand": "Redken",
+      "brandGroup": "gap",
+      "name": "Redken Acidic Bonding Concentrate Conditioner",
+      "categoryId": "conditioner",
+      "inci": "Aqua/​Water/​Eau, Cetearyl Alcohol, Glycerin, Behentrimonium Chloride, Dimethicone, Bis-Cetearyl Amodimethicone, Cetyl Esters, Citric Acid, Isopropyl Alcohol, Dicetyldimonium Chloride, Parfum/​Fragrance, Sodium Citrate, Phenoxyethanol, Candelilla Cera/​Candelilla Wax/​Cire De Candelilla, Isopropyl Myristate, Hydroxypropyl Guar, Limonene, Coco-Betaine, Amodimethicone, Cetrimonium Chloride, Dilauryl Thiodipropionate, Trideceth-10, Sodium Chloride, Linalool, PEG-100 Stearate, Citronellol, Steareth-6",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/redken-acidic-bonding-concentrate-conditioner",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua/​Water/​Eau, Cetearyl Alcohol, Glycerin, Behentrimonium Chloride, Dimethicone, Bis-Cetearyl Amodimethicone, Cetyl Esters, Citric Acid, Isopropyl Alcohol, Dicetyldimonium Chloride, Parfum/​Fragrance, Sodium Citrate, Phenoxyethanol, Candelilla Cera/​Candelilla Wax/​Cire De Candelilla, Isopropyl Myristate, Hydroxypropyl Guar, Limonene, Coco-Betaine, Amodimethicone, Cetrimonium Chloride, Dilauryl Thiodipropionate, Trideceth-10, Sodium Chloride, Linalool, PEG-100 Stearate, Citronellol, Steareth-6",
+      "idUrl": "https://incidecoder.com/products/redken-acidic-bonding-concentrate-conditioner"
+    },
+    {
+      "id": "k-rastase-nutritive-lait-vital-conditioner",
+      "brand": "Kérastase",
+      "brandGroup": "gap",
+      "name": "Kérastase Nutritive Lait Vital Conditioner",
+      "categoryId": "conditioner",
+      "inci": "Aqua, Cetearyl Alcohol, Behentrimonium Chloride, Cetyl Alcohol, Isopropyl Alcohol, Amodimethicone, Trideceth-6, Cetrimonium Chloride, Phenoxyethanol, Limonene, Linalool, Benzyl Alcohol, CI 19140, CI 14700, Parfum",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "k-rastase-resistance-masquintense",
+      "brand": "Kérastase",
+      "brandGroup": "gap",
+      "name": "Kérastase Resistance Masquintense",
+      "categoryId": "hair_mask",
+      "inci": "Aqua, Cetearyl Alcohol, Behentrimonium Chloride, Glycerin, Cetyl Alcohol, Isopropyl Alcohol, Amodimethicone, Hydrolyzed Wheat Protein, Hydrolyzed Soy Protein, Trideceth-6, Cetrimonium Chloride, Phenoxyethanol, Chlorhexidine Digluconate, Citric Acid, Parfum",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "shea-moisture-manuka-honey-mafura-oil-intensive-masque",
+      "brand": "Shea Moisture",
+      "brandGroup": "gap",
+      "name": "Shea Moisture Manuka Honey & Mafura Oil Intensive Masque",
+      "categoryId": "hair_mask",
+      "inci": "Water (Eau), Cetearyl Alcohol, Cocos Nucifera (Coconut) Oil, Butyrospermum Parkii (Shea) Butter, Glycerin (Vegetable/​Vžgžtale), Stearyl Alcohol, Behentrimonium Methosulfate, Cetyl Alcohol, Fragrance (Parfum), Behentrimonium Chloride, Panthenol, Mangifera Indica (Mango) Seed Butter, Trichilia Emetica (Mafura) Seed Butter, Adansonia Digitata (Baobab) Seed Oil, Hydrolyzed Rice Protein, Hydrogenated Vegetable Oil, Persea Gratissima (Avocado) Oil, Tocopheryl Acetate, Honey (Miel), Cetrimonium Chloride, Ficus Carica (Fig) Fruit/​Leaf Extract, Tocopherol, Glycine Soja (Soybean) Oil, Propanediol, Caprylyl Glycol, Caprylhydroxamic Acid, Benzoic Acid",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/shea-moisture-manuka-honey-mafura-oil-intensive-hydration-hair-masque",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water (Eau), Cetearyl Alcohol, Cocos Nucifera (Coconut) Oil, Butyrospermum Parkii (Shea) Butter, Glycerin (Vegetable/​Vžgžtale), Stearyl Alcohol, Behentrimonium Methosulfate, Cetyl Alcohol, Fragrance (Parfum), Behentrimonium Chloride, Panthenol, Mangifera Indica (Mango) Seed Butter, Trichilia Emetica (Mafura) Seed Butter, Adansonia Digitata (Baobab) Seed Oil, Hydrolyzed Rice Protein, Hydrogenated Vegetable Oil, Persea Gratissima (Avocado) Oil, Tocopheryl Acetate, Honey (Miel), Cetrimonium Chloride, Ficus Carica (Fig) Fruit/​Leaf Extract, Tocopherol, Glycine Soja (Soybean) Oil, Propanediol, Caprylyl Glycol, Caprylhydroxamic Acid, Benzoic Acid",
+      "idUrl": "https://incidecoder.com/products/shea-moisture-manuka-honey-mafura-oil-intensive-hydration-hair-masque"
+    },
+    {
+      "id": "moroccanoil-treatment-light",
+      "brand": "Moroccanoil",
+      "brandGroup": "gap",
+      "name": "Moroccanoil Treatment Light",
+      "categoryId": "hair_oil",
+      "inci": "Cyclomethicone, Dimethicone, Argania Spinosa (Argan) Kernel Oil, Fragrance, Linum Usitatissimum (Linseed) Seed Extract, Ci 26100 (Red 17), Ci 47000 (Yellow 11)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/moroccanoil-light",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Cyclomethicone, Dimethicone, Argania Spinosa (Argan) Kernel Oil, Fragrance, Linum Usitatissimum (Linseed) Seed Extract, Ci 26100 (Red 17), Ci 47000 (Yellow 11)",
+      "idUrl": "https://incidecoder.com/products/moroccanoil-light"
+    },
+    {
+      "id": "john-frieda-frizz-ease-extra-strength-serum",
+      "brand": "John Frieda",
+      "brandGroup": "gap",
+      "name": "John Frieda Frizz Ease Extra Strength Serum",
+      "categoryId": "hair_oil",
+      "inci": "Dimethicone, Dimethiconol, Fragrance, Argania Spinosa Kernel Oil, Cocos Nucifera (Coconut) Oil, Moringa Oleifera Seed Oil, Hexyl Cinnamal, Limonene, Linalool",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/john-frieda-frizz-ease-extra-strength-serum",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Dimethicone, Dimethiconol, Fragrance, Argania Spinosa Kernel Oil, Cocos Nucifera (Coconut) Oil, Moringa Oleifera Seed Oil, Hexyl Cinnamal, Limonene, Linalool",
+      "idUrl": "https://incidecoder.com/products/john-frieda-frizz-ease-extra-strength-serum"
+    },
+    {
+      "id": "the-ordinary-multi-peptide-serum-for-hair-density",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "The Ordinary Multi-Peptide Serum for Hair Density",
+      "categoryId": "hair_serum",
+      "inci": "Aqua (Water), Propanediol, Butylene Glycol, Glycerin, Caffeine, Biotinoyl Tripeptide-1, Acetyl Tetrapeptide-3, Larix Europaea Wood Extract, Pisum Sativum Extract, Scutellaria Baicalensis Root Extract, Triticum Vulgare Germ Extract, Glycine Soja Germ Extract, Trifolium Pratense Flower Extract, Camellia Sinensis Leaf Extract, Apigenin, Oleanolic Acid, Arginine, Glycine, Calcium Gluconate, Zinc Chloride, Lactic Acid, Gluconolactone, Dextran, Maltodextrin, Hydroxyethylcellulose, Xanthan Gum, Pentylene Glycol, Dimethyl Isosorbide, Polysorbate 20, Ppg-26-Buteth-26, Peg-40 Hydrogenated Castor Oil, Trisodium Ethylenediamine Disuccinate, Sodium Metabisulfite, Sodium Benzoate, Phenoxyethanol, Chlorphenesin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-multi-peptide-serum-for-hair-density",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Aqua (Water), Propanediol, Butylene Glycol, Glycerin, Caffeine, Biotinoyl Tripeptide-1, Acetyl Tetrapeptide-3, Larix Europaea Wood Extract, Pisum Sativum Extract, Scutellaria Baicalensis Root Extract, Triticum Vulgare Germ Extract, Glycine Soja Germ Extract, Trifolium Pratense Flower Extract, Camellia Sinensis Leaf Extract, Apigenin, Oleanolic Acid, Arginine, Glycine, Calcium Gluconate, Zinc Chloride, Lactic Acid, Gluconolactone, Dextran, Maltodextrin, Hydroxyethylcellulose, Xanthan Gum, Pentylene Glycol, Dimethyl Isosorbide, Polysorbate 20, Ppg-26-Buteth-26, Peg-40 Hydrogenated Castor Oil, Trisodium Ethylenediamine Disuccinate, Sodium Metabisulfite, Sodium Benzoate, Phenoxyethanol, Chlorphenesin",
+      "idUrl": "https://incidecoder.com/products/the-ordinary-multi-peptide-serum-for-hair-density"
+    },
+    {
+      "id": "vichy-dercos-neogenic-scalp-serum",
+      "brand": "Vichy",
+      "brandGroup": "pharmacy",
+      "name": "Vichy Dercos Neogenic Scalp Serum",
+      "categoryId": "hair_serum",
+      "inci": "Aqua, Alcohol Denat, Aminexil, Arginine, Niacinamide, Pyridoxine HCl, Madecassoside, Phenoxyethanol",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "k18-leave-in-molecular-repair-hair-mask",
+      "brand": "K18",
+      "brandGroup": "gap",
+      "name": "K18 Leave-In Molecular Repair Hair Mask",
+      "categoryId": "leave_in",
+      "inci": "Water (Aqua) (Eau), Alcohol Denat, Propylene Glycol, Cetearyl Alcohol, Dicaprylyl Ether, Cetyl Esters, Behentrimonium Chloride, Polysorbate 20, SH-Oligopeptide-78 (K18Peptide™), Hydrolyzed Wheat Protein, Hydrolyzed Wheat Starch, Isopropyl Alcohol, Tocopherol, Phenoxyethanol, Potassium Sorbate, Citric Acid, Fragrance (Parfum), Geraniol, Linalool, Hexyl Cinnamal, Benzyl Alcohol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/k18-leave-in-molecular-repair-hair-mask",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water (Aqua) (Eau), Alcohol Denat, Propylene Glycol, Cetearyl Alcohol, Dicaprylyl Ether, Cetyl Esters, Behentrimonium Chloride, Polysorbate 20, SH-Oligopeptide-78 (K18Peptide™), Hydrolyzed Wheat Protein, Hydrolyzed Wheat Starch, Isopropyl Alcohol, Tocopherol, Phenoxyethanol, Potassium Sorbate, Citric Acid, Fragrance (Parfum), Geraniol, Linalool, Hexyl Cinnamal, Benzyl Alcohol",
+      "idUrl": "https://incidecoder.com/products/k18-leave-in-molecular-repair-hair-mask"
+    },
+    {
+      "id": "it-s-a-10-miracle-leave-in-product",
+      "brand": "It's A 10",
+      "brandGroup": "gap",
+      "name": "It's A 10 Miracle Leave-In Product",
+      "categoryId": "leave_in",
+      "inci": "Water, Cetearyl Alcohol, Behentrimonium Chloride, Propylene Glycol, Hydrolyzed Keratin, Keratin Amino Acids, Cyclopentasiloxane, Fragrance, Camellia Sinensis Leaf Extract, Aloe Barbadensis Leaf Juice, Butylene Glycol, Helianthus Annuus Seed Extract (Sunflower), Panthenol, Quaternium-80, Silk Amino Acids, Hydroxycitronellal, Benzyl Salicylate, Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde, Butylphenyl Methylpropional, Linalool, Citronellol, Limonene, Methylparaben, Propylparaben, Methylchloroisothiazolinone, Methylisothiazolinone",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/its-a-10-miracle-leave-in-product",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water, Cetearyl Alcohol, Behentrimonium Chloride, Propylene Glycol, Hydrolyzed Keratin, Keratin Amino Acids, Cyclopentasiloxane, Fragrance, Camellia Sinensis Leaf Extract, Aloe Barbadensis Leaf Juice, Butylene Glycol, Helianthus Annuus Seed Extract (Sunflower), Panthenol, Quaternium-80, Silk Amino Acids, Hydroxycitronellal, Benzyl Salicylate, Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde, Butylphenyl Methylpropional, Linalool, Citronellol, Limonene, Methylparaben, Propylparaben, Methylchloroisothiazolinone, Methylisothiazolinone",
+      "idUrl": "https://incidecoder.com/products/its-a-10-miracle-leave-in-product"
+    },
+    {
+      "id": "the-inkey-list-salicylic-acid-exfoliating-scalp-treatment",
+      "brand": "The Inkey List",
+      "brandGroup": "gap",
+      "name": "The Inkey List Salicylic Acid Exfoliating Scalp Treatment",
+      "categoryId": "scalp_care",
+      "inci": "Water (Aqua/​Eau), Propanediol, Salicylic Acid, Betaine, Panthenol, PEG-40 Hydrogenated Castor Oil, Phenoxyethanol, Polyquaternium-37, Hexylene Glycol, Capryloyl Glycine, Citronellyl Methylcrotonate, Sodium Hydroxide, Ethylhexylglycerin, Xylitylglucoside, Trisodium Ethylenediamine Disuccinate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-inkey-list-salicylic-acid-exfoliating-scalp-treatment",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water (Aqua/​Eau), Propanediol, Salicylic Acid, Betaine, Panthenol, PEG-40 Hydrogenated Castor Oil, Phenoxyethanol, Polyquaternium-37, Hexylene Glycol, Capryloyl Glycine, Citronellyl Methylcrotonate, Sodium Hydroxide, Ethylhexylglycerin, Xylitylglucoside, Trisodium Ethylenediamine Disuccinate",
+      "idUrl": "https://incidecoder.com/products/the-inkey-list-salicylic-acid-exfoliating-scalp-treatment"
+    },
+    {
+      "id": "nioxin-scalp-hair-treatment-system",
+      "brand": "Nioxin",
+      "brandGroup": "gap",
+      "name": "Nioxin Scalp + Hair Treatment System",
+      "categoryId": "scalp_care",
+      "inci": "Aqua, Niacinamide, Caffeine, Biotin, Pyridoxine HCl, Panthenol, Zinc PCA, Menthol, Phenoxyethanol",
+      "sources": [],
+      "status": "not-found"
+    },
+    {
+      "id": "bumble-and-bumble-surf-spray",
+      "brand": "Bumble and Bumble",
+      "brandGroup": "gap",
+      "name": "Bumble and Bumble Surf Spray",
+      "categoryId": "styling",
+      "inci": "Water (Aqua), Magnesium Sulfate, Macrocystis Pyrifera (Kelp) Extract, Algae Extract (Algae), Isoceteth-20, Potassium Sorbate, Propylene Glycol, Citric Acid, DMDM Hydantoin, Fragrance (Parfum)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bumble-and-bumble-surf-spray",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Water (Aqua), Magnesium Sulfate, Macrocystis Pyrifera (Kelp) Extract, Algae Extract (Algae), Isoceteth-20, Potassium Sorbate, Propylene Glycol, Citric Acid, DMDM Hydantoin, Fragrance (Parfum)",
+      "idUrl": "https://incidecoder.com/products/bumble-and-bumble-surf-spray"
+    },
+    {
+      "id": "christophe-robin-cleansing-purifying-scrub-with-sea-salt",
+      "brand": "Christophe Robin",
+      "brandGroup": "gap",
+      "name": "Christophe Robin Cleansing Purifying Scrub with Sea Salt",
+      "categoryId": "scalp_scrub",
+      "inci": "Sodium Chloride, Sodium Laureth Sulfate, Aqua (Water), Butylene Glycol, Cocamide MEA, Glyceryl Stearate, PEG-100 Stearate, Saccharide Isomerate, Hydrated Silica, Bisabolol, Menthyl Lactate, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Parfum (Fragrance), Phenoxyethanol, Benzyl Salicylate, Linalool, Limonene, Citronellol, Hexyl Cinnamal, Butylphenyl Methylpropional, Evernia Furfuracea (Tree Moss) Extract, Citric Acid, Sodium Citrate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/christophe-robin-cleansing-purifying-scrub-with-sea-salt",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "one-source",
+      "idInci": "Sodium Chloride, Sodium Laureth Sulfate, Aqua (Water), Butylene Glycol, Cocamide MEA, Glyceryl Stearate, PEG-100 Stearate, Saccharide Isomerate, Hydrated Silica, Bisabolol, Menthyl Lactate, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Parfum (Fragrance), Phenoxyethanol, Benzyl Salicylate, Linalool, Limonene, Citronellol, Hexyl Cinnamal, Butylphenyl Methylpropional, Evernia Furfuracea (Tree Moss) Extract, Citric Acid, Sodium Citrate",
+      "idUrl": "https://incidecoder.com/products/christophe-robin-cleansing-purifying-scrub-with-sea-salt"
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "generatedAt": "2026-10-25T12:08:47.973Z",
+  "attempts": [
+    {
+      "id": "hydrabio-serum",
+      "brand": "Bioderma",
+      "name": "Hydrabio Serum",
+      "currentHosts": [
+        "incidecoder.com"
+      ],
+      "hits": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401395376706",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma —",
+          "inci": "WATER, PEG-6 CAPRYLIC/CAPRIC GLYCERIDES, FRUCTOOLIGOSACCHARIDES, MANNITOL, XYLITOL, RHAMNOSE, CUCUMIS SATIVUS (CUCUMBER) FRUIT EXTRACT, PROPYLENE GLYCOL, CETRIMONIUM BROMIDE, DISODIU EDTA [BI 446]",
+          "score": 0.5,
+          "containment": 0.5,
+          "overlap": 0.19230769230769232,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401381507565",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "— Bioderma sensibio gel moussant 200ml",
+          "inci": "aqua, glycerin, sodium cocoamphoacetate, sodium lauroyl sarcosinate, coco-glucoside, glyceryl oleate, citric acid, propanediol, peg-90 glyceryl isostearate, mannitol, xylitol, rhamnose, fructooligosaccharides, laminaria ochroleuca extract, caprylic/capric triglyceride, lactic acid, sodium citrate, sodium chloride, sodium hydroxide, sodium benzoate, phenoxyethanol, cetrimonium bromide, fragrance",
+          "score": 0.5,
+          "containment": 0.47619047619047616,
+          "overlap": 0.29411764705882354,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401345935571",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Sensibio H2O Micellar Water",
+          "inci": "AQUA/WATER/EAU, PEG-6 CAPRYLIC/CAPRIC GLYCERIDES, FRUCTOOLIGOSACCHARIDES, MANNITOL, XYLITOL, RHAMNOSE, CUCUMIS SATIVUS (CUCUMBER) FRUIT EXTRACT, PROPYLENE GLYCOL, CETRIMONIUM BROMIDE, DISODIUM EDTA. [BI 446]",
+          "score": 0.5,
+          "containment": 0.4,
+          "overlap": 0.14814814814814814,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401395376935",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Purifying cleansing micellar water",
+          "inci": "WATER, PEG-6 CAPRYLIC/CAPRIC GLYCERIDES, SODIUM CITRATE, ZINC GLUCONATE, COPPER SULFATE, GINKGO BILOBA LEAF EXTRACT, MANNITOL, XYLITOL, RHAMNOSE, FRUCTOOLIGOSACCHARIDES, PROPYLENE GLYCOL, CITRIC ACID, DISODIUM EDTA, CETRIMONIUM BROMIDE, FRAGRANCE (PARFUM). [BI 442]",
+          "score": 0.5,
+          "containment": 0.4,
+          "overlap": 0.2,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129802076",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "bioderma — crème ultra apaisant",
+          "inci": "AQUA/WATER/EAU, GLYCERIN, PARAFFINUM LIQUIDUM/MINERAL OIL/HUILE MINERALE, HELIANTHUS ANNUUS (SUNFLOWER) SEED OIL, BEHENYL ALCOHOL, CANOLA/CANOLA OIL/HUILE DE COLZA, SUCROSE STEARATE, HYDROXYETHYL ACRYLATE/SODIUM ACRYLOYLDIMETHYL TAURATE COPOLYMER, PENTYLENE GLYCOL, PHYTOSTEROLS, XYLITOL, ZINC GLUCONATE, ACRYLATES/C10-30 ALKYL ACRYLATE CROSSPOLYMER, PALMITAMIDE MEA, 1,2-HEXANEDIOL, CAPRYLYL GLYCOL, SODIUM CITRATE, MANNITOL, RHAMNOSE, SODIUM LAUROYL LACTYLATE, SODIUM HYDROXIDE, POLYSORBATE 60, SORBITAN ISOSTEARATE, TOCOPHEROL, PHYTOSPHINGOSINE, CERAMIDE NP, ETHYLHEXYLGLYCERIN, CERAMIDE AP, CHOLESTEROL, CARBOMER, XANTHAN GUM, FRUCTOOLIGOSACCHARIDES, CAPRYLIC/CAPRIC TRIGLYCERIDE, LAMINARIA OCHROLEUCA EXTRACT, CERAMIDE EOP. [BI 669]",
+          "score": 0.5,
+          "containment": 0.3333333333333333,
+          "overlap": 0.14285714285714285,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401528520846",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Huile de douche",
+          "inci": "AQUA/WATER/EAU, GLYCERIN, PEG-7 GLYCERYL COCOATE, SODIUM COCOAMPHOACETATE, LAURYL GLUCOSIDE, COCO-GLUCOSIDE, GLYCERYL OLEATE, CITRIC ACID, PEG-90 GLYCERYL ISOSTEARATE, FRAGRANCE (PARFUM), MANNITOL, POLYSORBATE 20, XYLITOL, LAURETH-2, RHAMNOSE, NIACINAMIDE, FRUCTOOLIGOSACCHARIDES, TOCOPHEROL, HYDROGENATED PALM GLYCERIDES CITRATE, LECITHIN, ASCORBYL PALMITATE. [BI 725]",
+          "score": 0.5,
+          "containment": 0.3333333333333333,
+          "overlap": 0.2,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401348840421",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — BIODERMA Sébium Hydra 40 ml e",
+          "inci": "AQUA/WATER/EAU, GLYCERIN, PARAFFINUM LIQUIDUM/MINERAL OIL/HUILE MINERALE, ETHYLHEXYL PALMITATE, DIPROPYLENE GLYCOL, XYLITOL, BIS-PEG/PPG-16/ 16 PEG/PPG-16/16 DIMETHICONE, SODIUM ACRYLATE/SODIUM ACRYLOYLDIMETHYL TAURATE COPOLYMER, ISOHEXADECANE CAPRYLIC/CAPRIC TRIGLYCERIDE, GLYCYRRHETINIC ACID TOCOPHERYL ACETATE, POLYSORBATE 80, DISODIUM EDTA, ALLANTOIN, FRUCTOOLIGOSACCHARIDES, MANNITOL, PROPYLENE GLYCOL, CETRIMONIUM BROMIDE, CERAMIDE 3, RHAMNOSE, GINKGO BILOBA LEAF EXTRACT, DODECYL GALLATE, LAMINARIA OCHROLEUCA EXTRACT, FRAGRANCE (PARFUM). [BI 217)",
+          "score": 0.5,
+          "containment": 0.3333333333333333,
+          "overlap": 0.1891891891891892,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401575645851",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Solution micellaire nettoyante-purifiante",
+          "inci": "Water, PEG-6 Caprylic/Capric Glycerides, Sodium Citrate, Zinc Gluconate, Copper Sulfate, Citric Acid, Disodium EDTA, Cetrimonium Bromide, Parfum",
+          "score": 0.5,
+          "containment": 0.3333333333333333,
+          "overlap": 0.1111111111111111,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129804193",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Atoderm",
+          "inci": "AQUA/WATER/EAU, GLYCERIN, ALUMINUM STARCH OCTENYLSUCCINATE, ISONONYL ISONONANOATE, BUTYROSPERMUM PARKII (SHEA) OIL, PALMITIC ACID, STEARIC ACID, SORBITAN STEARATE, AMMONIUM ACRYLOYLDIMETHYLTAURATE/VP COPOLYMER, PENTYLENE GLYCOL, 1,2-HEXANEDIOL, CAPRYLYL GLYCOL, DISODIUM EDTA, MANNITOL, XYLITOL, RHAMNOSE, SODIUM HYDROXIDE, NIACINAMIDE, POLYQUATERNIUM-51, FRAGRANCE (PARFUM). (B1 707) NAOS Ecobiology Company - France NAOS 13290 Aix-en-Provence www.naos.com Made in France E27DJ-UK C2 HDPE Ask.NAOS.com 6M ACL 62",
+          "score": 0.5,
+          "containment": 0.3,
+          "overlap": 0.17142857142857143,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129803400",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — BIODERMA Sébium active foaming gel 200 ml e 6.7 FL.0Z.",
+          "inci": "AQUA/WATER/EAU, CAPRYLYL/CAPRYL GLUCOSIDE, PROPANEDIOL, GLYCERIN, ZINC GLUCONATE, SALICYLIC ACID, GLYCOLIC ACID, COCO-GLUCOSIDE, GLYCERYL OLEATE, CELLULOSE GUM, SODIUM HYDROXIDE, CITRIC ACID, INULIN, XANTHAN GUM, MANNITOL, SODIUM CITRATE, XYLITOL, CELLULOSE, FRUCTOSE, GLUCOSE, RHAMNOSE, SODIUM METABISULFITE, FRUCTOOLIGOSACCHARIDES, TOCOPHEROL, HYDROGENATED PALM GLYCERIDES CITRATE, FRAGRANCE (PARFUM).",
+          "score": 0.5,
+          "containment": 0.2857142857142857,
+          "overlap": 0.14634146341463414,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401578653709",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Sébium gel mousse",
+          "inci": "Aqua/water/eau, sodium cocoamphoacetate, sodium laureth sulfate, methylpropanediol, disodium edta, mannitol, xylitol, rhamnose, fructooligosaccharides, zinc sulfate, copper sulfate, ginkgo biloba leaf extract, peg-90 glyceryl isostearate, lactic acid, laureth-2, potassium sorbate, sodium chloride, propylene glycol, sodium hydroxide, fragrance (parfum). [bi 418]",
+          "score": 0.5,
+          "containment": 0.25,
+          "overlap": 0.1388888888888889,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129805343",
+          "kind": "database",
+          "origin": "openbeautyfacts",
+          "name": "Bioderma — Atoderm",
+          "inci": "Sin Protect, inspiré par notre démarche unique l'ECOBIOLOGIE NAOS, permet de toderm Crème Ultra est un soin dermatologique hydratant et nourrissant. Le Complexe de renforcer la barrière cutanée grâce à la niacinamide. Les oméga 3, 6 et 9, lipides server l'hydratation de la peau en stimulant la production naturelle d'acide hyaluronique mimétiques, nourrissent la peau. Texture fondante, absorption rapide. Non parfumé dermatologiquement. isation: appliquer 1 à 2 fois par jour sur une peau nettoyée. Visage et corps. Adultes tant, nourrissons. En cas de sécheresses cutanées persistantes, consulter un professionnel de santé EFFICACITÉ PROUVÉE/PROVEN EFFICACY Hydrate immédiatement Nourrit durablement Apporte douceur et souplesse mediately moisturises Nourishes with long-lasting results Regains softness and derm Crème Ultra (Ultra Cream) is a dermatological moisturising and nourishing care product. The Skin Protect Complex, inspired by our unique NAOS ECOBIOLOGY ach, helps to preserve skin hydration by stimulating the natural production of Basic acid and strengthens the skin barrier thanks to niacinamide. The omega 3 9 biomimetic lipids, nourish the skin. Melting texture, rapid absorption anced. Dermatologically tested. apply once or twice a day to es skin drynes body. Adults, children,",
+          "score": 0.5,
+          "containment": 0,
+          "overlap": 0,
+          "prefix": false,
+          "accepted": false
+        }
+      ],
+      "chosen": null
+    },
+    {
+      "id": "uriage-xemose-cream",
+      "brand": "Uriage",
+      "name": "Xémose Anti-Itch Soothing Cream",
+      "currentHosts": [
+        "world.openbeautyfacts.org"
+      ],
+      "hits": [
+        {
+          "url": "https://incidecoder.com/products/uriage-xemose",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Xémose Emollient Milk",
+          "inci": "Aqua (Water, Eau), Butyrospermum Parkii (Shea) Butter, Cetearyl Isononanoate, Isodecyl Neopentanoate, Butylene Glycol, Glycerin, Hydrogenated Polydecene, Steareth-21, Dimethicone, Squalane, Steareth-2, Cetyl Alcohol, Pentaerythrityl Distearate, Polyacrylate-13, Brassica Campestris (Rapeseed) Sterols, Chlorphenesin, Polyisobutene, Piroctone Olamine, O-Cymen-5-Ol, Tocopheryl Acetate, Xanthan Gum, Citric Acid, Raspberry Seed Oil/​Palm Oil Aminopropanediol Esters, Polysorbate 20, Sorbitan Isostearate, Asiaticoside, Phytosphingosine, Borage Seed Oil Aminopropanediol Amides",
+          "score": 0.4,
+          "containment": 0.5833333333333334,
+          "overlap": 0.3684210526315789,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-xemose-face-cream",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Xémose Face Cream",
+          "inci": "Water, Butyrospermum Parkii (Shea) Butter, Hydrogenated Polydecene, Glycerin, Cetearyl Isononanoate, Isodecyl Neopentanoate, Propylheptyl Caprylate, Butylene Glycol, PTFE, Steareth-2, Steareth-21, Tapioca Starch, Pentaerythrityl Distearate, Cetyl Alcohol, Dimethicone, Cera Microcristallina (Microcristalline Wax), Sodium Polyacrylate, Brassica Campestris (Rapeseed) Sterols, Tocopheryl Acetate, Chlorphenesin, O-Cymen-5-Ol, Piroctone Olamine, Xanthan Gum, Raspberry Seed Oil/​Palm Oil Aminopropanediol Esters, Polymethylsilsesquioxane, Asiaticoside, Phytosphingosine, Borage Seed Oil Aminopropanediol Amides",
+          "score": 0.4,
+          "containment": 0.5833333333333334,
+          "overlap": 0.3684210526315789,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-xemose-cerat",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Xémose Cerat",
+          "inci": "Aqua (Water, Eau), Butyrospermum Parkii (Shea) Butter, Cetearyl Isononanoate, Polysorbate 60, Glycerin, Octyldodecanol, Propylheptyl Caprylate, Glyceryl Stearate, PEG-100 Stearate, Sodium Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Brassica Campestris (Rapeseed) Sterols, Butylene Glycol, Dimethicone, Isohexadecane, Chlorphenesin, Polysorbate 80, Tocopheryl Acetate, Lactic Acid, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Cetrimonium Bromide, O-Cymen-5-Ol, Piroctone Olamine, Raspberry Seed Oil/​Palm Oil Aminopropanediol Esters, Sorbitan Oleate, Xanthan Gum, Asiaticoside, Phytosphingosine, Borage Seed Oil Aminopropanediol Amides",
+          "score": 0.4,
+          "containment": 0.5416666666666666,
+          "overlap": 0.3333333333333333,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-xemose-cream",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Xémose Cream",
+          "inci": "Aqua (Water, Eau), Paraffinum Liquidum (Mineral Oil), Butyrospermum Parkii (Shea) Butter, Dicaprylyl Ether, Glycerin, Polysorbate 60, Butylene Glycol, Cetyl Alcohol, Squalane, Sodium Polyacrylate, Glyceryl Stearate, PEG-100 Stearate, Brassica Campestris (Rapeseed) Sterols, Dimethicone, Chlorphenesin, Tocopheryl Acetate, Cetrimonium Bromide, O-Cymen-5-Ol, Piroctone Olamine, Xanthan Gum, Raspberry Seed Oil/​Palm Oil Aminopropanediol Esters, Asiaticoside, Phytosphingosine, Borage Seed Oil Aminopropanediol Amides",
+          "score": 0.4,
+          "containment": 0.5416666666666666,
+          "overlap": 0.37142857142857144,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-soothing-gel",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Soothing Gel",
+          "inci": "Aqua (Water, Eau), Glycerin, Calamine, Talc, Magnesium Aluminium Silicate, Calcium Gluconate, Glycine, Phenoxyethanol, Xanthan Gum, Citric Acid, Diazolidinyl Urea",
+          "score": 0.4,
+          "containment": 0.36363636363636365,
+          "overlap": 0.12903225806451613,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-pruriced",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Pruriced",
+          "inci": "Aqua (Water, Eau), Paraffinum Liquidum (Mineral Oil), Ethylhexyl Palmitate, Calamine, Glycerin, Butylene Glycol, Octyldodecanol, Sodium Chloride, Cera Alba (Beeswax), Magnesium Stearate, Myristyl Myristate, PEG-40 Sorbitan Peroleate, Pentaerythrityl Stearate/​Caprate/​Caprylate/​Adipate, Hydrogenated Castor Oil, Ozokerite, PEG-2 Hydrogenated Castor Oil, Sorbitan Isostearate, Hydrogenated Starch Hydrolysate, Magnesium Sulfate, Rubus Idaeus (Raspberry) Seed Oil, Citric Acid, BHA",
+          "score": 0.2,
+          "containment": 0.18181818181818182,
+          "overlap": 0.09523809523809523,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-uriage-ds-cleansing-gel",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Uriage Ds Cleansing Gel",
+          "inci": "Aqua (Water, Eau), Sodium Laureth Sulfate, Sodium Cocoamphoacetate, Butylene Glycol, Decyl Glucoside, Sodium Chloride, Sodium Laureth-8 Sulfate, Zinc Coceth Sulfate, Sodium Lauroyl Glutamate, Sodium Methyl Cocoyl Taurate, Sodium Myristoyl Sarcosinate, Coco-Glucoside, Glyceryl Oleate, Lactic Acid, PEG-120 Methyl Glucose Dioleate, Piroctone Olamine, Magnesium Laureth Sulfate, Sodium Oleth Sulfate, Magnesium Laureth-8 Sulfate, Benzoic Acid, Copper Gluconate, Manganese Gluconate, Magnesium Oleth Sulfate, Coceth-3, Phytosphingosine, Asiaticoside, Ci 42090 (Blue 1)",
+          "score": 0.2,
+          "containment": 0.16666666666666666,
+          "overlap": 0.0851063829787234,
+          "prefix": false,
+          "accepted": false
+        },
+        {
+          "url": "https://incidecoder.com/products/uriage-uriage-d-s-gel-nettoyant",
+          "kind": "database",
+          "origin": "incidecoder",
+          "name": "Uriage Uriage D.S gel nettoyant",
+          "inci": "Aqua (Water, Eau), Sodium Laureth Sulfate, Sodium Cocoamphoacetate, Butylene Glycol, Decyl Glucoside, Sodium Chloride, Sodium Laureth-8 Sulfate, Zinc Coceth Sulfate, Sodium Lauroyl Glutamate, Sodium Methyl Cocoyl Taurate, Sodium Myristoyl Sarcosinate, Coco-Glucoside, Glyceryl Oleate, Lactic Acid, PEG-120 Methyl Glucose Dioleate, Piroctone Olamine, Magnesium Laureth Sulfate, Sodium Oleth Sulfate, Benzoic Acid, Copper Gluconate, Manganese Gluconate, Magnesium Oleth Sulfate, Coceth-3, Phytosphingosine, Asiaticoside, Ci 42090 (Blue 1)",
+          "score": 0.2,
+          "containment": 0.16666666666666666,
+          "overlap": 0.08695652173913043,
+          "prefix": false,
+          "accepted": false
+        }
+      ],
+      "chosen": null
+    }
+  ]
+}

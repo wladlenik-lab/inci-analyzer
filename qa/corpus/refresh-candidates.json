@@ -1,0 +1,104 @@
+{
+  "generatedAt": "2026-10-25T00:00:00.000Z",
+  "note": "Явные кандидаты для qa-refresh-formulas.ts: страницы, где поиск не сработал, но публикация найдена вручную. Скрипт всё равно проверяет каждую ссылку машинно (извлечение INCI + согласие ≥2 доменов).",
+  "urls": {
+    "hydrabio-serum": [
+      "https://www.bioderma.us/en/p/hydrabio-serum.html",
+      "https://www.dermstore.com/p/bioderma-hydrabio-serum-with-hyaluronic-acid-and-niacinamide-for-dry-dehydrated-skin-40ml/17074551/"
+    ],
+    "aveda-sun-care-protective-hair-veil": [
+      "https://cosmeticanalysis.com/cosmetic-products/aveda-sun-care-protective-hair-veil",
+      "https://www.ewg.org/skindeep/products/3408462-Aveda_sun_care_protective_hair_veil/"
+    ],
+    "living-proof-full-thickening-mousse": [
+      "https://www.livingproof.com/products/full-thickening-mousse",
+      "https://www.skinsafeproducts.com/living-proof-full-thickening-mousse-5-ounce",
+      "https://www.desertcart.com.sa/products/78516666-full-thickening-mousse"
+    ],
+    "shea-moisture-manuka-honey-mafura-oil-hair-masque": [
+      "https://www.sheamoisture.com/us/en/p/manuka-honey-&-mafura-oil-intensive-hydration-masque.html/00764302231066",
+      "https://www.boots.com/shea-moisture-manuka-honey-and-mafura-oil-intensive-hydration-hair-masque-354ml-10252936"
+    ],
+    "john-frieda-frizz-ease-extra-strength-serum": [
+      "https://www.johnfrieda.com/en-sg/products/frizz-ease/serum-for-frizzy-hair/",
+      "https://www.londondrugs.com/products/john-frieda-frizz-ease-extra-strength-serum-50ml/p/L7971070"
+    ],
+    "olaplex-no-5-bond-maintenance-conditioner": [
+      "https://niceonesa.com/en/olaplex-no-5-bond-maintenance-conditioner-250ml-n14806",
+      "https://www.strawberrynet.com/en/olaplex-no-5-bond-maintenance-conditioner-100ml/364057"
+    ],
+    "it-s-a-10-miracle-leave-in-product": [
+      "https://www.strawberrynet.com/en/it-s-a-10-miracle-leave-in-product-limited-edition-295-7ml-10oz/93328",
+      "https://freshbeautyco.jp/products/cw223913-its-a-10-blue-collection-miracle-leave-in-product-limited-edition"
+    ],
+    "redken-acidic-bonding-concentrate-conditioner": [
+      "https://www.keshop.com/en/redken-acidic-bonding-concentrate/acidic-bonding-concentrate-conditioner.html",
+      "https://www.harrods.com/en-xk/p/redken-acidic-bonding-concentrate-conditioner-300ml-000000000006910249",
+      "https://www.dischem.co.za/redken-acidic-bonding-concentrate-bonding-conditioner-for-strength-repair-on-damaged-hair-300ml-124"
+    ],
+    "celimax-celimax-ji-woo-gae-blemish-toner-pads": [
+      "https://routineshelf.com/product/cl-271/jiwoogae-cica-bha-blemish-toner-pad",
+      "https://www.ulta.com/p/jiwoogae-cica-bha-blemish-toner-pad-pimprod2056303?sku=2650393",
+      "https://global.oliveyoung.com/product/detail?prdtNo=GA240925920"
+    ],
+    "skin1004-madagascar-centella-ampoule": [
+      "https://www.skin1004.com/products/skin1004-madagascar-centella-ampoule",
+      "https://adilsons.mu/products/skin1004-madagascar-centella-ampoule-55ml"
+    ],
+    "nivea-3in1-shower-shampoo-conditioner": [
+      "https://wee.ae/product/nivea-kids-3in1-shower-shampoo-and-conditioner-bio-aloe-vera-apple-scent-1691-fl-o-500-ml-58243",
+      "https://incibeauty.com/en/produit/9005800322001"
+    ],
+    "garnier-whole-blends-honey-treasures-repairing-condition": [
+      "https://allernote.com/products/garnier/whole-blends-honey-treasures-repairing-conditioner",
+      "https://incibeauty.com/en/produit/0603084459469"
+    ],
+    "cosrx-ac-collection-blemish-spot-cream": [
+      "https://www.cosrx.com/products/ac-collection-blemish-spot-cream",
+      "https://sokoglam.com/products/cosrx-ac-collection-blemish-spot-cream"
+    ],
+    "art-fact-niacinamide-5-zinc-pca": [
+      "https://art-fact-products.com/product/niacinamide-10zinc-1/",
+      "https://go.integration.market.yandex.ru/card/artfact--syvorotka-dlya-litsa-s-tsinkom-i-niatsinamidom-50-ml/103479780825"
+    ],
+    "art-fact-peptide-cream": [
+      "https://art-fact-products.com/product/argireline-3-niacinamide-3-ceramide-complex-1/",
+      "https://auroraskin.ru/product/art-fact-krem-miorelaksant-dlya-litsa-s-argirelinom-niatsinamidom-i-kompleksom-t-LT_151300070"
+    ],
+    "nivea-3in1-shower-shampoo-conditioner": [
+      "obf:9005800322001",
+      "https://wee.ae/product/nivea-kids-3in1-shower-shampoo-and-conditioner-bio-aloe-vera-apple-scent-1691-fl-o-500-ml-58243"
+    ],
+    "garnier-whole-blends-honey-treasures-repairing-condition": [
+      "obf:0603084459469",
+      "https://allernote.com/products/garnier/whole-blends-honey-treasures-repairing-conditioner"
+    ],
+    "mixit-eye-care-peptide-cream": [
+      "https://apteka.ru/product/mixit-lab-krem-dlya-kozhi-vokrug-glaz-lifting-peptid-omolazhivayushhij-dvsex-tipov-kozhi-15-ml-6a75aa787f7d47fc4ee5046e/",
+      "https://www.2048080.ru/verhnyaya-tura/aptsonlist/327488_1"
+    ],
+    "cosrx-ac-collection-blemish-spot-cream": [
+      "https://www.cosrx.com/products/ac-collection-ultimate-spot-cream",
+      "https://sokoglam.com/products/cosrx-ac-collection-ultimate-spot-cream"
+    ],
+    "mixit-hyaluronic-acid-serum": [
+      "https://mixit.ru/product/hyaluronic-acid-serum/",
+      "https://apteka.ru/product/mixit-syvorotka-dlya-licza-s-gialuronovoj-kislotoj-uvlazhnyayushhaya-30-ml-67236eb657659af23e882f7f/",
+      "https://rivegauche.ru/product/mixit-skin-chemistry-water-bomb-serum-hyaluronic-acid-1-5"
+    ],
+    "mixit-eye-care-peptide-cream": [
+      "https://mixit.ru/product/mixit-lab-lifting-peptide-eye-cream-for-all-skin-types-15-ml/",
+      "https://goldapple.ru/19000536454-mixit-lifting-peptid"
+    ],
+    "natura-siberica-oblepikha-shampoo": [
+      "https://natura-siberica.ru/oblepiha-shampun-dlja-vseh-tipov-volos.html",
+      "https://goldapple.ru/30111100003-oblepikha"
+    ]
+  },
+  "names": {
+    "art-fact-niacinamide-5-zinc-pca": "Сыворотка для лица Niacinamide 10% + Zinc 1%",
+    "art-fact-peptide-cream": "Крем-миорелаксант Argireline 3% + Niacinamide 3% + Ceramide complex 1%",
+    "mixit-eye-care-peptide-cream": "MIXIT LAB Lifting-Peptide крем для кожи вокруг глаз",
+    "mixit-hyaluronic-acid-serum": "MIXIT Skin Chemistry сыворотка-концентрат с гиалуроновой кислотой"
+  }
+}

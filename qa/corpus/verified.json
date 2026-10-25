@@ -1,0 +1,373 @@
+{
+  "generatedAt": "2026-10-24T17:24:15.874Z",
+  "entries": [
+    {
+      "id": "cerave-moisturizing-cream",
+      "brand": "CeraVe",
+      "brandGroup": "mass",
+      "name": "Moisturizing Cream",
+      "categoryId": "cream",
+      "barcode": "3337875597470",
+      "inci": "Aqua, Glycerin, Cetearyl Alcohol, Caprylic/Capric Triglyceride, Cetyl Alcohol, Ceteareth-20, Petrolatum, Dimethicone, Phenoxyethanol, Behentrimonium Methosulfate, Potassium Phosphate, Ethylhexylglycerin, Sodium Lauroyl Lactylate, Disodium EDTA, Dipotassium Phosphate, Ceramide NP, Ceramide AP, Phytosphingosine, Cholesterol, Xanthan Gum, Carbomer, Sodium Hyaluronate, Tocopherol, Ceramide EOP",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3337875597470",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/cerave-moisturizing-cream-6",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "mismatch",
+      "comparison": {
+        "obfCount": 24,
+        "idCount": 24,
+        "overlap": 0.6551724137931034,
+        "containment": 0.7916666666666666
+      },
+      "obfInci": "AQUA/WATER, GLYCERIN, CETEARYL ALCOHOL, CAPRYLIC/CAPRIC TRIGLYCERIDE, CETYL ALCOHOL, CETEARETH-20, PETROLATUM, DIMETHICONE, PHENOXYETHANOL, BEHENTRIMONIUM METHOSULFATE, POTASSIUM PHOSPHATE, ETHYLHEXYLGLYCERIN, SODIUM LAUROYL LACTYLATE, DISODIUM EDTA, DIPOTASSIUM PHOSPHATE, CERAMIDE NP, CERAMIDE AP, PHYTOSPHINGOSINE, CHOLESTEROL, XANTHAN GUM, CARBOMER, SODIUM HYALURONATE, TOCOPHEROL, CERAMIDE",
+      "idInci": "Aqua, Glycerin, Cetearyl Alcohol, Caprylic/​Capric Triglyceride, Cetyl Alcohol, Ceteareth-20, Ceramide NP, Ceramide AP, Ceramide EOP, Phytosphingosine, Cholesterol, Hyaluronic Acid, Sodium Lauroyl Lactylate, Dimethicone, Petrolatum, Behentrimonium Methosulfate, Potassium Phosphate, Dipotassium Phosphate, Phenoxyethanol, Methylparaben, Propylparaben, Disodium EDTA, Carbomer, Xanthan Gum",
+      "idUrl": "https://incidecoder.com/products/cerave-moisturizing-cream-6"
+    },
+    {
+      "id": "nivea-soft",
+      "brand": "Nivea",
+      "brandGroup": "mass",
+      "name": "Soft",
+      "categoryId": "cream",
+      "barcode": "4005808890576",
+      "inci": "Water, Glycerin, Myristyl Alcohol, Mineral Oil, Butylene Glycol, Alcohol Denat., Stearic Acid, Petrolatum, Myristyl Myristate, Glyceryl Stearate, Hydrogenated Coco-Glycerides, Dimethicone, Simmondsia Chinensis Seed Oil, Tocopheryl Acetate, Polyglyceryl-2 Caprate, Phenoxyethanol, Lanolin Alcohol, Fragrance, Carbomer, Sodium Hydroxide",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/4005808890576",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/nivea-nivea-soft",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "mismatch",
+      "comparison": {
+        "obfCount": 36,
+        "idCount": 26,
+        "overlap": 0.14814814814814814,
+        "containment": 0.3076923076923077
+      },
+      "obfInci": "Aqua, Glycerin, Myristyl Alcohol, Alcohol Denat Myristyl Myristate, Cetearyl Glucoside, Coco-Caprylate Caprate, Glyceryl Stearate, Palmitic Acid, Stearic Acid Hydrogenated Coco-Glycerides, Simmondsia Chinensis Seed O, Tocopheryl Acetate, Prunus Amygdalus Dulcis O egetable Oil, Cetyl Ricinoleate, Triisostearin, Sorbito Searate, Hydroxypropyl Starch Phosphate, Sodium ydroxide, Cetearyl Alcohol, Gellan Gum, Xanthan Gum yristic Acid, Arachidic Acid, Oleic Acid, Lauric Acid, Disodium tearyl Sulfosuccinate, Phenoxyethanol, Linalool, Citroneld pha-Isomethyl Ionone, Acetyl Cedrene, Citrus Aurantium Feel Oil, Limonene, Terpineol, Lavandula Oil/Extract, Lino cetate, Parfum DOPE 12M t-No. 89057 890576 CAP ON Recycle 75 mle Beiersdorf Beiersdorf AG, D-20245 Hamburg Beiersdorf UK Ltd Birmingham, B37 TES Beiersdorf Australia Ltd. artoum Rd. North Ryde NSW",
+      "idInci": "Aqua, Glycerin, Paraffinum Liquidum, Myristyl Alcohol, Butylene Glycol, Alcohol Denat., Stearic Acid, Myristyl Myristate, Cera Microcristallina, Glyceryl Stearate, Hydrogenated Coco-Glycerides, Simmondsia Chinensis Seed Oil, Tocopheryl Acetate, Lanolin Alcohol (Eucerit®), Polyglyceryl-2 Caprate, Dimethicone, Sodium Carbomer, Phenoxyethanol, Linalool, Citronellol, Alpha-Isomethyl Ionone, Butylphenyl Methylpropional, Limonene, Benzyl Alcohol, Benzyl Salicylate, Parfum",
+      "idUrl": "https://incidecoder.com/products/nivea-nivea-soft"
+    },
+    {
+      "id": "lrp-lipikar-baume-ap-m",
+      "brand": "La Roche-Posay",
+      "brandGroup": "pharmacy",
+      "name": "Lipikar Baume AP+M",
+      "categoryId": "cream",
+      "barcode": "3337875696548",
+      "inci": "Aqua/​Water, Butyrospermum Parkii Butter/​Shea Butter, Glycerin, Dimethicone, Niacinamide, Cetearyl Alcohol, Brassica Campestris Seed Oil/​Rapeseed Seed Oil, Glyceryl Stearate, Ammonium Polyacryloyldimethyl Taurate, PEG-1 Stearate, Propanediol, Ophiopogon Japonicus Root Extract, PEG-20 Methyl Glucose Sesquistearate, Sorbitan Tristearate, Dimethiconol, Sodium Chloride, Mannose, Coco-Betaine, Disodium EDTA, Capryloyl Glycine, Caprylyl Glycol, Vitreoscilla Ferment, Citric Acid, Maltodextrin, Xanthan Gum, Tocopherol, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3337875696548",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/la-roche-posay-lipikar-ap-m-baume",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 27,
+        "idCount": 27,
+        "overlap": 0.7419354838709677,
+        "containment": 0.8518518518518519
+      },
+      "obfInci": "AQUA, BUTYROSPERMUM PARKII BUTTER, GLYCERIN, DIMETHICONE, NIACINAMIDE, CETEARYL ALCOHOL, BRASSICA CAMPESTRIS SEED OIL, GLYCERYL STEARATE, AMMONIUM POLYACRYLOYLDIMETHYL TAURATE, PEG-100 STEARATE, PROPANEDIOL, OPHIOPOGON JAPONICUS ROOT EXTRACT, PEG-20 METHYL GLUCOSE SESQUISTEARATE, SORBITAN TRISTEARATE, DIMETHICONOL, SODIUM CHLORIDE, MANNOSE, COCO-BETAINE, DISODIUM EDTA, CAPRYLOYL GLYCINE, CAPRYLYL GLYCOL, VITREOSCILLA FERMENT, CITRIC ACID, MALTODEXTRIN, XANTHAN GUM, TOCOPHEROL, PENTAERYTHRITYL TETRA-DI-T-BUTYL HYDROXYHYDROCINNAMATE",
+      "idInci": "Aqua/​Water, Butyrospermum Parkii Butter/​Shea Butter, Glycerin, Dimethicone, Niacinamide, Cetearyl Alcohol, Brassica Campestris Seed Oil/​Rapeseed Seed Oil, Glyceryl Stearate, Ammonium Polyacryloyldimethyl Taurate, PEG-1 Stearate, Propanediol, Ophiopogon Japonicus Root Extract, PEG-20 Methyl Glucose Sesquistearate, Sorbitan Tristearate, Dimethiconol, Sodium Chloride, Mannose, Coco-Betaine, Disodium EDTA, Capryloyl Glycine, Caprylyl Glycol, Vitreoscilla Ferment, Citric Acid, Maltodextrin, Xanthan Gum, Tocopherol, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate",
+      "idUrl": "https://incidecoder.com/products/la-roche-posay-lipikar-ap-m-baume"
+    },
+    {
+      "id": "vichy-liftactiv-serum-10",
+      "brand": "Vichy",
+      "brandGroup": "pharmacy",
+      "name": "Liftactiv Serum 10 Supreme",
+      "categoryId": "serum",
+      "barcode": "3337875489867",
+      "inci": "Aqua/​Water, Rhamnose, Cyclohexasiloxane, Glycerin, Alcohol Denat, Butylene Glycol, Polymethylsilsesquioxane, Octyldodecanol, Polysilicone-11, Dimethicone, Pentaerythrityl Tetraethylhexanoate, BHT, PEG-20, Methyl Glucose Sesquistearate, C13-14 Isoparaffin, Sodium Hyaluronate, Sodium Hydroxide, Adenosine, Poloxamer 338, Disodium EDTA, Ammonium Polyacryldimethyltauramide/​Ammonium Polyacryloyldimethyl Taurate, Tocopherol, Capryloyl Salicylic Acid, Caprylyl Glycol, Hydrolyzed Hyaluronic Acid, Laureth-7, T-Butyl Alcohol, Polyacrylamide, Parfum/​Fragrance",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3337875489867",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/vichy-liftactiv-supreme-serum-10",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 28,
+        "idCount": 29,
+        "overlap": 0.7272727272727273,
+        "containment": 0.8571428571428571
+      },
+      "obfInci": "AQUA, RHAMNOSE, CYCLOHEXASILOXANE, GLYCERIN, ALCOHOL DENAT., BUTYLENE GLYCOL, POLYMETHYLSILSESQUIOXANE, OCTYLDODECANOL, POLYSILICONE-11, DIMETHICONE, PENTAERYTHRITYL TETRAETHYLHEXANOATE, BHT, PEG-20 METHYL GLUCOSE SESQUISTEARATE, C13-14 ISOPARAFFIN, SODIUM HYALURONATE, SODIUM HYDROXIDE, ADENOSINE, POLOXAMER 338, DISODIUM EDTA, AMMONIUM POLYACRYLDIMETHYLTAURAMIDE, TOCOPHEROL, CAPRYLOYL SALICYLIC ACID, CAPRYLYL GLYCOL, HYDROLYZED HYALURONIC ACID, LAURETH-7, T-BUTYL ALCOHOL, POLYACRYLAMIDE, PARFUM. CODE FIL: C180572/1",
+      "idInci": "Aqua/​Water, Rhamnose, Cyclohexasiloxane, Glycerin, Alcohol Denat, Butylene Glycol, Polymethylsilsesquioxane, Octyldodecanol, Polysilicone-11, Dimethicone, Pentaerythrityl Tetraethylhexanoate, BHT, PEG-20, Methyl Glucose Sesquistearate, C13-14 Isoparaffin, Sodium Hyaluronate, Sodium Hydroxide, Adenosine, Poloxamer 338, Disodium EDTA, Ammonium Polyacryldimethyltauramide/​Ammonium Polyacryloyldimethyl Taurate, Tocopherol, Capryloyl Salicylic Acid, Caprylyl Glycol, Hydrolyzed Hyaluronic Acid, Laureth-7, T-Butyl Alcohol, Polyacrylamide, Parfum/​Fragrance",
+      "idUrl": "https://incidecoder.com/products/vichy-liftactiv-supreme-serum-10"
+    },
+    {
+      "id": "garnier-micellar-water",
+      "brand": "Garnier",
+      "brandGroup": "mass",
+      "name": "Micellar Cleansing Water",
+      "categoryId": "cleanser",
+      "barcode": "0603084078028",
+      "inci": "Aqua, Hexylene Glycol, Glycerin, Poloxamer 184, Disodium EDTA, Polyaminopropyl Biguanide",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/0603084078028",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/garnier-micellar-milky-cleansing-water",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "mismatch",
+      "comparison": {
+        "obfCount": 12,
+        "idCount": 13,
+        "overlap": 0.08695652173913043,
+        "containment": 0.16666666666666666
+      },
+      "obfInci": "AQUA/WATER/EAU, HEXYLENE GLYCOL, GLYCERIN, POLOXAMER 184, SODIUM HYALURONATE, PPG-26-BUTETH-26, PEG-40 HYDROGENATED CASTOR OIL, ALOE BARBADENSIS LEAF JUICE POWDER, MYRTRIMONIUM BROMIDE, DISODIUM COCOAMPHODIACETATE, DISODIUM EDTA, POTASSIUM HYDROXIDE",
+      "idInci": "Aqua/​Water, Propanediol, Glycerin, Isopropyl Myristate, Polysorbate 20, Betaine, Sodium Polyacrylate, Citric Acid, Xanthan Gum, Panthenol, Acrylates Copolymer, Phenoxyethanol, Myrtrimonium Bromide",
+      "idUrl": "https://incidecoder.com/products/garnier-micellar-milky-cleansing-water"
+    },
+    {
+      "id": "loreal-elseve-total-repair-5-shampoo",
+      "brand": "L'Oréal Paris",
+      "brandGroup": "mass",
+      "name": "Elseve Total Repair 5 Shampoo",
+      "categoryId": "shampoo",
+      "barcode": "3600524138851",
+      "inci": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Sodium Chloride, Glycol Distearate, Glycerin, Dimethicone, Sodium Benzoate, Sodium Hydroxide, Citric Acid, Carbomer, Polyquaternium-10, Salicylic Acid, Limonene, Linalool, Fragrance",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3600524138851",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/loreal-elseve-total-repair-5-shampoo",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "mismatch",
+      "comparison": {
+        "obfCount": 29,
+        "idCount": 24,
+        "overlap": 0.358974358974359,
+        "containment": 0.5833333333333334
+      },
+      "obfInci": "Aqua / Water, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Sodium Chloride, Glycol Distearate, Dimethicone, Sodium Benzoate, Guar Hydroxypropyltrimonium Chloride, Salicylic Acid, Sodium Hydroxide, Hydroxypropyltrimonium Hydrolyzed Wheat Protein, Hydrolyzed Wheat Protein, Hydrolyzed Wheat Starch, Amodimethicone, Cetrimonium Chloride, Trideceth-6, Polyquaternium-6, Polyquaternium-47, Limonene, Linalool, Benzyl Alcohol, Benzyl Salicylate, Hexyl Cinnamal, Alpha-Isomethyl Ionone, Citric Acid, Fumaric Acid, CI 19140 / Yellow 5, CI 14700 / Red 4, Parfum / Fragrance",
+      "idInci": "Water, Sodium Laureth Sulfate, Coco-Betaine, Dimethicone, Glycol Distearate, Sodium Chloride, Guar Hydroxypropyltrimonium Chloride, Lactic Acid, Sodium Benzoate, Sodium Hydroxide, PPG-5-Ceteth-20, Salicylic Acid, Polyquaternium-7, Limonene, Linalool, Benzyl Salicylate, Benzyl Alcohol, 2-Oleamido-1,3-Octadecanediol, Fragrance, Carbomer, Butylphenyl Methylpropional, Citric Acid, Hexyl Cinnamal",
+      "idUrl": "https://incidecoder.com/products/loreal-elseve-total-repair-5-shampoo"
+    },
+    {
+      "id": "garnier-whole-blends-conditioner",
+      "brand": "Garnier",
+      "brandGroup": "mass",
+      "name": "Whole Blends Honey Treasures Repairing Conditioner",
+      "categoryId": "conditioner",
+      "barcode": "0603084560707",
+      "inci": "Aqua / Water / Eau, Cetearyl Alcohol, Behentrimonium Chloride, Amodimethicone, Parfum / Fragrance, Mel / Honey, Potassium Hydroxide, Benzyl Alcohol, Cetrimonium Chloride, Glycerin, Potassium Hexylate, Phenoxyethanol, Caprylyl Glycol, Trideceth-6, Helianthus Annuus Seed Oil / Sunflower Seed Oil, Argania Spinosa Kernel Oil, Cera Alba / Beeswax / Cire D'Abeille, Glycerin, Mel Extract / Honey Extract, CI 19140 / Yellow 5, CI 15985 / Yellow 6, Sodium Benzoate, Potassium Sorbate",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/0603084560707",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        }
+      ],
+      "status": "one-source",
+      "obfInci": "Aqua / Water / Eau, Cetearyl Alcohol, Behentrimonium Chloride, Amodimethicone, Parfum / Fragrance, Mel / Honey, Potassium Hydroxide, Benzyl Alcohol, Cetrimonium Chloride, Glycerin, Potassium Hexylate, Phenoxyethanol, Caprylyl Glycol, Trideceth-6, Helianthus Annuus Seed Oil / Sunflower Seed Oil, Argania Spinosa Kernel Oil, Cera Alba / Beeswax / Cire D'Abeille, Glycerin, Mel Extract / Honey Extract, CI 19140 / Yellow 5, CI 15985 / Yellow 6, Sodium Benzoate, Potassium Sorbate"
+    },
+    {
+      "id": "neutrogena-hydro-boost-gel-cream",
+      "brand": "Neutrogena",
+      "brandGroup": "mass",
+      "name": "Hydro Boost Gel Cream",
+      "categoryId": "cream",
+      "barcode": "0062600620606",
+      "inci": "Water, Dimethicone, Glycerin, Cetearyl Olivate, Polyacrylamide, Sorbitan Olivate, Phenoxyethanol, Dimethicone/​Vinyl Dimethicone Crosspolymer, Synthetic Beeswax, C13-14 Isoparaffin, Dimethicone Crosspolymer, Trehalose, Dimethiconol, Chlorphenesin, Yeast Extract, Carbomer, Laureth-7, Sodium Hyaluronate, Ethylhexylglycerin, Sodium Hydroxide, C12-14 Pareth-12",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/0062600620606",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/neutrogena-hydro-boost-gel-cream-2",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 20,
+        "idCount": 21,
+        "overlap": 0.782608695652174,
+        "containment": 0.9
+      },
+      "obfInci": "Water (eau), Dimethicone, Glycerin, Dimethicone/Vinyl Dimethicone Crosspolymer, Phenoxyethanol, Polyacrylamide, Cetearyl Olivate, Sorbitan Olivate, Dimethiconol, C13-14 Isoparaffin, Dimethicone Crosspolymer, Chlorphenesin, Carbomer, Laureth-7, Sodium Hyaluronate, Ethylhexylglycerin, Parfum, C12-14 Pareth-12, Sodium Hydroxide, Blue 1",
+      "idInci": "Water, Dimethicone, Glycerin, Cetearyl Olivate, Polyacrylamide, Sorbitan Olivate, Phenoxyethanol, Dimethicone/​Vinyl Dimethicone Crosspolymer, Synthetic Beeswax, C13-14 Isoparaffin, Dimethicone Crosspolymer, Trehalose, Dimethiconol, Chlorphenesin, Yeast Extract, Carbomer, Laureth-7, Sodium Hyaluronate, Ethylhexylglycerin, Sodium Hydroxide, C12-14 Pareth-12",
+      "idUrl": "https://incidecoder.com/products/neutrogena-hydro-boost-gel-cream-2"
+    },
+    {
+      "id": "avene-cicalfate-plus",
+      "brand": "Avène",
+      "brandGroup": "pharmacy",
+      "name": "Cicalfate+ Repairing Protective Cream",
+      "categoryId": "cream",
+      "barcode": "3282770204667",
+      "inci": "Aqua, Glycerin, Caprylic/Capric Triglyceride, Sucrose Stearate, Zinc Oxide, Hydrogenated Vegetable Oil, Cetearyl Alcohol, Glyceryl Stearate, PEG-100 Stearate, Dimethicone, Squalane, Xanthan Gum, Copper Sulfate, Zinc Sulfate, Panthenol, Allantoin, Phenoxyethanol",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3282770204667",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/avene-cicalfate-repairing-protective-cream-2",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "mismatch",
+      "comparison": {
+        "obfCount": 19,
+        "idCount": 17,
+        "overlap": 0.44,
+        "containment": 0.6470588235294118
+      },
+      "obfInci": "water, caprylic triglyceride, mineral oil (paraffinum liquidum), glycerin, hydrogenated vegetable oil, zinc oxide, propylene glycol, polyglyceryl-2 sesquisostearate, peg-22/dodecyl glycol copolymer, aluminum stearate, aquaphilus dolomiae ferment filtrate, arginine, beeswax (cera alba), copper sulfate, magnesium stearate, magnesium sulfate, microcrystalinne wax (cera microcristallina), tromethamine, zinc sulfate",
+      "idInci": "Water, Caprylic/​Capric Triglyceride, Paraffinum Liquidum, Glycerin, Hydrogenated Vegetable Oil, Zinc Oxide, Propylene Glycol, Polyglyceryl-2 Sesquiisostearate, PEG-22/​Dodecyl Glycol Copolymer, Aluminum Sucrose Octasulfate, Aluminum Stearate, Cera Alba, Copper Sulfate, Magnesium Stearate, Magnesium Sulfate, Cera Microcristallina, Zinc Sulfate",
+      "idUrl": "https://incidecoder.com/products/avene-cicalfate-repairing-protective-cream-2"
+    },
+    {
+      "id": "uriage-xemose-baume",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Xémose Anti-Itch Soothing Baume",
+      "categoryId": "cream",
+      "barcode": "3661434006968",
+      "inci": "AQUA (WATER, EAU), C13-15 ALKANE, HYDROGENATED POLYDECENE, BUTYROSPERMUM PARKII (SHEA BUTTER), CETEARYL ETHYLHEXANOATE, ISONONYL ISONONANOATE, BEHENETH-25, BUTYLENE GLYCOL, GLYCERIN, 1,2-HEXANEDIOL, SHOREA STENOPTERA SEED BUTTER, BRASSICA CAMPESTRIS (RAPESEED) STEROLS, CHLORPHENESIN, XANTHAN GUM, ACRYLATES/C10-30 ALKYL ACRYLATE CROSSPOLYMER, SODIUM POLYACRYLATE, O-CYMEN-5-OL, TOCOPHERYL ACETATE, RASPBERRY SEED OIL/PALM OIL AMINOPROPANEDIOL ESTERS, SODIUM HYDROXIDE, ASIATICOSIDE, PHYTOSPHINGOSINE, BORAGE SEED OIL AMINOPROPANEDIOL AMIDES, CITRIC ACID",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3661434006968",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        }
+      ],
+      "status": "one-source",
+      "obfInci": "AQUA (WATER, EAU), C13-15 ALKANE, HYDROGENATED POLYDECENE, BUTYROSPERMUM PARKII (SHEA BUTTER), CETEARYL ETHYLHEXANOATE, ISONONYL ISONONANOATE, BEHENETH-25, BUTYLENE GLYCOL, GLYCERIN, 1,2-HEXANEDIOL, SHOREA STENOPTERA SEED BUTTER, BRASSICA CAMPESTRIS (RAPESEED) STEROLS, CHLORPHENESIN, XANTHAN GUM, ACRYLATES/C10-30 ALKYL ACRYLATE CROSSPOLYMER, SODIUM POLYACRYLATE, O-CYMEN-5-OL, TOCOPHERYL ACETATE, RASPBERRY SEED OIL/PALM OIL AMINOPROPANEDIOL ESTERS, SODIUM HYDROXIDE, ASIATICOSIDE, PHYTOSPHINGOSINE, BORAGE SEED OIL AMINOPROPANEDIOL AMIDES, CITRIC ACID"
+    },
+    {
+      "id": "bioderma-sensibio-h2o",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Sensibio H2O Micellar Water",
+      "categoryId": "cleanser",
+      "barcode": "3401345935571",
+      "inci": "Aqua/​Water/​Eau, Peg-6 Caprylic/​Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium Edta",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401345935571",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/bioderma-sensibio-h2o",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 10,
+        "idCount": 10,
+        "overlap": 0.8181818181818182,
+        "containment": 0.9
+      },
+      "obfInci": "AQUA/WATER/EAU, PEG-6 CAPRYLIC/CAPRIC GLYCERIDES, FRUCTOOLIGOSACCHARIDES, MANNITOL, XYLITOL, RHAMNOSE, CUCUMIS SATIVUS (CUCUMBER) FRUIT EXTRACT, PROPYLENE GLYCOL, CETRIMONIUM BROMIDE, DISODIUM EDTA. [BI 446]",
+      "idInci": "Aqua/​Water/​Eau, Peg-6 Caprylic/​Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium Edta",
+      "idUrl": "https://incidecoder.com/products/bioderma-sensibio-h2o"
+    },
+    {
+      "id": "neutrogena-ultra-sheer-spf",
+      "brand": "Neutrogena",
+      "brandGroup": "mass",
+      "name": "Ultra Sheer Dry-Touch Sunscreen SPF 55",
+      "categoryId": "spf",
+      "barcode": "0062600953674",
+      "inci": "Avobenzone, Homosalate, Octisalate, Octocrylene, Oxybenzone, Aqua, Silica, Styrene/Acrylates Copolymer, Dimethicone, Glycerin, Phenoxyethanol, Tocopheryl Acetate",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/0062600953674",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/neutrogena-ultra-sheer-dry-touch-sunscreen-broad-spectrum-spf-55",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "mismatch",
+      "comparison": {
+        "obfCount": 1,
+        "idCount": 29,
+        "overlap": 0.034482758620689655,
+        "containment": 1
+      },
+      "obfInci": "Water (eau).",
+      "idInci": "Avobenzone (3%)*, Homosalate (10%)*, Octisalate (5%)*, Octocrylene (2.8%)*, Oxybenzone (6%)*, Water, Butyloctyl Salicylate, Styrene/​Acrylates Copolymer, Silica, Diethylhexyl 2,6- Naphthalate, Vp/​Hexadecene Copolymer, Dimethicone, Caprylyl Methicone, Phenoxyethanol, Ethylhexylglycerin, Glyceryl Stearate, Peg-100 Stearate, Trimethylsiloxysilicate, Sodium Polyacrylate, Methylparaben, Behenyl Alcohol, Xanthan Gum, Propylparaben, Ethylparaben, Fragrance, Disodium Edta, Bht, Iodopropynyl Butylcarbamate",
+      "idUrl": "https://incidecoder.com/products/neutrogena-ultra-sheer-dry-touch-sunscreen-broad-spectrum-spf-55"
+    }
+  ]
+}

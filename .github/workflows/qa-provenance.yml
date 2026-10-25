@@ -1,0 +1,112 @@
+name: QA Provenance Check
+
+# Пункт O-09 кампании «90 средств» (см. qa/matrix/report.md, qa/matrix/defects.md):
+# запись корпуса обязана подтверждаться двумя независимыми доменами, список которых
+# живёт в `qa/corpus/second-sources.json` (вторые источники) и `qa/corpus/refreshed.json`
+# (записи, переведённые на актуальную публикацию). Ссылки гниют: карточка бренда
+# переезжает, ритейлер меняет выкладку, страница закрывается, на место проверенного
+# состава приходит новая редакция. Падение этого workflow значит ровно одно:
+# «источник больше не подтверждает этот INCI», и запись обязана съехать в tier
+# single-source/unverified, а не продолжать выглядеть подтверждённой.
+#
+# Почему здесь только чтение и никаких npm-таргетов:
+#   - `--dry-run` у qa-add-source и `--check` у qa-refresh-formulas ничего не
+#     переписывают; решение об удалении источника принимает человек (или локальный
+#     `--prune`), потому что правка реестра — это правка утверждений аудита;
+#   - вызов через `npx tsx` без зависимости от package.json: реестры и скрипты
+#     провенанса живут в репозитории, а остальная кампания — своим отдельным
+#     коммитом, и расписание не должно об него падать;
+#   - внешнего поиска (DuckDuckGo и т.п.) тут нет намеренно: он троттлится, а
+#     регулярная гигиена не должна превращаться в гонку ограничений.
+#
+# Гейт `Check provenance inputs` держит красное CI от ложных срабатываний: пока
+# инструментов/реестров в дереве нет, шаги проверки честно пропускаются с
+# предупреждением вместо падения.
+on:
+  schedule:
+    - cron: '30 4 * * 1' # понедельник 04:30 UTC, после Engagement Rollup (03:00)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provenance:
+    name: Second sources are still live and identical
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check provenance inputs
+        id: gate
+        run: |
+          missing=""
+          for f in scripts/qa-add-source.ts scripts/qa-refresh-formulas.ts scripts/qa-provenance-report.ts \
+                   src/data/qaBrandMatrix.ts src/data/qaBrandMatrixData.ts qa/corpus/second-sources.json; do
+            [ -f "$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::нет входных файлов проверки ($missing) — шаги сверки пропущены; добавь каталог qa/ и scripts/qa-* в git, иначе гниение ссылок не поймается"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "provenance inputs present"
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Re-check every recorded second source
+        if: steps.gate.outputs.present == 'true'
+        run: npx tsx scripts/qa-add-source.ts --verify --dry-run
+
+      - name: Re-check every refreshed formula
+        if: steps.gate.outputs.present == 'true'
+        run: npx tsx scripts/qa-refresh-formulas.ts --check
+
+      # `qa/matrix/provenance.md` — машинный перечень «почему запись не закрыта
+      # вторым доменом» (тир, домены, ближайший непринятый кандидат с процентом).
+      # Он генерируется из тех же файлов, что и сверка выше, поэтому в репозитории
+      # обязана лежать свежая версия: иначе очередь для data-команды расходится с
+      # корпусом и превращается в выдумку.
+      - name: Provenance report must match the corpus
+        if: steps.gate.outputs.present == 'true'
+        run: |
+          npx tsx scripts/qa-provenance-report.ts
+          if ! git ls-files --error-unmatch qa/matrix/provenance.md >/dev/null 2>&1; then
+            echo "::warning::qa/matrix/provenance.md не отслеживается git — сверка начнётся, когда qa/ попадёт в репозиторий"
+            exit 0
+          fi
+          if [ -n "$(git status --porcelain -- qa/matrix/provenance.md)" ]; then
+            echo "::error::qa/matrix/provenance.md разошёлся с корпусом — перегенерируй (npx tsx scripts/qa-provenance-report.ts) и закоммить"
+            git --no-pager diff -- qa/matrix/provenance.md | head -60
+            exit 1
+          fi
+
+      - name: Upload the report for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-provenance-report
+          path: qa/matrix/provenance.md
+          if-no-files-found: ignore
+
+      - name: Notify on rot
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            MESSAGE="🧪 QA provenance: источник больше не подтверждает состав. Подробности: Actions → QA Provenance Check"
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+              -d "chat_id=$TELEGRAM_CHAT_ID" \
+              -d "text=$MESSAGE"
+          fi

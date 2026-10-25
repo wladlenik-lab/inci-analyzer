@@ -1,0 +1,419 @@
+{
+  "generatedAt": "2026-10-24",
+  "entries": [
+    {
+      "id": "librederm-hyaluronic-serum",
+      "brand": "Librederm",
+      "brandGroup": "ru",
+      "name": "Гиалуроновая сыворотка-активатор увлажняющая",
+      "categoryId": "serum",
+      "inci": "Aqua, Glycerin, Propylene Glycol, Ethylhexyl Stearate, Hydroxyethyl Urea, Cyclopentasiloxane, Sodium Polyacrylate, Sodium Hyaluronate, Alteromonas Ferment Extract, Carbomer, Phenoxyethanol, Ethylhexylglycerin, Triethanolamine",
+      "sources": [
+        {
+          "url": "https://librederm.ru/catalog/collections/laboratories/hyaluronic/00000007003/",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальный состав; формула новее, чем у ритейлера"
+        },
+        {
+          "url": "https://klin.aptechestvo.ru/catalog/libriderm_gialur_syv_aktivator_uvl_30ml/",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "состав ритейлера отличается порядком/составом — взяли официальный"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "librederm-hyaluronic-cream",
+      "brand": "Librederm",
+      "brandGroup": "ru",
+      "name": "Гиалуроновый крем для лица, шеи и области декольте",
+      "categoryId": "cream",
+      "inci": "Aqua, Camelina Sativa Seed Oil, Cetearyl Octanoate, Caprylic/Capric Triglyceride, Sodium Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Dimethicone, Isopropyl Myristate, Paraffinum Liquidum, Hyaluronic Acid, Ascorbyl Palmitate, Trideceth-6, PEG/PPG-18/18 Dimethicone, Phenoxyethanol, Ethylhexylglycerin, Tocopherol, Beta-Sitosterol, Squalene, Glycine Soja Oil",
+      "sources": [
+        {
+          "url": "https://www.farmani.ru/catalog/librederm_libriderm_gialuronovyy_krem_dlya_litsa_shei_i_dekolte_uvlazhnyayushchiy_150ml/",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24"
+        },
+        {
+          "url": "https://apteka.ru/product/librederm-krem-gialuronovyj-uvlazhnyayushhij-dlya-licza-shei-i-oblasti-dekolte-50-ml-5e32702cca7bdc0001930ac2/",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "второй ритейлер, состав совпадает"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "librederm-vitamin-c-serum",
+      "brand": "Librederm",
+      "brandGroup": "ru",
+      "name": "Витамин С интенсивная антивозрастная сыворотка для лица",
+      "categoryId": "serum",
+      "inci": "DEIONIZED WATER, ISOAMYL LAURATE, ISOAMYL COCOATE, ISONONYL ISONONANOATE, ISOSTEARYL ISOSTEARATE, GLYCERYL STEARATE, SUCROSE STEARATE CITRATE, POLYGLYCERYL-4 COCOATE, CETYL ALCOHOL, SODIUM RICINOLEATE, BETAINE, GLYCYRRHIZA INFLATA ROOT EXTRACT, PPG-6-DECYLTETRADECETH-3, ASCORBYL TETRA-2-HEXYLDECANOATE, SODIUM HYALURONATE, DISODIUM EDTA, ACRYLATES/C10-30 ALKYL ACRYLATE CROSSPOLYMER, CARBOMER, PHENOXYETHANOL, GLYCERYL LAURATE, ROSMARINUS OFFICINALIS LEAF EXTRACT, FRAGRANCE, METHYLISOTHIAZOLINONE, SODIUM HYDROXIDE",
+      "sources": [
+        {
+          "url": "https://librederm.ru/catalog/collections/vitamins/vitamin_c/00000187235/",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальный состав; опечатки бренда (ISOAMIL, LAYRATE, СОСОATE) исправлены в данных"
+        },
+        {
+          "url": "https://gorzdrav.org/p/librederm-syvorotka-liposomalnaja-omolazhivajushhaja-vitamin-c-40ml-600885/instruction/",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "подтверждает форму и назначение сыворотки"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "celimax-the-real-noni-energy-ampoule",
+      "brand": "Celimax",
+      "brandGroup": "kbeauty",
+      "name": "The Real Noni Energy Ampoule",
+      "categoryId": "serum",
+      "inci": "Morinda Citrifolia Fruit Extract (71.77%), Butylene Glycol, Propanediol, Glycerin, 1,2-Hexanediol, Diethoxyethyl Succinate, Glyceryl Acrylate/Acrylic Acid Copolymer, Morinda Citrifolia Seed Oil, Ceramide NP, Olea Europaea (Olive) Fruit Oil, Butyrospermum Parkii (Shea) Butter, Squalane, Rosmarinus Officinalis (Rosemary) Leaf Oil, Melia Azadirachta Leaf Extract, Melia Azadirachta Flower Extract, Theobroma Cacao (Cocoa) Extract, Dextrin, Phytosphingosine, Cholesterol, Sodium Hyaluronate, Hydrogenated Lecithin, C12-13 Pareth-9, Sodium Polyacryloyldimethyl Taurate, Caprylic/Capric Triglyceride, Water, Allantoin, Adenosine, Disodium EDTA, Chlorphenesin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/celimax-the-real-noni-energy-ampule",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; экстракт нони 71.77% указан брендом"
+        },
+        {
+          "url": "https://www.watsons.co.th/en/celimax-celimax-the-real-noni-energy-ampoule-50-ml./p/BP_329141",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "подтверждает форму ампулы/сыворотки"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "avene-tolerance-control-cream",
+      "brand": "Avène",
+      "brandGroup": "pharmacy",
+      "name": "Tolérance Control Soothing Skin Recovery Cream",
+      "categoryId": "cream",
+      "inci": "Avene Thermal Spring Water (Avene Aqua), Caprylic/Capric Triglyceride, Ethylhexyl Palmitate, Glycerin, Cetearyl Alcohol, Squalane, Cetearyl Glucoside, Cetyl Esters, Aquaphilus Dolomiae Extract Filtrate, Arginine, Beeswax (Cera Alba), Citric Acid, Tromethamine, Water (Aqua), Xanthan Gum",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/avene-tolerance-control-soothing-skin-recovery-cream",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; в базе опечатка EEthylhexyl — исправлена"
+        },
+        {
+          "url": "https://www.eau-thermale-avene.my/p/tolerance-control-soothing-skin-recovery-cream-sterile-cosmetics-r-3282770138801-03ebd951",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "бренд подтверждает форму и назначение"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "uriage-roseliane-anti-redness-cream",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Roséliane Anti-Redness Cream",
+      "categoryId": "cream",
+      "inci": "Aqua, Cetearyl Ethylhexanoate, Cetearyl Isononanoate, Butyrospermum Parkii (Shea) Butter, Diglycerin, Butylene Glycol, Glycerin, Polymethyl Methacrylate, Propylheptyl Caprylate, PTFE, Tapioca Starch, Cetyl Alcohol, Pentaerythrityl Distearate, Steareth-2, Steareth-21, Dimethicone, Phenoxyethanol, Brassica Campestris (Rapeseed) Sterols, Glyceryl Stearate, PEG-100 Stearate, Raspberry Seed Oil/Palm Oil Aminopropanediol Esters, Sodium Polyacrylate, Chlorphenesin, Fragrance, Titanium Dioxide, Mica, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Tocopheryl Acetate, O-Cymen-5-Ol, Xanthan Gum, Panax Ginseng Root Extract, Biosaccharide Gum-1, Asiaticoside, Phytosphingosine, Sorbitol, Maltodextrin, Polymethylsilsesquioxane, Ascophyllum Nodosum Extract, CI 14700, Asparagopsis Armata Extract, Potassium Sorbate, Sodium Hydroxide",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/uriage-roseliane-anti-redness-cream",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; опечатки базы (Ascophy yllum) исправлены"
+        },
+        {
+          "url": "https://www.uriage.com/AA/en/products/roseliane-creme-anti-rougeurs",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная карточка Roséliane visible redness-neutralizing care"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "uriage-eau-thermale-water-cream",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Eau Thermale Water Cream",
+      "categoryId": "cream",
+      "inci": "Aqua (Water, Eau), Cetearyl Isononanoate, Dimethicone, Butyrospermum Parkii (Shea) Butter, Squalane, Butylene Glycol, Diglycerin, Propanediol, Xylitylglucoside, 1,2-Hexanediol, Cetyl Alcohol, Anhydroxylitol, Polysorbate 60, Glycerin, Trehalose, Urea, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Polyacrylate Crosspolymer-6, Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Xylitol, Chlorphenesin, Glucose, O-Cymen-5-Ol, Parfum (Fragrance), Pentylene Glycol, Serine, Sodium Hydroxide, Sorbitan Isostearate, Algin, Caprylyl Glycol, Disodium Phosphate, Glyceryl Polyacrylate, Pullulan, Sodium Hyaluronate, T-Butyl Alcohol, Potassium Phosphate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/uriage-eau-thermale-water-cream",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI"
+        },
+        {
+          "url": "https://www.uriage.com/MT/en/products/light-water-cream",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная карточка Eau Thermale Water Cream"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "natura-siberica-oblepikha-face-pads",
+      "brand": "Natura Siberica",
+      "brandGroup": "ru",
+      "name": "Oblepikha C-Berrica Vitamin C Ultra Glow Face Pads",
+      "categoryId": "pads",
+      "inci": "Aqua, Glycerin, Hippophae Rhamnoides Fruit Water, Sodium Ascorbyl Phosphate, Ribes Nigrum Leaf Extract, Scutellaria Baicalensis Root Extract, Angelica Archangelica Root Extract, Aquilegia Sibirica Flower/Leaf/Stem Extract, Saponaria Officinalis Root Extract, Lactic Acid, Glycolic Acid, Coco-Glucoside, Glyceryl Oleate, Caprylyl/Capryl Glucoside, Sodium Cocoyl Glutamate, Glyceryl Caprylate, Polyglyceryl-6 Oleate, Sodium Surfactin, Sodium Hydroxide, Benzyl Alcohol, Sodium Benzoate, Potassium Sorbate, Parfum, Citral, Citronellol, Geraniol, Limonene, Linalool",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/natura-siberica-oblepikha-c-berrica-vitamin-c-ultra-glow-face-pads",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI"
+        },
+        {
+          "url": "https://bestpharmacy.gr/en/natura-siberica-c-berrica-vitamin-c-ultra-glow-face-pads-20items-cleansing.html",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "точная карточка продукта (20 pads)"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "natura-siberica-oblepikha-hair-mask",
+      "brand": "Natura Siberica",
+      "brandGroup": "ru",
+      "name": "Oblepikha Mask For Severely Damaged Hair",
+      "categoryId": "hair_mask",
+      "inci": "Aqua, Cetearyl Alcohol, Olea Europaea Fruit Oil, Cetyl Esters, Bis-Cetearyl Amodimethicone, Behentrimonium Chloride, Glyceryl Stearate, Cetrimonium Chloride, Dimethicone, Panthenol, Dimethiconol, Laurdimonium Hydroxypropyl Hydrolyzed Keratin, Argania Spinosa Kernel Oil, Hippophae Rhamnoides Fruit Oil, Macadamia Ternifolia Seed Oil, Hydrolyzed Wheat Protein, Pinus Sibirica Seed Oil, Phospholipids, Glycine Soja (Soybean) Oil, Glycolipids, Glycine Soja (Soybean) Sterols, Humulus Lupulus Flower Extract, Arctium Lappa Root Extract, Urtica Dioica Leaf Extract, Rhodiola Rosea Root Extract, Sorbus Sibirica Extract, Hippophae Rhamnoidesamidopropyl Betaine, Tocopherol, Glyceryl Linoleate, Glyceryl Oleate, Glyceryl Linolenate, Retinyl Palmitate, Helianthus Annuus (Sunflower) Seed Oil, Pinus Sibirica Seed Oil Polyglyceryl-6 Esters, Hydroxyethylcellulose, Sodium PCA, Sodium Lactate, Arginine, Aspartic Acid, PCA, Glycine, Alanine, Serine, Valine, Proline, Threonine, Isoleucine, Histidine, Phenylalanine, Benzyl Alcohol, Benzoic Acid, Sorbic Acid, Biotin, Folic Acid, Cyanocobalamin, Niacinamide, Pantothenic Acid, Pyridoxine, Riboflavin, Thiamine/Yeast Polypeptide, Cetrimonium Bromide, Parfum, Citric Acid, CI 15985, CI 16255, CI 19140, CI 42090",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/natura-siberica-oblepikha-mask-for-severely-damaged-hair",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; OCR-огрызки (Polyglyceryl-6Estersps, Extractwh) исправлены"
+        },
+        {
+          "url": "https://b2b.natura-siberica.gr/en/Product/000008EC.aspx",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная карточка «Oblepikha mask for severely damaged hair»"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "art-fact-salicylic-2-zinc-oxide",
+      "brand": "Art&Fact",
+      "brandGroup": "ru",
+      "name": "Salicylic Acid 2% + Zinc Oxide 0.5% (spot treatment)",
+      "categoryId": "spot_treatment",
+      "inci": "aqua/water, isohexadecane, cetearyl alcohol, potassium cetyl phosphate, salicylic acid, propanediol, coco-caprylate/caprate, glyceryl stearate citrate, dehydroacetic acid, benzyl alcohol, ceteareth-23, dipropylene glycol, dimethyl isosorbide, methylsulfonylmethane, zinc oxide, hemisqualane, sulfur, xanthan gum, allantoin, polysorbate-80, hydrolyzed corn starch, beta vulgaris (beet) root extract, cetyl palmitate, sorbitan palmitate, sorbitan olivate, triglycerides of linoleic acid, linolenic acid, tocopheryl acetate, retinyl acetate, phytosteryl canola glycerides, batyl alcohol, stearic acid, lecithin, caprylic/capric triglyceride, calendula officinalis extract",
+      "sources": [
+        {
+          "url": "https://www.pharmacosmetica.ru/eshop/art-fact---krem-aktiv-dlya-problemnoy-kozhi-i-tochechnogo-deystviya-salicylic-acid-2-zinc-30ml_id_439926.html",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "полный состав и назначение «точечное действие»"
+        },
+        {
+          "url": "https://art-fact-products.com/product/set-11-salicylic-acid-2-zinc-oxide-05-squalane-05-allantoin-02/",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная карточка крем-актива"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "the-ordinary-rose-hip-seed-oil",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "100% Organic Cold-Pressed Rose Hip Seed Oil",
+      "categoryId": "face_oil",
+      "inci": "Rosa Canina Seed Oil",
+      "allowShort": true,
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-100-organic-cold-pressed-rose-hip-seed-oil",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "моно-состав: 100% масло шиповника"
+        },
+        {
+          "url": "https://theordinary.com/en-us/100-organic-cold-pressed-rose-hip-seed-face-oil-100394.html",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная страница"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "cosrx-galactomyces-95-essence",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "Galactomyces 95 Tone Balancing Essence",
+      "categoryId": "essence",
+      "inci": "Galactomyces Ferment Filtrate, Niacinamide, Panthenol, Glycerin, 1,2-Hexanediol, Butylene Glycol, Betaine, Sodium Hyaluronate, Allantoin, Xanthan Gum, Ethyl Hexanediol, Adenosine",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/cosrx-galactomyces-95-tone-balancing-essence",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI"
+        },
+        {
+          "url": "https://www.cosrx.com/products/galactomyces-95-tone-balancing-essence",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "Full Ingredients на странице бренда"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "the-ordinary-retinol-05-squalane",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "Retinol 0.5% in Squalane",
+      "categoryId": "retinol",
+      "inci": "Squalane, Caprylic/Capric Triglyceride, Simmondsia Chinensis (Jojoba) Seed Oil, Retinol (0.5%), Solanum Lycopersicum (Tomato) Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hydroxymethoxyphenyl Decanone, BHT",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-retinol-0-5-in-squalane",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; 0.5% ретинола указаны брендом"
+        },
+        {
+          "url": "https://theordinary.com/en-us/retinol-05-in-squalane-serum-100440.html",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная страница"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "vichy-normaderm-sos-spot-corrector",
+      "brand": "Vichy",
+      "brandGroup": "pharmacy",
+      "name": "Normaderm S.O.S. Acne Rescue Spot Corrector",
+      "categoryId": "spot_treatment",
+      "inci": "Aqua/Water, Sulfur, Niacinamide, Zea Mays Starch, Glycolic Acid, Stearyl Alcohol, Glycerin, Octyldodecyl Myristate, Cetearyl Alcohol, Glyceryl Stearate, Sodium Hydroxide, Argilla, Magnesium Aluminum Silicate, PEG-100 Stearate, C13-14 Isoparaffin, Allantoin, Ceteareth-20, Phenoxyethanol, Phenylethyl Resorcinol, Tocopheryl Acetate, Disodium EDTA, Laureth-7, Hydrogenated Lecithin, Polyacrylamide, Ethylhexylglycerin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/vichy-normaderm-s-o-s",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI"
+        },
+        {
+          "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4907bc52-62e3-4256-b4ca-bcde896a4aab",
+          "kind": "regulatory",
+          "accessedAt": "2026-10-24",
+          "note": "официальная этикетка US DailyMed"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "ogx-argan-penetrating-oil",
+      "brand": "OGX",
+      "brandGroup": "gap",
+      "name": "Renewing + Argan Oil of Morocco Penetrating Oil",
+      "categoryId": "hair_oil",
+      "inci": "Cyclotetrasiloxane, Cyclopentasiloxane, Dimethiconol, C12-15 Alkyl Benzoate, Argania Spinosa (Argan) Kernel Oil, Fragrance (Parfum), Yellow 11 (CI 47000), Red 17 (CI 26100)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/ogx-argan-oil-of-morocco-extra-penetrating-oil",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI"
+        },
+        {
+          "url": "https://www.nahdionline.com/en-sa/ogx-moroccan-argan-oil-for-all-hair-types-100ml/pdp/101040239",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "подтверждает форму несмываемого масла"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "moroccanoil-protect-prevent-spray",
+      "brand": "Moroccanoil",
+      "brandGroup": "gap",
+      "name": "Protect & Prevent Spray",
+      "categoryId": "hair_spf",
+      "inci": "Water (Aqua), Butylene Glycol, Glycerin, Argania Spinosa (Argan) Kernel Oil, Helianthus Annuus (Sunflower) Seed Extract, Carrageenan, Parfum/Fragrance, PEG-40 Hydrogenated Castor Oil, Xanthan Gum, Silicone Quaternium-22, PPG-26-Buteth-26, Hydroxyacetophenone, Benzophenone-4, Caprylyl Glycol, Dipropylene Glycol, Polyglyceryl-3 Caprate, Citric Acid, Cocamidopropyl Betaine, Carnosine, Palmitamidopropyltrimonium Chloride, Propylene Glycol, SD Alcohol 40-B (Alcohol Denat.), Benzophenone-3, C12-13 Pareth-9, Caprylic/Capric Triglyceride, Ergothioneine, Algin, Chitosan, Coco-Glucoside, Sorbitan Oleate, Guar Hydroxypropyltrimonium Chloride, Cetrimonium Chloride, Chlorphenesin, Sodium Benzoate, Potassium Sorbate, Phenoxyethanol, Alpha-Isomethyl Ionone, Linalool",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/moroccanoil-protect-prevent-spray",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; подтверждает Benzophenone-3/4 (UV-защита волос)"
+        },
+        {
+          "url": "https://ca.moroccanoil.com/products/protect-prevent-spray",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная страница"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "bumble-invisible-oil-uv-primer",
+      "brand": "Bumble and Bumble",
+      "brandGroup": "gap",
+      "name": "Hairdresser's Invisible Oil Heat/UV Protective Primer",
+      "categoryId": "hair_spf",
+      "inci": "Water/Aqua/Eau, Cetearyl Alcohol, Butylene Glycol, PEG-12 Glyceryl Dimyristate, Vitis Vinifera (Grape) Seed Oil, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Macadamia Integrifolia Seed Oil, Cocos Nucifera (Coconut) Oil, Gardenia Taitensis Flower Extract, Argania Spinosa Kernel Oil, Carthamus Tinctorius (Safflower) Seed Oil, Hydroxypropyltrimonium Hydrolyzed Corn Starch, Hydrolyzed Vegetable Protein PG-Propyl Silanetriol, Hydrolyzed Wheat Protein PG-Propyl Silanetriol, Dimethicone, Glycerin, Sodium Hyaluronate, Behentrimonium Methosulfate, Distearyldimonium Chloride, Dimethiconol, Cetrimonium Chloride, Butyl Methoxydibenzoylmethane, Ethylhexyl Methoxycinnamate, Sodium Chloride, Citric Acid, BHT, Fragrance (Parfum), Hexyl Cinnamal, Linalool, Limonene, Potassium Sorbate, Phenoxyethanol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bumble-and-bumble-hairdressers-invisible-oil-heat-protectant-leave-in-conditioner-primer",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI; avobenzone + octinoxate = UV-защита"
+        },
+        {
+          "url": "https://www.bumbleandbumble.com/product/19266/30253/hair-care/hairdressers-invisible-oil-heat-uv-protective-primer",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальная страница"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "inkey-caffeine-scalp-treatment",
+      "brand": "The Inkey List",
+      "brandGroup": "gap",
+      "name": "Caffeine Stimulating Scalp Treatment",
+      "categoryId": "scalp_care",
+      "inci": "Water, Betaine, Caffeine, Panthenol, Phenoxyethanol, Glycerin, Xanthan Gum, Ethylhexylglycerin, Trisodium Ethylenediamine Disuccinate, Lactic Acid, Sodium Metabisulfite, Glycine, Larix Europaea Wood Extract, Camellia Sinensis Leaf Extract, Zinc Chloride",
+      "sources": [
+        {
+          "url": "https://tallow.app/products/the-inkey-list-the-inkey-list-caffeine-stimulating-scalp-treatment-05060879820395",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI (15 компонентов)"
+        },
+        {
+          "url": "https://uk.theinkeylist.com/products/caffeine-stimulating-scalp-treatment-150ml",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "1% caffeine + Redensyl, официальная страница"
+        }
+      ],
+      "status": "verified"
+    }
+  ]
+}

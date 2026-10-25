@@ -1,0 +1,149 @@
+{
+  "generatedAt": "2026-10-25T12:27:11.881Z",
+  "sources": {
+    "avene-intense-protect-spf50": {
+      "url": "https://incidecoder.com/products/avene-intense-protect-spf50",
+      "kind": "database",
+      "accessedAt": "2026-10-24",
+      "note": "INCIDecoder; совпадение состава 84%"
+    },
+    "avene-cicalfate-cream": {
+      "url": "https://incidecoder.com/products/avene-cicalfate-restorative-protective-cream",
+      "kind": "database",
+      "accessedAt": "2026-10-24",
+      "note": "INCIDecoder; совпадение состава 74%"
+    },
+    "k18-leave-in-molecular-repair-hair-mask": {
+      "url": "https://www.k18hair.com/products/leave-in-molecular-repair-hair-mask-starter-size",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "официальный сайт бренда; состав совпадает на 100%, совпадают первые ингредиенты"
+    },
+    "olaplex-no-6-bond-smoother": {
+      "url": "https://world.openbeautyfacts.org/product/0850018802796",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "Open Beauty Facts; состав совпадает на 96%, совпадают первые ингредиенты"
+    },
+    "cerave-moisturising-cream": {
+      "url": "https://world.openbeautyfacts.org/product/3337875597470",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "Open Beauty Facts; состав совпадает на 96%, совпадают первые ингредиенты"
+    },
+    "skin1004-centella-sun-cream": {
+      "url": "https://incidecoder.com/products/skin1004-madagascar-centella-hyalu-cica-water-fit-sun-serum-6",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "INCIDecoder; состав совпадает на 100%, совпадают первые ингредиенты"
+    },
+    "vichy-dercos-antidandruff-shampoo": {
+      "url": "https://incidecoder.com/products/vichy-dercos-technique-care",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "INCIDecoder; состав совпадает на 100%, совпадают первые ингредиенты"
+    },
+    "moroccanoil-treatment-light": {
+      "url": "https://www.moroccanoil.com/products/moroccanoil-treatment-light",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "официальный сайт бренда; состав совпадает на 100%, совпадают первые ингредиенты"
+    },
+    "the-inkey-list-salicylic-acid-scalp-treatment": {
+      "url": "https://www.cultbeauty.com/p/the-inkey-list-salicylic-acid-exfoliating-scalp-treatment-150ml/13228953/",
+      "kind": "retailer",
+      "accessedAt": "2026-10-25",
+      "note": "страница cultbeauty.com; состав совпадает на 100%, совпадают первые ингредиенты"
+    },
+    "cerave-hydrating-cleanser": {
+      "url": "https://world.openbeautyfacts.org/product/3337875597180",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "Open Beauty Facts; состав совпадает на 100%, совпадают первые ингредиенты"
+    },
+    "sensibio-h2o": {
+      "url": "https://world.openbeautyfacts.org/product/3401345935571",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "Open Beauty Facts; состав совпадает на 90%, совпадают первые ингредиенты"
+    },
+    "s-bium-sensitive": {
+      "url": "https://world.openbeautyfacts.org/product/3401360106994",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "Open Beauty Facts; состав совпадает на 96%, совпадают первые ингредиенты"
+    },
+    "l-or-al-paris-loreal-revitalift-filler-eye-cream-30ml": {
+      "url": "https://incidecoder.com/products/loreal-paris-revitalift-filler-hyaluronic-acid-eye-cream-for-face",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "INCIDecoder; состав совпадает на 95%, совпадают первые ингредиенты"
+    },
+    "l-or-al-paris-lor-al-paris-revitalift-5-saf-glikolik-asit-peel": {
+      "url": "https://incidecoder.com/products/loreal-revitalift-5-pure-glycolic-acid-peeling-toner",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "INCIDecoder; состав совпадает на 91%"
+    },
+    "cerave-cerave-retinol-serum-tegen-post-acne-vlekjes": {
+      "url": "https://incidecoder.com/products/cerave-resurfacing-retinol-serum",
+      "kind": "database",
+      "accessedAt": "2026-10-25",
+      "note": "INCIDecoder; состав совпадает на 97%"
+    },
+    "the-ordinary-aha-30-bha-2-peeling-solution": {
+      "url": "https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 100%"
+    },
+    "the-ordinary-multi-peptide-serum-for-hair-density": {
+      "url": "https://theordinary.com/en-us/multi-peptide-serum-for-hair-density-hair-scalp-treatment-100434.html",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 100%"
+    },
+    "briogeo-scalp-revival-charcoal-scrub": {
+      "url": "https://www.briogeohair.com/products/scalp-revival-charcoal-coconut-oil-micro-exfoliating-shampoo",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 93%"
+    },
+    "celimax-the-vita-a-retinol-shot-serum": {
+      "url": "https://celimax.us/products/the-vita-a-retinol-shot-tightening-serum-30ml",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 98%"
+    },
+    "nivea-nivea-sun-hassas-an-nda-koruma-g-ne-alerjisine-k": {
+      "url": "https://www.mccabespharmacy.com/products/nivea-sun-sensitive-immediate-protect-spray-spf-50-200ml",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 94%"
+    },
+    "some-by-mi-aha-bha-pha-30-days-miracle-toner": {
+      "url": "https://sokoglam.com/products/some-by-mi-aha-bha-pha-30days-miracle-toner",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 96%"
+    },
+    "it-s-a-10-miracle-leave-in-product": {
+      "url": "https://www.strawberrynet.com/en/it-s-a-10-miracle-leave-in-product-limited-edition-295-7ml-10oz/93328",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 100%"
+    },
+    "redken-acidic-bonding-concentrate-conditioner": {
+      "url": "https://www.harrods.com/en-xk/p/redken-acidic-bonding-concentrate-conditioner-300ml-000000000006910249",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 93%"
+    },
+    "cosrx-advanced-snail-96-mucin-power-essence": {
+      "url": "https://sokoglam.com/products/cosrx-advanced-snail-96-mucin-power-essence",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 92%"
+    }
+  }
+}

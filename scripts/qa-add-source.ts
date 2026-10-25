@@ -1,0 +1,184 @@
+/**
+ * Добавляет второй источник, найденный вручную, но только после машинной
+ * проверки: страница скачивается, INCI извлекается и сравнивается с корпусом.
+ * Источник записывается, если совпадение проходит тот же порог, что и в
+ * qa-second-source.ts.
+ *
+ * Режимы:
+ *   npx tsx scripts/qa-add-source.ts --id=product-id --url=https://...
+ *   npx tsx scripts/qa-add-source.ts --file=qa/corpus/source-candidates.json
+ *
+ * Формат файла:
+ *   { "candidates": { "product-id": ["https://...", "https://..."] } }
+ */
+
+import { readFile, writeFile } from 'fs/promises';
+import path from 'path';
+import { QA_MATRIX } from '../src/data/qaBrandMatrix';
+import { compare, inciFromSourceUrl, isAccepted, tokens } from './qa-second-source';
+
+interface SourceRef {
+  url: string;
+  kind: string;
+  accessedAt: string;
+  note?: string;
+}
+
+const ACCESSED = '2026-10-25';
+
+function kindOf(url: string): string {
+  const host = new URL(url).host;
+  if (/(ulta|sephora|notino|lookfantastic|cultbeauty|boots|goldapple|letu|ozon|wildberries|apteka)/i.test(host)) {
+    return 'retailer';
+  }
+  return 'brand';
+}
+
+/** INCI по URL: у баз (INCIDecoder, Open Beauty Facts) свои форматы страниц. */
+async function inciForUrl(url: string): Promise<string | null> {
+  return inciFromSourceUrl(url);
+}
+
+async function addSource(
+  id: string,
+  urls: string[],
+  sources: Record<string, SourceRef>,
+  force: boolean,
+): Promise<boolean> {
+  const product = QA_MATRIX.find((item) => item.id === id);
+  if (!product) {
+    console.log(`\n▸ ${id}: нет в корпусе`);
+    return false;
+  }
+  console.log(`\n▸ ${id} — ${product.brand} ${product.name}`);
+  let best: { url: string; containment: number; overlap: number } | null = null;
+  for (const url of urls) {
+    console.log(`  ${url}`);
+    const inci = await inciForUrl(url);
+    if (!inci) {
+      console.log('    INCI не извлечён');
+      continue;
+    }
+    const metric = compare(product.inci, inci);
+    console.log(
+      `    совпадение ${Math.round(metric.containment * 100)}%, overlap ${Math.round(metric.overlap * 100)}%, токенов ${tokens(inci).length}`,
+    );
+    if (!best || metric.containment > best.containment) {
+      best = { url, containment: metric.containment, overlap: metric.overlap };
+    }
+    if (!isAccepted(metric.containment, metric.overlap, metric.prefix)) continue;
+    if (sources[id] && !force) {
+      console.log(`    уже есть источник: ${sources[id].url} (используйте --force для замены)`);
+      return true;
+    }
+    sources[id] = {
+      url,
+      kind: kindOf(url),
+      accessedAt: ACCESSED,
+      note: `ручная проверка; состав совпадает на ${Math.round(metric.containment * 100)}%`,
+    };
+    console.log('    ПРИНЯТ');
+    return true;
+  }
+  if (best) {
+    console.log(`  лучший кандидат ${Math.round(best.containment * 100)}% не прошёл порог`);
+  }
+  return false;
+}
+
+async function verifyAll(
+  sources: Record<string, SourceRef>,
+  prune: boolean,
+): Promise<number> {
+  const failed: string[] = [];
+  for (const [id, source] of Object.entries(sources)) {
+    const product = QA_MATRIX.find((item) => item.id === id);
+    if (!product) {
+      console.log(`✗ ${id}: нет в корпусе`);
+      failed.push(id);
+      continue;
+    }
+    const inci = await inciForUrl(source.url);
+    if (!inci) {
+      console.log(`✗ ${id}: INCI не получен (${source.url})`);
+      failed.push(id);
+      continue;
+    }
+    const metric = compare(product.inci, inci);
+    const ok = isAccepted(metric.containment, metric.overlap, metric.prefix);
+    console.log(
+      `${ok ? '✓' : '✗'} ${id}: ${Math.round(metric.containment * 100)}% / overlap ${Math.round(metric.overlap * 100)}%`,
+    );
+    if (!ok) failed.push(id);
+  }
+  if (prune) {
+    for (const id of failed) delete sources[id];
+    console.log(`\nудалено неподтверждённых записей: ${failed.length}`);
+  }
+  return failed.length;
+}
+
+async function main(): Promise<void> {
+  const force = process.argv.includes('--force');
+  const prune = process.argv.includes('--prune');
+  const verify = process.argv.includes('--verify');
+  const idArg = process.argv.find((arg) => arg.startsWith('--id='));
+  const urlArg = process.argv.find((arg) => arg.startsWith('--url='));
+  const fileArg = process.argv.find((arg) => arg.startsWith('--file='));
+  const configPath = path.resolve('qa/corpus/second-sources.json');
+  const existing = JSON.parse(await readFile(configPath, 'utf8')) as {
+    sources: Record<string, SourceRef>;
+  };
+  const sources = { ...(existing.sources ?? {}) };
+
+  if (verify) {
+    const failed = await verifyAll(sources, prune);
+    // CI (`.github/workflows/qa-provenance.yml`) запускает проверку в режиме
+    // «только прочитать»: ссылка могла устареть, но автоматом переписывать
+    // реестр источников не надо — это делает человек или --prune локально.
+    const dryRun = process.argv.includes('--dry-run');
+    if (!dryRun) {
+      await writeFile(
+        configPath,
+        `${JSON.stringify({ generatedAt: new Date().toISOString(), sources }, null, 2)}\n`,
+        'utf8',
+      );
+    }
+    console.log(`\nосталось подтверждённых вторых источников: ${Object.keys(sources).length}`);
+    if (failed > 0) {
+      console.error(`устаревших/неподтверждённых источников: ${failed}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
+  let added = 0;
+  if (idArg && urlArg) {
+    if (await addSource(idArg.slice('--id='.length), [urlArg.slice('--url='.length)], sources, force)) {
+      added += 1;
+    }
+  } else if (fileArg) {
+    const file = JSON.parse(await readFile(path.resolve(fileArg.slice('--file='.length)), 'utf8')) as {
+      candidates: Record<string, string[]>;
+    };
+    for (const [id, urls] of Object.entries(file.candidates)) {
+      if (await addSource(id, urls, sources, force)) added += 1;
+    }
+  } else {
+    console.error('Укажите --id и --url либо --file');
+    process.exitCode = 1;
+    return;
+  }
+
+  await writeFile(
+    configPath,
+    `${JSON.stringify({ generatedAt: new Date().toISOString(), sources }, null, 2)}\n`,
+    'utf8',
+  );
+  console.log(`\nдобавлено источников: ${added}; всего: ${Object.keys(sources).length}`);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -1,0 +1,751 @@
+{
+  "generatedAt": "2026-10-24T17:21:13.195Z",
+  "chosen": [
+    {
+      "brand": "Skin1004",
+      "name": "Skin1004 Madagascar Centella Toning Toner",
+      "type": "toner",
+      "inci": "Aqua, Centella Asiatica Extract, Butylene Glycol, Gluconolactone, Niacinamide, Glycerin, Sodium Hyaluronate, Panthenol, Allantoin, Tromethamine, 1,2-Hexanediol, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "L'Oréal Paris Revitalift %5 Saf Glikolik Asit Peeling Etkili Tonik",
+      "type": "toner",
+      "inci": "water, glycolic acid, hydroxyethylpiperazine ethane sulfonic acid, glycerin, sodium hydroxide, citric acid, pentylene glycol, ascorbyl glucoside, panthenol, ppg-26-buteth-26, tocopherol, bis-peg-18 methyl ether dimethyl silane, linalool, ci 14700, ci 19140, potassium sorbate, salicylic acid, sodium benzoate, parfum",
+      "barcode": "3600524103934",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Hautklar Tägliches Anti-Pickel Gesichtswasser",
+      "type": "toner",
+      "inci": "water, alcohol denat., dipropylene glycol, glycerin, benzophenone-4, benzyl alcohol, ci 42090, citral, eucalyptus globulus leaf extract, hexyl cinnamal, limonene, linalool, peg-60 hydrogenated castor oil, propylene glycol, sodium hydroxide, zinc gluconate, parfum",
+      "barcode": "4084200771904",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Celimax",
+      "name": "Celimax Ji Woo Gae Blemish Toner Pads",
+      "type": "pads",
+      "inci": "butylene glycol, alcohol denat., hydroxyacetophenone, camellia japonica flower extract, c12-14 alketh-12, lactobionic acid, bifida ferment lysate, centella asiatica extract, disodium edta, lactose, houttuynia cordata extract, portulaca oleracea extract, perilla ocymoides seed extract, panthenol, (agaricus blazei ferment + ganoderma lucidum ferment + ganoderma multipileum ferment) extract, pelargonium graveolens extract, uncaria tomentosa extract, agrimonia eupatoria extract, cupressus sempervirens leaf extract, nepeta cataria, madecassoside, capryloyl salicylic acid",
+      "barcode": "8809783321225",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Round Lab",
+      "name": "Birch Juice Mild Pad",
+      "type": "pads",
+      "inci": "water, betula platyphylla japonica juice, glycerin, panthenol",
+      "barcode": "seed:roundlab-birch-pad",
+      "origin": "catalog"
+    },
+    {
+      "brand": "COSRX",
+      "name": "One Step Original Clear Pad",
+      "type": "pads",
+      "inci": "butylene glycol, betaine salicylate, water, panthenol",
+      "barcode": "seed:cosrx-clear-pad",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Bioderma",
+      "name": "Hydrabio Serum",
+      "type": "serum",
+      "inci": "Aqua/Water/Eau, Glycerin, Xylitol, Sodium Polyacrylate, Dimethicone, Cyclopentasiloxane, Trideceth-6, Disodium EDTA, Niacinamide, PEG/PPG-18/18 Dimethicone, Fructooligosaccharides, Mannitol, Sodium Hyaluronate, Hexyldecanol, Caprylic/Capric Triglyceride, Rhamnose, Laminaria Ochroleuca Extract, Pyrus Malus (Apple) Seed Extract, Brassica Campestris (Rapeseed) Sterols, Tocopherol, Chlorphenesin, Phenoxyethanol, Fragrance (Parfum)",
+      "origin": "qa"
+    },
+    {
+      "brand": "Mixit",
+      "name": "Mixit Hyaluronic Acid Serum",
+      "type": "serum",
+      "inci": "Aqua, Sodium Hyaluronate, Glycerin, Panthenol, Allantoin, Sodium PCA, Betaine, Hydrolyzed Hyaluronic Acid, Phenoxyethanol, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "Art&Fact",
+      "name": "Art&Fact Niacinamide 5% + Zinc PCA",
+      "type": "serum",
+      "inci": "Aqua, Niacinamide, Glycerin, Zinc PCA, Panthenol, Sodium Hyaluronate, Allantoin, Phenoxyethanol, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "CeraVe Moisturising Cream",
+      "type": "cream",
+      "inci": "Aqua, Glycerin, Cetearyl Alcohol, Caprylic/Capric Triglyceride, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Dimethicone, Cetyl Alcohol, Behentrimonium Methosulfate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Polysorbate 20, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "Bioderma",
+      "name": "Sébium Sensitive",
+      "type": "cream",
+      "inci": "Aqua/Water/Eau, Glycerin, Methyl Methacrylate Crosspolymer, Dipropylene Glycol, Zinc Gluconate, Coco-Caprylate/Caprate, Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer, Caprylic/Capric Triglyceride, Arachidyl Alcohol, Behenyl Alcohol, Polyacrylate Crosspolymer-6, Sodium Polyacrylate, Glycyrrhetinic Acid, Propylene Glycol, Arachidyl Glucoside, Bakuchiol, Laminaria Ochroleuca Extract, Mannitol, Xylitol, Sodium Metabisulfite, Rhamnose, Ginkgo Biloba Leaf Extract, Tocopherol, Fructooligosaccharides, Fragrance (Parfum)",
+      "origin": "qa"
+    },
+    {
+      "brand": "Art&Fact",
+      "name": "Art&Fact Peptide Cream",
+      "type": "cream",
+      "inci": "Aqua, Glycerin, Cetearyl Alcohol, Caprylic/Capric Triglyceride, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Sodium Hyaluronate, Ceramide NP, Panthenol, Tocopherol, Phenoxyethanol, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "Beauty of Joseon",
+      "name": "Beauty of Joseon Relief Sun SPF50+",
+      "type": "spf",
+      "inci": "Aqua, Ethylhexyl Methoxycinnamate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Butylene Glycol, Ethylhexyl Salicylate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Niacinamide, Glycerin, Cetearyl Alcohol, Sodium Hyaluronate, Tocopherol, Oryza Sativa Extract, 1,2-Hexanediol, Phenoxyethanol",
+      "origin": "qa"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Protect & Moisture, SPF30",
+      "type": "spf",
+      "inci": "aqua, isopropyl palmitate, c12-15 alkyl benzoate, glycerin, alcohol denat., 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, butyl methoxydibenzoylmethane, dibutyl adipate, ethylhexyl triazone, copernicia cerifera cera, glyceryl stearate se, microcrystalline cellulose, phenylbenzimidazole sulfonic acid, sodium ascorbyl phosphate, sodium hyaluronate, tocopheryl acetate, xanthan gum, polyglyceryl-3 methylglucose distearate, diisostearoyl polyglyceryl-3 dimer dilinoleate, hydrogenated rapeseed oil, cetyl palmitate, cellulose gum, sodium cetearyl sulfate, sodium hydroxide, trisodium ethylenediamine disuccinate, hydroxyacetophenone, ethylhexylglycerin, phenoxyethanol, linalool, benzyl alcohol, linalyl acetate, alpha-isomethyl ionone, citronellol, vanillin, parfum",
+      "barcode": "4005900370716",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Neutrogena",
+      "name": "Ultra Sheer unsichtbares Sonnenschutzfluid",
+      "type": "spf",
+      "inci": "water, alcohol, silica, c12-15 alkyl benzoate, diisopropyl sebacate, diethylamino hydroxybenzoyl hexyl benzoate, ethylhexyl triazone, aluminum starch octenylsuccinate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, diisopropyl adipate, isopropyl palmitate, niacinamide, trehalose, calcium sodium borosilicate, caprylyl methicone, glycerin, hydroxyacetophenone, pentylene glycol, dimethicone, triacontanyl pvp, titanium dioxide, decyl glucoside, cetyl alcohol, glyceryl stearate, sodium ascorbyl phosphate, tocopheryl acetate, disodium edta, edta, dimethicone crosspolymer, polyacrylate crosspolymer-6, ceteth-20, steareth-20, polysorbate 60, sorbitan isostearate, propylene glycol, xanthan gum",
+      "barcode": "3574661875255",
+      "origin": "catalog"
+    },
+    {
+      "brand": "COSRX",
+      "name": "Cosrx Low pH Good Morning Gel Cleanser",
+      "type": "cleanser",
+      "inci": "Aqua, Cocamidopropyl Betaine, Sodium Lauroyl Methyl Isethionate, Polysorbate 20, Glycerin, Saccharomyces Ferment, Tea Tree Leaf Oil, Betaine Salicylate, Allantoin, Panthenol, Saccharomyces Ferment Filtrate, Cryptococcus Ferment, Phenoxyethanol, Ethylhexylglycerin, Disodium EDTA, Citric Acid",
+      "origin": "qa"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "CeraVe Hydrating Cleanser",
+      "type": "cleanser",
+      "inci": "Aqua, Glycerin, Cetearyl Alcohol, Cocamidopropyl Hydroxysultaine, Sodium Lauroyl Lactylate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "Bioderma",
+      "name": "Sensibio H2O",
+      "type": "cleanser",
+      "inci": "Aqua/Water/Eau, PEG-6 Caprylic/Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium EDTA",
+      "origin": "qa"
+    },
+    {
+      "brand": "Mixit",
+      "name": "Mixit Eye Care Peptide Cream",
+      "type": "eye_cream",
+      "inci": "Aqua, Glycerin, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Caffeine, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Niacinamide, Sodium Hyaluronate, Panthenol, Tocopherol, Phenoxyethanol, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "L'Oreal Revitalift Filler Eye Cream 30ml",
+      "type": "eye_cream",
+      "inci": "water, saccharomyces, propanediol, diisopropyl sebacate, pentylene glycol, betaine, butyrospermum parkii butter, polyglyceryl-6 distearate, hydroxypropyl tetrahydropyrantriol, cetyl alcohol, myristyl myristate, pentaerythrityl tetraethylhexanoate, caffeine, dipeptide diaminobutyroyl benzylamide diacetate, disodium edta, sodium hyaluronate, tocopheryl acetate, stearalkonium hectorite, behenyl alcohol, biotin, disodium stearoyl glutamate, hydroxyethylcellulose, jojoba esters, polyglyceryl-3 beeswax, sodium citrate, peg-10 dimethicone/vinyl dimethicone crosspolymer, dimethiconol, chlorphenesin, phenoxyethanol",
+      "barcode": "3600524017729",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Beauty of Joseon",
+      "name": "Beauty of Joseon Revive Eye Serum",
+      "type": "eye_cream",
+      "inci": "water, glycerin, dipropylene glycol, niacinamide, pentaerythrityl tetraethylhexanoate, cetearyl alcohol, cetearyl olivate, sorbitan olivate, butylene glycol, carbomer, glyceryl stearate, tromethamine, macadamia ternifolia seed oil, ethylhexylglycerin, adenosine, cholesterol, dextrin, polyglyceryl-10 oleate, disodium edta, retinal, silica, sodium hyaluronate, tocopherol, potassium cetyl phosphate, ceramide np, palmitoyl tripeptide-5",
+      "barcode": "8809738316146",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Mixit",
+      "name": "Mixit Hydrating Sheet Mask",
+      "type": "mask",
+      "inci": "Aqua, Glycerin, Sodium Hyaluronate, Butylene Glycol, Panthenol, Allantoin, Niacinamide, Aloe Barbadensis Leaf Extract, Betaine, Hydroxyethylcellulose, Phenoxyethanol, Ethylhexylglycerin",
+      "origin": "qa"
+    },
+    {
+      "brand": "La Roche-Posay",
+      "name": "Effaclar Masque Sébo-régulateur",
+      "type": "mask",
+      "inci": "water, kaolin, argilla, propanediol, panthenol, glycerin, ci 77891, titanium dioxide, cetearyl alcohol, cellulose, ceteareth-20, lecithin, caprylyl glycol, citric acid, xanthan gum, tocopherol, phenoxyethanol, parfum",
+      "barcode": "3337875533317",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Garnier Nem Bombası Canlandırıcı Kağıt Maske 28 gr",
+      "type": "mask",
+      "inci": "aqua, water, propylene glycol, glycerin, alcohol, dipotassium glycyrrhizate, ethylene/acrylic acid copolymer, hamamelis virginiana leaf water, hydrogenated starch hydrolysate, hydroxyacetophenone, hydroxyethylcellulose, limonene, mannose, p-anisic acid, peg-40 hydrogenated castor oil, phenoxyethanol, potassium hydroxide, potassium sorbate, punica granatum fruit extract, isopropyl ester of pvm/ma copolymer, sodium benzoate, sodium hyaluronate, sorbic acid, xanthan gum, parfum",
+      "barcode": "3600542385312",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Neutrogena",
+      "name": "Deep Clean Invigorating Foaming Scrub",
+      "type": "exfoliant",
+      "inci": "water, sodium laureth sulfate, lauryl glucoside, phenoxyethanol, parfum, menthol, disodium edta, polyquaternium-7, sodium benzotriazolyl butylphenol sulfonate, ultramarines",
+      "barcode": "0070501050217",
+      "origin": "catalog"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "Revitalift 1.5% Pure Hyaluronic Acid Serum for Face",
+      "type": "exfoliant",
+      "inci": "water, glycerin, hydroxyethylpiperazine ethane sulfonic acid, citric acid, secale cereale seed extract, trisodium ethylenediamine disuccinate, ascorbyl glucoside, calcium pantothenate, caprylyl glycol, peg-60 hydrogenated castor oil, pentylene glycol, chlorphenesin",
+      "barcode": "0071249377512",
+      "origin": "catalog"
+    },
+    {
+      "brand": "COSRX",
+      "name": "Hyaluronic Acid Intensive Cream",
+      "type": "exfoliant",
+      "inci": "hippophae rhamnoides water, glycerin, butylene glycol, caprylic/capric triglyceride, betaine, sodium hyaluronate, panthenol, dimethicone",
+      "barcode": "seed:cosrx-ha-intensive-cream",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Neutrogena",
+      "name": "Neutrogena Visibly Clear Oil-Free Moisturiser",
+      "type": "face_oil",
+      "inci": "aqua, glycerin, propylene glycol, cetyl alcohol, c12-15 alkyl benzoate, stearyl alcohol, glyceryl stearate, peg-100 stearate, c12-15 alkyl lactate, aloe barbadensis leaf extract, chamomilla recutita extract, cetyl lactate, cocamidopropyl pg-dimonium chloride phosphate, salicylic acid, menthyl lactate, dimethicone, cyclohexasiloxane, cyclopentasiloxane, sodium isostearoyl lactylate, propylene glycol isostearate, palmitic acid, stearic acid, carbomer, sodium chloride, disodium edta, sodium hydroxide, benzalkonium chloride, methylparaben, propylparaben, ethylparaben, phenoxyethanol, parfum, benzyl alcohol",
+      "barcode": "3574661332611",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Garnier Bio Facial Oil Lavanding 30ml",
+      "type": "face_oil",
+      "inci": "argania spinosa kernel oil, lavandula hybrida oil, camelina sativa seed oil, sunflower oil, tocopherol, linalool, geraniol, limonene, citronellol, parfum, caprylic/capric triglyceride",
+      "barcode": "3600542196895",
+      "origin": "catalog"
+    },
+    {
+      "brand": "COSRX",
+      "name": "COSRX Advanced Snail 96 Mucin Power Essence",
+      "type": "essence",
+      "inci": "Snail Secretion Filtrate, Betaine, Butylene Glycol, Glycerin, Sodium Hyaluronate, Panthenol, Arginine, Allantoin, Ethyl Hexanediol, 1,2-Hexanediol, Carbomer, PEG-60 Hydrogenated Castor Oil, Copper Tripeptide-1",
+      "origin": "qa"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "Herbal essences",
+      "type": "essence",
+      "inci": "aqua, sodium laureth sulfate, cocamidopropyl betaine, sodium chloride, parfum, sodium benzoate, citric acid, polyquaternium-7, tetrasodium edta, limonene, linalool, hexyl cinnamal, benzyl salicylate, citronellol, butylphenyl methylpropional, alpha-isomethyl ionone, geraniol, ci 42090, ci 19140",
+      "barcode": "8001841768946",
+      "origin": "catalog"
+    },
+    {
+      "brand": "COSRX",
+      "name": "Advanced Snail 96 Mucin Power Essence",
+      "type": "essence",
+      "inci": "snail secretion filtrate, betaine, butylene glycol, 1,2-hexanediol, sodium hyaluronate, panthenol, arginine, allantoin, ethyl hexanediol, sodium polyacrylate, carbomer, phenoxyethanol",
+      "barcode": "seed:cosrx-snail-96",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Celimax",
+      "name": "Celimax The Vita-A Retinol Shot",
+      "type": "retinol",
+      "inci": "Aqua, Glycerin, Retinol, Niacinamide, Adenosine, Sodium Hyaluronate, Panthenol, Tocopherol, Ceramide NP, Caprylic/Capric Triglyceride, Hydrogenated Lecithin, Butylene Glycol, 1,2-Hexanediol, Phenoxyethanol",
+      "origin": "qa"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "CeraVe Retinol Serum Tegen Post-Acne Vlekjes",
+      "type": "retinol",
+      "inci": "propanediol, dimethicone, cetearyl ethylhexanoate, niacinamide, ammonium polyacryloyldimethyl taurate, dipotassium glycyrrhizate, potassium phosphate, ceramide np, ceramide ap, ceramide eop, carbomer, cetearyl alcohol, behentrimonium methosulfate, dimethiconol, lecithin, sodium citrate, retinol, sodium hyaluronate, sodium lauroyl lactylate, cholesterol, phenoxyethanol, alcohol, isopropyl myristate, caprylyl glycol, citric acid, trisodium ethylenediamine disuccinate, pentylene glycol, phytosphingosine, xanthan gum, polysorbate 20, ethylhexylglycerin, water",
+      "barcode": "3337875829007",
+      "origin": "catalog"
+    },
+    {
+      "brand": "COSRX",
+      "name": "COSRX AC Collection Blemish Spot Cream",
+      "type": "spot_treatment",
+      "inci": "Aqua, Salicylic Acid, Niacinamide, Zinc Oxide, Calamine, Centella Asiatica Extract, Tea Tree Leaf Oil, Panthenol, Allantoin, Phenoxyethanol",
+      "origin": "qa"
+    },
+    {
+      "brand": "Nivea",
+      "name": "NIVEA CREME DARK SPOT REDUCTION",
+      "type": "spot_treatment",
+      "inci": "glycerin, isopropyl palmitate, cetearyl alcohol, alcohol denat., c12-15 alkyl benzoate, distarch phosphate, glyceryl stearate, octocrylene, glycyrrhiza glabra root extract, polyglyceryl-10 stearate, dimethicone, carbomer, disodium edta, edta, sodium hydroxide, phenoxyethanol, ethylhexylglycerin, limonene, linalool, coumarin, alpha-isomethyl ionone, parfum, aqua",
+      "barcode": "4005900133342",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Neutrogena",
+      "name": "Acne Stress Control Power-Cream Wash",
+      "type": "spot_treatment",
+      "inci": "benzalkonium chloride, butylene glycol, c12-15 alkyl lactate, camellia sinensis leaf extract, cetyl alcohol, cetyl lactate, cocamidopropyl pg-dimonium chloride phosphate, disodium edta, edta, glycine, glycolic acid, menthol, panthenol, parfum, polysorbate 60, potassium cetyl phosphate, steareth-21, ppg-15 stearyl ether, sodium hydroxide, steareth-2, water, xanthan gum",
+      "barcode": "0062600301130",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Natura Siberica",
+      "name": "Natura Siberica Oblepikha Shampoo",
+      "type": "shampoo",
+      "inci": "Aqua, Sodium Coco-Sulfate, Cocamidopropyl Betaine, Decyl Glucoside, Hippophae Rhamnoides Fruit Oil, Panthenol, Niacinamide, Biotin, Arginine, Glycerin, Citric Acid, Benzyl Alcohol, Dehydroacetic Acid, Sodium Chloride, Parfum",
+      "origin": "qa"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "L'Oreal Elvive Total Repair 5 Shampoo",
+      "type": "shampoo",
+      "inci": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycol Distearate, Sodium Chloride, Dimethicone, Guar Hydroxypropyltrimonium Chloride, Cocamide MIPA, Salicylic Acid, Linalool, Benzyl Salicylate, Benzyl Alcohol, Limonene, Coumarin, CI 14700, Parfum",
+      "origin": "qa"
+    },
+    {
+      "brand": "Mixit",
+      "name": "Mixit Professional Repair Shampoo",
+      "type": "shampoo",
+      "inci": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycerin, Hydrolyzed Keratin, Panthenol, Argania Spinosa Kernel Oil, Polyquaternium-10, Citric Acid, Sodium Chloride, Phenoxyethanol, Parfum",
+      "origin": "qa"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Ultimate Blends smoothing conditioner",
+      "type": "conditioner",
+      "inci": "water, cetearyl alcohol, isopropyl myristate, stearamidopropyl dimethylamine, glycine soja oil, vegetable oil, helianthus annuus seed oil, sunflower oil, cocos nucifera oil, coconut oil, theobroma cacao seed butter, coco-caprylate, polyglyceryl-10 hexacaprylate/caprate, hydroxypropyl guar hydroxypropyltrimonium chloride, caprylyl glycol, cetyl esters, salicylic acid, linalool, benzyl salicylate, parfum",
+      "barcode": "3600542462914",
+      "origin": "catalog"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "Elseve Dream Long Conditioner",
+      "type": "conditioner",
+      "inci": "aqua, water, cetearyl alcohol, behentrimonium chloride, glycerin, cetyl esters, isopropyl alcohol, amodimethicone, phenoxyethanol, trideceth-6, polyquaternium-37, caprylyl glycol, citric acid, chlorhexidine digluconate, linalool, benzyl alcohol, benzyl salicylate, hexyl cinnamal, cetrimonium chloride, hydroxycitronellal, alpha-isomethyl ionone, citronellol, coumarin, acrylates copolymer, hydrolyzed vegetable protein, limonene, hydrolyzed corn protein, hydrolyzed soy protein, hydrolyzed wheat protein, ci 19140, ci 14700, parfum",
+      "barcode": "3600524142599",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Whole Blends Honey Treasures Repairing Conditioner",
+      "type": "conditioner",
+      "inci": "aqua, water, cetearyl alcohol, behentrimonium chloride, amodimethicone, parfum, mel, honey, potassium hydroxide, benzyl alcohol, cetrimonium chloride, glycerin, phenoxyethanol, caprylyl glycol, trideceth-6, helianthus annuus seed oil, argania spinosa kernel oil, cera alba, beeswax, honey extract, ci 19140, ci 15985, sodium benzoate, potassium sorbate",
+      "barcode": "0603084560707",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Fructis — Masque Nutrition Boucles Hair Food Beurre de Cacao + Vitamines C, E, F",
+      "type": "hair_mask",
+      "inci": "water, cetearyl alcohol, stearamidopropyl dimethylamine, isopropyl myristate, glycine soja oil, theobroma cacao seed butter, butyrospermum parkii butter, glyceryl linoleate, glyceryl linolenate, glyceryl oleate, ascorbyl glucoside, caprylyl glycol, citric acid, tartaric acid, tocopherol, salicylic acid, caramel, linalool, coumarin, citronellol, benzyl alcohol, benzyl benzoate, parfum",
+      "barcode": "3600542613316",
+      "origin": "catalog"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "L’Oréal Paris Elseve 3 Mucizevi Kil Banyo Öncesi Kil Maskesi",
+      "type": "hair_mask",
+      "inci": "peg-8, argilla, water, kaolin, glycerin, cetearyl alcohol, benzyl alcohol, parfum, stearyl alcohol, stearic acid, peg-8 isostearate, salicylic acid, palmitic acid, xanthan gum, linalool, benzyl salicylate, montmorillonite, caprylyl glycol",
+      "barcode": "3600523319862",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Vichy",
+      "name": "Vichy Dercos Neogenic Scalp Serum",
+      "type": "hair_serum",
+      "inci": "Aqua, Alcohol Denat, Aminexil, Arginine, Niacinamide, Pyridoxine HCl, Madecassoside, Phenoxyethanol",
+      "origin": "qa"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "L’Oréal Paris Elseve Hydra [Hyaluronic] Nem ile Dolgunlaştıran Serum",
+      "type": "hair_serum",
+      "inci": "water, quaternium-87, cocos nucifera oil, sodium benzoate, sodium hyaluronate, stearyl alcohol, ppg-1 trideceth-6, behentrimonium chloride, polyquaternium-37, polysorbate 20, polyquaternium-11, limonene, candelilla cera, propylene glycol dicaprylate, coumarin, glycine soja oil, parfum",
+      "barcode": "3600524059156",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "natural oil for dry skin",
+      "type": "hair_oil",
+      "inci": "glycine soja oil, mipa-laureth sulfate, laureth-4, cocamide dea, parfum, citric acid, water, bht, propyl gallate, limonene, linalool, citronellol, coumarin, benzyl alcohol, alpha-isomethyl ionone, farnesol, geraniol",
+      "barcode": "4005808134427",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Fructis Oil Repair 3",
+      "type": "hair_oil",
+      "inci": "water, sodium laureth sulfate, glycol distearate, sodium chloride, cocamidopropyl betaine, dimethicone, cocos nucifera oil, persea gratissima oil, cocamide mea, steareth-6, fumaric acid, carbomer, glycerin, trideceth-10, trideceth-3, amodimethicone, peg-100 stearate, sodium hydroxide, coco-betaine, guar hydroxypropyltrimonium chloride, citric acid, acetic acid, hexylene glycol, tocopherol, sodium benzoate, salicylic acid, phenoxyethanol, ci 15985, ci 19140, linalool, coumarin, limonene, parfum",
+      "barcode": "3600542543361",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Uriage",
+      "name": "Uriage CC Cream SPF50+",
+      "type": "spf",
+      "inci": "aqua, ci 77891, ethylhexyl methoxycinnamate, diethylamino hydroxybenzoyl hexyl benzoate, dicaprylyl carbonate, ethylhexyl salicylate, c20-22 alcohols, hydrogenated palm kernel glycerides, propylene glycol dicaprylate, butylene glycol dicaprylate/dicaprate, c12-15 alkyl benzoate, propanediol, ci 77492, butylene glycol, phenoxyethanol, decyl glucoside, triacontanyl pvp, parfum, chlorphenesin, xanthan gum, ci 77491, o-cymen-5-ol, tocopheryl acetate, silica, sorbitol, water, titanium dioxide",
+      "barcode": "3661434008511",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Avène",
+      "name": "Sunsitive Sunscreen Spray SPF 50+",
+      "type": "spf",
+      "inci": "butyl methoxydibenzoylmethane, homosalate, octocrylene, pentaerythrityl tetraethylhexanoate/benzoate, aloe vera, caprylyl glycol, citric acid, peg-15 cocamine, peg-40 stearate",
+      "barcode": "3282770395372",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Skin1004",
+      "name": "centella sun cream",
+      "type": "spf",
+      "inci": "water, dibutyl adipate, propanediol, diethylamino hydroxybenzoyl hexyl benzoate, polymethylsilsesquioxane, ethylhexyl triazone, methylene bis-benzotriazolyl tetramethylbutylphenol, niacinamide, coco-caprylate, polyglyceryl-10 hexacaprylate/caprate, caprylyl methicone, diethylhexyl butamido triazone, glycerin, butylene glycol, centella asiatica extract, betula platyphylla japonica bark extract, ginkgo biloba leaf extract, camellia sinensis leaf extract, triticum vulgare sprout extract, medicago sativa extract, brassica oleracea italica sprout extract, eruca sativa leaf extract, camellia japonica leaf extract, sodium hyaluronate, behenyl alcohol, poly c10-30 alkyl acrylate, polyglyceryl-3 methylglucose distearate, decyl glucoside, tromethamine, carbomer, sodium stearoyl glutamate, polyacrylate crosspolymer-6, adenosine, xanthan gum, t-butyl alcohol, tocopherol, hydrolyzed hyaluronic acid, inositol, hyaluronic acid, pentylene glycol, ethylhexylglycerin",
+      "barcode": "8809576261592",
+      "origin": "catalog"
+    },
+    {
+      "brand": "La Roche-Posay",
+      "name": "La Roche-Posay Anthelios UVMune 400 Anti-Dark Spots Fluid SPF50+ Yüz Güneş Kremi",
+      "type": "spf",
+      "inci": "water, alcohol denat., silica, diisopropyl adipate, diisopropyl sebacate, ethylhexyl triazone, butyl methoxydibenzoylmethane, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, dicaprylyl carbonate, glycerin, propanediol, diethylamino hydroxybenzoyl hexyl benzoate, c12-15 alkyl benzoate, methoxypropylamino cyclohexenylidene ethoxyethylcyanoacetate, perlite, drometrizole trisiloxane, citric acid, sodium phosphate, hydroxyacetophenone, pentylene glycol, polysorbate 60, sodium thiosulfate, terephthalylidene dicamphor sulfonic acid, tocopherol, triethanolamine, trisodium ethylenediamine disuccinate",
+      "barcode": "8690595214177",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Vichy",
+      "name": "Liftactiv Serum 10 Supreme",
+      "type": "serum",
+      "inci": "water, rhamnose, cyclohexasiloxane, alcohol denat., butylene glycol, polymethylsilsesquioxane, octyldodecanol, polysilicone-11, dimethicone, pentaerythrityl tetraethylhexanoate, peg-20 methyl glucose sesquistearate, c13-14 isoparaffin, sodium hyaluronate, adenosine, poloxamer 338, disodium edta, capryloyl salicylic acid, caprylyl glycol, hydrolyzed hyaluronic acid, laureth-7, t-butyl alcohol, polyacrylamide, parfum",
+      "barcode": "3337875489867",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Round Lab",
+      "name": "Birch Juice Moisturizing Sunscreen SPF50+ PA++++",
+      "type": "spf",
+      "inci": "water, dibutyl adipate, propanediol, diethylamino hydroxybenzoyl hexyl benzoate, polymethylsilsesquioxane, ethylhexyl triazone, niacinamide, methylene bis-benzotriazolyl tetramethylbutylphenol, coco-caprylate/caprate, caprylyl methicone, 1,2-hexanediol, betula platyphylla japonica juice, butylene glycol, glycerin, sodium hyaluronate, tocopherol",
+      "barcode": "seed:roundlab-birch-sun",
+      "origin": "catalog"
+    },
+    {
+      "brand": "La Roche-Posay",
+      "name": "Lipikar AP+M Triple Repair Moisturizing Cream",
+      "type": "cream",
+      "inci": "aqua, water, butyrospermum parkii butter, glycerin, dimethicone, niacinamide, cetearyl alcohol, brassica campestris seed oil, glyceryl stearate, ammonium polyacryloyldimethyl taurate, peg-100 stearate, sorbitan tristearate, butyrospermum parkii butter extract, pentylene glycol, ophiopogon japonicus root extract, pisum sativum extract, capryloyl glycine, sodium hydroxide, acrylates copolymer, caprylyl glycol, citric acid, disodium edta, edta, mannose, coco-betaine, tocopherol, xanthan gum, ethylhexylglycerin, adenosine, pentasodium pentetate, phenoxyethanol, triethanolamine, polysorbate 60, sodium benzoate",
+      "barcode": "3337875844543",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Beauty of Joseon",
+      "name": "Relief Sun: Rice + Probiotics SPF50+ PA++++",
+      "type": "spf",
+      "inci": "water, dibutyl adipate, propanediol, diethylamino hydroxybenzoyl hexyl benzoate, polymethylsilsesquioxane, ethylhexyl triazone, niacinamide, methylene bis-benzotriazolyl tetramethylbutylphenol, coco-caprylate/caprate, caprylyl methicone, diethylhexyl butamido triazone, glycerin, butylene glycol, 1,2-hexanediol, tocopherol, camellia sinensis leaf extract",
+      "barcode": "seed:boj-relief-sun",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Skin1004",
+      "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++",
+      "type": "spf",
+      "inci": "water, dibutyl adipate, propanediol, diethylamino hydroxybenzoyl hexyl benzoate, polymethylsilsesquioxane, ethylhexyl triazone, methylene bis-benzotriazolyl tetramethylbutylphenol, niacinamide, 1,2-hexanediol, centella asiatica extract, butylene glycol, glycerin, sodium hyaluronate, tocopherol",
+      "barcode": "seed:skin1004-hyalu-cica-sun",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Vichy",
+      "name": "Normaderm Intensive Purifying Cleanser",
+      "type": "cleanser",
+      "inci": "aqua, coco-betaine, propanediol, sodium cocoyl glycinate, sodium chloride, peg-120 methyl glucose dioleate, peg-7 glyceryl cocoate, caprylyl glycol, disodium edta, salicylic acid, sodium hydroxide, dipropylene glycol, zinc gluconate, copper gluconate, citric acid, parfum",
+      "barcode": "3337875663076",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Celimax",
+      "name": "Celimax The Vita-A Retinol Shot (serum)",
+      "type": "serum",
+      "inci": "Aqua, Glycerin, Retinol, Niacinamide, Adenosine, Sodium Hyaluronate, Panthenol, Tocopherol, Ceramide NP, Caprylic/Capric Triglyceride, Hydrogenated Lecithin, Butylene Glycol, 1,2-Hexanediol, Phenoxyethanol",
+      "origin": "qa"
+    },
+    {
+      "brand": "Round Lab",
+      "name": "1025 Dokdo Toner",
+      "type": "toner",
+      "inci": "water, butylene glycol, glycerin, pentylene glycol, propanediol, chondrus crispus extract, sea water, 1,2-hexanediol, panthenol, allantoin, betaine",
+      "barcode": "seed:roundlab-dokdo-toner",
+      "origin": "catalog"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "Hydrating cream-to-foam cleanser",
+      "type": "cleanser",
+      "inci": "aqua, water, glycerin, sodium methyl cocoyl taurate, coco-betaine, sodium cocoyl isethionate, sodium chloride, pca, ppg-5-ceteth-20, peg-100 stearate, peg-150 pentaerythrityl tetrastearate, caprylic/capric glycerides, peg-30 dipolyhydroxystearate, ci 77891, titanium dioxide, aspartic acid, ceramide np, ceramide ap, ceramide eop, sorbitan isostearate, carbomer, glycol distearate, glyceryl stearate, glyceryl oleate, glycine, trideceth-6, cetearyl alcohol, behentrimonium methosulfate, threonine, sodium hydroxide, salicylic acid, sodium pca, sodium lactate, arginine, sodium lauroyl lactylate, serine, sodium benzoate, valine, sodium hyaluronate, proline, isoleucine, cholesterol, phenoxyethanol, alanine, phenylalanine, coconut acid, palm kernel/coco glucoside, chlorphenesin, disodium edta, hydroxyethyl urea, citric acid, sodium acrylate/sodium acryloyldimethyl taurate copolymer, caprylyl glycol, phytosphingosine, xanthan gum, histidine, polyquaternium-53, polyquaternium-39, polysorbate 60, ethylhexylglycerin, benzoic acid",
+      "barcode": "3337875743563",
+      "origin": "catalog"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "Hyrdrating Cream To Foam Cleanser",
+      "type": "cleanser",
+      "inci": "water, sodium methyl cocoyl taurate, coco-betaine, sodium cocoyl isethionate, sodium chloride, pca, ppg-5-ceteth-20, peg-100 stearate, peg-150 pentaerythrityl tetrastearate, caprylic/capric glycerides, peg-30 dipolyhydroxystearate, ci 77891, aspartic acid, ceramide np, ceramide ap, ceramide eop, sorbitan isostearate, glycol distearate, glyceryl stearate, glyceryl oleate, trideceth-6, cetearyl alcohol, behentrimonium methosulfate, threonine, salicylic acid, sodium pca, arginine, sodium lauroyl lactylate, serine, valine, sodium hyaluronate, proline, isoleucine, cholesterol, phenoxyethanol, alanine, phenylalanine, coconut acid, palm kernel/coco glucoside, chlorphenesin, disodium edta, hydroxyethyl urea, sodium acrylate/sodium acryloyldimethyl taurate copolymer, caprylyl glycol, phytosphingosine, histidine, polyquaternium-53, polyquaternium-39, ethylhexylglycerin",
+      "barcode": "3606000559950",
+      "origin": "catalog"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "Hydrating mineral sunscreen spf50",
+      "type": "spf",
+      "inci": "titanium dioxide, zinc oxide, water, glycerin, c12-15 alkyl benzoate, dimethicone, isododecane, styrene/acrylates copolymer, glyceryl stearate, butyloctyl salicylate, dicaprylyl carbonate, propanediol, stearic acid, aluminum hydroxide, peg-100 stearate, sorbitan stearate, niacinamide, peg-8 laurate, ceramide np, ceramide ap, ceramide eop, sorbitan isostearate, carbomer, cetearyl alcohol, ceteareth-20, triethoxycaprylylsilane, dimethiconol, sodium citrate, sodium lauroyl lactylate, sodium dodecylbenzenesulfonate, myristic acid, sodium hyaluronate, cholesterol, palmitic acid, phenoxyethanol, chlorphenesin, tocopherol, acrylamide/sodium acryloyldimethyltaurate copolymer, caprylyl glycol, citric acid, panthenol, xanthan gum, phytosphingosine, polyhydroxystearic acid, polysorbate 60, ethylhexylglycerin",
+      "barcode": "3606000514959",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Protect & Moisture, SPF15",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., isopropyl palmitate, glycerin, c12-15 alkyl benzoate, butyl methoxydibenzoylmethane, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, glyceryl stearate, hydroxypropyl starch phosphate, phenylbenzimidazole sulfonic acid, diethylhexyl butamido triazone, ethylhexyl triazone, diethylamino hydroxybenzoyl hexyl benzoate, sodium ascorbyl phosphate, sodium hyaluronate, tocopheryl acetate, xanthan gum, hydrogenated rapeseed oil, diisostearoyl polyglyceryl-3 dimer dilinoleate, copernicia cerifera cera, stearyl alcohol, cetyl palmitate, sodium stearoyl glutamate, silica dimethyl silylate, sodium hydroxide, trisodium ethylenediamine disuccinate, caprylyl glycol, linalool, benzyl alcohol, linalyl acetate, alpha-isomethyl ionone, parfum",
+      "barcode": "4005900370655",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "NIVEA Soft Moisturizing Cream",
+      "type": "cream",
+      "inci": "aqua, glycerin, myristyl alcohol, alcohol denat., myristyl myristate, cetearyl glucoside, coco-caprylate, polyglyceryl-10 hexacaprylate/caprate, glyceryl stearate, palmitic acid, stearic acid, hydrogenated coco-glycerides, simmondsia chinensis seed oil, tocopheryl acetate, prunus amygdalus dulcis oil, vegetable oil, cetyl ricinoleate, triisostearin, sorbitan stearate, hydroxypropyl starch phosphate, sodium hydroxide, cetearyl alcohol, gellan gum, xanthan gum, myristic acid, arachidic acid, oleic acid, lauric acid, disodium cetearyl sulfosuccinate, phenoxyethanol, linalool, citronellol, alpha-isomethyl ionone, acetyl cedrene, citrus aurantium peel oil, limonene, terpineol, (agaricus blazei ferment + ganoderma lucidum ferment + ganoderma multipileum ferment) extract, linalyl acetate, parfum",
+      "barcode": "4005900009135",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Protect & Moisture Travel Size, SPF50",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., glycerin, butyl methoxydibenzoylmethane, c12-15 alkyl benzoate, dibutyl adipate, isopropyl palmitate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, dipropylene glycol dibenzoate, ethylhexyl triazone, cetyl alcohol, copernicia cerifera cera, silica dimethyl silylate, hectorite, phenylbenzimidazole sulfonic acid, sodium ascorbyl phosphate, tocopheryl acetate, polyglyceryl-3 methylglucose distearate, glyceryl stearate citrate, glyceryl stearate, c18-38 alkyl hydroxystearoyl stearate, xanthan gum, cetyl palmitate, trisodium ethylenediamine disuccinate, sodium hydroxide, phenoxyethanol, hydroxyacetophenone, linalool, benzyl alcohol, linalyl acetate, alpha-isomethyl ionone, citronellol, vanillin, parfum",
+      "barcode": "42467069",
+      "origin": "catalog"
+    },
+    {
+      "brand": "L'Oréal Paris",
+      "name": "L'Oréal Paris Revitalift Lazer X3 Yoğun Yaşlanma Karşıtı Gündüz Bakım Kremi",
+      "type": "cream",
+      "inci": "aqua, glycerin, isohexadecane, hydroxypropyl tetrahydropyrantriol, dimethicone, aluminum starch octenylsuccinate, propylene glycol, nylon-12, octyldodecanol, cetyl alcohol, behenyl alcohol, ammonium polyacryloyldimethyl taurate, acetyl dipeptide-1 cetyl ester, adenosine, capryloyl salicylic acid, sodium hyaluronate, triethanolamine, trisodium ethylenediamine disuccinate, ascorbyl glucoside, retinyl palmitate, butylene glycol, cetearyl alcohol, cetearyl glucoside, c13-14 isoparaffin, sodium stearoyl glutamate, hydroxyethylcellulose, laureth-7, myristic acid, palmitic acid, peg-100 stearate, polyacrylamide, polyethylene, sorbitan laurate, stearic acid, tocopherol, benzyl alcohol, citronellol, isoeugenol, limonene, linalool, ci 15985, ci 19140, phenoxyethanol, parfum",
+      "barcode": "3600522365044",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Nivea Q10 Day & Night Cream Gavepakke",
+      "type": "cream",
+      "inci": "water, butyrospermum parkii butter, cetearyl alcohol, ethylhexyl salicylate, methylpropanediol, glyceryl stearate se, butyl methoxydibenzoylmethane, octocrylene, c12-15 alkyl benzoate, caprylic/capric triglyceride, phenylbenzimidazole sulfonic acid, synthetic beeswax, ubiquinone, creatine, 1-methylhydantoin-2-imide, tocopheryl acetate, trisodium edta, ethylhexylglycerin, phenoxyethanol, limonene, ethylhexyl cocoate, cetyl alcohol, hydrogenated coco-glycerides, stearyl alcohol, butylene glycol, glyceryl stearate citrate, macadamia integrifolia seed oil, panthenol, pantolactone, lanolin alcohol, tridecyl stearate, tridecyl trimellitate, dipentaerythrityl hexacaprylate/hexacaprate, linalool, citronellol, geraniol, alpha-isomethyl ionone, benzyl salicylate, parfum",
+      "barcode": "7319470118263",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Protect & Moisture, SPF20",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., isopropyl palmitate, glycerin, c12-15 alkyl benzoate, butyl methoxydibenzoylmethane, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, hydroxypropyl starch phosphate, diethylamino hydroxybenzoyl hexyl benzoate, phenylbenzimidazole sulfonic acid, ethylhexyl triazone, diethylhexyl butamido triazone, sodium hyaluronate, sodium ascorbyl phosphate, tocopheryl acetate, cetyl palmitate, hydrogenated rapeseed oil, stearyl alcohol, sodium stearoyl glutamate, diisostearoyl polyglyceryl-3 dimer dilinoleate, xanthan gum, silica dimethyl silylate, sodium hydroxide, caprylyl glycol, trisodium ethylenediamine disuccinate, linalool, benzyl alcohol, linalyl acetate, alpha-isomethyl ionone, parfum",
+      "barcode": "4005900370525",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Crème Visage Solaire Anti-Rides UV Q10 FPS 50",
+      "type": "spf",
+      "inci": "water, alcohol denat., butyl methoxydibenzoylmethane, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, glycerin, dibutyl adipate, ethylhexyl triazone, cetearyl alcohol, distarch phosphate, phenylbenzimidazole sulfonic acid, glyceryl stearate, diethylamino hydroxybenzoyl hexyl benzoate, glycyrrhiza inflata root extract, ubiquinone, tocopheryl acetate, xanthan gum, sodium stearoyl glutamate, cocoglycerides, hydrogenated coco-glycerides, silica dimethyl silylate, sodium hydroxide, sodium chloride, hydroxyacetophenone, ethylhexylglycerin, phenoxyethanol, disodium edta, linalool, benzyl alcohol, alpha-isomethyl ionone, limonene, geraniol, citronellol, parfum",
+      "barcode": "4005900458773",
+      "origin": "catalog"
+    },
+    {
+      "brand": "CeraVe",
+      "name": "Facial Moisturizing Lotion AM Lightweight SPF 50",
+      "type": "spf",
+      "inci": "homosalate, zinc oxide, octocrylene, glycerin, dimethicone, propanediol, butyloctyl salicylate, steareth-20, cellulose, niacinamide, ethylhexyl methoxycrylene, steareth-2, tocopherol, ammonium polyacryloyldimethyl taurate, hydroxyacetophenone, polyhydroxystearic acid, oryza sativa, c12-22 alkyl acrylate/hydroxyethylacrylate copolymer, caprylyl glycol, chlorphenesin, sodium acrylate/sodium acryloyldimethyl taurate copolymer, triethoxycaprylylsilane, trisodium ethylenediamine disuccinate, sodium hyaluronate, sodium lauroyl lactylate, cetearyl alcohol, behentrimonium methosulfate, sorbitan isostearate, polysorbate 60, ceramide np, triethyl citrate, ceramide ap, phytosphingosine, cholesterol, carbomer, xanthan gum, benzoic acid, ceramide eop, aqua",
+      "barcode": "3606000612655",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Nivea Sun Bebek SPF50+ Koruma ve Bakım Hassas Cilt Çocuk Güneş Kremi Sprey 200 ml",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., butyl methoxydibenzoylmethane, ethylhexyl triazone, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, dibutyl adipate, butylene glycol dicaprylate/dicaprate, diethylamino hydroxybenzoyl hexyl benzoate, glyceryl stearate, glycerin, phenylbenzimidazole sulfonic acid, chamomilla recutita flower extract, tocopheryl acetate, microcrystalline cellulose, cellulose gum, xanthan gum, c18-38 alkyl hydroxystearoyl stearate, copernicia cerifera cera, hydrogenated rapeseed oil, cetyl palmitate, sodium stearoyl glutamate, sodium hydroxide, maltodextrin, sodium chloride, hydroxyacetophenone, ethylhexylglycerin, caprylyl glycol, disodium edta",
+      "barcode": "4005900253330",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Nivea Sun Kids Hassas Koruma SPF50+ Güneş Roll-on",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., butyl methoxydibenzoylmethane, ethylhexyl triazone, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, dibutyl adipate, butylene glycol dicaprylate/dicaprate, diethylamino hydroxybenzoyl hexyl benzoate, glyceryl stearate, glycerin, phenylbenzimidazole sulfonic acid, chamomilla recutita flower extract, tocopheryl acetate, microcrystalline cellulose, cellulose gum, xanthan gum, c18-38 alkyl hydroxystearoyl stearate, copernicia cerifera cera, hydrogenated rapeseed oil, cetyl palmitate, sodium stearoyl glutamate, sodium hydroxide, maltodextrin, sodium chloride, hydroxyacetophenone, ethylhexylglycerin, caprylyl glycol, disodium edta",
+      "barcode": "42360698",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Protect & Moisture solkrem, SPF30",
+      "type": "spf",
+      "inci": "aqua, isopropyl palmitate, glycerin, c12-15 alkyl benzoate, alcohol denat., butyl methoxydibenzoylmethane, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, butylene glycol dicaprylate/dicaprate, ethylhexyl salicylate, titanium dioxide, behenyl alcohol, hydrogenated rapeseed oil, silica dimethyl silylate, stearyl alcohol, ethylhexyl triazone, diethylamino hydroxybenzoyl hexyl benzoate, phenylbenzimidazole sulfonic acid, tocopheryl acetate, cellulose gum, tetrasodium iminodisuccinate, xanthan gum, disodium edta, sodium stearoyl glutamate, sodium chloride, silica, acetophenone, sodium hydroxide, phenoxyethanol, dimethicone, linalool, benzyl alcohol, alpha-isomethyl ionone, citronellol, parfum",
+      "barcode": "42361244",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "UV Face Shine Control SPF 50",
+      "type": "spf",
+      "inci": "water, alcohol denat., butyl methoxydibenzoylmethane, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, dibutyl adipate, ethylhexyl triazone, cetearyl alcohol, distarch phosphate, phenylbenzimidazole sulfonic acid, glyceryl stearate, tapioca starch, diethylamino hydroxybenzoyl hexyl benzoate, glycerin, glycyrrhiza inflata root extract, tocopheryl acetate, xanthan gum, cocoglycerides, hydrogenated coco-glycerides, sodium stearoyl glutamate, silica dimethyl silylate, sodium hydroxide, sodium chloride, hydroxyacetophenone, ethylhexylglycerin, phenoxyethanol, disodium edta, linalool, benzyl alcohol, limonene, geraniol, citronellol, parfum",
+      "barcode": "4006000137995",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "protect & moisture SPF 50+",
+      "type": "spf",
+      "inci": "water, alcohol denat., glycerin, butyl methoxydibenzoylmethane, c12-15 alkyl benzoate, dibutyl adipate, isopropyl palmitate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, dipropylene glycol dibenzoate, cetyl alcohol, silica dimethyl silylate, hectorite, phenylbenzimidazole sulfonic acid, sodium ascorbyl phosphate, tocopheryl acetate, sodium hyaluronate, polyglyceryl-3 methylglucose distearate, glyceryl stearate citrate, glyceryl stearate, c18-38 alkyl hydroxystearoyl stearate, xanthan gum, cetyl palmitate, trisodium ethylenediamine disuccinate, sodium hydroxide, phenoxyethanol, hydroxyacetophenone, linalool, benzyl alcohol, linalyl acetate, citronellol, vanillin, parfum",
+      "barcode": "4006000056784",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Garnier",
+      "name": "Leche Solar UV Sensitive 50+",
+      "type": "cream",
+      "inci": "aqua, glycerin, propylene glycol, diisopropyl sebacate, ethylhexyl salicylate, alcohol denat., butyl methoxydibenzoylmethane, titanium dioxide, octocrylene, isohexadecane, ethylhexyl triazone, c12-15 alkyl benzoate, aluminum starch octenylsuccinate, stearic acid, triethanolamine, potassium cetyl phosphate, synthetic wax, aluminum hydroxide, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, caprylyl glycol, diethylhexyl butamido triazone, dimethicone, disodium edta, edta, glyceryl stearate, myristic acid, palmitic acid, peg-100 stearate, phenoxyethanol, potassium sorbate, terephthalylidene dicamphor sulfonic acid, thermus thermophillus ferment, tocopherol, xanthan gum",
+      "barcode": "3600541072992",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Sun",
+      "type": "spf",
+      "inci": "aqua, glycerin, c12-15 alkyl benzoate, alcohol denat., ethylhexyl salicylate, butyl methoxydibenzoylmethane, butylene glycol dicaprylate/dicaprate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, dibutyl adipate, ethylhexyl triazone, panthenol, copernicia cerifera cera, phenylbenzimidazole sulfonic acid, tetrasodium iminodisuccinate, cellulose gum, tocopheryl acetate, sucrose polystearate, sodium stearoyl glutamate, hydrogenated polyisobutene, vp/hexadecene copolymer, microcrystalline cellulose, xanthan gum, disodium edta, edta, sodium chloride, sodium hydroxide, ethylhexylglycerin, phenoxyethanol, linalool, limonene, benzyl alcohol, citronellol, coumarin, parfum",
+      "barcode": "4005808425365",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "kids sensitive protect",
+      "type": "spf",
+      "inci": "water, alcohol denat., butyl methoxydibenzoylmethane, ethylhexyl triazone, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, dibutyl adipate, diethylamino hydroxybenzoyl hexyl benzoate, methylpropanediol, glyceryl stearate, phenylbenzimidazole sulfonic acid, glycerin, chamomilla recutita flower extract, tocopheryl acetate, microcrystalline cellulose, c18-38 alkyl hydroxystearoyl stearate, silica dimethyl silylate, cetyl palmitate, xanthan gum, sodium stearoyl glutamate, disodium edta, ethylhexylglycerin, hydroxyacetophenone, cellulose gum, sodium hydroxide, caprylyl glycol, maltodextrin, sodium chloride",
+      "barcode": "4005900602008",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Sonnenschutz 50",
+      "type": "spf",
+      "inci": "water, c12-15 alkyl benzoate, alcohol denat., butyl methoxydibenzoylmethane, ethylhexyl triazone, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, ethylhexyl cocoate, isopropyl palmitate, dibutyl adipate, glycerin, sodium ascorbyl phosphate, sodium hyaluronate, tocopheryl acetate, microcrystalline cellulose, sodium stearoyl glutamate, xanthan gum, diisostearoyl polyglyceryl-3 dimer dilinoleate, cetyl palmitate, cellulose gum, sodium hydroxide, silica dimethyl silylate, trisodium ethylenediamine disuccinate, hydroxyacetophenone, phenoxyethanol, linalool, benzyl alcohol, linalyl acetate, alpha-isomethyl ionone, citronellol, vanillin, parfum",
+      "barcode": "4006000130910",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Kids Sensitive Protect Spray, SPF50",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., butyl methoxydibenzoylmethane, ethylhexyl triazone, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, dibutyl adipate, butylene glycol dicaprylate/dicaprate, diethylamino hydroxybenzoyl hexyl benzoate, glyceryl stearate, glycerin, phenylbenzimidazole sulfonic acid, chamomilla recutita flower extract, tocopheryl acetate, microcrystalline cellulose, cellulose gum, xanthan gum, copernicia cerifera cera, hydrogenated rapeseed oil, sodium stearoyl glutamate, sodium hydroxide, maltodextrin, sodium chloride, hydroxyacetophenone, ethylhexylglycerin, caprylyl glycol, disodium edta",
+      "barcode": "4006000132303",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Nivea Soft moisturising cream",
+      "type": "cream",
+      "inci": "water, myristyl alcohol, alcohol denat., myristyl myristate, cetearyl glucoside, coco-caprylate, polyglyceryl-10 hexacaprylate/caprate, glyceryl stearate, hydrogenated coco-glycerides, simmondsia chinensis seed oil, tocopheryl acetate, prunus amygdalus dulcis oil, vegetable oil, cetyl ricinoleate, triisostearin, sorbitan stearate, hydroxypropyl starch phosphate, cetearyl alcohol, arachidic acid, oleic acid, disodium cetearyl sulfosuccinate, phenoxyethanol, linalool, citronellol, alpha-isomethyl ionone, acetyl cedrene, citrus aurantium peel oil, limonene, terpineol, (agaricus blazei ferment + ganoderma lucidum ferment + ganoderma multipileum ferment) extract, linalyl acetate, parfum",
+      "barcode": "5025970022574",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Sensitive Immediate Peotect, SPF30",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., isopropyl palmitate, ethylhexyl salicylate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, butyl methoxydibenzoylmethane, dibutyl adipate, butylene glycol dicaprylate/dicaprate, ethylhexyl triazone, glycerin, phenylbenzimidazole sulfonic acid, simmondsia chinensis seed oil, aloe barbadensis leaf juice powder, tocopheryl acetate, hydroxypropyl starch phosphate, microcrystalline cellulose, copernicia cerifera cera, silica dimethyl silylate, cetyl palmitate, xanthan gum, sodium stearoyl glutamate, ethylhexylglycerin, disodium edta, edta, cellulose gum, caprylyl glycol, sodium hydroxide, sodium chloride",
+      "barcode": "4005900602114",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Refreshingly Soft Moisturising Cream",
+      "type": "cream",
+      "inci": "aqua, glycerin, myristyl alcohol, alcohol denat., myristyl myristate, cetearyl glucoside, coco-caprylate, glyceryl stearate, palmitic acid, stearic acid, hydrogenated coco-glycerides, simmondsia chinensis seed oil, tocopheryl acetate, prunus amygdalus dulcis oil, vegetable oil, cetyl ricinoleate, triisostearin, sorbitan stearate, hydroxypropyl starch phosphate, sodium hydroxide, cetearyl alcohol, gellan gum, xanthan gum, myristic acid, arachidic acid, oleic acid, lauric acid, disodium cetearyl sulfosuccinate, phenoxyethanol, linalool, citronellol, alpha-isomethyl ionone, acetyl cedrene, citrus aurantium peel oil, limonene, terpineol, linalyl acetate, parfum",
+      "barcode": "4006000111827",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Protection Solaire Visage UV FPS30 Hydratante",
+      "type": "spf",
+      "inci": "water, alcohol denat., butyl methoxydibenzoylmethane, isopropyl palmitate, glycerin, c12-15 alkyl benzoate, dibutyl adipate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, ethylhexyl triazone, phenylbenzimidazole sulfonic acid, glyceryl stearate, cetyl alcohol, stearyl alcohol, diethylamino hydroxybenzoyl hexyl benzoate, tocopheryl acetate, ubiquinone, sodium stearoyl glutamate, polyglyceryl-10 stearate, xanthan gum, sodium hydroxide, sodium chloride, caprylyl glycol, ethylhexylglycerin, phenoxyethanol, disodium edta, linalool, benzyl alcohol, alpha-isomethyl ionone, limonene, geraniol, citronellol, parfum",
+      "barcode": "42449010",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Nivea Sun protect and moisture",
+      "type": "spf",
+      "inci": "aqua, homosalate, glycerin, alcohol denat., 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, dibutyl adipate, ethylhexyl triazone, copernicia cerifera cera, panthenol, vp/hexadecene copolymer, phenylbenzimidazole sulfonic acid, cellulose gum, tocopheryl acetate, sucrose polystearate, dipentaerythrityl tetrabehenate/polyhydroxystearate, polyglyceryl-4 laurate/sebacate, hydrogenated polyisobutene, butylene glycol dicaprylate/dicaprate, microcrystalline cellulose, xanthan gum, sodium chloride, disodium edta, sodium hydroxide, phenoxyethanol, linalool, limonene, benzyl alcohol, citronellol, geraniol, parfum",
+      "barcode": "4005808430208",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "babies & kids sensitive protect 50+",
+      "type": "spf",
+      "inci": "water, alcohol denat., butyl methoxydibenzoylmethane, ethylhexyl triazone, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, isopropyl palmitate, c12-15 alkyl benzoate, dibutyl adipate, butylene glycol dicaprylate/dicaprate, diethylamino hydroxybenzoyl hexyl benzoate, glyceryl stearate, phenylbenzimidazole sulfonic acid, chamomilla recutita flower extract, tocopheryl acetate, c18-38 alkyl hydroxystearoyl stearate, copernicia cerifera cera, cetyl palmitate, sodium stearoyl glutamate, maltodextrin, sodium chloride, hydroxyacetophenone, ethylhexylglycerin, caprylyl glycol, trisodium edta",
+      "barcode": "4005900904881",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "Nivea Derma Skin Clear UV Fluid 50+SPF Akne Karşıtı Yüz Güneş Kremi 40 ml",
+      "type": "spf",
+      "inci": "aqua, alcohol denat., c12-15 alkyl benzoate, ethylhexyl triazone, dibutyl adipate, diethylamino hydroxybenzoyl hexyl benzoate, phenylbenzimidazole sulfonic acid, tapioca starch, polyglyceryl-6 stearate, distarch phosphate, silica dimethyl silylate, glycerin, niacinamide, carnitine, glycyrrhiza inflata root extract, tocopheryl acetate, polyglyceryl-6 behenate, glyceryl stearate, cetearyl alcohol, copernicia cerifera cera, hydroxyacetophenone, decylene glycol, hydroxypropyl methylcellulose, hydroxypropyl starch phosphate, xanthan gum, oryza sativa starch, trisodium ethylenediamine disuccinate, sodium hydroxide, phenoxyethanol, parfum",
+      "barcode": "4006000174686",
+      "origin": "catalog"
+    },
+    {
+      "brand": "Nivea",
+      "name": "NIVEA Sun Protect & Hydrate SPF30 Zonnebrandspray",
+      "type": "spf",
+      "inci": "water, alcohol denat., isopropyl palmitate, glycerin, ethylhexyl salicylate, 2,2'-(6-(4-methoxyphenyl)-1,3,5-triazine-2,4-diyl)bis(5-((2-ethylhexyl)oxy)phenol) / bemotrizinol, butyl methoxydibenzoylmethane, dibutyl adipate, ethylhexyl triazone, glyceryl stearate, phenylbenzimidazole sulfonic acid, sodium ascorbyl phosphate, sodium hyaluronate, microcrystalline cellulose, cetyl palmitate, sodium stearoyl glutamate, tocopheryl acetate, xanthan gum, cellulose gum, sodium hydroxide, caprylyl glycol, disodium edta, edta, phenoxyethanol, linalool, benzyl alcohol, linalyl acetate, alpha-isomethyl ionone, citronellol, vanillin, parfum",
+      "barcode": "4005900363602",
+      "origin": "catalog"
+    }
+  ],
+  "brandCount": {
+    "L'Oréal Paris": 8,
+    "Garnier": 8,
+    "Nivea": 26,
+    "CeraVe": 8,
+    "Neutrogena": 4,
+    "Round Lab": 3,
+    "Skin1004": 3,
+    "Celimax": 3,
+    "COSRX": 6,
+    "Beauty of Joseon": 3,
+    "La Roche-Posay": 3,
+    "Vichy": 3,
+    "Bioderma": 3,
+    "Avène": 1,
+    "Uriage": 1,
+    "Librederm": 0,
+    "Natura Siberica": 1,
+    "Art&Fact": 2,
+    "Mixit": 4,
+    "Vitex": 0
+  },
+  "typeCount": {
+    "toner": 4,
+    "pads": 3,
+    "serum": 5,
+    "cream": 10,
+    "spf": 31,
+    "cleanser": 6,
+    "eye_cream": 3,
+    "mask": 3,
+    "exfoliant": 3,
+    "face_oil": 2,
+    "essence": 3,
+    "retinol": 2,
+    "spot_treatment": 3,
+    "shampoo": 3,
+    "conditioner": 3,
+    "hair_mask": 2,
+    "hair_serum": 2,
+    "hair_oil": 2,
+    "leave_in": 0,
+    "scalp_care": 0,
+    "hair_spf": 0,
+    "styling": 0,
+    "scalp_scrub": 0
+  }
+}

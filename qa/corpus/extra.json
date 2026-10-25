@@ -1,0 +1,419 @@
+{
+  "generatedAt": "2026-10-24T18:36:38.945Z",
+  "entries": [
+    {
+      "id": "avene-intense-protect-spf50",
+      "brand": "Avène",
+      "brandGroup": "pharmacy",
+      "name": "Intense Protect 50+",
+      "categoryId": "spf",
+      "inci": "AVENE THERMAL SPRING WATER (AVENE AQUA), C12-15 ALKYL BENZOATE, CAPRYLIC/CAPRIC TRIGLYCERIDE, DICAPRYLYL CARBONATE, DIETHYLAMINO HYDROXYBENZOYL HEXYL BENZOATE, GLYCERIN, ETHYLHEXYL TRIAZONE, PHENYLENE BIS-DIPHENYLTRIAZINE, WATER (AQUA), BIS-ETHYLHEXYLOXYPHENOL METHOXYPHENYL TRIAZINE, POTASSIUM CETYL PHOSPHATE, STEARYL ALCOHOL, VP/EICOSENE COPOLYMER, BENZOIC ACID, CAPRYLYL GLYCOL GLYCERYL BEHENATE, GLYCERYL DIBEHENATE GLYCERYL STEARATE, PEG-100 STEARATE, POLYACRYLATE-13, POLYISOBUTENE POLYSORBATE 20, PPG-1-PEG-9 LAURYL GLYCOL ETHER, RED 33 (CI 17200), SORBITAN ISOSTEARATE, TOCOPHEROL TOCOPHERYL GLUCOSIDE, TRIBEHENIN, XANTHAN GUM",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3282770141214",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "avene-cicalfate-cream",
+      "brand": "Avène",
+      "brandGroup": "pharmacy",
+      "name": "Cicalfate Repairing Protective Cream",
+      "categoryId": "cream",
+      "inci": "AVENE THERMAL SPRING WATER (AVENE AQUA). CAPRY - LIC/CAPRIC TRIGLYCE - RIDE. MINERAL OIL (PARAF - FINUM LIQUIDUM). GLY - CERIN. HYDROGENATED VEGETABLE OIL. ZINC OXIDE. PROPYLENE GLYCOL. POLY - GLYCERYL-2 SESQUIISOSTEARATE. PEG-22/ DODECYL GLYCOL COPOLYMER. ALUMI - NUM STEARATE. AQUAPHILUS DOLOMIAE FERMENT FILTRATE. ARGININE. BEESWAX (CERA ALBA). COPPER SULFATE. MAGNE - SIUM STEARATE. MAGNESIUM SULFATE. MICROCRYSTALLINE WAX (CERA MICRO - CRISTALLINA). TROMETHAMINE. ZINC SULFATE. R FR [c",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3282770204681",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "uriage-bariederm-cica",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Bariéderm-Cica Baume",
+      "categoryId": "cream",
+      "inci": "4 PARAFFINUM LIQUIDUM (MINERAL OIL) CERA MICROCRISTALLINA (MICROCRYSTALLINE WAX) - PARAFFIN - HYDROGENATED POLYDECENE - DIMETHICONE - TRIACONTANYL PVP - DIPENTA - ERYTHRITYL TETRAHYDROXY - - STEARATE/TETRAISOSTEARATE - GLYCERIN - SQUALANE - BRAS - SICA CAMPESTRIS (RAPESEED) STEROLS TOCOPHERYL ACE - TATE SYNTHETIC WAX - ETHYLE - NE/PROPYLENE COPOLYMER - POLYETHYLENE - POLYQUATER - NIUM-61 - BHT.",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3661434005459",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "uriage-roseliane",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Roséliane Anti-Redness Cream",
+      "categoryId": "cream",
+      "inci": "AQUA (WATER, EAU) - CETEARYL ETHYLHEXA - NOATE - CETEARYL ISONONANOATE - BUTY - ROSPERMUM PARKII (SHEA) BUTTER - DIGLY - CERIN-BUTYLENE GLYCOL-GLYCERIN - PO - LYMETHYL METHACRYLATE-PROPYLHEPTYL CAPRYLATE - PTFE - TAPIOCA STARCH - CETYL ALCOHOL - PENTAERY-THRITYL DIS - TEARATE-STEARETH-2 - STEARETH-21 - DI - METHICONE - PHENOXYETHANOL - BRASSICA CAMPESTRIS (RAPESEED) STEROLS - GLY - CERYL STEARATE PEG-100 STEARATE - RASPBERRY SEED OIL/PALM OIL AMINOPRO - PANEDIOL ESTERS - SODIUM POLYACRYLATE - CHLORPHENESIN - PARFUM (FRAGRANCE) - CI 77891 (TITANIUM DIOXIDE) - MICA ACRYLATES/C10-30 ALKYL CROSSPOLYMER-TOCOPHERYL o-CYMEN-5-OL - XANTHAN GUM - PANAX GIN - SENG ROOT EXTRACT - BIOSACCHARIDE GUM-1-ASIATICOSIDE - PHYTOSPHINGOSINE - SORBITOL-MALTODEXTRIN - POLYMETHYL - SILSESQUIOXANE - ASCOPHYLLUM NODO - SUM EXTRACT - CI 14700 (RED 4) - ASPARA - GOPSIS ARMATA EXTRACT - POTASSIUM SORBATE - SODIUM HYDROXIDE. ACRYLATE ACETATE - ACL 7697205 CNK 1426-006 CNP 6535070 ESPAÑA CN 194332.3 Laboratoires Dermatologiques d'Uriage 92200 Neuilly - FRANCE MADE IN FRANCE www.uriage.com BE 003 15",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3661434003394",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "roundlab-birch-sun",
+      "brand": "Round Lab",
+      "brandGroup": "kbeauty",
+      "name": "Birch Juice Moisturizing Sunscreen SPF50+ PA++++",
+      "categoryId": "spf",
+      "inci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Niacinamide, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Coco-Caprylate/Caprate, Caprylyl Methicone, 1,2-Hexanediol, Betula Platyphylla Japonica Juice, Panthenol, Allantoin, Tocopherol, Carbomer",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=Round%20Lab%20Birch%20Juice%20Moisturizing%20Sunscreen%20SPF50%2B%20PA%2B%2B%2B%2B",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder; страница уточняется вручную"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24",
+          "note": "курируемая карточка каталога"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "roundlab-birch-pad",
+      "brand": "Round Lab",
+      "brandGroup": "kbeauty",
+      "name": "Birch Juice Moisturizing Pad",
+      "categoryId": "pads",
+      "inci": "Water, Dipropylene Glycol, Glycerin, Betula Platyphylla Japonica Juice, Xylitylglucoside, Anhydroxylitol, Xylitol, Glucose, Dipotassium Glycyrrhizate, Sodium Hyaluronate, Panthenol, Glyceryl Glucoside, Glyceryl Caprylate, Hyaluronic Acid, Hydrolyzed Hyaluronic Acid, Ascorbic Acid, Allantoin, 1,2-Hexanediol, Arginine, Hexylene Glycol, Hydroxyacetophenone, Disodium EDTA, Xanthan Gum, Carbomer",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/round-lab-birch-juice-moisturizing-pad",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI (24 компонента); прежняя запись была обрезана до 4"
+        },
+        {
+          "url": "https://www.ulta.com/p/birch-juice-moisturizing-pad-pimprod2049656?sku=2636335",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24",
+          "note": "INCI совпадает с базой"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "skin1004-hyalu-cica-sun",
+      "brand": "Skin1004",
+      "brandGroup": "kbeauty",
+      "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+ PA++++",
+      "categoryId": "spf",
+      "inci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Niacinamide, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, 1,2-Hexanediol, Centella Asiatica Extract, Butylene Glycol, Glycerin, Panthenol, Allantoin",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=Skin1004%20Hyalu-Cica%20Water-Fit%20Sun%20Serum%20SPF50%2B%20PA%2B%2B%2B%2B",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder; страница уточняется вручную"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24",
+          "note": "курируемая карточка каталога"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "boj-ginseng-essence",
+      "brand": "Beauty of Joseon",
+      "brandGroup": "kbeauty",
+      "name": "Ginseng Essence Water",
+      "categoryId": "essence",
+      "inci": "Panax Ginseng Root Water, Butylene Glycol, Glycerin, Propanediol, Niacinamide, 1,2-Hexanediol, Panax Ginseng Root Extract, Sodium Hyaluronate, Adenosine",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=Beauty%20of%20Joseon%20Ginseng%20Essence%20Water",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder; страница уточняется вручную"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24",
+          "note": "курируемая карточка каталога"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "cosrx-bha-blackhead",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "BHA Blackhead Power Liquid",
+      "categoryId": "exfoliant",
+      "inci": "Water, Butylene Glycol, Betaine, Betaine Salicylate, 1,2-Hexanediol, Panthenol, Sodium Hyaluronate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=COSRX%20BHA%20Blackhead%20Power%20Liquid",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder; страница уточняется вручную"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24",
+          "note": "курируемая карточка каталога"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "cosrx-clear-pad",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "One Step Original Clear Pad",
+      "categoryId": "pads",
+      "inci": "Salix Alba (Willow) Bark Water, Butylene Glycol, Glycerin, Betaine Salicylate, 1,2-Hexanediol, Arginine, PEG-60 Hydrogenated Castor Oil, Panthenol, Allantoin, Ethyl Hexanediol, Citrus Aurantium Dulcis (Orange) Peel Oil, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Sodium Hydroxide, Sodium Hyaluronate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/cosrx-one-step-original-clear-pad",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "полный INCI (14 компонентов); прежняя запись была обрезана до 4"
+        },
+        {
+          "url": "https://www.cosrx.com/products/one-step-original-clear-pad",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "Full Ingredients на странице бренда"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "loreal-elnett-hairspray",
+      "brand": "L'Oréal Paris",
+      "brandGroup": "mass",
+      "name": "Elnett Satin Hairspray",
+      "categoryId": "styling",
+      "inci": "1247592 - ALCOHOL DENAT. - DIMETHYL ETHER - VA/CROTONATES/VINYL NEODECANOATE COPOLYMER - ASCORBIC ACID - AMINOMETHYL PROPANOL - PARFUM / FRAGRANCE (F.I.L. Z70015370/1) Please be aware that ingredient lists for the products of our brand are updated regularly. Please refer to the ingredient list on your product package for the most up to date list of ingredients to ensure it is suitable to your personal use.",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3600524109714",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "uriage-xemose-cream",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Xémose Anti-Itch Soothing Cream",
+      "categoryId": "cream",
+      "inci": "AQUA (WATER, EAU), C13-15 ALKANE, HYDROGENATED POLYDECENE, BUTYROSPERMUM PARKII (SHEA BUTTER), CETEARYL ETHYLHEXANOATE, ISONONYL ISONONANOATE, BEHENETH-25, BUTYLENE GLYCOL, GLYCERIN, 1,2-HEXANEDIOL, SHOREA STENOPTERA SEED BUTTER, BRASSICA CAMPESTRIS (RAPESEED) STEROLS, CHLORPHENESIN, XANTHAN GUM, ACRYLATES/C10-30 ALKYL ACRYLATE CROSSPOLYMER, SODIUM POLYACRYLATE, O-CYMEN-5-OL, TOCOPHERYL ACETATE, RASPBERRY SEED OIL/PALM OIL AMINOPROPANEDIOL ESTERS, SODIUM HYDROXIDE, ASIATICOSIDE, PHYTOSPHINGOSINE, BORAGE SEED OIL AMINOPROPANEDIOL AMIDES, CITRIC ACID",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3661434006968",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "avene-cicalfate-plus",
+      "brand": "Avène",
+      "brandGroup": "pharmacy",
+      "name": "Cicalfate+ Repairing Protective Cream",
+      "categoryId": "cream",
+      "inci": "Avene thermal spring water, caprylic triglyceride, mineral oil (paraffinum liquidum), glycerin, hydrogenated vegetable oil, zinc oxide, propylene glycol, polyglyceryl-2 sesquisostearate, peg-22/dodecyl glycol copolymer, aluminum stearate, aquaphilus dolomiae ferment filtrate, arginine, beeswax (cera alba), copper sulfate, magnesium stearate, magnesium sulfate, microcrystalinne wax (cera microcristallina), tromethamine, zinc sulfate",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3282770204667",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "boj-dynasty-cream",
+      "brand": "Beauty of Joseon",
+      "brandGroup": "kbeauty",
+      "name": "Dynasty Cream",
+      "categoryId": "cream",
+      "inci": "Water, Glycerin, Panax Ginseng Root Water, Hydrogenated Polydecene, 1,2-Hexanediol, Niacinamide, Squalane, Butylene Glycol, Propanediol, Cetearyl Olivate, Sorbitan Olivate, Sodium Hyaluronate, Panthenol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=Beauty%20of%20Joseon%20Dynasty%20Cream",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "the-ordinary-squalane",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "100% Plant-Derived Squalane",
+      "categoryId": "face_oil",
+      "inci": "Squalane",
+      "allowShort": true,
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=The%20Ordinary%20Squalane",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "the-ordinary-argan-oil",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "100% Organic Argan Oil",
+      "categoryId": "hair_oil",
+      "inci": "Argania Spinosa Kernel Oil",
+      "allowShort": true,
+      "sources": [
+        {
+          "url": "https://incidecoder.com/search?query=The%20Ordinary%20Argan%20Oil",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "поиск INCIDecoder"
+        },
+        {
+          "url": "https://github.com/inci-analyzer/inci-analyzer/blob/main/src/data/products-compiled.json",
+          "kind": "project",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "skin1004-centella-sun-cream",
+      "brand": "Skin1004",
+      "brandGroup": "kbeauty",
+      "name": "Madagascar Centella Hyalu-Cica Water-Fit Sun Serum",
+      "categoryId": "spf",
+      "inci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Niacinamide, Coco-Caprylate/Caprate, Caprylyl Methicone, Diethylhexyl Butamido Triazone, Glycerin, 1,2-Hexanediol, Butylene Glycol, Centella Asiatica Extract, Betula Platyphylla Japonica Bark Extract, Ginkgo Biloba Leaf Extract, Camellia Sinensis Leaf Extract, Triticum Vulgare Sprout Extract, Medicago Sativa Extract, Brassica Oleracea Italica Sprout Extract, Eruca Sativa Leaf Extract, Camellia Japonica Leaf Extract, Sodium Hyaluronate, Behenyl Alcohol, Poly C10-30 Alkyl Acrylate, Polyglyceryl-3 Methylglucose Distearate, Decyl Glucoside, Tromethamine, Carbomer, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Sodium Stearoyl Glutamate, Polyacrylate Crosspolymer-6, Adenosine, Xanthan Gum, T-Butyl Alcohol, Tocopherol, Hydrolyzed Hyaluronic Acid, Inositol, Hyaluronic Acid, Pentylene Glycol, Ethylhexylglycerin",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/8809576261592",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "vichy-dercos-antidandruff-shampoo",
+      "brand": "Vichy",
+      "brandGroup": "pharmacy",
+      "name": "Dercos Anti-Dandruff Shampoo",
+      "categoryId": "scalp_care",
+      "inci": "Aqua / Water, Sodium Laureth Sulfate, Glycol Distearate, Coco-Betaine, Glycerin, Dimethicone, Carbomer, CI 19140 / Yellow 5, Citric Acid, Menthol, 2-Oleamido-1,3-Octadecanediol, PPG-5-Ceteth-20, Salicylic Acid, Selenium Sulfide, Sodium Benzoate, Sodium Chloride, Sodium Hydroxide, Tocopheryl Acetate, Parfum / Fragrance.",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/8690595028064",
+          "kind": "database",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "one-source"
+    },
+    {
+      "id": "vitex-scalp-scrub",
+      "brand": "Vitex",
+      "brandGroup": "ru",
+      "name": "Скраб-актив для кожи головы обновляющий",
+      "categoryId": "scalp_scrub",
+      "inci": "Water, PEG-40 Hydrogenated Castor Oil, Prunus Armeniaca Seed Powder, Cocamidopropyl Betaine, Carbomer, PEG-7 Glyceryl Cocoate, Panthenol, Cocamidopropylamine Oxide, Sargassum Pallidum Extract, Laminaria Japonica Extract, Fucus Vesiculosus Extract, Laminaria Digitata Extract, Maris Sal, Fragrance, Sodium Hydroxide, Allantoin, Hydrolyzed Collagen, 2-Bromo-2-Nitropropane-1,3-Diol, Hexyl Cinnamal",
+      "sources": [
+        {
+          "url": "https://belita.by/katalog/spetsialnye-sredstva/skrab-aktiv-dlya-kozhi-golovy-obnovlyayushchiy-ochishchenie-i-mikrotsirkulyatsiya.html",
+          "kind": "brand",
+          "accessedAt": "2026-10-24"
+        },
+        {
+          "url": "https://belita-shop.by/katalog/?barcode=4810151023294",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "vitex-high-style-mousse",
+      "brand": "Vitex",
+      "brandGroup": "ru",
+      "name": "Мусс-гель для укладки волос High Style",
+      "categoryId": "styling",
+      "inci": "Aqua, Alcohol, VP/VA Copolymer, Phenoxyethanol, Ethylhexylglycerin, Ceteareth-6, Stearyl Alcohol, Triethanolamine, Carbomer, Ceteareth-25, Methylparaben, Ethylparaben, Propylparaben, Dimethicone, Parfum, Simmondsia Chinensis Seed Oil, Dipropylene Glycol, Propylene Glycol, Trideceth-9, PEG-5 Ethylhexanoate, Ceramide 3, Linalool, Hexyl Cinnamal, Limonene, Benzyl Alcohol, Alpha-Isomethyl Ionone, Citronellol, Geraniol",
+      "sources": [
+        {
+          "url": "https://belita.by/katalog/mussy/1293.html",
+          "kind": "brand",
+          "accessedAt": "2026-10-24"
+        },
+        {
+          "url": "https://belita-shop.by/katalog/?barcode=4810151001230",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "vitex-men-styling-gel",
+      "brand": "Vitex",
+      "brandGroup": "ru",
+      "name": "Гель для укладки волос Super Strong Wet Effect",
+      "categoryId": "styling",
+      "inci": "Water, Alcohol Denat., Glycerin, VP/VA Copolymer, Isopropyl Alcohol, PEG-40 Hydrogenated Castor Oil, PVP, Phenoxyethanol, Ethylhexylglycerin, Carbomer, Triethanolamine, Methylparaben, Ethylparaben, Propylparaben, Fragrance, Aloe Barbadensis Leaf Juice, Panthenol, Disodium EDTA, Humulus Lupulus Extract, CI 42090, Alpha-Isomethyl Ionone, Limonene, Linalool",
+      "sources": [
+        {
+          "url": "https://beloris.ru/item/gel-dlya-ukladki-volos-s-mokrim-effektom",
+          "kind": "retailer",
+          "accessedAt": "2026-10-24"
+        },
+        {
+          "url": "https://vitex.by/",
+          "kind": "brand",
+          "accessedAt": "2026-10-24",
+          "note": "официальный каталог бренда"
+        }
+      ],
+      "status": "one-source"
+    }
+  ]
+}

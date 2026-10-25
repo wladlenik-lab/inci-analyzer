@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-10-24",
+  "candidates": [
+    {
+      "id": "cerave-moisturizing-cream",
+      "brand": "CeraVe",
+      "brandGroup": "mass",
+      "name": "Moisturizing Cream",
+      "categoryId": "cream",
+      "barcode": "3337875597470",
+      "inci": "Aqua, Glycerin, Cetearyl Alcohol, Caprylic/Capric Triglyceride, Cetyl Alcohol, Ceteareth-20, Petrolatum, Dimethicone, Phenoxyethanol, Behentrimonium Methosulfate, Potassium Phosphate, Ethylhexylglycerin, Sodium Lauroyl Lactylate, Disodium EDTA, Dipotassium Phosphate, Ceramide NP, Ceramide AP, Phytosphingosine, Cholesterol, Xanthan Gum, Carbomer, Sodium Hyaluronate, Tocopherol, Ceramide EOP"
+    },
+    {
+      "id": "nivea-soft",
+      "brand": "Nivea",
+      "brandGroup": "mass",
+      "name": "Soft",
+      "categoryId": "cream",
+      "barcode": "4005808890576",
+      "inci": "Water, Glycerin, Myristyl Alcohol, Mineral Oil, Butylene Glycol, Alcohol Denat., Stearic Acid, Petrolatum, Myristyl Myristate, Glyceryl Stearate, Hydrogenated Coco-Glycerides, Dimethicone, Simmondsia Chinensis Seed Oil, Tocopheryl Acetate, Polyglyceryl-2 Caprate, Phenoxyethanol, Lanolin Alcohol, Fragrance, Carbomer, Sodium Hydroxide"
+    },
+    {
+      "id": "lrp-lipikar-baume-ap-m",
+      "brand": "La Roche-Posay",
+      "brandGroup": "pharmacy",
+      "name": "Lipikar Baume AP+M",
+      "categoryId": "cream",
+      "barcode": "3337875696548",
+      "inci": "Aqua, Glycerin, Dimethicone, Cetearyl Alcohol, Niacinamide, Butyrospermum Parkii Butter, PEG-100 Stearate, Glyceryl Stearate, Cera Alba, Behentrimonium Methosulfate, Cetyl Alcohol, Stearyl Alcohol, Sodium Hyaluronate, Tocopherol, Phenoxyethanol, Caprylyl Glycol, Citric Acid"
+    },
+    {
+      "id": "vichy-liftactiv-serum-10",
+      "brand": "Vichy",
+      "brandGroup": "pharmacy",
+      "name": "Liftactiv Serum 10 Supreme",
+      "categoryId": "serum",
+      "barcode": "3337875489867",
+      "inci": "Aqua, Glycerin, Alcohol Denat., Propanediol, Niacinamide, PEG-20 Methyl Glucose Sesquistearate, Methyl Gluceth-20, Dimethicone, Hydroxyethylpiperazine Ethane Sulfonic Acid, Phenoxyethanol, Caprylyl Glycol, Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate, Adenosine, Tocopherol"
+    },
+    {
+      "id": "garnier-micellar-water",
+      "brand": "Garnier",
+      "brandGroup": "mass",
+      "name": "Micellar Cleansing Water",
+      "categoryId": "cleanser",
+      "barcode": "0603084078028",
+      "inci": "Aqua, Hexylene Glycol, Glycerin, Poloxamer 184, Disodium EDTA, Polyaminopropyl Biguanide"
+    },
+    {
+      "id": "loreal-elseve-total-repair-5-shampoo",
+      "brand": "L'Oréal Paris",
+      "brandGroup": "mass",
+      "name": "Elseve Total Repair 5 Shampoo",
+      "categoryId": "shampoo",
+      "barcode": "3600524138851",
+      "inci": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Sodium Chloride, Glycol Distearate, Glycerin, Dimethicone, Sodium Benzoate, Sodium Hydroxide, Citric Acid, Carbomer, Polyquaternium-10, Salicylic Acid, Limonene, Linalool, Fragrance"
+    },
+    {
+      "id": "garnier-whole-blends-conditioner",
+      "brand": "Garnier",
+      "brandGroup": "mass",
+      "name": "Whole Blends Honey Treasures Repairing Conditioner",
+      "categoryId": "conditioner",
+      "barcode": "0603084560707",
+      "inci": "Aqua, Cetearyl Alcohol, Behentrimonium Chloride, Glycerin, Amodimethicone, Cetyl Esters, Isopropyl Alcohol, Phenoxyethanol, Parfum, Mel, Hydroxyethylcellulose, Trideceth-6, Chlorhexidine Digluconate, Cetrimonium Chloride, Citric Acid"
+    },
+    {
+      "id": "neutrogena-hydro-boost-gel-cream",
+      "brand": "Neutrogena",
+      "brandGroup": "mass",
+      "name": "Hydro Boost Gel Cream",
+      "categoryId": "cream",
+      "barcode": "0062600620606",
+      "inci": "Aqua, Dimethicone, Glycerin, Dimethicone/Vinyl Dimethicone Crosspolymer, Phenoxyethanol, Sodium Hyaluronate, Dimethiconol, Cetearyl Olivate, Sorbitan Olivate, Carbomer, Sodium Hydroxide, Chlorphenesin, Tocopheryl Acetate"
+    },
+    {
+      "id": "avene-cicalfate-plus",
+      "brand": "Avène",
+      "brandGroup": "pharmacy",
+      "name": "Cicalfate+ Repairing Protective Cream",
+      "categoryId": "cream",
+      "barcode": "3282770204667",
+      "inci": "Aqua, Glycerin, Caprylic/Capric Triglyceride, Sucrose Stearate, Zinc Oxide, Hydrogenated Vegetable Oil, Cetearyl Alcohol, Glyceryl Stearate, PEG-100 Stearate, Dimethicone, Squalane, Xanthan Gum, Copper Sulfate, Zinc Sulfate, Panthenol, Allantoin, Phenoxyethanol"
+    },
+    {
+      "id": "uriage-xemose-baume",
+      "brand": "Uriage",
+      "brandGroup": "pharmacy",
+      "name": "Xémose Anti-Itch Soothing Baume",
+      "categoryId": "cream",
+      "barcode": "3661434006968",
+      "inci": "Aqua, Glycerin, Paraffinum Liquidum, Butyrospermum Parkii Butter, Cetearyl Alcohol, Dimethicone, Glyceryl Stearate, PEG-100 Stearate, Squalane, Niacinamide, Tocopheryl Acetate, Xanthan Gum, Phenoxyethanol"
+    },
+    {
+      "id": "bioderma-sensibio-h2o",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Sensibio H2O Micellar Water",
+      "categoryId": "cleanser",
+      "barcode": "3401345935571",
+      "inci": "Aqua, PEG-6 Caprylic/Capric Glycerides, Cucumis Sativus Fruit Extract, Mannitol, Xylitol, Rhamnose, Fructooligosaccharides, Propylene Glycol, Disodium EDTA, Cetrimonium Bromide, Sodium Hydroxide"
+    },
+    {
+      "id": "neutrogena-ultra-sheer-spf",
+      "brand": "Neutrogena",
+      "brandGroup": "mass",
+      "name": "Ultra Sheer Dry-Touch Sunscreen SPF 55",
+      "categoryId": "spf",
+      "barcode": "0062600953674",
+      "inci": "Avobenzone, Homosalate, Octisalate, Octocrylene, Oxybenzone, Aqua, Silica, Styrene/Acrylates Copolymer, Dimethicone, Glycerin, Phenoxyethanol, Tocopheryl Acetate"
+    }
+  ]
+}

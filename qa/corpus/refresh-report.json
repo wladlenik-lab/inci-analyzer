@@ -1,0 +1,643 @@
+{
+  "generatedAt": "2026-10-25T14:15:00.142Z",
+  "rows": [
+    {
+      "id": "l-or-al-paris-loreal-pure-claly-mask-clear-comfort",
+      "brand": "L'Oréal Paris",
+      "name": "Loreal Pure-Claly Mask Clear & Comfort",
+      "tier": "single-source",
+      "candidates": 16,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "l-or-al-paris-lor-al-paris-elseve-3-mucizevi-kil-banyo-ncesi-k",
+      "brand": "L'Oréal Paris",
+      "name": "L’Oréal Paris Elseve 3 Mucizevi Kil Banyo Öncesi Kil Maskesi",
+      "tier": "single-source",
+      "candidates": 22,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "garnier-whole-blends-honey-treasures-repairing-condition",
+      "brand": "Garnier",
+      "name": "Whole Blends Honey Treasures Repairing Conditioner",
+      "tier": "single-source",
+      "candidates": 13,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "nivea-3in1-shower-shampoo-conditioner",
+      "brand": "Nivea",
+      "name": "3in1 shower, Shampoo & conditioner",
+      "tier": "single-source",
+      "candidates": 11,
+      "clusters": [
+        {
+          "hosts": [
+            "wee.ae"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "skin1004-madagascar-centella-ampoule",
+      "brand": "Skin1004",
+      "name": "Skin1004 Madagascar Centella Ampoule",
+      "tier": "single-source",
+      "candidates": 11,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "skin1004.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "skin1004.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "cosrx-bha-blackhead",
+      "brand": "COSRX",
+      "name": "BHA Blackhead Power Liquid",
+      "tier": "single-source",
+      "candidates": 10,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "cosrx.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "boj-ginseng-essence",
+      "brand": "Beauty of Joseon",
+      "name": "Ginseng Essence Water",
+      "tier": "single-source",
+      "candidates": 10,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "boj-dynasty-cream",
+      "brand": "Beauty of Joseon",
+      "name": "Dynasty Cream",
+      "tier": "single-source",
+      "candidates": 10,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 4
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "vichy-dercos-neogenic-scalp-serum",
+      "brand": "Vichy",
+      "name": "Vichy Dercos Neogenic Scalp Serum",
+      "tier": "unverified",
+      "candidates": 17,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "uriage-xemose-cream",
+      "brand": "Uriage",
+      "name": "Xémose Anti-Itch Soothing Cream",
+      "tier": "single-source",
+      "candidates": 11,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "natura-siberica-oblepikha-shampoo",
+      "brand": "Natura Siberica",
+      "name": "Natura Siberica Oblepikha Shampoo",
+      "tier": "single-source",
+      "candidates": 13,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "art-fact-peptide-cream",
+      "brand": "Art&Fact",
+      "name": "Art&Fact Peptide Cream",
+      "tier": "unverified",
+      "candidates": 9,
+      "clusters": [
+        {
+          "hosts": [
+            "art-fact-products.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "mixit-hydrating-sheet-mask",
+      "brand": "Mixit",
+      "name": "Mixit Hydrating Sheet Mask",
+      "tier": "unverified",
+      "candidates": 8,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "mixit-eye-care-peptide-cream",
+      "brand": "Mixit",
+      "name": "Mixit Eye Care Peptide Cream",
+      "tier": "unverified",
+      "candidates": 8,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "mixit-hyaluronic-acid-serum",
+      "brand": "Mixit",
+      "name": "Mixit Hyaluronic Acid Serum",
+      "tier": "unverified",
+      "candidates": 9,
+      "clusters": [
+        {
+          "hosts": [
+            "apteka.ru"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "cicative-boosting-toner",
+      "brand": "A'pieu",
+      "name": "Cicative Boosting Toner",
+      "tier": "single-source",
+      "candidates": 8,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "the-ordinary-squalane",
+      "brand": "The Ordinary",
+      "name": "100% Plant-Derived Squalane",
+      "tier": "single-source",
+      "candidates": 13,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 3
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "world.openbeautyfacts.org"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "garnier-garnier-bio-facial-oil-lavanding-30ml",
+      "brand": "Garnier",
+      "name": "Garnier Bio Facial Oil Lavanding 30ml",
+      "tier": "single-source",
+      "candidates": 14,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "cosrx-ac-collection-blemish-spot-cream",
+      "brand": "COSRX",
+      "name": "COSRX AC Collection Blemish Spot Cream",
+      "tier": "unverified",
+      "candidates": 12,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "shea-moisture-manuka-honey-mafura-oil-hair-masque",
+      "brand": "Shea Moisture",
+      "name": "Shea Moisture Manuka Honey & Mafura Oil Hair Masque",
+      "tier": "single-source",
+      "candidates": 18,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 2
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "the-ordinary-argan-oil",
+      "brand": "The Ordinary",
+      "name": "100% Organic Argan Oil",
+      "tier": "single-source",
+      "candidates": 15,
+      "clusters": [
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    },
+    {
+      "id": "living-proof-full-thickening-mousse",
+      "brand": "Living Proof",
+      "name": "Living Proof Full Thickening Mousse",
+      "tier": "single-source",
+      "candidates": 9,
+      "clusters": [
+        {
+          "hosts": [
+            "livingproof.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        },
+        {
+          "hosts": [
+            "incidecoder.com"
+          ],
+          "probes": 1
+        }
+      ],
+      "ready": false,
+      "reason": "ни одна группа кандидатов не подтверждена двумя доменами"
+    }
+  ]
+}

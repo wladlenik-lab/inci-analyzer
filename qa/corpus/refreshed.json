@@ -1,0 +1,461 @@
+{
+  "generatedAt": "2026-10-25T14:15:00.144Z",
+  "note": "Актуальные публикации состава вместо недоступных старых редакций. Применяется qa-build-corpus.ts; каждый запись подтверждают ≥2 домена.",
+  "records": {
+    "l-oreal-elvive-total-repair-5-shampoo": {
+      "inci": "AQUA / WATER, SODIUM LAURETH SULFATE, COCO-BETAINE, DIMETHICONE, GLYCOL DISTEARATE, SODIUM CHLORIDE, GUAR HYDROXYPROPYLTRIMONIUM CHLORIDE, QUATERNIUM-33, SODIUM BENZOATE, HYDROXYPROPYLTRIMONIUM HYDROLYZED WHEAT PROTEIN, SODIUM HYDROXIDE, PPG-5-CETETH-20, ARGININE, BEHENTRIMONIUM METHOSULFATE, SALICYLIC ACID, POLYQUATERNIUM-7, LIMONENE, LINALOOL, BENZYL SALICYLATE, BENZYL ALCOHOL, 2-OLEAMIDO-1,3-OCTADECANEDIOL, CARBOMER, SERINE, BUTYLPHENYL METHYLPROPIONAL, CETYL ALCOHOL, CITRIC ACID, GLUTAMIC ACID, HEXYL CINNAMAL, GLYCERYL LINOLEATE, GLYCERYL OLEATE, GLYCERYL LINOLENATE, PARFUM / FRAGRANCE. (F.I.L C170134/1)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/loreal-paris-total-repair-5-shampoo",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3600523169863",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: Open Beauty Facts"
+        }
+      ],
+      "previousInci": "Aqua/​Water, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Dimethicone, Sodium Chloride, Parfum/​Fragrance, Ci 77891/​Titanium Dioxide, Guar Hydroxypropyltrimonium Chloride, Mica, Coco-Betaine, Sodium Benzoate, Sodium Hydroxide, Phenoxyethanol, Steareth-6, Acetic Acid, PEG-100 Stearate, Arginine, Trideceth-10, Trideceth 3, Salicylic Acid, Limonene, Fumaric Acid, Linalool, 2-Oleamido-1,3-Octadecanediol, Alpha-Isomethyl Ionone, Carbomer, Serine, Citric Acid, Citronellol, Hexylene Glycol, Hexyl Cinnamal, Glycol Distearate",
+      "agreement": 98,
+      "drift": 59,
+      "tokensBefore": 32,
+      "tokensAfter": 32,
+      "added": [
+        "quaternium 33",
+        "hydroxypropyltrimonium hydrolyzed wheat protein",
+        "ppg 5 ceteth 20",
+        "behentrimonium methosulfate",
+        "polyquaternium 7",
+        "benzyl salicylate",
+        "benzyl alcohol",
+        "butylphenyl methylpropional",
+        "cetyl alcohol",
+        "glutamic acid",
+        "glyceryl linoleate",
+        "glyceryl oleate",
+        "glyceryl linolenate"
+      ],
+      "removed": [
+        "cocamidopropyl betaine",
+        "ci 77891 titanium dioxide",
+        "mica",
+        "phenoxyethanol",
+        "steareth 6",
+        "acetic acid",
+        "peg 100 stearate",
+        "trideceth 10",
+        "trideceth 3",
+        "fumaric acid",
+        "alpha isomethyl ionone",
+        "citronellol",
+        "hexylene glycol"
+      ]
+    },
+    "roundlab-birch-sun": {
+      "inci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Niacinamide, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Coco-Caprylate/Caprate, Caprylyl Methicone, Diethylhexyl Butamido Triazone, Glycerin, 1,2-Hexanediol, Butylene Glycol, Birch Sap (1,425ppm), Sodium Hyaluronate, Hyaluronic Acid, Glyceryl Glucoside, Dipotassium Glycyrrhizate, Allantoin, Portulaca Oleracea Extract, Artemisia Annua Extract, Pinus Sylvestris Leaf Extract, Anthemis Nobilis (Chamomile) Flower Oil, Acrylate/C10-30 Alkyl Acrylate Crosspolymer, Sodium Stearoyl Glutamate, Polyacrylate Crosspolymer-6, Ethylhexylglycerin, Ascorbic Acid, Adenosine, Pentylene Glycol, Behenyl Alcohol, Poly C10-30 Alkyl Acrylate, Polyglyceryl-3 Methylglucose Distearate, Decyl Glucoside, Tromethamine, Xanthan Gum, t-Butyl Alcohol, Tocopherol, Carbomer",
+      "sources": [
+        {
+          "url": "https://www.ooshtush.com/skincare/round-lab/p/round-lab-birch-juice-moisturizing-sun-cream-spf50-pa-50ml",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: ooshtush.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/round-lab-birch-juice-moisturizing-sun-cream-spf50-pa",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Water, Dibutyl Adipate, Propanediol, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Ethylhexyl Triazone, Niacinamide, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol, Coco-Caprylate/Caprate, Caprylyl Methicone, 1,2-Hexanediol, Betula Platyphylla Japonica Juice, Panthenol, Allantoin, Tocopherol, Carbomer",
+      "agreement": 94,
+      "drift": 88,
+      "tokensBefore": 16,
+      "tokensAfter": 40,
+      "added": [
+        "diethylhexyl butamido triazone",
+        "glycerin",
+        "butylene glycol",
+        "birch sap",
+        "sodium hyaluronate",
+        "hyaluronic acid",
+        "glyceryl glucoside",
+        "dipotassium glycyrrhizate",
+        "portulaca oleracea extract",
+        "artemisia annua extract",
+        "pinus sylvestris leaf extract",
+        "anthemis nobilis flower oil",
+        "acrylate c10 30 alkyl acrylate crosspolymer",
+        "sodium stearoyl glutamate",
+        "polyacrylate crosspolymer 6",
+        "ethylhexylglycerin",
+        "ascorbic acid",
+        "adenosine",
+        "pentylene glycol",
+        "behenyl alcohol"
+      ],
+      "removed": [
+        "betula platyphylla japonica juice",
+        "panthenol"
+      ]
+    },
+    "celimax-celimax-ji-woo-gae-blemish-toner-pads": {
+      "inci": "Water, Butylene Glycol, Alcohol Denat., 1,2-Hexanediol, Arginine, Salicylic Acid, Hydroxyacetophenone, Camellia Japonica Flower Extract, C12-14 Alketh-12, Lactobionic Acid, Ethylhexylglycerin, Glycerin, Bifida Ferment Lysate, Centella Asiatica Extract, Disodium EDTA, Lactose, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Houttuynia Cordata Extract, Portulaca Oleracea Extract, Perilla Ocymoides Seed Extract, Panthenol, Lonicera Caprifolium (Honeysuckle) Extract, Pelargonium Graveolens Extract, Uncaria Tomentosa Extract, Agrimonia Eupatoria Extract, Corydalis Turtschaninovii Root Extract, Cupressus Sempervirens Leaf Extract, Nepeta Cataria Extract, Madecassoside, Capryloyl Salicylic Acid.",
+      "sources": [
+        {
+          "url": "https://www.ulta.com/p/jiwoogae-cica-bha-blemish-toner-pad-pimprod2056303?sku=2650393",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: ulta.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/celimax-jiwoogae-cica-bha-blemish-toner-pad",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Water, Butylene Glycol, Alcohol Denat., 1,2-Hexanediol, Arginine Salicylic Acid, Hydroxyacetophenone, Camellia Japonica Flower Extract, C12-14 Alketh-12, Lactobionic Acid, Ethylhexylglycerin Glycerin, Bifida Ferment Lysate. Centella Asiatica Extract, Disodium EDTA, Lactose, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Houttuynia Cordata Extract, Portulaca Oleracea Extract, Perilla Ocymoides Seed Extract. Panthenol, Lonicera Caprifolium (Honeysuckle) Extract, Pelargonium Graveolens Extract, Uncaria Tomentosa Extract, Agrimonia Eupatoria Extract, Corydalis Turtschaninovi Root Extract, Cupressus Sempervirens Leaf Extract, Nepeta Cataria Extract, Madecassoside, Capryloyl Salicylic Acid",
+      "agreement": 98,
+      "drift": 81,
+      "tokensBefore": 26,
+      "tokensAfter": 30,
+      "added": [
+        "arginine",
+        "salicylic acid",
+        "ethylhexylglycerin",
+        "glycerin",
+        "bifida ferment lysate",
+        "centella asiatica extract",
+        "perilla ocymoides seed extract",
+        "panthenol",
+        "corydalis turtschaninovii root extract"
+      ],
+      "removed": [
+        "arginine salicylic acid",
+        "ethylhexylglycerin glycerin",
+        "bifida ferment lysate centella asiatica extract",
+        "perilla ocymoides seed extract panthenol",
+        "corydalis turtschaninovi root extract"
+      ]
+    },
+    "hydrabio-serum": {
+      "inci": "Aqua/Water/Eau, Glycerin, Squalane, Butylene Glycol, Niacinamide, Pentylene Glycol, Propylene Glycol, Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Caprylic/Capric Triglyceride, Dicaprylyl Carbonate, Carbomer, Silica, Dextrin Palmitate, Fructooligosaccharides, Hydroxyacetophenone, Polysorbate 60, Diisostearyl Malate, Mannitol, Sodium Citrate, Xylitol, Hexyldecanol, Rhamnose, Sodium Pca, Sorbitan Isostearate, Sodium Hydroxide, Lactobacillus Ferment, Sodium Hyaluronate, Citric Acid, Saccharide Isomerate, Pyrus Malus (Apple) Seed Extract, Brassica Campestris (Rapeseed) Sterols, Tocopherol, Fragrance (Parfum).",
+      "sources": [
+        {
+          "url": "https://www.dermstore.com/p/bioderma-hydrabio-serum-with-hyaluronic-acid-and-niacinamide-for-dry-dehydrated-skin-40ml/17074551/",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: dermstore.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/bioderma-hydrabio-serum-3",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Water, Glycerin, Xylitol, Sodium Polyacrylate, Mannitol, Rhamnose, Fructooligosaccharides, Laminaria Ochroleuca Extract, Niacinamide, Pyrus Malus (Apple) Fruit Extract, Dimethicone, Cyclopentasiloxane, Trideceth-6, PEG/​PPG-18/​18 Dimethicone, Sodium Hyaluronate, Hexyldecanol, Caprylic/​Capric Triglyceride, Disodium EDTA, Chlorphenesin, Phenoxyethanol, Fragrance (Parfum)",
+      "agreement": 100,
+      "drift": 52,
+      "tokensBefore": 21,
+      "tokensAfter": 33,
+      "added": [
+        "squalane",
+        "butylene glycol",
+        "pentylene glycol",
+        "propylene glycol",
+        "hydroxyethyl acrylate sodium acryloyldimethyl taurate copolymer",
+        "dicaprylyl carbonate",
+        "carbomer",
+        "silica",
+        "dextrin palmitate",
+        "hydroxyacetophenone",
+        "polysorbate 60",
+        "diisostearyl malate",
+        "sodium citrate",
+        "sodium pca",
+        "sorbitan isostearate",
+        "sodium hydroxide",
+        "lactobacillus ferment",
+        "citric acid",
+        "saccharide isomerate",
+        "pyrus malus seed extract"
+      ],
+      "removed": [
+        "sodium polyacrylate",
+        "laminaria ochroleuca extract",
+        "pyrus malus fruit extract",
+        "dimethicone",
+        "cyclopentasiloxane",
+        "trideceth 6",
+        "peg ppg 18 dimethicone",
+        "disodium edta",
+        "chlorphenesin",
+        "phenoxyethanol"
+      ]
+    },
+    "art-fact-niacinamide-5-zinc-pca": {
+      "name": "Сыворотка для лица Niacinamide 10% + Zinc 1%",
+      "inci": "Aqua/​Water, Niacinamide, Butylene Glycol, Zinc Pca, Propylene Glycol, Ethylhexylglycerin, Phenoxyethanol, Dimethyl Isosorbide, Xanthan Gum, Ceteareth-23, Dipropylene Glycol, Centaurea Cyanus Flower Extract, Vaccinium Vitis-Idaea Fruit Extract",
+      "sources": [
+        {
+          "url": "https://art-fact-products.com/product/niacinamide-10zinc-1/",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: art-fact-products.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/art-fact-niacinamide-10-zinc-1",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Aqua, Niacinamide, Glycerin, Zinc PCA, Panthenol, Sodium Hyaluronate, Allantoin, Phenoxyethanol, Ethylhexylglycerin",
+      "agreement": 96,
+      "drift": 56,
+      "tokensBefore": 9,
+      "tokensAfter": 13,
+      "added": [
+        "butylene glycol",
+        "propylene glycol",
+        "dimethyl isosorbide",
+        "xanthan gum",
+        "ceteareth 23",
+        "dipropylene glycol",
+        "centaurea cyanus flower extract",
+        "vaccinium vitis idaea fruit extract"
+      ],
+      "removed": [
+        "glycerin",
+        "panthenol",
+        "sodium hyaluronate",
+        "allantoin"
+      ]
+    },
+    "olaplex-no-5-bond-maintenance-conditioner": {
+      "inci": "Water/Aqua/Eau, Cetearyl Alcohol, PPG-3 Benzyl Ether Myristate, Caprylic/Capric Triglyceride, Cetyl Alcohol, Octyldodecyl Ricinoleate, Quaternium-91, Cetrimonium Chloride, Divinyldimethicone/Dimethicone Copolymer, Behentrimonium Chloride, Glycerin, Cetyl Esters, Isododecane, Bis-Aminopropyl Diglycol Dimaleate, Panthenol, Phospholipids, Dimethicone PEG-7 Isostearate, Hydroxypropyl Guar, Glycine Soja (Soybean) Oil, PEG-7 Amodimethicone, Amodimethicone, Disodium EDTA, C12-13 Alketh-23, C12-13 Alketh-3, Camellia Sinensis Seed Oil, PEG-45M, Polysilicone-15, C11-15 Alketh-7, Sodium Polyaspartate, Crambe Abyssinica Seed Oil, Persea Gratissima (Avocado) Oil, Vitis Vinifera (Grape) Seed Oil, Hydroxypropyl Cyclodextrin, Laureth-9, Citric Acid, Trideceth-12, Butylene Glycol, Ahnfeltiopsis Concinna Extract, Silica Dimethyl Silylate, Acetic Acid, Silica, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, Propylene Glycol, Sodium Acetate, PEG-4 Dilaurate, PEG-4 Laurate, BHT, Hydrolyzed Hyaluronic Acid, PEG-4, Pseudozyma Epicola/Argania Spinosa Kernel Oil Ferment Filtrate, Pseudozyma Epicola/Camellia Sinensis Seed Oil Ferment Extract Filtrate, Tocopheryl Linoleate/Oleate, Helianthus Annuus (Sunflower) Seed Oil, Quaternium-95, Propanediol, Helianthus Annuus (Sunflower) Seed Extract, PEG-8, Punica Granatum Extract, Morinda Citrifolia Fruit Extract, Euterpe Oleracea Fruit Extract, PEG-8/SMDI Copolymer, Palmitoyl Myristyl Serinate, Sodium Polyacrylate, Tocopherol, Biotin, Phenoxyethanol, Iodopropynyl Butylcarbamate, Chlorphenesin, Sodium Dehydroacetate, Sodium Benzoate, Potassium Sorbate, Fragrance (Parfum), Hexyl Cinnamal, Limonene, Citral",
+      "sources": [
+        {
+          "url": "https://olaplex.com/products/pro-n5-bond-maintenance-strengthening-conditioner-liter",
+          "kind": "brand",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация бренда"
+        },
+        {
+          "url": "https://www.strawberrynet.com/en/olaplex-no-5-bond-maintenance-conditioner-100ml/364057",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: strawberrynet.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/olaplex-no-5-bond-maintenance-conditioner-3",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Water, Cetearyl Alcohol, PPG-3 Benzyl Ether Myristate, Caprylic/​Capric Triglyceride, Cetyl Alcohol, Octyldodecyl Ricinoleate, Quaternium-91, Cetrimonium Chloride, Divinyldimethicone/​Dimethicone Copolymer, Behentrimonium Chloride, Glycerin, Cetyl Esters, Isododecane, Bis-Aminopropyl Diglycol Dimaleate, Fragrance, Panthenol, Phospholipids, Dimethicone PEG-7 Isostearate, Pseudozyma Epicola/​Argania Spinosa Kernel Oil Ferment Filtrate, Pseudozyma Epicola/​Camellia Sinensis Seed Oil Ferment Extract Filtrate, Tocopheryl Linoleate/​Oleate, Quaternium-95, Propanediol, Punica Granatum Extract, Morinda Citrifolia Fruit Extract, PEG-8, Euterpe Oleracea Fruit Extract, Camellia Sinensis Seed Oil, Crambe Abyssinica Seed Oil, Hydroxypropyl Cyclodextrin, Persea Gratissima (Avocado) Oil, Vitis Vinifera (Grape) Seed Oil, Disodium EDTA, Polysilicone-15, C11-15 Pareth-7, Hydroxypropyl Guar, Glycine Soja (Soybean) Oil, PEG-45M, Peg-7 Amodimethicone, Amodimethicone, C12-13 Pareth-23, C12-13 Pareth-3, Laureth-9, Pentaerythrityl Tetra-Di-T-Butyl Hydroxyhydrocinnamate, PEG-4, Phenoxyethanol, Hexyl Cinnamal",
+      "agreement": 97,
+      "drift": 94,
+      "tokensBefore": 47,
+      "tokensAfter": 75,
+      "added": [
+        "c12 13 alketh 23",
+        "c12 13 alketh 3",
+        "c11 15 alketh 7",
+        "sodium polyaspartate",
+        "citric acid",
+        "trideceth 12",
+        "butylene glycol",
+        "ahnfeltiopsis concinna extract",
+        "silica dimethyl silylate",
+        "acetic acid",
+        "silica",
+        "propylene glycol",
+        "sodium acetate",
+        "peg 4 dilaurate",
+        "peg 4 laurate",
+        "bht",
+        "hydrolyzed hyaluronic acid",
+        "helianthus annuus seed oil",
+        "helianthus annuus seed extract",
+        "peg 8 smdi copolymer"
+      ],
+      "removed": [
+        "c11 15 pareth 7",
+        "c12 13 pareth 23",
+        "c12 13 pareth 3"
+      ]
+    },
+    "john-frieda-frizz-ease-extra-strength-serum": {
+      "inci": "Aqua, Sodium Laureth Sulfate, Sodium Lauryl Sulfate, Glycol Distearate, Dimethicone, Cocamidopropyl Betaine, Cetyl Alcohol, Betaine, Cocamide MEA, Glyceryl Oleate, Parfum, Guar Hydroxypropyltrimonium Chloride, Benzyl Alcohol, Sodium Chloride, Disodium EDTA, Malic Acid, Laureth-23, Laureth-4, Glycine, Polyquaternium-7, Tocopheryl Acetate, Simmondsia Chinensis Seed Oil, Hydrolyzed Keratin, PPG-9, Methylchloroisothiazolinone, Sodium Hydroxide, Methylisothiazolinone, Linalool, Hexyl Cinnamal, Butylphenyl Methylpropional, Limonene",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/john-frieda-frizz-ease-flawlessly-straight-shampoo",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/5017634012557",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: Open Beauty Facts"
+        }
+      ],
+      "previousInci": "Dimethicone, Dimethiconol, Fragrance, Argania Spinosa Kernel Oil, Cocos Nucifera (Coconut) Oil, Moringa Oleifera Seed Oil, Hexyl Cinnamal, Limonene, Linalool",
+      "agreement": 100,
+      "drift": 56,
+      "tokensBefore": 9,
+      "tokensAfter": 31,
+      "added": [
+        "water",
+        "sodium laureth sulfate",
+        "sodium lauryl sulfate",
+        "glycol distearate",
+        "cocamidopropyl betaine",
+        "cetyl alcohol",
+        "betaine",
+        "cocamide mea",
+        "glyceryl oleate",
+        "guar hydroxypropyltrimonium chloride",
+        "benzyl alcohol",
+        "sodium chloride",
+        "disodium edta",
+        "malic acid",
+        "laureth 23",
+        "laureth 4",
+        "glycine",
+        "polyquaternium 7",
+        "tocopheryl acetate",
+        "simmondsia chinensis seed oil"
+      ],
+      "removed": [
+        "dimethiconol",
+        "argania spinosa kernel oil",
+        "cocos nucifera oil",
+        "moringa oleifera seed oil"
+      ]
+    },
+    "nioxin-scalp-hair-treatment-system": {
+      "inci": "Aqua/Water/Eau, Niacinamide, Phenylbenzimidazole Sulfonic Acid, Caffeine, Polysorbate 20, Benzophenone-4, Phenoxyethanol, Sodium Benzoate, PEG-12 Dimethicone, Benzyl Alcohol, Sodium Hydroxide, Cocamidopropyl Betaine, Acetamide MEA, Tetrasodium EDTA, Propylene Glycol, Methyl Nicotinate, Mentha Arvensis Leaf Oil, Parfum/Fragrance, Polysorbate 80, Polysorbate 60, PEG-23M, Mentha Piperita (Peppermint) Oil, Limonene, Camellia Sinensis Leaf Extract, Cystine Bis-PG-Propyl Silanetriol, Lecithin, Tocopheryl Acetate, Biotin, Foeniculum Vulgare (Fennel) Fruit Extract, Silica, Citrus Limon (Lemon) Peel Extract, Saccharum Officinarum/Sugar Cane Extract/Extrait de canne à sucre, Acer Saccharum (Sugar Maple) Extract, Vaccinium Myrtillus Leaf Extract, Citric Acid, Faex Extract/Yeast Extract/Extrait de levure, Propylparaben, Citrus Aurantium Dulcis (Orange) Fruit Extract, Maltodextrin, Methylparaben, Potassium Sorbate, Ethylparaben, Butylparaben, BHT.",
+      "sources": [
+        {
+          "url": "https://www.nioxin.com/en-US/products/leave-in/system-4-leave-in-treatment",
+          "kind": "brand",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: nioxin.com"
+        },
+        {
+          "url": "https://onlinehairdepot.com/pages/nioxin-system-2-scalp-treatment-ingredients",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: onlinehairdepot.com"
+        },
+        {
+          "url": "https://www.hairhouse.com.au/products/nioxin-scalp-hair-thickening-system-4-treatment-100ml",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: hairhouse.com.au"
+        }
+      ],
+      "previousInci": "Aqua, Niacinamide, Caffeine, Biotin, Pyridoxine HCl, Panthenol, Zinc PCA, Menthol, Phenoxyethanol",
+      "agreement": 99,
+      "drift": 56,
+      "tokensBefore": 9,
+      "tokensAfter": 44,
+      "added": [
+        "phenylbenzimidazole sulfonic acid",
+        "polysorbate 20",
+        "benzophenone 4",
+        "sodium benzoate",
+        "peg 12 dimethicone",
+        "benzyl alcohol",
+        "sodium hydroxide",
+        "cocamidopropyl betaine",
+        "acetamide mea",
+        "tetrasodium edta",
+        "propylene glycol",
+        "methyl nicotinate",
+        "mentha arvensis leaf oil",
+        "fragrance",
+        "polysorbate 80",
+        "polysorbate 60",
+        "peg 23m",
+        "mentha piperita oil",
+        "limonene",
+        "camellia sinensis leaf extract"
+      ],
+      "removed": [
+        "pyridoxine hcl",
+        "panthenol",
+        "zinc pca",
+        "menthol"
+      ]
+    },
+    "christophe-robin-cleansing-purifying-scrub-with-sea-salt": {
+      "inci": "Sodium Chloride, Sodium Laureth Sulfate, Aqua/Water/Eau, Butylene Glycol, Cocamide Mea, Glyceryl Stearate, Fragrance (Parfum), Hydrated Silica, Peg-100 Stearate, Phenoxyethanol, Saccharide Isomerate, Bisabolol, Menthyl Lactate, Benzyl Salicylate, Linalool, Limonene, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Citronellol, Hexyl Cinnamal, Farnesol, Citric Acid, Sodium Citrate.",
+      "sources": [
+        {
+          "url": "https://www.christopherobin.ca/p/cleansing-purifying-scrub-with-sea-salt/12635437/",
+          "kind": "brand",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: christopherobin.ca"
+        },
+        {
+          "url": "https://noli.com/products/cleansing-purifying-scrub-with-sea-salt",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: noli.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/christophe-robin-cleansing-purifying-scrub-with-sea-salt",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Sodium Chloride, Sodium Laureth Sulfate, Aqua (Water), Butylene Glycol, Cocamide MEA, Glyceryl Stearate, PEG-100 Stearate, Saccharide Isomerate, Hydrated Silica, Bisabolol, Menthyl Lactate, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Parfum (Fragrance), Phenoxyethanol, Benzyl Salicylate, Linalool, Limonene, Citronellol, Hexyl Cinnamal, Butylphenyl Methylpropional, Evernia Furfuracea (Tree Moss) Extract, Citric Acid, Sodium Citrate",
+      "agreement": 97,
+      "drift": 95,
+      "tokensBefore": 23,
+      "tokensAfter": 22,
+      "added": [
+        "farnesol"
+      ],
+      "removed": [
+        "butylphenyl methylpropional",
+        "evernia furfuracea extract"
+      ]
+    },
+    "aveda-sun-care-protective-hair-veil": {
+      "inci": "Alcohol Denat., Dimethicone, Phenyl Trimethicone, Glycerin, Isopropyl Palmitate, Helianthus Annuus (Sunflower) Seed Oil, Cocos Nucifera (Coconut) Oil, Elaeis Guineensis (Palm) Oil, Calophyllum Tacamahaca Seed Oil, Butyrospermum Parkii (Shea Butter), Camellia Oleifera Seed Oil, Palmamidopropyl Trimonium Methosulfate, Tocopherol, Amyl Salicylate, Isoamyl Cinnamate, Fragrance (Parfum), Limonene, Linalool, Citronellol, Geraniol, Benzyl Benzoate, Benzyl Salicylate, Farnesol.",
+      "sources": [
+        {
+          "url": "https://www.thehairconsult.com/products/sun-care-protective-hair-veil",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная публикация: thehairconsult.com"
+        },
+        {
+          "url": "https://incidecoder.com/products/aveda-sun-care-protective-hair-veil",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "актуальная база: INCIDecoder"
+        }
+      ],
+      "previousInci": "Alcohol Denat, Dimethicone, Phenyl Trimethicone, Glycerin, Isopropyl Palmitate, Helianthus Annuus (Sunflower) Seed Oil, Cocos Nucifera (Coconut) Oil, Elaeis Guineensis (Palm) Oil, Calophyllum Tacamahaca Seed Oil, Butyrospermum Parkii (Shea Butter), Camellia Oleifera Seed Oil, Palmamidopropyl Trimonium Methosulfate, Tocopherol, Amyl Salicylate, Isoamyl Cinnamate, Fragrance (Parfum), Limonene, Linalool, Citronellol, Geraniol, Benzyl Benzoate, Benzyl Salicylate, Farnesol",
+      "agreement": 100,
+      "drift": 100,
+      "tokensBefore": 23,
+      "tokensAfter": 23,
+      "added": [],
+      "removed": []
+    }
+  }
+}
