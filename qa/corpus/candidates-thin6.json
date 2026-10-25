@@ -1,0 +1,88 @@
+{
+  "accepted": [
+    {
+      "query": "The Ordinary Caffeine Solution 5 EGCG",
+      "name": "The Ordinary Caffeine Solution 5% + EGCG",
+      "inci": "Aqua (Water), Caffeine, Maltodextrin, Glycerin, Propanediol, Epigallocatechin Gallatyl Glucoside, Gallyl Glucoside, Hyaluronic Acid, Oxidized Glutathione, Melanin, Glycine Soja (Soybean) Seed Extract, Urea, Pentylene Glycol, Hydroxyethylcellulose, Polyacrylate Crosspolymer-6, Xanthan Gum, Lactic Acid, Dehydroacetic Acid, Trisodium Ethylenediamine Disuccinate, Propyl Gallate, Dimethyl Isosorbide, Benzyl Alcohol, 1,2-Hexanediol, Ethylhexylglycerin, Phenoxyethanol, Caprylyl Glycol",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-caffeine-solution-5-egcg-2",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915190670",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 96,
+      "overlap": 88.9,
+      "tokens": 26,
+      "ean": "0769915190670"
+    },
+    {
+      "query": "The Ordinary Glycolic Acid 7 Toning Solution",
+      "name": "The Ordinary Glycolic Acid 7% Toning Solution",
+      "inci": "Aqua (Water), Glycolic Acid, Rosa Damascena Flower, Centaurea Cyanus Flower Water, Aloe Barbadensis Leaf Water, Propanediol, Glycerin, Triethanolamine, Aminomethyl Propanol, Panax Ginseng Root Extract, Tasmannia Lanceolata Fruit/​Leaf Extract, Aspartic Acid, Alanine, Glycine, Serine, Valine, Isoleucine, Proline, Threonine, Histidine, Phenylalanine, Glutamic Acid, Arginine, Pca, Sodium PCA, Sodium Lactate, Fructose, Glucose, Sucrose, Urea, Hexyl Nicotinate, Dextrin, Citric Acid, Polysorbate 20, Gellan Gum, Trisodium Ethylenediamine Disuccinate, Sodium Chloride, Hexylene Glycol, Potassium Sorbate, Sodium Benzoate, 1,2-Hexanediol, Caprylyl Glycol",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-glycolic-acid-7-toning-solution-6",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915190977",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 97.6,
+      "overlap": 95.3,
+      "tokens": 42,
+      "ean": "0769915190977"
+    },
+    {
+      "query": "The Ordinary Retinol 1 in Squalane",
+      "name": "The Ordinary Retinol 1% In Squalane",
+      "inci": "Squalane, Caprylic/​Capric Triglyceride, Simmondsia Chinensis (Jojoba) Seed Oil, Retinol 1.0%, Solanum Lycopersicum (Tomato) Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hydroxymethoxyphenyl Decanone, BHT",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-retinol-1-in-squalane",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915193985",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 100,
+      "tokens": 8,
+      "ean": "0769915193985"
+    },
+    {
+      "query": "The Ordinary Lactic Acid 10 HA The Ordinary",
+      "name": "The Ordinary Lactic Acid 10% + Ha",
+      "inci": "Aqua (Water), Lactic Acid, Glycerin, Pentylene Glycol, Propanediol, Sodium Hydroxide, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/​Leaf Extract, Acacia Senegal Gum, Xanthan Gum, Isoceteth-20, Trisodium Ethylenediamine Disuccinate, Ethylhexylglycerin, 1,2-Hexanediol, Caprylyl Glycol",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-lactic-acid-10-ha-3",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915190373",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 100,
+      "tokens": 15,
+      "ean": "0769915190373"
+    }
+  ]
+}

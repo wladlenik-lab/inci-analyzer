@@ -261,6 +261,109 @@ const ACTIVES: Array<{ re: RegExp; inci: string; role: string; axis: string; her
 const UV_FILTER_RE =
   /avobenzone|homosalate|octisalate|octocrylene|oxybenzone|benzophenone-[34]|tinosorb|uvinul|bemotrizinol|drometrizole|zinc oxide|titanium dioxide|ethylhexyl triazone|diethylamino hydroxybenzoyl|bis-ethylhexyloxyphenol|methoxydibenzoylmethane|padimate|isoamyl p-methoxycinnamate/i;
 
+/**
+ * Класс, которым бренд называет актив в НАЗВАНИИ средства: «AHA 30% + BHA 2%»,
+ * «1.5% Pure Hyaluronic Acid», «Vitamin C 15%». Само число опубликовано брендом,
+ * но привязка к INCI-имени — уже наша: принимаем только когда класс в этом
+ * составе представлен одним активом, иначе это догадка, а не цитата.
+ */
+const NAME_CLASS_ALIASES: Array<{ printed: string; targets: RegExp; label: string }> = [
+  {
+    printed: 'bha',
+    targets: /salicylic acid|betaine salicylate/i,
+    label: 'BHA',
+  },
+  { printed: 'aha', targets: /glycolic acid|lactic acid|mandelic acid|tartaric acid/i, label: 'AHA' },
+  { printed: 'pha', targets: /gluconolactone|lactobionic acid/i, label: 'PHA' },
+  { printed: 'vitamin c', targets: /ascorbic acid|ascorbyl/i, label: 'Vitamin C' },
+  { printed: 'vitamin e', targets: /tocopherol|tocopheryl/i, label: 'Vitamin E' },
+  {
+    printed: 'hyaluronic acid',
+    targets: /sodium hyaluronate|^hyaluronic acid$/i,
+    label: 'гиалуроновая кислота',
+  },
+  { printed: 'niacin', targets: /niacinamide/i, label: 'ниацин' },
+];
+
+/**
+ * Дозы, названные классом: возвращает найденные числа и текст для notes
+ * («заявлено классом: „AHA 30%“ → Glycolic Acid»). Число стоит в названии, а
+ * движок читает название только вместе с INCI-именем актива, поэтому такие дозы
+ * помечаются declaredInInci: false — от приложения не требуют того, чего оно не
+ * видит, но карточка цифру теряет не должна.
+ */
+function classNamedDoses(
+  productName: string,
+  actives: Array<{ inci: string; declaredPct: number | null }>,
+): { applied: Array<{ inci: string; pct: number; printed: string }>; notes: string[] } {
+  const applied: Array<{ inci: string; pct: number; printed: string }> = [];
+  const notes: string[] = [];
+  for (const alias of NAME_CLASS_ALIASES) {
+    const escaped = alias.printed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pct = String.raw`\d{1,3}(?:[.,]\d{1,2})?`;
+    const patterns = [
+      new RegExp(`\\b${escaped}\\b[^,.;+]{0,14}?(${pct})\\s*%`, 'i'),
+      new RegExp(`(${pct})\\s*%[^,.;+]{0,14}?\\b${escaped}\\b`, 'i'),
+    ];
+    let value: number | null = null;
+    for (const re of patterns) {
+      const found = re.exec(productName)?.[1];
+      const parsed = toPct(found);
+      if (parsed !== null) {
+        value = parsed;
+        break;
+      }
+    }
+    if (value === null) continue;
+    const candidates = actives.filter(
+      (active) => active.declaredPct === null && alias.targets.test(active.inci),
+    );
+    if (candidates.length !== 1) {
+      if (candidates.length > 1) {
+        notes.push(
+          `класс «${alias.label} ${value}» в названии не привязан: в составе несколько активов этого класса (${candidates.map((c) => c.inci).join(', ')})`,
+        );
+      }
+      continue;
+    }
+    const target = candidates[0]!;
+    applied.push({ inci: target.inci, pct: value, printed: `${alias.label} ${value}%` });
+    notes.push(`заявлено классом: «${alias.label} ${value}%» → ${target.inci}`);
+  }
+  return { applied, notes };
+}
+
+/**
+ * «100% X» в названии при списке из одного ингредиента — это опубликованная
+ * доля, а не только маркетинг чистоты: The Ordinary Squalane / Argan Oil /
+ * Rose Hip Seed Oil печатают в составе ровно тот же единственный компонент.
+ * Правило закрывает именно этот случай: один токен в списке, то же имя в
+ * названии, и число = 100.
+ */
+function singleIngredientFullDose(
+  productName: string,
+  tokens: string[],
+): { inci: string; pct: number } | null {
+  if (tokens.length !== 1) return null;
+  const claim = /(?:^|[^%\d])100\s*%\s+([a-zа-я][a-zа-я\s()/-]{3,40})/i.exec(productName);
+  const named = claim?.[1];
+  if (!named) return null;
+  const only = tokens[0]!
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-zа-я0-9]+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  const claimed = named
+    .replace(/[^a-zа-я0-9]+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  if (!only || !claimed) return null;
+  const same = only.includes(claimed) || claimed.includes(only);
+  return same ? { inci: tokens[0]!.trim(), pct: 100 } : null;
+}
+
 const CATEGORY_AXES: Record<string, string[]> = {
   spf: ['sun_protection'],
   cleanser: ['cleansing'],
@@ -323,7 +426,14 @@ function activeList(inci: string, productName: string) {
     // регулярки: иначе из «Yeast Polypeptides» рождался актив «peptide»,
     // которого нет в составе, а из «Ascorbyl Tetra-2-Hexyldecanoate» —
     // невразумительное «ascorbyl».
-    const cleanedItem = item.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    const cleanedItem = item
+      .replace(/\([^)]*\)/g, ' ')
+      // Процент — это заявленная доля, а не часть имени: без среза «Retinol
+      // 1.0%» кочевало бы в keyActives как имя ингредиента (и плодило дубль
+      // рядом с «Retinol 1%» из названия).
+      .replace(/\s*\d+(?:[.,]\d+)?\s*%/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     const name =
       cleanedItem.length >= matched.length &&
       cleanedItem.toLowerCase().includes(matched.toLowerCase())
@@ -799,6 +909,46 @@ function toEntry(
     return active;
   });
 
+  // Класс в названии вместо INCI-имени: «The Ordinary AHA 30% + BHA 2%»,
+  // «L'Oréal Revitalift 1.5% Pure Hyaluronic Acid». Без этого шага опубликованная
+  // брендом цифра просто терялась (в corpus-журнале она видна как
+  // dose-class: …).
+  const classPass = classNamedDoses(e.name, keyActives);
+  const dosedActives = classPass.applied.length
+    ? keyActives.map((active) => {
+        const hit = classPass.applied.find((entry) => entry.inci === active.inci);
+        return hit
+          ? { ...active, declaredPct: hit.pct, declaredInInci: false, sourceUrl: primarySource }
+          : active;
+      })
+    : keyActives;
+
+  // Однокомпонентный состав с «100% X» в названии: доля опубликована прямо.
+  const soloTokens = normalized
+    .split(/[,;]/)
+    .map((token) => token.trim())
+    .filter(Boolean);
+  const solo = singleIngredientFullDose(e.name, soloTokens);
+  if (solo) {
+    const existing = dosedActives.find(
+      (active) => norm(active.inci) === norm(solo.inci) || norm(solo.inci).startsWith(norm(active.inci)),
+    );
+    if (existing) {
+      existing.declaredPct = solo.pct;
+      existing.declaredInInci = false;
+      if (!existing.sourceUrl && primarySource) existing.sourceUrl = primarySource;
+    } else {
+      dosedActives.push({
+        inci: solo.inci,
+        declaredPct: solo.pct,
+        role: 'раскрытая брендом доля: единственный компонент списка',
+        declaredInInci: false,
+        ...(primarySource ? { sourceUrl: primarySource } : {}),
+      });
+    }
+    classPass.notes.push(`«100% ${solo.inci}» в названии при однокомпонентном списке`);
+  }
+
   const phRow = (declaredPh[e.id] ?? [])[0];
 
   const safetyRefs: NonNullable<MatrixOut['safetyRefs']> = [];
@@ -831,7 +981,7 @@ function toEntry(
     categoryId: category,
     inci: normalized,
     declaredClaims: claimsFor(e.name, category),
-    keyActives,
+    keyActives: dosedActives,
     ph: phRow?.ph ?? null,
     uvFilters: uvFiltersFor(normalized, primarySource),
     pregnancyFacts: pregnancyFacts(normalized),
@@ -855,6 +1005,8 @@ function toEntry(
         ? `; ph-source: «${phRow.ph}» опубликовано на ${phRow.domains.join(' + ')} (${phRow.url})`
         : ''
     }${doseNotes.length > 0 ? `; dose-disagreement: ${doseNotes.join('; ')}` : ''}${
+      classPass.notes.length > 0 ? `; dose-class: ${classPass.notes.join('; ')}` : ''
+    }${
       safetyRefs.length > 0 ? `; safety-refs: ${safetyRefs.length}` : ''
     }`,
   };

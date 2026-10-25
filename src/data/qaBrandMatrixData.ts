@@ -2134,6 +2134,54 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "notes": "provenance: verified; safety-refs: 2"
   },
   {
+    "id": "neutrogena-ultra-gentle-daily-cleanser",
+    "brand": "Neutrogena",
+    "brandGroup": "mass",
+    "name": "Ultra gentle daily cleanser",
+    "categoryId": "cleanser",
+    "inci": "Water, Glycerin, Cocamidopropyl Betaine, Lauryl Glucoside, Potassium Acrylates Copolymer, Centella Asiatica Extract, Butylene Glycol, Caprylyl Glycol, Ethylhexylglycerin, PEG-120 Methyl Glucose Dioleate, Disodium Lauroamphodiacetate, Sodium Lauroyl Sarcosinate, Potassium Sorbate, Sodium Hydroxide, Citric Acid",
+    "declaredClaims": [
+      "ежедневный уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Centella Asiatica Extract",
+        "declaredPct": null,
+        "role": "успокоение"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
+    "expectedAxes": [
+      "cleansing"
+    ],
+    "expectedArchetype": "очищение",
+    "scoreCorridor": [
+      6,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 6); увлажняющая/успокаивающая поддержка; мягкая моющая система; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://world.openbeautyfacts.org/product/0062600400055",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "Open Beauty Facts, карточка по штрихкоду"
+      },
+      {
+        "url": "https://incidecoder.com/products/neutrogena-ultra-gentle-daily-cleanser",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "INCIDecoder, блок Ingredients overview"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: смываемая база с центеллой: ось успокоения не должна пропадать из-за формы"
+  },
+  {
     "id": "neutrogena-alcohol-free-toner",
     "brand": "Neutrogena",
     "brandGroup": "mass",
@@ -2298,63 +2346,6 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "notes": "provenance: verified; safety-refs: 3"
-  },
-  {
-    "id": "neutrogena-stubborn-texture-niacinamide-serum",
-    "brand": "Neutrogena",
-    "brandGroup": "mass",
-    "name": "Stubborn Texture Niacinamide Serum",
-    "categoryId": "serum",
-    "inci": "Water (Eau), Niacinamide, Glycerin, Acetyl Glucosamine, Pentylene Glycol, Dimethicone, Phenoxyethanol, Carbomer, Disodium EDTA, Sodium Hydroxide, Ethylhexylglycerin, Dimethicone/​Vinyl Dimethicone Crosspolymer, Amodimethicone",
-    "declaredClaims": [
-      "осветление"
-    ],
-    "keyActives": [
-      {
-        "inci": "Niacinamide",
-        "declaredPct": null,
-        "role": "осветление, контроль себума"
-      }
-    ],
-    "ph": null,
-    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "консервант феноксиэтанол",
-    "expectedAxes": [
-      "hydration",
-      "brightening"
-    ],
-    "expectedArchetype": "сыворотка",
-    "scoreCorridor": [
-      6,
-      10
-    ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
-    "safetyRefs": [
-      {
-        "name": "phenoxyethanol",
-        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-        "kind": "regulatory",
-        "accessedAt": "2026-10-25",
-        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
-      }
-    ],
-    "sources": [
-      {
-        "url": "https://world.openbeautyfacts.org/product/0062600621757",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "Open Beauty Facts, карточка по штрихкоду"
-      },
-      {
-        "url": "https://incidecoder.com/products/neutrogena-stubborn-texture-niacinamide-serum",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "INCIDecoder, блок Ingredients overview"
-      }
-    ],
-    "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "roundlab-birch-pad",
@@ -3448,52 +3439,52 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "notes": "provenance: one-source; safety-refs: 1"
   },
   {
-    "id": "vichy-dercos-neogenic-scalp-serum",
+    "id": "vichy-puret-thermale-mineral-micellar-water-for-sensit",
     "brand": "Vichy",
     "brandGroup": "pharmacy",
-    "name": "Vichy Dercos Neogenic Scalp Serum",
-    "categoryId": "hair_serum",
-    "inci": "Aqua, Alcohol Denat, Aminexil, Arginine, Niacinamide, Pyridoxine HCl, Madecassoside, Phenoxyethanol",
+    "name": "Pureté Thermale Mineral Micellar Water for Sensitive Skin",
+    "categoryId": "cleanser",
+    "inci": "Aqua, Hexylene Glycol, Glycerin, Sodium Cocoamphoacetate, Sodium Chloride, Poloxamer 184, Disodium EDTA, Panthenol, Myrtrimonium Bromide, Parfum",
     "declaredClaims": [
       "ежедневный уход"
     ],
     "keyActives": [
       {
-        "inci": "Niacinamide",
-        "declaredPct": null,
-        "role": "осветление, контроль себума"
-      },
-      {
-        "inci": "Madecassoside",
+        "inci": "Panthenol",
         "declaredPct": null,
         "role": "успокоение"
       }
     ],
     "ph": null,
     "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "содержит спирт; консервант феноксиэтанол",
+    "safetyNotes": "содержит отдушку",
     "expectedAxes": [
-      "growth"
+      "cleansing"
     ],
-    "expectedArchetype": "сыворотка для волос",
+    "expectedArchetype": "очищение",
     "scoreCorridor": [
-      5,
+      4,
       8
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 3); увлажняющая/успокаивающая поддержка; скальп-активы; спирт в начале списка. Оценка 6.5/10, коридор ±1.5.",
-    "safetyRefs": [
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; мягкая моющая система; отдушка. Оценка 6.0/10, коридор ±1.5.",
+    "sources": [
       {
-        "name": "phenoxyethanol",
-        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-        "kind": "regulatory",
-        "accessedAt": "2026-10-25",
-        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+        "url": "https://world.openbeautyfacts.org/product/3337875674942",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "Open Beauty Facts, карточка по штрихкоду"
+      },
+      {
+        "url": "https://incidecoder.com/products/vichy-mineral-micellar-water-for-sensitive-skin",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "INCIDecoder, блок Ingredients overview"
       }
     ],
-    "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
+    "regression": true,
+    "notes": "provenance: verified; thin-class: мицеллярная вода с солью и полимерами: очищающая ось против «увлажнения» на смываемой форме"
   },
   {
     "id": "bioderma-photoderm-spray-spf50",
@@ -3624,46 +3615,57 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "notes": "provenance: verified; thin-class: органические фильтры без nano-формы: тот же класс санскрина обязан получить сопоставимый разбор"
   },
   {
-    "id": "sensibio-h2o",
+    "id": "bioderma-bioderma-atoderm-intensive-balm",
     "brand": "Bioderma",
     "brandGroup": "pharmacy",
-    "name": "Sensibio H2O",
-    "categoryId": "cleanser",
-    "inci": "Aqua/Water/Eau, PEG-6 Caprylic/Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium EDTA",
+    "name": "Bioderma Atoderm Intensive Balm",
+    "categoryId": "cream",
+    "inci": "Aqua/​Water/​Eau, Glycerin, Paraffinum Liquidum/​Mineral Oil/​Huile Minerale, Helianthus Annuus (Sunflower) Seed Oil, Behenyl Alcohol, Sucrose Stearate, Canola/​Canola Oil/​Huile De Colza, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Pentylene Glycol, Beta-Sitosterol, Xylitol, Zinc Gluconate, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Palmitamide Mea, 1,2-Hexanediol, Caprylyl Glycol, Sodium Citrate, Mannitol, Rhamnose, Sodium Lauroyl Lactylate, Sodium Hydroxide, Polysorbate 60, Sorbitan Isostearate, Tocopherol, Phytosphingosine, Ceramide NP, Ethylhexylglycerin, Ceramide AP, Cholesterol, Carbomer, Xanthan Gum, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Citric Acid, Ceramide EOP",
     "declaredClaims": [
       "ежедневный уход"
     ],
-    "keyActives": [],
+    "keyActives": [
+      {
+        "inci": "Ceramide NP",
+        "declaredPct": null,
+        "role": "восстановление барьера"
+      },
+      {
+        "inci": "Tocopherol",
+        "declaredPct": null,
+        "role": "антиоксидант"
+      }
+    ],
     "ph": null,
     "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
     "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
     "expectedAxes": [
-      "cleansing"
+      "barrier"
     ],
-    "expectedArchetype": "очищение",
+    "expectedArchetype": "крем",
     "scoreCorridor": [
-      5,
-      8
+      6,
+      10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): мягкая моющая система; без спирта/отдушки/сильных аллергенов. Оценка 6.5/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): полный церамидный комплекс; богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
     "sources": [
       {
-        "url": "https://incidecoder.com/products/bioderma-sensibio-h2o",
+        "url": "https://world.openbeautyfacts.org/product/3701129802052",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "Open Beauty Facts, карточка по штрихкоду"
+      },
+      {
+        "url": "https://incidecoder.com/products/bioderma-atoderm-intensive-baume",
         "kind": "database",
         "accessedAt": "2026-10-24",
         "note": "INCIDecoder, блок Ingredients overview"
-      },
-      {
-        "url": "https://world.openbeautyfacts.org/product/3401345935571",
-        "kind": "database",
-        "accessedAt": "2026-10-25",
-        "note": "Open Beauty Facts; состав совпадает на 90%, совпадают первые ингредиенты"
       }
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: one-source; inci-repair: опечатки копипаста (Watter, Xy ylitol, Sativu s, «Fructooligosaccharide  es»)"
+    "notes": "provenance: verified; thin-class: плотный бальзам с минеральными фильтрами-красителями: CI-имена не должны становиться «запрещённым веществом»"
   },
   {
     "id": "avene-intense-protect-spf50",
@@ -3905,7 +3907,8 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         "inci": "Zinc Pca",
         "declaredPct": 1,
         "role": "контроль себума",
-        "sourceUrl": "https://art-fact-products.com/product/niacinamide-10zinc-1/"
+        "sourceUrl": "https://art-fact-products.com/product/niacinamide-10zinc-1/",
+        "declaredInInci": false
       },
       {
         "inci": "Centaurea Cyanus Flower Extract",
@@ -4503,6 +4506,61 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "notes": "provenance: one-source; safety-refs: 7"
   },
   {
+    "id": "the-ordinary-glycolic-acid-7-toning-solution",
+    "brand": "The Ordinary",
+    "brandGroup": "gap",
+    "name": "Glycolic Acid 7% Toning Solution",
+    "categoryId": "toner",
+    "inci": "Aqua (Water), Glycolic Acid, Rosa Damascena Flower, Centaurea Cyanus Flower Water, Aloe Barbadensis Leaf Water, Propanediol, Glycerin, Triethanolamine, Aminomethyl Propanol, Panax Ginseng Root Extract, Tasmannia Lanceolata Fruit/​Leaf Extract, Aspartic Acid, Alanine, Glycine, Serine, Valine, Isoleucine, Proline, Threonine, Histidine, Phenylalanine, Glutamic Acid, Arginine, Pca, Sodium PCA, Sodium Lactate, Fructose, Glucose, Sucrose, Urea, Hexyl Nicotinate, Dextrin, Citric Acid, Polysorbate 20, Gellan Gum, Trisodium Ethylenediamine Disuccinate, Sodium Chloride, Hexylene Glycol, Potassium Sorbate, Sodium Benzoate, 1,2-Hexanediol, Caprylyl Glycol",
+    "declaredClaims": [
+      "ежедневный уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Glycolic Acid",
+        "declaredPct": 7,
+        "role": "AHA-отшелушивание",
+        "sourceUrl": "https://incidecoder.com/products/the-ordinary-glycolic-acid-7-toning-solution-6"
+      },
+      {
+        "inci": "Centaurea Cyanus Flower Water",
+        "declaredPct": null,
+        "role": "увлажнение, кератолитик"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
+    "expectedAxes": [
+      "hydration",
+      "exfoliation"
+    ],
+    "expectedArchetype": "тонер",
+    "scoreCorridor": [
+      7,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); концентрация актива раскрыта брендом; увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 9.0/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/the-ordinary-glycolic-acid-7-toning-solution-6",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 97.6%, overlap 95.3%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/0769915190977",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 97.6%, overlap 95.3%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: кислота 7% в тонере: pH-зона гликолевой кислоты против раскрытой дозы и против статуса leave-on"
+  },
+  {
     "id": "some-by-mi-aha-bha-pha-30-days-miracle-toner",
     "brand": "Some By Mi",
     "brandGroup": "gap",
@@ -4578,64 +4636,6 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "notes": "provenance: one-source; safety-refs: 1"
-  },
-  {
-    "id": "cicative-boosting-toner",
-    "brand": "A'pieu",
-    "brandGroup": "gap",
-    "name": "Cicative Boosting Toner",
-    "categoryId": "toner",
-    "inci": "Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Adenosine, Betaine, Butylene Glycol, Calcium Chloride, Copper Gluconate, Diethylene Glycol, Dipropylene Glycol, Disodium EDTA, Glycereth-26, Hexanediol, Hexylglycerin, Magnesium Aspartate, Mineral Water, Niacinamide, Ocimum Basilicum (Basil) Leaf Extract, Phenoxyethanol, PPG-20 Methyl Glucose Ether, Propanediol, Tromethamine, Water, Xanthan Gum, Zinc Gluconate",
-    "declaredClaims": [
-      "восстановление"
-    ],
-    "keyActives": [
-      {
-        "inci": "Niacinamide",
-        "declaredPct": null,
-        "role": "осветление, контроль себума"
-      }
-    ],
-    "ph": null,
-    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "консервант феноксиэтанол",
-    "expectedAxes": [
-      "hydration",
-      "soothing"
-    ],
-    "expectedArchetype": "тонер",
-    "scoreCorridor": [
-      3,
-      4
-    ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 15); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; запрещённое/ограниченное вещество (Annex II) — потолок 4/10. Балл не выше 4/10.",
-    "safetyRefs": [
-      {
-        "name": "diethylene glycol",
-        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
-        "kind": "regulatory",
-        "accessedAt": "2026-10-25",
-        "note": "Регламент (EC) 1223/2009, Annex II: запрещён (репродуктивная токсичность)"
-      },
-      {
-        "name": "phenoxyethanol",
-        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-        "kind": "regulatory",
-        "accessedAt": "2026-10-25",
-        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
-      }
-    ],
-    "sources": [
-      {
-        "url": "https://incidecoder.com/products/apieu-cicative-boosting-toner",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "INCIDecoder, блок Ingredients overview"
-      }
-    ],
-    "verifiedAt": "2026-10-24",
-    "gapFiller": true,
-    "notes": "provenance: one-source; safety-refs: 2"
   },
   {
     "id": "l-or-al-paris-loreal-revitalift-filler-eye-cream-30ml",
@@ -4789,7 +4789,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source; ph-source: «pH 3.50–3.70» опубликовано на theordinary.com (https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html); safety-refs: 1"
+    "notes": "provenance: one-source; ph-source: «pH 3.50–3.70» опубликовано на theordinary.com (https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html); dose-class: класс «AHA 30» в названии не привязан: в составе несколько активов этого класса (Glycolic Acid, Lactic Acid); safety-refs: 1"
   },
   {
     "id": "l-or-al-paris-lor-al-paris-revitalift-5-saf-glikolik-asit-peel",
@@ -4887,8 +4887,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "keyActives": [
       {
         "inci": "Squalane",
-        "declaredPct": null,
-        "role": "восстановление барьера"
+        "declaredPct": 100,
+        "role": "восстановление барьера",
+        "declaredInInci": false,
+        "sourceUrl": "https://incidecoder.com/search?query=The%20Ordinary%20Squalane"
       }
     ],
     "ph": null,
@@ -4918,7 +4920,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; dose-class: «100% Squalane» в названии при однокомпонентном списке"
   },
   {
     "id": "garnier-garnier-bio-facial-oil-lavanding-30ml",
@@ -4992,16 +4994,21 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "notes": "provenance: one-source; inci-repair: лишний префикс «16:» и потерянные пробелы в латинских названиях масел; safety-refs: 4"
   },
   {
-    "id": "cosrx-advanced-snail-96-mucin-power-essence",
-    "brand": "COSRX",
-    "brandGroup": "kbeauty",
-    "name": "COSRX Advanced Snail 96 Mucin Power Essence",
+    "id": "benton-snail-bee-high-content-essence",
+    "brand": "Benton",
+    "brandGroup": "gap",
+    "name": "Snail Bee High Content Essence",
     "categoryId": "essence",
-    "inci": "Snail Secretion Filtrate, Betaine, Butylene Glycol, 1,2-Hexanediol, Sodium Polyacrylate, Phenoxyethanol, Sodium Hyaluronate, Allantoin, Ethyl Hexanediol, Carbomer, Panthenol, Arginine",
+    "inci": "Snail Secretion Filtrate, Aqua (Water), Butylene Glycol, Glycerin, Niacinamide, 1,2- Hexanediol, Pentylene Glycol, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Aloe Barbadensis Leaf Juice, Copper Tripeptide-1, Hexapeptide-11, Hexapeptide-9, Palmitoyl Pentapeptide-4, Palmitoyl Tripeptide-1, Tripeptide-1, Panthenol, Betaine, Allantoin, Diospyros Kaki Leaf Extract, Laminaria Digitata Extract, Salix Alba (Willow) Bark Extract, Plantago Asiatica Extract, Ulmus Campestris (Elm) Bark Extract, Polyglyceryl-10 Laurate, Althaea Rosea Root Extract, Aloe Barbadensis Leaf Extract, Beta-Glucan, Arginine, Xanthan Gum, Adenosine, Caprylyl Glycol, Bee Venom",
     "declaredClaims": [
       "ежедневный уход"
     ],
     "keyActives": [
+      {
+        "inci": "Niacinamide",
+        "declaredPct": null,
+        "role": "осветление, контроль себума"
+      },
       {
         "inci": "Panthenol",
         "declaredPct": null,
@@ -5013,82 +5020,79 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         "role": "успокоение"
       },
       {
-        "inci": "Sodium Hyaluronate",
+        "inci": "Copper Tripeptide-1",
         "declaredPct": null,
-        "role": "увлажнение"
+        "role": "анти-эйдж"
       }
     ],
     "ph": null,
     "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "консервант феноксиэтанол",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
     "expectedAxes": [
       "hydration",
+      "brightening",
       "soothing"
     ],
     "expectedArchetype": "эссенция",
     "scoreCorridor": [
-      5,
-      8
+      6,
+      9
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 6.5/10, коридор ±1.5.",
-    "safetyRefs": [
-      {
-        "name": "phenoxyethanol",
-        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-        "kind": "regulatory",
-        "accessedAt": "2026-10-25",
-        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
-      }
-    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 7.5/10, коридор ±1.5.",
     "sources": [
       {
-        "url": "https://incidecoder.com/products/cosrx-advanced-snail-96-mucin-power-essence-3",
+        "url": "https://incidecoder.com/products/benton-snail-bee-high-content-essence",
         "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "INCIDecoder, блок Ingredients overview"
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 90.6%, overlap 82.9%"
       },
       {
-        "url": "https://sokoglam.com/products/cosrx-advanced-snail-96-mucin-power-essence",
-        "kind": "retailer",
+        "url": "https://world.openbeautyfacts.org/product/8809566991676",
+        "kind": "database",
         "accessedAt": "2026-10-25",
-        "note": "ручная проверка; состав совпадает на 92%"
+        "note": "подтверждено вторым доменом: containment 90.6%, overlap 82.9%"
       }
     ],
     "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "notes": "provenance: one-source; safety-refs: 1"
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: улиточный фильтрат и пчелиный яд: редкие биосырьё не должно резолвиться в «неизвестно» и утаскивать тип"
   },
   {
-    "id": "cerave-cerave-retinol-serum-tegen-post-acne-vlekjes",
-    "brand": "CeraVe",
-    "brandGroup": "mass",
-    "name": "CeraVe Retinol Serum Tegen Post-Acne Vlekjes",
+    "id": "the-inkey-list-retinol",
+    "brand": "The Inkey List",
+    "brandGroup": "gap",
+    "name": "Retinol",
     "categoryId": "retinol",
-    "inci": "AQUA/WATER, PROPANEDIOL, DIMETHICONE, CETEARYL ETHYLHEXANOATE, NIACINAMIDE, AMMONIUM POLYACRYLOYLDIMETHYL TAURATE, DIPOTASSIUM GLYCYRRHIZATE, HYDROGENATED LECITHIN, POTASSIUM PHOSPHATE, CERAMIDE NP, CERAMIDE AP, CERAMIDE EOP, CARBOMER, CETEARYL ALCOHOL, BEHENTRIMONIUM METHOSULFATE, DIMETHICONOL, LECITHIN, SODIUM CITRATE, RETINOL, SODIUM HYALURONATE, SODIUM LAUROYL LACTYLATE, CHOLESTEROL, PHENOXYETHANOL, ALCOHOL, ISOPROPYL MYRISTATE, CAPRYLYL GLYCOL, CITRIC ACID, TRISODIUM ETHYLENEDIAMINE DISUCCINATE, PENTYLENE GLYCOL, PHYTOSPHINGOSINE, XANTHAN GUM, POLYSORBATE 20, ETHYLHEXYLGLYCERIN. (CODE F.I.L. D233671/1)",
+    "inci": "Water (Aqua/​Eau), Glycerin, Butylene Glycol, Propanediol, Dicaprylyl Carbonate, Tocopherol, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Squalane, Polysorbate 60, Sorbitan Isostearate, Phenoxyethanol, Caprylyl Glycol, Phospholipids, Glycine Soja (Soybean) Oil, Glycolipids, Glycine Soja (Soybean) Sterols, Retinyl Acetate, Dimethicone, Leuconostoc/​Radish Root Ferment Filtrate, Hyaluronic Acid, Dimethyl Isosorbide, Hydroxypinacolone Retinoate, Carbomer, Polysorbate 20, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Sodium Lactate, Tocopheryl Acetate, Tetrasodium Glutamate Diacetate, Sodium Hydroxide, Tetrahexyldecyl Ascorbate",
     "declaredClaims": [
-      "антивозрастной уход",
-      "против несовершенств"
+      "антивозрастной уход"
     ],
     "keyActives": [
       {
-        "inci": "NIACINAMIDE",
-        "declaredPct": null,
-        "role": "осветление, контроль себума"
-      },
-      {
-        "inci": "RETINOL",
+        "inci": "Retinyl Acetate",
         "declaredPct": null,
         "role": "анти-эйдж"
       },
       {
-        "inci": "CERAMIDE NP",
-        "declaredPct": null,
-        "role": "восстановление барьера"
-      },
-      {
-        "inci": "SODIUM HYALURONATE",
+        "inci": "Hyaluronic Acid",
         "declaredPct": null,
         "role": "увлажнение"
+      },
+      {
+        "inci": "Palmitoyl Tripeptide-1",
+        "declaredPct": null,
+        "role": "анти-эйдж"
+      },
+      {
+        "inci": "Tocopherol",
+        "declaredPct": null,
+        "role": "антиоксидант"
+      },
+      {
+        "inci": "Squalane",
+        "declaredPct": null,
+        "role": "восстановление барьера"
       }
     ],
     "ph": null,
@@ -5099,10 +5103,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "expectedArchetype": "ретинол",
     "scoreCorridor": [
-      7,
-      10
+      5,
+      9
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); полный церамидный комплекс; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.5/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 25); есть липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 6.8/10, коридор ±1.5.",
     "safetyRefs": [
       {
         "name": "phenoxyethanol",
@@ -5114,21 +5118,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "sources": [
       {
-        "url": "https://world.openbeautyfacts.org/product/3337875829007",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "Open Beauty Facts, карточка по штрихкоду"
-      },
-      {
-        "url": "https://incidecoder.com/products/cerave-resurfacing-retinol-serum",
+        "url": "https://incidecoder.com/products/the-inkey-list-retinol",
         "kind": "database",
         "accessedAt": "2026-10-25",
-        "note": "INCIDecoder; состав совпадает на 97%"
+        "note": "подтверждено вторым доменом: containment 96.7%, overlap 90.6%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/5060879820685",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 96.7%, overlap 90.6%"
       }
     ],
     "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "notes": "provenance: one-source; safety-refs: 1"
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; safety-refs: 1; thin-class: ретиноид в смываемом? нет — оставляемая сыворотка: pregnancyCheck обязан остаться «стоп», а доза — нераскрытой"
   },
   {
     "id": "cosrx-ac-collection-blemish-spot-cream",
@@ -5454,6 +5459,54 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "notes": "provenance: one-source"
+  },
+  {
+    "id": "vichy-dercos-neogenic-scalp-serum",
+    "brand": "Vichy",
+    "brandGroup": "pharmacy",
+    "name": "Vichy Dercos Neogenic Scalp Serum",
+    "categoryId": "hair_serum",
+    "inci": "Aqua, Alcohol Denat, Aminexil, Arginine, Niacinamide, Pyridoxine HCl, Madecassoside, Phenoxyethanol",
+    "declaredClaims": [
+      "ежедневный уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Niacinamide",
+        "declaredPct": null,
+        "role": "осветление, контроль себума"
+      },
+      {
+        "inci": "Madecassoside",
+        "declaredPct": null,
+        "role": "успокоение"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "содержит спирт; консервант феноксиэтанол",
+    "expectedAxes": [
+      "growth"
+    ],
+    "expectedArchetype": "сыворотка для волос",
+    "scoreCorridor": [
+      5,
+      8
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 3); увлажняющая/успокаивающая поддержка; скальп-активы; спирт в начале списка. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
+    "sources": [],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
   },
   {
     "id": "john-frieda-frizz-ease-extra-strength-serum",
@@ -6784,5 +6837,249 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "gapFiller": true,
     "regression": true,
     "notes": "provenance: verified; thin-class: растительная альтернатива ретинолу: бакучиол не должен попадать в стоп-лист ретиноидов при беременности"
+  },
+  {
+    "id": "the-ordinary-caffeine-solution-5-egcg",
+    "brand": "The Ordinary",
+    "brandGroup": "gap",
+    "name": "Caffeine Solution 5% + EGCG",
+    "categoryId": "serum",
+    "inci": "Aqua (Water), Caffeine, Maltodextrin, Glycerin, Propanediol, Epigallocatechin Gallatyl Glucoside, Gallyl Glucoside, Hyaluronic Acid, Oxidized Glutathione, Melanin, Glycine Soja (Soybean) Seed Extract, Urea, Pentylene Glycol, Hydroxyethylcellulose, Polyacrylate Crosspolymer-6, Xanthan Gum, Lactic Acid, Dehydroacetic Acid, Trisodium Ethylenediamine Disuccinate, Propyl Gallate, Dimethyl Isosorbide, Benzyl Alcohol, 1,2-Hexanediol, Ethylhexylglycerin, Phenoxyethanol, Caprylyl Glycol",
+    "declaredClaims": [
+      "ежедневный уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Lactic Acid",
+        "declaredPct": null,
+        "role": "AHA-отшелушивание"
+      },
+      {
+        "inci": "Hyaluronic Acid",
+        "declaredPct": null,
+        "role": "увлажнение"
+      },
+      {
+        "inci": "Caffeine",
+        "declaredPct": 5,
+        "role": "антиоксидант, микроциркуляция",
+        "sourceUrl": "https://incidecoder.com/products/the-ordinary-caffeine-solution-5-egcg-2"
+      },
+      {
+        "inci": "Urea",
+        "declaredPct": null,
+        "role": "увлажнение, кератолитик"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "консервант феноксиэтанол",
+    "expectedAxes": [
+      "hydration",
+      "exfoliation",
+      "antioxidant"
+    ],
+    "expectedArchetype": "сыворотка",
+    "scoreCorridor": [
+      7,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); концентрация актива раскрыта брендом; увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 9.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/the-ordinary-caffeine-solution-5-egcg-2",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 96%, overlap 88.9%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/0769915190670",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 96%, overlap 88.9%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; safety-refs: 2; thin-class: кофеин 5% в названии и в списке: раскрытая доза на активе вокруг глаз, разбор обязан показать её, а не оценку по позиции"
+  },
+  {
+    "id": "the-ordinary-retinol-1-in-squalane",
+    "brand": "The Ordinary",
+    "brandGroup": "gap",
+    "name": "Retinol 1% In Squalane",
+    "categoryId": "retinol",
+    "inci": "Squalane, Caprylic/​Capric Triglyceride, Simmondsia Chinensis (Jojoba) Seed Oil, Retinol 1.0%, Solanum Lycopersicum (Tomato) Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hydroxymethoxyphenyl Decanone, BHT",
+    "declaredClaims": [
+      "антивозрастной уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Retinol",
+        "declaredPct": 1,
+        "role": "анти-эйдж",
+        "sourceUrl": "https://incidecoder.com/products/the-ordinary-retinol-1-in-squalane"
+      },
+      {
+        "inci": "Squalane",
+        "declaredPct": null,
+        "role": "восстановление барьера"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Содержит ретиноид: при беременности не рекомендуется, требуется консультация врача.",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
+    "expectedAxes": [
+      "anti_aging"
+    ],
+    "expectedArchetype": "ретинол",
+    "scoreCorridor": [
+      6,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 4); концентрация актива раскрыта брендом; богатая липидная фаза; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/the-ordinary-retinol-1-in-squalane",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/0769915193985",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: ретinol 1% против сквалана как базы: доза принадлежит ретинолу, а не растворителю (тот же корень, что у D-29)"
+  },
+  {
+    "id": "the-ordinary-lactic-acid-10-ha",
+    "brand": "The Ordinary",
+    "brandGroup": "gap",
+    "name": "Lactic Acid 10% + Ha",
+    "categoryId": "serum",
+    "inci": "Aqua (Water), Lactic Acid, Glycerin, Pentylene Glycol, Propanediol, Sodium Hydroxide, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/​Leaf Extract, Acacia Senegal Gum, Xanthan Gum, Isoceteth-20, Trisodium Ethylenediamine Disuccinate, Ethylhexylglycerin, 1,2-Hexanediol, Caprylyl Glycol",
+    "declaredClaims": [
+      "ежедневный уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Lactic Acid",
+        "declaredPct": 10,
+        "role": "AHA-отшелушивание",
+        "sourceUrl": "https://incidecoder.com/products/the-ordinary-lactic-acid-10-ha-3"
+      },
+      {
+        "inci": "Sodium Hyaluronate Crosspolymer",
+        "declaredPct": null,
+        "role": "увлажнение"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
+    "expectedAxes": [
+      "hydration",
+      "exfoliation"
+    ],
+    "expectedArchetype": "сыворотка",
+    "scoreCorridor": [
+      7,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); концентрация актива раскрыта брендом; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 8.5/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/the-ordinary-lactic-acid-10-ha-3",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/0769915190373",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: AHA-класс и конкретная кислота: молочная 10% заявлена именем актива, доза обязана дойти до разбора"
+  },
+  {
+    "id": "cosrx-hydrium-triple-hyaluronic-moisturizing-cleanser",
+    "brand": "COSRX",
+    "brandGroup": "kbeauty",
+    "name": "Hydrium Triple Hyaluronic Moisturizing Cleanser",
+    "categoryId": "cleanser",
+    "inci": "Water, Glycerin, Stearic Acid, Myristic Acid, Lauric Acid, Potassium Hydroxide, Palmitic Acid, Potassium Cocoyl Glycinate, Coco-Glucoside, Glyceryl Stearate, Fragrance(Parfum), Polyquaternium-7, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Sodium Cocoyl Isethionate, Arachidic Acid, Disodium EDTA, 1,2-Hexanediol, Oleic Acid, Sodium Benzoate, Quillaja Saponaria Bark Extract, Citric Acid, Butylene Glycol, Panthenol, Hyaluronic Acid, Ethylhexylglycerin, Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate",
+    "declaredClaims": [
+      "увлажнение"
+    ],
+    "keyActives": [
+      {
+        "inci": "Panthenol",
+        "declaredPct": null,
+        "role": "успокоение"
+      },
+      {
+        "inci": "Hyaluronic Acid",
+        "declaredPct": null,
+        "role": "увлажнение"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "содержит отдушку",
+    "expectedAxes": [
+      "cleansing"
+    ],
+    "expectedArchetype": "очищение",
+    "scoreCorridor": [
+      5,
+      8
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; богатая гумектантная база; мягкая моющая система; отдушка. Оценка 6.5/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://world.openbeautyfacts.org/product/8809598451926",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "Open Beauty Facts, карточка по штрихкоду"
+      },
+      {
+        "url": "https://incidecoder.com/products/cosrx-triple-hyaluronic-moisturizing-cleanser",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "INCIDecoder, блок Ingredients overview"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: смываемое очищение с калиевым мылом: тот же аллергенный набор, но rinse-off — реакция обязана быть мягче"
   }
 ] as MatrixProduct[];

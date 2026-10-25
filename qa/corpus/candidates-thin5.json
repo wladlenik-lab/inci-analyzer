@@ -1,0 +1,25 @@
+{
+  "accepted": [
+    {
+      "query": "Bioderma Sensibio H2O Solution Micellaire",
+      "name": "Bioderma Sensibio H2O Micellar Water",
+      "inci": "Aqua/​Water/​Eau, Peg-6 Caprylic/​Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium Edta",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-sensibio-h2o",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3401345935571",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90,
+      "overlap": 81.8,
+      "tokens": 10,
+      "ean": "3401345935571"
+    }
+  ]
+}

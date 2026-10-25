@@ -1,0 +1,25 @@
+{
+  "accepted": [
+    {
+      "query": "Benton Snail Bee High Content Skin Booster",
+      "name": "Benton Snail Bee High Content Essence",
+      "inci": "Snail Secretion Filtrate, Aqua (Water), Butylene Glycol, Glycerin, Niacinamide, 1,2- Hexanediol, Pentylene Glycol, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Aloe Barbadensis Leaf Juice, Copper Tripeptide-1, Hexapeptide-11, Hexapeptide-9, Palmitoyl Pentapeptide-4, Palmitoyl Tripeptide-1, Tripeptide-1, Panthenol, Betaine, Allantoin, Diospyros Kaki Leaf Extract, Laminaria Digitata Extract, Salix Alba (Willow) Bark Extract, Plantago Asiatica Extract, Ulmus Campestris (Elm) Bark Extract, Polyglyceryl-10 Laurate, Althaea Rosea Root Extract, Aloe Barbadensis Leaf Extract, Beta-Glucan, Arginine, Xanthan Gum, Adenosine, Caprylyl Glycol, Bee Venom",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/benton-snail-bee-high-content-essence",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/8809566991676",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90.6,
+      "overlap": 82.9,
+      "tokens": 32,
+      "ean": "8809566991676"
+    }
+  ]
+}

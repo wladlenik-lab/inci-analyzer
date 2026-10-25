@@ -512,6 +512,40 @@ function safetyRefsCheck(product: MatrixProduct, result: AnalysisResult): Check 
   return check('safety-refs', 'pass', `${flagged.size} опасных флагов, у каждого есть источник`);
 }
 
+/**
+ * Раскрытое число без ссылки на страницу — это всё ещё число из головы. Проверка
+ * требует, чтобы у каждой опубликованной концентрации (актив и UV-фильтр) была
+ * ссылка, и что эта ссылка числится среди источников карточки: тогда цифру
+ * можно перепроверить тем же конвейером, что и состав.
+ */
+function doseProvenanceCheck(product: MatrixProduct): Check {
+  const rows = [
+    ...product.keyActives
+      .filter((active) => active.declaredPct !== null)
+      .map((active) => ({ what: `${active.inci} ${active.declaredPct}%`, url: active.sourceUrl })),
+    ...(product.uvFilters ?? [])
+      .filter((filter) => filter.declaredPct !== null)
+      .map((filter) => ({ what: `${filter.name} ${filter.declaredPct}%`, url: filter.sourceUrl })),
+  ];
+  if (rows.length === 0) return check('dose-provenance', 'pass', 'раскрытых чисел в карточке нет');
+  const known = new Set(product.sources.map((source) => source.url));
+  const orphan = rows.filter((row) => !row.url).map((row) => row.what);
+  const foreign = rows
+    .filter((row) => row.url && !known.has(row.url))
+    .map((row) => `${row.what} → ${row.url}`);
+  if (orphan.length > 0) {
+    return check('dose-provenance', 'fail', `число без страницы-источника: ${orphan.join(', ')}`);
+  }
+  if (foreign.length > 0) {
+    return check(
+      'dose-provenance',
+      'warn',
+      `страница с числом не числится среди источников карточки: ${foreign.join('; ')}`,
+    );
+  }
+  return check('dose-provenance', 'pass', `${rows.length} чисел, каждое со страницы-источника`);
+}
+
 function pregnancyCheck(product: MatrixProduct, pregnantRun: NarrativeModel): Check {
   const tone = pregnantRun.personal.pregnancyTone;
   const text = pregnantRun.personal.pregnancy.toLowerCase();
@@ -639,6 +673,7 @@ async function runProduct(product: MatrixProduct): Promise<ProductRun> {
       safetyFlagsCheck(product, result),
       doseRegistryCheck(result),
       doseSourceCheck(product, result),
+      doseProvenanceCheck(product),
       phConsistencyCheck(product, result),
       safetyRefsCheck(product, result),
       scorePartsCheck(result),

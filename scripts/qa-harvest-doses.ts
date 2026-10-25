@@ -386,10 +386,16 @@ async function collect(
   for (const source of product.sources) {
     const owned =
       source.kind === 'brand' || source.kind === 'retailer' || source.kind === 'regulatory';
+    // Весь текст страницы читаем у продавца товара (бренд, регулятор и официальный
+    // ритейлер): заявления о pH живут в блоке «результаты», а не в первых
+    // абзацах. Для ритейлера это дороже: там есть отзывы, поэтому его находка
+    // принимается только когда её подтверждает второй домен (official-страница
+    // одна имеет право на одиночное заявление — это и есть «бренд раскрыл»).
     const manufacturerPage = source.kind === 'brand' || source.kind === 'regulatory';
+    const fullText = manufacturerPage || source.kind === 'retailer';
     const html = await fetchText(source.url);
     if (!html) continue;
-    const regions = declarationRegions(html, product.name, owned, manufacturerPage);
+    const regions = declarationRegions(html, product.name, owned, fullText);
     if (debug) {
       console.log(
         `    [debug] ${source.kind} ${domainOf(source.url)}: регионов ${regions.length}, самый длинный ${Math.max(0, ...regions.map((r) => r.length))} симв.`,

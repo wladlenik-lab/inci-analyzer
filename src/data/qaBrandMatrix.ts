@@ -116,7 +116,11 @@ export interface MatrixProduct {
   declaredClaims: string[];
   keyActives: MatrixActive[];
   ph: string | null;
-  uvFilters?: { name: string; declaredPct: number | null }[];
+  /**
+   * UV-фильтры, распознанные по реестру: имя + раскрытый процент, если бренд
+   * напечатал его в списке ингредиентов, и страница, где этот процент напечатан.
+   */
+  uvFilters?: { name: string; declaredPct: number | null; sourceUrl?: string }[];
   /**
    * Ссылки на CIR/SCCS/регуляторный источник по конкретным опасным компонентам
    * средства. Харнесс требует их наличия там, где анализатор вынес запрет,

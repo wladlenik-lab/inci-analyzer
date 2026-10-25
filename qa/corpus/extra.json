@@ -538,6 +538,401 @@
       "status": "verified",
       "barcode": "42361244",
       "thinClass": "масс-маркет с EAN: Titanium Dioxide (Nano) + перечень аллергенов — и форма, и маркировка должны сойтись"
+    },
+    {
+      "id": "the-inkey-list-retinol",
+      "brand": "The Inkey List",
+      "brandGroup": "gap",
+      "name": "Retinol",
+      "categoryId": "retinol",
+      "inci": "Water (Aqua/​Eau), Glycerin, Butylene Glycol, Propanediol, Dicaprylyl Carbonate, Tocopherol, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Squalane, Polysorbate 60, Sorbitan Isostearate, Phenoxyethanol, Caprylyl Glycol, Phospholipids, Glycine Soja (Soybean) Oil, Glycolipids, Glycine Soja (Soybean) Sterols, Retinyl Acetate, Dimethicone, Leuconostoc/​Radish Root Ferment Filtrate, Hyaluronic Acid, Dimethyl Isosorbide, Hydroxypinacolone Retinoate, Carbomer, Polysorbate 20, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Sodium Lactate, Tocopheryl Acetate, Tetrasodium Glutamate Diacetate, Sodium Hydroxide, Tetrahexyldecyl Ascorbate",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-inkey-list-retinol",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 96.7%, overlap 90.6%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/5060879820685",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 96.7%, overlap 90.6%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "5060879820685",
+      "thinClass": "ретиноид в смываемом? нет — оставляемая сыворотка: pregnancyCheck обязан остаться «стоп», а доза — нераскрытой"
+    },
+    {
+      "id": "the-ordinary-caffeine-solution-5-egcg",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "Caffeine Solution 5% + EGCG",
+      "categoryId": "serum",
+      "inci": "Aqua (Water), Caffeine, Maltodextrin, Glycerin, Propanediol, Epigallocatechin Gallatyl Glucoside, Gallyl Glucoside, Hyaluronic Acid, Oxidized Glutathione, Melanin, Glycine Soja (Soybean) Seed Extract, Urea, Pentylene Glycol, Hydroxyethylcellulose, Polyacrylate Crosspolymer-6, Xanthan Gum, Lactic Acid, Dehydroacetic Acid, Trisodium Ethylenediamine Disuccinate, Propyl Gallate, Dimethyl Isosorbide, Benzyl Alcohol, 1,2-Hexanediol, Ethylhexylglycerin, Phenoxyethanol, Caprylyl Glycol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-caffeine-solution-5-egcg-2",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 96%, overlap 88.9%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915190670",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 96%, overlap 88.9%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "0769915190670",
+      "thinClass": "кофеин 5% в названии и в списке: раскрытая доза на активе вокруг глаз, разбор обязан показать её, а не оценку по позиции"
+    },
+    {
+      "id": "the-ordinary-glycolic-acid-7-toning-solution",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "Glycolic Acid 7% Toning Solution",
+      "categoryId": "toner",
+      "inci": "Aqua (Water), Glycolic Acid, Rosa Damascena Flower, Centaurea Cyanus Flower Water, Aloe Barbadensis Leaf Water, Propanediol, Glycerin, Triethanolamine, Aminomethyl Propanol, Panax Ginseng Root Extract, Tasmannia Lanceolata Fruit/​Leaf Extract, Aspartic Acid, Alanine, Glycine, Serine, Valine, Isoleucine, Proline, Threonine, Histidine, Phenylalanine, Glutamic Acid, Arginine, Pca, Sodium PCA, Sodium Lactate, Fructose, Glucose, Sucrose, Urea, Hexyl Nicotinate, Dextrin, Citric Acid, Polysorbate 20, Gellan Gum, Trisodium Ethylenediamine Disuccinate, Sodium Chloride, Hexylene Glycol, Potassium Sorbate, Sodium Benzoate, 1,2-Hexanediol, Caprylyl Glycol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-glycolic-acid-7-toning-solution-6",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 97.6%, overlap 95.3%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915190977",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 97.6%, overlap 95.3%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "0769915190977",
+      "thinClass": "кислота 7% в тонере: pH-зона гликолевой кислоты против раскрытой дозы и против статуса leave-on"
+    },
+    {
+      "id": "the-ordinary-retinol-1-in-squalane",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "Retinol 1% In Squalane",
+      "categoryId": "retinol",
+      "inci": "Squalane, Caprylic/​Capric Triglyceride, Simmondsia Chinensis (Jojoba) Seed Oil, Retinol 1.0%, Solanum Lycopersicum (Tomato) Fruit Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, Hydroxymethoxyphenyl Decanone, BHT",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-retinol-1-in-squalane",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915193985",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "0769915193985",
+      "thinClass": "ретinol 1% против сквалана как базы: доза принадлежит ретинолу, а не растворителю (тот же корень, что у D-29)"
+    },
+    {
+      "id": "the-ordinary-lactic-acid-10-ha",
+      "brand": "The Ordinary",
+      "brandGroup": "gap",
+      "name": "Lactic Acid 10% + Ha",
+      "categoryId": "serum",
+      "inci": "Aqua (Water), Lactic Acid, Glycerin, Pentylene Glycol, Propanediol, Sodium Hydroxide, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/​Leaf Extract, Acacia Senegal Gum, Xanthan Gum, Isoceteth-20, Trisodium Ethylenediamine Disuccinate, Ethylhexylglycerin, 1,2-Hexanediol, Caprylyl Glycol",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/the-ordinary-lactic-acid-10-ha-3",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0769915190373",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "0769915190373",
+      "thinClass": "AHA-класс и конкретная кислота: молочная 10% заявлена именем актива, доза обязана дойти до разбора"
+    },
+    {
+      "id": "benton-snail-bee-high-content-essence",
+      "brand": "Benton",
+      "brandGroup": "gap",
+      "name": "Snail Bee High Content Essence",
+      "categoryId": "essence",
+      "inci": "Snail Secretion Filtrate, Aqua (Water), Butylene Glycol, Glycerin, Niacinamide, 1,2- Hexanediol, Pentylene Glycol, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Aloe Barbadensis Leaf Juice, Copper Tripeptide-1, Hexapeptide-11, Hexapeptide-9, Palmitoyl Pentapeptide-4, Palmitoyl Tripeptide-1, Tripeptide-1, Panthenol, Betaine, Allantoin, Diospyros Kaki Leaf Extract, Laminaria Digitata Extract, Salix Alba (Willow) Bark Extract, Plantago Asiatica Extract, Ulmus Campestris (Elm) Bark Extract, Polyglyceryl-10 Laurate, Althaea Rosea Root Extract, Aloe Barbadensis Leaf Extract, Beta-Glucan, Arginine, Xanthan Gum, Adenosine, Caprylyl Glycol, Bee Venom",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/benton-snail-bee-high-content-essence",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 90.6%, overlap 82.9%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/8809566991676",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 90.6%, overlap 82.9%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "8809566991676",
+      "thinClass": "улиточный фильтрат и пчелиный яд: редкие биосырьё не должно резолвиться в «неизвестно» и утаскивать тип"
+    },
+    {
+      "id": "cerave-hydrating-mineral-sunscreen-spf50",
+      "brand": "CeraVe",
+      "brandGroup": "mass",
+      "name": "Hydrating mineral sunscreen spf50",
+      "categoryId": "spf",
+      "barcode": "3606000514959",
+      "inci": "water, glycerin, C12-15 alkyl benzoate, dimethicone, isododecane, styrene/acrylates copolymer, glyceryl stearate, butyloctyl salicylate, dicaprylyl carbonate, propanediol, stearic acid, aluminum hydroxide, PEG-100 stearate, sorbitan stearate, niacinamide, PEG-8 laurate, ceramide NP, ceramide AP, ceramide EOP, sorbitan isostearate, carbomer, cetearyl alcohol, ceteareth-20, triethoxycaprylylsilane, dimethiconol, sodium citrate, sodium lauroyl lactylate, sodium dodecylbenzenesulfonate, myristic acid, sodium hyaluronate, cholesterol, palmitic acid, phenoxyethanol, chlorphenesin, tocopherol, hydroxyethyl acrylate/sodium acryloyldimethyltaurate copolymer, caprylyl glycol, citric acid, panthenol, xanthan gum, phytosphingosine, polyhydroxystearic acid, polysorbate 60, ethylhexylglycerin",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3606000514959",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/cerave-hydrating-mineral-sunscreen-lotion-for-body-spf-50",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 44,
+        "idCount": 34,
+        "overlap": 0.6956521739130435,
+        "containment": 0.9411764705882353
+      },
+      "obfInci": "water, glycerin, C12-15 alkyl benzoate, dimethicone, isododecane, styrene/acrylates copolymer, glyceryl stearate, butyloctyl salicylate, dicaprylyl carbonate, propanediol, stearic acid, aluminum hydroxide, PEG-100 stearate, sorbitan stearate, niacinamide, PEG-8 laurate, ceramide NP, ceramide AP, ceramide EOP, sorbitan isostearate, carbomer, cetearyl alcohol, ceteareth-20, triethoxycaprylylsilane, dimethiconol, sodium citrate, sodium lauroyl lactylate, sodium dodecylbenzenesulfonate, myristic acid, sodium hyaluronate, cholesterol, palmitic acid, phenoxyethanol, chlorphenesin, tocopherol, hydroxyethyl acrylate/sodium acryloyldimethyltaurate copolymer, caprylyl glycol, citric acid, panthenol, xanthan gum, phytosphingosine, polyhydroxystearic acid, polysorbate 60, ethylhexylglycerin",
+      "idInci": "Titanium Dioxide (9.02%), Zinc Oxide (7.0005%), Water, Glycerin, C12-15 Alkyl Benzoate, Dimethicone, Isododecane, Styrene/​Acrylates Copolymer, Glyceryl Stearate, Butyloctyl Salicylate, Dicaprylyl Carbonate, Propanediol, Stearic Acid, Aluminum Hydroxide, PEG-100 Stearate, Sorbitan Stearate, PEG-8 Laurate, Ceramide NP, Ceramide AP, Ceramide EOP, Sorbitan Isostearate, Carbomer, Cetearyl Alcohol, Ceteareth-20, Triethoxycaprylylsilane, Dimethiconol, Sodium Citrate, Sodium Lauroyl Lactylate, Sodium Dodecylbenzenesulfonate, Myristic Acid, Sodium Hyaluronate, Cholesterol, Palmitic Acid, Phenoxyethanol",
+      "idUrl": "https://incidecoder.com/products/cerave-hydrating-mineral-sunscreen-lotion-for-body-spf-50",
+      "thinClass": "минеральный санскрин: оксид цинка + диоксид титана без nano-аннотации — форма не запрещена, и балл не должен её штрафовать"
+    },
+    {
+      "id": "nivea-nivea-verzachtende-tonic",
+      "brand": "Nivea",
+      "brandGroup": "mass",
+      "name": "NIVEA Verzachtende Tonic",
+      "categoryId": "toner",
+      "barcode": "4005900573032",
+      "inci": "Aqua, Glycerin, PEG-8, PEG-40 Hydrogenated Castor Oil, Prunus Amygdalus Dulcis Oil, Polyquaternium-10, Citric Acid, Phenoxyethanol, 1,2-Hexanediol, Trisodium EDTA, Geraniol, Benzyl Alcohol, Linalool, Alpha-Isomethyl Ionone, Limonene, Parfum",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/4005900573032",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/nivea-verzachtende-tonic-2",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 16,
+        "idCount": 16,
+        "overlap": 0.8823529411764706,
+        "containment": 0.9375
+      },
+      "obfInci": "Aqua, Glycerin, PEG-8, PEG-40 Hydrogenated Castor Oil, Prunus Amygdalus Dulcis Oil, Polyquaternium-10, Citric Acid, Phenoxyethanol, 1.2-Hexanediol, Trisodium EDTA, Geraniol, Benzyl Alcohol, Linalool, Alpha-Isomethyl Ionone, Limonene, Parfum",
+      "idInci": "Aqua, Glycerin, PEG-8, PEG-40 Hydrogenated Castor Oil, Prunus Amygdalus Dulcis Oil, Polyquaternium-10, Citric Acid, Phenoxyethanol, 1,2-Hexanediol, Trisodium EDTA, Geraniol, Benzyl Alcohol, Linalool, Alpha-Isomethyl Ionone, Limonene, Parfum",
+      "idUrl": "https://incidecoder.com/products/nivea-verzachtende-tonic-2",
+      "thinClass": "оставляемая форма с четырьмя маркируемыми аллергенами: порог 0,001% leave-on"
+    },
+    {
+      "id": "cosrx-hydrium-triple-hyaluronic-moisturizing-cleanser",
+      "brand": "COSRX",
+      "brandGroup": "kbeauty",
+      "name": "Hydrium Triple Hyaluronic Moisturizing Cleanser",
+      "categoryId": "cleanser",
+      "barcode": "8809598451926",
+      "inci": "Water, Glycerin, Stearic Acid, Myristic Acid, Lauric Acid, Potassium Hydroxide, Palmitic Acid, Potassium Cocoyl Glycinate, Coco-Glucoside, Glyceryl Stearate, Fragrance(Parfum), Polyquaternium-7, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Sodium Cocoyl Isethionate, Arachidic Acid, Disodium EDTA, 1,2-Hexanediol, Oleic Acid, Sodium Benzoate, Quillaja Saponaria Bark Extract, Citric Acid, Butylene Glycol, Panthenol, Hyaluronic Acid, Ethylhexylglycerin, Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/8809598451926",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/cosrx-triple-hyaluronic-moisturizing-cleanser",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 27,
+        "idCount": 27,
+        "overlap": 0.9285714285714286,
+        "containment": 0.9629629629629629
+      },
+      "obfInci": "Water, Glycerin, Stearic Acid, Myristic Acid, Lauric Acid, Potassium Hydroxide, Palmitic Acid, Potassium Cocoyl Glycinate, Coco-Glucoside, Glyceryl Stearate, Fragrance (Parfum), Polyquaternium-7, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Sodium Cocoyl Isethionate, Arachidic Acid, Disodium EDTA, 1,2-Hexanediol, Oleic Acid, Sodium Benzoate, Quillaja Saponaria Bark Extract, Citric Acid, Butylene Gylcol, Panthenol, Hyaluronic Acid, Ethylhexylglycerin, Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate.",
+      "idInci": "Water, Glycerin, Stearic Acid, Myristic Acid, Lauric Acid, Potassium Hydroxide, Palmitic Acid, Potassium Cocoyl Glycinate, Coco-Glucoside, Glyceryl Stearate, Fragrance(Parfum), Polyquaternium-7, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Sodium Cocoyl Isethionate, Arachidic Acid, Disodium EDTA, 1,2-Hexanediol, Oleic Acid, Sodium Benzoate, Quillaja Saponaria Bark Extract, Citric Acid, Butylene Glycol, Panthenol, Hyaluronic Acid, Ethylhexylglycerin, Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate",
+      "idUrl": "https://incidecoder.com/products/cosrx-triple-hyaluronic-moisturizing-cleanser",
+      "thinClass": "смываемое очищение с калиевым мылом: тот же аллергенный набор, но rinse-off — реакция обязана быть мягче"
+    },
+    {
+      "id": "la-roche-posay-toleriane-hydrating-gentle-face-cleanser",
+      "brand": "La Roche-Posay",
+      "brandGroup": "pharmacy",
+      "name": "Toleriane Hydrating Gentle Face Cleanser",
+      "categoryId": "cleanser",
+      "barcode": "0688098772469",
+      "inci": "Aqua /​ Water /​ Eau (La Roche-Posay Prebiotic Thermal Water), Glycerin, Pentaerythrityl Tetraethylhexanoate, Propylene Glycol, Ammonium Polyacryloyldimethyl Taurate, Polysorbate 60, Ceramide Np, Niacinamide, Sodium Chloride, Coco-Betaine, Disodium Edta, Caprylyl Glycol, Panthenol, T-Butyl Alcohol, Tocopherol",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/0688098772469",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/la-roche-posay-toleriane-hydrating-gentle-cleanser",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 15,
+        "idCount": 15,
+        "overlap": 1,
+        "containment": 1
+      },
+      "obfInci": "Aqua / Water / Eau (La Roche-Posay Prebiotic Thermal Water), Glycerin, Pentaerythrityl Tetraethylhexanoate, Propylene Glycol, Ammonium Polyacryloyldimethyl Taurate, Polysorbate 60, Ceramide Np, Niacinamide, Sodium Chloride, Coco-Betaine, Disodium Edta, Caprylyl Glycol, Panthenol, T-Butyl Alcohol, Tocopherol.",
+      "idInci": "Aqua /​ Water /​ Eau (La Roche-Posay Prebiotic Thermal Water), Glycerin, Pentaerythrityl Tetraethylhexanoate, Propylene Glycol, Ammonium Polyacryloyldimethyl Taurate, Polysorbate 60, Ceramide Np, Niacinamide, Sodium Chloride, Coco-Betaine, Disodium Edta, Caprylyl Glycol, Panthenol, T-Butyl Alcohol, Tocopherol",
+      "idUrl": "https://incidecoder.com/products/la-roche-posay-toleriane-hydrating-gentle-cleanser",
+      "thinClass": "очищение без отдушки с ниацинамидом и керамидами: оси барьера против «очищения»"
+    },
+    {
+      "id": "neutrogena-ultra-gentle-daily-cleanser",
+      "brand": "Neutrogena",
+      "brandGroup": "mass",
+      "name": "Ultra gentle daily cleanser",
+      "categoryId": "cleanser",
+      "barcode": "0062600400055",
+      "inci": "Water, Glycerin, Cocamidopropyl Betaine, Lauryl Glucoside, Potassium Acrylates Copolymer, Centella Asiatica Extract, Butylene Glycol, Caprylyl Glycol, Ethylhexylglycerin, PEG-120 Methyl Glucose Dioleate, Disodium Lauroamphodiacetate, Sodium Lauroyl Sarcosinate, Potassium Sorbate, Sodium Hydroxide, Citric Acid",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/0062600400055",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/neutrogena-ultra-gentle-daily-cleanser",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 14,
+        "idCount": 15,
+        "overlap": 0.7058823529411765,
+        "containment": 0.8571428571428571
+      },
+      "obfInci": "Water (eau), Glycerin, Cocamidopropyl Betaine, Lauryl Glucoside, Potassium Acrylates Copolymer, PEG-120 Methyl Glucose Dioleate, Disodium Lauroamphodiacetate, Sodium Cocoyl Sarcosinate, Caprylyl Glycol, Ethylhexylglycerin, Potassium Sorbate, Parfum, Sodium Hydroxide, Citric Acid.",
+      "idInci": "Water, Glycerin, Cocamidopropyl Betaine, Lauryl Glucoside, Potassium Acrylates Copolymer, Centella Asiatica Extract, Butylene Glycol, Caprylyl Glycol, Ethylhexylglycerin, PEG-120 Methyl Glucose Dioleate, Disodium Lauroamphodiacetate, Sodium Lauroyl Sarcosinate, Potassium Sorbate, Sodium Hydroxide, Citric Acid",
+      "idUrl": "https://incidecoder.com/products/neutrogena-ultra-gentle-daily-cleanser",
+      "thinClass": "смываемая база с центеллой: ось успокоения не должна пропадать из-за формы"
+    },
+    {
+      "id": "bioderma-bioderma-atoderm-intensive-balm",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Bioderma Atoderm Intensive Balm",
+      "categoryId": "cream",
+      "barcode": "3701129802052",
+      "inci": "Aqua/​Water/​Eau, Glycerin, Paraffinum Liquidum/​Mineral Oil/​Huile Minerale, Helianthus Annuus (Sunflower) Seed Oil, Behenyl Alcohol, Sucrose Stearate, Canola/​Canola Oil/​Huile De Colza, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Pentylene Glycol, Beta-Sitosterol, Xylitol, Zinc Gluconate, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Palmitamide Mea, 1,2-Hexanediol, Caprylyl Glycol, Sodium Citrate, Mannitol, Rhamnose, Sodium Lauroyl Lactylate, Sodium Hydroxide, Polysorbate 60, Sorbitan Isostearate, Tocopherol, Phytosphingosine, Ceramide NP, Ethylhexylglycerin, Ceramide AP, Cholesterol, Carbomer, Xanthan Gum, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Citric Acid, Ceramide EOP",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129802052",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/bioderma-atoderm-intensive-baume",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 36,
+        "idCount": 36,
+        "overlap": 1,
+        "containment": 1
+      },
+      "obfInci": "Aqua/Water/Eau, Glycerin, Paraffinum Liquidum/Mineral Oil/Huile Minérale, Helianthus Annuus (Sunflower) Seed Oil, Behenyl Alcohol, Sucrose Stearate, Canola/Canola Oil/Huile De Colza, Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Pentylene Glycol, Beta-Sitosterol, Xylitol, Zinc Gluconate, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Palmitamide MEA, 1,2-Hexanediol, Caprylyl Glycol, Sodium Citrate, Mannitol, Rhamnose, Sodium Lauroyl Lactylate, Sodium Hydroxide, Polysorbate 60, Sorbitan Isostearate, Tocopherol, Phytosphingosine, Ceramide NP, Ethylhexylglycerin, Ceramide AP, Cholesterol, Carbomer, Xanthan Gum, Fructooligosaccharides, Caprylic/Capric Triglyceride, Laminaria Ochroleuca Extract, Citric Acid, Ceramide EOP.",
+      "idInci": "Aqua/​Water/​Eau, Glycerin, Paraffinum Liquidum/​Mineral Oil/​Huile Minerale, Helianthus Annuus (Sunflower) Seed Oil, Behenyl Alcohol, Sucrose Stearate, Canola/​Canola Oil/​Huile De Colza, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Pentylene Glycol, Beta-Sitosterol, Xylitol, Zinc Gluconate, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Palmitamide Mea, 1,2-Hexanediol, Caprylyl Glycol, Sodium Citrate, Mannitol, Rhamnose, Sodium Lauroyl Lactylate, Sodium Hydroxide, Polysorbate 60, Sorbitan Isostearate, Tocopherol, Phytosphingosine, Ceramide NP, Ethylhexylglycerin, Ceramide AP, Cholesterol, Carbomer, Xanthan Gum, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Citric Acid, Ceramide EOP",
+      "idUrl": "https://incidecoder.com/products/bioderma-atoderm-intensive-baume",
+      "thinClass": "плотный бальзам с минеральными фильтрами-красителями: CI-имена не должны становиться «запрещённым веществом»"
+    },
+    {
+      "id": "vichy-puret-thermale-mineral-micellar-water-for-sensit",
+      "brand": "Vichy",
+      "brandGroup": "pharmacy",
+      "name": "Pureté Thermale Mineral Micellar Water for Sensitive Skin",
+      "categoryId": "cleanser",
+      "barcode": "3337875674942",
+      "inci": "Aqua, Hexylene Glycol, Glycerin, Sodium Cocoamphoacetate, Sodium Chloride, Poloxamer 184, Disodium EDTA, Panthenol, Myrtrimonium Bromide, Parfum",
+      "catalogSource": "obf",
+      "sources": [
+        {
+          "url": "https://world.openbeautyfacts.org/product/3337875674942",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "Open Beauty Facts, карточка по штрихкоду"
+        },
+        {
+          "url": "https://incidecoder.com/products/vichy-mineral-micellar-water-for-sensitive-skin",
+          "kind": "database",
+          "accessedAt": "2026-10-24",
+          "note": "INCIDecoder, блок Ingredients overview"
+        }
+      ],
+      "status": "verified",
+      "comparison": {
+        "obfCount": 10,
+        "idCount": 10,
+        "overlap": 1,
+        "containment": 1
+      },
+      "obfInci": "Aqua, Hexylene Glycol, Glycerin, Sodium Cocoamphoacetate, Sodium Chloride, Poloxamer 184, Disodium Edta, Panthenol, Myrtrimonium Bromide, Parfum.",
+      "idInci": "Aqua, Hexylene Glycol, Glycerin, Sodium Cocoamphoacetate, Sodium Chloride, Poloxamer 184, Disodium EDTA, Panthenol, Myrtrimonium Bromide, Parfum",
+      "idUrl": "https://incidecoder.com/products/vichy-mineral-micellar-water-for-sensitive-skin",
+      "thinClass": "мицеллярная вода с солью и полимерами: очищающая ось против «увлажнения» на смываемой форме"
     }
   ]
 }

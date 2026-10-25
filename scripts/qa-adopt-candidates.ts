@@ -91,17 +91,80 @@ const CURATED: Record<string, Partial<ExtraEntry>> = {
     thinClass:
       'масс-маркет с EAN: Titanium Dioxide (Nano) + перечень аллергенов — и форма, и маркировка должны сойтись',
   },
+  'the-ordinary-caffeine-solution-5-egcg': {
+    brand: 'The Ordinary',
+    name: 'Caffeine Solution 5% + EGCG',
+    categoryId: 'serum',
+    thinClass:
+      'кофеин 5% в названии и в списке: раскрытая доза обязана дойти до разбора, а не утонуть в оценке по позиции',
+  },
+  'the-ordinary-glycolic-acid-7-toning-solution': {
+    brand: 'The Ordinary',
+    name: 'Glycolic Acid 7% Toning Solution',
+    categoryId: 'toner',
+    thinClass:
+      'кислота 7% в тонере: pH-зона гликолевой кислоты против раскрытой дозы и против статуса leave-on',
+  },
+  'the-ordinary-retinol-1-in-squalane': {
+    brand: 'The Ordinary',
+    name: 'Retinol 1% In Squalane',
+    categoryId: 'retinol',
+    thinClass:
+      'доза принадлежит ретинолу, а не сквалану-растворителю: тот же корень, что у D-29, на другой редакции',
+  },
+  'the-ordinary-lactic-acid-10-ha': {
+    brand: 'The Ordinary',
+    name: 'Lactic Acid 10% + Ha',
+    categoryId: 'serum',
+    thinClass:
+      'AHA-класс и конкретная кислота: молочная 10% заявлена именем актива, доза обязана дойти до разбора',
+  },
+  'the-inkey-list-retinol': {
+    brand: 'The Inkey List',
+    name: 'Retinol',
+    categoryId: 'retinol',
+    thinClass:
+      'ретиноид в оставляемой сыворотке: pregnancyCheck обязан остаться «стоп», а доза — не выдуманной (бренд её не публикует)',
+  },
+  'benton-snail-bee-high-content-essence': {
+    brand: 'Benton',
+    name: 'Snail Bee High Content Essence',
+    categoryId: 'essence',
+    thinClass:
+      'улиточный фильтрат + пчедный яд: редкие биодобавки не должны резолвиться в «неизвестно» и тянуть тип вниз',
+  },
 };
 
 /**
- * Что отбрасывается после ручной сверки пары. Nivea Sun Protect & Moisture
- * SPF50+ и SPF30 сошлись по составу на одну и ту же страницу OBF (один EAN на
- * двоих): состав одного продукта подтверждался страницей другого. Пока находка
- * не разведена по доменам, в корпусе её быть не должно.
+ * Отклонённое вручную: дубли уже существующих карточек и находки, где второй
+ * домен подтверждает чужой продукт.
  */
 const REJECTED: Record<string, string> = {
   'nivea-sun-nivea-protect-moisture-sun-lotion-spf50':
     'тот же EAN, что у SPF30: подтверждение с чужой страницы',
+  'bioderma-sensibio-h2o-micellar-water': 'дубль sensibio-h2o, который в корпусе с первой волны',
+};
+
+/**
+ * Классы формул для записей, которые уже были в пуле корпуса (два независимых
+ * домена подтверждены на этапе O-09), но не попали в выборку из-за квот. Имя
+ * записи → что она закрепляет. Пустой список = режим только «принятые пары».
+ */
+const POOL_CLASSES: Record<string, string> = {
+  'cerave-hydrating-mineral-sunscreen-spf50':
+    'минеральный санскрин: оксид цинка + диоксид титана без nano-аннотации — форма не запрещена, и балл не должен её штрафовать',
+  'nivea-nivea-verzachtende-tonic':
+    'оставляемая форма с четырьмя маркируемыми аллергенами: порог 0,001% leave-on',
+  'cosrx-hydrium-triple-hyaluronic-moisturizing-cleanser':
+    'смываемое очищение с калиевым мылом: тот же аллергенный набор, но rinse-off — реакция обязана быть мягче',
+  'la-roche-posay-toleriane-hydrating-gentle-face-cleanser':
+    'очищение без отдушки с ниацинамидом и керамидами: оси барьера против «очищения»',
+  'neutrogena-ultra-gentle-daily-cleanser':
+    'смываемая база с центеллой: ось успокоения не должна пропадать из-за формы',
+  'bioderma-bioderma-atoderm-intensive-balm':
+    'плотный бальзам с минеральными фильтрами-красителями: CI-имена не должны становиться «запрещённым веществом»',
+  'vichy-puret-thermale-mineral-micellar-water-for-sensit':
+    'мицеллярная вода с солью и полимерами: очищающая ось против «увлажнения» на смываемой форме',
 };
 
 /** Класс формулы по названию/составу — то, что карточка приходит закреплять. */
@@ -153,6 +216,62 @@ function bestPerName(pairs: CandidatePair[]): CandidatePair[] {
     if (!current || pair.overlap > current.overlap) byName.set(key, pair);
   }
   return [...byName.values()];
+}
+
+/**
+ * Копия записи из пула корпуса в extra.json с меткой тонкого класса. Пул уже
+ * прошёл двухдоменную сверку (это его статус verified), но в выборку не попал
+ * из-за квот — здесь он получает свою причину участия.
+ */
+async function adoptFromPool(existing: ExtraEntry[]): Promise<ExtraEntry[]> {
+  const files = [
+    'qa/corpus/verified-bulk.json',
+    'qa/corpus/verified-qa-all.json',
+    'qa/corpus/extra.json',
+  ];
+  const known = new Set(existing.map((entry) => entry.id));
+  const taken: ExtraEntry[] = [];
+  for (const [id, label] of Object.entries(POOL_CLASSES)) {
+    if (known.has(id)) {
+      const already = existing.find((entry) => entry.id === id);
+      if (already && !already.thinClass) {
+        already.thinClass = label;
+        console.log(`~ ${id}: метка класса добавлена в существующую запись`);
+      } else {
+        console.log(`· ${id}: уже в extra.json`);
+      }
+      continue;
+    }
+    let found: ExtraEntry | undefined;
+    for (const file of files) {
+      const json = JSON.parse(readFileSync(path.resolve(file), 'utf8')) as { entries?: ExtraEntry[] };
+      found = (json.entries ?? []).find((entry) => entry.id === id);
+      if (found) break;
+    }
+    if (!found) {
+      console.log(`✗ ${id}: в пуле не найден`);
+      continue;
+    }
+    const hosts = new Set(
+      (found.sources ?? [])
+        .filter((source) => source.kind !== 'project')
+        .map((source) => {
+          try {
+            return new URL(source.url).hostname;
+          } catch {
+            return source.url;
+          }
+        }),
+    );
+    if (hosts.size < 2) {
+      console.log(`✗ ${id}: в пуле только ${hosts.size} домен — в корпус без второго источника не идём`);
+      continue;
+    }
+    taken.push({ ...found, brandGroup: found.brandGroup || 'gap', thinClass: label });
+    known.add(id);
+    console.log(`+ ${id} [${found.categoryId}] :: ${found.brand} — ${found.name} (${[...hosts].join(', ')})`);
+  }
+  return taken;
 }
 
 async function main(): Promise<void> {
@@ -219,6 +338,9 @@ async function main(): Promise<void> {
 
   for (const entry of added) {
     console.log(`+ ${entry.id} [${entry.categoryId}] :: ${entry.brand} — ${entry.name}`);
+  }
+  if (process.argv.includes('--pool')) {
+    added.push(...(await adoptFromPool([...corpus.entries, ...added])));
   }
   console.log(`\nновых записей: ${added.length}${dryRun ? ' (dry-run, файл не изменён)' : ''}`);
   if (dryRun || added.length === 0) return;

@@ -30,7 +30,12 @@ function argValue(flag: string): string {
   return arg ? arg.slice(flag.length + 1).replace(/\+/g, ' ') : '';
 }
 
-/** Насколько название находки похоже на запрос: пересечение значимых слов. */
+/**
+ * Насколько название находки похоже на запрос: пересечение значимых слов.
+ * Знаменатель — БОЛЬШЕЕ из двух имён: иначе «The Ordinary Glycolic Acid»
+ * проходило на запрос про «Hyaluronic Acid 2% + B5» (совпали бренд и слово
+ * «acid»), и в пару становилось совершенно другое средство.
+ */
 function nameOverlap(query: string, candidate: string): number {
   const stop = new Set([
     'the', 'a', 'and', 'de', 'la', 'le', 'for', 'with', 'ml', 'oz', 'spf', 'pa',
@@ -48,7 +53,7 @@ function nameOverlap(query: string, candidate: string): number {
   if (left.size === 0 || right.size === 0) return 0;
   let shared = 0;
   for (const word of left) if (right.has(word)) shared += 1;
-  return shared / Math.min(left.size, right.size);
+  return shared / Math.max(left.size, right.size);
 }
 
 function brandOf(probe: Probe): string {

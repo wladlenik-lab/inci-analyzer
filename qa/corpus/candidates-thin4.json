@@ -1,0 +1,25 @@
+{
+  "accepted": [
+    {
+      "query": "The Inkey List 1%25 Retinol Serum",
+      "name": "The Inkey List Retinol",
+      "inci": "Water (Aqua/​Eau), Glycerin, Butylene Glycol, Propanediol, Dicaprylyl Carbonate, Tocopherol, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Squalane, Polysorbate 60, Sorbitan Isostearate, Phenoxyethanol, Caprylyl Glycol, Phospholipids, Glycine Soja (Soybean) Oil, Glycolipids, Glycine Soja (Soybean) Sterols, Retinyl Acetate, Dimethicone, Leuconostoc/​Radish Root Ferment Filtrate, Hyaluronic Acid, Dimethyl Isosorbide, Hydroxypinacolone Retinoate, Carbomer, Polysorbate 20, Palmitoyl Tripeptide-1, Palmitoyl Tetrapeptide-7, Sodium Lactate, Tocopheryl Acetate, Tetrasodium Glutamate Diacetate, Sodium Hydroxide, Tetrahexyldecyl Ascorbate",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/the-inkey-list-retinol",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/5060879820685",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 96.7,
+      "overlap": 90.6,
+      "tokens": 31,
+      "ean": "5060879820685"
+    }
+  ]
+}
