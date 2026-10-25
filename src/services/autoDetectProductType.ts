@@ -1,6 +1,7 @@
 import { ProductType } from '../types';
 import { findUvFilter } from '../data/uvRegistry';
 import { splitInci, stripInciHeader } from '../utils/inciParser';
+import { classifyHairSubtype, type HairSubCategory } from './match/productsCompile';
 
 /**
  * Автоопределение ФОРМЫ средства.
@@ -22,6 +23,16 @@ import { splitInci, stripInciHeader } from '../utils/inciParser';
  * Если ни один слой не дал перевеса — возвращаем `other`. Экран ввода не обязан
  * показывать «похоже, это сыворотка» в двух случаях из трёх.
  *
+ * Ошибка вида «вечно сыворотка» лечится не добавлением новых ключевых слов, а
+ * двумя запретами (аудит на каталоге из 1411 средств, 15.10.2026):
+ *  • форма обязана быть НАЗВАНА — активы сами по себе форму не назначают;
+ *  • одиночный слабый сигнал не побеждает: нет перевеса хотя бы в 2.5 — `other`.
+ * До этого «вода + любой актив, эмолентов нет» автоматически становился
+ * сывороткой (безымянный тоник Neutrogena → «сыворотка»), а волосяное средство
+ * без русского/английского слова «hair» уезжало в лицевой разбор (шампунь →
+ * «очищение», кондиционер → «крем»): 315 средств каталога, 0% верных ответов
+ * по одному INCI и 11% даже с названием.
+ *
  * `exfoliant`, `retinol`, `spot_treatment` и `face_oil` раньше нельзя было
  * выразить вовсе: они есть как выбираемые категории (src/constants/categories.ts),
  * но отсутствовали в union `ProductType`, которым живёт косметичка, — и кислота
@@ -29,10 +40,20 @@ import { splitInci, stripInciHeader } from '../utils/inciParser';
  * анализатор. Union расширен, поэтому теперь это полноценные ответы.
  */
 
-/** Токенизация без `\b`: для кириллицы `\b` без флага `u` не работает. */
+/**
+ * Токенизация без `\b`: для кириллицы `\b` без флага `u` не работает.
+ *
+ * Диакритика снимается (NFD → удаление combining-знаков): прошлая версия
+ * разбивала «Şampuan» на «ampuan», а «Sérum» — на «srum», потому что ç, ş, ı, é
+ * не входят ни в латиницу, ни в кириллицу и вырезались как разделитель. Из-за
+ * этого весь многоязычный рынок (Турция, Польша, Франция, Испания) не читался,
+ * а шампунь без английского «hair» в названии уезжал в лицевое «очищение».
+ */
 function words(text: string): string[] {
   return text
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z0-9а-яё]+/)
     .filter(Boolean);
 }
@@ -76,21 +97,55 @@ interface LabelLayer {
 /** Волосяные шаги: орган важнее лицевой лестницы, иначе шампунь уезжал в «сыворотку». */
 const HAIR_LABEL_LAYERS: LabelLayer[] = [
   { type: 'scalp_scrub', stems: ['скраб', 'scrub', 'пилинг', 'peeling', 'gommage'] },
-  { type: 'hair_mask', stems: ['маска', 'mask', 'pack', 'упаковка'] },
+  // Стайлинг обязан стоять ВЫШЕ leave-in: «Surf Spray» и «Thickening Mousse» —
+  // формы фиксации, а слово «spray» в leave-in-слое делало из них несмываемый уход.
+  {
+    type: 'styling',
+    stems: [
+      'мусс',
+      'mousse',
+      'лак',
+      'hairspray',
+      'styling',
+      'стайлинг',
+      'помада',
+      'pomade',
+      'wax',
+      'воск',
+      'гель',
+      'gel',
+      'surf',
+      'textur',
+      'текстурир',
+    ],
+  },
+  // Leave-in выше маски и кондиционера: "K18 Leave-In … Hair Mask" и
+  // "It's A 10 Miracle Leave-In" — несмываемые средства, а не маска/бальзам.
+  {
+    type: 'leave_in',
+    stems: [
+      'несмываем',
+      'leave',
+      'спрей',
+      'spray',
+      'флюид',
+      'fluid',
+      'термозащ',
+      'heat',
+      'smoother',
+    ],
+  },
+  { type: 'hair_mask', stems: ['маска', 'mask', 'masqu', 'pack', 'упаковка'] },
   { type: 'shampoo', stems: ['шампун', 'shampoo', 'cowash'] },
+  {
+    type: 'conditioner',
+    stems: ['кондиционер', 'conditioner', 'conditioning', 'бальзам', 'balm', 'крем', 'cream'],
+  },
   {
     type: 'hair_serum',
     stems: ['сыворотк', 'serum', 'ампул', 'ampoule', 'концентрат', 'concentrate'],
   },
   { type: 'hair_oil', stems: ['масло', 'oil', 'эликсир', 'elixir'] },
-  {
-    type: 'leave_in',
-    stems: ['несмываем', 'leave', 'спрей', 'spray', 'флюид', 'fluid', 'термозащ', 'heat'],
-  },
-  {
-    type: 'conditioner',
-    stems: ['кондиционер', 'conditioner', 'conditioning', 'бальзам', 'balm', 'крем', 'cream'],
-  },
   { type: 'scalp_care', stems: ['лосьон', 'lotion', 'тоник', 'tonic', 'scalp'] },
 ];
 
@@ -126,11 +181,13 @@ const FACE_LABEL_LAYERS: LabelLayer[] = [
       'гидрофильн',
       'мыло',
       'soap',
-      'purifying',
-      'clarifying',
+      // «purifying»/«clarifying» — обещание, а не форма: с ними любой кислотный
+      // тонер (COSRX AHA/BHA Clarifying Treatment Toner) объявлялся умывалкой
+      // раньше, чем доходило дело до слова «toner». Очищение по-прежнему
+      // распознаётся по «cleanser/wash/foam/мыло» и по структуре формулы.
     ],
   },
-  { type: 'mask', stems: ['маска', 'mask', 'pack', 'sheet', 'плёнк'] },
+  { type: 'mask', stems: ['маска', 'mask', 'masqu', 'pack', 'sheet', 'плёнк'] },
   {
     // Эксфолиант после маски: «AHA peeling mask» остаётся маской, а
     // «peeling solution», «scrub» и «гоммаж» — это отдельная форма, у которой
@@ -154,7 +211,7 @@ const FACE_LABEL_LAYERS: LabelLayer[] = [
     // рынку, а не по слову: поэтому они в разных слоях.
     // «liquid» (Paula's Choice BHA Liquid) — водянистый отшелушивающий тоник;
     // очищающие «liquid» перехватывает слой cleanser, он стоит выше.
-    stems: ['тоник', 'toner', 'tonic', 'лотьон', 'лосьон', 'liquid', 'balancing', 'astringent'],
+    stems: ['тоник', 'toner', 'tonic', 'лотьон', 'лосьон', 'liquid', 'astringent'],
   },
   { type: 'essence', stems: ['эссенц', 'essence', 'essential'] },
   { type: 'ampoule', stems: ['ампул', 'ampoule', 'booster'] },
@@ -171,7 +228,10 @@ const FACE_LABEL_LAYERS: LabelLayer[] = [
       'tretinoin',
       'адапален',
       'adapalene',
-      'bakuchiol',
+      // «bakuchiol» здесь сознательно нет: это РАСТИТЕЛЬНАЯ альтернатива
+      // ретинолу, а не ретиноид. «Bakuchiol Firming Daily Moisturizer» — крем с
+      // активом, и прежний stem превращал его в «ретинол» со своим разбором и со
+      // стоп-листом беременности (дефект D-33).
     ],
   },
   {
@@ -183,7 +243,21 @@ const FACE_LABEL_LAYERS: LabelLayer[] = [
   {
     type: 'cream',
     // EN «lotion» — лёгкая эмульсия; RU «лосьон» остаётся в тонере (см. выше).
-    stems: ['крем', 'cream', 'emulsion', 'молочко', 'lotion', 'butter', 'barrier'],
+    // «moisturizer/moisturiser» — англоязычное имя формы («Daily Moisturizer»),
+    // без него крем без слова «cream» оставался без типа. Стем именно полный:
+    // «Moisture Renewal 2 в 1» — шампунь, и «moistur*» как подстрока крадёт его
+    // у слоя волос (проверено тестом).
+    stems: [
+      'крем',
+      'cream',
+      'emulsion',
+      'молочко',
+      'lotion',
+      'moisturizer',
+      'moisturiser',
+      'butter',
+      'barrier',
+    ],
   },
   {
     // голое «oil» здесь не используется: «Oil Control» — матирующий уход, а не
@@ -206,23 +280,124 @@ const HAIR_ORGAN_STEMS = [
   // кожи головы; без этого шампунь Vichy Dercos уезжал в «сыворотку».
   'dandruff',
   'перхот',
-  'sebo',
+  // 'sebo' намеренно НЕ здесь: «Sébo-régulateur» — лицевая маска Effaclar,
+  // и стем открывал волосяной слой, превращая маску в hair_mask.
   'dercos',
+  // Марки/линейки, которые всегда про волосы: без них Elseve-маска и
+  // Olaplex-смусер уезжали в лицевые «маску» и «кондиционер».
+  'elseve',
+  'fructis',
+  'olaplex',
+  // Слово «шампунь»/«кондиционер» само по себе уже про волосы — ни один
+  // лицевой продукт так не называется. Раньше орган искался только по слову
+  // «hair», поэтому Ogx «Biotin & Collagen Shampoo» (117 средств каталога)
+  // признавался лицевым «очищением», а «Conditioner» — «кремом».
+  // Стебли проверяются по ОДНОМУ токену (words() режет по пробелам), поэтому
+  // многословные обороты вроде «saç kremi» ловит не этот список, а
+  // classifyHairSubtype ниже — он работает по всей строке сразу.
+  'shamp', // shampoo, shampoing, shampooing
+  'sampu', // şampuan → sampuan (диакритика уже снята)
+  'szampon',
+  'champ', // champú, champô
+  'condition', // conditioner, conditioning, conditionner
+  'odzywka', // odżywka
+  'acondicionador',
+  'sac', // saç (турецкое «волосы»)
+  'capelli',
+  'cabello',
+  'cheveux',
+  'haar',
+  'morfose',
+  'keratin',
+  'durulanmayan', // турецкое «несмываемый»
 ];
+
+/**
+ * ProductType по многоязычному шагу ухода за волосами. Ключи — HairSubCategory,
+ * словарь и порядок правил живёт в каталоге (`classifyHairSubtype`); второй
+ * версии правды о языке этикетки в приложении быть не должно — иначе детектор
+ * и выдача «Мэтча» начнут называть одно средство по-разному.
+ */
+const HAIR_SUB_TO_PRODUCT_TYPE: Record<HairSubCategory, ProductType> = {
+  shampoo: 'shampoo',
+  conditioner: 'conditioner',
+  hair_mask: 'hair_mask',
+  hair_oil: 'hair_oil',
+  hair_serum: 'hair_serum',
+  leave_in: 'leave_in',
+  scalp: 'scalp_care',
+  styling: 'styling',
+};
 
 function matchLayer(hay: string[], layer: LabelLayer): boolean {
   return hasStem(hay, layer.stems) || (layer.exact ? hasExact(hay, layer.exact) : false);
 }
 
+/**
+ * Бренды, которые выпускают только уход за волосами. Название такого средства
+ * может не содержать ни «hair», ни «scalp» (Kérastase Résistance Masquintense,
+ * Christophe Robin Cleansing Purifying Scrub), и без этой таблицы орган
+ * открывался лицевой: маска уезжала в лицевую «маску», скраб — в «очищение».
+ * Это курируемое знание каталога, а не эвристика по слову.
+ */
+const HAIR_ONLY_BRANDS = [
+  'kerastase',
+  'christophe robin',
+  'john frieda',
+  'living proof',
+  'bumble and bumble',
+  'moroccanoil',
+  'redken',
+  'nioxin',
+  'aveda',
+  'briogeo',
+  'k18',
+  'ogx',
+  'shea moisture',
+  'it s a 10',
+  'its a 10',
+];
+
 function detectByLabel(productName: string): ProductType | null {
   const hay = words(productName);
   if (hay.length === 0) return null;
+  const labelText = hay.join(' ');
   // «Vichy Dercos … для кожи головы» называется без слова «волосы» — орган всё
   // равно волосяной, поэтому «головы/голове» тоже открывают волосяной слой.
-  const hairOrgan = hasStem(hay, HAIR_ORGAN_STEMS);
-  const layers = hairOrgan ? HAIR_LABEL_LAYERS : FACE_LABEL_LAYERS;
-  for (const layer of layers) {
-    if (matchLayer(hay, layer)) return layer.type;
+  const hairOrgan =
+    hasStem(hay, HAIR_ORGAN_STEMS) ||
+    /leave[\s-]?in/i.test(productName) ||
+    HAIR_ONLY_BRANDS.some((brand) => labelText.includes(brand));
+
+  if (hairOrgan) {
+    // Внутри волосяного органа лицевая лестница недоступна вовсе: «масло»,
+    // «крем» и «спрей» в названии шампуня не имеют права вернуть лицо.
+    for (const layer of HAIR_LABEL_LAYERS) {
+      if (matchLayer(hay, layer)) return layer.type;
+    }
+    // Шаг не назван ни по-русски, ни по-английски — спрашиваем многоязычный
+    // классификатор каталога («Şampuan», «odżywka», «Durulanmayan Bakım Kremi»).
+    const sub = classifyHairSubtype('', productName);
+    if (sub) return HAIR_SUB_TO_PRODUCT_TYPE[sub];
+    // Орган ясен, шаг нет. Честнее `other`, чем лицевой анализатор: без
+    // названия структура формулы различить шампунь и гель для душа не может.
+    return 'other';
+  }
+
+  for (const layer of FACE_LABEL_LAYERS) {
+    if (matchLayer(hay, layer)) {
+      // В каталоге типов нет отдельного экрана «ампула»: предлагать его в
+      // баннере бессмысленно (кнопка «исправить» не сработает). Сыворотка —
+      // ближайший доступный тип.
+      let type: ProductType = layer.type === 'ampoule' ? 'serum' : layer.type;
+      // «BHA Blackhead Power Liquid» — водянистый эксфолиант с BHA, а не тоник.
+      // Слово «liquid» в слое тонера слишком широкое, но связка BHA/blackhead
+      // без слова «toner» однозначно говорит об отшелушивающей форме.
+      if (type === 'toner' && /\bbha\b|blackhead/.test(labelText) && !/toner|тоник/.test(labelText)) {
+        type = 'exfoliant';
+      }
+      return type;
+    }
   }
   return null;
 }
@@ -248,54 +423,100 @@ const SURFACTANTS = [
   'potassium cocoyl',
 ];
 
-/** Эмольенты/окклюзивы/жиры — чем их больше, тем плотнее форма (крем, не сыворотка). */
-const EMOLLIENTS = [
+/**
+ * Плотная фаза — воски, жирные спирты, баттеры, минеральное масло, церамиды.
+ * Именно она делает форму кремом: её надо наносить, она ощутима на коже.
+ */
+const HEAVY_EMOLLIENTS = [
+  'behenyl alcohol',
+  'arachidyl alcohol',
   'butyrospermum',
   'shea',
+  'cocoa butter',
+  'mango butter',
+  'seed butter',
+  'petrolatum',
+  'paraffinum',
+  'mineral oil',
+  'beeswax',
+  'cera alba',
+  'cera bellina',
+  'candelilla',
+  'ozokerite',
+  'microcrystalline',
+  'stearic acid',
+  'stearyl',
+  'cetyl alcohol',
+  'cetearyl',
+  'myristyl',
+  'glyceryl stearate',
+  'glyceryl behenate',
+  'glycol distearate',
+  'peg-100 stearate',
+  'palmitic acid',
+  'ceramide',
+  'phytosphingosine',
+  'cholesterol',
+  'lanolin',
+  'jojoba',
+  'simmondsia',
+  'kernel oil',
+  'olive oil',
+  'olea europaea oil',
+];
+
+/**
+ * Лёгкие эмоленты: летучие силиконы, изоалканы и тонкие эфиры. Их десятки
+ * в сыворотках и флюидах (Ole Henriksen Banana Bright, Vichy Liftactiv
+ * Serum 10), и прежний один общий счётчик превращал такую сыворотку в «крем»
+ * уже на трёх позициях. Лёгкий эмолент не назначает форму — только плотная
+ * фаза различает крем и сыворотку.
+ */
+const LIGHT_EMOLLIENTS = [
   'squalane',
   'squalene',
   'dimethicone',
   'methicone',
   'siloxane',
-  'petrolatum',
-  'paraffinum',
-  'mineral oil',
-  'ceramide',
-  'phytosphingosine',
-  'cholesterol',
-  'stearic acid',
-  'stearyl',
-  'cetyl alcohol',
-  'cetearyl',
-  'glyceryl stearate',
-  'glyceryl behenate',
-  'beeswax',
-  'cera alba',
+  'siloxanediol',
+  'isododecane',
+  'isohexadecane',
+  'tridecane',
+  'heptane',
   'hydrogenated polydecene',
+  'polydecene',
   'octyldodecanol',
   'isopropyl myristate',
   'isopropyl palmitate',
   'caprylic/capric triglyceride',
   'coco-caprylate',
   'dicaprylyl',
-  'myristyl',
-  'jojoba',
-  'simmondsia',
-  'kernel oil',
-  'seed butter',
+  'propylheptyl',
+  'tetraethylhexanoate',
+  'ethylhexyl palmitate',
+  'isononyl isononanoate',
 ];
 
 /** Лёгкие гелевые загустители: «вода + актив + carbomer» — классическая сыворотка. */
 const GEL_THICKENERS = [
   'carbomer',
+  'karbomer',
   'xanthan gum',
   'sclerotium',
   'hydroxyethylcellulose',
+  'hydroxypropyl methylcellulose',
   'cellulose gum',
   'acrylates',
   'acryloyldimethyltaurate',
+  // В INCI это имя пишется в два слова («Hydroxyethyl Acrylate/Sodium
+  // Acryloyldimethyl Taurate Copolymer»), поэтому стебель без пробела его
+  // не видел — и настоящая гелевая сыворотка оставалась без признака формы.
+  'acryloyldimethyl taurate',
   'polyacrylate',
+  'polyacryloyldimethyl taurate',
   'gellan gum',
+  'tamarindus indica seed gum',
+  'acacia senegal',
 ];
 
 /** Гидролаты и растительные воды — форма «тоник/лотьон», а не «сыворотка». */
@@ -412,16 +633,116 @@ const PLANT_OILS = [
   'rosa canina',
 ];
 
+/**
+ * Катионные кондиционирующие агенты, которых в лицевых средствах практически
+ * не бывает: хлориды/бромиды четвертичных аммониев, amodimethicone,
+ * кондиционирующие гуары и поликватерниумы, «bond builder» Olaplex.
+ *
+ * `Behentrimonium METHOSULFATE` в список намеренно НЕ включён: его кладут в
+ * эмульсии кремов для лица (CeraVe Moisturizing Cream), и по нему различить
+ * «волосы» и «лицо» нельзя. Прежняя версия детектора на этих хлоридах молча
+ * выдавала кондиционер за «крем», а шампунь — за «очищение», и разбор уходил в
+ * лицевой анализатор, который не знает ни про протеины, ни про смываемость.
+ */
+const HAIR_CONDITIONING = [
+  'behentrimonium chloride',
+  'cetrimonium chloride',
+  'cetrimonium bromide',
+  'beethonium chloride',
+  'tridimonium chloride',
+  'coco-trimonium chloride',
+  'stearamidopropyl dimethylamine',
+  'hydroxyethyl dimonium chloride',
+  'amodimethicone',
+  'polyquaternium-37',
+  'polyquaternium-10',
+  'polyquaternium-11',
+  'polyquaternium-7',
+  'guar hydroxypropyltrimonium',
+  'quaternium-80',
+  'bis-aminopropyl diglycol dimaleate',
+];
+
+/**
+ * Противоперхотные и себорегулирующие активы — волосяные маркеры, которых нет
+ * в лицевом уходе: Head & Shoulders строится на цинка пиритионе и не содержит
+ * кондиционирующих катионов из списка выше, поэтому без него шампунь снова
+ * становился «очищением».
+ */
+const HAIR_EXCLUSIVE_ACTIVES = [
+  'pyrithione',
+  'selenium sulfide',
+  'climbazole',
+  'piroctone',
+  'ketoconazole',
+];
+
+/**
+ * Плёнкообразующие силиконы и протеины — второй, независимый признак
+ * волосяного ухода: на них держат кондиционеры и несмываемые средства.
+ */
+const HAIR_FILM_FORMERS = [
+  'dimethicone',
+  'dimethiconol',
+  'cyclomethicone',
+  'phenyl trimethicone',
+  'cetearyl methicone',
+  'hydrolyzed',
+  'keratin',
+  'amino acids',
+  'collagen',
+];
+
+/**
+ * Первичные анионные ПАВ «жёсткой мойки»: они и в средстве для волос, и в
+ * геле для душа, и в умывалке. Соло они орган не определяют — но в паре с
+ * кондиционирующим катионом означают, что это смываемое мытьё (шампунь),
+ * а не оставляющий кондиционер.
+ */
+const PRIMARY_ANIONICS = [
+  'sodium lauryl sulfate',
+  'sodium laureth sulfate',
+  'ammonium lauryl sulfate',
+  'sodium c14-16 olefin sulfonate',
+  'sodium c14-18 olefin sulfonate',
+  'tea-coconut oil alkanolamide sulfate',
+  'sodium cocoyl isethionate',
+  'sodium lauroyl methyl isethionate',
+];
+
+/**
+ * Мицеллярные эмульгаторы и гидрофильные масла — очищение, которое обходится
+ * без «классических» ПАВ и потому не распознавалось вовсе (45% на каталоге).
+ */
+const MICELLAR_AGENTS = [
+  'poloxamer',
+  'peg-6 caprylic/capric glycerides',
+  'peg-10 oleate',
+  'peg-8 isostearate',
+  'peg-20 glyceryl',
+  'peg-6 isostearate',
+  'polyglyceryl-10 laurate',
+  'polyglyceryl-4 caprate',
+  'sodium methyl cocoyl taurate',
+  'sodium olivamido propyl',
+];
+
 /** Подсчёт структурных сигналов формы по списку INCI. */
 function scoreComposition(items: string[]): FormScore[] {
   const surfactants = countHits(items, SURFACTANTS);
-  const emollients = countHits(items, EMOLLIENTS);
+  const micellar = countHits(items, MICELLAR_AGENTS);
+  const heavy = countHits(items, HEAVY_EMOLLIENTS);
+  const light = countHits(items, LIGHT_EMOLLIENTS);
   const gels = countHits(items, GEL_THICKENERS);
   const florals = countHits(items, FLORAL_WATERS);
   const clays = countHits(items, CLAYS);
   const ferments = countHits(items, FERMENTS);
   const acids = countHits(items, EXFOLIATING_ACIDS);
   const oils = countHits(items, PLANT_OILS);
+  const hairCations = countHits(items, HAIR_CONDITIONING);
+  const hairFilm = countHits(items, HAIR_FILM_FORMERS);
+  const hairActives = countHits(items, HAIR_EXCLUSIVE_ACTIVES);
+  const anionics = countHits(items, PRIMARY_ANIONICS);
   const actives = Math.min(2, countHits(items, ACTIVES));
   const first = items[0] ?? '';
   const aqueous = /water|aqua/.test(first);
@@ -429,8 +750,42 @@ function scoreComposition(items: string[]): FormScore[] {
   // выключается совсем, иначе побеждал бы счётчик эмолентов.
   const oilDominant = !aqueous && oils >= 3;
 
+  // ── Волосы по одной формуле. Катионный кондириант — признак, которого у
+  // лицевого средства быть не может, поэтому он перекрывает лицевые версии
+  // («cleanser»/«cream»), которые раньше собирали 217 волосяных средств.
+  // Дальше формулу не анализируем: «SLES + бегентримония хлорид» — это шампунь,
+  // и оставлять в списке конкурента «очищение» с тем же весом означало бы
+  // ничью и молчаливое `other` там, где признак однозначный.
+  //
+  // Одинокого катиона мало: гели для душа тоже ставят кондиционирующие
+  // полимеры, и первая версия аудита вернула «shampoo» 14 умывалкам. Требуем
+  // либо двух разных катионов, либо катиона плюс плёнки/протеина — той пары,
+  // которая в средстве для волос стоит почти всегда.
+  //
+  // `Zinc PCA` в список волосяных активов НЕ входит: это себорегулятор
+  // сывороток для лица (The Ordinary Niacinamide + Zinc), и по нему шампунь
+  // угадывать нельзя.
+  if (hairCations >= 2 || (hairCations >= 1 && hairFilm >= 1) || hairActives >= 1) {
+    if (anionics > 0 || surfactants >= 2) {
+      return [{ type: 'shampoo', score: 3.5 + (hairCations + hairActives) * 0.5 }];
+    }
+    // Противоперхотный актив без моющей базы — это лечение кожи головы
+    // (лосьон, сыворотка), а не смываемый шампунь.
+    if (hairActives >= 1 && hairCations === 0) {
+      return [{ type: 'scalp_care', score: 3.5 + hairActives * 0.5 }];
+    }
+    return [{ type: 'conditioner', score: 3.5 + hairCations * 0.5 }];
+  }
+
   const out: FormScore[] = [];
+
   if (surfactants > 0) out.push({ type: 'cleanser', score: 3 + (surfactants - 1) * 0.5 });
+  // Гидрофильное масло/мицеллярка: эмульгатор + масляная фаза без плотных
+  // восков — это смывка, а не «масло для лица» и не «крем». Без воды такой
+  // состав бывает только очищением: крем без водной фазы не эмульгируется.
+  if (micellar > 0) {
+    out.push({ type: 'cleanser', score: aqueous ? 2.5 + (micellar - 1) * 0.5 : 3.5 });
+  }
   if (clays > 0) out.push({ type: 'mask', score: 3 + (clays - 1) * 0.5 });
   // Кислоты: с ростом числа кислот сигнал крепнет, как у ПАВ и глин. Плоский
   // вес 2.5 не проходил порог уверенности против «сыворотки» на реальном
@@ -438,16 +793,31 @@ function scoreComposition(items: string[]): FormScore[] {
   if (acids >= 2) out.push({ type: 'exfoliant', score: 2.5 + (acids - 2) * 0.75 });
   if (oilDominant) out.push({ type: 'face_oil', score: 3.5 });
   if (!oilDominant) {
-    if (emollients >= 3) out.push({ type: 'cream', score: emollients >= 5 ? 4 : 3 });
-    else if (emollients > 0) out.push({ type: 'cream', score: emollients * 0.6 });
+    // Форму задаёт ПЛОТНАЯ фаза. Лёгкие силиконы и эфиры есть в сыворотках,
+    // и считать их наравне с восками означало возвращать «крем» вместо
+    // сыворотки (Ole Henriksen Banana Bright, Vichy Liftactiv Serum 10).
+    if (heavy >= 3) out.push({ type: 'cream', score: heavy >= 5 ? 4 : 3 });
+    // Два плотных эмолента + водная фаза — это уже лосьон/крем (Jergens,
+    // Garnier Body), а не сыворотка: порог 3 терял половину категории «крем»
+    // (70% → 54% на каталоге), когда в формуле нет восков и церамидов.
+    else if (heavy === 2 && aqueous) out.push({ type: 'cream', score: 2.5 });
+    else if (heavy > 0 && light >= 3) out.push({ type: 'cream', score: 2.5 });
+    else if (heavy > 0) out.push({ type: 'cream', score: heavy * 0.6 });
   }
-  if (florals > 0 && emollients <= 1) out.push({ type: 'toner', score: 3 });
+  if (florals > 0 && heavy <= 1) out.push({ type: 'toner', score: 3 });
   if (ferments > 0) out.push({ type: 'essence', score: 2.5 });
-  // «вода + загуститель + актив, эмольентов нет» — гелевая сыворотка.
-  if (aqueous && gels > 0 && emollients <= 1 && actives > 0) {
+  // «вода + загуститель + актив, плотной фазы нет» — гелевая сыворотка.
+  if (aqueous && gels > 0 && heavy <= 1 && actives > 0) {
     out.push({ type: 'serum', score: 3 });
   }
-  if (actives > 0 && emollients <= 1) out.push({ type: 'serum', score: actives });
+  // Водичный состав с активами, но без загустителя — это НЕ «сыворотка по
+  // умолчанию»: тоник, эссенция и сыворотка без этикетки неразличимы. Специально
+  // выводим два равных кандидата, чтобы ничья разрешилась честным `other`,
+  // а не молчаливым «вечно сыворотка» (прежний fallback с весом 1–2).
+  if (aqueous && gels === 0 && heavy <= 1 && florals === 0 && actives > 0) {
+    out.push({ type: 'serum', score: 2.5 });
+    out.push({ type: 'toner', score: 2.5 });
+  }
   return out;
 }
 
@@ -458,10 +828,20 @@ function scoreComposition(items: string[]): FormScore[] {
  */
 const MARGIN = 0.75;
 
+/**
+ * Минимальная сила сигнала, чтобы вообще что-то утверждать по одной структуре.
+ * 2.5 — это глина, ПАВ, мицеллярка, безводное масло, гелевая сыворотка или
+ * кондиционирующий катион; один-два эмолента или «вода + активы» форму не
+ * назначают. Без этого порога одиночный слабый кандидат побеждал автоматически
+ * (в списке был только он — и сравнить было не с чем).
+ */
+const MIN_ASSERT = 2.5;
+
 function pickWinner(scores: FormScore[]): ProductType {
   if (scores.length === 0) return 'other';
   const sorted = [...scores].sort((a, b) => b.score - a.score || a.type.localeCompare(b.type));
   const [top, second] = sorted;
+  if (!top || top.score < MIN_ASSERT) return 'other';
   if (!second || top.score - second.score >= MARGIN) return top.type;
   // Ничья: активная форма («сыворотка»/«эссенция») проигрывает общей честности.
   return 'other';
@@ -491,7 +871,26 @@ export function detectedUvFilters(rawComposition: string): string[] {
 }
 
 /** Смываемое средство не становится солнцезащитным из-за фильтра в составе. */
-const RINSE_OFF_TYPES: ProductType[] = ['cleanser', 'mask', 'scalp_scrub'];
+const RINSE_OFF_TYPES: ProductType[] = [
+  'cleanser',
+  'mask',
+  'scalp_scrub',
+  // Смываются и волосяные шаги: шампунь с фильтром в составе остаётся
+  // шампунем, а не превращается в санскрин.
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+];
+
+/** Оставляющий волосяной уход с фильтрами — это SPF для волос, а не для лица. */
+const HAIR_LEAVE_ON_TYPES: ProductType[] = ['hair_serum', 'hair_oil', 'leave_in', 'styling'];
+
+/** Все волосяные формы — то, что каталог и косметичка понимают как «уход за волосами». */
+const HAIR_TYPES: ProductType[] = [
+  ...Object.values(HAIR_SUB_TO_PRODUCT_TYPE),
+  'hair_spf',
+  'scalp_scrub',
+];
 
 export function autoDetectProductType(rawComposition: string, productName = ''): ProductType {
   const labelType = detectByLabel(productName);
@@ -502,7 +901,14 @@ export function autoDetectProductType(rawComposition: string, productName = ''):
   const filters = detectedUvFilters(rawComposition);
   if (filters.length >= 2) {
     const fromLabel = labelType;
-    return fromLabel && RINSE_OFF_TYPES.includes(fromLabel) ? fromLabel : 'spf';
+    if (fromLabel && RINSE_OFF_TYPES.includes(fromLabel)) return fromLabel;
+    if (fromLabel === 'hair_spf' || (fromLabel && HAIR_LEAVE_ON_TYPES.includes(fromLabel))) {
+      return 'hair_spf';
+    }
+    // Волосяной орган с двумя фильтрами, но не «несмываемый», — оставляем как есть
+    // (например, unknown-step по этикетке), а не переименовываем в лицевой SPF.
+    if (fromLabel && HAIR_TYPES.includes(fromLabel)) return fromLabel;
+    return 'spf';
   }
 
   if (labelType) return labelType;

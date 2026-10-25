@@ -240,6 +240,12 @@ async function main(): Promise<void> {
   const apply = process.argv.includes('--apply');
   const check = process.argv.includes('--check');
   const noWeb = process.argv.includes('--no-web');
+  // Квартальный прогон (см. .github/workflows/qa-formula-drift.yml) обязан
+  // переспрашивать и подтверждённые записи: бренд мог переиздать формулу там,
+  // где два домена ещё вчера согласовались между собой.
+  const all = process.argv.includes('--all');
+  const limitArg = process.argv.find((arg) => arg.startsWith('--limit='));
+  const limit = limitArg ? Number.parseInt(limitArg.slice('--limit='.length), 10) : 0;
   const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
   const only = new Set(
     onlyArg
@@ -267,10 +273,17 @@ async function main(): Promise<void> {
   }
 
   const curated = await loadCurated();
-  const targets = QA_MATRIX.filter(
-    (product) => provenanceTierOf(product) !== 'confirmed' && (only.size === 0 || only.has(product.id)),
+  let targets = QA_MATRIX.filter(
+    (product) =>
+      (all || provenanceTierOf(product) !== 'confirmed') &&
+      (only.size === 0 || only.has(product.id)),
   );
-  console.log(`targets (нет двух независимых доменов): ${targets.length}`);
+  if (Number.isFinite(limit) && limit > 0) targets = targets.slice(0, limit);
+  console.log(
+    all
+      ? `targets: весь корпус (${targets.length}) — квартальная сверка редакций`
+      : `targets (нет двух независимых доменов): ${targets.length}`,
+  );
 
   const report: ReportRow[] = [];
   for (const product of targets) {

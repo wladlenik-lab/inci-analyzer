@@ -15,7 +15,7 @@ import {
 import { Ingredient, UserProfile, Subcategory, AnalysisResult, ProductAction } from '../types';
 import type { ScoreAdjustment, ScorePart } from '../types';
 import { collectAllergenNames } from './allergenSafety';
-import { computeProductActions } from './productActions';
+import { computeProductActions, sortActions } from './productActions';
 import { buildUVAnalysis } from './uvAnalysis';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import {
@@ -91,9 +91,11 @@ import {
 } from './scoring/calibration';
 import { computeUniversalOverallScoreBreakdown } from './scoring/universalScore';
 import { buildScoreParts, SCORE_ADJUSTMENT_LABELS } from './scoring/scoreParts';
+import { applyClaimScoreCap } from './scoring/claimCap';
 import { assembleProductProfile } from './productProfileAssembly';
 import {
   applyProfileContextToAnalysis,
+  formulaScopedFlags,
   type ProfileAnalysisContext,
 } from './profileContextAnalysis';
 import type { DetailedProductAnalysis } from '../types/productAnalysis';
@@ -148,6 +150,44 @@ function getCoverageLabel(label: string | undefined): string {
   }
 }
 
+/**
+ * Ось, которая ОПРЕДЕЛЯЕТ тип средства, не должна тонуть в увлажнителях:
+ * у SPF фильтры стоят в хвосте списка (Moroccanoil, Bumble), у точечного
+ * средства салициловая кислота проигрывает глицерину по позиционному весу.
+ * Подъём применяется к итоговым actions во всех ветках возврата: у pads
+ * специализированного анализатора нет, и ранний legacy-возврат иначе терял
+ * «Отшелушивание» пэда с бетаин-салицилатом.
+ */
+const TYPE_DEFINING_ACTION: Partial<
+  Record<string, { axis: ProductAction['axis']; filters?: number }>
+> = {
+  spf: { axis: 'sun_protection', filters: 2 },
+  hair_spf: { axis: 'sun_protection', filters: 2 },
+  spot_treatment: { axis: 'anti_acne' },
+  exfoliant: { axis: 'exfoliation' },
+  retinol: { axis: 'anti_aging' },
+  pads: { axis: 'exfoliation' },
+};
+
+function applyDefiningAxisBoost(
+  profile: AnalysisResult['productProfile'],
+  typeId: string,
+  ingredients: Ingredient[],
+  dbMap: Map<string, IngredientDBEntry>,
+): void {
+  if (!profile) return;
+  const defining = TYPE_DEFINING_ACTION[typeId];
+  if (!defining) return;
+  const uv = buildUVAnalysis(ingredients, dbMap);
+  const hasEnoughFilters = !defining.filters || (uv?.filters?.length ?? 0) >= defining.filters;
+  if (!hasEnoughFilters) return;
+  const action = profile.actions.find((item) => item.axis === defining.axis);
+  if (!action) return;
+  action.weight = Math.max(action.weight ?? 0, defining.filters ? 6 : 5.5);
+  action.strength = 2;
+  profile.actions = sortActions(profile.actions);
+}
+
 interface AnalyzeProductInput {
   rawComposition: string;
   productType: Subcategory;
@@ -158,6 +198,13 @@ interface AnalyzeProductInput {
    * специализированные анализаторы получают только profile, как и раньше.
    */
   profileContext?: ProfileAnalysisContext;
+  /**
+   * Название средства с этикетки. Нужно НЕ для заголовка, а для фактов:
+   * бренд пишет дозировку именно там — «Niacinamide 10% + Zinc 1%», «Retinol
+   * 0.3%». Без него оценка держится только на позиции в INCI и может
+   * утверждать «22.5%» про заявленные 10%.
+   */
+  productName?: string;
 }
 
 /**
@@ -168,7 +215,7 @@ interface AnalyzeProductInput {
 export async function analyzeProductWithRouter(
   input: AnalyzeProductInput,
 ): Promise<AnalysisResult> {
-  const { rawComposition, productType, profile, profileContext } = input;
+  const { rawComposition, productType, profile, profileContext, productName } = input;
 
   // Ensure COSING ingredient database is loaded before resolving
   if (!isCosingLoaded()) {
@@ -212,6 +259,9 @@ export async function analyzeProductWithRouter(
       name: entry?.name || name.trim(),
       russianName: name.trim(),
       rating: entry?.rating || 'unknown',
+      // Запрет по Annex II доезжает до списка ингредиентов: без него ни
+      // плашка в списке, ни карточка риска не назвали бы вещество.
+      prohibited: entry?.prohibitedFlag === true,
       functions: normalizeIngredientFunctions(entry?.functions || []),
       // Keep only product-declared concentrations here.
       // Typical DB ranges are knowledge metadata, not evidence from this formula.
@@ -243,6 +293,7 @@ export async function analyzeProductWithRouter(
     dbMap,
     cleanName,
     productType.id,
+    productName,
   );
 
   // ═══════════════════════════════════════════════════════════════
@@ -563,11 +614,13 @@ export async function analyzeProductWithRouter(
     // сходится с числом, и пользователь видит «5.0» там, где посчитано 3.0.
     const partsSum = Object.values(universal.parts).reduce((a, b) => a + b, 0);
     const hardCapDelta = universal.score - partsSum;
-    const hardCapLabelKey = universal.notes.includes('carcinogen cap')
-      ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
-      : universal.notes.some((n) => n.startsWith('restricted'))
-        ? SCORE_ADJUSTMENT_LABELS.restrictedCap
-        : SCORE_ADJUSTMENT_LABELS.ceiling;
+    const hardCapLabelKey = universal.notes.includes('prohibited ingredient cap')
+      ? SCORE_ADJUSTMENT_LABELS.prohibitedCap
+      : universal.notes.includes('carcinogen cap')
+        ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
+        : universal.notes.some((n) => n.startsWith('restricted'))
+          ? SCORE_ADJUSTMENT_LABELS.restrictedCap
+          : SCORE_ADJUSTMENT_LABELS.ceiling;
     const traceAdjustments: ScoreAdjustment[] = [];
     if (hardCapDelta !== 0)
       traceAdjustments.push({ id: 'hardCap', labelKey: hardCapLabelKey, delta: hardCapDelta });
@@ -638,10 +691,9 @@ export async function analyzeProductWithRouter(
         });
       });
 
-      // Профильный контекст (беременность / strictMode / аллергии)
-      // применяется централизованно ДО калибровки scores,
-      // дополняя — а не дублируя — pregnancy-логику самих анализаторов.
-      const scoreBeforeContext = detailedAnalysis.overallScore;
+      // Профильный контекст (беременность / аллергии) добавляет только
+      // предупреждения и никогда не двигает overallScore: балл разбора
+      // обязан быть одинаковым для профиля с анкетой и без неё.
       const contextOutcome = profileContext
         ? applyProfileContextToAnalysis(detailedAnalysis, profileContext, {
             ingredients,
@@ -649,13 +701,6 @@ export async function analyzeProductWithRouter(
             cleanNameFn: cleanName,
           })
         : undefined;
-      const contextDelta = detailedAnalysis.overallScore - scoreBeforeContext;
-      if (contextDelta !== 0 && detailedAnalysis.scoreTrace)
-        detailedAnalysis.scoreTrace.adjustments.push({
-          id: 'pregnancy',
-          labelKey: SCORE_ADJUSTMENT_LABELS.pregnancy,
-          delta: contextDelta,
-        });
 
       const legacyResult = convertToLegacyResult(
         detailedAnalysis,
@@ -676,13 +721,57 @@ export async function analyzeProductWithRouter(
       legacyResult.pregnancySafety = pregnancyOutcome.status;
       legacyResult.pregnancyUnsafeIngredients = pregnancyOutcome.unsafe;
       legacyResult.pregnancyUnknownIngredients = pregnancyOutcome.unknown;
+      legacyResult.pregnancyCautionIngredients = pregnancyOutcome.caution;
 
+      // Заявленное назначение считается здесь же: до этого claimCheck
+      // пересобирался только в narrative, и балл не знал, что обещание не
+      // подтверждено. Имя присваиваем до расчёта — из него берётся цель.
+      legacyResult.productName = productName;
+      legacyResult.claimCheck = reconcileClaim(legacyResult, dbMap) ?? undefined;
+      if (applyClaimScoreCap(legacyResult)) {
+        legacyResult.algorithmVerdict = getFlashVerdictForScore(legacyResult.overallScore * 10);
+        legacyResult.scoreBreakdown = legacyResult.scoreBreakdown?.map((item) =>
+          item.id === 'overall'
+            ? { ...item, score: legacyResult.overallScore, impact: 'mixed' as const }
+            : item,
+        );
+      }
+
+      if (dbMap) {
+        applyDefiningAxisBoost(legacyResult.productProfile, productType.id, ingredients, dbMap);
+      }
       return legacyResult;
     }
   }
 
   // Fallback: используем legacy систему для неподдержанных типов
-  return analyzeProductLocally(rawComposition, productType.id, productType.title, profile);
+  const legacyResult = await analyzeProductLocally(
+    rawComposition,
+    productType.id,
+    productType.title,
+    profile,
+    productName,
+  );
+  // Тот же потолок, что и в специализированной ветке: иначе неизвестный тип
+  // сохранял бы «отлично» при неподтверждённом обещании.
+  legacyResult.productName = productName;
+  legacyResult.claimCheck = reconcileClaim(legacyResult) ?? undefined;
+  if (applyClaimScoreCap(legacyResult)) {
+    legacyResult.algorithmVerdict = getFlashVerdictForScore(legacyResult.overallScore * 10);
+    legacyResult.scoreBreakdown = legacyResult.scoreBreakdown?.map((item) =>
+      item.id === 'overall'
+        ? { ...item, score: legacyResult.overallScore, impact: 'mixed' as const }
+        : item,
+    );
+  }
+  if (dbMap) {
+    applyDefiningAxisBoost(legacyResult.productProfile, productType.id, ingredients, dbMap);
+  }
+  // Реестр pH считается до роутинга, но в legacy-ветку он не доезжал: у типа без
+  // специализированного анализатора (pads) конфликт аскорбиновой кислоты и
+  // гиалуроновой просто исчезал из результата (аудит 25.10.2026, Round Lab pad).
+  legacyResult.phConflicts = phConflicts;
+  return legacyResult;
 }
 
 /**
@@ -810,14 +899,17 @@ function convertToLegacyResult(
       .slice(0, 3)
       .map((i) => i.name)
       .join(', ');
-    const criticalFlag = detailed.redFlags.find((f) => f.severity === 'critical');
+    // Вывод про саму формулу: safety-советы профиля (беременность/аллергены)
+    // здесь не участвуют — они остаются в предупреждениях и чипах.
+    const formulaFlags = formulaScopedFlags(detailed.redFlags);
+    const criticalFlag = formulaFlags.find((f) => f.severity === 'critical');
 
     if (detailed.overallScore > 80) {
       aiConclusion = `Состав выглядит сильным: в формуле заметны ${topActives}. По текущим данным продукт выглядит хорошо собранным, но итог зависит от реальных концентраций и индивидуальной реакции кожи.`;
     } else if (detailed.overallScore > 50) {
       aiConclusion = `Базовый продукт с ${topActives}. ${criticalFlag ? 'Есть фактор риска: ' + criticalFlag.message + '.' : 'Состав выглядит рабочим, но без явных признаков особенно высокой эффективности.'}`;
     } else {
-      aiConclusion = `Продукт требует осторожности. Обнаружены заметные нюансы: ${detailed.redFlags
+      aiConclusion = `Продукт требует осторожности. Обнаружены заметные нюансы: ${formulaFlags
         .map((f) => f.message)
         .slice(0, 2)
         .join(
@@ -904,6 +996,14 @@ function convertToLegacyResult(
   // факта секция «На что обратить внимание» печатала «формула чистая» на
   // средстве с Linalool и Limonene в составе.
   const allergens = collectAllergenNames(dbMatches);
+
+  /**
+   * Запрещённые по COSING Annex II — тот же класс беды, что и аллергены выше:
+   * ни один специализированный анализатор их не выдаёт, потому что реестр
+   * считает их обычными (рейтинг выводится из присутствия в COSING). 18.10.2026
+   * гидрохинон, ртуть и бензол приезжали отсюда как `good`.
+   */
+  const prohibited = dbMatches.flatMap((d) => (d?.prohibitedFlag === true ? [d.name] : []));
 
   // Собираем комедогенные ингредиенты из COSING базы
   const comedogenic: { name: string; rating: number; description: string }[] = [];
@@ -1131,6 +1231,7 @@ function convertToLegacyResult(
     comedogenicRisk,
     scoreExplanation,
     allergens,
+    prohibited,
   };
 
   // Legacy-режим (без profileContext): возвращаем результат как есть,
@@ -1231,6 +1332,9 @@ function convertToLegacyResult(
       preferFallbackOneLiner: true,
       language: profile?.language,
     });
+
+    // Финальная сборка пересчитала actions — поднимаем определяющую ось здесь.
+    if (dbMap) applyDefiningAxisBoost(result.productProfile, productType.id, ingredients, dbMap);
   }
 
   // Сверка «заявлено vs фактически» + предупреждения о высоких дозах.

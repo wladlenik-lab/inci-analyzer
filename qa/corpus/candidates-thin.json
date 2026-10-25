@@ -1,0 +1,25 @@
+{
+  "accepted": [
+    {
+      "query": "Eucerin DermoPure Oil Control",
+      "name": "Eucerin Dermopure Cleansing Gel",
+      "inci": "Aqua, Sodium Cocoamphoacetate, Propylene Glycol, Sodium Laureth Sulfate, Sodium Chloride, Citric Acid, Sodium Benzoate, Salicylic Acid",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/eucerin-dermopure-cleansing-gel",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/4005800192883",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 100,
+      "tokens": 8,
+      "ean": "4005800192883"
+    }
+  ]
+}

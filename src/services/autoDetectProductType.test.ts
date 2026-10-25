@@ -21,16 +21,60 @@ describe('autoDetectProductType', () => {
     expect(autoDetectProductType('Aqua, Hamamelis Virginiana Water, Glycerin')).toBe('toner');
   });
 
-  it('распознаёт сыворотку с ниацинамидом', () => {
+  it('распознаёт сыворотку с ниацинамидом по названию', () => {
+    expect(
+      autoDetectProductType(
+        'Aqua, Niacinamide, Glycerin, Sodium Hyaluronate, Phenoxyethanol',
+        'Niacinamide Glow Repair Serum',
+      ),
+    ).toBe('serum');
+  });
+
+  it('тот же состав БЕЗ названия — other, а не «вечно сыворотка»', () => {
+    // Водичный состав с активами и без загустителя — это тоник ЭЛИ сыворотка:
+    // по INCI они неразличимы. Прежний fallback назначал «сыворотку» по одному
+    // активу, и именно так рождалась жалоба «все составы определяются как
+    // сыворотка». Честный ответ — ничего не утверждать.
     expect(
       autoDetectProductType('Aqua, Niacinamide, Glycerin, Sodium Hyaluronate, Phenoxyethanol'),
+    ).toBe('other');
+  });
+
+  it('гелевая база различает сыворотку — без названия', () => {
+    // Вода + загуститель + актив — уже форма, а не гадание.
+    expect(
+      autoDetectProductType(
+        'Water, Butylene Glycol, Glycerin, Sodium Hyaluronate, Panthenol, Carbomer, Arginine',
+      ),
     ).toBe('serum');
+  });
+
+  it('«Sébo-régulateur» в названии маски не открывает волосяной слой', () => {
+    // Стем 'sebo' превращал лицевую маску Effaclar в hair_mask.
+    expect(
+      autoDetectProductType('Aqua, Kaolin, Glycerin, Zinc PCA', 'Effaclar Masque Sébo-régulateur'),
+    ).toBe('mask');
   });
 
   it('распознаёт очищение (ПАВы)', () => {
     expect(autoDetectProductType('Aqua, Coco-Glucoside, Cocamidopropyl Betaine, Glycerin')).toBe(
       'cleanser',
     );
+  });
+
+  it('«clarifying» в названии не перебивает слово «toner»', () => {
+    // Проклик 24.10.2026: COSRX AHA/BHA Clarifying Treatment Toner уезжал в
+    // умывалку только из-за прилагательного «clarifying» в слое cleanser.
+    const inci =
+      'Water, Salix Alba (Willow) Bark Water, Pyrus Malus (Apple) Fruit Water, Butylene Glycol, ' +
+      '1,2-Hexanediol, Sodium Lactate, Glycolic Acid, Betaine Salicylate, Allantoin, Panthenol, Ethyl Hexanediol';
+    expect(autoDetectProductType(inci, 'AHA/BHA Clarifying Treatment Toner')).toBe('toner');
+  });
+
+  it('очищающее название без формы по-прежнему остаётся очищением', () => {
+    expect(
+      autoDetectProductType('Aqua, Coco-Glucoside, Glycerin', 'Purifying Gel Wash'),
+    ).toBe('cleanser');
   });
 
   it('распознаёт крем (эмоленты/окклюзивы)', () => {
@@ -135,7 +179,10 @@ describe('autoDetectProductType — новые формы (exfoliant, retinol, s
   it('одна кислота в сыворотке не превращает её в эксфолиант', () => {
     // Граница «актив vs форма»: две кислоты — уже отшелушивание, одна — нет.
     expect(
-      autoDetectProductType('Aqua, Niacinamide, Salicylic Acid, Zinc PCA, Pentylene Glycol'),
+      autoDetectProductType(
+        'Aqua, Niacinamide, Salicylic Acid, Zinc PCA, Pentylene Glycol',
+        'Sebum Control Serum',
+      ),
     ).toBe('serum');
   });
 
@@ -176,5 +223,158 @@ describe('autoDetectProductType — новые формы (exfoliant, retinol, s
     expect(
       autoDetectProductType('Aqua, Glycerin, Niacinamide', 'Oil Control Mattifying Fluid'),
     ).not.toBe('face_oil');
+  });
+});
+
+/**
+ * Волосяные средства. Аудит 15.10.2026 на каталоге из 1411 средств: из 315
+ * волосяных карточек по одному INCI верной была ни одна, а с названием — 11%:
+ * орган искался только по слову «hair», поэтому «Biotin & Collagen Shampoo»
+ * ехал в лицевое «очищение», а «Coconut Miracle Oil conditioner» — в «крем».
+ */
+describe('autoDetectProductType — волосы', () => {
+  const SHAMPOO_INCI =
+    'Aqua, Sodium Laureth Sulfate, Glycerin, Cocamidopropyl Betaine, Dimethicone, ' +
+    'Behentrimonium Chloride, Citric Acid, Sodium Chloride, Parfum';
+  const CONDITIONER_INCI =
+    'Aqua, Cetearyl Alcohol, Behentrimonium Chloride, Amodimethicone, Panthenol, ' +
+    'Hydrolyzed Keratin, Cetrimonium Chloride, Citric Acid';
+
+  it('слово «шампунь» само по себе уже про волосы, без слова «hair»', () => {
+    expect(autoDetectProductType(SHAMPOO_INCI, 'Ogx Biotin & Collagen Shampoo')).toBe('shampoo');
+  });
+
+  it('многоязычная этикетка читается: şampuan, odżywka, champú', () => {
+    expect(autoDetectProductType(SHAMPOO_INCI, 'Ultrex Şampuan Anticaspa')).toBe('shampoo');
+    expect(autoDetectProductType(CONDITIONER_INCI, 'Wella Invigor odżywka do włosów')).toBe(
+      'conditioner',
+    );
+    expect(autoDetectProductType(SHAMPOO_INCI, 'Ducray Champú Kertyol')).toBe('shampoo');
+  });
+
+  it('«2 в 1» остаётся шампунем, а не уезжает в лицевое очищение', () => {
+    expect(autoDetectProductType(SHAMPOO_INCI, 'Pantene PRO-V Daily Moisture Renewal 2 in 1')).toBe(
+      'shampoo',
+    );
+  });
+
+  it('кондиционирующий катион определяет форму и без названия', () => {
+    // Катионные соли, которых не бывает в лицевых средствах: шампунь с ними
+    // перестает быть «очищением», кондиционер — «кремом».
+    expect(autoDetectProductType(SHAMPOO_INCI)).toBe('shampoo');
+    expect(autoDetectProductType(CONDITIONER_INCI)).toBe('conditioner');
+  });
+
+  it('бегентримония МЕТОСУЛЬФАТ не превращает крем для лица в кондиционер', () => {
+    // CeraVe Moisturizing Cream: метосульфат — эмульгатор эмульсии для лица,
+    // в список волосяных признаков он не входит намеренно.
+    expect(
+      autoDetectProductType(
+        'Aqua, Glycerin, Caprylic/Capric Triglyceride, Cetearyl Alcohol, Dimethicone, ' +
+          'Cetearyl Glucoside, Behentrimonium Methosulfate, Ceramide NP, Phenoxyethanol',
+      ),
+    ).toBe('cream');
+  });
+
+  it('солнцезащитный спрей для волос — SPF для волос, а не для лица', () => {
+    expect(
+      autoDetectProductType(
+        'Aqua, Alcohol Denat., Ethylhexyl Methoxycinnamate, Butyl Methoxydibenzoylmethane, ' +
+          'Panthenol, Hydrolyzed Wheat Protein',
+        'Schwarzkopf Sun Protect Hair Spray',
+      ),
+    ).toBe('hair_spf');
+  });
+});
+
+describe('autoDetectProductType — очищение без «классических» ПАВ', () => {
+  it('мицеллярная вода — очищение', () => {
+    expect(
+      autoDetectProductType('Aqua, Butylene Glycol, Peg-4, Poloxamer 184, Disodium Edta, Parfum'),
+    ).toBe('cleanser');
+  });
+
+  it('гидрофильное масло для снятия макияжа — очищение, а не крем и не масло для лица', () => {
+    expect(
+      autoDetectProductType(
+        'Ethylhexyl Palmitate, Isopropyl Myristate, Peg-10 Oleate, ' +
+          'Caprylic/Capric Triglyceride, Paraffinum Liquidum, Tocopherol',
+      ),
+    ).toBe('cleanser');
+  });
+});
+
+describe('autoDetectProductType — формы из расширенного корпуса', () => {
+  it('Tone Balancing Essence — эссенция, а не тонер (promise-слово не форма)', () => {
+    expect(
+      autoDetectProductType(
+        'Galactomyces Ferment Filtrate, Niacinamide, Panthenol, Glycerin, 1,2-Hexanediol',
+        'COSRX Galactomyces 95 Tone Balancing Essence',
+      ),
+    ).toBe('essence');
+  });
+
+  it('BHA Blackhead Power Liquid — эксфолиант, а не тоник', () => {
+    expect(
+      autoDetectProductType(
+        'Water, Butylene Glycol, Betaine, Betaine Salicylate, 1,2-Hexanediol, Panthenol',
+        'COSRX BHA Blackhead Power Liquid',
+      ),
+    ).toBe('exfoliant');
+  });
+
+  it('Kérastase Masquintense — маска для волос без слова hair в названии', () => {
+    expect(
+      autoDetectProductType(
+        'Aqua, Cetearyl Alcohol, Behentrimonium Chloride, Glycerin, Hydrolyzed Wheat Protein',
+        'Kérastase Resistance Masquintense',
+      ),
+    ).toBe('hair_mask');
+  });
+
+  it('Living Proof Mousse и Bumble Surf Spray — стайлинг, а не leave-in', () => {
+    expect(
+      autoDetectProductType('Water, Butane, VP/Methacrylamide/Vinyl Imidazole Copolymer', 'Living Proof Full Thickening Mousse'),
+    ).toBe('styling');
+    expect(
+      autoDetectProductType('Water, Magnesium Sulfate, Algae Extract, Fragrance', 'Bumble and Bumble Surf Spray'),
+    ).toBe('styling');
+  });
+
+  it('Christophe Robin Scrub — скраб кожи головы, а не очищение лица', () => {
+    expect(
+      autoDetectProductType(
+        'Sodium Chloride, Sodium Laureth Sulfate, Aqua, Bisabolol, Parfum',
+        'Christophe Robin Cleansing Purifying Scrub with Sea Salt',
+      ),
+    ).toBe('scalp_scrub');
+  });
+
+  it('Sébium Sensitive не утверждает «сыворотку» по гелевой базе', () => {
+    const result = autoDetectProductType(
+      'Aqua/Water/Eau, Glycerin, Methyl Methacrylate Crosspolymer, Dipropylene Glycol, ' +
+        'Zinc Gluconate, Coco-Caprylate/Caprate, Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer, ' +
+        'Caprylic/Capric Triglyceride, Arachidyl Alcohol, Behenyl Alcohol, Polyacrylate Crosspolymer-6, ' +
+        'Sodium Polyacrylate, Glycyrrhetinic Acid, Bakuchiol, Fragrance (Parfum)',
+      'Bioderma Sébium Sensitive',
+    );
+    expect(result).not.toBe('serum');
+  });
+
+  it('бакучиол — альтернатива ретинолу, а не ретиноид (D-33)', () => {
+    // «Bakuchiol Firming Daily Moisturizer» — крем с активом. Раньше слово
+    // «bakuchiol» стояло в стемах типа `retinol` и перекрывало форму: пользователь
+    // получал разбор ретиноида (и его стоп-лист беременности) для крема, где
+    // ретиноидов нет вообще.
+    expect(
+      autoDetectProductType(
+        'Aqua, Propanediol, Butyrospermum Parkii (Shea) Butter, Bakuchiol, Tocopherol',
+        'Facetheory Bakuchiol Firming Daily Moisturizer (unscented)',
+      ),
+    ).toBe('cream');
+    // Настоящий ретиноид при этом остаётся ретиноидом.
+    expect(autoDetectProductType('Aqua, Retinol, Tocopherol', 'Retinol Serum 0.3%')).toBe(
+      'retinol',
+    );
   });
 });

@@ -3,7 +3,34 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { extractInciList, normalizeInci, extractConcentration } from './inciParser';
+import {
+  extractInciList,
+  normalizeInci,
+  extractConcentration,
+  declaredFromProductName,
+} from './inciParser';
+import { normalizeIngredientName } from '../data/ingestRegistry';
+
+/**
+ * Аннотация формы частицы — не отдельный ингредиент: «Methylene Bis-Benzotriazolyl
+ * Tetramethylbutylphenol [Nano]» (Bioderma Photoderm) резолвится в то же вещество,
+ * иначе честный санскрин получает «неизвестный ингредиент» (дефект D-35).
+ */
+describe('normalizeIngredientName — форма частицы в скобках', () => {
+  it('срезает [Nano] и (nano), не трогая остальное имя', () => {
+    const base = normalizeIngredientName('Methylene Bis-Benzotriazolyl Tetramethylbutylphenol');
+    expect(
+      normalizeIngredientName('Methylene Bis-Benzotriazolyl Tetramethylbutylphenol [Nano]'),
+    ).toBe(base);
+    expect(normalizeIngredientName('Styrene/Acrylates copolymer (nano)')).toBe(
+      normalizeIngredientName('Styrene/Acrylates copolymer'),
+    );
+  });
+
+  it('CI-код красителя остаётся частью имени', () => {
+    expect(normalizeIngredientName('Red 33 (CI 17200)')).toContain('ci 17200');
+  });
+});
 
 describe('normalizeInci', () => {
   it('splits by commas', () => {
@@ -25,6 +52,22 @@ describe('normalizeInci', () => {
     const result = normalizeInci('Aqua/Water/Eau, Glycerin');
     expect(result).toContain('aqua');
     expect(result).not.toContain('aqua/water/eau');
+  });
+
+  it('убирает невидимые zero-width символы и пробелы вокруг слэша', () => {
+    // Bioderma/Living Proof копипастятся с U+200B между слэшами, из-за чего
+    // PEG-6 и VP-сополимер не находились в COSING.
+    expect(normalizeIngredientName('Peg-6 Caprylic/\u200BCapric Glycerides')).toBe(
+      'peg-6 caprylic/capric glycerides',
+    );
+    expect(
+      normalizeIngredientName('Vp/\u200B Methacrylamide/\u200B Vinyl Imidazole Copolymer'),
+    ).toBe('vp/methacrylamide/vinyl imidazole copolymer');
+  });
+
+  it('сводит степень очистки воды к water', () => {
+    expect(normalizeIngredientName('Deionized Water')).toBe('water');
+    expect(normalizeIngredientName('Aqua Purificata')).toBe('water');
   });
 
   it('strips parenthetical synonyms (Water (Aqua) → Water)', () => {
@@ -184,5 +227,68 @@ describe('extractInciList', () => {
     expect(result.some((r) => r.includes('hexanediol'))).toBe(true);
     expect(result).toContain('water');
     expect(result).toContain('glycerin');
+  });
+});
+
+/**
+ * Проценты из НАЗВАНИЯ средства. В INCI их не бывает, поэтому без этого шага
+ * экран разбора утверждал «~22.5% — выше комфортного порога» про сыворотку,
+ * на этикетке которой написано «Niacinamide 10%» (проклик 15.10.2026).
+ */
+describe('declaredFromProductName', () => {
+  it('читает «<актив> <число>%»', () => {
+    expect(declaredFromProductName('The Ordinary Niacinamide 10% + Zinc 1%', 'Niacinamide')).toBe(
+      10,
+    );
+    expect(declaredFromProductName('The Ordinary Niacinamide 10% + Zinc 1%', 'Zinc PCA')).toBe(1);
+    expect(declaredFromProductName('Retinol Serum 0.3%', 'Retinol')).toBeCloseTo(0.3);
+    expect(declaredFromProductName('Caffeine Solution 5% + EGCG', 'Caffeine')).toBe(5);
+  });
+
+  it('читает и обратный порядок «<число>% <актив>»', () => {
+    expect(declaredFromProductName('Clarins Double Bite 2% Salicylic Acid', 'Salicylic Acid')).toBe(
+      2,
+    );
+    expect(declaredFromProductName('15% Ascorbic Acid Booster', 'Ascorbic Acid')).toBe(15);
+    // Французское написание того же актива — другое имя, его не угадываем.
+    expect(declaredFromProductName('Serum avec 2% Acide Salicylique', 'Salicylic Acid')).toBeNull();
+  });
+
+  it('не матчит числа без процента и чужие активы', () => {
+    expect(declaredFromProductName('Anthelios UVMune 400 SPF 50+', 'Niacinamide')).toBeNull();
+    expect(
+      declaredFromProductName('Oil Control Mattifying Fluid', 'Simmondsia Chinolia'),
+    ).toBeNull();
+    // «Vitamin C 15%» — другое имя; угадывать соответствие нельзя.
+    expect(declaredFromProductName('Vitamin C 15% Serum', 'Ascorbic Acid')).toBeNull();
+  });
+
+  it('берёт имя от 4 букв («zinc»), но не сокращения вроде «B5»', () => {
+    expect(declaredFromProductName('B5 Panthenol 10%', 'Panthenol')).toBe(10);
+    expect(declaredFromProductName('Zinc 1%', 'Zinc')).toBe(1);
+    // Само по себе «B5» — не имя актива в INCI, и матчить его смысла нет.
+    expect(declaredFromProductName('B5 10% Serum', 'B5')).toBeNull();
+  });
+
+  it('пустой ввод не роняет функцию', () => {
+    expect(declaredFromProductName('', 'Niacinamide')).toBeNull();
+    expect(declaredFromProductName('Niacinamide 10%', '')).toBeNull();
+  });
+
+  it('не приклеивает чужой процент к слову из хвоста названия (дефект D-29)', () => {
+    // «Retinol 0.5% in Squalane» — про ретинол. Сквалан получает 0.5%, если
+    // обратный порядок («число% … имя») разрешает перепрыгивать через слова.
+    expect(declaredFromProductName('The Ordinary Retinol 0.5% in Squalane', 'Squalane')).toBeNull();
+    expect(declaredFromProductName('The Ordinary Retinol 0.5% in Squalane', 'Retinol')).toBeCloseTo(
+      0.5,
+    );
+    // «100% Plant-Derived Squalane» — заявленная чистота сырья, а не доля.
+    expect(
+      declaredFromProductName('The Ordinary 100% Plant-Derived Squalane', 'Squalane'),
+    ).toBeNull();
+    // «Niacinamide 10% + Zinc PCA» — цинку число не принадлежит.
+    expect(declaredFromProductName('Art&Fact Niacinamide 10% + Zinc PCA', 'Zinc PCA')).toBeNull();
+    // Прямой порядок при этом продолжает работать через связочные слова.
+    expect(declaredFromProductName('Caffeine Solution 5% + EGCG', 'Caffeine')).toBe(5);
   });
 });

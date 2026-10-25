@@ -44,6 +44,58 @@ export function parseDeclaredConcentration(declared: string): number | null {
 }
 
 /**
+ * Проценты, которые бренд вынес в НАЗВАНИЕ средства: «Niacinamide 10% + Zinc 1%»,
+ * «Retinol 0.3%», «Caffeine Solution 5% + EGCG».
+ *
+ * В самом списке INCI процентов не бывает (номенклатура их не допускает), а
+ * `extractConcentration` видит только тот редкий случай, когда человек вставил
+ * «Niacinamide 10%» руками. Без этого заявления с этикетки не участвовали в
+ * оценке, и позиционная эвристика превращала заявленные 10% ниацинамида в
+ * «~22.5% — выше комфортного порога» (проклик 15.10.2026): самое грубое
+ * утверждение экрана строилось на догадке, а не на факте с упаковки.
+ *
+ * Правило намеренно осторожное: ищем «<первое слово INCI-имени> … <число>%» или
+ * «<число>% … <первое слово>» и не берём короткие имена (< 4 букв) — «B5» или
+ * «Zn» породили бы ложные матчи. «Vitamin C 15%» к ascorbic acid не
+ * привязывается вовсе: разные имена, угадывать нечем.
+ */
+export function declaredFromProductName(
+  productName: string,
+  ingredientName: string,
+): number | null {
+  if (!productName || !ingredientName) return null;
+  const label = productName.toLowerCase();
+  const first = ingredientName
+    .toLowerCase()
+    .trim()
+    .split(/[\s(,;/]+/)[0];
+  if (first.length < 4) return null;
+
+  const escaped = first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // «Retinol 0.5% in Squalane» — это про ретинол, а не про сквалан: обратный
+  // порядок («число% … имя») признаём только впритык, иначе число из конца
+  // названия приклеивается к первому попавшемуся ингредиенту списка (дефект
+  // D-29: The Ordinary Squalane получал «заявленные» 0,5% и 100%). Прямой
+  // порядок («Niacinamide 10%») допускает связочные слова («Solution», «Serum»),
+  // но не перепрыгивает через чужой процент и через разделители перечисления.
+  const pct = String.raw`\d{1,3}(?:[.,]\d{1,2})?\s*%`;
+  const patterns = [
+    new RegExp(`\\b${escaped}\\b[^%,;.]{0,24}?(${pct})`),
+    new RegExp(`(${pct})[\\s()\\[\\]–—-]{0,4}\\b${escaped}\\b`),
+  ];
+
+  for (const re of patterns) {
+    const m = label.match(re);
+    if (!m) continue;
+    const value = parseDeclaredConcentration(m[1]);
+    // Берём только реальный процент актива: число без «%» (SPF 50, «No. 5»,
+    // «7 дней») матчем не считается, поэтому и диапазон 0–100, и обязательный знак %.
+    if (value !== null && value > 0 && value <= 100) return value;
+  }
+  return null;
+}
+
+/**
  * Normalise a single raw INCI token:
  * - Strip trailing dots ("Alcohol Denat." → "Alcohol Denat")
  * - Strip parenthetical synonyms ("Water (Aqua)" → "Water")

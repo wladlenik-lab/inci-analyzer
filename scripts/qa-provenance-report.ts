@@ -14,9 +14,14 @@ import path from 'path';
 import { writeFile } from 'fs/promises';
 import {
   QA_MATRIX,
+  EVIDENCE_STRONG_TARGET,
+  evidenceStrength,
+  evidenceSummary,
   externalSourceDomains,
+  externalSourceRoles,
   provenanceSummary,
   provenanceTierOf,
+  type EvidenceStrength,
   type ProvenanceTier,
 } from '../src/data/qaBrandMatrix';
 
@@ -90,6 +95,31 @@ function main(): void {
     '',
   );
 
+  // Два домена — это не всегда два доказательства: обе базы могут копировать
+  // одну и ту же этикетку. Отдельная разбивка показывает, где подтверждение
+  // принадлежит самому бренду или ритейлеру.
+  const evidence = evidenceSummary();
+  const paired = QA_MATRIX.filter((product) => evidenceStrength(product) === 'paired-database');
+  lines.push(
+    `Сила доказательства из ${summary.confirmed}: **strong ${evidence.strong}** (бренд/ритейлер + подтверждение), ` +
+      `**paired-database ${evidence['paired-database']}** (только базы), single ${evidence.single}, none ${evidence.none}. ` +
+      `Цель квартала — strong ≥ ${EVIDENCE_STRONG_TARGET}.`,
+    '',
+  );
+  if (paired.length > 0) {
+    lines.push('## Требует brand-подтверждения (обе базы могут копировать одну этикетку)');
+    lines.push('');
+    lines.push('| Средство | Домены | Что нужно добавить |');
+    lines.push('|---|---|---|');
+    for (const product of paired) {
+      const roles = externalSourceRoles(product);
+      lines.push(
+        `| ${product.brand} — ${product.name} | ${roles.database.join(', ')} | страница бренда или официального ритейлера |`,
+      );
+    }
+    lines.push('');
+  }
+
   const groups: ProvenanceTier[] = ['unverified', 'single-source', 'confirmed'];
   for (const tier of groups) {
     const products = QA_MATRIX.filter((product) => provenanceTierOf(product) === tier);
@@ -101,8 +131,8 @@ function main(): void {
       lines.push('');
       continue;
     }
-    lines.push('| Средство | Домены | Второй источник / лучший кандидат | Причина |');
-    lines.push('|---|---|---|---|');
+    lines.push('| Средство | Домены | Второй источник / лучший кандидат | Сила | Причина |');
+    lines.push('|---|---|---|---|---|');
     for (const product of products) {
       const domains = externalSourceDomains(product);
       const extra = second[product.id];
@@ -113,9 +143,10 @@ function main(): void {
         : row && row.candidates > 0
           ? `${row.reason}${rejected.length ? `: ${rejected.join(', ')}` : ''}`
           : 'кандидатов не найдено';
+      const strength: EvidenceStrength = evidenceStrength(product);
       lines.push(
         `| ${product.brand} — ${product.name} | ${domains.length ? domains.join(', ') : '—'} | ` +
-          `${extra ? extra.url.replace(/^https?:\/\//, '') : '—'} | ${why} |`,
+          `${extra ? extra.url.replace(/^https?:\/\//, '') : '—'} | ${strength} | ${why} |`,
       );
     }
     lines.push('');

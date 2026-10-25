@@ -69,6 +69,23 @@ export interface MatrixSource {
   note?: string;
 }
 
+/**
+ * Ссылка на авторитетный источник по конкретному опасному/ограниченному
+ * компоненту (запрещённый Annex II, канцероген, эндокринный дизраптор,
+ * аллерген, UV-фильтр). Вердикт «это опасно» без такой ссылки — это
+ * непроверяемое утверждение приложения, а не факт аудита.
+ */
+export type MatrixSafetyRefKind = 'CIR' | 'SCCS' | 'regulatory';
+
+export interface MatrixSafetyRef {
+  /** Имя ингредиента так, как оно стоит в составе. */
+  name: string;
+  url: string;
+  kind: MatrixSafetyRefKind;
+  accessedAt: string;
+  note?: string;
+}
+
 export interface MatrixActive {
   /** INCI-имя так, как оно звучит в составе. */
   inci: string;
@@ -77,6 +94,14 @@ export interface MatrixActive {
   /** Зачем компонент в формуле: роль, а не маркетинговое обещание. */
   role: string;
   sourceUrl?: string;
+  /**
+   * False — число напечатано только в описании средства и его нет ни в списке
+   * ингредиентов, ни в названии. Разбор видит список и название, поэтому для
+   * таких доз требование «покажи то же число» не ставится: проверяется обратное —
+   * что движок не выдаёт за бренд-дозу другое число. undefined/true — число
+   * доступно разбору из входного текста.
+   */
+  declaredInInci?: boolean;
 }
 
 export interface MatrixProduct {
@@ -92,6 +117,24 @@ export interface MatrixProduct {
   keyActives: MatrixActive[];
   ph: string | null;
   uvFilters?: { name: string; declaredPct: number | null }[];
+  /**
+   * Ссылки на CIR/SCCS/регуляторный источник по конкретным опасным компонентам
+   * средства. Харнесс требует их наличия там, где анализатор вынес запрет,
+   * канцероген, ЭД или аллерген-флаг.
+   */
+  safetyRefs?: MatrixSafetyRef[];
+  /**
+   * Расхождение публикации состава между доменами: что не нашлось в одном
+   * источнике и что добавил другой. decision — чьё чтение стало корпусным.
+   * Структурное поле нужно затем, чтобы «расхождение» нельзя было спрятать
+   * в свободном тексте notes.
+   */
+  sourceDisagreement?: {
+    missing: string[];
+    extra: string[];
+    decision: 'brand-wins' | 'database-wins';
+    agreementPct?: number;
+  };
   /** Факты, которые нужно проверить на экране (беременность, ограничения). */
   pregnancyFacts: string;
   safetyNotes: string;
@@ -259,6 +302,11 @@ export const QA_MATRIX_WAVE1: MatrixProduct[] = [
     ],
     verifiedAt: '2026-10-24',
     regression: true,
+    sourceDisagreement: {
+      missing: ['Centella Asiatica Extract 84% (так стоит в базе)'],
+      extra: [],
+      decision: 'brand-wins',
+    },
     notes:
       'Расхождение источников: база заявляет 84% центеллы, официальный INCI — вода первой. Взяли официальный порядок; процент в данных не фиксируем.',
   },
@@ -347,6 +395,51 @@ export function matrixProductById(id: string): MatrixProduct | undefined {
 }
 
 /**
+ * Упомянут ли компонент в составе: сверяем нормализованные токены, потому что
+ * дефисы, скобочные уточнения и регистр в INCI гуляют («Alpha-Isomethyl Ionone»
+ * против реестрового «alpha isomethyl ionone»).
+ */
+export function inciMentions(inci: string, name: string): boolean {
+  const key = (value: string): string =>
+    value
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/ё/g, 'е')
+      .replace(/[^a-zа-я0-9]+/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const target = key(name);
+  if (!target) return false;
+  return inci.split(/[,;]/).some((token) => key(token) === target || key(token).includes(target));
+}
+
+/**
+ * Заявление бренда о pH («3.5–3.8», «pH 5.5», «менее 3.5») → числовая зона для
+ * сверки с кураторским `PH_MAP`. Ничего не додумываем: строка, из которой нельзя
+ * вытащить число, даёт null, и харнесс для этой карточки pH не проверяет.
+ * Одиночное значение трактуем как ±0.5 — ровно на величину погрешности печати.
+ */
+export function expectedPhRange(product: MatrixProduct): [number, number] | null {
+  const raw = product.ph;
+  if (!raw) return null;
+  const nums = [...raw.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) =>
+    Number.parseFloat(m[0].replace(',', '.')),
+  );
+  if (nums.length === 0) return null;
+  const below = /(?:<|менее|до)\s*[\d.,]/i.test(raw);
+  const above = /(?:>|более|свыше|от)\s*[\d.,]/i.test(raw);
+  if (nums.length === 1) {
+    const value = nums[0]!;
+    if (below) return [0, value];
+    if (above) return [value, 14];
+    return [Math.max(0, value - 0.5), Math.min(14, value + 0.5)];
+  }
+  const lo = Math.min(...nums);
+  const hi = Math.max(...nums);
+  return hi >= lo ? [lo, hi] : null;
+}
+
+/**
  * Проверка провенанса. `kind: 'project'` — это заглушка «данные из нашего
  * набора», внешним подтверждением она не считается: запись без внешнего
  * источника не может называться подтверждённой, даже если формально sources[]
@@ -382,6 +475,72 @@ export function provenanceSummary(): Record<ProvenanceTier, number> {
   for (const product of QA_MATRIX) summary[provenanceTierOf(product)] += 1;
   return summary;
 }
+
+/**
+ * Роль источника: страница бренда/официального ритейлера говорит про этикетку,
+ * база данных — про то, как этикетку переписали. Два домена одного класса
+ * («paired-database») слабее, чем бренд + база: обе базы могли скопировать одну
+ * и ту же публикацию.
+ */
+export type SourceRole = 'publisher' | 'database' | 'internal';
+
+export function externalSourceRoles(product: MatrixProduct): Record<SourceRole, string[]> {
+  const roles: Record<SourceRole, string[]> = { publisher: [], database: [], internal: [] };
+  for (const source of product.sources) {
+    let host: string;
+    try {
+      host = new URL(source.url).hostname.replace(/^www\./, '').toLowerCase();
+    } catch {
+      continue;
+    }
+    const role: SourceRole =
+      source.kind === 'database'
+        ? 'database'
+        : source.kind === 'project'
+          ? 'internal'
+          : 'publisher';
+    if (!roles[role].includes(host)) roles[role].push(host);
+  }
+  return roles;
+}
+
+export type EvidenceStrength = 'strong' | 'paired-database' | 'single' | 'none';
+
+/**
+ * Сила доказательства по средству. `strong` — публикация бренда или ритейлера
+ * плюс независимое подтверждение (база или второй ритейлер). `paired-database` —
+ * только базы: они подтверждают друг друга, но могут иметь общий первоисточник.
+ */
+export function evidenceStrength(product: MatrixProduct): EvidenceStrength {
+  const roles = externalSourceRoles(product);
+  if (roles.publisher.length > 0 && roles.database.length + roles.publisher.length >= 2) {
+    return 'strong';
+  }
+  if (roles.publisher.length >= 1 && roles.database.length >= 1) return 'strong';
+  if (roles.publisher.length >= 1 && roles.database.length === 0) {
+    return roles.publisher.length >= 2 ? 'strong' : 'single';
+  }
+  if (roles.database.length >= 2) return 'paired-database';
+  if (roles.database.length === 1) return 'single';
+  return 'none';
+}
+
+export function evidenceSummary(): Record<EvidenceStrength, number> {
+  const summary: Record<EvidenceStrength, number> = {
+    strong: 0,
+    'paired-database': 0,
+    single: 0,
+    none: 0,
+  };
+  for (const product of QA_MATRIX) summary[evidenceStrength(product)] += 1;
+  return summary;
+}
+
+/**
+ * Цель P3: не «ещё домены», а доля средств, где этикетку подтверждает кто-то
+ * кроме баз. Блокировать CI не мешает — это ориентир на квартал.
+ */
+export const EVIDENCE_STRONG_TARGET = 45;
 
 /**
  * Проверяет то, что можно проверить без запуска анализатора. Ошибки — это
@@ -467,6 +626,58 @@ export function validateMatrix(options: { requireComplete?: boolean } = {}): Mat
       warnings.push(
         `${product.id}: hair_spf без UV-фильтра (солнцезащита заявлена, состав её не подтверждает)`,
       );
+    }
+
+    // Безопасность — единственная область, где карточка обязана иметь ссылку на
+    // авторитетный источник: без неё «запрещено/канцероген/ЭД» остаётся мнением
+    // приложения, а не проверяемым фактом аудита.
+    for (const ref of product.safetyRefs ?? []) {
+      try {
+        new URL(ref.url);
+      } catch {
+        errors.push(`${product.id}: safetyRef «${ref.name}» — не-URL ${ref.url}`);
+      }
+      if (!/^(?:CIR|SCCS|regulatory)$/.test(ref.kind)) {
+        errors.push(`${product.id}: safetyRef «${ref.name}» — неизвестный kind «${ref.kind}»`);
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ref.accessedAt)) {
+        errors.push(`${product.id}: safetyRef «${ref.name}» — дата не в формате YYYY-MM-DD`);
+      }
+      if (!inciMentions(product.inci, ref.name)) {
+        errors.push(`${product.id}: safetyRef «${ref.name}» — такого компонента нет в составе`);
+      }
+    }
+
+    if (product.ph !== null && expectedPhRange(product) === null) {
+      warnings.push(
+        `${product.id}: pH «${product.ph}» не сворачивается в зону — сверка pH пропущена`,
+      );
+    }
+
+    // Расхождение источников обязано быть структурированным: текст в notes
+    // нельзя ни посчитать, ни перепроверить. Маркер — явное утверждение о споре
+    // публикаций («расхождение источников» в notes или поле sourceDisagreement);
+    // смена редакции (formula-refresh) сама по себе спором не считается.
+    const notesSayDrift =
+      /source-disagreement|расхождени[ея]\s+источник|источник[и]? расходятся/i.test(
+        product.notes ?? '',
+      );
+    if (notesSayDrift && !product.sourceDisagreement) {
+      warnings.push(
+        `${product.id}: notes упоминают расхождение состава, но sourceDisagreement пуст`,
+      );
+    }
+    if (product.sourceDisagreement) {
+      const { missing, extra, decision } = product.sourceDisagreement;
+      if (!Array.isArray(missing) || !Array.isArray(extra)) {
+        errors.push(`${product.id}: sourceDisagreement.missing/extra — не массивы`);
+      }
+      if (decision !== 'brand-wins' && decision !== 'database-wins') {
+        errors.push(`${product.id}: sourceDisagreement.decision неизвестен: ${decision}`);
+      }
+      if (missing.length === 0 && extra.length === 0) {
+        warnings.push(`${product.id}: sourceDisagreement заполнен при пустых списках`);
+      }
     }
   }
 

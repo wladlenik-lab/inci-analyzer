@@ -111,6 +111,36 @@ describe('detectHighDoseWarnings', () => {
     expect(detectHighDoseWarnings(analysis)).toHaveLength(0);
   });
 
+  it('раскрытая брендом доза говорит уверенно, та же цифра из позиции — нет', () => {
+    // Кампейн P1 держает обе стороны: то, что опубликовал бренд, приложение
+    // обязано называть числом бренда; то, чего бренд не публиковал, не имеет
+    // права получать уверенный вердикт.
+    const declared = withSignals('serum', [
+      makeSignal({
+        name: 'Niacinamide',
+        estimatedPctValue: 20,
+        source: 'declared_by_brand',
+        confidence: 'high',
+      }),
+    ]);
+    const estimated = withSignals('serum', [
+      makeSignal({
+        name: 'Niacinamide',
+        estimatedPctValue: 20,
+        source: 'inci_position_estimate',
+        confidence: 'medium',
+        concentrationLabel: '~20%',
+      }),
+    ]);
+
+    const [declaredWarn] = detectHighDoseWarnings(declared);
+    expect(declaredWarn).toBeDefined();
+    expect(declaredWarn!.assertive).toBe(true);
+
+    const estimatedWarnings = detectHighDoseWarnings(estimated);
+    expect(estimatedWarnings.every((warning) => warning.assertive === false)).toBe(true);
+  });
+
   it('warns on a leave-on 15% glycolic acid', () => {
     const analysis = withSignals('exfoliant', [
       makeSignal({

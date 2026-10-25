@@ -1,0 +1,151 @@
+{
+  "accepted": [
+    {
+      "query": "Bioderma Photoderm Spray SPF50",
+      "name": "Bioderma Photoderm Spray SPF50+",
+      "inci": "Aqua/​Water/​Eau, Dicaprylyl Carbonate, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol [Nano], Diisopropyl Sebacate, Butyl Methoxydibenzoylmethane, Ethylhexyl Triazone, Glycerin, Decyl Glucoside, Methylpropanediol, C20-22 Alkyl Phosphate, Ethylhexyl Methoxycrylene, C20-22 Alcohols, Pentylene Glycol, Microcrystalline Cellulose, Disodium EDTA, 1,2-Hexanediol, Caprylyl Glycol, Mannitol, Xylitol, Propylene Glycol, Cellulose Gum, Citric Acid, Sodium Hydroxide, Rhamnose, Xanthan Gum, Ectoin, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-photoderm-spray-spf50",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129800218",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90,
+      "overlap": 77.1,
+      "tokens": 30,
+      "ean": "3701129800218"
+    },
+    {
+      "query": "Bioderma Photoderm Invisible Spray SPF30",
+      "name": "Bioderma Photoderm Invisible Spray SPF30",
+      "inci": "Aqua/​Water/​Eau, Dibutyl Adipate, Dicaprylyl Carbonate, Propanediol, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Diethylhexyl Butamido Triazone, Polyglyceryl-6 Stearate, Ethylhexyl Triazone, Glycerin, Brassica Campestris/​Aleurites Fordi Oil Copolymer, Microcrystalline Cellulose, 1,2-Hexanediol, C20-22 Alkyl Phosphate, C20-22 Alcohols, Caprylyl Glycol, Polyglyceryl-6 Behenate, Sodium Citrate, Cellulose Gum, Ectoin, Mannitol, Xylitol, O-Cymen-5-Ol, Sodium Hydroxide, Rhamnose, Xanthan Gum, Citric Acid, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Fragrance (Parfum)",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-photoderm-invisible-spray-spf30",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129807255",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90.3,
+      "overlap": 80,
+      "tokens": 32,
+      "ean": "3701129807255"
+    },
+    {
+      "query": "Bioderma Photoderm Invisible Spray SPF30",
+      "name": "Bioderma Photoderm Invisible Spray SPF30",
+      "inci": "Aqua/​Water/​Eau, Dibutyl Adipate, Dicaprylyl Carbonate, Propanediol, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Diethylhexyl Butamido Triazone, Polyglyceryl-6 Stearate, Ethylhexyl Triazone, Glycerin, Brassica Campestris/​Aleurites Fordi Oil Copolymer, Microcrystalline Cellulose, 1,2-Hexanediol, C20-22 Alkyl Phosphate, C20-22 Alcohols, Caprylyl Glycol, Polyglyceryl-6 Behenate, Sodium Citrate, Cellulose Gum, Ectoin, Mannitol, Xylitol, O-Cymen-5-Ol, Sodium Hydroxide, Rhamnose, Xanthan Gum, Citric Acid, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Fragrance (Parfum)",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-photoderm-invisible-spray-spf30",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://www.soin-et-nature.com/en/15141-bioderma-photoderm-spf30-high-protection-spray.html",
+          "host": "soin-et-nature.com",
+          "kind": "retailer"
+        }
+      ],
+      "containment": 100,
+      "overlap": 100,
+      "tokens": 32,
+      "ean": null
+    },
+    {
+      "query": "Bioderma Photoderm Invisible Spray SPF30",
+      "name": "Bioderma Photoderm Invisible Spray SPF30",
+      "inci": "Aqua/​Water/​Eau, Dibutyl Adipate, Dicaprylyl Carbonate, Propanediol, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Diethylhexyl Butamido Triazone, Polyglyceryl-6 Stearate, Ethylhexyl Triazone, Glycerin, Brassica Campestris/​Aleurites Fordi Oil Copolymer, Microcrystalline Cellulose, 1,2-Hexanediol, C20-22 Alkyl Phosphate, C20-22 Alcohols, Caprylyl Glycol, Polyglyceryl-6 Behenate, Sodium Citrate, Cellulose Gum, Ectoin, Mannitol, Xylitol, O-Cymen-5-Ol, Sodium Hydroxide, Rhamnose, Xanthan Gum, Citric Acid, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Fragrance (Parfum)",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-photoderm-invisible-spray-spf30",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://www.cocooncenter.co.uk/bioderma-photoderm-invisible-spray-spf30-200-ml/97809.html",
+          "host": "cocooncenter.co.uk",
+          "kind": "retailer"
+        }
+      ],
+      "containment": 96.9,
+      "overlap": 93.9,
+      "tokens": 32,
+      "ean": null
+    },
+    {
+      "query": "Facetheory Bakuchiol Firming Daily Moisturiser",
+      "name": "facetheory Bakuchiol Firming Daily Moisturizer (unscented)",
+      "inci": "Aqua, Propanediol, Butyrospermum Parkii (Shea) Butter, Glyceryl Stearate, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Bakuchiol, Cetyl Alcohol, Stearic Acid, Distarch Phosphate, Prunus Armeniaca (Apricot) Kernel Oil, Argania Spinosa (Argan) Kernel Oil, Oryza Sativa (Rice) Bran Oil, Tocopherol, Glycerin, Sodium Anisate, Sodium Levulinate, Glyceryl Caprylate, Gellan Gum, Lactic Acid, Sodium Hyaluronate, Sclerotium Gum, Xanthan Gum, Sodium Ascorbyl Phosphate, Ferulic Acid",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/facetheory-bakuchiol-firming-daily-moisturizer-unscented",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/5060955140997",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 95.8,
+      "overlap": 82.1,
+      "tokens": 24,
+      "ean": "5060955140997"
+    },
+    {
+      "query": "Nivea Sun Protect %26 Moisture Moisturising Sun Spray",
+      "name": "Nivea Sun Nivea Protect & Moisture Sun Lotion SPF50+",
+      "inci": "Oxybenzone, Octinoxate, Octocrylene, Aqua, Glycerin, Isopropyl Palmitate, Alcohol Denat, Butyl Methoxydibenzoylmethane, Cocoglycerides, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Ethylhexyl Salicylate, Titanium Dioxide (Nano), Butylene Glycol Dicaprylate-Dicaprate, C12-15 Alkyl Benzoate, Hydrogenated Rapeseed Oil, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Ethylhexyl Triazone, Silica Dimethyl Silylate, Phenylbenzimidazole Sulfonic Acid, Tocopheryl Acetate, Microcrystalline Cellulose, Cellulose Gum, Behenyl Alcohol, Stearyl Alcohol, Phenoxyethanol, Xanthan Gum, Hydroxyacetophenone, Silica, Trisodium EDTA, Sodium Stearoyl Glutamate, Dimethicone, Sodium Hydroxide, Sodium Chloride, Linalool, Benzyl Alcohol, Alpha-Isomethyl Ionone, Citronellol, Parfum",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/nivea-sun-nivea-protect-moisture-sun-lotion-spf50",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/42361244",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 91.2,
+      "overlap": 75.6,
+      "tokens": 38,
+      "ean": "42361244"
+    },
+    {
+      "query": "Nivea Sun Protect %26 Moisture Moisturising Sun Spray",
+      "name": "Nivea Sun Protect & Moisture Lotion SPF30",
+      "inci": "Aqua, Isopropyl Palmitate, Glycerin, C12-15 Alkyl Benzoate, Alcohol Denat, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Butylene Glycol Dicaprylate/​Dicaprate, Ethylhexyl Salicylate, Titanium Dioxide (Nano), Behenyl Alcohol, Hydrogenated Rapeseed Oil, Silica Dimethyl Silylate, Stearyl Alcohol, Ethylhexyl Triazone, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Phenylbenzimidazole Sulfonic Acid, Tocopheryl Acetate, Cellulose Gum, Tetrasodium Iminodisuccinate, Xanthan Gum, Trisodium EDTA, Sodium Stearoyl Glutamate, Sodium Chloride, Silica, Hydroxyacetophenone, Sodium Hydroxide, Phenoxyethanol, Dimethicone, Linalool, Benzyl Alcohol, Alpha-Isomethyl Ionone, Citronellol, Parfum",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/nivea-sun-protect-moisture-lotion-spf30",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/42361244",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 94.1,
+      "overlap": 88.9,
+      "tokens": 34,
+      "ean": "42361244"
+    }
+  ]
+}

@@ -40,6 +40,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://librederm.ru/catalog/collections/laboratories/hyaluronic/00000007003/",
@@ -56,7 +65,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "librederm-hyaluronic-cream",
@@ -97,6 +106,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 10); богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://www.farmani.ru/catalog/librederm_libriderm_gialuronovyy_krem_dlya_litsa_shei_i_dekolte_uvlazhnyayushchiy_150ml/",
@@ -112,7 +130,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "librederm-vitamin-c-serum",
@@ -148,6 +166,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       6
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 14); увлажняющая/успокаивающая поддержка; отдушка; сильный аллерген/CMR-ароматизатор. Оценка 4.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "methylisothiazolinone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 2016/1198: MIT разрешён только в смываемых средствах, предел 0,0015%"
+      }
+    ],
     "sources": [
       {
         "url": "https://librederm.ru/catalog/collections/vitamins/vitamin_c/00000187235/",
@@ -164,7 +198,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 2"
   },
   {
     "id": "celimax-the-real-noni-energy-ampoule",
@@ -196,6 +230,13 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         "inci": "Squalane",
         "declaredPct": null,
         "role": "восстановление барьера"
+      },
+      {
+        "inci": "Morinda Citrifolia Fruit Extract",
+        "declaredPct": 71.77,
+        "role": "раскрытая брендом доля в составе",
+        "declaredInInci": true,
+        "sourceUrl": "https://incidecoder.com/products/celimax-the-real-noni-energy-ampule"
       }
     ],
     "ph": null,
@@ -208,10 +249,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "expectedArchetype": "сыворотка",
     "scoreCorridor": [
-      5,
-      9
+      6,
+      10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): барьерные липиды; богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 7.3/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): концентрация актива раскрыта брендом; барьерные липиды; богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.3/10, коридор ±1.5.",
     "sources": [
       {
         "url": "https://incidecoder.com/products/celimax-the-real-noni-energy-ampule",
@@ -317,6 +358,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): барьерные липиды; есть липидная фаза; увлажняющая/успокаивающая поддержка; отдушка. Оценка 6.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/uriage-roseliane-anti-redness-cream",
@@ -333,7 +383,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "uriage-eau-thermale-water-cream",
@@ -431,6 +481,50 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 4); увлажняющая/успокаивающая поддержка; отдушка; несколько ароматических аллергенов. Оценка 5.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "citral",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/natura-siberica-oblepikha-c-berrica-vitamin-c-ultra-glow-face-pads",
@@ -447,7 +541,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 6"
   },
   {
     "id": "natura-siberica-oblepikha-hair-mask",
@@ -498,6 +592,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 56); богатая липидная фаза; увлажняющая/успокаивающая поддержка; катионное кондиционирование; гидролизованные протеины; отдушка. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/natura-siberica-oblepikha-mask-for-severely-damaged-hair",
@@ -515,7 +618,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "art-fact-salicylic-2-zinc-oxide",
@@ -537,7 +640,8 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       {
         "inci": "salicylic acid",
         "declaredPct": 2,
-        "role": "BHA-отшелушивание"
+        "role": "BHA-отшелушивание",
+        "sourceUrl": "https://art-fact-products.com/product/set-11-salicylic-acid-2-zinc-oxide-05-squalane-05-allantoin-02/"
       },
       {
         "inci": "allantoin",
@@ -573,6 +677,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); концентрация актива раскрыта брендом; богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 8.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      },
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      }
+    ],
     "sources": [
       {
         "url": "https://www.pharmacosmetica.ru/eshop/art-fact---krem-aktiv-dlya-problemnoy-kozhi-i-tochechnogo-deystviya-salicylic-acid-2-zinc-30ml_id_439926.html",
@@ -589,7 +709,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 2"
   },
   {
     "id": "the-ordinary-rose-hip-seed-oil",
@@ -712,11 +832,12 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       {
         "inci": "Retinol",
         "declaredPct": 0.5,
-        "role": "анти-эйдж"
+        "role": "анти-эйдж",
+        "sourceUrl": "https://theordinary.com/en-us/retinol-05-in-squalane-serum-100440.html"
       },
       {
         "inci": "Squalane",
-        "declaredPct": 0.5,
+        "declaredPct": null,
         "role": "восстановление барьера"
       }
     ],
@@ -796,6 +917,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 3); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/vichy-normaderm-s-o-s",
@@ -813,7 +943,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "ogx-argan-penetrating-oil",
@@ -886,10 +1016,47 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "expectedArchetype": "SPF для волос",
     "scoreCorridor": [
-      5,
-      9
+      4,
+      8
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; увлажняющая/успокаивающая поддержка; 2 UV-фильтра; целевая UV-защита; спирт в составе; отдушка; несколько ароматических аллергенов. Оценка 7.0/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; увлажняющая/успокаивающая поддержка; 2 UV-фильтра; фильтр с ограничением Annex III (подозреваемый в ЭД); целевая UV-защита; спирт в составе; отдушка; несколько ароматических аллергенов. Оценка 6.3/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzophenone 4",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: сулисобензон, предел для leave-on"
+      },
+      {
+        "name": "benzophenone 3",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: oxybenzone разрешён с пределом; пересмотр SCCS из-за эндокринных свойств"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "alpha isomethyl ionone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/moroccanoil-protect-prevent-spray",
@@ -907,7 +1074,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 5"
   },
   {
     "id": "bumble-invisible-oil-uv-primer",
@@ -948,6 +1115,43 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): богатая липидная фаза; увлажняющая/успокаивающая поддержка; гидролизованные протеины; отдушка; несколько ароматических аллергенов. Оценка 5.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "ethylhexyl methoxycinnamate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: octinoxate, предел 6%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/bumble-and-bumble-hairdressers-invisible-oil-heat-protectant-leave-in-conditioner-primer",
@@ -964,7 +1168,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 5"
   },
   {
     "id": "inkey-caffeine-scalp-treatment",
@@ -989,8 +1193,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       },
       {
         "inci": "Caffeine",
-        "declaredPct": null,
-        "role": "антиоксидант, микроциркуляция"
+        "declaredPct": 1,
+        "role": "антиоксидант, микроциркуляция",
+        "sourceUrl": "https://uk.theinkeylist.com/products/caffeine-stimulating-scalp-treatment-150ml",
+        "declaredInInci": false
       }
     ],
     "ph": null,
@@ -1005,6 +1211,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 3); увлажняющая/успокаивающая поддержка; богатая гумектантная база; скальп-активы; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 8.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://tallow.app/products/the-inkey-list-the-inkey-list-caffeine-stimulating-scalp-treatment-05060879820395",
@@ -1021,7 +1236,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "l-oreal-elvive-total-repair-5-shampoo",
@@ -1053,6 +1268,91 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       5
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 15); увлажняющая/успокаивающая поддержка; сульфат SLES; катионное кондиционирование; гидролизованные протеины; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор; кислота без раскрытой концентрации/pH. Оценка 3.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "benzyl salicylate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "butylphenyl methylpropional",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Лиллиаль: Регламент (EU) 2020/1683 перевёл вещество в Annex II (запрет с 01.03.2022) как CMR репротоксикант"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "cocamidopropyl betaine",
+        "ci 77891 titanium dioxide",
+        "mica",
+        "phenoxyethanol",
+        "steareth 6",
+        "acetic acid",
+        "peg 100 stearate",
+        "trideceth 10",
+        "trideceth 3",
+        "fumaric acid",
+        "alpha isomethyl ionone",
+        "citronellol",
+        "hexylene glycol"
+      ],
+      "extra": [
+        "quaternium 33",
+        "hydroxypropyltrimonium hydrolyzed wheat protein",
+        "ppg 5 ceteth 20",
+        "behentrimonium methosulfate",
+        "polyquaternium 7",
+        "benzyl salicylate",
+        "benzyl alcohol",
+        "butylphenyl methylpropional",
+        "cetyl alcohol",
+        "glutamic acid",
+        "glyceryl linoleate",
+        "glyceryl oleate",
+        "glyceryl linolenate"
+      ],
+      "decision": "database-wins",
+      "agreementPct": 98
+    },
     "sources": [
       {
         "url": "https://incidecoder.com/products/loreal-paris-total-repair-5-shampoo",
@@ -1069,7 +1369,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 98%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 98%); safety-refs: 7"
   },
   {
     "id": "l-or-al-paris-loreal-pure-claly-mask-clear-comfort",
@@ -1100,6 +1400,29 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       6
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; отдушка; несколько ароматических аллергенов. Оценка 4.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0007124935553",
@@ -1111,7 +1434,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 3"
   },
   {
     "id": "l-or-al-paris-lor-al-paris-elseve-3-mucizevi-kil-banyo-ncesi-k",
@@ -1142,6 +1465,36 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 11); есть липидная фаза; увлажняющая/успокаивающая поддержка; отдушка; несколько ароматических аллергенов; кислота без раскрытой концентрации/pH. Оценка 4.8/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "benzyl salicylate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3600523319862",
@@ -1152,7 +1505,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 4"
   },
   {
     "id": "garnier-garnier-whole-blends-coconut-cocoa-butter-smooth",
@@ -1183,6 +1536,36 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       5
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 18); есть липидная фаза; увлажняющая/успокаивающая поддержка; сульфат SLES; отдушка; несколько ароматических аллергенов; кислота без раскрытой концентрации/pH. Оценка 2.8/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "coumarin",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: аллерген; в парфюмерии ограничен из-за гепатотоксичности"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0603084459384",
@@ -1199,7 +1582,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 4"
   },
   {
     "id": "garnier-skinactive-micellar-foaming-face-wash",
@@ -1266,6 +1649,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; увлажняющая/успокаивающая поддержка; катионное кондиционирование; отдушка. Оценка 6.3/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0603084560707",
@@ -1276,7 +1675,123 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 2"
+  },
+  {
+    "id": "nivea-sun-protect-moisture-lotion-spf30",
+    "brand": "Nivea",
+    "brandGroup": "mass",
+    "name": "Sun Protect & Moisture Lotion SPF30",
+    "categoryId": "spf",
+    "inci": "Aqua, Isopropyl Palmitate, Glycerin, C12-15 Alkyl Benzoate, Alcohol Denat, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Butylene Glycol Dicaprylate/​Dicaprate, Ethylhexyl Salicylate, Titanium Dioxide (Nano), Behenyl Alcohol, Hydrogenated Rapeseed Oil, Silica Dimethyl Silylate, Stearyl Alcohol, Ethylhexyl Triazone, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Phenylbenzimidazole Sulfonic Acid, Tocopheryl Acetate, Cellulose Gum, Tetrasodium Iminodisuccinate, Xanthan Gum, Trisodium EDTA, Sodium Stearoyl Glutamate, Sodium Chloride, Silica, Hydroxyacetophenone, Sodium Hydroxide, Phenoxyethanol, Dimethicone, Linalool, Benzyl Alcohol, Alpha-Isomethyl Ionone, Citronellol, Parfum",
+    "declaredClaims": [
+      "увлажнение",
+      "солнцезащита"
+    ],
+    "keyActives": [
+      {
+        "inci": "Tocopheryl Acetate",
+        "declaredPct": null,
+        "role": "антиоксидант"
+      }
+    ],
+    "ph": null,
+    "uvFilters": [
+      {
+        "name": "Avobenzone",
+        "declaredPct": null
+      },
+      {
+        "name": "Tinosorb S",
+        "declaredPct": null
+      },
+      {
+        "name": "Octisalate",
+        "declaredPct": null
+      },
+      {
+        "name": "Titanium Dioxide",
+        "declaredPct": null
+      },
+      {
+        "name": "Uvinul T 150",
+        "declaredPct": null
+      },
+      {
+        "name": "Uvinul A Plus",
+        "declaredPct": null
+      },
+      {
+        "name": "Ensulizole",
+        "declaredPct": null
+      }
+    ],
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "содержит спирт; содержит отдушку; консервант феноксиэтанол; SPF подтверждается тестами готового продукта, не составом",
+    "expectedAxes": [
+      "sun_protection"
+    ],
+    "expectedArchetype": "санскрин",
+    "scoreCorridor": [
+      6,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 9); есть липидная фаза; увлажняющая/успокаивающая поддержка; 5 UV-фильтра (широкий спектр); nano-форма минерального фильтра — ограничение формы, а не состав; спирт в начале списка солнцезащиты; четыре и более маркируемых аромато-аллергенов; целевая UV-защита; спирт в составе; отдушка; несколько ароматических аллергенов. Оценка 7.8/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "alpha isomethyl ionone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/nivea-sun-protect-moisture-lotion-spf30",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 94.1%, overlap 88.9%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/42361244",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 94.1%, overlap 88.9%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "regression": true,
+    "notes": "provenance: verified; safety-refs: 5; thin-class: масс-маркет с EAN: Titanium Dioxide (Nano) + перечень аллергенов — и форма, и маркировка должны сойтись"
   },
   {
     "id": "nivea-nivea-sheet-mask-urban-skin-detox",
@@ -1301,6 +1816,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): богатая липидная фаза; увлажняющая/успокаивающая поддержка; отдушка. Оценка 5.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/4005900631701",
@@ -1317,7 +1848,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 2"
   },
   {
     "id": "nivea-nivea-sun-hassas-an-nda-koruma-g-ne-alerjisine-k",
@@ -1375,10 +1906,19 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "expectedArchetype": "санскрин",
     "scoreCorridor": [
-      8,
+      7,
       10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 6); увлажняющая/успокаивающая поддержка; 4 UV-фильтра (широкий спектр); целевая UV-защита; спирт в начале списка. Оценка 10.0/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 6); увлажняющая/успокаивающая поддержка; 4 UV-фильтра (широкий спектр); фильтр с ограничением Annex III (подозреваемый в ЭД); спирт в начале списка солнцезащиты; целевая UV-защита; спирт в начале списка. Оценка 9.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "homosalate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: UV-фильтр из списка разрешённых с пределом концентрации; поправка (EU) 2019/1966 понижила предел"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0045924615701",
@@ -1395,43 +1935,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
-  },
-  {
-    "id": "nivea-3in1-shower-shampoo-conditioner",
-    "brand": "Nivea",
-    "brandGroup": "mass",
-    "name": "3in1 shower, Shampoo & conditioner",
-    "categoryId": "shampoo",
-    "inci": "Aqua, Cocamidopropyl Betaine, Lauryl Glucoside, Sodium Methyl Cocoyl Taurate, Coco-Glucoside, Glycerin, Bisabolol, Aloe Barbadensis Leaf Juice Powder, Guar Hydroxypropyltrimonium Chloride, Citric Acid, Glycol Distearate, Sodium Acid, Chloride, Hydrogenated Castor Oil, Hydrogenated Denatonium Coconut Benzoate, Sodium Benzoate, Benzoic Acid, Parfum",
-    "declaredClaims": [
-      "очищение волос",
-      "кондиционирование"
-    ],
-    "keyActives": [],
-    "ph": null,
-    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "содержит отдушку",
-    "expectedAxes": [
-      "cleansing"
-    ],
-    "expectedArchetype": "шампунь",
-    "scoreCorridor": [
-      4,
-      8
-    ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; мягкая моющая система; отдушка. Оценка 6.0/10, коридор ±1.5.",
-    "sources": [
-      {
-        "url": "https://world.openbeautyfacts.org/product/5900017071756",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "Open Beauty Facts, карточка по штрихкоду"
-      }
-    ],
-    "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "cerave-hydrating-cleanser",
@@ -1472,6 +1976,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): полный церамидный комплекс; увлажняющая/успокаивающая поддержка; мягкая моющая система; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/cerave-hydrating-cleanser",
@@ -1488,7 +2001,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source; inci-repair: опечатка Potasssium"
+    "notes": "provenance: one-source; inci-repair: опечатка Potasssium; safety-refs: 1"
   },
   {
     "id": "cerave-moisturising-cream",
@@ -1524,6 +2037,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): полный церамидный комплекс; есть липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 7.8/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/cerave-baby-moisturising-cream",
@@ -1541,7 +2063,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: one-source; inci-repair: лишний процент перед водой (Dimethicone 1.2%) и опечатка Triglyceeride"
+    "notes": "provenance: one-source; inci-repair: лишний процент перед водой (Dimethicone 1.2%) и опечатка Triglyceeride; safety-refs: 1"
   },
   {
     "id": "cerave-foaming-facial-cleanser",
@@ -1577,6 +2099,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): полный церамидный комплекс; увлажняющая/успокаивающая поддержка; мягкая моющая система; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "methylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси"
+      },
+      {
+        "name": "propylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0787734793087",
@@ -1593,7 +2131,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 2"
   },
   {
     "id": "neutrogena-alcohol-free-toner",
@@ -1625,6 +2163,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; отдушка. Оценка 5.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "methylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси"
+      },
+      {
+        "name": "propylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0070501027004",
@@ -1641,7 +2195,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 2"
   },
   {
     "id": "neutrogena-hydro-boost-water-gel-lotion-spf-50",
@@ -1669,23 +2223,28 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "uvFilters": [
       {
         "name": "Avobenzone",
-        "declaredPct": 2.7
+        "declaredPct": 2.7,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/0070501113424"
       },
       {
         "name": "Homosalate",
-        "declaredPct": 9
+        "declaredPct": 9,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/0070501113424"
       },
       {
         "name": "Octisalate",
-        "declaredPct": 5
+        "declaredPct": 5,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/0070501113424"
       },
       {
         "name": "Octocrylene",
-        "declaredPct": 9
+        "declaredPct": 9,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/0070501113424"
       },
       {
         "name": "Oxybenzone",
-        "declaredPct": 4.5
+        "declaredPct": 4.5,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/0070501113424"
       }
     ],
     "pregnancyFacts": "Есть UV-фильтры/ароматические аллергены, которые приложение помечает «осторожно» при беременности: обсудите с врачом, это не противопоказание.",
@@ -1698,7 +2257,30 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7,
       10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; 5 UV-фильтра (широкий спектр); целевая UV-защита; спирт в составе; отдушка. Оценка 9.3/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; 5 UV-фильтра (широкий спектр); фильтр с ограничением Annex III (подозреваемый в ЭД); целевая UV-защита; спирт в составе; отдушка. Оценка 8.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "homosalate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: UV-фильтр из списка разрешённых с пределом концентрации; поправка (EU) 2019/1966 понижила предел"
+      },
+      {
+        "name": "oxybenzone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "То же вещество, что Benzophenone-3: Annex VI, предел и условия маркировки"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0070501113424",
@@ -1715,7 +2297,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 3"
   },
   {
     "id": "neutrogena-stubborn-texture-niacinamide-serum",
@@ -1747,6 +2329,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/0062600621757",
@@ -1763,6 +2354,70 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
+    "notes": "provenance: verified; safety-refs: 1"
+  },
+  {
+    "id": "roundlab-birch-pad",
+    "brand": "Round Lab",
+    "brandGroup": "kbeauty",
+    "name": "Birch Juice Moisturizing Pad",
+    "categoryId": "pads",
+    "inci": "Water, Dipropylene Glycol, Glycerin, Betula Platyphylla Japonica Juice, Xylitylglucoside, Anhydroxylitol, Xylitol, Glucose, Dipotassium Glycyrrhizate, Sodium Hyaluronate, Panthenol, Glyceryl Glucoside, Glyceryl Caprylate, Hyaluronic Acid, Hydrolyzed Hyaluronic Acid, Ascorbic Acid, Allantoin, 1,2-Hexanediol, Arginine, Hexylene Glycol, Hydroxyacetophenone, Disodium EDTA, Xanthan Gum, Carbomer",
+    "declaredClaims": [
+      "увлажнение"
+    ],
+    "keyActives": [
+      {
+        "inci": "Ascorbic Acid",
+        "declaredPct": null,
+        "role": "антиоксидант, осветление"
+      },
+      {
+        "inci": "Panthenol",
+        "declaredPct": null,
+        "role": "успокоение"
+      },
+      {
+        "inci": "Allantoin",
+        "declaredPct": null,
+        "role": "успокоение"
+      },
+      {
+        "inci": "Sodium Hyaluronate",
+        "declaredPct": null,
+        "role": "увлажнение"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
+    "expectedAxes": [
+      "hydration",
+      "soothing"
+    ],
+    "expectedArchetype": "пэды",
+    "scoreCorridor": [
+      5,
+      9
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 16); увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 7.0/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/round-lab-birch-juice-moisturizing-pad",
+        "kind": "database",
+        "accessedAt": "2026-10-24",
+        "note": "полный INCI (24 компонента); прежняя запись была обрезана до 4"
+      },
+      {
+        "url": "https://www.ulta.com/p/birch-juice-moisturizing-pad-pimprod2049656?sku=2636335",
+        "kind": "retailer",
+        "accessedAt": "2026-10-24",
+        "note": "INCI совпадает с базой"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "regression": true,
     "notes": "provenance: verified"
   },
   {
@@ -1833,6 +2488,36 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 7); увлажняющая/успокаивающая поддержка; богатая гумектантная база; 2 UV-фильтра; целевая UV-защита; без спирта/отдушки/сильных аллергенов. Оценка 10.0/10, коридор ±1.5.",
+    "sourceDisagreement": {
+      "missing": [
+        "betula platyphylla japonica juice",
+        "panthenol"
+      ],
+      "extra": [
+        "diethylhexyl butamido triazone",
+        "glycerin",
+        "butylene glycol",
+        "birch sap",
+        "sodium hyaluronate",
+        "hyaluronic acid",
+        "glyceryl glucoside",
+        "dipotassium glycyrrhizate",
+        "portulaca oleracea extract",
+        "artemisia annua extract",
+        "pinus sylvestris leaf extract",
+        "anthemis nobilis flower oil",
+        "acrylate c10 30 alkyl acrylate crosspolymer",
+        "sodium stearoyl glutamate",
+        "polyacrylate crosspolymer 6",
+        "ethylhexylglycerin",
+        "ascorbic acid",
+        "adenosine",
+        "pentylene glycol",
+        "behenyl alcohol"
+      ],
+      "decision": "database-wins",
+      "agreementPct": 94
+    },
     "sources": [
       {
         "url": "https://www.ooshtush.com/skincare/round-lab/p/round-lab-birch-juice-moisturizing-sun-cream-spf50-pa-50ml",
@@ -1850,70 +2535,6 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 94%)"
-  },
-  {
-    "id": "roundlab-birch-pad",
-    "brand": "Round Lab",
-    "brandGroup": "kbeauty",
-    "name": "Birch Juice Moisturizing Pad",
-    "categoryId": "pads",
-    "inci": "Water, Dipropylene Glycol, Glycerin, Betula Platyphylla Japonica Juice, Xylitylglucoside, Anhydroxylitol, Xylitol, Glucose, Dipotassium Glycyrrhizate, Sodium Hyaluronate, Panthenol, Glyceryl Glucoside, Glyceryl Caprylate, Hyaluronic Acid, Hydrolyzed Hyaluronic Acid, Ascorbic Acid, Allantoin, 1,2-Hexanediol, Arginine, Hexylene Glycol, Hydroxyacetophenone, Disodium EDTA, Xanthan Gum, Carbomer",
-    "declaredClaims": [
-      "увлажнение"
-    ],
-    "keyActives": [
-      {
-        "inci": "Ascorbic Acid",
-        "declaredPct": null,
-        "role": "антиоксидант, осветление"
-      },
-      {
-        "inci": "Panthenol",
-        "declaredPct": null,
-        "role": "успокоение"
-      },
-      {
-        "inci": "Allantoin",
-        "declaredPct": null,
-        "role": "успокоение"
-      },
-      {
-        "inci": "Sodium Hyaluronate",
-        "declaredPct": null,
-        "role": "увлажнение"
-      }
-    ],
-    "ph": null,
-    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
-    "expectedAxes": [
-      "hydration",
-      "soothing"
-    ],
-    "expectedArchetype": "пэды",
-    "scoreCorridor": [
-      5,
-      9
-    ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 16); увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 7.0/10, коридор ±1.5.",
-    "sources": [
-      {
-        "url": "https://incidecoder.com/products/round-lab-birch-juice-moisturizing-pad",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "полный INCI (24 компонента); прежняя запись была обрезана до 4"
-      },
-      {
-        "url": "https://www.ulta.com/p/birch-juice-moisturizing-pad-pimprod2049656?sku=2636335",
-        "kind": "retailer",
-        "accessedAt": "2026-10-24",
-        "note": "INCI совпадает с базой"
-      }
-    ],
-    "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "regression": true,
-    "notes": "provenance: verified"
   },
   {
     "id": "skin1004-centella-sun-cream",
@@ -2052,7 +2673,8 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       {
         "inci": "Retinol",
         "declaredPct": 0.1,
-        "role": "анти-эйдж"
+        "role": "анти-эйдж",
+        "sourceUrl": "https://celimax.us/products/the-vita-a-retinol-shot-tightening-serum-30ml"
       },
       {
         "inci": "Panthenol",
@@ -2145,6 +2767,37 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 7); увлажняющая/успокаивающая поддержка; спирт в начале списка. Оценка 5.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "arginine salicylic acid",
+        "ethylhexylglycerin glycerin",
+        "bifida ferment lysate centella asiatica extract",
+        "perilla ocymoides seed extract panthenol",
+        "corydalis turtschaninovi root extract"
+      ],
+      "extra": [
+        "arginine",
+        "salicylic acid",
+        "ethylhexylglycerin",
+        "glycerin",
+        "bifida ferment lysate",
+        "centella asiatica extract",
+        "perilla ocymoides seed extract",
+        "panthenol",
+        "corydalis turtschaninovii root extract"
+      ],
+      "decision": "database-wins",
+      "agreementPct": 98
+    },
     "sources": [
       {
         "url": "https://www.ulta.com/p/jiwoogae-cica-bha-blemish-toner-pad-pimprod2056303?sku=2650393",
@@ -2161,7 +2814,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 98%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 98%); safety-refs: 1"
   },
   {
     "id": "cosrx-bha-blackhead",
@@ -2544,7 +3197,23 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8,
       10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 4); увлажняющая/успокаивающая поддержка; 6 UV-фильтра (широкий спектр); целевая UV-защита; спирт в составе. Оценка 10.0/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 4); увлажняющая/успокаивающая поддержка; 6 UV-фильтра (широкий спектр); фильтр с ограничением Annex III (подозреваемый в ЭД); целевая UV-защита; спирт в составе. Оценка 10.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "homosalate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: UV-фильтр из списка разрешённых с пределом концентрации; поправка (EU) 2019/1966 понижила предел"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3337875517300",
@@ -2562,7 +3231,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 2"
   },
   {
     "id": "la-roche-posay-lipikar-eczema-soothing-relief-cream",
@@ -2584,6 +3253,13 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         "inci": "Tocopherol",
         "declaredPct": null,
         "role": "антиоксидант"
+      },
+      {
+        "inci": "Colloidal Oatmeal",
+        "declaredPct": 1,
+        "role": "раскрытая брендом доля в составе",
+        "declaredInInci": true,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/3337875588621"
       }
     ],
     "ph": null,
@@ -2594,10 +3270,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "expectedArchetype": "крем",
     "scoreCorridor": [
-      6,
-      9
+      7,
+      10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 7); богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 7.5/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 7); концентрация актива раскрыта брендом; богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.5/10, коридор ±1.5.",
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3337875588621",
@@ -2654,19 +3330,23 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "uvFilters": [
       {
         "name": "Avobenzone",
-        "declaredPct": 3
+        "declaredPct": 3,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/3337875545846"
       },
       {
         "name": "Homosalate",
-        "declaredPct": 5
+        "declaredPct": 5,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/3337875545846"
       },
       {
         "name": "Octisalate",
-        "declaredPct": 5
+        "declaredPct": 5,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/3337875545846"
       },
       {
         "name": "Octocrylene",
-        "declaredPct": 7
+        "declaredPct": 7,
+        "sourceUrl": "https://world.openbeautyfacts.org/product/3337875545846"
       }
     ],
     "pregnancyFacts": "Есть UV-фильтры/ароматические аллергены, которые приложение помечает «осторожно» при беременности: обсудите с врачом, это не противопоказание.",
@@ -2679,7 +3359,16 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8,
       10
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 9); барьерные липиды; увлажняющая/успокаивающая поддержка; 4 UV-фильтра (широкий спектр); целевая UV-защита; без спирта/отдушки/сильных аллергенов. Оценка 10.0/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 9); барьерные липиды; увлажняющая/успокаивающая поддержка; 4 UV-фильтра (широкий спектр); фильтр с ограничением Annex III (подозреваемый в ЭД); целевая UV-защита; без спирта/отдушки/сильных аллергенов. Оценка 10.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "homosalate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: UV-фильтр из списка разрешённых с пределом концентрации; поправка (EU) 2019/1966 понижила предел"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3337875545846",
@@ -2696,7 +3385,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "vichy-dercos-antidandruff-shampoo",
@@ -2732,6 +3421,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       5
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 14); увлажняющая/успокаивающая поддержка; сульфат SLES; отдушка; кислота без раскрытой концентрации/pH. Оценка 3.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/8690595028064",
@@ -2747,7 +3445,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "vichy-dercos-neogenic-scalp-serum",
@@ -2783,10 +3481,147 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 3); увлажняющая/успокаивающая поддержка; скальп-активы; спирт в начале списка. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25)"
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
+  },
+  {
+    "id": "bioderma-photoderm-spray-spf50",
+    "brand": "Bioderma",
+    "brandGroup": "pharmacy",
+    "name": "Photoderm Spray SPF50+",
+    "categoryId": "spf",
+    "inci": "Aqua/​Water/​Eau, Dicaprylyl Carbonate, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol [Nano], Diisopropyl Sebacate, Butyl Methoxydibenzoylmethane, Ethylhexyl Triazone, Glycerin, Decyl Glucoside, Methylpropanediol, C20-22 Alkyl Phosphate, Ethylhexyl Methoxycrylene, C20-22 Alcohols, Pentylene Glycol, Microcrystalline Cellulose, Disodium EDTA, 1,2-Hexanediol, Caprylyl Glycol, Mannitol, Xylitol, Propylene Glycol, Cellulose Gum, Citric Acid, Sodium Hydroxide, Rhamnose, Xanthan Gum, Ectoin, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract",
+    "declaredClaims": [
+      "солнцезащита"
+    ],
+    "keyActives": [
+      {
+        "inci": "Tocopherol",
+        "declaredPct": null,
+        "role": "антиоксидант"
+      }
+    ],
+    "ph": null,
+    "uvFilters": [
+      {
+        "name": "Tinosorb M",
+        "declaredPct": null
+      },
+      {
+        "name": "Avobenzone",
+        "declaredPct": null
+      },
+      {
+        "name": "Uvinul T 150",
+        "declaredPct": null
+      }
+    ],
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "SPF подтверждается тестами готового продукта, не составом",
+    "expectedAxes": [
+      "sun_protection"
+    ],
+    "expectedArchetype": "санскрин",
+    "scoreCorridor": [
+      7,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; увлажняющая/успокаивающая поддержка; 2 UV-фильтра; nano-форма минерального фильтра — ограничение формы, а не состав; целевая UV-защита; без спирта/отдушки/сильных аллергенов. Оценка 8.5/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/bioderma-photoderm-spray-spf50",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 90%, overlap 77.1%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/3701129800218",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 90%, overlap 77.1%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: наноматериал в UV-фильтре: MBBT в форме [Nano] — ограничение формы, а не «запрещённое вещество»"
+  },
+  {
+    "id": "bioderma-photoderm-invisible-spray-spf30",
+    "brand": "Bioderma",
+    "brandGroup": "pharmacy",
+    "name": "Photoderm Invisible Spray SPF30",
+    "categoryId": "spf",
+    "inci": "Aqua/​Water/​Eau, Dibutyl Adipate, Dicaprylyl Carbonate, Propanediol, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Diethylhexyl Butamido Triazone, Polyglyceryl-6 Stearate, Ethylhexyl Triazone, Glycerin, Brassica Campestris/​Aleurites Fordi Oil Copolymer, Microcrystalline Cellulose, 1,2-Hexanediol, C20-22 Alkyl Phosphate, C20-22 Alcohols, Caprylyl Glycol, Polyglyceryl-6 Behenate, Sodium Citrate, Cellulose Gum, Ectoin, Mannitol, Xylitol, O-Cymen-5-Ol, Sodium Hydroxide, Rhamnose, Xanthan Gum, Citric Acid, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Fragrance (Parfum)",
+    "declaredClaims": [
+      "солнцезащита"
+    ],
+    "keyActives": [
+      {
+        "inci": "Tocopherol",
+        "declaredPct": null,
+        "role": "антиоксидант"
+      }
+    ],
+    "ph": null,
+    "uvFilters": [
+      {
+        "name": "Avobenzone",
+        "declaredPct": null
+      },
+      {
+        "name": "Tinosorb S",
+        "declaredPct": null
+      },
+      {
+        "name": "Iscotrizinol",
+        "declaredPct": null
+      },
+      {
+        "name": "Uvinul T 150",
+        "declaredPct": null
+      }
+    ],
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "содержит отдушку; SPF подтверждается тестами готового продукта, не составом",
+    "expectedAxes": [
+      "sun_protection"
+    ],
+    "expectedArchetype": "санскрин",
+    "scoreCorridor": [
+      7,
+      10
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; увлажняющая/успокаивающая поддержка; 3 UV-фильтра; целевая UV-защита; отдушка. Оценка 9.3/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/bioderma-photoderm-invisible-spray-spf30",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      },
+      {
+        "url": "https://www.soin-et-nature.com/en/15141-bioderma-photoderm-spf30-high-protection-spray.html",
+        "kind": "retailer",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": false,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: органические фильтры без nano-формы: тот же класс санскрина обязан получить сопоставимый разбор"
   },
   {
     "id": "sensibio-h2o",
@@ -2829,117 +3664,6 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "gapFiller": false,
     "regression": true,
     "notes": "provenance: one-source; inci-repair: опечатки копипаста (Watter, Xy ylitol, Sativu s, «Fructooligosaccharide  es»)"
-  },
-  {
-    "id": "hydrabio-serum",
-    "brand": "Bioderma",
-    "brandGroup": "pharmacy",
-    "name": "Hydrabio Serum",
-    "categoryId": "serum",
-    "inci": "Aqua/Water/Eau, Glycerin, Squalane, Butylene Glycol, Niacinamide, Pentylene Glycol, Propylene Glycol, Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer, Caprylic/Capric Triglyceride, Dicaprylyl Carbonate, Carbomer, Silica, Dextrin Palmitate, Fructooligosaccharides, Hydroxyacetophenone, Polysorbate 60, Diisostearyl Malate, Mannitol, Sodium Citrate, Xylitol, Hexyldecanol, Rhamnose, Sodium Pca, Sorbitan Isostearate, Sodium Hydroxide, Lactobacillus Ferment, Sodium Hyaluronate, Citric Acid, Saccharide Isomerate, Pyrus Malus (Apple) Seed Extract, Brassica Campestris (Rapeseed) Sterols, Tocopherol, Fragrance (Parfum)",
-    "declaredClaims": [
-      "увлажнение"
-    ],
-    "keyActives": [
-      {
-        "inci": "Niacinamide",
-        "declaredPct": null,
-        "role": "осветление, контроль себума"
-      },
-      {
-        "inci": "Sodium Hyaluronate",
-        "declaredPct": null,
-        "role": "увлажнение"
-      },
-      {
-        "inci": "Tocopherol",
-        "declaredPct": null,
-        "role": "антиоксидант"
-      },
-      {
-        "inci": "Squalane",
-        "declaredPct": null,
-        "role": "восстановление барьера"
-      }
-    ],
-    "ph": null,
-    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "содержит отдушку",
-    "expectedAxes": [
-      "hydration",
-      "brightening",
-      "antioxidant"
-    ],
-    "expectedArchetype": "сыворотка",
-    "scoreCorridor": [
-      5,
-      9
-    ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); есть липидная фаза; увлажняющая/успокаивающая поддержка; богатая гумектантная база; отдушка. Оценка 6.8/10, коридор ±1.5.",
-    "sources": [
-      {
-        "url": "https://www.dermstore.com/p/bioderma-hydrabio-serum-with-hyaluronic-acid-and-niacinamide-for-dry-dehydrated-skin-40ml/17074551/",
-        "kind": "retailer",
-        "accessedAt": "2026-10-25",
-        "note": "актуальная публикация: dermstore.com"
-      },
-      {
-        "url": "https://incidecoder.com/products/bioderma-hydrabio-serum-3",
-        "kind": "database",
-        "accessedAt": "2026-10-25",
-        "note": "актуальная база: INCIDecoder"
-      }
-    ],
-    "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 100%)"
-  },
-  {
-    "id": "s-bium-sensitive",
-    "brand": "Bioderma",
-    "brandGroup": "pharmacy",
-    "name": "Sébium Sensitive",
-    "categoryId": "cream",
-    "inci": "Aqua/Water/Eau, Glycerin, Methyl Methacrylate Crosspolymer, Dipropylene Glycol, Zinc Gluconate, Coco-Caprylate/Caprate, Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer, Caprylic/Capric Triglyceride, Arachidyl Alcohol, Behenyl Alcohol, Polyacrylate Crosspolymer-6, Sodium Polyacrylate, Glycyrrhetinic Acid, Propylene Glycol, Arachidyl Glucoside, Bakuchiol, Laminaria Ochroleuca Extract, Mannitol, Xylitol, Sodium Metabisulfite, Rhamnose, Ginkgo Biloba Leaf Extract, Tocopherol, Fructooligosaccharides, Fragrance (Parfum)",
-    "declaredClaims": [
-      "ежедневный уход"
-    ],
-    "keyActives": [
-      {
-        "inci": "Tocopherol",
-        "declaredPct": null,
-        "role": "антиоксидант"
-      }
-    ],
-    "ph": null,
-    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
-    "safetyNotes": "содержит отдушку",
-    "expectedAxes": [
-      "barrier"
-    ],
-    "expectedArchetype": "крем",
-    "scoreCorridor": [
-      4,
-      8
-    ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 16); есть липидная фаза; увлажняющая/успокаивающая поддержка; отдушка. Оценка 5.8/10, коридор ±1.5.",
-    "sources": [
-      {
-        "url": "https://incidecoder.com/products/bioderma-sebium-sensitive",
-        "kind": "database",
-        "accessedAt": "2026-10-24",
-        "note": "INCIDecoder, блок Ingredients overview"
-      },
-      {
-        "url": "https://world.openbeautyfacts.org/product/3401360106994",
-        "kind": "database",
-        "accessedAt": "2026-10-25",
-        "note": "Open Beauty Facts; состав совпадает на 96%, совпадают первые ингредиенты"
-      }
-    ],
-    "verifiedAt": "2026-10-24",
-    "gapFiller": false,
-    "notes": "provenance: one-source; inci-repair: опечатки каталога (Behhenyl, Si ilsesquioxane) и разорванные слова"
   },
   {
     "id": "avene-intense-protect-spf50",
@@ -3131,6 +3855,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 25); богатая липидная фаза; увлажняющая/успокаивающая поддержка; богатая гумектантная база; мягкая моющая система; гидролизованные протеины; отдушка. Оценка 8.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/natura-siberica-oblepikha-shampoo",
@@ -3142,7 +3882,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: one-source; inci-repair: OCR-опечатки (Biottin, Achilles Asiatics) и органические маркеры (*)"
+    "notes": "provenance: one-source; inci-repair: OCR-опечатки (Biottin, Achilles Asiatics) и органические маркеры (*); safety-refs: 2"
   },
   {
     "id": "art-fact-niacinamide-5-zinc-pca",
@@ -3158,12 +3898,14 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       {
         "inci": "Niacinamide",
         "declaredPct": 10,
-        "role": "осветление, контроль себума"
+        "role": "осветление, контроль себума",
+        "sourceUrl": "https://art-fact-products.com/product/niacinamide-10zinc-1/"
       },
       {
         "inci": "Zinc Pca",
-        "declaredPct": 10,
-        "role": "контроль себума"
+        "declaredPct": 1,
+        "role": "контроль себума",
+        "sourceUrl": "https://art-fact-products.com/product/niacinamide-10zinc-1/"
       },
       {
         "inci": "Centaurea Cyanus Flower Extract",
@@ -3184,6 +3926,35 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); концентрация актива раскрыта брендом; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 9.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "glycerin",
+        "panthenol",
+        "sodium hyaluronate",
+        "allantoin"
+      ],
+      "extra": [
+        "butylene glycol",
+        "propylene glycol",
+        "dimethyl isosorbide",
+        "xanthan gum",
+        "ceteareth 23",
+        "dipropylene glycol",
+        "centaurea cyanus flower extract",
+        "vaccinium vitis idaea fruit extract"
+      ],
+      "decision": "database-wins",
+      "agreementPct": 96
+    },
     "sources": [
       {
         "url": "https://art-fact-products.com/product/niacinamide-10zinc-1/",
@@ -3200,7 +3971,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 96%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 96%); safety-refs: 1"
   },
   {
     "id": "art-fact-peptide-cream",
@@ -3256,10 +4027,19 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); барьерные липиды; есть липидная фаза; увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 8.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25)"
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
   },
   {
     "id": "mixit-hydrating-sheet-mask",
@@ -3305,10 +4085,19 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 7); увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25)"
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
   },
   {
     "id": "mixit-eye-care-peptide-cream",
@@ -3364,11 +4153,20 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); есть липидная фаза; увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 7.8/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
     "regression": true,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25)"
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
   },
   {
     "id": "mixit-hyaluronic-acid-serum",
@@ -3410,10 +4208,19 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25)"
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 1"
   },
   {
     "id": "vitex-scalp-scrub",
@@ -3449,6 +4256,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; мягкая моющая система; гидролизованные протеины; отдушка. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      }
+    ],
     "sources": [
       {
         "url": "https://belita.by/katalog/spetsialnye-sredstva/skrab-aktiv-dlya-kozhi-golovy-obnovlyayushchiy-ochishchenie-i-mikrotsirkulyatsiya.html",
@@ -3463,7 +4279,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 1"
   },
   {
     "id": "vitex-high-style-mousse",
@@ -3494,6 +4310,85 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): барьерные липиды; есть липидная фаза; увлажняющая/успокаивающая поддержка; отдушка; несколько ароматических аллергенов. Оценка 5.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "methylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси"
+      },
+      {
+        "name": "ethylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: Limits for parabens"
+      },
+      {
+        "name": "propylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "alpha isomethyl ionone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://belita.by/katalog/mussy/1293.html",
@@ -3508,7 +4403,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: verified"
+    "notes": "provenance: verified; safety-refs: 11"
   },
   {
     "id": "vitex-men-styling-gel",
@@ -3539,6 +4434,57 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       4
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; спирт в начале списка; отдушка; несколько ароматических аллергенов. Оценка 2.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "methylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси"
+      },
+      {
+        "name": "ethylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: Limits for parabens"
+      },
+      {
+        "name": "propylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on"
+      },
+      {
+        "name": "alpha isomethyl ionone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://beloris.ru/item/gel-dlya-ukladki-volos-s-mokrim-effektom",
@@ -3554,7 +4500,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 7"
   },
   {
     "id": "some-by-mi-aha-bha-pha-30-days-miracle-toner",
@@ -3606,6 +4552,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/some-by-mi-aha-bha-pha-30-days-miracle-toner",
@@ -3622,7 +4577,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "cicative-boosting-toner",
@@ -3654,6 +4609,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       4
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 15); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; запрещённое/ограниченное вещество (Annex II) — потолок 4/10. Балл не выше 4/10.",
+    "safetyRefs": [
+      {
+        "name": "diethylene glycol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex II: запрещён (репродуктивная токсичность)"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/apieu-cicative-boosting-toner",
@@ -3664,7 +4635,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 2"
   },
   {
     "id": "l-or-al-paris-loreal-revitalift-filler-eye-cream-30ml",
@@ -3715,6 +4686,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 16); есть липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 6.8/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3600524017729",
@@ -3731,7 +4711,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "the-ordinary-aha-30-bha-2-peeling-solution",
@@ -3746,8 +4726,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "keyActives": [
       {
         "inci": "Salicylic Acid",
-        "declaredPct": null,
-        "role": "BHA-отшелушивание"
+        "declaredPct": 2,
+        "role": "BHA-отшелушивание",
+        "sourceUrl": "https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html",
+        "declaredInInci": false
       },
       {
         "inci": "Glycolic Acid",
@@ -3770,7 +4752,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         "role": "увлажнение"
       }
     ],
-    "ph": null,
+    "ph": "pH 3.50–3.70",
     "pregnancyFacts": "Салицилаты в составе: при беременности допустимы в низких концентрациях, но требуется консультация врача.",
     "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
     "expectedAxes": [
@@ -3782,6 +4764,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 1); увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 8.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/the-ordinary-aha-30-bha-2-peeling-solution-7",
@@ -3798,7 +4789,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; ph-source: «pH 3.50–3.70» опубликовано на theordinary.com (https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html); safety-refs: 1"
   },
   {
     "id": "l-or-al-paris-lor-al-paris-revitalift-5-saf-glikolik-asit-peel",
@@ -3849,6 +4840,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); увлажняющая/успокаивающая поддержка; отдушка. Оценка 7.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3600524103934",
@@ -3865,7 +4872,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 2"
   },
   {
     "id": "the-ordinary-squalane",
@@ -3880,7 +4887,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "keyActives": [
       {
         "inci": "Squalane",
-        "declaredPct": 100,
+        "declaredPct": null,
         "role": "восстановление барьера"
       }
     ],
@@ -3892,10 +4899,10 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "expectedArchetype": "масло для лица",
     "scoreCorridor": [
-      5,
-      9
+      4,
+      8
     ],
-    "corridorRationale": "Независимая оценка по фактам формулы (v2): концентрация актива раскрыта брендом; есть липидная фаза; без спирта/отдушки/сильных аллергенов. Оценка 6.8/10, коридор ±1.5.",
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; без спирта/отдушки/сильных аллергенов. Оценка 5.8/10, коридор ±1.5.",
     "sources": [
       {
         "url": "https://incidecoder.com/search?query=The%20Ordinary%20Squalane",
@@ -3942,6 +4949,36 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       6
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): богатая липидная фаза; отдушка; несколько ароматических аллергенов. Оценка 4.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3600542196895",
@@ -3952,7 +4989,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source; inci-repair: лишний префикс «16:» и потерянные пробелы в латинских названиях масел"
+    "notes": "provenance: one-source; inci-repair: лишний префикс «16:» и потерянные пробелы в латинских названиях масел; safety-refs: 4"
   },
   {
     "id": "cosrx-advanced-snail-96-mucin-power-essence",
@@ -3994,6 +5031,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; богатая гумектантная база; без спирта/отдушки/сильных аллергенов. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/cosrx-advanced-snail-96-mucin-power-essence-3",
@@ -4003,14 +5049,14 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       },
       {
         "url": "https://sokoglam.com/products/cosrx-advanced-snail-96-mucin-power-essence",
-        "kind": "brand",
+        "kind": "retailer",
         "accessedAt": "2026-10-25",
         "note": "ручная проверка; состав совпадает на 92%"
       }
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "cerave-cerave-retinol-serum-tegen-post-acne-vlekjes",
@@ -4057,6 +5103,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       10
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); полный церамидный комплекс; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов. Оценка 8.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://world.openbeautyfacts.org/product/3337875829007",
@@ -4073,7 +5128,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "cosrx-ac-collection-blemish-spot-cream",
@@ -4131,10 +5186,26 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [],
     "verifiedAt": "2026-10-24",
     "gapFiller": false,
-    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25)"
+    "notes": "provenance: not-found; unverified: нет внешнего источника (D-25); safety-refs: 2"
   },
   {
     "id": "olaplex-no-5-bond-maintenance-conditioner",
@@ -4181,6 +5252,67 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): богатая липидная фаза; увлажняющая/успокаивающая поддержка; катионное кондиционирование; отдушка; несколько ароматических аллергенов. Оценка 5.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "citral",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "c11 15 pareth 7",
+        "c12 13 pareth 23",
+        "c12 13 pareth 3"
+      ],
+      "extra": [
+        "c12 13 alketh 23",
+        "c12 13 alketh 3",
+        "c11 15 alketh 7",
+        "sodium polyaspartate",
+        "citric acid",
+        "trideceth 12",
+        "butylene glycol",
+        "ahnfeltiopsis concinna extract",
+        "silica dimethyl silylate",
+        "acetic acid",
+        "silica",
+        "propylene glycol",
+        "sodium acetate",
+        "peg 4 dilaurate",
+        "peg 4 laurate",
+        "bht",
+        "hydrolyzed hyaluronic acid",
+        "helianthus annuus seed oil",
+        "helianthus annuus seed extract",
+        "peg 8 smdi copolymer"
+      ],
+      "decision": "brand-wins",
+      "agreementPct": 97
+    },
     "sources": [
       {
         "url": "https://olaplex.com/products/pro-n5-bond-maintenance-strengthening-conditioner-liter",
@@ -4204,7 +5336,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 97%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 97%); safety-refs: 4"
   },
   {
     "id": "redken-acidic-bonding-concentrate-conditioner",
@@ -4229,6 +5361,36 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       6
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; катионное кондиционирование; спирт в составе; отдушка; несколько ароматических аллергенов. Оценка 4.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/redken-acidic-bonding-concentrate-conditioner",
@@ -4245,7 +5407,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 4"
   },
   {
     "id": "shea-moisture-manuka-honey-mafura-oil-hair-masque",
@@ -4322,6 +5484,89 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       4
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): есть липидная фаза; увлажняющая/успокаивающая поддержка; жёсткий сульфат SLS; гидролизованные протеины; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор. Оценка 2.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "methylchloroisothiazolinone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V: смесь с MIT ограничена смываемыми средствами"
+      },
+      {
+        "name": "methylisothiazolinone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 2016/1198: MIT разрешён только в смываемых средствах, предел 0,0015%"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "butylphenyl methylpropional",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Лиллиаль: Регламент (EU) 2020/1683 перевёл вещество в Annex II (запрет с 01.03.2022) как CMR репротоксикант"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "dimethiconol",
+        "argania spinosa kernel oil",
+        "cocos nucifera oil",
+        "moringa oleifera seed oil"
+      ],
+      "extra": [
+        "water",
+        "sodium laureth sulfate",
+        "sodium lauryl sulfate",
+        "glycol distearate",
+        "cocamidopropyl betaine",
+        "cetyl alcohol",
+        "betaine",
+        "cocamide mea",
+        "glyceryl oleate",
+        "guar hydroxypropyltrimonium chloride",
+        "benzyl alcohol",
+        "sodium chloride",
+        "disodium edta",
+        "malic acid",
+        "laureth 23",
+        "laureth 4",
+        "glycine",
+        "polyquaternium 7",
+        "tocopheryl acetate",
+        "simmondsia chinensis seed oil"
+      ],
+      "decision": "database-wins",
+      "agreementPct": 100
+    },
     "sources": [
       {
         "url": "https://incidecoder.com/products/john-frieda-frizz-ease-flawlessly-straight-shampoo",
@@ -4339,7 +5584,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 100%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 100%); safety-refs: 7"
   },
   {
     "id": "the-ordinary-multi-peptide-serum-for-hair-density",
@@ -4373,7 +5618,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         "role": "антиоксидант, микроциркуляция"
       }
     ],
-    "ph": null,
+    "ph": "pH 4.80–5.80",
     "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
     "safetyNotes": "консервант феноксиэтанол",
     "expectedAxes": [
@@ -4385,6 +5630,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 5); увлажняющая/успокаивающая поддержка; скальп-активы; без спирта/отдушки/сильных аллергенов. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/the-ordinary-multi-peptide-serum-for-hair-density",
@@ -4401,7 +5655,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; ph-source: «pH 4.80–5.80» опубликовано на theordinary.com (https://theordinary.com/en-us/multi-peptide-serum-for-hair-density-hair-scalp-treatment-100434.html); safety-refs: 1"
   },
   {
     "id": "the-ordinary-argan-oil",
@@ -4518,6 +5772,43 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       6
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 9); катионное кондиционирование; гидролизованные протеины; спирт в начале списка; отдушка; несколько ароматических аллергенов. Оценка 4.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/k18-leave-in-molecular-repair-hair-mask",
@@ -4535,7 +5826,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 5"
   },
   {
     "id": "it-s-a-10-miracle-leave-in-product",
@@ -4566,6 +5857,85 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       7
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 17); увлажняющая/успокаивающая поддержка; катионное кондиционирование; гидролизованные протеины; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор. Оценка 5.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "hydroxycitronellal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "benzyl salicylate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "hydroxyisohexyl 3 cyclohexene carboxaldehyde",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Лираль: сильнейший контактный аллерген, ограничен Annex III и впоследствии исключён из рынка ЕС"
+      },
+      {
+        "name": "butylphenyl methylpropional",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Лиллиаль: Регламент (EU) 2020/1683 перевёл вещество в Annex II (запрет с 01.03.2022) как CMR репротоксикант"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "methylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси"
+      },
+      {
+        "name": "propylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on"
+      },
+      {
+        "name": "methylchloroisothiazolinone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V: смесь с MIT ограничена смываемыми средствами"
+      },
+      {
+        "name": "methylisothiazolinone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 2016/1198: MIT разрешён только в смываемых средствах, предел 0,0015%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/its-a-10-miracle-leave-in-product",
@@ -4582,7 +5952,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 11"
   },
   {
     "id": "olaplex-no-6-bond-smoother",
@@ -4623,6 +5993,64 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 45); богатая липидная фаза; увлажняющая/успокаивающая поддержка; катионное кондиционирование; гидролизованные протеины; спирт в составе; отдушка; несколько ароматических аллергенов. Оценка 6.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "citral",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "hydroxycitronellal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/olaplex-no-6-bond-smoother-reparative-styling-creme",
@@ -4639,7 +6067,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 8"
   },
   {
     "id": "nioxin-scalp-hair-treatment-system",
@@ -4690,6 +6118,96 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 2); увлажняющая/успокаивающая поддержка; скальп-активы; отдушка. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzophenone 4",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex VI: сулисобензон, предел для leave-on"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "propylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on"
+      },
+      {
+        "name": "methylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси"
+      },
+      {
+        "name": "ethylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 13: Limits for parabens"
+      },
+      {
+        "name": "butylparaben",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 358/2014, Annex V entries 13a/13b: запрещён в средствах, не смываемых с кожи"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "pyridoxine hcl",
+        "panthenol",
+        "zinc pca",
+        "menthol"
+      ],
+      "extra": [
+        "phenylbenzimidazole sulfonic acid",
+        "polysorbate 20",
+        "benzophenone 4",
+        "sodium benzoate",
+        "peg 12 dimethicone",
+        "benzyl alcohol",
+        "sodium hydroxide",
+        "cocamidopropyl betaine",
+        "acetamide mea",
+        "tetrasodium edta",
+        "propylene glycol",
+        "methyl nicotinate",
+        "mentha arvensis leaf oil",
+        "fragrance",
+        "polysorbate 80",
+        "polysorbate 60",
+        "peg 23m",
+        "mentha piperita oil",
+        "limonene",
+        "camellia sinensis leaf extract"
+      ],
+      "decision": "brand-wins",
+      "agreementPct": 99
+    },
     "sources": [
       {
         "url": "https://www.nioxin.com/en-US/products/leave-in/system-4-leave-in-treatment",
@@ -4713,7 +6231,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 99%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 99%); safety-refs: 8"
   },
   {
     "id": "the-inkey-list-salicylic-acid-scalp-treatment",
@@ -4749,6 +6267,22 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       9
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): рабочий актив в начале списка (поз. 3); увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 7.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      },
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/the-inkey-list-salicylic-acid-exfoliating-scalp-treatment",
@@ -4765,7 +6299,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 2"
   },
   {
     "id": "aveda-sun-care-protective-hair-veil",
@@ -4796,6 +6330,57 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       5
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 14); богатая липидная фаза; увлажняющая/успокаивающая поддержка; спирт первым ингредиентом; отдушка; несколько ароматических аллергенов. Оценка 3.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "geraniol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "benzyl benzoate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "benzyl salicylate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "farnesol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      }
+    ],
     "sources": [
       {
         "url": "https://www.thehairconsult.com/products/sun-care-protective-hair-veil",
@@ -4812,7 +6397,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 100%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 100%); safety-refs: 7"
   },
   {
     "id": "living-proof-full-thickening-mousse",
@@ -4843,6 +6428,64 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       5
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор. Оценка 3.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "methylisothiazolinone",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EU) 2016/1198: MIT разрешён только в смываемых средствах, предел 0,0015%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "butylphenyl methylpropional",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Лиллиаль: Регламент (EU) 2020/1683 перевёл вещество в Annex II (запрет с 01.03.2022) как CMR репротоксикант"
+      },
+      {
+        "name": "citral",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/living-proof-full-thickening-mousse",
@@ -4854,7 +6497,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: one-source; inci-repair: опечатки каталога (Acaacia, «P Polyalkylaminoester-1», лишние пробелы)"
+    "notes": "provenance: one-source; inci-repair: опечатки каталога (Acaacia, «P Polyalkylaminoester-1», лишние пробелы); safety-refs: 8"
   },
   {
     "id": "briogeo-scalp-revival-charcoal-scrub",
@@ -4885,6 +6528,15 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       8
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): увлажняющая/успокаивающая поддержка; богатая гумектантная база; мягкая моющая система; отдушка. Оценка 6.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "benzyl alcohol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)"
+      }
+    ],
     "sources": [
       {
         "url": "https://incidecoder.com/products/briogeo-scalp-revival-charcoal-coconut-oil-micro-exfoliating-scalp-scrub-shampoo-2",
@@ -4901,7 +6553,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     ],
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
-    "notes": "provenance: one-source"
+    "notes": "provenance: one-source; safety-refs: 1"
   },
   {
     "id": "christophe-robin-cleansing-purifying-scrub-with-sea-salt",
@@ -4926,6 +6578,68 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       5
     ],
     "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в хвосте списка (поз. 14); увлажняющая/успокаивающая поддержка; сульфат SLES; отдушка; несколько ароматических аллергенов. Оценка 3.0/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "phenoxyethanol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%"
+      },
+      {
+        "name": "benzyl salicylate",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      },
+      {
+        "name": "linalool",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "limonene",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)"
+      },
+      {
+        "name": "citronellol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%"
+      },
+      {
+        "name": "hexyl cinnamal",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)"
+      },
+      {
+        "name": "farnesol",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген"
+      }
+    ],
+    "sourceDisagreement": {
+      "missing": [
+        "butylphenyl methylpropional",
+        "evernia furfuracea extract"
+      ],
+      "extra": [
+        "farnesol"
+      ],
+      "decision": "brand-wins",
+      "agreementPct": 97
+    },
     "sources": [
       {
         "url": "https://www.christopherobin.ca/p/cleansing-purifying-scrub-with-sea-salt/12635437/",
@@ -4949,6 +6663,126 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     "verifiedAt": "2026-10-24",
     "gapFiller": true,
     "regression": true,
-    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 97%)"
+    "notes": "provenance: refreshed; formula-refresh: 2026-10-25 — актуальная публикация вместо недоступной старой редакции (источники согласуются на 97%); safety-refs: 7"
+  },
+  {
+    "id": "eucerin-dermopure-cleansing-gel",
+    "brand": "Eucerin",
+    "brandGroup": "gap",
+    "name": "DermoPure Cleansing Gel",
+    "categoryId": "cleanser",
+    "inci": "Aqua, Sodium Cocoamphoacetate, Propylene Glycol, Sodium Laureth Sulfate, Sodium Chloride, Citric Acid, Sodium Benzoate, Salicylic Acid",
+    "declaredClaims": [
+      "ежедневный уход"
+    ],
+    "keyActives": [
+      {
+        "inci": "Salicylic Acid",
+        "declaredPct": null,
+        "role": "BHA-отшелушивание"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Салицилаты в составе: при беременности допустимы в низких концентрациях, но требуется консультация врача.",
+    "safetyNotes": "сульфат SLES",
+    "expectedAxes": [
+      "cleansing"
+    ],
+    "expectedArchetype": "очищение",
+    "scoreCorridor": [
+      3,
+      6
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 8); сульфат SLES; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 4.5/10, коридор ±1.5.",
+    "safetyRefs": [
+      {
+        "name": "salicylic acid",
+        "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
+        "kind": "regulatory",
+        "accessedAt": "2026-10-25",
+        "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/eucerin-dermopure-cleansing-gel",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/4005800192883",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; safety-refs: 1; thin-class: смываемая форма с салициловой кислотой: порог раздражителя для rinse-off обязан быть мягче, чем для leave-on"
+  },
+  {
+    "id": "facetheory-bakuchiol-firming-daily-moisturizer-unscented",
+    "brand": "Facetheory",
+    "brandGroup": "gap",
+    "name": "Bakuchiol Firming Daily Moisturizer (unscented)",
+    "categoryId": "cream",
+    "inci": "Aqua, Propanediol, Butyrospermum Parkii (Shea) Butter, Glyceryl Stearate, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Bakuchiol, Cetyl Alcohol, Stearic Acid, Distarch Phosphate, Prunus Armeniaca (Apricot) Kernel Oil, Argania Spinosa (Argan) Kernel Oil, Oryza Sativa (Rice) Bran Oil, Tocopherol, Glycerin, Sodium Anisate, Sodium Levulinate, Glyceryl Caprylate, Gellan Gum, Lactic Acid, Sodium Hyaluronate, Sclerotium Gum, Xanthan Gum, Sodium Ascorbyl Phosphate, Ferulic Acid",
+    "declaredClaims": [
+      "увлажнение"
+    ],
+    "keyActives": [
+      {
+        "inci": "Lactic Acid",
+        "declaredPct": null,
+        "role": "AHA-отшелушивание"
+      },
+      {
+        "inci": "Sodium Ascorbyl Phosphate",
+        "declaredPct": null,
+        "role": "антиоксидант, осветление"
+      },
+      {
+        "inci": "Sodium Hyaluronate",
+        "declaredPct": null,
+        "role": "увлажнение"
+      },
+      {
+        "inci": "Tocopherol",
+        "declaredPct": null,
+        "role": "антиоксидант"
+      }
+    ],
+    "ph": null,
+    "pregnancyFacts": "Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.",
+    "safetyNotes": "Без спирта, отдушки и жёстких сульфатов.",
+    "expectedAxes": [
+      "barrier"
+    ],
+    "expectedArchetype": "крем",
+    "scoreCorridor": [
+      5,
+      9
+    ],
+    "corridorRationale": "Независимая оценка по фактам формулы (v2): актив в середине списка (поз. 6); богатая липидная фаза; увлажняющая/успокаивающая поддержка; без спирта/отдушки/сильных аллергенов; кислота без раскрытой концентрации/pH. Оценка 7.0/10, коридор ±1.5.",
+    "sources": [
+      {
+        "url": "https://incidecoder.com/products/facetheory-bakuchiol-firming-daily-moisturizer-unscented",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 95.8%, overlap 82.1%"
+      },
+      {
+        "url": "https://world.openbeautyfacts.org/product/5060955140997",
+        "kind": "database",
+        "accessedAt": "2026-10-25",
+        "note": "подтверждено вторым доменом: containment 95.8%, overlap 82.1%"
+      }
+    ],
+    "verifiedAt": "2026-10-24",
+    "gapFiller": true,
+    "regression": true,
+    "notes": "provenance: verified; thin-class: растительная альтернатива ретинолу: бакучиол не должен попадать в стоп-лист ретиноидов при беременности"
   }
 ] as MatrixProduct[];

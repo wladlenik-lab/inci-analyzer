@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-10-25T17:31:23.790Z",
+  "note": "Региональные публикации одного средства, склеенные по совпадению состава (гейт containment/overlap из qa-second-source). Читает src/services/qaBrandMatrix.regional.test.ts; обновлять: npx tsx scripts/qa-regional-probe.ts.",
+  "records": [
+    {
+      "id": "roundlab-1025-dokdo-toner",
+      "brand": "Round Lab",
+      "name": "1025 Dokdo Toner",
+      "categoryId": "toner",
+      "regions": [
+        {
+          "host": "ulta.com",
+          "url": "https://www.ulta.com/p/1025-dokdo-toner-pimprod2052236?sku=2643237",
+          "kind": "retailer",
+          "inci": "Water(Aqua), Butylene Glycol, Glycerin, Pentylene Glycol, Propanediol, Chondrus Crispus Extract, Saccharum Officinarum (Sugarcane) Extract, Sea Water(Maris Aqua), 1,2-Hexanediol, Protease, Betaine, Panthenol, Ethylhexylglycerin, Allantoin, Xanthan Gum, Disodium EDTA"
+        },
+        {
+          "host": "incidecoder.com",
+          "url": "https://incidecoder.com/products/round-lab-1025-dokdo-toner-2",
+          "kind": "database",
+          "inci": "Purified Water, Butylene Glycol, Glycerin, Pentylene Glycol, Propanediol, Chondrus Crispus Extract, Saccharum Officinarum (Sugarcane) Extract, Sea Water, 1,2-Hexanediol, Protease, Betaine, Panthenol, Ethylhexylglycerin, Allantoin, Xanthan Gum, Disodium EDTA"
+        }
+      ]
+    },
+    {
+      "id": "cosrx-aha-bha-toner",
+      "brand": "COSRX",
+      "name": "AHA/BHA Clarifying Treatment Toner",
+      "categoryId": "toner",
+      "regions": [
+        {
+          "host": "ulta.com",
+          "url": "https://www.ulta.com/p/ahabha-clarifying-treatment-toner-xlsImpprod15641050?sku=2504908",
+          "kind": "retailer",
+          "inci": "Water, Salix Alba (willow) Bark Water, Pyrus Malus (apple) Fruit Water, Butylene Glycol, 1,2-hexanediol, Sodium Lactate, Glycolic Acid, Betaine Salicylate, Allantoin, Panthenol, Ethyl Hexanediol"
+        },
+        {
+          "host": "incidecoder.com",
+          "url": "https://incidecoder.com/products/cosrx-aha-bha-clarifying-treatment-toner",
+          "kind": "database",
+          "inci": "Mineral Water, Salix Alba (Willow) Bark Water, Pyrus Malus (Apple) Fruit Water, Butylene Glycol, 1,2-Hexanediol, Sodium Lactate, Glycolic Acid, Water, Betaine Salicylate, Allantoin, Panthenol, Ethyl Hexanediol"
+        }
+      ]
+    }
+  ]
+}

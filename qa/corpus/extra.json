@@ -414,6 +414,130 @@
         }
       ],
       "status": "one-source"
+    },
+    {
+      "id": "eucerin-dermopure-cleansing-gel",
+      "brand": "Eucerin",
+      "brandGroup": "gap",
+      "name": "DermoPure Cleansing Gel",
+      "categoryId": "cleanser",
+      "inci": "Aqua, Sodium Cocoamphoacetate, Propylene Glycol, Sodium Laureth Sulfate, Sodium Chloride, Citric Acid, Sodium Benzoate, Salicylic Acid",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/eucerin-dermopure-cleansing-gel",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/4005800192883",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "4005800192883",
+      "thinClass": "смываемая форма с салициловой кислотой: порог раздражителя для rinse-off обязан быть мягче, чем для leave-on"
+    },
+    {
+      "id": "bioderma-photoderm-spray-spf50",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Photoderm Spray SPF50+",
+      "categoryId": "spf",
+      "inci": "Aqua/​Water/​Eau, Dicaprylyl Carbonate, Methylene Bis-Benzotriazolyl Tetramethylbutylphenol [Nano], Diisopropyl Sebacate, Butyl Methoxydibenzoylmethane, Ethylhexyl Triazone, Glycerin, Decyl Glucoside, Methylpropanediol, C20-22 Alkyl Phosphate, Ethylhexyl Methoxycrylene, C20-22 Alcohols, Pentylene Glycol, Microcrystalline Cellulose, Disodium EDTA, 1,2-Hexanediol, Caprylyl Glycol, Mannitol, Xylitol, Propylene Glycol, Cellulose Gum, Citric Acid, Sodium Hydroxide, Rhamnose, Xanthan Gum, Ectoin, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-photoderm-spray-spf50",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 90%, overlap 77.1%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129800218",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 90%, overlap 77.1%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "3701129800218",
+      "thinClass": "наноматериал в UV-фильтре: MBBT в форме [Nano] — ограничение формы, а не «запрещённое вещество»"
+    },
+    {
+      "id": "bioderma-photoderm-invisible-spray-spf30",
+      "brand": "Bioderma",
+      "brandGroup": "pharmacy",
+      "name": "Photoderm Invisible Spray SPF30",
+      "categoryId": "spf",
+      "inci": "Aqua/​Water/​Eau, Dibutyl Adipate, Dicaprylyl Carbonate, Propanediol, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Diethylhexyl Butamido Triazone, Polyglyceryl-6 Stearate, Ethylhexyl Triazone, Glycerin, Brassica Campestris/​Aleurites Fordi Oil Copolymer, Microcrystalline Cellulose, 1,2-Hexanediol, C20-22 Alkyl Phosphate, C20-22 Alcohols, Caprylyl Glycol, Polyglyceryl-6 Behenate, Sodium Citrate, Cellulose Gum, Ectoin, Mannitol, Xylitol, O-Cymen-5-Ol, Sodium Hydroxide, Rhamnose, Xanthan Gum, Citric Acid, Tocopherol, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Fragrance (Parfum)",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-photoderm-invisible-spray-spf30",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        },
+        {
+          "url": "https://www.soin-et-nature.com/en/15141-bioderma-photoderm-spf30-high-protection-spray.html",
+          "kind": "retailer",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 100%, overlap 100%"
+        }
+      ],
+      "status": "verified",
+      "thinClass": "органические фильтры без nano-формы: тот же класс санскрина обязан получить сопоставимый разбор"
+    },
+    {
+      "id": "facetheory-bakuchiol-firming-daily-moisturizer-unscented",
+      "brand": "Facetheory",
+      "brandGroup": "gap",
+      "name": "Bakuchiol Firming Daily Moisturizer (unscented)",
+      "categoryId": "cream",
+      "inci": "Aqua, Propanediol, Butyrospermum Parkii (Shea) Butter, Glyceryl Stearate, Prunus Amygdalus Dulcis (Sweet Almond) Oil, Bakuchiol, Cetyl Alcohol, Stearic Acid, Distarch Phosphate, Prunus Armeniaca (Apricot) Kernel Oil, Argania Spinosa (Argan) Kernel Oil, Oryza Sativa (Rice) Bran Oil, Tocopherol, Glycerin, Sodium Anisate, Sodium Levulinate, Glyceryl Caprylate, Gellan Gum, Lactic Acid, Sodium Hyaluronate, Sclerotium Gum, Xanthan Gum, Sodium Ascorbyl Phosphate, Ferulic Acid",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/facetheory-bakuchiol-firming-daily-moisturizer-unscented",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 95.8%, overlap 82.1%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/5060955140997",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 95.8%, overlap 82.1%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "5060955140997",
+      "thinClass": "растительная альтернатива ретинолу: бакучиол не должен попадать в стоп-лист ретиноидов при беременности"
+    },
+    {
+      "id": "nivea-sun-protect-moisture-lotion-spf30",
+      "brand": "Nivea",
+      "brandGroup": "mass",
+      "name": "Sun Protect & Moisture Lotion SPF30",
+      "categoryId": "spf",
+      "inci": "Aqua, Isopropyl Palmitate, Glycerin, C12-15 Alkyl Benzoate, Alcohol Denat, Butyl Methoxydibenzoylmethane, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Butylene Glycol Dicaprylate/​Dicaprate, Ethylhexyl Salicylate, Titanium Dioxide (Nano), Behenyl Alcohol, Hydrogenated Rapeseed Oil, Silica Dimethyl Silylate, Stearyl Alcohol, Ethylhexyl Triazone, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Phenylbenzimidazole Sulfonic Acid, Tocopheryl Acetate, Cellulose Gum, Tetrasodium Iminodisuccinate, Xanthan Gum, Trisodium EDTA, Sodium Stearoyl Glutamate, Sodium Chloride, Silica, Hydroxyacetophenone, Sodium Hydroxide, Phenoxyethanol, Dimethicone, Linalool, Benzyl Alcohol, Alpha-Isomethyl Ionone, Citronellol, Parfum",
+      "sources": [
+        {
+          "url": "https://incidecoder.com/products/nivea-sun-protect-moisture-lotion-spf30",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 94.1%, overlap 88.9%"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/42361244",
+          "kind": "database",
+          "accessedAt": "2026-10-25",
+          "note": "подтверждено вторым доменом: containment 94.1%, overlap 88.9%"
+        }
+      ],
+      "status": "verified",
+      "barcode": "42361244",
+      "thinClass": "масс-маркет с EAN: Titanium Dioxide (Nano) + перечень аллергенов — и форма, и маркировка должны сойтись"
     }
   ]
 }

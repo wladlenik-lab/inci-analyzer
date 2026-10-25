@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-10-25T17:43:28.807Z",
+  "note": "Числа, напечатанные на странице самого средства в тексте продавца (title/h1/og:description/JSON-LD/вступление до списка ингредиентов). В карточку попадает только подтверждённое вторым доменом либо стоящее в самом INCI. Доказательство — fragment; перепроверка: npx tsx scripts/qa-harvest-doses.ts --verify.",
+  "doses": {
+    "inkey-caffeine-scalp-treatment": [
+      {
+        "inci": "Caffeine",
+        "pct": 1,
+        "url": "https://uk.theinkeylist.com/products/caffeine-stimulating-scalp-treatment-150ml",
+        "domain": "uk.theinkeylist.com",
+        "fragment": "environment. formulated with 1% caffeine powder the treatment helps st",
+        "inInci": false,
+        "crossDomain": false,
+        "via": "brand-page"
+      }
+    ],
+    "the-ordinary-aha-30-bha-2-peeling-solution": [
+      {
+        "inci": "Salicylic Acid",
+        "pct": 2,
+        "url": "https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html",
+        "domain": "theordinary.com",
+        "fragment": "aha 30% + bha 2% exfoliating peeling solution",
+        "inInci": false,
+        "crossDomain": true,
+        "via": "cross-domain"
+      }
+    ]
+  },
+  "ph": {
+    "the-ordinary-aha-30-bha-2-peeling-solution": [
+      {
+        "ph": "pH 3.50–3.70",
+        "url": "https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html",
+        "domain": "theordinary.com",
+        "fragment": "more testing shows highlights ph 3.50-3.70 water-free no alcohol-free yes oil-free",
+        "domains": [
+          "theordinary.com"
+        ]
+      }
+    ],
+    "the-ordinary-multi-peptide-serum-for-hair-density": [
+      {
+        "ph": "pH 4.80–5.80",
+        "url": "https://theordinary.com/en-us/multi-peptide-serum-for-hair-density-hair-scalp-treatment-100434.html",
+        "domain": "theordinary.com",
+        "fragment": "more testing shows highlights ph 4.80-5.80 water-free no alcohol-free yes oil-free",
+        "domains": [
+          "theordinary.com"
+        ]
+      }
+    ]
+  }
+}
