@@ -1,0 +1,139 @@
+name: QA Formula Drift (quarterly)
+
+# П4 кампании «90 средств»: рынок не ждёт, пока мы вспомним перепроверить.
+# Раз в квартал прогоняем сверку редакций составов целиком: `qa-refresh-formulas.ts
+# --all` собирает с живых страниц то, что бренд публикует сегодня, и сравнивает
+# с тем, что лежит в корпусе (`qa/corpus/*.json`). Если редакций, требующих решения,
+# стало больше — workflow заводит PR со списком «рынок уехал сюда»: правку реестра
+# всегда делает человек, потому что реестр — это утверждения аудита, а не кэш.
+#
+# Чем этот прогон отличается от недельного QA Provenance Check:
+#   - неделю назад мы проверяем, что ЗАПИСАННЫЕ источники ещё живы и совпадают
+#     с корпусом (режим только чтение, ничего не ищем заново);
+#   - здесь мы ищем НОВЫЕ расхождения: пересобираем кандидатуры с нуля и смотрим,
+#     где публикация уехала от нашей карточки.
+#
+# Шаг `Check inputs` нужен затем же, зачем и в недельном гейте: пока инструментов
+# кампании нет в дереве, расписание не должно краснеть ни с чего.
+on:
+  schedule:
+    # 1 января, апреля, июля и октября, 05:30 UTC — после недельного прогона.
+    - cron: '30 5 1 1,4,7,10 *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Сколько средств опросить (пусто = все)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  drift:
+    name: Re-collect published formulas and compare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check inputs
+        id: gate
+        run: |
+          missing=""
+          for f in scripts/qa-refresh-formulas.ts scripts/qa-build-corpus.ts scripts/qa-brand-matrix.ts \
+                   src/data/qaBrandMatrix.ts src/data/qaBrandMatrixData.ts qa/corpus/manual.json; do
+            [ -f "$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::нет инструментов кампании ($missing) — квартальный прогон пропущен"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Без `--apply` скрипт ничего в корпус не пишет: он только пересобирает
+      # кандидатуры и кладёт отчёт. `--all` нужен затем, чтобы квартальный прогон
+      # переспрашивал и подтверждённые записи — бренд может переиздать формулу
+      # там, где два домена вчера ещё согласовались.
+      - name: Collect drift candidates (read-only)
+        if: steps.gate.outputs.present == 'true'
+        run: |
+          ARGS="--all"
+          if [ -n "${{ github.event.inputs.limit }}" ]; then
+            ARGS="$ARGS --limit=${{ github.event.inputs.limit }}"
+          fi
+          npx tsx scripts/qa-refresh-formulas.ts $ARGS
+
+      - name: Count records that need a human decision
+        if: steps.gate.outputs.present == 'true'
+        id: findings
+        run: |
+          report=qa/corpus/refresh-report.json
+          if [ ! -f "$report" ]; then
+            echo "ready=0" >> "$GITHUB_OUTPUT"
+            echo "::notice::отчёт не создан — нечего предлагать"
+            exit 0
+          fi
+          READY=$(node -e "const r=require('./qa/corpus/refresh-report.json'); const rows=r.rows??[]; console.log(rows.filter((x)=>x.ready).length)")
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          echo "готовых к применению расхождений: $READY"
+
+      - name: Upload the drift report
+        if: steps.gate.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-formula-drift
+          path: |
+            qa/corpus/refresh-report.json
+            qa/corpus/refresh-candidates.json
+          if-no-files-found: ignore
+
+      # PR только с текстом находок: саму редакцию состава применяет человек
+      # (`--apply` локально), потому что смена INCI меняет и коридор балла, и
+      # ожидаемые оси — это правка утверждений, а не автоматическая гигиена.
+      - name: Open a PR when the market moved
+        if: steps.gate.outputs.present == 'true' && steps.findings.outputs.ready != '0'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: chore/qa-formula-drift
+          delete-branch: true
+          commit-message: 'chore(qa): квартальная сверка редакций составов'
+          title: 'QA: рынок уехал — ${{ steps.findings.outputs.ready }} средств ждут решения'
+          body: |
+            Квартальный прогон `qa-refresh-formulas.ts --all` нашёл средства,
+            у которых действующая публикация состава расходится с записью корпуса.
+
+            Готовых к применению расхождений: **${{ steps.findings.outputs.ready }}}**.
+
+            Что в этом PR намеренно НЕ сделано:
+            * редакции не применены — `--apply` запускает человек, потому что смена
+              INCI сдвигает коридор балла и ожидаемые оси;
+            * источники не удалены — сначала надо понять, гниёт ссылка или бренд
+              просто переиздал формулу.
+
+            Проверка: `npx tsx scripts/qa-refresh-formulas.ts --check`, затем
+            `npm run qa:matrix:validate` и `npm run qa:matrix`.
+
+      - name: Notify on findings
+        if: steps.findings.outputs.ready != '0' && steps.findings.outputs.ready != ''
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            MESSAGE="🧪 QA formula drift: ${{ steps.findings.outputs.ready }} средств, где публикация уехала от корпуса. Actions → QA Formula Drift"
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+              -d "chat_id=$TELEGRAM_CHAT_ID" \
+              -d "text=$MESSAGE"
+          fi

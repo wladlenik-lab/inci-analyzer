@@ -52,6 +52,9 @@ Thumbs.db
 
 # Screenshots and temp images
 screenshot-*.png
+# Доказательная база матрицы брендов: текст и JSON ревьюятся и коммитятся,
+# PNG-скриншоты остаются локальными (как .smoke/)
+qa/matrix/**/*.png
 cosing-page*.png
 # Снимки ручных аудитов и проверок (одноразовые, в history не нужны)
 audit-*.png
@@ -89,3 +92,7 @@ TASK*.md
 
 # E2E screenshots (test artifacts)
 e2e-*.png
+
+# Журналы разовых прогонов кампании аудита (qa/matrix/* и qa/corpus/*.json —
+# артефакты, они в истории; логи перепроверок нет)
+qa/tmp-*

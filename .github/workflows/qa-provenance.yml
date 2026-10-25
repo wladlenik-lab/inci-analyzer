@@ -71,6 +71,14 @@ jobs:
         if: steps.gate.outputs.present == 'true'
         run: npx tsx scripts/qa-refresh-formulas.ts --check
 
+      # Инварианты корпуса (23 типа ≥3, 20 брендов ≥3, РФ ≥15, формат ссылок,
+      # раскрытые дозы с источником) дешёвые и не требуют сети. Шаг включается
+      # сам, как только харнесс кампании попадёт в git: до этого он честно
+      # пропускается, а не краснеет из-за отсутствия инструментов.
+      - name: Matrix data invariants
+        if: steps.gate.outputs.present == 'true' && hashFiles('scripts/qa-brand-matrix.ts') != ''
+        run: npm run qa:matrix:validate
+
       # `qa/matrix/provenance.md` — машинный перечень «почему запись не закрыта
       # вторым доменом» (тир, домены, ближайший непринятый кандидат с процентом).
       # Он генерируется из тех же файлов, что и сверка выше, поэтому в репозитории
