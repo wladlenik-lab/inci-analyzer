@@ -313,7 +313,7 @@ function normalizeSeparators(text: string): string {
 }
 
 const INCI_END =
-  /(?:Disclaimer|Please|Warnings?|Caution|FREE OF|Free of|No protein|How to|Directions|Made in|Cruelty|Store in|Keep out|For external|Ingredients are|benefits?|Specifications|Container Size|Country of Origin|Additional Information|Description|СПОСОБ ПРИМЕНЕНИЯ|Способ применения|МЕРЫ ПРЕДОСТОРОЖНОСТИ|Меры предосторожности|ПОКАЗАНИЯ|Состав комплек|Противопоказания)/i;
+  /(?:Disclaimer|Please|Warnings?|Caution|FREE OF|Free of|No protein|How to|Directions|Made in|Cruelty|Store in|Keep out|For external|Ingredients are|benefits?|Specifications|Container Size|Country of Origin|Additional Information|Description|Развернуть|Свернуть|Подробнее|Показать полностью|Смотреть все|СПОСОБ ПРИМЕНЕНИЯ|Способ применения|МЕРЫ ПРЕДОСТОРОЖНОСТИ|Меры предосторожности|ПОКАЗАНИЯ|Состав комплек|Противопоказания)/i;
 
 function cleanInciCandidate(raw: string): string | null {
   let text = htmlToText(raw)

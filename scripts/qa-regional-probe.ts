@@ -58,19 +58,23 @@ const OUT = path.resolve('qa/corpus/regional.json');
 let MIN_HOSTS = 2;
 const MIN_TOKENS = 8;
 
-/** Группирует находки по составу: в одну группу попадают только согласованные. */
+/**
+ * Группирует находки по составу. Порог строже провенансного: здесь сравниваются
+ * два издания одного и того же списка, а не «тот же продукт у двух продавцов».
+ * Рассинхрон корпуса с витриной (у аптек.ру другие эмоленты и свой «Развернуть»
+ * в хвосте) под этот инвариант не подходит — он предмет отдельной проверки.
+ */
 function clusters(probes: Probe[]): Probe[][] {
   const groups: Probe[][] = [];
   for (const probe of probes) {
     let attached = false;
     for (const group of groups) {
       const head = group[0]!;
-      const { containment, overlap, prefix } = compare(head.inci, probe.inci);
-      if (isAccepted(containment, overlap, prefix)) {
-        group.push(probe);
-        attached = true;
-        break;
-      }
+      const { containment, overlap } = compare(head.inci, probe.inci);
+      if (containment < 0.95 || overlap < 0.95) continue;
+      group.push(probe);
+      attached = true;
+      break;
     }
     if (!attached) groups.push([probe]);
   }
