@@ -29,6 +29,7 @@
     "qa:matrix:validate": "tsx scripts/qa-brand-matrix.ts --validate",
     "qa:corpus": "tsx scripts/qa-build-corpus.ts",
     "qa:matrix:ui": "tsx scripts/qa-matrix-ui.ts",
+    "qa:matrix:ui:audit": "tsx scripts/qa-matrix-ui-audit.ts",
     "qa:matrix:report": "tsx scripts/qa-matrix-report.ts",
     "qa:doses": "tsx scripts/qa-harvest-doses.ts",
     "qa:doses:verify": "tsx scripts/qa-harvest-doses.ts --verify",
