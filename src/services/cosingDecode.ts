@@ -15,8 +15,14 @@ import {
   SkinTypeFit,
   EvidenceTier,
 } from '../data/ingredientsDatabase';
-import { normalizeIngredientFunctions, normalizeIngredientName } from '../data/ingestRegistry';
+import {
+  normalizeIngredientFunctions,
+  normalizeIngredientName,
+  semicolonSynonyms,
+} from '../data/ingestRegistry';
 import { findUvFilter } from '../data/uvRegistry';
+import { isRetinoidName } from './retinoids';
+import { isProhibitedName } from '../data/prohibitedSubstances';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
 import {
   getIngredientFamilyCategory as getSignalFamilyCategory,
@@ -36,6 +42,67 @@ const DEFAULT_SKIN_FIT: SkinTypeFit = { oily: 0, dry: 0, sensitive: 0, acne: 0 }
  * at load time so analysis results are accurate.
  */
 const FUNCTION_OVERRIDES: Record<string, string[]> = {
+  /**
+   * Гидрозоли: функции берутся дословно из CosIng (masking, perfuming, tonic),
+   * ничего «полезного» сверху не дописывается — экстрактом чая они не являются.
+   */
+  'camellia sinensis leaf water': ['tonic', 'masking', 'perfuming'],
+  'centella asiatica leaf water': ['tonic', 'masking', 'perfuming'],
+  /**
+   * Бетаин-салицилат: CosIng относит его к antimicrobial/keratolytic (маппинг давал
+   * «консервант»), но в формуле это мягкий BHA-эксфолиант, а не средство консервации.
+   * Оставляем только реальную роль — отшелушивание; антимикробный эффект описан
+   * в тексте карточки.
+   */
+  'betaine salicylate': ['exfoliation'],
+  /**
+   * Глюконолактон — PHA. COSING отдаёт ему только chelating/emollient, из-за
+   * чего PHA-тонер (Skin1004 Centella Toning Toner) не показывал отшелушивание
+   * ни в осях, ни в обещаниях, хотя PHA — центральное действие формулы.
+   * Состав функций — из карточки ингредиента и CIR (Glycolactones, 2022).
+   */
+  gluconolactone: ['exfoliation', 'hydration', 'antioxidant', 'chelating'],
+  /**
+   * Сера — классический противовоспалительный/анти-акне агент (Vichy Normaderm
+   * S.O.S.). COSING хранит её как `other`, и без явной функции точечное
+   * средство не показывало ось «Против акне» вовсе.
+   */
+  sulfur: ['anti_acne', 'exfoliation'],
+  /**
+   * Натрия лактат — соль молочной кислоты, а не AHA: в формуле работает как
+   * буфер/увлажнитель. COSING отдавал ему exfoliation, и карточка «заявлено
+   * отшелушивание» подтверждала кислотный тонер долей лактата, у которого
+   * кислоты в свободной форме нет (проклик 24.10.2026, COSRX AHA/BHA).
+   * Отшелушивание остаётся за свободными кислотами и PHA.
+   */
+  'sodium lactate': ['buffering', 'hydration'],
+  /**
+   * Натрия цитрат — буфер/хелатор. COSING давал ему функцию fragrance и
+   * категорию fragrance, из-за чего он попадал в «нюансы чувствительной
+   * кожи» и в pregnancy-unknown как ароматизатор (проклик 24.10.2026).
+   */
+  'sodium citrate': ['buffering', 'chelating'],
+  /** LHA (каприлоил салициловая кислота) — липофильный BHA-эксфолиант. */
+  'capryloyl salicylic acid': ['exfoliation', 'anti_acne'],
+  /**
+   * Мицеллярные ПАВ/солюбилизаторы: COSING держит их в emulsifier/solvent, и
+   * мицеллярная вода (Bioderma Sensibio H2O, Garnier Micellar) не показывала
+   * ось «Очищение» — продукт выглядел как увлажняющий лосьон.
+   */
+  'peg-6 caprylic/capric glycerides': ['cleansing'],
+  'poloxamer 184': ['cleansing'],
+  'peg-40 hydrogenated castor oil': ['cleansing'],
+  /**
+   * Полимеры стайлинга: без функций hold/film_forming мусс и спрей
+   * (Living Proof, Bumble) не показывали «Фиксацию»/«Защитную плёнку».
+   */
+  'vp/va copolymer': ['hold', 'film_forming'],
+  pvp: ['hold', 'film_forming'],
+  'polyquaternium-11': ['hold', 'film_forming'],
+  'polyquaternium-69': ['hold', 'film_forming'],
+  'polyurethane-14': ['hold', 'film_forming'],
+  'vp/methacrylamide/vinyl imidazole copolymer': ['hold', 'film_forming'],
+  'octylacrylamide/acrylates/butylaminoethyl methacrylate copolymer': ['hold', 'film_forming'],
   'melaleuca alternifolia leaf extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
   'melaleuca alternifolia leaf oil': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
   'melaleuca alternifolia extract': ['anti_acne', 'antimicrobial', 'soothing', 'antioxidant'],
@@ -89,6 +156,7 @@ const CATEGORY_OVERRIDES: Record<string, IngredientCategory> = {
   'melaleuca alternifolia flower/leaf/stem extract': 'botanical',
   'camellia sinensis leaf extract': 'botanical',
   cholesterol: 'emollient',
+  'sodium citrate': 'additive',
   'lactobacillus/camellia sinensis catechins/gelidium crinale/laminaria japonica/monostroma nitidum/resveratrol ferment fitrate':
     'active',
   'pseudozyma epicola/camellia sinensis seed oil/glucose/malt extract/soybean flour/yeast extract ferment filtrate':
@@ -133,8 +201,83 @@ const CATEGORY_OVERRIDES: Record<string, IngredientCategory> = {
   'zinc gluconate': 'active',
   tromethamine: 'additive',
   'dipropylene glycol': 'other',
+  // Четыре имени, которых НЕТ в реестре COSING 2026 (сверка по бандлу из
+  // 36 492 записей и по выгрузке cosing-ingredients.csv на 30 395 строк, 16.10.2026),
+  // но которые реальны как позиции этикетки. Без явной категории синтетическая
+  // запись из overlay падала бы в `active` (дефолт inferCategory) — то есть
+  // растворитель или растительная фракция называлась бы активом. Категории
+  // взяты по аналогии с соседями того же реестра, а не наугад: силиконы у COSING
+  // идут как emollient/solvent, растительные части — как botanical.
+  hexamethyldisiloxane: 'emollient',
+  methylsulfonylmethane: 'other',
+  'aralia mandshurica leaf': 'botanical',
+  'lophanthus anisatus extract': 'botanical',
   'peg-6 caprylic/capric glycerides': 'surfactant',
   'mineral water': 'other',
+  /**
+   * Водные дистилляты листа/цветка (гидрозоли). По CosIng это тонизирующий
+   * и ароматический компонент водной фазы, а не концентрированный
+   * растительный актив: полифенолов в гидрозоле на порядки меньше,
+   * чем в экстракте. Без явной категории такая запись падала бы в
+   * 'active' (дефолт inferCategory) — то есть пару «чай» приписали бы
+   * рабочие дозы экстракта.
+   */
+  'camellia sinensis leaf water': 'botanical',
+  'centella asiatica leaf water': 'botanical',
+  /**
+   * Категории COSING описывают технологическую роль в производстве, а не
+   * косметологическую. Проверено на позициях очереди верификации 21-22.10.2026:
+   * полимер-загуститель лежит в реестре как «ПАВ», аминокислоты риса — как
+   * «эмолент». Оставлять это как есть значит рисовать в разборе несуществующую
+   * роль (и, наоборот, прятать реальную).
+   */
+  'poly c10-30 alkyl acrylate': 'additive',
+  'polyglyceryl-3 distearate': 'emulsifier',
+  'rice amino acids': 'amino_acid',
+  /**
+   * Тот же класс ошибок, что и выше, только найден при верификации очереди
+   * 23.10.2026: агар лежит как «отдушка», порошок ирландского мха — как
+   * «абразив» (это лишь одно из применений), катионный полимер — как
+   * «растительное», а НАД+ — как «эмолент».
+   */
+  agar: 'additive',
+  'chondrus crispus powder': 'botanical',
+  'polyquaternium-67': 'additive',
+  'nicotinamide adenine dinucleotide': 'active',
+  /**
+   * «Голые» имена микроорганизмов из составов. CosIng знает такие записи напрямую
+   * (BACILLUS, LACTOBACILLUS, SACCHAROMYCES), а у Monascus и Candida bombicola
+   * записи с таким именем нет вовсе — в реестре только производные
+   * (BACILLUS/MONASCUS/… FERMENT FILTRATE и т.п.). Для синтетической записи
+   * inferCategory по умолчанию давал 'active', то есть род дрожжей назывался
+   * «активным компонентом» без единой дозы и механизма. 'other' — честнее.
+   */
+  lactobacillus: 'other',
+  monascus: 'other',
+  'candida bombicola': 'other',
+  'vaccinium myrtillus fruit extract': 'botanical',
+  'moringa oleifera seed extract': 'botanical',
+  /**
+   * Коптис и бетаин-салицилат — та же ошибка маппинга функций, что выше.
+   * Экстракт корня с берберином стоит в реестре как «эмолент» (skin conditioning),
+   * а бетаин-салицилат — как «консервант» (из antimicrobial). Обе категории
+   * описывают не то, чем ингредиент является в формуле.
+   */
+  'coptis japonica root extract': 'botanical',
+  'betaine salicylate': 'active',
+  /**
+   * Растительные экстракты, которые CosIng относит к «skin conditioning» и тем
+   * самым ставит в emollient. В разборе это подпись «эмолент» у полыни, хиноки,
+   * эклипты и кокцинии — то есть у компонентов, которые эмолентами не являются.
+   * Сукрозопальмитат в реестре — «ПАВ», в креме — эмульгатор. Масло семян
+   * чая числится humectant, хотя это растительное масло (эмолент).
+   */
+  'artemisia princeps leaf extract': 'botanical',
+  'chamaecyparis obtusa leaf extract': 'botanical',
+  'eclipta prostrata extract': 'botanical',
+  'coccinia indica fruit extract': 'botanical',
+  'sucrose palmitate': 'emulsifier',
+  'camellia sinensis seed oil': 'emollient',
   ectoin: 'soothing',
   inulin: 'humectant',
   'alpha-glucan oligosaccharide': 'humectant',
@@ -192,6 +335,17 @@ function sanitizeFunctions(nameLower: string, functions: string[]): string[] {
   return findUvFilter(nameLower) ? normalized : normalized.filter((fn) => fn !== 'uv_protection');
 }
 
+/**
+ * Ретиноиды: CosIng описывает функцию, заявленную в рецептуре (emollient, skin
+ * conditioning), а не действие вещества. Анти-эйдж ось исчезала у средств на
+ * ретинале и эфирных формах, хотя стоп-лист беременности на тот же компонент
+ * срабатывал (дефект D-38). Класс берётся из того же реестра, что и pregnancy-
+ * проверка, чтобы два слоя не разъезжались: FUNCTION_OVERRIDES выше остаётся
+ * источником для перечисленных в нём имён.
+ */
+const RETINOID_FUNCTIONS = ['anti_aging', 'cell_renewal'];
+const RETINOID_WEAK_CATEGORIES: IngredientCategory[] = ['emollient', 'other'];
+
 function resolveFunctions(nameLower: string, fallback: string[]): string[] {
   if (FUNCTION_OVERRIDES[nameLower]) {
     return sanitizeFunctions(nameLower, FUNCTION_OVERRIDES[nameLower]);
@@ -200,11 +354,21 @@ function resolveFunctions(nameLower: string, fallback: string[]): string[] {
   if (familyFunctions.length > 0) {
     return sanitizeFunctions(nameLower, [...familyFunctions, ...fallback]);
   }
+  if (isRetinoidName(nameLower) && !fallback.includes('anti_aging')) {
+    return sanitizeFunctions(nameLower, [...RETINOID_FUNCTIONS, ...fallback]);
+  }
   return sanitizeFunctions(nameLower, fallback);
 }
 
 function resolveCategory(nameLower: string, fallback: IngredientCategory): IngredientCategory {
-  return CATEGORY_OVERRIDES[nameLower] ?? getSignalFamilyCategory(nameLower) ?? fallback;
+  const known = CATEGORY_OVERRIDES[nameLower] ?? getSignalFamilyCategory(nameLower);
+  if (known) return known;
+  // Ретиноид — актив, а не эмолент, даже если CosIng занёс его как текстурный
+  // компонент; спорить с COSING там, где у записи уже есть своя категория, не будем.
+  if (isRetinoidName(nameLower) && RETINOID_WEAK_CATEGORIES.includes(fallback)) {
+    return 'active';
+  }
+  return fallback;
 }
 
 /** Hardcoded overrides for popular ingredients so skin-type fit is not neutral. */
@@ -633,6 +797,27 @@ function applyUvRegistryData(entries: IngredientDBEntry[]): void {
       source: 'uvRegistry (курируемые UV-фильтры)',
       evidenceGrade: 'B',
     };
+
+    /**
+     * Алиасы реестра — это то, что напечатано на упаковке. FDA требует USAN-имя
+     * («Octisalate 5%»), COSING индексирует вещество под INCI («Ethylhexyl
+     * Salicylate»), и без моста фильтр оставался «неизвестным компонентом» ровно
+     * там, где бренд раскрыл его долю (дефект D-40). Прикрепляем только когда
+     * имя записи совпадает с алиасом реестра целиком: подстрочное совпадение
+     * (ALUMINUM ZINC OXIDE → «zinc oxide») aliases чужому веществу не даёт.
+     */
+    const sameToken = (a: string, b: string) =>
+      normalizeIngredientName(a) === normalizeIngredientName(b);
+    const matchesRegistry =
+      sameToken(entry.name, uv.canonicalName) ||
+      (uv.aliases ?? []).some((alias) => sameToken(entry.name, alias));
+    if (matchesRegistry) {
+      const known = new Set((entry.aliases ?? []).map((alias) => normalizeIngredientName(alias)));
+      const additions = [uv.canonicalName, ...(uv.aliases ?? [])].filter(
+        (alias) => alias && !known.has(normalizeIngredientName(alias)),
+      );
+      if (additions.length > 0) entry.aliases = [...(entry.aliases ?? []), ...additions];
+    }
   }
 }
 
@@ -660,12 +845,133 @@ function applyCommonNameAliases(entries: IngredientDBEntry[]): void {
   }
 }
 
+/**
+ * Ступень 6: запрет по COSING Annex II.
+ *
+ * Рейтинг в реестре выводится из присутствия вещества в COSING, а COSING — это
+ * ПОЛНЫЙ инвентарь, куда входят и запрещённые списки. Поэтому запрещённые
+ * вещества (гидрохинон, ртуть, бензол, производные human-origin пептидов…) тоже
+ * приезжали с `rating: 'good'` — 2 094 записи реестра из 2 374 попавших в
+ * запрет (замер 18.10.2026). Флаг ставится по точному совпадению имени
+ * (`src/data/prohibitedSubstances`), а `good` понижается до `warning`: «плохо»
+ * регуляторно не честнее, чем «запрещено», а зелёная плашка о запретном
+ * ингредиенте — это ложь о безопасности.
+ */
+export function applyAnnexIIProhibition(entries: IngredientDBEntry[]): number {
+  let hits = 0;
+  for (const e of entries) {
+    const candidates = [e.name, ...(e.aliases ?? [])];
+    if (!candidates.some(isProhibitedName)) continue;
+    e.prohibitedFlag = true;
+    if (e.rating === 'good') e.rating = 'warning';
+    hits += 1;
+  }
+  return hits;
+}
+
+/** Насколько запись «содержательна» — по функциям и непустой категории. */
+function entryRichness(e: IngredientDBEntry): number {
+  return (
+    e.functions.length * 4 +
+    (e.category !== 'other' ? 2 : 0) +
+    (e.description ? 1 : 0) +
+    (e.prohibitedFlag ? 1 : 0)
+  );
+}
+
+/** Объединение списков без дублей (по строковому ключу, без учёта регистра). */
+function unionList<T>(a: T[] | undefined, b: T[] | undefined, keyOf: (v: T) => string): T[] {
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const item of [...(a ?? []), ...(b ?? [])]) {
+    const key = keyOf(item).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+/**
+ * Ступень 0: склейка дублей по имени.
+ *
+ * COSING хранит часть веществ дважды: строкой реестра (с функциями и
+ * категорией) и строкой приложения Annex/ограничения — часто с тем же именем,
+ * но без функций. Индекс резолвера строится «последний победил», поэтому
+ * пустая копия затирала настоящую: 2-Phenoxyethanol (Annex V) отбирал у
+ * Phenoxyethanol категорию «консервант», octocrylene — функции UV-фильтра
+ * (замер 23.10.2026: 269 имён задвоены). Здесь дубли склеиваются ДО оверлея:
+ * побеждает запись с функциями, алиасы объединяются, поэтому запрос по
+ * любому синониму находит один полный профиль.
+ */
+export function mergeDuplicateEntries(entries: IngredientDBEntry[]): IngredientDBEntry[] {
+  const groups = new Map<string, IngredientDBEntry[]>();
+  for (const e of entries) {
+    const key = e.name.toLowerCase();
+    const list = groups.get(key);
+    if (list) list.push(e);
+    else groups.set(key, [e]);
+  }
+  if (![...groups.values()].some((g) => g.length > 1)) return entries;
+
+  const out: IngredientDBEntry[] = [];
+  for (const group of groups.values()) {
+    if (group.length === 1) {
+      out.push(group[0]);
+      continue;
+    }
+    const sorted = [...group].sort((a, b) => entryRichness(b) - entryRichness(a));
+    const base = { ...sorted[0] };
+    for (const other of sorted.slice(1)) {
+      base.aliases = unionList(base.aliases, [...other.aliases, other.name], (v) => v).filter(
+        (a) => a.toLowerCase() !== base.name.toLowerCase(),
+      );
+      base.functions = unionList(base.functions, other.functions, (v) => v);
+      base.conflicts = unionList(base.conflicts, other.conflicts, (v) => v);
+      base.synergies = unionList(base.synergies, other.synergies, (v) => v);
+      base.bestFor = unionList(base.bestFor, other.bestFor, (v) => v);
+      base.hairFunctions = unionList(base.hairFunctions, other.hairFunctions, (v) => v);
+
+      base.pregnancySafe ??= other.pregnancySafe;
+      base.comedogenic ??= other.comedogenic;
+      base.uvFilterGeneration ??= other.uvFilterGeneration;
+      base.minEffectivePct ??= other.minEffectivePct;
+      base.maxSafePct ??= other.maxSafePct;
+      if (!base.typicalConcentration) base.typicalConcentration = other.typicalConcentration;
+      base.fungalAcneSafe ??= other.fungalAcneSafe;
+      base.endocrineDisruptor ??= other.endocrineDisruptor;
+      base.carcinogenFlag ??= other.carcinogenFlag;
+      base.allergenFlag ??= other.allergenFlag;
+      if (!base.description) base.description = other.description;
+      if (!base.notes) base.notes = other.notes;
+      base.prohibitedFlag = base.prohibitedFlag || other.prohibitedFlag;
+
+      if (other.interactions) {
+        base.interactions = {
+          conflicts: unionList(
+            base.interactions?.conflicts,
+            other.interactions.conflicts,
+            (c) => c.with,
+          ),
+          synergies: unionList(
+            base.interactions?.synergies,
+            other.interactions.synergies,
+            (s) => s.with,
+          ),
+        };
+      }
+    }
+    out.push(base);
+  }
+  return out;
+}
+
 /** Decode the compact payload (+ optional knowledge overlay) and precompute lookups. */
 export function decodeAll(
   compact: CompactEntry[],
   overlay: Record<string, KnowledgeOverlayEntry> | null,
 ): IngredientDBEntry[] {
-  let entries = compact.map(decodeCompact);
+  let entries = mergeDuplicateEntries(compact.map(decodeCompact));
   if (overlay) entries = applyKnowledgeOverlay(entries, overlay);
   // Общие имена масел → алиасы канонических записей ДО hair-enrichment/индексации,
   // чтобы applyHairEnrichment (смотрит name+aliases) и alias-inclusive анализаторы
@@ -677,6 +983,9 @@ export function decodeAll(
   applySafetyFlags(entries);
   // Ступень 5: курируемые данные UV-фильтров из uvRegistry (endocrine/pregnancy/generation).
   applyUvRegistryData(entries);
+  // Ступень 6: запрещённые по Annex II — поверх курируемых слоёв, потому что
+  // регуляторный запрет важнее чьей-то оценки полезности.
+  applyAnnexIIProhibition(entries);
   for (const e of entries) precomputeLower(e);
   return entries;
 }
@@ -709,6 +1018,17 @@ export function buildIndexes(entries: IngredientDBEntry[]): {
       if (aliasDeacc !== aliasLower && !index.has(aliasDeacc)) index.set(aliasDeacc, entry);
       const aliasNorm = normalizeIngredientName(aliasLower);
       if (aliasNorm && !index.has(aliasNorm)) index.set(aliasNorm, entry);
+    }
+    // COSING склеивает синонимы одной строки через «;» («2-Aminopyridin-3-ol;
+    // 2-Amino-3-Hydroxypyridine»), а этикетка печатает одну половину: без этой
+    // ступени такое имя считается неразознанным, хотя запись в реестре есть
+    // (аудит покрытия парсера 16.10.2026). Существующие ключи не перезаписываются
+    // — слабый алиас не может вытеснить настоящее имя вещества.
+    for (const syn of [
+      ...semicolonSynonyms(entry.name),
+      ...aliasesLower.flatMap(semicolonSynonyms),
+    ]) {
+      if (!index.has(syn)) index.set(syn, entry);
     }
   }
   return { cache, index };

@@ -23,7 +23,7 @@
 
 import type { ProductType } from '../types';
 import { ALL_PRODUCT_TYPES } from '../constants/categories';
-import { QA_MATRIX_DATA } from './qaBrandMatrixData';
+import { QA_MATRIX_DATA, QA_MATRIX_FORCED_IDS } from './qaBrandMatrixData';
 
 export type BrandGroup = 'mass' | 'kbeauty' | 'pharmacy' | 'ru' | 'gap';
 
@@ -380,6 +380,20 @@ export const QA_MATRIX_WAVE1: MatrixProduct[] = [
 /** Волна 1 (ручная, с двумя источниками) + сгенерированное расширение корпуса. */
 export const QA_MATRIX: MatrixProduct[] = [...QA_MATRIX_WAVE1, ...QA_MATRIX_DATA];
 
+/**
+ * Реестр закрепления: карточки, которые что-то доказывают — регрессия по типу,
+ * тонкий класс формулы, вручную починенный INCI. Генератор выписывает их в
+ * сгенерированные данные, ручные карточки добавляются здесь. Выпадение любой из
+ * них красный и в `validateMatrix`, и в тесте: иначе зелёный прогон означает
+ * «проверки больше нет», а не «проверка проходит» (дефект D-37).
+ */
+export const MATRIX_FORCED_IDS: string[] = [
+  ...new Set([
+    ...QA_MATRIX_FORCED_IDS,
+    ...QA_MATRIX_WAVE1.filter((p) => p.regression).map((p) => p.id),
+  ]),
+].sort();
+
 export function matrixCoverage(): Record<string, number> {
   const coverage: Record<string, number> = {};
   for (const type of ALL_PRODUCT_TYPES) coverage[type.id] = 0;
@@ -682,6 +696,22 @@ export function validateMatrix(options: { requireComplete?: boolean } = {}): Mat
       if (missing.length === 0 && extra.length === 0) {
         warnings.push(`${product.id}: sourceDisagreement заполнен при пустых списках`);
       }
+    }
+  }
+
+  // Реестр закрепления (D-37): карточка, помеченная как закрепляющая поведение,
+  // не имеет права молча выпасть из корпуса при перестановке квот. Иначе зелёный
+  // прогон означает не «проверка проходит», а «проверки больше нет».
+  const forcedIds = new Set(MATRIX_FORCED_IDS);
+  const matrixIds = new Set(QA_MATRIX.map((p) => p.id));
+  for (const id of forcedIds) {
+    if (!matrixIds.has(id)) errors.push(`${id}: закреплена регрессией, но её нет в корпусе`);
+  }
+  for (const product of QA_MATRIX) {
+    if (product.regression && !forcedIds.has(product.id)) {
+      errors.push(
+        `${product.id}: regression: true вне реестра закрепления — генератор и данные разошлись`,
+      );
     }
   }
 

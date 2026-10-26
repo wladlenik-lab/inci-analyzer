@@ -1,0 +1,67 @@
+{
+  "accepted": [
+    {
+      "query": "CeraVe SA Smoothing Cleanser",
+      "name": "CeraVe SA Smoothing Cleanser",
+      "inci": "Aqua/​Water, Sodium Lauroyl Sarcosinate, Cocamidopropyl Hydroxysultaine, Glycerin, Niacinamide, Gluconolactone, Sodium Methyl Cocoyl Taurate, PEG-150 Pentaerythrityl Tetrastearate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Calcium Gluconate, Salicylic Acid, Sodium Benzoate, Sodium Lauroyl Lactylate, Cholesterol, Phenoxyethanol, Disodium EDTA, Tetrasodium EDTA, Hydrolyzed Hyaluronic Acid, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/cerave-sa-smoothing-cleanser",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3606000532076",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 91.3,
+      "overlap": 80.8,
+      "tokens": 24,
+      "ean": "3606000532076"
+    },
+    {
+      "query": "CeraVe Hydrating Body Lotion",
+      "name": "CeraVe Hydrating Sunscreen Spf 50 Body Lotion",
+      "inci": "Titanium Dioxide (9%), Zinc Oxide (7%), Water, Glycerin, C12-15 Alkyl Benzoate, Dimethicone, Isododecane, Styrene/​Acrylates Copolymer, Glyceryl Stearate, Butyloctyl Salicylate, Dicaprylyl Carbonate, Propanediol, Stearic Acid, Aluminum Hydroxide, PEG-100 Stearate, Sorbitan Stearate, PEG-8 Laurate, Ceramide NP, Ceramide AP, Ceramide EOP, Sorbitan Isostearate, Carbomer, Cetearyl Alcohol, Ceteareth-20, Triethoxycaprylylsilane, Dimethiconol, Sodium Citrate, Sodium Lauroyl Lactylate, Sodium Dodecylbenzenesulfonate, Myristic Acid, Sodium Hyaluronate, Cholesterol, Palmitic Acid, Phenoxyethanol, Chlorphenesin, Tocopherol, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Caprylyl Glycol, Citric Acid, Xanthan Gum, Phytosphingosine, Polyhydroxystearic Acid, Polysorbate 60, Ethylhexylglycerin",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/cerave-hydrating-sunscreen-spf-50-body-lotion",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3606000514959",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 93.2,
+      "overlap": 85.4,
+      "tokens": 44,
+      "ean": "3606000514959"
+    },
+    {
+      "query": "Bioderma Atoderm Intensive Hand Cream",
+      "name": "Bioderma Atoderm Intensive Body Balm",
+      "inci": "Aqua/​Water/​Eau, Glycerin, Paraffinum Liquidum/​Mineral Oil/​Huile Minerale, Helianthus Annuus (Sunflower) Seed Oil, Behenyl Alcohol, Sucrose Stearate, Canola/​Canola Oil/​Huile De Colza, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Pentylene Glycol, Beta-Sitosterol, Xylitol, Zinc Gluconate, Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Palmitamide Mea, 1,2-Hexanediol, Caprylyl Glycol, Sodium Citrate, Mannitol, Rhamnose, Sodium Lauroyl Lactylate, Sodium Hydroxide, Polysorbate 60, Sorbitan Isostearate, Tocopherol, Phytosphingosine, Ceramide NP, Ethylhexylglycerin, Ceramide AP, Cholesterol, Carbomer, Xanthan Gum, Fructooligosaccharides, Caprylic/​Capric Triglyceride, Laminaria Ochroleuca Extract, Citric Acid, Ceramide EOP",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/bioderma-atoderm-intensive-baume",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3701129802052",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 100,
+      "tokens": 36,
+      "ean": "3701129802052"
+    }
+  ]
+}

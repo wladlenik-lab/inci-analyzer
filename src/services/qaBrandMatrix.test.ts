@@ -5,6 +5,7 @@ import { buildNarrative } from './narrative';
 import { sortActions } from './productActions';
 import {
   QA_MATRIX,
+  MATRIX_FORCED_IDS,
   expectedPhRange,
   externalSourceDomains,
   inciMentions,
@@ -149,6 +150,29 @@ describe('QA-матрица брендов: корпус и живой пайп�
     const covered = new Set<string>(QA_MATRIX.filter((p) => p.regression).map((p) => p.categoryId));
     for (const type of ALL_PRODUCT_TYPES) {
       expect(covered.has(type.id), `regression не покрывает тип ${type.id}`).toBe(true);
+    }
+  });
+
+  it('закреплённая карточка не выпадает из корпуса молча (D-37)', () => {
+    // Реестр закрепления — часть данных, а не намерение: если перестановка квот
+    // вытеснит карточку, которая что-то доказывает, её тест останется зелёным,
+    // потому что исчезнет сама проверка. Здесь это красное.
+    const ids = new Set(QA_MATRIX.map((p) => p.id));
+    expect(MATRIX_FORCED_IDS.length).toBeGreaterThan(40);
+    for (const id of MATRIX_FORCED_IDS) {
+      expect(ids.has(id), `${id}: закреплена, но её нет в корпусе`).toBe(true);
+    }
+    const forced = new Set(MATRIX_FORCED_IDS);
+    for (const product of QA_MATRIX.filter((p) => p.regression)) {
+      expect(
+        forced.has(product.id),
+        `${product.id}: regression: true вне реестра закрепления`,
+      ).toBe(true);
+    }
+    // Ремонт INCI, который видел пользователь, тоже закреплён: карточка с
+    // `inci-repair` обязана оставаться в корпусе.
+    for (const product of QA_MATRIX.filter((p) => (p.notes ?? '').includes('inci-repair'))) {
+      expect(forced.has(product.id), `${product.id}: repaired INCI выпал из реестра`).toBe(true);
     }
   });
 

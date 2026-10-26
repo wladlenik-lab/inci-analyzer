@@ -1,0 +1,46 @@
+{
+  "accepted": [
+    {
+      "query": "Sun Bum Original Sunscreen Lotion SPF 50",
+      "name": "Sun Bum Moisturizing Sunscreen Lotion Spf 50",
+      "inci": "Avobenzone (3%), Homosalate (10%), Octisalate (5%), Octocrylene (10%), Water, Butyloctyl Salicylate, Hydrated Silica, Vp/​Hexadecene Copolymer, Styrene/​Acrylates Copolymer, Dimethicone, Polyester-8, Caprylyl Methicone, Ethylhexyl Stearate, Trideceth-6, Glyceryl Stearate, Peg-100 Stearate, Fragrance, Sodium Polyacrylate, Behenyl Alcohol, Dimethyl Capramide, Ethylhexylglycerin, Trimethylsiloxysilicate, Xanthan Gum, Polyaminopropyl Biguanide, Tocopheryl Acetate, Bht, Disodium Edta, Methylisothiazolinone",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/sun-bum-moisturizing-sunscreen-lotion-spf-50",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0871760000445",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 85.7,
+      "tokens": 28,
+      "ean": "0871760000445"
+    },
+    {
+      "query": "CeraVe Hydrating Mineral Sunscreen SPF 50 Face Lotion",
+      "name": "CeraVe Hydrating Sunscreen Face Lotion Broad Spectrum Spf 50",
+      "inci": "Titanium Dioxide (9%), Zinc Oxide (7%), Water, Glycerin, C12-15 Alkyl Benzoate, Dimethicone, Isododecane, Styrene/​Acrylates Copolymer, Glyceryl Stearate, Butyloctyl Salicylate, Dicaprylyl Carbonate, Propanediol, Stearic Acid, Aluminum Hydroxide, PEG-100 Stearate, Sorbitan Stearate, Niacinamide, PEG-8 Laurate, Ceramide NP, Ceramide AP, Ceramide EOP, Sorbitan Isostearate, Carbomer, Cetearyl Alcohol, Ceteareth-20, Triethoxycaprylylsilane, Dimethiconol, Sodium Citrate, Sodium Lauroyl Lactylate, Sodium Dodecylbenzenesulfonate, Myristic Acid, Sodium Hyaluronate, Cholesterol, Palmitic Acid, Phenoxyethanol, Chlorphenesin, Tocopherol, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Caprylyl Glycol, Citric Acid, Panthenol, Xanthan Gum, Phytosphingosine, Polyhydroxystearic Acid, Polysorbate 60, Ethylhexylglycerin",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/cerave-hydrating-sunscreen-face-lotion-broad-spectrum-spf-50",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3606000514959",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 95.6,
+      "overlap": 89.6,
+      "tokens": 46,
+      "ean": "3606000514959"
+    }
+  ]
+}

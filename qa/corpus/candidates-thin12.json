@@ -1,0 +1,46 @@
+{
+  "accepted": [
+    {
+      "query": "Medik8 Crystal Retinal 3",
+      "name": "Medik8 Crystal Retinal 3",
+      "inci": "Water, Caprylic/​Capric Triglyceride, Glycerin, Isododecane, Cetearyl Olivate, Sodium Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Cetearyl Alcohol, PPG-12/​Smdi Copolymer, Sorbitan Olivate, Tocopheryl Acetate, Cyclodextrin, Squalane, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Hydroxyacetophenone, 3-O-Ethyl Ascorbic Acid, Hydroxypropyl Methylcellulose, Sodium Hyaluronate, Phenoxyethanol, Tetrahexyldecyl Ascorbate, Daucus Carota Sativa (Carrot) Seed Oil, Retinal, Rubus Chamaemorus Seed Oil, Alumina, Isostearic Acid, Lecithin, Polyglyceryl-3 Polyricinoleate, Lonicera Japonica (Honeysuckle) Flower Extract, Lonicera Caprifolium (Honeysuckle) Flower Extract, Polyhydroxystearic Acid, Stearic Acid, Sodium Polyaspartate, Pentylene Glycol, Citric Acid, Polysorbate 60, Disodium EDTA, Ethylhexylglycerin, BHT, Sorbitan Isostearate, Vanilla Planifolia Fruit Extract, Dipteryx Odorata Bean Extract, Coumarin, Red 4, Titanium Dioxide/​Ci 77891",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/medik8-crystal-retinal-3",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://beautyculturegroup.com/product/medik8-crystal-retinal-3/",
+          "host": "beautyculturegroup.com",
+          "kind": "retailer"
+        }
+      ],
+      "containment": 93,
+      "overlap": 80,
+      "tokens": 43,
+      "ean": null
+    },
+    {
+      "query": "Medik8 Crystal Retinal 3",
+      "name": "Medik8 Crystal Retinal 3",
+      "inci": "Aqua (Water), Caprylic/​Capric Triglyceride, Glycerin, Isododecane, Cyclodextrin, Cetearyl Alcohol, Cetearyl Olivate, Sodium Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Sorbitan Olivate, Tocopheryl Acetate, Squalane, Sodium Hyaluronate, Retinal, Ethyl Ascorbic Acid, Daucus Carota Sativa (Carrot) Seed Oil, Hydroxyethyl Acrylate/​Sodium Acryloyldimethyl Taurate Copolymer, Ethylhexylglycerin, Pentylene Glycol, Vanilla Planifolia (Vanilla) Fruit Extract, Hydroxypropyl Methylcellulose, Rubus Chamaemorus (Cloudberry) Seed Oil, Sodium Polyaspartate, Tetrahexyldecyl Ascorbate, Dipteryx Odorata (Tonka) Bean Extract, BHT, Polyhydroxystearic Acid, Disodium EDTA, Titanium Dioxide, Phenoxyethanol, Alumina, Lonicera Caprifolium (Honeysuckle) Flower Extract, Isostearic Acid, Lecithin, Lonicera Japonica (Honeysuckle) Flower Extract, Polyglyceryl-3 Polyricinoleate, Stearic Acid, Coumarin, Ci 14700 (Red 4)",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/medik8-crystal-retinal-3-2",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://beautyculturegroup.com/product/medik8-crystal-retinal-3/",
+          "host": "beautyculturegroup.com",
+          "kind": "retailer"
+        }
+      ],
+      "containment": 94.7,
+      "overlap": 73.5,
+      "tokens": 38,
+      "ean": null
+    }
+  ]
+}

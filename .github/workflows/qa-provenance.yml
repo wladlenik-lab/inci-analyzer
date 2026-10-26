@@ -71,6 +71,18 @@ jobs:
         if: steps.gate.outputs.present == 'true'
         run: npx tsx scripts/qa-refresh-formulas.ts --check
 
+      # Реестр раскрытых чисел и реестр ссылок на акт живут на чужих страницах:
+      # число «Niacinamide 5%» перестаёт быть цитатой, как только витрина его
+      # переписала, а ссылка на CIR/SCCS — как только ведомство переехало. Поэтому
+      # оба перечитываются заново, с сохранённым fragment-доказательством.
+      - name: Re-check disclosed numbers against the product pages
+        if: steps.gate.outputs.present == 'true' && hashFiles('scripts/qa-harvest-doses.ts') != ''
+        run: npx tsx scripts/qa-harvest-doses.ts --verify
+
+      - name: Re-check safety citations are still alive
+        if: steps.gate.outputs.present == 'true' && hashFiles('scripts/qa-safety-refs.ts') != ''
+        run: npx tsx scripts/qa-safety-refs.ts --verify
+
       # Инварианты корпуса (23 типа ≥3, 20 брендов ≥3, РФ ≥15, формат ссылок,
       # раскрытые дозы с источником) дешёвые и не требуют сети. Шаг включается
       # сам, как только харнесс кампании попадёт в git: до этого он честно

@@ -60,7 +60,47 @@ export const PREGNANCY_CAUTION_PATTERNS: RegExp[] = [
   /\bmandelic acid\b/i,
 ];
 
+/**
+ * Компоненты, которые база помечает pregnancySafe:false, но клинически это
+ * НЕ противопоказание: UV-фильтры и ароматические аллергены. Для них честный
+ * статус — «осторожно/обсудить с врачом», а не «Стоп-лист»: иначе беременная
+ * читательница откажется от санскрина или от всей линейки из-за отдушки.
+ * Ретиноиды и гидрохинон остаются в unsafe — их трогать нельзя.
+ */
+export const PREGNANCY_CAUTION_OVERRIDES: RegExp[] = [
+  /\bhomosalate\b/i,
+  /\boxybenzone\b/i,
+  /\bbenzophenone-3\b/i,
+  /\bbenzophenone-4\b/i,
+  /\boctocrylene\b/i,
+  /\bbutyl methoxydibenzoylmethane\b/i,
+  /\bavobenzone\b/i,
+  /\bethylhexyl methoxycinnamate\b/i,
+  /\boctinoxate\b/i,
+  /\bbenzyl salicylate\b/i,
+  /\bmethylisothiazolinone\b/i,
+  /\bmethylchloroisothiazolinone\b/i,
+  // Спирт в косметике сушит и раздражает, но не является тератогеном:
+  // «Стоп-лист» на санскрине/лосьоне с alcohol denat — ложная тревога.
+  // Честный статус — «осторожно, обсудить с врачом».
+  /\balcohol denat\b/i,
+  /\bsd alcohol\b/i,
+  /\bisopropyl alcohol\b/i,
+];
+
+/**
+ * Дешёвый префикс перед регулярками: этот predicate вызывается на каждый
+ * ингредиент при разборе (в том числе по всему COSING-индексу), а из ~36 000
+ * имён ретиноидов — десятки. Каждый паттерн ниже обязательно содержит одну из
+ * этих подстрок, поэтому срез ничего не теряет.
+ */
+const RETINOID_HINTS = ['retin', 'hpr', 'tretinoin', 'adapalene', 'tazarotene', 'isotretinoin'];
+
 export function isRetinoidName(ingredientName: string): boolean {
+  const lower = ingredientName.toLowerCase();
+  if (!RETINOID_HINTS.some((hint) => lower.includes(hint))) {
+    return false;
+  }
   return RETINOID_PATTERNS.some((pattern) => pattern.test(ingredientName));
 }
 
@@ -89,6 +129,11 @@ export function isPregnancyUnsafeIngredient(
   ingredientName: string,
   dbEntry?: BasicDbEntry,
 ): boolean {
+  // Смягчаемые классы проверяются ДО db-флага: база может ставить false,
+  // но «Стоп-лист» для санскрина/отдушки — неверная коммуникация.
+  if (PREGNANCY_CAUTION_OVERRIDES.some((pattern) => pattern.test(ingredientName))) {
+    return false;
+  }
   // WHY: если база не распознала ингредиент, safety fallback все равно должен
   // сработать по названию для известных pregnancy-unsafe классов.
   if (PREGNANCY_UNSAFE_PATTERNS.some((pattern) => pattern.test(ingredientName))) {
@@ -106,6 +151,9 @@ export function isPregnancyCautionIngredient(
   ingredientName: string,
   dbEntry?: BasicDbEntry,
 ): boolean {
+  if (PREGNANCY_CAUTION_OVERRIDES.some((pattern) => pattern.test(ingredientName))) {
+    return true;
+  }
   if (dbEntry?.pregnancySafe === false) {
     return false;
   }

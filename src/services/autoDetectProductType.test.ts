@@ -72,9 +72,9 @@ describe('autoDetectProductType', () => {
   });
 
   it('очищающее название без формы по-прежнему остаётся очищением', () => {
-    expect(
-      autoDetectProductType('Aqua, Coco-Glucoside, Glycerin', 'Purifying Gel Wash'),
-    ).toBe('cleanser');
+    expect(autoDetectProductType('Aqua, Coco-Glucoside, Glycerin', 'Purifying Gel Wash')).toBe(
+      'cleanser',
+    );
   });
 
   it('распознаёт крем (эмоленты/окклюзивы)', () => {
@@ -334,10 +334,16 @@ describe('autoDetectProductType — формы из расширенного к�
 
   it('Living Proof Mousse и Bumble Surf Spray — стайлинг, а не leave-in', () => {
     expect(
-      autoDetectProductType('Water, Butane, VP/Methacrylamide/Vinyl Imidazole Copolymer', 'Living Proof Full Thickening Mousse'),
+      autoDetectProductType(
+        'Water, Butane, VP/Methacrylamide/Vinyl Imidazole Copolymer',
+        'Living Proof Full Thickening Mousse',
+      ),
     ).toBe('styling');
     expect(
-      autoDetectProductType('Water, Magnesium Sulfate, Algae Extract, Fragrance', 'Bumble and Bumble Surf Spray'),
+      autoDetectProductType(
+        'Water, Magnesium Sulfate, Algae Extract, Fragrance',
+        'Bumble and Bumble Surf Spray',
+      ),
     ).toBe('styling');
   });
 
@@ -376,5 +382,30 @@ describe('autoDetectProductType — формы из расширенного к�
     expect(autoDetectProductType('Aqua, Retinol, Tocopherol', 'Retinol Serum 0.3%')).toBe(
       'retinol',
     );
+  });
+
+  it('гель-крем на эмульсионной паре — крем, а не сыворотка (D-39)', () => {
+    // Neutrogena Hydro Boost Water Gel: вода + диметиконы + оливатная пара
+    // (cetearyl olivate + sorbitan olivate) + гиалуронат и загустители. Ветка
+    // крема считалась только по плотной фазе, набирала 0,6 и проигрывала
+    // «водно-гелевой сыворотке» с весом 3 — без названия-подсказки пользователь
+    // получал сыворотку там, где на упаковке крем.
+    expect(
+      autoDetectProductType(
+        'Water, Dimethicone, Glycerin, Dimethicone/Vinyl Dimethicone Crosspolymer, Phenoxyethanol, ' +
+          'Polyacrylamide, Cetearyl Olivate, Sorbitan Olivate, Dimethiconol, C13-14 Isoparaffin, ' +
+          'Dimethicone Crosspolymer, Chlorphenesin, Carbomer, Laureth-7, Sodium Hyaluronate, ' +
+          'Ethylhexylglycerin, Fragrance, C12-14 Pareth-12, Sodium Hydroxide, Blue 1',
+        'Neutrogena Hydro Boost Water Gel',
+      ),
+    ).toBe('cream');
+    // Водно-гелевая сыворотка без эмульгатора остаётся сывороткой: правило
+    // не должно превратить в крем всё, где есть загуститель.
+    expect(
+      autoDetectProductType(
+        'Aqua, Glycerin, Propanediol, Niacinamide, Pentylene Glycol, Sclerotium Gum, Sodium Hyaluronate',
+        'Niacinamide 10% + Zinc',
+      ),
+    ).toBe('serum');
   });
 });

@@ -15,6 +15,7 @@
 
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
+import { format, resolveConfig } from 'prettier';
 import type { ProductType } from '../src/types';
 import { findUvFilter } from '../src/data/uvRegistry';
 import { isPlausibleInci, normalizeInci } from './lib/inciText';
@@ -1121,6 +1122,15 @@ const seenNames = new Set<string>();
 const seenInci = new Set<string>();
 /** Записи с тонким классом формулы — добавляются в корпус сверх квот (P2). */
 const thinClassIds = new Set<string>();
+/** Все заявленные тонкие классы — включая те, что не дошли до пула (D-44). */
+const declaredThin = new Set<string>();
+/**
+ * Реестр закрепления: карточки, которые что-то доказывают (регрессия по типу,
+ * тонкий класс, вручную починенный INCI). Квоты не имеют права вытеснить их из
+ * корпуса молча — за это отвечает QA_MATRIX_FORCED_IDS и проверка валидации
+ * (дефект D-37: cerave-moisturising-cream выпала из выборки при перестановке).
+ */
+const forcedIds = new Set<string>();
 
 function addToPool(record: SourceEntry, rank: number): void {
   // Обновлённая формула принимается только если она сама проходит фильтр
@@ -1143,7 +1153,14 @@ function addToPool(record: SourceEntry, rank: number): void {
       }
     : record;
   const nameKey = `${e.brand}|${norm(e.name)}`;
-  const inciKey = norm(e.inci).slice(0, 160);
+  // Ключ дубля — список целиком. Префикс в 160 символов склеивал разные
+  // редакции: две публикации CeraVe mineral SPF50 (с активным перечнем и без)
+  // совпадали по началу строки на 30 токенов, и вторая молча исчезала из
+  // корпуса вместе со своим тонким классом (дефект D-44). Ровно то же
+  // определение дубля, что и в `validateMatrix`: генератор и проверка не
+  // должны расходиться.
+  const inciKey = norm(e.inci);
+  if (e.thinClass) declaredThin.add(e.id);
   if (WAVE1.has(norm(e.name)) || EXCLUDE_IDS.has(e.id)) return;
   if (seenNames.has(nameKey) || seenInci.has(inciKey)) return;
   const isAnchor = ANCHOR_BRANDS.has(e.brand);
@@ -1184,6 +1201,9 @@ function addToPool(record: SourceEntry, rank: number): void {
     entry.regression = true;
     thinClassIds.add(entry.id);
   }
+  // Всё, что закрепляет поведение — регрессия по типу, тонкий класс или
+  // вручную починенный INCI, — попадает в реестр принудительного покрытия.
+  if (entry.regression || entry.notes?.includes('inci-repair')) forcedIds.add(entry.id);
   pool.push({ entry, rank });
 }
 
@@ -1205,12 +1225,33 @@ const typeCount = new Map<string, number>();
  */
 const SELECT_CAP = 105;
 
-function add(item: { entry: MatrixOut }): void {
-  if (selected.length >= SELECT_CAP || selectedIds.has(item.entry.id)) return;
+/** Записей кампании обязано быть в корпусе минимум столько (цель аудита). */
+const CAMPAIGN_TOTAL = 90;
+
+/** Потолки выборки, в которые упёрся отбор: молча их терять нельзя (D-43). */
+const refused = new Map<string, number>();
+let beyondCapCount = 0;
+
+/**
+ * `beyondCap: true` — карточка, которой требует инвариант: реестр закрепления
+ * (тонкий класс, регрессия, ремонт INCI) либо квота типа/бренда. Потолок
+ * выборки ограничивает только произвольный добор, иначе он незаметно съедает
+ * квоты. Так и случилось, когда волна P2 упёрлась в 105: вытесненная карточка
+ * оказалась третьим представителем своего типа, и «23/23 типа ≥3» превратилось
+ * в 22/23 без единой красной строки (дефект D-43).
+ */
+function add(item: { entry: MatrixOut }, options: { beyondCap?: boolean } = {}): boolean {
+  if (selectedIds.has(item.entry.id)) return false;
+  if (selected.length >= SELECT_CAP && !options.beyondCap) {
+    refused.set('потолок выборки', (refused.get('потолок выборки') ?? 0) + 1);
+    return false;
+  }
+  if (selected.length >= SELECT_CAP) beyondCapCount += 1;
   selected.push(item.entry);
   selectedIds.add(item.entry.id);
   brandCount.set(item.entry.brand, (brandCount.get(item.entry.brand) ?? 0) + 1);
   typeCount.set(item.entry.categoryId, (typeCount.get(item.entry.categoryId) ?? 0) + 1);
+  return true;
 }
 
 function pick(filter: (item: PoolItem) => boolean, score: (item: PoolItem) => number): PoolItem | undefined {
@@ -1222,6 +1263,13 @@ function pick(filter: (item: PoolItem) => boolean, score: (item: PoolItem) => nu
 // 1. Ручные RU-записи всегда в корпусе.
 for (const item of pool.filter((p) => p.rank === 0)) add(item);
 
+// 1.5. Реестр закрепления идёт ДО квот: карточка, которая что-то доказывает
+// (тип, тонкий класс, починенный INCI), не имеет права уступить место случайному
+// добору. Без этого шага перестановка приоритетов молча выбрасывала закреплённую
+// формулу из корпуса — её тесты продолжали зелёными, потому что исчезала сама
+// карточка, а не проверка (дефект D-37).
+for (const item of pool.filter((p) => forcedIds.has(p.entry.id))) add(item, { beyondCap: true });
+
 // 2. Каждый из 20 якорных брендов — минимум 3 средства.
 for (const brand of ANCHOR_BRANDS) {
   while ((brandCount.get(brand) ?? 0) < 3) {
@@ -1232,8 +1280,11 @@ for (const brand of ANCHOR_BRANDS) {
         ((typeCount.get(p.entry.categoryId) ?? 0) < 3 ? 6 : 0) +
         (ANCHOR_BRANDS.has(p.entry.brand) ? 2 : 0),
     );
-    if (!item) break;
-    add(item);
+    // `add` обязан вернуть, попал ли кандидат: пока квота считалась выполненной,
+    // а добавление молча отклонялось потолком выборки, этот цикл крутился вечно
+    // (дефект D-43: корпус упирался в SELECT_CAP, и генератор зависал намертво).
+    // Квота бренда — инвариант, её потолок не держит.
+    if (!item || !add(item, { beyondCap: true })) break;
   }
 }
 
@@ -1247,13 +1298,13 @@ for (const type of ALL_TYPES) {
         (3 - p.rank) * 5 +
         (3 - Math.min(3, brandCount.get(p.entry.brand) ?? 0)) * 2,
     );
-    if (!item) break;
-    add(item);
+    // Квота типа — инвариант корпуса, потолок выборки её не держит (D-43).
+    if (!item || !add(item, { beyondCap: true })) break;
   }
 }
 
-// 4. Добор до 90 с разнообразием по типам и брендам.
-while (selected.length < 90) {
+// 4. Добор до цели кампании с разнообразием по типам и брендам.
+while (selected.length < CAMPAIGN_TOTAL) {
   const item = pick(
     () => true,
     (p) =>
@@ -1262,8 +1313,7 @@ while (selected.length < 90) {
       ((typeCount.get(p.entry.categoryId) ?? 0) < 5 ? 4 : 0) +
       ((brandCount.get(p.entry.brand) ?? 0) < 5 ? 3 : 0),
   );
-  if (!item) break;
-  add(item);
+  if (!item || !add(item)) break;
 }
 
 // 5. Тонкие классы формул (P2): добавляются сверх квот, потому что закрепляют
@@ -1276,10 +1326,61 @@ for (const id of thinClassIds) {
     console.warn(`⚠ тонкий класс ${id} не дошёл до пула (непригодный INCI или дубль)`);
     continue;
   }
-  add(item);
+  if (!add(item, { beyondCap: true })) console.warn(`⚠ тонкий класс ${id} уже в корпусе (повтор)`);
 }
 
+if (refused.size > 0) {
+  console.warn(
+    `⚠ отборов, не попавших в корпус: ${[...refused].map(([reason, n]) => `${reason} — ${n}`).join('; ')}`,
+  );
+}
+if (beyondCapCount > 0) {
+  console.log(`сверх потолка выборки (реестр закрепления): ${beyondCapCount}`);
+}
+
+// Заявленный тонкий класс обязан быть виден в корпусе: без этой строки дубль
+// публикации съедал карточку вместе с её регрессией молча (D-44).
+for (const id of [...declaredThin].filter((x) => !selectedIds.has(x) && !EXCLUDE_IDS.has(x))) {
+  console.warn(`⚠ тонкий класс ${id} не дошёл до корпуса (дубль публикации или непригодный INCI)`);
+}
+
+/**
+ * Карточки ручной волны 1 живут в `src/data/qaBrandMatrix.ts` (QA_MATRIX_WAVE1)
+ * и в этот файл не пишутся, но в корпус входят: инвариант бренда считается по
+ * QA_MATRIX = волна 1 + данные, иначе генератор краснеет на
+ * Skin1004 (2 данных + 1 ручной тонер = 3 в корпусе).
+ */
+const WAVE1_BRANDS = new Set(['Round Lab', 'Skin1004', 'COSRX']);
+
+/**
+ * Инварианты покрытия проверяются здесь же, где и собирались: генератор обязан
+ * покраснеть, если квота типов/брендов/РФ не сошлась, а не отдать файл, который
+ * потом молча пройдёт `--validate` (там это предупреждение, а не ошибка).
+ */
+const invariantBreaches: string[] = [];
+for (const type of ALL_TYPES) {
+  const n = typeCount.get(type) ?? 0;
+  if (n < 3) invariantBreaches.push(`тип ${type}: ${n}/3`);
+}
+for (const brand of ANCHOR_BRANDS) {
+  const n = (brandCount.get(brand) ?? 0) + (WAVE1_BRANDS.has(brand) ? 1 : 0);
+  if (n < 3) invariantBreaches.push(`бренд ${brand}: ${n}/3`);
+}
+const ruSelected = selected.filter((e) => e.brandGroup === 'ru').length;
+if (ruSelected < 15) invariantBreaches.push(`РФ: ${ruSelected}/15`);
+if (selected.length < CAMPAIGN_TOTAL) {
+  invariantBreaches.push(`корпус: ${selected.length}/${CAMPAIGN_TOTAL}`);
+}
+for (const breach of invariantBreaches) console.error(`✗ инвариант покрытия: ${breach}`);
+if (invariantBreaches.length > 0) process.exitCode = 1;
+
 const entries = selected;
+
+const forced = [...forcedIds].sort();
+const droppedForced = forced.filter((id) => !selectedIds.has(id));
+for (const id of droppedForced) {
+  console.warn(`⚠ закреплённая карточка ${id} не дошла до корпуса (потолок выборки)`);
+}
 
 const header = `/**
  * Сгенерировано scripts/qa-build-corpus.ts из qa/corpus/*.json.
@@ -1289,10 +1390,25 @@ const header = `/**
 import type { MatrixProduct } from './qaBrandMatrix';
 
 export const QA_MATRIX_DATA: MatrixProduct[] = ${JSON.stringify(entries, null, 2)} as MatrixProduct[];
+
+/**
+ * Реестр закрепления: id, которые обязаны быть в корпусе, потому что что-то
+ * доказывают (регрессия по типу, тонкий класс формулы, вручную починенный INCI).
+ * Выпадение такой карточки — не оптимизация покрытия, а молчаливая потеря
+ * проверки, поэтому оно красное в \`validateMatrix\` (D-37).
+ */
+export const QA_MATRIX_FORCED_IDS: string[] = ${JSON.stringify(forced, null, 2)};
 `;
 
-writeFileSync(path.resolve('src/data/qaBrandMatrixData.ts'), header, 'utf8');
+const OUT_FILE = path.resolve('src/data/qaBrandMatrixData.ts');
+// Сгенерированный файл живёт под тем же гейтом `prettier --check`, что и весь
+// src/: если писатель выдаёт свой формат, первая же пересборка корпуса краснеет
+// в CI, а «руками причесанный» файл перестаёт совпадать с выводом генератора
+// (дефект D-41). Прогон через prettier делает вывод генератора каноническим.
+const prettierOptions = await resolveConfig(OUT_FILE, { useCache: false });
+writeFileSync(OUT_FILE, await format(header, { ...prettierOptions, filepath: OUT_FILE }), 'utf8');
 console.log('entries', entries.length);
+console.log('закреплённых id (регрессия/тонкий класс/ремонт INCI):', forced.length);
 const byType = new Map<string, number>();
 const byBrand = new Map<string, number>();
 for (const e of entries) {

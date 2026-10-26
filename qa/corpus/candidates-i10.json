@@ -1,0 +1,46 @@
+{
+  "accepted": [
+    {
+      "query": "It's A 10 Miracle Leave-In Product",
+      "name": "It's a 10 Haircare Miracle Leave-In Product",
+      "inci": "Water, Propylene Glycol, Cetearyl Alcohol, Cyclopentasiloxane, Behentrimonium Chloride, Panthenol, Silk Amino Acids, Aloe Barbadensis Leaf Juice, Camellia Sinensis Leaf Extract, Helianthus Annuus Seed Extract, Quaternium-80, Butylene Glycol, Phenoxyethanol, Methylparaben, Propylparaben, Ethylparaben, Fragrance, Citronellol, Hexyl Cinnamal, Limonene, Linalool",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/its-a-10-haircare-miracle-leave-in-product",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0898571000211",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 95.2,
+      "overlap": 71.4,
+      "tokens": 21,
+      "ean": "0898571000211"
+    },
+    {
+      "query": "It's A 10 Miracle Leave-In Product",
+      "name": "It's a 10 Coily Miracle Leave-in Product",
+      "inci": "Water, Propylene Glycol, Cetearyl Alcohol, Behentrimonium Chloride, Parfum, Quaternium-80, Phenoxyethanol, Isopropyl Alcohol, Ethylhexylglycerin, Panthenol, Pisum Sativum Peptide, Cocos Nucifera Oil, Silicone Quaternium-22, PPG-3 Myristyl Ether, Hydrolyzed Rice Protein, Theobroma Cacao Seed Butter, Butyrospermum Parkii Butter, Persea Gratissima Oil, Gardenia Taitensis Flower Extract, Leuconostoc/​Radish Root Ferment Filtrate, Benzyl Alcohol, Tocopherol, Potassium Sorbate, Sodium Benzoate, Citric Acid, Sodium Hydroxide, Benzyl Benzoate, Benzyl Salicylate, Citral, Hexyl Cinnamal, Limonene, Linalool",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/its-a-10-coily-miracle-leave-in-product",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0850011058220",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 93.8,
+      "overlap": 88.2,
+      "tokens": 32,
+      "ean": "0850011058220"
+    }
+  ]
+}

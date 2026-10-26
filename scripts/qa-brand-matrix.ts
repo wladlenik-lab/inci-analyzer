@@ -30,6 +30,7 @@ import {
   QA_MATRIX,
   QA_BRANDS,
   MATRIX_TARGET_TOTAL,
+  MATRIX_FORCED_IDS,
   EVIDENCE_STRONG_TARGET,
   evidenceSummary,
   expectedPhRange,
@@ -870,10 +871,21 @@ async function main(): Promise<void> {
       `только базы ${evidence['paired-database']}, один источник ${evidence.single}, без источника ${evidence.none}`,
   );
   const withDoses = QA_MATRIX.filter((p) => p.keyActives.some((a) => a.declaredPct !== null)).length;
+  // Проценты UV-фильтров — тоже раскрытая брендом доля (активный перечень на
+  // упаковке), но живёт она в другом поле, поэтому считается отдельным слагаемым.
+  const withFilterDoses = QA_MATRIX.filter(
+    (p) =>
+      !p.keyActives.some((a) => a.declaredPct !== null) &&
+      (p.uvFilters ?? []).some((f) => f.declaredPct !== null),
+  ).length;
   const withPh = QA_MATRIX.filter((p) => p.ph !== null).length;
   const withRefs = QA_MATRIX.filter((p) => (p.safetyRefs?.length ?? 0) > 0).length;
   console.log(
-    `раскрытые числа: дозы ${withDoses}, pH ${withPh}, ссылки на акт ${withRefs}`,
+    `раскрытые числа: дозы ${withDoses} (+${withFilterDoses} только по UV-фильтрам), ` +
+      `pH ${withPh}, ссылки на акт ${withRefs}`,
+  );
+  console.log(
+    `закреплено карточек (регрессия типа, тонкий класс, ремонт INCI): ${MATRIX_FORCED_IDS.length}`,
   );
   if (validation.errors.length) {
     console.log('\nОШИБКИ ДАННЫХ:');

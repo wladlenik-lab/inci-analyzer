@@ -131,7 +131,90 @@ const CURATED: Record<string, Partial<ExtraEntry>> = {
     name: 'Snail Bee High Content Essence',
     categoryId: 'essence',
     thinClass:
-      'улиточный фильтрат + пчедный яд: редкие биодобавки не должны резолвиться в «неизвестно» и тянуть тип вниз',
+      'улиточный фильтрат и пчелиный яд: редкое биосырьё не должно резолвиться в «неизвестно» и утаскивать тип',
+  },
+  'round-lab-birch-juice-moisturizing-toner': {
+    brand: 'Round Lab',
+    name: 'Birch Juice Moisturizing Toner',
+    categoryId: 'toner',
+    thinClass:
+      'сок берёзы на первом месте списка: увлажняющая ось без кислот, тип обязан остаться тонером, а коридор — не обещать отшелушивание',
+  },
+  'cerave-sa-smoothing-cleanser': {
+    brand: 'CeraVe',
+    name: 'SA Smoothing Cleanser',
+    categoryId: 'cleanser',
+    thinClass:
+      'кислоты в смываемой форме: салициловая + молочная при контакте в секунды — порог раздражителя обязан считаться с rinse-off',
+  },
+  'cerave-hydrating-sunscreen-spf-50-body-lotion': {
+    brand: 'CeraVe',
+    name: 'Hydrating Sunscreen SPF 50 Body Lotion',
+    categoryId: 'spf',
+    thinClass:
+      'минеральный санскрин с раскрытыми процентами фильтров: Titanium Dioxide (9%) и Zinc Oxide (7%) из официального списка',
+  },
+  'neutrogena-hydro-boost-water-gel': {
+    brand: 'Neutrogena',
+    name: 'Hydro Boost Water Gel',
+    categoryId: 'cream',
+    thinClass:
+      'увлажняющий гель на силиконовой базе с гиалуронатом и отдушкой: ось увлажнения против «барьера» в оставляемой форме с маркируемыми аллергенами',
+  },
+  'nivea-soft': {
+    brand: 'Nivea',
+    name: 'Soft',
+    categoryId: 'cream',
+    thinClass:
+      'оставляемый крем с запрещённым в ЕС Lilial и семью маркируемыми аллергенами: вердикт по запрещённому веществу обязан иметь ссылку на акт',
+  },
+  'medik8-crystal-retinal-3': {
+    brand: 'Medik8',
+    brandGroup: 'gap',
+    name: 'Crystal Retinal 3',
+    categoryId: 'retinol',
+    thinClass:
+      'ретиноид не по имени: Retinal обязан резолвиться в собственный актив, а не сворачиваться в Retinol, и pregnancyCheck при этом остаётся «стоп»',
+  },
+  'banana-boat-ultra-sport-reef-friendly-sunscreen-lotion-spf-50': {
+    brand: 'Banana Boat',
+    brandGroup: 'gap',
+    name: 'Ultra Sport Reef Friendly Sunscreen Lotion SPF 50',
+    categoryId: 'spf',
+    thinClass:
+      'оставляемый санскрин с FDA-перечнем активных фильтров (1,2–15%) и запрещённой для leave-on пары CMIT/MIT: раскрытые дозы и вердикт по консерванту обязаны сойтись с актом',
+  },
+  'blue-lizard-sensitive-mineral-spf-50-sunscreen-lotion': {
+    brand: 'Blue Lizard',
+    brandGroup: 'gap',
+    name: 'Sensitive Mineral SPF 50 Sunscreen Lotion',
+    categoryId: 'spf',
+    thinClass:
+      'минеральный санскрин с раскрытыми дозами оксида цинка 10% и диоксида титана 8% без nano-аннотации: формы разрешены, дозы взяты с публикации состава',
+  },
+  'sun-bum-moisturizing-sunscreen-lotion-spf-50': {
+    brand: 'Sun Bum',
+    brandGroup: 'gap',
+    name: 'Moisturizing Sunscreen Lotion SPF 50',
+    categoryId: 'spf',
+    thinClass:
+      'оставляемый санскрин с раскрытым перечнем активных фильтров (3–10%) и метилизотиазолином: дозы обязаны дойти до разбора, а ограниченный консервант — получить ссылку на акт',
+  },
+  'neutrogena-ultra-sheer-dry-touch-sunscreen-spf-110': {
+    brand: 'Neutrogena',
+    brandGroup: 'mass',
+    name: 'Ultra Sheer Dry-Touch Sunscreen SPF 110',
+    categoryId: 'spf',
+    thinClass:
+      'санскрин с пятью раскрытыми фильтрами (3–15%), из которых октокрилен и гомосалат упираются в потолок Annex III: заявленная доля обязана сверяться с лимитом, а не только с фактом наличия фильтра',
+  },
+  'black-girl-sunscreen-moisturizing-sunscreen-lotion-spf-30': {
+    brand: 'Black Girl Sunscreen',
+    brandGroup: 'gap',
+    name: 'Moisturizing Sunscreen Lotion SPF 30',
+    categoryId: 'spf',
+    thinClass:
+      'санскрин без воды в начале списка и с четырьмя раскрытыми фильтрами: заявленный SPF и липидная база должны сойтись в одном разборе',
   },
 };
 
@@ -143,6 +226,12 @@ const REJECTED: Record<string, string> = {
   'nivea-sun-nivea-protect-moisture-sun-lotion-spf50':
     'тот же EAN, что у SPF30: подтверждение с чужой страницы',
   'bioderma-sensibio-h2o-micellar-water': 'дубль sensibio-h2o, который в корпусе с первой волны',
+  'cerave-hydrating-cleanser-for-dry-skin':
+    'дубль cerave-hydrating-cleanser: та же формула, другие слова на этикетке',
+  'the-inkey-list-retinol':
+    'дубль the-inkey-list-retinol из пула: та же публикация списка, подтверждённая в двух доменах',
+  'cerave-hydrating-sunscreen-face-lotion-broad-spectrum-spf-50':
+    'то же средство, что cerave-hydrating-mineral-sunscreen-spf50 и cerave-hydrating-sunscreen-spf-50-body-lotion: страницы разных рынков печатают одну формулу (100% containment против обеих карточек)',
 };
 
 /**
@@ -165,22 +254,51 @@ const POOL_CLASSES: Record<string, string> = {
     'плотный бальзам с минеральными фильтрами-красителями: CI-имена не должны становиться «запрещённым веществом»',
   'vichy-puret-thermale-mineral-micellar-water-for-sensit':
     'мицеллярная вода с солью и полимерами: очищающая ось против «увлажнения» на смываемой форме',
+  'neutrogena-hydro-boost-water-gel-lotion-spf-50':
+    'раскрытый перечень активных фильтров (2,7–9%): каждое число с публикации обязано дойти до uvFilters, а не потеряться в прозе',
+  'cerave-foaming-facial-cleanser':
+    'керамиды в нумерованной записи (Ceramide 3, Ceramide 6 II, Ceramide 1): резолвинг в базу и барьерная ось на смываемой форме',
+  'vichy-liftactiv-serum-10-supreme':
+    '«Serum 10» в названии — номер линейки, а не доза: 10 не имеет права превратиться в 10%, а LHA в хвосте списка — остаться незамеченным',
+  'bioderma-bioderma-atoderm-creme-ultra':
+    'плотный крем без отдушки: минеральное масло плюс ниацинамид в хвосте — барьерная ось не должна утонуть в «осветлении» из-за позиции',
 };
 
 /** Класс формулы по названию/составу — то, что карточка приходит закреплять. */
-const CLASS_RULES: Array<{ re: RegExp; category: string; label: string }> = [
+const CLASS_RULES: Array<{
+  re: RegExp;
+  category: string;
+  label: string;
+  /** Искать только в названии: «Sunflower Seed Oil» в INCI не делает средство санскрином. */
+  nameOnly?: boolean;
+}> = [
   {
     re: /nano|\[nano\]/i,
     category: 'spf',
     label: 'наноматериал в форме UV-фильтра: обычный сополимер не запрещён, форма [Nano] — ограничение',
   },
-  { re: /spray|sun|spf|soleil|photoderm/i, category: 'spf', label: 'санскрин: фильтры и заявленный SPF должны сойтись с составом' },
+  {
+    re: /spray|sun|spf|soleil|photoderm/i,
+    category: 'spf',
+    label: 'санскрин: фильтры и заявленный SPF должны сойтись с составом',
+    nameOnly: true,
+  },
+  {
+    re: /sunstick|sun+stick/i,
+    category: 'spf',
+    label: 'солнцезащитный стик: форма и фильтры',
+    nameOnly: true,
+  },
   { re: /bakuchiol|retinal|retinol/i, category: 'serum', label: 'ретиноид и растительная альтернатива: pregnancyCheck различает их' },
   { re: /shampoo|wash/i, category: 'shampoo', label: 'смываемая форма с аллергенами: порог 0.001% против rinse-off' },
   { re: /conditioner|masque|mask/i, category: 'conditioner', label: 'кондиционер/маска: смываемый уход с остаточными активами' },
   { re: /micellar|cleanser/i, category: 'cleanser', label: 'смываемое очищение с аллергенами на пороге маркировки' },
   { re: /toner/i, category: 'toner', label: 'тонер: pH-зона активов против заявления бренда' },
-  { re: /moistur|cream|balm|lotion/i, category: 'cream', label: 'оставляемая форма с аллергенами: порог 0.001% leave-on' },
+  {
+    re: /moistur|cream|balm|lotion/i,
+    category: 'cream',
+    label: 'оставляемая форма с аллергенами: порог 0.001% leave-on',
+  },
   { re: /serum|essence/i, category: 'serum', label: 'сыворотка с раскрытыми активами' },
 ];
 
@@ -192,7 +310,29 @@ function slug(value: string): string {
     .slice(0, 72);
 }
 
+/**
+ * Известные бренды: база пишет заголовок как угодно («CeraVe Hydrating Sunscreen
+ * …», «facetheory Bakuchiol …»), и первые два слова — это не бренд. Сверяем с
+ * перечнем, чтобы id и поле brand не гуляли от прогона к прогону.
+ */
+const KNOWN_BRANDS = [
+  'la roche-posay', 'loréal paris', 'loreal paris', 'natura siberica', 'the ordinary',
+  'the inkey list', 'skin1004', 'round lab', 'celimax', 'bioderma', 'avène', 'aveine',
+  'uriage', 'vichy', 'facetheory', 'geek & gorgeous', 'geek and gorgeous', 'krave beauty',
+  'kravebeauty', 'benton', 'purito', 'cerave', 'neutrogena', 'garnier', 'nivea', 'eucerin',
+  'olaplex', 'ogx', 'redken', 'kérastase', 'moroccanoil', 'shea moisture', 'batiste',
+  'medik8', 'good molecules', 'klorane', 'wella professionals', 'wella', 'aveda', 'briogeo',
+  'banana boat', 'blue lizard', 'coppertone', 'sun bum', 'black girl sunscreen',
+];
+
 function brandOf(name: string): string {
+  const flat = name.toLowerCase().replace(/[’']/g, "'");
+  for (const known of KNOWN_BRANDS) {
+    if (flat.startsWith(known)) {
+      // Оригинальный регистр берём из названия: «CeraVe», а не «cerave».
+      return name.slice(0, known.length).replace(/\s+/g, ' ').trim();
+    }
+  }
   const head = name.split(/\s{2,}|—/)[0]?.trim() ?? name;
   const words = head.split(/\s+/).slice(0, 2).join(' ');
   return words || head.slice(0, 24);
@@ -200,7 +340,8 @@ function brandOf(name: string): string {
 
 function classify(pair: CandidatePair): { category: string; label: string } {
   for (const rule of CLASS_RULES) {
-    if (rule.re.test(pair.name) || rule.re.test(pair.inci)) {
+    if (rule.re.test(pair.name)) return { category: rule.category, label: rule.label };
+    if (!rule.nameOnly && rule.re.test(pair.inci)) {
       return { category: rule.category, label: rule.label };
     }
   }

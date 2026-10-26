@@ -1,0 +1,46 @@
+{
+  "accepted": [
+    {
+      "query": "Banana Boat Sport Sunscreen SPF 50",
+      "name": "Banana Boat Ultra Sport Reef Friendly Sunscreen Lotion, SPF 50",
+      "inci": "Avobenzone (1.5%), Homosalate (15.0%), Octisalate (5.0%), Octocrylene (1.2%), Oxybenzone (6.0%), Water, Hydrogenated Dimer Dilinoleyl/​Dimethylcarbonate Copolymer, Stearyl Alcohol, Glycerin, Caprylyl Glycol, Cetyl Alcohol, Triethanolamine, Carbomer, Glyceryl Stearate, Behenyl Alcohol, Xanthan Gum, Sodium Lauroyl Sarcosinate, Disodium EDTA, Dipropylene Glycol, BHT, Disodium Ethylene Dicocamide PEG-15 Disulfate, Glyceryl Stearate Citrate, Cetearyl Alcohol, Sodium Lauroyl Lactylate, Retinyl Palmitate, Tocopheryl Acetate, Lecithin, Aloe Barbadensis Leaf Juice, Phenoxyethanol, Methyldibromo Glutaronitrile, Methylisothiazolinone, Methylchloroisothiazolinone",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/banana-boat-ultra-sport-reef-friendly-sunscreen-lotion-spf-50",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0079656049718",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 93.8,
+      "overlap": 85.7,
+      "tokens": 32,
+      "ean": "0079656049718"
+    },
+    {
+      "query": "Blue Lizard Sensitive Mineral Sunscreen SPF 50",
+      "name": "Blue Lizard Sensitive Mineral SPF 50 Sunscreen Lotion",
+      "inci": "Zinc Oxide (10%), Titanium Dioxide (8%), 1,2-Hexanediol, Aloe Barbadensis Leaf Juice Powder, Alumina, Aluminum Stearate, Butyloctyl Salicylate, C12-15 Alkyl Benzoate, Caprylyl Glycol, Cetyl Dimethicone, Cetyl PEG/​PPG-10/​1 Dimethicone, Dimethicone, Disodium EDTA, Ethylhexyl Palmitate, Ethylhexyl Stearate, Euphorbia Cerifera (Candelilla) Wax, Hexyl Laurate, Hydroxyacetophenone, Methyl Glucose Dioleate, Octyldodecyl Neopentanoate, PEG-7 Hydrogenated Castor Oil, Polyglyceryl-4 Isostearate, Polyhydroxystearic Acid, Propanediol, Tocopherol, Tocopheryl Acetate, Triethoxycaprylylsilane, Trimethylsiloxysilicate, VP/​Hexadecene Copolymer, Water",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/blue-lizard-sensitive-mineral-spf-50-sunscreen-lotion",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0303162074354",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90,
+      "overlap": 79.4,
+      "tokens": 30,
+      "ean": "0303162074354"
+    }
+  ]
+}

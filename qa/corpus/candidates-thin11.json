@@ -1,0 +1,67 @@
+{
+  "accepted": [
+    {
+      "query": "CeraVe Hydrating Cleanser For Normal to Dry Skin",
+      "name": "CeraVe Hydrating Cleanser For Dry Skin",
+      "inci": "Aqua/​Water, Glycerin, Cetearyl Alcohol, PEG-40 Stearate, Stearyl Alcohol, Potassium Phosphate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Behentrimonium Methosulfate, Sodium Lauroyl Lactylate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Disodium EDTA, Dipotassium Phosphate, Tocopherol, Phytosphingosine, Xanthan Gum, Cetyl Alcohol, Polysorbate 20, Ethylhexylglycerin",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/cerave-hydrating-cleanser-for-dry-skin",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/3337875597180",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 91.7,
+      "tokens": 24,
+      "ean": "3337875597180"
+    },
+    {
+      "query": "Neutrogena Hydro Boost Hyaluronic Acid Water Gel Balm Cleanser",
+      "name": "Neutrogena Hydro Boost Water Gel",
+      "inci": "Water, Dimethicone, Glycerin, Dimethicone/​Vinyl Dimethicone Crosspolymer, Phenoxyethanol, Polyacrylamide, Cetearyl Olivate, Sorbitan Olivate, Dimethiconol, C13-14 Isoparaffin, Dimethicone Crosspolymer, Chlorphenesin, Carbomer, Laureth-7, Sodium Hyaluronate, Ethylhexylglycerin, Fragrance, C12-14 Pareth -12, Sodium Hydroxide, Blue 1",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/neutrogena-hydro-boost-water-gel",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/7891010882983",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90,
+      "overlap": 81.8,
+      "tokens": 20,
+      "ean": "7891010882983"
+    },
+    {
+      "query": "Nivea Soft Cream",
+      "name": "Nivea Soft",
+      "inci": "Aqua, Glycerin, Paraffinum Liquidum, Myristyl Alcohol, Butylene Glycol, Alcohol Denat., Stearic Acid, Myristyl Myristate, Cera Microcristallina, Glyceryl Stearate, Hydrogenated Coco-Glycerides, Simmondsia Chinensis Seed Oil, Tocopheryl Acetate, Lanolin Alcohol (Eucerit®), Polyglyceryl-2 Caprate, Dimethicone, Sodium Carbomer, Phenoxyethanol, Linalool, Citronellol, Alpha-Isomethyl Ionone, Butylphenyl Methylpropional, Limonene, Benzyl Alcohol, Benzyl Salicylate, Parfum",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/nivea-nivea-soft",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/4005808515592",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 92.3,
+      "overlap": 75,
+      "tokens": 26,
+      "ean": "4005808515592"
+    }
+  ]
+}

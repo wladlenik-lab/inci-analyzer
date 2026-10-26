@@ -1,0 +1,46 @@
+{
+  "accepted": [
+    {
+      "query": "Neutrogena Ultra Sheer Dry Touch SPF 55",
+      "name": "Neutrogena Ultra Sheer Dry-touch Sunscreen SPF 110",
+      "inci": "Homosalate (15%), Octocrylene (10%), Oxybenzone (6%), Octisalate (5%), Avobenzone (3%), Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Acrylates/​Dimethicone Copolymer, BHT, Cera Alba, Chlorphenesin, Cyclopentasiloxane, Diethylhexyl 2, 6-Naphthalate, Dipotassium Glycyrrhizate, Disodium EDTA, Ethylhexylglycerin, Glyceryl Stearate, Methylisothiazolinone, Parfum, PEG-8 Laurate, PEG-100 Stearate, Silica, Styrene/​Acrylates Copolymer, Triethanolamine, Water (Eau)",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/neutrogena-ultra-sheer-dry-touch-sunscreen-spf-110",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0062600953674",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 100,
+      "overlap": 100,
+      "tokens": 25,
+      "ean": "0062600953674"
+    },
+    {
+      "query": "Black Girl Sunscreen SPF 30",
+      "name": "Black Girl Sunscreen Moisturizing Sunscreen Lotion SPF 30",
+      "inci": "Avobenzone (3%), Homosalate (10%), Octisalate (5%), Octocrylene (2.75%), Acrylates/​C10-30 Alkyl Acrylate Crosspolymer, Acrylates/​C12-22 Alkyl Methacrylate Copolymer, Aloe Barbadensis Leaf Juice, Butylphthalimide, Carbomer, Daucus Carota Sativa (Carrot) Seed Oil, Disodium EDTA, Ethylhexylglycerin, Helianthus Annuus Seed Oil, Hydroxypropyl Methylcellulose, Isopropylphthalimide, Lecithin, Persea Gratissima (Avocado) Oil, Phenoxyethanol, Propylene Glycol, Simmondsia Chinensis (Jojoba) Seed Oil, Sodium Hydroxide, Sorbitan Oleate, Theobroma Cacao (Cocoa) Seed Butter, Tocopheryl Acetate, Water",
+      "urls": [
+        {
+          "url": "https://incidecoder.com/products/black-girl-sunscreen-black-girl-sunscreen",
+          "host": "incidecoder.com",
+          "kind": "database"
+        },
+        {
+          "url": "https://world.openbeautyfacts.org/product/0860121000408",
+          "host": "world.openbeautyfacts.org",
+          "kind": "database"
+        }
+      ],
+      "containment": 90.5,
+      "overlap": 70.4,
+      "tokens": 25,
+      "ean": "0860121000408"
+    }
+  ]
+}

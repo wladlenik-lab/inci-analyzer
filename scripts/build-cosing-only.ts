@@ -347,6 +347,14 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
   "retinol":                    { category: "active", functions: ["anti_aging", "cell_renewal", "exfoliation"] },
   "retinyl palmitate":          { category: "active", functions: ["anti_aging", "cell_renewal"] },
   "retinyl acetate":            { category: "active", functions: ["anti_aging", "cell_renewal"] },
+  // D-38: CosIng перечисляет остальные формы ретиноидов как emollient/skin
+  // conditioning, и у средства на ретинале (Medik8 Crystal Retinal) антивозрастная
+  // ось исчезала. Список форм = тот же, что в реестре беременности (retinoids.ts).
+  "retinal":                    { category: "active", functions: ["anti_aging", "cell_renewal"] },
+  "retinyl retinoate":          { category: "active", functions: ["anti_aging", "cell_renewal"] },
+  "retinyl propionate":         { category: "active", functions: ["anti_aging", "cell_renewal"] },
+  "retinyl linoleate":          { category: "active", functions: ["anti_aging", "cell_renewal"] },
+  "hydroxypinacolone retinoate": { category: "active", functions: ["anti_aging", "cell_renewal"] },
   "ascorbic acid":              { category: "antioxidant", functions: ["brightening", "antioxidant", "anti_aging"] },
   "sodium ascorbyl phosphate":  { category: "antioxidant", functions: ["brightening", "antioxidant"] },
   "ascorbyl glucoside":         { category: "antioxidant", functions: ["brightening", "antioxidant"] },

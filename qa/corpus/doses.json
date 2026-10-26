@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-25T18:51:27.797Z",
+  "generatedAt": "2026-10-25T19:51:23.052Z",
   "note": "Числа, напечатанные на странице самого средства в тексте продавца (title/h1/og:description/JSON-LD/вступление до списка ингредиентов). В карточку попадает только подтверждённое вторым доменом либо стоящее в самом INCI. Доказательство — fragment; перепроверка: npx tsx scripts/qa-harvest-doses.ts --verify.",
   "doses": {
     "inkey-caffeine-scalp-treatment": [
@@ -12,6 +12,18 @@
         "inInci": false,
         "crossDomain": false,
         "via": "brand-page"
+      }
+    ],
+    "the-ordinary-retinol-1-in-squalane": [
+      {
+        "inci": "Retinol",
+        "pct": 1,
+        "url": "https://incidecoder.com/products/the-ordinary-retinol-1-in-squalane",
+        "domain": "incidecoder.com",
+        "fragment": "the ordinary retinol 1% in squalane ingredients",
+        "inInci": true,
+        "crossDomain": true,
+        "via": "inci"
       }
     ],
     "art-fact-niacinamide-5-zinc-pca": [
@@ -36,18 +48,6 @@
         "inInci": false,
         "crossDomain": true,
         "via": "cross-domain"
-      }
-    ],
-    "the-ordinary-retinol-1-in-squalane": [
-      {
-        "inci": "Retinol",
-        "pct": 1,
-        "url": "https://incidecoder.com/products/the-ordinary-retinol-1-in-squalane",
-        "domain": "incidecoder.com",
-        "fragment": "the ordinary retinol 1% in squalane ingredients",
-        "inInci": true,
-        "crossDomain": true,
-        "via": "inci"
       }
     ]
   },

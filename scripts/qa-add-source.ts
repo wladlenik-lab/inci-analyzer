@@ -16,6 +16,7 @@ import { readFile, writeFile } from 'fs/promises';
 import path from 'path';
 import { QA_MATRIX } from '../src/data/qaBrandMatrix';
 import { compare, inciFromSourceUrl, isAccepted, tokens } from './qa-second-source';
+import { classifySourceReach, describeReach, fetchPage } from './lib/sourceRot';
 
 interface SourceRef {
   url: string;
@@ -89,8 +90,9 @@ async function addSource(
 async function verifyAll(
   sources: Record<string, SourceRef>,
   prune: boolean,
-): Promise<number> {
+): Promise<{ failed: number; blocked: number }> {
   const failed: string[] = [];
+  const blocked: string[] = [];
   const orphans: string[] = [];
   for (const [id, source] of Object.entries(sources)) {
     const product = QA_MATRIX.find((item) => item.id === id);
@@ -104,8 +106,20 @@ async function verifyAll(
     }
     const inci = await inciForUrl(source.url);
     if (!inci) {
-      console.log(`✗ ${id}: INCI не получен (${source.url})`);
-      failed.push(id);
+      // «Не получилось прочитать» — это два разных диагноза. Мёртвая ссылка
+      // делает утверждение «второй домен подтверждает состав» ложным, и гейт
+      // обязан краснеть. Страница, закрытая от бота (WAF/челлендж), никуда не
+      // делась: машинная сверка невозможна, и это отдельная, видимая строка
+      // отчёта — тот же класс, что витрины из D-25 (дефект D-42).
+      const page = await fetchPage(source.url);
+      const reach = classifySourceReach(page.status, page.body);
+      if (reach === 'blocked') {
+        console.log(`⚠ ${id}: ${describeReach(reach, page.status)} (${source.url})`);
+        blocked.push(id);
+      } else {
+        console.log(`✗ ${id}: INCI не получен — ${describeReach(reach, page.status)} (${source.url})`);
+        failed.push(id);
+      }
       continue;
     }
     const metric = compare(product.inci, inci);
@@ -116,12 +130,17 @@ async function verifyAll(
     if (!ok) failed.push(id);
   }
   if (prune) {
+    // Записи, закрытые от бота, не удаляем: источник живой, а строка в реестре —
+    // единственное напоминание, что сверка слепа на этом домене.
     for (const id of [...failed, ...orphans]) delete sources[id];
     console.log(`\nудалено записей: ${failed.length + orphans.length}`);
   } else if (orphans.length > 0) {
     console.log(`\nзаписей вне выборки корпуса (не ошибка): ${orphans.length}`);
   }
-  return failed.length;
+  if (blocked.length > 0) {
+    console.log(`записей вне машинной сверки (страница закрыта от бота): ${blocked.length}`);
+  }
+  return { failed: failed.length, blocked: blocked.length };
 }
 
 async function main(): Promise<void> {
@@ -138,7 +157,7 @@ async function main(): Promise<void> {
   const sources = { ...(existing.sources ?? {}) };
 
   if (verify) {
-    const failed = await verifyAll(sources, prune);
+    const { failed, blocked } = await verifyAll(sources, prune);
     // CI (`.github/workflows/qa-provenance.yml`) запускает проверку в режиме
     // «только прочитать»: ссылка могла устареть, но автоматом переписывать
     // реестр источников не надо — это делает человек или --prune локально.
@@ -151,6 +170,9 @@ async function main(): Promise<void> {
       );
     }
     console.log(`\nосталось подтверждённых вторых источников: ${Object.keys(sources).length}`);
+    if (blocked > 0) {
+      console.warn(`вне машинной сверки (страница закрыта от бота): ${blocked}`);
+    }
     if (failed > 0) {
       console.error(`устаревших/неподтверждённых источников: ${failed}`);
       process.exitCode = 1;

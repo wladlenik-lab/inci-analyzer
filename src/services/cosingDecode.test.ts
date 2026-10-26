@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
-import { decodeAll, type CompactEntry, type KnowledgeOverlayEntry } from './cosingDecode';
+import {
+  decodeAll,
+  applyAnnexIIProhibition,
+  buildIndexes,
+  type CompactEntry,
+  type KnowledgeOverlayEntry,
+} from './cosingDecode';
 import { findUvFilter } from '../data/uvRegistry';
 
 /** Минимальная компактная запись COSING (все поля обязательны в CompactEntry). */
@@ -57,6 +63,61 @@ describe('cosingDecode — уровни достоверности (Волна 0
     expect(p?.verified).toBe(false);
     // Значение унаследовано от класса, но не выдаётся за экспертное.
     expect(p?.pregnancySafe).toBe(true);
+  });
+});
+
+describe('cosingDecode — оверрайды функций', () => {
+  it('глюконолактон получает отшелушивание, которое COSING не отдаёт', () => {
+    // PHA-тонер без этой функции не показывал ось «Отшелушивание» вовсе.
+    const entries = decodeAll(
+      [compactEntry('Gluconolactone', { f: ['chelating', 'emollient'] })],
+      null,
+    );
+    const entry = entries.find((e) => e.name === 'Gluconolactone');
+    expect(entry?.functions).toContain('exfoliation');
+    expect(entry?.functions).toContain('chelating');
+  });
+
+  it('бетаин-салицилат остаётся отшелушиванием (курируемое решение)', () => {
+    const entries = decodeAll([compactEntry('Betaine Salicylate', { f: ['exfoliation'] })], null);
+    const entry = entries.find((e) => e.name === 'Betaine Salicylate');
+    expect(entry?.functions).toEqual(['exfoliation']);
+  });
+
+  it('натрия лактат — не отшелушивающий актив', () => {
+    // Соль молочной кислоты в формуле буферизует и увлажняет; COSING приписывал
+    // ей exfoliation, и это подтверждало «отшелушивание» кислотному тонеру.
+    const entries = decodeAll(
+      [compactEntry('Sodium Lactate', { f: ['buffering', 'hydration', 'exfoliation'] })],
+      null,
+    );
+    const entry = entries.find((e) => e.name === 'Sodium Lactate');
+    expect(entry?.functions).not.toContain('exfoliation');
+    expect(entry?.functions).toContain('hydration');
+  });
+
+  it('мицеллярные ПАВ получают очищение, полимеры стайлинга — фиксацию', () => {
+    const micellar = decodeAll(
+      [compactEntry('PEG-6 Caprylic/Capric Glycerides', { f: ['emulsifying'] })],
+      null,
+    ).find((e) => e.name === 'PEG-6 Caprylic/Capric Glycerides');
+    expect(micellar?.functions).toContain('cleansing');
+
+    const polymer = decodeAll([compactEntry('VP/VA Copolymer', { f: [] })], null).find(
+      (e) => e.name === 'VP/VA Copolymer',
+    );
+    expect(polymer?.functions).toContain('hold');
+  });
+
+  it('натрия цитрат — не ароматизатор', () => {
+    // Иначе буфер попадал в «нюансы чувствительной кожи» и в pregnancy-unknown.
+    const entries = decodeAll(
+      [compactEntry('Sodium Citrate', { c: 'fragrance', f: ['fragrance', 'buffering'] })],
+      null,
+    );
+    const entry = entries.find((e) => e.name === 'Sodium Citrate');
+    expect(entry?.functions).not.toContain('fragrance');
+    expect(entry?.category).toBe('additive');
   });
 });
 
@@ -292,6 +353,65 @@ describe('cosingDecode — частотно-курируемые safety-запи
   });
 });
 
+/**
+ * Ступень 6: запрет по COSING Annex II.
+ *
+ * Без неё реестр отдаёт запрещённые в ЕС вещества как обычные: рейтинг
+ * выводится из присутствия в COSING, а COSING — полный инвентарь, включая
+ * запрещённые списки. Замер 18.10.2026: 2 094 записи с `rating: 'good'`.
+ */
+describe('cosingDecode — запрещённые по Annex II', () => {
+  it('помечает hydroquinone и снимает «good» с рейтинга', () => {
+    const [e] = decodeAll([compactEntry('Hydroquinone')], null);
+    expect(e.prohibitedFlag).toBe(true);
+    expect(e.rating).not.toBe('good');
+  });
+
+  it('ловит запрет и по алиасу, а не только по entry.name', () => {
+    const [e] = decodeAll([compactEntry('1,4-Benzenediol', { a: ['Hydroquinone'] })], null);
+    expect(e.prohibitedFlag).toBe(true);
+  });
+
+  it('легальный ингредиент остаётся без флага и со своим рейтингом', () => {
+    const [e] = decodeAll([compactEntry('Niacinamide')], null);
+    expect(e.prohibitedFlag).toBeUndefined();
+    expect(e.rating).toBe('good');
+  });
+
+  it('не перекрашивает warning-рейтинг в «плохо»: флаг отдельно, рейтинг отдельно', () => {
+    const [e] = decodeAll([compactEntry('Mercury', { r: 'warning' })], null);
+    expect(e.prohibitedFlag).toBe(true);
+    expect(e.rating).toBe('warning');
+  });
+
+  /**
+   * Живая проверка приложения 19.10.2026 поймала именно это: разбирающий код уже
+   * знал про запрет, а пользователь видел гидрохинон «хорошим активом», потому что
+   * разбор в IndexedDB был собран до правки (ключ кэша не подняли). Воркер теперь
+   * прогоняет флаг по записям и из кэша тоже — ниже тот самый случай.
+   */
+  it('спасает устаревший кэш: записи без флага получают флаг и теряют «good»', () => {
+    const stale = decodeAll([compactEntry('Hydroquinone')], null).map((e) => ({
+      ...e,
+      prohibitedFlag: undefined,
+      rating: 'good' as const,
+    }));
+    expect(applyAnnexIIProhibition(stale)).toBe(1);
+    expect(stale[0].prohibitedFlag).toBe(true);
+    expect(stale[0].rating).not.toBe('good');
+  });
+
+  it('идемпотентен: второй проход ничего нового не меняет', () => {
+    const entries = decodeAll([compactEntry('Hydroquinone'), compactEntry('Niacinamide')], null);
+    const first = applyAnnexIIProhibition(entries);
+    const snapshot = entries.map((e) => `${e.name}:${e.rating}:${e.prohibitedFlag === true}`);
+    expect(applyAnnexIIProhibition(entries)).toBe(first);
+    expect(entries.map((e) => `${e.name}:${e.rating}:${e.prohibitedFlag === true}`)).toEqual(
+      snapshot,
+    );
+  });
+});
+
 describe('cosingDecode — F2: алиасы общих имён масел (common → INCI)', () => {
   it('навешивает общее имя как алиас на каноническую INCI-запись', () => {
     const entries = decodeAll([compactEntry('Cocos Nucifera Oil')], null);
@@ -355,5 +475,90 @@ describe('decodeAll — канонизация хим-синонима в entry.
   it('без чистого алиаса — блоб сохраняется (безопасный откат, имена не выдумываем)', () => {
     const [e] = decodeAll([compactEntry('Benzoic acid, 2-hydroxy-', { a: [] })], null);
     expect(e.name).toBe('Benzoic acid, 2-hydroxy-');
+  });
+});
+
+/**
+ * COSING пишет одно вещество дважды: строкой реестра и строкой приложения
+ * Annex (без функций). Резолвер строил индекс «последний победил», и пустая
+ * копия затирала настоящую:
+ *   «2-Phenoxyethanol» (Annex V, без функций) → «Phenoxyethanol» с
+ *   category='other' и без «консерванта» (замер 23.10.2026).
+ */
+describe('cosingDecode — склейка дублей COSING', () => {
+  const phenoxyDuo = () => [
+    compactEntry('2-Phenoxyethanol', { a: ['Phenoxyethanol'], c: 'other', f: [] }),
+    compactEntry('Phenoxyethanol', { c: 'preservative', f: ['PRESERVATIVE'] }),
+  ];
+
+  it('пустая копия Annex не затирает функции и категорию настоящей', () => {
+    const hits = decodeAll(phenoxyDuo(), null).filter((e) => e.name === 'Phenoxyethanol');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].category).toBe('preservative');
+    expect(hits[0].functions).toContain('preservative');
+  });
+
+  it('алиас пустой копии остаётся в индексе и ведёт к полной записи', () => {
+    const entries = decodeAll(phenoxyDuo(), null);
+    const { index } = buildIndexes(entries);
+    const full = entries.find((e) => e.name === 'Phenoxyethanol')!;
+    expect(index.get('2-phenoxyethanol')).toBe(full);
+    expect(index.get('phenoxyethanol')).toBe(full);
+  });
+
+  it('порядок строк в COSING не важен: база всегда — запись с функциями', () => {
+    const reversed = [...phenoxyDuo()].reverse();
+    const [e] = decodeAll(reversed, null).filter((x) => x.name === 'Phenoxyethanol');
+    expect(e.category).toBe('preservative');
+    expect(e.functions).toContain('preservative');
+  });
+});
+
+describe('cosingDecode — класс действия вместо рецептурной функции (D-38, D-40)', () => {
+  it('ретиналь и HPR из «emollient» становятся активами с anti_aging, бакучиол — нет', () => {
+    // CosIng регистрирует ретиноиды по функции, заявленной в рецептуре: RETINAL
+    // проходит как emollient, и у средства на ретинале антивозрастная ось
+    // исчезала, хотя стоп-лист беременности на тот же компонент срабатывал.
+    const entries = decodeAll(
+      [
+        compactEntry('RETINAL', { c: 'emollient', f: ['emollient'] }),
+        compactEntry('HYDROXYPINACOLONE RETINOATE', { c: 'emollient', f: ['emollient'] }),
+        compactEntry('BAKUCHIOL', { c: 'preservative', f: ['preservative', 'antioxidant'] }),
+      ],
+      null,
+    );
+    const retinal = entries.find((e) => e.name === 'RETINAL');
+    expect(retinal?.functions).toContain('anti_aging');
+    expect(retinal?.functions).toContain('cell_renewal');
+    expect(retinal?.category).toBe('active');
+    expect(entries.find((e) => e.name === 'HYDROXYPINACOLONE RETINOATE')?.functions).toContain(
+      'anti_aging',
+    );
+    // Растительная альтернатива остаётся на стороне COSING (D-33 о ней же):
+    // актив — да, ретиноид — нет.
+    const bakuchiol = entries.find((e) => e.name === 'BAKUCHIOL');
+    expect(bakuchiol?.functions).not.toContain('anti_aging');
+    expect(bakuchiol?.category).toBe('active');
+  });
+
+  it('торговое имя UV-фильтра с упаковки резолвится в запись INCI', () => {
+    // FDA печатает USAN-имя («Octisalate 5%»), COSING индексирует вещество под
+    // INCI («Ethylhexyl Salicylate») — без моста фильтр оставался «неизвестным
+    // компонентом» ровно там, где бренд раскрыл его долю.
+    const entries = decodeAll(
+      [
+        compactEntry('ETHYLHEXYL SALICYLATE', { c: 'uv_filter', f: ['uv_protection'] }),
+        compactEntry('ALUMINUM ZINC OXIDE', { c: 'colorant', f: ['colorant'] }),
+      ],
+      null,
+    );
+    const salicylate = entries.find((e) => e.name === 'ETHYLHEXYL SALICYLATE')!;
+    expect((salicylate.aliases ?? []).map((a) => a.toLowerCase())).toContain('octisalate');
+    const { index } = buildIndexes(entries);
+    expect(index.get('octisalate')).toBe(salicylate);
+    // Подстрочного совпадения («aluminum zinc oxide» содержит «zinc oxide») для
+    // прикрепления алиасов мало: чужому веществу торговое имя не выдаём.
+    const pigment = entries.find((e) => e.name === 'ALUMINUM ZINC OXIDE')!;
+    expect((pigment.aliases ?? []).map((a) => a.toLowerCase())).not.toContain('octisalate');
   });
 });

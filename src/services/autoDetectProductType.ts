@@ -393,7 +393,11 @@ function detectByLabel(productName: string): ProductType | null {
       // «BHA Blackhead Power Liquid» — водянистый эксфолиант с BHA, а не тоник.
       // Слово «liquid» в слое тонера слишком широкое, но связка BHA/blackhead
       // без слова «toner» однозначно говорит об отшелушивающей форме.
-      if (type === 'toner' && /\bbha\b|blackhead/.test(labelText) && !/toner|тоник/.test(labelText)) {
+      if (
+        type === 'toner' &&
+        /\bbha\b|blackhead/.test(labelText) &&
+        !/toner|тоник/.test(labelText)
+      ) {
         type = 'exfoliant';
       }
       return type;
@@ -727,6 +731,32 @@ const MICELLAR_AGENTS = [
   'sodium olivamido propyl',
 ];
 
+/**
+ * Эмульсионная система. Вода с маслом держится только на эмульгаторе, и его
+ * присутствие — признак крема/лосьона, а не сыворотки: сыворотка либо водно-
+ * гелевая (загуститель без эмульгатора), либо на растворителях. Пара «жирный
+ * эмульгатор + его со-эмульгатор» (cetearyl olivate + sorbitan olivate,
+ * glyceryl stearate + PEG-100 stearate, cetearyl alcohol + ceteareth-20) —
+ * самый устойчивый след: по одному имени судить нельзя.
+ *
+ * До D-39 классификатор видел «вода + загуститель + актив» и звал сывороткой
+ * Neutrogena Hydro Boost Water Gel — эмульсию на оливатной паре без плотных
+ * восков, где ветка крема набирала 0,6 против 3 у сыворотки.
+ */
+const EMULSIFIER_SYSTEMS = [
+  'cetearyl olivate',
+  'sorbitan olivate',
+  'methyl glucose sesquistearate',
+  'sodium stearoyl glutamate',
+  'polyglyceryl-',
+  'ceteareth-',
+  'glyceryl stearate',
+  'peg-100 stearate',
+  'sorbitan tristearate',
+  'sorbitan isostearate',
+  'arachidyl glucoside',
+];
+
 /** Подсчёт структурных сигналов формы по списку INCI. */
 function scoreComposition(items: string[]): FormScore[] {
   const surfactants = countHits(items, SURFACTANTS);
@@ -743,6 +773,7 @@ function scoreComposition(items: string[]): FormScore[] {
   const hairFilm = countHits(items, HAIR_FILM_FORMERS);
   const hairActives = countHits(items, HAIR_EXCLUSIVE_ACTIVES);
   const anionics = countHits(items, PRIMARY_ANIONICS);
+  const emulsifiers = countHits(items, EMULSIFIER_SYSTEMS);
   const actives = Math.min(2, countHits(items, ACTIVES));
   const first = items[0] ?? '';
   const aqueous = /water|aqua/.test(first);
@@ -802,12 +833,18 @@ function scoreComposition(items: string[]): FormScore[] {
     // (70% → 54% на каталоге), когда в формуле нет восков и церамидов.
     else if (heavy === 2 && aqueous) out.push({ type: 'cream', score: 2.5 });
     else if (heavy > 0 && light >= 3) out.push({ type: 'cream', score: 2.5 });
+    // Эмульсионная ПАРА без плотной фазы — всё равно эмульсия, а не сыворотка
+    // (D-39): Neutrogena Hydro Boost Water Gel на cetearyl olivate + sorbitan
+    // olivate имел один «cetearyl»-эмолент, слабая ветка крема давала 0,6 и
+    // проигрывала водно-гелевой сыворотке с весом 3.
+    else if (aqueous && emulsifiers >= 2) out.push({ type: 'cream', score: 2.75 });
     else if (heavy > 0) out.push({ type: 'cream', score: heavy * 0.6 });
   }
   if (florals > 0 && heavy <= 1) out.push({ type: 'toner', score: 3 });
   if (ferments > 0) out.push({ type: 'essence', score: 2.5 });
-  // «вода + загуститель + актив, плотной фазы нет» — гелевая сыворотка.
-  if (aqueous && gels > 0 && heavy <= 1 && actives > 0) {
+  // «вода + загуститель + актив, плотной фазы нет» — гелевая сыворотка. Эмульсионная
+  // пара этот вывод отменяет: загуститель в креме-геле ничего не меняет в форме.
+  if (aqueous && gels > 0 && heavy <= 1 && actives > 0 && emulsifiers < 2) {
     out.push({ type: 'serum', score: 3 });
   }
   // Водичный состав с активами, но без загустителя — это НЕ «сыворотка по
