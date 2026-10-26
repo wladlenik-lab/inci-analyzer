@@ -1132,6 +1132,23 @@ const declaredThin = new Set<string>();
  */
 const forcedIds = new Set<string>();
 
+/**
+ * Единственный случай, когда карточка без внешнего источника имеет право быть
+ * в корпусе: ручная курация (rank 0) и шесть записей, явно разобранных в D-25
+ * как честный остаток O-09. Кандидат из автоматического подборщика
+ * (`status: not-found`, `sources: []`) в корпус не попадает: иначе он молча
+ * занимает квоту типа и увеличивает остаток провенанса (дефект D-45 — так в
+ * корпус прошёл Kérastase Nutritive Lait Vital без единого источника).
+ */
+const UNVERIFIED_ALLOWLIST = new Set([
+  'vichy-dercos-neogenic-scalp-serum',
+  'art-fact-peptide-cream',
+  'mixit-hydrating-sheet-mask',
+  'mixit-eye-care-peptide-cream',
+  'mixit-hyaluronic-acid-serum',
+  'cosrx-ac-collection-blemish-spot-cream',
+]);
+
 function addToPool(record: SourceEntry, rank: number): void {
   // Обновлённая формула принимается только если она сама проходит фильтр
   // пригодности INCI: страница-источник может отдать хвост с маркетинговым
@@ -1152,6 +1169,11 @@ function addToPool(record: SourceEntry, rank: number): void {
         status: 'refreshed',
       }
     : record;
+  const external = (e.sources ?? []).filter((source) => source.kind !== 'project');
+  if (external.length === 0 && rank > 0 && !UNVERIFIED_ALLOWLIST.has(e.id)) {
+    console.warn(`⚠ ${e.id}: ни одного внешнего источника и это не ручная курация — в корпус не идёт (D-45)`);
+    return;
+  }
   const nameKey = `${e.brand}|${norm(e.name)}`;
   // Ключ дубля — список целиком. Префикс в 160 символов склеивал разные
   // редакции: две публикации CeraVe mineral SPF50 (с активным перечнем и без)

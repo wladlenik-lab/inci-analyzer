@@ -2,9 +2,9 @@
 
 Генератор: `scripts/qa-provenance-report.ts`. Не редактировать вручную.
 
-Итог: **91** подтверждены двумя независимыми доменами, **15** — одним, **7** — без внешнего источника.
+Итог: **91** подтверждены двумя независимыми доменами, **16** — одним, **6** — без внешнего источника.
 
-Сила доказательства из 91: **strong 45** (бренд/ритейлер + подтверждение), **paired-database 46** (только базы), single 15, none 7. Цель квартала — strong ≥ 45.
+Сила доказательства из 91: **strong 45** (бренд/ритейлер + подтверждение), **paired-database 46** (только базы), single 16, none 6. Цель квартала — strong ≥ 45.
 
 ## Требует brand-подтверждения (обе базы могут копировать одну этикетку)
 
@@ -57,7 +57,7 @@
 | L'Oréal Paris — L'Oréal Paris Revitalift %5 Saf Glikolik Asit Peeling Etkili Tonik | world.openbeautyfacts.org, incidecoder.com | страница бренда или официального ритейлера |
 | Olaplex — Olaplex No.6 Bond Smoother | incidecoder.com, world.openbeautyfacts.org | страница бренда или официального ритейлера |
 
-## нет внешнего источника — 7
+## нет внешнего источника — 6
 
 | Средство | Домены | Второй источник / лучший кандидат | Сила | Причина |
 |---|---|---|---|---|
@@ -66,10 +66,9 @@
 | Mixit — Mixit Hydrating Sheet Mask | — | — | none | ни одна группа кандидатов не подтверждена двумя доменами: incidecoder.com |
 | Mixit — Mixit Hyaluronic Acid Serum | — | — | none | ни одна группа кандидатов не подтверждена двумя доменами: apteka.ru |
 | COSRX — COSRX AC Collection Blemish Spot Cream | — | — | none | ни одна группа кандидатов не подтверждена двумя доменами: incidecoder.com |
-| Kérastase — Kérastase Nutritive Lait Vital Conditioner | — | — | none | кандидатов не найдено |
 | Vichy — Vichy Dercos Neogenic Scalp Serum | — | — | none | ни одна группа кандидатов не подтверждена двумя доменами: incidecoder.com |
 
-## один источник — 15
+## один источник — 16
 
 | Средство | Домены | Второй источник / лучший кандидат | Сила | Причина |
 |---|---|---|---|---|
@@ -86,6 +85,7 @@
 | Beauty of Joseon — Beauty of Joseon Relief Sun SPF50+ | incidecoder.com | — | single | кандидатов не найдено |
 | Uriage — Xémose Anti-Itch Soothing Cream | world.openbeautyfacts.org | — | single | ни одна группа кандидатов не подтверждена двумя доменами: incidecoder.com |
 | The Ordinary — 100% Plant-Derived Squalane | incidecoder.com | — | single | ни одна группа кандидатов не подтверждена двумя доменами: world.openbeautyfacts.org |
+| OGX — OGX Renewing Argan Oil of Morocco Conditioner | incidecoder.com | — | single | кандидатов не найдено |
 | Shea Moisture — Shea Moisture Manuka Honey & Mafura Oil Hair Masque | incidecoder.com | — | single | ни одна группа кандидатов не подтверждена двумя доменами |
 | The Ordinary — 100% Organic Argan Oil | incidecoder.com | — | single | ни одна группа кандидатов не подтверждена двумя доменами |
 

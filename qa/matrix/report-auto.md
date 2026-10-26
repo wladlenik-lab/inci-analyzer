@@ -1,6 +1,6 @@
 # Матрица: сводка прогона
 
-Сгенерировано: 2026-10-26T18:26:37.027Z. PASS: 113/113.
+Сгенерировано: 2026-10-26T18:43:22.881Z. PASS: 113/113.
 
 | Бренд | Средство | Тип | Балл | Статус | OPEN / предупреждения |
 |---|---|---|---:|---|---|
@@ -106,7 +106,7 @@
 | The Ordinary | 100% Plant-Derived Squalane | face_oil | 6 | PASS | type-routing, claim |
 | COSRX | COSRX AC Collection Blemish Spot Cream | spot_treatment | 9 | PASS | resolution |
 | Redken | Redken Acidic Bonding Concentrate Conditioner | conditioner | 5 | PASS | claim, pregnancy |
-| Kérastase | Kérastase Nutritive Lait Vital Conditioner | conditioner | 5 | PASS | claim, pregnancy |
+| OGX | OGX Renewing Argan Oil of Morocco Conditioner | conditioner | 5 | PASS | claim |
 | Shea Moisture | Shea Moisture Manuka Honey & Mafura Oil Hair Masque | hair_mask | 8 | PASS | claim, pregnancy |
 | Vichy | Vichy Dercos Neogenic Scalp Serum | hair_serum | 6 | PASS | resolution, claim, pregnancy |
 | The Ordinary | The Ordinary Multi-Peptide Serum for Hair Density | hair_serum | 9 | PASS | claim, ph-consistency, pregnancy |
