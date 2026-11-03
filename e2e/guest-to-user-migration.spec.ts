@@ -16,7 +16,9 @@ import { blockThirdPartyHosts, PERSIST_VERSION, waitForAppBoot } from './helpers
  * No real Supabase backend is required.
  */
 
-const SUPABASE_URL = 'https://aruqajvwpilrwnhihpgh.supabase.co';
+// Хост — из окружения, как его видит приложение (см. комментарий в
+// critical-path-7-admin.spec.ts): иначе под CI-плейсхолдером моки не совпадают.
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://aruqajvwpilrwnhihpgh.supabase.co';
 const USER_ID = 'e2e-user-0001';
 const EMAIL = 'guest@example.com';
 const ACCESS_TOKEN = 'e2e-fake-access-token';

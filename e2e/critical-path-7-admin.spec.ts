@@ -12,7 +12,15 @@ import { seedAppState, baseSeedState, waitForAppBoot } from './helpers';
  * guest-to-user-migration.spec.ts) and seed a real supabase-js session.
  */
 
-const SUPABASE_URL = 'https://aruqajvwpilrwnhihpgh.supabase.co';
+/**
+ * Хост берём из того же окружения, что читает приложение (и dev-сервер, который
+ * поднимает Playwright): в CI `VITE_SUPABASE_URL` = placeholder, потому что
+ * секрета в репозитории нет. Захардкоженный URL здесь означало бы, что моки
+ * никогда не совпадают с реальными запросами: POST на placeholder не перехвачен,
+ * DNS не резолвится, `signInWithPassword` падает, и 12 тестов краснеют с
+ * «Нет соединения с сервером» — краснел мок, а не продукт (проверено 03.11.2026).
+ */
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://aruqajvwpilrwnhihpgh.supabase.co';
 const USER_ID = 'e2e-admin-user';
 const EMAIL = 'admin@test.com';
 const ACCESS_TOKEN = 'e2e-fake-access-token';
