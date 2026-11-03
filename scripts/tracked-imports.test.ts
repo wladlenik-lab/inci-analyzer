@@ -65,13 +65,32 @@ export function dirtyPaths(): Set<string> {
   return found;
 }
 
-/** Относительные спецификаторы импорта: только реальные операторы в начале строки. */
+/**
+ * Относительные спецификаторы импорта.
+ *
+ * Правила, и каждое обосновано реальным ложным срабатыванием:
+ *  1) строка начинается с import/export — иначе текст внутри шаблонной строки
+ *     (`const t = \`import y from "./x"\``) сойдёт за зависимость;
+ *  2) но не любая такая строка: `export const EXTENSIONS = ['.ts', …]` — это
+ *     литерал, а не реэкспорт, поэтому требуется явный `from '…'` или
+ *     side-effect-форма `import '…'`.
+ *
+ * Динамические `import('./x')` сознательно НЕ разбираются: замер по дереву
+ * коммита даёт 0 относительных динамических импортов, а отложенная загрузка
+ * ресурсов идёт через `new URL(...)`, где TS2307 невозможен. Первая попытка
+ * добавить это правило, заставляло гейт флагать собственную фикстуру.
+ */
 export function relativeSpecifiers(source: string): string[] {
   const found: string[] = [];
   for (const line of source.split(/\r?\n/)) {
     if (!/^\s*(?:import|export)\b/.test(line)) continue;
-    const match = /['"](\.[^'"]+)['"]/.exec(line);
-    if (match) found.push(match[1]);
+    const fromMatch = /\bfrom\s+['"](\.[^'"]+)['"]/.exec(line);
+    if (fromMatch) {
+      found.push(fromMatch[1]);
+      continue;
+    }
+    const bareMatch = /^\s*import\s+['"](\.[^'"]+)['"]/.exec(line);
+    if (bareMatch) found.push(bareMatch[1]);
   }
   return found;
 }
@@ -158,9 +177,17 @@ describe('разбор импортов (фикстуры)', () => {
       "export * from './re-exported';",
       "const label = 'from ./not-an-import';",
       'const t = `import y from "./template"`;',
-      "const dyn = await import('./dynamic');",
+      "const dyn = await import('./not-scanned-dynamically');",
+      "import './side-effect';",
     ].join('\n');
-    expect(relativeSpecifiers(source)).toEqual(['./real', './re-exported']);
+    expect(relativeSpecifiers(source)).toEqual(['./real', './re-exported', './side-effect']);
+  });
+
+  it('литералы в export-е не принимаются за реэкспорт (реальная ловушка)', () => {
+    // Первая версия гейта считала спецификатором '.ts' в этой строке и
+    // ругалась на сам себя: проверка должна видеть именно `from`.
+    expect(relativeSpecifiers("export const EXTENSIONS = ['.ts', '.tsx', ''];")).toEqual([]);
+    expect(relativeSpecifiers("export type { A } from './types';")).toEqual(['./types']);
   });
 
   it('пути нормализуются через ../', () => {
