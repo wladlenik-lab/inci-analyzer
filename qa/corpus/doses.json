@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-25T19:51:23.052Z",
+  "generatedAt": "2026-11-03T14:54:57.101Z",
   "note": "Числа, напечатанные на странице самого средства в тексте продавца (title/h1/og:description/JSON-LD/вступление до списка ингредиентов). В карточку попадает только подтверждённое вторым доменом либо стоящее в самом INCI. Доказательство — fragment; перепроверка: npx tsx scripts/qa-harvest-doses.ts --verify.",
   "doses": {
     "inkey-caffeine-scalp-treatment": [
@@ -58,9 +58,7 @@
         "url": "https://theordinary.com/en-us/aha-30-bha-2-peeling-solution-exfoliator-100400.html",
         "domain": "theordinary.com",
         "fragment": "more testing shows highlights ph 3.50-3.70 water-free no alcohol-free yes oil-free",
-        "domains": [
-          "theordinary.com"
-        ]
+        "domains": ["theordinary.com"]
       }
     ],
     "the-ordinary-multi-peptide-serum-for-hair-density": [
@@ -69,9 +67,16 @@
         "url": "https://theordinary.com/en-us/multi-peptide-serum-for-hair-density-hair-scalp-treatment-100434.html",
         "domain": "theordinary.com",
         "fragment": "more testing shows highlights ph 4.80-5.80 water-free no alcohol-free yes oil-free",
-        "domains": [
-          "theordinary.com"
-        ]
+        "domains": ["theordinary.com"]
+      }
+    ],
+    "the-ordinary-lactic-acid-10-ha": [
+      {
+        "ph": "pH 3.60–3.80",
+        "url": "https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html",
+        "domain": "theordinary.com",
+        "fragment": "en product details highlights ph 3.60-3.80 water-free no alcohol-free yes oil-free",
+        "domains": ["theordinary.com"]
       }
     ]
   }

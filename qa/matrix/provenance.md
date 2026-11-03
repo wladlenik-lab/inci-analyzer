@@ -4,7 +4,7 @@
 
 Итог: **91** подтверждены двумя независимыми доменами, **16** — одним, **6** — без внешнего источника.
 
-Сила доказательства из 91: **strong 45** (бренд/ритейлер + подтверждение), **paired-database 46** (только базы), single 16, none 6. Цель квартала — strong ≥ 45.
+Сила доказательства из 91: **strong 46** (бренд/ритейлер + подтверждение), **paired-database 45** (только базы), single 16, none 6. Цель квартала — strong ≥ 45.
 
 ## Требует brand-подтверждения (обе базы могут копировать одну этикетку)
 
@@ -20,7 +20,6 @@
 | The Ordinary — Caffeine Solution 5% + EGCG | incidecoder.com, world.openbeautyfacts.org | страница бренда или официального ритейлера |
 | The Ordinary — Glycolic Acid 7% Toning Solution | incidecoder.com, world.openbeautyfacts.org | страница бренда или официального ритейлера |
 | The Ordinary — Retinol 1% In Squalane | incidecoder.com, world.openbeautyfacts.org | страница бренда или официального ритейлера |
-| The Ordinary — Lactic Acid 10% + Ha | incidecoder.com, world.openbeautyfacts.org | страница бренда или официального ритейлера |
 | Benton — Snail Bee High Content Essence | incidecoder.com, world.openbeautyfacts.org | страница бренда или официального ритейлера |
 | COSRX — Hydrium Triple Hyaluronic Moisturizing Cleanser | world.openbeautyfacts.org, incidecoder.com | страница бренда или официального ритейлера |
 | Neutrogena — Ultra gentle daily cleanser | world.openbeautyfacts.org, incidecoder.com | страница бренда или официального ритейлера |

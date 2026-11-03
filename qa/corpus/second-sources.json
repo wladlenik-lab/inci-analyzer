@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-25T12:27:11.881Z",
+  "generatedAt": "2026-11-03T14:51:25.058Z",
   "sources": {
     "avene-intense-protect-spf50": {
       "url": "https://incidecoder.com/products/avene-intense-protect-spf50",
@@ -144,6 +144,12 @@
       "kind": "retailer",
       "accessedAt": "2026-10-25",
       "note": "ручная проверка; состав совпадает на 92%"
+    },
+    "the-ordinary-lactic-acid-10-ha": {
+      "url": "https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html",
+      "kind": "brand",
+      "accessedAt": "2026-10-25",
+      "note": "ручная проверка; состав совпадает на 100%"
     }
   }
 }

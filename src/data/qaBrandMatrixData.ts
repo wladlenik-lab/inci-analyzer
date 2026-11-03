@@ -1960,7 +1960,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         inci: 'Lactic Acid',
         declaredPct: 10,
         role: 'AHA-отшелушивание',
-        sourceUrl: 'https://incidecoder.com/products/the-ordinary-lactic-acid-10-ha-3',
+        sourceUrl: 'https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html',
       },
       {
         inci: 'Sodium Hyaluronate Crosspolymer',
@@ -1968,7 +1968,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         role: 'увлажнение',
       },
     ],
-    ph: null,
+    ph: 'pH 3.60–3.80',
     pregnancyFacts:
       'Без ретиноидов и салициловой кислоты в значимой концентрации; ограничений для беременности не выявлено.',
     safetyNotes: 'Без спирта, отдушки и жёстких сульфатов.',
@@ -1990,12 +1990,18 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
         accessedAt: '2026-10-25',
         note: 'подтверждено вторым доменом: containment 100%, overlap 100%',
       },
+      {
+        url: 'https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html',
+        kind: 'brand',
+        accessedAt: '2026-10-25',
+        note: 'ручная проверка; состав совпадает на 100%',
+      },
     ],
     verifiedAt: '2026-10-24',
     gapFiller: true,
     regression: true,
     notes:
-      'provenance: verified; thin-class: AHA-класс и конкретная кислота: молочная 10% заявлена именем актива, доза обязана дойти до разбора',
+      'provenance: verified; ph-source: «pH 3.60–3.80» опубликовано на theordinary.com (https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html); thin-class: AHA-класс и конкретная кислота: молочная 10% заявлена именем актива, доза обязана дойти до разбора',
   },
   {
     id: 'benton-snail-bee-high-content-essence',
@@ -6359,7 +6365,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       },
       {
         url: 'https://sokoglam.com/products/some-by-mi-aha-bha-pha-30days-miracle-toner',
-        kind: 'brand',
+        kind: 'retailer',
         accessedAt: '2026-10-25',
         note: 'ручная проверка; состав совпадает на 96%',
       },
@@ -6831,7 +6837,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       },
       {
         url: 'https://www.harrods.com/en-xk/p/redken-acidic-bonding-concentrate-conditioner-300ml-000000000006910249',
-        kind: 'brand',
+        kind: 'retailer',
         accessedAt: '2026-10-25',
         note: 'ручная проверка; состав совпадает на 93%',
       },
@@ -7248,7 +7254,7 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
       },
       {
         url: 'https://www.strawberrynet.com/en/it-s-a-10-miracle-leave-in-product-limited-edition-295-7ml-10oz/93328',
-        kind: 'brand',
+        kind: 'retailer',
         accessedAt: '2026-10-25',
         note: 'ручная проверка; состав совпадает на 100%',
       },

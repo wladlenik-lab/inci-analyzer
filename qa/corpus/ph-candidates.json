@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-11-03T14:47:27.156Z",
+  "note": "Страницы, где бренд или официальный ритейлер печатает pH средства. Приняты только те, где состав страницы совпадает с корпусом по гейту двух доменов (containment ≥0.90, overlap ≥0.70); fragment — цитата-доказательство. Источник числа — эта страница, поэтому перед использованием её надо записать вторым источником (qa-add-source.ts --id=… --url=…) и перечитать сборщиком (qa-harvest-doses.ts --only=…).",
+  "candidates": [
+    {
+      "id": "roundlab-birch-pad",
+      "brand": "Round Lab",
+      "name": "Birch Juice Moisturizing Pad",
+      "url": "https://palacebeauty.com/products/round-lab-birch-juice-moisturizing-pad-special-set-80pads",
+      "host": "palacebeauty.com",
+      "ph": "5.0–6.0",
+      "fragment": "Skip to content Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Free Shipping on orders $50+ Search Trending Now dempus sample magnis loremous saliduar naminos dinterdum Popular Products Vendor: Vendor Example product title $14.00 $14.00 (-0%) Unit price / per Vendor: Vendor Example product title $14.00 $14.00 (-0%) Unit price / per Vendor: Vendor Example product title $14.00 $14.00 (-0%) Unit price / per Trending Now dempus sample magnis loremous saliduar naminos dinterdum Popular Products Vendor: Vendor Example product title $14.00 $14.00 (-0%) Unit price / per Vendor: Vendor Example product title $14.00 $14.00 (-0%) Unit price / per Vendor: Vendor Example product title $14.00 $14.00 (-0%) Unit price / per Log in 0 0 items Best New Sun Care Sun Care Go to Sun Care Face Sunscreen Sun Stick Sun Cushion Mask Mask Go to Mask Sheet Mask Face Mask Skincare Skincare Go to Skincare Cleanser Cleanser Go to Cleanser Face Wash/Cleanser exfoliator/peeling Makeup Remover Toner Toner Pad Treatment Treatment Go to Treatment Essence & Serum Ampoule Moisturizer Moisturizer Go to Moisturizer Lotion/Emulsion Cream Soothing Gel Mist Massage Cream Eye Cream Spot Care Acne Care Makeup Makeup Go to Makeup Face Face Go to Face Base & Primer BB & CC Cream Foundation Cushion Power & Pact Concealer Blush Contour Highlighter Make-up Fixer Eye Eye Go to Eye Eyebrow Eyeshadow Eyeliner Mascara Eyelash Lip Lip Go to Lip Lip Stick Lip Tint Lip Gloss Lip Balm/Lip Care Lip Liner Makeup Tools Makeup Tools Go to Makeup Tools Brush Puff/Sponge/Applicator Hair Hair Go to Hair Hair Loss Shampoo Conditioner Hair Treatment & Mask Hair Essence/Serum/Oil Hair Styling Hair Styling Go to Hair Styling Hair Curling Essence Hair Spray Hair Wax Hair Color & Perm Hair Color Touch Up Hair Brush Hair Tools Body Body Go to Body Body Wash Body Lotion Hand Care Foot Care Deodorant Nail Perfume Men Others Others Go to Others Beauty Tools Diffuser Toys Supplements Special Sets Sales & Offers Brands Log in Cart 0 0 items Home [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) 2 sold in last 8 hours $14.00 $14.00 (-0%) Unit price / per Shipping & Return Free shipping on orders over $50 (except HI & AK) Unopened items can be returned in 7 days after deliviery Couldn&#39;t load pickup availability Refresh Quantity: Decrease quantity for [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) Increase quantity for [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) Add to cart Add to wishlist Leave your email and we will notify as soon as the product / variant is back in stock Subscribe [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) $14.00 Quantity: Decrease quantity for [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) Increase quantity for [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) Add to cart Quantity: Decrease quantity for [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) Increase quantity for [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) Add to cart Add to wishlist [ROUND LAB] Birch Juice Moisturizing Pad (80pcs) $14.00 Description Description This product is pH-balanced(pH 5.0-6.0).",
+      "containment": 0.96,
+      "overlap": 0.77,
+      "alreadyRecorded": false
+    },
+    {
+      "id": "the-ordinary-lactic-acid-10-ha",
+      "brand": "The Ordinary",
+      "name": "Lactic Acid 10% + Ha",
+      "url": "https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html",
+      "host": "theordinary.com",
+      "ph": "3.60–3.80",
+      "fragment": "Natural Moisturizing Factors + HA 100ml Gift with a $25 The Ordinary Purchase Targets Textural Irregularities, Dullness, Uneven Skin Tone Suited for Dry Skin Format Serum: Water-Based Key ingredients Lactic Acid, Sodium Hyaluronate Crosspolymer, Tasmannia Lanceolata Fruit/Leaf Extract Overview Discover if this product is right for you: Build my regimen Product Details Highlights ph 3.60 - 3.80 water-free No alcohol-free Yes oil-free Yes silicone-free Yes vegan Yes gluten-free Yes cruelty-free Yes About Lactic Acid 10% + HA is an alpha hydroxy acid solution that offers effective exfoliation targeted at the skin’s surface.",
+      "containment": 1,
+      "overlap": 1,
+      "alreadyRecorded": false
+    }
+  ]
+}
