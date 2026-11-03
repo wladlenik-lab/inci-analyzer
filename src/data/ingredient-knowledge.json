@@ -15507,6 +15507,8 @@
   "hydroxypinacolone retinoate": {
     "descriptionRu": "HPR — современный эфир ретиноевой кислоты: ретиноидная эффективность без классического раздражения, популярен с 2020-х.",
     "descriptionEn": "HPR — a modern retinoic acid ester: retinoid efficacy without classic irritation, trending since the 2020s.",
+    "mechanismRu": "Эфир самой ретиноевой кислоты (не ретинола) → по заявлению производителя связывается с рецепторами RAR без промежуточных конверсий → ускоряет обновление и стимулирует коллаген → за счёт этой же формы мягче ложится, чем чистая ретиноевая кислота. Независимых исследований мало, основные данные получены производителем сырья.",
+    "mechanismEn": "An ester of retinoic acid itself (not retinol) → per the supplier it binds RAR receptors without intermediate conversion steps → speeds renewal and drives collagen → the same ester form is reported as gentler than plain retinoic acid. Independent studies are scarce; most evidence comes from the raw-material manufacturer.",
     "workingConcentrations": {
       "min": 0.05,
       "max": 0.3,
@@ -15574,7 +15576,13 @@
     "actionEn": "Evening; pregnancy data is limited — use caution or replace.",
     "source": "CIR safety assessment",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "bestFor": [
+      "aging",
+      "wrinkles",
+      "acne",
+      "texture"
+    ]
   },
   "retinyl retinoate": {
     "descriptionRu": "Ретинил ретиноат — «гибрид» ретинола и ретиноевой кислоты: дневное применение и мягкость при выраженной анти-эйдж активности.",
