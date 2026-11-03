@@ -7,7 +7,7 @@
  * the dynamic import.
  */
 import type { MatchCategoryId } from './productsCompile';
-import { normalizeProductCategories } from './productsCompile';
+import { normalizeIngredientList, normalizeProductCategories } from './productsCompile';
 import type { MatchProduct } from './types';
 import { mergeCuratedProducts } from './curatedCatalog';
 
@@ -101,8 +101,11 @@ export async function loadProductDb(): Promise<MatchDb> {
     // разойтись, а генерированный JSON с ручными правками пересобирать не
     // нужно.
     dbCache = buildIndexes(
-      mergeCuratedProducts(products, curated.default as unknown as MatchProduct[]).map(
-        normalizeProductCategories,
+      mergeCuratedProducts(products, curated.default as unknown as MatchProduct[]).map((p) =>
+        // Порядок важен: полки, затем список ингредиентов. Оба прогоняются
+        // теми же чистыми функциями, что и сборщик, поэтому собранный каталог
+        // и загруженный не расходятся (подробности — в productsCompile).
+        normalizeIngredientList(normalizeProductCategories(p)),
       ),
     );
     return dbCache;

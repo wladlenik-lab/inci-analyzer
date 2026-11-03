@@ -301,6 +301,11 @@ const WARNING_PENALTY = 6;
 const WARNING_PENALTY_CAP = 18;
 const COMEDOGENIC_PENALTY = 10; // comedogenic ≥4 в первой шестёрке
 const COMEDOGENIC_PENALTY_CAP = 20;
+/**
+ * Потолок для формулы без hero-актива и без UV-фильтров: 94 из 95 даёт 9/10,
+ * то есть «действительно хороший», но не «почти эталонный».
+ */
+const ELITE_REQUIRES_ACTIVE_CAP = 94;
 const UNKNOWN_PENALTY = 1;
 const UNKNOWN_PENALTY_CAP = 6;
 /** Общий кап на «сырьевые» раздражители; структурные связки (combo) идут сверх капа. */
@@ -315,6 +320,8 @@ const RESTRICTED_SCORE_CAP = 65;
 const RESTRICTED_HAIR_HERO_CAP = 78;
 /** Жёсткий потолок при наличии курируемого канцерогена (IARC Group 1 / формальдегид-релизер). */
 const CARCINOGEN_SCORE_CAP = 55;
+/** Жёсткий потолок при запрещённом по COSING Annex II веществе — ниже канцерогенного. */
+const PROHIBITED_SCORE_CAP = 35;
 
 /** Порог суммарных бонусов, выше которого включается сжатие (бонус-stacking penalty). */
 const BONUS_COMPRESSION_THRESHOLD = 22;
@@ -386,6 +393,32 @@ function isPenetratingHairOil(name: string): boolean {
 }
 
 /**
+ * «Hydrolyzed» — не всегда протеин. Гидролизованная гиалуроновая кислота —
+ * увлажнитель, гидролизованная губка — эксфолиант, кукурузный крахмал —
+ * полимер. Раньше любое имя, начинающееся с hydrolyzed, давало PROTEIN_BONUS
+ * +6: гидратирующий пэд получал «барьерную» надбавку как протеиновая маска.
+ */
+const PROTEIN_MARKERS = [
+  'keratin',
+  'collagen',
+  'elastin',
+  'wheat protein',
+  'soy protein',
+  'rice protein',
+  'silk',
+  'oat protein',
+  'vegetable protein',
+  'pea protein',
+  'milk protein',
+  'quinoa protein',
+  'yeast polypeptide',
+];
+
+function isHydrolyzedProtein(name: string): boolean {
+  return name.startsWith('hydrolyzed') && PROTEIN_MARKERS.some((marker) => name.includes(marker));
+}
+
+/**
  * Считает типонезависимый overallScore (0-100) по фактам формулы.
  * Детерминированная функция от (ingredients, dbMap) — тип продукта не участвует.
  */
@@ -413,6 +446,13 @@ export function computeUniversalOverallScoreBreakdown(
   let activeCount = 0;
   let heroBonus = 0;
   let firstActivePosition: number | null = null;
+  /**
+   * Разные hero-активы в начале списка. Один ниацинамид — сильная формула,
+   * но не «почти эталон»: 10/10 требует широты доказательств (два независимых
+   * hero-актива) или полноценной UV-системы. Раньше хватало одного, и 10/10
+   * получали простые монo-активные сыворотки (аудит 24.10.2026).
+   */
+  const earlyHeroNames = new Set<string>();
   const positionByName = new Map(resolved.map((r) => [r.name, r.position]));
   const entryByName = new Map(resolved.map((r) => [r.name, r.entry]));
   const signals = options?.activeSignals;
@@ -447,6 +487,14 @@ export function computeUniversalOverallScoreBreakdown(
       const pos = positionByName.get(key);
       if (firstActivePosition === null && pos != null) firstActivePosition = pos;
       if (
+        (isHair ? isHairHeroActive(key) : isHeroActive(key)) &&
+        pos != null &&
+        pos <= 2 &&
+        (s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range')
+      ) {
+        earlyHeroNames.add(key);
+      }
+      if (
         heroBonus === 0 &&
         (isHair ? isHairHeroActive(key) : isHeroActive(key)) &&
         pos != null &&
@@ -474,6 +522,7 @@ export function computeUniversalOverallScoreBreakdown(
       // ACTIVE_CATEGORIES. Without this bypass they'd never reach the hero check.
       if (isHair && isHairHeroActive(name) && position <= 2 && heroBonus === 0) {
         heroBonus = HERO_ACTIVE_BONUS;
+        earlyHeroNames.add(name);
         notes.push(`hair-hero-active: ${name}`);
         // Still count as active for diversity/position bonuses
         rawActiveBonus += ACTIVE_EARLY_BONUS;
@@ -491,6 +540,7 @@ export function computeUniversalOverallScoreBreakdown(
         activeCount += 1;
         if (firstActivePosition === null) firstActivePosition = position;
         const heroCheck = isHair ? isHairHeroActive(name) : isHeroActive(name);
+        if (heroCheck && position <= 2) earlyHeroNames.add(name);
         if (heroBonus === 0 && heroCheck && position <= 2) {
           heroBonus = HERO_ACTIVE_BONUS;
           notes.push(`hero-active: ${name}`);
@@ -550,7 +600,7 @@ export function computeUniversalOverallScoreBreakdown(
   for (const { name } of resolved) {
     if (name.startsWith('ceramide')) barrierBonus += CERAMIDE_BONUS;
     if (name === 'cholesterol') barrierBonus += CHOLESTEROL_BONUS;
-    if (name.startsWith('hydrolyzed')) proteinCount += 1;
+    if (isHydrolyzedProtein(name)) proteinCount += 1;
     if (CATIONIC_CONDITIONER_MARKERS.includes(name)) hasCationic = true;
     if (matchesAny(name, OIL_PHASE_MARKERS)) hasOilPhase = true;
     if (isHair && isPenetratingHairOil(name)) penetratingOilCount += 1;
@@ -630,6 +680,23 @@ export function computeUniversalOverallScoreBreakdown(
     if (filterCount >= 4) uvBonus += UV_ELITE_FILTER_BONUS;
   }
   parts.uv = uvBonus;
+
+  /**
+   * Без доказанного активного ядра (лечебный актив в первых 12 позициях)
+   * вклад гумектантов и успокаивающих в «активы» ограничен 12 из 24.
+   * Иначе гидратирующий пэд/эссенция из воды, глицерина и пантенола упиралась
+   * в 9–10 в одном балле с кислотным тонером и церамидным кремом: тот же класс,
+   * что O-01 из аудита 24.10.2026. UV-система считается активным ядром
+   * санскрина и под кап не попадает.
+   */
+  const TREATMENT_ACTIVE_RE =
+    /niacinamide|retinol|retinal|ascorbic|glycolic|lactic|salicylic|salicylate|mandelic|azelaic|tranexamic|peptide|bakuchiol|centella|madecassoside/i;
+  const hasTreatmentActive = resolved.some(
+    ({ name, position }) => position < 12 && TREATMENT_ACTIVE_RE.test(name),
+  );
+  if (!isHair && parts.uv < UV_BROAD_BONUS && !hasTreatmentActive) {
+    parts.actives = Math.min(parts.actives, 12);
+  }
 
   // ── Бонус-сжатие: когда формула набирает слишком много бонусов из разных категорий ──
   const rawBonusTotal = parts.actives + parts.support + parts.barrier + parts.mildSystem + parts.uv;
@@ -828,6 +895,20 @@ export function computeUniversalOverallScoreBreakdown(
     notes.push(restrictedIsHairHero ? 'restricted hair-hero cap' : 'restricted ingredient cap');
   }
 
+  /**
+   * Запрещённое в ЕС вещество (COSING Annex II) — самое жёсткое основание
+   * сбить балл: регулятор не «сомневается», а запрещает. Потолок ниже
+   * канцерогенного, потому что здесь не нужна ни доза, ни контекст.
+   *
+   * Без этой ветки разбор нелегального крема с гидрохиноном выглядел как
+   * «хороший состав»: реестр отдавал запрещённые позиции с рейтингом `good`
+   * (замер 18.10.2026 — 2 094 таких записи).
+   */
+  if (resolved.some(({ entry }) => entry?.prohibitedFlag === true)) {
+    score = Math.min(score, PROHIBITED_SCORE_CAP);
+    notes.push('prohibited ingredient cap');
+  }
+
   // A1: курируемый канцероген (IARC Group 1 / формальдегид-релизер) — серьёзный
   // safety-сигнал, который регуляторный rating COSING не отражает (Active→good, из-за
   // чего ветки `rating === 'bad'` никогда не срабатывали). Ставим жёсткий потолок
@@ -836,6 +917,47 @@ export function computeUniversalOverallScoreBreakdown(
   if (resolved.some(({ entry }) => entry?.carcinogenFlag === true)) {
     score = Math.min(score, CARCINOGEN_SCORE_CAP);
     notes.push('carcinogen cap');
+  }
+
+  /**
+   * «Почти эталон» (95 → 10/10) требует хотя бы одного hero-актива у начала
+   * списка (или UV-фильтров — для санскрина активы и есть фильтры).
+   *
+   * Без этого потолка на 95 забераются формулы, у которых максимум МЯГКОСТИ, а
+   * не качества: простейший несмываемый уход «вода + алоэ + жирный спирт +
+   * бегентримония + глицерин + масло ши» не содержит ни одного доказанного
+   * актива и не может стоить 10/10 в категории, где ждут защиту от жара и
+   * протеины (кейс goldenDataset «Silicone-Free Curly Leave-in»). Всплыло
+   * 15.10.2026 после исправления нормализации имён со скобками: с ложного
+   * «неизвестного ингредиента» снялся штраф −1, и без активов формула
+   * запрыгнула на потолок.
+   *
+   * UV-бонус засчитывается как «актив»: для санскрина фильтры и есть работающая
+   * часть формулы, и его нельзя резать этим правилом.
+   */
+  const hasHeroEvidence = heroBonus > 0 || parts.uv > 0;
+  if (!hasHeroEvidence && score > ELITE_REQUIRES_ACTIVE_CAP) {
+    score = ELITE_REQUIRES_ACTIVE_CAP;
+    notes.push('no hero active: elite cap');
+  }
+
+  /**
+   * 10/10 — «редкий почти эталонный»: требуем ШИРОТУ доказательств и хотя бы
+   * одно явное доказательство дозы/UV. Два ранних hero без раскрытых
+   * концентраций — сильная формула (9/10), но не «почти эталон»: Nioxin
+   * из 9 компонентов упирался в 10 в одном балле с 6-фильтровым санскрином.
+   */
+  const hasDeclaredWorkingSignal =
+    signals?.some(
+      (s) =>
+        s.source === 'declared_by_brand' &&
+        (s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range'),
+    ) ?? false;
+  const eliteBreadth = parts.uv >= UV_BROAD_BONUS || earlyHeroNames.size >= 2;
+  const eliteEvidence = parts.uv >= UV_BROAD_BONUS || hasDeclaredWorkingSignal;
+  if (score > ELITE_REQUIRES_ACTIVE_CAP && !(eliteBreadth && eliteEvidence)) {
+    score = ELITE_REQUIRES_ACTIVE_CAP;
+    notes.push('elite needs breadth + declared evidence: cap');
   }
 
   score = clamp(Math.round(score), 0, 95); // 95 = near-perfect; 100 reserved for impossible perfection

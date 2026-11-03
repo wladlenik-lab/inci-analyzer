@@ -152,4 +152,56 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await expect(page.locator('text=Benzoic acid, 2-hydroxy-')).toHaveCount(0);
     await expect(page.locator('text=Chlorophenoxy')).toHaveCount(0);
   });
+
+  /**
+   * Запрещённое в ЕС вещество (COSING Annex II) обязано быть видно в разборе.
+   * Реестр отдаёт такие позиции с рейтингом good (рейтинг выводится из присутствия
+   * в COSING), поэтому без отдельного сигнала крем с гидрохиноном звучал как
+   * «смело в рутину». Поймано живым проходом по приложению 19.10.2026 — здесь
+   * то же самое закреплено на постоянном проверочном прогоне по настоящему бандлу.
+   */
+  test('гидрохинон из Annex II получает карточку предупреждения', async ({ page }) => {
+    await page.goto('/');
+    await page.click('text=Универсальный анализ');
+    await expect(page.locator('textarea')).toBeVisible();
+    await page.fill('textarea', 'Aqua, Hydroquinone, Glycerin, Niacinamide, Panthenol');
+    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await expect(page.getByText('Анализ состава')).toBeVisible({ timeout: 30000 });
+
+    await expect(page.getByText(/Annex II/i).first()).toBeVisible();
+    await expect(page.getByText(/запрещ/i).first()).toBeVisible();
+    // «Формула чистая» на таком составе — ложь.
+    await expect(page.getByText(/формула чистая/i)).toHaveCount(0);
+    // Разбор балла обязан назвать причину потолка, а не спрятать её за общей
+    // подписью «максимум 9,5 из 10» (живой прогон 19.10.2026).
+    await page.click('button:has-text("Профиль средства")');
+    await expect(page.getByText(/Потолок: вещество запрещено в косметике ЕС/i)).toBeVisible();
+  });
+
+  /** Контроль: обычный состав карточку про запрет не получает. */
+  test('обычный состав не помечается запрещённым', async ({ page }) => {
+    await page.goto('/');
+    await page.click('text=Универсальный анализ');
+    await expect(page.locator('textarea')).toBeVisible();
+    await page.fill('textarea', 'Aqua, Glycerin, Niacinamide, Panthenol, Sodium Hyaluronate');
+    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await expect(page.getByText('Анализ состава')).toBeVisible({ timeout: 30000 });
+
+    await expect(page.getByText(/Annex II/i)).toHaveCount(0);
+  });
+
+  /**
+   * Тип средства не персистится: прямая ссылка на /input или F5 оставляли пустой
+   * заголовок и кнопку, которая молча ничего не делала.
+   */
+  test('прямой заход на /input без типа не оставляет мёртвую кнопку', async ({ page }) => {
+    await page.goto('/input');
+    await expect(page.locator('textarea')).toBeVisible();
+    await page.fill('textarea', 'Aqua, Glycerin, Niacinamide, Panthenol');
+
+    const button = page.getByTestId('input-analyze');
+    await expect(button).toContainText('СНАЧАЛА ВЫБЕРИТЕ ТИП СРЕДСТВА');
+    await button.click();
+    await expect(page).toHaveURL(/\/subcategory/);
+  });
 });

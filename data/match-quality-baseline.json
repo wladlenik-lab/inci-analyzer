@@ -1,0 +1,308 @@
+{
+  "_description": "Измерение качества подбора «Мэтча»: выдача, разнообразие марок, шкала востребованности и покрытие шагов рутины. Пишет scripts/qa-match-quality.ts.",
+  "catalog": 1411,
+  "totals": {
+    "queriesWithResults": 21,
+    "queries": 24,
+    "answeredAsExpected": 24,
+    "minBrandsInTop12": 11,
+    "maxResults": 240,
+    "dominantDemandShare": 30,
+    "routineStepsClosed": 31,
+    "routineStepsTotal": 31
+  },
+  "demandBuckets": {
+    "20": 141,
+    "30": 419,
+    "40": 283,
+    "50": 158,
+    "60": 191,
+    "70": 210,
+    "80": 8,
+    "90": 1
+  },
+  "queries": [
+    {
+      "query": "крем для лица",
+      "expect": "answer",
+      "found": 236,
+      "brandsTop12": 12,
+      "brandsAll": 164,
+      "facets": "cat=cream",
+      "relaxed": []
+    },
+    {
+      "query": "увлажняющий крем",
+      "expect": "answer",
+      "found": 236,
+      "brandsTop12": 12,
+      "brandsAll": 164,
+      "facets": "cat=cream goals=dryness",
+      "relaxed": []
+    },
+    {
+      "query": "сыворотка с ниацинамидом",
+      "expect": "answer",
+      "found": 23,
+      "brandsTop12": 12,
+      "brandsAll": 18,
+      "facets": "cat=serum actives=niacinamide",
+      "relaxed": []
+    },
+    {
+      "query": "умывалка",
+      "expect": "answer",
+      "found": 187,
+      "brandsTop12": 11,
+      "brandsAll": 109,
+      "facets": "cat=cleanser",
+      "relaxed": []
+    },
+    {
+      "query": "гель для умывания",
+      "expect": "answer",
+      "found": 240,
+      "brandsTop12": 12,
+      "brandsAll": 128,
+      "facets": "cat=cleanser",
+      "relaxed": []
+    },
+    {
+      "query": "санскрин",
+      "expect": "answer",
+      "found": 171,
+      "brandsTop12": 12,
+      "brandsAll": 121,
+      "facets": "cat=spf goals=sun",
+      "relaxed": []
+    },
+    {
+      "query": "тоник",
+      "expect": "answer",
+      "found": 46,
+      "brandsTop12": 12,
+      "brandsAll": 41,
+      "facets": "cat=toner",
+      "relaxed": []
+    },
+    {
+      "query": "маска для волос",
+      "expect": "answer",
+      "found": 6,
+      "brandsTop12": 5,
+      "brandsAll": 5,
+      "facets": "cat=hair sub=hair_mask",
+      "relaxed": []
+    },
+    {
+      "query": "шампунь от перхоти",
+      "expect": "answer",
+      "found": 93,
+      "brandsTop12": 12,
+      "brandsAll": 72,
+      "facets": "cat=hair sub=shampoo goals=hair-dandruff",
+      "relaxed": []
+    },
+    {
+      "query": "средство от прыщей",
+      "expect": "answer",
+      "found": 240,
+      "brandsTop12": 12,
+      "brandsAll": 149,
+      "facets": "goals=breakouts",
+      "relaxed": []
+    },
+    {
+      "query": "сыворотка от постакне",
+      "expect": "answer",
+      "found": 97,
+      "brandsTop12": 12,
+      "brandsAll": 73,
+      "facets": "cat=serum goals=marks",
+      "relaxed": []
+    },
+    {
+      "query": "крем для кожи вокруг глаз",
+      "expect": "answer",
+      "found": 8,
+      "brandsTop12": 8,
+      "brandsAll": 8,
+      "facets": "cat=cream eye",
+      "relaxed": []
+    },
+    {
+      "query": "умывалка без отдушки",
+      "expect": "answer",
+      "found": 91,
+      "brandsTop12": 11,
+      "brandsAll": 55,
+      "facets": "cat=cleanser traits=no-fragrance",
+      "relaxed": []
+    },
+    {
+      "query": "корейская умывалка",
+      "expect": "answer",
+      "found": 5,
+      "brandsTop12": 5,
+      "brandsAll": 5,
+      "facets": "cat=cleanser origin=korean",
+      "relaxed": []
+    },
+    {
+      "query": "бюджетный крем",
+      "expect": "answer",
+      "found": 236,
+      "brandsTop12": 12,
+      "brandsAll": 164,
+      "facets": "cat=cream",
+      "relaxed": []
+    },
+    {
+      "query": "пэды",
+      "expect": "answer",
+      "found": 17,
+      "brandsTop12": 12,
+      "brandsAll": 16,
+      "facets": "cat=pads",
+      "relaxed": []
+    },
+    {
+      "query": "мицеллярная вода",
+      "expect": "answer",
+      "found": 240,
+      "brandsTop12": 11,
+      "brandsAll": 125,
+      "facets": "cat=cleanser",
+      "relaxed": []
+    },
+    {
+      "query": "скраб",
+      "expect": "answer",
+      "found": 240,
+      "brandsTop12": 12,
+      "brandsAll": 100,
+      "facets": "",
+      "relaxed": []
+    },
+    {
+      "query": "средство от морщин",
+      "expect": "answer",
+      "found": 240,
+      "brandsTop12": 12,
+      "brandsAll": 128,
+      "facets": "goals=lines",
+      "relaxed": []
+    },
+    {
+      "query": "восстановление барьера",
+      "expect": "answer",
+      "found": 240,
+      "brandsTop12": 12,
+      "brandsAll": 151,
+      "facets": "goals=basic",
+      "relaxed": []
+    },
+    {
+      "query": "найди что-то от косрикс",
+      "expect": "answer",
+      "found": 9,
+      "brandsTop12": 1,
+      "brandsAll": 1,
+      "facets": "brand=COSRX",
+      "relaxed": []
+    },
+    {
+      "query": "от селимакс",
+      "expect": "empty",
+      "found": 0,
+      "brandsTop12": 0,
+      "brandsAll": 0,
+      "facets": "guess=селимакс",
+      "relaxed": []
+    },
+    {
+      "query": "что-нибудь хорошее",
+      "expect": "empty",
+      "found": 0,
+      "brandsTop12": 0,
+      "brandsAll": 0,
+      "facets": "",
+      "relaxed": []
+    },
+    {
+      "query": "zzzqqq",
+      "expect": "empty",
+      "found": 0,
+      "brandsTop12": 0,
+      "brandsAll": 0,
+      "facets": "",
+      "relaxed": []
+    }
+  ],
+  "routines": [
+    {
+      "goals": [
+        "hydration"
+      ],
+      "steps": 5,
+      "closed": 5,
+      "unmet": [],
+      "brands": 4,
+      "spfLeakInCreamStep": false
+    },
+    {
+      "goals": [
+        "acne",
+        "pore_minimizing"
+      ],
+      "steps": 6,
+      "closed": 6,
+      "unmet": [],
+      "brands": 5,
+      "spfLeakInCreamStep": false
+    },
+    {
+      "goals": [
+        "antiaging"
+      ],
+      "steps": 5,
+      "closed": 5,
+      "unmet": [],
+      "brands": 5,
+      "spfLeakInCreamStep": false
+    },
+    {
+      "goals": [
+        "brightening",
+        "even_tone"
+      ],
+      "steps": 5,
+      "closed": 5,
+      "unmet": [],
+      "brands": 4,
+      "spfLeakInCreamStep": false
+    },
+    {
+      "goals": [
+        "barrier_repair",
+        "soothing"
+      ],
+      "steps": 5,
+      "closed": 5,
+      "unmet": [],
+      "brands": 5,
+      "spfLeakInCreamStep": false
+    },
+    {
+      "goals": [
+        "hydration",
+        "antiaging"
+      ],
+      "steps": 5,
+      "closed": 5,
+      "unmet": [],
+      "brands": 5,
+      "spfLeakInCreamStep": false
+    }
+  ]
+}

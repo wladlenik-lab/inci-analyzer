@@ -14,6 +14,8 @@ import {
   normalizeProductCategories,
   tierForBrand,
   classifyHairSubtype,
+  isNonCareProduct,
+  isDepilatoryProduct,
   deriveHeroActives,
   deriveEyeUse,
   enrichProduct,
@@ -170,8 +172,100 @@ describe('categorizeProduct', () => {
     expect(categorizeProduct('Face Mask Purifying', '', [])).toEqual(['mask']);
   });
 
+  /**
+   * Орган важнее формата. Замер 16.10.2026: 9 карточек из сырого OBF несли
+   * `hair` вместе с лицевой полкой, и «увлажняющая сыворотка для сухой кожи»
+   * выдавала кондиционер для волос с «100% совпадение».
+   */
+  it('не даёт волосяному средству лицевую полку, даже с лицевым сигналом', () => {
+    expect(
+      categorizeProduct('Elidor Brezilya Keratin Terapisi Serum Bakım Kremi', '', [
+        'hair-care',
+        'face-moisturizers',
+      ]),
+    ).toEqual(['hair']);
+    // Волосы помечены тегом источника (так и было в OBF-карточке Redken), а
+    // `serums` добавляет лицевую полку — её и должно снять правило органа.
+    expect(
+      categorizeProduct('Redken Acidic Bonding Concentrate Leave-In Treatment', '', [
+        'hair-care',
+        'serums',
+      ]),
+    ).toEqual(['hair']);
+    // Французский «Shampooing» — тоже шампунь: раньше `\bshampoo\b` его не
+    // видел, и карточка уезжала в лицевой `cream`/`cleanser`.
+    expect(
+      categorizeProduct('Le Petit Marseillais Shampooing crème nutrition miel', '', ['shampoos']),
+    ).toEqual(['hair']);
+    expect(categorizeProduct('Ducray Kelual DS Shampooing dermo-apaisant', '', [])).toEqual([
+      'hair',
+    ]);
+    // Граница правила (существующий замысел): явный лицевой тег источника
+    // сильнее имени — средство с двояким назначением не уходит в волосы.
+    expect(categorizeProduct('CeraVe Shampooing nettoyant', '', ['face-cleansers'])).not.toContain(
+      'hair',
+    );
+  });
+
+  it('правило органа идемпотентно и не трогает лицевые карточки', () => {
+    const hairCard = { n: 'Elseve Hydra Serum', c: ['serum', 'hair'] as MatchCategoryId[] };
+    const once = normalizeProductCategories(hairCard);
+    expect(once.c).toEqual(['hair']);
+    // Второй прогон ничего не меняет (ссылка та же — дешёвый признак идемпотентности).
+    expect(normalizeProductCategories(once)).toBe(once);
+    const faceCard = { n: 'Hyaluronic Acid Serum', c: ['serum'] as MatchCategoryId[] };
+    expect(normalizeProductCategories(faceCard)).toBe(faceCard);
+    // Комбинированный лицевое+лицевое остаётся как есть.
+    expect(
+      normalizeProductCategories({ n: 'Serum-cream', c: ['serum', 'cream'] as MatchCategoryId[] })
+        .c,
+    ).toEqual(['serum', 'cream']);
+  });
+
   it('returns empty for unrecognized names', () => {
     expect(categorizeProduct('Random Gadget X2000', '', [])).toEqual([]);
+  });
+
+  /**
+   * Границы фильтра «не-уход» (замер 16.10.2026 по 1411 карточкам каталога).
+   * Важны обе стороны: выкинуть предмет гигиены — правильно, выкинуть из-за
+   * слова «dog» бренд уходовой косметики — молчаливая потеря товара.
+   */
+  describe('фильтр не-ухода', () => {
+    const junk = [
+      // Впитывающая прокладка: состав — целлюлоза, полипропилен, суперарбсорбент.
+      { b: 'Poise', n: 'Fresh Protection Pads' },
+      // Зубная косметика: ксилит, пиррофосфат, гидратированный кремнезём.
+      { b: 'Angel Consulting', n: 'HismileTeeth Brightening V34 Colour Corrector Serum' },
+      { b: 'lactacyd', n: 'Detergente Intimo Lactacyd' },
+      { b: 'Esselunga', n: 'Detergente intimo camomilla' },
+      { b: 'Neutromed', n: 'Detergente intimo uomo' },
+      { b: 'Clymia', n: 'Miasense - Detergente Intimo' },
+      { b: 'Elgyem', n: 'Gel lavandino intimo' },
+    ];
+    const kept = [
+      // Бренд Bulldog с разрывом написания в OBF — это крем для лица после бритья.
+      { b: 'Bull dog', n: 'Sensitive Aftershave Balm' },
+      { b: 'Bulldog', n: 'Original Face Wash' },
+      // «Kitten» в маркетинговом имени — человеческий очищающий гель (INCI лицевой).
+      { b: 'I Dew Care', n: 'Namaste Kitten Clarifying Cannabis Sativa Hemp Seed Oil Cleanser' },
+      { b: 'Darphin', n: 'Éclat Sublime Radiance Boosting Capsules With Pro-Vitamin C and E' },
+      { b: 'The Ordinary', n: 'Niacinamide 10% + Zinc 1% Purifying Serum' },
+    ];
+
+    it('узнаёт предметы личной гигиены и зубную косметику', async () => {
+      const m = await import('./productsCompile');
+      for (const p of junk) {
+        expect(m.isNonCareProduct(p), `${p.b} ${p.n}`).toBe(true);
+      }
+    });
+
+    it('не трогает лицевые средства, похожие на чужие слова', async () => {
+      const m = await import('./productsCompile');
+      for (const p of kept) {
+        expect(m.isNonCareProduct(p), `${p.b} ${p.n}`).toBe(false);
+      }
+    });
   });
 
   it('handles French/Spanish/Turkish product-type words', () => {
@@ -385,6 +479,75 @@ describe('classifyHairSubtype', () => {
   it('приоритет формата сохраняется: «Argan Oil Shampoo» — шампунь, а не масло', () => {
     expect(classifyHairSubtype('kitsch', 'Argan Oil Shampoo')).toBe('shampoo');
   });
+
+  /**
+   * Замер 15.10.2026 на живых ответах: «Saç Bakım Kremi» (турецкий «крем-уход»,
+   * то есть кондиционер) не распознавался, потому что правило требовало смежности
+   * `saç kremi`; из-за этого «бальзам для волос» отвечал 31 карточкой вместо 45,
+   * а «несмываемый крем» — тремя вместо семи. Все примеры — реальные названия.
+   */
+  it('видит шаг, когда между словами стоит турецкое «bakım»', () => {
+    expect(classifyHairSubtype('Elidor', 'Biberiye Dökülme Karşıtı Saç Bakım Kremi')).toBe(
+      'conditioner',
+    );
+    expect(
+      classifyHairSubtype('Urban Care', 'Hibiscus & Shea Bukle Belirginleştirici Saç Bakım Kremi'),
+    ).toBe('conditioner');
+    expect(classifyHairSubtype('Urban Care', 'No:6 Bond Plex Saç Bakım Yağı 100 ml')).toBe(
+      'hair_oil',
+    );
+    // «Durulanmayan» (не смываемый) сильнее слова «крем»: это несмывашка.
+    expect(classifyHairSubtype('Elidor', "7'si 1 Arada Durulanmayan Bakım Kremi")).toBe('leave_in');
+    // Французское написание с двумя «n» (Redken, Shea Moisture).
+    expect(classifyHairSubtype('Redken 5th Avenue NYC', 'conditionner')).toBe('conditioner');
+  });
+
+  it('видит укладку по-турецки и по-итальянски (желе, пенка, мусс)', () => {
+    expect(classifyHairSubtype('Urban Care', 'Style Guide Elastic Curl Saç Jölesi')).toBe(
+      'styling',
+    );
+    expect(classifyHairSubtype('Bali Curls', 'Buckle Belirginleştirici Jöle')).toBe('styling');
+    expect(classifyHairSubtype('milk_shake', 'Chantilly Saç Köpüğü 150 ml')).toBe('styling');
+    expect(classifyHairSubtype('Bilba', 'Spuma per capelli ricci')).toBe('styling');
+  });
+
+  it('«crema para peinar» — испанская несмывашка для расчёсывания', () => {
+    expect(classifyHairSubtype('Pantene', 'Crema para peinar (fuerza y reconstrucción)')).toBe(
+      'leave_in',
+    );
+  });
+});
+
+/**
+ * Отсев не-ухода: слово «крем» в названии есть, а средство — для депиляции.
+ * Замер 15.10.2026: «Veet Tüy Dökücü Krem Sprey» сидел на полке `cream` и
+ * попадал в ответ на «крем» (225 карточек), а «Bielenda Hair Removal Cream» —
+ * на полке `hair` в ответе «крем для волос». Это тот же класс обмана, что и
+ * декоративка в подборе сыворотки, и лечится тем же механизмом.
+ */
+describe('isNonCareProduct · депиляция и парфюм', () => {
+  it('не показывает крем для депиляции как уход за кожей или за волосами', () => {
+    expect(isDepilatoryProduct({ n: 'Veet Tüy Dökücü Krem Sprey 150 ml' })).toBe(true);
+    expect(isNonCareProduct({ b: 'Veet', n: 'Tüy Dökücü Krem Sprey' })).toBe(true);
+    expect(isNonCareProduct({ b: 'Bielenda', n: 'Hair Removal Cream' })).toBe(true);
+    expect(isNonCareProduct({ b: 'Depileve', n: 'Wax Strips for Legs' })).toBe(false);
+  });
+
+  it('парфюм «для тела и волос» остаётся парфюмом, а «Hair Perfume» — уходом для волос', () => {
+    expect(isNonCareProduct({ b: 'Calvin Klein', n: 'Cotton Musk Hair & Body Perfume Mist' })).toBe(
+      true,
+    );
+    // Осознанное исключение (см. CARE_FORMAT_RE): несмываемый аромат-уход для
+    // волос — средство ухода, и раньше, и теперь остаётся в подборе.
+    expect(isNonCareProduct({ b: 'DZL', n: 'Hair Perfume' })).toBe(false);
+  });
+
+  it('не трогает курастные карточки и средства с защитой цвета', () => {
+    expect(isNonCareProduct({ b: 'Garnier', n: 'Fructis Color Shield Shampoo' })).toBe(false);
+    expect(
+      isNonCareProduct({ b: 'Lab', n: 'Hair Removal Cream', face: { category: 'serum' } }),
+    ).toBe(false);
+  });
 });
 
 // ─── deriveHeroActives ───────────────────────────────────────────────────────
@@ -596,6 +759,19 @@ describe('resolveCategoryCollisions', () => {
     const dirty = { n: 'Foaming Cream Cleanser', c: ['cleanser', 'cream'] as MatchCategoryId[] };
     expect(normalizeProductCategories(dirty)).not.toBe(dirty);
     expect(normalizeProductCategories(dirty).c).toEqual(['cleanser']);
+  });
+
+  it('buildInciNameIndex ловит и половину составного COSING-имени (тот же закон, что в рантайм-индексе)', () => {
+    const compound = '2-Aminopyridin-3-ol; 2-Amino-3-Hydroxypyridine';
+    const idx = buildInciNameIndex([{ n: compound, a: [] }], []);
+    expect(idx.get('2-aminopyridin-3-ol')).toBe(compound.toLowerCase());
+    expect(idx.get('2-amino-3-hydroxypyridine')).toBe(compound.toLowerCase());
+    // мусорные половины (описания, условия, разорванные скобки) в индекс не попадают
+    const junk = buildInciNameIndex(
+      [{ n: 'Myroxylon balsamum var. pereirae; extracts and distillates', a: [] }],
+      [],
+    );
+    expect(junk.has('extracts and distillates')).toBe(false);
   });
 
   it('categorizeProduct применяет то же правило на выходе', () => {

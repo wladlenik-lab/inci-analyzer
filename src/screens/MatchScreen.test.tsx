@@ -92,11 +92,11 @@ const open = async () => {
   await screen.findByTestId('match-finder');
 };
 
-/** Тип → бюджет → «Показать подборку». */
-const startFind = async (category: 'serum' | 'cream', budget = 3000) => {
+/** Тип → класс цены → «Показать подборку». */
+const startFind = async (category: 'serum' | 'cream', priceClass = 1) => {
   await open();
   fireEvent.click(screen.getByTestId(`match-cat-${category}`));
-  fireEvent.click(screen.getByTestId(`match-budget-${budget}`));
+  fireEvent.click(screen.getByTestId(`match-price-class-${priceClass}`));
   fireEvent.click(screen.getByTestId('match-start'));
 };
 
@@ -123,23 +123,32 @@ describe('MatchScreen', () => {
     expect((screen.getByTestId('match-start') as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('отрицательная «своя сумма» не выпускает на экран подборку', async () => {
+  it('класс цены — закрытый выбор, «любой» не становится фильтром', async () => {
     await open();
     fireEvent.click(screen.getByTestId('match-cat-serum'));
-    fireEvent.click(screen.getByTestId('match-budget-custom'));
-    fireEvent.change(screen.getByTestId('match-budget-input'), { target: { value: '-1' } });
-    expect((screen.getByTestId('match-start') as HTMLButtonElement).disabled).toBe(true);
+    // Рублёвого ввода больше нет: цену мы видели у 14 карточек из 1427, и
+    // «своя сумма» резала бы каталог молча. Остаются классы и «любой».
+    expect(screen.queryByTestId('match-budget-input')).toBeNull();
+    expect(screen.getByTestId('match-price-class-0')).toBeTruthy();
+    expect(screen.getByTestId('match-price-class-3')).toBeTruthy();
+
+    // «Любой класс» — отсутствие фильтра: он не имеет права появиться чипом
+    // в выдаче, иначе лестница отчитается о снятии того, что не включали.
+    fireEvent.click(screen.getByTestId('match-price-any'));
+    fireEvent.click(screen.getByTestId('match-start'));
+    await screen.findByTestId('match-result-t:0');
+    expect(screen.queryByTestId('match-search-chip-priceClass')).toBeNull();
   });
 
-  it('базовый выбор «сыворотка + 3000 ₽» выдаёт средства, а не пустой экран', async () => {
+  it('базовый выбор «сыворотка + средний класс» выдаёт средства, а не пустой экран', async () => {
     await startFind('serum');
 
-    // Тот самый сценарий пользователя: ничего, кроме типа и бюджета, не выбрано.
+    // Тот самый сценарий пользователя: ничего, кроме типа и класса, не выбрано.
     await screen.findByTestId('match-result-t:0');
     expect(screen.getAllByTestId(/^match-result-t:/).length).toBeGreaterThan(0);
     // Понятые фильтры показаны съёмными чипами.
     expect(screen.getByTestId('match-search-chip-category')).toBeTruthy();
-    expect(screen.getByTestId('match-search-chip-budget')).toBeTruthy();
+    expect(screen.getByTestId('match-search-chip-priceClass')).toBeTruthy();
   });
 
   it('фразу можно ввести сразу, без выбора типа — это тот же вход, а не отдельный режим', async () => {
@@ -158,7 +167,7 @@ describe('MatchScreen', () => {
   it('набранная фраза уточняет выбранный тип, а не стирает его', async () => {
     await open();
     fireEvent.click(screen.getByTestId('match-cat-serum'));
-    fireEvent.click(screen.getByTestId('match-budget-1500'));
+    fireEvent.click(screen.getByTestId('match-price-class-0'));
     fireEvent.change(screen.getByTestId('match-phrase-input'), {
       target: { value: 'с ниацинамидом' },
     });
@@ -166,7 +175,7 @@ describe('MatchScreen', () => {
 
     // Тип и лимит с шага выбора обязаны остаться понятыми.
     await screen.findByTestId('match-search-chip-category');
-    expect(screen.getByTestId('match-search-chip-budget')).toBeTruthy();
+    expect(screen.getByTestId('match-search-chip-priceClass')).toBeTruthy();
     expect(screen.getByTestId('match-search-chip-ingredient:niacinamide')).toBeTruthy();
   });
 
@@ -200,19 +209,48 @@ describe('MatchScreen', () => {
 
   /**
    * Регрессия главной поломки: курастные цены датированы давнее семидневного
-   * коридора, и раньше раздел пустел. Теперь карточка остаётся, но честно
-   * говорит, что предложение мы видели давно.
+   * коридора, и раньше раздел пустел. Карточка обязана оставаться и при
+   * устаревшем наблюдении — теперь тем более, что цифру мы больше не показываем
+   * вовсе (фидбек 13.10.2026: «или на всё, либо нигде»). Вместо прайса на
+   * карточке живёт объяснение, почему средство подошло.
    */
-  it('протухшая цена помечает карточку, но не выбрасывает её из подбора', async () => {
+  it('устаревшее ценовое наблюдение не выбрасывает карточку и не показывает цену', async () => {
     vi.setSystemTime(MATCH_NOW + 8 * 86400000);
-    await startFind('serum', 3000);
+    await startFind('serum');
 
-    await screen.findByTestId('match-result-test:serumA');
-    expect(screen.getByTestId('match-retailer-test:serumA-holyshop')).toBeTruthy();
-    // Оговорка живёт на самой карточке (обе курастные позиции её печатают).
-    expect(screen.getByTestId('match-result-test:serumA').textContent).toContain(
-      'Данные прошлой проверки, не актуальное предложение',
-    );
+    const card = await screen.findByTestId('match-result-test:serumA');
+    // Ни ссылки на магазин, ни цифры — их больше нет ни у одной карточки, а
+    // подробное доказательство уехало в шторку: список — это выбор «открывать».
+    expect(screen.queryByTestId(/^match-retailer-/)).toBeNull();
+    const text = card.textContent ?? '';
+    expect(text).not.toContain('₽');
+    expect(text).not.toContain('Открыть в');
+
+    fireEvent.click(card);
+    // Доказательная часть осталась — просто живёт в шторке средства.
+    expect(
+      (await screen.findByTestId('match-evidence-reason-test:serumA')).textContent,
+    ).toBeTruthy();
+  });
+
+  /**
+   * Сравнение — последнее место, где ещё жила цифра: карточки выдачи уже без
+   * цен и ссылок, а в шторке сравнения стояли и «₽ / 100 мл», и «Где взять».
+   * Решение «либо на всё, либо нигде» (фидбек 13.10.2026) обязан держать каждый
+   * экран, иначе на 14 курастных средствах раздел снова врал бы про остальные.
+   */
+  it('сравнение не показывает цен и ссылок в магазин — вместо них копирование названия', async () => {
+    await startFind('serum');
+    await screen.findByTestId('match-result-t:0');
+    fireEvent.click(screen.getByTestId('match-compare-t:0'));
+    fireEvent.click(screen.getByTestId('match-compare-t:1'));
+    fireEvent.click(screen.getByTestId('match-open-compare'));
+
+    const tray = await screen.findByTestId('match-compare-tray');
+    expect(tray.textContent, 'в сравнении цены нет ни у кого').not.toContain('₽');
+    expect(screen.queryByTestId(/^match-compare-buy-/)).toBeNull();
+    expect(screen.queryByTestId(/^match-retailer-/)).toBeNull();
+    expect(screen.getByTestId('match-compare-copy-t:0')).toBeTruthy();
   });
 
   it('из выдачи есть и «сменить тип», и выход из раздела', async () => {
@@ -228,13 +266,13 @@ describe('MatchScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
-  it('бюджет из шага подбора сохраняется как покупательское намерение — и только он', async () => {
-    await startFind('serum', 1500);
+  it('класс цены с шага подбора сохраняется как покупательское намерение — и только он', async () => {
+    await startFind('serum', 2);
     await screen.findByTestId('match-result-t:0');
 
     const saved = JSON.parse(localStorage.getItem('inci-match-shopping-v1')!);
-    expect(saved.budget).toBe(1500);
-    expect(Object.keys(saved).sort()).toEqual(['budget', 'retailers']);
+    expect(saved.priceClass).toBe(2);
+    expect(Object.keys(saved).sort()).toEqual(['priceClass', 'retailers']);
   });
 
   it('рутина: цель подписана по-русски, а не сырым ключом i18n', async () => {
@@ -256,8 +294,12 @@ describe('MatchScreen', () => {
     fireEvent.click(screen.getByTestId('match-rgoal-hydration'));
     fireEvent.click(screen.getByTestId('match-routine-start'));
     await screen.findByTestId('match-routine-add-all');
-    expect(screen.getByTestId('match-routine-serum:am')).toBeTruthy();
-    expect(screen.getByTestId('match-routine-serum:pm')).toBeTruthy();
+    // Ключ шага — тип + фаза: утренняя и вечерняя сыворотки это разные шаги,
+    // и каждый со своим средством (иначе «витамин C днём, ретиноид ночью»
+    // схлопывался в одну строку).
+    expect(screen.getByTestId('routine-step-serum:am')).toBeTruthy();
+    expect(screen.getByTestId('routine-step-serum:pm')).toBeTruthy();
+    expect(screen.getByTestId('routine-stage').textContent).not.toMatch(/\{\{|match\./);
   });
 
   it('из рутины тоже видно переключатель режимов (раздел не ловушка)', async () => {

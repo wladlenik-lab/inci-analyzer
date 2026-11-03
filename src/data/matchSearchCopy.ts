@@ -9,12 +9,9 @@ export const MATCH_SEARCH_EN = {
   placeholder: 'a Korean cleansing gel, or an anti-age serum up to 3000 ₽',
   submit: 'Search',
   clear: 'Clear',
-  /** Назад к выбору типа и бюджета: без этого экрана-выхода выдача — ловушка. */
+  /** Назад к выбору типа и класса цены: без этого экрана-выхода выдача — ловушка. */
   exit: 'Change type',
-  /** Честность бюджета: у скольких карточек мы вообще видели цену. */
-  priceCoverage:
-    'We checked a price for {{known}} of {{total}} shown products. The rest are matched by price class — we do not promise they fit your budget.',
-  hint: 'Category, brand, country, budget, “fragrance-free” — any part you want to say.',
+  hint: 'Category, brand, country, price class, “fragrance-free” — anything you want to say.',
   understood: 'What we understood',
   // Экран ответа обязан быть про средства, а не про отчёт движка: пояснения
   // собранные под одним раскрытием.
@@ -27,20 +24,46 @@ export const MATCH_SEARCH_EN = {
   refineNote: 'Only filters that actually change this answer are offered.',
   refineRecoverNote: 'Nothing matched this exact combination — these nearby options do.',
   refineSwapAria: 'Replace with',
+  /** Заголовок шторки: с сортировкой внутри она больше не про фильтры одно. */
+  sheetTitle: 'Filters & sorting',
+  closeFilters: 'Close filters',
+  filter: {
+    button: 'Filters · {{count}}',
+    summary: '{{filters}} filters set · {{total}} products match',
+    reset: 'Reset filters',
+    done: 'Show results',
+  },
   refine: {
     goal: 'Goal',
     category: 'Product type',
     origin: 'Country',
     trait: 'Preferences',
-    budget: 'Budget',
+    priceClass: 'Price class',
     eye: 'Eye area',
   },
-  budgetUnder: 'up to {{value}} ₽',
   sortLabel: 'Sort',
-  sortRelevance: 'Relevance',
-  sortQuality: 'Quality',
-  sortPopularity: 'Popularity',
-  sortPrice: 'Price, where known',
+  /**
+   * Подписи режимов сортировки. `demand` называется «востребованность», а не
+   * «популярность»: порядок строится на сверяемых факторах каталога, а не на
+   * спросе покупателей — называть его иначе значило бы выдать синтетику за данных.
+   */
+  sort: {
+    relevance: 'Relevance',
+    demand: 'Demand in catalog',
+    quality: 'Formula quality',
+    'price-asc': 'Price class: cheaper first',
+    'price-desc': 'Price class: pricier first',
+    newest: 'Newest in our catalog',
+    brand: 'Brand A–Z',
+  },
+  /** «Скопировать название» — то, что осталось вместо цен и ссылок на магазин. */
+  copy: {
+    title: 'Copy product name',
+    short: 'Copy name',
+    note: 'We saw a real price for only a handful of catalog products, so we show none anywhere. Copy the name and pick the store you trust.',
+  },
+  copied: 'Copied: {{title}}',
+  copyFailed: 'Could not copy — select the name and copy it manually',
   recentTitle: 'Recent searches',
   recentClear: 'Clear list',
   previewTitle: 'We will read it as',
@@ -60,11 +83,37 @@ export const MATCH_SEARCH_EN = {
   noBrandTitle: '“{{brand}}” is not in our catalog yet',
   noBrandText:
     'We only show products whose full INCI list we actually have, so a brand can be missing here even when it exists in stores.',
+  /** Марка найдена не посимвольно, а через транслитерацию/опечатку. */
+  brandSuggested:
+    'Read as “{{brand}}” — you wrote “{{written}}”. Remove the brand chip above if we guessed wrong.',
+  sortSheetTitle: 'Sorting',
+  sortSheetNote: 'Order only — the filters and the answer itself stay the same.',
+  /**
+   * Короткие подписи для кнопки-триггера. Полный текст живёт в шторке: семь
+   * сегментов с длинными names в ряду над списком дали 1523 px против 320 px
+   * вьюпорта (замер 16.10.2026), и активный режим уезжал за правый край —
+   * «По релевантн» из фидбека был ровно этим обрезанным сегментом.
+   */
+  sortShort: {
+    relevance: 'Relevance',
+    demand: 'Demand',
+    quality: 'Quality',
+    'price-asc': 'Cheaper',
+    'price-desc': 'Pricier',
+    newest: 'Newest',
+    brand: 'A–Z',
+  },
+  sortCurrent: 'Sort: {{mode}}',
+  /** Компактный счётчик для узких экранов: то же число, меньше букв. */
+  shownCompact: '{{shown}} of {{total}}',
+  requestBrand: 'Ask us to add this brand',
+  brandRequested: 'Saved — “{{brand}}” went to the catalog queue',
+  tryBrand: 'Maybe you meant {{brand}}?',
   relaxed: 'We dropped {{facet}} to avoid an empty answer — results are wider than your request.',
   relaxedFacets: {
     traits: 'the “free from” wish',
     ingredients: 'the ingredient requirement',
-    budget: 'the budget',
+    priceClass: 'the price class',
     origin: 'the country',
     hairSub: 'the hair step (mask / shampoo / leave-in)',
     eyeOnly: 'the “for the eye area” requirement',
@@ -143,9 +192,7 @@ export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
   submit: 'Найти',
   clear: 'Сбросить',
   exit: 'Сменить тип',
-  priceCoverage:
-    'Цену мы проверяли у {{known}} из {{total}} показанных средств. Остальные подобраны по классу цены — что они в ваш бюджет, мы не обещаем.',
-  hint: 'Категория, бренд, страна, бюджет, «без отдушки» — что хотите, то и пишите.',
+  hint: 'Категория, бренд, страна, класс цены, «без отдушки» — что хотите, то и пишите.',
   understood: 'Что мы поняли',
   diagnosticsTitle: 'Что учли и что сняли ({{count}})',
   noFilters: 'Фильтров не нашли — ищем просто по тексту запроса.',
@@ -157,20 +204,40 @@ export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
   refineRecoverNote:
     'В этой комбинации ничего не нашлось — вот ближайшие варианты, которые работают.',
   refineSwapAria: 'Заменить на',
+  /** Заголовок шторки: с сортировкой внутри она больше не про фильтры одно. */
+  sheetTitle: 'Фильтры и сортировка',
+  closeFilters: 'Закрыть фильтры',
+  filter: {
+    button: 'Фильтры · {{count}}',
+    summary: 'настроено фильтров: {{filters}} · подходит средств: {{total}}',
+    reset: 'Сбросить фильтры',
+    done: 'Показать результат',
+  },
   refine: {
     goal: 'Цель',
     category: 'Тип средства',
     origin: 'Страна',
     trait: 'Пожелания',
-    budget: 'Бюджет',
+    priceClass: 'Класс цены',
     eye: 'Зона вокруг глаз',
   },
-  budgetUnder: 'до {{value}} ₽',
   sortLabel: 'Сортировка',
-  sortRelevance: 'По релевантности',
-  sortQuality: 'По качеству',
-  sortPopularity: 'По популярности',
-  sortPrice: 'По цене, где она известна',
+  sort: {
+    relevance: 'По релевантности',
+    demand: 'По востребованности в каталоге',
+    quality: 'По качеству формулы',
+    'price-asc': 'Класс цены: сначала доступнее',
+    'price-desc': 'Класс цены: сначала дороже',
+    newest: 'По новизне в нашем каталоге',
+    brand: 'Марка А–Я',
+  },
+  copy: {
+    title: 'Скопировать название средства',
+    short: 'Копировать',
+    note: 'Цену мы видели лишь у нескольких позиций каталога, поэтому не показываем её ни у кого. Скопируйте название и выберите магазин сами.',
+  },
+  copied: 'Скопировано: {{title}}',
+  copyFailed: 'Не удалось скопировать — выделите название и скопируйте вручную',
   recentTitle: 'Недавние запросы',
   recentClear: 'Очистить список',
   previewTitle: 'Прочитаем так',
@@ -187,11 +254,30 @@ export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
   noBrandTitle: 'Бренда «{{brand}}» в каталоге пока нет',
   noBrandText:
     'Мы показываем только средства с полным списком INCI, поэтому бренд может отсутствовать здесь, даже существуя в магазинах.',
+  brandSuggested:
+    'Прочитали как «{{brand}}» — вы написали «{{written}}». Если мы угадали не ту марку, снимите чип выше.',
+  sortSheetTitle: 'Сортировка',
+  sortSheetNote: 'Меняется только порядок — фильтры и сам ответ остаются теми же.',
+  /** Короткие подписи для триггера: почему их нельзя брать из `sort` — комментарий в EN-блоке. */
+  sortShort: {
+    relevance: 'Релевантность',
+    demand: 'Востребованность',
+    quality: 'Качество',
+    'price-asc': 'Дешевле',
+    'price-desc': 'Дороже',
+    newest: 'Новинки',
+    brand: 'А–Я',
+  },
+  sortCurrent: 'Сортировка · {{mode}}',
+  shownCompact: '{{shown}} из {{total}}',
+  requestBrand: 'Добавить эту марку в каталог',
+  brandRequested: 'Сохранено: «{{brand}}» ушла в очередь каталога',
+  tryBrand: 'Возможно, «{{brand}}»?',
   relaxed: 'Мы сняли {{facet}}, чтобы не оставлять вас с пустым экраном — выдача шире запроса.',
   relaxedFacets: {
     traits: 'пожелание «без …»',
     ingredients: 'требование к активу',
-    budget: 'бюджет',
+    priceClass: 'класс цены',
     origin: 'страну',
     hairSub: 'шаг для волос (маска / шампунь / несмываемый)',
     eyeOnly: 'требование «для кожи вокруг глаз»',

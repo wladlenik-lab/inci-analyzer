@@ -150,7 +150,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
           }
 
           return (
-            <div key={scenario.id} className="relative shrink-0">
+            <div key={scenario.id} className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 data-testid={`scenario-tab-${scenario.id}`}
@@ -177,6 +177,12 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                   </span>
                 )}
               </button>
+              {/* Кнопка меню — сосед по строке, а не абсолютный бейдж над
+                  табом. Прежний `-top-1.5 -right-1.5 z-20` кружок (20×20)
+                  залезал на кнопку «Проверить косметичку» (20×6 px) и на
+                  название активной карточки (14×14 px), а `after:-inset-3`
+                  съедал ещё 12 px вокруг — то есть перехватывал чужие тапы.
+                  Теперь это обычная мишень `h-9 w-9` рядом с табом. */}
               {isActive && (
                 <button
                   type="button"
@@ -189,10 +195,10 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                     e.stopPropagation();
                     toggleMenu(scenario.id, e.currentTarget);
                   }}
-                  className="bg-surface border-border-main text-text-tertiary hover:text-primary absolute -top-1.5 -right-1.5 z-20 flex h-5 w-5 items-center justify-center rounded-full border shadow-sm after:absolute after:-inset-3 after:content-['']"
+                  className="bg-surface border-border-main text-text-tertiary hover:text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
                   aria-label={String(t('cosmeticBag.scenarios.manage'))}
                 >
-                  <MoreHorizontal size={10} />
+                  <MoreHorizontal size={14} />
                 </button>
               )}
               {menuId === scenario.id && menuPosition && (

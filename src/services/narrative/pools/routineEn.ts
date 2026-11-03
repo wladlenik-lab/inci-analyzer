@@ -36,6 +36,16 @@ export const ROUTE_PM_NOTE_EN = [
 ];
 
 /**
+ * Closing-layer pair, mirror of ROUTE_STEP_LINES_SEAL.
+ * `cream`/`eye_cream`/`face_oil` share the `treat` family with serums, whose
+ * line says “place it before the cream” — self-contradictory for a cream.
+ */
+export const ROUTE_STEP_LINES_SEAL_EN = [
+  'Step {step} — the closing layer: apply after the toner and serum to hold moisture in the skin.',
+  'Step {step} — the final care step: it seals the layers beneath; SPF goes on top in the morning.',
+];
+
+/**
  * Evening note for hair families (hair_rinse / hair_leave).
  * The skin-oriented “SPF is mandatory in the morning” does not belong on hair.
  * Leave-on and rinse-off are split: a rinse-off mask/scrub/shampoo is washed

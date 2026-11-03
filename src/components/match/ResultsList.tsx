@@ -1,18 +1,23 @@
 /**
- * ResultsList — «Мэтч» stage 3: ranked product cards with the honest
- * "X/Y of your choices" metric, matched-active reasons, hero-ingredient chips,
- * wishlist + compare toggles, add-to-bag, ODbL attribution.
+ * ResultsList — список ответа «Мэтча»: плотная карточка средства в три строки
+ * (бренд, название, факты + три иконки действий).
+ *
+ * Почему так, а не «как было»: карточка занимала 118 px (две подписанные кнопки
+ * под разделителем) или 134 px (столбик иконок справа), и список из 20 таких
+ * карточек = три экрана прокрутки вместо двух — ровно то «тяжело воспринимается»,
+ * из-за чего раздел переразбили. Полное доказательство (почему подходит,
+ * ограничения, INCI, из чего сложен балл востребованности) живёт в шторке, куда
+ * ведёт тап по карточке: там для него и место.
  */
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
-import { Check, GitCompareArrows, Heart, RotateCcw, Store } from 'lucide-react';
+import { Check, Copy, GitCompareArrows, Heart, RotateCcw, TrendingUp } from 'lucide-react';
 import type { GoalResult } from '../../services/match/goalEngine';
+import type { MatchProduct } from '../../services/match/types';
+import { demandOf } from '../../services/match/query/searchProducts';
 import { ProductDetailSheet } from './ProductDetailSheet';
 import { ProductImage } from './ProductImage';
-import { FaceEvidence } from './FaceEvidence';
-import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
-import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 
 const TIER_KEYS = ['budget', 'mid', 'premium', 'luxury'] as const;
 
@@ -25,6 +30,10 @@ interface ResultsListProps {
   onToggleWishlist: (result: GoalResult) => void;
   onToggleCompare: (result: GoalResult) => void;
   onAddToBag: (result: GoalResult) => void;
+  /** «Скопировать название» — замена ссылок на покупку (см. match/clipboard). */
+  onCopyProduct: (product: MatchProduct) => void;
+  /** Тап по карточке = «человек смотрит это средство»: наблюдение для спроса. */
+  onViewProduct: (product: MatchProduct) => void;
   onNewSearch: () => void;
   onOpenWishlist: () => void;
   wishlistCount: number;
@@ -41,6 +50,8 @@ export function ResultsList({
   onToggleWishlist,
   onToggleCompare,
   onAddToBag,
+  onCopyProduct,
+  onViewProduct,
   onNewSearch,
   onOpenWishlist,
   wishlistCount,
@@ -48,11 +59,9 @@ export function ResultsList({
   t,
 }: ResultsListProps) {
   const [openResult, setOpenResult] = useState<GoalResult | null>(null);
-  const display = (inci: string) =>
-    language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+    <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-3">
       {results.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
           <p className="text-text-primary font-serif text-[20px] font-bold">
@@ -67,47 +76,40 @@ export function ResultsList({
           const p = r.product;
           const inWishlist = wishlistIds.has(p.i);
           const compared = comparedIds.has(p.i);
-          const retailers = (p.rt ?? []).slice(0, 2);
-          // Два чипа, не четыре: четыре не влезали в одну строку и вешали на
-          // карточку вторую строку (замер 10.10.2026: 65 px вместо 32 px).
-          const hero = (p.hero ?? []).slice(0, 2);
-          // Внутренние id каталога не должны доезжать до подписей: «Активы под
-          // цель: no-fragrance» и «Под ваши задачи: lines» — это утекающие ключи.
-          const matchedNames = matchedTokenLabels(t, language, r.matched, display);
-          const concernNames = matchTokenLabels(t, language, r.matchedConcerns);
           return (
             <motion.article
               key={p.i}
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(i * 0.04, 0.35) }}
-              onClick={() => setOpenResult(r)}
-              className="bg-surface border-border-light flex cursor-pointer gap-3 rounded-2xl border p-3 shadow-sm"
+              transition={{ delay: Math.min(i * 0.03, 0.24) }}
+              onClick={() => {
+                setOpenResult(r);
+                onViewProduct(p);
+              }}
+              className="bg-surface border-border-light flex cursor-pointer items-center gap-2.5 rounded-2xl border p-2 shadow-sm [contain-intrinsic-size:auto_72px] [content-visibility:auto]"
               data-testid={`match-result-${p.i}`}
             >
-              {/* 56 px вместо 80: карточка в списке — это выбор «открывать или
-                  нет», а не витрина. Настоящее фото смотрят в шторке. */}
-              <div className="bg-surface-secondary flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+              {/* 40 px: карточка в списке — это выбор «открывать или нет», а не
+                  витрина. Настоящее фото смотрят в шторке. */}
+              <div className="bg-surface-secondary flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg">
                 <ProductImage src={p.img} alt={p.n} brand={p.b} />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-text-tertiary truncate font-sans text-[11px] font-medium tracking-wide uppercase">
-                      {p.b}
-                    </p>
-                    <h3 className="text-text-primary truncate font-sans text-[14px] font-semibold">
-                      {p.n}
-                    </h3>
-                  </div>
-                </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {p.c.includes('hair') && (
-                    <>
+              <div className="min-w-0 flex-1">
+                <p className="text-text-tertiary truncate font-sans text-[10px] font-medium tracking-wide uppercase">
+                  {p.b}
+                </p>
+                <h3 className="text-text-primary truncate font-sans text-[13px] font-semibold">
+                  {p.n}
+                </h3>
+
+                {/* Третья строка: слева факты о средстве, справа три иконки. */}
+                <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+                    {p.c.includes('hair') && (
                       <span
                         className={clsx(
-                          'rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold',
+                          'shrink-0 rounded-full px-1.5 py-0.5 font-sans text-[10px] font-semibold',
                           r.percent >= 60
                             ? 'bg-status-good-light text-status-good'
                             : 'bg-primary-soft text-primary',
@@ -116,113 +118,93 @@ export function ResultsList({
                       >
                         {t('match.goalStage.matchPercent', { percent: r.percent })}
                       </span>
-                      <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]">
-                        {t(`match.picker.tiers.${TIER_KEYS[p.t]}`)}
+                    )}
+                    {p.spf != null && (
+                      <span className="shrink-0 rounded-full bg-orange-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+                        SPF {p.spf}
                       </span>
-                    </>
-                  )}
-                  {p.spf != null && (
-                    <span className="rounded-full bg-orange-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
-                      SPF {p.spf}
+                    )}
+                    {p.hc && (
+                      <span className="bg-surface-secondary text-text-tertiary shrink-0 rounded-full px-1.5 py-0.5 font-sans text-[10px]">
+                        {t(`match.hairSub.${p.hc}`)}
+                      </span>
+                    )}
+                    <span className="bg-surface-secondary text-text-secondary shrink-0 rounded-full px-1.5 py-0.5 font-sans text-[10px]">
+                      {t(`match.picker.tiers.${TIER_KEYS[p.t]}`)}
                     </span>
-                  )}
-                  {p.hc && (
-                    <span className="bg-surface-secondary text-text-tertiary rounded-full px-2 py-0.5 font-sans text-[11px]">
-                      {t(`match.hairSub.${p.hc}`)}
+                    {/* Само число важнее подписи: на 390 px строка
+                        «востребованность 79/100» обрезалась до «востребованность …»,
+                        и человек видел обещание цифры вместо цифры (скриншот
+                        14.10.2026). Здесь — иконка + балл, полное имя шкалы в
+                        title/aria, развёрнуто — в шторке средства. */}
+                    <span
+                      className="bg-surface-secondary text-text-secondary flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 font-sans text-[10px] font-medium"
+                      data-testid={`match-demand-${p.i}`}
+                      title={String(t('match.results.demandTitle'))}
+                      aria-label={t('match.results.demand', { score: demandOf(p) })}
+                    >
+                      <TrendingUp size={10} aria-hidden />
+                      {demandOf(p)}
                     </span>
-                  )}
-                </div>
-
-                {r.face && <FaceEvidence result={r} language={language} t={t} />}
-                {bagIds.has(p.i) && (
-                  <p
-                    className="text-status-good mt-2 text-[12px]"
-                    data-testid={`match-owned-${p.i}`}
-                  >
-                    {t('match.quick.owned')}
-                  </p>
-                )}
-                {!r.face && !p.c.includes('hair') && (
-                  <p className="text-text-tertiary text-[11px]">{t('match.quick.legacyNote')}</p>
-                )}
-                {/* Why it matched */}
-                {matchedNames.length > 0 && (
-                  <p className="text-text-secondary mt-1.5 truncate font-sans text-[11px]">
-                    {t('match.results.matchedActives', { names: matchedNames.join(' · ') })}
-                  </p>
-                )}
-                {concernNames.length > 0 && (
-                  <p className="text-status-good mt-0.5 truncate font-sans text-[11px]">
-                    {t('match.results.forConcerns', { names: concernNames.join(' · ') })}
-                  </p>
-                )}
-                {hero.length > 0 && matchedNames.length === 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {hero.map((h) => (
+                    {bagIds.has(p.i) && (
                       <span
-                        key={h}
-                        className="bg-surface-secondary text-text-tertiary rounded-full px-2 py-0.5 font-sans text-[10px]"
+                        className="text-status-good shrink-0 font-sans text-[10px]"
+                        data-testid={`match-owned-${p.i}`}
                       >
-                        {display(h)}
+                        {t('match.quick.owned')}
                       </span>
-                    ))}
-                  </div>
-                )}
-
-                {retailers.length > 0 && (
-                  <div className="text-text-tertiary mt-1 flex items-center gap-1 font-sans text-[11px]">
-                    <Store size={12} />
-                    {t('match.retailers.prefix')}{' '}
-                    {retailers.map((id) => t(`match.retailers.${id}`)).join(' · ')}
-                  </div>
-                )}
-
-                {/*
-                 * Действия карточки — внизу, отдельным рядом. Пока иконки
-                 * сравнения и «избранного» стояли в шапке, они попадали ровно
-                 * под зоной тапа «открыть средство»: 36-пиксельная цель рядом с
-                 * тапом по всей карточке = промахи, а главное действие (открыть)
-                 * не имело никакой видимой подсказки.
-                 */}
-                <div className="border-border-light mt-2 flex gap-2 border-t pt-2">
-                  <button
-                    aria-label={t('match.results.compare')}
-                    data-testid={`match-compare-${p.i}`}
-                    aria-pressed={compared}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleCompare(r);
-                    }}
-                    className={clsx(
-                      'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
-                      compared
-                        ? 'bg-primary-soft text-primary font-semibold'
-                        : 'bg-surface-secondary text-text-secondary',
                     )}
-                  >
-                    {compared ? <Check size={15} /> : <GitCompareArrows size={15} />}
-                    {t('match.results.compare')}
-                  </button>
-                  <button
-                    aria-label={
-                      inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')
-                    }
-                    data-testid={`match-wishlist-${p.i}`}
-                    aria-pressed={inWishlist}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleWishlist(r);
-                    }}
-                    className={clsx(
-                      'flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2 font-sans text-[11px] font-medium transition-all active:scale-95',
-                      inWishlist
-                        ? 'bg-status-error/10 text-status-error font-semibold'
-                        : 'bg-surface-secondary text-text-secondary',
-                    )}
-                  >
-                    <Heart size={15} fill={inWishlist ? 'currentColor' : 'none'} />
-                    {inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')}
-                  </button>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      aria-label={t('match.results.compare')}
+                      data-testid={`match-compare-${p.i}`}
+                      aria-pressed={compared}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleCompare(r);
+                      }}
+                      className={clsx(
+                        'flex h-8 w-9 items-center justify-center rounded-full transition-all active:scale-95',
+                        compared ? 'bg-primary-soft text-primary' : 'text-text-tertiary',
+                      )}
+                    >
+                      {compared ? <Check size={15} /> : <GitCompareArrows size={15} />}
+                    </button>
+                    <button
+                      aria-label={
+                        inWishlist ? t('match.results.inWishlist') : t('match.results.addWishlist')
+                      }
+                      data-testid={`match-wishlist-${p.i}`}
+                      aria-pressed={inWishlist}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleWishlist(r);
+                      }}
+                      className={clsx(
+                        'flex h-8 w-9 items-center justify-center rounded-full transition-all active:scale-95',
+                        inWishlist ? 'bg-status-error/10 text-status-error' : 'text-text-tertiary',
+                      )}
+                    >
+                      <Heart size={15} fill={inWishlist ? 'currentColor' : 'none'} />
+                    </button>
+                    {/* Цена и ссылка на магазин убраны «либо на всё, либо нигде»;
+                        это остаётся: скопировать «бренд + название» и купить там,
+                        где человеку удобно. Наружу действие не ведёт, поэтому и
+                        с тапом по карточке не спорит. */}
+                    <button
+                      aria-label={t('match.search.copy.title')}
+                      data-testid={`match-copy-${p.i}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onCopyProduct(p);
+                      }}
+                      className="text-text-tertiary flex h-8 w-9 items-center justify-center rounded-full transition-all active:scale-95"
+                    >
+                      <Copy size={15} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.article>
@@ -251,7 +233,7 @@ export function ResultsList({
             </button>
           </div>
           <p className="text-text-tertiary max-w-72 text-center font-sans text-[11px] leading-snug">
-            {t(results.some((r) => r.face) ? 'match.quick.checkout' : 'match.results.attribution')}
+            {t('match.results.attribution')}
           </p>
         </div>
       )}
@@ -262,6 +244,7 @@ export function ResultsList({
         inBag={openResult ? bagIds.has(openResult.product.i) : false}
         language={language}
         onToggleWishlist={() => openResult && onToggleWishlist(openResult)}
+        onCopyProduct={() => openResult && onCopyProduct(openResult.product)}
         onAddToBag={() => {
           if (!openResult) return;
           // Ответ «куда положить» даёт отдельная шторка — эта обязана уступить

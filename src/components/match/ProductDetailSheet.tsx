@@ -6,9 +6,10 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
-import { FlaskConical, Heart, ShoppingBag, X } from 'lucide-react';
+import { FlaskConical, Copy, Heart, ShoppingBag, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { GoalResult } from '../../services/match/goalEngine';
+import { useEscapeDismiss } from '../../hooks';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { ProductImage } from './ProductImage';
 import { FaceEvidence } from './FaceEvidence';
@@ -32,6 +33,8 @@ interface ProductDetailSheetProps {
   language: 'ru' | 'en';
   onToggleWishlist: () => void;
   onAddToBag: () => void;
+  /** «Скопировать название» — вместо убранных ссылок на покупку. */
+  onCopyProduct: () => void;
   onClose: () => void;
   t: (key: string, params?: Record<string, unknown>) => string;
 }
@@ -43,12 +46,15 @@ export function ProductDetailSheet({
   language,
   onToggleWishlist,
   onAddToBag,
+  onCopyProduct,
   onClose,
   t,
 }: ProductDetailSheetProps) {
   const navigate = useNavigate();
   const product = result?.product ?? null;
   const matched = new Set(result?.matched ?? []);
+  // Шторка наброшена на выдачу и держит клики: Escape обязан из неё вести.
+  useEscapeDismiss(!!product, onClose);
 
   const display = (inci: string) =>
     language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
@@ -149,6 +155,32 @@ export function ProductDetailSheet({
                 </div>
               )}
 
+              {/* Востребованность и её состав: балл без объяснения источников
+                          был бы новой «популярностью» из ниоткуда — ровно тем, на что
+                          жаловался пользователь. */}
+              {product.dem != null && (
+                <div className="mt-3 px-5">
+                  <p
+                    className="text-text-secondary font-sans text-[12px] font-semibold"
+                    data-testid="match-sheet-demand"
+                  >
+                    {t('match.results.demandTitle')} — {product.dem}/100
+                  </p>
+                  {(product.demSrc ?? []).length > 0 && (
+                    <p
+                      className="text-text-tertiary mt-0.5 font-sans text-[11px] leading-snug"
+                      data-testid="match-sheet-demand-why"
+                    >
+                      {t('match.results.demandWhy', {
+                        factors: (product.demSrc ?? [])
+                          .map((factor) => String(t(`match.results.demandFactors.${factor}`)))
+                          .join(', '),
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="px-5 py-4">
                 <h4 className="text-text-secondary mb-2 font-sans text-[12px] font-semibold tracking-wide uppercase">
                   {t('match.results.ingredients')}
@@ -208,6 +240,17 @@ export function ProductDetailSheet({
                   >
                     <ShoppingBag size={16} />
                     {inBag ? t('match.detail.inBag') : t('match.detail.addToBag')}
+                  </button>
+                  {/* Копирование названия вместо ссылки на магазин: средство ищется
+                      по строке «бренд + название» где угодно, а наша ссылка жива
+                      ровно до следующей смены цены на чужой полке. */}
+                  <button
+                    onClick={onCopyProduct}
+                    aria-label={t('match.search.copy.title')}
+                    data-testid="match-sheet-copy"
+                    className="bg-surface-secondary text-text-secondary flex h-12 w-14 items-center justify-center rounded-2xl font-sans text-[14px] font-semibold transition-transform active:scale-95"
+                  >
+                    <Copy size={18} />
                   </button>
                   <button
                     onClick={onToggleWishlist}

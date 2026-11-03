@@ -1205,6 +1205,35 @@ describe('CreamAnalyzer', () => {
     expect(result.overallScore).toBeGreaterThan(0);
   });
 
+  // Детерминированность: oneLiner выбирался через Math.random, и один и тот же
+  // крем при каждой перезагрузке экрана подписывался по-разному.
+  it('repeats the same verdict wording for the same composition', () => {
+    const run = () =>
+      analyzeCream({
+        ingredients: buildIngredients([
+          'Water',
+          'Ceramides',
+          'Cholesterol',
+          'Glycerin',
+          'Butyrospermum Parkii Butter',
+        ]),
+        dbMap: buildDbMap([
+          'Water',
+          'Ceramides',
+          'Cholesterol',
+          'Glycerin',
+          'Butyrospermum Parkii Butter',
+        ]),
+        profile: defaultProfile,
+      });
+
+    const first = run();
+    const second = run();
+    expect(second.verdict.oneLiner).toBe(first.verdict.oneLiner);
+    expect(second.verdict.category).toBe(first.verdict.category);
+    expect(second.verdict.detailedExplanation).toBe(first.verdict.detailedExplanation);
+  });
+
   it('flags comedogenic ingredients for oily skin', () => {
     const result = analyzeCream({
       ingredients: buildIngredients(['Water', 'Coconut Oil', 'Isopropyl Palmitate', 'Glycerin']),

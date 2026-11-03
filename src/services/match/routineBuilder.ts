@@ -224,11 +224,13 @@ export interface RoutinePickOptions {
   /** How many alternates to keep per step. */
   alternateLimit?: number;
   /**
-   * Бюджет, названный человеком сам (`undefined` — не называл). По умолчанию
-   * шаг цену не ограничивает: подставить туда дефолтные 3000 ₽ — тот же вид
+   * Класс цены «не дороже выбранного» (`undefined` — не выбирали). По умолчанию
+   * шаг цену не ограничивает: подставить туда молча средний класс — тот же вид
    * «мы не нашли», только вызванный фильтром, о котором его не просили.
+   *
+   * Рублёвого лимита больше нет: цену мы видели у 14 карточек из 1427.
    */
-  budget?: number | null;
+  priceClass?: BudgetTier | null;
 }
 
 export interface TypePick {
@@ -322,7 +324,21 @@ function stepGoals(
   return [...out];
 }
 
-/** Rank catalog candidates for a single routine step type.
+/**
+ * Санскрин на полке «крем» — не ответ на шаг «крем».
+ *
+ * Каталог маркирует и то, и другое словом в названии: 64 карточки из 411 на
+ * полке `cream` — солнцезащитные средства («... cream SPF 50»), и рутина
+ * закрывала ими шаг увлажнения, оставляя шаг SPF пустым. Поиск человек ведёт
+ * осознанно («дай крем с защитой»), а шаг рутины — это обещание порядка, и
+ * порядок он обязан держать.
+ */
+const SUNSCREEN_IN_CREAM_STEPS = new Set<ProductType>(['cream', 'face_oil', 'eye_cream']);
+
+const isSunscreen = (p: MatchProduct): boolean => p.c.includes('spf') || p.spf != null;
+
+/**
+ * Ранжирование кандидатов одного шага.
  *
  *  Когда у шага есть обязательные активы, в список попадают ТОЛЬКО продукты,
  *  реально содержащие один из них (общий критерий с наставником) — иначе шаг
@@ -345,6 +361,7 @@ function rankForType(
       (p) =>
         p.c.includes(map.cat) &&
         (type !== 'eye_cream' || p.eye === 1) &&
+        !(SUNSCREEN_IN_CREAM_STEPS.has(type) && isSunscreen(p)) &&
         (!requireEligibility || productSatisfiesActives(p, actives, wantedTags, type)),
     );
     // Тот же путь, что у строки поиска: цель НЕ является явным фильтром
@@ -355,7 +372,7 @@ function rankForType(
       eyeOnly: type === 'eye_cream',
       goals: stepGoals(type, actives, wantedTags, routineGoals),
       ingredients: actives.map((a) => a.toLowerCase()),
-      ...(opts.budget != null ? { budget: opts.budget } : {}),
+      ...(opts.priceClass != null ? { priceClass: opts.priceClass } : {}),
     };
     // Порог качества здесь включён: шаг рутины — это «подбери», а не «найди
     // конкретную марку», поэтому политика `searchEligible` для него верна.
@@ -383,7 +400,25 @@ function rankForType(
 }
 
 /**
- * Recommend catalog products for a single routine step (used by the Cosmetic Bag
+ * Публичный доступ к ранжированию одного шага.
+ *
+ * Нужен слоем выше (`routineProducts`), где шаг переранжировается по строке
+ * человека и при «пересобрать». Держать второй ранжировщик шага нельзя: один
+ * шаг, посчитанный в двух местах по-разному, — это экран, где «предложено А,
+ * а при пересборке появилось Б без причины».
+ */
+export function rankForStep(
+  db: MatchDb,
+  type: ProductType,
+  actives: string[],
+  profile: MatchProfileContext,
+  opts: RoutinePickOptions,
+  routineGoals: CosmeticGoal[] = [],
+): MatchProduct[] {
+  return rankForType(db, type, actives, activeStringsToTags(actives), profile, opts, routineGoals);
+}
+
+/** Recommend catalog products for a single routine step (used by the Cosmetic Bag
  * "Find in Match" slot fill). Принимает теги активов слота (ActiveTag из
  * missingSlot.wantedActives) и применяет тот же критерий соответствия, что и
  * наставник, — рекомендации не расходятся с проверкой движка. Те же правила

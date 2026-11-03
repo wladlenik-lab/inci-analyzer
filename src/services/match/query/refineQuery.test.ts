@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { translations } from '../../../i18n';
 import {
   applyRefinement,
-  canSortByPrice,
   goalCandidates,
   goalLabelKey,
   mergeTypedQuery,
@@ -17,7 +16,7 @@ import {
   refineGroupLabelKey,
   refineOptionLabelKey,
   sortSearchResults,
-  REFINE_BUDGETS,
+  REFINE_PRICE_CLASSES,
   REFINE_CATEGORIES,
   REFINE_TRAITS,
   type RefineGroup,
@@ -203,27 +202,55 @@ describe('sortSearchResults', () => {
     matchedConcerns: [],
   });
 
-  it('keeps relevance untouched and reorders by quality/popularity deterministically', () => {
+  it('keeps relevance untouched and reorders by quality/demand deterministically', () => {
     const cheap = make('obf:a', 'A', 'A', ['cream'], { q: 60, pop: 90 });
     const good = make('obf:b', 'B', 'B', ['cream'], { q: 95, pop: 10 });
     const list = [goal(cheap, 50), goal(good, 40)];
     expect(sortSearchResults(list, 'relevance')).toBe(list);
     expect(sortSearchResults(list, 'quality').map((r) => r.product.i)).toEqual(['obf:b', 'obf:a']);
-    expect(sortSearchResults(list, 'popularity').map((r) => r.product.i)).toEqual([
+    expect(sortSearchResults(list, 'demand').map((r) => r.product.i)).toEqual(['obf:a', 'obf:b']);
+  });
+
+  it('demand считает по новому `dem`, а не по прежней синтетике `pop`', () => {
+    // Именно это и ломало «популярность»: при равном `pop` порядок решал id
+    // карточки, и человек получал один и тот же список на любом запросе.
+    const withDem = make('obf:a', 'A', 'A', ['cream'], { pop: 90, dem: 10 });
+    const other = make('obf:b', 'B', 'B', ['cream'], { pop: 40, dem: 80 });
+    expect(
+      sortSearchResults([goal(withDem, 5), goal(other, 1)], 'demand').map((r) => r.product.i),
+    ).toEqual(['obf:b', 'obf:a']);
+  });
+
+  it('порядок по классу цены читается в обе стороны и детерминирован', () => {
+    const budget = make('obf:a', 'A', 'Budget', ['cream'], { t: 0 });
+    const luxury = make('obf:b', 'B', 'Luxury', ['cream'], { t: 3 });
+    const mid = make('obf:c', 'C', 'Mid', ['cream'], { t: 1 });
+    const list = [goal(luxury, 30), goal(mid, 20), goal(budget, 10)];
+    expect(sortSearchResults(list, 'price-asc').map((r) => r.product.i)).toEqual([
       'obf:a',
+      'obf:c',
       'obf:b',
+    ]);
+    expect(sortSearchResults(list, 'price-desc').map((r) => r.product.i)).toEqual([
+      'obf:b',
+      'obf:c',
+      'obf:a',
     ]);
   });
 
-  it('never treats an unknown price as the cheapest', () => {
-    const priced = faceFixture({ i: 'curated:p', b: 'Anua', n: 'Priced cream', c: ['cream'] });
-    const unknown = make('obf:u', 'U', 'Unknown', ['cream']);
-    const sorted = sortSearchResults([goal(unknown, 9), goal(priced, 1)], 'price');
-    expect(sorted.map((r) => r.product.i)).toEqual(['curated:p', 'obf:u']);
-    expect(canSortByPrice([goal(unknown, 9), goal(priced, 1)])).toBe(false);
+  it('новинки и марки: карточка без даты не бывает «новее»', () => {
+    const dated = make('obf:a', 'A', 'Fresh', ['cream'], { firstSeen: '2026-10-01' });
+    const undated = make('obf:b', 'B', 'Old stock', ['cream']);
     expect(
-      canSortByPrice([goal(priced, 1), goal(faceFixture({ i: 'curated:q', b: 'Anua' }), 2)]),
-    ).toBe(true);
+      sortSearchResults([goal(undated, 9), goal(dated, 1)], 'newest').map((r) => r.product.i),
+    ).toEqual(['obf:a', 'obf:b']);
+    // Марка А–Я: детерминированный порядок по имени бренда, затем по названию.
+    const b = make('obf:c', 'Beta', 'x', ['cream']);
+    const a = make('obf:d', 'Alpha', 'y', ['cream']);
+    expect(sortSearchResults([goal(b, 9), goal(a, 1)], 'brand').map((r) => r.product.i)).toEqual([
+      'obf:d',
+      'obf:c',
+    ]);
   });
 });
 
@@ -238,7 +265,7 @@ describe('refinement labels', () => {
     // t() возвращает сам ключ без перевода, а динамические ключи не видит
     // i18n-key-coverage — поэтому проверяем их здесь, по всем словарям движка.
     const keys = new Set<string>();
-    for (const kind of ['goal', 'category', 'origin', 'trait', 'budget'] as const)
+    for (const kind of ['goal', 'category', 'origin', 'trait', 'priceClass'] as const)
       keys.add(refineGroupLabelKey(kind));
     for (const goal of FACE_GOALS) keys.add(refineOptionLabelKey('goal', goal));
     // Волосные цели подписываются из другого словаря (match.goals.<id>.title) —
@@ -248,7 +275,8 @@ describe('refinement labels', () => {
     for (const trait of REFINE_TRAITS) keys.add(refineOptionLabelKey('trait', trait));
     for (const [, region] of [...ORIGIN_STEMS, ...ORIGIN_EXACT])
       keys.add(refineOptionLabelKey('origin', region));
-    for (const budget of REFINE_BUDGETS) keys.add(refineOptionLabelKey('budget', String(budget)));
+    for (const cls of REFINE_PRICE_CLASSES)
+      keys.add(refineOptionLabelKey('priceClass', String(cls)));
     // Глазная зона — свой вариант, и он тоже обязан быть подписан на двух языках.
     keys.add(refineGroupLabelKey('eye'));
     keys.add(refineOptionLabelKey('eye', '1'));
@@ -326,14 +354,15 @@ describe('mergeTypedQuery — фраза уточняет выбор, а не о
     explicit,
   });
 
-  it('наследует тип и бюджет, если текст о них молчит', () => {
+  it('наследует тип и класс цены, если текст о них молчит', () => {
     const merged = mergeTypedQuery(
       facetsFor('с ниацинамидом'),
-      chosen('крем до 3000 рублей', ['category', 'budget']),
+      chosen('крем до 3000 рублей', ['category', 'priceClass']),
     );
     expect(merged.category).toBe('cream');
-    expect(merged.budget).toBe(3000);
-    expect(merged.explicit).toEqual(['category', 'budget']);
+    expect(merged.priceClass).toBe(1);
+    expect(merged.statedBudget).toBe(3000);
+    expect(merged.explicit).toEqual(['category', 'priceClass']);
     // Текст при этом остаётся тем, что человек набрал.
     expect(merged.raw).toBe('с ниацинамидом');
   });
@@ -344,13 +373,15 @@ describe('mergeTypedQuery — фраза уточняет выбор, а не о
     expect(merged.explicit).not.toContain('category');
   });
 
-  it('названный в тексте бюджет вытесняет выбранный руками', () => {
+  it('названный в тексте класс цены вытесняет выбранный руками', () => {
     const merged = mergeTypedQuery(
       facetsFor('умывалка до 900 рублей'),
-      chosen('крем до 3000 рублей', ['category', 'budget']),
+      chosen('крем до 3000 рублей', ['category', 'priceClass']),
     );
-    expect(merged.budget).toBe(900);
-    expect(merged.explicit).not.toContain('budget');
+    // 900 ₽ — класс 0, и он строже выбранного ранее класса 1: текст сказал,
+    // чего человек хочет сейчас, а прежний выбор должен уступить, а не сложиться.
+    expect(merged.priceClass).toBe(0);
+    expect(merged.explicit).not.toContain('priceClass');
   });
 
   it('без прежнего состояния текст и есть состояние', () => {
@@ -369,9 +400,15 @@ describe('mergeTypedQuery — фраза уточняет выбор, а не о
   });
 
   it('снятый чип остаётся снятым: наследуем только живые фасеты', () => {
-    const cleared = { ...facetsFor('крем'), category: undefined, budget: undefined, explicit: [] };
+    const cleared = {
+      ...facetsFor('крем'),
+      category: undefined,
+      priceClass: undefined,
+      statedBudget: undefined,
+      explicit: [],
+    };
     const merged = mergeTypedQuery(facetsFor('увлажняющее'), cleared);
     expect(merged.category).toBeUndefined();
-    expect(merged.budget).toBeUndefined();
+    expect(merged.priceClass).toBeUndefined();
   });
 });

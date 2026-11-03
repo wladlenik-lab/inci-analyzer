@@ -200,6 +200,15 @@ interface AppState {
   account: AccountInfo | null;
   currentAnalysis: AnalysisResult | null;
   isAuthenticated: boolean;
+  /**
+   * Попытка восстановить сохранённую сессию завершилась (нашла пользователя или
+   * не нашла). До этого момента `isAuthenticated === false` означает ещё не
+   * «гость», а «мы ещё не знаем» — и RequireAuth без этого флага вышвыривал
+   * админа с /admin на /login при прямом заходе по ссылке или обновлении
+   * страницы, хотя сессия в localStorage была целой (e2e путь 7, 15.10.2026).
+   */
+  authChecked: boolean;
+  markAuthChecked: () => void;
 
   // Cosmetic Bag
   cosmeticBag: CosmeticBagItem[];
@@ -407,6 +416,7 @@ export const useAppStore = create<AppState>()(
       privacyAcceptedDate: null,
       privacyVersion: null,
       isAuthenticated: false,
+      authChecked: false,
       cosmeticBag: [],
       scenarios: [],
       activeScenarioId: null,
@@ -489,14 +499,26 @@ export const useAppStore = create<AppState>()(
         set({ historyMeta: meta });
       },
       updateProfile: (updates) => {
-        set((state) => ({
-          profile: { ...state.profile, ...updates },
-          // Осознанное заполнение профиля (тип кожи или цели) снимает флаг
-          // «профиль пуст» для персонального подбора у эксперта.
-          ...(updates.skinType !== undefined || (updates.concerns?.length ?? 0) > 0
-            ? { profilePersonalized: true }
-            : {}),
-        }));
+        set((state) => {
+          // Осознанное заполнение профиля (тип кожи или цели) включает
+          // персонализацию там, где она действительно нужна: «Мэтч», подбор
+          // рутины, косметичка, дневные подсказки. Разбор состава этот флаг
+          // не читает — он обязан быть одинаковым для профиля с анкетой и без.
+          const choseSomething =
+            updates.skinType !== undefined || (updates.concerns?.length ?? 0) > 0;
+          // updates.personalized позволяет сбросить флаг явно (тесты, очистка
+          // профиля); иначе он включается навсегда после первого осознанного
+          // выбора типа/целей.
+          const personalized =
+            updates.personalized ?? (Boolean(state.profile.personalized) || choseSomething);
+          // Явная аннотация: без неё литерал сужает personalized до `boolean`,
+          // и выведенный тип стора перестаёт совпадать с AppState.
+          const nextProfile: UserProfile = { ...state.profile, ...updates, personalized };
+          return {
+            profile: nextProfile,
+            profilePersonalized: personalized,
+          };
+        });
         // Automatically sync changes to backend (debounced ~500ms trailing)
         if (get().isAuthenticated) {
           scheduleProfileSync();
@@ -514,7 +536,20 @@ export const useAppStore = create<AppState>()(
         // Session managed by Supabase client (persistSession: true)
         set({ isAuthenticated: true });
         await get().hydrateFromBackend();
+        /**
+         * Гварды имеют право решать только когда известен и аккаунт: `isAdmin`
+         * появляется в самом конце гидратации. Ставить флаг раньше — значит
+         * выгнать админа с /admin («аккаунта ещё нет») на главной странице.
+         */
+        set({ authChecked: true });
       },
+
+      /**
+       * Попытка восстановить сессию закончилась — независимо от того, нашла она
+       * пользователя или нет. После этого `isAuthenticated === false` честно
+       * означает «гость», и RequireAuth имеет право редиректить.
+       */
+      markAuthChecked: () => set({ authChecked: true }),
 
       onLogout: async () => {
         if (profileSyncTimer) {
@@ -525,6 +560,7 @@ export const useAppStore = create<AppState>()(
         await offlineQueue.clearQueue();
         set({
           isAuthenticated: false,
+          authChecked: true,
           account: null,
           historyMeta: [],
           profile: DEFAULT_PROFILE,
@@ -1180,12 +1216,16 @@ export const useAppStore = create<AppState>()(
       // profile.concerns.map, и пользователь видел ErrorBoundary
       // «Что-то пошло не так» вместо профиля.
       // migrate этого не ловит: при совпавшей версии он не вызывается.
-      merge: (persistedState: unknown, currentState: AppState) => {
+      merge: (persistedState: unknown, currentState: AppState): AppState => {
         const p = (persistedState ?? {}) as Partial<AppState>;
+        // Флаг «профиль заполнен осознанно» живёт в profile.personalized — это
+        // читают «Мэтч» и подсказки. Старый top-level профильный флаг остаётся
+        // только в persist-слотке (миграция v7), поэтому проецируем его сюда.
+        const personalized = Boolean(p.profilePersonalized) || Boolean(p.profile?.personalized);
         return {
           ...currentState,
           ...p,
-          profile: { ...DEFAULT_PROFILE, ...(p.profile ?? {}) },
+          profile: { ...DEFAULT_PROFILE, ...(p.profile ?? {}), personalized },
         };
       },
       partialize: (state) => ({

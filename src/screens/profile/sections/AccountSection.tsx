@@ -1,4 +1,4 @@
-import { Mail, Download, Trash2, ChevronRight, Star, LogIn, Shield } from 'lucide-react';
+import { Mail, Download, Trash2, ChevronRight, Star, LogIn, LogOut, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { AccountInfo } from '../../../types';
 import { useAppStore } from '../../../store';
@@ -12,6 +12,8 @@ interface Props {
   onExportData: () => void;
   onDeleteAccount: () => void;
   onLogin?: () => void;
+  /** Разлогин без удаления аккаунта. Без пропа кнопка не рендерится. */
+  onLogout?: () => void;
 }
 
 const AUTH_PROVIDER_LABELS: Record<string, string> = {
@@ -31,7 +33,14 @@ const AUTH_PROVIDER_LABELS: Record<string, string> = {
  * is null we still render the section but show a neutral placeholder
  * — the user is signed in locally only, with no remote account yet.
  */
-export function AccountSection({ account, t, onExportData, onDeleteAccount, onLogin }: Props) {
+export function AccountSection({
+  account,
+  t,
+  onExportData,
+  onDeleteAccount,
+  onLogin,
+  onLogout,
+}: Props) {
   const { profile } = useAppStore();
   const navigate = useNavigate();
   const formattedDate = (() => {
@@ -147,6 +156,28 @@ export function AccountSection({ account, t, onExportData, onDeleteAccount, onLo
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />
         </button>
+
+        {/* Logout — рядовое действие, но до 18.10.2026 его в интерфейсе не было
+            вообще: человек, вошедший на чужом телефоне, не мог выйти из
+            аккаунта, не удаляя его. `onLogout` есть в сторе с самого начала,
+            просто до него не вела ни одна кнопка. Гостю ряд не показываем:
+            неактивная кнопка «Выйти» — это шум, гостю нужна «Войти». */}
+        {account && onLogout ? (
+          <button
+            type="button"
+            onClick={onLogout}
+            title={t('profile.accountLogoutHint')}
+            className="active:bg-surface-secondary border-surface-secondary flex h-13.5 w-full items-center justify-between border-b px-4 text-left transition-colors"
+          >
+            <div className="flex items-center">
+              <LogOut size={18} className="text-text-secondary mr-2.5" />
+              <span className="text-text-primary font-sans text-[15px] font-medium">
+                {t('profile.accountLogout')}
+              </span>
+            </div>
+            <ChevronRight size={18} className="text-text-tertiary" />
+          </button>
+        ) : null}
 
         {/* Delete */}
         <button

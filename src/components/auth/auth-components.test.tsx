@@ -10,9 +10,13 @@ import { GuestPrompt } from './GuestPrompt';
 import '@testing-library/jest-dom';
 
 // Mock store
+// `authChecked` — флаг «попытка восстановить сессию закончена»: без него
+// RequireAuth держит экран ожидания вместо контента (с 15.10.2026).
 const mockStore = {
   isAuthenticated: false,
+  authChecked: true,
   account: null,
+  profile: { language: 'ru' },
 };
 
 vi.mock('../../store', () => ({

@@ -142,6 +142,73 @@ describe('productActions helpers', () => {
     expect(antiAging?.strength).toBe(1);
   });
 
+  it('acid toner: отшелушивание не тонет в увлажнителях', () => {
+    // Some By Mi AHA-BHA-PHA: три кислоты в середине списка, перед ними
+    // гликоли/вода. До фикса топ осей был «увлажнение», а exfoliation — вне топ-5.
+    const ingredients = [
+      makeIngredient('Water', 0),
+      makeIngredient('Butylene Glycol', 1),
+      makeIngredient('Glycerin', 2),
+      makeIngredient('Glycolic Acid', 3),
+      makeIngredient('Salicylic Acid', 4),
+      makeIngredient('Lactic Acid', 5),
+      makeIngredient('Panthenol', 6),
+    ];
+    const dbMap = new Map([
+      ['water', makeDbEntry('Water', [])],
+      ['butylene glycol', makeDbEntry('Butylene Glycol', ['hydration'], { category: 'humectant' })],
+      ['glycerin', makeDbEntry('Glycerin', ['hydration'], { category: 'humectant' })],
+      [
+        'glycolic acid',
+        makeDbEntry('Glycolic Acid', ['exfoliation', 'brightening'], { category: 'active' }),
+      ],
+      [
+        'salicylic acid',
+        makeDbEntry('Salicylic Acid', ['exfoliation', 'anti_acne'], { category: 'active' }),
+      ],
+      ['lactic acid', makeDbEntry('Lactic Acid', ['exfoliation'], { category: 'active' })],
+      ['panthenol', makeDbEntry('Panthenol', ['soothing', 'hydration'], { category: 'soothing' })],
+    ]);
+    const signal = (name: string, role: ActiveEvidenceSignal['role']): ActiveEvidenceSignal => ({
+      name,
+      concentrationLabel: '1-3%',
+      source: 'inci_position_estimate',
+      confidence: 'medium',
+      verdict: 'possible_working_range',
+      note: '',
+      minEffectivePct: 1,
+      estimatedPctValue: 2,
+      overallEvidenceScore: 18,
+      categoryRelevanceScore: 0.9,
+      concentrationEvidenceScore: 0.6,
+      functionalEvidenceScore: 1,
+      prominenceScore: 0.6,
+      confidenceComponentScore: 0.64,
+      role,
+      tier: 'medium',
+      lowDoseActive: false,
+      dbBacked: true,
+      whyIncluded: '',
+    });
+    const signals = [
+      signal('Butylene Glycol', 'core'),
+      signal('Glycerin', 'core'),
+      signal('Glycolic Acid', 'supportive'),
+      signal('Salicylic Acid', 'supportive'),
+      signal('Lactic Acid', 'supportive'),
+      signal('Panthenol', 'supportive'),
+    ];
+
+    const actions = computeProductActions(
+      ingredients,
+      dbMap,
+      (name) => name.toLowerCase(),
+      false,
+      signals,
+    );
+    expect(actions[0]?.axis).toBe('exfoliation');
+  });
+
   it('prefers targeted anti-aging action over diffuse barrier noise when active signals are late and mixed', () => {
     const ingredients = [
       makeIngredient('Hydrolyzed Collagen', 4),
@@ -391,5 +458,61 @@ describe('productActions helpers', () => {
     expect(actions.find((action) => action.axis === 'anti_aging')?.weight).toBeGreaterThan(
       actions.find((action) => action.axis === 'barrier')?.weight ?? 0,
     );
+  });
+});
+
+describe('productActions — функциональные агенты без active-сигнала', () => {
+  it('мицеллярный ПАВ даёт ось «Очищение» в signal-driven режиме', () => {
+    const ingredients = [
+      makeIngredient('Aqua', 0),
+      makeIngredient('Peg-6 Caprylic/Capric Glycerides', 1),
+      makeIngredient('Glycerin', 2),
+    ];
+    const dbMap = new Map([
+      ['aqua', makeDbEntry('Aqua', [])],
+      [
+        'peg-6 caprylic/capric glycerides',
+        makeDbEntry('PEG-6 Caprylic/Capric Glycerides', ['cleansing'], {
+          category: 'surfactant',
+        }),
+      ],
+      ['glycerin', makeDbEntry('Glycerin', ['humectant'], { category: 'humectant' })],
+    ]);
+    const activeSignals: ActiveEvidenceSignal[] = [
+      {
+        name: 'Glycerin',
+        concentrationLabel: 'working dose',
+        source: 'inci_position_estimate',
+        confidence: 'medium',
+        verdict: 'above_effective_threshold',
+        note: '',
+        minEffectivePct: 2,
+        estimatedPctValue: 3,
+        overallEvidenceScore: 20,
+        categoryRelevanceScore: 0.8,
+        concentrationEvidenceScore: 0.8,
+        functionalEvidenceScore: 1,
+        prominenceScore: 0.7,
+        confidenceComponentScore: 0.65,
+        role: 'core',
+        tier: 'high',
+        lowDoseActive: false,
+        dbBacked: true,
+        whyIncluded: '',
+        whyLimited: '',
+      },
+    ];
+
+    const actions = computeProductActions(
+      ingredients,
+      dbMap,
+      (name) => name.toLowerCase(),
+      false,
+      activeSignals,
+    );
+
+    const cleansing = actions.find((action) => (action.axis as string) === 'cleansing');
+    expect(cleansing).toBeDefined();
+    expect(cleansing?.weight).toBeGreaterThan(0);
   });
 });

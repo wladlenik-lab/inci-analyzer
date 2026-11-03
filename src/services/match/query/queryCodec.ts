@@ -13,7 +13,8 @@
  * «такого бренда в каталоге нет», а не молча показал чужие товары.
  */
 import type { MatchGoalId, SkinComfort } from '../faceTypes';
-import type { HairSubCategory, MatchCategoryId } from '../productsCompile';
+import type { BudgetTier, HairSubCategory, MatchCategoryId } from '../productsCompile';
+import { priceClassFromBudget, PRICE_CLASSES } from '../productsCompile';
 import { FACE_GOALS, HAIR_GOALS } from '../faceTypes';
 import { ALL_CATEGORIES } from '../productDb';
 import { ORIGIN_EXACT, ORIGIN_STEMS, TRAIT_STEMS } from './lexicon';
@@ -40,7 +41,7 @@ const EXPLICIT: ExplicitFacet[] = [
   'origin',
   'traits',
   'ingredients',
-  'budget',
+  'priceClass',
 ];
 
 const CATEGORY_SET = new Set<string>(ALL_CATEGORIES);
@@ -55,6 +56,7 @@ const REGION_SET = new Set<string>([...ORIGIN_STEMS, ...ORIGIN_EXACT].map(([, re
 const HAIR_SUB_SET = new Set<string>(HAIR_SUBS);
 const COMFORT_SET = new Set<string>(COMFORTS);
 const EXPLICIT_SET = new Set<string>(EXPLICIT);
+const PRICE_CLASS_SET = new Set<string>(PRICE_CLASSES.map(String));
 const TIER_SET = new Set<string>(['low', 'high']);
 const REACTIVE_SET = new Set<string>(['yes', 'no']);
 const SORT_SET = new Set<string>(SORT_MODES);
@@ -125,11 +127,25 @@ export const SEARCH_PARAM_KEYS = [
   'comfort',
   'reactive',
   'sort',
-  'budget',
+  'cls',
+  'sb',
   'mk',
   'preg',
   'eye',
 ] as const;
+
+/**
+ * Класс цены и названная в рублях граница. `budget` из старых ссылок читается
+ * через `legacyBudgetClass`: расшаренная неделю назад ссылка обязана открыть
+ * тот же ответ, а не молча потерять фильтр человека.
+ */
+const LEGACY_BUDGET_PARAM = 'budget';
+
+function legacyBudgetClass(raw: string | null): BudgetTier | undefined {
+  const value = Number(trimTo(raw, 10));
+  if (!Number.isInteger(value) || value < MIN_BUDGET || value > MAX_BUDGET) return undefined;
+  return priceClassFromBudget(value);
+}
 
 /** Фасеты → параметры. Пишем только то, что отличается от «ничего не выбрано». */
 export function encodeSearchState(
@@ -158,7 +174,8 @@ export function encodeSearchState(
   if (facets.comfort && facets.comfort !== 'unknown') put('comfort', facets.comfort);
   put('reactive', facets.reactive);
   put('sort', sort !== 'relevance' ? sort : undefined);
-  if (facets.budget != null) put('budget', String(facets.budget));
+  if (facets.priceClass !== undefined) put('cls', String(facets.priceClass));
+  if (facets.statedBudget != null) put('sb', String(facets.statedBudget));
   if (facets.makeupRemover) put('mk', '1');
   if (facets.eyeOnly) put('eye', '1');
   if (facets.pregnancySafe) put('preg', '1');
@@ -197,10 +214,15 @@ export function decodeSearchState(
   const reactive = knownOne(params.get('reactive'), REACTIVE_SET) as 'yes' | 'no' | undefined;
   const sort =
     (knownOne(params.get('sort'), SORT_SET) as SearchSortMode | undefined) ?? 'relevance';
-  const budgetRaw = Number(trimTo(params.get('budget'), 10));
-  const budget =
-    Number.isInteger(budgetRaw) && budgetRaw >= MIN_BUDGET && budgetRaw <= MAX_BUDGET
-      ? budgetRaw
+  const classParam = knownOne(params.get('cls'), PRICE_CLASS_SET);
+  const priceClass =
+    classParam !== undefined
+      ? (Number(classParam) as BudgetTier)
+      : legacyBudgetClass(params.get(LEGACY_BUDGET_PARAM));
+  const statedRaw = Number(trimTo(params.get('sb'), 10));
+  const statedBudget =
+    Number.isInteger(statedRaw) && statedRaw >= MIN_BUDGET && statedRaw <= MAX_BUDGET
+      ? statedRaw
       : undefined;
 
   const brandParam = trimTo(params.get('brand'), MAX_TOKEN).toLowerCase();
@@ -228,7 +250,8 @@ export function decodeSearchState(
     tierHint,
     comfort,
     reactive,
-    budget,
+    priceClass,
+    statedBudget,
     brand,
     brandCompact: brand ? compact : undefined,
   };
@@ -249,7 +272,8 @@ export function decodeSearchState(
     !!tierHint ||
     !!comfort ||
     !!reactive ||
-    budget !== undefined ||
+    priceClass !== undefined ||
+    statedBudget !== undefined ||
     makeupRemover ||
     eyeOnly ||
     pregnancySafe ||

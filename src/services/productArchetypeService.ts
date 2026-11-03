@@ -110,6 +110,23 @@ export function determineProductArchetype(
     primaryGoal = 'Уход за кожей';
   }
 
+  /**
+   * Подтипы не имеют права терять свою форму: крем для глаз — не «крем»
+   * вообще, сыворотка для волос — не «активная сыворотка» для лица. Иначе
+   * заголовок разбора говорит про другое средство, хотя анализ верный.
+   */
+  if (type === 'eye_cream' && !/для глаз/i.test(mainName)) {
+    mainName = /крем/i.test(mainName)
+      ? mainName.replace(/крем/i, 'крем для глаз')
+      : `Крем для глаз: ${mainName}`;
+    if (!primaryGoal) primaryGoal = 'Уход за контуром глаз';
+  }
+  if (type === 'hair_serum' && !/волос/i.test(mainName)) {
+    mainName = /сыворотк/i.test(mainName)
+      ? mainName.replace(/сыворотк/i, 'сыворотка для волос')
+      : `Сыворотка для волос: ${mainName}`;
+  }
+
   // Collect all unique functions across ingredients for secondary goal detection
   const allFunctions = new Set<string>();
   ingredients.forEach((ing) => {

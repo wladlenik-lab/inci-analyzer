@@ -107,10 +107,15 @@ describe('HomeScreen', () => {
     expect(dots).toHaveLength(10);
   });
 
-  it('mixes contextual tips into the carousel when profile has concerns/skinType', () => {
+  it('mixes contextual tips in only when the profile was filled on purpose', () => {
     mockUseAppStore.mockReturnValue({
       ...defaultStore,
-      profile: { language: 'ru', skinType: 'oily', concerns: ['acne'] },
+      profile: {
+        language: 'ru',
+        personalized: true,
+        skinType: 'oily',
+        concerns: ['acne'],
+      },
     });
     render(<HomeScreen />);
     const contextTips = [
@@ -129,8 +134,28 @@ describe('HomeScreen', () => {
     expect(shownGeneral.length + shownContext.length).toBe(10);
   });
 
-  // Персональные подсказки удалены с экрана (фидбек 07.10.2026): профиль обязан
-  // влиять на анализ, а не превращать домашний экран в пересказ анкет.
+  // Пользователь мог пропустить онбординг: skinType тогда просто дефолт
+  // 'normal', и подсказывать «для нормальной кожи» — выдуманная персонализация.
+  it('keeps tips general when the profile was never filled in', () => {
+    mockUseAppStore.mockReturnValue({
+      ...defaultStore,
+      profile: { language: 'ru', skinType: 'oily', concerns: ['acne'] },
+    });
+    render(<HomeScreen />);
+    const contextTips = [
+      'Acne context tip A',
+      'Acne context tip B',
+      'Acne context tip C',
+      'Oily context tip A',
+      'Oily context tip B',
+      'Oily context tip C',
+    ];
+    expect(contextTips.filter((tip) => screen.queryByText(tip))).toHaveLength(0);
+    expect(GENERAL_TIPS.filter((tip) => screen.queryByText(tip))).toHaveLength(10);
+  });
+
+  // Отдельного блока «Персональные подсказки» на экране нет (фидбек 07.10.2026):
+  // домашний экран не должен быть пересказом анкеты.
   it('does not render the personalized tips block even for a filled profile', () => {
     mockUseAppStore.mockReturnValue({
       ...defaultStore,

@@ -706,7 +706,7 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
 // ─── Profile Context (pregnancy / strictMode / allergies) ───
 
 describe('ProductAnalyzerRouter — Profile Context', () => {
-  it('flags retinol serum as pregnancy-unsafe and lowers the score when pregnancy=true', async () => {
+  it('flags retinol serum as pregnancy-unsafe without moving the score', async () => {
     const input = {
       rawComposition: 'Water, Retinol, Glycerin',
       productType: makeType('retinol', 'Ретинол'),
@@ -719,13 +719,14 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
       profileContext: { pregnancy: true },
     });
 
-    // Ф3а: классификация беременности выполняется ВСЕГДА (без флага — без
-    // штрафов/redFlags, но поля заполняются), поэтому статус известен и без контекста.
+    // Ф3а: классификация беременности выполняется ВСЕГДА, поэтому статус известен
+    // и без флага — а включённый флаг добавляет только предупреждение.
     expect(withoutContext.pregnancySafety).toBe('unsafe');
     expect(withPregnancy.pregnancySafety).toBe('unsafe');
     expect(withPregnancy.pregnancyUnsafeIngredients).toContain('Retinol');
     expect(withPregnancy.warnings.join(' ')).toMatch(/Беременность/i);
-    expect(withPregnancy.overallScore).toBeLessThanOrEqual(withoutContext.overallScore);
+    // Объективность разбора: анкета не меняет число.
+    expect(withPregnancy.overallScore).toBe(withoutContext.overallScore);
   });
 
   it('marks salicylic acid cream as pregnancy-unknown for product types without own pregnancy logic', async () => {
@@ -756,7 +757,7 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     expect(pregnancyWarnings.length).toBe(1);
   });
 
-  it('strictMode tightens the pregnancy penalty', async () => {
+  it('strictMode never changes the score — it is a Match/routine setting, not a grading one', async () => {
     const input = {
       rawComposition: 'Water, Retinol, Glycerin',
       productType: makeType('retinol', 'Ретинол'),
@@ -773,7 +774,47 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     });
 
     expect(strict.pregnancySafety).toBe('unsafe');
-    expect(strict.overallScore).toBeLessThanOrEqual(normal.overallScore);
+    expect(strict.overallScore).toBe(normal.overallScore);
+  });
+
+  it('ни pregnancy, ни strictMode, ни аллергии, ни sensitivity не двигают балл и разбор числа', async () => {
+    // Инвариант объективности разбора: профиль может добавить предупреждение,
+    // но не может изменить итоговое число, его разбивку и шкалы.
+    const input = {
+      rawComposition: 'Water, Retinol, Glycerin, Fragrance, Alcohol Denat.',
+      productType: makeType('serum', 'Сыворотка'),
+      profile: defaultProfile,
+    };
+
+    const bare = await analyzeProductWithRouter({ ...input, profileContext: {} });
+    const full = await analyzeProductWithRouter({
+      ...input,
+      profileContext: {
+        pregnancy: true,
+        strictMode: true,
+        allergies: ['fragrance'],
+        sensitivity: 'high',
+      },
+    });
+
+    expect(full.overallScore).toBe(bare.overallScore);
+    expect(JSON.stringify(full.scoreParts)).toBe(JSON.stringify(bare.scoreParts));
+    expect(JSON.stringify(full.scales)).toBe(JSON.stringify(bare.scales));
+    // В разборе числа не должно появиться строки «из-за беременности».
+    expect((full.scoreParts ?? []).map((p) => p.id)).not.toContain('pregnancy');
+    // Классификация состава тоже не зависит от отметок профиля: сыворотка не
+    // может становиться «Проблемной формулой» только из-за чужой беременности.
+    expect(full.productProfile?.archetype).toBe(bare.productProfile?.archetype);
+    expect(JSON.stringify(full.productProfile?.bestFor)).toBe(
+      JSON.stringify(bare.productProfile?.bestFor),
+    );
+    expect(JSON.stringify(full.productProfile?.avoidIf)).toBe(
+      JSON.stringify(bare.productProfile?.avoidIf),
+    );
+    // …а safety-предупреждения при этом остаются.
+    expect(full.warnings.join(' ')).toMatch(/Беременность/i);
+    expect(full.warnings.join(' ')).toMatch(/аллерген/i);
+    expect(JSON.stringify(full.productProfile?.flags ?? '')).toMatch(/PREGNANCY/i);
   });
 
   it('adds warnings for allergens declared in the profile', async () => {
@@ -800,7 +841,7 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     expect(withEmptyContext.overallScore).toBe(withoutContext.overallScore);
     expect(withEmptyContext.warnings).toEqual(withoutContext.warnings);
     expect(withEmptyContext.algorithmVerdict).toBe(withoutContext.algorithmVerdict);
-    // Ф3а: без флага беременности классификация тоже выполняется (штрафы — нет).
+    // Ф3а: без флага беременности классификация тоже выполняется (флаг её не создаёт).
     expect(withEmptyContext.pregnancySafety).toBe('unknown');
     expect(withEmptyContext.pregnancySafety).toBe(withoutContext.pregnancySafety);
   });

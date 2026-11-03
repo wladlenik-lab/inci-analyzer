@@ -1,7 +1,16 @@
 import type { GoalResult } from '../../services/match/goalEngine';
-import { fresh } from '../../services/match/curatedCatalog';
-import { pricePer100 } from '../../services/match/faceRanking';
 
+/**
+ * FaceEvidence — доказательная часть карточки курастного средства.
+ *
+ * Цен и ссылок на магазин здесь больше нет намеренно: наблюдённая цена есть у 14
+ * карточек из 1427, и показывать её только этим 14 — значит заставлять человека
+ * думать, что мы знаем цену всего каталога (фидбек 13.10.2026). Вместо этого
+ * карточка отвечает на два вопроса: почему средство подходит и откуда это известно.
+ *
+ * Оценка покупателей осталась (в подробном виде): это наблюдение о товаре, а не
+ * обещание купить по цене — она переживает удаление прайс-листа честно.
+ */
 export function FaceEvidence({
   result,
   language,
@@ -16,22 +25,9 @@ export function FaceEvidence({
   const data = result.face;
   const product = result.product.face;
   if (!data || !product) return null;
-  const offers = detailed ? product.offers : data.offer ? [data.offer] : [];
   const date = (s: string) => new Date(s).toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-US');
-  const number = (n: number) =>
-    new Intl.NumberFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
-      maximumFractionDigits: 0,
-    }).format(n);
-  /**
-   * Дата наблюдения в списке показывается ОДИН раз — у цены (это самое
-   * изменчивое). Раньше «Проверено 07.10.2026» шло отдельной строкой и у цены,
-   * и у рейтинга, плюс оговорка про «семейство» отзывов: три строки из четырёх
-   * на карточке рассказывали не о средстве, а о том, откуда мы его знаем.
-   * В подробном виде (`detailed`) остаются все — там человек читает доказательств,
-   * а не выбирает между полками.
-   */
-  const observed = (iso: string, show: boolean) =>
-    show ? ` · ${t('match.quick.observed', { date: date(iso) })}` : '';
+  /** Оценки, которые действительно относятся к этому товару, а не к семейству. */
+  const ratings = product.offers.filter((o) => o.rating);
   return (
     <div
       className="mt-2 space-y-2 text-left font-sans text-[12px]"
@@ -53,6 +49,23 @@ export function FaceEvidence({
             <strong>{t('match.quick.limits')}: </strong>
             {product.caveat[language]}
           </p>
+          {ratings.map((o) => (
+            <p
+              key={`rating:${o.retailer}:${o.sku}`}
+              className="text-text-secondary"
+              data-testid={`match-rating-${result.product.i}-${o.retailer}`}
+            >
+              {t('match.quick.rating', {
+                rating: o.rating!.value.value,
+                scale: o.rating!.value.scale,
+                count: o.rating!.value.count,
+              })}
+              {` · ${t('match.quick.observed', { date: date(o.rating!.source.checkedAt) })}`}
+            </p>
+          ))}
+          {ratings.some((o) => o.rating!.value.scope === 'product-family') && (
+            <p className="text-text-tertiary text-[10px]">{t('match.quick.pooled')}</p>
+          )}
           {data.support.sources.map((s, i) => (
             <a
               key={`${s.url}:${i}`}
@@ -67,66 +80,6 @@ export function FaceEvidence({
           ))}
         </>
       )}
-      {offers.map((o) => (
-        <div key={`${o.retailer}:${o.sku}`} className="bg-surface-secondary rounded-xl p-2.5">
-          <p className="text-text-primary font-semibold">
-            {o.price
-              ? t('match.quick.price', {
-                  price: number(o.price.value),
-                  size: o.package.quantity,
-                  unit: language === 'ru' ? (o.package.unit === 'ml' ? 'мл' : 'г') : o.package.unit,
-                })
-              : t('match.quick.priceUnknown')}
-          </p>
-          {o.price && (
-            <p className="text-text-tertiary text-[11px]">
-              {t('match.quick.per100', {
-                price: number(pricePer100(o)!),
-                unit: language === 'ru' ? (o.package.unit === 'ml' ? 'мл' : 'г') : o.package.unit,
-              })}
-              {observed(o.price.source.checkedAt, true)}
-            </p>
-          )}
-          {(data.status === 'check-offer' ||
-            !fresh(o.price?.source, 7, Date.now()) ||
-            o.stock?.value !== 'in_stock' ||
-            !fresh(o.stock?.source, 7, Date.now())) && (
-            <p className="text-text-secondary">{t('match.quick.stale')}</p>
-          )}
-          {o.conditions && <p className="text-text-secondary">{o.conditions}</p>}
-          {o.rating && (
-            <>
-              <p className="text-text-secondary">
-                {t('match.quick.rating', {
-                  rating: o.rating.value.value,
-                  scale: o.rating.value.scale,
-                  count: o.rating.value.count,
-                })}
-                {observed(o.rating.source.checkedAt, detailed)}
-              </p>
-              {o.rating.value.scope === 'product-family' && detailed && (
-                <p className="text-text-tertiary text-[10px]">{t('match.quick.pooled')}</p>
-              )}
-            </>
-          )}
-          {o.bestseller && fresh(o.bestseller.source, 90, Date.now()) && (
-            <p className="text-primary">
-              {t('match.quick.bestseller')} ·{' '}
-              {t('match.quick.observed', { date: date(o.bestseller.source.checkedAt) })}
-            </p>
-          )}
-          <a
-            href={o.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="text-primary mt-1 inline-block py-2 font-semibold underline"
-            data-testid={`match-retailer-${result.product.i}-${o.retailer}`}
-          >
-            {t('match.quick.retailerLink', { store: t(`match.retailers.${o.retailer}`) })}
-          </a>
-        </div>
-      ))}
     </div>
   );
 }

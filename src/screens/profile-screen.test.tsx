@@ -2,7 +2,7 @@
  * ProfileScreen Tests
  * Tests for profile screen functionality with all sections and modals
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi } from 'vitest';
 import { ProfileScreen } from './ProfileScreen';
@@ -50,7 +50,17 @@ vi.mock('motion/react', () => ({
 
 // Mock all profile sections and modals
 vi.mock('./profile', () => ({
-  AccountSection: () => <div data-testid="account-section">Account Section</div>,
+  // Макет отдаёт наружу onLogout кнопкой: иначе нельзя доказать, что
+  // ProfileScreen вообще привязал выход к секции (а ровно этого в продукте
+  // и не было до 18.10.2026).
+  AccountSection: ({ onLogout }: { onLogout?: () => void }) => (
+    <div data-testid="account-section">
+      Account Section
+      <button type="button" data-testid="account-logout-trigger" onClick={onLogout}>
+        logout
+      </button>
+    </div>
+  ),
   SkinProfileSection: () => <div data-testid="skin-profile-section">Skin Profile Section</div>,
   HairProfileSection: () => <div data-testid="hair-profile-section">Hair Profile Section</div>,
   AnalysisSettingsSection: () => (
@@ -69,6 +79,8 @@ vi.mock('./profile', () => ({
     isOpen ? <div data-testid="clear-cache-modal">Clear Cache Modal</div> : null,
   DeleteAccountModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? <div data-testid="delete-account-modal">Delete Account Modal</div> : null,
+  LogoutModal: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="logout-modal">Logout Modal</div> : null,
 }));
 
 vi.mock('../components/subscription/SubscriptionPlans', () => ({
@@ -105,6 +117,20 @@ describe('ProfileScreen', () => {
   it('displays guest prompt for unauthenticated users', () => {
     renderProfileScreen();
     expect(screen.getByTestId('guest-prompt')).toBeTruthy();
+  });
+
+  /**
+   * Выход — не удаление: клик по «Выйти» в секции аккаунта обязан открыть
+   * модалку выхода, а не модалку удаления и не вызвать выход молча.
+   */
+  it('кнопка выхода открывает модалку logout, а не delete-account', () => {
+    renderProfileScreen();
+    expect(screen.queryByTestId('logout-modal')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('account-logout-trigger'));
+
+    expect(screen.getByTestId('logout-modal')).toBeTruthy();
+    expect(screen.queryByTestId('delete-account-modal')).toBeNull();
   });
 
   it('renders profile header with user info', () => {

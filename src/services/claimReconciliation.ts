@@ -161,7 +161,22 @@ export function formatWorkingRange(
 }
 
 function describeEvidence(evidence: ClaimEvidenceIngredient[], lang: 'ru' | 'en'): string {
-  return evidence
+  /**
+   * Доказательство ставится вперёд списка. Прежняя версия брала первые три
+   * позиции по порядку в INCI, и в предложение «обещание подтверждается»
+   * попадали ингредиенты НИЖЕ рабочего порога: «SODIUM HYALURONATE (позиция 11,
+   * оценка <0.1%, рабочий диапазон от 0.1%)» читалось как доказательство, хотя
+   * ровно оно его и не давало (проклик 15.10.2026, CeraVe Moisturizing Cream).
+   * Субрабочие не скрываются — они явно помечаются, чтобы противоречие не
+   * выглядело как подтверждение.
+   */
+  const isWorking = (e: ClaimEvidenceIngredient) =>
+    e.verdict === 'above_effective_threshold' || e.verdict === 'possible_working_range';
+  const ordered = [...evidence].sort(
+    (a, b) => Number(isWorking(b)) - Number(isWorking(a)) || a.position - b.position,
+  );
+
+  return ordered
     .slice(0, 3)
     .map((e) => {
       const position = lang === 'ru' ? `позиция ${e.position + 1}` : `position ${e.position + 1}`;
@@ -178,7 +193,13 @@ function describeEvidence(evidence: ClaimEvidenceIngredient[], lang: 'ru' | 'en'
           ? `рабочий диапазон ${range}`
           : `working range ${range}`
         : '';
-      return `${e.name} (${position}, ${dose}${rangeText ? ', ' + rangeText : ''})`;
+      const below =
+        !isWorking(e) && e.verdict !== 'insufficient_data'
+          ? lang === 'ru'
+            ? ', ниже рабочего уровня'
+            : ', below working level'
+          : '';
+      return `${e.name} (${position}, ${dose}${rangeText ? ', ' + rangeText : ''}${below})`;
     })
     .join('; ');
 }

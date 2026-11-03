@@ -5,7 +5,7 @@
  * Applied at runtime in cosingDecode.ts after compact data is decoded.
  *
  * Source: data/hair-ingredient-enrichment.json v1.0.0
- * Generated: 2026-10-08
+ * Generated: 2026-10-24
  *
  * DO NOT EDIT MANUALLY — re-run the enrichment script to regenerate.
  */
@@ -285,7 +285,7 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
     waterSoluble: false,
   },
   'argania spinosa kernel oil': {
-    hairFunctions: ['moisturizing', 'sealing_oil', 'shine', 'antioxidant'],
+    hairFunctions: ['moisturizing', 'sealing_oil', 'shine', 'antioxidant', 'conditioning'],
     scalpIrritant: false,
     hairTypeFit: { straight: 1, wavy: 1, curly: 1, coily: 1 },
     waterSoluble: false,
@@ -471,6 +471,24 @@ export const HAIR_ENRICHMENT_OVERLAY: Record<string, HairEnrichmentEntry> = {
     scalpIrritant: false,
     waterSoluble: false,
     filmForming: true,
+  },
+  'vp/methacrylamide/vinyl imidazole copolymer': {
+    hairFunctions: ['hold', 'styling', 'film_forming'],
+    scalpIrritant: false,
+    waterSoluble: true,
+    filmForming: true,
+  },
+  'polyalkylaminoester-1': {
+    hairFunctions: ['hold', 'styling', 'film_forming'],
+    scalpIrritant: false,
+    waterSoluble: false,
+    filmForming: true,
+  },
+  'magnesium sulfate': {
+    hairFunctions: ['hold', 'styling'],
+    scalpIrritant: false,
+    waterSoluble: true,
+    filmForming: false,
   },
   squalane: {
     hairFunctions: ['moisturizing', 'sealing_oil', 'shine'],

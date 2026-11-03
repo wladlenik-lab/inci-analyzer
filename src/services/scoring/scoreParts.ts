@@ -38,10 +38,16 @@ const OTHER_LABEL = 'scorePart.other';
 export const SCORE_ADJUSTMENT_LABELS = {
   carcinogenCap: 'scorePart.carcinogenCap',
   restrictedCap: 'scorePart.restrictedCap',
+  // Живая проверка 19.10.2026: потолок за запрещённое вещество физически срабатывал,
+  // а в разборе балла подписывался общим «максимум 9,5 из 10» — человек видел
+  // «−3.6» без причины. Подпись обязана называть причину.
+  prohibitedCap: 'scorePart.prohibitedCap',
   ceiling: 'scorePart.ceiling',
   washOff: 'scorePart.washOff',
   typeSafetyCap: 'scorePart.typeSafetyCap',
-  pregnancy: 'scorePart.pregnancyPenalty',
+  // Заявленное назначение не подтверждено составом: отличной (9–10) такая
+  // формула быть не может, и потолок обязан называть свою причину.
+  claimCap: 'scorePart.claimCap',
   // Шаги локальной (offline/каталожной) ветки.
   conflicts: 'scorePart.conflicts',
   synergies: 'scorePart.synergies',

@@ -1,9 +1,28 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import type { CosmeticGoal } from '../../types';
 import { buildRoutinePlan, tagForActiveName } from '../../services/routine';
 import type { RoutinePlan, ActiveTag } from '../../services/routine';
+import { loadProductDb, type MatchDb } from '../../services/match/productDb';
+import { toMatchProfileContext } from '../../services/match/profileContext';
+import { phaseToTimeOfDay, toBagItem } from '../../services/match/routineBuilder';
+import {
+  applySwap,
+  buildRoutineDraft,
+  clearStepOverride,
+  emptySelection,
+  primeStepCache,
+  rebuildSteps,
+  resolveSteps,
+  setStepQuery,
+  toggleExcluded,
+  type ResolvedStep,
+  type RoutineSelection,
+} from '../../services/match/routineProducts';
+import { useWishlistStore } from '../../services/match/wishlistStore';
+import { recordEngagement } from '../../services/productEngagementService';
+import { RoutineStage } from '../match/RoutineStage';
 import {
   validateGoalCombo,
   RECOMMENDED_COMBOS,
@@ -75,7 +94,15 @@ function goalActiveTags(goal: CosmeticGoal): ActiveTag[] {
  * Мастер создания/редактирования карточки рутины.
  * Шаг 1 — имя + цели (1–2) с гейтингом совместимости.
  * Шаг 2 — мини-экскурс: что искать при покупке, как сочетать, утро/вечер.
- * Шаг 3 — шаблон сборки из своих средств (buildRoutinePlan).
+ * Шаг 3 — подбор средств из каталога по шагам (тот же `RoutineStage`, что и в
+ *          режиме «Собрать рутину» в «Мэтче»). Без него «Подобрать рутину"
+ *          обещал средства, а показывал только то, что уже лежит в косметичке.
+ * Шаг 4 — шаблон сборки из своих средств + выбранных каталожных пиков.
+ *
+ * Диалог — один владелец прокрутки: `overflow-hidden` на оболочке и внутренний
+ * скроллер контента. Пока скроллился сам диалог, обе sticky-панели (заголовок и
+ * ряд кнопок) накрывали названия разделов при прокрутке, а footer вырастал до
+ * 89 px из-за переноса подписей кнопок в две строки.
  *
  * Старая заглушечная логика мастером больше не вызывается, но
  * store.replaceWizardPlaceholders сохранён и идемпотентен (используется E2E).
@@ -86,31 +113,45 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     scenarios,
     cosmeticBag,
     createScenario,
+    addItemToCard,
     setCardGoals,
     updateScenario,
     markCardAssembled,
+    addToast,
   } = useAppStore(
     useShallow((s) => ({
       profile: s.profile,
       scenarios: s.scenarios,
       cosmeticBag: s.cosmeticBag,
       createScenario: s.createScenario,
+      addItemToCard: s.addItemToCard,
       setCardGoals: s.setCardGoals,
       updateScenario: s.updateScenario,
       markCardAssembled: s.markCardAssembled,
+      addToast: s.addToast,
     })),
   );
   const { t } = useTranslation(profile.language);
+  const wishlist = useWishlistStore();
 
   const mode: 'create' | 'edit' = cardId ? 'edit' : 'create';
   const card = cardId ? (scenarios.find((s) => s.id === cardId) ?? null) : null;
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [name, setName] = useState(card?.name ?? '');
   const [goals, setGoals] = useState<CosmeticGoal[]>(card?.goals ?? []);
   /* Явно выбранная готовая схема: мини-экскурс берётся из неё, даже если
      пара целей совпадает с другой схемой (анти-эйдж старт/медиум/про). */
   const [comboId, setComboId] = useState<string | null>(card?.comboId ?? null);
+
+  // ── Шаг подбора средств (каталог) ─────────────────────────────────────────
+  const [db, setDb] = useState<MatchDb | null>(null);
+  const [dbFailed, setDbFailed] = useState(false);
+  const [draft, setDraft] = useState<{
+    goalsKey: string;
+    build: NonNullable<ReturnType<typeof buildRoutineDraft>>;
+  } | null>(null);
+  const [selection, setSelection] = useState<RoutineSelection>(emptySelection());
 
   const validation = validateGoalCombo(goals);
   const canProceed = validation.valid;
@@ -148,8 +189,78 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     setComboId(combo.id);
   };
 
-  /* Предпросмотр: выбранные цели × инвентарь карточки/косметички, без UV (детерминированно). */
-  const previewItems = card ? card.items : cosmeticBag;
+  /* Каталог подбора грузится один раз и только когда до шага дошли: JSON с
+     1400 карточек — самый тяжёлый модуль раздела, и тянуть его ради мастера,
+     где человек может остаться на шаге целей, нельзя. */
+  useEffect(() => {
+    if (step < 3 || db || dbFailed) return;
+    let alive = true;
+    loadProductDb()
+      .then((loaded) => {
+        if (alive) setDb(loaded);
+      })
+      .catch(() => {
+        if (alive) setDbFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [step, db, dbFailed]);
+
+  const matchProfile = useMemo(() => toMatchProfileContext(profile), [profile]);
+
+  /* Черновик живёт вместе с ключом целей, которым собран: пересобирать его на
+     каждое действие человека (галочка, замена) нельзя — он вернул бы пустой
+     выбор. Сменились цели — черновик действительно другой. */
+  const goalsKey = useMemo(() => [...goals].sort().join(','), [goals]);
+  useEffect(() => {
+    if (!db || step < 3) return;
+    if (draft && draft.goalsKey === goalsKey) return;
+    const build = buildRoutineDraft(db, goals, matchProfile, { includeOptional: true });
+    primeStepCache(build);
+    setDraft({ goalsKey, build });
+    setSelection(emptySelection());
+  }, [db, step, draft, goalsKey, goals, matchProfile]);
+
+  const steps: ResolvedStep[] = useMemo(() => {
+    if (!draft || !db) return [];
+    return resolveSteps(draft.build, selection, db, goals, matchProfile, {
+      includeOptional: true,
+    });
+  }, [draft, selection, db, goals, matchProfile]);
+
+  const selectedSteps = useMemo(() => steps.filter((s) => s.included && s.product), [steps]);
+
+  /* Предпросмотр: свои средства карточки + то, что человек отметил в подборе.
+     Иначе шаг 4 врал бы: «наставник соберёт это» — и пустой список, когда
+     средства только что отмечены галочками. */
+  const ownItems = card ? card.items : cosmeticBag;
+  /* Повторный проход мастера не должен плодить клоны: у `toBagItem` каждый раз
+     новый id, поэтому узнаём «это уже лежит в карточке» по `catalogProductId`
+     (то же правило, что в ResultScreen для «В косметичку»). */
+  const ownCatalogIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const it of ownItems) if (it.catalogProductId) ids.add(it.catalogProductId);
+    return ids;
+  }, [ownItems]);
+  const stepsToAdd = useMemo(() => {
+    const seen = new Set(ownCatalogIds);
+    return selectedSteps.filter((s) => {
+      const pid = s.product!.i;
+      if (seen.has(pid)) return false;
+      seen.add(pid);
+      return true;
+    });
+  }, [selectedSteps, ownCatalogIds]);
+  const previewItems = useMemo(
+    () => [
+      ...ownItems,
+      ...stepsToAdd.map((s) =>
+        toBagItem(s.product!, s.pick.productType, phaseToTimeOfDay(s.pick.phases)),
+      ),
+    ],
+    [ownItems, stepsToAdd],
+  );
   const previewPlan: RoutinePlan = useMemo(
     () =>
       buildRoutinePlan({
@@ -169,11 +280,20 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
 
   const handleConfirm = () => {
     if (!canProceed) return;
+    let targetId: string | null = null;
     if (mode === 'create') {
       createScenario(name, goals, comboId ?? undefined);
+      // `createScenario` возвращает id новой карточки именно для того, чтобы
+      // сюда не прийти «ту, что была активна до». Активный сценарий — запасной
+      // путь на случай, если стор вернул пусто.
       const newId = useAppStore.getState().activeScenarioId;
-      if (newId) markCardAssembled(newId);
+      targetId = cardId ?? null;
+      if (newId) {
+        markCardAssembled(newId);
+        targetId = newId;
+      }
     } else if (card) {
+      targetId = card.id;
       const trimmed = name.trim();
       if (trimmed && trimmed !== card.name) {
         updateScenario(card.id, { name: trimmed });
@@ -181,6 +301,27 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
       updateScenario(card.id, { comboId: comboId ?? undefined });
       setCardGoals(card.id, goals);
       markCardAssembled(card.id);
+    }
+    /* Отмеченные каталожные средства едут в карточку сразу: иначе «Подобрать
+     рутину» снова означало бы «посмотреть и самому добавить». Записываются
+     только снятые с галочки нет — см. `selectedSteps`, а уже лежащие на полке
+     пропускаются: `stepsToAdd` считает их по `catalogProductId`. */
+    if (targetId) {
+      for (const s of stepsToAdd) {
+        const product = s.product!;
+        addItemToCard(
+          targetId,
+          toBagItem(product, s.pick.productType, phaseToTimeOfDay(s.pick.phases)),
+        );
+        /* «Взяли в рутину» — самый сильный из наблюдаемых сигналов (тот же, что
+           пишет «Мэтч»): человек обязался мазать это средство, а не просто
+           посмотрел. Без него мастер косметички — место, где решение о покупке
+           принимается чаще всего, — оставался бы слепым пятном в `dem.observed`. */
+        recordEngagement(product.i, 'routine_pick', product.b);
+      }
+      if (stepsToAdd.length) {
+        addToast(String(t('match.builder.addedToBag', { count: stepsToAdd.length })), 'success');
+      }
     }
     onClose();
   };
@@ -190,16 +331,18 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
       ? t('cosmeticBag.cards.stepGoals')
       : step === 2
         ? t('cosmeticBag.cards.stepGuide')
-        : t('cosmeticBag.cards.stepPreview');
+        : step === 3
+          ? t('cosmeticBag.cards.stepPicks')
+          : t('cosmeticBag.cards.stepPreview');
 
   return (
     <div className="fixed inset-0 z-60 flex items-end justify-center bg-black/50 sm:items-center">
       <div
-        className="bg-surface flex max-h-[90vh] w-full max-w-lg flex-col overflow-y-auto rounded-t-2xl shadow-xl sm:rounded-2xl"
+        className="bg-surface flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl shadow-xl sm:rounded-2xl"
         data-testid="routine-wizard-dialog"
       >
         {/* Header */}
-        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
+        <div className="border-border-main bg-surface flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
           <div>
             <h2 className="text-text-primary font-serif text-[20px] font-bold">
               {mode === 'create'
@@ -220,7 +363,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
 
         {step === 1 ? (
           <>
-            <div className="space-y-5 p-5">
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
               {/* Card name */}
               <label className="block">
                 <span className="text-text-secondary mb-1 block text-[12px] font-semibold">
@@ -418,10 +561,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             </div>
 
             {/* Actions */}
-            <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
               <button
                 onClick={onClose}
-                className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"
+                className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
               >
                 {t('cosmeticBag.wizardClose')}
               </button>
@@ -429,7 +572,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 data-testid="routine-wizard-next"
                 onClick={() => setStep(2)}
                 disabled={!canProceed}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium transition-colors ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors ${
                   canProceed
                     ? 'bg-primary hover:bg-primary-dark text-white'
                     : 'bg-surface-secondary text-text-tertiary cursor-not-allowed'
@@ -441,7 +584,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
           </>
         ) : step === 2 ? (
           <>
-            <div className="space-y-4 p-5" data-testid="routine-wizard-guide">
+            <div
+              className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
+              data-testid="routine-wizard-guide"
+            >
               {/* О вашем выборе */}
               <div
                 className="bg-primary/5 border-primary/20 rounded-2xl border p-4"
@@ -593,18 +739,102 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             </div>
 
             {/* Actions */}
-            <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
               <button
                 data-testid="routine-wizard-back"
                 onClick={() => setStep(1)}
-                className="border-border-main text-text-secondary hover:bg-surface-secondary flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 font-medium transition-colors"
+                className="border-border-main text-text-secondary hover:bg-surface-secondary flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
               >
                 <ArrowLeft size={16} /> {t('cosmeticBag.wizardBack')}
               </button>
               <button
                 data-testid="routine-wizard-next"
                 onClick={() => setStep(3)}
-                className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap text-white transition-colors"
+              >
+                {t('cosmeticBag.cards.nextStep')} <ArrowRight size={16} />
+              </button>
+            </div>
+          </>
+        ) : step === 3 ? (
+          <>
+            {/* Каталог грузится лениво, и шаг обязан сказать, что он это делает,
+                а не показывать пустой экран: «похоже, средств нет» — это не про
+                мастера, где просто ещё не дошёл до подборки. Ждать надо и
+                черновика сборок: `db` появляется на кадр раньше, чем `draft`, и
+                за этот кадр человек видел бы пустой список, а «Далее» унёс бы в
+                карточку ноль средств. */}
+            {!dbFailed && (!db || !draft) && (
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+                <p className="text-text-secondary font-sans text-[13px]">
+                  {t('match.builder.title')}
+                </p>
+                <p className="text-text-tertiary font-sans text-[12px]">{t('match.loading')}</p>
+              </div>
+            )}
+            {dbFailed && (
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+                <p className="text-text-secondary font-sans text-[13px]">{t('match.error')}</p>
+              </div>
+            )}
+            {db && draft && !dbFailed && (
+              <RoutineStage
+                steps={steps}
+                goals={goals}
+                language={profile.language}
+                bagIds={ownCatalogIds}
+                variant="embedded"
+                onToggleInclusion={(id) => setSelection((prev) => toggleExcluded(prev, id))}
+                onSwap={(key, id) => setSelection((prev) => applySwap(prev, key, id))}
+                onQuery={(key, query) => setSelection((prev) => setStepQuery(prev, key, query))}
+                onClearOverride={(key) => setSelection((prev) => clearStepOverride(prev, key))}
+                onAddOne={() => undefined}
+                onAddAll={() => setStep(4)}
+                onWishlistAll={() => {
+                  const items = selectedSteps.map((s) => s.product!);
+                  for (const p of items)
+                    if (!wishlist.hasInWishlist(p.i)) {
+                      wishlist.addToWishlist(p);
+                      // Массовый «в избранное» — тот же сигнал намерения, что и
+                      // одиночное «♥» в списке: иначе opt-in считался бы только
+                      // с половины пути человека к покупке.
+                      recordEngagement(p.i, 'wishlist', p.b);
+                    }
+                  addToast(
+                    String(t('match.builder.addedToWishlist', { count: items.length })),
+                    'success',
+                  );
+                }}
+                onRebuild={(keys) => {
+                  if (!draft || !db) return;
+                  const next = rebuildSteps(
+                    db,
+                    goals,
+                    matchProfile,
+                    { includeOptional: true },
+                    draft.build,
+                    selection,
+                    keys,
+                  );
+                  setDraft({ goalsKey, build: next.build });
+                  setSelection(next.selection);
+                }}
+                t={t}
+              />
+            )}
+            {/* Действия шага: назад к экскурсу и вперёд — к сборке. */}
+            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
+              <button
+                data-testid="routine-wizard-back"
+                onClick={() => setStep(2)}
+                className="border-border-main text-text-secondary hover:bg-surface-secondary flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
+              >
+                <ArrowLeft size={16} /> {t('cosmeticBag.wizardBack')}
+              </button>
+              <button
+                data-testid="routine-wizard-next"
+                onClick={() => setStep(4)}
+                className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap text-white transition-colors"
               >
                 {t('cosmeticBag.cards.nextStep')} <ArrowRight size={16} />
               </button>
@@ -612,9 +842,12 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
           </>
         ) : (
           <>
-            <div className="space-y-4 p-5">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
               <div>
-                <p className="text-text-primary text-[13px] font-semibold">
+                <p
+                  className="text-text-primary text-[13px] font-semibold"
+                  data-testid="routine-preview-title"
+                >
                   {t('cosmeticBag.cards.previewTitle')}
                 </p>
                 <p className="text-text-tertiary mt-0.5 text-[12px]">
@@ -661,18 +894,18 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             </div>
 
             {/* Actions */}
-            <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
               <button
                 data-testid="routine-wizard-back"
-                onClick={() => setStep(2)}
-                className="border-border-main text-text-secondary hover:bg-surface-secondary flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 font-medium transition-colors"
+                onClick={() => setStep(3)}
+                className="border-border-main text-text-secondary hover:bg-surface-secondary flex flex-1 items-center justify-center gap-2 rounded-xl border py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
               >
                 <ArrowLeft size={16} /> {t('cosmeticBag.wizardBack')}
               </button>
               <button
                 data-testid="routine-wizard-add"
                 onClick={handleConfirm}
-                className="bg-primary hover:bg-primary-dark flex-1 rounded-xl py-3 font-medium text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark flex-1 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap text-white transition-colors"
               >
                 {mode === 'create'
                   ? t('cosmeticBag.cards.confirmCreate')

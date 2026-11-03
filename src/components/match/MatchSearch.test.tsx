@@ -77,7 +77,12 @@ function t(key: string, params?: Record<string, unknown>): string {
   return value.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(params[name] ?? ''));
 }
 
-function open(onComparePair = vi.fn(), initialEntries = ['/match'], onShare = vi.fn()) {
+function open(
+  onComparePair = vi.fn(),
+  initialEntries = ['/match'],
+  onShare = vi.fn(),
+  onRequestBrand = vi.fn(),
+) {
   render(
     <MemoryRouter initialEntries={initialEntries}>
       <MatchSearch
@@ -85,6 +90,7 @@ function open(onComparePair = vi.fn(), initialEntries = ['/match'], onShare = vi
         matchProfile={matchProfile}
         onComparePair={onComparePair}
         onShare={onShare}
+        onRequestBrand={onRequestBrand}
         listProps={{
           wishlistIds: new Set<string>(),
           comparedIds: new Set<string>(),
@@ -92,6 +98,8 @@ function open(onComparePair = vi.fn(), initialEntries = ['/match'], onShare = vi
           onToggleWishlist: noop,
           onToggleCompare: noop,
           onAddToBag: noop,
+          onCopyProduct: noop,
+          onViewProduct: noop,
           onOpenWishlist: noop,
           wishlistCount: 0,
           language: 'ru',
@@ -208,6 +216,9 @@ describe('MatchSearch', () => {
     fireEvent.change(screen.getByTestId('match-search-input'), { target: { value: 'умывалка' } });
     fireEvent.click(screen.getByTestId('match-search-submit'));
     expect(screen.queryByTestId('match-result-obf:4')).toBeInTheDocument();
+    // Пилюли уточнения живут в шторке фильтров: тест открывает её так же,
+    // как это делает человек, а не надеется, что панель развёрнута в DOM.
+    fireEvent.click(screen.getByTestId('match-search-open-filters'));
     const pillButton = screen.getByTestId('match-search-pill-goal:marks');
     expect(pillButton).toHaveTextContent('1');
     fireEvent.click(pillButton);
@@ -218,17 +229,68 @@ describe('MatchSearch', () => {
     expect(screen.getByTestId('match-search-chip-goal:marks')).toBeInTheDocument();
   });
 
+  /**
+   * Проклик 16.10.2026 поймал две разные цифры про одно и то же: кнопка в ряду
+   * «Фильтры · 1», а подзаголовок шторки «настроено фильтров: 2» — тип средства
+   * учитывался и чипом, и активной пилюлей. Проверяем равенство чисел до и после
+   * тапа по пилюле: расхождение в любой момент — это обман про размер выдачи.
+   */
+  it('счётчик фильтров на кнопке и в шторке показывает одно число', () => {
+    open();
+    fireEvent.change(screen.getByTestId('match-search-input'), { target: { value: 'умывалка' } });
+    fireEvent.click(screen.getByTestId('match-search-submit'));
+
+    const badgeCount = () =>
+      Number(/(\d+)$/.exec(screen.getByTestId('match-search-open-filters').textContent ?? '')?.[1]);
+    const sheetCount = () =>
+      Number(
+        /настроено фильтров: (\d+)/.exec(screen.getByTestId('filter-sheet').textContent ?? '')?.[1],
+      );
+
+    fireEvent.click(screen.getByTestId('match-search-open-filters'));
+    expect(sheetCount()).toBe(badgeCount());
+    expect(sheetCount()).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByTestId('match-search-pill-goal:marks'));
+    expect(sheetCount()).toBe(badgeCount());
+  });
+
   it('sorts the same answer without changing it', () => {
     open();
     fireEvent.change(screen.getByTestId('match-search-input'), { target: { value: 'умывалка' } });
     fireEvent.click(screen.getByTestId('match-search-submit'));
-    const select = screen.getByTestId('match-search-sort');
-    fireEvent.change(select, { target: { value: 'quality' } });
+    // Сортировка живёт в шторке (правка 16.10.2026): семью сегментами в ряду она
+    // уезжала за правый край 320 px. Тест открывает шторку так, как человек.
+    fireEvent.click(screen.getByTestId('match-search-open-sort'));
+    fireEvent.click(screen.getByTestId('match-search-sort-quality'));
     // По качеству первым идёт карточка с наибольшим внутренним качеством (q 97).
     const first = screen.getAllByTestId(/^match-result-/)[0];
     expect(first).toHaveAttribute('data-testid', 'match-result-obf:3');
-    fireEvent.change(select, { target: { value: 'relevance' } });
+    // Смена порядка закрывает шторку: новый список виден сразу.
+    expect(screen.queryByTestId('filter-sheet')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('match-search-open-sort'));
+    fireEvent.click(screen.getByTestId('match-search-sort-relevance'));
     expect(screen.getAllByTestId(/^match-result-/)).toHaveLength(3);
+  });
+
+  it('keeps exactly one entry into the sort state', () => {
+    open();
+    fireEvent.change(screen.getByTestId('match-search-input'), { target: { value: 'умывалка' } });
+    fireEvent.click(screen.getByTestId('match-search-submit'));
+    // На поверхности ответа сегментов сортировки нет — иначе два входа в одно
+    // состояние, и ровно так ряд и раздувался до ширины больше экрана.
+    expect(screen.queryByTestId('match-search-sort-quality')).not.toBeInTheDocument();
+    // Триггер обязан говорить, чем сейчас отсортировано: это видно без раскрытия.
+    // Внутри — короткая подпись (место в ряду), снаружи — полный режим (a11y).
+    expect(screen.getByTestId('match-search-open-sort')).toHaveAccessibleName(
+      /Сортировка · По релевантности/,
+    );
+    fireEvent.click(screen.getByTestId('match-search-open-sort'));
+    expect(screen.getAllByTestId(/^match-search-sort-/)).toHaveLength(7);
+    expect(screen.getByTestId('match-search-sort-relevance')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('keeps a successful query available as a recent one', () => {
@@ -253,6 +315,7 @@ describe('MatchSearch', () => {
     const { onShare } = openWithShare();
     fireEvent.change(screen.getByTestId('match-search-input'), { target: { value: 'умывалка' } });
     fireEvent.click(screen.getByTestId('match-search-submit'));
+    fireEvent.click(screen.getByTestId('match-search-open-filters'));
     fireEvent.click(screen.getByTestId('match-search-pill-goal:marks'));
     fireEvent.click(screen.getByTestId('match-search-share'));
     expect(onShare).toHaveBeenCalledTimes(1);
@@ -287,7 +350,10 @@ describe('MatchSearch', () => {
     expect(screen.getByTestId('match-search-results')).toBeInTheDocument();
     expect(screen.getByTestId('match-search-chip-category')).toBeInTheDocument();
     expect(screen.getByTestId('match-search-input')).toHaveValue('умывалка');
-    expect(screen.getByTestId('match-search-sort')).toHaveValue('quality');
+    // Восстановленный из ссылки порядок обязан быть виден на триггере.
+    expect(screen.getByTestId('match-search-open-sort')).toHaveAccessibleName(/По качеству/);
+    fireEvent.click(screen.getByTestId('match-search-open-sort'));
+    expect(screen.getByTestId('match-search-sort-quality')).toHaveAttribute('aria-pressed', 'true');
     // По качеству первым идёт карточка с наибольшим q.
     expect(screen.getAllByTestId(/^match-result-/)[0]).toHaveAttribute(
       'data-testid',
@@ -304,6 +370,7 @@ describe('MatchSearch', () => {
     expect(probe.textContent).toContain('q=');
     expect(probe.textContent).toContain('cat=cleanser');
 
+    fireEvent.click(screen.getByTestId('match-search-open-filters'));
     fireEvent.click(screen.getByTestId('match-search-pill-goal:marks'));
     expect(probe.textContent).toContain('goal=marks');
     expect(probe.textContent).toContain('expl=goals');

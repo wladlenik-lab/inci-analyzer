@@ -13,7 +13,7 @@ test.describe('Critical Path 6: Profile Screen', () => {
       // write from the app would otherwise clobber the seed we set next.
       // Routes render only after hydration, so an <h1> means the boot finished.
       await page
-        .waitForFunction(() => !!document.querySelector('h1'), undefined, { timeout: 15000 })
+        .waitForFunction(() => !!document.querySelector('h1'), undefined, { timeout: 30000 })
         .catch(() => {});
       await page.waitForTimeout(500);
       await page.evaluate(() => {

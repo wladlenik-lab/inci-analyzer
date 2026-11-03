@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import type { ProductType } from '../types';
 import { autoDetectProductType } from './autoDetectProductType';
+import { QA_MATRIX } from '../data/qaBrandMatrix';
 
 interface SeedProduct {
   id: string;
@@ -62,6 +63,19 @@ function verdict(p: SeedProduct): { got: ProductType; ok: boolean } {
   const got = autoDetectProductType(p.inci.join(', '), `${p.brand} ${p.name}`);
   return { got, ok: (ACCEPTS[p.categories[0]] ?? []).includes(got) };
 }
+
+describe('autoDetectProductType — матрица 93 реальных средств', () => {
+  it('не предлагает уверенно чужой тип: только свой или честный other', () => {
+    const wrong: string[] = [];
+    for (const product of QA_MATRIX) {
+      const got = autoDetectProductType(product.inci, `${product.brand} ${product.name}`);
+      if (got !== product.categoryId && got !== 'other') {
+        wrong.push(`${product.id}: ${product.categoryId} → ${got}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});
 
 describe('autoDetectProductType — корпус из 78 курированных средств', () => {
   it('разметка корпуса целиком покрыта словарём засчёта', () => {

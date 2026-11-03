@@ -66,6 +66,12 @@ export interface Ingredient {
   concentration: string;
   isMarketing: boolean;
   position: number;
+  /**
+   * Вещество входит в COSING Annex II (список запрещённых в косметике ЕС).
+   * Отдельный сигнал, а не `rating: 'bad'`: рейтинг приходит из COSING и
+   * запрета не выражает (замер 18.10.2026 — гидрохинон приезжал как «good»).
+   */
+  prohibited?: boolean;
 }
 
 export interface AnalysisScale {
@@ -532,12 +538,23 @@ export interface AnalysisResult {
   pregnancySafety?: 'safe' | 'unsafe' | 'unknown';
   pregnancyUnsafeIngredients?: string[];
   pregnancyUnknownIngredients?: string[];
+  /** Известные «осторожно» (UV-фильтры, ароматические аллергены) — не противопоказание. */
+  pregnancyCautionIngredients?: string[];
   /**
    * Аромат-аллергены из обязательного к декларации в ЕС списка (COSING
    * `allergenFlag`). Отдельное поле, а не строка в `warnings`: предупреждение
    * должно доходить до экрана, а не оседать в нечитаемом массиве.
    */
   allergens?: string[];
+
+  /**
+   * Вещества, запрещённые в косметике ЕС (COSING Annex II). Структурное поле,
+   * а не строка в `warnings`: про них обязана появиться отдельная карточка в
+   * «На что обратить внимание», а не амбер-плашка «предупреждение». До
+   * 18.10.2026 сигнала не было вовсе — реестр отдавал гидрохинон и ртуть как
+   * обычные ингредиенты с `good`.
+   */
+  prohibited?: string[];
 
   /**
    * Заявленное назначение средства («зачем я его купил»). Заполняется вручную

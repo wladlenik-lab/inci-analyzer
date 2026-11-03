@@ -25,8 +25,9 @@ const BAG_ITEM = {
 /**
  * Tab model (Block 5): the bag screen has «Утро» / «Вечер» windows and an
  * «Все продукты» tab again (bag-tab-am / bag-tab-pm / bag-tab-products);
- * - the wizard creates/edits a routine CARD (name + 1–2 goals + engine assembly
- *   preview) and never adds placeholder products to the bag;
+ * - the wizard creates/edits a routine CARD (name + 1–2 goals → mini-guide →
+ *   catalog picks → engine assembly preview) and writes the MARKED catalog picks
+ *   into the card; placeholder products are gone;
  * - moveItemTimeOfDay simply changes the item's time of day (no duplication).
  */
 function bootstrapState(overrides: Record<string, unknown> = {}) {
@@ -85,14 +86,15 @@ async function setup(page: Page, overrides: Record<string, unknown> = {}) {
 
   await page.goto('/');
   // Routes render only after hydration, so an <h1> means the boot finished.
+  // 30с: под полной параллельной нагрузкой гидрация не укладывалась в 15с.
   await page.waitForFunction(() => !!document.querySelector('h1'), undefined, {
-    timeout: 15000,
+    timeout: 30000,
   });
   // Сид должен выжить после бута: onboardingCompleted + ожидаемая длина косметички.
-  await page.waitForFunction(seedAlive, expectedBagLength, { timeout: 10000 });
+  await page.waitForFunction(seedAlive, expectedBagLength, { timeout: 30000 });
   await page.goto('/cosmeticbag');
   await page.waitForFunction(() => !!document.querySelector('h1'), undefined, {
-    timeout: 15000,
+    timeout: 30000,
   });
 }
 
@@ -121,7 +123,7 @@ function readTotalItems(page: Page) {
   });
 }
 
-/** Runs the wizard to completion (name + hydration goal → guide → preview → confirm).
+/** Runs the wizard to completion (name + goal → guide → picks → preview → confirm).
     Opens the header «Подобрать рутину» button which edits the active card —
     «Новая» now just creates an empty card without opening the wizard.
     Clears any pre-selected goals first so the flow is idempotent for both
@@ -154,6 +156,13 @@ async function runCardWizard(page: Page, cardName: string) {
   await page.getByTestId('routine-wizard-next').click();
   // Step 2 is the mini-guide excursion — pass through it
   await expect(page.getByTestId('routine-wizard-guide')).toBeVisible();
+  await page.getByTestId('routine-wizard-next').click();
+  // Step 3 offers catalog picks and loads the product DB lazily: the wait is on
+  // an actual step card, not on the container — clicking «Далее» over an empty
+  // draft would save zero products and the idempotence check below would be
+  // comparing nothing.
+  await expect(page.getByTestId('routine-stage')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-testid^="routine-step-"]').first()).toBeVisible();
   await page.getByTestId('routine-wizard-next').click();
   await expect(page.getByTestId('routine-wizard-add')).toBeVisible();
   await page.getByTestId('routine-wizard-add').click();
@@ -222,7 +231,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       .toBe(before + 1);
   });
 
-  test('should create a routine card with goals, guide excursion and assembly preview', async ({
+  test('should create a routine card with goals, guide, picks and assembly preview', async ({
     page,
   }) => {
     // Use the header «Подобрать рутину» button — «Новая» only creates an empty card.
@@ -241,10 +250,18 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByTestId('routine-wizard-guide')).toBeVisible();
     await page.getByTestId('routine-wizard-next').click();
 
-    // Step 3 shows the engine assembly preview instead of placeholder stubs
+    // Step 3 — подбор реальных средств: ровно то, ради чего кнопку переделывали
+    // (пользователь ждал списка от умывания до крема, а не рассказа о целях).
+    await expect(page.getByTestId('routine-stage')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-testid^="routine-step-"]').first()).toBeVisible();
+    await page.getByTestId('routine-wizard-next').click();
+
+    // Step 4 shows the engine assembly preview instead of placeholder stubs
     await expect(page.getByText('Что соберёт наставник из ваших средств')).toBeVisible();
-    // Empty bag → hint instead of fake products
-    await expect(page.getByText(/В карточке пока нет средств/)).toBeVisible();
+    // Empty bag + отмеченные подборные средства → сборка не пустая, и подсказка
+    // «в карточке пока нет средств» обязана исчезнуть: она была бы обманом.
+    await expect(page.getByText(/В карточке пока нет средств/)).toHaveCount(0);
+    await expect(page.getByTestId('plan-slot-item')).not.toHaveCount(0, { timeout: 5000 });
 
     await page.getByTestId('routine-wizard-add').click();
     await expect(page.getByTestId('routine-wizard-dialog')).toHaveCount(0, { timeout: 5000 });
@@ -258,18 +275,26 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await setup(page, { cosmeticBag: [{ ...BAG_ITEM }] });
     expect(await readTotalItems(page)).toBe(1);
 
-    // First wizard run configures the active card with goals.
+    // First wizard run configures the active card with goals AND writes the
+    // offered catalog picks — that is what «Подобрать рутину» means now.
+    // Персист дебаунсится (~300 мс), поэтому ждём роста счётчика опросом:
+    // мгновенное чтение вернуло бы прошлый снимок и «удвоения нет» было бы
+    // верно даже тогда, когда мастер реально продублировал средства.
     await runCardWizard(page, 'С настройками');
-    expect(await readTotalItems(page)).toBe(1);
+    await expect.poll(() => readTotalItems(page), { timeout: 8000 }).toBeGreaterThan(1);
+    const afterFirst = await readTotalItems(page);
 
-    // Second wizard run re-saves the same card: assembly must remain idempotent
+    // Second wizard run re-saves the same card: the same picks must not be
+    // written twice (`toBagItem` gives each copy a fresh id, so the guard is
+    // `catalogProductId`, not the item id).
     await runCardWizard(page, 'С настройками v2');
-    expect(await readTotalItems(page)).toBe(1);
+    await page.waitForTimeout(800);
+    expect(await readTotalItems(page)).toBe(afterFirst);
     await expect(page.getByText('С настройками v2')).toBeVisible();
 
     // Creating empty cards via the «Новая» pill also does not duplicate
     await page.getByTestId('scenario-create').click();
-    expect(await readTotalItems(page)).toBe(1);
+    expect(await readTotalItems(page)).toBe(afterFirst);
   });
 
   test('moving an item between AM/PM just changes the time, no duplication', async ({ page }) => {
@@ -453,10 +478,16 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await rows.last().getByRole('button').click();
 
     // Unarchive button visible (only for archived items).
-    // The button may be partially behind the bottom nav bar — use force: true.
     const unarchiveBtn = page.getByText('Вернуть из архива');
     await expect(unarchiveBtn).toBeVisible({ timeout: 3000 });
-    await unarchiveBtn.click({ force: true });
+    // Regression 14.10.2026: у последней строки меню раскрывалось вниз и
+    // уезжало под плавающие вкладки — тап долетал до навигации, а не до
+    // пункта. Меню обязано раскрыться вверх, поэтому проверяем геометрию, а
+    // не «клик с force: true», который прятал поломку.
+    const viewport = page.viewportSize()!;
+    const menuBox = (await unarchiveBtn.boundingBox())!;
+    expect(menuBox.y + menuBox.height).toBeLessThan(viewport.height - 80);
+    await unarchiveBtn.click();
 
     // Verify: the archived badge disappears (item no longer shows "В архиве").
     await expect(page.getByText('Archived Cream')).toBeVisible();

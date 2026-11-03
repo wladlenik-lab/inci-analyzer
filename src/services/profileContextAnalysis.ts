@@ -2,16 +2,22 @@
  * Profile Context Application
  *
  * WHY: ProductAnalyzerRouter исторически игнорировал profile.pregnancy /
- * profile.strictMode — флаги профиля не влияли на 22 специализированных
- * анализатора. Этот модуль — единственная точка применения профильного
- * контекста в router-пайплайне.
+ * allergies — флаги профиля не влияли на 22 специализированных анализатора.
+ * Этот модуль — единственная точка применения профильного контекста в
+ * router-пайплайне.
  *
  * Правила:
  * - применяется ТОЛЬКО когда контекст явно передан (опциональный параметр
  *   роутера); без контекста вывод идентичен старому;
  * - беременность дополняет, а не дублирует: если анализатор уже сам поднял
- *   pregnancy-флаг (например ExfoliantAnalyzer.bha_pregnancy), центральный
- *   штраф и флаг НЕ добавляются, чтобы не задваивать penalty.
+ *   pregnancy-флаг, центральный флаг НЕ добавляется, чтобы не удваивать
+ *   предупреждение;
+ * - ЭТОТ МОДУЛЬ НЕ ТРОГАЕТ БАЛЛ. Разбор объективен: pregnancy/strictMode/
+ *   allergies/sensitivity могут добавить предупреждение, но не могут снизить
+ *   или поднять overallScore — иначе один и тот же INCI получал бы разную
+ *   оценку для разных анкет и при разборе «для чужого средства». Статус
+ *   беременности продукта и так считается ВСЕГДА (роутер), поэтому чип
+ *   «Стоп-лист» виден и без включённого флага.
  */
 
 import type { Ingredient, UserProfile } from '../types';
@@ -22,8 +28,10 @@ import { getTranslator } from '../i18n';
 
 export interface ProfileAnalysisContext {
   pregnancy?: boolean;
+  /** На балл не влияет; сохраняется как часть среза профиля. */
   strictMode?: boolean;
   allergies?: string[];
+  /** На балл не влияет: анализаторы учитывают чувствительность сами. */
   sensitivity?: UserProfile['sensitivity'];
   /** Язык для пользовательских строк redFlags (дефолт 'ru') */
   language?: 'ru' | 'en';
@@ -48,8 +56,21 @@ export function buildProfileAnalysisContext(
 
 const PREGNANCY_FLAG_PATTERN = /pregnan|беремен/i;
 
-function clampScore(score: number): number {
-  return Math.max(0, Math.min(100, score));
+/**
+ * Флаги, порождённые ОТМЕТКАМИ профиля (беременность/аллергены), а не свойствами
+ * формулы. Они обязаны остаться в предупреждениях, но не имеют права менять
+ * классификацию состава: иначе одна и та же сыворотка становится
+ * «Проблемной формулой» только для беременной читательницы.
+ */
+const PROFILE_SCOPED_FLAG_PATTERN = /pregnan|беремен|allergen|аллерген/i;
+
+export function isProfileScopedFlag(flag: { id?: string }): boolean {
+  return PROFILE_SCOPED_FLAG_PATTERN.test(flag.id ?? '');
+}
+
+/** Копия списка без профильных safety-флагов — для классификации самой формулы. */
+export function formulaScopedFlags<T extends { id?: string }>(flags: T[]): T[] {
+  return flags.filter((flag) => !isProfileScopedFlag(flag));
 }
 
 interface ApplyProfileContextOptions {
@@ -63,8 +84,10 @@ interface ApplyProfileContextOutcome {
 }
 
 /**
- * Применяет профильный контекст к результату специализированного анализатора
- * (мутирует detailed.overallScore / detailed.redFlags ДО калибровки scores).
+ * Применяет профильный контекст к результату специализированного анализатора:
+ * ДОБАВЛЯЕТ ТОЛЬКО предупреждения (detailed.redFlags), никогда не меняет
+ * detailed.overallScore — балл разбора обязан быть одинаковым для любого
+ * профиля. Вызывается ДО калибровки scores.
  *
  * Возвращает pregnancy-классификацию, чтобы роутер мог пробросить её в
  * итоговый AnalysisResult (pregnancySafety / pregnancyUnsafeIngredients /
@@ -89,20 +112,17 @@ export function applyProfileContextToAnalysis(
     );
     outcome.pregnancy = pregnancy;
 
-    // Не дублируем: часть анализаторов уже сама учитывает беременность
-    // (например ExfoliantAnalyzer добавляет bha_pregnancy). В этом случае
-    // специализированный анализатор уже учёл риск в своей оценке.
+    // Не дублируем: часть анализаторов уже сама поднимает pregnancy-флаг.
     const analyzerAlreadyHandlesPregnancy = detailed.redFlags.some(
       (flag) =>
         PREGNANCY_FLAG_PATTERN.test(flag.id) || PREGNANCY_FLAG_PATTERN.test(flag.message ?? ''),
     );
 
+    // Только предупреждение: штрафовать overallScore нельзя — тогда один и тот
+    // же INCI даёт «4 из 10» беременной и «7 из 10» остальным, и разбор
+    // перестаёт быть объективным (чип статуса считается ВСЕГДА, см. роутер).
     if (!analyzerAlreadyHandlesPregnancy) {
-      // strictMode ужесточает оценку безопасности (аналог legacy: чем строже
-      // режим, тем консервативнее трактуем риски).
       if (pregnancy.status === 'unsafe') {
-        const penalty = context.strictMode ? 30 : 20;
-        detailed.overallScore = clampScore(detailed.overallScore - penalty);
         detailed.redFlags.push({
           id: 'pregnancy_unsafe',
           type: 'warning',
@@ -113,8 +133,6 @@ export function applyProfileContextToAnalysis(
           recommendation: t('analysis.context.pregnancyUnsafeRecommendation'),
         });
       } else if (pregnancy.status === 'unknown') {
-        const penalty = context.strictMode ? 10 : 5;
-        detailed.overallScore = clampScore(detailed.overallScore - penalty);
         detailed.redFlags.push({
           id: 'pregnancy_unknown',
           type: 'warning',
@@ -159,8 +177,9 @@ export function applyProfileContextToAnalysis(
     }
   }
 
-  // sensitivity сознательно не штрафуется здесь: специализированные
-  // анализаторы уже получают profile.sensitivity и учитывают её сами.
+  // sensitivity здесь не участвует вообще: тип кожи/чувствительность не должны
+  // влиять ни на балл, ни на формулировки разбора (персонализация — в «Мэтче»
+  // и рутине).
 
   return outcome;
 }

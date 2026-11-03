@@ -35,6 +35,15 @@ vi.mock('../data/ingredient-knowledge.json', () => ({
     'salicylic acid': { descriptionRu: 'SA RU', comedogenic: 2 },
     retinol: { pregnancySafe: false },
     'custom-target': { descriptionRu: 'JSON custom-target' },
+    // Карточка алиаса («2-Phenoxyethanol») обязана находить эту запись по
+    // каноническому имени, а не оставаться пустой.
+    phenoxyethanol: {
+      descriptionRu: 'Феноксиэтанол',
+      descriptionEn: 'Phenoxyethanol',
+      source: 'CIR',
+      evidenceGrade: 'B',
+      lastReviewed: '2026-10',
+    },
   },
 }));
 
@@ -157,6 +166,20 @@ describe('getEnrichedIngredient — resolution', () => {
     expect(r).not.toBeNull();
     expect(r!.isEnriched).toBe(false);
     expect(r!.name).toBe('Niacinamide');
+  });
+
+  it('алиас находит оверлей по каноническому имени записи (2-Phenoxyethanol)', async () => {
+    (findIngredientByName as any).mockResolvedValue(
+      cosingEntry({
+        name: 'Phenoxyethanol',
+        category: 'preservative',
+        functions: ['preservative'],
+      }),
+    );
+    const r = await getEnrichedIngredient('2-Phenoxyethanol');
+    expect(r!.overlay?.source).toBe('CIR');
+    expect(r!.overlay?.evidenceGrade).toBe('B');
+    expect(r!.overlay?.descriptionRu).toBe('Феноксиэтанол');
   });
 });
 
@@ -330,7 +353,7 @@ describe('overlay introspection', () => {
   it('reports loaded state + size after first access', async () => {
     await getEnrichedIngredient('niacinamide');
     expect(isOverlayLoaded()).toBe(true);
-    expect(await getOverlaySize()).toBe(4);
+    expect(await getOverlaySize()).toBe(5);
   });
 
   it('listOverlayEntries merges base + custom, custom winning on conflicts', async () => {
@@ -343,7 +366,7 @@ describe('overlay introspection', () => {
     expect(byName.get('custom-target')?.descriptionRu).toBe('CUSTOM');
     expect(byName.has('brand-new')).toBe(true);
     expect(byName.has('niacinamide')).toBe(true);
-    expect(list.length).toBe(5); // 4 base + 1 new (custom-target overridden, not added)
+    expect(list.length).toBe(6); // 5 base + 1 new (custom-target overridden, not added)
   });
 
   it('getEnrichedIngredients resolves in parallel and filters out misses', async () => {

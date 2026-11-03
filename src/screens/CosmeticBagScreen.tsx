@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
@@ -143,6 +143,47 @@ function ProductRow({
   const { t } = useTranslation(lang);
   const locale = lang === 'en' ? 'en-GB' : 'ru-RU';
   const [menuOpen, setMenuOpen] = useState(false);
+  /* Куда разворачивать меню строки и где его ставить на экране. Меню не может
+     быть `absolute` внутри строки: список — `overflow-y-auto`, и выпадающий
+     блок обрезается его краем. На мобильном Safari это кончалось тем, что
+     пункт «В вечер» оказывался под backdrop'ом и тап не доходил (e2e
+     critical-path-4, 23.10.2026). Поэтому меню — `fixed` по координатам строки,
+     с зажимом в вьюпорт: оно не зависит от скролл-контейнера и нижних вкладок. */
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const toggleMenu = () => {
+    if (menuOpen) {
+      setMenuOpen(false);
+      return;
+    }
+    const rect = rowRef.current?.getBoundingClientRect();
+    const MENU_HEIGHT = 260; // правка + три перемещения + архив + удаление
+    const BOTTOM_CHROME = 90; // нижние вкладки с отступом
+    if (rect) {
+      const openUp = rect.bottom + MENU_HEIGHT > window.innerHeight - BOTTOM_CHROME;
+      setMenuPos({
+        top: openUp
+          ? Math.max(8, rect.top - MENU_HEIGHT - 4)
+          : Math.min(window.innerHeight - MENU_HEIGHT - 8, rect.bottom + 4),
+        right: Math.max(8, window.innerWidth - rect.right),
+      });
+    } else {
+      setMenuPos(null);
+    }
+    setMenuOpen(true);
+  };
+  // Меню висит в координатах экрана: скролл списка или поворот экрана его бы
+  // оторвали от строки, поэтому любой скролл/ресайз просто закрывает его.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [menuOpen]);
   const badge = {
     am: { label: t('cosmeticBag.badgeAm'), cls: 'bg-amber-50 text-amber-700' },
     pm: { label: t('cosmeticBag.badgePm'), cls: 'bg-indigo-50 text-indigo-700' },
@@ -172,7 +213,7 @@ function ProductRow({
   const isExpired = item.expiryDate ? new Date(item.expiryDate) < new Date() : false;
 
   return (
-    <div className="relative" data-testid="item-row">
+    <div className="relative" data-testid="item-row" ref={rowRef}>
       <div
         className={`bg-surface hover:border-primary/40 flex items-center gap-3 rounded-xl border p-3 transition-colors ${item.archived ? 'border-border-light opacity-60' : 'border-border-main'}`}
       >
@@ -218,7 +259,7 @@ function ProductRow({
             неё нельзя опереться ни в одном решении, а место она занимала. */}
         <div className="flex shrink-0 items-center gap-0.5">
           <button
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={toggleMenu}
             aria-label={String(t('cosmeticBag.menuAria'))}
             aria-expanded={menuOpen}
             className="text-text-tertiary hover:text-text-secondary hover:bg-surface-secondary rounded-full p-2"
@@ -230,7 +271,10 @@ function ProductRow({
       {menuOpen && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
-          <div className="bg-surface border-border-main absolute top-full right-0 z-50 mt-1 w-48 rounded-xl border py-1 shadow-xl">
+          <div
+            className="bg-surface border-border-main fixed z-50 w-48 rounded-xl border py-1 shadow-xl"
+            style={menuPos ? { top: menuPos.top, right: menuPos.right } : undefined}
+          >
             <button
               onClick={() => {
                 onEdit(item);
@@ -507,14 +551,18 @@ export function CosmeticBagScreen() {
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
       {/* Header */}
       <div className="bg-surface px-5 pt-5 pb-3">
-        {/* flex-wrap держит обязательным: без переноса три подписанные кнопки
-            влезали в ширину экрана только «на глазок», и на узких телефонах
-            «Подобрать рутину» уезжала за правый край приложения. */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Иконки вместо подписанных кнопок, и строка без переноса. Замер
+            13.10.2026: «Проверить косметичку» (198 px) + зазор + «Подобрать
+            рутину» (163 px) требовали 369 px при 350 px доступных на 390-пиксельном
+            экране; обе кнопки `shrink-0`, поэтому `flex-wrap` лишь переносил ряд
+            под заголовок, а на 375/320 px правая кнопка всё равно обрезалась
+            оболочкой. Подписи живут в aria-label + title и возвращаются при
+            ширине ≥ 430 px. */}
+        <div className="flex items-center justify-between gap-2">
           <h1 className="text-text-primary min-w-0 flex-1 truncate font-serif text-[24px] font-bold">
             {t('tabs.bag')}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {/* «Очистить косметичку» ушло из шапки: необратимое действие на
                 видном месте рядом с «добавить» — это ловушка, а не функция.
                 Переехало во вкладку «Все средства», где список и чистят.
@@ -525,17 +573,22 @@ export function CosmeticBagScreen() {
             <button
               data-testid="cosmetic-bag-audit"
               onClick={() => setShowAudit(true)}
-              className="border-border-main text-text-secondary hover:border-primary hover:text-primary flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-medium transition-colors"
+              aria-label={String(t('cosmeticBag.audit.button'))}
+              title={String(t('cosmeticBag.audit.button'))}
+              className="border-border-main text-text-secondary hover:border-primary hover:text-primary flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-[13px] font-medium transition-colors min-[430px]:w-auto min-[430px]:px-3"
             >
               <ClipboardCheck size={16} />
-              {t('cosmeticBag.audit.button')}
+              <span className="hidden min-[430px]:inline">{t('cosmeticBag.audit.button')}</span>
             </button>
             <button
               data-testid="cosmetic-bag-wizard"
               onClick={() => setWizard({ cardId: activeCard?.id })}
-              className="bg-primary/10 text-primary hover:bg-primary/20 flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors"
+              aria-label={String(t('cosmeticBag.pickRoutine'))}
+              title={String(t('cosmeticBag.pickRoutine'))}
+              className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl text-[13px] font-medium transition-colors min-[430px]:w-auto min-[430px]:px-3"
             >
-              <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
+              <Sparkles size={16} />
+              <span className="hidden min-[430px]:inline">{t('cosmeticBag.pickRoutine')}</span>
             </button>
           </div>
         </div>

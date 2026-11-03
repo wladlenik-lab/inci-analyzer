@@ -90,6 +90,9 @@ describe('appStore — basic actions', () => {
       allergies: [],
       pregnancy: false,
       strictMode: false,
+      // Сброс тестов — не «осознанный выбор пользователя»: держим профиль
+      // неперсонализированным, если конкретный тест не включил флаг сам.
+      personalized: false,
       showUnknownIngredients: true,
       concentrationUnit: 'percent',
       showConflicts: true,
@@ -202,6 +205,18 @@ describe('appStore — basic actions', () => {
   it('updateProfile merges updates', () => {
     useAppStore.getState().updateProfile({ skinType: 'oily' });
     expect(useAppStore.getState().profile.skinType).toBe('oily');
+  });
+
+  it('осознанный выбор типа кожи включает profile.personalized (и зеркало в сторе)', () => {
+    useAppStore.getState().updateProfile({ skinType: 'dry' });
+    expect(useAppStore.getState().profile.personalized).toBe(true);
+    expect(useAppStore.getState().profilePersonalized).toBe(true);
+  });
+
+  it('прочие правки профиля сами по себе персонализацию не включают', () => {
+    useAppStore.getState().updateProfile({ theme: 'dark' });
+    expect(useAppStore.getState().profile.personalized).toBe(false);
+    expect(useAppStore.getState().profilePersonalized).toBe(false);
   });
 
   it('addToast and removeToast', () => {

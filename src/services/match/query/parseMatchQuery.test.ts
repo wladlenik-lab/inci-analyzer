@@ -116,10 +116,23 @@ describe('parseMatchQuery', () => {
     );
     expect(f.category).toBe('cream');
     expect(f.goals[0]).toBe('lines');
-    expect(f.budget).toBe(2000);
+    // Рубль больше не фильтр: названная сумма живёт рядом с классом, который из
+    // неё вышел (2000 ₽ ≤ 3000 → класс 1), и чип показывает обе.
+    expect(f.statedBudget).toBe(2000);
+    expect(f.priceClass).toBe(1);
     expect(f.tierHint).toBe('low');
     expect(f.traits).toContain('no-fragrance');
     expect(f.ingredients).toContain('niacinamide');
+  });
+
+  it('границы классов цены покрывают названный рубль целиком', () => {
+    expect(parseMatchQuery('до 1500 рублей', products).priceClass).toBe(0);
+    expect(parseMatchQuery('до 3000 рублей', products).priceClass).toBe(1);
+    expect(parseMatchQuery('до 5000 рублей', products).priceClass).toBe(2);
+    expect(parseMatchQuery('до 50000 рублей', products).priceClass).toBe(3);
+    // Сумма без контекста ценой не считается — иначе «2000 карточек» стало бы
+    // фильтром, о котором человека не спрашивали.
+    expect(parseMatchQuery('сыворотка 2000', products).priceClass).toBeUndefined();
   });
 
   it('turns Russian actives into INCI filters and keeps Latin ones as text', () => {

@@ -1,5 +1,6 @@
 /**
- * pools/heroEn.ts — EN mirror of hero.ts (same bands/families/array lengths).
+ * pools/heroEn.ts — EN mirror of hero.ts (same bands/families/array lengths,
+ * except mixed.treat, which carries a third fact-gated variant in both files).
  */
 import type { CategoryFamily, NarrativeBand } from '../types';
 
@@ -99,8 +100,13 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
       'A questionable option: with daily contact the INCI may irritate. Check the “What to watch for” block.',
     ],
     treat: [
-      'The main problem is doses: actives are declared, but their amounts don’t convince. For this money you can usually find honester ones.',
+      // The money sentence is gone on purpose: the app never knows the price, so
+      // “for this money you can find honester ones” was an invented fact.
+      'The main problem is doses: actives are declared, but their amounts don’t convince.',
       'The formula is built around marketing, not around the goal “{axis}”. It will work weakly.',
+      // Third variant for mixed.treat: chosen by facts (see narrative/context.ts),
+      // not by a number generator, when neither doses nor marketing explain the score.
+      'The actives are fine, the formula is not: the reason sits in the “What to watch for” block.',
     ],
     protect: [
       'There are questions about the filters: spectrum or stability falls short of confident protection. For active sun — no.',
@@ -138,7 +144,7 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
     ],
     hair_leave: [
       'The INCI may weigh hair down and irritate the scalp, with almost no care part. Better set it aside.',
-      'Little benefit, some risk: working components are absent. For this money — no.',
+      'Little benefit, some risk: working components are absent.',
     ],
   },
 };

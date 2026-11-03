@@ -11,7 +11,7 @@
  * экрану. Подбор делает тот же движок, что и строку «опишите словами»
  * (searchProducts по всему каталогу), поэтому два входа не могут разойтись.
  */
-import { useState, type ElementType } from 'react';
+import { type ElementType } from 'react';
 import { clsx } from 'clsx';
 import {
   Brush,
@@ -23,7 +23,8 @@ import {
   Umbrella,
   Waves,
 } from 'lucide-react';
-import type { MatchCategoryId } from '../../services/match/productsCompile';
+import type { BudgetTier, MatchCategoryId } from '../../services/match/productsCompile';
+import { PRICE_CLASSES, priceClassLabelKey } from '../../services/match/productsCompile';
 import {
   ALL_CATEGORIES,
   BETA_FLOOR,
@@ -44,19 +45,24 @@ const ICONS: Record<MatchCategoryId, ElementType> = {
   hair: Brush,
 };
 
-/** Суммы в рублях, а не «классы цены»: человек думает деньгами. */
-const BUDGETS: Array<number | null> = [1500, 3000, 5000, null];
+/**
+ * Классы цены вместо сумм в рублях.
+ *
+ * Человек думает деньгами, но рублём мы умеем фильтровать только 14 карточек из
+ * 1427 — те, у которых видели цену. Остальные 1413 молча отсекались бы по чужой
+ * цифре либо пропускались бы мимо неё, и фильтр «до 3000 ₽» врал бы в обе
+ * стороны. Класс `t` знает каждая карточка: он из сверенной таблицы брендов.
+ */
+const PRICE_CLASS_LIST: BudgetTier[] = PRICE_CLASSES;
 
 interface MatchFinderProps {
   /** Сколько средств категории подбор реально может показать. */
   counts: Record<MatchCategoryId, number>;
-  /** У скольких позиций каталога мы видели цену (кура-офферы). */
-  pricedCount: number;
+  /** `undefined` — класс ещё не трогали; `null` — «любой класс». */
+  priceClass: BudgetTier | null | undefined;
+  onPriceClass: (c: BudgetTier | null) => void;
   category: MatchCategoryId | null;
   onCategory: (c: MatchCategoryId) => void;
-  /** `undefined` — бюджет ещё не трогали; `null` — «любая цена». */
-  budget: number | null | undefined;
-  onBudget: (b: number | null) => void;
   goals: MatchGoalId[];
   onToggleGoal: (g: MatchGoalId) => void;
   /** Необязательная фраза: тот же движок разбора, что и в уточнении выдачи. */
@@ -68,11 +74,10 @@ interface MatchFinderProps {
 
 export function MatchFinder({
   counts,
-  pricedCount,
   category,
   onCategory,
-  budget,
-  onBudget,
+  priceClass,
+  onPriceClass,
   goals,
   onToggleGoal,
   phrase,
@@ -80,12 +85,6 @@ export function MatchFinder({
   onStart,
   t,
 }: MatchFinderProps) {
-  const [custom, setCustom] = useState(
-    budget !== undefined && budget !== null && !BUDGETS.includes(budget),
-  );
-  const [draft, setDraft] = useState(budget ? String(budget) : '');
-  const validBudget =
-    !custom || (draft.trim() !== '' && Number.isFinite(Number(draft)) && Number(draft) > 0);
   // Волосные и лицевые цели — разные справочники: показывать «увлажнение» для
   // шампуня значит врать про то, что умеет каталог.
   const goalOptions: readonly MatchGoalId[] = category === 'hair' ? HAIR_GOALS : FACE_GOALS;
@@ -100,6 +99,13 @@ export function MatchFinder({
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 pb-8" data-testid="match-finder">
+      {/* Зачем раздел нужен — одна строка над первым вопросом. Раньше она стояла
+          в шапке рядом с переключателем режимов, и на 448 px оболочки (ряд
+          никогда не шире) на неё не оставалось ширины: текст ложился по слову
+          в строку. Здесь у неё весь экран. */}
+      <p className="text-text-secondary mb-4 font-sans text-[13px] leading-snug">
+        {t('match.subtitle')}
+      </p>
       <section>
         <h2 className="text-text-primary mb-3 font-sans text-[15px] font-semibold">
           {t('match.picker.chooseCategory')}
@@ -153,63 +159,33 @@ export function MatchFinder({
 
       <section className="mt-6">
         <h2 className="text-text-primary mb-3 font-sans text-[15px] font-semibold">
-          {t('match.quick.budget')}
+          {t('match.finder.priceClassTitle')}
         </h2>
         <div className="flex flex-wrap gap-2">
-          {BUDGETS.map((value) => (
-            <button
-              key={value ?? 'unlimited'}
-              type="button"
-              data-testid={`match-budget-${value ?? 'unlimited'}`}
-              aria-pressed={!custom && budget === value}
-              className={pill(!custom && budget === value)}
-              onClick={() => {
-                setCustom(false);
-                onBudget(value);
-              }}
-            >
-              {value === null ? t('match.quick.unlimited') : `${value} ₽`}
-            </button>
-          ))}
           <button
             type="button"
-            data-testid="match-budget-custom"
-            aria-pressed={custom}
-            className={pill(custom)}
-            onClick={() => {
-              setCustom(true);
-              setDraft(budget ? String(budget) : '');
-            }}
+            data-testid="match-price-any"
+            aria-pressed={priceClass === null}
+            className={pill(priceClass === null)}
+            onClick={() => onPriceClass(null)}
           >
-            {t('match.quick.custom')}
+            {t('match.picker.tiers.any')}
           </button>
+          {PRICE_CLASS_LIST.map((value) => (
+            <button
+              key={value}
+              type="button"
+              data-testid={`match-price-class-${value}`}
+              aria-pressed={priceClass === value}
+              className={pill(priceClass === value)}
+              onClick={() => onPriceClass(value)}
+            >
+              {t(priceClassLabelKey(value))}
+            </button>
+          ))}
         </div>
-        {custom && (
-          <>
-            <input
-              type="number"
-              min="1"
-              inputMode="decimal"
-              value={draft}
-              aria-label={t('match.quick.custom')}
-              aria-invalid={!validBudget}
-              data-testid="match-budget-input"
-              className="border-border-light bg-surface text-text-primary mt-2 w-full rounded-xl border p-3 font-sans text-[14px]"
-              onChange={(e) => {
-                const v = e.target.value;
-                setDraft(v);
-                if (v.trim() && Number.isFinite(Number(v)) && Number(v) > 0) onBudget(Number(v));
-              }}
-            />
-            {!validBudget && (
-              <p role="alert" className="text-status-error mt-1 text-[12px]">
-                {t('match.quick.invalidBudget')}
-              </p>
-            )}
-          </>
-        )}
         <p className="text-text-tertiary mt-2 text-[11px] leading-snug">
-          {t('match.finder.priceNote', { count: pricedCount })}
+          {t('match.finder.priceClassNote')}
         </p>
       </section>
 
@@ -266,11 +242,11 @@ export function MatchFinder({
       <button
         type="button"
         data-testid="match-start"
-        disabled={(!category && !phrase.trim()) || !validBudget}
+        disabled={!category && !phrase.trim()}
         onClick={onStart}
         className={clsx(
           'mt-7 h-13 w-full rounded-2xl font-sans text-[16px] font-semibold transition-all',
-          (category || phrase.trim()) && validBudget
+          category || phrase.trim()
             ? 'bg-primary text-text-on-primary active:bg-primary-dark shadow-lg active:scale-95'
             : 'bg-border-light text-text-tertiary',
         )}

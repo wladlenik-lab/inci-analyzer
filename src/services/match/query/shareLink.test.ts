@@ -35,10 +35,10 @@ describe('matchSharePath', () => {
   it('reproduces the whole screen state, not just the sentence', () => {
     const parsed = parseMatchQuery('французская мицеллярная вода без отдушки', products);
     const withTap = { ...parsed, goals: ['marks' as const], explicit: ['goals' as const] };
-    const href = matchSharePath(withTap, 'popularity');
+    const href = matchSharePath(withTap, 'demand');
     const back = decodeSearchState(paramsOf(href), resolve)!;
     expect(back.serialized).toBe(true);
-    expect(back.sort).toBe('popularity');
+    expect(back.sort).toBe('demand');
     expect(back.facets.raw).toBe(withTap.raw);
     expect(back.facets.category).toBe(withTap.category);
     expect(back.facets.origin).toBe(withTap.origin);

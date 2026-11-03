@@ -1,0 +1,71 @@
+name: Engagement Rollup
+
+# План (пункт C3): «ночной `scripts/mine-product-engagement.ts` выгружает свёртку
+# откликов в сборщик, чтобы `dem.observed` оставался воспроизводимым офлайн».
+# Здесь этот шаг и появляется — раньше скрипт умел запускаться только руками, и
+# «востребованность по реальным откликам» оставалась обещанием без конвейера.
+#
+# Почему pull request, а не push в main: файл попадает в бандл каталога, и у
+# цифры, которая двигает порядок выдачи, обязан быть ревьюер. Плюс порог доверия
+# (`OBSERVED_EVENT_GATE`) может не пустить данные — тогда PR просто не создаётся.
+on:
+  schedule:
+    - cron: '0 3 * * 1' # понедельник 03:00 UTC, после ежедневного backup.yml
+  workflow_dispatch:
+    inputs:
+      window_days:
+        description: 'Окно наблюдения в днях'
+        required: false
+        default: '90'
+
+jobs:
+  rollup:
+    name: Roll up product engagement
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Скрипт читает БД напрямую (миграция 014, RPC product_engagement_scores) и
+      # требует TLS-бандл из репозитория (supabase/ca-rds-global.pem): проверка
+      # сертификата отключена быть не может, поэтому без CA-файла или без
+      # креденшелов шаг молча пропускается, а не падает красным CI.
+      - name: Export engagement scores
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_REGION: ${{ secrets.SUPABASE_DB_REGION }}
+          WINDOW: ${{ github.event.inputs.window_days || '90' }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || { [ -z "$SUPABASE_SERVICE_KEY" ] && [ -z "$SUPABASE_DB_PASSWORD" ]; }; then
+            echo "Supabase credentials are not configured - skipping the rollup."
+            exit 0
+          fi
+          npx tsx scripts/mine-product-engagement.ts --window "$WINDOW"
+
+      - name: Open a pull request if the rollup produced data
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: chore/engagement-rollup
+          delete-branch: true
+          commit-message: 'chore(data): свёртка наблюдённого отклика для dem.observed'
+          title: 'Каталог: свёртка откликов «Мэтча» (dem.observed)'
+          body: |
+            Автоэкспорт `scripts/mine-product-engagement.ts` из таблицы
+            `product_engagement` (миграция 014). Файл читает
+            `scripts/enrich-products-compiled.ts` как фактор `observed` шкалы
+            востребованности; сам каталог этим PR не пересобирается.
+
+            Если данных меньше шлюза `OBSERVED_EVENT_GATE` (≥50 событий на ≥20
+            карточках), файл не меняется и PR не создаётся.

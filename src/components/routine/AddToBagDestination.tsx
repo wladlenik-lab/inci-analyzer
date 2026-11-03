@@ -18,6 +18,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useEscapeDismiss } from '../../hooks';
 import { Check, FolderPlus, Moon, Sun } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
@@ -90,6 +91,13 @@ export function AddToBagDestination({
   }, [scenarios, activeScenarioId, cosmeticBag]);
 
   const isNew = selectedId === NEW_CARD;
+
+  /* Выбор адресата отменяем по своей природе — ничего не записано, пока не
+     нажали «Добавить», поэтому Escape здесь безопасен и обязан работать:
+     диалог закрыт подложкой, а без этой клавиши из него был один выход —
+     кнопка в углу. У мастера карточки правила другие: там Escape стирал бы
+     незавершённую настройку, поэтому он закрывается только явно. */
+  useEscapeDismiss(true, onClose);
 
   const submit = () => {
     onConfirm({

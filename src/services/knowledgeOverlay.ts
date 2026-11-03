@@ -9,6 +9,7 @@
  */
 
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { normalizeIngredientName } from '../data/ingestRegistry';
 import { findIngredientByName, searchIngredientFuzzy } from './cosingResolver';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
 import { supabase } from '../lib/supabase';
@@ -169,6 +170,14 @@ export async function getEnrichedIngredient(
 
   // Also try overlay by normalized name
   const normalized = name.toLowerCase().trim();
+  /**
+   * Алиас (например «2-Phenoxyethanol») резолвится в запись с каноническим
+   * именем «Phenoxyethanol». Оверлей ключуется каноническим именем, поэтому
+   * без второго ключа карточка такого ингредиента оставалась пустой: ни
+   * описания, ни источника — при том что в базе всё есть.
+   */
+  const canonical = cosing ? normalizeIngredientName(cosing.name) : '';
+  const keys = canonical && canonical !== normalized ? [normalized, canonical] : [normalized];
   // Слои склеиваются ПО ПОЛЯМ, а не заменяют друг друга целиком. Прежний
   // `customMap.get(...) ?? overlayMap.get(...) ?? family` означал: админ
   // опубликовал одно поле (например pregnancySafe) — и карточка ингредиента
@@ -176,8 +185,8 @@ export async function getEnrichedIngredient(
   // JSON-оверлея. Приоритет каждого поля прежний: custom > json > семья.
   const overlay = mergeOverlayLayers(
     normalizeFamilyOverlay(getFamilyKnowledgeOverlayEntry(name, cosing ?? undefined)),
-    overlayMap.get(normalized),
-    customMap.get(normalized),
+    ...keys.map((key) => overlayMap.get(key)),
+    ...keys.map((key) => customMap.get(key)),
   );
 
   // If neither COSING nor overlay has this ingredient, return null

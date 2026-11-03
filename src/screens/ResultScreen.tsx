@@ -261,10 +261,13 @@ export function ResultScreen() {
     setReclassifying(true);
     try {
       let analysis;
+      // Название переносим в повторный разбор: без него заявленный брендом
+      // процент («Niacinamide 10%») терялся, и доза снова считалась по позиции.
+      const declaredName = currentAnalysis.productName?.trim() || undefined;
       try {
-        analysis = await analyzeTextThroughAPI(raw, sub, profile);
+        analysis = await analyzeTextThroughAPI(raw, sub, profile, declaredName);
       } catch {
-        analysis = await analyzeProductLocally(raw, sub.id, sub.title, profile);
+        analysis = await analyzeProductLocally(raw, sub.id, sub.title, profile, declaredName);
         addToast(String(t('input.offlineFallback')), 'warning');
       }
       if (currentAnalysis.productName) analysis.productName = currentAnalysis.productName;

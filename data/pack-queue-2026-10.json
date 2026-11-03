@@ -1,0 +1,227 @@
+{
+  "theobroma cacao extract": {
+    "descriptionRu": "Экстракт какао (Theobroma cacao). По CosIng — эмолент и кондиционирующий компонент: в формуле смягчает кожу и поддерживает барьер за счёт жирных кислот и полифенолов какао. В экстракте есть теобромин и следы кофеина; CIR признал эти метилксантины безопасными в косметике в текущих практиках применения, но «тонизирующего» или «лифтинг»-эффекта у крема с экстрактом какао нет.",
+    "descriptionEn": "Cocoa (Theobroma cacao) extract. CosIng lists it as an emollient and skin-conditioning agent: in a formula it softens the skin and supports the barrier through cocoa fatty acids and polyphenols. The extract contains theobromine and traces of caffeine; CIR concluded these methylxanthines are safe in cosmetics under current practices of use, but a cream with cocoa extract does not energise or lift the skin.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Theobroma Cacao Extract: emollient, skin conditioning); CIR, Safety Assessment of Theobroma Cacao (Cocoa) Seed Butter, Int J Toxicol 36(Suppl.3):51-129 (2017); CIR 2019 — caffeine, theobromine and theophylline safe in cosmetics (present practices)",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "melaleuca alternifolia leaf water": {
+    "descriptionRu": "Водный дистиллят листьев чайного дерева (гидрозоль). CosIng относит его к консервантам и кондиционирующим компонентам, но в реальной формуле это водная фаза с остаточными терпенами: терпинен-4-ола в ней на порядки меньше, чем в масле чайного дерева, поэтому антибактериального эффекта масла у гидрозоля нет. CIR (2021) признал производные Melaleuca alternifolia безопасными в текущих практиках применения, однако масло чайного дерева — известный контактный аллерген (окисленные терпены), и на повреждённую кожу гидрозоль лучше не наносить.",
+    "descriptionEn": "An aqueous distillate of tea tree leaves (a hydrosol). CosIng lists it as a preservative and skin-conditioning agent, but in a real formula it is a water phase with residual terpenes: terpinen-4-ol is orders of magnitude lower than in tea tree oil, so the hydrosol does not carry the oil's antibacterial effect. CIR (2021) concluded that Melaleuca alternifolia-derived ingredients are safe in present practices of use, yet tea tree oil is a well-known contact allergen (oxidised terpenes), so the hydrosol should not be applied to damaged skin.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Melaleuca Alternifolia Leaf Water: preservative, skin conditioning); CIR, Safety Assessment of Melaleuca alternifolia (Tea Tree)-Derived Ingredients as Used in Cosmetics (2021, cir-safety.org/sites/default/files/Tea%20Tree_0.pdf)",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "trifolium pratense flower extract": {
+    "descriptionRu": "Экстракт цветов красного клевера. CosIng: вяжущее и отдушка; ценность дают изофлавоны (форминонетин, биоханин A) и полифенолы, которые в клеточных моделях ведут себя как фитоэстрогены и антиоксиданты. Для кожи клинических данных мало: «гормональный баланс» и «омоложение» по названию экстракта не следуют. CIR рассматривал экстракт клевера в 2023 году.",
+    "descriptionEn": "Red clover flower extract. CosIng: astringent and perfuming; its value comes from isoflavones (formononetin, biochanin A) and polyphenols, which behave as phytoestrogens and antioxidants in cell models. Clinical skin data are scarce, so neither hormonal balance nor rejuvenation follows from the extract's name. CIR reviewed clover extract in 2023.",
+    "comedogenic": 0,
+    "workingConcentrations": {
+      "min": 1,
+      "max": 5,
+      "typical": "1–5% экстракта в формуле — типичный уровень для растительных экстрактов, не порог эффективности"
+    },
+    "mechanismRu": "Изофлавоны и полифенолы клевера в экспериментальных моделях связываются с эстрогеновыми рецепторами и гасят окислительный стресс; для кожи человека подтверждённого механизма в косметических дозах нет.",
+    "mechanismEn": "Clover isoflavones and polyphenols bind oestrogen receptors and quench oxidative stress in experimental models; no confirmed mechanism exists for human skin at cosmetic doses.",
+    "bestFor": ["aging"],
+    "source": "EU CosIng (Trifolium Pratense Flower Extract: astringent, perfuming); CIR 2023 — Trifolium pratense (clover) flower extract, повестка и отчёт CIR; Gościniak et al., Molecules 2023, 28(13):5178 (doi:10.3390/molecules28135178) — фитохимия и фитоэстрогенная активность красного клевера",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "cocos nucifera fruit extract": {
+    "descriptionRu": "Водная или водно-спиртовая вытяжка мякоти кокоса — не кокосовое масло. CosIng: эмолент и кондиционирование; в формуле это увлажняющий и смягчающий компонент. Разница принципиальна: у кокосового масла в тесте на кроличьем ухе комедогенность 4 из 5, а у водного экстракта мякоти такого жирного остатка нет.",
+    "descriptionEn": "An aqueous or hydro-alcoholic extract of coconut flesh — not coconut oil. CosIng: emollient and skin conditioning; in a formula it is a moisturising and softening ingredient. The distinction matters: coconut oil scores 4 out of 5 for comedogenicity in the rabbit-ear test, while the aqueous flesh extract leaves no such fatty residue.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Cocos Nucifera Fruit Extract: emollient, skin conditioning); CIR, Safety Assessment of Cocos nucifera (Coconut)-Derived Ingredients, Int J Toxicol 2023 (doi:10.1177/10915818231157751) — 11 производных кокоса безопасны в текущих практиках применения; Fulton et al., J Am Acad Dermatol 1984 — комедогенность масел в тесте на кроличьем ухе",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "macrocystis pyrifera extract": {
+    "descriptionRu": "Экстракт гигантской ламинарии (бурая водоросль). CosIng: кондиционирование и эмолент; в формуле — увлажняющий и плёнкообразующий компонент за счёт альгинатов и полифенолов. CIR в обзоре бурых водорослей признал Macrocystis Pyrifera (Kelp) Extract безопасным в текущих практиках применения. «Минерализация кожи» и «детокс» по названию не подтверждаются.",
+    "descriptionEn": "Giant kelp (brown alga) extract. CosIng: skin conditioning and emollient; in a formula it is a moisturising, film-forming ingredient thanks to alginates and polyphenols. In its review of brown algae, CIR concluded that Macrocystis Pyrifera (Kelp) Extract is safe in the present practices of use. Claims of mineralising the skin or detox do not follow from the name.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Macrocystis Pyrifera Extract: skin conditioning, emollient); CIR, Safety Assessment of Brown Algae-Derived Ingredients as Used in Cosmetics — 68 ингредиентов, включая Macrocystis Pyrifera (Kelp) Extract (cir-safety.org/sites/default/files/Brown%20Algae_1.pdf)",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "cynara scolymus leaf extract": {
+    "descriptionRu": "Экстракт листа артишока. CosIng: кондиционирование кожи и эмолент. Работает за счёт полифенолов листа (хлорогеновая кислота, цинарин), у которых в моделях показана антиоксидантная и противовоспалительная активность; клинических работ по нанесению на кожу мало, отдельной оценки CIR у ингредиента нет. «Детокс печени через крем» — маркетинг, а не механизм.",
+    "descriptionEn": "Artichoke leaf extract. CosIng: skin conditioning and emollient. It works through leaf polyphenols (chlorogenic acid, cynarin) that show antioxidant and anti-inflammatory activity in models; clinical skin studies are scarce and CIR has not assessed the ingredient separately. Liver detox through a cream is marketing, not a mechanism.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Cynara Scolymus Leaf Extract: skin conditioning, emollient); Colombo et al., Globe Artichoke (Cynara scolymus L.) By-Products: фитохимия и биодоступность полифенолов листа, Antioxidants 2024 (PMC11119529)",
+    "evidenceGrade": "C",
+    "lastReviewed": "2026-10"
+  },
+  "saccharum officinarum extract": {
+    "descriptionRu": "Экстракт сахарного тростника. CosIng: увлажнение и кондиционирование; в формуле — увлажняющий и антиоксидантный растительный компонент. Следы органических кислот (в том числе гликолевой) в экстракте несопоставимы с кислотным тоником, поэтому «пилинг» по названию не работает. CIR в 2021 году оценил четыре производных сахарного тростника как безопасные в текущих практиках применения.",
+    "descriptionEn": "Sugarcane extract. CosIng: humectant and skin conditioning; in a formula it is a moisturising, antioxidant botanical. Traces of organic acids (glycolic acid among them) in the extract are not comparable to an acid toner, so it does not peel the skin. CIR assessed four Saccharum officinarum-derived ingredients in 2021 and found them safe in present practices of use.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Saccharum Officinarum Extract: humectant, skin conditioning); CIR, Safety Assessment of Saccharum officinarum (Sugarcane)-Derived Ingredients (2021, cir-safety.org/sites/default/files/sugarc092021TR.pdf); Ji et al., 2019 (PubMed 31008696) — полифенолы сахарного тростника, антиоксидантная активность",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "oryza sativa seed water": {
+    "descriptionRu": "Рисовая вода — водная вытяжка или дистиллят риса, часто ферментированная. CosIng перечисляет у неё консервирующую, антиоксидантную, кондиционирующую и эмоллиентную функции, но «консервант» здесь — заявка на самоконсервацию водной фазы, а не доказанное антимикробное действие. Практическая польза — увлажнение и поддержка барьера; обещание роста волос от рисовой воды не подтверждено.",
+    "descriptionEn": "Rice water — an aqueous extract or distillate of rice, often fermented. CosIng lists preservative, antioxidant, skin-conditioning and emollient functions, but “preservative” here is a self-preservation claim for the water phase, not proven antimicrobial action. Its practical value is moisturising and barrier support; the promised hair growth from rice water is not established.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "workingConcentrations": {
+      "min": null,
+      "max": null,
+      "typical": "как водная фаза — вместо части воды, до 100%"
+    },
+    "mechanismRu": "Олигосахариды, аминокислоты и ферментационные метаболиты риса удерживают воду в роговом слое и поддерживают барьер; антимикробного действия, достаточного для консервации, у водной вытяжки нет.",
+    "mechanismEn": "Rice oligosaccharides, amino acids and fermentation metabolites hold water in the stratum corneum and support the barrier; the aqueous extract has no antimicrobial action sufficient for preservation.",
+    "bestFor": ["dry", "dehydrated"],
+    "source": "EU CosIng (Oryza Sativa Seed Water: preservative, antioxidant, skin conditioning, emollient); Yang et al., Cosmetics 2025, 12(1):29 (doi:10.3390/cosmetics12010029) — ферментированные продукты риса и барьер кожи",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "prunus persica flower extract": {
+    "descriptionRu": "Экстракт цветов персика. CosIng: кондиционирование и эмолент. В экспериментах этанольный экстракт цветов персика ослаблял УФ-индуцированное утолщение эпидермиса и окислительный стресс у мышей; исследований на людях мало. В формуле это мягкий антиоксидантный растительный компонент, а не замена SPF.",
+    "descriptionEn": "Peach flower extract. CosIng: skin conditioning and emollient. In experiments, the ethanolic peach flower extract attenuated UV-induced epidermal thickening and oxidative stress in mice; human studies are scarce. In a formula it is a mild antioxidant botanical, not a substitute for SPF.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Prunus Persica Flower Extract: skin conditioning, emollient); Kwak et al., Nutr Res Pract 2018 (PMC5792253) — экстракт цветов персика против УФ-индуцированного фотостарения кожи",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "oryza sativa germ extract": {
+    "descriptionRu": "Экстракт зародышей риса — источник γ-оризанола, токоферолов и фитостеролов. CosIng: кондиционирование и эмолент; в формуле работает как антиоксидантный и смягчающий компонент, и его эффект определяется экстрактом, а не «рисом» как таковым. Отдельной оценки CIR у экстракта нет; масла рисовых отрубей и зародышей CIR оценивал в 2006 году.",
+    "descriptionEn": "Rice germ extract, a source of gamma-oryzanol, tocopherols and phytosterols. CosIng: skin conditioning and emollient; in a formula it acts as an antioxidant and softening ingredient, and its effect is defined by the extract rather than by rice as such. CIR has not assessed the extract separately; rice bran and rice germ oils were assessed in 2006.",
+    "comedogenic": 0,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Oryza Sativa Germ Extract: skin conditioning, emollient); Yılmaz Tuncel et al., Foods 2023, 12(9):1924 (doi:10.3390/foods12091924) — γ-оризанол и липиды отрубей и зародыша риса; CIR, Amended Final Report on Oryza Sativa (Rice) Bran Oil, Rice Germ Oil…, Int J Toxicol 2006 (doi:10.1080/10915810600964626) — про масла, не про экстракт",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "oryza sativa bran oil": {
+    "descriptionRu": "Масло рисовых отрубей: заметная доля γ-оризанола, токоферолы и токотриенолы, широкий набор жирных кислот. В формуле — эмолент, снижает потерю воды через эпидермис; комедогенность низкая, но на склонной к забитым порам коже масла проверяют индивидуально. CIR (2006): масло не раздражало и не сенсибилизировало в тестах на животных.",
+    "descriptionEn": "Rice bran oil: a notable share of gamma-oryzanol, tocopherols and tocotrienols, and a broad fatty-acid profile. In a formula it is an emollient that reduces water loss through the epidermis; comedogenicity is low, but on pore-prone skin oils are still tested individually. CIR (2006): the oil was neither an irritant nor a sensitiser in animal tests.",
+    "comedogenic": 1,
+    "pregnancySafe": true,
+    "source": "EU CosIng (Oryza Sativa Bran Oil: emollient); CIR, Amended Final Report on the Safety Assessment of Oryza Sativa (Rice) Bran Oil, Rice Germ Oil, Rice Bran Acid, Rice Bran Wax…, Int J Toxicol 2006 (doi:10.1080/10915810600964626); Yılmaz Tuncel et al., Foods 2023, 12(9):1924 (doi:10.3390/foods12091924) — γ-оризанол",
+    "evidenceGrade": "B",
+    "lastReviewed": "2026-10"
+  },
+  "dextrin": {
+    "pregnancySafe": true
+  },
+  "chondrus crispus powder": {
+    "pregnancySafe": true
+  },
+  "poly c10-30 alkyl acrylate": {
+    "pregnancySafe": true
+  },
+  "tannic acid": {
+    "pregnancySafe": true
+  },
+  "potassium cocoyl glycinate": {
+    "pregnancySafe": true
+  },
+  "potassium benzoate": {
+    "pregnancySafe": true
+  },
+  "polyquaternium-67": {
+    "pregnancySafe": true
+  },
+  "vinyl dimethicone": {
+    "pregnancySafe": true
+  },
+  "c12-20 alkyl glucoside": {
+    "pregnancySafe": true
+  },
+  "saccharide hydrolysate": {
+    "pregnancySafe": true
+  },
+  "sea water": {
+    "pregnancySafe": true
+  },
+  "phosphatidylcholine": {
+    "pregnancySafe": true
+  },
+  "lactobacillus": {
+    "pregnancySafe": true
+  },
+  "nicotinamide adenine dinucleotide": {
+    "pregnancySafe": true
+  },
+  "dipeptide-15": {
+    "pregnancySafe": true
+  },
+  "moringa oleifera seed extract": {
+    "pregnancySafe": true
+  },
+  "vaccinium myrtillus fruit extract": {
+    "pregnancySafe": true
+  },
+  "agar": {
+    "pregnancySafe": true
+  },
+  "saccharomyces": {
+    "pregnancySafe": true
+  },
+  "diethoxyethyl succinate": {
+    "pregnancySafe": true
+  },
+  "coccinia indica fruit extract": {
+    "pregnancySafe": true
+  },
+  "eclipta prostrata extract": {
+    "pregnancySafe": true
+  },
+  "chamaecyparis obtusa leaf extract": {
+    "pregnancySafe": true
+  },
+  "camellia sinensis seed oil": {
+    "pregnancySafe": true
+  },
+  "yeast ferment extract": {
+    "pregnancySafe": true
+  },
+  "artemisia princeps leaf extract": {
+    "pregnancySafe": true
+  },
+  "candida bombicola": {
+    "pregnancySafe": true
+  },
+  "sucrose palmitate": {
+    "pregnancySafe": true
+  },
+  "gellan gum": {
+    "pregnancySafe": true
+  },
+  "dimethylsilanol hyaluronate": {
+    "pregnancySafe": true
+  },
+  "sodium hyaluronate dimethylsilanol": {
+    "pregnancySafe": true
+  },
+  "polyglyceryl-3 distearate": {
+    "pregnancySafe": true
+  },
+  "polyether-1": {
+    "pregnancySafe": true
+  },
+  "rice amino acids": {
+    "pregnancySafe": true
+  },
+  "rice sh-oligopeptide-1": {
+    "pregnancySafe": true
+  },
+  "bacillus": {
+    "pregnancySafe": true
+  },
+  "aspergillus ferment": {
+    "pregnancySafe": true
+  }
+}

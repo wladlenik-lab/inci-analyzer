@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   compileCuratedCatalog,
   validateCuratedCatalog,
@@ -7,6 +8,7 @@ import {
   fresh,
 } from './curatedCatalog';
 import { faceFixture, MATCH_NOW, MATCH_SOURCE } from '../../test/matchFixtures';
+import type { MatchProduct } from './types';
 import type { CuratedCatalog } from './faceTypes';
 import data from '../../../data/match-curated-products.json';
 import { readShoppingPreferences, saveShoppingPreferences } from './shoppingPreferences';
@@ -52,6 +54,24 @@ describe('curated catalog provenance gate', () => {
     expect(once[0].n).toBe('Verified name');
     expect(mergeCuratedProducts(once, [replacement])).toEqual(once);
   });
+  /**
+   * Регрессия 14.10.2026: курастные карточки приходят в `loadProductDb` уже
+   * собранным JSON, а `dem` проставляет сборщик большого каталога — поэтому у
+   * единственных средств с полной формулой и объяснением в выдаче стояло
+   * «востребованность 0/100», то есть ложное «никто не берёт».
+   */
+  it('fills demand for the real curated cards instead of leaving them at zero', () => {
+    const curated = JSON.parse(
+      readFileSync('src/data/match-curated-compiled.json', 'utf8'),
+    ) as MatchProduct[];
+    expect(curated.length).toBeGreaterThan(0);
+    expect(curated.every((p) => p.dem == null)).toBe(true);
+    const merged = mergeCuratedProducts([faceFixture({ i: 'legacy-1', q: 90 })], curated);
+    for (const p of merged.filter((x) => x.i.startsWith('curated:'))) {
+      expect(p.dem ?? 0, `${p.i} осталась без востребованности`).toBeGreaterThan(0);
+      expect(p.demSrc?.length).toBeGreaterThan(0);
+    }
+  });
   it('rejects duplicates, unsupported claims and missing formula provenance', () => {
     const input = fixture();
     input.products.push(structuredClone(input.products[0]));
@@ -92,17 +112,30 @@ describe('curated catalog provenance gate', () => {
 });
 
 describe('shopping-only persistence', () => {
-  it('stores budget/retailers, validates stale storage, and does not require profile data', () => {
+  it('stores price class/retailers, validates junk storage, and needs no profile', () => {
     localStorage.clear();
-    saveShoppingPreferences(1500, ['holyshop']);
-    expect(readShoppingPreferences()).toEqual({ budget: 1500, retailers: ['holyshop'] });
+    saveShoppingPreferences(0, ['holyshop']);
+    expect(readShoppingPreferences()).toEqual({ priceClass: 0, retailers: ['holyshop'] });
+    // Мусор в хранилище не имеет права превращаться в фильтр: незнакомый класс
+    // и неизвестный магазин отбрасываются, остаётся «любой класс».
     localStorage.setItem(
       'inci-match-shopping-v1',
-      JSON.stringify({ budget: -5, retailers: ['unknown'] }),
+      JSON.stringify({ priceClass: 9, retailers: ['unknown'] }),
     );
-    expect(readShoppingPreferences()).toEqual({ budget: 3000, retailers: [] });
+    expect(readShoppingPreferences()).toEqual({ priceClass: null, retailers: [] });
     localStorage.setItem('inci-match-shopping-v1', '{');
-    expect(readShoppingPreferences().budget).toBe(3000);
+    expect(readShoppingPreferences().priceClass).toBeNull();
+    localStorage.clear();
+  });
+
+  it('старая запись в рублях доживает до класса цены, а не теряется', () => {
+    localStorage.setItem('inci-match-shopping-v1', JSON.stringify({ budget: 1500, retailers: [] }));
+    expect(readShoppingPreferences().priceClass).toBe(0);
+    localStorage.setItem(
+      'inci-match-shopping-v1',
+      JSON.stringify({ budget: 4000, retailers: ['cremshop'] }),
+    );
+    expect(readShoppingPreferences()).toEqual({ priceClass: 2, retailers: ['cremshop'] });
     localStorage.clear();
   });
 });

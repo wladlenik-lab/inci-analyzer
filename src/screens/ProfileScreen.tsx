@@ -22,6 +22,7 @@ import {
   ProblemsModal,
   ClearCacheModal,
   DeleteAccountModal,
+  LogoutModal,
 } from './profile';
 import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans';
 import { WishlistSection } from '../components/match/WishlistSection';
@@ -32,6 +33,30 @@ import {
   getPublicAppUrl,
   hapticNotify,
 } from '../services/telegram';
+
+/**
+ * Стирание ЛОКАЛЬНЫХ персональных данных этого устройства: полные записи
+ * разборов (IndexedDB), wishlist, очередь верификации и черновики ввода.
+ * `onLogout` сбрасывает только zustand-срез, поэтому оба опасных пути —
+ * удаление аккаунта и выход на общем устройстве — вызывают этот хелпер,
+ * иначе «удалил/вышел» и «данные остались на телефоне» расходятся.
+ *
+ * Настройки устройства (тема, язык, согласие с privacy) НЕ трогаем: это не
+ * персональные данные разборов, и их сброс выгнал бы человека в онбординг.
+ */
+async function wipeLocalPrivateData() {
+  try {
+    await deleteAllAnalyses();
+    useWishlistStore.getState().clearWishlist();
+    clearVerificationQueue();
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('inci-input-draft:')) localStorage.removeItem(k);
+    }
+  } catch {
+    /* private mode / quota — best effort */
+  }
+}
 
 /**
  * Profile screen — orchestrator.
@@ -46,7 +71,9 @@ import {
  * actions), ``AppearanceSection``
  * (light / dark / system theme picker), ``PrivacySection`` (export +
  * clear cache + delete) and the ``DeleteAccountModal`` flow.
- * The notifications section was removed in Phase 1.
+ * The notifications section was removed in Phase 1. Since 18.10.2026 the
+ * same orchestrator owns ``LogoutModal`` — the app finally has a way to
+ * leave an account without deleting it.
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
@@ -58,6 +85,7 @@ export function ProfileScreen() {
   const [problemsModalOpen, setProblemsModalOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
 
   // Open plans automatically if navigated with state { openPlans: true }
@@ -100,24 +128,20 @@ export function ProfileScreen() {
   }) => {
     await deleteMyAccount(payload);
     // Полное удаление ЛОКАЛЬНЫХ данных: модалка обещает «удалится история
-    // анализов, косметичка и рутины». onLogout сбрасывает только zustand-срез,
-    // а полные записи анализов (IndexedDB), wishlist и очередь верификации
-    // живут отдельно — стираем их явно, иначе они остаются на устройстве.
-    try {
-      await deleteAllAnalyses();
-      useWishlistStore.getState().clearWishlist();
-      clearVerificationQueue();
-      for (let i = localStorage.length - 1; i >= 0; i--) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('inci-input-draft:')) localStorage.removeItem(k);
-      }
-    } catch {
-      /* private mode / quota — best effort */
-    }
+    // анализов, косметичка и рутины» — см. wipeLocalPrivateData.
+    await wipeLocalPrivateData();
     setDeleteAccountOpen(false);
     addToast(t('profile.accountDeleted'), 'success');
     onLogout();
     setScreen('onboarding');
+  };
+
+  /** Выход из аккаунта; `erase` — вариант для общего устройства. */
+  const handleLogout = async (erase: boolean) => {
+    setLogoutOpen(false);
+    if (erase) await wipeLocalPrivateData();
+    await onLogout();
+    addToast(t('profile.loggedOut'), 'success');
   };
 
   const handleClearCacheConfirm = () => {
@@ -163,6 +187,7 @@ export function ProfileScreen() {
         t={t}
         onLogin={() => navigate('/login')}
         onExportData={handleExportData}
+        onLogout={() => setLogoutOpen(true)}
         onDeleteAccount={() => setDeleteAccountOpen(true)}
       />
 
@@ -264,6 +289,14 @@ export function ProfileScreen() {
         account={account}
         onClose={() => setDeleteAccountOpen(false)}
         onConfirm={handleDeleteAccountConfirm}
+        t={t}
+      />
+
+      <LogoutModal
+        open={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        onSignOut={() => void handleLogout(false)}
+        onSignOutAndErase={() => void handleLogout(true)}
         t={t}
       />
     </div>

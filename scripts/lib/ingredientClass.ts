@@ -138,6 +138,25 @@ const BOTANICAL_LIPID_PATTERNS: RegExp[] = [
   /\bbutter\b/i,
 ];
 
+/**
+ * Роды микроорганизмов, которые в составах стоят «голым» именем (Monascus,
+ * Saccharomyces, Candida bombicola...). Это биологические компоненты: у такого
+ * имени нет ни рабочей дозы, ни механизма, поэтому валидатор не должен требовать
+ * активных полей. Двухсловные виды («candida bombicola») входят сюда же; производные
+ * с уточнением («bifida ferment», «galactomyces ferment filtrate») — уже НЕТ, они
+ * остаются активами по сильному паттерну/семейному досье.
+ */
+const MICROBIAL_GENERA = new Set([
+  'bacillus', 'lactobacillus', 'saccharomyces', 'monascus', 'aspergillus', 'candida',
+  'bifida', 'bifidobacterium', 'galactomyces', 'kluyveromyces', 'pichia', 'leuconostoc',
+  'acetobacter', 'pediococcus', 'lactococcus', 'micrococcus', 'streptococcus',
+]);
+
+function isBareMicrobialName(key: string): boolean {
+  const words = key.trim().split(/\s+/);
+  return words.length <= 2 && MICROBIAL_GENERA.has(words[0]);
+}
+
 function hasWorkingConcentrations(overlay?: OverlayRecordLike | null): boolean {
   const wc = overlay?.workingConcentrations;
   return !!wc && (wc.min != null || wc.max != null || !!wc.typical);
@@ -169,10 +188,33 @@ export function classifyIngredient(input: ClassifyInput): IngredientClass {
     return 'fragrance_allergen';
   }
 
+  // 3.5. Водные дистилляты листа/цветка (гидрозоли) — ботаника, а не актив.
+  //      Порядок важен: сильный active-паттерн «camellia sinensis» иначе
+  //      поднимал бы гидрозоль в активы и требовал от водной фазы рабочих доз
+  //      экстракта, которых у неё нет (CIR: заявленные уровни — компонент
+  //      водной фазы, функции CosIng — masking/perfuming/tonic).
+  if (/\b(?:leaf|flower|fruit|branch)\s+water\b/i.test(key) || /\bhydrosol\b/i.test(key)) {
+    return 'botanical';
+  }
+
+  // 3.9. Масло из семян/косточек — эмолент, а не актив, даже если род растения
+  //      известен активным листом: «camellia sinensis» иначе поднимал бы масло
+  //      семян чая в активы и требовал доз экстракта листа. Само масло при этом
+  //      остаётся botanical и проходит все обязательные поля.
+  if (/\b(?:seed|kernel|nut)\s+oil\b/i.test(key)) {
+    return 'botanical';
+  }
+
   // 4. СИЛЬНЫЙ актив по ИМЕНИ (ДО структурного вето): известный active-паттерн или
   //    peptide-категория. Это защищает активные эфиры (ascorbyl palmitate, tocopheryl
   //    linoleate, retinyl palmitate) от вето по «palmitate/stearate».
   if (ACTIVE_NAME_PATTERNS.some((re) => re.test(key)) || category === 'peptide') return 'active';
+
+  // 4.5. «Голое» имя микроорганизма (Monascus, Saccharomyces, Candida bombicola) —
+  //      биологический компонент, а не performance-актив. Идёт ПОСЛЕ сильного
+  //      паттерна, чтобы производные вроде «bifida ferment» остались активами.
+  //      Класс botanical здесь = «натуральный/биологический без порога дозы».
+  if (isBareMicrobialName(key)) return 'botanical';
 
   // 5. СТРУКТУРНОЕ ВЕТО: силиконы/загустители/воски/глины/ПАВ/гликоли/камеди/
   //    эфиры-эмульгаторы/жирные спирты — это excipient/mineral ДАЖЕ если исходный overlay

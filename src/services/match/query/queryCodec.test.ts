@@ -37,15 +37,16 @@ describe('queryCodec round-trip', () => {
       ...facets('корейская антиэйдж-сыворотка с ниацинамидом до 2000 рублей без отдушки'),
       explicit: ['origin' as const, 'traits' as const],
     };
-    const params = new URLSearchParams(encodeSearchState(original, 'price'));
+    const params = new URLSearchParams(encodeSearchState(original, 'price-desc'));
     const back = decodeSearchState(params, resolve);
-    expect(back?.sort).toBe('price');
+    expect(back?.sort).toBe('price-desc');
     expect(back?.facets.category).toBe(original.category);
     expect(back?.facets.origin).toBe('korean');
     expect(back?.facets.goals).toEqual(original.goals);
     expect(back?.facets.traits).toEqual(original.traits);
     expect(back?.facets.ingredients).toEqual(original.ingredients);
-    expect(back?.facets.budget).toBe(2000);
+    expect(back?.facets.priceClass).toBe(1);
+    expect(back?.facets.statedBudget).toBe(2000);
     expect(back?.facets.explicit.sort()).toEqual(original.explicit.sort());
     expect(back?.facets.raw).toBe(original.raw);
   });
@@ -108,15 +109,41 @@ describe('queryCodec round-trip', () => {
   it('drops junk values one by one and keeps the rest', () => {
     const decoded = decodeSearchState(
       new URLSearchParams(
-        'q=сыворотка&cat=notacategory&goal=lines&goal=hack&budget=99999999&sort=quality',
+        'q=сыворотка&cat=notacategory&goal=lines&goal=hack&cls=9&sb=42&sort=quality',
       ),
       resolve,
     )!;
     expect(decoded.facets.category).toBeUndefined();
     expect(decoded.facets.goals).toEqual(['lines']);
-    expect(decoded.facets.budget).toBeUndefined();
+    // Класс цены — закрытый справочник 0..3, названный рубль — разумный предел.
+    expect(decoded.facets.priceClass).toBeUndefined();
+    expect(decoded.facets.statedBudget).toBeUndefined();
     expect(decoded.sort).toBe('quality');
     expect(decoded.facets.raw).toBe('сыворотка');
+  });
+
+  it('старая ссылка с рублёвым бюджетом открывает тот же ответ классом', () => {
+    // Ссылки, расшаренные до отказа от цен, живы у людей в переписке: потерять
+    // их фильтр — значит молча изменить ответ, который человеку обещали.
+    const decoded = decodeSearchState(new URLSearchParams('budget=2000'), resolve)!;
+    expect(decoded.facets.priceClass).toBe(1);
+    expect(decoded.facets.statedBudget).toBeUndefined();
+  });
+
+  it('каждый параметр энкодера возвращает своё значение', () => {
+    // hasState и энкодер обязаны знать один и тот же список параметров.
+    const original = {
+      ...facets('крем'),
+      priceClass: 2 as const,
+      statedBudget: 5000,
+    };
+    const params = new URLSearchParams(encodeSearchState(original, 'newest'));
+    expect(params.get('cls')).toBe('2');
+    expect(params.get('sb')).toBe('5000');
+    const back = decodeSearchState(params, resolve)!;
+    expect(back.facets.priceClass).toBe(2);
+    expect(back.facets.statedBudget).toBe(5000);
+    expect(back.sort).toBe('newest');
   });
 
   it('refuses to invent an empty state and caps an endless query', () => {

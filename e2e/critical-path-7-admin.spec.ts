@@ -180,11 +180,11 @@ async function loginAs(page: Page, isAdmin: boolean): Promise<void> {
  * sees isAuthenticated=false for a moment and bounces to /login even though
  * the Supabase session is persisted (see the product-bug note in the report).
  */
-async function gotoAdminSpa(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    window.history.pushState({}, '', '/admin');
+async function gotoAdminSpa(page: Page, path = '/admin'): Promise<void> {
+  await page.evaluate((to) => {
+    window.history.pushState({}, '', to);
     window.dispatchEvent(new PopStateEvent('popstate'));
-  });
+  }, path);
 }
 
 test.describe('Critical Path 7: Admin Panel', () => {
@@ -195,13 +195,111 @@ test.describe('Critical Path 7: Admin Panel', () => {
     // Check admin panel loads
     await expect(page.locator('text=Админ-панель')).toBeVisible({ timeout: 10000 });
 
-    // Check stat cards. «Пользователи» appears 3× (tab button, stat card
-    // label, table header) — use role-scoped / .first() locators to stay
-    // strict-mode safe.
-    await expect(page.getByRole('button', { name: 'Пользователи' })).toBeVisible();
+    // Вкладки — пять: панель обязана показывать и очередь средств, и журнал
+    // падений клиента (с 15.10.2026 ошибки из error_logs читаются, а не копятся
+    // в пустоту). Проверяем по data-testid, а не по тексту: подписи переводятся.
+    for (const tab of ['users', 'ingredients', 'curation', 'products', 'errors']) {
+      await expect(page.getByTestId(`admin-tab-${tab}`)).toBeVisible();
+    }
+
+    // Карточки счётчиков. Прежние «Анализов» и «Сегодня» были вечно на «—":
+    // сервер этих данных не имеет. Теперь карточки показывают то, что база
+    // действительно знает: профили, Premium, очередь верификации, ошибки.
     await expect(page.locator('text=Premium').first()).toBeVisible();
-    await expect(page.locator('text=Анализов').first()).toBeVisible();
-    await expect(page.locator('text=Сегодня').first()).toBeVisible();
+  });
+
+  /**
+   * Кнопка «Перепроверить очередь» — единственный путь, которым закрываются
+   * устаревшие строки (45 строк при нуле работы, 23.10.2026). До этого теста
+   * механизм был доказан только юнит-тестом и живым вызовом RPC, но не кликом
+   * в настоящем браузере.
+   */
+  test('«Перепроверить очередь» убирает только покрытые строки', async ({ page }) => {
+    const purged: string[][] = [];
+    await page.route(`${SUPABASE_URL}/rest/v1/rpc/**`, async (route) => {
+      const fn = route.request().url().split('/rpc/')[1] ?? '';
+      const body = (route.request().postDataJSON?.() ?? {}) as { p_names?: string[] };
+      const json = (payload: unknown) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(payload),
+        });
+
+      if (fn === 'admin_dashboard_stats') {
+        return json([
+          {
+            total_users: 1,
+            premium_users: 0,
+            new_users_7d: 0,
+            admins: 1,
+            shared_analyses_7d: 0,
+            queue_pending: 2,
+            error_events_24h: 0,
+          },
+        ]);
+      }
+      if (fn === 'admin_list_users') {
+        return json([
+          {
+            user_id: USER_ID,
+            email: EMAIL,
+            created_at: '2024-01-01T00:00:00Z',
+            is_premium: true,
+            is_admin: true,
+            auth_provider: 'email',
+          },
+        ]);
+      }
+      if (fn === 'admin_list_verification_queue') {
+        return json([
+          { name: 'dextrin', count: 5, status: 'pending' },
+          { name: 'zzz-not-real', count: 1, status: 'pending' },
+        ]);
+      }
+      if (fn === 'admin_purge_verification_entries') {
+        purged.push(body.p_names ?? []);
+        return json(1);
+      }
+      return json([]);
+    });
+
+    await loginAs(page, true);
+    await gotoAdminSpa(page);
+    await page.getByTestId('admin-tab-ingredients').click();
+
+    await expect(page.getByRole('checkbox', { name: 'dextrin' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'zzz-not-real' })).toBeVisible();
+
+    // P3: покрытая строка помечена, а объём работы на вкладке — только реальные
+    // строки (1 из 2), а не весь размер очереди.
+    await expect(page.getByText('покрыто базой')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('admin-tab-ingredients')).toContainText('1');
+
+    await page.getByRole('button', { name: 'Перепроверить очередь' }).click();
+
+    // Реестр грузится в браузере (5,6 МБ), затем имена резолвятся — даём время.
+    await expect.poll(() => purged.length, { timeout: 60_000 }).toBe(1);
+    // Ключевое: в RPC ушёл только dextrin (он expert), неизвестное имя — нет.
+    expect(purged[0]).toEqual(['dextrin']);
+    await expect(page.getByText(/Убрано уже проверенных строк/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('checkbox', { name: 'dextrin' })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'zzz-not-real' })).toBeVisible();
+    // Покрытых строк больше нет — маркер исчез вместе с ними.
+    await expect(page.getByText('покрыто базой')).toHaveCount(0);
+  });
+
+  /**
+   * Прямой заход на /admin (hard navigation) — прежний продуктовый баг, о котором
+   * этот файл писал в комментарии обходной путь: RequireAuth решал по
+   * негидратированному стору и выкидывал админа на /login, хотя сессия была.
+   */
+  test('hard navigation to /admin keeps the admin in the panel', async ({ page }) => {
+    await loginAs(page, true);
+    await page.goto('http://localhost:5173/admin');
+
+    await expect(page.getByTestId('admin-tab-users')).toBeVisible({ timeout: 20000 });
+    expect(page.url()).toContain('/admin');
   });
 
   test('should redirect non-admin user to home', async ({ page }) => {
@@ -210,5 +308,83 @@ test.describe('Critical Path 7: Admin Panel', () => {
 
     // Should redirect to home
     await expect(page).toHaveURL('/', { timeout: 10000 });
+  });
+
+  /**
+   * Выход из аккаунта. Проверка живёт здесь, а не в critical-path-3, потому
+   * что рабочий вход с сессией умеет только этот файл (`loginAs` над мок-
+   * бэкендом): гостевой «выйти» не существует, а фейковый хелпер на два файла
+   * означал бы два расходящихся мока. До 18.10.2026 кнопки выхода в приложении
+   * не было вовсе — на чужом устройстве оставалось только удалить аккаунт.
+   */
+  test('выход из аккаунта возвращает гостевой экран и не удаляет аккаунт', async ({ page }) => {
+    await loginAs(page, true);
+    await page.goto('/profile');
+
+    const logoutRow = page.getByRole('button', { name: /Выйти из аккаунта/ });
+    await expect(logoutRow).toBeVisible({ timeout: 15000 });
+    await logoutRow.click();
+
+    await expect(page.getByText('Выйти из аккаунта?')).toBeVisible();
+    await page.getByTestId('logout-confirm').click();
+
+    // Сессия закрыта настоящим вызовом Supabase (мок отдаёт 204)…
+    await expect(page.getByRole('button', { name: /Войти в аккаунт/ })).toBeVisible({
+      timeout: 15000,
+    });
+    // …ряд «Выйти» исчез вместе с аккаунтом, а «Удалить аккаунт» остался
+    // (он дублируется в секции приватности — отсюда first()): выход не подменил
+    // удаление и не выдумал новый разрушительный путь.
+    await expect(page.getByRole('button', { name: /Выйти из аккаунта/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Удалить аккаунт/ }).first()).toBeVisible();
+  });
+
+  /**
+   * Проклик 18.10.2026: вкладка жила в `useState`, и F5 возвращал админа на
+   * «Пользователей» — посреди разбора очереди средств это теряло место работы.
+   * Проверка именно на перезагрузке (не на «назад»), потому что панель
+   * перезагружается сама после части действий.
+   */
+  test('выбранная вкладка переживает перезагрузку страницы', async ({ page }) => {
+    await loginAs(page, true);
+    await gotoAdminSpa(page);
+    await expect(page.getByTestId('admin-tab-users')).toBeVisible({ timeout: 20000 });
+
+    await page.getByTestId('admin-tab-products').click();
+    await expect(page).toHaveURL(/tab=products/);
+
+    await page.reload();
+    await expect(page.getByTestId('admin-tab-products')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByTestId('admin-tab-products')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('admin-tab-users')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  /**
+   * Пять вкладок не влезают в 390 px — лента скроллится. Активная вкладка
+   * обязана оказываться в поле зрения целиком: до правки 18.10.2026 админ видел
+   * обрезанный край (замер: x = −104 у активной «Пользователи»).
+   *
+   * Почему заход по адресу, а не кликом: клик Playwright сам подматывает ленту
+   * к элементу, и проверка начала бы засчитывать чужую прокрутку. При заходе
+   * на /admin?tab=… в схеме в поле зрения может быть только то, что привёл
+   * эффект самой панели, — это и есть проверяемое поведение.
+   */
+  test.describe('активная вкладка видна целиком на 390 px', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    for (const tab of ['users', 'ingredients', 'curation', 'products', 'errors']) {
+      test(`?tab=${tab} — вкладка в зоне экрана`, async ({ page }) => {
+        await loginAs(page, true);
+        await gotoAdminSpa(page, `/admin?tab=${tab}`);
+        await expect(page.getByTestId(`admin-tab-${tab}`)).toBeVisible({ timeout: 20000 });
+        await expect(page.getByTestId(`admin-tab-${tab}`)).toHaveAttribute('aria-pressed', 'true');
+
+        const box = await page.getByTestId(`admin-tab-${tab}`).boundingBox();
+        expect(box, 'вкладка не отрендерена').toBeTruthy();
+        const { width } = page.viewportSize()!;
+        expect(box!.x).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+      });
+    }
   });
 });

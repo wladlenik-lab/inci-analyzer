@@ -29,6 +29,13 @@ jobs:
       - name: TypeScript typecheck (scripts)
         run: npm run lint:scripts
 
+      # Правила по SQL-миграциям (двойные скобки в expression-индексе, пары
+      # REVOKE/GRANT у SECURITY DEFINER, повторяемость прогона). Проверяются по
+      # тексту, значит должны проверяться на каждом пуше, а не в момент,
+      # когда миграции уже летят на прод (deploy.yml повторяет этот гейт).
+      - name: Lint SQL migrations (static rules)
+        run: npm run lint:migrations
+
       - name: Validate knowledge journal (ingredient-knowledge.json)
         run: npm run validate:data
 
@@ -49,10 +56,17 @@ jobs:
       # обещания «Мэтча» (ни одна цель анкеты не пуста, ни один предложенный
       # фильтр не обнуляет выдачу). Наблюдения печатаются, но CI не роняют;
       # решение о провале — scripts/lib/auditGate.ts, покрыт тестом.
+      #
+      # `qa:match` — измерение качества подбора (ёмкость выдачи, разные марки в
+      # топ-12, невырожденная шкала востребованности, покрытие шагов рутины).
+      # Он роняет CI намеренно: именно эти числа обещаны пользователю после
+      # фидбека 13.10.2026 «выдаёт одно и то же», и молча деградировать они не
+      # имеют права.
       - name: Audit invariants (analyzers + Match catalog)
         run: |
           npm run audit:analyzers
           npm run audit:match
+          npm run qa:match
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder' }}

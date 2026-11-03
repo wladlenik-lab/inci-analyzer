@@ -12,18 +12,20 @@
  * участвует в поиске как текст. searchProducts отдельно говорит, какие textTerms
  * не помогли найти ни одного товара.
  */
-import type { MatchCategoryId, HairSubCategory } from '../productsCompile';
-import { deriveEyeUse } from '../productsCompile';
+import type { BudgetTier, HairSubCategory, MatchCategoryId } from '../productsCompile';
+import { deriveEyeUse, priceClassFromBudget } from '../productsCompile';
 import type { MatchProduct } from '../types';
 import type { SkinComfort, MatchGoalId } from '../faceTypes';
 import { RU_TO_EN_INGREDIENT, translateRuIngredientQuery } from '../../ruIngredientNames';
 import { normalizeBrandKey } from './brandOrigin';
+import { brandEditAllowance, latinToCyrillic, levenshtein, ruToLatin } from './transliterate';
 import {
   BRAND_QUERY_ALIASES,
   BUDGET_PATTERNS,
   CATEGORY_PHRASES,
   CATEGORY_STEMS,
   COMFORT_STEMS,
+  DESCRIPTIVE_CATEGORY_STEMS,
   DOMAIN_TOKEN_STEMS,
   EYE_QUERY_STEMS,
   FILLER_WORDS,
@@ -49,9 +51,16 @@ import {
 } from './lexicon';
 
 /**
- * Фильтр, включённый явным действием пользователя (нажатая пилюля уточнения),
- * а не распознанный из текста. Такие фильтры: (1) строги — цель обязана
- * подтверждаться составом, (2) не снимаются лестницей ослабления молча.
+ * Фильтр, включённый явным действием пользователя (нажатая пилюля уточнения,
+ * названная в шаге рутины марка), а не прочитанный между делом. Такие фильтры:
+ * (1) строги — цель обязана подтверждаться составом, (2) не снимаются лестницей
+ * ослабления молча.
+ *
+ * `brand` и `hairSub` сюда попали не «на всякий случай»: шаг рутины
+ * переопределяется строкой человека (routineProducts.rebuildStep), и без явной
+ * метки лестница доходила до снятия марки — «от Косрикс» на полке без COSRX
+ * приносила чужие средства, а честный ответ «такой марки на этом шаге нет»
+ * становился недостижимым.
  */
 export type ExplicitFacet =
   | 'category'
@@ -59,8 +68,10 @@ export type ExplicitFacet =
   | 'origin'
   | 'traits'
   | 'ingredients'
-  | 'budget'
-  | 'eyeOnly';
+  | 'priceClass'
+  | 'eyeOnly'
+  | 'brand'
+  | 'hairSub';
 
 export interface MatchQueryFacets {
   raw: string;
@@ -83,9 +94,24 @@ export interface MatchQueryFacets {
   brandCompact?: string;
   /** Как бренд был написан, если в каталоге его нет. */
   brandGuess?: string;
+  /**
+   * Бренд найден не точным написанием, а транслитерацией или нечётким
+   * сравнением («косрикс» → COSRX). Отфильтровать мы его вправе, а вот молчать
+   * о том, что прочли чужое написание, — нет: UI обязан показать обе строки.
+   */
+  brandSuggested?: string;
+  /** Ближайшие написания брендов каталога, когда точного нет (до 3, по близости). */
+  brandSuggestions?: string[];
   /** Ключ страны/региона: 'korean', 'european', 'asian'… */
   origin?: string;
-  budget?: number;
+  /**
+   * Класс цены «не дороже выбранного» (0 доступнее … 3 люкс). Рублёвый фильтр
+   * ушёл вместе с ценами: наблюдённая цена есть у 14 карточек из 1427, и
+   * молча резать выдачу по ним значило бы прятать 1400 подходящих средств.
+   */
+  priceClass?: BudgetTier;
+  /** Сколько рублей человек назвал сам — нужно только честной подписью чипа. */
+  statedBudget?: number;
   tierHint?: 'low' | 'high';
   traits: string[];
   comfort?: SkinComfort;
@@ -104,6 +130,12 @@ export interface MatchQueryFacets {
 interface BrandIndex {
   source: MatchProduct[];
   entries: Array<{ display: string; compact: string }>;
+  /**
+   * Тот же список в кириллической записи. Строится один раз: транслитерация
+   * длинного списка брендов на каждый запрос стоила бы заметных миллисекунд,
+   * а результат от запроса не зависит.
+   */
+  cyrillic: Array<{ display: string; compact: string; cyr: string }>;
 }
 let brandIndex: BrandIndex | null = null;
 
@@ -113,7 +145,7 @@ export function _resetBrandIndexForTests(): void {
 
 function buildBrandIndex(products: MatchProduct[]): BrandIndex {
   const seen = new Set<string>();
-  const entries: Array<{ display: string; compact: string }> = [];
+  const entries0: Array<{ display: string; compact: string }> = [];
   for (const p of products) {
     const display = (p.b ?? '').trim();
     if (!display) continue;
@@ -121,10 +153,18 @@ function buildBrandIndex(products: MatchProduct[]): BrandIndex {
     // «AA», «DM», «Q+A»: короткие имена в свободной строке — источник шума.
     if (compact.length < 4 || seen.has(compact)) continue;
     seen.add(compact);
-    entries.push({ display, compact });
+    entries0.push({ display, compact });
   }
   // Длинные имена раньше: «L'Oréal Paris» важнее «L'Oréal».
-  return { source: products, entries: entries.sort((a, b) => b.compact.length - a.compact.length) };
+  const entries = entries0.sort((a, b) => b.compact.length - a.compact.length);
+  return {
+    source: products,
+    entries,
+    cyrillic: entries.map((e) => ({
+      ...e,
+      cyr: latinToCyrillic(e.display).replace(/[^а-яa-z0-9]/g, ''),
+    })),
+  };
 }
 
 /** Нормализация строки запроса: тот же фолдинг, что у имён брендов. */
@@ -226,10 +266,19 @@ const VOCAB_STEMS: string[] = [
   ...CATEGORY_PHRASES.map(([s]) => s),
   ...GOAL_STEMS.map(([s]) => s),
   ...GOAL_PHRASES.map(([s]) => s),
+  // Волосные цели обязаны быть в том же списке, что и лицевые: без них
+  // «шампунь от перхоти» терял «перхоти» как догадку о бренде, а запрос это
+  // самое слово и есть — не марка, а задача.
+  ...HAIR_GOAL_STEMS.map(([s]) => s),
+  ...HAIR_GOAL_PHRASES.map(([s]) => s),
   ...TRAIT_STEMS.map(([s]) => s),
   ...HAIR_SUB_STEMS.map(([s]) => s),
   ...HAIR_SUB_PHRASES.map(([s]) => s),
   ...HAIR_SUB_CONTEXT_STEMS.map(([s]) => s),
+  // Названия стран и регионов — тоже словарь, а не марка: «крем от европейского
+  // бренда» обязан дать страну, а не догадку о бренде «европейского».
+  ...ORIGIN_STEMS.map(([s]) => s),
+  ...ORIGIN_EXACT.map(([s]) => s),
   ...DOMAIN_TOKEN_STEMS,
   ...INGREDIENT_TOKENS,
 ];
@@ -278,6 +327,106 @@ function findAliasWindow(
       const window = tokens.slice(start, start + len);
       if (window.some((_, i) => consumed[start + i])) continue;
       if (window.join('') === aliasCompact) return window.map((_, i) => start + i);
+    }
+  }
+  return null;
+}
+
+/**
+ * Слово-подсказка марки: после него следующее несъеденное слово точно про бренд,
+ * даже если мы его не знаем.
+ *
+ * Без этого марку можно было искать только по совпадению с каталогом, а
+ * честный ответ «марки «Селимакс» у нас нет» появлялся лишь для выученных
+ * написаний. «от X», «бренд X», «марка X» — явное намерение человека, и оно не
+ * должно теряться из-за того, что X не найден.
+ */
+const BRAND_TRIGGER = ['от', 'бренд', 'марка', 'фирма', 'производитель'];
+
+/**
+ * Слово про саму марку в любом падеже: «от европейского бренда» называет
+ * бренд, но не является им. Без этого шага последнее слово строки попадало в
+ * догадку о марке, и фильтр страны терялся.
+ */
+const BRAND_NOUN_STEMS = ['бренд', 'марк', 'фирм', 'производител', 'торгов'];
+const isBrandNoun = (token: string): boolean =>
+  BRAND_NOUN_STEMS.some((stem) => stemMatches(token, stem));
+
+interface FuzzyHit {
+  /** Единственный ближайший бренд — им и фильтруем. */
+  entry: { display: string; compact: string } | null;
+  /** Все ближайшие написания (в том числе единственный) — для подсказок UI. */
+  suggestions: string[];
+  indexes: number[];
+  written: string;
+}
+
+/**
+ * Нечёткий поиск марки по окну токенов: сверяем кириллическое написание запроса
+ * с транслитерированным именем каталога. Допустимое число ошибок (см.
+ * `brandEditAllowance`) растёт с длиной, а слово предметной области брендом не
+ * считается вообще.
+ *
+ * Латиницу не угадываем принципиально: регрессия `nivaa крем` показала, что в
+ * собственном алфавите каталога опечатка в одну букву приземляется в ДРУГУЮ
+ * реальную марку («Nivaa» → NIVEA), а не в ту, что человек имел в виду. Русское
+ * написание иностранного бренда так не спорит с латинским индексом — там опечатка
+ * и есть главная форма запроса («косрикс», «коссрикс»).
+ *
+ * Единственный победитель = фильтр + признание в `brandSuggested`. Победителей
+ * несколько — не гадаем: выдачу не сужаем, показываем варианты.
+ */
+function findFuzzyBrand(tokens: string[], consumed: boolean[], index: BrandIndex): FuzzyHit | null {
+  for (let len = Math.min(tokens.length, 4); len >= 1; len--) {
+    for (let start = 0; start + len <= tokens.length; start++) {
+      const window = tokens.slice(start, start + len);
+      if (window.some((_, i) => consumed[start + i])) continue;
+      if (window.some(isVocabToken)) continue;
+      const written = window.join('');
+      if (written.length < 5) continue;
+      const cyrillic = /[а-яё]/.test(written);
+      // Латинские написания угадываем правами exact/prefix, но не Левенштейном.
+      if (!cyrillic) continue;
+      const allowance = brandEditAllowance(written.length);
+      if (allowance === 0) continue;
+      const latinForm = ruToLatin(written);
+
+      const scored: Array<{ display: string; compact: string; distance: number }> = [];
+      for (const entry of index.cyrillic) {
+        const distance = Math.min(
+          levenshtein(written, entry.cyr, allowance),
+          levenshtein(latinForm, entry.compact, allowance),
+        );
+        if (distance <= allowance) scored.push({ ...entry, distance });
+      }
+      if (scored.length === 0) continue;
+      scored.sort((a, b) => a.distance - b.distance || a.compact.localeCompare(b.compact));
+      const best = scored[0];
+      const tied = scored.filter((s) => s.distance === best.distance);
+      return {
+        entry: tied.length === 1 ? best : null,
+        suggestions: scored.slice(0, 3).map((s) => s.display),
+        indexes: window.map((_, i) => start + i),
+        written,
+      };
+    }
+  }
+  return null;
+}
+
+/** Окно после слова-подсказки марки: «от селимакс», «бренд garner». */
+function findTriggeredBrand(
+  tokens: string[],
+  consumed: boolean[],
+): { indexes: number[]; written: string } | null {
+  for (let i = 0; i < tokens.length; i++) {
+    if (consumed[i] || !BRAND_TRIGGER.includes(tokens[i])) continue;
+    for (let next = i + 1; next < Math.min(tokens.length, i + 3); next++) {
+      if (consumed[next] || BRAND_TRIGGER.includes(tokens[next]) || isBrandNoun(tokens[next]))
+        continue;
+      const word = tokens[next];
+      if (word.length < 4 || isVocabToken(word)) continue;
+      return { indexes: [next], written: word };
     }
   }
   return null;
@@ -475,22 +624,53 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
       }
       break;
     }
+    // Ни точного написания, ни выученного alias: пробуем транслитерацию и
+    // нечёткое сравнение («косрикс» → COSRX). Это не угадывание ради угадывания:
+    // человек имеет полное право написать корейскую марку как слышит.
+    if (!facets.brand && !facets.brandGuess) {
+      const triggered = findTriggeredBrand(tokens, consumed);
+      const fuzzy = findFuzzyBrand(tokens, consumed, brandIndex);
+      if (fuzzy?.entry) {
+        for (const i of fuzzy.indexes) consumed[i] = true;
+        facets.brand = fuzzy.entry.display;
+        facets.brandCompact = fuzzy.entry.compact;
+        facets.brandSuggested = fuzzy.written;
+      } else if (triggered) {
+        /* Слово-подсказка («от Селимакс») называет марку прямо: если её нет в
+           каталоге, человек обязан услышать именно это, а не «ничего не
+           найдено». Без подсказки догадку не объявляем: «восстановление
+           барьера» — это задача кожи, а не марка, и сообщение «марки такой-то
+           нет» было бы враньём о том, что мы поняли. */
+        for (const i of triggered.indexes) consumed[i] = true;
+        facets.brandGuess = triggered.written;
+        if (fuzzy) facets.brandSuggestions = fuzzy.suggestions;
+      }
+    }
   }
 
-  // 2. Числовой бюджет («до 2000 рублей», «under 1500»).
-  facets.budget = findBudget(tokens, consumed);
-  if (facets.budget === undefined) {
-    const m = BUDGET_PATTERNS.map((re) => normalized.match(re)).find(Boolean);
-    const value = m ? Number(m[1]![0]!.replace(/\D/g, '')) : NaN;
-    if (Number.isFinite(value) && value >= 100) {
-      facets.budget = value;
+  // 2. Названный в рублях бюджет → класс цены («до 2000 рублей», «under 1500»).
+  // Рублёвого фильтра больше нет: цену мы видели у 14 карточек из 1427, остальным
+  // она неизвестна, и молча отсекать их по рублю — значит прятать подходящее.
+  // Названная сумма превращается в верхнюю границу класса, а исходная цифра
+  // остаётся в `statedBudget` ровно для одного: чип обязан показать, как мы это
+  // прочли, а не выдавать класс за волю человека.
+  const stated =
+    findBudget(tokens, consumed) ??
+    (() => {
+      const m = BUDGET_PATTERNS.map((re) => normalized.match(re)).find(Boolean);
+      const value = m ? Number(m[1]![0]!.replace(/\D/g, '')) : NaN;
+      if (!(Number.isFinite(value) && value >= 100)) return undefined;
       const digits = String(value);
       const at = tokens.indexOf(digits);
       if (at >= 0) {
         consumed[at] = true;
         if (tokens[at - 1] === 'до') consumed[at - 1] = true;
       }
-    }
+      return value;
+    })();
+  if (stated !== undefined) {
+    facets.statedBudget = stated;
+    facets.priceClass = priceClassFromBudget(stated);
   }
 
   // 3. Страна/регион.
@@ -693,6 +873,14 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
     }
     textTerms.push(t);
   }
+  /* Слова, назвавшие полку и одновременно описывающие товар («кудр», «букле»),
+     обязаны дожить до текстовых term'ов: иначе «всё для ухода за кудрями»
+     оставалось голым «для волос», а curl-карточки не всплывали бы наверх.
+     synonym-словарь переводит «кудр» в curl/curly, поэтому латинские названия
+     тоже находятся. */
+  for (const tok of tokens) {
+    if (DESCRIPTIVE_CATEGORY_STEMS.some((stem) => tok.includes(stem))) textTerms.push(tok);
+  }
   facets.textTerms = [...new Set(textTerms)];
   return facets;
 }
@@ -707,7 +895,9 @@ export function describeFacets(f: MatchQueryFacets): string {
     f.goals.length ? `goals=${f.goals.join(',')}` : '',
     f.ingredients.length ? `actives=${f.ingredients.join(',')}` : '',
     f.traits.length ? `traits=${f.traits.join(',')}` : '',
-    f.budget ? `budget=${f.budget}` : '',
+    f.priceClass !== undefined
+      ? `class=${f.priceClass}${f.statedBudget ? `(≤${f.statedBudget}₽)` : ''}`
+      : '',
     f.textTerms.length ? `text=${f.textTerms.join(',')}` : '',
   ]
     .filter(Boolean)

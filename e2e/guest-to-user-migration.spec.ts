@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { blockThirdPartyHosts } from './helpers';
+import { blockThirdPartyHosts, PERSIST_VERSION, waitForAppBoot } from './helpers';
 
 /**
  * Guest → registered user migration.
@@ -153,12 +153,11 @@ test.describe('Guest to User Migration', () => {
     page,
   }) => {
     // 1. Guest state: no products yet, onboarding done.
-    // The zustand persist hydration race is fixed in the app (skipHydration +
-    // controlled rehydrate + write-gate until hydrated), so after the reload
-    // the seed is picked up deterministically — the old retry loop is gone.
-    // We still wait for the seed to become STABLE in storage before reloading,
-    // because the current boot can have one pending async persist write
-    // (IndexedDB history metadata) that could land after setItem.
+    // Сид ставим ДО первой навигации (addInitScript), а не в уже загруженное
+    // приложение: дебаунс-запись стора (300 мс) могла лечь ПОВЕРХ только что
+    // записанного localStorage, и после reload приложение уходило в /onboarding
+    // (детерминированно на Mobile Safari, 24.10.2026). Одноразовый флаг в
+    // sessionStorage не даёт сиду перезаписывать состояние на следующих goto.
     const seed = {
       state: {
         onboardingCompleted: true,
@@ -169,7 +168,8 @@ test.describe('Guest to User Migration', () => {
         cosmeticBag: [],
         history: [],
       },
-      version: 5,
+      // Версия конверта — текущая (PERSIST_VERSION), а не забытая «5».
+      version: PERSIST_VERSION,
     };
     const seedAlive = () => {
       const raw = localStorage.getItem('inci-analyzer-storage');
@@ -179,30 +179,24 @@ test.describe('Guest to User Migration', () => {
         return false;
       }
     };
+    await page.addInitScript((data) => {
+      if (sessionStorage.getItem('e2e-seed-once')) return;
+      sessionStorage.setItem('e2e-seed-once', '1');
+      localStorage.setItem('inci-analyzer-storage', JSON.stringify(data));
+    }, seed);
+    await blockThirdPartyHosts(page);
     await page.goto('/');
-    // Routes render only after hydration, so an <h1> means the boot finished.
-    await page.waitForFunction(() => !!document.querySelector('h1'), undefined, {
-      timeout: 15000,
-    });
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await page.evaluate((data) => {
-        localStorage.setItem('inci-analyzer-storage', JSON.stringify(data));
-      }, seed);
-      // Poll until the seeded payload survives two consecutive reads (~120ms
-      // apart) unchanged → no pending boot write can clobber it anymore.
-      let prev = '';
-      let stable = false;
-      for (let i = 0; i < 25 && !stable; i++) {
-        const raw = await page.evaluate(() => localStorage.getItem('inci-analyzer-storage'));
-        stable = raw !== null && raw === prev && (await page.evaluate(seedAlive));
-        prev = raw ?? '';
-        if (!stable) await page.waitForTimeout(120);
-      }
-      if (stable) break;
-    }
+    await waitForAppBoot(page);
+    // Auto-retrying verification that the seed survived hydration.
+    await page.waitForFunction(seedAlive, undefined, { timeout: 30000 });
+    expect(new URL(page.url()).pathname, 'сид не применился — ушли в онбординг').toBe('/');
+
+    // Сид должен выжить reload уже как состояние самого приложения
+    // (init-скрипт больше не сеет: одноразовый флаг в sessionStorage).
     await page.reload();
-    // Auto-retrying verification that the seed survived the reload.
-    await page.waitForFunction(seedAlive, undefined, { timeout: 10000 });
+    await waitForAppBoot(page);
+    await page.waitForFunction(seedAlive, undefined, { timeout: 30000 });
+    expect(new URL(page.url()).pathname, 'после reload потеряли онбординг').toBe('/');
 
     // 2. Guest adds a product through the real AddProductModal UI.
     await page.goto('/cosmeticbag');

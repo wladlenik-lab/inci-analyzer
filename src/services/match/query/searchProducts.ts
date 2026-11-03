@@ -15,9 +15,9 @@
  *
  * Что никогда не ослабляется: аллергии профиля, беременность, декоративная
  * косметика, порог качества, а также сам названный бренд. Что ослабляется по
- * очереди и ОБЯЗАТЕЛЬНО сообщает об этом: трейты → активы → бюджет → страна →
- * категория (с названным брендом категория снимается первой — «у бренда нет
- * такой категории» обычная ситуация).
+ * очереди и ОБЯЗАТЕЛЬНО сообщает об этом: трейты → активы → класс цены →
+ * страна → категория (с названным брендом категория снимается первой — «у бренда
+ * нет такой категории» обычная ситуация).
  */
 import type { GoalResult } from '../goalEngine';
 import { QUALITY_GATE } from '../goalEngine';
@@ -39,7 +39,13 @@ const GOAL_TO_CF: Record<FaceGoal, string[]> = {
   basic: ['daily', 'barrier'],
   dryness: ['dry', 'dehydrated', 'very dry', 'moistur', 'hydrating'],
   breakouts: ['acne', 'blemish', 'breakout', 'anti-bacterial'],
-  blackheads: ['blackheads', 'pores', 'sebum', 'oily', 'exfoliating'],
+  // Чёрные точки — это кератолитики и «поры», а не «жирная кожа» вообще:
+  // `oily`/`sebum` отсюда убраны, иначе две разные цели отвечали одним списком
+  // (аудит фиксировал это как SAME_ANSWER cream/toner: blackheads = shine).
+  blackheads: ['blackheads', 'pores', 'exfoliating'],
+  // Жирный блеск — себум и матирование: признак `oily` в каталоге есть у 257
+  // карточек, то есть цель закрывается данными, а не выдумывается.
+  shine: ['oily'],
   redness: ['redness', 'sensitive', 'soothing', 'rosacea', 'calming'],
   marks: ['pigmentation', 'dark spots', 'dull', 'dullness', 'brightening', 'uneven tone'],
   lines: ['aging', 'wrinkles', 'fine lines', 'firming', 'mature', 'expression lines'],
@@ -49,7 +55,7 @@ const GOAL_TO_CF: Record<FaceGoal, string[]> = {
 export type RelaxableFacet =
   | 'traits'
   | 'ingredients'
-  | 'budget'
+  | 'priceClass'
   | 'origin'
   | 'category'
   /** Шаг для волос (`hc`): «маска» и «шампунь» — разные ответы, а не «hair». */
@@ -67,8 +73,20 @@ export type RelaxableFacet =
 
 /**
  * Сколько карточек показывает экран поиска: счётчики уточнений обязаны это учитывать.
+ *
+ * Прежние 30 были не «умным дозированием», а следствием того, что дальше список
+ * никто не листал: при 1427 карточках в каталоге человек видел 30 и зацикливался
+ * на них (фидбек 13.10.2026: «постоянно выдаёт одно и то же, хотя качественных
+ * средств сотни»). Теперь потолок — 240, а экран выдаёт их порциями.
  */
-export const SEARCH_DISPLAY_CAP = 30;
+export const SEARCH_DISPLAY_CAP = 240;
+
+/**
+ * Сколько верхних карточек пересеивается ради разнообразия. Ниже этого списка
+ * человек листает долго, и перестановка там уже не меняет впечатления, а стоит
+ * дороже (перебор O(n²)).
+ */
+const DIVERSIFY_HEAD = 60;
 
 export interface SearchOutcome {
   facets: MatchQueryFacets;
@@ -88,7 +106,15 @@ export interface SearchOutcome {
 /** Карточка со скором — общий формат поиска и «похожих/в пару». */
 export interface Scored {
   product: MatchProduct;
+  /** Итог: `relevance + bonus`. Остаётся числом, которым живут «похожие», ссылки и тесты. */
   score: number;
+  /**
+   * Насколько карточка соответствует ЗАПРОСУ (марка, полка, активы, цель,
+   * класс цены, слова в тексте) — без примеси качества и востребованности.
+   */
+  relevance: number;
+  /** Насколько карточка годная как средство: гигиена формулы, востребованность, кураст. */
+  bonus: number;
   matched: string[];
   /** В поиске — подтверждённые цели (MatchGoalId), в «похожих» — теги bestFor. */
   matchedConcerns: string[];
@@ -153,13 +179,35 @@ export function supportsGoal(p: MatchProduct, goal: MatchGoalId): boolean {
 }
 
 function textHit(p: MatchProduct, term: string): boolean {
-  const hay = `${p.b} ${p.n} ${p.ci.join(' ')} ${(p.cf ?? []).join(' ')}`.toLowerCase();
-  // Русская форма ищется и своими переводами: каталог подписан по-английски,
-  // и «скраб» без вариантов не встречался бы ни в одной карточке.
-  return termSearchVariants(term).some((variant) => hay.includes(variant));
+  return textWeight(p, term) > 0;
 }
 
-/** Цена товара, если она нам известна (кура-оффер), иначе undefined. */
+/**
+ * Вес совпадения слова запроса с карточкой: бренд важнее названия, название
+ * важнее тега, тег важнее актива.
+ *
+ * Прежний `textHit` искал подстроку по склеенной строке «бренд название состав
+ * теги» и давал за любое совпадение одинаковые +6. Из-за этого «увлажняющий» в
+ * составе чужого средства тянуло карточку так же, как слово в её названии, а
+ * редкий бренд спорил с обычным текстом этикетки.
+ */
+export function textWeight(p: MatchProduct, term: string): number {
+  const variants = termSearchVariants(term);
+  const has = (field: string) => variants.some((variant) => field.includes(variant));
+  if (has(p.b.toLowerCase())) return 3;
+  if (has(p.n.toLowerCase())) return 2;
+  if ((p.cf ?? []).some((tag) => has(tag.toLowerCase()))) return 1;
+  if (p.ci.some((inci) => has(inci))) return 0.5;
+  return 0;
+}
+
+/**
+ * Цена товара, если она нам известна (кура-оффер), иначе undefined.
+ *
+ * НЕ для UI: цифру мы видели у 14 карточек из 1427, и показывать её выборочно
+ * — значит врать про остальные (фидбек 13.10.2026). Помощник остался внутренним:
+ * на нём считается востребованность (dem) и курастный ранжировщик `faceRanking`.
+ */
 export function knownPrice(p: MatchProduct): number | undefined {
   const offers = p.face?.offers ?? [];
   const prices = offers
@@ -169,15 +217,17 @@ export function knownPrice(p: MatchProduct): number | undefined {
 }
 
 /**
- * Оффер, который человек увидит на полке: самый дешёвый из известных.
- * Тот же критерий, что у `knownPrice` — иначе подпись цены на карточке и
- * фильтр бюджета смотрели бы в разные предложения.
+ * Оффер, который лёг в доказательную часть карточки: самый дешёвый из известных.
+ * Тот же критерий, что у `knownPrice` — иначе подпись рейтинга и внутреннего
+ * расчёта выгоды смотрели бы в разные предложения.
  *
- * Нарочно НЕ требует свежести цены: протухшее наблюдение — это помеченная
- * карточка (`FaceEvidence` сама печатает `match.quick.stale`), а не
- * исчезнувшее средство. Раньше строгость была убийственной: все 12 курастных
- * позиций имели цены старше семидневного коридора, и «подобрать за меня»
- * честно отвечал пустотой.
+ * Нарочно НЕ требует свежести цены: протухшее наблюдение — это помеченный факт
+ * (`FaceEvidence` печатает дату наблюдения у оценки), а не исчезнувшее средство.
+ * Раньше строгость была убийственной: все 12 курастных позиций имели цены старше
+ * семидневного коридора, и «подобрать за меня» честно отвечал пустотой.
+ *
+ * В интерфейсе цифры этого оффера больше нет — он участвует только в
+ * востребованности (`dem`) и в курастном ранжировщике.
  */
 export function cheapestOffer(p: MatchProduct): RetailOffer | undefined {
   const offers = p.face?.offers ?? [];
@@ -243,12 +293,11 @@ export function hardMatch(
   if (!off.has('ingredients') && facets.ingredients.length && actives.length === 0) pass = false;
   if (!off.has('traits') && facets.traits.length && traits.length !== facets.traits.length)
     pass = false;
-  if (!off.has('budget') && facets.budget != null) {
-    const price = knownPrice(p);
-    if (price !== undefined && price > facets.budget) pass = false;
-    // Цену мы знаем лишь для кура-карточек: без цены бюджет ограничиваем классом.
-    if (price === undefined && facets.tierHint !== 'low' && p.t > 1) pass = false;
-  }
+  // Класс цены, а не рубль: рублёвое наблюдение есть у 14 карточек, и резать по
+  // нему остальные 1413 — значит прятать то, что человек не просил прятать.
+  // Класс `t` знает каждая карточка (сверенная таблица брендов).
+  if (!off.has('priceClass') && facets.priceClass !== undefined && p.t > facets.priceClass)
+    pass = false;
   if (!off.has('origin') && facets.origin && origin && !originMatchesRegion(origin, facets.origin))
     pass = false;
   if (facets.makeupRemover && !MAKEUP_REMOVER_RE.test(`${p.n} ${p.ci.join(' ')}`)) pass = false;
@@ -311,13 +360,13 @@ function scoreOne(p: MatchProduct, facets: MatchQueryFacets, hard: HardMatch): S
     signals += facets.traits.length;
     hits += hard.traits.length;
   }
-  if (facets.budget != null) {
-    const price = knownPrice(p);
-    if (price !== undefined) {
-      score += 6;
-      hits += 1;
-    }
+  if (facets.priceClass !== undefined) {
+    // Жёсткий фильтр уже не пустил дороже выбранного класса; в ранжировании это
+    // работает как «чем доступнее — тем выше», чтобы «не дороже среднего» не
+    // превращалось в случайный срез по люксу.
+    score += 4 + 2 * (facets.priceClass - p.t);
     signals += 1;
+    hits += 1;
   }
   if (facets.origin) {
     const origin = brandOriginOf(p.b);
@@ -343,11 +392,11 @@ function scoreOne(p: MatchProduct, facets: MatchQueryFacets, hard: HardMatch): S
     signals += 1;
     hits += 1;
   }
-  const termHits = facets.textTerms.filter((t) => textHit(p, t));
-  score += 6 * termHits.length;
-  if (!facets.brand && !facets.category && termHits.length > 0) score += 10;
+  const termWeights = facets.textTerms.map((t) => textWeight(p, t)).filter((w) => w > 0);
+  score += 4 * termWeights.reduce((sum, w) => sum + w, 0);
+  if (!facets.brand && !facets.category && termWeights.length > 0) score += 10;
   signals += facets.textTerms.length;
-  hits += termHits.length;
+  hits += termWeights.length;
 
   if (facets.tierHint === 'low' && p.t <= 1) score += 6;
   if (facets.tierHint === 'high' && p.t >= 2) score += 6;
@@ -358,14 +407,29 @@ function scoreOne(p: MatchProduct, facets: MatchQueryFacets, hard: HardMatch): S
   }
   if (facets.comfort && p.face?.comfort.includes(facets.comfort)) score += 6;
 
-  // Базовая приемлемость качества: кура-товар проверен вручную, остальные — по
-  // внутреннему качеству каталога.
-  score += (p.q ?? 60) / 25 + (p.pop ?? 0) / 60;
-  if (p.face) score += 6;
+  /* Санскрин на полке крема — не «не тот товар», а товар с другим назначением.
+     Если человек просит уход (цель названа или полка не «spf»), он получает
+     увлажняющий крем, а не солнцезащитку: без этого штрафа «Crème Solaire SPF 30»
+     и «Cien sun kid 50SPF» стояли в верху ответа на «крем для атопичной кожи»,
+     потому что их cf подтверждают и сухость, и чувствительность. Штраф
+     умеренный: средство с защитой остаётся в ответе, но ниже по существу. */
+  const isSunCard = p.c.includes('spf') || p.spf != null;
+  if (isSunCard && facets.category && facets.category !== 'spf' && !facets.goals.includes('sun'))
+    score -= 10;
+
+  // Бонус «годности» отделён от релевантности и НЕ смешивается с ней в одно
+  // число. Раньше `(p.q ?? 60)/25 + demandOf(p)/60 + (p.face ? 6 : 0)` давали до
+  // ~10 баллов поверх скорых совпадений, а шаг текстового веса — 4: то есть
+  // карточка, подошедшая хуже, могла перепрыгнуть ту, что подошла лучше, просто
+  // потому что она популярнее. Теперь порядок такой: сначала слой соответствия
+  // запросу, а уже внутри него — востребованность и качество (см. `byScore`).
+  const bonus = (p.q ?? 60) / 25 + demandOf(p) / 60 + (p.face ? 6 : 0);
 
   return {
     product: p,
-    score,
+    score: score + bonus,
+    relevance: score,
+    bonus,
     matched: [...new Set(matched)],
     matchedConcerns: hard.concerns,
     matchedTraits: hard.traits,
@@ -408,16 +472,122 @@ export function toGoalResult(s: Scored, requestedGoals: MatchGoalId[] = []): Goa
   };
 }
 
-/** Порядок: скор → качество → популярность → id (детерминированно). */
+/**
+ * Порядок: сначала слой соответствия запросу, затем «годность» (качество +
+ * востребованность + кураст), затем хэш подписи запроса (см. `hashKey`).
+ * Экспорт сохранён: на этом же порядке стоят тесты и «похожие средства».
+ *
+ * Сортировка по «востребованности» как отдельный режим при этом НЕ меняется:
+ * там `dem` — единственный критерий, а не второй слой.
+ */
 export const byScore = (a: Scored, b: Scored): number =>
+  b.relevance - a.relevance ||
+  b.bonus - a.bonus ||
   b.score - a.score ||
   (b.product.q ?? 0) - (a.product.q ?? 0) ||
-  (b.product.pop ?? 0) - (a.product.pop ?? 0) ||
+  demandOf(b.product) - demandOf(a.product) ||
   a.product.i.localeCompare(b.product.i);
+
+/** Востребованность карточки: новый `dem`, а до его расчёта — прежний `pop`. */
+export const demandOf = (p: MatchProduct): number => p.dem ?? p.pop ?? 0;
+
+/**
+ * Стабильный 32-битный хэш (FNV-1a).
+ *
+ * Нужен ровно для одного: прежний tie-break «по id каталога» означал, что при
+ * равных скорах человек ВСЕГДА получал одних и тех же 10 карточек на любом
+ * запросе (замер: у 936 из 1413 одинаковый `pop`). Хэш от «подпись запроса + id»
+ * даёт разный, но детерминированный порядок для разных запросов и тот же
+ * порядок для одинакового — расшаренная ссылка обязана возвращать ровно тот же
+ * экран, включая порядок.
+ */
+export function hashKey(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Подпись ответа: всё, что определило набор и скоры, кроме сортировки и
+ * снятых фильтров. Два одинаковых запроса обязаны дать одну и ту же ротацию.
+ */
+export function querySignature(f: MatchQueryFacets): string {
+  return [
+    f.raw.trim().toLowerCase(),
+    f.category ?? '',
+    f.hairSub ?? '',
+    f.brand ?? '',
+    f.origin ?? '',
+    [...f.goals].sort().join(','),
+    [...f.traits].sort().join(','),
+    [...f.ingredients].sort().join(','),
+    f.priceClass ?? '',
+    f.eyeOnly ? 'eye' : '',
+    f.makeupRemover ? 'mk' : '',
+  ].join('|');
+}
+
+/**
+ * Сходство двух карточек для «не показывать рядом одинаковое».
+ * Та же марка — сильнее всего; тот же набор полок и тот же набор cf-тегов —
+ * слабее, но тоже повтор: «десять кремов Garnier с глиной» и «десять одинаковых
+ * по задачам средств» читаются человеком как «выдача кончилась».
+ */
+function similarity(a: MatchProduct, b: MatchProduct): number {
+  let s = 0;
+  if (a.b.toLowerCase() === b.b.toLowerCase()) s += 0.6;
+  if (a.c.join(',') === b.c.join(',')) s += 0.2;
+  const cfA = [...(a.cf ?? [])].sort().join('|');
+  const cfB = [...(b.cf ?? [])].sort().join('|');
+  if (cfA && cfA === cfB) s += 0.2;
+  return Math.min(1, s);
+}
+
+/**
+ * Пересборка верхнего окна ради разнообразия (MMR-lite, жадно).
+ *
+ * Раньше список был строго по скору, и на «крем для лица» первыми шли 10
+ * карточек двух-трёх марок с близкими скорами: человек видел повтор и делал
+ * вывод, что каталог пуст. Жадный отбор штрафует похожесть на только что
+ * выставленные карточки, не трогая само ранжирование: скор по-прежнему решает
+ * всё, а разнообразие лишь меняет местами одинаково сильных кандидатов.
+ *
+ * Для запроса про одну марку пересборка выключается: там повтор бренда и есть
+ * ответ.
+ */
+export function diversify(
+  scored: Scored[],
+  opts: { window?: number; lambda?: number } = {},
+): Scored[] {
+  const window = opts.window ?? 12;
+  const lambda = opts.lambda ?? 14;
+  const pool = [...scored];
+  const out: Scored[] = [];
+  while (pool.length > 0) {
+    let pick = 0;
+    let bestRank = Number.NEGATIVE_INFINITY;
+    const recent = out.slice(-window);
+    for (let i = 0; i < pool.length; i++) {
+      const candidate = pool[i];
+      let penalty = 0;
+      for (const placed of recent) penalty += similarity(candidate.product, placed.product);
+      const rank = candidate.score - lambda * penalty;
+      if (rank > bestRank + 1e-9) {
+        bestRank = rank;
+        pick = i;
+      }
+    }
+    out.push(pool.splice(pick, 1)[0]);
+  }
+  return out;
+}
 
 /**
  * Порядок снятия фильтров, когда совпадений нет. Без бренда снимаем сначала
- * пожелания (трейты), потом активы, бюджет, страну, затем подтип волоса и
+ * пожелания (трейты), потом активы, класс цены, страну, затем подтип волоса и
  * только в конце категорию: снять «маску» ради «любого волоса» честнее, чем
  * снять категорию ради чужого органа. С названным брендом — наоборот: категория
  * у бренда вполне может отсутствовать («у Mamonde нет умывалок»), и снять её
@@ -429,11 +599,11 @@ export const byScore = (a: Scored, b: Scored): number =>
 export function ladderFor(facets: MatchQueryFacets): RelaxableFacet[] {
   // Зона вокруг глаз снимается последней из «форматных» требований: молча
   // подменить глазное средство обычным кремом для лица — самый обидный вид
-  // «мы не нашли, вот похожее». Пожелания («без …»), активы и бюджет уходят
+  // «мы не нашли, вот похожее». Пожелания («без …»), активы и класс цены уходят
   // раньше.
   return facets.brand
-    ? ['hairSub', 'category', 'eyeOnly', 'origin', 'budget', 'ingredients', 'traits', 'brand']
-    : ['traits', 'ingredients', 'budget', 'origin', 'hairSub', 'category', 'eyeOnly', 'brand'];
+    ? ['hairSub', 'category', 'eyeOnly', 'origin', 'priceClass', 'ingredients', 'traits', 'brand']
+    : ['traits', 'ingredients', 'priceClass', 'origin', 'hairSub', 'category', 'eyeOnly', 'brand'];
 }
 
 /** Явно выбранный пользователем фильтр не снимаем молча: он и есть запрос. */
@@ -442,7 +612,7 @@ const userChosen = (facets: MatchQueryFacets): Set<RelaxableFacet> =>
     ...(facets.brand ? ['brand' as const] : []),
     ...(facets.traits.length ? ['traits' as const] : []),
     ...(facets.ingredients.length ? ['ingredients' as const] : []),
-    ...(facets.budget != null ? ['budget' as const] : []),
+    ...(facets.priceClass !== undefined ? ['priceClass' as const] : []),
     ...(facets.origin ? ['origin' as const] : []),
     ...(facets.category ? ['category' as const] : []),
     ...(facets.hairSub ? ['hairSub' as const] : []),
@@ -532,13 +702,18 @@ export function rankWithin(
   eligible: MatchProduct[],
   facets: MatchQueryFacets,
 ): { scored: Scored[]; relaxed: RelaxableFacet[] } {
-  // Лестница снятия не трогает то, что пользователь включил сам: иначе чип,
-  // нажатый секунду назад, молча исчезал бы из запроса. Сравнение через Set:
-  // `explicit` перечисляет фасеты, включённые нажатием, а `hairSub` пока
-  // приходит только из текста и пилюли уточнения не имеет.
+  // Лестница снятия не трогает то, что человек включил сам: иначе чип,
+  // нажатый секунду назад, молча исчезал бы из запроса. `explicit` перечисляет
+  // такие фасеты — пилюли выдачи и требования шага рутины (полка шага и
+  // названная в его строке марка, см. routineProducts.rebuildStep).
   const explicit = new Set<string>(facets.explicit);
   const ladder = ladderFor(facets).filter((f) => !explicit.has(f));
   const present = userChosen(facets);
+  // Порядок равных скоров зависит от подписи запроса (см. `hashKey`): один и тот
+  // же запрос обязан давать одну и ту же выдачу (ссылка — обещание того же
+  // экрана), а разные запросы — разные, иначе человек годами видит одних и тех
+  // же десять карточек.
+  const rotation = querySignature(facets);
   const run = (dropped: RelaxableFacet[]) => {
     const out: Scored[] = [];
     for (const p of eligible) {
@@ -546,7 +721,17 @@ export function rankWithin(
       if (!hard.pass) continue;
       out.push(scoreOne(p, facets, hard));
     }
-    return out.sort(byScore);
+    out.sort(
+      (a, b) =>
+        byScore(a, b) ||
+        hashKey(`${rotation}|${a.product.i}`) - hashKey(`${rotation}|${b.product.i}`),
+    );
+    // Разнообразие — для «подбери», а не для «покажи марку X»: там повтор
+    // бренда и есть ответ. И только верхнее окно: переставлять весь список
+    // дороже (O(n²)) и бесполезно — его листают медленно.
+    if (facets.brand) return out;
+    const head = out.slice(0, DIVERSIFY_HEAD);
+    return [...diversify(head), ...out.slice(head.length)];
   };
 
   let dropped: RelaxableFacet[] = [];
@@ -556,7 +741,7 @@ export function rankWithin(
     scored = run(dropped);
   }
   // Сообщаем только о тех фильтрах, которые в запросе действительно были:
-  // «сняли бюджет» при запросе без бюджета — обман пользователя.
+  // «сняли класс цены» при запросе без него — обман пользователя.
   return { scored, relaxed: dropped.filter((f) => present.has(f)) };
 }
 
@@ -582,7 +767,7 @@ export function searchProducts(
     Boolean(facets.category) ||
     Boolean(facets.hairSub) ||
     Boolean(facets.origin) ||
-    facets.budget != null ||
+    facets.priceClass !== undefined ||
     facets.goals.length > 0 ||
     facets.traits.length > 0 ||
     facets.ingredients.length > 0 ||

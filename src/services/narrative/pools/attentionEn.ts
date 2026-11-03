@@ -123,6 +123,22 @@ export const ATTENTION_GROUPS_EN: Record<string, AttentionCopyEn> = {
       'Watch for small uniform breakouts in the first 2 weeks',
     ],
   },
+  /**
+   * COSING Annex II prohibition. The wording has to be harder than the rest: a
+   * regulator does not “have doubts”, it bans — softening that into “possible
+   * nuance” would be a lie. Nothing here diagnoses the skin.
+   */
+  prohibited: {
+    titles: ['Prohibited in EU cosmetics', 'A banned-list component (Annex II)'],
+    bodies: [
+      'The regulator put this component on the list banned in cosmetics (COSING Annex II). This is not a disputed benefit or a “questionable dose” — it is a reason not to apply the product.',
+      'The INCI contains a substance banned in EU cosmetics. Such entries usually turn up in lightening and “medicated” creams sold outside official channels.',
+    ],
+    actions: [
+      'Do not use the product and check where it was bought',
+      'Compare the INCI with the official version of this product',
+    ],
+  },
 };
 
 export const UNKNOWN_DATA_COPY_EN = {

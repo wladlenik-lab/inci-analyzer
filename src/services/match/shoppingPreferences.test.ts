@@ -1,42 +1,56 @@
 /**
- * shoppingPreferences — различие «человек назвал бюджет» и «сработал default».
+ * shoppingPreferences — различие «человек выбрал класс цены» и «ничего не выбирал».
  *
- * `readShoppingPreferences()` отдаёт 3000, когда в хранилище ничего нет: по
- * одной цифре невозможно понять, хотел ли человек до 3000 ₽ или молчал. Для
- * поиска это безразлично, для подбора рутины — нет: молча наложенный лимит
- * превращает шаги в «не найдено».
+ * Рублёвый default (3000 ₽) ушёл вместе с ценами: цену мы видели у 14 карточек
+ * из 1427, и молча наложенный лимит превращал шаги рутины в «не найдено». Теперь
+ * хранилище держит класс цены, а `readExplicitPriceClass` различает три состояния:
+ * не выбирал (`undefined`), выбрал «любой» (`null`) и выбрал конкретный класс.
  */
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
-  readExplicitShoppingBudget,
+  readExplicitPriceClass,
   readShoppingPreferences,
   saveShoppingPreferences,
 } from './shoppingPreferences';
 
-describe('readExplicitShoppingBudget', () => {
+const KEY = 'inci-match-shopping-v1';
+
+describe('readExplicitPriceClass', () => {
   beforeEach(() => localStorage.clear());
 
-  it('не называли бюджет — undefined, а не дефолтные 3000', () => {
-    expect(readExplicitShoppingBudget()).toBeUndefined();
-    // Тот же пустой магазин: общий читатель продолжает отдавать default.
-    expect(readShoppingPreferences().budget).toBe(3000);
+  it('не выбирали класс — undefined, а не «любой»', () => {
+    expect(readExplicitPriceClass()).toBeUndefined();
+    // Общий читатель в том же пустом магазине отдаёт «любой класс» — это
+    // безопасное состояние UI, а не молчаливый фильтр для движка.
+    expect(readShoppingPreferences().priceClass).toBeNull();
   });
 
-  it('названный бюджет доезжает числом', () => {
-    saveShoppingPreferences(1500, []);
-    expect(readExplicitShoppingBudget()).toBe(1500);
+  it('выбранный класс доезжает числом', () => {
+    saveShoppingPreferences(2, []);
+    expect(readExplicitPriceClass()).toBe(2);
   });
 
-  it('«любая цена» отличается от «не выбирал»', () => {
+  it('«любой класс» отличается от «не выбирал»', () => {
     saveShoppingPreferences(null, []);
-    expect(readExplicitShoppingBudget()).toBe('unlimited');
+    expect(readExplicitPriceClass()).toBeNull();
   });
 
-  it('битое значение не превращается в лимит', () => {
-    localStorage.setItem('inci-match-shopping-v1', '{ this is not json');
-    expect(readExplicitShoppingBudget()).toBeUndefined();
+  it('битое значение не превращается в фильтр', () => {
+    localStorage.setItem(KEY, '{ this is not json');
+    expect(readExplicitPriceClass()).toBeUndefined();
 
-    localStorage.setItem('inci-match-shopping-v1', JSON.stringify({ budget: -5 }));
-    expect(readExplicitShoppingBudget()).toBeUndefined();
+    localStorage.setItem(KEY, JSON.stringify({ priceClass: -5 }));
+    expect(readExplicitPriceClass()).toBeUndefined();
+
+    // Ключ есть, значение не класс и не null → состояния нет, а не «любой».
+    localStorage.setItem(KEY, JSON.stringify({ priceClass: 'cheap' }));
+    expect(readExplicitPriceClass()).toBeUndefined();
+  });
+
+  it('старая запись в рублях читается как класс, «любая цена» — как null', () => {
+    localStorage.setItem(KEY, JSON.stringify({ budget: 3000 }));
+    expect(readExplicitPriceClass()).toBe(1);
+    localStorage.setItem(KEY, JSON.stringify({ budget: null }));
+    expect(readExplicitPriceClass()).toBeNull();
   });
 });

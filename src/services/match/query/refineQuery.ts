@@ -18,25 +18,26 @@
  */
 import type { FaceGoal } from '../faceTypes';
 import { HAIR_GOALS, isHairGoal } from '../faceTypes';
-import type { MatchCategoryId } from '../productsCompile';
+import type { BudgetTier, MatchCategoryId } from '../productsCompile';
+import { PRICE_CLASSES } from '../productsCompile';
 import type { MatchProduct } from '../types';
 import type { GoalResult } from '../goalEngine';
 import { FACE_GOALS } from '../faceTypes';
 import { BRAND_COUNTRY_ADJECTIVE } from '../../../data/brand-origins';
 import { brandOriginOf } from './brandOrigin';
-import { knownPrice, passesHardFilters } from './searchProducts';
+import { passesHardFilters } from './searchProducts';
 import type { ExplicitFacet, MatchQueryFacets } from './parseMatchQuery';
 
-export type RefineKind = 'goal' | 'category' | 'origin' | 'trait' | 'budget' | 'eye';
+export type RefineKind = 'goal' | 'category' | 'origin' | 'trait' | 'priceClass' | 'eye';
 
 /** Смысл пилюли для UI: включено / сужает / заменяет / вытаскивает из пустоты. */
 export type RefineMode = 'on' | 'narrow' | 'swap' | 'recover';
 
 export interface RefineOption {
   kind: RefineKind;
-  /** Значение фасета: id цели/категории/региона/трейта или число бюджета. */
+  /** Значение фасета: id цели/категории/региона/трейта или класс цены. */
   value: string;
-  /** Стабильный ключ для data-testid и React: 'goal:lines', 'budget:3000'. */
+  /** Стабильный ключ для data-testid и React: 'goal:lines', 'priceClass:1'. */
   key: string;
   /** i18n-ключ подписи. */
   labelKey: string;
@@ -66,7 +67,11 @@ export const REFINE_TRAITS = [
   'vegan-friendly',
 ];
 
-export const REFINE_BUDGETS = [1500, 3000, 5000];
+/**
+ * Классы цены вместо рублей: наблюдённая цена есть у 14 карточек из 1427, а
+ * класс `t` знает каждая. Значение — верхняя граница («не дороже выбранного»).
+ */
+export const REFINE_PRICE_CLASSES = PRICE_CLASSES.map(String);
 
 /**
  * Какие цели предлагать в уточнениях: волосный запрос получает волосные цели,
@@ -91,7 +96,7 @@ const LABELS: Record<RefineKind, string> = {
   category: 'match.search.refine.category',
   origin: 'match.search.refine.origin',
   trait: 'match.search.refine.trait',
-  budget: 'match.search.refine.budget',
+  priceClass: 'match.search.refine.priceClass',
   eye: 'match.search.refine.eye',
 };
 
@@ -119,8 +124,9 @@ export function refineOptionLabelKey(kind: RefineKind, value: string): string {
       return `match.traits.${value}`;
     case 'origin':
       return `match.search.origins.${value}`;
-    case 'budget':
-      return 'match.search.budgetUnder';
+    case 'priceClass':
+      // Подпись класса — тот же словарь, что печатает карточка результата.
+      return `match.picker.tiers.${['budget', 'mid', 'premium', 'luxury'][Number(value)]}`;
     case 'eye':
       // Один возможный вариант («только для кожи вокруг глаз»), подпись — в том
       // же словаре фильтров, что и «без отдушек»/«веган».
@@ -152,9 +158,10 @@ export function mergeTypedQuery(
     // — это другой вопрос, чем «маска для волос».
     if (!next.hairSub && prev.hairSub) merged.hairSub = prev.hairSub;
   }
-  if (next.budget == null && prev.budget != null) {
-    merged.budget = prev.budget;
-    if (prev.explicit.includes('budget')) explicit.add('budget');
+  if (next.priceClass == null && prev.priceClass != null) {
+    merged.priceClass = prev.priceClass;
+    merged.statedBudget = prev.statedBudget;
+    if (prev.explicit.includes('priceClass')) explicit.add('priceClass');
   }
   if (!next.goals.length && prev.goals.length) {
     merged.goals = prev.goals;
@@ -168,7 +175,7 @@ export function mergeTypedQuery(
     'origin',
     'traits',
     'ingredients',
-    'budget',
+    'priceClass',
     'eyeOnly',
   ];
   merged.explicit = ORDER.filter((f) => explicit.has(f));
@@ -229,17 +236,21 @@ export function applyRefinement(facets: MatchQueryFacets, option: RefineOption):
         : facets.explicit.filter((e) => e !== 'traits');
       return { ...facets, traits, explicit: explicitTraits };
     }
-    case 'budget': {
+    case 'priceClass': {
       if (!on)
         return {
           ...facets,
-          budget: undefined,
-          explicit: facets.explicit.filter((e) => e !== 'budget'),
+          priceClass: undefined,
+          statedBudget: undefined,
+          explicit: facets.explicit.filter((e) => e !== 'priceClass'),
         };
       return {
         ...facets,
-        budget: Number(option.value),
-        explicit: explicit.has('budget') ? facets.explicit : [...facets.explicit, 'budget'],
+        priceClass: Number(option.value) as BudgetTier,
+        // Рубль, названный текстом, остаётся только пока стоит его класс: сняв
+        // пилюлю, человек снимает и «до 2000 ₽».
+        statedBudget: facets.statedBudget,
+        explicit: explicit.has('priceClass') ? facets.explicit : [...facets.explicit, 'priceClass'],
       };
     }
   }
@@ -396,10 +407,10 @@ export function refineOptions(eligible: MatchProduct[], facets: MatchQueryFacets
     ['origin', originCandidates(eligible, facets), (v) => facets.origin === v, !!facets.origin],
     ['trait', REFINE_TRAITS, (v) => facets.traits.includes(v), facets.traits.length > 0],
     [
-      'budget',
-      REFINE_BUDGETS.map(String),
-      (v) => facets.budget === Number(v),
-      facets.budget != null,
+      'priceClass',
+      REFINE_PRICE_CLASSES,
+      (v) => facets.priceClass === Number(v),
+      facets.priceClass != null,
     ],
     // Зона вокруг глаз: одна пилюя, и она предлагается только когда что-то
     // меняет (build() отбрасывает варианты с count === 0).
@@ -415,43 +426,74 @@ export function refineOptions(eligible: MatchProduct[], facets: MatchQueryFacets
     .filter((g) => g.options.length > 0);
 }
 
-export type SearchSortMode = 'relevance' | 'quality' | 'popularity' | 'price';
+/**
+ * Режимы сортировки выдачи.
+ *
+ * `popularity` из списка убран не из-за формы, а по честности: прежний `pop`
+ * это `класс бренда + число магазинов + флаг seed`, и у 936 карточек из 1413 он
+ * равен 40 — то есть «по популярности» на практике означало «по id каталога».
+ * Теперь это `demand` — востребованность по сверяемым факторам (см. `dem` в
+ * productsCompile), а пока факторов нет, порядок хотя бы не врёт о спросе.
+ * `price-asc|desc` сортирует по классу цены: точных цен в выдаче больше нет.
+ */
+export type SearchSortMode =
+  | 'relevance'
+  | 'demand'
+  | 'quality'
+  | 'price-asc'
+  | 'price-desc'
+  | 'newest'
+  | 'brand';
 
-export const SEARCH_SORT_MODES: SearchSortMode[] = ['relevance', 'quality', 'popularity', 'price'];
+export const SEARCH_SORT_MODES: SearchSortMode[] = [
+  'relevance',
+  'demand',
+  'quality',
+  'price-asc',
+  'price-desc',
+  'newest',
+  'brand',
+];
 
-/** Сортировка по цене осмысленна только там, где цену мы знаем. */
-export function canSortByPrice(results: GoalResult[]): boolean {
-  return results.filter((r) => knownPrice(r.product) !== undefined).length >= 2;
-}
+/** Востребованность: новый `dem`, а до его расчёта — прежний прокси `pop`. */
+const demandOf = (p: MatchProduct): number => p.dem ?? p.pop ?? 0;
+/** Новизна = дата, когда карточка попала в НАШ каталог, а не дата релиза. */
+const seenOf = (p: MatchProduct): string => p.firstSeen ?? '';
 
 /**
  * Уточнение уже упорядоченного релевантностью списка: сортировка меняет только
  * порядок, но не состав — «релевантность» всегда остаётся точкой возврата.
+ * Каждая ветка обязана быть детерминированной (полный tie-break до `i`), иначе
+ * расшаренная ссылка возвращала бы другой порядок тех же карточек.
  */
 export function sortSearchResults(results: GoalResult[], mode: SearchSortMode): GoalResult[] {
   if (mode === 'relevance') return results;
   const out = [...results];
-  if (mode === 'quality')
-    return out.sort(
-      (a, b) =>
-        (b.product.q ?? 0) - (a.product.q ?? 0) ||
-        b.score - a.score ||
-        a.product.i.localeCompare(b.product.i),
-    );
-  if (mode === 'popularity')
-    return out.sort(
-      (a, b) =>
-        (b.product.pop ?? 0) - (a.product.pop ?? 0) ||
-        b.score - a.score ||
-        a.product.i.localeCompare(b.product.i),
-    );
-  // Неизвестная цена — в конец; её нельзя молча считать «дешевле».
-  return out.sort((a, b) => {
-    const pa = knownPrice(a.product);
-    const pb = knownPrice(b.product);
-    if (pa === undefined && pb === undefined) return b.score - a.score;
-    if (pa === undefined) return 1;
-    if (pb === undefined) return -1;
-    return pa - pb || a.product.i.localeCompare(b.product.i);
-  });
+  const byScoreThenId = (a: GoalResult, b: GoalResult) =>
+    b.score - a.score || a.product.i.localeCompare(b.product.i);
+  switch (mode) {
+    case 'quality':
+      return out.sort((a, b) => (b.product.q ?? 0) - (a.product.q ?? 0) || byScoreThenId(a, b));
+    case 'demand':
+      return out.sort((a, b) => demandOf(b.product) - demandOf(a.product) || byScoreThenId(a, b));
+    case 'price-asc':
+      return out.sort((a, b) => a.product.t - b.product.t || byScoreThenId(a, b));
+    case 'price-desc':
+      return out.sort((a, b) => b.product.t - a.product.t || byScoreThenId(a, b));
+    case 'newest':
+      return out.sort(
+        (a, b) =>
+          // Карточка без даты попадания в каталог не может быть «новинкой».
+          seenOf(b.product).localeCompare(seenOf(a.product)) || byScoreThenId(a, b),
+      );
+    case 'brand':
+      return out.sort(
+        (a, b) =>
+          a.product.b.localeCompare(b.product.b) ||
+          a.product.n.localeCompare(b.product.n) ||
+          a.product.i.localeCompare(b.product.i),
+      );
+    default:
+      return results;
+  }
 }

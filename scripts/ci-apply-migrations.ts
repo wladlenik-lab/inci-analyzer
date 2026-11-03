@@ -1,139 +1,196 @@
 import fs from 'fs';
 import path from 'path';
 import * as dotenv from 'dotenv';
+import { MigrateError, runMigrations, type Transport } from './migration-apply';
+
+/**
+ * Тонкая оболочка CLI над `migration-apply.ts`: только окружение, выбор канала
+ * доступа и вывод. Вся логика сверки/применения/проверки живёт в модуле и
+ * покрыта тестами на фейковом сервере — потому что против настоящего сервера
+ * её можно проверить только когда есть валидный токен.
+ *
+ * Использование:
+ *   npx tsx scripts/ci-apply-migrations.ts                — план + применение недостающего
+ *   npx tsx scripts/ci-apply-migrations.ts --dry-run      — только план: что применим, что adopt’им, что пропустим
+ *   npx tsx scripts/ci-apply-migrations.ts --probe        — проверить SQL на настоящем сервере внутри транзакции с ROLLBACK (ничего не меняя)
+ *   npx tsx scripts/ci-apply-migrations.ts --seed         — разойтись с пустым ledger'ом: записать в ledger то, что уже есть в схеме (DDL не выполняется)
+ *
+ * Два канала, выбирается первый доступный:
+ *   A) Management API (SUPABASE_ACCESS_TOKEN) — как в CI;
+ *   B) прямой TCP к pooler'у (SUPABASE_DB_PASSWORD + SUPABASE_DB_REGION).
+ * Верификацию TLS-цепочки не отключаем НИКОГДА: по каналу идут DDL и пароль.
+ *
+ * Ledger — `supabase_migrations.schema_migrations`, тот же контракт, что у Supabase
+ * CLI, поэтому `supabase db push` останется совместимым.
+ */
 
 dotenv.config();
 
-/**
- * CI-applyer миграций через Supabase Management API (access token).
- *
- * Использование:
- *   npx tsx scripts/ci-apply-migrations.ts            — применить неприменённые
- *   npx tsx scripts/ci-apply-migrations.ts --seed     — создать ledger и пометить
- *                                                       ВСЕ текущие файлы применёнными
- *                                                       (без выполнения SQL)
- *
- * Ledger: supabase_migrations.schema_migrations (version PK) — тот же контракт,
- * что и у Supabase CLI, поэтому `supabase db push` в будущем останется совместим.
- *
- * ENV: SUPABASE_ACCESS_TOKEN (GitHub Secrets в CI), VITE_SUPABASE_URL.
- */
-
+const supabaseUrl = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
 const accessToken = process.env.SUPABASE_ACCESS_TOKEN;
-const supabaseUrl = process.env.VITE_SUPABASE_URL;
+const dbPassword = process.env.SUPABASE_DB_PASSWORD;
+const dbRegion = process.env.SUPABASE_DB_REGION ?? 'eu-west-3';
 
-if (!accessToken || !supabaseUrl) {
-  console.error('Missing SUPABASE_ACCESS_TOKEN or VITE_SUPABASE_URL');
+if (!supabaseUrl) {
+  console.error('Нужен VITE_SUPABASE_URL в .env');
+  process.exit(1);
+}
+const projectRef = supabaseUrl.match(/https?:\/\/([^.]+)\.supabase\.co/)?.[1];
+if (!projectRef) {
+  console.error(`URL не похож на *.supabase.co: ${supabaseUrl}`);
   process.exit(1);
 }
 
-const refMatch = supabaseUrl.match(/https?:\/\/([^.]+)\.supabase\.co/);
-if (!refMatch) {
-  console.error(`Cannot extract project ref from URL: ${supabaseUrl}`);
-  process.exit(1);
-}
-const projectRef = refMatch[1];
-const seedMode = process.argv.includes('--seed');
+const flags = process.argv.slice(2);
 
-async function runQuery(query: string): Promise<{ rows?: unknown[]; error?: string }> {
-  const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query }),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok || body?.message) {
-    return { error: `HTTP ${res.status}: ${JSON.stringify(body).slice(0, 300)}` };
+/** Канал A: Management API. Каждый вызов — отдельная сессия, поэтому батч самозамкнутый. */
+function mgmtTransport(token: string): Transport {
+  return {
+    label: 'Management API',
+    async run(sql) {
+      try {
+        const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: sql }),
+        });
+        const text = await res.text().catch(() => '');
+        let body: unknown;
+        try {
+          body = JSON.parse(text);
+        } catch {
+          body = { message: text };
+        }
+        if (!res.ok || (body && (body as { message?: string }).message)) {
+          return { rows: [], error: `HTTP ${res.status}: ${JSON.stringify(body).slice(0, 300)}` };
+        }
+        return { rows: Array.isArray(body) ? (body as Record<string, unknown>[]) : [] };
+      } catch (err) {
+        return { rows: [], error: (err as Error).message };
+      }
+    },
+    async close() {},
+  };
+}
+
+/** Канал B: прямой к pooler'у. Одна сессия на прогон — транзакции живут между вызовами. */
+async function pgTransport(): Promise<Transport | string> {
+  if (!dbPassword) return 'нет SUPABASE_DB_PASSWORD';
+  let pg: typeof import('pg');
+  try {
+    pg = await import('pg');
+  } catch {
+    return 'пакет pg не установлен';
   }
-  return { rows: Array.isArray(body) ? body : [] };
+  const client = new pg.Client({
+    host: `aws-0-${dbRegion}.pooler.supabase.com`,
+    port: 5432,
+    user: `postgres.${projectRef}`,
+    password: dbPassword,
+    database: 'postgres',
+    // TLS включён, верификация цепочки — тоже (дефолт драйвера). Отключать нельзя:
+    // по каналу идут DDL и пароль от прода.
+    ssl: true,
+    connectionTimeoutMillis: 15_000,
+  });
+  try {
+    await client.connect();
+  } catch (err) {
+    const m = (err as Error).message;
+    return (
+      `подключение к pooler'у не удалось: ${m}` +
+      (/SELF_SIGNED_CERT|self-signed|certificate/i.test(m)
+        ? '\n  Причина чаще всего в перехвате TLS локальным антивирусом/прокси: добавьте его корень в доверенные' +
+          ' либо используйте --dry-run на CI, где цепочка чистая.'
+        : '')
+    );
+  }
+  return {
+    label: `прямое подключение (pooler ${dbRegion})`,
+    async run(sql) {
+      try {
+        const res = await client.query(sql);
+        return { rows: (res.rows ?? []) as Record<string, unknown>[] };
+      } catch (err) {
+        // Упавшая транзакция абортится сервером; откатываем, чтобы следующий вызов
+        // не стартовал из «current transaction is aborted».
+        await client.query('ROLLBACK').catch(() => {});
+        return { rows: [], error: (err as Error).message };
+      }
+    },
+    async close() {
+      await client.end().catch(() => {});
+    },
+  };
 }
 
-function migrationFiles(): { version: string; name: string; file: string }[] {
+async function pickTransport(): Promise<Transport> {
+  if (accessToken) {
+    const t = mgmtTransport(accessToken);
+    const { rows, error } = await t.run('SELECT 1 AS ok');
+    if (!error && rows.length) {
+      console.log(`Канал: ${t.label}`);
+      return t;
+    }
+    console.log(`Канал Management API недоступен: ${error ?? 'пустой ответ'}`);
+  } else {
+    console.log('SUPABASE_ACCESS_TOKEN не задан');
+  }
+  const fallback = await pgTransport();
+  if (typeof fallback === 'string') {
+    throw new MigrateError(
+      `Ни один канал не работает. Прямое подключение: ${fallback}\n` +
+        'Что нужно: валидный SUPABASE_ACCESS_TOKEN (Dashboard → Account Settings → Access Tokens,' +
+        ' он же должен лежать в GitHub Secrets, иначе деплой миграций молча падает)' +
+        ' либо SUPABASE_DB_PASSWORD (Settings → Database → Connection string → Direct connection).',
+      1,
+    );
+  }
+  console.log(`Канал: ${fallback.label}`);
+  return fallback;
+}
+
+function migrationFiles() {
   const dir = path.resolve(process.cwd(), 'supabase/migrations');
   return fs
     .readdirSync(dir)
     .filter((f) => /^\d{14}_.+\.sql$/.test(f))
     .sort()
-    .map((f) => ({ version: f.slice(0, 14), name: f.slice(15, -4), file: f }));
-}
-
-async function ensureLedger(): Promise<void> {
-  const { error } = await runQuery(`
-    CREATE SCHEMA IF NOT EXISTS supabase_migrations;
-    CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (
-      version     TEXT PRIMARY KEY,
-      name        TEXT,
-      inserted_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    );
-  `);
-  if (error) {
-    console.error(`Не удалось создать ledger: ${error}`);
-    process.exit(2);
-  }
-}
-
-async function appliedVersions(): Promise<Set<string>> {
-  const { rows, error } = await runQuery(
-    'SELECT version FROM supabase_migrations.schema_migrations'
-  );
-  if (error) {
-    console.error(`Не удалось прочитать ledger: ${error}`);
-    process.exit(2);
-  }
-  return new Set((rows as Array<{ version: string }>).map((r) => r.version));
-}
-
-async function markApplied(version: string, name: string): Promise<void> {
-  const { error } = await runQuery(
-    `INSERT INTO supabase_migrations.schema_migrations (version, name)
-     VALUES ('${version}', '${name}')
-     ON CONFLICT (version) DO NOTHING`
-  );
-  if (error) {
-    console.error(`Не удалось отметить ${version}: ${error}`);
-    process.exit(2);
-  }
+    .map((f) => ({
+      version: f.slice(0, 14),
+      file: f,
+      sql: fs.readFileSync(path.join(dir, f), 'utf8'),
+    }));
 }
 
 async function main() {
   const files = migrationFiles();
-  console.log(`Проект: ${projectRef} | миграций в репозитории: ${files.length}`);
+  console.log(`Проект: ${projectRef} | файлов миграций: ${files.length}`);
 
-  await ensureLedger();
-  const applied = await appliedVersions();
-
-  if (seedMode) {
-    for (const m of files) {
-      if (!applied.has(m.version)) {
-        await markApplied(m.version, m.name);
-        console.log(`  [seed] ${m.file} → помечена применённой`);
-      }
-    }
-    console.log('✅ Ledger засеян: все текущие миграции помечены применёнными.');
-    return;
+  const t = await pickTransport();
+  try {
+    const outcome = await runMigrations(files, t, {
+      dryRun: flags.includes('--dry-run') || flags.includes('--plan'),
+      probe: flags.includes('--probe'),
+      seed: flags.includes('--seed'),
+    });
+    process.exitCode = outcome.code;
+  } finally {
+    await t.close();
   }
-
-  const pending = files.filter((m) => !applied.has(m.version));
-  if (pending.length === 0) {
-    console.log('✅ Новых миграций нет — БД актуальна.');
-    return;
-  }
-
-  for (const m of pending) {
-    const sql = fs.readFileSync(path.resolve(process.cwd(), 'supabase/migrations', m.file), 'utf-8');
-    console.log(`  [apply] ${m.file} ...`);
-    const { error } = await runQuery(sql);
-    if (error) {
-      console.error(`❌ Миграция ${m.file} упала: ${error}`);
-      process.exit(3);
-    }
-    await markApplied(m.version, m.name);
-    console.log(`  [apply] ${m.file} ✅`);
-  }
-  console.log(`✅ Применено миграций: ${pending.length}`);
 }
 
-main().catch((err) => {
-  console.error('Fatal:', err);
-  process.exit(4);
-});
+main().then(
+  () => {
+    // Выход сам, когда event loop опустеет.
+  },
+  (err: unknown) => {
+    if (err instanceof MigrateError) {
+      console.error(err.message);
+      process.exitCode = err.code;
+      return;
+    }
+    console.error('Fatal:', err);
+    process.exitCode = 4;
+  },
+);

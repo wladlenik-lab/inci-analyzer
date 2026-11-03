@@ -19,12 +19,22 @@
  *  • история запросов живёт только в localStorage этого устройства.
  */
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ChevronLeft, CornerDownLeft, History, Search, Share2, X } from 'lucide-react';
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  CornerDownLeft,
+  History,
+  Search,
+  Share2,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import type { GoalResult } from '../../services/match/goalEngine';
 import type { MatchProduct, MatchProfileContext } from '../../services/match/types';
 import {
   brandByCompact,
+  compactOf,
   parseMatchQuery,
   type ExplicitFacet,
   type MatchQueryFacets,
@@ -37,19 +47,19 @@ import {
   noticeSignature,
 } from '../../services/match/query/noticeDismissals';
 import {
-  knownPrice,
   searchEligible,
   searchProducts,
-  SEARCH_DISPLAY_CAP,
   type RelaxableFacet,
 } from '../../services/match/query/searchProducts';
+import { priceClassLabelKey } from '../../services/match/productsCompile';
+import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import {
   applyRefinement,
-  canSortByPrice,
   goalLabelKey,
   mergeTypedQuery,
   refineOptions,
   sortSearchResults,
+  type RefineGroup,
   type RefineOption,
   type SearchSortMode,
 } from '../../services/match/query/refineQuery';
@@ -60,6 +70,7 @@ import {
 } from '../../services/match/query/searchHistory';
 import { relatedProducts } from '../../services/match/query/relatedProducts';
 import { reportUnmatchedSearch } from '../../services/productQueueService';
+import { FilterSheet } from './FilterSheet';
 import { ResultsList } from './ResultsList';
 
 type ListProps = Omit<ComponentProps<typeof ResultsList>, 'results' | 'onNewSearch' | 'hideFooter'>;
@@ -75,7 +86,21 @@ interface Chip {
 const dropExplicit = (f: MatchQueryFacets, key: ExplicitFacet): ExplicitFacet[] =>
   f.explicit.filter((e) => e !== key);
 
-function chipsFor(facets: MatchQueryFacets, t: ListProps['t']): Chip[] {
+/**
+ * Подпись актива в чипе. Канонический INCI — внутренний id: карточка средства
+ * объясняет совпадение по-русски («Активы под цель: ниацинамид»), а чип
+ * понятного фильтра показывал сырое `niacinamide` (замечено живым вводом
+ * «сыворотка с ниацинамидом» 15.10.2026). Тот же словарь подписей, что и в
+ * строке карточки; для английского остаётся канон — он там и есть подпись.
+ */
+const ingredientChipLabel = (language: 'ru' | 'en', inci: string): string =>
+  language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
+
+function chipsFor(
+  facets: MatchQueryFacets,
+  t: ListProps['t'],
+  language: ListProps['language'],
+): Chip[] {
   const out: Chip[] = [];
   if (facets.brand) {
     out.push({
@@ -136,7 +161,7 @@ function chipsFor(facets: MatchQueryFacets, t: ListProps['t']): Chip[] {
   for (const ingredient of facets.ingredients) {
     out.push({
       key: `ingredient:${ingredient}`,
-      label: ingredient,
+      label: ingredientChipLabel(language, ingredient),
       remove: (f) => {
         const ingredients = f.ingredients.filter((i) => i !== ingredient);
         return {
@@ -157,11 +182,21 @@ function chipsFor(facets: MatchQueryFacets, t: ListProps['t']): Chip[] {
       },
     });
   }
-  if (facets.budget != null) {
+  if (facets.priceClass !== undefined) {
+    // Подпись класса + названная сумма: человек написал «до 2000», и чип обязан
+    // показать, как именно мы это прочли, а не молча выдать «средний» класс.
     out.push({
-      key: 'budget',
-      label: `≤ ${facets.budget} ₽`,
-      remove: (f) => ({ ...f, budget: undefined, explicit: dropExplicit(f, 'budget') }),
+      key: 'priceClass',
+      label:
+        facets.statedBudget != null
+          ? `≤ ${facets.statedBudget} ₽ · ${String(t(priceClassLabelKey(facets.priceClass)))}`
+          : `≤ ${String(t(priceClassLabelKey(facets.priceClass)))}`,
+      remove: (f) => ({
+        ...f,
+        priceClass: undefined,
+        statedBudget: undefined,
+        explicit: dropExplicit(f, 'priceClass'),
+      }),
     });
   }
   if (facets.tierHint) {
@@ -188,15 +223,37 @@ function chipsFor(facets: MatchQueryFacets, t: ListProps['t']): Chip[] {
   return out;
 }
 
-const countLabel = (n: number) => (n > SEARCH_DISPLAY_CAP ? `${SEARCH_DISPLAY_CAP}+` : String(n));
+/**
+ * Компактный счётчик для ряда над списком: «20 из 211» вместо
+ * «211 совпадений · показано 20 из 211». Разница не в эстетике: полная
+ * формулировка занимает 210 px из 280 доступных на 320 px, и из-за неё кнопка
+ * сортировки уезжала за правый край (замер 16.10.2026). Число при этом то же,
+ * а полная формулировка остаётся в шторке и в футере «показать ещё».
+ */
+const compactCounter = (
+  t: (key: string, params?: Record<string, unknown>) => string,
+  shown: number,
+  total: number,
+): string =>
+  total > shown
+    ? String(t('match.search.shownCompact', { shown, total }))
+    : String(
+        t(total === 1 ? 'match.search.resultsCount' : 'match.search.resultsCountMany', {
+          count: total,
+        }),
+      );
 
 /**
  * Сколько карточек показывать сразу. Причина не в эстетике: 30 карточек — это
- * 14 экранов прокрутки (замер 09.10.2026), и дальше первого экрана выдача уже
- * не читается, а листается. Потолок самого поиска (SEARCH_DISPLAY_CAP) при
+ * 14 экранов прокрутки (замер 09.10.2026), и дальше первого выдача уже не
+ * читается, а листается. Потолок самого поиска (SEARCH_DISPLAY_CAP) при
  * этом не меняется — мы не прячем совпадения, а показываем их по мере интереса.
+ *
+ * С 20 карточек, а не с 10: фидбек 13.10.2026 был про то, что список «мал и
+ * повторяется», и порция в 10 при 240 найденных только подтверждала это —
+ * человек успевал её просмотреть до первого «показать ещё».
  */
-const RESULTS_PAGE = 10;
+const RESULTS_PAGE = 20;
 
 export function MatchSearch({
   products,
@@ -204,6 +261,7 @@ export function MatchSearch({
   listProps,
   onComparePair,
   onShare,
+  onRequestBrand,
   initialFacets,
   onExit,
 }: {
@@ -214,6 +272,13 @@ export function MatchSearch({
   onComparePair: (anchor: GoalResult, other: GoalResult) => void;
   /** Копирование ссылки на текущий ответ (и тост) — забота экрана, не виджета. */
   onShare: (url: string) => void;
+  /**
+   * «Запросить марку»: человек назвал бренд, которого у нас нет, и это заявка в
+   * очередь каталога (`productQueueService`). Кнопка обязана быть: молча
+   * зарегистрировать запрос в тишине — значит лишить человека ощущения, что его
+   * услышали.
+   */
+  onRequestBrand: (brand: string) => void;
   /**
    * Фасеты, с которыми экран открыт (выбор типа и бюджета из шага подбора).
    * Ссылка из URL важнее: она описывает полное состояние ответа, а выбор на
@@ -241,7 +306,7 @@ export function MatchSearch({
         f.goals.length === 0 &&
         f.traits.length === 0 &&
         f.ingredients.length === 0 &&
-        f.budget == null;
+        f.priceClass == null;
       // Ссылка вида /match?q=корейская умывалка (набранная человеком, не экраном)
       // должна вести себя как живой запрос: текст разбирается заново.
       return bare ? { ...decoded, facets: parseMatchQuery(f.raw, products) } : decoded;
@@ -280,6 +345,8 @@ export function MatchSearch({
     [outcome, sort],
   );
   const [shownCount, setShownCount] = useState(RESULTS_PAGE);
+  /** Шторка фильтров: уточнения и сброс живут там, а не пятью блоками над списком. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   /**
    * Новый запрос или новая сортировка — новая выдача. Оставлять раскрытые
    * «ещё 20» от предыдущего поиска нельзя: человек уже смотрит на другой
@@ -289,22 +356,18 @@ export function MatchSearch({
     setShownCount(RESULTS_PAGE);
   }, [facets, sort]);
   const page = useMemo(() => visible.slice(0, shownCount), [visible, shownCount]);
-  /**
-   * Сколько карточек имеют цену, которую мы вообще видели. Без этой цифры
-   * фильтр «до 3000 ₽» выглядел бы обещанием на тех позициях, где цена нам
-   * неизвестна (то есть на всём каталоге, кроме курастных 12).
-   */
-  const pricedCount = useMemo(
-    () => visible.filter((r) => knownPrice(r.product) !== undefined).length,
-    [visible],
-  );
   /** Рейка «аналоги/в пару» строим вокруг первой карточки текущего вида. */
   const anchor = visible[0]?.product;
   const related = useMemo(
-    () => (anchor ? relatedProducts(products, anchor, matchProfile) : null),
+    // 4 — размер рейки по плану E: «посмотреть что ещё» не имеет права съедать
+    // больше одной полосы, а четвёртый кандидат почти никогда не дочитывают.
+    () => (anchor ? relatedProducts(products, anchor, matchProfile, 4) : null),
     [products, anchor, matchProfile],
   );
-  const chips = useMemo(() => (facets ? chipsFor(facets, t) : []), [facets, t]);
+  const chips = useMemo(
+    () => (facets ? chipsFor(facets, t, listProps.language) : []),
+    [facets, t, listProps.language],
+  );
   const relaxedKey = noticeSignature('relaxed', outcome?.relaxed ?? []);
   const originLabel = facets?.origin ? t(`match.search.origins.${facets.origin}`) : '';
 
@@ -315,21 +378,16 @@ export function MatchSearch({
    * человек видел служебный шум вместо выдачи. Всё это осталось, но под одним
    * раскрытием — ровно для тех случаев, когда есть что сказать.
    */
-  const showPriceCoverage =
-    !!outcome && outcome.facets.budget != null && pricedCount < visible.length;
   const showRelaxed = !!outcome && outcome.relaxed.length > 0 && !hidden.has(relaxedKey);
   const diagnosticsCount =
-    (showRelaxed ? 1 : 0) +
-    (outcome && outcome.unmatchedTerms.length > 0 ? 1 : 0) +
-    (facets?.brandGuess ? 1 : 0) +
-    (showPriceCoverage ? 1 : 0);
+    (showRelaxed ? 1 : 0) + (outcome && outcome.unmatchedTerms.length > 0 ? 1 : 0);
 
   /** Как мы прочтём текст, если человек нажмёт «найти» прямо сейчас. */
   const preview = useMemo(() => {
     const raw = text.trim();
     if (!raw || raw === facets?.raw) return [];
-    return chipsFor(parseMatchQuery(raw, products), t);
-  }, [text, facets?.raw, products, t]);
+    return chipsFor(parseMatchQuery(raw, products), t, listProps.language);
+  }, [text, facets?.raw, products, t, listProps.language]);
 
   // Запрос попадает в историю только если он что-то нашёл (см. searchHistory).
   useEffect(() => {
@@ -377,63 +435,64 @@ export function MatchSearch({
 
   const pill =
     'bg-surface-secondary text-text-secondary flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[11px]';
-  const activePill =
-    'border-primary bg-primary-soft text-primary flex items-center gap-1 rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold';
-
-  const refineLabel = (o: RefineOption) =>
-    o.kind === 'budget' ? t(o.labelKey, { value: o.value }) : t(o.labelKey);
 
   /**
-   * Панель уточнений: одна и та же и под ответом, и на пустом экране — во
-   * втором случае она единственная дорога наружу, и прятать её нельзя.
+   * Панель уточнений уехала в шторку, но пустой ответ обязан открыть её сам:
+   * на пустом экране это единственная дорога наружу, и прятать её за тапом
+   * нельзя (тот же закон, что и с кнопкой «сменить тип» в шапке выдачи).
    */
   const recovering = !!outcome && outcome.results.length === 0;
-  const refinePanel =
-    groups.length > 0 ? (
-      <details
-        open={recovering}
-        className="px-5 pt-1 pb-2 text-left"
-        data-testid="match-search-refine"
-      >
-        <summary className="text-text-primary cursor-pointer py-1 font-sans text-[13px] font-semibold">
-          {t('match.search.refineTitle')}
-        </summary>
-        <p className="text-text-tertiary mt-1 mb-2 font-sans text-[11px] leading-snug">
-          {t(recovering ? 'match.search.refineRecoverNote' : 'match.search.refineNote')}
-        </p>
-        {groups.map((group) => (
-          <div key={group.kind} data-testid={`match-search-refine-${group.kind}`}>
-            <p className="text-text-tertiary mt-2 mb-1 font-sans text-[10px] font-semibold tracking-wide uppercase">
-              {t(group.labelKey)}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {group.options.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  aria-pressed={option.active}
-                  aria-label={
-                    option.mode === 'swap'
-                      ? `${t('match.search.refineSwapAria')} ${refineLabel(option)}`
-                      : refineLabel(option)
-                  }
-                  data-testid={`match-search-pill-${option.key}`}
-                  data-mode={option.mode}
-                  onClick={() => toggle(option)}
-                  className={`${option.active ? activePill : pill} active:scale-95`}
-                >
-                  {refineLabel(option)}
-                  <span className="text-text-tertiary font-sans text-[10px]">
-                    {option.mode === 'swap' ? '→' : ''}
-                    {countLabel(option.count)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </details>
-    ) : null;
+  useEffect(() => {
+    if (recovering) setFiltersOpen(true);
+  }, [recovering]);
+
+  /** Один обработчик на чипы и пилюли: состояния в шторке и на ответе — одни и те же. */
+  const toggleByKind = (kind: RefineGroup['kind'], value: string) => {
+    const group = groups.find((g) => g.kind === kind);
+    const option = group?.options.find((o) => o.value === value);
+    if (option) toggle(option);
+  };
+
+  const removeChipByKey = (key: string) => {
+    const chip = chips.find((c) => c.key === key);
+    if (chip) setFacets((prev) => (prev ? chip.remove(prev) : prev));
+  };
+
+  /** Полный сброс: оставляем только текст запроса, фильтры — нуль. */
+  const resetFacets = () =>
+    setFacets((prev) =>
+      prev
+        ? {
+            ...prev,
+            category: undefined,
+            hairSub: undefined,
+            brand: undefined,
+            brandCompact: undefined,
+            origin: undefined,
+            goals: [],
+            traits: [],
+            ingredients: [],
+            priceClass: undefined,
+            statedBudget: undefined,
+            makeupRemover: false,
+            eyeOnly: false,
+            pregnancySafe: false,
+            comfort: undefined,
+            reactive: undefined,
+            tierHint: undefined,
+            explicit: [],
+          }
+        : prev,
+    );
+
+  /**
+   * Ряд над списком — единственные «служебные» строки на экране ответа:
+   * счётчик, кнопка шторки фильтров и сегменты сортировки. Раньше их было пять
+   * блоков («что поняли», «уточнить», сортировка в select, «снятые фильтры»,
+   * «не учли»), и до первой карточки человек доскролливал не список, а отчёт
+   * движка (замер 09.10.2026: 65 px только заголовка карточки и 14 экранов на
+   * 30 карточек).
+   */
 
   return (
     <section className="min-h-0 flex-1 overflow-y-auto pb-4" data-testid="match-search">
@@ -460,6 +519,12 @@ export function MatchSearch({
           {t('match.search.label')}
         </label>
         <Search size={17} className="text-text-tertiary shrink-0" aria-hidden />
+        {/* `min-w-0` на поле обязателен: без него у flex-элемента минимальная
+            ширина равна внутренней (≈190 px), и на 320–390 px поле не сжимается,
+            а ВЫТЕСНЯЕТ кнопку «Найти» за правый край. Замер прокликом 16.10.2026:
+            кнопка лежала на 370→414 px — при 390 была видна на 20 px, при 320 не
+            видна вовсе. `toBeVisible()` этого не ловит (размер у элемента есть),
+            как не ловит и проверка «торчит только текст»: в кнопке — иконка. */}
         <input
           id="match-search-input"
           data-testid="match-search-input"
@@ -475,7 +540,7 @@ export function MatchSearch({
               setFacets(null);
             }
           }}
-          className="text-text-primary placeholder:text-text-tertiary min-h-11 flex-1 border-0 bg-inherit bg-transparent text-[14px] outline-none"
+          className="text-text-primary placeholder:text-text-tertiary min-h-11 min-w-0 flex-1 border-0 bg-inherit bg-transparent text-[14px] outline-none"
         />
         {text && (
           <button
@@ -486,7 +551,7 @@ export function MatchSearch({
               setFacets(null);
             }}
             aria-label={t('match.search.clear')}
-            className="text-text-tertiary flex h-11 w-11 items-center justify-center rounded-full active:scale-90"
+            className="text-text-tertiary flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90"
           >
             <X size={17} />
           </button>
@@ -576,13 +641,13 @@ export function MatchSearch({
       )}
 
       {facets && (
-        <div className="px-5 pt-3">
-          <p className="text-text-tertiary text-[11px] font-semibold tracking-wide uppercase">
-            {t('match.search.understood')}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="px-5 pt-2">
+          {/* Одна строка понятых фильтров вместо заголовка + списка: снять
+              фильтр должно быть можно прямо на ответе, прятать это за тапом
+              нельзя — человек убирает лишнее сразу, а не из шторки. */}
+          <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5" data-testid="match-search-chips">
             {chips.length === 0 ? (
-              <span className="text-text-tertiary font-sans text-[12px]">
+              <span className="text-text-tertiary shrink-0 font-sans text-[12px]">
                 {t('match.search.noFilters')}
               </span>
             ) : (
@@ -593,7 +658,7 @@ export function MatchSearch({
                   data-testid={`match-search-chip-${chip.key}`}
                   aria-label={t('match.search.chipRemove')}
                   onClick={() => setFacets((prev) => (prev ? chip.remove(prev) : prev))}
-                  className={`${pill} active:scale-95`}
+                  className={`${pill} shrink-0 active:scale-95`}
                 >
                   {chip.label}
                   <X size={12} aria-hidden />
@@ -601,6 +666,71 @@ export function MatchSearch({
               ))
             )}
           </div>
+
+          {/* Марка, прочитанная не буквально: человек написал «косрикс», мы нашли
+              COSRX. Фильтр применён, и это обязано быть сказано — иначе
+              «почему мне показали не то, что я просил» остаётся без ответа. */}
+          {facets.brandSuggested && facets.brand && (
+            <p
+              className="text-text-tertiary mt-2 font-sans text-[11px] leading-snug"
+              data-testid="match-search-brand-suggested"
+            >
+              {t('match.search.brandSuggested', {
+                written: facets.brandSuggested,
+                brand: facets.brand,
+              })}
+            </p>
+          )}
+
+          {/* Марки в каталоге нет — это не «ничего не найдено», а другой ответ, у
+              которого есть выход: заявить марку в очередь и посмотреть ближайшие.
+              Без этой строки догадка о бренде снова превращалась в пустой экран. */}
+          {facets.brandGuess && (
+            <div
+              className="bg-primary-soft mt-2 rounded-xl px-3 py-2"
+              data-testid="match-search-brand-missing"
+            >
+              <p className="text-primary font-sans text-[12px] font-semibold">
+                {t('match.search.noBrandTitle', { brand: facets.brandGuess })}
+              </p>
+              <p className="text-text-secondary mt-0.5 font-sans text-[11px] leading-snug">
+                {t('match.search.noBrandText')}
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  data-testid="match-search-request-brand"
+                  onClick={() => onRequestBrand(facets.brandGuess ?? '')}
+                  className={`${pill} bg-surface active:scale-95`}
+                >
+                  {t('match.search.requestBrand')}
+                </button>
+                {(facets.brandSuggestions ?? []).map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    data-testid={`match-search-brand-suggest-${compactOf(name)}`}
+                    onClick={() =>
+                      setFacets((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              brand: name,
+                              brandCompact: compactOf(name),
+                              brandGuess: undefined,
+                              brandSuggestions: undefined,
+                            }
+                          : prev,
+                      )
+                    }
+                    className={`${pill} active:scale-95`}
+                  >
+                    {t('match.search.tryBrand', { brand: name })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {diagnosticsCount > 0 && (
             <details className="mt-3" data-testid="match-search-diagnostics">
@@ -638,28 +768,6 @@ export function MatchSearch({
                     {`${t('match.search.unmatched', { terms: `«${outcome.unmatchedTerms.join('», «')}»` })} ${t('match.search.unmatchedNote')}`}
                   </p>
                 )}
-
-                {facets.brandGuess && (
-                  <p
-                    className="text-text-secondary font-sans text-[12px]"
-                    data-testid="match-search-no-brand"
-                  >
-                    {t('match.search.noBrandTitle', { brand: facets.brandGuess })}{' '}
-                    {t('match.search.noBrandText')}
-                  </p>
-                )}
-
-                {showPriceCoverage && outcome && (
-                  <p
-                    className="text-text-tertiary font-sans text-[11px]"
-                    data-testid="match-search-price-coverage"
-                  >
-                    {t('match.search.priceCoverage', {
-                      known: pricedCount,
-                      total: visible.length,
-                    })}
-                  </p>
-                )}
               </div>
             </details>
           )}
@@ -676,41 +784,79 @@ export function MatchSearch({
               <p className="text-text-secondary max-w-72 font-sans text-[13px]">
                 {t('match.search.emptyText')}
               </p>
-              {/* Пустой экран обязан иметь выход: панель уточнений ниже. */}
-              {refinePanel}
+              {/* Пустой экран обязан иметь выход: шторка фильтров открывается
+                  сама, но кнопка нужна и здесь — иначе человек не понимает, где
+                  именно ему искать другой вариант. */}
+              <button
+                type="button"
+                data-testid="match-search-open-filters"
+                onClick={() => setFiltersOpen(true)}
+                className="bg-primary text-text-on-primary flex min-h-11 items-center gap-1.5 rounded-2xl px-4 font-sans text-[13px] font-semibold active:scale-95"
+              >
+                <SlidersHorizontal size={15} aria-hidden />
+                {t('match.search.refineTitle')}
+              </button>
+              {recovering && (
+                <p className="text-text-tertiary max-w-72 font-sans text-[11px] leading-snug">
+                  {t('match.search.refineRecoverNote')}
+                </p>
+              )}
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-3 px-5 pt-3">
-                <p className="text-text-secondary font-sans text-[12px]">
-                  {t(
-                    outcome.results.length === 1
-                      ? 'match.search.resultsCount'
-                      : 'match.search.resultsCountMany',
-                    { count: visible.length },
-                  )}
-                </p>
-                {/* Бюджет выбран руками — обязано быть сказано, на каких
-                    позициях он опирается на цену, а на каких только на класс.
-                    Само пояснение живёт в раскрытии «что учли и что сняли». */}
-                {visible.length > 1 && (
-                  <label className="text-text-secondary flex items-center gap-1.5 font-sans text-[11px]">
-                    {t('match.search.sortLabel')}
-                    <select
-                      data-testid="match-search-sort"
-                      value={sort}
-                      onChange={(e) => setSort(e.target.value as SearchSortMode)}
-                      className="bg-surface border-border-light text-text-primary rounded-lg border px-1.5 py-1 font-sans text-[11px]"
+              <div className="px-5 pt-2">
+                {/* Одна строка, а не две: счётчик, кнопка фильтров и кнопка
+                    сортировки. Три правила, без которых этот ряд развалился бы
+                    (замер 16.10.2026 на реальных 211 карточках):
+                     • здесь нет `overflow-x-auto`. Семь сегментов сортировки в
+                       горизонтальном скролле дали 1523 px против 320 px вьюпорта:
+                       активный режим уезжал за правый край, а `toBeVisible()`
+                       этого не видит — у элемента просто есть размер;
+                     • ничего не обрезается многоточием. Раньше счётчику было
+                       разрешено сжиматься, и на 320 px он резался до «20 из…» —
+                       многоточие на строке с числами это тот же дефект, что и
+                       обрезанный заголовок;
+                     • если всем втроём не хватило места — ряд ПЕРЕНОСИТСЯ
+                       (`flex-wrap`), а не прячет управляющий элемент. */}
+                <div className="flex flex-wrap items-center gap-1.5 pb-1">
+                  <span
+                    className="text-text-secondary shrink-0 font-sans text-[12px]"
+                    data-testid="match-search-count"
+                  >
+                    {compactCounter(t, page.length, visible.length)}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="match-search-open-filters"
+                    onClick={() => setFiltersOpen(true)}
+                    className="border-border-light text-text-secondary flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 font-sans text-[11px] font-medium active:scale-95"
+                  >
+                    <SlidersHorizontal size={13} aria-hidden />
+                    {t('match.search.filter.button', { count: chips.length })}
+                  </button>
+                  {visible.length > 1 && (
+                    <button
+                      type="button"
+                      data-testid="match-search-open-sort"
+                      aria-label={t('match.search.sortCurrent', {
+                        mode: t(`match.search.sort.${sort}`),
+                      })}
+                      onClick={() => setFiltersOpen(true)}
+                      className="bg-primary text-text-on-primary flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-sans text-[11px] font-semibold active:scale-95"
                     >
-                      <option value="relevance">{t('match.search.sortRelevance')}</option>
-                      <option value="quality">{t('match.search.sortQuality')}</option>
-                      <option value="popularity">{t('match.search.sortPopularity')}</option>
-                      {canSortByPrice(outcome.results) && (
-                        <option value="price">{t('match.search.sortPrice')}</option>
-                      )}
-                    </select>
-                  </label>
-                )}
+                      <ArrowUpDown size={13} aria-hidden />
+                      {/* Здесь намеренно нет `truncate`. По замеру на 320 px
+                          самый длинный короткий ярлык («Востребованность»,
+                          113 px) влезает и в `max-w-28`, то есть живой обрезки
+                          не было — но оставлять обрезанное до многоточия имя
+                          режима, под которым человек выбирает сортировку, нельзя,
+                          а ряд при нехватке места переносится. Проверено
+                          e2e-инвариантом на всех трёх ширинах и для самого
+                          длинного режима. */}
+                      <span>{t(`match.search.sortShort.${sort}`)}</span>
+                    </button>
+                  )}
+                </div>
               </div>
               {/*
                * «Поделиться» убрано из этого ряда: второстепенное действие не
@@ -748,36 +894,38 @@ export function MatchSearch({
                   {t('match.search.share')}
                 </button>
               </div>
-              {refinePanel}
               {related && (related.similar.length > 0 || related.pairs.length > 0) && (
                 <div className="px-5 pb-2">
+                  {/* План E, спейс-инжиниринг: две ГОРИЗОНТАЛЬНЫЕ рейки по 4
+                      карточки вместо двух вертикальных списков. Прежний вид
+                      добавлял после списка до пяти строк (~280 px) с заголовками
+                      и пояснениями — между «показать ещё» и концом экрана
+                      вырастал второй каталог, не имеющий отношения к запросу. */}
                   {anchor && related.similar.length > 0 && (
-                    <details open data-testid="match-search-similar">
-                      <summary className="text-text-primary cursor-pointer py-2 font-sans text-[13px] font-semibold">
+                    <section className="mb-3" data-testid="match-search-similar">
+                      <p className="text-text-primary mb-1 font-sans text-[13px] font-semibold">
                         {t('match.search.similarTitle')}
-                      </summary>
-                      <p className="text-text-tertiary pb-2 font-sans text-[11px] leading-snug">
+                      </p>
+                      <p className="text-text-tertiary mb-2 font-sans text-[11px] leading-snug">
                         {t('match.search.similarNote')}
                       </p>
-                      <div className="flex flex-col gap-2">
+                      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
                         {related.similar.map((r) => (
                           <div
                             key={r.product.i}
                             data-testid={`match-search-similar-${r.product.i}`}
-                            className="bg-surface-secondary flex items-center gap-2 rounded-xl p-2.5"
+                            className="bg-surface-secondary flex w-44 shrink-0 flex-col gap-1 rounded-xl p-2.5"
                           >
-                            <div className="min-w-0 flex-1">
-                              <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
-                                {r.product.b}
-                              </p>
-                              <p className="text-text-primary truncate font-sans text-[13px]">
-                                {r.product.n}
-                              </p>
-                            </div>
+                            <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
+                              {r.product.b}
+                            </p>
+                            <p className="text-text-primary line-clamp-2 font-sans text-[12px] font-medium">
+                              {r.product.n}
+                            </p>
                             <button
                               type="button"
                               onClick={() => onComparePair(visible[0], r)}
-                              className="border-border-primary text-primary shrink-0 rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold active:scale-95"
+                              className="border-border-primary text-primary mt-auto self-start rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold active:scale-95"
                               data-testid={`match-search-compare-${r.product.i}`}
                             >
                               {t('match.search.similarCompare')}
@@ -785,42 +933,40 @@ export function MatchSearch({
                           </div>
                         ))}
                       </div>
-                    </details>
+                    </section>
                   )}
                   {related.pairs.length > 0 && (
-                    <div data-testid="match-search-pairs">
-                      <p className="text-text-primary mt-4 mb-1 font-sans text-[13px] font-semibold">
+                    <section data-testid="match-search-pairs">
+                      <p className="text-text-primary mb-2 font-sans text-[13px] font-semibold">
                         {t('match.search.pairsTitle')}
                       </p>
-                      <div className="flex flex-col gap-2">
+                      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
                         {related.pairs.map(({ result, reasonKey }) => (
                           <div
                             key={result.product.i}
                             data-testid={`match-search-pair-${result.product.i}`}
-                            className="bg-surface-secondary flex items-center gap-2 rounded-xl p-2.5"
+                            className="bg-surface-secondary flex w-44 shrink-0 flex-col gap-1 rounded-xl p-2.5"
                           >
-                            <div className="min-w-0 flex-1">
-                              <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
-                                {result.product.b}
-                              </p>
-                              <p className="text-text-primary truncate font-sans text-[13px]">
-                                {result.product.n}
-                              </p>
-                              <p className="text-text-secondary truncate font-sans text-[11px]">
-                                {t(reasonKey)}
-                              </p>
-                            </div>
+                            <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
+                              {result.product.b}
+                            </p>
+                            <p className="text-text-primary line-clamp-2 font-sans text-[12px] font-medium">
+                              {result.product.n}
+                            </p>
+                            <p className="text-text-secondary truncate font-sans text-[11px]">
+                              {t(reasonKey)}
+                            </p>
                             <button
                               type="button"
                               onClick={() => listProps.onToggleCompare(result)}
-                              className="border-border-light text-text-secondary shrink-0 rounded-full border px-2.5 py-1 font-sans text-[11px] active:scale-95"
+                              className="border-border-light text-text-secondary mt-auto self-start rounded-full border px-2.5 py-1 font-sans text-[11px] active:scale-95"
                             >
                               {t('match.results.compare')}
                             </button>
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </section>
                   )}
                 </div>
               )}
@@ -854,6 +1000,29 @@ export function MatchSearch({
             {t('match.search.legacyNote')}
           </p>
         </div>
+      )}
+
+      {/* Шторка фильтров: уточнения, сброс и снятие понятых фильтров — здесь,
+          а не пятью раскрытыми блоками над списком. */}
+      {facets && (
+        <FilterSheet
+          open={filtersOpen}
+          chips={chips.map((c) => ({ key: c.key, label: c.label }))}
+          groups={groups}
+          total={visible.length}
+          sort={sort}
+          // Смена порядка закрывает шторку: человек обязан сразу увидеть новый
+          // список, а не доказывать себе, что сортировка применилась.
+          onSort={(mode) => {
+            setSort(mode);
+            setFiltersOpen(false);
+          }}
+          onToggle={toggleByKind}
+          onRemoveChip={removeChipByKey}
+          onReset={resetFacets}
+          onClose={() => setFiltersOpen(false)}
+          t={t}
+        />
       )}
     </section>
   );

@@ -16,19 +16,24 @@ export function HomeScreen() {
     const allTips = t('tips') as unknown as string[];
     if (!Array.isArray(allTips) || allTips.length === 0) return [];
 
-    // Contextual pools from the profile: care goals + skin type.
+    // Контекстные пулы (цели ухода + тип кожи) включаются только когда профиль
+    // заполнен ОСОЗНАННО: дефолтный skinType 'normal' — не выбор пользователя,
+    // и подсказывать «для нормальной кожи» тому, кто пролистал анкету, значит
+    // выдавать выдуманную персонализацию. Разбор состава профиля не читает.
     const contextPools: string[][] = [];
-    for (const goal of concernsToGoals(profile.concerns)) {
-      const pool = t(`tipsContext.byGoal.${goal}`);
-      if (Array.isArray(pool) && pool.length > 0) contextPools.push(pool as string[]);
-    }
-    if (profile.skinType) {
-      const pool = t(`tipsContext.bySkinType.${profile.skinType}`);
-      if (Array.isArray(pool) && pool.length > 0) contextPools.push(pool as string[]);
+    if (profile.personalized) {
+      for (const goal of concernsToGoals(profile.concerns)) {
+        const pool = t(`tipsContext.byGoal.${goal}`);
+        if (Array.isArray(pool) && pool.length > 0) contextPools.push(pool as string[]);
+      }
+      if (profile.skinType) {
+        const pool = t(`tipsContext.bySkinType.${profile.skinType}`);
+        if (Array.isArray(pool) && pool.length > 0) contextPools.push(pool as string[]);
+      }
     }
 
     return buildDailyTips(allTips, contextPools, getDaySeed());
-  }, [t, profile.concerns, profile.skinType]);
+  }, [t, profile.concerns, profile.skinType, profile.personalized]);
 
   return (
     <div className="momentum-scroll bg-background min-h-0 flex-1 overflow-y-auto pb-28">

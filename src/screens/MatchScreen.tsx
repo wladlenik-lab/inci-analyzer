@@ -16,18 +16,26 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, Heart, Wand2 } from 'lucide-react';
+import { ChevronLeft, Heart, Layers, Wand2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { loadProductDb, ALL_CATEGORIES, type MatchDb } from '../services/match/productDb';
-import {
-  buildRoutinePicks,
-  matchProductType,
-  phaseToTimeOfDay,
-  toBagItem,
-} from '../services/match/routineBuilder';
+import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
 import type { RoutineBuildResult } from '../services/match/routineBuilder';
+import {
+  applySwap,
+  buildRoutineDraft,
+  clearStepOverride,
+  emptySelection,
+  primeStepCache,
+  rebuildSteps,
+  resolveSteps,
+  setStepQuery,
+  toggleExcluded,
+  type ResolvedStep,
+  type RoutineSelection,
+} from '../services/match/routineProducts';
 import { recommendable } from '../services/match/query/searchProducts';
 import { decodeSearchState } from '../services/match/query/queryCodec';
 import { mergeTypedQuery } from '../services/match/query/refineQuery';
@@ -36,9 +44,11 @@ import type { ExplicitFacet, MatchQueryFacets } from '../services/match/query/pa
 import { faceIntentFromProfile } from '../services/match/faceRanking';
 import {
   readShoppingPreferences,
-  readExplicitShoppingBudget,
+  readExplicitPriceClass,
   saveShoppingPreferences,
 } from '../services/match/shoppingPreferences';
+import { copyProductTitle } from '../services/match/clipboard';
+import { budgetCeilingForClass, priceClassLabelKey } from '../services/match/productsCompile';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { ALL_GOALS, MAX_GOALS_PER_CARD, validateGoalCombo } from '../data/goalSynergy';
 import type { CosmeticGoal, ProductType } from '../types';
@@ -54,6 +64,8 @@ import { CompareTray } from '../components/match/CompareTray';
 import { RoutineStage } from '../components/match/RoutineStage';
 import { AddToBagDestination, type BagDestination } from '../components/routine';
 import { resolveCardDisplayName } from '../components/routine/planUtils';
+import { reportUnmatchedSearch } from '../services/productQueueService';
+import { flushEngagement, recordEngagement } from '../services/productEngagementService';
 import { copyToClipboard } from '../services/telegram/miniApp';
 
 type Mode = 'find' | 'routine';
@@ -84,6 +96,7 @@ export function MatchScreen() {
     cosmeticBag,
     scenarios,
     activeScenarioId,
+    isAuthenticated,
     addItemToCard,
     createScenario,
     addToast,
@@ -109,7 +122,8 @@ export function MatchScreen() {
   const [searchNonce, setSearchNonce] = useState(0);
 
   const [category, setCategory] = useState<MatchCategoryId | null>(null);
-  const [budget, setBudget] = useState<number | null | undefined>(undefined);
+  /** Класс цены вместо рубля: `undefined` — не выбирали, `null` — «любой». */
+  const [priceClass, setPriceClass] = useState<BudgetTier | null | undefined>(undefined);
   const [goals, setGoals] = useState<MatchGoalId[]>([]);
   /** Фаза «опишите словами» на шаге выбора: необязательная, но равноправная. */
   const [phrase, setPhrase] = useState('');
@@ -121,6 +135,8 @@ export function MatchScreen() {
 
   const [routineGoals, setRoutineGoals] = useState<CosmeticGoal[]>([]);
   const [routineBuild, setRoutineBuild] = useState<RoutineBuildResult | null>(null);
+  /** Выбор человека поверх черновика: снятые галочки, замены, запросы по шагам. */
+  const [routineSelection, setRoutineSelection] = useState<RoutineSelection>(emptySelection());
   const [includeOptional, setIncludeOptional] = useState(false);
   /** Открытая шторка «Куда добавить?» — запрос человека, ещё не записанный. */
   const [bagRequest, setBagRequest] = useState<BagRequest | null>(null);
@@ -134,12 +150,19 @@ export function MatchScreen() {
   const dbRef = useRef(db);
 
   /**
-   * Профиль покупателя: бюджет и магазины переживают перезагрузку и влияют на
-   * рутину. Выбор бюджета на шаге подбора сохраняется сюда же — иначе две
+   * Профиль покупателя: класс цены и магазины переживают перезагрузку и влияют на
+   * рутину. Выбор класса на шаге подбора сохраняется сюда же — иначе две
    * половины раздела спорили бы о том, сколько человек готов потратить.
+   *
+   * `FaceIntent.budget` остаётся в рублях ровно для одного потребителя —
+   * курастного ранжировщика, где цена наблюдена. Для каталога рубль мёртв.
    */
   const faceIntent = useMemo(
-    () => ({ ...faceIntentFromProfile(profile), ...readShoppingPreferences() }),
+    () => ({
+      ...faceIntentFromProfile(profile),
+      retailers: readShoppingPreferences().retailers,
+      budget: budgetCeilingForClass(readShoppingPreferences().priceClass),
+    }),
     [profile],
   );
 
@@ -172,6 +195,18 @@ export function MatchScreen() {
     };
   }, []);
 
+  /**
+   * Счётчик отклика уходит на сервер, когда человек заходит в «Мэтч"
+   * авторизованным. Место не случайно: `flushProductQueue` живёт в appStore,
+   * а этот поток целиком порождается здесь — и гостевые события переживают
+   * логин в localStorage ровно до первого визита.
+   */
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void flushEngagement();
+  }, [isAuthenticated]);
+
+  /** Сколько средств категории подбор реально может показать. */
   const counts = useMemo(() => {
     const out = {} as Record<MatchCategoryId, number>;
     if (!db) return out;
@@ -183,13 +218,6 @@ export function MatchScreen() {
     }
     return out;
   }, [db, matchProfile]);
-
-  /** Сколько позиций каталога имеют хотя бы одну виденную нами цену. */
-  const pricedCount = useMemo(
-    () =>
-      (db?.products ?? []).filter((p) => (p.face?.offers ?? []).some((o) => o.price?.value)).length,
-    [db],
-  );
 
   const toggleGoal = useCallback((goal: MatchGoalId) => {
     setGoals((prev) => (prev.includes(goal) ? prev.filter((g) => g !== goal) : [...prev, goal]));
@@ -205,7 +233,9 @@ export function MatchScreen() {
     if (!category && !typed) return;
     const explicit: ExplicitFacet[] = [];
     if (category) explicit.push('category');
-    if (budget != null) explicit.push('budget');
+    // «Любой класс» (null) — не фильтр: помечать его явным нельзя, иначе лестница
+    // ослабления обязана была бы отрапортовать о снятии того, что снимали не мы.
+    if (priceClass != null) explicit.push('priceClass');
     if (goals.length) explicit.push('goals');
     const chosen: MatchQueryFacets = {
       raw: typed,
@@ -219,7 +249,7 @@ export function MatchScreen() {
       textTerms: [],
       pregnancySafe: false,
       explicit,
-      ...(budget != null ? { budget } : {}),
+      ...(priceClass != null ? { priceClass } : {}),
     };
     // Фраза разбирается тем же движком, что и уточнение в выдаче, и только
     // потом дополняет то, что выбрано руками: «с ниацинамидом» не должно
@@ -227,10 +257,11 @@ export function MatchScreen() {
     setInitialFacets(
       typed && db ? mergeTypedQuery(parseMatchQuery(typed, db.products), chosen) : chosen,
     );
-    if (budget != null) saveShoppingPreferences(budget, readShoppingPreferences().retailers);
+    if (priceClass != null)
+      saveShoppingPreferences(priceClass, readShoppingPreferences().retailers);
     setSearchNonce((n) => n + 1);
     setStarted(true);
-  }, [category, budget, goals, phrase, db, profile.language]);
+  }, [category, priceClass, goals, phrase, db, profile.language]);
 
   /** Выдача → шаг выбора. Адрес чистим, иначе перезагрузка вернёт в выдачу. */
   const exitFind = useCallback(() => {
@@ -259,8 +290,12 @@ export function MatchScreen() {
 
   const handleToggleWishlist = useCallback(
     (r: GoalResult) => {
-      if (wishlist.hasInWishlist(r.product.i)) wishlist.removeFromWishlist(r.product.i);
-      else wishlist.addToWishlist(r.product);
+      if (wishlist.hasInWishlist(r.product.i)) {
+        wishlist.removeFromWishlist(r.product.i);
+      } else {
+        wishlist.addToWishlist(r.product);
+        recordEngagement(r.product.i, 'wishlist', r.product.b);
+      }
     },
     [wishlist],
   );
@@ -270,6 +305,7 @@ export function MatchScreen() {
       if (prev.some((x) => x.product.i === r.product.i))
         return prev.filter((x) => x.product.i !== r.product.i);
       if (prev.length >= MAX_COMPARE) return prev;
+      recordEngagement(r.product.i, 'compare', r.product.b);
       return [...prev, r];
     });
   }, []);
@@ -323,6 +359,23 @@ export function MatchScreen() {
     [addProductToBag],
   );
 
+  /**
+   * «Скопировать название» — единственная дорога к покупке, которая осталась
+   * честной: ссылок и цен у 1413 карточек нет, а тост обязан сказать, что
+   * именно уехало в буфер, иначе человек проверяет на глаз, та ли строка.
+   */
+  const handleCopyProduct = useCallback(
+    async (product: MatchProduct) => {
+      const { ok, text } = await copyProductTitle(product, profile.language);
+      if (ok) recordEngagement(product.i, 'copy_name', product.b);
+      addToast(
+        String(t(ok ? 'match.search.copied' : 'match.search.copyFailed', { title: text })),
+        ok ? 'success' : 'error',
+      );
+    },
+    [profile.language, addToast, t],
+  );
+
   // ── Routine ──
   const toggleRoutineGoal = useCallback((g: CosmeticGoal) => {
     setRoutineGoals((prev) => {
@@ -332,32 +385,96 @@ export function MatchScreen() {
     });
   }, []);
 
+  const routineOpts = useMemo(
+    () => ({
+      tier: undefined as BudgetTier | undefined,
+      faceIntent,
+      includeOptional,
+      priceClass: readExplicitPriceClass() ?? undefined,
+    }),
+    [faceIntent, includeOptional],
+  );
+
   const startRoutine = useCallback(() => {
     if (routineGoals.length === 0 || !validateGoalCombo(routineGoals).valid || !dbRef.current)
       return;
-    // Бюджет шагам передаётся только если человек назвал его сам. Молча
-    // подставлять дефолтные 3000 ₽ — значит снова получать пустые шаги вместо
+    // Класс цены шагам передаётся только если человек назвал его сам. Молча
+    // подставлять средний класс — значит снова получать пустые шаги вместо
     // ответа на тот вопрос, который его не касался.
-    const explicit = readExplicitShoppingBudget();
-    setRoutineBuild(
-      buildRoutinePicks(dbRef.current, routineGoals, profileRef.current, {
-        tier: undefined as BudgetTier | undefined,
-        faceIntent,
-        includeOptional,
-        budget: explicit === 'unlimited' ? null : explicit,
-      }),
+    const build = buildRoutineDraft(dbRef.current, routineGoals, profileRef.current, routineOpts);
+    primeStepCache(build);
+    setRoutineBuild(build);
+    // Новый подбор — пустой выбор: чужие галочки и замены из прошлого набора
+    // не должны переезжать на другие средства.
+    setRoutineSelection(emptySelection());
+  }, [routineGoals, routineOpts]);
+
+  /** Шаги, которые видит экран и которые поедут в косметичку: черновик + выбор. */
+  const routineSteps = useMemo<ResolvedStep[]>(() => {
+    if (!routineBuild || !db) return [];
+    return resolveSteps(
+      routineBuild,
+      routineSelection,
+      db,
+      routineGoals,
+      matchProfile,
+      routineOpts,
     );
-  }, [routineGoals, faceIntent, includeOptional]);
+  }, [routineBuild, routineSelection, db, routineGoals, matchProfile, routineOpts]);
+
+  const selectedRoutineSteps = useMemo(
+    () => routineSteps.filter((s) => s.included && s.product),
+    [routineSteps],
+  );
+
+  const handleRebuildRoutine = useCallback(
+    (keys: string[]) => {
+      if (!routineBuild || !db) return;
+      const next = rebuildSteps(
+        db,
+        routineGoals,
+        matchProfile,
+        routineOpts,
+        routineBuild,
+        routineSelection,
+        keys,
+      );
+      setRoutineBuild(next.build);
+      setRoutineSelection(next.selection);
+    },
+    [routineBuild, routineSelection, db, routineGoals, matchProfile, routineOpts],
+  );
+
+  /** Весь черновик пересобирается по одному клику «пересобрать всё». */
+  const handleRebuildAll = useCallback(
+    (keys: string[]) => handleRebuildRoutine(keys),
+    [handleRebuildRoutine],
+  );
+
+  const handleRoutineWishlistAll = useCallback(() => {
+    const items = selectedRoutineSteps.map((s) => s.product!);
+    if (items.length === 0) {
+      addToast(String(t('match.builder.nothingSelected')), 'info');
+      return;
+    }
+    for (const p of items) {
+      if (!wishlist.hasInWishlist(p.i)) {
+        wishlist.addToWishlist(p);
+        // Тот же сигнал, что и на одиночном «♥» карточки: опт массово — это
+        // то же самое намерение, и молчать о нём значит недосчитывать спрос.
+        recordEngagement(p.i, 'wishlist', p.b);
+      }
+    }
+    addToast(String(t('match.builder.addedToWishlist', { count: items.length })), 'success');
+  }, [selectedRoutineSteps, wishlist, addToast, t]);
 
   const addAllToBag = useCallback(() => {
-    if (!routineBuild) return;
-    const picks = routineBuild.picks.filter((p) => p.product);
-    if (picks.length === 0) {
-      addToast(String(t('match.routine.nothing')), 'info');
+    if (selectedRoutineSteps.length === 0) {
+      addToast(String(t('match.builder.nothingSelected')), 'info');
       return;
     }
     setBagRequest({ kind: 'routine' });
-  }, [routineBuild, addToast, t]);
+  }, [selectedRoutineSteps, addToast, t]);
 
   /** Адресат: существующая карточка по id либо новая с выбранным именем.
    *  Имя возвращается вместе с id — тост обязан назвать ту карточку, куда
@@ -383,26 +500,55 @@ export function MatchScreen() {
           card.id,
           toBagItem(bagRequest.product, bagRequest.productType, dest.timeOfDay),
         );
+        recordEngagement(bagRequest.product.i, 'add_bag', bagRequest.product.b);
         addToast(
           String(t('match.bag.addedTo', { name: bagRequest.product.n, card: card.name })),
           'success',
         );
       } else if (routineBuild) {
-        const picks = routineBuild.picks.filter((p) => p.product);
         // Рутина переносится как рутина: цели новой карточки — цели рутины, а
         // время суток каждого шага берётся из фаз, которые решил движок.
+        // Пишется ТОЛЬКО отмеченное человеком: снятая галочка обязана означать
+        // «этого не будет в косметичке», а не «заблокировано в интерфейсе».
+        const steps = selectedRoutineSteps;
         const card = resolveTargetCard(dest, routineGoals);
-        for (const pick of picks) {
+        for (const step of steps) {
           addItemToCard(
             card.id,
-            toBagItem(pick.product!, pick.productType, phaseToTimeOfDay(pick.phases)),
+            toBagItem(step.product!, step.pick.productType, phaseToTimeOfDay(step.pick.phases)),
           );
+          // «Взяли в рутину» — самый сильный из наблюдаемых сигналов: человек
+          // обязался мазать это средство, а не просто посмотрел на него.
+          recordEngagement(step.product!.i, 'routine_pick', step.product!.b);
         }
         addToast(String(t('match.routine.addedTo', { card: card.name })), 'success');
       }
       setBagRequest(null);
     },
-    [bagRequest, routineBuild, routineGoals, resolveTargetCard, addItemToCard, addToast, t],
+    [
+      bagRequest,
+      routineBuild,
+      selectedRoutineSteps,
+      routineGoals,
+      resolveTargetCard,
+      addItemToCard,
+      addToast,
+      t,
+    ],
+  );
+
+  /**
+   * «Запросить марку»: человек сам назвал бренд, которого в каталоге нет. Это
+   * самый ценный сигнал пополнения (админ видит спрос именем, а не догадкой), и
+   * он должен быть подписан человеком, а не собран молча в фоне.
+   */
+  const handleRequestBrand = useCallback(
+    (brand: string) => {
+      if (!brand.trim()) return;
+      reportUnmatchedSearch(brand, brand);
+      addToast(String(t('match.search.brandRequested', { brand })), 'success');
+    },
+    [addToast, t],
   );
 
   const wishlistIds = useMemo(() => new Set(wishlist.items.map((p) => p.i)), [wishlist.items]);
@@ -415,6 +561,8 @@ export function MatchScreen() {
     onToggleWishlist: handleToggleWishlist,
     onToggleCompare: toggleCompare,
     onAddToBag: handleAddToBag,
+    onCopyProduct: handleCopyProduct,
+    onViewProduct: (p: MatchProduct) => recordEngagement(p.i, 'card_view', p.b),
     onOpenWishlist: () => setShowWishlist(true),
     wishlistCount: wishlist.items.length,
     language: profile.language,
@@ -425,8 +573,10 @@ export function MatchScreen() {
 
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col pb-24">
-      {/* Header: выход из раздела обязана быть на каждой стадии, а не только на первой. */}
-      <div className="border-border-light bg-surface flex items-center gap-2 border-b px-3 pt-4 pb-3">
+      {/* Header: выход из раздела обязана быть на каждой стадии, а не только на первой.
+          Отступы узкие (pt-3 pb-2) намеренно: это одна строка высотой 60-70 px, и
+          44 px кнопки в ней и так больше, чем подписи вокруг. */}
+      <div className="border-border-light bg-surface flex items-center gap-2 border-b px-3 pt-3 pb-2">
         <button
           type="button"
           data-testid="match-back"
@@ -437,13 +587,69 @@ export function MatchScreen() {
           <ChevronLeft size={24} />
         </button>
         <div className="min-w-0 flex-1">
-          <h1 className="text-text-primary truncate font-serif text-[20px] font-bold">
+          {/* Две строки вместо многоточия: «Рутина под ключ» — 167 px, а на
+              заголовок в ряду с переключателем остаётся 131 px. С обрезкой
+              раздел назывался «Рутина под …», то есть терял слово, ради которого
+              всё и говорилось. Подзаголовка здесь больше нет, так что башни из
+              переносов по слову не будет: самым длинным остаётся заголовок. */}
+          <h1 className="text-text-primary line-clamp-2 font-serif text-[20px] leading-tight font-bold">
             {headerTitle}
           </h1>
-          {mode === 'find' && !started && (
-            <p className="text-text-secondary font-sans text-[12px]">{t('match.subtitle')}</p>
-          )}
         </div>
+        {/* Два режима, и они видны всегда: прятать переключатель внутри выдачи —
+           значит оставить человека в разделе без дверей. Отдельной полосой он
+           больше не идёт (план E, спейс-инжиниринг): над первой карточкой
+           стояло пять подряд непонятных рядов, и список начинался только на
+           третьем экране.
+
+           Подписи короткие, и порог — ширина шапки, а не «430 с лишним».
+           Оболочка приложения ограничена 448 px (sm:max-w-md), поэтому ряд
+           никогда не шире 424 px: на переключатель с полными фразами
+           («Подобрать за меня» + «Собрать рутину» = 307 px) оставалось 29 px,
+           и заголовок с подзаголовком рассыпались по слову в строку. С
+           короткими подписями группа занимает 179 px, и она показывается с
+           375 px — ниже этого на заголовок не оставалось бы и 53 px «Мэтча».
+           Полные фразы не потеряны: они в aria-label и title. */}
+        {db && (
+          <div
+            role="group"
+            aria-label={t('match.mode.label')}
+            className="bg-surface-secondary flex shrink-0 items-center gap-1 rounded-full p-1"
+          >
+            <button
+              type="button"
+              data-testid="match-mode-find"
+              onClick={() => switchMode('find')}
+              aria-label={t('match.quick.mode')}
+              title={String(t('match.quick.mode'))}
+              aria-pressed={mode === 'find'}
+              className={
+                mode === 'find'
+                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] font-semibold min-[430px]:px-3'
+                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] min-[430px]:px-3'
+              }
+            >
+              <Wand2 size={15} aria-hidden />
+              <span className="hidden min-[375px]:inline">{t('match.mode.findShort')}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="match-mode-routine"
+              onClick={() => switchMode('routine')}
+              aria-label={t('match.mode.routine')}
+              title={String(t('match.mode.routine'))}
+              aria-pressed={mode === 'routine'}
+              className={
+                mode === 'routine'
+                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] font-semibold min-[430px]:px-3'
+                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] min-[430px]:px-3'
+              }
+            >
+              <Layers size={15} aria-hidden />
+              <span className="hidden min-[375px]:inline">{t('match.mode.routineShort')}</span>
+            </button>
+          </div>
+        )}
         <button
           onClick={() => setShowWishlist(true)}
           aria-label={t('match.wishlist.title')}
@@ -458,37 +664,6 @@ export function MatchScreen() {
           )}
         </button>
       </div>
-
-      {/* Два режима, и они видны всегда: прятать переключатель внутри выдачи —
-          значит оставить человека в разделе без дверей. */}
-      {db && (
-        <div className="border-border-light bg-surface flex gap-2 border-b px-5 py-2">
-          <button
-            type="button"
-            data-testid="match-mode-find"
-            onClick={() => switchMode('find')}
-            className={
-              mode === 'find'
-                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-2 font-sans text-[13px] font-semibold'
-                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-2 font-sans text-[13px]'
-            }
-          >
-            {t('match.quick.mode')}
-          </button>
-          <button
-            type="button"
-            data-testid="match-mode-routine"
-            onClick={() => switchMode('routine')}
-            className={
-              mode === 'routine'
-                ? 'bg-primary text-text-on-primary flex-1 rounded-full py-2 font-sans text-[13px] font-semibold'
-                : 'bg-surface-secondary text-text-secondary flex-1 rounded-full py-2 font-sans text-[13px]'
-            }
-          >
-            {t('match.mode.routine')}
-          </button>
-        </div>
-      )}
 
       <AnimatePresence mode="wait">
         {loadError ? (
@@ -512,12 +687,28 @@ export function MatchScreen() {
         ) : mode === 'routine' && routineBuild ? (
           <motion.div key="routine" className="flex min-h-0 flex-1 flex-col">
             <RoutineStage
-              build={routineBuild}
-              addedIds={bagIds}
-              onAddProduct={addProductToBag}
-              onAddAll={addAllToBag}
-              onNewRoutine={() => setRoutineBuild(null)}
+              steps={routineSteps}
+              goals={routineGoals}
               language={profile.language}
+              bagIds={bagIds}
+              variant="page"
+              onToggleInclusion={(id) => setRoutineSelection((prev) => toggleExcluded(prev, id))}
+              onSwap={(key, id) => setRoutineSelection((prev) => applySwap(prev, key, id))}
+              onQuery={(key, query) =>
+                setRoutineSelection((prev) => setStepQuery(prev, key, query))
+              }
+              onClearOverride={(key) => setRoutineSelection((prev) => clearStepOverride(prev, key))}
+              onAddOne={(step) =>
+                addProductToBag(
+                  step.product!,
+                  step.pick.productType,
+                  phaseToTimeOfDay(step.pick.phases),
+                )
+              }
+              onAddAll={addAllToBag}
+              onWishlistAll={handleRoutineWishlistAll}
+              onRebuild={handleRebuildAll}
+              onBack={() => setRoutineBuild(null)}
               t={t}
             />
           </motion.div>
@@ -527,7 +718,7 @@ export function MatchScreen() {
               goals={routineGoals}
               onToggle={toggleRoutineGoal}
               onStart={startRoutine}
-              budget={faceIntent.budget}
+              priceClass={readExplicitPriceClass() ?? null}
               includeOptional={includeOptional}
               onIncludeOptional={setIncludeOptional}
               t={t}
@@ -547,6 +738,7 @@ export function MatchScreen() {
             listProps={listProps}
             onComparePair={comparePair}
             onShare={handleShare}
+            onRequestBrand={handleRequestBrand}
             initialFacets={initialFacets}
             onExit={exitFind}
           />
@@ -554,11 +746,10 @@ export function MatchScreen() {
           <motion.div key="finder" className="flex min-h-0 flex-1 flex-col">
             <MatchFinder
               counts={counts}
-              pricedCount={pricedCount}
               category={category}
               onCategory={setCategory}
-              budget={budget}
-              onBudget={setBudget}
+              priceClass={priceClass}
+              onPriceClass={setPriceClass}
               goals={goals}
               onToggleGoal={toggleGoal}
               phrase={phrase}
@@ -588,6 +779,7 @@ export function MatchScreen() {
         language={profile.language}
         onRemove={(id) => setCompared((prev) => prev.filter((x) => x.product.i !== id))}
         onClose={() => setCompareOpen(false)}
+        onCopyProduct={handleCopyProduct}
         onDeepCompare={openDeepCompare}
         t={t}
       />
@@ -687,7 +879,7 @@ function RoutineGoalsPicker({
   goals,
   onToggle,
   onStart,
-  budget,
+  priceClass,
   includeOptional,
   onIncludeOptional,
   t,
@@ -695,7 +887,8 @@ function RoutineGoalsPicker({
   goals: CosmeticGoal[];
   onToggle: (g: CosmeticGoal) => void;
   onStart: () => void;
-  budget: number | null;
+  /** Класс цены из профиля покупателя: показывается, но шагом не навязывается. */
+  priceClass: BudgetTier | null;
   includeOptional: boolean;
   onIncludeOptional: (v: boolean) => void;
   t: (key: string, params?: Record<string, unknown>) => string;
@@ -709,7 +902,10 @@ function RoutineGoalsPicker({
         {t('match.routine.purpose')}
       </p>
       <p className="text-text-tertiary mb-1 text-[12px]">
-        {t('match.quick.budget')}: {budget === null ? t('match.quick.unlimited') : `${budget} ₽`}
+        {t('match.finder.priceClassTitle')}:{' '}
+        {priceClass === null
+          ? t('match.picker.tiers.any')
+          : String(t(priceClassLabelKey(priceClass)))}
       </p>
       <label className="text-text-secondary mb-4 flex items-center gap-2 text-[12px]">
         <input

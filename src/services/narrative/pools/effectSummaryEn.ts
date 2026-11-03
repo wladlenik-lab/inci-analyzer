@@ -58,7 +58,9 @@ export const EFFECT_SUMMARY_EN: EffectSummaryPool = {
     partial: [
       'The working part gives a mild effect, the marketing part gives nothing: the label promises more than the formula can.',
       '{activesLine} — the result rests on the working part; the rest is added for the label and does not join the work.',
-      'Expect a moderate effect along “{axis}” and no more: half of the formula’s promises are marketing.',
+      // “Half of the promises are marketing” used to fire for any `partial`
+      // formula, which is an arithmetic claim the copy is not entitled to make.
+      'Expect a moderate effect along “{axis}” and no more: part of the formula is on the label for looks, not for work.',
     ],
     marketing: [
       'From this formula — basic hydration and a comfortable feel, and that is the ceiling: the actives are in marketing doses, so the effect will be minimal.',

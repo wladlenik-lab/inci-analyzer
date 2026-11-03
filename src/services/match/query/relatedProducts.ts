@@ -166,6 +166,12 @@ export function relatedProducts(
   const of = (p: MatchProduct, score: number): Scored => ({
     product: p,
     score,
+    // У «похожих» нет запроса, против которого надо мерить соответствие: весь
+    // скор здесь — это похожесть на якорь (в неё уже входят качество и
+    // востребованность), поэтому второй слой остаётся нулевым и порядок не
+    // меняется относительно прежнего.
+    relevance: score,
+    bonus: 0,
     matched: shared(anchorActives, activesOf(p)),
     matchedConcerns: (anchor.cf ?? []).filter((t) => p.cf?.includes(t)),
     matchedTraits: [],

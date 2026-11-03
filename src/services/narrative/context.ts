@@ -2,7 +2,9 @@
  * narrative/context.ts — сборка NarrativeModel из AnalysisResult + profile + bag.
  *
  * Ничего не пересчитывает: только собирает уже посчитанные сигналы в
- * человеческую подачу. Выбор вариантов детерминирован (hash analysis.id).
+ * человеческую подачу. Выбор вариантов детерминирован по составу: один и тот же
+ * INCI и тип дают один и тот же текст и при повторном разборе, и при открытии
+ * из истории (раньше seed был analysis.id, и пересчёт менял формулировки).
  */
 import type { AnalysisResult, CosmeticBagItem, DoseWarning, UserProfile } from '../../types';
 import { getDominantAction, sortActions } from '../productActions';
@@ -13,10 +15,11 @@ import { reconcileClaim } from '../claimReconciliation';
 import { detectHighDoseWarnings } from '../highDoseService';
 import { getNarrativeBand } from './bands';
 import { getCategoryConfig } from './categoryConfig';
-import { fill, pickVariant } from './pick';
+import { fill, pickVariant, stableHash } from './pick';
 import { ruCountForm } from '../../utils/ruCount';
 import type {
   ActiveBadge,
+  CategoryNarrativeConfig,
   FormulaCharacter,
   NarrativeActiveRow,
   NarrativeAttentionCard,
@@ -49,6 +52,7 @@ import {
   ROUTE_PM_NOTE_HAIR,
   ROUTE_PM_NOTE_HAIR_RINSE,
   ROUTE_STEP_LINES,
+  ROUTE_STEP_LINES_SEAL,
 } from './pools/routine';
 import { HERO_HEADLINES_EN, HERO_PARAGRAPHS_EN } from './pools/heroEn';
 import {
@@ -72,6 +76,7 @@ import {
   ROUTE_PM_NOTE_HAIR_EN,
   ROUTE_PM_NOTE_HAIR_RINSE_EN,
   ROUTE_STEP_LINES_EN,
+  ROUTE_STEP_LINES_SEAL_EN,
 } from './pools/routineEn';
 import {
   AXIS_LABEL_EN,
@@ -87,6 +92,35 @@ import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 // ─── Вспомогательные словари ────────────────────────────────────────────────
 
 type Gender = 'm' | 'f' | 'n' | 'pl';
+
+/**
+ * Заглавная первого символа без изменения остальных: «УФ-защита» остаётся
+ * «УФ-защита», «очищение» становится «Очищение». Используется там, где строка
+ * — подписной лейбл, а не фрагмент предложения.
+ */
+export function capitalizeFirst(text: string): string {
+  if (!text) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * Пул строки «куда поставить в рутину».
+ *
+ * Для замыкающего слоя кожи берётся отдельный набор: `cream`, `eye_cream` и
+ * `face_oil` делят семейство `treat` с сывороткой, а её текст советует
+ * «ставить перед кремом» — то есть крем получает приказ встать перед самим
+ * собой (поймано прокликом 15.10.2026 на CeraVe Moisturizing Cream, шаг 4).
+ */
+function stepPool(
+  config: CategoryNarrativeConfig,
+  surface: NarrativeSurface,
+  en: boolean,
+): string[] {
+  const isClosingLayer =
+    config.family === 'treat' && config.step >= 4 && !config.rinseOff && surface === 'skin';
+  if (isClosingLayer) return en ? ROUTE_STEP_LINES_SEAL_EN : ROUTE_STEP_LINES_SEAL;
+  return (en ? ROUTE_STEP_LINES_EN : ROUTE_STEP_LINES)[config.family];
+}
 
 const CATEGORY_GENDER: Record<string, Gender> = {
   cleanser: 'n',
@@ -445,6 +479,9 @@ const NEGATIVE_PROMISE_GROUPS = ['drying', 'irritant', 'alcohol', 'comedogenic',
 
 function classifyIssue(text: string): string | null {
   const t = text.toLowerCase();
+  // запрет проверяется первым: «запрещённое вещество» не должно свернуться в
+  // «раздражитель» или «pregnancy» только потому, что в строке есть ещё слово
+  if (/(prohibit|запрещ|annex ii)/.test(t)) return 'prohibited';
   if (/(fragr|parfum|aromat|отдуш|ароматиз)/.test(t)) return 'fragrance';
   if (/(pregnan|беремен|лактац)/.test(t)) return 'pregnancy';
   if (/(retinol|retinal|retinyl|tretinoin|adapalene|ретино)/.test(t)) return 'pregnancy';
@@ -456,6 +493,51 @@ function classifyIssue(text: string): string | null {
   if (/(ph|кислотн|баланс)/.test(t)) return 'ph';
   if (/(irrit|menthol|раздраж|essential|мят|камфор)/.test(t)) return 'irritant';
   return null;
+}
+
+/**
+ * Названия ингредиентов, из-за которых группа вообще появилась.
+ *
+ * Проклик 15.10.2026: карточка с бейджем «РИСК» стояла без единого имени —
+ * человек видел предупреждение и не понимал, чего именно избегать в составе.
+ * Список берётся из тех же структурированных фактов разбора и из того же
+ * классификатора, который породил группу, поэтому карточка не может назвать
+ * то, из-за чего её не показывала.
+ */
+function groupIngredientNames(analysis: AnalysisResult, group: string): string[] {
+  let names: string[];
+  switch (group) {
+    case 'comedogenic':
+      // Источника два, и оба настоящие: роутер кладёт `comedogenicAnalysis`,
+      // локальный разбор — плоский массив `comedogenic` (строки вида
+      // {name, rating}). Брать что-то одно означало бы оставить карточку
+      // безымянной на половине пути.
+      names = [
+        ...(analysis.comedogenicAnalysis?.flaggedIngredients ?? []).map((f) => f.name),
+        ...(analysis.comedogenic ?? []).filter((c) => c.rating >= 4).map((c) => c.name),
+      ];
+      break;
+    case 'fungal':
+      names = (analysis.fungalAcne?.flaggedIngredients ?? []).map((f) => f.name);
+      break;
+    case 'allergen':
+      names = analysis.allergens ?? [];
+      break;
+    case 'prohibited':
+      names = analysis.prohibited ?? [];
+      break;
+    default: {
+      names = [];
+      for (const i of analysis.ingredients) {
+        if (i.rating !== 'warning' && i.rating !== 'bad') continue;
+        const g = classifyIssue(
+          `${i.name} ${i.functions.join(' ')} ${(i.functionsEn ?? []).join(' ')}`,
+        );
+        if (g === group) names.push(i.name);
+      }
+    }
+  }
+  return [...new Set(names)].map((n) => n.trim()).filter(Boolean);
 }
 
 function collectIssueGroups(analysis: AnalysisResult, surface: NarrativeSurface): string[] {
@@ -475,6 +557,12 @@ function collectIssueGroups(analysis: AnalysisResult, surface: NarrativeSurface)
   // любой поверхности — несмываемые средства для волос тоже контактируют с кожей
   // головы, поэтому ниже фильтром по поверхности группа не выбрасывается.
   if (analysis.allergens && analysis.allergens.length > 0) groups.add('allergen');
+  /**
+   * Запрещённые по Annex II — тоже структурированный факт разбора, а не разбор
+   * строки: группа обязана появиться на любой поверхности (запрещённое вещество
+   * в шампуне — не «менее запрещено», чем в креме).
+   */
+  if (analysis.prohibited && analysis.prohibited.length > 0) groups.add('prohibited');
   if (analysis.fungalAcne && !analysis.fungalAcne.isSafe) groups.add('fungal');
   const comedo = analysis.comedogenicAnalysis;
   if (comedo && ['moderate', 'high', 'very_high'].includes(comedo.riskLevel)) {
@@ -524,12 +612,27 @@ function buildDoseAttentionCard(w: DoseWarning, L: boolean): NarrativeAttentionC
 
 // ─── Сборка модели ──────────────────────────────────────────────────────────
 
+/**
+ * Нижняя граница подписи дозы: «10-30%» → 10, «<0.1%» → 0, «0.3-1%» → 0.3.
+ * Нужна, чтобы бейдж не называл «следовой» долю, которая по списку занимает
+ * десятки процентов (проклик 24.10.2026: «Следовая доля · 10-30%» в коре ивы).
+ */
+function doseLabelFloor(label: string): number {
+  const text = (label ?? '').trim();
+  if (!text || text.startsWith('<')) return 0;
+  const match = text.match(/(\d+(?:[.,]\d+)?)/);
+  return match ? Number.parseFloat(match[1].replace(',', '.')) : 0;
+}
+
 export function buildNarrative(
   analysis: AnalysisResult,
   profile: UserProfile,
   bag?: CosmeticBagItem[],
 ): NarrativeModel {
-  const seed = analysis.id || 'narrative';
+  // Сид текста — факты формулы, а не id конкретного разбора. Иначе повторный
+  // разбор того же INCI подбирал другие синонимы (расхождение 24.10.2026:
+  // 2525 и 2575 символов на одном и том же тонере).
+  const seed = `${analysis.productType}:${stableHash(analysis.rawComposition || 'narrative')}`;
   const band = getNarrativeBand(analysis.overallScore);
   const config = getCategoryConfig(analysis.productType);
   const configSurface: NarrativeSurface = config.surface;
@@ -566,7 +669,6 @@ export function buildNarrative(
   const ATT_BY_SURFACE = L ? ATTENTION_GROUPS_BY_SURFACE_EN : ATTENTION_GROUPS_BY_SURFACE;
   const UNK_L = L ? UNKNOWN_DATA_COPY_EN : UNKNOWN_DATA_COPY;
   const CLEAN_L = L ? ATTENTION_CLEAN_EN : ATTENTION_CLEAN;
-  const STEPS_L = L ? ROUTE_STEP_LINES_EN : ROUTE_STEP_LINES;
   // Для волосных семейств вечернее примечание не должно содержать кожное
   // «утром обязателен SPF» — у волос свой контекст (см. ROUTE_PM_NOTE_HAIR).
   // Определяем по поверхности (а не по family), чтобы любой волосный/скальп
@@ -705,15 +807,50 @@ export function buildNarrative(
   };
 
   // ── Hero ─
-  const headline = pickVariant(HEADLINES[band], `${seed}:headline:${band}`);
-  const paragraphTemplate = pickVariant(
-    PARAGRAPHS[band][config.family],
-    `${seed}:para:${band}:${config.family}`,
-  );
+  /**
+   * Заявленное назначение не подтверждено составом: «Смело в рутину» рядом с
+   * карточкой «Заявлено одно — по составу другое» — противоречие в одном
+   * экране (проклик 24.10.2026, COSRX AHA/BHA). Балл уже ограничен потолком
+   * claimCap; hero обязан назвать причину, а не хвалить формулу без оговорки.
+   */
+  const claimUnsupported = claimCheck != null && claimCheck.verdict !== 'confirmed';
+  const headline = claimUnsupported
+    ? L
+      ? 'A good formula with a weak claim'
+      : 'Хорошая формула — слабое обещание'
+    : pickVariant(HEADLINES[band], `${seed}:headline:${band}`);
+  // Диагноз в hero-абзаце обязан следовать из фактов, а не из генератора чисел.
+  // «Главная проблема — дозы» честно только тогда, когда рабочих доз меньшинство;
+  // «формула собрана вокруг маркетинга» — когда рабочих активов нет либо в
+  // составе есть маркетинговые компоненты. Без этого фильтра проклик 16.10.2026
+  // показал про один и тот же состав два разных диагноза: вердикт «количества не
+  // убеждают» рядом со строкой «4 актива в рабочих дозах». Детерминизм сохранён:
+  // кандидатов отсекает факт, seed остаётся тем же.
+  const heroPool = PARAGRAPHS[band][config.family];
+  const dosesAreTheGap = signals.length > 0 && workingSignals.length * 2 <= signals.length;
+  const marketingIsBase = workingSignals.length === 0 || marketingList.length > 0;
+  const heroCandidates =
+    band === 'mixed' && config.family === 'treat' && heroPool.length >= 3
+      ? [dosesAreTheGap ? heroPool[0] : marketingIsBase ? heroPool[1] : heroPool[2]]
+      : heroPool;
+  const paragraphTemplate = pickVariant(heroCandidates, `${seed}:para:${band}:${config.family}`);
   let paragraph = fill(paragraphTemplate, slots);
+  // Неподтверждённое обещание заменяет хвалебный шаблон, а не дописывается к
+  // нему: «уверенное да» + «не подтверждено» в одном абзаце — то же
+  // противоречие, что мы убирали в заголовке.
+  if (claimUnsupported) {
+    const weak = claimCheck!.verdict === 'weak_dose';
+    paragraph = L
+      ? weak
+        ? `The formula is well-built, but the effect behind “${claimCheck!.claimedLabelEn}” will be weaker than claimed: the actives sit in sub-working doses.`
+        : `The formula is well-built, but it will not deliver “${claimCheck!.claimedLabelEn}”: the actives behind that claim sit in sub-working doses.`
+      : weak
+        ? `Формула собрана аккуратно, но эффект «${claimCheck!.claimedLabelRu}» будет слабее обещанного: активы стоят в субрабочих дозах.`
+        : `Формула собрана аккуратно, но «${claimCheck!.claimedLabelRu}» она не даст: активы под это обещание стоят в субрабочих дозах.`;
+  }
   // Категорийный нюанс должен звучать в каждом hero: если шаблон не содержит
   // слота {nuance}, добавляем его отдельным предложением.
-  if (!paragraphTemplate.includes('{nuance}')) {
+  if (claimUnsupported || !paragraphTemplate.includes('{nuance}')) {
     paragraph = `${paragraph} ${catCopy.nuance}`;
   }
 
@@ -725,11 +862,30 @@ export function buildNarrative(
   // ── Promises ──
   // Берём оси, подходящие поверхности; если таких нет — GENERIC-копир
   // (surface-нейтральный), но НИКОГДА не кожный текст на волосах/скальпе.
+  /**
+   * Запрещённые по Annex II вещества не могут стоять в основании обещания.
+   * Живой прогон 19.10.2026 показал противоречие: экран выдавал «Тон ровнее,
+   * пост-акне уходит быстрее — ПОДТВЕРЖДЕНО · HYDROQUINONE, NIACINAMIDE» рядом с
+   * карточкой «это запрещено в ЕС, не используйте средство». Обещание от этого
+   * не становится правдой.
+   */
+  const bannedForPromises = new Set(
+    (analysis.prohibited ?? [])
+      .map((n) => n.toLowerCase())
+      .concat(
+        analysis.ingredients.filter((i) => i.prohibited === true).map((i) => i.name.toLowerCase()),
+      ),
+  );
   const promiseSource = surfaceActions.length > 0 ? surfaceActions : actions;
   const promises: NarrativePromise[] = [];
   for (const action of sortActions(promiseSource).slice(0, 3)) {
     if (action.strength < 1) continue;
-    const contributors = action.contributors ?? [];
+    const contributors = (action.contributors ?? []).filter(
+      (c) => !bannedForPromises.has(c.toLowerCase()),
+    );
+    // Ось держалась только на запрещённом веществе — обещания не бывает: без
+    // этого фильтра «осветление» от гидрохинона осталось бы «подтверждённым».
+    if (contributors.length === 0) continue;
     const contributorSignal = signals.find((s) =>
       contributors.some((c) => c.toLowerCase().includes(s.name.toLowerCase().slice(0, 6))),
     );
@@ -759,7 +915,8 @@ export function buildNarrative(
       title: pickVariant(copy.titles, `${seed}:neg:${g}`),
       body: pickVariant(copy.bodies, `${seed}:negb:${g}`),
       evidence: 'likely',
-      ingredients: [],
+      // Прежний пустой массив делал карточку «РИСК» безымянной.
+      ingredients: groupIngredientNames(analysis, g).slice(0, 3),
       negative: true,
     });
   }
@@ -790,7 +947,15 @@ export function buildNarrative(
     (a, b) => b.overallEvidenceScore - a.overallEvidenceScore,
   );
   // Глоссы «что это и зачем»: БД уже порезолвлена выше (см. glossDb).
-  const glossFor = (name: string) => resolveActiveGloss(name, L ? 'en' : 'ru', dbFor(name));
+  // Один и тот же ингредиент звучит по-разному на лице и на волосах: глосс
+  // «для лица комедогенно» на скрабе для кожи головы — чужая поверхность.
+  const glossFor = (name: string) => {
+    const gloss = resolveActiveGloss(name, L ? 'en' : 'ru', dbFor(name));
+    if (!gloss) return '';
+    if (surface !== 'skin' && /для лица|кож[аи] лица|\bface\b/i.test(gloss)) return '';
+    if (surface === 'skin' && /волос|кожи головы|scalp|hair\b/i.test(gloss)) return '';
+    return gloss;
+  };
   const actives: NarrativeActiveRow[] = sortedSignals.slice(0, 4).map((s) => {
     // Признанный UV-фильтр — функциональный актив (SPF/UV-защита), а не
     // «маркетинг/следовой»: у фильтров нет minEffectivePct, поэтому без этой
@@ -806,7 +971,9 @@ export function buildNarrative(
           ? 'likely'
           : isUvFilter
             ? 'uv_filter'
-            : 'trace';
+            : s.verdict === 'insufficient_data' && doseLabelFloor(s.concentrationLabel) >= 1
+              ? 'unrated'
+              : 'trace';
     const pool = COMMENTS_L[badge][config.rinseOff ? 'rinseOff' : 'leaveOn'];
     // UV-фильтр — функциональное ядро SPF/UV-защиты: роль не должна оставаться
     // «слабый/следовой сигнал», иначе строка противоречит назначению ингредиента.
@@ -887,6 +1054,13 @@ export function buildNarrative(
         title: pickVariant(copy.titles, `${seed}:att:${g}`),
         body: pickVariant(copy.bodies, `${seed}:attb:${g}`),
         action: pickVariant(copy.actions, `${seed}:atta:${g}`),
+        /**
+         * Про запрещённое вещество карточка обязана назвать позиции: совет
+         * «не используйте средство» без имени нельзя ни проверить, ни применить.
+         * Остальные warn-группы не трогаем: там имена и так видны в списке
+         * ингредиентов, а новая раскрывашка меняла бы уже проверенный экран.
+         */
+        expandable: g === 'prohibited' ? groupIngredientNames(analysis, g) : undefined,
       };
     }),
   ];
@@ -1063,13 +1237,39 @@ export function buildNarrative(
   });
 
   // ── Personal strip ──
-  const pregnancyUnsafe = issues.includes('pregnancy') || analysis.pregnancySafety === 'unsafe';
-  const pregnancyUnknown = !pregnancyUnsafe && analysis.pregnancySafety === 'unknown';
-  const sensitiveIssue = issues.some((g) =>
-    ['fragrance', 'irritant', 'drying', 'alcohol'].includes(g),
-  );
+  /**
+   * Статус беременности берём из структурированного факта анализа, а не из
+   * текста предупреждений. До 24.10.2026 любое предупреждение со словом
+   * «беременность» (включая «нет данных по компонентам») давало группу
+   * `pregnancy`, и чип показывал «Стоп-лист» на увлажняющем тонере из воды и
+   * пантенола. «Нет данных» — это `unknown`, а не запрет.
+   * Для старых анализов без поля оставляем текстовый сигнал, но трактуем его
+   * как «нет данных», а не как запрет.
+   */
+  const pregnancyUnsafe = analysis.pregnancySafety === 'unsafe';
+  const pregnancyCaution =
+    !pregnancyUnsafe && (analysis.pregnancyCautionIngredients?.length ?? 0) > 0;
+  const pregnancyUnknown =
+    !pregnancyUnsafe &&
+    !pregnancyCaution &&
+    (analysis.pregnancySafety === 'unknown' ||
+      (analysis.pregnancySafety === undefined && issues.includes('pregnancy')));
+  /**
+   * Тайл «чувствительная кожа» обязан считать ровно те группы, о которых этот же
+   * экран говорит ниже. EU-аллергены в списке не лежали, и проклик 16.10.2026
+   * показал «Безопасно» рядом с карточкой «Аллергены из EU-списка … самая частая
+   * причина контактных реакций». Число нюансов стало фактическим, а не «1»:
+   * отдушка высоко в составе + аллергены — это два основания, а не одно.
+   */
+  const SENSITIVE_GROUPS = ['fragrance', 'irritant', 'drying', 'alcohol', 'allergen'];
+  const sensitiveCount = issues.filter((g) => SENSITIVE_GROUPS.includes(g)).length;
   const personal = {
-    goal: axisLabel,
+    // Полоса «ЦЕЛЬ» — это подписной лейбл, а не середина фразы. Словари осей
+    // дают разный регистр (`productActions` — «Очищение», `HAIR_AXIS_LABEL` и
+    // `ingredientLabels` — «очищение»), и в одном экране крем читался как
+    // «Восстановление барьера», а шампунь как «очищение» (проклик 15.10.2026).
+    // Выравниваем на месте вывода, не переписывая словарь под каждое значение.
+    goal: capitalizeFirst(axisLabel),
     // Назначение средства больше не подсвечивается как персональное: оно всегда
     // про формулу, поэтому тон нейтральный при любом профиле.
     goalTone: 'normal' as 'normal' | 'accent',
@@ -1078,29 +1278,45 @@ export function buildNarrative(
       ? L
         ? 'Stop-list'
         : 'Стоп-лист'
-      : pregnancyUnknown
+      : pregnancyCaution
         ? L
-          ? 'No data'
-          : 'Нет данных'
+          ? 'Caution'
+          : 'Осторожно'
+        : pregnancyUnknown
+          ? L
+            ? 'No data'
+            : 'Нет данных'
+          : L
+            ? 'Safe'
+            : 'Безопасно',
+    pregnancyTone: (pregnancyUnsafe
+      ? 'danger'
+      : pregnancyCaution
+        ? 'nuance'
+        : pregnancyUnknown
+          ? 'unknown'
+          : 'ok') as 'ok' | 'nuance' | 'danger' | 'unknown',
+    sensitive:
+      sensitiveCount > 0
+        ? L
+          ? `${sensitiveCount} nuance${sensitiveCount > 1 ? 's' : ''}`
+          : `${sensitiveCount} ${ruPlural(sensitiveCount, ['нюанс', 'нюанса', 'нюансов'])}`
         : L
           ? 'Safe'
           : 'Безопасно',
-    pregnancyTone: (pregnancyUnsafe ? 'danger' : pregnancyUnknown ? 'unknown' : 'ok') as
-      | 'ok'
-      | 'nuance'
-      | 'danger'
-      | 'unknown',
-    sensitive: sensitiveIssue ? (L ? '1 nuance' : '1 нюанс') : L ? 'Safe' : 'Безопасно',
-    sensitiveTone: (sensitiveIssue ? 'nuance' : 'ok') as 'ok' | 'nuance',
+    sensitiveTone: (sensitiveCount > 0 ? 'nuance' : 'ok') as 'ok' | 'nuance',
   };
 
   // ── Routine ─
   const hasRetinoid = nameHas(analysis.ingredients, RE_RETINOID);
   const hasAcid = nameHas(analysis.ingredients, RE_ACID);
   const isPm = config.phase === 'pm' || hasRetinoid || hasAcid;
-  const stepLineBase = fill(pickVariant(STEPS_L[config.family], `${seed}:step:${config.family}`), {
-    step: config.step,
-  });
+  const stepLineBase = fill(
+    pickVariant(stepPool(config, surface, L), `${seed}:step:${config.family}`),
+    {
+      step: config.step,
+    },
+  );
   const categoryNote = pickVariant(catCopy.routineNotes, `${seed}:catnote:${config.id}`);
   const stepLine = isPm
     ? `${stepLineBase} ${categoryNote} ${pickVariant(PM_L, `${seed}:pmnote`)}`

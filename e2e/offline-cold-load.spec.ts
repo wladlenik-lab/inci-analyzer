@@ -24,10 +24,33 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { baseSeedState, PERSIST_VERSION, waitForAppBoot } from './helpers';
 
-const PORT = 4173;
+/**
+ * Порт привязан к PID воркера, а НЕ фиксирован. Раньше при живом порту 4173
+ * тест переиспользовал чужой `vite preview`: он мог быть поднят от прошлой
+ * сборки и отдавать старый `index.html` с уже несуществующими чанками
+ * (падение «Failed to fetch dynamically imported module: …cosing-data-….js»
+ * в полном прогоне 23.10.2026). Свой порт у каждого прогона убирает класс.
+ */
+const PORT = 4300 + (process.pid % 500);
 const ORIGIN = `http://localhost:${PORT}`;
 const VITE_BIN = path.resolve(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
 const DIST_INDEX = path.resolve(process.cwd(), 'dist', 'index.html');
+const DIST_ASSETS = path.resolve(process.cwd(), 'dist', 'assets');
+/**
+ * Данные лежат в двух копиях: воркер тянет cosing-compiled-*.js, а main-thread
+ * fallback — cosing-data-*.js (manualChunks), плюс ingredient-knowledge-*.js
+ * у каждого своя. В обычном визите приложение грузит только один путь, но
+ * офлайн должно пережить падение/таймаут воркера и уйти в fallback. Поэтому
+ * перед офлайн-фазой прогреваем ОБЕ копии и требуем их в кэше — иначе тест
+ * зависит от того, какой путь выберет загрузчик под нагрузкой.
+ */
+const DATA_CHUNKS_PATTERN = /^(?:cosing-(?:data|compiled)|ingredient-knowledge)-[^/]+\.js$/;
+/** Считаем ПОСЛЕ beforeAll: на чистом checkout dist ещё может не существовать. */
+function dataChunks(): string[] {
+  return existsSync(DIST_ASSETS)
+    ? readdirSync(DIST_ASSETS).filter((n) => DATA_CHUNKS_PATTERN.test(n))
+    : [];
+}
 const ERROR_BOUNDARY_COPY = /что-то пошло не так/i;
 
 let server: ChildProcess | undefined;
@@ -76,6 +99,24 @@ async function waitForPort(limitMs: number): Promise<void> {
   throw new Error(`vite preview так и не отдал ${ORIGIN}`);
 }
 
+/**
+ * Пути, реально лежащие в кэшах воркера. Важно: тяжёлые датасеты
+ * (cosing-data/cosing-compiled) намеренно исключены из precache
+ * (`globIgnores` в vite.config.ts) и кэшируются runtime при первом
+ * использовании. Поэтому смотрим ВСЕ кэши, а не только precache.
+ */
+async function cachedPaths(page: import('@playwright/test').Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const out: string[] = [];
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const request of await cache.keys()) out.push(new URL(request.url).pathname);
+    }
+    return out;
+  });
+}
+
 test.describe('Offline cold-load (production precache)', () => {
   test.skip(
     ({ browserName }) => browserName !== 'chromium',
@@ -105,17 +146,17 @@ test.describe('Offline cold-load (production precache)', () => {
     }
     expect(existsSync(DIST_INDEX)).toBe(true);
 
-    // Порт может быть занят нашим же прошлым запуском — тогда переиспользуем.
-    if (!(await portIsUp())) {
-      server = spawn(
-        process.execPath,
-        [VITE_BIN, 'preview', '--port', String(PORT), '--strictPort'],
-        { cwd: process.cwd(), stdio: 'ignore', env: process.env },
-      );
-      server.on('error', (error) => {
-        throw new Error(`vite preview не стартовал: ${error.message}`);
-      });
-    }
+    // Порт уникален для прогона: переиспользование чужого preview от прошлой
+    // сборки давало старый index.html и 404 на новые чанки. Поэтому всегда свой
+    // сервер и явная ошибка, если порт всё-таки занят (strictPort).
+    server = spawn(
+      process.execPath,
+      [VITE_BIN, 'preview', '--port', String(PORT), '--strictPort'],
+      { cwd: process.cwd(), stdio: 'ignore', env: process.env },
+    );
+    server.on('error', (error) => {
+      throw new Error(`vite preview не стартовал: ${error.message}`);
+    });
     await waitForPort(120_000);
   });
 
@@ -146,28 +187,59 @@ test.describe('Offline cold-load (production precache)', () => {
     // проверкой заглушки. Пути на старте — только '/', иначе тест пустой.
     expect(new URL(page.url()).pathname, 'сид не применился — приложение ушло из «/»').toBe('/');
 
-    // Не «подождали секунду», а доказали: воркер активен и precache наполнен.
-    const precache = await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-      const name = (await caches.keys()).find((k) => k.startsWith('workbox-precache'));
-      if (!name) return { name: null as string | null, entries: 0, hasShell: false };
-      const cache = await caches.open(name);
-      const origin = window.location.origin;
-      // Workbox хранит записи precache с `?__WB_REVISION__=…`, поэтому ищем
-      // без учёта query — иначе совпадения не будет даже при полном кэше.
-      const opts: CacheQueryOptions = { ignoreSearch: true };
-      const shell =
-        (await cache.match(`${origin}/index.html`, opts)) ??
-        (await cache.match(`${origin}/`, opts)) ??
-        (await cache.match('index.html', opts));
-      return { name, entries: (await cache.keys()).length, hasShell: Boolean(shell) };
+    // Не «подождали секунду», а доказали: воркер активен И данные уже в кэше.
+    // Тяжёлые датасеты не в precache (globIgnores) и кэшируются runtime, причём
+    // в двух копиях: cosing-compiled-*.js — путь воркера, cosing-data-*.js —
+    // main-thread fallback. Обычный визит грузит только один путь; офлайн же
+    // обязан пережить падение/таймаут воркера. Реальный флейк 23.10.2026: сеть
+    // резали, пока 5,6-МБ чанк ещё качался, воркер офлайн уходил в fallback и
+    // падал на никогда не скачанном втором чанке.
+    await page.goto(`${ORIGIN}/match`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByTestId('match-mode-find')).toBeVisible({ timeout: 20_000 });
+    await page.goto(`${ORIGIN}/ingredient/Niacinamide`, { waitUntil: 'domcontentloaded' });
+    await waitForAppBoot(page);
+    await expect(page.locator('h1').first()).toContainText(/niacinamide|ниацинамид/i, {
+      timeout: 20_000,
     });
+    await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+    await waitForAppBoot(page);
 
-    expect(precache.name, 'workbox precache не найден — воркер не активирован').toBeTruthy();
-    // 98 записей в текущей сборке; нижняя граница — чтобы тест не трескался от
-    // лишнего чанка, но ловил сломанный glob (пустой кэш).
-    expect(precache.entries).toBeGreaterThanOrEqual(40);
-    expect(precache.hasShell, 'index.html не закеширован — офлайн-загрузка невозможна').toBe(true);
+    // Догружаем вторую копию данных через страницу: fetch идёт через SW и
+    // попадает в runtime-кэш так же, как при реальном fallback.
+    const files = dataChunks();
+    expect(files.length, 'в dist нет ни одного чанка данных — сборка не та').toBeGreaterThanOrEqual(
+      3,
+    );
+    await page.evaluate(async (list: string[]) => {
+      await Promise.all(
+        list.map((file) => fetch(`/assets/${file}`).then((r) => (r.ok ? r.arrayBuffer() : null))),
+      );
+    }, files);
+
+    await expect
+      .poll(
+        async () => {
+          const paths = await cachedPaths(page);
+          const has = (re: RegExp) => paths.some((p) => re.test(p));
+          return (
+            has(/\/index\.html$/) &&
+            has(/\/assets\/index-[^/]+\.js$/) &&
+            has(/\/assets\/cosing-data-[^/]+\.js$/) &&
+            has(/\/assets\/cosing-compiled-[^/]+\.js$/) &&
+            has(/\/assets\/ingredient-knowledge-[^/]+\.js$/)
+          );
+        },
+        {
+          timeout: 120_000,
+          message: 'данные обоих путей не попали в кэш — офлайн был бы лотереей',
+        },
+      )
+      .toBe(true);
+
+    const cached = await cachedPaths(page);
+    // 107 записей precache + runtime-датасеты; нижняя граница — чтобы тест не
+    // трескался от лишнего чанка, но ловил сломанный glob (пустой кэш).
+    expect(cached.length, 'кэш воркера подозрительно пуст').toBeGreaterThanOrEqual(40);
 
     await context.setOffline(true);
     expect(

@@ -292,7 +292,7 @@
     },
     {
       "name": "argania spinosa kernel oil",
-      "hairFunctions": ["moisturizing", "sealing_oil", "shine", "antioxidant"],
+      "hairFunctions": ["moisturizing", "sealing_oil", "shine", "antioxidant", "conditioning"],
       "scalpIrritant": false,
       "waterSoluble": false,
       "hairTypeFit": { "straight": 1, "wavy": 1, "curly": 1, "coily": 1 }
@@ -515,6 +515,27 @@
       "scalpIrritant": false,
       "waterSoluble": false,
       "filmForming": true
+    },
+    {
+      "name": "vp/methacrylamide/vinyl imidazole copolymer",
+      "hairFunctions": ["hold", "styling", "film_forming"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": true
+    },
+    {
+      "name": "polyalkylaminoester-1",
+      "hairFunctions": ["hold", "styling", "film_forming"],
+      "scalpIrritant": false,
+      "waterSoluble": false,
+      "filmForming": true
+    },
+    {
+      "name": "magnesium sulfate",
+      "hairFunctions": ["hold", "styling"],
+      "scalpIrritant": false,
+      "waterSoluble": true,
+      "filmForming": false
     },
     {
       "name": "squalane",

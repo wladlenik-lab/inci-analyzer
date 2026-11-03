@@ -64,6 +64,25 @@ describe('classifyIngredient', () => {
     expect(c('coconut oil')).toBe('botanical');
   });
 
+  it('гидрозоли (leaf/flower water) → botanical, а не active по имени растения', () => {
+    expect(c('camellia sinensis leaf water')).toBe('botanical');
+    expect(c('centella asiatica leaf water')).toBe('botanical');
+    expect(c('rosa damascena flower water')).toBe('botanical');
+  });
+
+  it('масло семян — эмолент, даже если род известен активным листом', () => {
+    expect(c('camellia sinensis seed oil')).toBe('botanical');
+    expect(c('nigella sativa seed oil')).toBe('botanical');
+  });
+
+  it('голое имя микроорганизма — биологический компонент, не performance-актив', () => {
+    expect(c('monascus')).toBe('botanical');
+    expect(c('saccharomyces')).toBe('botanical');
+    expect(c('candida bombicola')).toBe('botanical');
+    // Производные с уточнением остаются активами по сильному паттерну.
+    expect(c('bifida ferment')).toBe('active');
+  });
+
   it('минералы → mineral_inert', () => {
     expect(c('zinc oxide')).toBe('mineral_inert');
     expect(c('kaolin')).toBe('mineral_inert');

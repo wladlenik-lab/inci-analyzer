@@ -25,6 +25,12 @@ const cosing = read<{ n: string }[]>('src/data/cosing-compiled.json');
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 const pct = (n: number, d: number) => `${((n / (d || 1)) * 100).toFixed(1)}%`;
 
+/** data/brand-fixes.json: ручные правки бренда (применяет сборщик) и принятые наблюдения. */
+interface BrandFixFile {
+  fixes: Array<{ id: string; brand: string; why: string }>;
+  accepted: Array<{ id: string; brand: string; why: string }>;
+}
+
 // ─── A. База знаний ──────────────────────────────────────────────────────────
 const kEntries = Object.entries(knowledge);
 const grades: Record<string, number> = {};
@@ -225,6 +231,52 @@ for (const cat of ALL_CATEGORIES) {
     if (list.length > 1) indistinct.push(`${cat}: ${list.join(' = ')}`);
   }
 }
+// Живой путь поиска (ТО, ЧТО ВИДИТ ЧЕЛОВЕК). Анкетный движок `rankByGoal` в UI
+// больше не вызывается, и измерять только его — значит отчитываться числом, которое
+// ничего не описывает. Здесь тот же вопрос задается поиску: различает ли тап по
+// цели выдачу на той же полке.
+const searchIndistinct: string[] = [];
+for (const cat of ALL_CATEGORIES) {
+  const bySig = new Map<string, string[]>();
+  for (
+    const goal of [
+      'basic',
+      'dryness',
+      'breakouts',
+      'blackheads',
+      'shine',
+      'redness',
+      'marks',
+      'lines',
+      'sun',
+    ] as const
+  ) {
+    const facets = {
+      ...parseMatchQuery('', products),
+      category: cat,
+      goals: [goal],
+      explicit: ['goals'],
+    };
+    const res = searchProducts(products, facets as never, profile);
+    if (res.results.length === 0) continue;
+    const sig = res.results.slice(0, 20).map((r) => r.product.i).join(',');
+    bySig.set(sig, [...(bySig.get(sig) ?? []), goal]);
+  }
+  for (const [, list] of bySig) {
+    if (list.length > 1) searchIndistinct.push(`${cat}: ${list.join(' = ')}`);
+  }
+}
+console.log(`AUDIT_GOALS одинаковых ответов в ЖИВОМ поиске=${searchIndistinct.length}`);
+for (const s of searchIndistinct) console.log(`  SAME_ANSWER_SEARCH ${s}`);
+console.log(
+  [
+    '  причина известна и кодом не лечится: в словаре cf `pores` и `oily` висят на одних',
+    '  и тех же ингредиентах (ниацинамид, цинк PCA, гамамелис, салициловая кислота), то есть',
+    '  каталог не различает «чёрные точки» и «жирный блеск» данными. Развести их можно только',
+    '  разбором базы знаний по каждому ингредиенту с источником, а не весами в ранжировщике.',
+  ].join('\n'),
+);
+
 thinnest.sort((a, b) => a[0] - b[0]);
 console.log('\n  анкета «Мэтча» против каталога (AUDIT_GOALS):');
 console.log(`AUDIT_GOALS pairs=${goalPairs} unfillable=${unfillable.length}`);
@@ -242,9 +294,15 @@ console.log(
 // предложение: «Serum aktywne do twarzy C.B3», «Lacto Calamine is sold by
 // Piramal Pharma Ltd.». Пользователь видит это как бренд, а догадка бренда по
 // префиксу раньше принимала запрос «serum» за такую марку (парсер теперь
-// защищён: слова предметной области брендом не считаются). Автоматически
-// «чинить» это нельзя — пришлось бы выдумывать марку, поэтому держим списком
-// на виду. Список осознанно узкий: «Herbal Essences», «Desert Essence» и
+// защищён: слова предметной области брендом не считаются).
+//
+// Автоматической нормализации нет по-прежнему — пришлось бы выдумывать марку.
+// Правится только то, что сама запись называет бренд (data/brand-fixes.json,
+// применяет enrich-products-compiled.ts), а то, где выдумывать нечего, живёт в
+// `accepted` с основанием и из подозрений снимается. Наблюдение остаётся
+// инструментом роста: оно должно считать НОВОЕ грязное поле, а не повторять
+// то, что уже разобрано руками.
+// Список осознанно узкий: «Herbal Essences», «Desert Essence» и
 // «Benessence» — настоящие бренды, в списке подозрительных их быть не должно.
 // «Sunscreen» и «balm» из списка исключены после замера: Black Girl Sunscreen —
 // настоящая марка, а шумное наблюдение перестают читать.
@@ -261,10 +319,29 @@ const GENERIC_BRAND_TOKENS = new Set([
   'шампунь',
   'сыворотка',
 ]);
+const brandFixes = read<BrandFixFile>('data/brand-fixes.json');
+const acceptedBrandIds = new Set(brandFixes.accepted.map((a: { id: string }) => a.id));
+const fixedBrandsById = new Map(
+  brandFixes.fixes.map((f: { id: string; brand: string }) => [f.id, f.brand]),
+);
 const brandSuspects: string[] = [];
+let brandsReviewed = 0;
+let brandsStillBroken = 0;
 for (const p of products) {
   const raw = (p.b ?? '').trim();
   if (!raw) continue;
+  // Правка из brand-fixes.json ещё не применена к файлу (или была потеряна при
+  // пересборке) — это уже не «наблюдение», а сломанный конвейер.
+  const wanted = fixedBrandsById.get(p.i);
+  if (wanted && raw !== wanted) {
+    brandsStillBroken++;
+    brandSuspects.push(`BRAND_SUSPECT ${p.i} [fix-not-applied] "${raw.slice(0, 40)}" → "${wanted}"`);
+    continue;
+  }
+  if (acceptedBrandIds.has(p.i)) {
+    brandsReviewed++;
+    continue;
+  }
   const reasons: string[] = [];
   const tokens = raw.toLowerCase().split(/[^a-zа-я0-9]+/i).filter(Boolean);
   if (tokens.some((tok) => GENERIC_BRAND_TOKENS.has(tok))) reasons.push('generic-word');
@@ -275,7 +352,10 @@ for (const p of products) {
       `BRAND_SUSPECT ${p.i} [${reasons.join(',')}] "${raw.slice(0, 48)}"`,
     );
 }
-console.log(`\nAUDIT_BRANDS suspects=${brandSuspects.length} of ${products.length}`);
+console.log(
+  `\nAUDIT_BRANDS suspects=${brandSuspects.length} of ${products.length}` +
+    ` (разобрано и принято: ${brandsReviewed}, правок не применено: ${brandsStillBroken})`,
+);
 for (const line of brandSuspects.slice(0, 20)) console.log(`  ${line}`);
 
 // Вердикт для CI. UNFILLABLE и EMPTY_FILTER — нарушения обещания (анкета
@@ -288,10 +368,11 @@ const gateIssues = [
   ...unfillable.map((u) => `UNFILLABLE ${u}`),
   ...emptyFilters.map((e) => `EMPTY_FILTER ${e}`),
   ...indistinct.map((i) => `SAME_ANSWER ${i}`),
+  ...searchIndistinct.map((i) => `SAME_ANSWER_SEARCH ${i}`),
   ...brandSuspects,
 ];
 const gate = auditGate(gateIssues, {
-  observations: ['SAME_ANSWER', 'BRAND_SUSPECT'],
+  observations: ['SAME_ANSWER', 'SAME_ANSWER_SEARCH', 'BRAND_SUSPECT'],
 });
 for (const line of formatGateSummary('match-catalog', gate)) console.log(line);
 process.exitCode = gate.exitCode;

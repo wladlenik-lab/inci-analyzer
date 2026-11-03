@@ -24,12 +24,32 @@ test.describe('Critical Path 2: History', () => {
     // Wait for result screen
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
 
+    // Автосейв — эффект на монтировании + persist с debounce ~300 мс. Под
+    // нагрузкой полного прогона «назад» уходил раньше записи, и история
+    // оставалась пустой (флейк webkit 23.10.2026). Ждём ИМЕННО записанную мету,
+    // а не «наверное, успело».
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            try {
+              const raw = localStorage.getItem('inci-analyzer-storage');
+              const parsed = raw ? JSON.parse(raw) : null;
+              return parsed?.state?.historyMeta?.length ?? 0;
+            } catch {
+              return 0;
+            }
+          }),
+        { timeout: 15_000, message: 'анализ не попал в persisted historyMeta' },
+      )
+      .toBeGreaterThan(0);
+
     // ResultScreen auto-saves the analysis on mount (useEffect → saveAnalysis),
     // so it is already in historyMeta. The redesigned result screen has NO
     // bottom tabs anymore (only a header with back/share/save), so the old
     // «click the История tab here» step is unreachable — the universal
     // analysis went through the quick-start entry, go back to home first.
-    await page.locator('button').first().click(); // header back → '/'
+    await page.getByTestId('result-back').click(); // header back → '/'
     await expect(page).toHaveURL('/');
 
     await page.locator('button:has-text("История")').first().click();

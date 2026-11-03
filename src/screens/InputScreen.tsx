@@ -137,6 +137,8 @@ export function InputScreen() {
   };
 
   const handleAnalyze = async () => {
+    // Гвард остаётся, но из интерфейса он недостижим: без типа средств кнопка
+    // ведёт на выбор типа, а не молчит (см. ниже — раньше это была мёртвая кнопка).
     if (!text.trim() || !selectedSubcategory) return;
 
     setIsAnalyzing(true);
@@ -155,7 +157,12 @@ export function InputScreen() {
     try {
       let analysis;
       try {
-        analysis = await analyzeTextThroughAPI(text, selectedSubcategory, profile);
+        analysis = await analyzeTextThroughAPI(
+          text,
+          selectedSubcategory,
+          profile,
+          productName.trim(),
+        );
       } catch {
         // Fallback to local analysis when backend is unavailable or offline
         analysis = await analyzeProductLocally(
@@ -163,6 +170,7 @@ export function InputScreen() {
           selectedSubcategory.id,
           selectedSubcategory.title,
           profile,
+          productName.trim(),
         );
         addToast(t('input.offlineFallback'), 'warning');
       }
@@ -195,7 +203,9 @@ export function InputScreen() {
         </button>
         <div className="flex-1 text-center">
           <h1 className="text-text-primary font-sans text-[18px] font-semibold">
-            {selectedSubcategory?.title}
+            {/* При прямой ссылке на /input (или после F5) тип не выбран: раньше
+                заголовок был пустым, а кнопка — мёртвой. */}
+            {selectedSubcategory?.title ?? t('input.pickTypeTitle')}
           </h1>
           <p className="text-text-secondary font-sans text-[13px]">{t('input.title')}</p>
         </div>
@@ -356,8 +366,10 @@ export function InputScreen() {
         {/* Analyze Button */}
         <div className="mx-4 mt-5">
           <button
-            onClick={handleAnalyze}
+            type="button"
+            onClick={() => (selectedSubcategory ? void handleAnalyze() : navigate('/subcategory'))}
             disabled={!text.trim() || isAnalyzing}
+            data-testid="input-analyze"
             className={clsx(
               'flex h-14 w-full items-center justify-center space-x-2 rounded-2xl transition-all',
               text.trim() && !isAnalyzing
@@ -367,7 +379,11 @@ export function InputScreen() {
           >
             {!isAnalyzing && <Search size={18} />}
             <span className="font-sans text-[16px] font-semibold">
-              {isAnalyzing ? progressText : t('input.analyze')}
+              {isAnalyzing
+                ? progressText
+                : selectedSubcategory
+                  ? t('input.analyze')
+                  : t('input.pickTypeAction')}
             </span>
           </button>
         </div>

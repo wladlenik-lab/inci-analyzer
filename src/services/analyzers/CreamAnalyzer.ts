@@ -21,6 +21,7 @@ import { normalizeIngredientName, hasNormalizedFunction } from '../../data/inges
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
 import { isPregnancyUnsafeIngredient, isPregnancyCautionIngredient } from '../retinoids';
+import { pickVariant } from '../narrative/pick';
 
 // ═══════════════════════════════════════════════════════════════
 //  КОНСТАНТЫ ДЛЯ КРЕМОВ (Fallback)
@@ -240,7 +241,7 @@ export function analyzeCream(input: CreamAnalysisInput): DetailedProductAnalysis
   };
 
   // 8. Вердикт
-  const verdict = generateCreamVerdict(creamType, composition, textureAnalysis);
+  const verdict = generateCreamVerdict(creamType, composition, textureAnalysis, ingredients);
 
   // 9. Рекомендации
   const nextSteps = generateCreamRecommendations(creamType, composition, textureAnalysis);
@@ -447,6 +448,7 @@ function generateCreamVerdict(
   creamType: string,
   composition: ReturnType<typeof analyzeCreamComposition>,
   textureAnalysis: ReturnType<typeof analyzeTexture>,
+  ingredients: Ingredient[],
 ): DetailedProductAnalysis['verdict'] {
   const typeNames: Record<string, string> = {
     'barrier-repair': 'Восстанавливающий крем',
@@ -485,9 +487,16 @@ function generateCreamVerdict(
     basic: ['Ежедневный уход за кожей', 'Простой и эффективный уход', 'Базовый комфорт для кожи'],
   };
 
-  // Pick a random one-liner for variety
+  // oneLiner выбирается детерминированно из самого состава: Math.random заставлял
+  // экран результата переписывать себя при каждой перезагрузке (одно и то же
+  // средство получало то «Восстановление и защита кожи», то «Снятие раздражения
+  // и восстановление»), что мешало и регресс-тестам, и доверию к разбору.
+  // Хеш по INCI даёт стабильный текст на продукт и разнообразие между продуктами.
   const options = oneLinerOptions[creamType] || oneLinerOptions['basic'];
-  const randomIndex = Math.floor(Math.random() * options.length);
+  const oneLiner = pickVariant(
+    options,
+    `cream:${ingredients.map((i) => i.name.toLowerCase().trim()).join('|')}`,
+  );
 
   // Generate user-friendly detailed explanation without jargon
   let detailedExplanation = '';
@@ -514,7 +523,7 @@ function generateCreamVerdict(
   return buildFaceVerdict({
     scenario: {
       category: typeNames[creamType] || 'Крем',
-      oneLiner: options[randomIndex],
+      oneLiner,
     },
     parts: [detailedExplanation],
     fallbackDetailedExplanation: 'Базовый крем для ухода за кожей.',

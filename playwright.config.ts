@@ -13,11 +13,13 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 1 : 4,
   // Per-test budget: the local analysis engine is CPU-heavy and Firefox
-  // runs it noticeably slower than Chromium under parallel load.
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // runs it noticeably slower than Chromium under parallel load. 90с, а не 60:
+  // под полной нагрузкой один тяжёлый сценарий (сид + два разбора) выходил за
+  // 60с даже без ошибки в продукте (флейк firefox 24.10.2026).
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   reporter: 'html',
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173',

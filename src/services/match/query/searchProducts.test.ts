@@ -65,6 +65,39 @@ const catalog: MatchProduct[] = [
 const search = (query: string, ctx = profile) =>
   searchProducts(catalog, parseMatchQuery(query, catalog), ctx);
 
+/**
+ * Сквозная защита на дефект, который пользователь видел как «100% совпадение»
+ * не по тому органу (проклик 15.10.2026): сырая OBF-карточка кондиционера для
+ * волос несла лицевые полки `serum`+`cream`, и честный подсчёт совпадений
+ * поднимал её в топ лицевого запроса. Проверяется ровно тот путь, что идёт в
+ * приложении: нормализация полок → поиск.
+ */
+it('лицевой запрос не выдаёт средство для волос, даже с двойной полкой в карточке', async () => {
+  const { normalizeProductCategories } = await import('../productsCompile');
+  const raw: MatchProduct[] = [
+    make(
+      'obf:elidor-serum',
+      'Elidor',
+      'Brezilya Keratin Terapisi Serum Bakım Kremi',
+      ['serum', 'cream', 'hair'] as MatchProduct['c'],
+      {
+        hc: 'conditioner',
+        cf: ['hydration', 'repair'],
+      } as Partial<MatchProduct>,
+    ),
+    make('obf:ordinary-ha', 'The Ordinary', 'Hyaluronic Acid 2% + B5', ['serum'], {
+      cf: ['hydration', 'dryness'],
+    }),
+  ];
+  const fixed = raw.map((p) => normalizeProductCategories(p));
+  expect(fixed[0].c).toEqual(['hair']);
+
+  const facets = parseMatchQuery('увлажняющая сыворотка для сухой кожи', fixed);
+  const out = searchProducts(fixed, facets, profile);
+  expect(out.results.map((r) => r.product.i)).not.toContain('obf:elidor-serum');
+  expect(out.results[0]?.product.i).toBe('obf:ordinary-ha');
+});
+
 describe('searchProducts', () => {
   beforeEach(() => _resetBrandIndexForTests());
 
@@ -133,25 +166,25 @@ describe('searchProducts', () => {
     expect(r.unmatchedTerms.length).toBeGreaterThan(0);
   });
 
-  it('applies a budget where the price is actually known', () => {
-    const cheap = faceFixture({
-      i: 'curated:cheap',
-      b: 'Anua',
-      n: 'Gel cleanser',
-      c: ['cleanser'],
-    });
-    const price = cheap.face!.offers[0]!.price!.value;
-    const pool = [cheap, ...catalog];
-    const within = searchProducts(pool, parseMatchQuery('умывалка до 2000 рублей', pool), profile);
-    expect(within.facets.budget).toBe(2000);
-    expect(within.results.map((r) => r.product.i)).toContain('curated:cheap');
+  it('фильтр цены работает классом, а не наблюдённым рублём', () => {
+    // Раньше лимит в рублях резал только те 14 карточек, у которых цена была,
+    // а остальные 1413 проходили мимо фильтра — то есть «до 900 ₽» означало
+    // «почти всё». Теперь ограничение честно для всего каталога: класс `t`.
+    const affordable = make('obf:cheap-cleanser', 'Balea', 'Cleansing gel', ['cleanser'], { t: 0 });
+    const premium = make('obf:rich-cleanser', 'Clinique', 'Cleansing foam', ['cleanser'], { t: 2 });
+    const pool = [affordable, premium, ...catalog];
 
-    // Цена кура-карточки известна → сверх бюджета она не показывается; карточки
-    // без подтверждённой цены остаются (бюджет для них — только подсказка).
-    const beyond = searchProducts(pool, parseMatchQuery('умывалка до 900 рублей', pool), profile);
-    expect(price).toBeGreaterThan(900);
-    expect(beyond.results.map((r) => r.product.i)).not.toContain('curated:cheap');
-    expect(beyond.results.length).toBeGreaterThan(0);
+    const within = searchProducts(pool, parseMatchQuery('умывалка до 1500 рублей', pool), profile);
+    expect(within.facets.priceClass).toBe(0);
+    expect(within.facets.statedBudget).toBe(1500);
+    expect(within.results.map((r) => r.product.i)).toContain('obf:cheap-cleanser');
+    expect(within.results.map((r) => r.product.i)).not.toContain('obf:rich-cleanser');
+
+    // Класс 2 уже пускает премиум: снятый человеком фильтр возвращается,
+    // а не «до 5000» = «ничего не фильтруем».
+    const wider = searchProducts(pool, parseMatchQuery('умывалка до 5000 рублей', pool), profile);
+    expect(wider.facets.priceClass).toBe(2);
+    expect(wider.results.map((r) => r.product.i)).toContain('obf:rich-cleanser');
   });
 
   describe('подтип волос — настоящий фильтр, а не украшение запроса', () => {
@@ -318,9 +351,9 @@ describe('searchProducts', () => {
       expect(r.results.every((x) => x.product.eye === 1)).toBe(true);
     });
 
-    it('зона снимается последней: бюджет и пожелания уходят раньше', () => {
+    it('зона снимается последней: класс цены и пожелания уходят раньше', () => {
       const ladder = ladderFor(parseMatchQuery('крем для кожи вокруг глаз до 2000 рублей', []));
-      expect(ladder.indexOf('eyeOnly')).toBeGreaterThan(ladder.indexOf('budget'));
+      expect(ladder.indexOf('eyeOnly')).toBeGreaterThan(ladder.indexOf('priceClass'));
       expect(ladder.indexOf('eyeOnly')).toBeGreaterThan(ladder.indexOf('category'));
     });
   });

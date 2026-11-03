@@ -1,49 +1,88 @@
 import { RETAILER_HOSTS, type RetailerId } from './faceTypes';
+import type { BudgetTier } from './productsCompile';
+import { priceClassFromBudget, PRICE_CLASSES } from './productsCompile';
+
 const KEY = 'inci-match-shopping-v1';
-export function readShoppingPreferences(): { budget: number | null; retailers: RetailerId[] } {
+
+/**
+ * Профиль покупателя: класс цены и магазины.
+ *
+ * Рублёвого бюджета здесь больше нет — и не потому, что человек перестал думать
+ * деньгами, а потому, что наблюдённую цену мы имеем у 14 карточек из 1427.
+ * Ограничивать по ней весь каталог означало бы прятать подходящие средства, а
+ * показывать её выборочно — врать про остальные (фидбек 13.10.2026).
+ */
+export interface ShoppingPreferences {
+  /** `null` — «любой класс». */
+  priceClass: BudgetTier | null;
+  retailers: RetailerId[];
+}
+
+/** Классы предлагает UI в порядке «не дороже выбранного». */
+export const PRICE_CLASS_OPTIONS: BudgetTier[] = PRICE_CLASSES;
+
+const isClass = (value: unknown): value is BudgetTier =>
+  typeof value === 'number' && PRICE_CLASSES.includes(value as BudgetTier);
+
+export function readShoppingPreferences(): ShoppingPreferences {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (
-      data &&
-      (data.budget === null || (Number.isFinite(data.budget) && data.budget > 0)) &&
-      Array.isArray(data.retailers)
-    ) {
-      return {
-        budget: data.budget,
-        retailers: data.retailers.filter((r: string) => Object.hasOwn(RETAILER_HOSTS, r)),
-      };
+    if (data && Array.isArray(data.retailers)) {
+      const retailers = data.retailers.filter((r: string) => Object.hasOwn(RETAILER_HOSTS, r));
+      if ('priceClass' in data) {
+        if (data.priceClass === null || isClass(data.priceClass)) {
+          return { priceClass: data.priceClass, retailers };
+        }
+      } else if (data.budget === null) {
+        // Старая запись «любая цена».
+        return { priceClass: null, retailers };
+      } else if (Number.isFinite(data.budget) && data.budget > 0) {
+        // Старая запись в рублях: превращаем в класс, а не выбрасываем — иначе
+        // человек потерял бы свой выбор из-за того, что мы убрали цены.
+        return { priceClass: priceClassFromBudget(data.budget as number), retailers };
+      }
     }
   } catch {
     /* Storage can be unavailable in private browsing. */
   }
-  return { budget: 3000, retailers: [] };
+  return { priceClass: null, retailers: [] };
 }
-export function saveShoppingPreferences(budget: number | null, retailers: RetailerId[]): void {
+
+export function saveShoppingPreferences(
+  priceClass: BudgetTier | null,
+  retailers: RetailerId[],
+): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ budget, retailers }));
+    localStorage.setItem(KEY, JSON.stringify({ priceClass, retailers }));
   } catch {
     /* Preferences are optional. */
   }
 }
 
 /**
- * Бюджет, который человек выбрал ОСОЗНАННО.
+ * Класс цены, выбранный ОСОЗНАННО.
  *
- * `readShoppingPreferences()` возвращает 3000 как запасное значение, когда в
- * хранилище ничего нет, — и по цифре невозможно отличить «я хочу до 3000» от
- * «я ничего не выбирал». Для поиска это безразлично, а для подбора рутины
- * решения разные: молча наложить лимит на каждый шаг означало бы, что человек
- * получает пустые шаги вместо того, чего он не просил (именно так и было,
- * пока рутина не перешла на общий поиск по каталогу).
+ * `readShoppingPreferences()` отдаёт `null` и когда человек выбрал «любой», и
+ * когда ничего не выбирал — для фильтрации шага рутины это разные решения:
+ * молча ограничить каждый шаг средним классом значит выдать пустые шаги вместо
+ * того, чего человек не просил.
  *
- * `undefined` — выбора не было; `'unlimited'` — выбрано «любая цена».
+ * `undefined` — выбора не было; `null` — выбрано «любой класс».
  */
-export function readExplicitShoppingBudget(): number | 'unlimited' | undefined {
+export function readExplicitPriceClass(): BudgetTier | null | undefined {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (!data || typeof data !== 'object' || !('budget' in data)) return undefined;
-    if (data.budget === null) return 'unlimited';
-    return Number.isFinite(data.budget) && data.budget > 0 ? (data.budget as number) : undefined;
+    if (!data || typeof data !== 'object') return undefined;
+    if ('priceClass' in data) {
+      return data.priceClass === null || isClass(data.priceClass) ? data.priceClass : undefined;
+    }
+    if ('budget' in data) {
+      if (data.budget === null) return null;
+      return Number.isFinite(data.budget) && data.budget > 0
+        ? priceClassFromBudget(data.budget as number)
+        : undefined;
+    }
+    return undefined;
   } catch {
     return undefined;
   }

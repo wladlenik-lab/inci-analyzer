@@ -8,6 +8,7 @@ export const BADGE_LABELS_EN: Record<ActiveBadge, string> = {
   likely: 'Likely working',
   trace: 'Trace dose',
   marketing: 'Marketing',
+  unrated: 'Dose not rated',
   uv_filter: 'UV filter',
 };
 
@@ -40,6 +41,16 @@ export const ACTIVE_COMMENTS_EN: Record<ActiveBadge, { leaveOn: string[]; rinseO
     rinseOff: [
       'A trace share in a rinse-off product is a purely decorative role.',
       'In rinse-off such doses don’t have time to work during contact.',
+    ],
+  },
+  unrated: {
+    leaveOn: [
+      'The share looks substantial, but there is no working threshold for this component — the effect cannot be measured from the formula.',
+      'The concentration does not look like a trace, yet there is no confirmed working range: no effect can be promised.',
+    ],
+    rinseOff: [
+      'The share looks substantial, but for a rinse-off step and without a working threshold the effect is not confirmed.',
+      'Not a trace amount, but the base gives no working range — the conclusion stays open.',
     ],
   },
   marketing: {

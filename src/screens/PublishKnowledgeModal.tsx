@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 import { supabase } from '../lib/supabase';
+import { useEscapeDismiss } from '../hooks/useEscapeDismiss';
 import { invalidateCustomOverlayCache } from '../services/knowledgeOverlay';
 import { invalidateCustomKnowledgeCache } from '../services/ingredientDbService';
 import { getIngredientFamilyDossier } from '../services/ingredientFamilyDossiers';
@@ -86,6 +87,17 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   const [source, setSource] = useState('');
   const [evidenceGrade, setEvidenceGrade] = useState<'' | 'A' | 'B' | 'C'>('');
   const [busy, setBusy] = useState(false);
+  /**
+   * Подтверждение удаления — внутренний шаг, а не `window.confirm`. Нативный
+   * confirm блокирует всю страницу (ESC по нему не работает, а шторка поверх
+   * формы остаётся живой) и не переносится в перевод/тему.
+   */
+  const [askDelete, setAskDelete] = useState(false);
+  /** Пустая публикация: раньше «Опубликовать» была активна при всех пустых полях. */
+  const [validateError, setValidateError] = useState(false);
+
+  // Escape закрывает ровно то, что открыто (соглашение проекта, hooks/useEscapeDismiss).
+  useEscapeDismiss(true, onClose);
 
   const commaList = (v: string) =>
     v
@@ -98,6 +110,20 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   };
 
   const handlePublish = async () => {
+    // Минимум смысла: запись без описания и без оценки не меняет разбор, но
+    // получает evidenceTier:'expert' — то есть украшает пустоту бейджем.
+    const hasContent =
+      descriptionRu.trim() !== '' ||
+      descriptionEn.trim() !== '' ||
+      rating !== '' ||
+      mechanismRu.trim() !== '' ||
+      actionRu.trim() !== '';
+    if (!hasContent) {
+      setValidateError(true);
+      return;
+    }
+    setValidateError(false);
+
     setBusy(true);
     try {
       const data: Record<string, unknown> = {};
@@ -163,7 +189,7 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       onClose();
     } catch (err) {
       if (import.meta.env.DEV) console.error('Publish knowledge failed:', err);
-      addToast('Failed to publish. Please try again.', 'error');
+      addToast(t('admin.publishFailed'), 'error');
     } finally {
       setBusy(false);
     }
@@ -171,7 +197,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
 
   /** Снять опубликованную запись: RPC был в БД, но не был подключён к UI. */
   const handleDelete = async () => {
-    if (!window.confirm(t('admin.publishDeleteConfirm', { name }))) return;
     setBusy(true);
     try {
       const { error } = await supabase.rpc('admin_delete_knowledge', { p_name: name });
@@ -183,7 +208,8 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       onClose();
     } catch (err) {
       if (import.meta.env.DEV) console.error('Delete knowledge failed:', err);
-      addToast('Failed to delete. Please try again.', 'error');
+      addToast(t('admin.deleteFailed'), 'error');
+      setAskDelete(false);
     } finally {
       setBusy(false);
     }
@@ -194,8 +220,19 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   const label = 'text-text-secondary mb-1 block text-[12px] font-medium';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-surface max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      // Тап по подложке закрывает форму (как шторка средства); тап внутри — нет.
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('admin.publishTitle')}
+        className="bg-surface max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl"
+      >
         <div className="border-border-main flex items-center justify-between border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-text-primary truncate font-sans text-[16px] font-semibold">
@@ -206,7 +243,11 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
               {example ? ` · ${example}` : ''}
             </p>
           </div>
-          <button onClick={onClose} className="text-text-tertiary p-2 active:opacity-50">
+          <button
+            onClick={onClose}
+            aria-label={t('common.close')}
+            className="text-text-tertiary flex h-9 min-h-11 w-9 items-center justify-center rounded-lg p-2 active:opacity-50"
+          >
             ✕
           </button>
         </div>
@@ -468,29 +509,62 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
         </div>
 
         <div className="border-border-main flex gap-3 border-t px-5 py-4">
-          <button
-            onClick={handleDelete}
-            disabled={busy}
-            data-testid="admin-publish-delete"
-            className="border-status-bad/40 text-status-bad rounded-xl border px-3 py-3 text-[13px] font-medium disabled:opacity-50"
-          >
-            {t('admin.publishDelete')}
-          </button>
-          <button
-            onClick={onClose}
-            className="border-border-main text-text-secondary flex-1 rounded-xl border py-3 text-[13px] font-medium"
-          >
-            {t('cosmeticBag.editSlotCancel')}
-          </button>
-          <button
-            onClick={handlePublish}
-            disabled={busy}
-            data-testid="admin-publish-save"
-            className="bg-primary flex-1 rounded-xl py-3 text-[13px] font-semibold text-white disabled:opacity-50"
-          >
-            {t('admin.publishSave')}
-          </button>
+          {askDelete ? (
+            /*
+             * Второе нажатие подтверждает удаление прямо в футере: нативный
+             * confirm блокировал страницу и не был ни переведён, ни стилизован.
+             */
+            <>
+              <span className="text-status-danger flex-1 self-center text-[12px] leading-snug">
+                {t('admin.publishDeleteConfirm', { name })}
+              </span>
+              <button
+                onClick={() => setAskDelete(false)}
+                className="border-border-main text-text-secondary rounded-xl border px-3 py-3 text-[13px] font-medium"
+              >
+                {t('cosmeticBag.editSlotCancel')}
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={busy}
+                data-testid="admin-publish-delete-confirm"
+                className="bg-status-danger rounded-xl px-3 py-3 text-[13px] font-semibold text-white disabled:opacity-50"
+              >
+                {t('admin.publishDelete')}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setAskDelete(true)}
+                disabled={busy}
+                data-testid="admin-publish-delete"
+                className="border-status-danger/40 text-status-danger rounded-xl border px-3 py-3 text-[13px] font-medium disabled:opacity-50"
+              >
+                {t('admin.publishDelete')}
+              </button>
+              <button
+                onClick={onClose}
+                className="border-border-main text-text-secondary flex-1 rounded-xl border py-3 text-[13px] font-medium"
+              >
+                {t('cosmeticBag.editSlotCancel')}
+              </button>
+              <button
+                onClick={handlePublish}
+                disabled={busy}
+                data-testid="admin-publish-save"
+                className="bg-primary flex-1 rounded-xl py-3 text-[13px] font-semibold text-white disabled:opacity-50"
+              >
+                {t('admin.publishSave')}
+              </button>
+            </>
+          )}
         </div>
+        {validateError && (
+          <p role="alert" className="text-status-danger px-5 pb-4 text-[12px] leading-snug">
+            {t('admin.publishNeedsContent')}
+          </p>
+        )}
       </div>
     </div>
   );

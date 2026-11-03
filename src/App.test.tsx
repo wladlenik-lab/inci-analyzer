@@ -82,6 +82,11 @@ vi.mock('./store', () => {
         isAuthenticated: false,
         onLogin: vi.fn(),
         initHistoryFromDB: vi.fn().mockResolvedValue(undefined),
+        // App обязан видеть тот же surface, что и настоящий стор: попытка
+        // восстановления сессии завершается вызовом markAuthChecked в finally,
+        // и без этого поля в mock промис падал с unhandled rejection —
+        // тесты зелёные, а `npm test` красный.
+        markAuthChecked: vi.fn(),
       }),
       { persist },
     ),

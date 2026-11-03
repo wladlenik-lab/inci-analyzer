@@ -84,7 +84,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
     skin: skin(
       ['Skin is protected from urban stress', 'Dullness fades, the tone looks fresher'],
       '{contributors} neutralize free radicals — this is everyday protection.',
-      ['Background protection from oxidative stress', 'The tone looks more even with regular use'],
+      ['Background protection from oxidative stress', 'The formula stays stable for longer'],
       '{contributors} give moderate antioxidant support; much depends on formula stability.',
       ['Antioxidant support is symbolic', 'Protection exists only on the label'],
       '{contributors} are in a trace share — they carry no real antioxidant load.',
@@ -213,8 +213,11 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   },
   cleansing: {
     scalp: skin(
-      ['Cleans to a squeak without overdrying', 'Scalp freshness for the whole day'],
-      '{contributors} remove sebum and buildup without stripping the protective layer.',
+      // Mirror of the RU fix: "to a squeak" contradicted the app's own tip
+      // (don't wash to a squeak) and promised comfort that a harsh surfactant
+      // score is penalised for.
+      ['Sebum and styling rinse out completely', 'The scalp feels fresh'],
+      '{contributors} are the cleansing base that lifts sebum and buildup.',
       ['Cleanliness without harshness', 'Rinses easily, hair does not tangle'],
       '{contributors} give moderate cleansing — acceptable for daily washing.',
       ['Cleansing is weak or too harsh', 'The cleansing balance is not maintained'],

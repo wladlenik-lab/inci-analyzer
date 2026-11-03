@@ -5,11 +5,11 @@
  */
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from 'lucide-react';
+import { Copy, X } from 'lucide-react';
+import { useEscapeDismiss } from '../../hooks';
 import type { GoalResult } from '../../services/match/goalEngine';
+import type { MatchProduct } from '../../services/match/types';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
-import { cheapestOffer } from '../../services/match/query/searchProducts';
-import { pricePer100 } from '../../services/match/faceRanking';
 import { ProductImage } from './ProductImage';
 
 const TIER_KEYS = ['budget', 'mid', 'premium', 'luxury'] as const;
@@ -20,6 +20,14 @@ interface CompareTrayProps {
   language: 'ru' | 'en';
   onRemove: (id: string) => void;
   onClose: () => void;
+  /**
+   * «Скопировать название» — то же действие, что на карточке выдачи. Цены и
+   * ссылки на магазин из сравнения убраны вместе с ними: показывать ₽/100 там,
+   * где список и шторка уже молчали, значило бы нарушить «либо на всё, либо
+   * нигде» (фидбек 13.10.2026) ровно на тех 14 курастных средствах, где цена
+   * есть.
+   */
+  onCopyProduct?: (product: MatchProduct) => void;
   /**
    * Подробное сравнение тем же движком, что и в Истории (AnalysisResult →
    * compareTwoProducts). Доступно ровно для двух средств: движок парный.
@@ -47,9 +55,12 @@ export function CompareTray({
   language,
   onRemove,
   onClose,
+  onCopyProduct,
   onDeepCompare,
   t,
 }: CompareTrayProps) {
+  // Сравнение перекрывает выдачу подложкой — Escape обязан возвращать к списку.
+  useEscapeDismiss(open && items.length > 0, onClose);
   const display = (inci: string) =>
     language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
 
@@ -183,32 +194,15 @@ export function CompareTray({
                       })}
                     </Row>
 
-                    <Row label={t('match.compare.price')}>
-                      {items.map((r) => {
-                        const offer = cheapestOffer(r.product);
-                        const per100 = offer?.price ? pricePer100(offer) : undefined;
-                        const money = new Intl.NumberFormat(language === 'ru' ? 'ru-RU' : 'en-US', {
-                          maximumFractionDigits: 0,
-                        });
-                        return (
-                          <p
-                            key={r.product.i}
-                            className="text-text-primary text-center text-[12px]"
-                          >
-                            {per100 ? (
-                              `${money.format(per100)} ₽ / 100 ${
-                                offer!.package.unit === 'ml' && language === 'ru'
-                                  ? 'мл'
-                                  : offer!.package.unit
-                              }`
-                            ) : (
-                              <span className="text-text-tertiary">
-                                {t('match.compare.noPrice')}
-                              </span>
-                            )}
-                          </p>
-                        );
-                      })}
+                    <Row label={t('match.compare.tier')}>
+                      {items.map((r) => (
+                        <span
+                          key={r.product.i}
+                          className="text-text-primary text-center font-sans text-[12px]"
+                        >
+                          {t(`match.picker.tiers.${TIER_KEYS[r.product.t]}`)}
+                        </span>
+                      ))}
                     </Row>
 
                     <Row label={t('match.compare.verdict')}>
@@ -222,31 +216,28 @@ export function CompareTray({
                       ))}
                     </Row>
 
-                    <Row label={t('match.compare.buy')}>
-                      {items.map((r) => {
-                        const offer = cheapestOffer(r.product);
-                        return offer ? (
-                          <a
+                    {onCopyProduct && (
+                      /* Короткая подпись: колонка лейбла — 80 px, и полное
+                         «Скопировать название средства» раздувало строку до трёх
+                         линий рядом с читаемыми значениями. */
+                      <Row label={t('match.search.copy.short')}>
+                        {items.map((r) => (
+                          <button
                             key={r.product.i}
-                            href={offer.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="text-primary text-center text-[12px] font-semibold underline"
-                            data-testid={`match-compare-buy-${r.product.i}`}
+                            type="button"
+                            data-testid={`match-compare-copy-${r.product.i}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onCopyProduct(r.product);
+                            }}
+                            className="bg-surface-secondary text-primary flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 font-sans text-[12px] font-semibold active:scale-95"
                           >
-                            {t(`match.retailers.${offer.retailer}`)}
-                          </a>
-                        ) : (
-                          <span
-                            key={r.product.i}
-                            className="text-text-tertiary text-center text-[12px]"
-                          >
-                            {t('match.compare.noData')}
-                          </span>
-                        );
-                      })}
-                    </Row>
+                            <Copy size={13} aria-hidden />
+                            {t('match.search.copy.short')}
+                          </button>
+                        ))}
+                      </Row>
+                    )}
 
                     <p className="text-text-tertiary pt-1 text-center text-[11px] leading-snug">
                       {t('match.compare.detailsNote')}

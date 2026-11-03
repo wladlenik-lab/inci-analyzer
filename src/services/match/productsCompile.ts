@@ -11,6 +11,7 @@
  */
 
 import type { CuratedFaceProduct } from './faceTypes';
+import { semicolonSynonyms } from '../../data/ingestRegistry';
 
 export type MatchCategoryId =
   | 'serum'
@@ -24,6 +25,45 @@ export type MatchCategoryId =
 
 /** 0 = budget, 1 = mid, 2 = premium, 3 = luxury */
 export type BudgetTier = 0 | 1 | 2 | 3;
+
+/**
+ * Порядок классов цены для фильтров (0 — доступнее всего).
+ *
+ * Класс цены — единственный честный ценовой фильтр каталога: точную цену мы
+ * видели у 14 карточек из 1427, и обещать «до 3000 ₽» на остальных значило бы
+ * фильтровать молчанием. Класс берётся из сверенной таблицы брендов (`t`), а не
+ * из наблюдения за полкой.
+ */
+export const PRICE_CLASSES: BudgetTier[] = [0, 1, 2, 3];
+
+/** Ключ подписи класса — тот же словарь, что читают карточки результатов. */
+export const priceClassLabelKey = (cls: BudgetTier): string =>
+  `match.picker.tiers.${['budget', 'mid', 'premium', 'luxury'][cls]}`;
+
+/**
+ * Названный в рублях бюджет → класс цены (верхняя граница).
+ *
+ * Человек вправе написать «до 2000 рублей», и выбрасывать это нельзя; но
+ * проверить рубль по 1413 карточкам без цен мы не можем, поэтому просьба
+ * превращается в ограничение по классу и ОБЯЗАНА быть сказанной вслух (см.
+ * `match.search.classFromBudget` в выдаче).
+ */
+export function priceClassFromBudget(rubles: number): BudgetTier {
+  if (rubles <= 1500) return 0;
+  if (rubles <= 3000) return 1;
+  if (rubles <= 6000) return 2;
+  return 3;
+}
+
+/**
+ * Обратная сторона того же разложения: верхняя граница класса в рублях.
+ * `null` — границы нет (люкс). Нужна единственному потребителю — курастию
+ * (`faceRanking`), где цена всё ещё реальна: там она наблюдена, а не вымышлена.
+ */
+export function budgetCeilingForClass(cls: BudgetTier | null | undefined): number | null {
+  if (cls === undefined || cls === null) return null;
+  return [1500, 3000, 6000, null][cls] ?? null;
+}
 
 /**
  * Декоративная (тон/губы/глаза) косметика, которая из-за слов в названии попадает
@@ -84,8 +124,22 @@ export function isFragranceProduct(p: {
 }): boolean {
   if (p.face) return false;
   const text = `${p.b ?? ''} ${p.n ?? ''}`;
-  if (FRAGRANCE_NEGATION_RE.test(text) || CARE_FORMAT_RE.test(text)) return false;
-  return FRAGRANCE_RE.test(text);
+  if (FRAGRANCE_NEGATION_RE.test(text)) return false;
+  if (!FRAGRANCE_RE.test(text)) return false;
+  /* «Hair & Body Perfume Mist» — парфюм для тела, который можно и на волосы.
+     Голый `hair` в CARE_FORMAT_RE спасал его как уход, хотя средства ухода в
+     карточке нет: если название говорит «body», аромат остаётся ароматом.
+
+     Ограничение обязательное: «Body Spray Solare SPF» — солнцезащитный спрей,
+     и он же был первым же примером в тесте на обратное. Без границы по защите
+     от солнца новое правило съедало реальный уход, поэтому `spf|solare|sun`
+     оставляют карточку в подборе. */
+  if (
+    /\bbody\b/i.test(text) &&
+    !/\bspf\b|solare|sunscreen|\bsun\b|sun care|защит от солнц/i.test(text)
+  )
+    return true;
+  return !CARE_FORMAT_RE.test(text);
 }
 
 /**
@@ -112,6 +166,79 @@ export function isHairDyeProduct(p: {
 }
 
 /**
+ * Средство для удаления волос — не уход за кожей и не уход за волосами.
+ *
+ * Замер 15.10.2026 на живых ответах: «Veet Tüy Dökücü Krem Sprey» сидел на
+ * полке `cream`, а «Bielenda Hair Removal Cream» — на полке `hair`, и оба
+ * попадали в подбор («крем» → 225 ответов, «крем для волос» → 205). Показать
+ * крем для депиляции человеку, который ищет увлажняющий крем, — тот же класс
+ * обмана, что и тушь в подборе сыворотки: слово «крем» в названии есть, а
+ * назначение у средства противоположное.
+ */
+const DEPILATORY_RE =
+  /hair removal|remove hair|depilat|epilat|ontharer|haarentfernung|tüy dökücü|tuy dokucu|kıl döken|удаление волос|депиляц|депилят|воск для удаления|shave removal|nair\b/iu;
+
+export function isDepilatoryProduct(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  if (p.face) return false;
+  return DEPILATORY_RE.test(`${p.b ?? ''} ${p.n ?? ''}`);
+}
+
+/**
+ * Средство для полости рта — не косметика.
+ *
+ * Замер 15.10.2026 на живом запросе «немецкий аптечный крем для атопичной
+ * кожи»: в верху выдачи стояли «MAXIM Zahncreme Kräuter» и «prokudent Med
+ * Zahncreme» — зубные пасты, потому что немецкое `Zahncreme` содержит «creme»,
+ * а полка `cream` строится по словам названия. Для человека это не «не та
+ * полка», а предмет совсем другого назначения.
+ */
+const ORAL_CARE_RE =
+  /zahncreme|zahnputz|zahnpasta|toothpaste|tooth ?brush|dentifrice|mouthwash|gum care|зубн[а-яё]* паст|зубн|полости рта|десн[а-яё]* (кровоточ|средств)|oral care|\bteeth\b|\btooth\b|\bdental\b|\bfloss\b|hismile|\bv34\b|colour corrector|color corrector|smile (pen|kit|glue)|brightening (pen|kit)/iu;
+
+export function isOralCareProduct(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  if (p.face) return false;
+  return ORAL_CARE_RE.test(`${p.b ?? ''} ${p.n ?? ''}`);
+}
+
+/**
+ * Предмет личной гигиены, а не уход за кожей.
+ *
+ * Замер 16.10.2026 по каталогу (1411 карточка):
+ *   • 5 карточек «Detergente intimo» (Esselunga, lactacyd, Neutromed, DEC, Clymia)
+ *     сидели на полке `cleanser` и попадали в ответ на запрос про умывалку для
+ *     лица — лактацид вообще бренд интимной гигиены, а не косметики для кожи;
+ *   • «Poise Fresh Protection Pads» сидел на полке `pads` (лицевые пэды), а его
+ *     состав — cellulose, sodium polyacrylate, polypropylene, polyethylene,
+ *     pigment blue 15 — то есть впитывающая прокладка с суперарбсорбентом.
+ * Приложение разбирает INCI ухода за лицом и волосами; у этих предметов нет
+ * ни одной позиции, которую разбор мог бы объяснить человеку.
+ *
+ * Чего здесь НАМЕРЕННО нет: слова `dog`/`cat` для «средств для животных». В
+ * каталоге есть «Bull dog Sensitive Aftershave Balm» (бренд Bulldog, разрыв
+ * написания в OBF) и «I Dew Care Namaste Kitten … Cleanser» — оба лицевые
+ * средства с лицевым INCI, и грубое слово-детектор вырезал бы их заживо.
+ */
+const HYGIENE_RE =
+  /detergente intim|intim[oa]e? (wash|gel|soap)|higien(e|a) intim|pour lavages intimes?|intimate wash|intimate (gel|hygiene)|hygiene intime|higiene íntima|do higieny intymn|для интимной гигиены|интимн[а-яё]* (гигиен|средств|мыл|гел)|\bintimo\b|gyneco|vaginal|кандид|lactacyd|epigen|femina|femfresh|saforelle|\b(poise|tampax|o\.b\.)\b|panty liner|incontinence|urinary (pad|protection)|slipeinlage|menstrual|period (pad|leak)|sanitary (pad|napkin)|tampon|diaper|nappy|подгузник|пелёнк/iu;
+
+export function isHygieneProduct(p: {
+  b?: string;
+  n?: string;
+  face?: { category?: string };
+}): boolean {
+  if (p.face) return false;
+  return HYGIENE_RE.test(`${p.b ?? ''} ${p.n ?? ''}`);
+}
+
+/**
  * Один вопрос на две поверхности (поиск «Мэтча» и анкеты подбора): показывать ли
  * эту карточку в подборе ухода. Две отдельные проверки в двух местах рано или
  * поздно разошлись бы ответами, поэтому они собраны здесь.
@@ -121,7 +248,14 @@ export function isNonCareProduct(p: {
   n?: string;
   face?: { category?: string };
 }): boolean {
-  return isDecorativeCosmetic(p) || isFragranceProduct(p) || isHairDyeProduct(p);
+  return (
+    isDecorativeCosmetic(p) ||
+    isFragranceProduct(p) ||
+    isHairDyeProduct(p) ||
+    isDepilatoryProduct(p) ||
+    isOralCareProduct(p) ||
+    isHygieneProduct(p)
+  );
 }
 
 /**
@@ -178,6 +312,17 @@ export interface CompactProduct {
   rt?: string[]; // retailer ids where the brand is sold (plan Step 6)
   q?: number; // quality score 0..100 (plan Step 7) — gate low-quality out
   pop?: number; // popularity proxy 0..100 (retail+tier+seed) (plan Step 7)
+  /**
+   * Востребованность 0..100 — заменяет `pop` в ранжировании и в подписи
+   * «популярности». `pop` остаётся на месте: его читает частотный курирующий
+   * конвейер (`scripts/mine-ingredient-frequency.ts`), и менять его смысл
+   * задним числом — значит молча сдвинуть приоритеты курирования.
+   */
+  dem?: number;
+  /** Какие факторы реально дали балл: карточка обязана уметь это назвать. */
+  demSrc?: DemandFactorKey[];
+  /** ISO-дата, когда карточка появилась в НАШЕМ каталоге (не дата релиза). */
+  firstSeen?: string;
   /** Hair sub-type for `c:['hair']` products (see HairSubCategory). Derived offline. */
   hc?: HairSubCategory;
   /** Top-positioned actives (subset of `ci`) for result-card chips. Derived offline. */
@@ -256,6 +401,10 @@ export function buildInciNameIndex(
       const tail = key.split('/').slice(1).join(' ').trim();
       addVariant(tail, canonical);
     }
+    // COSING joins synonyms of one substance with ";" ("2-Aminopyridin-3-ol;
+    // 2-Amino-3-Hydroxypyridine"), while labels print a single half. Same rule as
+    // the runtime index (`buildIndexes`): the half must resolve to the full entry.
+    for (const syn of semicolonSynonyms(key)) addAllVariants(syn, canonical);
   };
 
   for (const e of cosingEntries) {
@@ -395,8 +544,12 @@ const OBF_CAT_MAP: Array<[string, MatchCategoryId]> = [
 ];
 
 /** Hair products are their own match category (plan Step 7) — no longer out of scope. */
+// `shampoo\w*`, а не `\bshampoo\b`: по-французский шаг называется
+// «Shampooing» (Le Petit Marseillais, Ducray, Klorane), и с жёсткой границей
+// слова такая умывалка для волос попадала в лицевую `cleanser` (найдено
+// 16.10.2026 при сверке карточек с двойной полкой).
 const HAIR_RE =
-  /\b(shampoo|conditioner|hair mask|hairmask|scalp|hair serum|hair oil)\b|hair|saç|şampuan|sampuan|cabello|capelli|haar\b/i;
+  /\b(shampoo\w*|conditioner|hair mask|hairmask|scalp|hair serum|hair oil)\b|hair|saç|şampuan|sampuan|cabello|capelli|haar\b/i;
 
 /** Face pads (peeling/toner pads) — own category (plan Step 7). */
 const PADS_RE = /\b(pads?|peeling pad|toner pads?|cotton pads?)\b|пэд|пэды/i;
@@ -489,6 +642,19 @@ export function resolveCategoryCollisions(
   cats: MatchCategoryId[],
   productName: string,
 ): MatchCategoryId[] {
+  // ── Орган важнее формата ─────────────────────────────────────────────
+  // У средства для волос не может быть лицевой полки. Замер 16.10.2026: 9
+  // карточек из 1411 (все — сырой OBF, ни одной курантской) несли `hair` плюс
+  // `serum`/`cream`/`mask`, и из-за этого «увлажняющая сыворотка для сухой кожи»
+  // показывала кондиционер для волос с «100% совпадение»: matchesCategory честен
+  // (`p.c.includes(cat)`), но враньё в полке превращает честный подсчёт в
+  // нерелевантную выдачу. Обратно — 0 лицевых карточек с ложным `hair`, так что
+  // правило одностороннее ничего не теряет.
+  if (cats.includes('hair')) {
+    const organs = cats.filter((c) => !FACE_SHELF_CATS.includes(c));
+    return organs.length > 0 ? organs : ['hair'];
+  }
+
   if (cats.length < 2) return cats;
   // Основание снять категорию есть только рядом со смываемым шагом, тоником или
   // маской: cream+serum остаются как есть — это два равноправных leave-on слоя.
@@ -547,6 +713,47 @@ export function normalizeProductCategories<T extends { n: string; c: MatchCatego
   return resolved.length === p.c.length ? p : { ...p, c: resolved };
 }
 
+/**
+ * Текст ограничения из приложения COSING, притворившийся ингредиентом.
+ *
+ * Найдено аудитом покрытия парсера 16.10.2026: у карточки «Today Soft Cream
+ * Moisturizing care for face & body» (OBF 4337256573030) в `ci` лежит не INCI,
+ * а целиком выдержка из Annex III:
+ *   «furocoumarines (e.g. trioxysalen (INN), 8-methoxypsoralen, 5-methoxypsoralen)
+ *    except for normal content in natural essences used.
+ *    in sun protection and in bronzing products, furocoumarines shall be below 1 mg/kg»
+ * OBF отдаёт условие применения как название вещества; парсер делит эту строку по
+ * запятым и получает три «ингредиента», которых ни в одной формуле нет. Честный
+ * ответ — не показывать человеку условие ограничения как состав средства.
+ *
+ * Правила намеренно узкие, чтобы не съесть настоящее имя:
+ *  • перенос строки — в INCI-имени его быть не может;
+ *  • «mg/kg», «shall be below», «except for normal content» — язык ограничения;
+ *  • «(e.g. … (INN)…» — перечисление предельных субстанций, а не компонент.
+ */
+export function isRestrictionClause(name: string): boolean {
+  return (
+    /\r?\n/.test(name) ||
+    /\bmg\/kg\b|\bshall be below\b|\bexcept for normal content\b|\bin sun protection and in bronzing products\b/i.test(
+      name,
+    ) ||
+    /\(e\.g\.\s+[^)]*\(inn\)/i.test(name)
+  );
+}
+
+/**
+ * То же, что `normalizeProductCategories` для полок: чистка списка ингредиентов
+ * при загрузке, потому что `products-compiled.json` — генерируемый артефакт с
+ * шумом выгрузки OBF, и пересобирать его ради одной строки не нужно. Идемпотентно
+ * и без копии объекта, когда чистить нечего.
+ */
+export function normalizeIngredientList<T extends { ci?: string[] }>(p: T): T {
+  const ci = p.ci;
+  if (!Array.isArray(ci) || ci.length === 0) return p;
+  const kept = ci.filter((name) => !isRestrictionClause(name));
+  return kept.length === ci.length ? p : { ...p, ci: kept };
+}
+
 /** Parse SPF value from product name (SPF or German LSF). Undefined when absent/implausible. */
 export function parseSpf(text: string): number | undefined {
   const m = /(?:spf|lsf)\s*:?\s*(\d{1,3})/i.exec(text);
@@ -576,15 +783,24 @@ const HAIR_SUBTYPE_RULES: Array<[HairSubCategory, RegExp]> = [
   ],
   [
     'leave_in',
-    /leave[- ]?in|несмываем|несмываемый|detangl|\bspray\b|термозащит|heat protect|heat defense|liquid crystal|styling cream|daily hair (mist|water)/i,
+    // «Durulanmayan» — по-турецки «не смываемый», обязано читаться раньше
+    // кондиционера: иначе «Durulanmayan Bakım Kremi» попадёт в смываемый шаг.
+    // «crema para peinar» — испанский «крем для расчёсывания», то есть несмывашка.
+    /leave[- ]?in|несмываем|несмываемый|detangl|\bspray\b|термозащит|heat protect|heat defense|liquid crystal|styling cream|daily hair (mist|water)|durulanmayan|durulmayan|crema para peinar/i,
   ],
   [
     'conditioner',
-    /conditioner|conditioning|co-?wash|бальзам|кондиционер|rinse[- ]out|\bcreme rinse|odżywka|odzywka|acondicionador|balsamo|après[- ]shampooing|apres[- ]shampooing|spülung|spulung|saç kremi|sac kremi/i,
+    // `bakım kremi` — турецкий «крем-уход» (кондиционер) с вставшим между
+    // словами «bakım»: прежнее `saç kremi` требовало смежности и не видело
+    // половину полок. `conditionner` — французское написание (Redken, Shea
+    // Moisture записаны именно так).
+    /conditioner|conditioning|conditionner|co-?wash|бальзам|кондиционер|rinse[- ]out|\bcreme rinse|odżywka|odzywka|acondicionador|balsamo|après[- ]shampooing|apres[- ]shampooing|spülung|spulung|saç kremi|sac kremi|bakım kremi|bakim kremi/i,
   ],
   [
     'hair_oil',
-    /hair oil|масл|\boil\b|argan|replenishing oil|nourishing oil|shimmering|aceite|olejek|haaröl|haarol|huile|\bolio\b|saç yağı|sac yagi/i,
+    // `bakım yağı` — «масло-уход» с турецким словом между основой и «yağı»
+    // (тот же класс пропуска, что и `bakım kremi` ниже).
+    /hair oil|масл|\boil\b|argan|replenishing oil|nourishing oil|shimmering|aceite|olejek|haaröl|haarol|huile|\bolio\b|saç yağı|sac yagi|bakım yağı|bakim yagi/i,
   ],
   [
     'hair_serum',
@@ -592,7 +808,9 @@ const HAIR_SUBTYPE_RULES: Array<[HairSubCategory, RegExp]> = [
   ],
   [
     'styling',
-    /styling|hairspray|hair spray|lacque|\bgel\b|mousse|\bwax\b|paste|pomade|texture (?:spray|paste|cream)|\bclay\b|(?<![\p{L}])(фиксац|укладк|гел[ьё]|желе|мусс|пенка|пенки|лака?|воск|паст[аы])/iu,
+    // `jöle` (желе для волос), `köpüğü` (пенка) и итальянская `spuma per capelli`
+    // — укладка под другими названиями; без них карточка оставалась без шага.
+    /styling|hairspray|hair spray|lacque|\bgel\b|mousse|\bwax\b|paste|pomade|texture (?:spray|paste|cream)|\bclay\b|saç jölesi|sac jolesi|jöle|jole|köpü|kopugu|kopuk|spuma per capelli|(?<![\p{L}])(фиксац|укладк|гел[ьё]|желе|мусс|пенка|пенки|лака?|воск|паст[аы])/iu,
   ],
   [
     'scalp',
@@ -607,6 +825,17 @@ export function classifyHairSubtype(brand: string, name: string): HairSubCategor
   }
   return undefined;
 }
+
+/** Волосы — свой шаг и своя полка: `hc` отвечает за формат, `hair` — за орган. */
+export const FACE_SHELF_CATS: MatchCategoryId[] = [
+  'serum',
+  'cream',
+  'toner',
+  'mask',
+  'pads',
+  'cleanser',
+  'spf',
+];
 
 /**
  * Назначение «для кожи вокруг глаз» по названию. `\beye(s|lid)?\b` не задевает
@@ -954,4 +1183,307 @@ export function computePopularity(
   if (rt && rt.length > 0) pop += 20 + 5 * rt.length;
   if (isSeed) pop += 15; // curated bestsellers
   return clamp(pop);
+}
+
+/**
+ * Факторы востребованности (`dem`).
+ *
+ * Прежний `pop` был синтетикой на одном значении у двух третьих каталога, и
+ * «сортировка по популярности» честно означала «по id карточки». `dem` строится
+ * только на том, что можно назвать: ширина ритейла, флаг бестселлера из сверенной
+ * карточки, provenance seed, глубина марки на полке, полнота формулы и — после
+ * накопления данных — реальный отклик людей в приложении.
+ */
+export const DEMAND_FACTOR_KEYS = [
+  'retailBreadth',
+  'bestseller',
+  'seed',
+  'brandDepth',
+  'formulaEvidence',
+  'observed',
+] as const;
+export type DemandFactorKey = (typeof DEMAND_FACTOR_KEYS)[number];
+
+export type DemandFactors = Partial<Record<DemandFactorKey, number>>;
+
+/**
+ * Веса факторов (сумма = 1). `observed` участвует только когда событий уже
+ * достаточно (см. `OBSERVED_EVENT_GATE`): до этого его вес отдаётся
+ * формуле и ритейлу, а не вымышленному спросу.
+ */
+export const DEMAND_WEIGHTS: Record<DemandFactorKey, number> = {
+  retailBreadth: 0.25,
+  bestseller: 0.1,
+  seed: 0.1,
+  brandDepth: 0.15,
+  formulaEvidence: 0.2,
+  observed: 0.2,
+};
+
+/** Минимум, после которого отклики в приложении имеют право влиять на порядок. */
+export const OBSERVED_EVENT_GATE = { events: 50, products: 20 };
+
+/**
+ * Порог качества для «глубины марки»: карточки ниже не участвуют. Полка марки,
+ * собранная из мусора, спросом быть не может, поэтому один источник правды для
+ * сборщика каталога и для рантайма (курастные карточки).
+ */
+export const DEMAND_QUALITY_FLOOR = 55;
+
+/**
+ * Балл востребованности по факторам 0..1 каждого. Фактор, которого нет, не
+ * «ноль», а отсутствующий: его вес перераспределяется между теми, что есть,
+ * иначе карточка без офферов автоматически падала бы вниз независимо от
+ * состава и марки.
+ */
+export function computeDemand(factors: DemandFactors): { dem: number; demSrc: DemandFactorKey[] } {
+  let weight = 0;
+  let sum = 0;
+  const used: DemandFactorKey[] = [];
+  for (const key of DEMAND_FACTOR_KEYS) {
+    const value = factors[key];
+    if (value === undefined) continue;
+    const w = DEMAND_WEIGHTS[key];
+    weight += w;
+    sum += w * Math.max(0, Math.min(1, value));
+    used.push(key);
+  }
+  return { dem: weight > 0 ? clamp(Math.round((sum / weight) * 100)) : 0, demSrc: used };
+}
+
+/**
+ * Нормализованный ключ «это то же средство»: бренд + название.
+ *
+ * Каталог приходит из OBF, где одна и та же банка живёт под двумя штрихкодами и
+ * в двух написаниях («Bioderma Atoderm Creme Ultra» и «…Cream Ultra» — обе
+ * карточки есть сейчас). Для человека это дубль, и в выдаче он выглядел как
+ * «мы больше ничего не нашли»: повтор одного и того же названия на первой
+ * странице обесценивает весь список.
+ *
+ * Правила склейки должны быть осторожными: объединять можно то, что различается
+ * орфографией или порядком слов, но НЕ то, что различается числом («Niacinamide
+ * 10% + Zinc 1%» и «Niacinamide 15% + Zinc 3%» — разные продукты).
+ */
+export function dedupKeyOf(brand: string, name: string): string {
+  const unify = (s: string): string =>
+    s
+      .toLowerCase()
+      // Один и тот же бренд в OBF записан и «Isana», и «Isana (Rossmann)».
+      .replace(/\([^)]*\)/g, ' ')
+      // crème / cream / creme / kreem — одно и то же слово.
+      .replace(/cr[eèe]me|kreem/g, 'cream')
+      .replace(/[^a-z0-9а-яё]+/g, ' ')
+      .trim();
+  const normWord = (w: string): string =>
+    // Единицы измерения и проценты остаются частью ключа: «50 мл» ≠ «100 мл».
+    w.replace(/(ml|г|g)\b/g, 'ml');
+  const words = `${unify(brand)} ${unify(name)}`
+    .split(' ')
+    .filter(Boolean)
+    .sort()
+    .map(normWord)
+    .join('');
+  return words;
+}
+
+/**
+ * Что предпочесть из двух дублей: полнота доказательств, затем качество, затем id.
+ * Карточка со сверенным оверлеем (`curatedIds`) бьёт всё остальное: потерять её —
+ * значит лишиться единственной позиции с полной формулой и объяснением.
+ */
+export function duplicateWorth(p: CompactProduct, curatedIds?: ReadonlySet<string>): number {
+  return (
+    (curatedIds?.has(p.i) ? 8 : 0) +
+    (p.img ? 4 : 0) +
+    Math.min(4, (p.ci?.length ?? 0) / 10) +
+    (p.q ?? 0) / 25 +
+    (p.face?.complete === true ? 2 : 0)
+  );
+}
+
+export interface DedupResult {
+  products: CompactProduct[];
+  /** Кем оставленная карточка заместила убранную (для отчёта и для аудита). */
+  collapsed: Array<{ kept: string; dropped: string; name: string }>;
+}
+
+/**
+ * Склейка дублей в каталоге. Детерминированно: сортировка по ключу, внутри
+ * группы — по «ценности карточки», при равенстве — по id, поэтому повторный
+ * запуск даёт ровно тот же файл.
+ */
+export function collapseDuplicates(
+  products: CompactProduct[],
+  curatedIds?: ReadonlySet<string>,
+): DedupResult {
+  const groups = new Map<string, CompactProduct[]>();
+  for (const p of products) {
+    const key = dedupKeyOf(p.b, p.n);
+    if (!key) continue;
+    const bucket = groups.get(key);
+    if (bucket) bucket.push(p);
+    else groups.set(key, [p]);
+  }
+  const collapsed: DedupResult['collapsed'] = [];
+  const out: CompactProduct[] = [];
+  for (const key of [...groups.keys()].sort()) {
+    const bucket = groups.get(key)!;
+    if (bucket.length === 1) {
+      out.push(bucket[0]);
+      continue;
+    }
+    const ranked = [...bucket].sort(
+      (a, b) =>
+        duplicateWorth(b, curatedIds) - duplicateWorth(a, curatedIds) || a.i.localeCompare(b.i),
+    );
+    const kept = ranked[0];
+    out.push(kept);
+    for (const dropped of ranked.slice(1)) {
+      collapsed.push({ kept: kept.i, dropped: dropped.i, name: `${dropped.b} ${dropped.n}` });
+    }
+  }
+  out.sort((a, b) => a.i.localeCompare(b.i));
+  return { products: out, collapsed };
+}
+
+/**
+ * Дата попадания карточки в НАШ каталог. Честно: только у того, чего раньше не
+ * было. Существующие карточки остаются без метки — поставить им «сегодня»
+ * означало бы соврать, что все 1413 средств новые, и сортировка «по новизне»
+ * превратилась бы в шум.
+ */
+export function stampFirstSeen(
+  products: CompactProduct[],
+  previous: ReadonlySet<string>,
+  isoDate: string,
+): { products: CompactProduct[]; added: number } {
+  let added = 0;
+  for (const p of products) {
+    if (p.firstSeen || previous.has(p.i)) continue;
+    p.firstSeen = isoDate;
+    added++;
+  }
+  return { products, added };
+}
+
+/** Сколько карточек марки дают ей максимум «присутствия на полке». */
+const BRAND_DEPTH_CAP = 10;
+
+export interface DemandContext {
+  /** Бренд (нормализованное имя) → число карточек не ниже порога качества. */
+  brandDepth: Map<string, number>;
+  /** Итоги откликов в приложении (миграция product_engagement), если они есть. */
+  observed?: Record<string, { score: number }>;
+  /** Сколько карточек вообще имеют отклик — gate доверия к `observed`. */
+  observedCoverage?: number;
+}
+
+/**
+ * Факторы востребованности одной карточки. Каждый — 0..1 или `undefined`
+ * («мы этого не знаем»), и отсутствие НЕ наказывается нулём: `computeDemand`
+ * перераспределяет вес между известными факторами.
+ *
+ * Это не косметика, а главное свойство шкалы. Замер на живом каталоге: 947
+ * карточек вообще не имеют данных о ритейле, а 1342 не являются курастными.
+ * Поставить им за это ноль — значит собрать две трети каталога в одну корзину
+ * низкого балла, и сортировка снова выродилась бы в «по id» (проверено: 44% в
+ * одном ведре). Здесь же unknown = отсутствие, и различают карточки те данные,
+ * которые про них реально есть.
+ *
+ * `observed` включается только когда данных накоплено достаточно (шлюз
+ * `OBSERVED_EVENT_GATE`): до этого считать его — значит выдавать пустоту за
+ * спрос.
+ */
+export function demandFactorsFor(p: CompactProduct, ctx: DemandContext): DemandFactors {
+  const factors: DemandFactors = {};
+  const retailers = p.rt?.length ?? 0;
+  if (retailers > 0) factors.retailBreadth = Math.min(1, retailers / 3);
+  const offers = p.face?.offers ?? [];
+  if (offers.length > 0) {
+    factors.bestseller = offers.some((o) => o.bestseller) ? 1 : 0;
+  }
+  // Курастная карточка — подтверждённый бестселлер; для остальных это не «худше»,
+  // а «мы про это ничего не знаем».
+  if (p.src === 'seed') factors.seed = 1;
+  // Глубина марки известна только когда марка вообще названа: карточка без
+  // бренда — это «мы про марку ничего не знаем», а не «марка пустая».
+  const brandKey = normalizeBrandFold(p.b ?? '');
+  if (brandKey) {
+    const depth = ctx.brandDepth.get(brandKey) ?? 0;
+    factors.brandDepth = Math.min(1, depth / BRAND_DEPTH_CAP);
+  }
+  const inci = p.ci?.length ?? 0;
+  factors.formulaEvidence = Math.min(
+    1,
+    0.55 * Math.min(1, inci / 40) + (p.img ? 0.25 : 0) + (p.face?.complete === true ? 0.2 : 0),
+  );
+  const observed = ctx.observed?.[p.i];
+  if (
+    observed &&
+    (ctx.observedCoverage ?? 0) >= OBSERVED_EVENT_GATE.products &&
+    observed.score > 0
+  ) {
+    factors.observed = Math.min(1, observed.score);
+  }
+  return factors;
+}
+
+/** Бренд для группировки глубины: то же семейство, что ищет поиск по марке. */
+function normalizeBrandFold(brand: string | undefined): string {
+  return (brand ?? '')
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z0-9а-яё]+/g, '')
+    .trim();
+}
+
+/**
+ * Готовый проход по каталогу: считает глубину марок и проставляет `dem`/`demSrc`.
+ * Чистая функция — вызывающий скрипт получает новый массив, ничего не мутируя.
+ */
+export function applyDemand(
+  products: CompactProduct[],
+  qualityFloor: number,
+  observed?: Record<string, { score: number }>,
+): CompactProduct[] {
+  const ctx: DemandContext = {
+    brandDepth: brandDepthMap(products, qualityFloor),
+    observed,
+    observedCoverage: observed ? Object.keys(observed).length : 0,
+  };
+  return products.map((p) => ({ ...p, ...computeDemand(demandFactorsFor(p, ctx)) }));
+}
+
+/** Бренд (нормализованное имя) → число карточек не ниже порога качества. */
+function brandDepthMap(products: CompactProduct[], qualityFloor: number): Map<string, number> {
+  const brandDepth = new Map<string, number>();
+  for (const p of products) {
+    if ((p.q ?? 0) < qualityFloor) continue;
+    const key = normalizeBrandFold(p.b);
+    if (!key) continue;
+    brandDepth.set(key, (brandDepth.get(key) ?? 0) + 1);
+  }
+  return brandDepth;
+}
+
+/**
+ * `dem` для карточек, которые пришли в каталог уже собранными (курастные 14 из
+ * 1400+): пересчитывает балл ТОЛЬКО там, где его нет, по тем же факторам и по
+ * глубине марок всего каталога.
+ *
+ * Почему это нужно именно в рантайме: курастные карточки мержатся в `loadProductDb`
+ * уже собранным JSON, а сборщик `dem` проставляет только большому каталогу. Без
+ * этого шага вручную проверенное средство показывало в выдаче «востребованность
+ * 0/100» — то есть соврало про себя ровно в том пункте, ради которого шкалу и
+ * делали честной.
+ */
+export function fillMissingDemand(
+  products: CompactProduct[],
+  qualityFloor = DEMAND_QUALITY_FLOOR,
+): CompactProduct[] {
+  if (!products.some((p) => p.dem == null)) return products;
+  const ctx: DemandContext = { brandDepth: brandDepthMap(products, qualityFloor) };
+  return products.map((p) =>
+    p.dem != null ? p : { ...p, ...computeDemand(demandFactorsFor(p, ctx)) },
+  );
 }

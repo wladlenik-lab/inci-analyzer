@@ -3,6 +3,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAppStore } from './store';
 import { supabase } from './lib/supabase';
+import { buildErrorLogRow } from './lib/errorReport';
 import { MobileContainer, BottomTabs } from './components/layout';
 import { ToastContainer, OfflineBanner } from './components/common';
 import { usePWA, useIOSKeyboard } from './hooks';
@@ -106,8 +107,14 @@ function wait(ms: number): Promise<void> {
 }
 
 export default function App() {
-  const { onboardingCompleted, profile, isAuthenticated, onLogin, initHistoryFromDB } =
-    useAppStore();
+  const {
+    onboardingCompleted,
+    profile,
+    isAuthenticated,
+    onLogin,
+    initHistoryFromDB,
+    markAuthChecked,
+  } = useAppStore();
   const [isHydrated, setIsHydrated] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -161,12 +168,24 @@ export default function App() {
       }
     };
 
-    if (sessionRestored.current || isAuthenticated) return;
+    if (sessionRestored.current) return;
+    if (isAuthenticated) {
+      // Пользователь уже внутри: onLogin выставил authChecked сам, но страхуемся —
+      // без этого флага RequireAuth так и держал бы экран «проверки».
+      markAuthChecked();
+      return;
+    }
     sessionRestored.current = true;
 
-    restoreSession().catch((err) => {
-      if (import.meta.env.DEV) console.error('Auth session restore failed:', err);
-    });
+    restoreSession()
+      .catch((err) => {
+        if (import.meta.env.DEV) console.error('Auth session restore failed:', err);
+      })
+      // Попытка закончилась (сессия найдена, не найдена или сеть упала) — с этого
+      // момента «не аутентифицирован» честно означает «гость».
+      .finally(() => {
+        if (!cancelled) markAuthChecked();
+      });
 
     const {
       data: { subscription },
@@ -378,15 +397,18 @@ export default function App() {
         if (import.meta.env.PROD) {
           const msg = error instanceof Error ? error.message : String(error);
           const stack = error instanceof Error ? error.stack : undefined;
-          Promise.resolve(
-            supabase.from('error_logs').insert({
-              message: msg,
-              stack,
-              component_stack: info.componentStack,
-              url: window.location.href,
-              user_agent: navigator.userAgent,
-            }),
-          )
+          // Поля усекаются ДО отправки: у error_logs теперь есть CHECK-пределы
+          // (журнал пишется и анонимами, и без границ его можно было раздуть),
+          // а длинный стек настоящего падения лучше усечённым, чем отклонённым.
+          const row = buildErrorLogRow({
+            message: msg,
+            stack,
+            componentStack: info.componentStack,
+            url: window.location.href,
+            userAgent: navigator.userAgent,
+          });
+          if (!row) return;
+          Promise.resolve(supabase.from('error_logs').insert(row))
             .then(() => {})
             .catch(() => {});
         }

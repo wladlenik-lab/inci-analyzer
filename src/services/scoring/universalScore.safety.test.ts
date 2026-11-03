@@ -98,3 +98,45 @@ describe('A1: курируемый канцероген ставит жёстк�
     expect(r.notes).not.toContain('carcinogen cap');
   });
 });
+
+/**
+ * A2: запрещённое в ЕС вещество (COSING Annex II).
+ *
+ * Потолок жёстче канцерогенного и не зависит от дозы: регулятор запрещает саму
+ * позицию в составе. Пока флага не было, нелегальный крем с гидрохиноном
+ * разбирался как «хороший состав» — реестр считал его обычным активом.
+ */
+describe('A2: запрещённое по Annex II ставит самый жёсткий потолок', () => {
+  it('формула с запрещённым веществом capped ≤ 35 и помечена', () => {
+    const dbMap = new Map(CLEAN);
+    dbMap.set('hydroquinone', makeEntry({ name: 'Hydroquinone', prohibitedFlag: true }));
+    const r = computeUniversalOverallScoreBreakdown([...BASE_ING, ing('Hydroquinone', 5)], dbMap);
+    expect(r.notes).toContain('prohibited ingredient cap');
+    expect(r.score).toBeLessThanOrEqual(35);
+  });
+
+  it('без запрещённых позиций потолок не срабатывает', () => {
+    const r = computeUniversalOverallScoreBreakdown(BASE_ING, CLEAN);
+    expect(r.notes).not.toContain('prohibited ingredient cap');
+  });
+
+  it('потолок ниже канцерогенного: запрет сильнее «под наблюдением»', () => {
+    const dbMap = new Map(CLEAN);
+    dbMap.set('hydroquinone', makeEntry({ name: 'Hydroquinone', prohibitedFlag: true }));
+    const banned = computeUniversalOverallScoreBreakdown(
+      [...BASE_ING, ing('Hydroquinone', 5)],
+      dbMap,
+    );
+
+    const withCarcinogen = new Map(CLEAN);
+    withCarcinogen.set(
+      'dmdm hydantoin',
+      makeEntry({ name: 'DMDM Hydantoin', category: 'preservative', carcinogenFlag: true }),
+    );
+    const carcinogen = computeUniversalOverallScoreBreakdown(
+      [...BASE_ING, ing('DMDM Hydantoin', 5)],
+      withCarcinogen,
+    );
+    expect(banned.score).toBeLessThanOrEqual(carcinogen.score);
+  });
+});

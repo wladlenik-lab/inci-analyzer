@@ -9,6 +9,7 @@
 import {
   decodeAll,
   buildIndexes,
+  applyAnnexIIProhibition,
   type CompactEntry,
   type KnowledgeOverlayEntry,
 } from './cosingDecode';
@@ -24,7 +25,29 @@ const STORE = 'decoded';
 // обязано поднять этот ключ, иначе возвращающийся пользователь проигрывает
 // старый разбор и правку не видит (localStorage.clear от этого не спасает —
 // разобранная база живёт в IndexedDB).
-const CACHE_KEY = 'v4';
+// v5: этот подъём я сначала ПРОПУСТИЛ — и поймал только живым проходом по
+// приложению: возвращающийся пользователь видел гидрохинон как «хороший актив»,
+// потому что в его IndexedDB лежал разбор, собранный до появления prohibitedFlag.
+// Кэш читается как есть, поэтому ниже запрет доводится и до записей ИЗ кэша:
+// safety-флаг не должен зависеть от того, когда кэш был собран.
+// v6: склейка дублей COSING (mergeDuplicateEntries) меняет ВЫВОД decodeAll:
+// 2-Phenoxyethanol (Annex V) больше не затирает Phenoxyethanol, octocrylene
+// сохраняет функции UV-фильтра. Старый кэш содержал «пустые» копии.
+// v7: курирование очереди 24.10.2026 — 11 новых записей overlay (какао, гидрозоль
+// чайного дерева, клевер, кокос, ламинария, артишок, тростник, рисовая вода,
+// цвет персика, зародыш и масло отрубей риса) плюс pregnancy-вердикты для 37
+// записей. Это меняет evidenceTier и safety-поля, то есть ВЫВОД decodeAll.
+// v8: оверрайд функций глюконолактона (exfoliation/hydration/antioxidant)
+// меняет ВЫВОД decodeAll: без подъёма ключа старый кэш продолжал бы отдавать
+// PHA без отшелушивания, и правка «не доехала бы» до пользователя.
+// v9: функции натрия лактата больше не включают отшелушивание (соль, не AHA).
+// Меняет ВЫВОД decodeAll → поднимаем ключ, иначе старый кэш сохранит ось.
+// v10: натрия цитрат больше не fragrance (буфер/хелатор) — иначе он давал
+// ложный «нюанс» чувствительной коже и pregnancy-unknown.
+// v11: мицеллярные ПАВ → cleansing; полимеры стайлинга → hold/film_forming.
+// Меняет ВЫВОД decodeAll → поднимаем ключ.
+// v12: LHA получает отшелушивание; лечение-оси больше не тонут в позиционном весе.
+const CACHE_KEY = 'v12';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -68,7 +91,8 @@ async function idbSet(entries: IngredientDBEntry[]): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  let entries = await idbGet();
+  const cached = await idbGet();
+  let entries = cached;
   if (!entries || entries.length === 0) {
     const [cosingMod, knowledgeMod] = await Promise.all([
       import('../data/cosing-compiled.json'),
@@ -80,6 +104,11 @@ async function main(): Promise<void> {
       : null;
     entries = decodeAll(compact, overlay);
     await idbSet(entries);
+  } else {
+    // Идемпотентный проход по записям ИЗ кэша: запрет взводится и на тех, чей
+    // разбор был собран до того, как мы научились его ставить. Дешевле
+    // пересборки, но важнее: safety-сигнал не должен теряться из-за кэша.
+    applyAnnexIIProhibition(entries);
   }
   const { cache, index } = buildIndexes(entries);
   (self as unknown as Worker).postMessage({ cache, index });

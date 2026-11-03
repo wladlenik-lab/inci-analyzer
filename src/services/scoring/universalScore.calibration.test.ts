@@ -104,3 +104,33 @@ describe('Калибровка 14-4: бонус «чистой мягкой фо
     expect(result.parts.irritants).toBeLessThan(0);
   });
 });
+
+describe('Гидролизованные ингредиенты: протеин — только настоящий протеин', () => {
+  const dbMap = new Map<string, IngredientDBEntry>([
+    ['water', makeEntry({ name: 'Water', category: 'other' })],
+    ['glycerin', makeEntry({ name: 'Glycerin', category: 'humectant' })],
+    [
+      'hydrolyzed hyaluronic acid',
+      makeEntry({ name: 'Hydrolyzed Hyaluronic Acid', category: 'humectant' }),
+    ],
+    ['sodium hyaluronate', makeEntry({ name: 'Sodium Hyaluronate', category: 'humectant' })],
+    ['hydrolyzed wheat protein', makeEntry({ name: 'Hydrolyzed Wheat Protein', category: 'protein' })],
+  ]);
+  const ing = (name: string, position: number) => ({ name, position, isMarketing: false }) as any;
+
+  it('гиалуроновая кислота в гидролизате не даёт протеиновый барьер', () => {
+    const result = computeUniversalOverallScoreBreakdown(
+      [ing('Water', 0), ing('Glycerin', 1), ing('Hydrolyzed Hyaluronic Acid', 2), ing('Sodium Hyaluronate', 3)],
+      dbMap,
+    );
+    expect(result.parts.barrier).toBe(0);
+  });
+
+  it('гидролизованный пшеничный протеин даёт протеиновый бонус', () => {
+    const result = computeUniversalOverallScoreBreakdown(
+      [ing('Water', 0), ing('Glycerin', 1), ing('Hydrolyzed Wheat Protein', 2)],
+      dbMap,
+    );
+    expect(result.parts.barrier).toBeGreaterThanOrEqual(6);
+  });
+});

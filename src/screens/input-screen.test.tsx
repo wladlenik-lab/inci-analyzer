@@ -12,11 +12,20 @@ const mocks = vi.hoisted(() => ({
   selectSubcategory: vi.fn(),
   addToast: vi.fn(),
   autoDetectProductType: vi.fn(() => 'spf'),
+  navigate: vi.fn(),
+  // Тип средства меняют отдельные тесты: с типом кнопка анализирует, без типа
+  // — обязана вести на выбор типа, а не молчать.
+  state: { selectedSubcategory: { id: 'cleanser', title: 'Очищающее средство' } as unknown },
 }));
+
+vi.mock('react-router', async (orig) => {
+  const actual: any = await orig();
+  return { ...actual, useNavigate: () => mocks.navigate };
+});
 
 vi.mock('../store', () => ({
   useAppStore: () => ({
-    selectedSubcategory: { id: 'cleanser', title: 'Очищающее средство' },
+    selectedSubcategory: mocks.state.selectedSubcategory,
     setCurrentAnalysis: vi.fn(),
     selectSubcategory: mocks.selectSubcategory,
     profile: { language: 'ru' },
@@ -64,6 +73,7 @@ describe('InputScreen - Simple', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorageMock.getItem.mockReturnValue(null);
+    mocks.state.selectedSubcategory = { id: 'cleanser', title: 'Очищающее средство' };
   });
 
   it('renders without crashing', () => {
@@ -164,6 +174,59 @@ describe('InputScreen - Simple', () => {
       // Черновик хранится под id типа: без переноса эффекта-загрузчик обнулил
       // бы textarea, и человек потерял бы состав ровно в момент исправления.
       expect(localStorageMock.setItem).toHaveBeenCalledWith('inci-input-draft:spf', SPF_INCI);
+    });
+  });
+
+  /**
+   * Живая проверка 19.10.2026: при прямой ссылке на /input (или после F5, тип
+   * не персистится) кнопка «АНАЛИЗИРОВАТЬ СОСТАВ» выглядела активной, но клик
+   * молча ничего не делал — `handleAnalyze` выходил по `!selectedSubcategory`,
+   * а заголовок экрана был пустым. Экран обязан сказать, чего не хватает, и
+   * отвести человека туда, где это выбирается.
+   */
+  describe('без выбранного типа средства', () => {
+    const area = () =>
+      screen.getByPlaceholderText(
+        'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+      ) as HTMLTextAreaElement;
+
+    it('заголовок говорит, что тип не выбран', () => {
+      mocks.state.selectedSubcategory = null;
+      render(
+        <MemoryRouter>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByText('Выберите тип средства')).toBeTruthy();
+    });
+
+    it('кнопка ведёт на выбор типа, а не молчит', () => {
+      mocks.state.selectedSubcategory = null;
+      render(
+        <MemoryRouter>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+      fireEvent.change(area(), { target: { value: 'Aqua, Glycerin, Niacinamide' } });
+
+      const button = screen.getByTestId('input-analyze');
+      expect(button.textContent).toContain('СНАЧАЛА ВЫБЕРИТЕ ТИП СРЕДСТВА');
+      expect(button).not.toBeDisabled();
+      fireEvent.click(button);
+
+      expect(mocks.navigate).toHaveBeenCalledWith('/subcategory');
+    });
+
+    it('без текста кнопка по-прежнему неактивна (ни шага вперёд вслепую)', () => {
+      mocks.state.selectedSubcategory = null;
+      render(
+        <MemoryRouter>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByTestId('input-analyze')).toBeDisabled();
     });
   });
 });

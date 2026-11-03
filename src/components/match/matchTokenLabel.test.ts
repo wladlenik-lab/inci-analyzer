@@ -35,9 +35,12 @@ describe('matchTokenLabel', () => {
     expect(matchTokenLabel(ru, 'ru', 'dark spots')).toBe('тёмные пятна');
     expect(matchTokenLabel(ru, 'ru', 'damaged barrier')).toBe('повреждённый барьер');
     // Этих подписей раньше не было вовсе — токен протекал в UI сырым.
-    expect(matchTokenLabel(ru, 'ru', 'shine')).toBe('жирный блеск');
+    // С 15.10.2026 `shine` — ещё и настоящая цель подбора (FACE_GOALS), а
+    // словарь целей опрашивается первым, поэтому и подпись — с заглавной, как у
+    // цели: «Жирный блеск», а не строчный дескриптор.
+    expect(matchTokenLabel(ru, 'ru', 'shine')).toBe('Жирный блеск');
     expect(matchTokenLabel(ru, 'ru', 'post-acne')).toBe('постакне');
-    expect(matchTokenLabel(en, 'en', 'shine')).toBe('shine');
+    expect(matchTokenLabel(en, 'en', 'shine')).toBe('Shine & sebum control');
   });
 
   it('неизвестный токен отдаёт null, а не английское слово', () => {

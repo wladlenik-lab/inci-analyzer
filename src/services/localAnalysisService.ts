@@ -109,6 +109,9 @@ function buildIngredient(
     name: entry.name,
     russianName: raw.trim(),
     rating: entry.rating,
+    // Запрещённое по Annex II вещество не может быть «просто ингредиентом»:
+    // факт идёт дальше на экран отдельной карточкой и потолком балла.
+    prohibited: entry.prohibitedFlag === true,
     functions: normalizeIngredientFunctions(entry.functions),
     // Store only concentrations declared on the analysed product itself.
     concentration: extractConcentration(originalRaw ?? raw) || '',
@@ -409,6 +412,16 @@ function buildWarnings(
     warnings.push(`result.warnEndocrine:${endocrineList.map((d) => d.name).join(',')}`);
   }
 
+  /**
+   * Запрещённые по COSING Annex II — отдельная строка, а не «раздражитель».
+   * До 18.10.2026 такого сигнала не было вообще: реестр отдавал гидрохинон,
+   * ртуть и бензол с рейтингом `good`, и разбор молчал.
+   */
+  const prohibitedList = dbMatches.filter((d) => d.prohibitedFlag === true);
+  if (prohibitedList.length > 0) {
+    warnings.push(`result.warnProhibited:${prohibitedList.map((d) => d.name).join(',')}`);
+  }
+
   // Allergens — тот же детектор, что и в рутере: факт обязан доходить до
   // экрана, а не оставаться строкой в массиве, который никто не рендерит.
   const allergenList = collectAllergenNames(dbMatches);
@@ -676,6 +689,8 @@ export async function analyzeProductLocally(
   productType: string,
   productTypeRu: string,
   profile: UserProfile,
+  /** Название с этикетки — источник заявленных процентов («Niacinamide 10%»). */
+  productName?: string,
 ): Promise<AnalysisResult> {
   if (!isCosingLoaded()) {
     await loadCosingData();
@@ -700,6 +715,7 @@ export async function analyzeProductLocally(
     dbMap,
     cleanName,
     productType,
+    productName,
   );
 
   // Ф8: типонезависимый overallScore — тот же скорер, что в router-ветке
@@ -725,11 +741,13 @@ export async function analyzeProductLocally(
   if (Math.round(hardCapDelta) !== 0)
     scoreTraceAdjustments.push({
       id: 'hardCap',
-      labelKey: universal.notes.includes('carcinogen cap')
-        ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
-        : universal.notes.some((n) => n.startsWith('restricted'))
-          ? SCORE_ADJUSTMENT_LABELS.restrictedCap
-          : SCORE_ADJUSTMENT_LABELS.ceiling,
+      labelKey: universal.notes.includes('prohibited ingredient cap')
+        ? SCORE_ADJUSTMENT_LABELS.prohibitedCap
+        : universal.notes.includes('carcinogen cap')
+          ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
+          : universal.notes.some((n) => n.startsWith('restricted'))
+            ? SCORE_ADJUSTMENT_LABELS.restrictedCap
+            : SCORE_ADJUSTMENT_LABELS.ceiling,
       delta: hardCapDelta,
     });
   const structuredReport = generateStructuredReport(ingredients, productType, profile, dbMap);
@@ -895,6 +913,7 @@ export async function analyzeProductLocally(
     pregnancyUnsafeIngredients: pregnancy.unsafe,
     pregnancyUnknownIngredients: pregnancy.unknown,
     allergens: collectAllergenNames(allDbMatches),
+    prohibited: allDbMatches.flatMap((d) => (d?.prohibitedFlag === true ? [d.name] : [])),
   };
 }
 
@@ -1199,8 +1218,18 @@ export async function parseRawCompositionLocally(
 // NOTE: reason/recommendation/step/benefit/mechanism values are i18n keys
 // prefixed with "cosmeticBag." — resolved in the rendering layer via t().
 export function analyzeRoutineInline(
-  items: CosmeticBagItem[],
+  rawItems: CosmeticBagItem[],
 ): import('../types').InlineRoutineAnalysis {
+  // Косметичка приезжает из localStorage, пережившего несколько версий схемы, и
+  // из бэкенда, где у записи может не быть разобранного списка. Один такой
+  // элемент ронял `.map` ниже по телу, а ResultScreen перехватывал исключение и
+  // молча возвращал null — то есть человек терял ВСЕ тексты разбора из-за
+  // кривой карточки в полке. Пустой список ингредиентов — деградация одного
+  // шага, а не всего экрана.
+  const items = (Array.isArray(rawItems) ? rawItems : [])
+    .filter((it): it is CosmeticBagItem => Boolean(it))
+    .map((it) => (Array.isArray(it.ingredients) ? it : { ...it, ingredients: [] }));
+
   const conflicts: RoutineConflict[] = [];
   const synergies: RoutineSynergy[] = [];
   const missingSteps: MissingStep[] = [];

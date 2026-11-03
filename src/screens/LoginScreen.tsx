@@ -4,6 +4,12 @@ import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router';
 import { supabase } from '../lib/supabase';
+import {
+  AUTH_ERROR_KEYS,
+  classifyAuthError,
+  authServerHint,
+  type AuthErrorKind,
+} from '../services/authErrors';
 
 export function LoginScreen() {
   const { profile, addToast, onLogin } = useAppStore();
@@ -15,10 +21,15 @@ export function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  /** Класс ошибки прошлого входа — держим, чтобы предложить следующий шаг. */
+  const [errorKind, setErrorKind] = useState<AuthErrorKind | null>(null);
+  const [serverHint, setServerHint] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setErrorKind(null);
+    setServerHint(null);
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -36,10 +47,30 @@ export function LoginScreen() {
 
       addToast(t('auth.loginSuccess'), 'success');
       navigate('/');
-    } catch {
-      addToast(t('auth.loginError'), 'error');
+    } catch (err) {
+      // Безликая «Ошибка входа» скрывала и неверный пароль, и неподтверждённую
+      // почту, и лимит отправок, и отсутствие сети. Теперь — класс + действие.
+      const kind = classifyAuthError(err);
+      setErrorKind(kind);
+      setServerHint(authServerHint(err));
+      addToast(t(AUTH_ERROR_KEYS[kind]), 'error');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  /** Аккаунт есть, письмо не подтверждено — отправляем ссылку заново. */
+  const handleResendConfirmation = async () => {
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.toLowerCase().trim(),
+        options: { emailRedirectTo: `${window.location.origin}/` },
+      });
+      if (error) throw error;
+      addToast(t('auth.confirmSentHint', { email: email.toLowerCase().trim() }), 'success');
+    } catch (err) {
+      addToast(t(AUTH_ERROR_KEYS[classifyAuthError(err)]), 'error');
     }
   };
 
@@ -56,9 +87,13 @@ export function LoginScreen() {
       });
       if (error) throw error;
       setResetSent(true);
+      setErrorKind(null);
       addToast(t('auth.resetSent'), 'success');
-    } catch {
-      addToast(t('auth.resetError'), 'error');
+    } catch (err) {
+      const kind = classifyAuthError(err);
+      setErrorKind(kind);
+      setServerHint(authServerHint(err));
+      addToast(t(AUTH_ERROR_KEYS[kind]), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -146,6 +181,39 @@ export function LoginScreen() {
             </span>
             {!isLoading && <ArrowRight size={20} className="ml-2 text-white" />}
           </button>
+
+          {/* Текст ошибки живёт до следующей попытки, а не 3 секунды тоста. */}
+          {errorKind && (
+            <div
+              role="alert"
+              className="border-status-danger/30 bg-status-danger-light text-status-danger rounded-2xl border p-3"
+            >
+              <p className="font-sans text-[13px] leading-relaxed">
+                {t(AUTH_ERROR_KEYS[errorKind])}
+              </p>
+              {serverHint && errorKind === 'unknown' && (
+                <p className="text-text-tertiary mt-1 font-sans text-[11px]">{serverHint}</p>
+              )}
+              {errorKind === 'emailNotConfirmed' && (
+                <button
+                  type="button"
+                  onClick={handleResendConfirmation}
+                  className="text-primary mt-2 font-sans text-[13px] font-semibold underline"
+                >
+                  {t('auth.confirmResend')}
+                </button>
+              )}
+              {errorKind === 'invalidCredentials' && (
+                <button
+                  type="button"
+                  onClick={() => setForgotMode(true)}
+                  className="text-primary mt-2 font-sans text-[13px] font-semibold underline"
+                >
+                  {t('auth.forgotPassword')}
+                </button>
+              )}
+            </div>
+          )}
         </form>
       ) : (
         <form onSubmit={handleForgotPassword} className="mt-8 space-y-4 px-5">

@@ -69,11 +69,25 @@ describe('isFragranceProduct — аромат не должен притворя
   it('не трогает реальные средства, у которых в названии есть слово-аромат', () => {
     // Несмываемый уход для волос и солнцезащитный спрей для тела — это уход.
     expect(byFragrance('Hair Perfume', 'DZL')).toBe(false);
-    expect(byFragrance('Cotton Musk Hair & Body Perfume Mist', 'Calvin Klein')).toBe(false);
     expect(byFragrance('Body Spray Solare SPF', 'near your')).toBe(false);
     // «Sans parfum» = «без отдушки»: косметика, а не аромат.
     expect(byFragrance('Baume sans parfum')).toBe(false);
     expect(byFragrance('Fragrance free body lotion')).toBe(false);
+  });
+
+  /**
+   * Пересмотр решения 15.10.2026. Раньше карточка «Calvin Klein Cotton Musk
+   * Hair & Body Perfume Mist» считалась уходом только потому, что в названии
+   * есть «hair» (это и было зафиксировано тестом). Замер живых ответов показал
+   * обратное: карточка сидит на полке `hair` и попадает в подбор «крем для
+   * волос» (205 ответов), где человек ищет средство ухода, а не парфюм для
+   * тела. Новое правило узкое: аромат отсекается только когда название говорит
+   * «body» — «Hair Perfume» (несмываемый аромат-уход для волос) остаётся.
+   */
+  it('парфюм «для тела и волос» — всё-таки парфюм, а не уход', () => {
+    expect(byFragrance('Cotton Musk Hair & Body Perfume Mist', 'Calvin Klein')).toBe(true);
+    // Граница решения: без слова «body» волосной аромат-уход не отсекается.
+    expect(byFragrance('Hair Perfume', 'DZL')).toBe(false);
   });
 
   it('кура-позиции не перепроверяются по названию', () => {
@@ -97,9 +111,14 @@ describe('isFragranceProduct — аромат не должен притворя
     const perfumeInSerum = flagged.filter((p) => p.c.includes('serum'));
     expect(perfumeInSerum.length).toBeGreaterThan(0);
 
-    // Ни одна отсеченная карточка не является волосным или солнцезащитным
-    // средством: их ароматное слово в названии не отменяет назначения.
-    expect(flagged.filter((p) => p.c.includes('hair')).map((p) => p.n)).toEqual([]);
+    // Ни одно средство с распознанным волосным шагом не отсечено ароматным
+    // словом: у него другое назначение. Единственное исключение — парфюм для
+    // тела, который каталог записал на полку волос (см. тест выше).
+    const hairTreatments = flagged.filter((p) => p.c.includes('hair') && p.hc);
+    expect(hairTreatments.map((p) => p.n)).toEqual([]);
+    expect(flagged.filter((p) => p.c.includes('hair')).map((p) => p.n)).toEqual([
+      'Calvin Klein Cotton Musk Hair & Body Perfume Mist',
+    ]);
     expect(flagged.filter((p) => /spf|solare/i.test(p.n)).map((p) => p.n)).toEqual([]);
   });
 });

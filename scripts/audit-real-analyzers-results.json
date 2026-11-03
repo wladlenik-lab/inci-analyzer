@@ -4,15 +4,15 @@
     "categoryId": "toner",
     "family": "face",
     "product": "Paula's Choice Skin Perfecting 2% BHA Liquid",
-    "score": 7,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [
       "pH кислотного тонера слишком высокий — кислоты не работают"
     ],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющий тонер — Надёжная поддержка",
+    "narrativeSummary": "Противовоспалительный тонер — Сильная формула",
     "ingredientCount": 8,
     "resolvedCount": 8,
     "expects": [
@@ -34,9 +34,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Успокаивающий тонер — Смело в рутину",
+    "narrativeSummary": "Успокаивающий тонер — Рабочий состав",
     "ingredientCount": 20,
     "resolvedCount": 20,
     "expects": [
@@ -56,13 +56,13 @@
     "categoryId": "pads",
     "family": "face",
     "product": "Some By Mi AHA-BHA-PHA 30 Days Miracle Toner Pad",
-    "score": 7,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющие пэды для лица — Берите, если подходит цель",
+    "narrativeSummary": "Увлажняющие пэды для лица — Сильная формула",
     "ingredientCount": 17,
     "resolvedCount": 17,
     "expects": [
@@ -88,7 +88,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Успокаивающие пэды для лица — Можно брать",
+    "narrativeSummary": "Успокаивающие пэды для лица — Сильная формула",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -136,9 +136,9 @@
       "8 активных компонентов — риск раздражения"
     ],
     "safetyFlags": [
-      "1 компонент без открытых данных"
+      "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Увлажняющая сыворотка — Рабочий состав",
+    "narrativeSummary": "Увлажняющая сыворотка — Заслуженная покупка",
     "ingredientCount": 18,
     "resolvedCount": 17,
     "expects": [
@@ -164,7 +164,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающий крем — Заслуженная покупка",
+    "narrativeSummary": "Восстанавливающий крем — Сильная формула",
     "ingredientCount": 21,
     "resolvedCount": 21,
     "expects": [
@@ -192,7 +192,7 @@
     "safetyFlags": [
       "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Увлажняющий крем — Надёжная поддержка",
+    "narrativeSummary": "Увлажняющий крем — Можно брать с нюансом",
     "ingredientCount": 10,
     "resolvedCount": 9,
     "expects": [
@@ -219,7 +219,7 @@
     "safetyFlags": [
       "Есть «пища» для Malassezia"
     ],
-    "narrativeSummary": "Солнцезащитный SPF — Смело в рутину",
+    "narrativeSummary": "Солнцезащитный SPF — Сильная формула",
     "ingredientCount": 18,
     "resolvedCount": 18,
     "expects": [
@@ -246,7 +246,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Солнцезащитный SPF — Можно брать",
+    "narrativeSummary": "Увлажняющий SPF — Можно брать",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -271,9 +271,9 @@
     "overallVerdict": "Средний продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающее очищение — Достойная формула",
+    "narrativeSummary": "Восстанавливающее очищение — Надёжная поддержка",
     "ingredientCount": 20,
     "resolvedCount": 20,
     "expects": [
@@ -329,7 +329,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающий крем для глаз — Смело в рутину",
+    "narrativeSummary": "Восстанавливающий крем для глаз — Можно брать",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -348,15 +348,15 @@
     "categoryId": "eye_cream",
     "family": "face",
     "product": "The Ordinary Caffeine Solution 5% + EGCG",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [
       "HYALURONIC ACID (Широкий диапазон) и SALICYLIC ACID (Низкий pH (кислый)) требуют разного pH для эффективности. Их совместное использование в одной формуле может снизить эффективность одного из них."
     ],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющий крем для глаз — Смело в рутину",
+    "narrativeSummary": "Увлажняющий крем для глаз — Можно брать",
     "ingredientCount": 22,
     "resolvedCount": 22,
     "expects": [
@@ -384,7 +384,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющая маска — Надёжная поддержка",
+    "narrativeSummary": "Увлажняющая маска — Хороший вариант",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -411,7 +411,7 @@
     "safetyFlags": [
       "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Маска — Средне — но бывает хуже",
+    "narrativeSummary": "Маска — Неоднозначный вариант",
     "ingredientCount": 1,
     "resolvedCount": 0,
     "expects": [
@@ -435,7 +435,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
     "narrativeSummary": "Увлажняющий эксфолиант — Заслуженная покупка",
     "ingredientCount": 24,
@@ -462,7 +462,7 @@
     "safetyFlags": [
       "GLYCOLIC ACID ~20% (по позиции) — выше комфортного порога"
     ],
-    "narrativeSummary": "Отшелушивающий эксфолиант — Рабочий состав",
+    "narrativeSummary": "Отшелушивающий эксфолиант — Можно брать",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -471,12 +471,11 @@
       "multi-acid peel",
       "high potency"
     ],
-    "checksPassed": 5,
+    "checksPassed": 6,
     "checksTotal": 7,
-    "passRate": 71,
+    "passRate": 86,
     "issues": [
-      "MISS: \"AHA 25% complex\"",
-      "MISS: \"BHA 2%\""
+      "MISS: \"AHA 25% complex\""
     ]
   },
   {
@@ -512,11 +511,13 @@
     "product": "Sunday Riley Luna Sleeping Night Oil",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      "Комедогенные масла для проблемной кожи"
+    ],
     "safetyFlags": [
       "2 компонента без открытых данных"
     ],
-    "narrativeSummary": "Восстанавливающее масло для лица — Достойная формула",
+    "narrativeSummary": "Восстанавливающее масло для лица — Хороший вариант",
     "ingredientCount": 14,
     "resolvedCount": 12,
     "expects": [
@@ -542,9 +543,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Успокаивающая эссенция — Сильная формула",
+    "narrativeSummary": "Успокаивающая эссенция — Рабочий состав",
     "ingredientCount": 11,
     "resolvedCount": 11,
     "expects": [
@@ -572,7 +573,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающая эссенция — Смело в рутину",
+    "narrativeSummary": "Восстанавливающая эссенция — Сильная формула",
     "ingredientCount": 12,
     "resolvedCount": 12,
     "expects": [
@@ -597,7 +598,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
     "narrativeSummary": "Антиоксидантное ретинол-средство — Берите, если подходит цель",
     "ingredientCount": 9,
@@ -624,7 +625,7 @@
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Восстанавливающее ретинол-средство — Смело в рутину",
+    "narrativeSummary": "Восстанавливающее ретинол-средство — Сильная формула",
     "ingredientCount": 19,
     "resolvedCount": 19,
     "expects": [
@@ -645,13 +646,13 @@
     "categoryId": "spot_treatment",
     "family": "face",
     "product": "Mario Badescu Drying Lotion",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Восстанавливающее точечное средство — Сильная формула",
+    "narrativeSummary": "Восстанавливающее точечное средство — Заслуженная покупка",
     "ingredientCount": 11,
     "resolvedCount": 10,
     "expects": [
@@ -676,9 +677,9 @@
       "Нет активных компонентов против акне"
     ],
     "safetyFlags": [
-      "5 компонентов без открытых данных"
+      "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Защитное точечное средство — Обещаний больше, чем работы",
+    "narrativeSummary": "Защитное точечное средство — Неоднозначный вариант",
     "ingredientCount": 6,
     "resolvedCount": 1,
     "expects": [
@@ -701,11 +702,13 @@
     "product": "Olaplex No.4 Bond Maintenance Shampoo",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+    "keyFindings": [
+      "1 потенциальных раздражителя — аккуратно при чувствительной коже головы"
     ],
-    "narrativeSummary": "Очищающий шампунь — Достойная формула",
+    "safetyFlags": [
+      "Без красных флагов — редкая находка в этой категории."
+    ],
+    "narrativeSummary": "Очищающий шампунь — Можно брать с нюансом",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -725,13 +728,17 @@
     "categoryId": "shampoo",
     "family": "hair",
     "product": "Head & Shoulders Classic Clean",
-    "score": 4,
+    "score": 3,
     "overallVerdict": "Требует внимания",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Не все компоненты опознаются базой"
+    "keyFindings": [
+      "Сульфаты могут вымывать цвет окрашенных волос",
+      "4 потенциальных раздражителя — аккуратно при чувствительной коже головы"
     ],
-    "narrativeSummary": "Очищающий шампунь — Неоднозначный вариант",
+    "safetyFlags": [
+      "Компонент из списка запрета (Annex II)",
+      "1 компонент без открытых данных"
+    ],
+    "narrativeSummary": "Успокаивающий шампунь — Слабая формула",
     "ingredientCount": 18,
     "resolvedCount": 17,
     "expects": [
@@ -740,12 +747,11 @@
       "anti-dandruff",
       "restricted ingredient"
     ],
-    "checksPassed": 5,
+    "checksPassed": 6,
     "checksTotal": 7,
-    "passRate": 71,
+    "passRate": 86,
     "issues": [
-      "MISS: \"SLS/SLES\"",
-      "MISS: \"anti-dandruff\""
+      "MISS: \"SLS/SLES\""
     ]
   },
   {
@@ -755,9 +761,11 @@
     "product": "Olaplex No.5 Bond Maintenance Conditioner",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      ""
+    ],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Кондиционер — Надёжная поддержка",
     "ingredientCount": 14,
@@ -783,9 +791,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Кондиционер — Достойная формула",
+    "narrativeSummary": "Кондиционер — Надёжная поддержка",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -813,7 +821,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Кондиционирующая маска для волос — Достойная формула",
+    "narrativeSummary": "Кондиционирующая маска для волос — Берите, если подходит цель",
     "ingredientCount": 13,
     "resolvedCount": 13,
     "expects": [
@@ -838,9 +846,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "1 компонент без открытых данных"
+      "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Кондиционирующая маска для волос — Надёжная поддержка",
+    "narrativeSummary": "Кондиционирующая маска для волос — Берите, если подходит цель",
     "ingredientCount": 15,
     "resolvedCount": 14,
     "expects": [
@@ -863,13 +871,11 @@
     "product": "The Ordinary Multi-Peptide Serum for Hair Density",
     "score": 9,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Heavy oils (PEG-40 HYDROGENATED CASTOR OIL) may weigh down fine waves"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Стимулирующая рост сыворотка для волос — Сильная формула",
+    "narrativeSummary": "Стимулирующая рост сыворотка для волос — Можно брать",
     "ingredientCount": 21,
     "resolvedCount": 21,
     "expects": [
@@ -897,9 +903,10 @@
     ],
     "safetyFlags": [
       "Ароматизатор на заметной позиции",
-      "Аллергены из EU-списка"
+      "Аллергены из EU-списка",
+      "Запрещённое в ЕС вещество"
     ],
-    "narrativeSummary": "Успокаивающая сыворотка для волос — Средне — но бывает хуже",
+    "narrativeSummary": "Успокаивающая сыворотка для волос — Обещаний больше, чем работы",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -918,13 +925,13 @@
     "categoryId": "hair_oil",
     "family": "hair",
     "product": "Moroccanoil Light Hair Oil",
-    "score": 7,
-    "overallVerdict": "Хороший продукт",
+    "score": 4,
+    "overallVerdict": "Требует внимания",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Компонент из списка запрета (Annex II)"
     ],
-    "narrativeSummary": "Разглаживающее масло для волос — Можно брать с нюансом",
+    "narrativeSummary": "Разглаживающее масло для волос — Средне — но бывает хуже",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -946,13 +953,11 @@
     "product": "Aussie Miracle Oil",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [
-      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Разглаживающее масло для волос — Достойная формула",
+    "narrativeSummary": "Разглаживающее масло для волос — Надёжная поддержка",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -976,9 +981,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Кондиционирующий несмываемый уход — Сильная формула",
+    "narrativeSummary": "Кондиционирующий несмываемый уход — Можно брать",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -1001,13 +1006,11 @@
     "product": "SheaMoisture Jamaican Black Castor Oil Leave-In Conditioner",
     "score": 8,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющий несмываемый уход — Смело в рутину",
+    "narrativeSummary": "Увлажняющий несмываемый уход — Заслуженная покупка",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -1029,9 +1032,7 @@
     "product": "The Ordinary Multi-Peptide Serum for Hair Density (Scalp)",
     "score": 9,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Heavy oils (PEG-40 HYDROGENATED CASTOR OIL) may weigh down fine waves"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
@@ -1056,13 +1057,17 @@
     "categoryId": "scalp_care",
     "family": "hair",
     "product": "Nizoral Anti-Dandruff Shampoo (Scalp Treatment)",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "KETOCONAZOLE ~14.286% (по позиции) — выше комфортного порога"
+    "score": 4,
+    "overallVerdict": "Требует внимания",
+    "keyFindings": [
+      "Потенциальные раздражители для чувствительной кожи: SODIUM LAURETH SULFATE, Fragrance."
     ],
-    "narrativeSummary": "Противоперхотный уход за кожей головы — Достойная формула",
+    "safetyFlags": [
+      "KETOCONAZOLE ~14.286% (по позиции) — выше комфортного порога",
+      "Отдушка в составе",
+      "Компонент из списка запрета (Annex II)"
+    ],
+    "narrativeSummary": "Противоперхотный уход за кожей головы — Спорная формула",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1086,14 +1091,12 @@
     "product": "Aveda Sun Care Hair Veil",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
-      "Эндокринный нюанс состава",
-      "Аллергены из EU-списка"
+      "Есть компонент со спорным эндокринным профилем",
+      "Компоненты, обязательные к отдельной строке в составе"
     ],
-    "narrativeSummary": "Солнцезащитный SPF для волос — Берите, если подходит цель",
+    "narrativeSummary": "Солнцезащитный SPF для волос — Хороший вариант",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -1115,9 +1118,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Эндокринный нюанс состава"
+      "Есть компонент со спорным эндокринным профилем"
     ],
-    "narrativeSummary": "Солнцезащитный SPF для волос — Можно брать с нюансом",
+    "narrativeSummary": "Солнцезащитный SPF для волос — Достойная формула",
     "ingredientCount": 13,
     "resolvedCount": 13,
     "expects": [
@@ -1139,11 +1142,13 @@
     "product": "Living Proof Perfect hair Day (PhD) Dry Shampoo",
     "score": 4,
     "overallVerdict": "Требует внимания",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Не все компоненты опознаются базой"
+    "keyFindings": [
+      "Обнаружены сушащие спирты (ALCOHOL DENAT., PHENOXYETHANOL) без компенсирующего увлажнения — на кудрявой и сухой длине это заметнее."
     ],
-    "narrativeSummary": "Фиксирующий стайлинг — Обещаний больше, чем работы",
+    "safetyFlags": [
+      "2 компонента без открытых данных"
+    ],
+    "narrativeSummary": "Фиксирующий стайлинг — Средне — но бывает хуже",
     "ingredientCount": 16,
     "resolvedCount": 14,
     "expects": [
@@ -1166,11 +1171,13 @@
     "product": "Moroccanoil Luminous Hairspray",
     "score": 6,
     "overallVerdict": "Средний продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Аллергены из EU-списка"
+    "keyFindings": [
+      "Обнаружены сушащие спирты (ALCOHOL DENAT.) без компенсирующего увлажнения — на кудрявой и сухой длине это заметнее."
     ],
-    "narrativeSummary": "Фиксирующий стайлинг — Надёжная поддержка",
+    "safetyFlags": [
+      "Компоненты, обязательные к отдельной строке в составе"
+    ],
+    "narrativeSummary": "Фиксирующий стайлинг — Берите, если подходит цель",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1193,13 +1200,11 @@
     "product": "Briogeo Scalp Revival Charcoal + Coconut Oil Micro-exfoliating Shampoo",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "Heavy oils (COCOS NUCIFERA OIL) may weigh down fine waves"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Надёжная поддержка",
+    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Берите, если подходит цель",
     "ingredientCount": 15,
     "resolvedCount": 14,
     "expects": [
@@ -1208,10 +1213,11 @@
       "essential oils",
       "physical exfoliant"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
+      "MISS: \"essential oils\"",
       "MISS: \"physical exfoliant\""
     ]
   },
@@ -1220,13 +1226,13 @@
     "categoryId": "scalp_scrub",
     "family": "hair",
     "product": "Drunk Elephant Healthy Scalp Scrub",
-    "score": 5,
+    "score": 6,
     "overallVerdict": "Средний продукт",
     "keyFindings": [],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Обещаний больше, чем работы",
+    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Надёжная поддержка",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [

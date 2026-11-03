@@ -229,14 +229,25 @@ describe('pregnancySafety — уровни достоверности (Волн�
     expect(result.status).toBe('unknown');
   });
 
-  it('контракт: все pregnancySafe:false в журнале знаний → unsafe (совпадает с анализатором)', () => {
-    const unsafeKeys = Object.keys(knowledge).filter((k) => knowledge[k].pregnancySafe === false);
-    // После реклассификации AHA/BHA/BPO в «caution» (pregnancySafe:false убран) остались
-    // только реально небезопасные при беременности: ретиноиды + оксибензон.
+  it('контракт: pregnancySafe:false делится на unsafe и «осторожно» (UV-фильтры/аллергены)', () => {
+    const unsafeAll = Object.keys(knowledge).filter((k) => knowledge[k].pregnancySafe === false);
+    // UV-фильтры и ароматические аллергены — «осторожно», а не «Стоп-лист»:
+    // иначе беременная читательница отказывается от санскрина.
+    const cautionKeys = unsafeAll.filter((k) =>
+      /homosalate|oxybenzone|benzophenone-3|octocrylene|benzyl salicylate|methylisothiazolinone|methylchloroisothiazolinone/i.test(
+        k,
+      ),
+    );
+    const unsafeKeys = unsafeAll.filter((k) => !cautionKeys.includes(k));
     expect(unsafeKeys.length).toBeGreaterThanOrEqual(7);
     for (const key of unsafeKeys) {
       const dbEntry = makeDbEntry({ name: key, pregnancySafe: false });
       expect(classifyIngredientPregnancySafety(key, dbEntry), key).toBe('unsafe');
+    }
+    for (const key of cautionKeys) {
+      const dbEntry = makeDbEntry({ name: key, pregnancySafe: false });
+      expect(classifyIngredientPregnancySafety(key, dbEntry), key).toBe('unknown');
+      expect(resolvePregnancyUiState(key, dbEntry), key).toBe('caution');
     }
   });
 });
@@ -293,6 +304,23 @@ describe('resolvePregnancyUiState (Ступень 3 — единый 4-state д�
       expect(resolvePregnancyUiState(name, makeDbEntry({ name, pregnancySafe: null })), name).toBe(
         'caution',
       );
+    }
+  });
+
+  it('UV-фильтры и спирт — «осторожно», а не «Стоп-лист»', () => {
+    for (const name of [
+      'Benzophenone-3',
+      'Benzophenone-4',
+      'Avobenzone',
+      'Butyl Methoxydibenzoylmethane',
+      'Ethylhexyl Methoxycinnamate',
+      'Octinoxate',
+      'Alcohol Denat.',
+      'SD Alcohol 40-B',
+    ]) {
+      const entry = makeDbEntry({ name, pregnancySafe: false });
+      expect(classifyIngredientPregnancySafety(name, entry), name).toBe('unknown');
+      expect(resolvePregnancyUiState(name, entry), name).toBe('caution');
     }
   });
 });

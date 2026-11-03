@@ -26,6 +26,30 @@ const searchFromFinder = async (page: Page, phrase: string) => {
   await page.getByTestId('match-start').click();
 };
 
+/**
+ * Пилюли уточнения живут в шторке фильтров (ряд над списком обязан остаться
+ * коротким), поэтому тест открывает шторку ровно так же, как это делает
+ * человек: кнопкой «Фильтры».
+ */
+const openFilters = async (page: Page) => {
+  await expect(page.getByTestId('match-search-open-filters')).toBeVisible({ timeout: 15000 });
+  await page.getByTestId('match-search-open-filters').click();
+  await expect(page.getByTestId('filter-sheet')).toBeVisible();
+};
+
+/**
+ * Сортировка переехала в ту же шторку (правка 16.10.2026): семью сегментами в
+ * ряду она дала 1523 px при 320 px вьюпорта, и активный режим лежал за правым
+ * краем. Открывать её тест обязан той же кнопкой, что и человек, — сменой
+ * режима шторка закрывается, поэтому перед каждым новым режимом нужен повторный
+ * вход.
+ */
+const openSort = async (page: Page) => {
+  await expect(page.getByTestId('match-search-open-sort')).toBeVisible({ timeout: 15000 });
+  await page.getByTestId('match-search-open-sort').click();
+  await expect(page.getByTestId('filter-sheet-sorting')).toBeVisible();
+};
+
 test.describe('Critical Path 11: Match free-text search', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -164,35 +188,42 @@ test.describe('Critical Path 11: Match free-text search', () => {
 
   test('a tapped refinement narrows the answer without retyping', async ({ page }) => {
     await searchFromFinder(page, 'сыворотка');
-    await expect(page.getByTestId('match-search-refine')).toBeVisible({ timeout: 15000 });
-    // Панель уточнений свёрнута по умолчанию, когда результаты есть: 938 px
-    // служебных пилюль под списком (замер 10.10.2026) — это больше экрана.
-    // На пустом экране она раскрыта, потому что она и есть выход наружу.
-    await page.getByTestId('match-search-refine').locator('> summary').click();
+    await openFilters(page);
 
     const before = await page.locator('[data-testid^="match-result-"]').count();
     const pill = page.getByTestId('match-search-pill-goal:lines');
     await expect(pill).toBeVisible();
     await pill.click();
+    await page.getByTestId('filter-sheet-close').click();
 
     await expect(page.getByTestId('match-search-chip-goal:lines')).toBeVisible();
     const after = await page.locator('[data-testid^="match-result-"]').count();
     expect(after).toBeLessThanOrEqual(before);
     expect(after).toBeGreaterThan(0);
-    // Сняли уточнение — вернулись к исходному ответу.
+    // Сняли уточнение — вернулись к исходному ответу, и пилюля снова доступна.
     await page.getByTestId('match-search-chip-goal:lines').click();
+    await openFilters(page);
     await expect(page.getByTestId('match-search-pill-goal:lines')).toBeVisible();
   });
 
   test('sorting reorders the same answer', async ({ page }) => {
     await searchFromFinder(page, 'крем');
-    const select = page.getByTestId('match-search-sort');
-    await expect(select).toBeVisible({ timeout: 15000 });
-    const before = await page.locator('[data-testid^="match-result-"]').count();
-    await select.selectOption('quality');
-    await expect(page.locator('[data-testid^="match-result-"]')).toHaveCount(before);
-    await select.selectOption('relevance');
-    await expect(page.locator('[data-testid^="match-result-"]')).toHaveCount(before);
+    const before = page.locator('[data-testid^="match-result-"]');
+    await expect(before.first()).toBeVisible({ timeout: 15000 });
+    const count = await before.count();
+    const firstBefore = await before.first().getAttribute('data-testid');
+
+    await openSort(page);
+    await page.getByTestId('match-search-sort-quality').click();
+    await expect(before).toHaveCount(count);
+    await openSort(page);
+    await page.getByTestId('match-search-sort-demand').click();
+    await expect(before).toHaveCount(count);
+    await openSort(page);
+    await page.getByTestId('match-search-sort-relevance').click();
+    await expect(before).toHaveCount(count);
+    // Возврат к релевантности обязан вернуть и прежний порядок, а не «похожий».
+    await expect(before.first()).toHaveAttribute('data-testid', String(firstBefore));
   });
 
   test('a successful query comes back from the recent list', async ({ page }) => {
@@ -215,9 +246,8 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
     await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
 
-    // Панель уточнений свёрнута, когда ответ есть, — раскрываем так же, как
-    // это делает человек.
-    await page.getByTestId('match-search-refine').locator('> summary').click();
+    // Пилюли — в шторке фильтров: открываем её так же, как человек.
+    await openFilters(page);
     const pill = page.getByTestId('match-search-pill-goal:lines');
     await expect(pill).toBeVisible();
     await pill.click();
@@ -250,9 +280,10 @@ test.describe('Critical Path 11: Match free-text search', () => {
     });
 
     await searchFromFinder(page, 'сыворотка');
-    await expect(page.getByTestId('match-search-refine')).toBeVisible({ timeout: 15000 });
-    await page.getByTestId('match-search-refine').locator('> summary').click();
+    await openFilters(page);
     await page.getByTestId('match-search-pill-goal:lines').click();
+    // Шторку надо закрыть: она наброшена поверх выдачи, и «поделиться» под ней.
+    await page.getByTestId('filter-sheet-close').click();
     await page.getByTestId('match-search-share').click();
 
     const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
@@ -311,21 +342,21 @@ test.describe('Critical Path 11: Match free-text search', () => {
   });
 
   /**
-   * Выбор руками и фраза не должны спорить: набранное уточняет тип и бюджет,
-   * а не стирает их молча (тот же класс поломки, что и подмена режима).
+   * Выбор руками и фраза не должны спорить: набранное уточняет тип и класс
+   * цены, а не стирает их молча (тот же класс поломки, что и подмена режима).
    */
-  test('the chosen type and budget survive a typed refinement', async ({ page }) => {
+  test('the chosen type and price class survive a typed refinement', async ({ page }) => {
     await openFinder(page);
     await page.getByTestId('match-cat-cream').click();
-    await page.getByTestId('match-budget-3000').click();
+    await page.getByTestId('match-price-class-1').click();
     await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
-    await expect(page.getByTestId('match-search-chip-budget')).toBeVisible();
+    await expect(page.getByTestId('match-search-chip-priceClass')).toBeVisible();
 
     await page.getByTestId('match-search-input').fill('увлажняющий');
     await page.getByTestId('match-search-input').press('Enter');
     await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
-    await expect(page.getByTestId('match-search-chip-budget')).toBeVisible();
+    await expect(page.getByTestId('match-search-chip-priceClass')).toBeVisible();
   });
 
   /**
@@ -382,15 +413,15 @@ test.describe('Critical Path 11: Match free-text search', () => {
    * проверяется и размер страницы, и то, что счётчик совпадений при этом
    * остаётся честным (мы не прячем находки, а показываем по мере интереса).
    */
-  test('выдача дозируется по 10 и раскрывается по кнопке', async ({ page }) => {
+  test('выдача дозируется по 20 и раскрывается по кнопке', async ({ page }) => {
     await openFinder(page);
     await page.getByTestId('match-cat-serum').click();
-    await page.getByTestId('match-budget-3000').click();
+    await page.getByTestId('match-price-class-1').click();
     await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
 
     const cards = page.locator('[data-testid^="match-result-"]');
-    await expect(cards).toHaveCount(10);
+    await expect(cards).toHaveCount(20);
 
     // Совпадений больше — и кнопка обязана называть остаток числом, а не
     // обещать «ещё» вслепую. (Первая версия этой проверки искала отсутствие
@@ -401,13 +432,86 @@ test.describe('Critical Path 11: Match free-text search', () => {
 
     await more.scrollIntoViewIfNeeded();
     await more.click();
-    await expect(cards).toHaveCount(20);
+    await expect(cards).toHaveCount(40);
 
     // Новый запрос не наследует раскрытое: человек уже смотрит другую выдачу.
     await page.getByTestId('match-search-exit').click();
     await expect(page.getByTestId('match-finder')).toBeVisible();
     await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
-    await expect(cards).toHaveCount(10);
+    await expect(cards).toHaveCount(20);
+  });
+
+  /**
+   * Тот же ответ в другом порядке: сортировка обязана менять порядок, не состав
+   * (иначе «по востребованности» было бы новой фильтрующей ложью), а ссылка —
+   * возвращать ровно этот порядок.
+   */
+  test('сортировка меняет порядок, но не состав ответа', async ({ page }) => {
+    await searchFromFinder(page, 'крем');
+    const cards = page.locator('[data-testid^="match-result-"]');
+    await expect(cards.first()).toBeVisible({ timeout: 15000 });
+    const before = await cards.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+
+    await openSort(page);
+    await page.getByTestId('match-search-sort-demand').click();
+    await expect(cards).toHaveCount(before.length);
+    const byDemand = await cards.evaluateAll((els) =>
+      els.map((e) => e.getAttribute('data-testid')),
+    );
+    expect(byDemand[0]).not.toBe(before[0]);
+
+    await openSort(page);
+    await page.getByTestId('match-search-sort-newest').click();
+    await expect(cards).toHaveCount(before.length);
+
+    await openSort(page);
+    await page.getByTestId('match-search-sort-relevance').click();
+    await expect
+      .poll(async () =>
+        cards.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')).join(',')),
+      )
+      .toBe(before.join(','));
+  });
+
+  /**
+   * «Скопировать название» — то, что осталось вместо цен и ссылок: карточка
+   * обязана отдавать в буфер «бренд + название» и называть это в тосте.
+   */
+  test('копирование названия даёт строку поиска вместо ссылки на магазин', async ({ page }) => {
+    await searchFromFinder(page, 'крем');
+    const first = page.locator('[data-testid^="match-result-"]').first();
+    await expect(first).toBeVisible({ timeout: 15000 });
+    const copy = first.locator('[data-testid^="match-copy-"]');
+    await expect(copy).toBeVisible();
+
+    await page.evaluate(() => navigator.clipboard.writeText('').catch(() => undefined));
+    await copy.click();
+    const toast = page.getByText(/Скопировано|не удалось скопировать/i);
+    await expect(toast).toBeVisible();
+    // Ссылки на покупку и цены вынесены из карточки «либо на всё, либо нигде».
+    await expect(page.locator('[data-testid^="match-retailer-"]')).toHaveCount(0);
+  });
+
+  /**
+   * Русское написание иностранной марки: человек пишет «косрикс» как слышит,
+   * и обязано найтись COSRX — с признанием, как именно мы это прочли.
+   */
+  test('«от косрикс» понимает кириллическое написание марки', async ({ page }) => {
+    await searchFromFinder(page, 'найди что-то от косрикс');
+    await expect(page.getByTestId('match-search-chip-brand')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible();
+    expect(await page.getByTestId('match-search-chip-brand').innerText()).toContain('COSRX');
+  });
+
+  /** Марки нет — честный ответ с выходом, а не пустой экран. */
+  test('марки, которой нет в каталоге, не выдают пустоту без объяснения', async ({ page }) => {
+    await searchFromFinder(page, 'крем от селимакс');
+    const banner = page.getByTestId('match-search-brand-missing');
+    await expect(banner).toBeVisible({ timeout: 15000 });
+    await expect(banner.getByTestId('match-search-request-brand')).toBeVisible();
+    await banner.getByTestId('match-search-request-brand').click();
+    // Подтверждение действия обязано быть: иначе кнопка выглядит мёртвой.
+    await expect(page.getByText(/Селимакс|селимакс/).last()).toBeVisible();
   });
 });

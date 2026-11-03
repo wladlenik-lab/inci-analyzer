@@ -56,8 +56,11 @@ export async function blockThirdPartyHosts(page: Page): Promise<void> {
 
 /** Waits until the app finished booting (routes render only after hydration). */
 export async function waitForAppBoot(page: Page): Promise<void> {
+  // 30с, а не 15: под полной параллельной нагрузкой (6 проектов × тяжёлый
+  // CPU-разбор) гидрация Firefox выходила за 15с, и падал не продукт, а сид —
+  // «page.waitForFunction Timeout 15000ms» в onboarding-and-analysis 24.10.2026.
   await page.waitForFunction(() => !!document.querySelector('h1'), undefined, {
-    timeout: 15000,
+    timeout: 30000,
   });
 }
 
@@ -84,5 +87,5 @@ export async function seedAppState(page: Page, state: Record<string, unknown>): 
   await page.goto('/');
   await waitForAppBoot(page);
   // The seed must be reflected in the (re)written persisted payload.
-  await page.waitForFunction(seedAlive, undefined, { timeout: 15000 });
+  await page.waitForFunction(seedAlive, undefined, { timeout: 30000 });
 }

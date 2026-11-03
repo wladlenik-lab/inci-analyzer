@@ -1,4 +1,4 @@
-import { enrichProduct, type CompactProduct } from './productsCompile';
+import { enrichProduct, fillMissingDemand, type CompactProduct } from './productsCompile';
 import {
   FACE_GOALS,
   RETAILER_HOSTS,
@@ -287,5 +287,8 @@ export function mergeCuratedProducts(
 ): CompactProduct[] {
   const byId = new Map(legacy.map((p) => [p.i, p]));
   for (const product of curated) byId.set(product.i, product);
-  return [...byId.values()];
+  // Курастные карточки приходят сюда уже собранным JSON, а `dem` сборщик
+  // проставляет только большому каталогу. Без дозаполнения вручную проверенное
+  // средство показывало бы «востребованность 0/100» — ложное «никто не берёт».
+  return fillMissingDemand([...byId.values()]);
 }

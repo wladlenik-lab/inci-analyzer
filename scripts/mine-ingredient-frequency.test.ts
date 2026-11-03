@@ -35,6 +35,16 @@ describe('computeIngredientFrequency (Волна 1)', () => {
     expect(rows.map((r) => r.name)).toEqual(['glycerin']);
   });
 
+  it('не считает текст ограничения ингредиентом', () => {
+    // Реальная находка аудита покрытия 16.10.2026: OBF отдаёт выдержку из Annex
+    // III как «название вещества», и без фильтра она попадала бы в кураторский
+    // список «пополнить реестр» как выдуманное имя.
+    const leak =
+      'furocoumarines (e.g. trioxysalen (inn), 8-methoxypsoralen) except for normal content in natural essences used. \r\nin sun protection and in bronzing products, furocoumarines shall be below 1 mg/kg';
+    const rows = computeIngredientFrequency([{ ci: ['glycerin', leak], pop: 3, c: ['cream'] }]);
+    expect(rows.map((r) => r.name)).toEqual(['glycerin']);
+  });
+
   it('детерминирован: одинаковый вход → идентичный выход (стабильный тай-брейк по имени)', () => {
     const products = [
       { ci: ['beta', 'alpha'], pop: 1, c: [] },

@@ -109,6 +109,14 @@ export interface IngredientDBEntry {
   endocrineDisruptor: boolean | null;
   carcinogenFlag: boolean | null;
   allergenFlag: boolean | null;
+  /**
+   * Вещество числится в COSING Annex II — списке запрещённых в косметике ЕС.
+   * Ставится на загрузке данных (`applyAnnexIIProhibition`), а не из курированного
+   * оверлея: источник — официальный экспорт регулятора. Без этого флага
+   * гидрохинон, ртуть и бензол приезжали из реестра с рейтингом `good`,
+   * потому что он выводится из присутствия в COSING (замер 18.10.2026).
+   */
+  prohibitedFlag?: boolean;
 
   // ═══════════════════════════════════════════════════════════════
   //  HAIR-SPECIFIC FIELDS — Phase 4 Professional

@@ -58,9 +58,10 @@ export function classifyProductPregnancySafety(
   ingredients: Array<{ name: string }>,
   dbMap: Map<string, IngredientDBEntry>,
   cleanNameFn: (name: string) => string,
-): { status: PregnancySafetyStatus; unsafe: string[]; unknown: string[] } {
+): { status: PregnancySafetyStatus; unsafe: string[]; unknown: string[]; caution: string[] } {
   const unsafe: string[] = [];
   const unknown: string[] = [];
+  const caution: string[] = [];
   let knownCount = 0;
   let significantUnknownCount = 0;
 
@@ -71,19 +72,16 @@ export function classifyProductPregnancySafety(
     if (s === 'unsafe') unsafe.push(ing.name);
     else if (s === 'unknown') {
       unknown.push(ing.name);
-      // Семантика статуса (правило «позиции»): unknown-ингредиент роняет
-      // статус продукта только если он стоит в значимой части состава
-      // (позиция < 10). Следовые хвостовые компоненты (позиция ≥ 10)
-      // игнорируются — при условии, что известен хотя бы один компонент
-      // (иначе данных нет вообще и статус остаётся 'unknown'). Полный список
-      // unknown всё равно возвращается для UI/предупреждений.
+      // Известное «осторожно» (UV-фильтры, ароматические аллергены) — это не
+      // «нет данных»: UI обязан сказать «осторожно», а не «неизвестно».
+      if (isPregnancyCautionIngredient(ing.name, dbEntry ?? undefined)) caution.push(ing.name);
       if (position < TRACE_TAIL_POSITION) significantUnknownCount += 1;
     } else knownCount += 1;
   });
 
-  if (unsafe.length > 0) return { status: 'unsafe', unsafe, unknown };
+  if (unsafe.length > 0) return { status: 'unsafe', unsafe, unknown, caution };
   if (significantUnknownCount > 0 || knownCount === 0) {
-    return { status: 'unknown', unsafe, unknown };
+    return { status: 'unknown', unsafe, unknown, caution };
   }
-  return { status: 'safe', unsafe, unknown };
+  return { status: 'safe', unsafe, unknown, caution };
 }

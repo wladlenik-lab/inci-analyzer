@@ -2,7 +2,7 @@
 
 **PWA application for cosmetic ingredient analysis.**
 
-Scan ingredient lists manually, via OCR, or barcode — and get an instant, detailed breakdown of every ingredient. Build a smart cosmetic bag with AM/PM routines, track skincare progress, and get personalized recommendations through the built-in Spirit AI expert system. Fully localized (RU/EN).
+Scan ingredient lists manually, via OCR, or barcode — and get an instant, detailed breakdown of every ingredient. Build a smart cosmetic bag with AM/PM routines, let «Подобрать рутину» pick real products per step, find a worthwhile next purchase in Match, track skincare progress, and ask the built-in Spirit AI expert system. Fully localized (RU/EN).
 
 No backend required for analysis — everything runs locally in the browser.
 
@@ -16,7 +16,8 @@ No backend required for analysis — everything runs locally in the browser.
 - **22 Specialized Analyzers** — Serum, Cleanser, Cream, Toner, SPF, Retinol, Eye Cream, Face Oil, Mask, Exfoliant, Shampoo, Conditioner, Hair Mask, Hair Oil, Hair SPF, Hair Serum, Scalp Care, Scalp Scrub, Leave-In, Styling, Spot Treatment, Essence
 - **Spirit AI Expert System** — local rule-based consultant with 11 intent types, 73 curated ingredient knowledge entries, combination compatibility checker, and usage timing advisor
 - **Smart Cosmetic Bag** — AM/PM distribution, archive, expiry tracking, routine conflict & synergy analysis
-- **Routine Wizard** — goal-based routine builder with weekly plan scheduling
+- **Routine Wizard** — goals → mini-guide → **real catalog picks per step** → assembly preview; marked picks are written into the card (idempotent on re-run), plus weekly plan scheduling
+- **Match (product finder)** — free-text + facet search over a 1,423-card verified catalog: honest demand score, brand/shelf diversification, up to 240 results paged by 20, shareable URL state, «copy product name» instead of purchase links (see [Match](#match-product-finder))
 - **Progress Diary** — skincare journal with trend tracking
 - **OCR** — Tesseract.js in-browser text recognition from product photos
 - **Barcode Scanner** — QR/barcode scanning with manual fallback
@@ -37,8 +38,9 @@ No backend required for analysis — everything runs locally in the browser.
 | **Database** | Supabase (PostgreSQL) | Auth, profiles, history, cosmetic bag, progress |
 | **Auth** | Supabase Auth | JWT, OAuth (Telegram, Email) |
 | **OCR** | Tesseract.js (browser) | Photo-to-text recognition |
-| **Annex Data** | Embedded in cosing-compiled.json | Rating, allergen, and safety flags per entry (built from Annex II–VI) |
+| **Annex Data** | cosing-compiled.json + prohibited-names.json | Rating, allergen and safety flags per entry; the Annex II ban list is generated from the CSV export and applied at load time |
 | **Analyzer Suite** | TypeScript (pure, no API) | 22 specialized analyzers + universal router |
+| **Match catalog** | Static JSON: 1,411 compiled cards + 14 curated overlays (1,423 after the merge — two curated ids replace their compiled twins) | Pure, deterministic product finder (no LLM, no network) — see [Match](#match-product-finder) |
 | **Payments** | Telegram Stars | Free / Pro / Premium subscriptions |
 
 ---
@@ -125,6 +127,10 @@ src/
     routine/                     # RoutineBoard, RoutineWizard, WeeklyPlan,
     │                            #   RoutineIntelligenceCard, AddProductModal,
     │                            #   EditProductModal, ScenarioSwitcher, AnalysisDetailSheet
+    match/                       # MatchFinder, MatchSearch, FilterSheet, ResultsList,
+    │                            #   ProductDetailSheet, FaceEvidence, RoutineStage
+    │                            #   (shared by Match and the bag wizard), CompareTray,
+    │                            #   WishlistSection, ProductImage, brandInitials
     subscription/                # SubscriptionPlans
     pwa/                         # UpdateBanner
 
@@ -164,6 +170,20 @@ src/
     │   scheduleEngine.ts        #   buildRoutinePlan: AM/PM slots, weekly plan, warnings, tips
     │   ingredientTags.ts        #   Active-ingredient tagging (classifyItem/classifyBag)
     │   spfGuard.ts              #   UV-index aware SPF checks
+    match/                       # «Мэтч» — offline product finder engine
+    │   productDb.ts             #   lazy loader + category/ingredient/trait indexes
+    │   productsCompile.ts       #   demand (`dem`), duplicate collapse, price class, firstSeen
+    │   curatedCatalog.ts        #   provenance gate + merge of the curated overlays
+    │   goalEngine.ts            #   goal support evidence & match percent
+    │   routineBuilder.ts        #   step picks (ladder order) + catalog → bag item
+    │   routineProducts.ts       #   draft / selection / per-step rebuild shared by bag & Match
+    │   shoppingPreferences.ts   #   price class + retailers (localStorage, never the profile)
+    │   clipboard.ts             #   «copy product name» — the replacement for purchase links
+    │   query/                   #   parseMatchQuery → searchProducts → refineQuery
+    │       lexicon.ts           #     RU/EN stems, brand aliases, hyponyms
+    │       transliterate.ts     #     Cyrillic → Latin folding («косрикс» → kosriks)
+    │       queryCodec.ts        #   full screen state in the URL (share / reload)
+    productEngagementService.ts  # Anonymous aggregate events (views, adds, copies) → demand evidence
     hair/                        # Hair-specific services
     │   curlAnalysisService.ts   #   Curl pattern analysis
     │   dewPointService.ts       #   Dew point / humidity advisor
@@ -180,7 +200,7 @@ src/
   types.ts                       # TypeScript types for the entire project
   data/
     cosing-compiled.json         # 36,492 COSING 2026 ingredients (compact format, ~5.7 MB)
-    ingredient-knowledge.json    # 73 curated expert entries (conflicts, synergies, timing)
+    ingredient-knowledge.json    # 689 curated expert entries (conflicts, synergies, timing)
     goalSynergy.ts               # Goal synergy/conflict knowledge base for the mentor engine
     ingredientsDatabase.ts       # TypeScript type definitions for ingredient data
     wizardData.ts                # Onboarding wizard options and steps
@@ -188,7 +208,11 @@ src/
 scripts/
   build-cosing-json.ts           # Build compact COSING JSON from raw API data
   build-annexes-json.ts          # Build annexes JSON from COSING Annex CSV exports
+  build-prohibited-set.ts        # Generate prohibited-names.json from the Annex II CSV export
   enrich-cosing-knowledge.ts     # Build-time enrichment for ingredient knowledge
+  enrich-products-compiled.ts    # Recompute derived Match fields (demand, hero, firstSeen, dedup)
+  qa-match-quality.ts            # 24 fixed Russian queries + ranking gates (CI)
+  mine-product-engagement.ts     # Roll up anonymous engagement events for the demand score
   scraper/                       # Data scraping and enrichment pipeline
   db-enrichment/                 # Database enrichment utilities
 
@@ -209,7 +233,27 @@ supabase/
 | File | Size | Records | Description |
 |---|---|---|---|
 | `src/data/cosing-compiled.json` | 5.7 MB | 36,492 | Compact format with per-entry safety flags (rating, allergen, pregnancy, comedogenic, UV gen) |
-| `src/data/ingredient-knowledge.json` | 76 KB | 73 | Curated expert overlay: descriptions, concentrations, conflicts, synergies, timing |
+| `src/data/ingredient-knowledge.json` | 967 KB | 689 | Curated expert overlay: descriptions, concentrations, conflicts, synergies, timing |
+| `src/data/prohibited-names.json` | 89 KB | 1,880 | Generated from `data/cosing-annex-II.csv` by `npm run build:prohibited` — substances banned in EU cosmetics |
+
+### Rating Logic (what the code actually does — verified 18.10.2026)
+
+| Signal | Where it comes from | Effect |
+|---|---|---|
+| `prohibitedFlag` | registry name matches COSING **Annex II** (`src/data/prohibitedRules.ts` + generated list) | a `good` rating is downgraded to `warning`, score capped at 35, dedicated attention card naming the substances |
+| `carcinogenFlag` | curated knowledge journal (IARC Group 1, formaldehyde releasers) | score capped at 55 |
+| `endocrineDisruptor` | curated journal + UV registry | UI caution only — deliberately no penalty, it would crush SPF scores |
+| `allergenFlag` | COSING fragrance allergens that must be declared | attention card with the names |
+| `rating` | derived from presence in COSING | `bad` never occurs in real data, so the `rating === 'bad'` branches are dead by construction |
+
+> The previous version of this table promised `bad = Annex II (prohibited), mercury,
+> hydroquinone`. None of that worked: COSING is the full substance inventory, so a
+> banned substance arrives with the same `good` rating as glycerin — measured on
+> 18.10.2026, 2,094 registry entries were prohibited by Annex II and rated `good`.
+> Prohibition is now its own signal, sourced from the regulator's own export, and
+> conditional rows («Petrolatum, except if the full refining history is known…»)
+> are deliberately excluded so legal petroleum products are not branded banned
+> (`scripts/prohibited-artifact.test.ts` keeps the generated list equal to the CSV).
 
 ### Resolution Pipeline
 
@@ -221,14 +265,6 @@ INCI name → normalize (lowercase, trim, deaccent) → exact index match → su
 - **Deaccent fallback**: Strips diacritics (é→e, ö→o) for accent-insensitive matching
 - **Fuzzy fallback**: Substring search across names, aliases, and descriptions
 - **Zero network requests**: All resolution is client-side via `cosingResolver.ts`
-
-### Rating Logic
-
-| Rating | Rules |
-|---|---|
-| **bad** | Annex II (prohibited), endocrine disruptors, mercury, hydroquinone |
-| **warning** | Annex III (restricted), EU fragrance allergens, harsh surfactants, fragrance-only |
-| **good** | Everything else (humectants, emollients, antioxidants, etc.) |
 
 ---
 
@@ -310,8 +346,53 @@ User question → Intent Classifier → Entity Extractor → Knowledge Overlay �
 
 ```bash
 npm test
-# vitest run — 855 tests across 71 test files
+# vitest run — 2,571 tests across 191 files (включая тесты скриптов: миграции,
+# покрытие парсера, artifact-сверка запрета, quality-гейты)
+
+npm run test:e2e -- --project=chromium --project=offline-production
+# playwright — 125 e2e-сценариев: критические пути, вёрстка на 320/375/390 и
+# холодная офлайн-загрузка собранного бандла
 ```
+
+---
+
+## Match (product finder)
+
+Pure and deterministic: the same query always yields the same list, so a shared link reproduces the exact screen (no LLM, no network call anywhere in the pipeline).
+
+- **Demand, not popularity** — `dem` (0..100) is compiled from factors we can verify: retail breadth 0.25, bestseller flag 0.10, seed provenance 0.10, brand depth 0.15, formula evidence 0.20, observed in-app engagement 0.20. A factor we do not have is **absent, not zero** — its weight is redistributed over the known ones; treating unknown as 0 collapsed 44% of the catalog into one bucket and sorting degenerated into “by id”. The UI says «востребованность в каталоге», never «популярность», and the detail sheet lists which factors built the score (`demSrc`).
+- **Engagement events** — `product_engagement` (migration `20261013000014_product_engagement.sql`) keeps daily aggregates only: no user id, no query text, RLS with no read policies. `observed` starts counting only at ≥ 50 events over ≥ 20 products (`OBSERVED_EVENT_GATE`); until then its weight goes back to formula and retail.
+- **Diversity** — ties are broken by `hash(query + product id)` (stable per query, different across queries), then the head of the list (60 cards) is re-picked MMR-lite: `score − 14 × Σ similarity` over the last 12 placed cards, similarity on brand + shelf + descriptor set. A single-brand query skips it — there repetition is the answer.
+- **Ranking is layered** — relevance first, then goodness. `Scored` keeps `relevance` (how well the card matches the request) and `bonus` (formula hygiene, demand, curated provenance) apart, and `byScore` compares relevance before bonus. Before that, the ~10 bonus points could outvote a 4-point text-weight step, i.e. a card that matched the words less well ranked higher because it was more popular.
+- **Duplicates** — collapsed at compile time (`dedupKeyOf`: brand + name with `crème|cream|creme` unified and units normalized; digits stay significant, so `Niacinamide 10%` ≠ `15%`). The richer card wins (`duplicateWorth`, curated overlays beat raw copies); report in `data/match-dedup-report.json`.
+- **Shelf hygiene** — the routine `cream` step never accepts a sunscreen (64 SPF cards used to sit on the cream shelf), `serum` excludes hair cards.
+- **Only care products are offered** — one predicate (`isNonCareProduct`) removes decorative cosmetics, perfumery, permanent hair dye and, since 15.10.2026, depilatory creams and oral-care products: measured on live answers, “Veet Tüy Dökücü Krem Sprey” sat on the `cream` shelf and “MAXIM Zahncreme Kräuter” (toothpaste — German `Zahncreme` contains “creme”) led the answer to “a German pharmacy cream for atopic skin”. A hair mist named “Hair Perfume” stays (it is a care product); a “Hair & Body” perfume mist does not.
+- **Every goal the catalog can actually serve is a facet** — «жирный блеск» had no goal id in the search vocabulary, so the phrase lost its meaning and returned the same list as a bare “крем”; `shine` is now a real goal backed by 257 cards carrying the `oily` descriptor. `blackheads` gave up `oily`/`sebum` so the two goals stop answering with one identical list.
+- **Words that name a shelf can also describe the product** — `кудр/локон/букле/curl` map to the hair shelf *and* stay in the text terms (with synonyms curl/curly), otherwise “всё для ухода за кудрями” returned an empty screen while the catalog holds seven curl products.
+- **Hair steps are recognised in the languages the catalog actually ships** — `hc` comes from brand + label name in Turkish, Polish, Spanish, German, French, Italian and Russian. Adding the missing inflections (`saç bakım kremi`, `durulanmayan`, `saç jölesi`, `saç köpüğü`, `conditionner`, `crema para peinar`, `spuma per capelli`) tagged 19 more cards and grew the answers: «бальзам для волос» 31 → 45, «несмываемый крем для волос» 3 → 7, «укладка для волос» → 8.
+- **Sunscreen does not lead a care request** — a card whose purpose is SPF is on the `cream` shelf by label wording, and its `cf` tags confirm “dry” and “sensitive” too; without a −10 relevance step for non-sun requests, «крем для атопичной кожи» opened with sun sprays. It stays in the answer, below the moisturizers.
+- **No prices, no purchase links — on any surface.** Observed prices existed on 14 of 1,423 cards, so “everywhere or nowhere” is nowhere: the answer list, the detail sheet and the compare view all speak in price *classes* (`p.t`: budget / mid / premium / luxury); a typed ruble budget is converted to a class and that conversion is announced. What stayed is «copy product name» → `brand + name + volume`, available on the card, in the sheet and in the comparison columns.
+- **Routine picks are the same engine.** `routineProducts.ts` builds a draft (5 alternates per step), the person excludes / swaps / asks (“from COSRX”) per step, and both surfaces — the bag wizard and Match’s «Собрать рутину» — render one shared `RoutineStage`. A named brand that has no product for that step is answered as such (the step’s shelf and the named brand are protected from the relaxation ladder), and an empty step always offers “back to the suggested one”.
+- **Russian brands** — `косрикс` resolves to COSRX (alias → transliteration → Cyrillic-only fuzzy, which never beats an exact hit and never runs on vocabulary stems); an unknown brand gets a “not in this catalog” banner plus a request-the-brand action instead of an empty screen.
+- **Size and density** — up to 240 results, delivered 20 per page, with refinement counts computed on the full ranked set. The mode switch lives in the section header (no separate band above the list), so the first card starts at y≈250 on a 390 px screen; “worth comparing / usually used together” are two one-row rails of 4 cards.
+
+```bash
+npm run validate:match    # catalog shape + ranking baseline (data/match-ranking-baseline.json)
+npm run qa:match          # 24 fixed Russian queries + diversity/demand/routine gates
+npm run enrich:products   # recompute dem / hero / hc / firstSeen + brand fixes + collapse duplicates
+```
+
+Catalog data hygiene is curated, not guessed: `data/brand-fixes.json` holds the only allowed brand corrections (each must state which part of the record itself names the brand) plus the reviewed-and-accepted observations; `audit:match` fails the pipeline if a listed fix stops being applied. Dirty brand fields are never normalized automatically — that would invent a trademark.
+
+Measured on the live catalog (14.10.2026), so "better" is a number and not a claim: `dem` distinguishes 66 values across 21–91 for all 1,423 cards (the old synthetic `pop` gave 932 cards the same value 40 — that is exactly what made every list identical); a top-20 answer holds 17–20 distinct brands with no brand repeated more than twice; different requests overlap by 4–13 of 20 cards; the same request is byte-stable, so a shared link reproduces the order.
+
+`e2e/critical-path-13-match-language.spec.ts` is the standing version of a live language check: 25 everyday Russian descriptions were run through the real pipeline, the failures found there (lost goal, empty screen for curls, toothpaste in a cream answer, raw INCI in a chip) are each pinned by a test that types the phrase into the actual search box.
+
+`audit:match` reports indistinguishable goal pairs twice on purpose: `SAME_ANSWER` measures the legacy questionnaire engine (`rankByGoal`, no longer rendered), `SAME_ANSWER_SEARCH` measures the answer a person actually gets. Both stay observations because the reason is data, not code: `pores` and `oily` hang on the same ingredients (niacinamide, zinc PCA, witch hazel, salicylic acid), so the catalog cannot separate “blackheads” from “shine” until the ingredient knowledge base is re-curated per ingredient with a source.
+
+The QA numbers that CI compares against are committed on purpose in `data/match-quality-baseline.json`; refresh them with `tsx scripts/qa-match-quality.ts --write` only when the change is intended.
+
+Real in-app engagement reaches the score only through `.github/workflows/engagement.yml`: weekly (and on demand) it exports `data/product-engagement-scores.json` from the `product_engagement` table and opens a pull request — never a direct push, because that file moves the order of the catalog. Below the trust gate the export writes nothing at all.
 
 ---
 
@@ -333,7 +414,7 @@ INCI analysis works fully offline — the entire 36,492-ingredient database is b
 
 - **Analysis** — local via `cosingResolver.ts` (36,492 COSING entries with embedded safety flags + conflict/synergy rules)
 - **Spirit AI** — local expert system (73 curated entries, 11 intents)
-- **Safety flags** — per-entry rating, allergen, pregnancy, comedogenic, endocrine data (built from COSING Annex II–VI)
+- **Safety flags** — per-entry rating, allergen, pregnancy, comedogenic, endocrine data, plus the Annex II ban list (`prohibited-names.json`, applied in `cosingDecode.ts`)
 - **History / Cosmetic Bag / Progress** — `localStorage` (Zustand persistence)
 - **Supabase** — only for auth and user data sync
 - **Queue** — `offlineQueue.ts` syncs when connection is restored

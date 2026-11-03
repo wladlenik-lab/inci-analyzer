@@ -40,6 +40,7 @@ export async function analyzeTextThroughAPI(
   text: string,
   productType: Subcategory,
   profile: UserProfile,
+  productName?: string,
 ) {
   // Phase 2+: Use specialized analyzers when available, fallback to legacy
   // Профильный контекст (pregnancy / strictMode / аллергии)
@@ -49,6 +50,9 @@ export async function analyzeTextThroughAPI(
     productType,
     profile,
     profileContext: buildProfileAnalysisContext(profile),
+    // Название нужно разбору, а не только заголовку: процент актива бренд
+    // пишет именно в нём, и без него доза остаётся догадкой по позиции.
+    productName,
   });
 }
 

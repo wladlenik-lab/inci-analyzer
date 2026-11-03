@@ -5,6 +5,7 @@ import {
 
 import { MATCH_QUICK_EN, MATCH_QUICK_RU } from './data/matchQuickCopy';
 import { MATCH_SEARCH_EN, MATCH_SEARCH_RU } from './data/matchSearchCopy';
+import { ROUTINE_BUILDER_EN, ROUTINE_BUILDER_RU } from './data/routineBuilderCopy';
 
 export const translations = {
   ru: {
@@ -157,6 +158,14 @@ export const translations = {
       accountLoginVia: 'Вход через {{provider}}',
       accountMemberSince: 'с {{date}}',
       accountDownloadData: 'Скачать мои данные',
+      accountLogout: 'Выйти из аккаунта',
+      accountLogoutHint: 'Аккаунт не удалится; история разборов останется на устройстве',
+      loggedOut: 'Вы вышли из аккаунта',
+      logoutTitle: 'Выйти из аккаунта?',
+      logoutDesc:
+        'Аккаунт не удаляется — войти можно снова тем же способом. Но история разборов живёт на этом устройстве и при обычном выходе остаётся: если телефон общий, выберите второй вариант.',
+      logoutConfirm: 'Выйти',
+      logoutAndWipe: 'Выйти и стереть данные на устройстве',
       accountDeleteAccount: 'Удалить аккаунт',
       tierFree: 'Базовый',
       tierPremium: 'Premium',
@@ -368,8 +377,29 @@ export const translations = {
       loading: 'Загрузка...',
       loginSuccess: 'Успешный вход',
       loginError: 'Ошибка входа',
+      checkingSession: 'Проверяем вход…',
       registerSuccess: 'Регистрация успешна',
       registerError: 'Ошибка регистрации',
+      // Классы ошибок auth — см. src/services/authErrors.ts. Без них экран
+      // показывал одно «Ошибка регистрации» и на занятую почту, и на лимит
+      // отправки писем, и на отсутствие сети (проклик 15.10.2026).
+      errEmailTaken: 'Аккаунт с такой почтой уже существует. Войдите или восстановите пароль.',
+      errEmailNotConfirmed:
+        'Нужно подтвердить адрес: мы отправили письмо со ссылкой. Проверьте почту и папку «Спам».',
+      errInvalidCredentials: 'Неверная почта или пароль.',
+      errRateLimited:
+        'Слишком много попыток подряд — сервер временно не отправляет письма. Подождите несколько минут.',
+      errWeakPassword: 'Этот пароль сервер считает ненадёжным — возьмите другой.',
+      errInvalidEmail: 'Адрес выглядит неполным — проверьте написание почты.',
+      errOffline: 'Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.',
+      errServer: 'Сервер недоступен. Попробуйте через минуту.',
+      errUnknown: 'Не получилось. Проверьте почту и пароль и попробуйте ещё раз.',
+      confirmSentTitle: 'Подтвердите почту',
+      confirmSentHint:
+        'Мы отправили ссылку на {{email}}. Откройте письмо, нажмите «Подтвердить» и вернитесь сюда.',
+      confirmSentButton: 'Я подтвердил — войти',
+      confirmSentWait: 'Письмо ещё не подтверждено. Подождите пару минут и нажмите снова.',
+      confirmResend: 'Отправить письмо ещё раз',
       passwordMismatch: 'Пароли не совпадают',
       passwordInvalid: 'Пароль не соответствует требованиям безопасности',
       passwordTooShort: 'Пароль должен быть минимум 8 символов',
@@ -461,6 +491,10 @@ export const translations = {
       searching: 'Ищу продукт...',
       scanner: 'Сканер',
       analyze: 'АНАЛИЗИРОВАТЬ СОСТАВ',
+      // Прямая ссылка на /input или F5: тип не выбран, и экран обязан это сказать,
+      // а не показывать пустой заголовок с мёртвой кнопкой.
+      pickTypeTitle: 'Выберите тип средства',
+      pickTypeAction: 'СНАЧАЛА ВЫБЕРИТЕ ТИП СРЕДСТВА',
       actionPhoto: 'Сфотографировать состав',
       actionPhotoSub: 'Наведите на список ингредиентов на упаковке',
       actionGallery: 'Выбрать из галереи',
@@ -2037,7 +2071,11 @@ export const translations = {
         namePlaceholder: 'Например: «Утро с витамином C»',
         stepGoals: 'Шаг 1 · Цели ухода',
         stepGuide: 'Шаг 2 · Мини-экскурс',
-        stepPreview: 'Шаг 3 · Шаблон рутины',
+        // С 13.10.2026 между курсом и сборкой встал подбор средств — нумерацию
+        // надо было сдвинуть, иначе последний шаг подписан «Шаг 3» в четырёхшаговом
+        // мастере (замечено реальным прогоном, а не тестом).
+        stepPicks: 'Шаг 3 · Подбор средств',
+        stepPreview: 'Шаг 4 · Шаблон рутины',
         guideAboutTitle: 'О вашем выборе',
         guideBuyTitle: 'Что искать при покупке',
         guideCombineTitle: 'Как сочетать',
@@ -2245,9 +2283,13 @@ export const translations = {
     match: {
       quick: MATCH_QUICK_RU,
       search: MATCH_SEARCH_RU,
+      // Общий этап «средства по шагам рутины»: один словарь на мастер косметички
+      // и на режим «Собрать рутину» в «Мэтче», иначе два входа разъедутся.
+      builder: ROUTINE_BUILDER_RU,
       finder: {
-        priceNote:
-          'Цену и наличие мы видели только у {{count}} средств каталога. Остальные подобраны по классу цены — что они в ваш бюджет, мы не обещаем.',
+        priceClassTitle: 'Класс цены',
+        priceClassNote:
+          'Точную цену мы видели лишь у нескольких позиций каталога, поэтому фильтруем по классу бренда, а не по рублям. Написанную сумму («до 2000 ₽») читаем как верхнюю границу класса.',
         goalsTitle: 'Цель — по желанию',
         goalsOptional: 'Можно не выбирать: уточнить легче уже в подборке.',
         phraseNote: 'Необязательно. Если напишете фразу, она уточнит выбор выше, а не отменит его.',
@@ -2704,6 +2746,22 @@ export const translations = {
         compare: 'Сравнить',
         matchedActives: 'Активы под цель: {{names}}',
         forConcerns: 'Под ваши задачи: {{names}}',
+        // Балл востребованности называется именно так: «популярность» означала
+        // бы спрос покупателей, а пока это факторы каталога (ритейл, бестселлер,
+        // глубина марки, полнота формулы) + реальные отклики, когда их накопилось
+        // достаточно. См. `computeDemand`.
+        demand: 'востребованность {{score}}/100',
+        demandTitle: 'Востребованность в каталоге',
+        demandWhy:
+          'На балл влияют: {{factors}}. Это не спрос покупателей, а то, что мы можем проверить.',
+        demandFactors: {
+          retailBreadth: 'число магазинов, где марки продаются',
+          bestseller: 'флаг бестселлера в сверенной карточке',
+          seed: 'куратная позиция (сверенный бестселлер)',
+          brandDepth: 'сколько карточек марки прошло порог качества',
+          formulaEvidence: 'полнота состава и наличие фото',
+          observed: 'отклики людей в приложении',
+        },
       },
       wishlist: {
         title: 'Вишлист',
@@ -2713,7 +2771,14 @@ export const translations = {
         removed: 'Удалено из вишлиста',
       },
       mode: {
+        label: 'Режимы подбора',
         routine: 'Собрать рутину',
+        // Короткие подписи для ряда шапки. Полные фразы остаются в aria-label и
+        // title: с иконками «Подобрать за меня» + «Собрать рутину» дают 307 px,
+        // а в ряду шапки на них остаётся 424 − 44 − 40 − 24 = 316 px — то есть
+        // заголовку достаётся 29 px, и текст ложится по одному слову в строку.
+        findShort: 'Подбор',
+        routineShort: 'Рутина',
       },
       filters: {
         title: 'Фильтры',
@@ -2771,12 +2836,11 @@ export const translations = {
         actives: 'Активы',
         remove: 'Убрать',
         open: 'Сравнить ({{count}})',
-        // Строки короткого сравнения: решение, а не отчёт движка.
-        price: 'Цена / 100 мл',
+        // Строки короткого сравнения: решение, а не отчёт движка. Цену и
+        // «где взять» убрали вместе с карточкой выдачи (13.10.2026) — ключи
+        // удалены, чтобы сравнение не стало последней витриной наблюдаемых цен.
         dose: 'Актив и доза',
         verdict: 'Почему подобран',
-        buy: 'Где взять',
-        noPrice: 'цены нет',
         noData: '—',
         detailsNote: 'Источники, оговорки и полные данные — в подробном сравнении.',
       },
@@ -2857,10 +2921,11 @@ export const translations = {
       unaccounted: 'Неучтённый шаг расчёта',
       carcinogenCap: 'Потолок: канцероген в курируемом списке',
       restrictedCap: 'Потолок: ограниченный ингредиент',
+      prohibitedCap: 'Потолок: вещество запрещено в косметике ЕС',
       ceiling: 'Потолок: максимум 9,5 из 10',
       washOff: 'Смываемая форма',
       typeSafetyCap: 'Потолок безопасности для этого типа средства',
-      pregnancyPenalty: 'Ограничение из-за беременности',
+      claimCap: 'Потолок: заявленное назначение не подтверждено составом',
       conflicts: 'Конфликты компонентов',
       synergies: 'Синергии в рабочих дозах',
       activeCoverage: 'Покрытие активов',
@@ -2979,6 +3044,53 @@ export const translations = {
       analyses: 'Анализов',
       premium: 'Premium',
       today: 'Сегодня',
+      // Аудит админ-панели 15.10.2026. Панель молча подставляла пустой список
+      // на любую ошибку RPC, не имела поиска по очередям, не показывала
+      // собранные падения клиента и держала две карточки вечно на «—».
+      back: 'Назад',
+      refresh: 'Обновить данные',
+      loadFailed: 'Не удалось загрузить данные панели.',
+      removeFailed: 'Запись не удалена — сервер ответил ошибкой.',
+      updateFailed: 'Не удалось изменить пользователя — попробуйте снова.',
+      premiumGranted: 'Premium включён',
+      premiumRevoked: 'Premium снят',
+      queueCopied: 'Список скопирован',
+      queueCopyFailed: 'Не удалось скопировать',
+      newUsers7d: '+{{count}} за 7 дней',
+      statsQueue: 'В очереди',
+      statsQueueNote: 'строк в очереди на сервере (включая уже покрытые базой)',
+      statsAdmins: 'Админов',
+      statsAdminsNote: 'имеют доступ к панели',
+      statsShared7d: 'Расшарено за 7 дней',
+      statsShared7dNote: 'публичных ссылок на разборы',
+      statsErrors24h: 'Ошибок за сутки',
+      listTruncated: 'показано {{shown}} из {{total}}',
+      loadMore: 'Показать ещё (до {{max}})',
+      queueSearch: 'Поиск по очереди…',
+      productQueueSearch: 'Поиск по очереди средств…',
+      queueNoMatches: 'Ничего не найдено по этому запросу.',
+      searchWeb: 'Найти описание в интернете',
+      curationSearch: 'Поиск по списку…',
+      curationSnapshot:
+        'Снимок из файла curation-priority.json, а не живые данные: обновляется скриптом mine-ingredient-frequency.',
+      weightedPop: 'взвешенная популярность',
+      evidenceTier: 'уровень доказательности',
+      productQueueUnavailable: 'Очередь средств недоступна: см. баннер выше.',
+      tabErrors: 'Ошибки',
+      errorsHint:
+        'Падения интерфейса, которые ErrorBoundary собирает с устройств. Группировка по тексту: одна причина = одна строка с числом повторов.',
+      errorsTitle: 'Что падало за 30 дней',
+      errorsEmpty: 'За последний месяц приложение ни разу не падало.',
+      errorsUnavailable: 'Журнал ошибок недоступен: см. баннер выше.',
+      errorsSeen: 'Срабатываний: {{count}} · затронуто пользователей: {{users}}',
+      errorsPurge: 'Удалить старше 30 дней',
+      errorsPurged: 'Удалено записей: {{count}}',
+      sourceMissing:
+        'Источник недоступен: в базе нет нужной функции или таблицы. Это НЕ «данных нет» — сбор не работает.',
+      sourceMigration: 'Примените миграцию {{migration}} (npm run db:migrate или CI-пайплайн).',
+      sourceDenied: 'Нет прав: этот вход не админ, либо права RPC не выданы роли authenticated.',
+      sourceOffline: 'Нет связи с сервером — обновите панель, когда сеть вернётся.',
+      sourceError: 'Сервер ответил ошибкой: данные ниже могут быть неполными.',
       searchPlaceholder: 'Поиск по email или ID...',
       noUsersFound: 'Пользователи не найдены',
       free: 'Free',
@@ -3034,6 +3146,10 @@ export const translations = {
       publishInherited:
         'Конфликты и синергии наследуются из досье семейства «{{family}}» и в этой форме не редактируются.',
       publishDelete: 'Удалить запись',
+      publishFailed: 'Не удалось опубликовать запись — сервер ответил ошибкой.',
+      deleteFailed: 'Не удалось удалить запись — сервер ответил ошибкой.',
+      publishNeedsContent:
+        'Заполните хотя бы одно содержательное поле (описание, оценку, механизм или рекомендацию) — пустая публикация не меняет разбор, но получит бейдж «проверено экспертом».',
       publishDeleteConfirm:
         'Удалить опубликованную запись об «{{name}}»? Данные вернутся к COSING.',
       publishDeleted: 'Запись удалена — ингредиент снова разбился только по COSING',
@@ -3044,6 +3160,13 @@ export const translations = {
       queueVerifyNext: 'Верифицировать следующее',
       queueSkipSelected: 'Пропустить выбранные',
       queueDeleteSelected: 'Удалить выбранные',
+      queueRecheck: 'Перепроверить очередь',
+      queueRechecking: 'Проверяем…',
+      queueRecheckDone: 'Убрано уже проверенных строк: {{count}}',
+      queueRecheckEmpty: 'Устаревших строк нет — все записи ещё требуют работы',
+      queueCoveredBadge: 'покрыто базой',
+      queueAllCovered:
+        'Все строки уже покрыты базой — это не работа. Нажмите «Перепроверить очередь», чтобы убрать их.',
       queueShowSkipped: 'Показывать пропущенные',
       queueDone: 'Очередь обработана',
       queueSkippedBadge: 'пропущено',
@@ -3314,6 +3437,51 @@ export const translations = {
       analyses: 'Analyses',
       premium: 'Premium',
       today: 'Today',
+      back: 'Back',
+      refresh: 'Refresh data',
+      loadFailed: 'Could not load dashboard data.',
+      removeFailed: 'Entry was not removed — the server returned an error.',
+      updateFailed: 'Could not update the user — please try again.',
+      premiumGranted: 'Premium granted',
+      premiumRevoked: 'Premium revoked',
+      queueCopied: 'List copied',
+      queueCopyFailed: 'Copy failed',
+      newUsers7d: '+{{count}} in 7 days',
+      statsQueue: 'In queue',
+      statsQueueNote: 'rows in the server queue (including already covered)',
+      statsAdmins: 'Admins',
+      statsAdminsNote: 'have panel access',
+      statsShared7d: 'Shared in 7 days',
+      statsShared7dNote: 'public analysis links',
+      statsErrors24h: 'Errors in 24h',
+      listTruncated: 'showing {{shown}} of {{total}}',
+      loadMore: 'Load more (up to {{max}})',
+      queueSearch: 'Search the queue…',
+      productQueueSearch: 'Search the product queue…',
+      queueNoMatches: 'Nothing matches this search.',
+      searchWeb: 'Look the description up online',
+      curationSearch: 'Search the list…',
+      curationSnapshot:
+        'A snapshot from curation-priority.json, not live data: refresh it with the mine-ingredient-frequency script.',
+      weightedPop: 'weighted popularity',
+      evidenceTier: 'evidence tier',
+      productQueueUnavailable: 'Product queue is unavailable — see the banner above.',
+      tabErrors: 'Errors',
+      errorsHint:
+        'Interface crashes the ErrorBoundary collects from devices. Grouped by message: one cause = one row with its repeat count.',
+      errorsTitle: 'Crashes in the last 30 days',
+      errorsEmpty: 'The app has not crashed in the last month.',
+      errorsUnavailable: 'Error log is unavailable — see the banner above.',
+      errorsSeen: 'Occurrences: {{count}} · users affected: {{users}}',
+      errorsPurge: 'Delete older than 30 days',
+      errorsPurged: 'Rows deleted: {{count}}',
+      sourceMissing:
+        'Source unavailable: the database has no such function or table. This is NOT “no data” — collection is broken.',
+      sourceMigration: 'Apply migration {{migration}} (npm run db:migrate or the CI pipeline).',
+      sourceDenied:
+        'No permission: this account is not an admin, or the RPC is not granted to authenticated.',
+      sourceOffline: 'No connection to the server — refresh once you are back online.',
+      sourceError: 'The server returned an error: the data below may be incomplete.',
       searchPlaceholder: 'Search by email or ID...',
       noUsersFound: 'No users found',
       free: 'Free',
@@ -3367,6 +3535,10 @@ export const translations = {
       publishInherited:
         'Conflicts and synergies are inherited from the "{{family}}" family dossier and are not editable here.',
       publishDelete: 'Delete entry',
+      publishFailed: 'Could not publish the entry — the server returned an error.',
+      deleteFailed: 'Could not delete the entry — the server returned an error.',
+      publishNeedsContent:
+        'Fill in at least one meaningful field (description, rating, mechanism or advice) — an empty publication changes no analysis yet would get the “expert verified” badge.',
       publishDeleteConfirm:
         'Delete the published entry for "{{name}}"? The ingredient falls back to COSING only.',
       publishDeleted: 'Entry deleted — the ingredient now resolves from COSING only',
@@ -3377,6 +3549,13 @@ export const translations = {
       queueVerifyNext: 'Verify next',
       queueSkipSelected: 'Skip selected',
       queueDeleteSelected: 'Delete selected',
+      queueRecheck: 'Recheck queue',
+      queueRechecking: 'Checking…',
+      queueRecheckDone: 'Removed already verified rows: {{count}}',
+      queueRecheckEmpty: 'No stale rows — every entry still needs work',
+      queueCoveredBadge: 'covered by base',
+      queueAllCovered:
+        'Every row is already covered by the knowledge base — this is not work. Press “Recheck queue” to remove them.',
       queueShowSkipped: 'Show skipped',
       queueDone: 'Queue processed',
       queueSkippedBadge: 'skipped',
@@ -3427,6 +3606,14 @@ export const translations = {
       accountLoginVia: 'Login via {{provider}}',
       accountMemberSince: 'since {{date}}',
       accountDownloadData: 'Download my data',
+      accountLogout: 'Sign out',
+      accountLogoutHint: 'Keeps your account; analysis history stays on this device',
+      loggedOut: 'You have signed out',
+      logoutTitle: 'Sign out?',
+      logoutDesc:
+        'This does not delete your account — you can sign back in the same way. But your analysis history lives on this device and a plain sign-out leaves it here: if the phone is shared, pick the second option.',
+      logoutConfirm: 'Sign out',
+      logoutAndWipe: 'Sign out and erase this device',
       accountDeleteAccount: 'Delete account',
       tierFree: 'Basic',
       tierPremium: 'Premium',
@@ -3637,8 +3824,26 @@ export const translations = {
       loading: 'Loading...',
       loginSuccess: 'Login successful',
       loginError: 'Login failed. Check your credentials.',
+      checkingSession: 'Checking your sign-in…',
       registerSuccess: 'Registration successful',
       registerError: 'Registration failed.',
+      errEmailTaken: 'An account with this email already exists. Sign in or reset your password.',
+      errEmailNotConfirmed:
+        'Please confirm your address: we sent a link by email. Check your inbox and spam folder.',
+      errInvalidCredentials: 'Wrong email or password.',
+      errRateLimited:
+        'Too many attempts in a row — the server pauses email sending. Wait a few minutes.',
+      errWeakPassword: 'The server considers this password unsafe — please pick another.',
+      errInvalidEmail: 'This email address looks incomplete — please check the spelling.',
+      errOffline: 'No connection to the server. Check your internet and try again.',
+      errServer: 'Server unavailable. Try again in a minute.',
+      errUnknown: 'Something went wrong. Check your email and password, then try again.',
+      confirmSentTitle: 'Confirm your email',
+      confirmSentHint:
+        'We sent a link to {{email}}. Open the email, tap “Confirm”, then come back here.',
+      confirmSentButton: 'I have confirmed — sign me in',
+      confirmSentWait: 'The email is not confirmed yet. Wait a couple of minutes and tap again.',
+      confirmResend: 'Send the email again',
       passwordMismatch: 'Passwords do not match',
       passwordInvalid: 'Password does not meet security requirements',
       passwordTooShort: 'Password must be at least 8 characters',
@@ -3723,6 +3928,10 @@ export const translations = {
       searching: 'Searching product...',
       scanner: 'Scanner',
       analyze: 'ANALYZE INGREDIENTS',
+      // Direct link to /input or F5: no type is chosen, so the screen must say so
+      // instead of showing an empty title and a dead button.
+      pickTypeTitle: 'Choose a product type',
+      pickTypeAction: 'CHOOSE A PRODUCT TYPE FIRST',
       actionPhoto: 'Take photo of ingredients',
       actionPhotoSub: 'Point at the ingredients list on packaging',
       actionGallery: 'Choose from gallery',
@@ -5301,7 +5510,8 @@ export const translations = {
         namePlaceholder: 'e.g. “Vitamin C morning”',
         stepGoals: 'Step 1 · Care goals',
         stepGuide: 'Step 2 · Mini guide',
-        stepPreview: 'Step 3 · Routine template',
+        stepPicks: 'Step 3 · Pick products',
+        stepPreview: 'Step 4 · Routine template',
         guideAboutTitle: 'About your choice',
         guideBuyTitle: 'What to look for when buying',
         guideCombineTitle: 'How to combine',
@@ -5513,9 +5723,11 @@ export const translations = {
     match: {
       quick: MATCH_QUICK_EN,
       search: MATCH_SEARCH_EN,
+      builder: ROUTINE_BUILDER_EN,
       finder: {
-        priceNote:
-          'We have only seen a price and stock for {{count}} catalog products. The rest are matched by price class — we do not promise they fit your budget.',
+        priceClassTitle: 'Price class',
+        priceClassNote:
+          'We saw an exact price for only a handful of catalog products, so we filter by brand price class, not by rubles. A stated amount (“up to 2000 ₽”) is read as the upper edge of a class.',
         goalsTitle: 'Goal — optional',
         goalsOptional: 'You can skip it: refining is easier once the picks are on screen.',
         phraseNote: 'Optional. A phrase refines the choices above — it does not discard them.',
@@ -5962,6 +6174,18 @@ export const translations = {
         compare: 'Compare',
         matchedActives: 'Actives for your goal: {{names}}',
         forConcerns: 'Fits your concerns: {{names}}',
+        demand: 'demand {{score}}/100',
+        demandTitle: 'Demand in this catalog',
+        demandWhy:
+          'What the score is made of: {{factors}}. It is not shopper demand — it is what we can verify.',
+        demandFactors: {
+          retailBreadth: 'number of stores carrying the brand',
+          bestseller: 'bestseller flag on the source-checked card',
+          seed: 'curated position (verified bestseller)',
+          brandDepth: 'how many cards of the brand pass the quality floor',
+          formulaEvidence: 'formula completeness and image',
+          observed: 'people’s actions in the app',
+        },
       },
       wishlist: {
         title: 'Wishlist',
@@ -5971,7 +6195,10 @@ export const translations = {
         removed: 'Removed from wishlist',
       },
       mode: {
+        label: 'Selection modes',
         routine: 'Build a routine',
+        findShort: 'Pick',
+        routineShort: 'Routine',
       },
       filters: {
         title: 'Filters',
@@ -6029,11 +6256,8 @@ export const translations = {
         actives: 'Actives',
         remove: 'Remove',
         open: 'Compare ({{count}})',
-        price: 'Price / 100 ml',
         dose: 'Active and dose',
         verdict: 'Why it was picked',
-        buy: 'Where to get it',
-        noPrice: 'no price',
         noData: '—',
         detailsNote: 'Sources, caveats and full data live in the detailed comparison.',
       },
@@ -6112,10 +6336,11 @@ export const translations = {
       unaccounted: 'Unaccounted scoring step',
       carcinogenCap: 'Cap: carcinogen on the curated list',
       restrictedCap: 'Cap: restricted ingredient',
+      prohibitedCap: 'Cap: substance prohibited in EU cosmetics',
       ceiling: 'Cap: maximum 9.5 out of 10',
       washOff: 'Rinse-off format',
       typeSafetyCap: 'Safety cap for this product type',
-      pregnancyPenalty: 'Pregnancy precaution',
+      claimCap: 'Cap: the claimed purpose is not supported by the formula',
       conflicts: 'Ingredient conflicts',
       synergies: 'Synergies at working doses',
       activeCoverage: 'Active coverage',

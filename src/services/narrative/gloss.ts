@@ -112,25 +112,74 @@ export function resolveActiveGloss(
 ): string {
   const key = name.toLowerCase();
   const pool = lang === 'en' ? ACTIVE_GLOSS_EN : ACTIVE_GLOSS;
+
+  /**
+   * Запрещённое вещество не получает полезную роль. Живой прогон 19.10.2026:
+   * в строке активов гидрохинон был подписан «Антиоксидант: антиоксидантная
+   * защита и осветление» — то есть приписанная польза ровно там, где регулятор
+   * запретил. Проверка идёт ДО курированного пула: факт запрета важнее
+   * любой классификации.
+   */
+  if (dbEntry?.prohibitedFlag === true) {
+    return lang === 'en'
+      ? 'Prohibited in EU cosmetics (COSING Annex II).'
+      : 'Запрещено в косметике в ЕС (список COSING Annex II).';
+  }
+
   for (const [re, text] of pool) {
     if (re.test(key)) return text;
   }
 
   if (!dbEntry) return '';
   const labels = lang === 'en' ? FUNCTION_LABEL_EN : FUNCTION_LABEL_RU;
-  const fns = normalizeIngredientFunctions(dbEntry.functions || [])
-    .map((fn) => labels[fn])
-    .filter((l): l is string => typeof l === 'string')
-    .slice(0, 2);
+  const fnsRaw = normalizeIngredientFunctions(dbEntry.functions || []);
+  const fns = fnsRaw.map((fn) => labels[fn]).filter((l): l is string => typeof l === 'string');
   const catLabel = (lang === 'en' ? CATEGORY_LABEL_EN : CATEGORY_LABEL_RU)[dbEntry.category];
   if (!catLabel) return '';
 
-  if (fns.length > 0) {
-    return lang === 'en'
-      ? `${catLabel}: ${fns.join(' and ')}.`
-      : `${catLabel}: ${fns.join(' и ')}.`;
+  /**
+   * Linalool и Limonene лежат в реестре с категорией `active` (наследие COSING:
+   * там категория о назначении вещества в производстве, а не о косметологической
+   * роли) и одновременно аллергофлагом EU-26. Подпись «Актив — работает на базу
+   * формулы» придумывает им пользу, которой нет (проклик 15.10.2026: «LINALOOL —
+   * Актив — работает на базу формулы»). Для ароматических аллергенов роль одна:
+   * отдушка, и она называется прямо.
+   *
+   * Правка 16.10.2026 (второй проклик): роль «отдушка» и членство в списке
+   * EU-аллергенов — РАЗНЫЕ факты, а раньше склеивались в один по условию
+   * `allergenFlag || functions ∋ fragrance`. COSING пишет функцию `fragrance`
+   * и обычным технологическим веществам: у Isopropyl Myristate функции
+   * `binding, emollient, fragrance` при аллергофлаге ПУСТОМ — и он получал
+   * подпись «входит в список EU-аллергенов», чего про него нет, плюс терялась
+   * настоящая роль (эмолент). Теперь статус аллергена читается только из
+   * аллергофлага, а ароматическая функция дописывается отдельным фактом.
+   */
+  const isEuFragranceAllergen = dbEntry.allergenFlag === true;
+  if (isEuFragranceAllergen) {
+    const aroma = lang === 'en' ? 'Fragrance component' : 'Ароматический компонент';
+    const detail =
+      lang === 'en'
+        ? ' — scent in the formula, listed among the EU fragrance allergens.'
+        : ' — отдушка в составе, входит в список EU-аллергенов.';
+    return fns.length > 0
+      ? `${aroma}: ${fns.slice(0, 2).join(lang === 'en' ? ' and ' : ' и ')}.`
+      : `${aroma}${detail}`;
   }
-  return lang === 'en'
-    ? `${catLabel} — works for the formula base.`
-    : `${catLabel} — работает на базу формулы.`;
+
+  if (fns.length > 0) {
+    const shown = fns.slice(0, 2);
+    return lang === 'en'
+      ? `${catLabel}: ${shown.join(' and ')}.`
+      : `${catLabel}: ${shown.join(' и ')}.`;
+  }
+  const base =
+    lang === 'en'
+      ? `${catLabel} — works for the formula base`
+      : `${catLabel} — работает на базу формулы`;
+  if (fnsRaw.includes('fragrance')) {
+    return lang === 'en'
+      ? `${base}. It also carries part of the fragrance`
+      : `${base}. Держит и часть аромата формулы`;
+  }
+  return `${base}.`;
 }

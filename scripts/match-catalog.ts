@@ -24,7 +24,10 @@ if (process.argv.includes('--compile')) {
 }
 if (process.argv.includes('--baseline')) {
   const db = buildIndexes(load('src/data/products-compiled.json') as CompactProduct[]);
-  const oldGoals = { basic: 'dryness', dryness: 'dryness', breakouts: 'blackheads', blackheads: 'blackheads', redness: 'redness', marks: 'postacne', lines: 'wrinkles', sun: 'spf-daily' } as const;
+  // Ключ — цель поиска (FACE_GOALS), значение — id той же цели в анкетном
+  // словаре. `shine` добавлен 15.10.2026 вместе с целью «жирный блеск» в
+  // FACE_GOALS: без записи `oldGoals[goal]` не индексировался бы весь baseline.
+  const oldGoals = { basic: 'dryness', dryness: 'dryness', breakouts: 'blackheads', blackheads: 'blackheads', shine: 'shine', redness: 'redness', marks: 'postacne', lines: 'wrinkles', sun: 'spf-daily' } as const;
   const samples = FACE_GOALS.flatMap(goal => [1500, 3000, 5000].map(budget => ({
     goal, budget,
     note: 'Legacy ranking has no RUB price constraint; captured without pretending brand tier is price.',

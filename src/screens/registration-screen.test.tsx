@@ -64,4 +64,61 @@ describe('RegistrationScreen', () => {
 
     expect(addToast).toHaveBeenCalledWith('auth.passwordMismatch', 'error');
   });
+
+  it('подтверждение email — НЕ ошибка: показываем карточку «проверьте почту»', async () => {
+    // Проект с включённым mailer подтверждением возвращает session === null.
+    // Прежний код считал это провалом и показывал «Ошибка регистрации».
+    signUp.mockResolvedValue({ data: { session: null, user: { id: 'u' } }, error: null });
+
+    render(<RegistrationScreen />);
+    type('auth.emailPlaceholder', 'new@example.com');
+    type('auth.passwordPlaceholder', 'Aa1!aaaa');
+    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
+    fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
+
+    await waitFor(() => expect(screen.getByText('auth.confirmSentTitle')).toBeTruthy());
+    expect(addToast).not.toHaveBeenCalledWith('auth.registerError', 'error');
+    expect(onLogin).not.toHaveBeenCalled();
+  });
+
+  it('лимит отправки писем показывается текстом, а не молчанием', async () => {
+    signUp.mockResolvedValue({
+      data: { session: null, user: null },
+      error: {
+        code: 429,
+        error_code: 'over_email_send_rate_limit',
+        message: 'email rate limit exceeded',
+      },
+    });
+
+    render(<RegistrationScreen />);
+    type('auth.emailPlaceholder', 'new@example.com');
+    type('auth.passwordPlaceholder', 'Aa1!aaaa');
+    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
+    fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
+
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain('auth.errRateLimited'),
+    );
+    expect(addToast).toHaveBeenCalledWith('auth.errRateLimited', 'error');
+  });
+
+  it('занятая почта предлагает войти, а не «попробовать ещё раз»', async () => {
+    signUp.mockResolvedValue({
+      data: { session: null, user: null },
+      error: { message: 'User already registered' },
+    });
+
+    render(<RegistrationScreen />);
+    type('auth.emailPlaceholder', 'taken@example.com');
+    type('auth.passwordPlaceholder', 'Aa1!aaaa');
+    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
+    fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
+
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+    expect(screen.getByRole('alert').textContent).toContain('auth.errEmailTaken');
+    // Кнопка «войти» именно внутри ошибки: внизу формы тоже есть ссылка на вход.
+    fireEvent.click(screen.getByRole('alert').querySelector('button')!);
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
 });

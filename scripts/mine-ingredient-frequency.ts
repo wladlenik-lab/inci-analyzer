@@ -16,6 +16,7 @@
 
 import { readFileSync, writeFileSync } from 'fs';
 import { pathToFileURL } from 'url';
+import { isRestrictionClause } from '../src/services/match/productsCompile';
 
 export interface ProductRecord {
   ci?: string[];
@@ -43,6 +44,12 @@ export function computeIngredientFrequency(products: ProductRecord[]): Frequency
     for (const raw of p.ci ?? []) {
       const name = String(raw).trim().toLowerCase();
       if (name.length < 2 || seen.has(name)) continue;
+      // Текст ограничения из приложения COSING — не ингредиент. Без этого
+      // фильтру кураторский список «что добавить в реестр» тратит строку на
+      // выдуманное имя (аудит покрытия парсера 16.10.2026 нашёл такой влив
+      // в карточке Today), а заодно он расходится с каталогом, где эта строка
+      // вырезается при загрузке.
+      if (isRestrictionClause(name)) continue;
       seen.add(name);
       const rec = freq.get(name) ?? { count: 0, weightedPop: 0, categories: new Set<string>() };
       rec.count += 1;

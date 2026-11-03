@@ -39,6 +39,7 @@ const FUNCTION_TO_AXIS: Record<string, string> = {
   hydration: 'hydration',
   humectant: 'hydration',
   moisturizing: 'hydration',
+  emollient: 'barrier',
   barrier_repair: 'barrier',
   antioxidant: 'antioxidant',
   soothing: 'soothing',
@@ -232,6 +233,12 @@ const POTENT_ACTIVES = [
   'hydrolyzed sponge',
   'bha',
   'salicylic acid',
+  'salicylate',
+  'glycolic acid',
+  'lactic acid',
+  'mandelic acid',
+  'gluconolactone',
+  'capryloyl salicylic acid',
   'hydrolyzed elastin',
   // Barrier Repair
   'ceramide',
@@ -263,6 +270,7 @@ const POTENT_ACTIVES = [
   'zinc pca',
   'tea tree',
   'benzoyl peroxide',
+  'sulfur',
 ];
 
 function isPotentActive(name: string, category?: string): boolean {
@@ -274,6 +282,16 @@ function isPotentActive(name: string, category?: string): boolean {
 function isTreatmentAxis(axis: string): boolean {
   return ['anti_aging', 'brightening', 'anti_acne', 'exfoliation', 'sun_protection'].includes(axis);
 }
+
+/** Функции, которые создают ось сами по себе, без active-сигнала. */
+const FUNCTIONAL_ACTION_FUNCTIONS = new Set([
+  'cleansing',
+  'hold',
+  'styling',
+  'conditioning',
+  'film_forming',
+  'uv_protection',
+]);
 
 /**
  * Доля полного веса, которую многоосевой ингредиент отдаёт вторичным осям
@@ -343,6 +361,10 @@ export function computeProductActions(
 
   for (const ing of ingredients) {
     const cleanName = cleanFn(ing.name);
+    // Вода — растворитель, а не эмолент: COSING ошибочно числит её
+    // emollient/solvent, и после маппинга emollient→barrier вода давала
+    // главную ось «Восстановление барьера» (K18, сыворотки).
+    if (cleanName === 'water' || cleanName === 'aqua' || cleanName === 'mineral water') continue;
     const db = dbMap.get(cleanName);
     const signal = signalMap.get(cleanName);
 
@@ -354,12 +376,22 @@ export function computeProductActions(
     // является «активом» в косметологическом смысле, но именно она определяет
     // действие продукта (фиксация/кондиционирование/плёнка/перхоть).
     const isHairFunctional = isHairProduct && (db?.hairFunctions?.length ?? 0) > 0;
+    /**
+     * Функциональные агенты (ПАВ, плёнкообразователи, кондиционеры) — не
+     * «активы по позиции», но именно они создают ось. В signal-driven режиме
+     * без этого пропуска мицеллярная вода теряла «Очищение»: PEG-6 не имел
+     * active-сигнала, и весь ингредиент выкидывался из расчёта осей.
+     */
+    const isFunctionalAgent = (db?.functions ?? []).some((fn) =>
+      FUNCTIONAL_ACTION_FUNCTIONS.has(fn.toLowerCase()),
+    );
     if (
       useSignalDrivenWeights &&
       !signal &&
       !isKnownUvFilter(ing.name) &&
       !isPotentActive(db?.name || ing.name, db?.category) &&
-      !isHairFunctional
+      !isHairFunctional &&
+      !isFunctionalAgent
     ) {
       continue;
     }
@@ -430,6 +462,16 @@ export function computeProductActions(
           signal.verdict === 'above_effective_threshold'
         ) {
           actualWeight += DECLARED_WORKING_DOSE_AXIS_BOOST;
+        }
+        /**
+         * Лечебная ось не должна проигрывать увлажнителям только из-за позиции:
+         * кислотный тонер (Some By Mi AHA-BHA-PHA) показывал топ «увлажнение»,
+         * а «отшелушивание» не попадало даже в пятёрку. Потентный актив
+         * (кислота/ретинол/ниацинамид) получает пол по роли; trace/weak — ниже.
+         */
+        if (isTreatmentAxis(axis) && isPotentActive(db?.name || ing.name, db?.category)) {
+          const floor = signal.role === 'trace' ? 1.2 : signal.role === 'weak' ? 2 : 3.2;
+          actualWeight = Math.max(actualWeight, floor);
         }
       } else {
         // Bonus weight for UV filters since they are critical and often in later positions

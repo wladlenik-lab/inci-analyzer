@@ -19,7 +19,11 @@ import {
   KeyActiveConcentration,
   ParsedConcentration,
 } from '../types';
-import { extractConcentration, parseDeclaredConcentration } from '../utils/inciParser';
+import {
+  extractConcentration,
+  parseDeclaredConcentration,
+  declaredFromProductName,
+} from '../utils/inciParser';
 import { isKnownUvFilter } from './uvAnalysis';
 import {
   isFormulaBaseIngredient,
@@ -407,8 +411,9 @@ function rangeFor(pct: number): string {
 
 /**
  * Оценка концентрации ингредиентов (v2, anchor-based).
- * Приоритет: 1) явно заявленная концентрация, 2) якоря «1% line»,
- * 3) монотонная параметрическая кривая по позиции с нормировкой на длину списка.
+ * Приоритет: 1) явно заявленная концентрация (в строке INCI или в НАЗВАНИИ
+ * средства), 2) якоря «1% line», 3) монотонная параметрическая кривая по позиции
+ * с нормировкой на длину списка.
  * confidence='high' бывает ТОЛЬКО у declared; позиционная оценка — максимум medium.
  */
 export function estimateConcentrationByPosition(
@@ -417,6 +422,7 @@ export function estimateConcentrationByPosition(
   dbMap: Map<string, IngredientDBEntry>,
   cleanName: (name: string) => string,
   productType?: string,
+  productName?: string,
 ): EstimatedConcentration[] {
   const curve = resolveConcentrationCurve(productType);
   const knots = knotValues(CURVE_PRIORS[curve], totalCount);
@@ -431,7 +437,14 @@ export function estimateConcentrationByPosition(
     const lowDoseActive = isLowDosePerformanceActive(db);
 
     // 1. Явно заявленная концентрация — строгий якорь и high-точность.
-    const declared = parseDeclaredConcentration(ing.concentration);
+    let declared = parseDeclaredConcentration(ing.concentration);
+    // 1b. Если процента нет в строке INCI (его там и быть не может), ищем его в
+    // названии средства: «Niacinamide 10% + Zinc 1%». Без этого шага экран
+    // утверждал «~22.5% — выше комфортного порога» про продукт, на этикетке
+    // которого написано «10%».
+    const fromName =
+      declared === null ? declaredFromProductName(productName ?? '', ing.name) : null;
+    if (fromName !== null) declared = fromName;
     if (declared !== null) {
       lastAnchor = { pos, cap: declared };
       return {
@@ -590,6 +603,7 @@ export function buildConcentrationAnalysis(
   dbMap: Map<string, IngredientDBEntry>,
   cleanName: (name: string) => string,
   productType?: string,
+  productName?: string,
 ): ConcentrationAnalysis {
   const estimatedConcentrations = estimateConcentrationByPosition(
     ingredients,
@@ -597,6 +611,7 @@ export function buildConcentrationAnalysis(
     dbMap,
     cleanName,
     productType,
+    productName,
   );
 
   const detected = ingredients

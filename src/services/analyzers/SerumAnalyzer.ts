@@ -36,6 +36,7 @@ import {
 } from '../retinoids';
 import { normalizeIngredientFunctions } from '../../data/ingestRegistry';
 import { getFamilyBestForLabels } from '../ingredientFamilyDossiers';
+import { formulaScopedFlags } from '../profileContextAnalysis';
 
 import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
 
@@ -1163,8 +1164,12 @@ function generateSerumVerdict(
   concentrationAnalysis?: ConcentrationAnalysis,
   dbMap?: Map<string, IngredientDBEntry>,
 ): DetailedProductAnalysis['verdict'] {
-  const criticalFlags = redFlags.filter((f) => f.severity === 'critical');
-  const warningFlags = redFlags.filter((f) => f.severity === 'warning');
+  // Категория вердикта описывает ФОРМУЛУ. Safety-советы из профиля
+  // (беременность/аллергены) в этот подсчёт не входят: иначе один и тот же
+  // состав оказывался «Проблемной формулой» только у части читателей.
+  const formulaFlags = formulaScopedFlags(redFlags);
+  const criticalFlags = formulaFlags.filter((f) => f.severity === 'critical');
+  const warningFlags = formulaFlags.filter((f) => f.severity === 'warning');
 
   let category: string;
 

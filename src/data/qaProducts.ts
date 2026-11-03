@@ -427,12 +427,12 @@ export const QA_PRODUCTS: QATestProduct[] = [
     brand: "A'pieu",
     type: 'Тонер',
     typeId: 'toner',
-    inci: 'Water, Butylene Glycol, Dipropylene Glycol, Propanediol, Glycereth-26, Betaine, Niacinamide, Mineral Water, Hexanediol, Hexylglycerin, PPG-20 Methyl Glucose Ether, Ocimum Basilicum (Basil) Leaf Extract, Calcium Chloride, Magnesium Aspartate, Copper Gluconate, Zinc Gluconate, Adenosine, Diethylene Glycol, Disodium EDTA, Tromethamine, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Xanthan Gum, Phenoxyethanol',
+    inci: 'Mineral Water, Butylene Glycol, Dipropylene Glycol, Propanediol, Glycereth-26, Niacinamide, 1,2-Hexanediol, Methyl Gluceth-20, Betaine, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Tromethamine, PPG-20 Methyl Glucose Ether, Ethylhexylglycerin, Adenosine, Disodium EDTA, Xanthan Gum, Water, Calcium Chloride, Ocimum Basilicum (Basil) Leaf Extract, Zinc Gluconate, Magnesium Aspartate, Phenoxyethanol, Copper Gluconate',
     expectedScore: [7, 9],
     expectedTopActions: ['hydration', 'soothing', 'brightening'],
     expectedArchetype: 'тонер',
     notes:
-      'Калибровка 14-4: ниацинамид + аденозин + цинк; порядок части ингредиентов приблизительный (источник даёт алфавитный список).',
+      'Калибровка 14-4: ниацинамид + аденозин + цинк. Исправлено 18.10.2026: прежний список был содран в алфавитном порядке и содержал «Diethylene Glycol», «Hexanediol», «Hexylglycerin» — разрывы реальных имён (1,2-Hexanediol, Ethylhexylglycerin, Hexylene Glycol). Запретный DIETHYLENE GLYCOL в средстве никогда не заявлялся, а ложный запрет ронял балл до 4. Список сверен с актуальной этикеткой (folliculitisscout.com/products/apieu/cicative-boosting-toner, обновлено 16.09.2026, 23 ингредиента).',
   },
   {
     name: 'Sébium Sensitive',

@@ -14,6 +14,7 @@ export { LegalModal } from './modals/LegalModal';
 export { ProblemsModal } from './modals/ProblemsModal';
 export { HairConcernsModal } from './modals/HairConcernsModal';
 export { ClearCacheModal } from './modals/ClearCacheModal';
+export { LogoutModal } from './modals/LogoutModal';
 export { DeleteAccountModal } from './modals/DeleteAccountModal';
 
 // Data

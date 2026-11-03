@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import type { AnalysisResult, Ingredient, UserProfile } from '../../types';
 import { buildNarrative, getNarrativeBand, pickVariant, fill } from '.';
 import type { FormulaCharacter, NarrativeBand } from './types';
-import { ALL_CATEGORY_IDS } from './categoryConfig';
+import { ALL_CATEGORY_IDS, getCategoryConfig } from './categoryConfig';
 import { HERO_HEADLINES, HERO_PARAGRAPHS } from './pools/hero';
+import { HERO_HEADLINES_EN, HERO_PARAGRAPHS_EN } from './pools/heroEn';
 import { EFFECT_SUMMARY } from './pools/effectSummary';
 import { EFFECT_SUMMARY_EN } from './pools/effectSummaryEn';
 import { ACTIVE_GLOSS } from './pools/activeGloss';
@@ -227,6 +228,294 @@ describe('buildNarrative smoke — 23 категории × 4 бенда', () =>
   }
 });
 
+describe('честность подписей (проклик 15–16.10.2026)', () => {
+  it('цель в персональной полосе всегда с заглавной, откуда бы она ни пришла', () => {
+    // Словари осей дают разный регистр: `productActions` — «Очищение»,
+    // `ingredientLabels`/`HAIR_AXIS_LABEL` — «очищение». На экране крем читался
+    // как «Восстановление барьера», а шампунь — как «очищение».
+    const hair = makeAnalysis('shampoo', 6);
+    hair.productProfile = {
+      ...hair.productProfile!,
+      actions: [
+        {
+          axis: 'hydration',
+          labelRu: 'увлажнение',
+          strength: 3,
+          weight: 4,
+          contributors: ['Glycerin'],
+        },
+      ],
+    };
+    expect(buildNarrative(hair, PROFILE, []).personal.goal).toBe('Увлажнение');
+
+    const sun = makeAnalysis('spf', 8);
+    sun.productProfile = {
+      ...sun.productProfile!,
+      actions: [
+        {
+          axis: 'sun_protection',
+          labelRu: 'УФ-защита',
+          strength: 3,
+          weight: 4,
+          contributors: ['Glycerin'],
+        },
+      ],
+    };
+    // Заглавные аббревиатуры не деформировать: «УФ-защита» остаётся как есть.
+    expect(buildNarrative(sun, PROFILE, []).personal.goal).toBe('УФ-защита');
+  });
+
+  it('карточка «РИСК» называет ингредиенты, из-за которых она появилась', () => {
+    // Прежняя версия ставила пустой список: человек видел «риск» без единого
+    // имени и не понимал, чего избегать в составе.
+    const a = makeAnalysis('cream', 6);
+    a.warnings = ['result.warnComedogenic:Isopropyl Myristate,Cocos Nucifera Oil'];
+    a.comedogenic = [
+      { name: 'Isopropyl Myristate', rating: 5, description: '' },
+      { name: 'Cocos Nucifera Oil', rating: 4, description: '' },
+      { name: 'Glycerin', rating: 1, description: '' },
+    ];
+    const model = buildNarrative(a, PROFILE, []);
+    const negative = model.promises.find((p) => p.negative);
+    expect(negative).toBeTruthy();
+    expect(negative!.ingredients).toContain('Isopropyl Myristate');
+    expect(negative!.ingredients).toContain('Cocos Nucifera Oil');
+    // Низкий рейтинг комедогенности не приплетается.
+    expect(negative!.ingredients).not.toContain('Glycerin');
+  });
+
+  /**
+   * A2: запрещённое в ЕС вещество (COSING Annex II). До 18.10.2026 такого
+   * сигнала не существовало: реестр отдавал гидрохинон обычным активом с
+   * рейтингом `good`, и экран про это молчал.
+   */
+  it('запрещённое вещество получает отдельную карточку и называет себя', () => {
+    const a = makeAnalysis('cream', 6);
+    a.prohibited = ['Hydroquinone'];
+    const model = buildNarrative(a, PROFILE, []);
+    const card = model.attention.find((x) => /запрещ/i.test(`${x.title} ${x.body}`));
+    expect(card, 'карточка про запрет обязана появиться').toBeTruthy();
+    // Жёсткость формулировки: это не «возможный нюанс», а основание не наносить.
+    // Варианты пула равнозначны (Annex II / «запрещённое в косметике в ЕС»),
+    // поэтому проверяем смысл, а не конкретную синонимичную фразу.
+    expect(card!.body).toMatch(/Annex II|запрещённое в косметике в ЕС/i);
+    expect(card!.expandable).toEqual(['Hydroquinone']);
+  });
+
+  it('без запрещённых позиций карточка не появляется (детектор не декоративный)', () => {
+    const model = buildNarrative(makeAnalysis('cream', 6), PROFILE, []);
+    expect(model.attention.some((x) => /запрещ/i.test(`${x.title} ${x.body}`))).toBe(false);
+  });
+
+  /**
+   * Обещание не имеет права опираться на запрещённое вещество. Прогон по живому
+   * приложению 19.10.2026 показал экран, где «Тон ровнее, пост-акне уходит
+   * быстрее — ПОДТВЕРЖДЕНО · HYDROQUINONE, NIACINAMIDE» стояло рядом с карточкой
+   * «запрещено в ЕС, не используйте средство».
+   */
+  it('запрещённое вещество исчезает из оснований обещаний', () => {
+    const a = makeAnalysis('serum', 5);
+    a.prohibited = ['Hydroquinone'];
+    a.ingredients = [
+      ...a.ingredients,
+      { ...a.ingredients[0], name: 'Hydroquinone', prohibited: true },
+    ];
+    a.productProfile!.actions = [
+      {
+        axis: 'brightening',
+        labelRu: 'Осветление',
+        strength: 2,
+        weight: 2,
+        contributors: ['Hydroquinone'],
+      },
+      {
+        axis: 'anti_aging',
+        labelRu: 'Антивозрастное',
+        strength: 2,
+        weight: 2,
+        contributors: ['Hydroquinone', 'Niacinamide'],
+      },
+    ];
+    const model = buildNarrative(a, PROFILE, []);
+    const positive = model.promises.filter((p) => !p.negative);
+
+    // Ось, державшаяся только на запрещённом, не обещается вовсе.
+    expect(positive.some((p) => p.ingredients.includes('Hydroquinone'))).toBe(false);
+    // А смешанная ось остаётся, но называет только легальный компонент.
+    expect(positive.every((p) => p.ingredients.length > 0)).toBe(true);
+    expect(JSON.stringify(positive)).not.toMatch(/hydroquinone/i);
+  });
+
+  it('группа «prohibited» не зависит от поверхности: на волосах тоже видно', () => {
+    const a = makeAnalysis('shampoo', 6);
+    a.prohibited = ['Mercury'];
+    const model = buildNarrative(a, PROFILE, []);
+    expect(model.attention.some((x) => /запрещ/i.test(`${x.title} ${x.body}`))).toBe(true);
+  });
+
+  it('SPF говорит, что силу защиты по INCI проверить нельзя', () => {
+    const model = buildNarrative(makeAnalysis('spf', 8), PROFILE, []);
+    expect(model.paragraph).toContain('проверить нельзя');
+  });
+
+  it('hero не содержит фактов, которых у приложения нет (цена)', () => {
+    // «За эти деньги обычно находят честнее» — проклик 16.10.2026: цена ни при
+    // каком вводе составу не известна, а фраза утвержала обратное. Правило
+    // проверяется по всему матриксу hero-копии (RU + EN), а не по одной строке:
+    // цена может вернуться в любую другую ячейку.
+    const forbidden =
+      /за эти деньги|за такие деньги|деньги \u2014|за \d+ ?₽|₽|for this money|price|\$/i;
+    const offenders: string[] = [];
+    for (const [lang, pool] of [
+      ['ru', HERO_PARAGRAPHS],
+      ['en', HERO_PARAGRAPHS_EN],
+    ] as const) {
+      for (const [band, families] of Object.entries(pool)) {
+        for (const [family, variants] of Object.entries(families)) {
+          for (const text of variants) {
+            if (forbidden.test(text)) offenders.push(`${lang}/${band}/${family}: ${text}`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('«чувствительная кожа» не может быть «безопасно» рядом с EU-аллергенами', () => {
+    // Карточка «На что обратить внимание» говорит про аллергены прямо: «самая
+    // частая причина контактных реакций». Тайл при этом оставался «Безопасно»,
+    // потому что группа allergen в список оснований не входила (проклик
+    // 16.10.2026). И число нюансов обязано быть фактическим, а не «1».
+    const a = makeAnalysis('cream', 8);
+    a.allergens = ['Linalool', 'Limonene'];
+    const model = buildNarrative(a, PROFILE, []);
+    expect(model.personal.sensitive).toMatch(/нюанс/);
+    expect(model.personal.sensitiveTone).toBe('nuance');
+    expect(model.personal.sensitive).toMatch(/^\d+ нюанс/);
+
+    const clean = makeAnalysis('cream', 8);
+    clean.allergens = [];
+    clean.productProfile!.flags = [];
+    const calm = buildNarrative(clean, PROFILE, []);
+    expect(calm.personal.sensitive).toBe('Безопасно');
+    expect(calm.personal.sensitiveTone).toBe('ok');
+  });
+
+  it('hero-пулы RU и EN зеркальны по составу ячеек и числу вариантов', () => {
+    // Пулы копируются руками, и расхождение набирается незаметно: правят RU,
+    // а EN-пользователь получает либо пустую строку, либо старый набор фраз.
+    // Тот же закон, что уже закреплен для attention-групп и актив-глоссов,
+    // теперь распространён и на hero (правка 16.10.2026 добавила третий вариант
+    // в mixed.treat — зеркало обязано быть рядом).
+    expect(Object.keys(HERO_PARAGRAPHS_EN).sort()).toEqual(Object.keys(HERO_PARAGRAPHS).sort());
+    for (const [band, families] of Object.entries(HERO_PARAGRAPHS)) {
+      const enFamilies =
+        HERO_PARAGRAPHS_EN[band as keyof typeof HERO_PARAGRAPHS_EN] ?? ({} as never);
+      expect(Object.keys(enFamilies).sort(), `bands/${band}`).toEqual(Object.keys(families).sort());
+      for (const [family, variants] of Object.entries(families)) {
+        const en = (enFamilies as Record<string, string[]>)[family] ?? [];
+        expect(en.length, `${band}/${family}: разное число вариантов`).toBe(variants.length);
+        for (const [i, text] of variants.entries()) {
+          expect(text.trim().length, `${band}/${family}[${i}] RU пустой`).toBeGreaterThan(0);
+          expect(en[i]?.trim().length, `${band}/${family}[${i}] EN пустой`).toBeGreaterThan(0);
+        }
+      }
+    }
+    for (const band of Object.keys(HERO_HEADLINES) as NarrativeBand[]) {
+      expect(HERO_HEADLINES_EN[band]).toHaveLength(HERO_HEADLINES[band].length);
+    }
+  });
+
+  it('ни одна копия пула не выдумывает арифметику состава', () => {
+    // «Половина обещаний — маркетинг» звучала при любом соотношении рабочих и
+    // нерабочих сигналов (проклик 16.10.2026), то есть текст самостоятельно
+    // считал то, чего в нём нет. Доли, проценты и «большинство» обязаны приходить
+    // из расчёта (слоты вроде {activesLine}), а не из копировальной строки.
+    const forbidden =
+      /\bполовина\b|\bполовиной\b|\bбольшинств|\bменьшинств|\bтреть состав|half of|majority of|minority of/i;
+    const pools: Record<string, unknown> = {
+      HERO_PARAGRAPHS,
+      HERO_PARAGRAPHS_EN,
+      HERO_HEADLINES,
+      HERO_HEADLINES_EN,
+      EFFECT_SUMMARY,
+      EFFECT_SUMMARY_EN,
+      ACTIVE_GLOSS,
+      ACTIVE_GLOSS_EN,
+    };
+    const offenders: string[] = [];
+    for (const [name, pool] of Object.entries(pools)) {
+      for (const text of JSON.stringify(pool).split('","')) {
+        const clean = text.replace(/^\[?"?|"?\]?$/g, '');
+        if (forbidden.test(clean)) offenders.push(`${name}: ${clean.slice(0, 80)}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('диагноз hero про дозы звучит только когда дозы действительно меньшинство', () => {
+    // Проклик 16.10.2026: при «4 из 6 активов в рабочих дозах» вердикт говорил
+    // «главная проблема — дозы». Два разных диагноза про один состав — это не
+    // стиль, это ошибка. Выбор варианта обязаны делать факты.
+    const signal = (name: string, verdict: string) => ({
+      name,
+      concentrationLabel: '1%',
+      source: 'inci_position_estimate',
+      confidence: 'medium',
+      verdict,
+      note: '',
+      minEffectivePct: 1,
+      estimatedPctValue: 1,
+      overallEvidenceScore: 15,
+      categoryRelevanceScore: 0.7,
+      concentrationEvidenceScore: 0.7,
+      functionalEvidenceScore: 0.8,
+      prominenceScore: 0.6,
+      confidenceComponentScore: 0.6,
+      role: 'supportive',
+      tier: 'medium',
+      lowDoseActive: false,
+      dbBacked: true,
+      whyIncluded: 'test',
+    });
+    // Первая категория с семейством treat — чтобы тест не зависел от порядка
+    // справочника и не проверял не ту ячейку матрицы.
+    const treatCategory = [...ALL_CATEGORY_IDS].find(
+      (id) => getCategoryConfig(id).family === 'treat',
+    );
+    expect(treatCategory, 'в справочнике категорий есть семейство treat').toBeTruthy();
+
+    const majorityWorking = makeAnalysis(treatCategory!, 5);
+    majorityWorking.concentrationAnalysis!.activeSignals = [
+      signal('Niacinamide', 'above_effective_threshold'),
+      signal('Panthenol', 'possible_working_range'),
+      signal('Allantoin', 'possible_working_range'),
+      signal('Arginine', 'below_likely_threshold'),
+    ] as never;
+    majorityWorking.ingredients = [
+      makeIngredient('Aqua', 1),
+      makeIngredient('Niacinamide', 2),
+      makeIngredient('Panthenol', 3),
+      makeIngredient('Allantoin', 4),
+      makeIngredient('Arginine', 5),
+    ];
+    const ok = buildNarrative(majorityWorking, PROFILE, []);
+    expect(ok.band).toBe('mixed');
+    expect(ok.paragraph).not.toContain('Главная проблема — дозы');
+    expect(ok.paragraph).toContain('Активы в порядке');
+
+    const minorityWorking = makeAnalysis(treatCategory!, 5);
+    minorityWorking.concentrationAnalysis!.activeSignals = [
+      signal('Niacinamide', 'above_effective_threshold'),
+      signal('Arginine', 'below_likely_threshold'),
+      signal('Caffeine', 'below_likely_threshold'),
+    ] as never;
+    const weak = buildNarrative(minorityWorking, PROFILE, []);
+    expect(weak.paragraph).toContain('Главная проблема — дозы');
+    expect(weak.paragraph).not.toContain('Активы в порядке');
+  });
+});
+
 describe('buildNarrative situational logic', () => {
   it('surfaces fragrance flag as attention card with action', () => {
     const model = buildNarrative(makeAnalysis('toner', 8), PROFILE, []);
@@ -338,6 +627,83 @@ describe('buildNarrative situational logic', () => {
     expect(a.actives.map((x) => x.gloss).join('|')).toBe(b.actives.map((x) => x.gloss).join('|'));
   });
 
+  it('same formula reads the same after a recompute (seed is not analysis.id)', () => {
+    const first = makeAnalysis('toner', 8);
+    const second = { ...makeAnalysis('toner', 8), id: 'another-uuid-after-recompute' };
+    const a = buildNarrative(first, PROFILE, []);
+    const b = buildNarrative(second, PROFILE, []);
+    expect(b.headline).toBe(a.headline);
+    expect(b.paragraph).toBe(a.paragraph);
+    expect(b.effectSummary).toBe(a.effectSummary);
+    expect(b.routine?.stepLine ?? '').toBe(a.routine?.stepLine ?? '');
+    expect(b.actives.map((x) => `${x.name}:${x.comment}`).join('|')).toBe(
+      a.actives.map((x) => `${x.name}:${x.comment}`).join('|'),
+    );
+  });
+
+  it('значимая доля без рабочего порога — «Доза не оценена», а не «Следовая доля»', () => {
+    // Проклик 24.10.2026: кора ивы с оценкой 10-30% получала бейдж «Следовая
+    // доля» и комментарий про маркетинговую долю.
+    const analysis = makeAnalysis('toner', 8);
+    analysis.ingredients = [
+      makeIngredient('Aqua', 1),
+      makeIngredient('Salix Alba Bark Water', 2),
+      makeIngredient('Glycerin', 3),
+    ];
+    analysis.concentrationAnalysis!.activeSignals = [
+      {
+        name: 'Salix Alba Bark Water',
+        concentrationLabel: '10-30%',
+        source: 'inci_position_estimate',
+        confidence: 'low',
+        verdict: 'insufficient_data',
+        note: '',
+        minEffectivePct: null,
+        estimatedPctValue: 20,
+        overallEvidenceScore: 10,
+        categoryRelevanceScore: 0.5,
+        concentrationEvidenceScore: 0.5,
+        functionalEvidenceScore: 0.5,
+        prominenceScore: 0.5,
+        confidenceComponentScore: 0.5,
+        role: 'supportive',
+        tier: 'low',
+        lowDoseActive: false,
+        dbBacked: true,
+        whyIncluded: 'test',
+      },
+    ] as unknown as NonNullable<AnalysisResult['concentrationAnalysis']>['activeSignals'];
+
+    const row = buildNarrative(analysis, PROFILE, []).actives.find((x) => /salix/i.test(x.name));
+    expect(row?.badge).toBe('unrated');
+    expect(row?.badgeLabel).toBe('Доза не оценена');
+
+    // Настоящая следо­вая доля остаётся следовой.
+    analysis.concentrationAnalysis!.activeSignals![0]!.concentrationLabel = '<0.1%';
+    const low = buildNarrative(analysis, PROFILE, []).actives.find((x) => /salix/i.test(x.name));
+    expect(low?.badge).toBe('trace');
+  });
+
+  it('неподтверждённое обещание меняет hero, а не только карточку', () => {
+    const analysis = makeAnalysis('toner', 8);
+    analysis.claimCheck = {
+      verdict: 'mismatch',
+      claimedAxis: 'exfoliation',
+      claimedLabelRu: 'Отшелушивание',
+      claimedLabelEn: 'Exfoliation',
+    } as never;
+
+    const ru = buildNarrative(analysis, PROFILE, []);
+    expect(ru.headline).toContain('слабое обещание');
+    expect(ru.paragraph).toContain('не даст');
+    expect(ru.paragraph).toContain('Отшелушивание');
+
+    const en = buildNarrative(analysis, { ...PROFILE, language: 'en' as const }, []);
+    expect(en.headline).toContain('weak claim');
+    expect(en.paragraph).toContain('will not deliver');
+    expect(en.paragraph).not.toMatch(/[Ѐ-ӿ]/);
+  });
+
   it('pregnancy strip is honest: unknown and unsafe are not masked as safe', () => {
     const a = makeAnalysis('toner', 8);
     a.pregnancySafety = 'unknown';
@@ -350,6 +716,35 @@ describe('buildNarrative situational logic', () => {
     const c = makeAnalysis('toner', 8);
     c.pregnancySafety = 'safe';
     expect(buildNarrative(c, PROFILE, []).personal.pregnancy).toBe('Безопасно');
+  });
+
+  it('UV-фильтр/ароматический аллерген даёт «Осторожно», а не «Стоп-лист»', () => {
+    const a = makeAnalysis('spf', 8);
+    a.pregnancySafety = 'unknown';
+    a.pregnancyCautionIngredients = ['Homosalate'];
+    const ru = buildNarrative(a, PROFILE, []);
+    expect(ru.personal.pregnancy).toBe('Осторожно');
+    expect(ru.personal.pregnancyTone).toBe('nuance');
+
+    const en = buildNarrative(a, { ...PROFILE, language: 'en' as const }, []);
+    expect(en.personal.pregnancy).toBe('Caution');
+  });
+
+  it('«нет данных» в предупреждении не превращается в «Стоп-лист»', () => {
+    // Проклик 24.10.2026: тонер из воды, гликолей и пантенола показывал
+    // «Стоп-лист» только потому, что предупреждение начиналось со слова
+    // «Беременность». Статус берётся из поля анализа, а не из текста.
+    const a = makeAnalysis('toner', 8);
+    a.pregnancySafety = 'unknown';
+    a.warnings = ['Беременность: нет данных по компонентам (PROTEASE)'];
+    const model = buildNarrative(a, PROFILE, []);
+    expect(model.personal.pregnancy).toBe('Нет данных');
+    expect(model.personal.pregnancyTone).toBe('unknown');
+
+    // Старый анализ без поля: сигнал из текста трактуем как «нет данных».
+    const legacy = makeAnalysis('toner', 8);
+    legacy.warnings = ['Беременность: нет данных по компонентам (PROTEASE)'];
+    expect(buildNarrative(legacy, PROFILE, []).personal.pregnancy).toBe('Нет данных');
   });
 
   it('renders a fully English narrative for en profiles', () => {
@@ -581,7 +976,7 @@ describe('unknown-count pluralization', () => {
     const title = m.attention.map((a) => a.title).join('|');
     // Допустимы: корректные формы склонения или бесколичественный вариант.
     expect(title).toMatch(
-      /(\b1 компонент\b|\b[234] компонента\b|\b(0|[5-9]|\d{2,}) компонентов\b|Не все компоненты)/,
+      /(1 компонент(?=\s|$)|[234] компонента(?=\s|$)|(?:0|[5-9]|\d{2,}) компонентов(?=\s|$)|Не все компоненты)/,
     );
     expect(title).not.toContain('1 компонентов');
   });
