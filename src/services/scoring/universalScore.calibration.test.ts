@@ -114,13 +114,21 @@ describe('Гидролизованные ингредиенты: протеин 
       makeEntry({ name: 'Hydrolyzed Hyaluronic Acid', category: 'humectant' }),
     ],
     ['sodium hyaluronate', makeEntry({ name: 'Sodium Hyaluronate', category: 'humectant' })],
-    ['hydrolyzed wheat protein', makeEntry({ name: 'Hydrolyzed Wheat Protein', category: 'protein' })],
+    [
+      'hydrolyzed wheat protein',
+      makeEntry({ name: 'Hydrolyzed Wheat Protein', category: 'protein' }),
+    ],
   ]);
   const ing = (name: string, position: number) => ({ name, position, isMarketing: false }) as any;
 
   it('гиалуроновая кислота в гидролизате не даёт протеиновый барьер', () => {
     const result = computeUniversalOverallScoreBreakdown(
-      [ing('Water', 0), ing('Glycerin', 1), ing('Hydrolyzed Hyaluronic Acid', 2), ing('Sodium Hyaluronate', 3)],
+      [
+        ing('Water', 0),
+        ing('Glycerin', 1),
+        ing('Hydrolyzed Hyaluronic Acid', 2),
+        ing('Sodium Hyaluronate', 3),
+      ],
       dbMap,
     );
     expect(result.parts.barrier).toBe(0);
