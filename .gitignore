@@ -52,9 +52,21 @@ Thumbs.db
 
 # Screenshots and temp images
 screenshot-*.png
-# Доказательная база матрицы брендов: текст и JSON ревьюятся и коммитятся,
-# PNG-скриншоты остаются локальными (как .smoke/)
-qa/matrix/**/*.png
+# Артефакты прогонов харнесса по матрице брендов: на каждый продукт analysis.json,
+# verdict.md, visible-text.md, visible-text-ui.md и скриншоты (замер 03.11.2026:
+# 1077 файлов / 37,4 МБ). Это вывод команды, а не исходник: `npm run qa:matrix` и
+# `npm run qa:matrix:ui` пересоздают всё дерево; оно привязано к моменту прогона и
+# к машине, а его коммит раздувал бы историю и шумел в 769 пунктах изменения.
+# Выводы человека остаются в git: report.md, defects.md, provenance.md,
+# baseline.md, report-auto.md, known-open.json — они лежат уровнем выше, в
+# qa/matrix/, и это правило их не затрагивает (проверено `git ls-files`).
+qa/matrix/*/
+# То же по классу, но уровнем выше (не в дереве бренда): сводка прогона харнесса
+# со `generatedAt` и единичные скриншоты-доказательства. `results.json` пишется
+# scripts/qa-brand-matrix.ts, `known-open.json` (тоже .json) — отслеживаемый
+# разбор кампании, поэтому правило именует файл явно, а не по расширению.
+qa/matrix/results.json
+qa/matrix/*.png
 cosing-page*.png
 # Снимки ручных аудитов и проверок (одноразовые, в history не нужны)
 audit-*.png
@@ -93,6 +105,13 @@ TASK*.md
 # E2E screenshots (test artifacts)
 e2e-*.png
 
-# Журналы разовых прогонов кампании аудита (qa/matrix/* и qa/corpus/*.json —
-# артефакты, они в истории; логи перепроверок нет)
+# Журналы разовых прогонов кампании аудита (per-brand артефакты матрицы — выше,
+# а qa/corpus/*.json в истории остаются: это входные данные корпуса, не вывод)
 qa/tmp-*
+# Регенерируемые входные дампы COSING: собираются скриптами
+# (build-cosing-json.ts, build-annexes-json.ts), в коде приложения не
+# импортируются — 12,7 МБ на троих (замер 03.11.2026). Их отсутствия в CI не
+# ломает: проверено замыканием по дереву коммита (tracked-imports.test.ts).
+src/data/cosing.json
+src/data/cosing-index.json
+src/data/annexes.json
