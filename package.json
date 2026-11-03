@@ -33,6 +33,7 @@
     "qa:matrix:report": "tsx scripts/qa-matrix-report.ts",
     "qa:doses": "tsx scripts/qa-harvest-doses.ts",
     "qa:doses:verify": "tsx scripts/qa-harvest-doses.ts --verify",
+    "qa:ph": "tsx scripts/qa-find-ph.ts",
     "qa:safety-refs": "tsx scripts/qa-safety-refs.ts",
     "qa:safety-refs:verify": "tsx scripts/qa-safety-refs.ts --verify",
     "qa:regional": "tsx scripts/qa-regional-probe.ts",
