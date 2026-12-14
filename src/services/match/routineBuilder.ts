@@ -10,7 +10,13 @@
  * only side-effecting helper is `toBagItem`, which produces a CosmeticBagItem the
  * store's `addToCosmeticBag` can accept directly.
  */
-import type { CosmeticBagItem, CosmeticGoal, Ingredient, ProductType } from '../../types';
+import type {
+  ActiveRequirementMode,
+  CosmeticBagItem,
+  CosmeticGoal,
+  Ingredient,
+  ProductType,
+} from '../../types';
 import { getGoalSlots, ladderRank, type GoalSlot } from '../../data/goalSynergy';
 import type { MatchDb } from './productDb';
 import { allergyExcludes, QUALITY_GATE } from './goalEngine';
@@ -189,21 +195,29 @@ function productSatisfiesActives(
   actives: string[],
   wantedTags: ActiveTag[],
   type: ProductType,
+  activeMode: ActiveRequirementMode,
 ): boolean {
-  // Базовый шаг: ни строк активов, ни тегов — продукт подходит по типу.
   if (actives.length === 0 && wantedTags.length === 0) return true;
-  // 1) Дешёвый подстрочный поиск по каноническим INCI-именам.
-  const sub = actives.some((a) => {
-    const al = a.toLowerCase();
-    return p.ci.some((n) => n.includes(al));
-  });
-  if (sub) return true;
-  // 2) Общий с наставником критерий по тегам активов (classifyItem-сигнатуры).
-  if (wantedTags.length > 0) {
-    const tags = classifyInciList(p.ci, p.n, type);
-    return wantedTags.some((tg) => tags.includes(tg));
+  const tags = classifyInciList(p.ci, p.n, type);
+
+  if (activeMode === 'allOf') {
+    if (actives.length > 0) {
+      return actives.every((active) => {
+        const normalized = active.toLowerCase();
+        if (p.ci.some((name) => name.includes(normalized))) return true;
+        const requiredTags = activeStringsToTags([active]);
+        return requiredTags.length > 0 && requiredTags.every((required) => tags.includes(required));
+      });
+    }
+    return wantedTags.every((required) => tags.includes(required));
   }
-  return false;
+
+  const substringMatch = actives.some((active) => {
+    const normalized = active.toLowerCase();
+    return p.ci.some((name) => name.includes(normalized));
+  });
+  if (substringMatch) return true;
+  return wantedTags.some((required) => tags.includes(required));
 }
 
 /** Фазы пика → время суток для косметички (сохраняет AM/PM-назначение рутины). */
@@ -238,6 +252,8 @@ export interface TypePick {
   phases: Array<'am' | 'pm'>;
   required: boolean;
   actives: string[];
+  /** Present on newly built picks; optional for legacy/custom fixtures. */
+  activeMode?: ActiveRequirementMode;
   product: MatchProduct | null;
   alternates: MatchProduct[];
 }
@@ -352,6 +368,7 @@ function rankForType(
   profile: MatchProfileContext,
   opts: RoutinePickOptions,
   routineGoals: CosmeticGoal[] = [],
+  activeMode: ActiveRequirementMode = 'anyOf',
 ): MatchProduct[] {
   const map = TYPE_TO_MATCH[type];
   if (!map) return [];
@@ -362,7 +379,7 @@ function rankForType(
         p.c.includes(map.cat) &&
         (type !== 'eye_cream' || p.eye === 1) &&
         !(SUNSCREEN_IN_CREAM_STEPS.has(type) && isSunscreen(p)) &&
-        (!requireEligibility || productSatisfiesActives(p, actives, wantedTags, type)),
+        (!requireEligibility || productSatisfiesActives(p, actives, wantedTags, type, activeMode)),
     );
     // Тот же путь, что у строки поиска: цель НЕ является явным фильтром
     // (`explicit: []`), поэтому она ранжирует, а не сужает пул до нуля.
@@ -389,7 +406,8 @@ function rankForType(
     if (profile.pregnancy && p.p === 1) continue;
     if (allergyExcludes(p, profile.allergies)) continue;
     if ((p.q ?? 0) < QUALITY_GATE) continue;
-    if (requireEligibility && !productSatisfiesActives(p, actives, wantedTags, type)) continue;
+    if (requireEligibility && !productSatisfiesActives(p, actives, wantedTags, type, activeMode))
+      continue;
     const { early, total } = positionScore(actives, p.ci);
     let s = 4 * early + 2 * (total - early) + (p.q ?? 0) / 20 + (p.pop ?? 0) / 40;
     if (p.rt && p.rt.length > 0) s += 1;
@@ -431,8 +449,9 @@ export function recommendForSlot(
   profile: MatchProfileContext,
   opts: RoutinePickOptions = {},
   limit = 6,
+  activeMode: ActiveRequirementMode = 'anyOf',
 ): MatchProduct[] {
-  return rankForType(db, type, [], wantedTags, profile, opts).slice(0, limit);
+  return rankForType(db, type, [], wantedTags, profile, opts, [], activeMode).slice(0, limit);
 }
 
 /**
@@ -460,6 +479,7 @@ export function buildRoutinePicks(
     productType: ProductType;
     phases: Set<'am' | 'pm'>;
     actives: string[];
+    activeMode: ActiveRequirementMode;
     required: boolean;
   }
   const reqs: Req[] = [];
@@ -477,6 +497,7 @@ export function buildRoutinePicks(
           productType: s.productType,
           phases: new Set([s.timeOfDay]),
           actives: [],
+          activeMode: 'anyOf',
           required: s.required,
         };
         baseByType.set(s.productType, req);
@@ -488,6 +509,7 @@ export function buildRoutinePicks(
         productType: s.productType,
         phases: new Set([s.timeOfDay]),
         actives: [...s.actives],
+        activeMode: s.activeMode,
         required: s.required,
       });
     }
@@ -509,6 +531,7 @@ export function buildRoutinePicks(
       profile,
       opts,
       goals,
+      req.activeMode,
     );
     const product = ranked.find((p) => !used.has(p.i)) ?? null;
     if (product) used.add(product.i);
@@ -519,6 +542,7 @@ export function buildRoutinePicks(
       phases: [...req.phases],
       required: req.required,
       actives: req.actives,
+      activeMode: req.activeMode,
       product,
       alternates,
     });

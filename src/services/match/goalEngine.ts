@@ -13,6 +13,7 @@ import type { MatchDb } from './productDb';
 import type { MatchProduct, MatchProfileContext } from './types';
 import { isNonCareProduct, type BudgetTier, type MatchCategoryId } from './productsCompile';
 import { getGoal, questionsFor, type QuestionDef } from '../../data/match-goals';
+import { evaluateAllergySafety, normalizeAllergenName } from '../allergenSafety';
 
 export interface GoalResult {
   product: MatchProduct;
@@ -41,42 +42,15 @@ export interface GoalFilters {
  *  We never surface products that sit at the bottom of our own quality scale. */
 export const QUALITY_GATE = 55;
 
-/** Normalize an INCI/allergy string for loose comparison. */
-function normToken(s: string): string {
-  const base = s
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(/[^a-zа-яё0-9]+/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  // Common INCI synonyms so a user typing "Fragrance" still matches the
-  // canonical label "Parfum" (and vice-versa).
-  const SYNONYMS: Record<string, string> = {
-    fragrance: 'parfum',
-    perfume: 'parfum',
-    'vitamin e': 'tocopherol',
-    'vitamin c': 'ascorbic acid',
-  };
-  return SYNONYMS[base] ?? base;
-}
-
-/**
- * Hard safety check: does the product contain any declared allergen? User
- * allergies are free text ("Fragrance", "Ланолин"), product INCI is canonical
- * lowercase. We exclude on a bidirectional substring overlap (min 3 chars) so
- * "parfum"↔"fragrance" style synonyms and inflections are caught. Safety-first:
- * over-excluding a product the user can still browse elsewhere is preferable to
- * recommending something they react to.
- */
+/** Hard exclusion for confirmed matches and unresolved allergy safety. */
 export function allergyExcludes(p: MatchProduct, allergies: string[] | undefined): boolean {
-  if (!allergies || allergies.length === 0) return false;
-  const ciNorm = p.ci.map(normToken).filter((n) => n.length >= 3);
-  for (const raw of allergies) {
-    const a = normToken(raw);
-    if (a.length < 3) continue;
-    if (ciNorm.some((n) => n === a || n.includes(a) || a.includes(n))) return true;
-  }
-  return false;
+  return (
+    evaluateAllergySafety(
+      [...p.ci, ...(p.face?.rawInci ?? [])],
+      allergies,
+      p.face?.complete !== false,
+    ).status !== 'clear'
+  );
 }
 
 /**
@@ -111,8 +85,11 @@ export function concernFit(p: MatchProduct, concerns: string[] | undefined): str
   if (wanted.size === 0) return [];
   const out = new Set<string>();
   for (const tag of p.cf) {
-    const t = normToken(tag);
-    for (const w of wanted) if (t === normToken(w) || t.includes(normToken(w))) out.add(tag);
+    const t = normalizeAllergenName(tag);
+    for (const w of wanted) {
+      const normalized = normalizeAllergenName(w);
+      if (t === normalized || t.includes(normalized)) out.add(tag);
+    }
   }
   return [...out];
 }

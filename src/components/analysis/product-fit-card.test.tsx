@@ -94,7 +94,7 @@ describe('ProductFitCard', () => {
   it('displays red flags when present', () => {
     render(<ProductFitCard productFit={mockProductFit} />);
 
-    expect(screen.getByText('Красные флаги:')).toBeTruthy();
+    expect(screen.getByText('narrative.redFlags')).toBeTruthy();
     expect(screen.getByText('Содержит спирт')).toBeTruthy();
   });
 
@@ -197,7 +197,7 @@ describe('ProductFitCard', () => {
 
     render(<ProductFitCard productFit={noRedFlagsFit} />);
 
-    expect(screen.queryByText('Красные флаги:')).toBeNull();
+    expect(screen.queryByText('narrative.redFlags')).toBeNull();
   });
 
   it('handles empty arrays gracefully', () => {

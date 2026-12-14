@@ -12,11 +12,17 @@
  * Функция чистая: одинаковый вход → одинаковый выход.
  */
 
-import type { CosmeticBagItem, CosmeticGoal, ProductType } from '../../types';
+import type {
+  ActiveRequirementMode,
+  CosmeticBagItem,
+  CosmeticGoal,
+  ProductType,
+} from '../../types';
 import { getGoalSlots, validateGoalCombo, type GoalSlot } from '../../data/goalSynergy';
 import { classifyBag, EXFOLIANT_TAGS, PREGNANCY_UNSAFE_TAGS } from './ingredientTags';
 import { RETINOID_PATTERNS } from '../retinoids';
 import { checkSpfGuard } from './spfGuard';
+import { evaluateAllergySafety } from '../allergenSafety';
 import type {
   ActiveTag,
   PlanMessage,
@@ -54,6 +60,11 @@ const FACE_TYPES = new Set<ProductType>([
   'eye_cream',
   'essence',
   'ampoule',
+  'exfoliant',
+  'retinol',
+  'spot_treatment',
+  'face_oil',
+  'pads',
   'other',
 ]);
 
@@ -73,7 +84,8 @@ const ACTIVE_NAME_TO_TAG: Record<string, ActiveTag> = {
   'tranexamic acid': 'tranexamic',
   peptide: 'peptide',
   ceramide: 'ceramide',
-  cholesterol: 'ceramide',
+  cholesterol: 'cholesterol',
+  zinc: 'zinc',
   madecassoside: 'centella',
   centella: 'centella',
 };
@@ -90,10 +102,14 @@ const TYPE_RANK: Record<string, number> = {
   ampoule: 4,
   serum: 5,
   exfoliant: 5,
-  eye_cream: 6,
-  cream: 7,
-  mask: 8,
-  spf: 9,
+  pads: 5,
+  retinol: 6,
+  spot_treatment: 6,
+  eye_cream: 7,
+  cream: 8,
+  face_oil: 9,
+  mask: 10,
+  spf: 11,
 };
 
 /** Ранги синтетических типов по фазам. */
@@ -107,6 +123,7 @@ interface EngineSlot {
   timeOfDay: 'am' | 'pm';
   productType: ProductType;
   wantedTags: ActiveTag[];
+  activeMode: ActiveRequirementMode;
   goals: CosmeticGoal[];
   required: boolean;
   /** Слот принимает любой тип продукта (например, pm:exfoliant). */
@@ -196,7 +213,7 @@ function prepareCandidates(
     sensitivity: input.profile.sensitivity,
   };
 
-  const allergies = (input.profile.allergies ?? []).map((a) => a.toLowerCase()).filter(Boolean);
+  const allergies = input.profile.allergies ?? [];
 
   for (const item of input.bag) {
     if (item.archived || item.isPlaceholder) continue;
@@ -219,19 +236,36 @@ function prepareCandidates(
     }
 
     // Аллергии профиля.
-    if (allergies.length > 0) {
-      const hit = (item.ingredients ?? []).find((ing) =>
-        allergies.some((a) => ing.name.toLowerCase().includes(a)),
-      );
-      if (hit) {
-        ctx.excluded.set(item.id, `${MENTOR_I18N}.allergyExcluded`);
-        ctx.warnings.push({
-          key: `${MENTOR_I18N}.allergyExcluded`,
-          params: { product: item.name, ingredient: hit.name },
-          severity: 'critical',
-        });
-        continue;
-      }
+    const allergySafety = evaluateAllergySafety(
+      (item.ingredients ?? []).map((ing) => ing.name),
+      allergies,
+      item.compositionComplete !== false,
+    );
+    if (allergySafety.status === 'match') {
+      ctx.excluded.set(item.id, `${MENTOR_I18N}.allergyExcluded`);
+      ctx.warnings.push({
+        key: `${MENTOR_I18N}.allergyExcluded`,
+        params: {
+          product: item.name,
+          ingredient: allergySafety.match.ingredient,
+          allergy: allergySafety.match.allergy,
+        },
+        severity: 'critical',
+      });
+      continue;
+    }
+    if (allergySafety.status === 'unknown') {
+      const key =
+        allergySafety.reason === 'incomplete-formula'
+          ? `${MENTOR_I18N}.allergyIncompleteExcluded`
+          : `${MENTOR_I18N}.allergyUnknownExcluded`;
+      ctx.excluded.set(item.id, key);
+      ctx.warnings.push({
+        key,
+        params: { product: item.name, allergy: allergySafety.allergy ?? '' },
+        severity: 'warning',
+      });
+      continue;
     }
 
     ctx.candidates.push(item);
@@ -257,36 +291,23 @@ function expandGoalSlots(goals: CosmeticGoal[]): EngineSlot[] {
       if (tag && !mappedTags.includes(tag)) mappedTags.push(tag);
     }
 
-    if (mappedTags.length > 0) {
-      // Активный слот разворачивается в под-слот на каждый актив.
-      for (const tag of mappedTags) {
-        slots.push({
-          slotKey: `${gs.timeOfDay}:${gs.productType}:${tag}`,
-          timeOfDay: gs.timeOfDay,
-          productType: gs.productType,
-          wantedTags: [tag],
-          goals: [...gs.goals],
-          required: gs.required,
-          flexibleType: false,
-          synthetic: false,
-          rank: slotRank(gs.productType, gs.timeOfDay),
-          createdIdx: createdIdx++,
-        });
-      }
-    } else {
-      slots.push({
-        slotKey: `${gs.timeOfDay}:${gs.productType}`,
-        timeOfDay: gs.timeOfDay,
-        productType: gs.productType,
-        wantedTags: [],
-        goals: [...gs.goals],
-        required: gs.required,
-        flexibleType: false,
-        synthetic: false,
-        rank: slotRank(gs.productType, gs.timeOfDay),
-        createdIdx: createdIdx++,
-      });
-    }
+    // Keep the legacy key of the first active for stored manual overrides.
+    // The remaining tags stay in the same slot and are evaluated by activeMode.
+    slots.push({
+      slotKey: mappedTags[0]
+        ? `${gs.timeOfDay}:${gs.productType}:${mappedTags[0]}`
+        : `${gs.timeOfDay}:${gs.productType}`,
+      timeOfDay: gs.timeOfDay,
+      productType: gs.productType,
+      wantedTags: mappedTags,
+      activeMode: gs.activeMode,
+      goals: [...gs.goals],
+      required: gs.required,
+      flexibleType: false,
+      synthetic: false,
+      rank: slotRank(gs.productType, gs.timeOfDay),
+      createdIdx: createdIdx++,
+    });
   }
 
   return slots;
@@ -321,6 +342,7 @@ function addSyntheticPmSlots(slots: EngineSlot[], ctx: InternalContext): void {
       timeOfDay: 'pm',
       productType: 'cleanser',
       wantedTags: ['cleansing_oil'],
+      activeMode: 'anyOf',
       goals: [],
       required: false,
       flexibleType: false,
@@ -339,11 +361,44 @@ function addSyntheticPmSlots(slots: EngineSlot[], ctx: InternalContext): void {
       timeOfDay: 'pm',
       productType: 'serum',
       wantedTags: [...EXFOLIANT_TAGS],
+      activeMode: 'anyOf',
       goals: [],
       required: false,
       flexibleType: true,
       synthetic: true,
       rank: slotRank('exfoliant', 'pm'),
+      createdIdx: createdIdx++,
+    });
+  }
+
+  if (ctx.candidates.some((item) => item.productType === 'spot_treatment')) {
+    slots.push({
+      slotKey: 'pm:spot_treatment',
+      timeOfDay: 'pm',
+      productType: 'spot_treatment',
+      wantedTags: [],
+      activeMode: 'anyOf',
+      goals: [],
+      required: false,
+      flexibleType: false,
+      synthetic: true,
+      rank: slotRank('spot_treatment', 'pm'),
+      createdIdx: createdIdx++,
+    });
+  }
+
+  if (ctx.candidates.some((item) => item.productType === 'face_oil')) {
+    slots.push({
+      slotKey: 'pm:face_oil',
+      timeOfDay: 'pm',
+      productType: 'face_oil',
+      wantedTags: [],
+      activeMode: 'anyOf',
+      goals: [],
+      required: false,
+      flexibleType: false,
+      synthetic: true,
+      rank: slotRank('face_oil', 'pm'),
       createdIdx: createdIdx++,
     });
   }
@@ -363,6 +418,13 @@ function addSupportSlots(
     const dailyTag = tags.find((t) => DAILY_SAFE_TAGS.has(t));
     if (!dailyTag) continue;
     if (!timeOfDayFits(item, 'pm') && !timeOfDayFits(item, 'am')) continue;
+    const coveredByGoal = slots.some(
+      (slot) =>
+        !slot.synthetic &&
+        slot.wantedTags.includes(dailyTag) &&
+        timeOfDayFits(item, slot.timeOfDay),
+    );
+    if (coveredByGoal) continue;
 
     // Витамин C предпочтительно утром; ниацинамид с ним в один слот не ставим.
     let phase: 'am' | 'pm' = 'pm';
@@ -382,6 +444,7 @@ function addSupportSlots(
       timeOfDay: phase,
       productType: item.productType,
       wantedTags: [dailyTag],
+      activeMode: 'anyOf',
       goals: [],
       required: false,
       flexibleType: true,
@@ -409,9 +472,10 @@ function scoreCandidate(
 
   if (slot.wantedTags.length > 0) {
     const overlap = slot.wantedTags.filter((t) => tags.includes(t)).length;
-    // Активный слот принимает ТОЛЬКО средство с совпадающим тегом
-    // (flexibleType разрешает лишь другой тип продукта, не другой актив).
-    if (overlap === 0) return null;
+    const satisfied =
+      slot.activeMode === 'allOf' ? overlap === slot.wantedTags.length : overlap > 0;
+    // flexibleType changes only the accepted product form, never its active evidence.
+    if (!satisfied) return null;
     score += overlap * 3;
   }
 
@@ -607,7 +671,11 @@ function toPlanSlot(
   // которые обязательны либо требуют конкретный актив.
   const shouldEmitMissing = !slot.synthetic && (slot.required || slot.wantedTags.length > 0);
   const missingSlot = shouldEmitMissing
-    ? { type: slot.productType, wantedActives: [...slot.wantedTags] }
+    ? {
+        type: slot.productType,
+        wantedActives: [...slot.wantedTags],
+        activeMode: slot.activeMode,
+      }
     : undefined;
   if (missingSlot) {
     reasons.push(
@@ -636,7 +704,8 @@ type NightCategory =
   | 'daily'
   | 'base'
   | 'brightening'
-  | 'hydrating';
+  | 'hydrating'
+  | 'spot';
 
 /** Осветляющие активы — для персонального «вечера осветления». */
 const BRIGHTENING_TAGS: ReadonlyArray<ActiveTag> = [
@@ -657,6 +726,7 @@ const HYDRATING_TAGS: ReadonlyArray<ActiveTag> = [
 ];
 
 function categorizePmItem(tags: ActiveTag[]): NightCategory {
+  if (tags.includes('benzoyl_peroxide')) return 'spot';
   if (tags.includes('retinoid')) return 'retinoid';
   if (tags.some((t) => EXFOLIANT_TAGS.includes(t))) return 'exfoliant';
   if (tags.some((t) => BRIGHTENING_TAGS.includes(t))) return 'brightening';
@@ -670,10 +740,10 @@ function categorizePmItem(tags: ActiveTag[]): NightCategory {
 const NIGHT_ALLOW: Record<EveningKind, NightCategory[]> = {
   retinoid: ['retinoid', 'support', 'peptide', 'daily', 'brightening'],
   exfoliant: ['exfoliant', 'support', 'daily', 'brightening'],
-  support: ['support', 'peptide', 'copper', 'daily', 'brightening', 'hydrating'],
+  support: ['support', 'peptide', 'copper', 'daily', 'brightening', 'hydrating', 'spot'],
   rest: [],
-  brightening: ['brightening', 'hydrating', 'support', 'peptide', 'daily'],
-  hydrating: ['hydrating', 'support', 'peptide', 'daily'],
+  brightening: ['brightening', 'hydrating', 'support', 'peptide', 'daily', 'spot'],
+  hydrating: ['hydrating', 'support', 'peptide', 'daily', 'spot'],
 };
 
 const NIGHT_NOTE_KEY: Record<EveningKind, string> = {
@@ -709,6 +779,7 @@ function buildWeekly(
   const pmBase: string[] = [];
   const pmActives: Array<{ id: string; category: NightCategory }> = [];
   let creamId: string | null = null;
+  let faceOilId: string | null = null;
 
   // Категоризация идёт ПО ТЕГАМ средства, а не по ключу слота: эксфолиант
   // в toner-слоте всё равно остаётся эксфолиантом и не попадает в ретиноловые
@@ -722,6 +793,7 @@ function buildWeekly(
     'copper',
     'support',
     'brightening',
+    'spot',
   ];
 
   for (const slot of pmSlots) {
@@ -729,6 +801,10 @@ function buildWeekly(
     const tags = ctx.tagsByItem.get(slot.item.id) ?? [];
     if (slot.slotKey === 'pm:cream') {
       creamId = slot.item.id;
+      continue;
+    }
+    if (slot.slotKey === 'pm:face_oil') {
+      faceOilId = slot.item.id;
       continue;
     }
     const category = categorizePmItem(tags);
@@ -753,6 +829,7 @@ function buildWeekly(
     // База → активы → крем (активы всегда до крема).
     const pm = [...pmBase, ...actives];
     if (creamId) pm.push(creamId);
+    if (faceOilId) pm.push(faceOilId);
 
     return {
       dayKey: DAY_KEYS[idx],

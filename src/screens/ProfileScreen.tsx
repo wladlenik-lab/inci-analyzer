@@ -5,11 +5,12 @@ import { useAppStore } from '../store';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { useTranslation } from '../i18n';
 import { deleteMyAccount, exportMyData } from '../services';
-import { deleteAllAnalyses } from '../services/analysisDb';
+import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { clearVerificationQueue } from '../services/verificationQueueService';
 import {
   AccountSection,
+  ProfileSyncSection,
   SkinProfileSection,
   HairProfileSection,
   AnalysisSettingsSection,
@@ -46,8 +47,8 @@ import {
  */
 async function wipeLocalPrivateData() {
   try {
-    await deleteAllAnalyses();
-    useWishlistStore.getState().clearWishlist();
+    await deleteAllAnalysesForAllOwners();
+    useWishlistStore.getState().clearAllWishlists();
     clearVerificationQueue();
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
@@ -78,7 +79,8 @@ async function wipeLocalPrivateData() {
 export function ProfileScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, account, updateProfile, addToast, onLogout, setScreen } = useAppStore();
+  const { profile, account, updateProfile, addToast, onLogout, setScreen, selectedCategory } =
+    useAppStore();
   const { t } = useTranslation(profile.language);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
@@ -126,12 +128,15 @@ export function ProfileScreen() {
     password?: string;
     emailConfirmation?: string;
   }) => {
+    // Текст тоста читаем ДО сброса профиля: после onLogout язык уже дефолтный,
+    // и тост приезжал на другом языке, чем весь экран (бета-аудит 11.12.2026).
+    const deletedToast = t('profile.accountDeleted');
     await deleteMyAccount(payload);
     // Полное удаление ЛОКАЛЬНЫХ данных: модалка обещает «удалится история
     // анализов, косметичка и рутины» — см. wipeLocalPrivateData.
     await wipeLocalPrivateData();
     setDeleteAccountOpen(false);
-    addToast(t('profile.accountDeleted'), 'success');
+    addToast(deletedToast, 'success');
     onLogout();
     setScreen('onboarding');
   };
@@ -139,9 +144,10 @@ export function ProfileScreen() {
   /** Выход из аккаунта; `erase` — вариант для общего устройства. */
   const handleLogout = async (erase: boolean) => {
     setLogoutOpen(false);
+    const loggedOutToast = t('profile.loggedOut');
     if (erase) await wipeLocalPrivateData();
     await onLogout();
-    addToast(t('profile.loggedOut'), 'success');
+    addToast(loggedOutToast, 'success');
   };
 
   const handleClearCacheConfirm = () => {
@@ -191,6 +197,8 @@ export function ProfileScreen() {
         onDeleteAccount={() => setDeleteAccountOpen(true)}
       />
 
+      <ProfileSyncSection t={t} />
+
       <SkinProfileSection
         profile={profile}
         updateProfile={updateProfile}
@@ -228,13 +236,28 @@ export function ProfileScreen() {
         </div>
       )}
 
-      <HairProfileSection profile={profile} updateProfile={updateProfile} t={t} />
+      <HairProfileSection
+        profile={profile}
+        updateProfile={updateProfile}
+        t={t}
+        defaultOpen={selectedCategory === 'hair'}
+      />
 
-      <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
-
-      <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
-
-      <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
+      <details className="group mx-4 mt-6" data-testid="profile-preferences">
+        <summary className="bg-surface border-border-main flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl border px-4 py-3 shadow-sm">
+          <span className="text-text-primary font-sans text-[15px] font-semibold">
+            {t('profile.preferences')}
+          </span>
+          <span className="text-text-tertiary min-w-0 flex-1 truncate text-right font-sans text-[11px]">
+            {t('profile.preferencesSub')}
+          </span>
+        </summary>
+        <div className="pt-1">
+          <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
+          <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
+          <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
+        </div>
+      </details>
 
       <PrivacySection
         profile={profile}
@@ -242,6 +265,7 @@ export function ProfileScreen() {
         onExportData={handleExportData}
         onClearCache={() => setClearCacheOpen(true)}
         onDeleteAccount={() => setDeleteAccountOpen(true)}
+        hasAccount={account !== null}
       />
 
       <VersionFooter t={t} />

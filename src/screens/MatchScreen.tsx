@@ -55,7 +55,7 @@ import type { CosmeticGoal, ProductType } from '../types';
 import type { BudgetTier } from '../services/match/productsCompile';
 import type { MatchCategoryId } from '../services/match/productsCompile';
 import type { MatchProduct, MatchProfileContext } from '../services/match/types';
-import { toMatchProfileContext } from '../services/match/profileContext';
+import { profileGoalForCategory, toMatchProfileContext } from '../services/match/profileContext';
 import type { GoalResult } from '../services/match/goalEngine';
 import type { MatchGoalId } from '../services/match/faceTypes';
 import { MatchFinder } from '../components/match/MatchFinder';
@@ -99,12 +99,14 @@ export function MatchScreen() {
     isAuthenticated,
     addItemToCard,
     createScenario,
+    setCardGoals,
     addToast,
   } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const wishlist = useWishlistStore();
+  const refreshWishlist = useWishlistStore((s) => s.refreshFromCatalog);
 
   const [db, setDb] = useState<MatchDb | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -123,7 +125,9 @@ export function MatchScreen() {
 
   const [category, setCategory] = useState<MatchCategoryId | null>(null);
   /** Класс цены вместо рубля: `undefined` — не выбирали, `null` — «любой». */
-  const [priceClass, setPriceClass] = useState<BudgetTier | null | undefined>(undefined);
+  const [priceClass, setPriceClass] = useState<BudgetTier | null | undefined>(
+    () => readShoppingPreferences().priceClass,
+  );
   const [goals, setGoals] = useState<MatchGoalId[]>([]);
   /** Фаза «опишите словами» на шаге выбора: необязательная, но равноправная. */
   const [phrase, setPhrase] = useState('');
@@ -195,6 +199,12 @@ export function MatchScreen() {
     };
   }, []);
 
+  // Reconcile saved wishlist snapshots with the live catalog: refresh changed
+  // versions and mark missing products stale instead of silently trusting them.
+  useEffect(() => {
+    if (db) refreshWishlist(db.products);
+  }, [db, refreshWishlist]);
+
   /**
    * Счётчик отклика уходит на сервер, когда человек заходит в «Мэтч"
    * авторизованным. Место не случайно: `flushProductQueue` живёт в appStore,
@@ -219,8 +229,16 @@ export function MatchScreen() {
     return out;
   }, [db, matchProfile]);
 
+  const selectCategory = useCallback(
+    (next: MatchCategoryId) => {
+      setCategory(next);
+      setGoals(profileGoalForCategory(profile, next));
+    },
+    [profile],
+  );
+
   const toggleGoal = useCallback((goal: MatchGoalId) => {
-    setGoals((prev) => (prev.includes(goal) ? prev.filter((g) => g !== goal) : [...prev, goal]));
+    setGoals((prev) => (prev.includes(goal) ? [] : [goal]));
   }, []);
 
   /**
@@ -511,6 +529,12 @@ export function MatchScreen() {
         // Пишется ТОЛЬКО отмеченное человеком: снятая галочка обязана означать
         // «этого не будет в косметичке», а не «заблокировано в интерфейсе».
         const steps = selectedRoutineSteps;
+        if (dest.cardId) {
+          const existing = scenarios.find((scenario) => scenario.id === dest.cardId);
+          if (existing) {
+            setCardGoals(dest.cardId, [...new Set([...(existing.goals ?? []), ...routineGoals])]);
+          }
+        }
         const card = resolveTargetCard(dest, routineGoals);
         for (const step of steps) {
           addItemToCard(
@@ -531,6 +555,8 @@ export function MatchScreen() {
       selectedRoutineSteps,
       routineGoals,
       resolveTargetCard,
+      scenarios,
+      setCardGoals,
       addItemToCard,
       addToast,
       t,
@@ -747,7 +773,7 @@ export function MatchScreen() {
             <MatchFinder
               counts={counts}
               category={category}
-              onCategory={setCategory}
+              onCategory={selectCategory}
               priceClass={priceClass}
               onPriceClass={setPriceClass}
               goals={goals}

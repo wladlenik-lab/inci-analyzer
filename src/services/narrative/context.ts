@@ -645,7 +645,9 @@ export function buildNarrative(
   const topHairDimension =
     configSurface !== 'skin'
       ? [...(analysis.scales ?? [])]
-          .filter((s) => s.id !== 'overall')
+          // safety/overall — сервисные шкалы, а не ось действия формулы:
+          // без исключения волосная ось всегда выходила бы «безопасностью».
+          .filter((s) => s.id !== 'overall' && s.id !== 'safety')
           .sort((a, b) => b.score - a.score)[0]
       : undefined;
   const hairAxis = topHairDimension ? HAIR_DIMENSION_TO_AXIS[topHairDimension.id] : undefined;
@@ -1250,10 +1252,7 @@ export function buildNarrative(
   const pregnancyCaution =
     !pregnancyUnsafe && (analysis.pregnancyCautionIngredients?.length ?? 0) > 0;
   const pregnancyUnknown =
-    !pregnancyUnsafe &&
-    !pregnancyCaution &&
-    (analysis.pregnancySafety === 'unknown' ||
-      (analysis.pregnancySafety === undefined && issues.includes('pregnancy')));
+    !pregnancyUnsafe && !pregnancyCaution && analysis.pregnancySafety !== 'safe';
   /**
    * Тайл «чувствительная кожа» обязан считать ровно те группы, о которых этот же
    * экран говорит ниже. EU-аллергены в списке не лежали, и проклик 16.10.2026
@@ -1287,8 +1286,8 @@ export function buildNarrative(
             ? 'No data'
             : 'Нет данных'
           : L
-            ? 'Safe'
-            : 'Безопасно',
+            ? 'No known restrictions'
+            : 'Ограничений не найдено',
     pregnancyTone: (pregnancyUnsafe
       ? 'danger'
       : pregnancyCaution
@@ -1297,14 +1296,22 @@ export function buildNarrative(
           ? 'unknown'
           : 'ok') as 'ok' | 'nuance' | 'danger' | 'unknown',
     sensitive:
-      sensitiveCount > 0
+      analysis.ingredients.length === 0
         ? L
-          ? `${sensitiveCount} nuance${sensitiveCount > 1 ? 's' : ''}`
-          : `${sensitiveCount} ${ruPlural(sensitiveCount, ['нюанс', 'нюанса', 'нюансов'])}`
-        : L
-          ? 'Safe'
-          : 'Безопасно',
-    sensitiveTone: (sensitiveCount > 0 ? 'nuance' : 'ok') as 'ok' | 'nuance',
+          ? 'No data'
+          : 'Нет данных'
+        : sensitiveCount > 0
+          ? L
+            ? `${sensitiveCount} nuance${sensitiveCount > 1 ? 's' : ''}`
+            : `${sensitiveCount} ${ruPlural(sensitiveCount, ['нюанс', 'нюанса', 'нюансов'])}`
+          : L
+            ? 'No known nuances'
+            : 'Известных нюансов нет',
+    sensitiveTone: (analysis.ingredients.length === 0
+      ? 'unknown'
+      : sensitiveCount > 0
+        ? 'nuance'
+        : 'ok') as 'ok' | 'nuance' | 'unknown',
   };
 
   // ── Routine ─

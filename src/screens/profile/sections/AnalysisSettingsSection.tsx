@@ -54,7 +54,7 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
                 updateProfile({ strictMode: e.target.checked });
               }}
             />
-            <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
+            <div className="peer peer-checked:bg-primary bg-border-main h-6 w-11 rounded-full peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
           </label>
         </div>
 
@@ -80,7 +80,7 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
                 updateProfile({ showUnknownIngredients: e.target.checked });
               }}
             />
-            <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
+            <div className="peer peer-checked:bg-primary bg-border-main h-6 w-11 rounded-full peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
           </label>
         </div>
 
@@ -98,14 +98,14 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
               updateProfile({ language: value as UserProfile['language'] });
             }}
           >
-            <Select.Trigger className="text-primary focus:ring-primary/20 border-border-main inline-flex h-11 items-center justify-between gap-1 rounded-lg border bg-white px-3 text-[14px] shadow-sm hover:bg-gray-50 focus:ring-2 focus:outline-none">
+            <Select.Trigger className="text-primary focus:ring-primary/20 border-border-main bg-surface hover:bg-surface-secondary inline-flex h-11 items-center justify-between gap-1 rounded-lg border px-3 text-[14px] shadow-sm focus:ring-2 focus:outline-none">
               <Select.Value />
               <Select.Icon>
                 <ChevronDown size={14} />
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Content className="border-border-main z-50 min-w-40 overflow-hidden rounded-xl border bg-white shadow-lg">
+              <Select.Content className="border-border-main bg-surface z-50 min-w-40 overflow-hidden rounded-xl border shadow-lg">
                 <Select.Viewport className="p-1">
                   {Object.entries(languages).map(([key, label]) => (
                     <Select.Item

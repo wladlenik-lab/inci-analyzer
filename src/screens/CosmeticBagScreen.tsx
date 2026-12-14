@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
+import { clsx } from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useTranslation, Language } from '../i18n';
@@ -18,6 +19,7 @@ import {
   Target,
   Crown,
   ClipboardCheck,
+  CalendarDays,
 } from 'lucide-react';
 import type { CosmeticBagItem, RoutineType } from '../types';
 import {
@@ -38,89 +40,13 @@ import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { getProductTypeLabel } from '../utils/translationUtils';
 import { compareByLadder, isOccasionalType, isHairType } from '../data/goalSynergy';
 import { useRoutinePlan } from '../hooks/useRoutinePlan';
+import { matchShelfForProductType } from '../services/match/routineBuilder';
+import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
+import { encodeSearchState } from '../services/match/query/queryCodec';
 
-type TabId = 'am' | 'pm' | 'products';
+type TabId = 'today' | 'products' | 'week' | 'customize' | 'archive';
 
-/* ── Empty-state helpers for the AM/PM tabs ── */
-function EmptyAM({
-  onAdd,
-  onWizard,
-  lang,
-}: {
-  onAdd: () => void;
-  onWizard: () => void;
-  lang: Language;
-}) {
-  const { t } = useTranslation(lang);
-  return (
-    <div className="flex flex-col items-center justify-center px-5 py-8" data-testid="bag-empty-am">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50">
-        <Sun size={28} className="text-amber-400" />
-      </div>
-      <h3 className="text-text-primary font-sans text-[18px] font-bold">
-        {t('cosmeticBag.emptyAmTitle')}
-      </h3>
-      <p className="text-text-secondary mt-2 max-w-70 text-center text-[13px] leading-relaxed">
-        {t('cosmeticBag.emptyAmDesc')}
-      </p>
-      <p className="text-text-tertiary mt-4 max-w-70 text-center text-[12px]">
-        {t('cosmeticBag.emptyAmSpfNote')}
-      </p>
-      <button
-        onClick={onAdd}
-        className="bg-primary hover:bg-primary-dark mt-6 flex items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
-      >
-        <Plus size={18} /> {t('cosmeticBag.addProductBtn')}
-      </button>
-      <button
-        onClick={onWizard}
-        className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
-      >
-        <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
-      </button>
-    </div>
-  );
-}
-
-function EmptyPM({
-  onAdd,
-  onWizard,
-  lang,
-}: {
-  onAdd: () => void;
-  onWizard: () => void;
-  lang: Language;
-}) {
-  const { t } = useTranslation(lang);
-  return (
-    <div className="flex flex-col items-center justify-center px-5 py-8" data-testid="bag-empty-pm">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50">
-        <Moon size={28} className="text-indigo-400" />
-      </div>
-      <h3 className="text-text-primary font-sans text-[18px] font-bold">
-        {t('cosmeticBag.emptyPmTitle')}
-      </h3>
-      <p className="text-text-secondary mt-2 max-w-70 text-center text-[13px] leading-relaxed">
-        {t('cosmeticBag.emptyPmDesc')}
-      </p>
-      <p className="text-text-tertiary mt-4 max-w-70 text-center text-[12px]">
-        {t('cosmeticBag.emptyPmNote')}
-      </p>
-      <button
-        onClick={onAdd}
-        className="bg-primary hover:bg-primary-dark mt-6 flex items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
-      >
-        <Plus size={18} /> {t('cosmeticBag.addProductBtn')}
-      </button>
-      <button
-        onClick={onWizard}
-        className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
-      >
-        <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
-      </button>
-    </div>
-  );
-}
+const DAILY_STEP_LIMIT = 5;
 
 /* ── Single product row for "All products" tab ── */
 function ProductRow({
@@ -439,8 +365,33 @@ export function CosmeticBagScreen() {
       },
       onEdit: (slot: PlanSlot) => setEditingSlot(slot),
       onFill: (slot: PlanSlot) => setFillingSlot(slot),
+      onMatch: (slot: PlanSlot) => {
+        const type = slot.missingSlot?.type;
+        if (!type) return;
+        const shelf = matchShelfForProductType(type);
+        if (!shelf) {
+          setFillingSlot(slot);
+          return;
+        }
+        const facets = {
+          ...parseMatchQuery('', []),
+          category: shelf.cat,
+          hairSub: shelf.hairSub,
+          explicit: ['category', ...(shelf.hairSub ? ['hairSub' as const] : [])] as (
+            | 'category'
+            | 'hairSub'
+          )[],
+        };
+        const params = new URLSearchParams(encodeSearchState(facets, 'relevance')).toString();
+        navigate(`/match?${params}`);
+      },
     }),
-    [dismissSlot],
+    [dismissSlot, navigate],
+  );
+
+  const todayMissingSlotActions: MissingSlotActions = useMemo(
+    () => ({ onMatch: missingSlotActions.onMatch }),
+    [missingSlotActions],
   );
 
   /* Средства «на полке» без назначенного времени — подсказываем их в недостающих слотах. */
@@ -449,23 +400,18 @@ export function CosmeticBagScreen() {
     [cosmeticBag],
   );
 
-  const [activeTab, setActiveTab] = useState<TabId>('am');
+  const [activeTab, setActiveTab] = useState<TabId>('today');
   const [showAddModal, setShowAddModal] = useState(false);
-  /* Куда положить новое средство: по умолчанию — активная вкладка
-     (Утро→утро, Вечер→вечер, «Все»→полка). Пользователь может поменять
-     сегмент-контролом прямо в модалке. */
   const [addDest, setAddDest] = useState<RoutineType>('shelf');
   const openAdd = (dest: RoutineType) => {
     setAddDest(dest);
     setShowAddModal(true);
   };
-  const openAddForTab = () => openAdd(activeTab === 'products' ? 'shelf' : activeTab);
   const [editingItem, setEditingItem] = useState<CosmeticBagItem | null>(null);
   const [editingSlot, setEditingSlot] = useState<PlanSlot | null>(null);
   const [fillingSlot, setFillingSlot] = useState<PlanSlot | null>(null);
   const [wizard, setWizard] = useState<null | { cardId?: string }>(null);
   const [showAudit, setShowAudit] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
   /* UI-состояние календаря: движок детерминирован по дням недели, поэтому
    * листание недель/выбор дня не требуют пересчёта плана (useRoutinePlan не трогаем). */
   /* UI-состояние календаря: недели одинаковые (ротация), стрелок нет —
@@ -477,21 +423,35 @@ export function CosmeticBagScreen() {
    * прежняя пост-обработка меняла лишь eveningKind и рассинхронизировала шаги. */
   const editedPlan = plan;
 
+  /* Прогресс дня для шапки «Сегодня»: закрытые своими средствами шаги по фазам
+     и число недостающих. Словами, а не прогресс-баром: план ухода — не загрузка
+     файла (бета-аудит 13.12.2026). */
+  const amFilled = editedPlan.am.filter((s) => s.item).length;
+  const pmFilled = editedPlan.pm.filter((s) => s.item).length;
+  const missingCount =
+    editedPlan.am.filter((s) => !s.item && s.missingSlot).length +
+    editedPlan.pm.filter((s) => !s.item && s.missingSlot).length;
+
   const cardGoals = activeCard?.goals ?? [];
   const hasGoals = cardGoals.length > 0;
 
-  const visibleBag = useMemo(() => {
-    if (showArchived) return cosmeticBag;
-    return cosmeticBag.filter((i) => !i.archived);
-  }, [cosmeticBag, showArchived]);
+  const visibleBag = useMemo(
+    () =>
+      activeTab === 'archive'
+        ? cosmeticBag.filter((item) => item.archived)
+        : cosmeticBag.filter((item) => !item.archived),
+    [cosmeticBag, activeTab],
+  );
 
-  const counts = useMemo(
+  const counts = useMemo<Record<TabId, number>>(
     () => ({
-      am: cosmeticBag.filter((i) => i.timeOfDay === 'am' || i.timeOfDay === 'both').length,
-      pm: cosmeticBag.filter((i) => i.timeOfDay === 'pm' || i.timeOfDay === 'both').length,
-      products: cosmeticBag.length,
+      today: cosmeticBag.filter((item) => !item.archived).length,
+      products: cosmeticBag.filter((item) => !item.archived).length,
+      week: 0,
+      customize: plan.warnings.length,
+      archive: cosmeticBag.filter((item) => item.archived).length,
     }),
-    [cosmeticBag],
+    [cosmeticBag, plan.warnings.length],
   );
 
   /* Средства фазы делятся на три полки: ежедневная лестница лица,
@@ -509,16 +469,30 @@ export function CosmeticBagScreen() {
       .sort((a, b) => compareByLadder(a.productType, b.productType)),
   });
 
-  const phaseAll = useMemo(() => {
-    if (activeTab === 'am')
-      return visibleBag.filter((i) => i.timeOfDay === 'am' || i.timeOfDay === 'both');
-    if (activeTab === 'pm')
-      return visibleBag.filter((i) => i.timeOfDay === 'pm' || i.timeOfDay === 'both');
-    return visibleBag;
-  }, [visibleBag, activeTab]);
-
-  const phaseGroups = useMemo(() => groupBag(phaseAll), [phaseAll]);
   const allGroups = useMemo(() => groupBag(visibleBag), [visibleBag]);
+
+  const dailySlots = useMemo(() => {
+    const select = (slots: PlanSlot[]) => {
+      if (slots.length <= DAILY_STEP_LIMIT) return slots;
+      const priority = (slot: PlanSlot) => {
+        if (slot.slotKey.endsWith(':spf')) return 100;
+        if (slot.slotKey.endsWith(':cleanser')) return 90;
+        if (slot.slotKey.endsWith(':cream')) return 80;
+        if (slot.item) return 60;
+        if (slot.missingSlot) return 50;
+        return 0;
+      };
+      return slots
+        .map((slot, index) => ({ slot, index, priority: priority(slot) }))
+        .sort((a, b) => b.priority - a.priority || a.index - b.index)
+        .slice(0, DAILY_STEP_LIMIT)
+        .sort((a, b) => a.index - b.index)
+        .map(({ slot }) => slot);
+    };
+    return { am: select(plan.am), pm: select(plan.pm) };
+  }, [plan]);
+
+  const hasDailyOverflow = plan.am.length > DAILY_STEP_LIMIT || plan.pm.length > DAILY_STEP_LIMIT;
 
   const renderRows = (items: CosmeticBagItem[]) =>
     items.map((item) => (
@@ -543,255 +517,338 @@ export function CosmeticBagScreen() {
     </p>
   );
 
-  /* Пустой экран встречает пользователя интро-блоком: он стоит СВЕРХУ и
-   * исчезает, как только пользователь добавил шаблон (цели) или свои средства. */
-  const showIntro = phaseAll.length === 0 && !hasGoals;
+  const showIntro = cosmeticBag.filter((item) => !item.archived).length === 0 && !hasGoals;
+
+  const renderPhaseBoard = (phase: 'am' | 'pm', daily: boolean) => (
+    <RoutineBoard
+      phase={phase}
+      slots={daily ? dailySlots[phase] : phase === 'am' ? plan.am : plan.pm}
+      lang={language}
+      compact={daily}
+      onAddProduct={daily ? undefined : () => openAdd(phase)}
+      shelfItems={shelfItems}
+      slotActions={daily ? undefined : slotActions}
+      missingSlotActions={daily ? todayMissingSlotActions : missingSlotActions}
+    />
+  );
+
+  const renderProductCollection = (archiveView: boolean) => (
+    <div
+      className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 pb-28"
+      data-testid={archiveView ? 'bag-archive-tab' : 'bag-products-tab'}
+    >
+      {/* Архив — состояние списка, а не вкладка: сегмент внутри «Моих средств»
+          убирает пятую вкладку из ленты (бета-аудит 13.12.2026). */}
+      <div
+        className="bg-surface-secondary flex gap-1 rounded-xl p-1"
+        data-testid="bag-products-seg"
+      >
+        <button
+          type="button"
+          data-testid="bag-seg-active"
+          aria-pressed={!archiveView}
+          onClick={() => setActiveTab('products')}
+          className={clsx(
+            'min-h-10 flex-1 rounded-lg font-sans text-[12px] font-semibold transition-colors',
+            !archiveView ? 'bg-surface text-text-primary shadow-sm' : 'text-text-tertiary',
+          )}
+        >
+          {t('cosmeticBag.segActive', { count: cosmeticBag.filter((i) => !i.archived).length })}
+        </button>
+        <button
+          type="button"
+          data-testid="bag-tab-archive"
+          aria-pressed={archiveView}
+          onClick={() => setActiveTab('archive')}
+          className={clsx(
+            'min-h-10 flex-1 rounded-lg font-sans text-[12px] font-semibold transition-colors',
+            archiveView ? 'bg-surface text-text-primary shadow-sm' : 'text-text-tertiary',
+          )}
+        >
+          {t('cosmeticBag.segArchive', { count: cosmeticBag.filter((i) => i.archived).length })}
+        </button>
+      </div>
+      <div className="flex items-center justify-between gap-2 px-1">
+        <span className="text-text-tertiary text-[11px] font-bold tracking-widest uppercase">
+          {t(archiveView ? 'cosmeticBag.today.tab.archive' : 'cosmeticBag.allProducts')}
+        </span>
+        {!archiveView && visibleBag.length > 0 && (
+          <button
+            data-testid="cosmetic-bag-clear"
+            onClick={() => {
+              if (window.confirm(String(t('cosmeticBag.clearBagConfirm')))) clearCosmeticBag();
+            }}
+            className="text-text-tertiary hover:text-status-danger flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors hover:bg-red-50"
+          >
+            <Trash2 size={12} />
+            {t('cosmeticBag.clearBag')}
+          </button>
+        )}
+      </div>
+
+      {visibleBag.length === 0 ? (
+        <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
+          <div className="bg-surface-secondary mb-4 flex h-16 w-16 items-center justify-center rounded-2xl">
+            {archiveView ? (
+              <Archive size={28} className="text-slate-400" />
+            ) : (
+              <Package size={28} className="text-slate-400" />
+            )}
+          </div>
+          <h3 className="text-text-primary font-sans text-[18px] font-bold">
+            {t(
+              archiveView
+                ? 'cosmeticBag.today.emptyArchiveTitle'
+                : 'cosmeticBag.emptyProductsTitle',
+            )}
+          </h3>
+          <p className="text-text-secondary mt-2 max-w-70 text-[13px]">
+            {t(
+              archiveView ? 'cosmeticBag.today.emptyArchiveDesc' : 'cosmeticBag.emptyProductsDesc',
+            )}
+          </p>
+          {!archiveView && (
+            <button
+              data-testid="bag-add-inline"
+              onClick={() => openAdd('shelf')}
+              className="bg-primary hover:bg-primary-dark mt-5 flex min-h-11 items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
+            >
+              <Plus size={18} /> {t('cosmeticBag.addProductBtn')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {renderRows(allGroups.daily)}
+          {allGroups.occasional.length > 0 && (
+            <>
+              {sectionTitle('cosmeticBag.sectionOccasional')}
+              {renderRows(allGroups.occasional)}
+            </>
+          )}
+          {allGroups.hair.length > 0 && (
+            <>
+              {sectionTitle('cosmeticBag.sectionHair')}
+              {renderRows(allGroups.hair)}
+            </>
+          )}
+        </>
+      )}
+
+      {!archiveView && visibleBag.length > 0 && (
+        <button
+          data-testid="bag-add-inline"
+          onClick={() => openAdd('shelf')}
+          className="border-border-light text-text-tertiary hover:border-primary hover:text-primary mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
+        >
+          <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
-      {/* Header */}
       <div className="bg-surface px-5 pt-5 pb-3">
-        {/* Иконки вместо подписанных кнопок, и строка без переноса. Замер
-            13.10.2026: «Проверить косметичку» (198 px) + зазор + «Подобрать
-            рутину» (163 px) требовали 369 px при 350 px доступных на 390-пиксельном
-            экране; обе кнопки `shrink-0`, поэтому `flex-wrap` лишь переносил ряд
-            под заголовок, а на 375/320 px правая кнопка всё равно обрезалась
-            оболочкой. Подписи живут в aria-label + title и возвращаются при
-            ширине ≥ 430 px. */}
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-text-primary min-w-0 flex-1 truncate font-serif text-[24px] font-bold">
-            {t('tabs.bag')}
-          </h1>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {/* «Очистить косметичку» ушло из шапки: необратимое действие на
-                видном месте рядом с «добавить» — это ловушка, а не функция.
-                Переехало во вкладку «Все средства», где список и чистят.
-                Плюсик шапки ушёл следом (фидбек 07.10.2026): внизу списка, на
-                пустых вкладках и у слота рутины уже есть «Добавить средство» —
-                две кнопки одного действия только спорят, куда именно попадёт
-                средство (в шапку или в конец списка). */}
-            <button
-              data-testid="cosmetic-bag-audit"
-              onClick={() => setShowAudit(true)}
-              aria-label={String(t('cosmeticBag.audit.button'))}
-              title={String(t('cosmeticBag.audit.button'))}
-              className="border-border-main text-text-secondary hover:border-primary hover:text-primary flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border text-[13px] font-medium transition-colors min-[430px]:w-auto min-[430px]:px-3"
-            >
-              <ClipboardCheck size={16} />
-              <span className="hidden min-[430px]:inline">{t('cosmeticBag.audit.button')}</span>
-            </button>
-            <button
-              data-testid="cosmetic-bag-wizard"
-              onClick={() => setWizard({ cardId: activeCard?.id })}
-              aria-label={String(t('cosmeticBag.pickRoutine'))}
-              title={String(t('cosmeticBag.pickRoutine'))}
-              className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl text-[13px] font-medium transition-colors min-[430px]:w-auto min-[430px]:px-3"
-            >
-              <Sparkles size={16} />
-              <span className="hidden min-[430px]:inline">{t('cosmeticBag.pickRoutine')}</span>
-            </button>
-          </div>
-        </div>
+        <h1 className="text-text-primary truncate font-serif text-[24px] font-bold">
+          {t('tabs.bag')}
+        </h1>
         <ScenarioSwitcher language={language} />
       </div>
 
       <GuestPrompt context="cosmeticbag" dismissible={false} />
 
-      {/* Tabs */}
-      <div className="bg-surface border-border-main/50 border-b px-4 py-3">
-        <div className="bg-surface-secondary flex gap-1.5 rounded-2xl p-1.5 shadow-inner">
-          {(['am', 'pm', 'products'] as TabId[]).map((tabId) => {
-            const Icon = tabId === 'am' ? Sun : tabId === 'pm' ? Moon : Package;
-            const label =
-              tabId === 'am'
-                ? t('cosmeticBag.tabAm')
-                : tabId === 'pm'
-                  ? t('cosmeticBag.tabPm')
-                  : t('cosmeticBag.tabAll');
-            const count = counts[tabId];
+      <nav
+        className="bg-surface border-border-main/50 overflow-x-auto border-b px-3 py-3"
+        aria-label={String(t('cosmeticBag.today.navigation'))}
+      >
+        {/* Четыре вкладки вместо пяти: архив — состояние списка средств, а не
+            раздел (бета-аудит 13.12.2026); он живёт сегментом внутри «Мои средства». */}
+        <div className="bg-surface-secondary flex min-w-max gap-1.5 rounded-2xl p-1.5 shadow-inner">
+          {(['today', 'products', 'week', 'customize'] as TabId[]).map((tabId) => {
+            const Icon =
+              tabId === 'today'
+                ? Sun
+                : tabId === 'products'
+                  ? Package
+                  : tabId === 'week'
+                    ? CalendarDays
+                    : tabId === 'customize'
+                      ? Edit3
+                      : Archive;
             const isActive = activeTab === tabId;
-            const activeCls =
-              tabId === 'am'
-                ? 'bg-amber-50 text-amber-700 shadow-sm scale-[1.02]'
-                : tabId === 'pm'
-                  ? 'bg-indigo-50 text-indigo-700 shadow-sm scale-[1.02]'
-                  : 'bg-surface text-primary shadow-sm scale-[1.02]';
+            const count = counts[tabId];
             return (
               <button
                 key={tabId}
                 data-testid={`bag-tab-${tabId}`}
                 onClick={() => setActiveTab(tabId)}
-                className={`flex flex-1 flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-bold transition-all ${
-                  isActive ? activeCls : 'text-text-tertiary hover:text-text-secondary'
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'bg-surface text-primary shadow-sm'
+                    : 'text-text-tertiary hover:text-text-secondary'
                 }`}
               >
-                <Icon
-                  size={16}
-                  className={
-                    isActive
-                      ? tabId === 'am'
-                        ? 'text-amber-500'
-                        : tabId === 'pm'
-                          ? 'text-indigo-500'
-                          : 'text-primary'
-                      : 'text-text-tertiary'
-                  }
-                />
-                <span className="flex items-center gap-1">
-                  {label}
-                  {count > 0 && (
-                    <span
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none ${isActive ? 'bg-surface/80' : 'bg-surface text-text-tertiary'}`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </span>
+                <Icon size={15} />
+                <span>{t(`cosmeticBag.today.tab.${tabId}`)}</span>
+                {count > 0 && (
+                  <span className="bg-surface text-text-tertiary inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none">
+                    {count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        {activeTab === 'products' && (
-          <div className="mt-3 flex items-center justify-between gap-2 px-1">
-            <span className="text-text-tertiary text-[11px] font-bold tracking-widest uppercase">
-              {t('cosmeticBag.allProducts')}
-            </span>
-            <div className="flex items-center gap-1">
-              {cosmeticBag.length > 0 && (
-                <button
-                  data-testid="cosmetic-bag-clear"
-                  onClick={() => {
-                    // Необратимо (в отличие от архива) — спрашиваем подтверждение.
-                    if (window.confirm(String(t('cosmeticBag.clearBagConfirm')))) {
-                      clearCosmeticBag();
-                    }
-                  }}
-                  className="text-text-tertiary hover:text-status-danger flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors hover:bg-red-50"
-                >
-                  <Trash2 size={12} />
-                  {t('cosmeticBag.clearBag')}
-                </button>
-              )}
-              <button
-                onClick={() => setShowArchived(!showArchived)}
-                className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold transition-all ${showArchived ? 'bg-primary/10 text-primary' : 'text-text-tertiary hover:text-text-secondary'}`}
-              >
-                <Archive size={12} />
-                {showArchived ? t('cosmeticBag.hideArchive') : t('cosmeticBag.showArchive')}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      </nav>
 
       {/* Content */}
-      {activeTab === 'products' ? (
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3 pb-28">
-          {visibleBag.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center px-5">
-              <div className="bg-surface-secondary mb-4 flex h-16 w-16 items-center justify-center rounded-2xl">
-                <Package size={28} className="text-slate-400" />
+      {activeTab === 'today' && (
+        <div
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 pb-28"
+          data-testid="bag-today-tab"
+        >
+          {showIntro ? (
+            <div
+              className="flex flex-col items-center px-5 py-8 text-center"
+              data-testid="bag-empty-today"
+            >
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50">
+                <Sun size={28} className="text-amber-500" />
               </div>
-              <h3 className="text-text-primary font-sans text-[18px] font-bold">
-                {t('cosmeticBag.emptyProductsTitle')}
-              </h3>
-              <p className="text-text-secondary mt-2 max-w-70 text-center text-[13px]">
-                {t('cosmeticBag.emptyProductsDesc')}
+              <h2 className="text-text-primary font-serif text-[22px] font-bold">
+                {t('cosmeticBag.today.title')}
+              </h2>
+              <p className="text-text-secondary mt-2 max-w-72 text-[13px] leading-relaxed">
+                {t('cosmeticBag.today.emptyDesc')}
               </p>
+              <button
+                data-testid="cosmetic-bag-wizard"
+                onClick={() => setWizard({ cardId: activeCard?.id })}
+                className="bg-primary hover:bg-primary-dark mt-6 flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3 font-bold text-white transition-colors"
+              >
+                <Sparkles size={18} /> {t('cosmeticBag.today.buildRoutine')}
+              </button>
               <button
                 data-testid="bag-add-inline"
                 onClick={() => openAdd('shelf')}
-                className="bg-primary hover:bg-primary-dark mt-5 flex min-h-11 items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
-              >
-                <Plus size={18} /> {t('cosmeticBag.addProductBtn')}
-              </button>
-              <button
-                onClick={() => setWizard({})}
                 className="border-border-main text-text-secondary hover:bg-surface-secondary mt-2 flex min-h-11 items-center gap-2 rounded-xl border px-6 py-2.5 text-[13px] font-medium transition-colors"
               >
-                <Sparkles size={14} /> {t('cosmeticBag.pickRoutine')}
+                <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
               </button>
             </div>
           ) : (
             <>
-              {renderRows(allGroups.daily)}
-              {allGroups.occasional.length > 0 && (
-                <>
-                  {sectionTitle('cosmeticBag.sectionOccasional')}
-                  {renderRows(allGroups.occasional)}
-                </>
+              <div className="flex items-start justify-between gap-3 px-1">
+                <div>
+                  <h2 className="text-text-primary font-serif text-[22px] font-bold">
+                    {t('cosmeticBag.today.title')}
+                  </h2>
+                  <p className="text-text-secondary mt-1 text-[12px] leading-relaxed">
+                    {t('cosmeticBag.today.subtitle')}
+                  </p>
+                  {uvLoading && (
+                    <p className="text-text-tertiary mt-1 text-[11px]">
+                      {t('cosmeticBag.cards.uvLoading')}
+                    </p>
+                  )}
+                </div>
+                <button
+                  data-testid="cosmetic-bag-wizard"
+                  onClick={() => setWizard({ cardId: activeCard?.id })}
+                  className="bg-primary text-text-on-primary hover:bg-primary-dark flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold transition-colors"
+                >
+                  <Sparkles size={15} />
+                  {t(
+                    hasGoals ? 'cosmeticBag.today.updateRoutine' : 'cosmeticBag.today.buildRoutine',
+                  )}
+                </button>
+              </div>
+
+              {!hasGoals && (
+                <div
+                  className="border-border-main bg-surface flex items-center gap-3 rounded-2xl border p-3"
+                  data-testid="bag-no-goals"
+                >
+                  <Target size={18} className="text-primary shrink-0" />
+                  <p className="text-text-secondary min-w-0 flex-1 text-[12px] leading-snug">
+                    {t('cosmeticBag.cards.noGoalsDesc')}
+                  </p>
+                </div>
               )}
-              {allGroups.hair.length > 0 && (
+
+              {hasGoals && (
                 <>
-                  {sectionTitle('cosmeticBag.sectionHair')}
-                  {renderRows(allGroups.hair)}
+                  {/* Прогресс дня словами: сколько шагов закрыто своими
+                      средствами в каждой фазе (бета-аудит 13.12.2026). */}
+                  <div className="flex flex-wrap gap-1.5 px-1" data-testid="bag-today-progress">
+                    <span className="bg-surface-secondary text-text-secondary rounded-full px-2.5 py-1 font-sans text-[11px] font-medium">
+                      {t('cosmeticBag.today.progressAm', { count: amFilled })}
+                    </span>
+                    <span className="bg-surface-secondary text-text-secondary rounded-full px-2.5 py-1 font-sans text-[11px] font-medium">
+                      {t('cosmeticBag.today.progressPm', { count: pmFilled })}
+                    </span>
+                    {missingCount > 0 && (
+                      <span className="bg-surface-secondary text-text-tertiary rounded-full px-2.5 py-1 font-sans text-[11px]">
+                        {t('cosmeticBag.today.progressMissing', { count: missingCount })}
+                      </span>
+                    )}
+                  </div>
+                  {renderPhaseBoard('am', true)}
+                  {renderPhaseBoard('pm', true)}
+                  {hasDailyOverflow && (
+                    <button
+                      data-testid="bag-more-steps"
+                      onClick={() => setActiveTab('customize')}
+                      className="border-border-main text-text-secondary hover:bg-surface-secondary min-h-11 w-full rounded-xl border px-3 py-2 text-[12px] font-medium"
+                    >
+                      {t('cosmeticBag.today.moreSteps')}
+                    </button>
+                  )}
+                  {/* Нюансы — ПОСЛЕ плана: человек пришёл за расписанием дня, а
+                      не за выговором; предупреждения остаются видимыми, но не
+                      вытесняют рутину с первого экрана (бета-аудит 13.12.2026). */}
+                  {plan.warnings.length > 0 && (
+                    <div className="space-y-2" data-testid="bag-today-nuances">
+                      <p className="text-text-tertiary px-1 font-sans text-[11px] font-bold tracking-widest uppercase">
+                        {t('cosmeticBag.today.nuancesTitle', { count: plan.warnings.length })}
+                      </p>
+                      <PlanMessages messages={plan.warnings} lang={language} />
+                      <button
+                        data-testid="bag-review-changes"
+                        onClick={() => setActiveTab('customize')}
+                        className="text-primary min-h-11 px-1 text-left text-[12px] font-bold"
+                      >
+                        {t('cosmeticBag.today.reviewChanges')}
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </>
           )}
-          {/* Кнопка добавления не пропадает после первого средства. */}
-          {visibleBag.length > 0 && (
-            <button
-              data-testid="bag-add-inline"
-              onClick={() => openAdd('shelf')}
-              className="border-border-light text-text-tertiary hover:border-primary hover:text-primary mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
-            >
-              <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
-            </button>
-          )}
         </div>
-      ) : (
+      )}
+
+      {activeTab === 'products' && renderProductCollection(false)}
+      {activeTab === 'archive' && renderProductCollection(true)}
+
+      {activeTab === 'week' && (
         <div
-          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-28"
-          data-testid={`bag-${activeTab}-tab`}
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28"
+          data-testid="bag-week-tab"
         >
-          {/* Intro встречает пользователя первым и пропадает после шаблона/средств */}
-          {showIntro &&
-            (activeTab === 'am' ? (
-              <EmptyAM onAdd={() => openAdd('am')} onWizard={() => setWizard({})} lang={language} />
-            ) : (
-              <EmptyPM onAdd={() => openAdd('pm')} onWizard={() => setWizard({})} lang={language} />
-            ))}
-
-          {/* Mentor subtitle + UV loading hint */}
-          {!showIntro && (
-            <div className="px-1">
-              <p className="text-text-secondary text-[12px]">{t('cosmeticBag.mentor.subtitle')}</p>
-              {uvLoading && (
-                <p className="text-text-tertiary mt-0.5 text-[11px]">
-                  {t('cosmeticBag.cards.uvLoading')}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Engine warnings (critical/warning/info) — replaces the old health bar.
-              На пустом экране их прячем: интро уже рассказывает про SPF и базу. */}
-          {!showIntro && <PlanMessages messages={plan.warnings} lang={language} />}
-
-          {/* Цели не выбраны → одна компактная строка, а не карточка на экран:
-              под ней уже лежит план недели, и раньше оффер «выбери цели»
-              выталкивал его из первого экрана (фидбек: «много мусора, суть
-              ниже сгиба»). Премиум-блок уехал вниз списка по той же причине. */}
-          {!hasGoals && !showIntro && (
-            <div
-              className="border-border-main bg-surface flex items-center gap-3 rounded-2xl border p-3"
-              data-testid="bag-no-goals"
-            >
-              <Target size={18} className="text-primary shrink-0" />
-              <p className="text-text-secondary min-w-0 flex-1 text-[12px] leading-snug">
-                {t('cosmeticBag.cards.noGoalsDesc')}
+          <div className="px-1">
+            <h2 className="text-text-primary font-serif text-[20px] font-bold">
+              {t('cosmeticBag.today.tab.week')}
+            </h2>
+            {uvLoading && (
+              <p className="text-text-tertiary mt-1 text-[11px]">
+                {t('cosmeticBag.cards.uvLoading')}
               </p>
-              <button
-                onClick={() => setWizard({ cardId: activeCard?.id })}
-                className="text-primary shrink-0 rounded-lg px-2 py-1.5 text-[12px] font-bold active:scale-95"
-              >
-                {t('cosmeticBag.cards.setGoals')}
-              </button>
-            </div>
-          )}
-
-          {/* Weekly plan: виден сразу; до «Проверить косметичку» внутри дисклеймер. */}
+            )}
+          </div>
           <WeeklyPlan
             plan={editedPlan}
             bag={cosmeticBag}
@@ -802,21 +859,60 @@ export function CosmeticBagScreen() {
             locked={!activeCard?.analyzedAt}
             onEditDay={(idx, kind) => setDayEdit(idx, { eveningKind: kind })}
           />
+        </div>
+      )}
 
-          {/* Day plan: the phase of the active tab from the engine */}
-          {hasGoals && (
-            <RoutineBoard
-              phase={activeTab}
-              slots={activeTab === 'am' ? plan.am : plan.pm}
-              lang={language}
-              onAddProduct={openAddForTab}
-              shelfItems={shelfItems}
-              slotActions={slotActions}
-              missingSlotActions={missingSlotActions}
-            />
+      {activeTab === 'customize' && (
+        <div
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28"
+          data-testid="bag-customize-tab"
+        >
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div>
+              <h2 className="text-text-primary font-serif text-[20px] font-bold">
+                {t('cosmeticBag.today.customizeTitle')}
+              </h2>
+              <p className="text-text-secondary mt-1 text-[12px]">
+                {t('cosmeticBag.mentor.subtitle')}
+              </p>
+            </div>
+            <button
+              data-testid="bag-customize-wizard"
+              onClick={() => setWizard({ cardId: activeCard?.id })}
+              className="border-border-main text-text-secondary hover:bg-surface-secondary min-h-11 shrink-0 rounded-xl border px-3 py-2 text-[12px] font-medium"
+            >
+              {t('cosmeticBag.cards.setGoals')}
+            </button>
+          </div>
+
+          <button
+            data-testid="cosmetic-bag-audit"
+            onClick={() => setShowAudit(true)}
+            className="border-border-main bg-surface text-text-primary hover:border-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 py-2 text-[12px] font-bold"
+          >
+            <ClipboardCheck size={16} />
+            {t('cosmeticBag.today.reviewChanges')}
+          </button>
+
+          {!hasGoals && (
+            <div
+              className="border-border-main bg-surface flex items-center gap-3 rounded-2xl border p-3"
+              data-testid="bag-no-goals"
+            >
+              <Target size={18} className="text-primary shrink-0" />
+              <p className="text-text-secondary min-w-0 flex-1 text-[12px] leading-snug">
+                {t('cosmeticBag.cards.noGoalsDesc')}
+              </p>
+            </div>
           )}
 
-          {/* Mentor tips */}
+          <PlanMessages messages={plan.warnings} lang={language} />
+          {hasGoals && (
+            <>
+              {renderPhaseBoard('am', false)}
+              {renderPhaseBoard('pm', false)}
+            </>
+          )}
           {hasGoals && plan.tips.length > 0 && (
             <PlanMessages
               messages={plan.tips}
@@ -825,45 +921,6 @@ export function CosmeticBagScreen() {
             />
           )}
 
-          {/* Свои средства фазы. При активном шаблоне ежедневные средства
-              показывает RoutineBoard (слоты) — двойной список убираем. */}
-          {!hasGoals && phaseGroups.daily.length > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <span className="text-text-tertiary text-[11px] font-bold tracking-widest uppercase">
-                  {t('cosmeticBag.routineMine')} · {phaseGroups.daily.length}
-                </span>
-                <button
-                  onClick={() => setShowArchived(!showArchived)}
-                  className={`flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold transition-all ${showArchived ? 'bg-primary/10 text-primary' : 'text-text-tertiary hover:text-text-secondary'}`}
-                >
-                  <Archive size={12} />
-                  {showArchived ? t('cosmeticBag.hideArchive') : t('cosmeticBag.showArchive')}
-                </button>
-              </div>
-              {renderRows(phaseGroups.daily)}
-            </div>
-          )}
-
-          {/* «Доп. средства»: маски и разовое — вне ежедневной лестницы. */}
-          {phaseGroups.occasional.length > 0 && (
-            <div className="space-y-2">
-              {sectionTitle('cosmeticBag.sectionOccasional')}
-              {renderRows(phaseGroups.occasional)}
-            </div>
-          )}
-
-          {/* Волосы — своя лестница, не смешиваем с лицом. */}
-          {phaseGroups.hair.length > 0 && (
-            <div className="space-y-2">
-              {sectionTitle('cosmeticBag.sectionHair')}
-              {renderRows(phaseGroups.hair)}
-            </div>
-          )}
-
-          {/* Премиум — ВНИЗУ списка, после плана, советов и своих средств.
-              Раньше он стоял первым и выталкивал сам план недели за первый
-              экран: открыть косметичку и увидеть не уход, а продажу. */}
           {!isPremium && (
             <div
               data-testid="bag-premium-upsell"
@@ -889,15 +946,6 @@ export function CosmeticBagScreen() {
               </div>
             </div>
           )}
-
-          {/* Кнопка добавления всегда на месте: и на пустой вкладке, и на собранной. */}
-          <button
-            data-testid="bag-add-inline"
-            onClick={() => openAdd(activeTab)}
-            className="border-border-light text-text-tertiary hover:border-primary hover:text-primary flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
-          >
-            <Plus size={14} /> {t('cosmeticBag.addProductBtn')}
-          </button>
         </div>
       )}
 

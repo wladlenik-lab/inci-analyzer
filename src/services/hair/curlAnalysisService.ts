@@ -238,6 +238,7 @@ function toProteinMoistureAnalysis(result: ProteinMoistureResult): ProteinMoistu
 function buildHumectantAnalysisForRouter(
   humectantNames: string[],
   weatherData?: WeatherData,
+  language: 'ru' | 'en' = 'ru',
 ): HumectantAnalysis {
   if (!weatherData) {
     return {
@@ -252,6 +253,7 @@ function buildHumectantAnalysisForRouter(
     humectantNames,
     weatherData.tempF,
     weatherData.humidity,
+    language,
   );
 
   return {
@@ -299,8 +301,10 @@ export function buildHairPhase5Extras(params: {
   dbMap: Map<string, IngredientDBEntry>;
   weatherData?: WeatherData;
   humectantNames?: string[];
+  language?: 'ru' | 'en';
 }): HairPhase5Extras {
   const { ingredients, dbMap, weatherData } = params;
+  const language = params.language ?? 'ru';
   const humectantNames = params.humectantNames ?? detectHumectantNames(ingredients);
 
   const rawPm = analyzeProteinMoistureBalance(ingredients, dbMap);
@@ -314,7 +318,7 @@ export function buildHairPhase5Extras(params: {
     );
   }
 
-  const humectantAnalysis = buildHumectantAnalysisForRouter(humectantNames, weatherData);
+  const humectantAnalysis = buildHumectantAnalysisForRouter(humectantNames, weatherData, language);
   if (humectantAnalysis.weatherContext) {
     extraWarnings.push(...humectantAnalysis.weatherContext.warnings);
   }

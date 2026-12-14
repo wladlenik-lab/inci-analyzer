@@ -6,6 +6,7 @@ import { buildIndexes } from './productDb';
 import { collectSignals, rankByGoal, allergyExcludes, concernFit } from './goalEngine';
 import type { MatchProduct } from './types';
 import type { MatchProfileContext } from './types';
+import { faceFixture } from '../../test/matchFixtures';
 
 const profile: MatchProfileContext = {
   pregnancy: false,
@@ -106,6 +107,14 @@ describe('goalEngine', () => {
     expect(res.some((r) => r.product.i === 't:clean')).toBe(true);
     expect(allergyExcludes(withAllergen, ['Fragrance'])).toBe(true);
     expect(allergyExcludes(clean, ['Fragrance'])).toBe(false);
+  });
+
+  it('shares cautious unknown-allergy and incomplete-formula policy with face ranking', () => {
+    const complete = faceFixture({ ci: ['aqua', 'glycerin'] }, { complete: true });
+    const incomplete = faceFixture({ ci: ['aqua', 'glycerin'] }, { complete: false });
+    expect(allergyExcludes(complete, ['Fragrance'])).toBe(false);
+    expect(allergyExcludes(incomplete, ['Fragrance'])).toBe(true);
+    expect(allergyExcludes(complete, ['непонятный аллерген'])).toBe(true);
   });
 
   it('rewards products whose concern-fit tags match the user concerns', () => {

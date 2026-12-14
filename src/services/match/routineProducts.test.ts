@@ -82,7 +82,13 @@ function db(): MatchDb {
     card('x:clean-a', 'LabA', 'Gentle Cleanser', ['cleanser'], ['aqua', 'glycerin', 'panthenol']),
     card('x:clean-b', 'LabB', 'Cica Wash', ['cleanser'], ['aqua', 'panthenol'], { q: 70 }),
     card('x:toner-a', 'LabA', 'Hydra Toner', ['toner'], ['aqua', 'panthenol', 'glycerin']),
-    card('x:serum-a', 'LabA', 'Hydra Serum', ['serum'], ['aqua', 'glycerin', 'panthenol']),
+    card(
+      'x:serum-a',
+      'LabA',
+      'Hydra Serum',
+      ['serum'],
+      ['aqua', 'glycerin', 'hyaluronic acid', 'panthenol'],
+    ),
     card('x:serum-b', 'LabB', 'Niacinamide Serum', ['serum'], ['aqua', 'niacinamide']),
     card('x:cream-a', 'LabA', 'Barrier Cream', ['cream'], ['aqua', 'ceramide np', 'glycerin']),
     card('x:cream-b', 'LabC', 'Daily Cream SPF 50', ['cream'], ['aqua', 'glycerin'], {

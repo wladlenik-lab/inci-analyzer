@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AnalysisResult, CosmeticBagItem } from '../types';
+import type { AnalysisResult, CosmeticBagItem, SkinTypeFitAnalysis } from '../types';
 import { compareTwoProducts } from './comparisonService';
 
 vi.mock('./cosingResolver', () => ({
@@ -906,5 +906,118 @@ describe('comparisonService — честный исход (outcome) и совп�
     expect(compareTwoProducts(item(faceA), faceA, item(hairA), hairA).skinOnlyMetricsRelevant).toBe(
       false,
     );
+  });
+
+  it('не подставляет числа вместо отсутствующих метрик и не выбирает победителя', () => {
+    const productA = makeBagItem('A', []);
+    const productB = makeBagItem('B', []);
+    const withoutComedogenic = makeAnalysis({ comedogenicIndex: undefined });
+    const result = compareTwoProducts(productA, withoutComedogenic, productB, withoutComedogenic);
+
+    expect(result.sideBySide.comedogenic.a).toMatchObject({ score: null, label: 'Нет данных' });
+    expect(result.sideBySide.comedogenic.winner).toBe('Tie');
+    expect(result.sideBySide.skinTypeFit.a).toEqual({ score: null, label: 'Нет данных' });
+    expect(result.sideBySide.activeSupport.a).toMatchObject({ score: null, label: 'Нет данных' });
+    expect(result.sideBySide.activeSupport.winner).toBe('Tie');
+    expect(result.activeEffectiveness.winner).toBe('Tie');
+    expect(result.activeEffectiveness.reason).toContain('Недостаточно данных');
+  });
+
+  it('сравнивает skin fit только для запрошенного поддерживаемого типа кожи', () => {
+    const skinTypeFit: SkinTypeFitAnalysis = {
+      oily: { skinType: 'oily', score: -0.5, rating: 'poor', contributors: [] },
+      dry: { skinType: 'dry', score: 0.8, rating: 'excellent', contributors: [] },
+      sensitive: { skinType: 'sensitive', score: 0, rating: 'neutral', contributors: [] },
+      acne: { skinType: 'acne', score: 0, rating: 'neutral', contributors: [] },
+    };
+    const analysisA = makeAnalysis({ skinTypeFit });
+    const analysisB = makeAnalysis({
+      skinTypeFit: {
+        ...skinTypeFit,
+        dry: { ...skinTypeFit.dry, score: 0.2, rating: 'good' },
+      },
+    });
+    const item = makeBagItem('Product', []);
+
+    expect(
+      compareTwoProducts(item, analysisA, item, analysisB).sideBySide.skinTypeFit.a.score,
+    ).toBe(null);
+    const result = compareTwoProducts(item, analysisA, item, analysisB, 'dry');
+    expect(result.sideBySide.skinTypeFit.a.label).toBe('90/100');
+    expect(result.sideBySide.skinTypeFit.winner).toBe('A');
+  });
+
+  it('не считает отсутствие анализа рисков отсутствием самих рисков', () => {
+    const item = makeBagItem('Product', []);
+    const safe = makeAnalysis({
+      endocrine: { hasDisruptors: false, disruptors: [], severityScore: 0, summary: '' },
+      fungalAcne: { isSafe: true, flaggedIngredients: [], summary: '' },
+    });
+    const unknown = makeAnalysis();
+    const result = compareTwoProducts(item, unknown, item, safe);
+
+    expect(result.sideBySide.safety.a.endocrineRisk).toBeNull();
+    expect(result.sideBySide.safety.a.fungalAcneRisk).toBeNull();
+    expect(result.recommendation.prosB).not.toContain('Нет эндокринных разрушителей');
+    expect(result.recommendation.prosB).not.toContain('Безопасно при грибковом акне');
+  });
+
+  it('различие общего рейтинга в 2 балла достигает ветки заметной разницы', () => {
+    const item = makeBagItem('Product', []);
+    const result = compareTwoProducts(
+      item,
+      makeAnalysis({ overallScore: 9 }),
+      item,
+      makeAnalysis({ overallScore: 7 }),
+    );
+    expect(result.recommendation.prosA).toContain('Заметно более высокий рейтинг состава');
+  });
+
+  it('не приписывает победителю преимущество по активам, когда их метрики неизвестны', () => {
+    const item = makeBagItem('Product', []);
+    const strongGoal = serumProfile('hydration', 'Увлажнение', ['Glycerin']);
+    const weakGoal = {
+      ...strongGoal,
+      actions: [{ ...strongGoal.actions[0], strength: 1 as const }],
+    };
+    const result = compareTwoProducts(
+      item,
+      makeAnalysis({ overallScore: 9, productProfile: strongGoal }),
+      item,
+      makeAnalysis({ overallScore: 7, productProfile: weakGoal }),
+    );
+
+    expect(result.sideBySide.activeSupport.a.score).toBeNull();
+    expect(result.sideBySide.activeSupport.b.score).toBeNull();
+    expect(result.recommendation.winner).toBe('A');
+    expect(result.recommendation.reason).toContain('сумме доступных сигналов');
+    expect(result.recommendation.reason).not.toContain('лучше поддержка активов');
+    expect(result.recommendation.reason).not.toContain('Оба средства хороши');
+  });
+
+  it('localizes visible comparison strings for EN', () => {
+    const retinol = {
+      name: 'Retinol',
+      position: 0,
+      rating: 'good' as const,
+      functions: [],
+      concentration: '',
+      isMarketing: false,
+    };
+    const itemA = makeBagItem('Retinol A', [retinol]);
+    const itemB = makeBagItem('Retinol B', [retinol]);
+    const result = compareTwoProducts(
+      itemA,
+      makeAnalysis({ overallScore: 8 }),
+      itemB,
+      makeAnalysis({ overallScore: 6 }),
+      undefined,
+      'en',
+    );
+    expect(result.recommendation.reason).not.toMatch(/[а-яё]/i);
+    expect(result.duplicateActives.length).toBeGreaterThan(0);
+    expect(result.duplicateActives[0].adviceRu).not.toMatch(/[а-яё]/i);
+    // skinType is undefined → skin fit is unknown → localized "No data"
+    expect(result.sideBySide.skinTypeFit.a.label).toBe('No data');
   });
 });

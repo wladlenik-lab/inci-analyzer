@@ -117,6 +117,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     setCardGoals,
     updateScenario,
     markCardAssembled,
+    markBagAnalyzed,
     addToast,
   } = useAppStore(
     useShallow((s) => ({
@@ -128,6 +129,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
       setCardGoals: s.setCardGoals,
       updateScenario: s.updateScenario,
       markCardAssembled: s.markCardAssembled,
+      markBagAnalyzed: s.markBagAnalyzed,
       addToast: s.addToast,
     })),
   );
@@ -323,6 +325,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
         addToast(String(t('match.builder.addedToBag', { count: stepsToAdd.length })), 'success');
       }
     }
+    if (targetId) markBagAnalyzed();
     onClose();
   };
 

@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   setCardGoals: vi.fn(),
   updateScenario: vi.fn(),
   markCardAssembled: vi.fn(),
+  markBagAnalyzed: vi.fn(),
   buildRoutinePlan: vi.fn(),
   loadProductDb: vi.fn(),
   addToWishlist: vi.fn(),
@@ -45,6 +46,7 @@ const state = {
   setCardGoals: h.setCardGoals,
   updateScenario: h.updateScenario,
   markCardAssembled: h.markCardAssembled,
+  markBagAnalyzed: h.markBagAnalyzed,
 };
 
 vi.mock('../../store', () => ({
@@ -297,6 +299,7 @@ describe('RoutineWizard (card wizard)', () => {
 
     expect(h.createScenario).toHaveBeenCalledWith('Утро', ['hydration'], undefined);
     expect(h.markCardAssembled).toHaveBeenCalledWith('new-card-id');
+    expect(h.markBagAnalyzed).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

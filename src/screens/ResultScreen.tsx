@@ -16,6 +16,7 @@ import {
   shelfForAnalysis,
   similarForAnalysis,
 } from '../services/match/analysisAnchor';
+import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { toMatchProfileContext } from '../services/match/profileContext';
 import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
 import { encodeSearchState } from '../services/match/query/queryCodec';
@@ -64,6 +65,7 @@ export function ResultScreen() {
   // «Анализ не найден» — значит соврать человеку, открывшему ссылку или F5.
   const [isLoading, setIsLoading] = useState(catalogRequested);
   const [showFullInci, setShowFullInci] = useState(false);
+  const [showBagChoices, setShowBagChoices] = useState(false);
   /** Пересчёт разбора другим типом средства (см. секцию «Тип разбора»). */
   const [reclassifying, setReclassifying] = useState(false);
   const catalogDocIdRef = useRef<string | null>(null);
@@ -135,7 +137,7 @@ export function ResultScreen() {
   const isOwnAnalysis = !routeId || !currentAnalysis || currentAnalysis.id === routeId;
   useEffect(() => {
     if (currentAnalysis && !catalogRequested && isOwnAnalysis) {
-      saveAnalysis(currentAnalysis);
+      void saveAnalysis(currentAnalysis);
     }
   }, [currentAnalysis, catalogRequested, isOwnAnalysis, saveAnalysis]);
 
@@ -218,7 +220,7 @@ export function ResultScreen() {
   if (isLoading) {
     return (
       <div className="bg-background flex flex-1 items-center justify-center">
-        <div className="text-primary animate-pulse">Загрузка…</div>
+        <div className="text-primary animate-pulse">{t('common.loading')}</div>
       </div>
     );
   }
@@ -288,13 +290,12 @@ export function ResultScreen() {
    * должен вести назад к выдаче, а не на главный экран (иначе поиск потерян).
    */
   const handleBack = () => {
-    if (!catalogId) {
-      navigate('/');
+    const idx = (window.history.state as { idx?: number } | null)?.idx;
+    if (typeof idx === 'number' && idx > 0) {
+      navigate(-1);
       return;
     }
-    const idx = (window.history.state as { idx?: number } | null)?.idx;
-    if (typeof idx === 'number' && idx > 0) navigate(-1);
-    else navigate('/match');
+    navigate(catalogId ? '/match' : routeId ? '/history' : '/');
   };
 
   const handleAddToBag = (timeOfDay: 'am' | 'pm') => {
@@ -304,7 +305,11 @@ export function ResultScreen() {
     if (catalog) {
       // Повторное «В косметичку» с того же разбора не должно плодить клоны:
       // у toBagItem каждый раз новый id, а addToCosmeticBag не дедуплицирует.
-      if (cosmeticBag.some((item) => item.catalogProductId === catalog.product.i)) {
+      if (
+        findBagDuplicate(allBagItems(useAppStore.getState()), {
+          catalogProductId: catalog.product.i,
+        })
+      ) {
         addToast(t('match.detail.inBag'), 'info');
         return;
       }
@@ -326,6 +331,16 @@ export function ResultScreen() {
       addedAt: new Date().toISOString(),
       timeOfDay,
     };
+
+    if (
+      findBagDuplicate(allBagItems(useAppStore.getState()), {
+        rawComposition: bagItem.rawComposition,
+        productType: bagItem.productType,
+      })
+    ) {
+      addToast(t('match.detail.inBag'), 'info');
+      return;
+    }
 
     addToCosmeticBag(bagItem);
     addToast(timeOfDay === 'am' ? t('result.addedToAM') : t('result.addedToPM'), 'success');
@@ -441,15 +456,6 @@ export function ResultScreen() {
                 >
                   <Share2 size={16} />
                 </button>
-                <button
-                  onClick={() => {
-                    saveAnalysis(currentAnalysis);
-                    addToast(String(t('result.saved')), 'success');
-                  }}
-                  className="text-primary flex min-h-11 items-center px-1 font-sans text-[14px] font-medium active:opacity-50"
-                >
-                  {t('result.save')}
-                </button>
               </>
             )}
           </div>
@@ -514,28 +520,103 @@ export function ResultScreen() {
         {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
         {narrative && <NarrativeHeroCard narrative={narrative} />}
 
-        {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
-        {narrative && <ClaimRealityCard narrative={narrative} />}
+        <div className="mx-4 mt-4" data-testid="result-primary-action">
+          <button
+            type="button"
+            onClick={() => setShowBagChoices((open) => !open)}
+            aria-expanded={showBagChoices}
+            className="bg-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[14px] font-bold text-white shadow-sm active:scale-[0.99]"
+          >
+            <Plus size={18} />
+            {t('result.addToRoutine')}
+          </button>
+          {showBagChoices && (
+            <div className="bg-surface border-border-main mt-2 rounded-2xl border p-3">
+              <p className="text-text-secondary mb-2 text-center text-[12px] font-medium">
+                {t('result.chooseRoutineTime')}
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBagChoices(false);
+                    handleAddToBag('am');
+                  }}
+                  className="min-h-11 rounded-xl border border-amber-200 bg-amber-50 px-3 text-[13px] font-bold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                  {t('result.addToAM')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBagChoices(false);
+                    handleAddToBag('pm');
+                  }}
+                  className="min-h-11 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-bold text-indigo-900 dark:border-indigo-900/40 dark:bg-indigo-950/30 dark:text-indigo-200"
+                >
+                  {t('result.addToPM')}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBagChoices(false)}
+                className="text-text-secondary mt-2 min-h-11 w-full text-[12px] font-medium"
+              >
+                {t('result.cancel')}
+              </button>
+            </div>
+          )}
+          {!catalogId && (
+            <p className="text-text-tertiary mt-2 text-center text-[11px]">
+              {t('result.autoSaved')}
+            </p>
+          )}
+        </div>
 
-        {/* ===== Section 4: what it will do for skin/hair ===== */}
-        {narrative && <SkinPromisesSection narrative={narrative} />}
+        <details
+          className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border"
+          data-testid="result-effect-details"
+        >
+          <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+            {t('result.detailsEffect')}
+          </summary>
+          <div className="pb-4">
+            {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
+            {narrative && <ClaimRealityCard narrative={narrative} />}
 
-        {/* ===== Section 5: actives and their doses ===== */}
-        {narrative && <ActivesDosesSection narrative={narrative} />}
+            {/* ===== Section 4: what it will do for skin/hair ===== */}
+            {narrative && <SkinPromisesSection narrative={narrative} />}
 
-        {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
+            {/* ===== Section 5: actives and their doses ===== */}
+            {narrative && <ActivesDosesSection narrative={narrative} />}
+
+            {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
           а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
           молчит). ===== */}
-        {currentAnalysis.uvProtection && <UVProtectionSection uv={currentAnalysis.uvProtection} />}
+            {currentAnalysis.uvProtection && (
+              <UVProtectionSection uv={currentAnalysis.uvProtection} />
+            )}
+          </div>
+        </details>
 
-        {/* ===== Section 6: what to watch for ===== */}
-        {narrative && <AttentionSection narrative={narrative} />}
+        <details
+          className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border"
+          data-testid="result-safety-details"
+        >
+          <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+            {t('result.detailsSafety')}
+          </summary>
+          <div className="pb-4">
+            {/* ===== Section 6: what to watch for ===== */}
+            {narrative && <AttentionSection narrative={narrative} />}
 
-        {/* ===== Section 7: routine placement ===== */}
-        {narrative && <RoutinePlacementSection narrative={narrative} />}
+            {/* ===== Section 7: routine placement ===== */}
+            {narrative && <RoutinePlacementSection narrative={narrative} />}
+          </div>
+        </details>
 
         {/* ===== Section 8: Full INCI ===== */}
-        <div className="mt-4 px-4">
+        <div className="mt-4 px-4" data-testid="result-full-inci">
           <button
             onClick={() => setShowFullInci(!showFullInci)}
             className="bg-surface border-border-main text-text-primary flex w-full items-center justify-center gap-2 rounded-2xl border py-4 text-[14px] font-semibold"
@@ -553,39 +634,25 @@ export function ResultScreen() {
         </div>
 
         {/* ===== Section 8.5: также вам может подойти ===== */}
-        <SimilarProductsSection
-          items={similar}
-          onOpenProduct={(productId) =>
-            navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
-          }
-          onSeeMore={openAllSimilar}
-        />
-
-        {/* ===== Section 9: actions ===== */}
-        <div className="mt-6 mb-8 grid grid-cols-2 gap-3 px-4">
-          <button
-            onClick={() => handleAddToBag('am')}
-            className="flex flex-col items-center justify-center rounded-2xl border border-amber-100 bg-amber-50 p-4 transition-transform active:scale-95 dark:border-amber-900/40 dark:bg-amber-950/30"
+        {similar.length >= 2 && (
+          <details
+            className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border"
+            data-testid="result-similar-details"
           >
-            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
-              <Plus size={20} className="text-amber-600 dark:text-amber-400" />
+            <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+              {t('result.detailsSimilar')}
+            </summary>
+            <div className="pb-4">
+              <SimilarProductsSection
+                items={similar}
+                onOpenProduct={(productId) =>
+                  navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
+                }
+                onSeeMore={openAllSimilar}
+              />
             </div>
-            <span className="text-[12px] font-bold text-amber-900 dark:text-amber-200">
-              {t('result.addToAM')}
-            </span>
-          </button>
-          <button
-            onClick={() => handleAddToBag('pm')}
-            className="flex flex-col items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 p-4 transition-transform active:scale-95 dark:border-indigo-900/40 dark:bg-indigo-950/30"
-          >
-            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm dark:bg-black/30">
-              <Plus size={20} className="text-indigo-600 dark:text-indigo-400" />
-            </div>
-            <span className="text-[12px] font-bold text-indigo-900 dark:text-indigo-200">
-              {t('result.addToPM')}
-            </span>
-          </button>
-        </div>
+          </details>
+        )}
       </div>
     </ReadingDensityProvider>
   );

@@ -1,4 +1,14 @@
-import { ChevronDown, Check, Droplet, Heart, AlertCircle, Plus, X } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ChevronDown,
+  Check,
+  Droplet,
+  Heart,
+  AlertCircle,
+  Plus,
+  X,
+  ShieldAlert,
+} from 'lucide-react';
 import * as Select from '@radix-ui/react-select';
 import type { UserProfile } from '../../../types';
 import { concernLabel } from '../../../i18n';
@@ -22,10 +32,20 @@ interface Props {
 export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }: Props) {
   const skinTypes = t('profile.skinTypes') as unknown as Record<string, string>;
   const sensitivityLabels = t('profile.sensitivities') as unknown as Record<string, string>;
+  const [allergyDraft, setAllergyDraft] = useState('');
+  const allergies = profile.allergies ?? [];
+
+  const addAllergy = () => {
+    const value = allergyDraft.trim();
+    if (!value) return;
+    const exists = allergies.some((a) => a.toLowerCase() === value.toLowerCase());
+    if (!exists) updateProfile({ allergies: [...allergies, value] });
+    setAllergyDraft('');
+  };
 
   const controlWrap =
     'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-11 w-45 shrink-0 ' +
-    'bg-white text-primary shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
+    'bg-surface text-primary shadow-sm hover:bg-surface-secondary focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
     'border border-border-main';
 
   return (
@@ -55,7 +75,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Content className="border-border-main z-50 w-45 overflow-hidden rounded-xl border bg-white shadow-lg">
+              <Select.Content className="border-border-main bg-surface z-50 w-45 overflow-hidden rounded-xl border shadow-lg">
                 <Select.Viewport className="p-1">
                   {Object.entries(skinTypes).map(([key, label]) => (
                     <Select.Item
@@ -96,7 +116,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
               </Select.Icon>
             </Select.Trigger>
             <Select.Portal>
-              <Select.Content className="border-border-main z-50 w-45 overflow-hidden rounded-xl border bg-white shadow-lg">
+              <Select.Content className="border-border-main bg-surface z-50 w-45 overflow-hidden rounded-xl border shadow-lg">
                 <Select.Viewport className="p-1">
                   {Object.entries(sensitivityLabels).map(([key, label]) => (
                     <Select.Item
@@ -138,7 +158,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
                     updateProfile({ concerns: profile.concerns.filter((x) => x !== c) });
                   }}
                   className="hover:bg-primary/10 rounded-full p-0.5"
-                  aria-label="Удалить"
+                  aria-label={t('common.delete')}
                 >
                   <X size={10} className="text-primary" />
                 </button>
@@ -152,6 +172,64 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
               <span className="text-primary font-sans text-[12px] font-medium">
                 {t('profile.add')}
               </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Allergies — safety-critical, always visible (Stage 5). */}
+        <div className="border-border-light border-b px-4 py-3" data-testid="profile-allergies">
+          <div className="flex items-center gap-2.5">
+            <ShieldAlert size={18} className="text-primary shrink-0" />
+            <span className="text-text-primary font-sans text-[15px] font-medium">
+              {t('profile.allergies')}
+            </span>
+          </div>
+          <p className="text-text-tertiary mt-0.5 pl-6.5 font-sans text-[12px]">
+            {t('profile.allergiesSub')}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2 pl-6.5">
+            {allergies.length === 0 && (
+              <span className="text-text-tertiary font-sans text-[12px]">
+                {t('profile.allergiesEmpty')}
+              </span>
+            )}
+            {allergies.map((a) => (
+              <div
+                key={a}
+                className="bg-primary-light border-primary/20 flex items-center gap-1.5 rounded-full border px-3 py-1.5"
+              >
+                <span className="text-primary font-sans text-[12px] font-medium">{a}</span>
+                <button
+                  onClick={() => updateProfile({ allergies: allergies.filter((x) => x !== a) })}
+                  className="hover:bg-primary/10 rounded-full p-0.5"
+                  aria-label={t('common.delete')}
+                >
+                  <X size={10} className="text-primary" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2 pl-6.5">
+            <input
+              type="text"
+              value={allergyDraft}
+              onChange={(e) => setAllergyDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addAllergy();
+                }
+              }}
+              placeholder={t('profile.allergiesPlaceholder')}
+              aria-label={t('profile.allergiesAdd')}
+              className="bg-surface-secondary border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary h-10 min-w-0 flex-1 rounded-xl border px-3 font-sans text-[13px] focus:outline-none"
+            />
+            <button
+              onClick={addAllergy}
+              className="border-primary text-primary flex h-10 shrink-0 items-center gap-1 rounded-xl border px-3 font-sans text-[12px] font-semibold"
+            >
+              <Plus size={12} />
+              {t('common.add')}
             </button>
           </div>
         </div>
@@ -178,7 +256,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
                 updateProfile({ pregnancy: e.target.checked });
               }}
             />
-            <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
+            <div className="peer peer-checked:bg-primary bg-border-main h-6 w-11 rounded-full peer-focus:outline-none after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white"></div>
           </label>
         </div>
       </div>

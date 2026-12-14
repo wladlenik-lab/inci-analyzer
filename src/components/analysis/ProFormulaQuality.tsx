@@ -56,7 +56,7 @@ export function ProFormulaQuality() {
 
   return (
     <div className="px-4 pt-4">
-      <div className="border-border-main overflow-hidden rounded-2xl border bg-white shadow-sm">
+      <div className="border-border-main bg-surface overflow-hidden rounded-2xl border shadow-sm">
         <div className="border-border-light bg-surface-secondary/30 flex items-center justify-between border-b px-4 py-3">
           <div className="flex items-center gap-2">
             <ShieldCheck size={16} className="text-primary" />

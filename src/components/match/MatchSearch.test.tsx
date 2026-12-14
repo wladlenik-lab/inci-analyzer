@@ -225,6 +225,9 @@ describe('MatchSearch', () => {
     const cards = screen.getAllByTestId(/^match-result-/);
     expect(cards).toHaveLength(1);
     expect(cards[0]).toHaveAttribute('data-testid', 'match-result-obf:4');
+    expect(screen.getByTestId('match-reason-obf:4').textContent).not.toContain('marks');
+    expect(screen.getByTestId('match-confidence-obf:4')).toBeInTheDocument();
+    expect(screen.getByTestId('match-completeness-obf:4')).toBeInTheDocument();
     // Нажатая цель становится снимаемым чипом — цикл уточнения замкнут.
     expect(screen.getByTestId('match-search-chip-goal:marks')).toBeInTheDocument();
   });

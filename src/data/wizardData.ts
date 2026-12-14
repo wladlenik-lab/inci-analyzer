@@ -1,11 +1,18 @@
-import { CosmeticGoal, ProductType } from '../types';
+import { ActiveRequirementMode, CosmeticGoal, ProductType } from '../types';
+
+export interface WizardStep {
+  type: ProductType;
+  note: string;
+  actives?: string[];
+  activeMode?: ActiveRequirementMode;
+}
 
 export interface WizardPlan {
   goal: CosmeticGoal;
   label: string;
   description: string;
-  am: { type: ProductType; note: string; actives?: string[] }[];
-  pm: { type: ProductType; note: string; actives?: string[] }[];
+  am: WizardStep[];
+  pm: WizardStep[];
 }
 
 export const GOAL_PLANS: Record<CosmeticGoal, WizardPlan> = {
@@ -47,6 +54,7 @@ export const GOAL_PLANS: Record<CosmeticGoal, WizardPlan> = {
         type: 'serum',
         note: 'Сыворотка с гиалуроновой кислотой и B5',
         actives: ['hyaluronic acid', 'panthenol'],
+        activeMode: 'allOf',
       },
       { type: 'cream', note: 'Крем с церамидами' },
       { type: 'spf', note: 'SPF 30+' },
@@ -109,7 +117,12 @@ export const GOAL_PLANS: Record<CosmeticGoal, WizardPlan> = {
     am: [
       { type: 'cleanser', note: 'Гель с салициловой кислотой' },
       { type: 'toner', note: 'Тонер с ниацинамидом' },
-      { type: 'serum', note: 'Ниацинамид 10% + цинк', actives: ['niacinamide', 'zinc'] },
+      {
+        type: 'serum',
+        note: 'Ниацинамид 10% + цинк',
+        actives: ['niacinamide', 'zinc'],
+        activeMode: 'allOf',
+      },
       { type: 'cream', note: 'Матирующий крем' },
       { type: 'spf', note: 'SPF 30+' },
     ],
@@ -132,6 +145,7 @@ export const GOAL_PLANS: Record<CosmeticGoal, WizardPlan> = {
         type: 'serum',
         note: 'Сыворотка с церамидами и холестеролом',
         actives: ['ceramide', 'cholesterol'],
+        activeMode: 'allOf',
       },
       { type: 'cream', note: 'Восстанавливающий крем' },
       { type: 'spf', note: 'Физический SPF с оксидом цинка' },

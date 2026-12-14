@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router';
+import { useNavigate, useLocation, useSearchParams } from 'react-router';
 import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter } from 'lucide-react';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
 import { useAppStore } from '../store';
@@ -16,6 +16,16 @@ import { clsx } from 'clsx';
 
 const DEBOUNCE_MS = 300;
 
+// Стартовые подсказки пустого экрана: без них диплинк /search?q=… и просто
+// открытый поиск показывали абсолютно пустой экран (бета-аудит 11.12.2026).
+const POPULAR_QUERIES = [
+  'niacinamide',
+  'retinol',
+  'hyaluronic acid',
+  'panthenol',
+  'salicylic acid',
+];
+
 // Волна 3/Ступень 4: фильтр «Fungal Acne Safe» включён — safetyFlagRegistry
 // заполняет fungalAcneSafe для курируемого набора (Malassezia-триггеры и безопасные).
 const HAS_FUNGAL_ACNE_DATA = true;
@@ -25,8 +35,14 @@ export function SearchScreen() {
   const { t, tt } = useTranslation(profile.language);
   const navigate = useNavigate();
   const location = useLocation();
-  /* Аудит косметички шлёт «Подобрать в поиске» с предустановленным запросом. */
-  const initialQuery = ((location.state as { query?: string } | null)?.query ?? '').trim();
+  const [searchParams] = useSearchParams();
+  /* Аудит косметички шлёт «Подобрать в поиске» с предустановленным запросом;
+     диплинки и пересланные ссылки приходят через ?q=. */
+  const initialQuery = (
+    (location.state as { query?: string } | null)?.query ??
+    searchParams.get('q') ??
+    ''
+  ).trim();
 
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<IngredientDBEntry[]>([]);
@@ -298,6 +314,32 @@ export function SearchScreen() {
               'Попробуйте ввести название на английском или русском',
             )}
           />
+        )}
+
+        {!loading && !searched && (
+          <div className="px-1 py-6">
+            <p className="text-text-secondary font-sans text-[13px] leading-snug">
+              {t('search.startDesc')}
+            </p>
+            <p className="text-text-tertiary mt-4 mb-2 font-sans text-[11px] font-bold tracking-widest uppercase">
+              {t('search.popularTitle')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {POPULAR_QUERIES.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => {
+                    setQuery(q);
+                    void performSearch(q, filters);
+                  }}
+                  className="bg-surface border-border-main text-text-secondary hover:border-primary hover:text-primary min-h-11 rounded-full border px-3 py-2 font-sans text-[13px] transition-colors active:scale-95"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
 
         {!loading &&

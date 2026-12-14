@@ -162,12 +162,12 @@ export function OnboardingScreen() {
     {
       icon: Sparkles,
       title: t('onboarding.personalizationHairTitle'),
-      subtitle: t('onboarding.profileSlideSubtitle'),
+      subtitle: t('onboarding.hairSlideSubtitle'),
     },
     {
       icon: Sparkles,
       title: t('profile.hairConcerns'),
-      subtitle: t('onboarding.profileSlideSubtitle'),
+      subtitle: t('onboarding.hairSlideSubtitle'),
     },
     { icon: Sparkles, ...slides[1] },
     { icon: ShieldCheck, ...slides[3] },
@@ -340,6 +340,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {(t('profile.skinTypes') as unknown as Record<string, string>)[st] ?? st}
                         </button>
@@ -367,6 +368,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {(t('profile.sensitivities') as unknown as Record<string, string>)[sv] ??
                             sv}
@@ -399,6 +401,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {t(labelKey)}
                         </button>
@@ -483,6 +486,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {(t('profile.hairTypes') as unknown as Record<string, string>)[ht] ?? ht}
                         </button>
@@ -510,6 +514,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {(t('profile.hairThicknessOptions') as unknown as Record<string, string>)[
                             th
@@ -539,6 +544,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {(t('profile.hairDensityOptions') as unknown as Record<string, string>)[
                             hd
@@ -568,6 +574,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {(t('profile.scalpTypeOptions') as unknown as Record<string, string>)[
                             st
@@ -624,7 +631,7 @@ export function OnboardingScreen() {
                       checked={isColorTreated}
                       onChange={(e) => setIsColorTreated(e.target.checked)}
                     />
-                    <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
+                    <div className="peer peer-checked:bg-primary bg-border-main h-6 w-11 rounded-full after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
                   </label>
                 </div>
 
@@ -670,6 +677,7 @@ export function OnboardingScreen() {
                               ? 'bg-primary border-primary text-white'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
+                          aria-pressed={active}
                         >
                           {hairConcernLabels[key] ?? key}
                         </button>
@@ -685,7 +693,7 @@ export function OnboardingScreen() {
                       {t('profile.strictMode')}
                     </p>
                     <p className="text-text-tertiary font-sans text-[12px]">
-                      {t('profile.strictModeSub')}
+                      {t('onboarding.strictModeHairSub')}
                     </p>
                   </div>
                   <label className="relative ml-3 inline-flex shrink-0 cursor-pointer items-center">
@@ -695,7 +703,7 @@ export function OnboardingScreen() {
                       checked={!!profile.strictMode}
                       onChange={(e) => updateProfile({ strictMode: e.target.checked })}
                     />
-                    <div className="peer peer-checked:bg-primary h-6 w-11 rounded-full bg-gray-200 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
+                    <div className="peer peer-checked:bg-primary bg-border-main h-6 w-11 rounded-full after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
                   </label>
                 </div>
 
@@ -721,7 +729,7 @@ export function OnboardingScreen() {
                     onClick={() => setModalContent('terms')}
                     className="from-surface-blue flex w-full items-center rounded-xl bg-linear-to-r to-[#F4E6D6] p-3 text-left shadow-sm transition-transform active:scale-98"
                   >
-                    <div className="mr-3 flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm">
+                    <div className="bg-surface mr-3 flex h-9 w-9 items-center justify-center rounded-lg shadow-sm">
                       <FileText size={18} className="text-primary" />
                     </div>
                     <div className="flex-1">
@@ -735,7 +743,7 @@ export function OnboardingScreen() {
                     onClick={() => setModalContent('privacy')}
                     className="to-surface-blue flex w-full items-center rounded-xl bg-linear-to-r from-[#EAF4FC] p-3 text-left shadow-sm transition-transform active:scale-98"
                   >
-                    <div className="mr-3 flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-sm">
+                    <div className="bg-surface mr-3 flex h-9 w-9 items-center justify-center rounded-lg shadow-sm">
                       <ShieldCheck size={18} className="text-primary" />
                     </div>
                     <div className="flex-1">

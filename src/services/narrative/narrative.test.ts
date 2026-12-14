@@ -397,7 +397,7 @@ describe('честность подписей (проклик 15–16.10.2026)',
     clean.allergens = [];
     clean.productProfile!.flags = [];
     const calm = buildNarrative(clean, PROFILE, []);
-    expect(calm.personal.sensitive).toBe('Безопасно');
+    expect(calm.personal.sensitive).toBe('Известных нюансов нет');
     expect(calm.personal.sensitiveTone).toBe('ok');
   });
 
@@ -715,7 +715,21 @@ describe('buildNarrative situational logic', () => {
 
     const c = makeAnalysis('toner', 8);
     c.pregnancySafety = 'safe';
-    expect(buildNarrative(c, PROFILE, []).personal.pregnancy).toBe('Безопасно');
+    expect(buildNarrative(c, PROFILE, []).personal.pregnancy).toBe('Ограничений не найдено');
+    expect(buildNarrative(c, { ...PROFILE, language: 'en' as const }, []).personal.pregnancy).toBe(
+      'No known restrictions',
+    );
+  });
+
+  it('legacy analysis without safety facts and ingredients reports no data', () => {
+    const legacy = makeAnalysis('toner', 8);
+    legacy.pregnancySafety = undefined;
+    legacy.ingredients = [];
+    const model = buildNarrative(legacy, PROFILE, []);
+    expect(model.personal.pregnancy).toBe('Нет данных');
+    expect(model.personal.pregnancyTone).toBe('unknown');
+    expect(model.personal.sensitive).toBe('Нет данных');
+    expect(model.personal.sensitiveTone).toBe('unknown');
   });
 
   it('UV-фильтр/ароматический аллерген даёт «Осторожно», а не «Стоп-лист»', () => {

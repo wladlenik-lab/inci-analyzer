@@ -226,6 +226,85 @@ describe('buildRoutinePlan — сценарий ТЗ [antiaging, even_tone]', ()
 });
 
 // ---------------------------------------------------------------------------
+// Active requirements and owned product forms
+// ---------------------------------------------------------------------------
+
+describe('active requirement semantics', () => {
+  it('anyOf accepts one alternative without creating duplicate serum steps', () => {
+    const plan = buildRoutinePlan({
+      goals: ['brightening'],
+      bag: [makeItem('nia', 'Niacinamide serum', 'serum', ['Niacinamide'], 'pm')],
+      profile: tzProfile,
+      uv: tzUv,
+    });
+    const serumSlots = plan.pm.filter((slot) => slot.slotKey.startsWith('pm:serum:'));
+    expect(serumSlots).toHaveLength(1);
+    expect(serumSlots[0].item?.id).toBe('nia');
+    expect(serumSlots[0].missingSlot).toBeUndefined();
+  });
+
+  it('allOf requires every active in the same product', () => {
+    const incomplete = buildRoutinePlan({
+      goals: ['hydration'],
+      bag: [makeItem('ha', 'Hyaluronic serum', 'serum', ['Hyaluronic Acid'], 'am')],
+      profile: tzProfile,
+      uv: tzUv,
+    });
+    const missing = incomplete.am.find((slot) => slot.slotKey === 'am:serum:hyaluronic');
+    expect(missing?.item).toBeUndefined();
+    expect(missing?.missingSlot?.wantedActives).toEqual(
+      expect.arrayContaining(['hyaluronic', 'panthenol']),
+    );
+
+    const complete = buildRoutinePlan({
+      goals: ['hydration'],
+      bag: [makeItem('ha-b5', 'HA + B5 serum', 'serum', ['Hyaluronic Acid', 'Panthenol'], 'am')],
+      profile: tzProfile,
+      uv: tzUv,
+    });
+    const filled = complete.am.find((slot) => slot.slotKey === 'am:serum:hyaluronic');
+    expect(filled?.item?.id).toBe('ha-b5');
+    expect(filled?.missingSlot).toBeUndefined();
+  });
+});
+
+describe('owned special product forms', () => {
+  it.each([
+    ['exfoliant', 'Glycolic Acid', 'antiaging'],
+    ['pads', 'Salicylic Acid', 'antiaging'],
+    ['retinol', 'Retinol', 'antiaging'],
+    ['spot_treatment', 'Benzoyl Peroxide', 'acne'],
+    ['face_oil', 'Squalane', 'hydration'],
+  ] as const)(
+    '%s remains eligible for an appropriate plan slot',
+    (productType, ingredient, goal) => {
+      const plan = buildRoutinePlan({
+        goals: [goal],
+        bag: [makeItem('owned', `Owned ${productType}`, productType, [ingredient], 'pm')],
+        profile: tzProfile,
+        uv: tzUv,
+      });
+      expect(itemIds(plan.pm)).toContain('owned');
+    },
+  );
+
+  it('places face oil after cream in the weekly routine', () => {
+    const plan = buildRoutinePlan({
+      goals: ['hydration'],
+      bag: [
+        makeItem('cream', 'Barrier cream', 'cream', ['Ceramide NP'], 'pm'),
+        makeItem('oil', 'Face oil', 'face_oil', ['Squalane'], 'pm'),
+      ],
+      profile: tzProfile,
+      uv: tzUv,
+    });
+    for (const day of plan.weekly) {
+      if (day.pm.includes('oil')) expect(day.pm[day.pm.length - 1]).toBe('oil');
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Беременность
 // ---------------------------------------------------------------------------
 
@@ -459,6 +538,60 @@ describe('граничные случаи', () => {
     expect(itemIds(plan.am)).not.toContain('gel');
     const warning = plan.warnings.find((w) => w.key === 'cosmeticBag.mentor.allergyExcluded');
     expect(warning?.severity).toBe('critical');
+  });
+
+  it.each(['Fragrance', 'отдушка'])(
+    'аллергия %s исключает Parfum с указанием фактического ингредиента',
+    (allergy) => {
+      const plan = buildRoutinePlan({
+        goals: ['hydration'],
+        bag: [makeItem('gel', 'Парфюмированный гель', 'cleanser', ['Parfum'], 'both')],
+        profile: { ...tzProfile, allergies: [allergy] },
+        uv: null,
+      });
+      expect(itemIds(plan.am)).not.toContain('gel');
+      expect(itemIds(plan.pm)).not.toContain('gel');
+      const warning = plan.warnings.find((w) => w.key === 'cosmeticBag.mentor.allergyExcluded');
+      expect(warning).toMatchObject({
+        severity: 'critical',
+        params: { ingredient: 'Parfum', allergy },
+      });
+    },
+  );
+
+  it('не считает неполный состав проверенным на отсутствие аллергенов', () => {
+    const incomplete = {
+      ...makeItem('gel', 'Каталожный гель', 'cleanser', ['Aqua', 'Glycerin'], 'both'),
+      compositionComplete: false,
+    };
+    const plan = buildRoutinePlan({
+      goals: ['hydration'],
+      bag: [incomplete],
+      profile: { ...tzProfile, allergies: ['Fragrance'] },
+      uv: null,
+    });
+    expect(itemIds(plan.am)).not.toContain('gel');
+    expect(itemIds(plan.pm)).not.toContain('gel');
+    expect(
+      plan.warnings.find((w) => w.key === 'cosmeticBag.mentor.allergyIncompleteExcluded'),
+    ).toMatchObject({ severity: 'warning', params: { product: 'Каталожный гель' } });
+  });
+
+  it('применяет к нераспознанной аллергии ту же осторожную политику, что и Мэтч', () => {
+    const plan = buildRoutinePlan({
+      goals: ['hydration'],
+      bag: [makeItem('gel', 'Гель', 'cleanser', ['Aqua', 'Glycerin'], 'both')],
+      profile: { ...tzProfile, allergies: ['непонятный аллерген'] },
+      uv: null,
+    });
+    expect(itemIds(plan.am)).not.toContain('gel');
+    expect(itemIds(plan.pm)).not.toContain('gel');
+    expect(
+      plan.warnings.find((w) => w.key === 'cosmeticBag.mentor.allergyUnknownExcluded'),
+    ).toMatchObject({
+      severity: 'warning',
+      params: { product: 'Гель', allergy: 'непонятный аллерген' },
+    });
   });
 });
 

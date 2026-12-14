@@ -8,12 +8,19 @@ const upsertMock = vi.fn().mockResolvedValue({ error: null });
 const updateEqMock = vi.fn().mockResolvedValue({ error: null });
 const updateMock = vi.fn((_payload: any) => ({ eq: updateEqMock }));
 const singleMock = vi.fn();
+const rpcMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ data: { status: 'success', revision: 1 }, error: null }),
+);
+const getUserMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ data: { user: { id: 'u-1' } }, error: null }),
+);
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'u-1' } } }),
+      getUser: getUserMock,
     },
+    rpc: rpcMock,
     from: vi.fn(() => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({ single: singleMock })),
@@ -27,6 +34,7 @@ vi.mock('../lib/supabase', () => ({
 import {
   toSupabaseFormat,
   toSupabasePhase2Format,
+  toSyncPayload,
   fromSupabaseFormat,
   scenarioToRoutineCard,
   routineCardToScenario,
@@ -189,63 +197,91 @@ describe('scenario ↔ routine card converters', () => {
     } as any);
     expect(scenario.goals).toEqual(['hydration', 'acne']);
   });
+
+  it('round-trips Stage 3 card fields (comboId, analyzedAt, dayEdits)', () => {
+    const scenario = makeScenario({
+      comboId: 'combo-1',
+      analyzedAt: '2026-04-04T00:00:00.000Z',
+      dayEdits: { 2: { eveningKind: 'rest' } },
+    });
+    const card = scenarioToRoutineCard(scenario);
+    expect(card.comboId).toBe('combo-1');
+    expect(card.analyzedAt).toBe('2026-04-04T00:00:00.000Z');
+    expect(card.dayEdits).toEqual({ 2: { eveningKind: 'rest' } });
+    expect(routineCardToScenario(card)).toEqual(scenario);
+  });
+});
+
+describe('toSyncPayload', () => {
+  it('includes the full profile DTO and routine cards in one payload', () => {
+    const payload = toSyncPayload({ ...baseProfile, personalized: true }, [makeScenario()]);
+    expect(payload.personalized).toBe(true);
+    expect(payload.routine_cards).toHaveLength(1);
+    expect(payload.cosmetic_bag).toEqual([]);
+  });
 });
 
 describe('saveProfileToSupabase', () => {
   beforeEach(() => {
+    rpcMock.mockClear();
+    rpcMock.mockResolvedValue({ data: { status: 'success', revision: 1 }, error: null });
     upsertMock.mockClear();
     updateMock.mockClear();
-    updateEqMock.mockClear();
-    updateEqMock.mockResolvedValue({ error: null });
   });
 
-  it('upserts the base profile WITHOUT phase-2 columns, then updates them separately', async () => {
-    const result = await saveProfileToSupabase(baseProfile, [makeScenario()]);
-    expect(result.success).toBe(true);
-
-    // 1) Основной upsert — без routine_cards
-    expect(upsertMock).toHaveBeenCalledTimes(1);
-    const [upsertPayload] = upsertMock.mock.calls[0];
-    expect(upsertPayload.user_id).toBe('u-1');
-    expect(upsertPayload.routine_cards).toBeUndefined();
-
-    // 2) Отдельный update с phase-2 колонками
-    expect(updateMock).toHaveBeenCalledTimes(1);
-    const [updatePayload] = updateMock.mock.calls[0];
-    expect(updatePayload.routine_cards).toHaveLength(1);
-    expect(updatePayload.routine_cards[0].goals).toEqual(['hydration']);
-    expect(updateEqMock).toHaveBeenCalledWith('user_id', 'u-1');
-  });
-
-  it('does not send routine_cards when scenarios are omitted', async () => {
-    await saveProfileToSupabase(baseProfile);
-    const [payload] = upsertMock.mock.calls[0];
-    expect(payload.routine_cards).toBeUndefined();
-    // phase-2 данных нет — отдельный update не выполняется
+  it('sends the FULL DTO in one atomic RPC with the expected revision', async () => {
+    const result = await saveProfileToSupabase(baseProfile, [makeScenario()], 7);
+    expect(result).toEqual({ success: true, revision: 1 });
+    expect(rpcMock).toHaveBeenCalledWith('save_user_profile', {
+      p_profile: expect.any(Object),
+      p_expected_revision: 7,
+    });
+    const payload = rpcMock.mock.calls[0][1].p_profile;
+    expect(payload.skin_type).toBe('normal');
+    expect(payload.routine_cards).toHaveLength(1);
+    expect(payload.routine_cards[0].goals).toEqual(['hydration']);
+    // No separate non-atomic phase-2 write anymore.
+    expect(upsertMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
   });
 
-  it('still succeeds when the phase-2 update fails with "column does not exist" (PGRST204/42703)', async () => {
-    updateEqMock.mockResolvedValueOnce({
-      error: { code: 'PGRST204', message: 'column routine_cards does not exist' },
+  it('returns a conflict with the server revision/profile instead of overwriting', async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: {
+        status: 'conflict',
+        revision: 9,
+        profile: { skin_type: 'dry', revision: 9 },
+      },
+      error: null,
     });
-    const result = await saveProfileToSupabase(baseProfile, [makeScenario()]);
-    expect(result.success).toBe(true);
-  });
-
-  it('still succeeds when the phase-2 update fails with any other error (isolated catch)', async () => {
-    updateEqMock.mockResolvedValueOnce({
-      error: { code: '42501', message: 'permission denied' },
-    });
-    const result = await saveProfileToSupabase(baseProfile, [makeScenario()]);
-    expect(result.success).toBe(true);
-  });
-
-  it('fails when the base upsert fails', async () => {
-    upsertMock.mockResolvedValueOnce({ error: { message: 'boom' } });
-    const result = await saveProfileToSupabase(baseProfile, [makeScenario()]);
+    const result = await saveProfileToSupabase(baseProfile, [makeScenario()], 3);
     expect(result.success).toBe(false);
-    expect(updateMock).not.toHaveBeenCalled();
+    if (result.success) throw new Error('expected conflict');
+    expect(result.conflict).toBe(true);
+    expect(result.revision).toBe(9);
+    expect(result.serverProfile?.skinType).toBe('dry');
+  });
+
+  it('fails when the RPC returns an error', async () => {
+    rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    const result = await saveProfileToSupabase(baseProfile, [makeScenario()], 0);
+    expect(result).toEqual({ success: false, error: 'boom' });
+  });
+
+  it('fails when the RPC throws', async () => {
+    rpcMock.mockRejectedValueOnce(new Error('network offline'));
+    const result = await saveProfileToSupabase(baseProfile, [makeScenario()], 0);
+    expect(result).toEqual({ success: false, error: 'network offline' });
+  });
+
+  it('fails instead of reporting a local save when authentication lookup fails', async () => {
+    getUserMock.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'auth service unavailable' },
+    });
+    const result = await saveProfileToSupabase(baseProfile, [makeScenario()], 0);
+    expect(result).toEqual({ success: false, error: 'auth service unavailable' });
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });
 
@@ -255,22 +291,55 @@ describe('loadProfileFromSupabase', () => {
       data: {
         skin_type: 'dry',
         cosmetic_bag: [],
+        revision: 4,
         routine_cards: [scenarioToRoutineCard(makeScenario())],
       },
       error: null,
     });
-    const profile = await loadProfileFromSupabase();
-    expect(profile?.skinType).toBe('dry');
-    expect(profile?.routineCards).toHaveLength(1);
-    expect(profile?.routineCards![0].goals).toEqual(['hydration']);
+    const result = await loadProfileFromSupabase();
+    expect(result.status).toBe('success');
+    if (result.status !== 'success') throw new Error('expected a loaded profile');
+    expect(result.revision).toBe(4);
+    expect(result.profile.skinType).toBe('dry');
+    expect(result.profile.routineCards).toHaveLength(1);
+    expect(result.profile.routineCards![0].goals).toEqual(['hydration']);
   });
 
-  it('returns null for PGRST116 (no profile row yet)', async () => {
+  it('distinguishes a missing profile from a read error', async () => {
     singleMock.mockResolvedValueOnce({
       data: null,
       error: { code: 'PGRST116', message: 'no rows' },
     });
-    const profile = await loadProfileFromSupabase();
-    expect(profile).toBeNull();
+    await expect(loadProfileFromSupabase()).resolves.toEqual({ status: 'not-found' });
+
+    singleMock.mockResolvedValueOnce({
+      data: null,
+      error: { code: '42501', message: 'permission denied' },
+    });
+    await expect(loadProfileFromSupabase()).resolves.toEqual({
+      status: 'error',
+      error: 'permission denied',
+    });
+  });
+
+  it('returns an error instead of not-found when the request rejects', async () => {
+    singleMock.mockRejectedValueOnce(new Error('network offline'));
+    await expect(loadProfileFromSupabase()).resolves.toEqual({
+      status: 'error',
+      error: 'network offline',
+    });
+  });
+
+  it('returns an error instead of unauthenticated when authentication lookup fails', async () => {
+    const callsBefore = singleMock.mock.calls.length;
+    getUserMock.mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'auth service unavailable' },
+    });
+    await expect(loadProfileFromSupabase()).resolves.toEqual({
+      status: 'error',
+      error: 'auth service unavailable',
+    });
+    expect(singleMock).toHaveBeenCalledTimes(callsBefore);
   });
 });

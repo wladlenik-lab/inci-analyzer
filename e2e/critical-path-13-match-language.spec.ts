@@ -68,12 +68,13 @@ test('названный актив и названная сумма показ�
   await expect(chips).toContainText('3000');
 });
 
-test('число востребованности видно на карточке, а не обрезано до многоточия', async ({ page }) => {
+test('личная причина и уверенность видны вместо бейджа востребованности', async ({ page }) => {
   await search(page, 'сыворотка с ниацинамидом');
-  const demand = page.locator('[data-testid^="match-demand-"]').first();
-  await expect(demand).toBeVisible();
-  const value = (await demand.innerText()).trim();
-  expect(value, `подпись шкалы на карточке: «${value}»`).toMatch(/\d+/);
+  const card = page.locator('[data-testid^="match-result-"]').first();
+  await expect(card.locator('[data-testid^="match-reason-"]')).toBeVisible();
+  await expect(card.locator('[data-testid^="match-confidence-"]')).toBeVisible();
+  await expect(card.locator('[data-testid^="match-completeness-"]')).toBeVisible();
+  await expect(page.locator('[data-testid^="match-demand-"]')).toHaveCount(0);
 });
 
 test('шаг для волос назван по-русски и ведёт себя как фильтр, а не как текст', async ({ page }) => {

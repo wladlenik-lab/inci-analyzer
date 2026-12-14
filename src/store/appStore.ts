@@ -13,11 +13,19 @@ import {
 } from '../types';
 import { offlineQueue } from '../services/offlineQueue';
 import { supabase } from '../lib/supabase';
-import { saveProfileToSupabase, loadProfileFromSupabase } from '../services/profileSyncService';
+import {
+  saveProfileToSupabase,
+  loadProfileFromSupabase,
+  toSyncPayload,
+} from '../services/profileSyncService';
+import type { ProfileSaveResult, SupabaseProfile } from '../services/profileSyncService';
+import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
+import { useWishlistStore } from '../services/match/wishlistStore';
 import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat';
 import { flushVerificationQueue } from '../services/verificationQueueService';
 import { flushProductQueue } from '../services/productQueueService';
 import { CURRENT_PRIVACY_VERSION } from '../constants/legal';
+import { getTranslator } from '../i18n';
 import {
   type HistoryMeta,
   initAnalysisDB,
@@ -28,7 +36,8 @@ import {
   deleteAllAnalyses as idbDeleteAll,
   pruneEntries as idbPrune,
   migrateFromLocalStorage as idbMigrate,
-  toMeta,
+  setAnalysisOwner,
+  adoptUnownedAnalyses,
 } from '../services/analysisDb';
 
 const DEFAULT_SCENARIO_NAME = 'Основная';
@@ -48,12 +57,20 @@ let rehydrateSettled = false;
 const PROFILE_SYNC_DEBOUNCE_MS = 500;
 let profileSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
+// Очередь сохранений: два параллельных save с одной ревизией (debounce +
+// немедленный sync) гарантированно давали ложный conflict на одном устройстве
+// (бета-аудит 11.12.2026). Каждое следующее сохранение ждёт предыдущее.
+let profileSyncQueue: Promise<unknown> = Promise.resolve();
+
 function scheduleProfileSync() {
   if (profileSyncTimer) clearTimeout(profileSyncTimer);
   profileSyncTimer = setTimeout(() => {
     profileSyncTimer = null;
     const state = useAppStore.getState();
     if (!state.isAuthenticated) return;
+    // A revision conflict must be resolved explicitly; auto-sync would either
+    // overwrite the other device or spin on the same stale revision.
+    if (state.profileSyncStatus === 'conflict') return;
     state.syncProfileToBackend().catch((err) => {
       if (import.meta.env.DEV) {
         console.error('Auto-sync profile failed', err);
@@ -219,6 +236,11 @@ interface AppState {
   subscriptionExpiry: string | null;
   setSubscriptionTier: (tier: import('../types').SubscriptionTier, expiry?: string | null) => void;
 
+  // Profile sync contract (Stage 5): explicit status + optimistic revision.
+  profileSyncStatus: 'idle' | 'syncing' | 'synced' | 'error' | 'conflict';
+  profileSyncRevision: number;
+  profileSyncError: string | null;
+
   toasts: ToastMessage[];
   addToast: (
     message: string,
@@ -233,10 +255,10 @@ interface AppState {
   selectCategory: (category: CategoryType) => void;
   selectSubcategory: (sub: Subcategory | null) => void;
   setCurrentAnalysis: (analysis: AnalysisResult | null) => void;
-  saveAnalysis: (analysis: AnalysisResult) => void;
-  deleteAnalysis: (id: string) => void;
-  clearHistory: () => void;
-  loadAnalysis: (id: string) => Promise<void>;
+  saveAnalysis: (analysis: AnalysisResult) => Promise<boolean>;
+  deleteAnalysis: (id: string) => Promise<boolean>;
+  clearHistory: () => Promise<boolean>;
+  loadAnalysis: (id: string) => Promise<AnalysisResult | null>;
   initHistoryFromDB: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => void;
   setAccount: (account: AccountInfo | null) => void;
@@ -248,9 +270,10 @@ interface AppState {
 
   // Auth & Sync functions
   onLogin: (accessToken: string, user: Record<string, unknown>) => Promise<void>;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
   hydrateFromBackend: () => Promise<void>;
-  syncProfileToBackend: () => Promise<void>;
+  syncProfileToBackend: () => Promise<ProfileSaveResult>;
+  resolveProfileConflict: (choice: 'local' | 'server') => Promise<void>;
 
   // Cosmetic Bag methods (AM/PM routines)
   addToCosmeticBag: (item: CosmeticBagItem) => void;
@@ -422,6 +445,9 @@ export const useAppStore = create<AppState>()(
       activeScenarioId: null,
       subscriptionTier: 'free',
       subscriptionExpiry: null,
+      profileSyncStatus: 'idle',
+      profileSyncRevision: 0,
+      profileSyncError: null,
 
       toasts: [],
       addToast: (message, type = 'info', duration = 3000, action) =>
@@ -462,40 +488,60 @@ export const useAppStore = create<AppState>()(
           currentScreen: sub ? 'input' : 'home',
         }),
       setCurrentAnalysis: (analysis) => set({ currentAnalysis: analysis }),
-      saveAnalysis: (analysis) => {
-        set((state) => {
-          const exists = state.historyMeta.some((m) => m.id === analysis.id);
-          if (exists) return state;
-          const meta = toMeta(analysis);
-          const prunedMeta = state.historyMeta.slice(0, HISTORY_MAX_ENTRIES - 1);
-          return { historyMeta: [meta, ...prunedMeta] };
-        });
-        // Fire-and-forget: write full record to IndexedDB
-        idbSave(analysis)
-          .then(() => idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS).catch(() => {}))
-          .catch(() => {});
+      saveAnalysis: async (analysis) => {
+        try {
+          await idbSave(analysis);
+          await idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS);
+          const meta = await idbGetAllMeta();
+          set({ historyMeta: meta });
+          return true;
+        } catch (error) {
+          if (import.meta.env.DEV) console.error('Failed to save analysis history:', error);
+          const { t } = getTranslator(get().profile.language);
+          get().addToast(t('history.saveError'), 'error');
+          return false;
+        }
       },
-      deleteAnalysis: (id) => {
-        set((state) => ({
-          historyMeta: state.historyMeta.filter((m) => m.id !== id),
-        }));
-        idbDelete(id).catch(() => {});
+      deleteAnalysis: async (id) => {
+        try {
+          await idbDelete(id);
+          set((state) => ({
+            historyMeta: state.historyMeta.filter((m) => m.id !== id),
+            currentAnalysis: state.currentAnalysis?.id === id ? null : state.currentAnalysis,
+          }));
+          return true;
+        } catch (error) {
+          if (import.meta.env.DEV) console.error('Failed to delete analysis history:', error);
+          const { t } = getTranslator(get().profile.language);
+          get().addToast(t('history.deleteError'), 'error');
+          return false;
+        }
       },
-      clearHistory: () => {
-        set({ historyMeta: [] });
-        idbDeleteAll().catch(() => {});
+      clearHistory: async () => {
+        try {
+          await idbDeleteAll();
+          set({ historyMeta: [], currentAnalysis: null });
+          return true;
+        } catch (error) {
+          if (import.meta.env.DEV) console.error('Failed to clear analysis history:', error);
+          const { t } = getTranslator(get().profile.language);
+          get().addToast(t('history.clearError'), 'error');
+          return false;
+        }
       },
       loadAnalysis: async (id: string) => {
         const result = await idbGet(id);
-        if (result) {
-          set({ currentAnalysis: result });
-        }
+        // A missing/pruned/foreign-owner record must not leave a stale analysis
+        // on screen under the requested route id.
+        set({ currentAnalysis: result });
+        return result;
       },
       initHistoryFromDB: async () => {
         await initAnalysisDB();
-        const meta = await idbGetAllMeta();
-        // Prune stale entries on every init
+        // Prune BEFORE reading metadata so the list never advertises records
+        // that the retention policy has already removed.
         await idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS);
+        const meta = await idbGetAllMeta();
         set({ historyMeta: meta });
       },
       updateProfile: (updates) => {
@@ -558,15 +604,30 @@ export const useAppStore = create<AppState>()(
         }
         await supabase.auth.signOut({ scope: 'global' });
         await offlineQueue.clearQueue();
+        // Local history/wishlist are account-scoped. Ordinary logout returns to
+        // the guest bucket; it does NOT erase device data (the explicit
+        // shared-device wipe does that separately).
+        setAnalysisOwner(null);
+        useWishlistStore.getState().setOwner(null);
+        let guestMeta: HistoryMeta[] = [];
+        try {
+          guestMeta = await idbGetAllMeta();
+        } catch {
+          /* private mode / quota — guest list stays empty */
+        }
         set({
           isAuthenticated: false,
           authChecked: true,
           account: null,
-          historyMeta: [],
+          historyMeta: guestMeta,
+          currentAnalysis: null,
           profile: DEFAULT_PROFILE,
           cosmeticBag: [],
           scenarios: [],
           activeScenarioId: null,
+          profileSyncStatus: 'idle',
+          profileSyncRevision: 0,
+          profileSyncError: null,
         });
       },
 
@@ -574,63 +635,102 @@ export const useAppStore = create<AppState>()(
         try {
           const {
             data: { user },
+            error: authError,
           } = await supabase.auth.getUser();
 
+          if (authError) {
+            if (import.meta.env.DEV) console.error('Auth lookup failed:', authError);
+            return;
+          }
           if (!user) {
             console.log('No user authenticated, skipping history sync');
             return;
           }
 
-          // Единый путь загрузки профиля — profileSyncService фильтрует по
-          // user_id и корректно обрабатывает отсутствие строки (PGRST116).
-          const supabaseProfile = await loadProfileFromSupabase();
+          // Scope local history to this account BEFORE any read/write. Legacy
+          // records without an owner are adopted once; explicit guest records
+          // stay in the guest bucket.
+          setAnalysisOwner(user.id);
+          useWishlistStore.getState().setOwner(user.id);
+          await adoptUnownedAnalyses();
+
+          // Email берём из auth до merge: серверная строка может родиться без
+          // него (триггер пишет email, но RPC-сейв гостя шёл раньше), и тогда
+          // админ-список показывал «—» вместо почты человека.
+          if (!get().profile.email && user.email) {
+            const authEmail = user.email;
+            set((st) => ({ profile: { ...st.profile, email: authEmail } }));
+          }
+
+          const profileResult = await loadProfileFromSupabase();
+          if (profileResult.status === 'error') {
+            console.error('Profile hydration stopped:', profileResult.error);
+            set({ profileSyncStatus: 'error', profileSyncError: profileResult.error });
+            return;
+          }
+          if (profileResult.status === 'unauthenticated') return;
+          const supabaseProfile = profileResult.status === 'success' ? profileResult.profile : null;
+          set({
+            profileSyncRevision: profileResult.status === 'success' ? profileResult.revision : 0,
+            profileSyncStatus: 'synced',
+            profileSyncError: null,
+          });
 
           const stateBefore = get();
+          const serverRevision = profileResult.status === 'success' ? profileResult.revision : 0;
+          let serverWasPristine = false;
 
           if (supabaseProfile) {
+            // Строка, созданная триггером БД при регистрации, содержит дефолты,
+            // а не данные человека (revision 0, personalized false). При первом
+            // входе такие «данные» не должны затирать ответы онбординга:
+            // прежде «backend wins» сбрасывал тип кожи/цели гостя на дефолты
+            // (бета-аудит 11.12.2026). Нетронутый сервер считаем пустым.
+            const serverIsPristine = serverRevision === 0 && supabaseProfile.personalized !== true;
+            const server: SupabaseProfile = serverIsPristine ? {} : supabaseProfile;
             // Merge: backend wins, but local fills empty fields (guest → registered migration)
             set((state) => ({
               profile: {
                 ...state.profile,
-                firstName: supabaseProfile.firstName || state.profile.firstName || '',
-                lastName: supabaseProfile.lastName || state.profile.lastName || '',
-                age: supabaseProfile.age ?? state.profile.age,
-                gender: supabaseProfile.gender || state.profile.gender || '',
-                skinType: supabaseProfile.skinType || state.profile.skinType || 'normal',
-                sensitivity: supabaseProfile.sensitivity || state.profile.sensitivity || 'low',
-                concerns: supabaseProfile.concerns ?? state.profile.concerns ?? [],
-                allergies: supabaseProfile.allergies ?? state.profile.allergies ?? [],
-                pregnancy: supabaseProfile.pregnancy ?? state.profile.pregnancy ?? false,
-                strictMode: supabaseProfile.strictMode ?? state.profile.strictMode ?? false,
-                hairType: supabaseProfile.hairType ?? state.profile.hairType,
-                hairThickness: supabaseProfile.hairThickness ?? state.profile.hairThickness,
-                hairDensity: supabaseProfile.hairDensity ?? state.profile.hairDensity,
-                scalpType: supabaseProfile.scalpType ?? state.profile.scalpType,
-                curlType: supabaseProfile.curlType ?? state.profile.curlType,
-                colorTreated: supabaseProfile.colorTreated ?? state.profile.colorTreated,
-                hairConcerns: supabaseProfile.hairConcerns ?? state.profile.hairConcerns ?? [],
+                firstName: server.firstName || state.profile.firstName || '',
+                lastName: server.lastName || state.profile.lastName || '',
+                email: server.email || state.profile.email,
+                age: server.age ?? state.profile.age,
+                gender: server.gender || state.profile.gender || '',
+                skinType: server.skinType || state.profile.skinType || 'normal',
+                sensitivity: server.sensitivity || state.profile.sensitivity || 'low',
+                concerns: server.concerns ?? state.profile.concerns ?? [],
+                allergies: server.allergies ?? state.profile.allergies ?? [],
+                pregnancy: server.pregnancy ?? state.profile.pregnancy ?? false,
+                strictMode: server.strictMode ?? state.profile.strictMode ?? false,
+                hairType: server.hairType ?? state.profile.hairType,
+                hairThickness: server.hairThickness ?? state.profile.hairThickness,
+                hairDensity: server.hairDensity ?? state.profile.hairDensity,
+                scalpType: server.scalpType ?? state.profile.scalpType,
+                curlType: server.curlType ?? state.profile.curlType,
+                colorTreated: server.colorTreated ?? state.profile.colorTreated,
+                hairConcerns: server.hairConcerns ?? state.profile.hairConcerns ?? [],
                 showUnknownIngredients:
-                  supabaseProfile.showUnknownIngredients ??
-                  state.profile.showUnknownIngredients ??
-                  true,
+                  server.showUnknownIngredients ?? state.profile.showUnknownIngredients ?? true,
                 concentrationUnit:
-                  supabaseProfile.concentrationUnit || state.profile.concentrationUnit || 'percent',
-                showConflicts: supabaseProfile.showConflicts ?? state.profile.showConflicts ?? true,
-                language: supabaseProfile.language || state.profile.language || 'ru',
-                theme: supabaseProfile.theme || state.profile.theme || 'system',
+                  server.concentrationUnit || state.profile.concentrationUnit || 'percent',
+                showConflicts: server.showConflicts ?? state.profile.showConflicts ?? true,
+                language: server.language || state.profile.language || 'ru',
+                theme: server.theme || state.profile.theme || 'system',
+                personalized: server.personalized ?? state.profile.personalized,
               },
             }));
+            // Нетронутый сервер обязан получить данные человека сразу, иначе
+            // следующий вход снова сравняет их с дефолтами.
+            serverWasPristine = serverIsPristine;
           }
 
-          // Merge Cosmetic Bag: local (guest) + cloud, deduplicate by name.
+          // Merge Cosmetic Bag by stable id (never by display name).
           // Выполняется и когда серверного профиля ещё нет (guest → user).
           const cloudBag: CosmeticBagItem[] = supabaseProfile?.cosmeticBag ?? [];
           const localBag = stateBefore.cosmeticBag || [];
           if (cloudBag.length > 0 || localBag.length > 0) {
-            const mergedBagMap = new Map<string, CosmeticBagItem>();
-            cloudBag.forEach((item) => mergedBagMap.set(item.name, item));
-            localBag.forEach((item) => mergedBagMap.set(item.name, item));
-            const mergedBag = Array.from(mergedBagMap.values());
+            const mergedBag = mergeCosmeticBags(cloudBag, localBag);
             set((state) => ({
               cosmeticBag: mergedBag,
               // profile.cosmeticBag обязан отслеживать тот же merged bag:
@@ -664,10 +764,7 @@ export const useAppStore = create<AppState>()(
               // ResultScreen при scenarios: []). Прицепляем их к активной
               // карточке, иначе безоговорочная замена bag на active.items
               // потеряет их локально и затрёт в облаке при re-sync.
-              const cardItemNames = new Set<string>(
-                merged.flatMap((c) => (c.items ?? []).map((i) => i.name)),
-              );
-              const orphans = localBag.filter((i) => !cardItemNames.has(i.name));
+              const orphans = orphanBagItems(localBag, merged);
 
               let active: RoutineScenario;
               if (activeId) {
@@ -704,7 +801,7 @@ export const useAppStore = create<AppState>()(
           }
 
           // Critical: push merged guest data back to backend
-          if (localBag.length > 0 || hasLocalOnlyCards) {
+          if (localBag.length > 0 || hasLocalOnlyCards || serverWasPristine) {
             get()
               .syncProfileToBackend()
               .catch((err) => console.error('Final sync after login failed:', err));
@@ -777,8 +874,8 @@ export const useAppStore = create<AppState>()(
             },
           });
 
-          // History is local-only (IndexedDB).
-          // Prune stale entries on every hydration.
+          // History is local-only (IndexedDB), scoped to the current account.
+          // Prune stale entries on every hydration BEFORE reading metadata.
           await idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS);
           const meta = await idbGetAllMeta();
           set({ historyMeta: meta });
@@ -791,10 +888,99 @@ export const useAppStore = create<AppState>()(
 
       syncProfileToBackend: async () => {
         const state = get();
-        const result = await saveProfileToSupabase(state.profile, state.scenarios);
-        if (!result.success && import.meta.env.DEV) {
-          console.error('Profile sync to Supabase failed:', result.error);
+        if (!state.isAuthenticated) {
+          return { success: true, revision: state.profileSyncRevision };
         }
+        // Сохранения идут строго по очереди: параллельный save с устаревшей
+        // ревизией сервер отвергает как conflict, хотя устройство одно.
+        const run = async (): Promise<ProfileSaveResult> => {
+          const current = get();
+          if (!current.isAuthenticated) {
+            return { success: true, revision: current.profileSyncRevision };
+          }
+          set({ profileSyncStatus: 'syncing', profileSyncError: null });
+          const result = await saveProfileToSupabase(
+            current.profile,
+            current.scenarios,
+            current.profileSyncRevision,
+          );
+          if (result.success) {
+            set({
+              profileSyncStatus: 'synced',
+              profileSyncRevision: result.revision,
+              profileSyncError: null,
+            });
+            return result;
+          }
+          if (result.conflict) {
+            // Conflict от СЕБЯ (гонка сохранений) содержимое не меняет: сервер
+            // прислал ровно тот же профиль, что у нас локально. Показывать
+            // «изменено на другом устройстве» при одном устройстве — ложь
+            // (бета-аудит 11.12.2026): принимаем ревизию молча.
+            const serverProfile = result.serverProfile;
+            const latest = get();
+            // Оба payload проходят через slim-формат (ingredients stripped),
+            // поэтому сравнение не ложно-положительное из-за полноты разборов.
+            const sameContent =
+              serverProfile !== undefined &&
+              JSON.stringify(
+                toSyncPayload({ ...latest.profile, ...serverProfile }, serverProfile.routineCards),
+              ) === JSON.stringify(toSyncPayload(latest.profile, latest.scenarios));
+            if (sameContent) {
+              set({
+                profileSyncStatus: 'synced',
+                profileSyncRevision: result.revision ?? latest.profileSyncRevision,
+                profileSyncError: null,
+              });
+              return { success: true, revision: result.revision ?? latest.profileSyncRevision };
+            }
+            set({
+              profileSyncStatus: 'conflict',
+              profileSyncRevision: result.revision ?? latest.profileSyncRevision,
+              profileSyncError: result.error,
+            });
+            return result;
+          }
+          set({ profileSyncStatus: 'error', profileSyncError: result.error });
+          if (import.meta.env.DEV) {
+            console.error('Profile sync to Supabase failed:', result.error);
+          }
+          return result;
+        };
+        const queued = profileSyncQueue.then(run, run);
+        profileSyncQueue = queued.catch(() => undefined);
+        return queued;
+      },
+
+      resolveProfileConflict: async (choice) => {
+        if (choice === 'local') {
+          // Keep this device's edits: retry with the server revision we learned
+          // from the conflict. This is an explicit user choice, not a silent win.
+          await get().syncProfileToBackend();
+          return;
+        }
+        // Reload from cloud: server wins, local unsynced edits are discarded.
+        const result = await loadProfileFromSupabase();
+        if (result.status !== 'success') {
+          set({
+            profileSyncStatus: 'error',
+            profileSyncError: result.status === 'error' ? result.error : 'Profile not found',
+          });
+          return;
+        }
+        const server = result.profile;
+        const serverCards = server.routineCards ?? [];
+        const active = serverCards[0] ?? null;
+        const bag = active ? active.items : (server.cosmeticBag ?? []);
+        set((state) => ({
+          profile: { ...DEFAULT_PROFILE, ...state.profile, ...server, cosmeticBag: bag },
+          scenarios: serverCards,
+          activeScenarioId: active?.id ?? null,
+          cosmeticBag: bag,
+          profileSyncStatus: 'synced',
+          profileSyncRevision: result.revision,
+          profileSyncError: null,
+        }));
       },
 
       // Cosmetic Bag methods (AM/PM routines)
@@ -914,6 +1100,7 @@ export const useAppStore = create<AppState>()(
           scenarios: [scenario],
           activeScenarioId: id,
         });
+        scheduleProfileSync();
       },
 
       createScenario: (name, goals, comboId) => {
@@ -940,10 +1127,11 @@ export const useAppStore = create<AppState>()(
             profile: { ...state.profile, cosmeticBag: [] },
           };
         });
+        scheduleProfileSync();
         return id;
       },
 
-      switchScenario: (id) =>
+      switchScenario: (id) => {
         set((state) => {
           const target = state.scenarios.find((s) => s.id === id);
           if (!target || state.activeScenarioId === id) return state;
@@ -959,9 +1147,11 @@ export const useAppStore = create<AppState>()(
             cosmeticBag: nextBag,
             profile: { ...state.profile, cosmeticBag: nextBag },
           };
-        }),
+        });
+        scheduleProfileSync();
+      },
 
-      deleteScenario: (id) =>
+      deleteScenario: (id) => {
         set((state) => {
           const savedScenarios = saveActiveScenarioBag(
             state.scenarios,
@@ -996,19 +1186,25 @@ export const useAppStore = create<AppState>()(
             cosmeticBag: next.items,
             profile: { ...state.profile, cosmeticBag: next.items },
           };
-        }),
+        });
+        scheduleProfileSync();
+      },
 
-      addScenario: (scenario) =>
+      addScenario: (scenario) => {
         set((state) => ({
           scenarios: [...state.scenarios, scenario],
-        })),
+        }));
+        scheduleProfileSync();
+      },
 
       removeScenario: (id) => get().deleteScenario(id),
 
-      updateScenario: (id, updates) =>
+      updateScenario: (id, updates) => {
         set((state) => ({
           scenarios: state.scenarios.map((s) => (s.id === id ? { ...s, ...updates } : s)),
-        })),
+        }));
+        scheduleProfileSync();
+      },
 
       // Routine card actions (Phase 2)
       setCardGoals: (id, goals) => {

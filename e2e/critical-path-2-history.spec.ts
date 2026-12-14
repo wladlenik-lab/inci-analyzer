@@ -44,12 +44,10 @@ test.describe('Critical Path 2: History', () => {
       )
       .toBeGreaterThan(0);
 
-    // ResultScreen auto-saves the analysis on mount (useEffect → saveAnalysis),
-    // so it is already in historyMeta. The redesigned result screen has NO
-    // bottom tabs anymore (only a header with back/share/save), so the old
-    // «click the История tab here» step is unreachable — the universal
-    // analysis went through the quick-start entry, go back to home first.
-    await page.getByTestId('result-back').click(); // header back → '/'
+    // ResultScreen auto-saves the analysis on mount. The header back button
+    // returns to the previous SPA entry (the input screen), so go home directly
+    // to reach the bottom tabs.
+    await page.goto('/');
     await expect(page).toHaveURL('/');
 
     await page.locator('button:has-text("История")').first().click();
@@ -57,6 +55,9 @@ test.describe('Critical Path 2: History', () => {
 
     // Wait for history screen
     await expect(page.locator('h1')).toContainText(/История/i);
+
+    // Stage 5: local retention policy is disclosed on the screen.
+    await expect(page.getByTestId('history-retention-policy')).toBeVisible();
 
     // History cards show the product-type title (not the INCI list), so the
     // entry for a universal analysis is «Универсальный анализ».

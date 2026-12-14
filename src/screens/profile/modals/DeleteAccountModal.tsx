@@ -26,7 +26,7 @@ interface Props {
  * owns the result of the request and is responsible for dispatching
  * the local logout / navigation that follows a successful deletion.
  */
-export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props) {
+export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Props) {
   const isEmailAuth = account?.authProvider === 'email';
 
   const [password, setPassword] = useState('');
@@ -56,25 +56,30 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
     try {
       await onConfirm(isEmailAuth ? { password } : { emailConfirmation: emailConfirmation.trim() });
     } catch {
-      setError('Не удалось удалить аккаунт. Попробуйте позже.');
+      setError(t('profile.deleteAccountModal.error'));
       setSubmitting(false);
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
-      <div className="w-full overflow-hidden rounded-t-2xl bg-white shadow-xl sm:max-w-md sm:rounded-2xl">
+      {/* Токены поверхности вместо bg-white: модалка удаления аккаунта —
+          GDPR-экран, и в тёмной теме белый фон с светлым текстом делал
+          кнопки нечитаемыми (бета-аудит 11.12.2026). */}
+      <div className="bg-surface w-full overflow-hidden rounded-t-2xl shadow-xl sm:max-w-md sm:rounded-2xl">
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <div className="flex items-center gap-2">
             <AlertTriangle size={20} className="text-[#C62828]" />
-            <h2 className="text-text-primary font-serif text-[18px] font-bold">Удалить аккаунт?</h2>
+            <h2 className="text-text-primary font-serif text-[18px] font-bold">
+              {t('profile.deleteAccountModal.title')}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
             className="-mr-1 p-1 disabled:opacity-50"
-            aria-label="Закрыть"
+            aria-label={t('common.close')}
           >
             <X size={20} className="text-text-tertiary" />
           </button>
@@ -82,14 +87,13 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
 
         <div className="px-4 pb-4">
           <p className="text-text-secondary font-sans text-[14px] leading-relaxed">
-            Это действие нельзя отменить. Удалится профиль, история анализов, косметичка и рутины.
-            Анонимизированные агрегаты могут сохраниться.
+            {t('profile.deleteAccountModal.warning')}
           </p>
 
           {isEmailAuth ? (
             <label className="mt-4 block">
               <span className="text-text-primary font-sans text-[13px] font-medium">
-                Подтвердите паролем
+                {t('profile.deleteAccountModal.confirmPassword')}
               </span>
               <input
                 type="password"
@@ -97,14 +101,14 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={submitting}
-                className="border-border-main disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border bg-white px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
+                className="border-border-main bg-surface disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
                 placeholder="••••••••"
               />
             </label>
           ) : (
             <label className="mt-4 block">
               <span className="text-text-primary font-sans text-[13px] font-medium">
-                Подтвердите, введя свой e-mail
+                {t('profile.deleteAccountModal.confirmEmail')}
                 {account?.email ? ` (${account.email})` : ''}
               </span>
               <input
@@ -114,7 +118,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
                 value={emailConfirmation}
                 onChange={(e) => setEmailConfirmation(e.target.value)}
                 disabled={submitting}
-                className="border-border-main disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border bg-white px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
+                className="border-border-main bg-surface disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
                 placeholder="you@example.com"
               />
             </label>
@@ -123,7 +127,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
           {error ? (
             <div
               role="alert"
-              className="mt-3 rounded-lg bg-[#FCE8E6] px-3 py-2 font-sans text-[13px] text-[#B71C1C]"
+              className="bg-status-danger-light text-status-danger mt-3 rounded-lg px-3 py-2 font-sans text-[13px]"
             >
               {error}
             </div>
@@ -134,9 +138,9 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="border-border-main text-text-primary active:bg-surface-secondary h-11 rounded-xl border bg-white font-sans text-[14px] font-medium disabled:opacity-50"
+              className="border-border-main bg-surface text-text-primary active:bg-surface-secondary h-11 rounded-xl border font-sans text-[14px] font-medium disabled:opacity-50"
             >
-              Отмена
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -144,7 +148,7 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm }: Props)
               disabled={!canSubmit || submitting}
               className="h-11 rounded-xl bg-[#C62828] font-sans text-[14px] font-semibold text-white active:bg-[#B71C1C] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'Удаление…' : 'Удалить'}
+              {submitting ? t('profile.deleteAccountModal.deleting') : t('common.delete')}
             </button>
           </div>
         </div>

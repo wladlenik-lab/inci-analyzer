@@ -162,6 +162,7 @@ export function ProteinMoistureCard({
   analysis?: AnalysisResult['proteinMoistureAnalysis'];
   productType?: string;
 }) {
+  const { t } = useTranslation(useAppStore((s) => s.profile.language));
   if (!analysis || !productType || !isHairProductType(productType)) return null;
   const riskClass = pmRiskColors[analysis.risk] || pmRiskColors.low;
   return (
@@ -169,7 +170,7 @@ export function ProteinMoistureCard({
       <div className={`overflow-hidden rounded-2xl border ${riskClass}`}>
         <div className="flex items-center gap-2 border-b border-inherit px-4 py-3">
           <Scale size={18} />
-          <span className="text-sm font-semibold">Баланс протеин / увлажнение</span>
+          <span className="text-sm font-semibold">{t('narrative.proteinBalance')}</span>
           <span className="ml-auto rounded-full bg-white/80 px-2 py-1 text-xs font-bold">
             {pmCategoryLabels[analysis.category] || analysis.category}
           </span>
@@ -180,14 +181,16 @@ export function ProteinMoistureCard({
           )}
           {analysis.proteinIngredients.length > 0 && (
             <div>
-              <div className="text-text-tertiary mb-1 text-xs font-medium uppercase">Протеины</div>
+              <div className="text-text-tertiary mb-1 text-xs font-medium uppercase">
+                {t('narrative.proteins')}
+              </div>
               <p className="text-sm">{analysis.proteinIngredients.join(', ')}</p>
             </div>
           )}
           {analysis.moistureIngredients.length > 0 && (
             <div>
               <div className="text-text-tertiary mb-1 text-xs font-medium uppercase">
-                Увлажнители
+                {t('narrative.humectants')}
               </div>
               <p className="text-sm">{analysis.moistureIngredients.join(', ')}</p>
             </div>

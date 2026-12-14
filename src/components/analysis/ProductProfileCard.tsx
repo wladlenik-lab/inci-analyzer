@@ -125,7 +125,7 @@ export function ProductProfileCard({ profile }: Props) {
   return (
     <section
       className="bg-surface border-border-main space-y-4 rounded-2xl border p-4 shadow-sm"
-      aria-label="Профиль продукта"
+      aria-label={t('narrative.productProfileAria')}
     >
       {/* Archetype + one-liner */}
       <header className="space-y-1">

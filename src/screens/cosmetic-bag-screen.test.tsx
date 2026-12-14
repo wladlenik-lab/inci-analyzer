@@ -3,11 +3,11 @@
  */
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CosmeticBagScreen } from './CosmeticBagScreen';
 import { clearRoutinePlanCache } from '../hooks/useRoutinePlan';
-import type { RoutinePlan } from '../services/routine';
+import type { PlanSlot, RoutinePlan } from '../services/routine';
 import '@testing-library/jest-dom';
 
 const h = vi.hoisted(() => ({
@@ -67,6 +67,7 @@ const state = {
   createScenario: vi.fn(),
   setCardGoals: vi.fn(),
   markCardAssembled: vi.fn(),
+  markBagAnalyzed: vi.fn(),
   // premium upsell — read from the canonical `subscriptionTier` source
   subscriptionTier: 'free' as 'free' | 'premium',
 };
@@ -134,6 +135,11 @@ const makePlan = (overrides: Partial<RoutinePlan> = {}): RoutinePlan => ({
   ...overrides,
 });
 
+function MatchTarget() {
+  const location = useLocation();
+  return <div data-testid="match-target">{location.search}</div>;
+}
+
 describe('CosmeticBagScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -157,14 +163,16 @@ describe('CosmeticBagScreen', () => {
       </MemoryRouter>,
     );
 
-  it('renders am, pm and products tabs', () => {
+  it('opens Today by default with secondary management destinations', () => {
     renderScreen();
-    expect(screen.getByTestId('bag-tab-am')).toBeTruthy();
-    expect(screen.getByTestId('bag-tab-pm')).toBeTruthy();
-    expect(screen.getByTestId('bag-tab-products')).toBeTruthy();
-    expect(screen.getByText('cosmeticBag.tabAm')).toBeTruthy();
-    expect(screen.getByText('cosmeticBag.tabPm')).toBeTruthy();
-    expect(screen.getByText('cosmeticBag.tabAll')).toBeTruthy();
+    // Редизайн 13.12.2026: 4 вкладки ленты; архив стал сегментом внутри «Моих средств».
+    for (const tab of ['today', 'products', 'week', 'customize']) {
+      expect(screen.getByTestId(`bag-tab-${tab}`)).toBeTruthy();
+      expect(screen.getByText(`cosmeticBag.today.tab.${tab}`)).toBeTruthy();
+    }
+    expect(screen.getByTestId('bag-today-tab')).toBeTruthy();
+    expect(screen.getByTestId('bag-empty-today')).toBeTruthy();
+    expect(screen.queryByTestId('weekly-plan')).toBeNull();
   });
 
   it('renders engine warnings instead of the old health bar', async () => {
@@ -175,7 +183,7 @@ describe('CosmeticBagScreen', () => {
 
   it('keeps the pristine empty screen clean: no engine warnings under the intro', () => {
     renderScreen();
-    expect(screen.getByTestId('bag-empty-am')).toBeTruthy();
+    expect(screen.getByTestId('bag-empty-today')).toBeTruthy();
     expect(screen.queryByText('cosmeticBag.mentor.spfMissingCritical')).toBeNull();
   });
 
@@ -194,30 +202,26 @@ describe('CosmeticBagScreen', () => {
     expect(screen.getByTestId('bag-no-goals')).toBeTruthy();
     // Компактная строка: пояснение + действие, без заголовка на весь экран.
     expect(screen.getByText('cosmeticBag.cards.noGoalsDesc')).toBeTruthy();
-    expect(screen.getByText('cosmeticBag.cards.setGoals')).toBeTruthy();
-    expect(screen.queryByTestId('bag-empty-am')).toBeNull();
+    expect(screen.getByText('cosmeticBag.today.buildRoutine')).toBeTruthy();
+    expect(screen.queryByTestId('bag-empty-today')).toBeNull();
   });
 
-  it('greets an empty bag with the intro block and no forced routine CTA', () => {
+  it('greets an empty bag with one combined daily intro', () => {
     renderScreen();
-    // Intro meets the user first on the AM tab…
-    expect(screen.getByTestId('bag-empty-am')).toBeTruthy();
+    expect(screen.getByTestId('bag-empty-today')).toBeTruthy();
     expect(screen.queryByTestId('bag-no-goals')).toBeNull();
-    // …and switches to the PM variant on the evening tab
-    fireEvent.click(screen.getByTestId('bag-tab-pm'));
-    expect(screen.getByTestId('bag-empty-pm')).toBeTruthy();
-    expect(screen.queryByTestId('bag-no-goals')).toBeNull();
+    expect(screen.getByTestId('cosmetic-bag-wizard')).toBeTruthy();
   });
 
   it('hides the intro block once the card has goals (template created)', () => {
     state.scenarios[0].goals = ['hydration'];
     renderScreen();
-    expect(screen.queryByTestId('bag-empty-am')).toBeNull();
-    expect(screen.queryByTestId('bag-empty-pm')).toBeNull();
+    expect(screen.queryByTestId('bag-empty-today')).toBeNull();
+    expect(screen.queryByTestId('bag-empty-today')).toBeNull();
     expect(screen.queryByTestId('bag-no-goals')).toBeNull();
   });
 
-  it('renders weekly plan, phase boards and missing-slot hints for a card with goals', async () => {
+  it('shows both daily boards on Today and moves the weekly plan to its own tab', async () => {
     state.scenarios[0].goals = ['hydration'];
     state.cosmeticBag = [
       {
@@ -232,22 +236,62 @@ describe('CosmeticBagScreen', () => {
     renderScreen();
 
     expect(screen.queryByTestId('bag-no-goals')).toBeNull();
-    expect(await screen.findByTestId('weekly-plan')).toBeTruthy();
-    // AM tab shows only the AM board + the AM phase products
+    expect(screen.queryByTestId('weekly-plan')).toBeNull();
     expect(screen.getByTestId('routine-board-am')).toBeTruthy();
-    expect(screen.queryByTestId('routine-board-pm')).toBeNull();
-    // No duplicate list: with an active template the item lives in the plan slot only.
+    expect(screen.getByTestId('routine-board-pm')).toBeTruthy();
     expect(screen.getAllByText('My Cleanser').length).toBe(1);
-    // missingSlot rendered as a recommendation
     expect(screen.getByTestId('plan-slot-missing')).toBeTruthy();
-    // mentor tips block
+    expect(screen.queryByText('cosmeticBag.cards.tipsTitle')).toBeNull();
+    expect(screen.queryByTestId('plan-slot-edit')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('bag-tab-week'));
+    expect(await screen.findByTestId('weekly-plan')).toBeTruthy();
+    expect(screen.queryByTestId('routine-board-am')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     expect(screen.getByText('cosmeticBag.cards.tipsTitle')).toBeTruthy();
     expect(screen.getByText('cosmeticBag.mentor.vitcMorningTip')).toBeTruthy();
+  });
 
-    // PM tab shows only the PM board
-    fireEvent.click(screen.getByTestId('bag-tab-pm'));
-    expect(screen.getByTestId('routine-board-pm')).toBeTruthy();
-    expect(screen.queryByTestId('routine-board-am')).toBeNull();
+  it('limits Today to five concise steps and exposes the full plan in Customize', async () => {
+    state.scenarios[0].goals = ['hydration'];
+    const base = makePlan().am[0];
+    const slots = Array.from(
+      { length: 6 },
+      (_, index): PlanSlot => ({
+        ...base,
+        slotKey: `am:serum:${index}`,
+        order: index,
+        item: { ...base.item!, id: String(index + 1), name: `Serum ${index + 1}` },
+        reasons: [
+          { key: 'cosmeticBag.mentor.reasonChosen', params: { product: `Serum ${index + 1}` } },
+          { key: 'cosmeticBag.mentor.reasonFrequency', params: { timesPerWeek: 2 } },
+        ],
+      }),
+    );
+    h.buildRoutinePlan.mockReturnValue(makePlan({ am: slots }));
+    renderScreen();
+
+    expect(await screen.findAllByTestId('plan-slot-item')).toHaveLength(5);
+    expect(screen.queryByText('cosmeticBag.mentor.reasonFrequency')).toBeNull();
+    fireEvent.click(screen.getByTestId('bag-more-steps'));
+    expect(screen.getAllByTestId('plan-slot-item')).toHaveLength(6);
+    expect(screen.getAllByText('cosmeticBag.mentor.reasonFrequency').length).toBeGreaterThan(0);
+  });
+
+  it('opens Match with the missing slot category already applied', async () => {
+    state.scenarios[0].goals = ['hydration'];
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<CosmeticBagScreen />} />
+          <Route path="/match" element={<MatchTarget />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByTestId('plan-slot-missing-match'));
+    expect(await screen.findByTestId('match-target')).toHaveTextContent('cat=spf');
   });
 
   it('uses useRoutinePlan with the engine result (buildRoutinePlan called)', async () => {
@@ -266,6 +310,8 @@ describe('CosmeticBagScreen', () => {
     // состоянии), дублирующего плюсика в шапке больше нет (фидбек 07.10.2026).
     expect(screen.getByTestId('bag-add-inline')).toBeTruthy();
     expect(screen.queryByTestId('cosmetic-bag-add')).toBeNull();
+    expect(screen.queryByTestId('cosmetic-bag-audit')).toBeNull();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     expect(screen.getByTestId('cosmetic-bag-audit')).toBeTruthy();
   });
 
@@ -300,32 +346,20 @@ describe('CosmeticBagScreen', () => {
     expect(screen.queryByTestId('routine-wizard-dialog')).toBeNull();
   });
 
-  it('shows the premium deep-analysis upsell for non-premium users', () => {
+  it('keeps the premium upsell out of Today and shows it only in Customize', () => {
     renderScreen();
+    expect(screen.queryByTestId('bag-premium-upsell')).toBeNull();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     expect(screen.getByTestId('bag-premium-upsell')).toBeTruthy();
     expect(screen.getByText('cosmeticBag.premiumDeepTitle')).toBeTruthy();
     expect(screen.getByText('cosmeticBag.premiumDeepDesc')).toBeTruthy();
     expect(screen.getByTestId('bag-premium-cta')).toBeTruthy();
   });
 
-  /**
-   * Порядок, а не только наличие: раньше блок «Глубокий анализ в Premium» шёл
-   * первым, и, открыв косметичку, пользователь видел продажу, а не план ухода.
-   * Проверка сравнивает позиции в DOM — так тест не зависит от высоты экрана.
-   */
-  it('premium upsell sits below the weekly plan, not above it', () => {
-    renderScreen();
-    const premium = screen.getByTestId('bag-premium-upsell');
-    const weekly = screen.getByTestId('weekly-plan');
-    // «weekly идёт до premium» = DOCUMENT_POSITION_FOLLOWING у weekly.
-    const weeklyComesFirst =
-      (weekly.compareDocumentPosition(premium) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    expect(weeklyComesFirst).toBe(true);
-  });
-
-  it('hides the premium upsell for premium users', () => {
+  it('hides the premium upsell for premium users in Customize', () => {
     state.subscriptionTier = 'premium';
     renderScreen();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     expect(screen.queryByTestId('bag-premium-upsell')).toBeNull();
   });
 
@@ -393,6 +427,7 @@ describe('CosmeticBagScreen', () => {
       }),
     );
     renderScreen();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     expect(await screen.findAllByTestId('plan-slot-item')).toHaveLength(2);
     // Per-slot action buttons render for each owned slot.
     expect(screen.getAllByTestId('plan-slot-edit')).toHaveLength(2);
@@ -406,6 +441,7 @@ describe('CosmeticBagScreen', () => {
     state.scenarios[0].goals = ['hydration'];
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderScreen();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     const removeButtons = await screen.findAllByTestId('plan-slot-remove');
     fireEvent.click(removeButtons[0]);
     expect(confirmSpy).toHaveBeenCalledTimes(1);
@@ -418,6 +454,7 @@ describe('CosmeticBagScreen', () => {
     state.scenarios[0].goals = ['hydration'];
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderScreen();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     const removeButtons = await screen.findAllByTestId('plan-slot-remove');
     fireEvent.click(removeButtons[0]);
     expect(state.removeFromCosmeticBag).not.toHaveBeenCalled();
@@ -453,10 +490,11 @@ describe('CosmeticBagScreen', () => {
   it('slot edit button opens the EditProductModal for the slot item', async () => {
     state.scenarios[0].goals = ['hydration'];
     renderScreen();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     const editButtons = await screen.findAllByTestId('plan-slot-edit');
     fireEvent.click(editButtons[0]);
-    // EditProductModal renders its hardcoded Russian title.
-    expect(await screen.findByText('Редактировать продукт')).toBeTruthy();
+    // EditProductModal renders its title via i18n (key in this test's mock).
+    expect(await screen.findByText('cosmeticBag.editProduct.title')).toBeTruthy();
   });
 
   it('product-row menu shows Unarchive for archived items and fires unarchiveCosmeticBagItem', () => {
@@ -472,9 +510,9 @@ describe('CosmeticBagScreen', () => {
       },
     ];
     renderScreen();
+    // Архив — сегмент внутри «Моих средств», а не отдельная вкладка ленты.
     fireEvent.click(screen.getByTestId('bag-tab-products'));
-    // Toggle "Show Archive" to reveal archived items.
-    fireEvent.click(screen.getByText('cosmeticBag.showArchive'));
+    fireEvent.click(screen.getByTestId('bag-tab-archive'));
     const row = screen.getByTestId('item-row');
     fireEvent.click(row.querySelector('button:last-child')!);
     const unarchiveBtn = screen.getByText('cosmeticBag.menuUnarchive');

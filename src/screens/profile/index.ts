@@ -1,5 +1,6 @@
 // Sections
 export { AccountSection } from './sections/AccountSection';
+export { ProfileSyncSection } from './sections/ProfileSyncSection';
 export { SkinProfileSection } from './sections/SkinProfileSection';
 export { HairProfileSection } from './sections/HairProfileSection';
 export { AnalysisSettingsSection } from './sections/AnalysisSettingsSection';

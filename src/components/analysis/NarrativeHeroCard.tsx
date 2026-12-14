@@ -1,17 +1,11 @@
 import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 import { BAND_STYLE, type NarrativeModel } from '../../services/narrative';
 import { ScoreRationaleSection } from './ScoreRationaleSection';
-import { CollapsibleProse } from '../common/CollapsibleProse';
 
-/**
- * Секция 2: hero-вердикт с цветом бенда, персональной полосой (ЦЕЛЬ /
- * БЕРЕМЕННОСТЬ / ЧУВСТВИТЕЛЬНАЯ КОЖА) и пристыкованным коллапсом
- * «Из чего сложилась оценка» (секция 3).
- */
 export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) {
   const { currentAnalysis, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
@@ -21,13 +15,26 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
 
   const style = BAND_STYLE[narrative.band];
   const personal = narrative.personal;
-  // Кнопка обязана обещать содержимое: со слагаемыми балла внутри лежит и
-  // «Как сложился балл», и профиль средства. Без слагаемых (анализы из
-  // истории) — только профиль.
   const hasScoreParts = (currentAnalysis.scoreParts?.length ?? 0) > 0;
   const rationaleTitle = hasScoreParts
     ? t('narrative.rationaleTitleWithScore')
     : t('narrative.rationaleTitle');
+  const verdict =
+    currentAnalysis.ingredients.length === 0
+      ? t('narrative.verdictInsufficient')
+      : t(`narrative.verdict.${narrative.band}`);
+  const reasons =
+    narrative.rationale.length > 0
+      ? narrative.rationale
+          .slice(0, 3)
+          .map((row) => ({ id: row.id, title: row.title, body: row.subline }))
+      : narrative.promises
+          .filter((promise) => !promise.negative)
+          .slice(0, 3)
+          .map((promise) => ({ id: promise.title, title: promise.title, body: promise.body }));
+  const limitations = narrative.attention
+    .filter((card) => card.kind === 'warning' || (card.kind === 'info' && card.body.length > 0))
+    .slice(0, 2);
 
   return (
     <div className="mx-4 mt-4" data-testid="narrative-hero-card">
@@ -49,8 +56,9 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
                   'mt-1 font-serif text-[28px] leading-tight font-bold',
                   style.headline,
                 )}
+                data-testid="narrative-verdict"
               >
-                {narrative.headline}
+                {verdict}
               </h2>
             </div>
             <div className="flex shrink-0 flex-col items-center gap-1">
@@ -69,66 +77,65 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
             </div>
           </div>
 
-          <CollapsibleProse
-            text={narrative.paragraph}
-            lines={4}
-            testid="narrative-hero-paragraph"
-            className="text-text-primary mt-3 font-sans text-[13.5px] leading-relaxed"
-          />
+          <p className="text-text-primary mt-3 font-sans text-[13.5px] leading-relaxed">
+            {narrative.effectSummary}
+          </p>
+
+          {reasons.length > 0 && (
+            <section className="mt-5" aria-label={t('narrative.keyReasons')}>
+              <h3 className="text-text-primary text-[12px] font-bold tracking-wide uppercase">
+                {t('narrative.keyReasons')}
+              </h3>
+              <ul className="mt-2 space-y-2.5">
+                {reasons.map((reason) => (
+                  <li
+                    key={reason.id}
+                    className="flex items-start gap-2"
+                    data-testid="narrative-key-reason"
+                  >
+                    <Check size={15} className="mt-0.5 shrink-0 text-emerald-700" />
+                    <div>
+                      <p className="text-text-primary text-[13px] leading-snug font-semibold">
+                        {reason.title}
+                      </p>
+                      <p className="text-text-secondary mt-0.5 text-[12px] leading-snug">
+                        {reason.body}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {limitations.length > 0 && (
+            <section className="mt-5" aria-label={t('narrative.keyLimitations')}>
+              <h3 className="text-text-primary text-[12px] font-bold tracking-wide uppercase">
+                {t('narrative.keyLimitations')}
+              </h3>
+              <ul className="mt-2 space-y-2">
+                {limitations.map((card, index) => (
+                  <li
+                    key={`${card.title}-${index}`}
+                    className="flex items-start gap-2 rounded-2xl bg-white/45 p-3 dark:bg-black/10"
+                    data-testid="narrative-key-limitation"
+                  >
+                    <AlertTriangle size={15} className="mt-0.5 shrink-0 text-[#B26A00]" />
+                    <div>
+                      <p className="text-text-primary text-[13px] leading-snug font-semibold">
+                        {card.title}
+                      </p>
+                      <p className="text-text-secondary mt-0.5 line-clamp-2 text-[12px] leading-snug">
+                        {card.body}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
-        {/* Персональная полоса */}
-        <div className="grid grid-cols-3 divide-x divide-black/5 border-t border-black/5 bg-white/60 dark:bg-black/20">
-          <div className="p-3">
-            <p className="text-[9px] font-semibold tracking-[1.2px] uppercase opacity-60">
-              {t('narrative.personalGoal')}
-            </p>
-            <p
-              className={clsx(
-                'mt-1 text-[12px] leading-snug font-bold',
-                personal.goalTone === 'accent' ? style.headline : 'text-text-primary',
-              )}
-            >
-              {personal.goal}
-            </p>
-          </div>
-          <div className="p-3">
-            <p className="text-[9px] font-semibold tracking-[1.2px] uppercase opacity-60">
-              {t('narrative.personalPregnancy')}
-            </p>
-            <p
-              className={clsx(
-                'mt-1 text-[12px] leading-snug font-bold',
-                personal.pregnancyTone === 'danger'
-                  ? 'text-[#C62828] dark:text-[#EF9A9A]'
-                  : personal.pregnancyTone === 'nuance'
-                    ? 'text-[#B26A00] dark:text-[#FFCC80]'
-                    : personal.pregnancyTone === 'unknown'
-                      ? 'text-text-secondary'
-                      : 'text-text-primary',
-              )}
-            >
-              {personal.pregnancy}
-            </p>
-          </div>
-          <div className="p-3">
-            <p className="text-[9px] font-semibold tracking-[1.2px] uppercase opacity-60">
-              {t('narrative.personalSensitive')}
-            </p>
-            <p
-              className={clsx(
-                'mt-1 text-[12px] leading-snug font-bold',
-                personal.sensitiveTone === 'nuance'
-                  ? 'text-[#B26A00] dark:text-[#FFCC80]'
-                  : 'text-text-primary',
-              )}
-            >
-              {personal.sensitive}
-            </p>
-          </div>
-        </div>
-
-        {/* Коллапс «Из чего сложилась оценка» */}
         <button
           onClick={() => setShowRationale(!showRationale)}
           className="bg-surface border-border-main text-text-primary flex w-full items-center justify-between border-t px-5 py-3.5 text-[13px] font-semibold"
@@ -143,7 +150,64 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
             )}
           />
         </button>
-        {showRationale && <ScoreRationaleSection narrative={narrative} />}
+        {showRationale && (
+          <div className="bg-surface border-border-main border-t">
+            <div className="p-5">
+              <h3 className="text-text-primary font-serif text-[17px] font-bold">
+                {narrative.headline}
+              </h3>
+              <p
+                className="text-text-secondary mt-2 text-[13px] leading-relaxed"
+                data-testid="narrative-hero-paragraph"
+              >
+                {narrative.paragraph}
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div>
+                  <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                    {t('narrative.personalGoal')}
+                  </p>
+                  <p className="text-text-primary mt-1 text-[12px] leading-snug font-bold">
+                    {personal.goal}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                    {t('narrative.personalPregnancy')}
+                  </p>
+                  <p
+                    className={clsx(
+                      'mt-1 text-[12px] leading-snug font-bold',
+                      personal.pregnancyTone === 'danger'
+                        ? 'text-[#C62828] dark:text-[#EF9A9A]'
+                        : personal.pregnancyTone === 'nuance'
+                          ? 'text-[#B26A00] dark:text-[#FFCC80]'
+                          : 'text-text-secondary',
+                    )}
+                  >
+                    {personal.pregnancy}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                    {t('narrative.personalSensitive')}
+                  </p>
+                  <p
+                    className={clsx(
+                      'mt-1 text-[12px] leading-snug font-bold',
+                      personal.sensitiveTone === 'nuance'
+                        ? 'text-[#B26A00] dark:text-[#FFCC80]'
+                        : 'text-text-secondary',
+                    )}
+                  >
+                    {personal.sensitive}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <ScoreRationaleSection narrative={narrative} />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -61,7 +61,7 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
+      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl">
         <div className="border-border-main border-b px-6 py-4">
           <div className="flex items-center justify-between">
             <h2 className="text-primary text-xl font-bold">{t('cosmeticBag.editSlotTitle')}</h2>
@@ -82,7 +82,7 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
             <select
               value={productType}
               onChange={(e) => setProductType(e.target.value as ProductType)}
-              className="border-border-main focus:border-primary w-full rounded-xl border bg-white px-4 py-3 focus:outline-none"
+              className="border-border-main focus:border-primary bg-surface w-full rounded-xl border px-4 py-3 focus:outline-none"
             >
               {Object.entries(PRODUCT_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>

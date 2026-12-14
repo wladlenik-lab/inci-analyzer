@@ -1,4 +1,4 @@
-import { allergyExcludes, type GoalResult } from './goalEngine';
+import type { GoalResult } from './goalEngine';
 import type { MatchProduct, MatchProfileContext } from './types';
 import {
   DEFAULT_FACE_INTENT,
@@ -8,7 +8,7 @@ import {
   type FaceGoal,
 } from './faceTypes';
 import { fresh } from './curatedCatalog';
-import { RU_TO_EN_INGREDIENT } from '../ruIngredientNames';
+import { evaluateAllergySafety } from '../allergenSafety';
 
 export const FACE_WEIGHTS = {
   fit: 45,
@@ -77,35 +77,15 @@ function retailerPrior(
   return ratings.length >= 5 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 4;
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-zа-яё0-9]/gi, '');
-/**
- * Аллергия профиля — жёсткое исключение. Русское написание переводится в INCI
- * ('отдушка'→parfum), а нераспознанная кириллическая аллергия НЕ считается
- * безопасной: лучше не показать товар, чем показать то, на что у пользователя
- * реакция. Используется и в quick-подборе, и в поиске по строке запроса.
- */
+/** Allergy safety uses the same decision policy as goal ranking and scheduling. */
 export function allergyBlocked(product: MatchProduct, allergies: string[] = []): boolean {
-  if (allergyExcludes(product, allergies)) return true;
-  const names = [...product.ci, ...(product.face?.rawInci ?? [])].map(norm);
-  const aliases: Record<string, string> = {
-    'tea tree oil': 'melaleuca alternifolia',
-    'green tea extract': 'camellia sinensis',
-    'aloe vera': 'aloe',
-    отдушка: 'parfum',
-    отдушки: 'parfum',
-  };
-  return allergies.some((a) => {
-    const raw = a.trim().toLowerCase();
-    const translated = aliases[raw] ?? RU_TO_EN_INGREDIENT[raw];
-    // Ask for a recognizable INCI declaration instead of silently clearing an unknown allergy.
-    if (/[а-яё]/i.test(raw) && !translated) return true;
-    const key = norm(aliases[translated] ?? translated ?? raw);
-    if (key.length < 3) return true;
-    return (
-      allergyExcludes(product, [translated ?? raw]) ||
-      names.some((n) => n.includes(key) || key.includes(n))
-    );
-  });
+  return (
+    evaluateAllergySafety(
+      [...product.ci, ...(product.face?.rawInci ?? [])],
+      allergies,
+      product.face?.complete !== false,
+    ).status !== 'clear'
+  );
 }
 
 export function rankFaceProducts(

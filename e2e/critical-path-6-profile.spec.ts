@@ -70,6 +70,8 @@ test.describe('Critical Path 6: Profile Screen', () => {
     // Main sections (the Notifications section was removed — no assert for it)
     await expect(page.locator('text=/Мой профиль кожи/i')).toBeVisible({ timeout: 8000 });
     await expect(page.locator('text=/Мой профиль волос/i')).toBeVisible();
+    // Stage 5: secondary settings live behind a progressive disclosure summary.
+    await page.getByTestId('profile-preferences').locator('summary').click();
     await expect(page.locator('text=/Настройки анализа/i')).toBeVisible();
     await expect(page.locator('text=/Внешний вид/i')).toBeVisible();
   });
@@ -103,6 +105,8 @@ test.describe('Critical Path 6: Profile Screen', () => {
     await page.goto('/profile');
 
     await expect(page.locator('text=/Мой профиль волос/i')).toBeVisible({ timeout: 8000 });
+    // Open the collapsed hair questionnaire before interacting with its select.
+    await page.getByTestId('hair-profile-details').locator('summary').click();
     // Open the hair type select via its row (label «Тип волос» + combobox trigger)
     const hairRow = page
       .locator('div', { has: page.getByText('Тип волос', { exact: true }) })
@@ -118,6 +122,8 @@ test.describe('Critical Path 6: Profile Screen', () => {
   test('should toggle dark mode', async ({ page }) => {
     await page.goto('/profile');
 
+    // Theme picker lives inside the progressive settings group.
+    await page.getByTestId('profile-preferences').locator('summary').click();
     // Find and click dark theme option
     await page.click('text=Тёмная');
 
@@ -136,6 +142,23 @@ test.describe('Critical Path 6: Profile Screen', () => {
 
     // Plans modal shows the subscriptions title
     await expect(page.getByText('Подписки', { exact: true })).toBeVisible();
+  });
+
+  test('allergies editor persists a safety-critical allergy', async ({ page }) => {
+    await page.goto('/profile');
+    const allergies = page.getByTestId('profile-allergies');
+    await expect(allergies).toBeVisible({ timeout: 8000 });
+    await page.getByLabel('Добавить аллергию').fill('Fragrance');
+    await allergies.getByRole('button', { name: 'Добавить' }).click();
+    await expect(allergies.getByText('Fragrance')).toBeVisible();
+    await expect(async () => {
+      const stored = await page.evaluate(() => {
+        const raw = localStorage.getItem('inci-analyzer-storage');
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed?.state?.profile?.allergies ?? [];
+      });
+      expect(stored).toContain('Fragrance');
+    }).toPass({ timeout: 5000 });
   });
 
   test('should redirect unauthenticated user from profile to onboarding', async ({ page }) => {

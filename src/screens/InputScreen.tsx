@@ -227,6 +227,7 @@ export function InputScreen() {
               </p>
               <button
                 onClick={() => setShowBanner(false)}
+                aria-label={t('common.close')}
                 className="absolute top-2 right-2 p-1 active:opacity-50"
               >
                 <X size={16} className="text-text-tertiary" />
@@ -330,7 +331,7 @@ export function InputScreen() {
               exit={{ opacity: 0 }}
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6 backdrop-blur-sm"
             >
-              <div className="flex w-full max-w-70 flex-col items-center rounded-2xl bg-white p-6 text-center shadow-xl">
+              <div className="bg-surface flex w-full max-w-70 flex-col items-center rounded-2xl p-6 text-center shadow-xl">
                 <div className="border-primary/20 border-t-primary mb-4 h-12 w-12 animate-spin rounded-full border-4" />
                 <h3 className="text-text-primary mb-1 font-sans text-[17px] font-semibold">
                   {progressText || t('input.analyzing')}

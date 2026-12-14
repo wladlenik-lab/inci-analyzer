@@ -276,3 +276,29 @@
     -ms-overflow-style: none; /* IE and Edge */
     scrollbar-width: none; /* Firefox */
 }
+
+/* Themed scrollbars: дефолтные белые полосы ломали тёмную тему — лента
+   вкладок косметички/админки и скролл модалок рисовались светлым прямоугольником
+   поверх тёмного UI (бета-аудит 11.12.2026). */
+* {
+    scrollbar-color: var(--color-border-main) transparent;
+    scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--color-border-main);
+    border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-tertiary);
+}

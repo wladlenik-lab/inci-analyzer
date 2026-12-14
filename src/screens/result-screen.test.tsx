@@ -168,15 +168,31 @@ describe('ResultScreen (narrative redesign)', () => {
     expect(screen.getByTestId('narrative-title-header')).toBeTruthy();
   });
 
-  it('renders the full narrative section sequence', () => {
+  it('keeps deep narrative sections behind progressive disclosure', () => {
     renderResultScreen();
 
     expect(screen.getByTestId('narrative-title-header')).toBeTruthy();
     expect(screen.getByTestId('narrative-hero-card')).toBeTruthy();
+    expect(screen.getByTestId('result-effect-details')).not.toHaveAttribute('open');
+    expect(screen.getByTestId('result-safety-details')).not.toHaveAttribute('open');
+
+    fireEvent.click(screen.getByText('result.detailsEffect'));
+    fireEvent.click(screen.getByText('result.detailsSafety'));
+
+    expect(screen.getByTestId('result-effect-details')).toHaveAttribute('open');
+    expect(screen.getByTestId('result-safety-details')).toHaveAttribute('open');
     expect(screen.getByTestId('narrative-promises')).toBeTruthy();
     expect(screen.getByTestId('narrative-actives')).toBeTruthy();
     expect(screen.getByTestId('narrative-attention')).toBeTruthy();
     expect(screen.getByTestId('narrative-routine')).toBeTruthy();
+  });
+
+  it('limits the first screen to three reasons and two limitations', () => {
+    renderResultScreen();
+
+    expect(screen.getAllByTestId('narrative-key-reason').length).toBeLessThanOrEqual(3);
+    expect(screen.getAllByTestId('narrative-key-reason').length).toBeGreaterThan(0);
+    expect(screen.queryAllByTestId('narrative-key-limitation').length).toBeLessThanOrEqual(2);
   });
 
   it('hero shows the score', () => {
@@ -184,6 +200,18 @@ describe('ResultScreen (narrative redesign)', () => {
 
     expect(screen.getByTestId('narrative-hero-card')).toBeTruthy();
     expect(screen.getByText('8')).toBeTruthy();
+  });
+
+  it('does not issue a fit verdict for an empty composition', () => {
+    (mocks.state.current as Record<string, unknown>).currentAnalysis = {
+      ...(mocks.initialAnalysis as object),
+      ingredients: [],
+    };
+    renderResultScreen();
+
+    expect(screen.getByTestId('narrative-verdict')).toHaveTextContent(
+      'narrative.verdictInsufficient',
+    );
   });
 
   it('rationale is hidden until the collapse is opened', () => {
@@ -202,17 +230,21 @@ describe('ResultScreen (narrative redesign)', () => {
     expect(screen.getByTestId('ingredients-list')).toBeTruthy();
   });
 
-  it('shows action buttons for cosmetic bag', () => {
+  it('shows one primary action and reveals routine time on demand', () => {
     renderResultScreen();
 
+    expect(screen.queryByText('result.addToAM')).toBeNull();
+    expect(screen.queryByText('result.addToPM')).toBeNull();
+    fireEvent.click(screen.getByText('result.addToRoutine'));
     expect(screen.getByText('result.addToAM')).toBeTruthy();
     expect(screen.getByText('result.addToPM')).toBeTruthy();
   });
 
-  it('renders share and save buttons', () => {
+  it('renders share without duplicating automatic save', () => {
     renderResultScreen();
 
-    expect(screen.getByText('result.save')).toBeTruthy();
+    expect(screen.queryByText('result.save')).toBeNull();
+    expect(screen.getByText('result.autoSaved')).toBeTruthy();
     expect(screen.getByLabelText('result.shareAriaLabel')).toBeTruthy();
   });
 
@@ -220,6 +252,25 @@ describe('ResultScreen (narrative redesign)', () => {
     renderResultScreen(['/result/custom-id']);
 
     expect(screen.getByTestId('narrative-hero-card')).toBeTruthy();
+  });
+
+  it('возвращает на экран, с которого открыли результат', () => {
+    const historyState = vi
+      .spyOn(window.history, 'state', 'get')
+      .mockReturnValue({ idx: 1 } as History['state']);
+    render(
+      <MemoryRouter initialEntries={['/input', '/result']} initialIndex={1}>
+        <Routes>
+          <Route path="/input" element={<div data-testid="input-target" />} />
+          <Route path="/result" element={<ResultScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('result-back'));
+
+    expect(screen.getByTestId('input-target')).toBeTruthy();
+    historyState.mockRestore();
   });
 
   it('обычный разбор по-прежнему сохраняется молча', async () => {
@@ -331,6 +382,7 @@ describe('ResultScreen (каталожная карточка)', () => {
     renderCatalog({ product, analysis, productType: 'cleanser', partial: true });
 
     await screen.findByTestId('result-catalog-note');
+    fireEvent.click(screen.getByText('result.addToRoutine'));
     fireEvent.click(screen.getByText('result.addToAM'));
 
     const call = mocks.addToCosmeticBag.mock.lastCall;
@@ -408,6 +460,7 @@ describe('ResultScreen (каталожная карточка)', () => {
     renderCatalog({ product, analysis, productType: 'cleanser', partial: false });
 
     await screen.findByTestId('result-catalog-note');
+    fireEvent.click(screen.getByText('result.addToRoutine'));
     fireEvent.click(screen.getByText('result.addToAM'));
 
     expect(mocks.addToCosmeticBag).not.toHaveBeenCalled();

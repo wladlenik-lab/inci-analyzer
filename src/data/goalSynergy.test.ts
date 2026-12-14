@@ -217,6 +217,21 @@ describe('getGoalSlots', () => {
     expect(serumPm?.actives).toEqual(expect.arrayContaining(['azelaic acid', 'adapalene']));
   });
 
+  it('explicitly distinguishes alternative actives from required combinations', () => {
+    const brightening = getGoalSlots(['brightening']);
+    const alternative = brightening.required.find(
+      (s) => s.timeOfDay === 'pm' && s.productType === 'serum',
+    );
+    expect(alternative?.activeMode).toBe('anyOf');
+
+    const hydration = getGoalSlots(['hydration']);
+    const combination = hydration.required.find(
+      (s) => s.timeOfDay === 'am' && s.productType === 'serum',
+    );
+    expect(combination?.activeMode).toBe('allOf');
+    expect(combination?.actives).toEqual(['hyaluronic acid', 'panthenol']);
+  });
+
   it('пустой набор целей — пустые слоты', () => {
     const slots = getGoalSlots([]);
     expect(slots.required).toHaveLength(0);

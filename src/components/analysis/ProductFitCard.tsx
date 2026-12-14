@@ -62,7 +62,7 @@ const getFitLabel = (score: number) => {
 
 export function ProductFitCard({ productFit }: ProductFitCardProps) {
   const { profile, currentAnalysis } = useAppStore();
-  const { tt } = useTranslation(profile.language);
+  const { t, tt } = useTranslation(profile.language);
 
   if (!productFit) return null;
 
@@ -131,7 +131,7 @@ export function ProductFitCard({ productFit }: ProductFitCardProps) {
           {/* Score Bar */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-text-tertiary text-xs">Степень соответствия</span>
+              <span className="text-text-tertiary text-xs">{t('narrative.fitLevel')}</span>
               <span className={`text-lg font-bold ${colors.text}`}>{fitScore}%</span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-gray-200">
@@ -253,7 +253,7 @@ export function ProductFitCard({ productFit }: ProductFitCardProps) {
             <div className="rounded-lg border border-red-200 bg-red-50 p-3">
               <div className="mb-2 flex items-center gap-2">
                 <AlertCircle size={14} className="text-red-500" />
-                <span className="text-xs font-medium text-red-700">Красные флаги:</span>
+                <span className="text-xs font-medium text-red-700">{t('narrative.redFlags')}</span>
               </div>
               <ul className="space-y-1">
                 {redFlags.map((flag, idx) => (

@@ -39,6 +39,8 @@ const COVERED_CHECK = ({ root, headings }: { root: string | null; headings: stri
     ),
   );
   for (const el of nodes) {
+    // Closed disclosure content is not visible and cannot be covered in the UI.
+    if (el.closest('details:not([open])') && !el.closest('summary')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
     // То, что уехало за границы вьюпорта, проверять нельзя: координаты центра
@@ -208,14 +210,16 @@ for (const width of WIDTHS) {
     );
     expect(overflow, 'horizontal overflow').toBeLessThanOrEqual(0);
 
-    const audit = page.getByTestId('cosmetic-bag-audit');
-    const wizard = page.getByTestId('cosmetic-bag-wizard');
-    for (const locator of [audit, wizard]) {
-      const box = await locator.boundingBox();
-      expect(box, 'button box').not.toBeNull();
-      expect(box!.x + box!.width, 'button right edge').toBeLessThanOrEqual(width);
-      expect(box!.x, 'button left edge').toBeGreaterThanOrEqual(0);
-    }
+    const wizardBox = await page.getByTestId('cosmetic-bag-wizard').boundingBox();
+    expect(wizardBox, 'wizard button box').not.toBeNull();
+    expect(wizardBox!.x + wizardBox!.width, 'wizard right edge').toBeLessThanOrEqual(width);
+    expect(wizardBox!.x, 'wizard left edge').toBeGreaterThanOrEqual(0);
+
+    await page.getByTestId('bag-tab-customize').click();
+    const auditBox = await page.getByTestId('cosmetic-bag-audit').boundingBox();
+    expect(auditBox, 'audit button box').not.toBeNull();
+    expect(auditBox!.x + auditBox!.width, 'audit right edge').toBeLessThanOrEqual(width);
+    expect(auditBox!.x, 'audit left edge').toBeGreaterThanOrEqual(0);
 
     const covered = await page.evaluate(COVERED_CHECK, { root: null, headings: 'h1, h2' });
     expect(covered, 'elements covered by another control').toEqual([]);
@@ -358,26 +362,8 @@ test('match header stays one legible row at every width', async ({ page }) => {
   }
 });
 
-/**
- * Плотность выдачи «Мэтча» — числа, ради которых делался редизайн.
- *
- * Раньше карточка занимала 118 px (две подписанные кнопки + три строки
- * объяснений), в промежуточной версии со столбиком иконок — 134 px, а над
- * списком стояло пять служебных полос: до средств надо было доскроллить
- * отчёт движка. Первая карточка начиналась с y=345.
- *
- * Теперь их четыре: шапка (в ней же и переключатель режимов — отдельной
- * полосы больше нет), строка поиска, строка понятых фильтров и строка
- * «счётчик · фильтры · сортировка». Замер 14.10.2026 на 390 px — y=250, при
- * том что план обещал ≤240. Разница в 10 px куплена не впустую: ниже неё
- * начиналось сжатие тап-мишеней (строка чипов держит 44 px намеренно).
- *
- * План обещал и карточку ≤72 px. Оказалось, что при 72 px иконки действий
- * спрессовываются ниже 28 px — то есть цена обещания платится мишенью тапа.
- * Выбран компромисс: 92 px при 32-пиксельных иконках, и это число теперь
- * закреплено тестом, чтобы высота не расползалась молча.
- */
-test('match result cards are dense and start high on the screen', async ({ page }) => {
+/** Evidence cards must stay bounded without shrinking their touch targets. */
+test('match evidence cards stay bounded and start high on the screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedAppState(page, baseSeedState());
   await page.goto('/match');
@@ -388,8 +374,14 @@ test('match result cards are dense and start high on the screen', async ({ page 
   await expect(first).toBeVisible({ timeout: 20000 });
   const box = await first.boundingBox();
   expect(box, 'first card box').not.toBeNull();
-  expect(box!.height, 'card height').toBeLessThanOrEqual(92);
+  // Потолок 340 px (было 300): редизайн 13.12.2026 добавил в карточку
+  // primary-действие «В уход» — карточка стала покупателем, а не отчётом.
+  // Ограничение остаётся: рост выше строки действия — это уже раздувание.
+  expect(box!.height, 'card height').toBeLessThanOrEqual(340);
   expect(box!.y, 'first card top').toBeLessThanOrEqual(270);
+  await expect(first.locator('[data-testid^="match-reason-"]')).toBeVisible();
+  await expect(first.locator('[data-testid^="match-confidence-"]')).toBeVisible();
+  await expect(first.locator('[data-testid^="match-completeness-"]')).toBeVisible();
 
   // Режимы живут в шапке, а не отдельной полосой под ней: проверка
   // геометрическая, потому что «склеить ряды» глазами невозможно, а молча

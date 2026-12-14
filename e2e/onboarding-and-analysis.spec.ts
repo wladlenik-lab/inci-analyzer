@@ -161,12 +161,26 @@ test.describe('Onboarding & First Analysis', () => {
 
     await expect(page).toHaveURL(/.*result/, { timeout: 15000 });
 
-    // Click Save
-    await page.locator('text=Сохранить').first().click();
+    // Stage 2: the result screen auto-saves; there is no separate Save button.
+    // Wait for the persisted history metadata before navigating away.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            try {
+              const raw = localStorage.getItem('inci-analyzer-storage');
+              const parsed = raw ? JSON.parse(raw) : null;
+              return parsed?.state?.historyMeta?.length ?? 0;
+            } catch {
+              return 0;
+            }
+          }),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
 
-    // The redesigned result screen has no bottom tabs (only a header with
-    // back/share/save), so go back home first and use the tab bar there.
-    await page.locator('button').first().click(); // header back → '/'
+    // The redesigned result screen has no bottom tabs; go home directly.
+    await page.goto('/');
     await expect(page).toHaveURL('/');
 
     // Go to history via bottom tabs

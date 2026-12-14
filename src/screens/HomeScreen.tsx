@@ -143,9 +143,11 @@ export function HomeScreen() {
                       <p className="text-text-primary font-sans text-[15px] leading-normal">
                         {tip}
                       </p>
-                      <p className="mt-3 font-sans text-[11px] text-[#6E94B8]">
-                        {index === 0 ? t('home.tipToday') : t('home.tipSwipe')}
-                      </p>
+                      {index === 0 && (
+                        <p className="mt-3 font-sans text-[11px] text-[#6E94B8]">
+                          {t('home.tipToday')}
+                        </p>
+                      )}
                     </div>
                   </article>
                 </div>
@@ -185,13 +187,24 @@ export function HomeScreen() {
             />
           </div>
         </div>
-        <div className="mt-3 flex justify-center space-x-1.5 px-5">
+        {visibleTips.length > 1 && (
+          <p className="text-text-tertiary mt-2 px-5 text-center font-sans text-[11px]">
+            {t('home.tipSwipe')}
+          </p>
+        )}
+        <div className="mt-1 flex justify-center px-5">
           {visibleTips.map((_, i) => (
             <button
               key={i}
               onClick={() => setActiveTipIndex(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${i === activeTipIndex ? 'bg-primary w-5' : 'w-1.5 bg-[#BFD9F0]'}`}
-            />
+              aria-label={`${t('home.tipOfDay')} ${i + 1}`}
+              aria-current={i === activeTipIndex}
+              className="flex h-11 w-6 items-center justify-center"
+            >
+              <span
+                className={`h-1.5 rounded-full transition-all duration-300 ${i === activeTipIndex ? 'bg-primary w-5' : 'w-1.5 bg-[#BFD9F0]'}`}
+              />
+            </button>
           ))}
         </div>
       </div>

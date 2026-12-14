@@ -23,6 +23,9 @@ export interface DewPointAnalysis {
   explanation: string;
 }
 
+export type DewPointLanguage = 'ru' | 'en';
+const pick = (lang: DewPointLanguage, ru: string, en: string) => (lang === 'en' ? en : ru);
+
 // Humectant categories based on dew point behavior
 const STRONG_HUMECTANTS = ['glycerin', 'sorbitol', 'honey', 'molasses'];
 const MODERATE_HUMECTANTS = ['panthenol', 'sodium pca', 'hyaluronic acid', 'aloe vera'];
@@ -58,6 +61,7 @@ export function analyzeDewPoint(
   tempF: number,
   humidity: number,
   _userLocation?: string,
+  language: DewPointLanguage = 'ru',
 ): DewPointAnalysis {
   const dewPoint = calculateDewPoint(tempF, humidity);
 
@@ -73,7 +77,11 @@ export function analyzeDewPoint(
     category = 'very_dry';
     humectantRec = 'avoid';
     frizzRisk = 'low';
-    explanation = `Dew point ${dewPoint.toFixed(1)}°F — Very dry conditions. Strong humectants (glycerin) will pull moisture OUT of hair into air. Use emollients/occlusives instead.`;
+    explanation = pick(
+      language,
+      `Точка росы ${dewPoint.toFixed(1)}°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них.`,
+      `Dew point ${dewPoint.toFixed(1)}°F — Very dry conditions. Strong humectants (glycerin) will pull moisture OUT of hair into air. Use emollients/occlusives instead.`,
+    );
     recommended = [...FILM_FORMING_HUMECTANTS, ...LIGHT_HUMECTANTS];
     avoid = STRONG_HUMECTANTS;
   } else if (dewPoint < 50) {
@@ -81,7 +89,11 @@ export function analyzeDewPoint(
     category = 'optimal';
     humectantRec = 'excellent';
     frizzRisk = 'low';
-    explanation = `Dew point ${dewPoint.toFixed(1)}°F — Optimal range. Humectants work perfectly, balancing moisture between hair and air.`;
+    explanation = pick(
+      language,
+      `Точка росы ${dewPoint.toFixed(1)}°F — оптимальный диапазон. Увлажнители работают отлично, балансируя влагу между волосами и воздухом.`,
+      `Dew point ${dewPoint.toFixed(1)}°F — Optimal range. Humectants work perfectly, balancing moisture between hair and air.`,
+    );
     recommended = [...STRONG_HUMECTANTS, ...MODERATE_HUMECTANTS, ...LIGHT_HUMECTANTS];
     avoid = [];
   } else if (dewPoint < 60) {
@@ -89,7 +101,11 @@ export function analyzeDewPoint(
     category = 'high_humidity';
     humectantRec = 'caution';
     frizzRisk = 'medium';
-    explanation = `Dew point ${dewPoint.toFixed(1)}°F — High humidity. Humectants absorb excess moisture, causing temporary swelling and frizz. Use film-forming humectants or anti-humectants.`;
+    explanation = pick(
+      language,
+      `Точка росы ${dewPoint.toFixed(1)}°F — высокая влажность. Увлажнители впитывают лишнюю влагу, вызывая временное набухание и пушение. Используйте плёнкообразующие увлажнители или антигумектанты.`,
+      `Dew point ${dewPoint.toFixed(1)}°F — High humidity. Humectants absorb excess moisture, causing temporary swelling and frizz. Use film-forming humectants or anti-humectants.`,
+    );
     recommended = [...FILM_FORMING_HUMECTANTS, ...LIGHT_HUMECTANTS];
     avoid = STRONG_HUMECTANTS.slice(0, 2); // Avoid glycerin, sorbitol
   } else {
@@ -97,7 +113,11 @@ export function analyzeDewPoint(
     category = 'very_humid';
     humectantRec = 'avoid';
     frizzRisk = 'very_high';
-    explanation = `Dew point ${dewPoint.toFixed(1)}°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely.`;
+    explanation = pick(
+      language,
+      `Точка росы ${dewPoint.toFixed(1)}°F — очень влажно. Сильные увлажнители впитывают слишком много влаги, вызывая сильное пушение и набухание. Полностью избегайте глицерина.`,
+      `Dew point ${dewPoint.toFixed(1)}°F — Very humid. Strong humectants absorb too much moisture, causing significant frizz and swelling. Avoid glycerin completely.`,
+    );
     recommended = FILM_FORMING_HUMECTANTS; // Only film-forming
     avoid = STRONG_HUMECTANTS;
   }
@@ -122,12 +142,13 @@ export function checkProductWeatherCompatibility(
   productHumectants: string[],
   tempF: number,
   humidity: number,
+  language: DewPointLanguage = 'ru',
 ): {
   isCompatible: boolean;
   warnings: string[];
   recommendations: string[];
 } {
-  const dewPointAnalysis = analyzeDewPoint(tempF, humidity);
+  const dewPointAnalysis = analyzeDewPoint(tempF, humidity, undefined, language);
   const warnings: string[] = [];
   const recommendations: string[] = [];
 
@@ -138,18 +159,42 @@ export function checkProductWeatherCompatibility(
 
   if (problematicHumectants.length > 0) {
     warnings.push(
-      `Current dew point (${dewPointAnalysis.currentDewPoint.toFixed(1)}°F) is not optimal for: ${problematicHumectants.join(', ')}`,
+      pick(
+        language,
+        `Текущая точка росы (${dewPointAnalysis.currentDewPoint.toFixed(1)}°F) не оптимальна для: ${problematicHumectants.join(', ')}`,
+        `Current dew point (${dewPointAnalysis.currentDewPoint.toFixed(1)}°F) is not optimal for: ${problematicHumectants.join(', ')}`,
+      ),
     );
     warnings.push(dewPointAnalysis.explanation);
   }
 
   // Recommendations based on dew point category
   if (dewPointAnalysis.category === 'very_dry') {
-    recommendations.push('Use heavy occlusives (oils, butters) instead of humectants');
-    recommendations.push('Seal with anti-humectant products');
+    recommendations.push(
+      pick(
+        language,
+        'Используйте плотные окклюзивы (масла, баттеры) вместо увлажнителей',
+        'Use heavy occlusives (oils, butters) instead of humectants',
+      ),
+    );
+    recommendations.push(
+      pick(language, 'Запечатывайте антигумектантами', 'Seal with anti-humectant products'),
+    );
   } else if (dewPointAnalysis.category === 'very_humid') {
-    recommendations.push('Use anti-humectant sealants to block excess moisture');
-    recommendations.push('Film-forming proteins can help maintain curl structure');
+    recommendations.push(
+      pick(
+        language,
+        'Используйте антигумектанты, чтобы блокировать лишнюю влагу',
+        'Use anti-humectant sealants to block excess moisture',
+      ),
+    );
+    recommendations.push(
+      pick(
+        language,
+        'Плёнкообразующие протеины помогают сохранить структуру завитка',
+        'Film-forming proteins can help maintain curl structure',
+      ),
+    );
   }
 
   return {

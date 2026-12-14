@@ -22,9 +22,13 @@ import {
   getAllMeta,
   deleteAnalysis,
   deleteAllAnalyses,
+  deleteAllAnalysesForAllOwners,
   pruneEntries,
   migrateFromLocalStorage,
   getAnalysisCount,
+  setAnalysisOwner,
+  getAnalysisOwner,
+  adoptUnownedAnalyses,
 } from './analysisDb';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import type { AnalysisResult } from '../types';
@@ -70,7 +74,8 @@ function oldAnalysis(over: Record<string, unknown> = {}): AnalysisResult {
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  await deleteAllAnalyses(); // isolate record data between tests (DB singleton persists)
+  setAnalysisOwner(null);
+  await deleteAllAnalysesForAllOwners(); // isolate ALL owner buckets between tests
 });
 
 // ─── toMeta (pure) ─────────────────────────────────────────────────────────────
@@ -213,10 +218,70 @@ describe('deleteAnalysis / deleteAllAnalyses', () => {
     expect((await getAnalysis('d2'))?.id).toBe('d2');
   });
 
-  it('deleteAllAnalyses clears the whole store', async () => {
+  it('deleteAllAnalyses clears only the current owner bucket', async () => {
     await saveAnalysis(fullAnalysis({ id: 'c1' }));
     await saveAnalysis(fullAnalysis({ id: 'c2' }));
+    setAnalysisOwner('other-user');
+    await saveAnalysis(fullAnalysis({ id: 'other' }));
+    setAnalysisOwner(null);
     await deleteAllAnalyses();
+    expect(await getAnalysisCount()).toBe(0);
+    setAnalysisOwner('other-user');
+    expect(await getAnalysisCount()).toBe(1);
+  });
+});
+
+// ─── account / guest isolation ───────────────────────────────────────────────
+
+describe('owner scoping', () => {
+  it('defaults to the guest bucket', () => {
+    expect(getAnalysisOwner()).toBe('guest');
+  });
+
+  it('keeps guest and account records separate', async () => {
+    await saveAnalysis(fullAnalysis({ id: 'guest-1' }));
+    setAnalysisOwner('user-1');
+    await saveAnalysis(fullAnalysis({ id: 'user-1-record' }));
+    expect((await getAllMeta()).map((m) => m.id)).toEqual(['user-1-record']);
+    expect(await getAnalysis('guest-1')).toBeNull();
+    setAnalysisOwner('user-2');
+    expect(await getAllMeta()).toEqual([]);
+    setAnalysisOwner(null);
+    expect((await getAllMeta()).map((m) => m.id)).toEqual(['guest-1']);
+  });
+
+  it('adopts legacy unowned records but never explicit guest records', async () => {
+    // Simulate a pre-owner record by writing without ownerKey through migration
+    // while guest, then stripping the marker via a raw put is not exposed; use
+    // migrateFromLocalStorage with an explicit undefined ownerKey override.
+    await migrateFromLocalStorage([fullAnalysis({ id: 'legacy', ownerKey: undefined })]);
+    await saveAnalysis(fullAnalysis({ id: 'explicit-guest' }));
+    setAnalysisOwner('user-1');
+    const adopted = await adoptUnownedAnalyses();
+    expect(adopted).toBe(1);
+    expect((await getAllMeta()).map((m) => m.id)).toEqual(['legacy']);
+    setAnalysisOwner(null);
+    expect((await getAllMeta()).map((m) => m.id)).toEqual(['explicit-guest']);
+  });
+
+  it('prunes only the current owner bucket', async () => {
+    await saveAnalysis(fullAnalysis({ id: 'guest-old', date: isoDaysAgo(40) }));
+    setAnalysisOwner('user-1');
+    await saveAnalysis(fullAnalysis({ id: 'user-old', date: isoDaysAgo(40) }));
+    await saveAnalysis(fullAnalysis({ id: 'user-fresh', date: isoDaysAgo(1) }));
+    const removed = await pruneEntries(100, 30);
+    expect(removed).toEqual(['user-old']);
+    setAnalysisOwner(null);
+    expect((await getAllMeta()).map((m) => m.id)).toEqual(['guest-old']);
+  });
+
+  it('device-wide erase removes every owner bucket', async () => {
+    await saveAnalysis(fullAnalysis({ id: 'guest-1' }));
+    setAnalysisOwner('user-1');
+    await saveAnalysis(fullAnalysis({ id: 'user-1-record' }));
+    await deleteAllAnalysesForAllOwners();
+    expect(await getAnalysisCount()).toBe(0);
+    setAnalysisOwner(null);
     expect(await getAnalysisCount()).toBe(0);
   });
 });

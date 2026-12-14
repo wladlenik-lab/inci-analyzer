@@ -11,6 +11,28 @@ export function getNarrativeBand(score: number): NarrativeBand {
   return 'poor';
 }
 
+/** Compact traffic-light status shared by history/comparison score badges. */
+export type ScoreStatus = 'good' | 'warning' | 'danger';
+
+export function getScoreStatus(score: number): ScoreStatus {
+  const band = getNarrativeBand(score);
+  if (band === 'excellent' || band === 'good') return 'good';
+  if (band === 'mixed') return 'warning';
+  return 'danger';
+}
+
+export const SCORE_STATUS_CLASS: Record<ScoreStatus, string> = {
+  good: 'bg-status-good/10 text-status-good',
+  warning: 'bg-status-warning/10 text-status-warning',
+  danger: 'bg-status-danger/10 text-status-danger',
+};
+
+export const SCORE_STATUS_TEXT_CLASS: Record<ScoreStatus, string> = {
+  good: 'text-status-good',
+  warning: 'text-status-warning',
+  danger: 'text-status-danger',
+};
+
 export interface BandVisualStyle {
   /** Tailwind-классы фона hero-карточки (light + dark). */
   heroBg: string;

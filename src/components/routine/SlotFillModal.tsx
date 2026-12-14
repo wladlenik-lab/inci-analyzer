@@ -35,6 +35,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
   // Активы, которые наставник хочет в этом слоте (finding #7: раньше передавали [],
   // и рекомендация игнорировала требование слота — движок всё равно браковал выбор).
   const wantedActives = useMemo(() => slot.missingSlot?.wantedActives ?? [], [slot.missingSlot]);
+  const activeMode = slot.missingSlot?.activeMode ?? 'anyOf';
 
   const [name, setName] = useState('');
   const [rawComposition, setRawComposition] = useState('');
@@ -71,6 +72,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         ctx,
         { faceIntent: { ...faceIntentFromProfile(appProfile), ...readShoppingPreferences() } },
         6,
+        activeMode,
       );
       if (alive) setRecs(list);
     })().catch(() => {
@@ -79,7 +81,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
     return () => {
       alive = false;
     };
-  }, [tab, recs, slotType, wantedActives, appProfile]);
+  }, [tab, recs, slotType, wantedActives, activeMode, appProfile]);
 
   const handleCatalogAdd = (p: MatchProduct) => {
     addToCosmeticBag(toBagItem(p, slotType, phase));

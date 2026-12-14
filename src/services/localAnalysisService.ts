@@ -503,16 +503,52 @@ function addSeasonalWarnings(
 }
 
 // ---- Analysis scales (safety / efficacy / quality / transparency) ----
-function buildAnalysisScales(
+/**
+ * Единая шкала безопасности формулы: критичные (канцероген-флаг), спорные и
+ * высококонцентрированные раздражители. Экспортируется, чтобы типизированные
+ * анализаторы (роутер) тоже клали её в scales: без неё сравнение показывало
+ * «БЕЗОПАСНОСТЬ ФОРМУЛЫ: Нет данных» на свежих разборах (бета-аудит 11.12.2026).
+ */
+export function buildUnifiedSafetyScale(
   ingredients: Ingredient[],
   allDbMatches: (IngredientDBEntry | null)[],
-): AnalysisScale[] {
+): AnalysisScale {
   const dbMatches = allDbMatches.filter(Boolean) as IngredientDBEntry[];
   const unknownCount = ingredients.filter(
     (i) => i.rating === 'unknown' || i.rating === 'neutral',
   ).length;
   const knownRatio = (ingredients.length - unknownCount) / (ingredients.length || 1);
   const highConcIrritants = collectHighConcentrationIrritants(ingredients, allDbMatches);
+  const badCount = dbMatches.filter((d) => d.carcinogenFlag === true).length;
+  const warningCount = dbMatches.filter((d) => d.rating === 'warning').length;
+  let safetyScore = clamp(
+    100 - badCount * 22 - warningCount * 7 - highConcIrritants.length * 10,
+    0,
+    100,
+  );
+  if (knownRatio < 0.5) safetyScore = Math.min(safetyScore, 60);
+  else if (knownRatio < 0.8) safetyScore = Math.min(safetyScore, 85);
+  return {
+    id: 'safety',
+    name: 'Безопасность',
+    score: safetyScore,
+    maxScore: 100,
+    inverted: false,
+    description:
+      highConcIrritants.length > 0
+        ? 'Учитывает критичные, спорные и высококонцентрированные раздражители'
+        : 'Учитывает критичные и спорные ингредиенты',
+  };
+}
+
+function buildAnalysisScales(
+  ingredients: Ingredient[],
+  allDbMatches: (IngredientDBEntry | null)[],
+): AnalysisScale[] {
+  const unknownCount = ingredients.filter(
+    (i) => i.rating === 'unknown' || i.rating === 'neutral',
+  ).length;
+  const knownRatio = (ingredients.length - unknownCount) / (ingredients.length || 1);
 
   // Efficacy: use strongest supported actives with diminishing returns instead of
   // blindly summing every active, which could overrate long formulas with trace actives.
@@ -551,30 +587,11 @@ function buildAnalysisScales(
   const qualityScore = clamp(Math.round((Math.min(6, qualityWeighted) / 6) * 100), 0, 100);
 
   // A1: danger-сигнал — курируемый канцероген (rating === 'bad' мёртв: COSING его не даёт).
-  const badCount = dbMatches.filter((d) => d.carcinogenFlag === true).length;
-  const warningCount = dbMatches.filter((d) => d.rating === 'warning').length;
-  let safetyScore = clamp(
-    100 - badCount * 22 - warningCount * 7 - highConcIrritants.length * 10,
-    0,
-    100,
-  );
-  if (knownRatio < 0.5) safetyScore = Math.min(safetyScore, 60);
-  else if (knownRatio < 0.8) safetyScore = Math.min(safetyScore, 85);
-
+  const safetyScale = buildUnifiedSafetyScale(ingredients, allDbMatches);
   const transparencyScaleScore = Math.round(knownRatio * 100);
 
   return [
-    {
-      id: 'safety',
-      name: 'Безопасность',
-      score: safetyScore,
-      maxScore: 100,
-      inverted: false,
-      description:
-        highConcIrritants.length > 0
-          ? 'Учитывает критичные, спорные и высококонцентрированные раздражители'
-          : 'Учитывает критичные и спорные ингредиенты',
-    },
+    safetyScale,
     {
       id: 'efficacy',
       name: 'Эффективность',

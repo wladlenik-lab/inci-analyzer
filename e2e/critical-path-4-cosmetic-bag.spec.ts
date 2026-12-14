@@ -23,8 +23,8 @@ const BAG_ITEM = {
 };
 
 /**
- * Tab model (Block 5): the bag screen has «Утро» / «Вечер» windows and an
- * «Все продукты» tab again (bag-tab-am / bag-tab-pm / bag-tab-products);
+ * Stage 3 model: Today shows both AM and PM; Products, Week, Customize and
+ * Archive are separate secondary destinations.
  * - the wizard creates/edits a routine CARD (name + 1–2 goals → mini-guide →
  *   catalog picks → engine assembly preview) and writes the MARKED catalog picks
  *   into the card; placeholder products are gone;
@@ -176,15 +176,18 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await setup(page);
   });
 
-  test('should load cosmetic bag screen with scenario switcher and am/pm/products tabs', async ({
-    page,
-  }) => {
+  test('should load cosmetic bag with Today and secondary management tabs', async ({ page }) => {
     await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('cosmetic-bag-wizard')).toBeVisible();
-    // Tab model: Утро / Вечер windows + all products
-    await expect(page.getByTestId('bag-tab-am')).toBeVisible();
-    await expect(page.getByTestId('bag-tab-pm')).toBeVisible();
-    await expect(page.getByTestId('bag-tab-products')).toBeVisible();
+    // Редизайн 13.12.2026: 4 вкладки ленты, архив — сегмент внутри «Моих средств».
+    for (const tab of ['today', 'products', 'week', 'customize']) {
+      await expect(page.getByTestId(`bag-tab-${tab}`)).toBeVisible();
+    }
+    await expect(page.getByTestId('bag-today-tab')).toBeVisible();
+    await page.getByTestId('bag-tab-products').click();
+    await expect(page.getByTestId('bag-products-seg')).toBeVisible();
+    await expect(page.getByTestId('bag-seg-active')).toBeVisible();
+    await expect(page.getByTestId('bag-tab-archive')).toBeVisible();
   });
 
   test('should open card wizard with name and goals, gate Next and close it', async ({ page }) => {
@@ -335,6 +338,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       cosmeticBag: items,
       scenarios: [{ ...DEFAULT_SCENARIO, goals: ['hydration'], items, analyzedAt: NOW }],
     });
+    await page.getByTestId('bag-tab-week').click();
     await expect(page.getByTestId('weekly-plan')).toBeVisible();
 
     // Compact day strip is visible without expanding — day labels show.
@@ -370,6 +374,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     // Start with a free-tier user so the upsell card is visible on the bag screen.
     await setup(page, { subscriptionTier: 'free', subscriptionExpiry: null });
     await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
+    await page.getByTestId('bag-tab-customize').click();
     await expect(page.getByTestId('bag-premium-upsell')).toBeVisible();
 
     // Click «Подробнее» — must navigate to /profile.
@@ -401,7 +406,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
           id: 'e2e-serum',
           name: 'Hydra Serum',
           productType: 'serum',
-          ingredients: [{ name: 'Hyaluronic Acid' }],
+          ingredients: [{ name: 'Hyaluronic Acid' }, { name: 'Panthenol' }],
         },
         { ...BAG_ITEM, id: 'e2e-cream', name: 'Barrier Cream', productType: 'cream' },
       ],
@@ -411,6 +416,10 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       cosmeticBag: card.items,
     });
 
+    // Full editing lives in Customize; Today intentionally hides these controls.
+    await expect(page.getByTestId('routine-board-am')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('plan-slot-edit')).toHaveCount(0);
+    await page.getByTestId('bag-tab-customize').click();
     // RoutineBoard renders 3 item-slots in ladder order (cleanser → serum → cream),
     // each with edit/remove controls. No manual reorder: the ladder owns the order.
     await expect(page.getByTestId('routine-board-am')).toBeVisible({ timeout: 8000 });
@@ -465,37 +474,26 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       scenarios: [{ ...DEFAULT_SCENARIO, goals: [], items: [{ ...BAG_ITEM }, archivedItem] }],
     });
 
-    // Switch to products tab.
+    // Archive is a segment inside «Мои средства» (редизайн 13.12.2026),
+    // и содержит только архивные средства.
     await page.getByTestId('bag-tab-products').click({ timeout: 5000 });
+    await page.getByTestId('bag-tab-archive').click({ timeout: 5000 });
+    await expect(page.getByTestId('item-row')).toHaveCount(1, { timeout: 5000 });
+    await page.getByTestId('item-row').getByRole('button').click();
 
-    // Toggle "Show Archive" to reveal archived items.
-    // The button text is the Russian translation "Архив" (showArchive key).
-    await page.getByRole('button', { name: 'Архив' }).click({ timeout: 3000 });
-    await expect(page.getByTestId('item-row')).toHaveCount(2, { timeout: 5000 });
-
-    // Open the kebab menu on the archived item (last row).
-    const rows = page.getByTestId('item-row');
-    await rows.last().getByRole('button').click();
-
-    // Unarchive button visible (only for archived items).
     const unarchiveBtn = page.getByText('Вернуть из архива');
     await expect(unarchiveBtn).toBeVisible({ timeout: 3000 });
-    // Regression 14.10.2026: у последней строки меню раскрывалось вниз и
-    // уезжало под плавающие вкладки — тап долетал до навигации, а не до
-    // пункта. Меню обязано раскрыться вверх, поэтому проверяем геометрию, а
-    // не «клик с force: true», который прятал поломку.
+    // The fixed menu must remain above the bottom navigation.
     const viewport = page.viewportSize()!;
     const menuBox = (await unarchiveBtn.boundingBox())!;
     expect(menuBox.y + menuBox.height).toBeLessThan(viewport.height - 80);
     await unarchiveBtn.click();
 
-    // Verify: the archived badge disappears (item no longer shows "В архиве").
-    await expect(page.getByText('Archived Cream')).toBeVisible();
-    // Badge "Архив" (badgeArchive) should disappear after unarchive.
-    // The toggle button in the header still says "Скрыть архив" (hideArchive)
-    // after unarchive (since showArchived is still true), but the inline badge
-    // inside the product row should be gone.
-    const itemRow = page.getByTestId('item-row').last();
+    // The restored item leaves Archive and reappears in Products without its badge.
+    await expect(page.getByText('Архив пуст')).toBeVisible({ timeout: 3000 });
+    await page.getByTestId('bag-tab-products').click();
+    const itemRow = page.getByTestId('item-row').filter({ hasText: 'Archived Cream' });
+    await expect(itemRow).toBeVisible();
     await expect(itemRow.locator('span:has-text("Архив")')).not.toBeVisible({ timeout: 3000 });
   });
 });

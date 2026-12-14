@@ -47,8 +47,8 @@ vi.mock('../services/offlineQueue', () => ({
 }));
 
 vi.mock('../services/profileSyncService', () => ({
-  saveProfileToSupabase: vi.fn().mockResolvedValue({ success: true }),
-  loadProfileFromSupabase: vi.fn().mockResolvedValue(null),
+  saveProfileToSupabase: vi.fn().mockResolvedValue({ success: true, revision: 1 }),
+  loadProfileFromSupabase: vi.fn().mockResolvedValue({ status: 'not-found' }),
   syncProfile: vi.fn(),
 }));
 
@@ -61,11 +61,14 @@ vi.mock('../services/analysisDb', () => ({
   deleteAllAnalyses: vi.fn().mockResolvedValue(undefined),
   pruneEntries: vi.fn().mockResolvedValue([]),
   migrateFromLocalStorage: vi.fn().mockResolvedValue(undefined),
+  setAnalysisOwner: vi.fn(),
+  adoptUnownedAnalyses: vi.fn().mockResolvedValue(0),
   toMeta: (r: any) => ({
     id: r.id,
     date: r.date,
     productType: r.productType,
     productTypeRu: r.productTypeRu ?? '',
+    name: r.productName,
     overallScore: r.overallScore,
     algorithmVerdict: r.algorithmVerdict ?? '',
     rawComposition: r.rawComposition ?? '',
@@ -74,14 +77,25 @@ vi.mock('../services/analysisDb', () => ({
 
 import { useAppStore, migrateV4ToV5, concernsToGoals } from './appStore';
 import { supabase } from '../lib/supabase';
-import { loadProfileFromSupabase } from '../services/profileSyncService';
+import { loadProfileFromSupabase, saveProfileToSupabase } from '../services/profileSyncService';
+import {
+  saveAnalysis as idbSave,
+  getAnalysis as idbGet,
+  getAllMeta as idbGetAllMeta,
+  deleteAnalysis as idbDelete,
+  deleteAllAnalyses as idbDeleteAll,
+  pruneEntries as idbPrune,
+  setAnalysisOwner,
+  adoptUnownedAnalyses,
+} from '../services/analysisDb';
 
 describe('appStore — basic actions', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Reset store to initial state
     const store = useAppStore.getState();
     store.setScreen('home');
-    store.clearHistory();
+    (idbGetAllMeta as any).mockResolvedValue([]);
+    await store.clearHistory();
     store.clearCosmeticBag();
     store.updateProfile({
       skinType: 'normal',
@@ -141,7 +155,7 @@ describe('appStore — basic actions', () => {
     expect(useAppStore.getState().currentScreen).toBe('input');
   });
 
-  it('saveAnalysis adds to historyMeta', () => {
+  it('saveAnalysis adds to historyMeta', async () => {
     const analysis = {
       id: 'a1',
       date: new Date().toISOString(),
@@ -149,12 +163,23 @@ describe('appStore — basic actions', () => {
       productTypeRu: 'Сыворотка',
       overallScore: 8,
     } as any;
-    useAppStore.getState().saveAnalysis(analysis);
+    (idbGetAllMeta as any).mockResolvedValueOnce([
+      {
+        id: 'a1',
+        date: analysis.date,
+        productType: 'serum',
+        productTypeRu: 'Сыворотка',
+        overallScore: 8,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+    ]);
+    await useAppStore.getState().saveAnalysis(analysis);
     expect(useAppStore.getState().historyMeta.length).toBe(1);
     expect(useAppStore.getState().historyMeta[0].id).toBe('a1');
   });
 
-  it('saveAnalysis does not duplicate same id', () => {
+  it('saveAnalysis does not duplicate same id', async () => {
     const analysis = {
       id: 'a1',
       date: new Date().toISOString(),
@@ -162,12 +187,34 @@ describe('appStore — basic actions', () => {
       productTypeRu: 'Сыворотка',
       overallScore: 8,
     } as any;
-    useAppStore.getState().saveAnalysis(analysis);
-    useAppStore.getState().saveAnalysis(analysis);
+    (idbGetAllMeta as any).mockResolvedValueOnce([
+      {
+        id: 'a1',
+        date: analysis.date,
+        productType: 'serum',
+        productTypeRu: 'Сыворотка',
+        overallScore: 8,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+    ]);
+    (idbGetAllMeta as any).mockResolvedValueOnce([
+      {
+        id: 'a1',
+        date: analysis.date,
+        productType: 'serum',
+        productTypeRu: 'Сыворотка',
+        overallScore: 8,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+    ]);
+    await useAppStore.getState().saveAnalysis(analysis);
+    await useAppStore.getState().saveAnalysis(analysis);
     expect(useAppStore.getState().historyMeta.length).toBe(1);
   });
 
-  it('deleteAnalysis removes by id', () => {
+  it('deleteAnalysis removes by id', async () => {
     const a1 = {
       id: 'a1',
       date: new Date().toISOString(),
@@ -182,14 +229,45 @@ describe('appStore — basic actions', () => {
       productTypeRu: 'Крем',
       overallScore: 7,
     } as any;
-    useAppStore.getState().saveAnalysis(a1);
-    useAppStore.getState().saveAnalysis(a2);
-    useAppStore.getState().deleteAnalysis('a1');
+    (idbGetAllMeta as any).mockResolvedValueOnce([
+      {
+        id: 'a1',
+        date: a1.date,
+        productType: 'serum',
+        productTypeRu: 'Сыворотка',
+        overallScore: 8,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+    ]);
+    (idbGetAllMeta as any).mockResolvedValueOnce([
+      {
+        id: 'a1',
+        date: a1.date,
+        productType: 'serum',
+        productTypeRu: 'Сыворотка',
+        overallScore: 8,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+      {
+        id: 'a2',
+        date: a2.date,
+        productType: 'cream',
+        productTypeRu: 'Крем',
+        overallScore: 7,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+    ]);
+    await useAppStore.getState().saveAnalysis(a1);
+    await useAppStore.getState().saveAnalysis(a2);
+    await useAppStore.getState().deleteAnalysis('a1');
     expect(useAppStore.getState().historyMeta.length).toBe(1);
     expect(useAppStore.getState().historyMeta[0].id).toBe('a2');
   });
 
-  it('clearHistory empties historyMeta', () => {
+  it('clearHistory empties historyMeta', async () => {
     const analysis = {
       id: 'a1',
       date: new Date().toISOString(),
@@ -197,8 +275,19 @@ describe('appStore — basic actions', () => {
       productTypeRu: 'Сыворотка',
       overallScore: 8,
     } as any;
-    useAppStore.getState().saveAnalysis(analysis);
-    useAppStore.getState().clearHistory();
+    (idbGetAllMeta as any).mockResolvedValueOnce([
+      {
+        id: 'a1',
+        date: analysis.date,
+        productType: 'serum',
+        productTypeRu: 'Сыворотка',
+        overallScore: 8,
+        algorithmVerdict: '',
+        rawComposition: '',
+      },
+    ]);
+    await useAppStore.getState().saveAnalysis(analysis);
+    await useAppStore.getState().clearHistory();
     expect(useAppStore.getState().historyMeta.length).toBe(0);
   });
 
@@ -575,6 +664,95 @@ describe('appStore — analysis', () => {
   });
 });
 
+describe('appStore — history reliability and owner isolation', () => {
+  const meta = (id: string) => ({
+    id,
+    date: new Date().toISOString(),
+    productType: 'serum',
+    productTypeRu: 'Сыворотка',
+    overallScore: 8,
+    algorithmVerdict: '',
+    rawComposition: '',
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (idbGetAllMeta as any).mockResolvedValue([]);
+    (idbPrune as any).mockResolvedValue([]);
+    useAppStore.setState({ historyMeta: [], currentAnalysis: null, toasts: [] });
+  });
+
+  it('saveAnalysis reports failure and does not advertise an unsaved record', async () => {
+    useAppStore.setState({ historyMeta: [meta('keep')] });
+    (idbSave as any).mockRejectedValueOnce(new Error('quota'));
+    const ok = await useAppStore.getState().saveAnalysis({ id: 'new' } as any);
+    expect(ok).toBe(false);
+    expect(useAppStore.getState().historyMeta.map((m) => m.id)).toEqual(['keep']);
+    expect(useAppStore.getState().toasts.some((t) => t.type === 'error')).toBe(true);
+  });
+
+  it('deleteAnalysis reports failure and keeps the record visible', async () => {
+    useAppStore.setState({ historyMeta: [meta('keep')] });
+    (idbDelete as any).mockRejectedValueOnce(new Error('quota'));
+    const ok = await useAppStore.getState().deleteAnalysis('keep');
+    expect(ok).toBe(false);
+    expect(useAppStore.getState().historyMeta.map((m) => m.id)).toEqual(['keep']);
+  });
+
+  it('clearHistory reports failure and keeps the record visible', async () => {
+    useAppStore.setState({ historyMeta: [meta('keep')] });
+    (idbDeleteAll as any).mockRejectedValueOnce(new Error('quota'));
+    const ok = await useAppStore.getState().clearHistory();
+    expect(ok).toBe(false);
+    expect(useAppStore.getState().historyMeta.map((m) => m.id)).toEqual(['keep']);
+  });
+
+  it('loadAnalysis clears a stale current analysis when the record is missing', async () => {
+    useAppStore.setState({ currentAnalysis: { id: 'stale' } as any });
+    (idbGet as any).mockResolvedValueOnce(null);
+    const result = await useAppStore.getState().loadAnalysis('missing');
+    expect(result).toBeNull();
+    expect(useAppStore.getState().currentAnalysis).toBeNull();
+  });
+
+  it('initHistoryFromDB prunes before reading metadata', async () => {
+    const order: string[] = [];
+    (idbPrune as any).mockImplementationOnce(async () => {
+      order.push('prune');
+      return [];
+    });
+    (idbGetAllMeta as any).mockImplementationOnce(async () => {
+      order.push('meta');
+      return [];
+    });
+    await useAppStore.getState().initHistoryFromDB();
+    expect(order).toEqual(['prune', 'meta']);
+  });
+
+  it('hydration scopes history to the account and adopts legacy unowned records', async () => {
+    (supabase.auth.getUser as any).mockResolvedValueOnce({
+      data: { user: { id: 'user-1' } },
+      error: null,
+    });
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({ status: 'not-found' });
+    (idbGetAllMeta as any).mockResolvedValue([meta('account-record')]);
+    await useAppStore.getState().hydrateFromBackend();
+    expect(setAnalysisOwner).toHaveBeenCalledWith('user-1');
+    expect(adoptUnownedAnalyses).toHaveBeenCalled();
+    expect(useAppStore.getState().historyMeta.map((m) => m.id)).toEqual(['account-record']);
+  });
+
+  it('logout returns to the guest bucket without erasing device data', async () => {
+    (supabase.auth.signOut as any).mockResolvedValueOnce({ error: null });
+    (idbGetAllMeta as any).mockResolvedValueOnce([meta('guest-record')]);
+    await useAppStore.getState().onLogout();
+    expect(setAnalysisOwner).toHaveBeenCalledWith(null);
+    expect(idbDeleteAll).not.toHaveBeenCalled();
+    expect(useAppStore.getState().historyMeta.map((m) => m.id)).toEqual(['guest-record']);
+    expect(useAppStore.getState().currentAnalysis).toBeNull();
+  });
+});
+
 describe('appStore — auth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -723,7 +901,9 @@ describe('appStore — hydrateFromBackend merge', () => {
 
   it('merged bag пишется и в cosmeticBag, и в profile.cosmeticBag (иначе re-sync затирает облако)', async () => {
     (loadProfileFromSupabase as any).mockResolvedValueOnce({
-      cosmeticBag: [cloudItem],
+      status: 'success',
+      revision: 1,
+      profile: { cosmeticBag: [cloudItem] },
     });
     useAppStore.setState({
       cosmeticBag: [localItem],
@@ -741,17 +921,21 @@ describe('appStore — hydrateFromBackend merge', () => {
 
   it('orphan-предметы без карточек прицепляются к активной карточке, а не теряются', async () => {
     (loadProfileFromSupabase as any).mockResolvedValueOnce({
-      cosmeticBag: [],
-      routineCards: [
-        {
-          id: 'srv-card',
-          name: 'Основная',
-          items: [cloudItem],
-          goals: ['hydration'],
-          manualOverrides: {},
-          createdAt: '2026-01-01T00:00:00.000Z',
-        },
-      ],
+      status: 'success',
+      revision: 1,
+      profile: {
+        cosmeticBag: [],
+        routineCards: [
+          {
+            id: 'srv-card',
+            name: 'Основная',
+            items: [cloudItem],
+            goals: ['hydration'],
+            manualOverrides: {},
+            createdAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+      },
     });
     useAppStore.setState({
       cosmeticBag: [orphanItem],
@@ -766,5 +950,101 @@ describe('appStore — hydrateFromBackend merge', () => {
     expect(s.scenarios[0].items.map((i) => i.name).sort()).toEqual(['Cloud Cream', 'Guest Mist']);
     expect(s.cosmeticBag.map((i) => i.name).sort()).toEqual(['Cloud Cream', 'Guest Mist']);
     expect(s.profile.cosmeticBag).toEqual(s.cosmeticBag);
+  });
+
+  it('не мержит и не отправляет локальную копию при ошибке чтения облака', async () => {
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'error',
+      error: 'network offline',
+    });
+    (saveProfileToSupabase as any).mockClear();
+    useAppStore.setState({
+      cosmeticBag: [localItem],
+      scenarios: [],
+      activeScenarioId: null,
+    });
+
+    await useAppStore.getState().hydrateFromBackend();
+
+    expect(useAppStore.getState().cosmeticBag).toEqual([localItem]);
+    expect(saveProfileToSupabase).not.toHaveBeenCalled();
+  });
+
+  it('keeps two different bag items that share a display name (stable id merge)', async () => {
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision: 1,
+      profile: { cosmeticBag: [{ ...cloudItem, name: 'SPF 50' }] },
+    });
+    useAppStore.setState({
+      cosmeticBag: [{ ...localItem, name: 'SPF 50' }],
+      scenarios: [],
+      activeScenarioId: null,
+    });
+    await useAppStore.getState().hydrateFromBackend();
+    expect(
+      useAppStore
+        .getState()
+        .cosmeticBag.map((i) => i.id)
+        .sort(),
+    ).toEqual(['cloud-1', 'local-1']);
+  });
+});
+
+describe('appStore — profile sync contract', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (saveProfileToSupabase as any).mockResolvedValue({ success: true, revision: 2 });
+    useAppStore.setState({
+      isAuthenticated: true,
+      profileSyncStatus: 'idle',
+      profileSyncRevision: 1,
+      profileSyncError: null,
+    });
+  });
+
+  it('syncs with the current revision and records success', async () => {
+    const result = await useAppStore.getState().syncProfileToBackend();
+    expect(saveProfileToSupabase).toHaveBeenCalledWith(expect.any(Object), expect.any(Array), 1);
+    expect(result).toEqual({ success: true, revision: 2 });
+    expect(useAppStore.getState().profileSyncStatus).toBe('synced');
+    expect(useAppStore.getState().profileSyncRevision).toBe(2);
+  });
+
+  it('records a conflict and stops auto-sync until resolved', async () => {
+    (saveProfileToSupabase as any).mockResolvedValueOnce({
+      success: false,
+      conflict: true,
+      revision: 9,
+      error: 'changed elsewhere',
+    });
+    const result = await useAppStore.getState().syncProfileToBackend();
+    expect(result.success).toBe(false);
+    expect(useAppStore.getState().profileSyncStatus).toBe('conflict');
+    expect(useAppStore.getState().profileSyncRevision).toBe(9);
+  });
+
+  it('resolveProfileConflict(server) reloads the cloud profile', async () => {
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision: 12,
+      profile: { skinType: 'dry', cosmeticBag: [], routineCards: [] },
+    });
+    useAppStore.setState({ profileSyncStatus: 'conflict' });
+    await useAppStore.getState().resolveProfileConflict('server');
+    expect(useAppStore.getState().profile.skinType).toBe('dry');
+    expect(useAppStore.getState().profileSyncStatus).toBe('synced');
+    expect(useAppStore.getState().profileSyncRevision).toBe(12);
+  });
+
+  it('scenario creation schedules a profile sync', async () => {
+    vi.useFakeTimers();
+    useAppStore.setState({ scenarios: [], activeScenarioId: null, cosmeticBag: [] });
+    useAppStore.getState().createScenario('Travel');
+    expect(saveProfileToSupabase).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(600);
+    await Promise.resolve();
+    expect(saveProfileToSupabase).toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

@@ -151,7 +151,9 @@ export function AccountSection({
           <div className="flex items-center">
             <Download size={18} className="text-primary mr-2.5" />
             <span className="text-text-primary font-sans text-[15px] font-medium">
-              {t('profile.accountDownloadData')}
+              {/* То же действие, что в «Конфиденциальность и данные»: одно имя в
+                  двух местах, чтобы не выглядело двумя разными выгрузками. */}
+              {t('profile.exportData')}
             </span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />

@@ -64,7 +64,7 @@ import {
   analyzeScalpScrub,
   ScalpScrubAnalysisInput,
 } from './analyzers';
-import { analyzeProductLocally } from './localAnalysisService';
+import { analyzeProductLocally, buildUnifiedSafetyScale } from './localAnalysisService';
 import {
   normalizeInci,
   extractConcentration,
@@ -73,7 +73,7 @@ import {
 } from '../utils/inciParser';
 import { resolveIngredientsByNames } from './ingredientDbService';
 import { getCurrentWeatherData } from './hair/weatherService';
-import { buildHairPhase5Extras, isHairProductType } from './hair';
+import { buildHairPhase5Extras, isHairProductType, analyzeDewPoint } from './hair';
 import type { WeatherData } from './hair/weatherService';
 import { buildConcentrationAnalysis } from './concentrationService';
 import { getProAnalysis } from './proAnalysisService';
@@ -829,6 +829,16 @@ function convertToLegacyResult(
     weight: 1.0,
   });
 
+  // Единая шкала безопасности: типизированные анализаторы дают только свои
+  // dimensions, и сравнение средств показывало «Безопасность: Нет данных» на
+  // свежих разборах (бета-аудит 11.12.2026). Кладём её ОТДЕЛЬНЫМ сервисным
+  // полем, а не в scales: scales — это взвешенные измерения манифеста
+  // (инвариант «сумма весов = 1»), и сервисная метрика их не разбавляет.
+  const formulaSafety = buildUnifiedSafetyScale(
+    ingredients,
+    ingredients.map((i) => dbMap?.get(i.name.toLowerCase()) ?? null),
+  );
+
   const typeProfile = detailed.typeSpecificProfile as Record<string, unknown> | undefined;
   let proteinMoistureAnalysis: AnalysisResult['proteinMoistureAnalysis'];
   let hairTypeFit: AnalysisResult['hairTypeFit'];
@@ -854,6 +864,7 @@ function convertToLegacyResult(
       dbMap,
       weatherData,
       humectantNames,
+      language: profile.language === 'en' ? 'en' : 'ru',
     });
     phase5ExtraWarnings = phase5.extraWarnings;
 
@@ -884,7 +895,14 @@ function convertToLegacyResult(
         category: weatherData.dewPointAnalysis.category,
         warnings: [],
         recommendations: weatherData.dewPointAnalysis.explanation
-          ? [weatherData.dewPointAnalysis.explanation]
+          ? [
+              analyzeDewPoint(
+                weatherData.tempF,
+                weatherData.humidity,
+                undefined,
+                profile.language === 'en' ? 'en' : 'ru',
+              ).explanation,
+            ]
           : [],
         source: weatherData.source === 'api' ? 'api' : 'seasonal_estimate',
       };
@@ -1184,6 +1202,7 @@ function convertToLegacyResult(
       : legacyFlashVerdict,
     ingredients,
     scales,
+    safetyScale: formulaSafety,
     comedogenic,
     warnings,
     conflicts: [], // Будет заполнено из detailed

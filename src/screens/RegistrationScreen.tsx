@@ -228,7 +228,15 @@ export function RegistrationScreen() {
               <input
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  // Ошибка про адрес теряет смысл, как только адрес правят:
+                  // иначе старый вердикт висел над уже исправленным полем.
+                  if (errorKind) {
+                    setErrorKind(null);
+                    setServerHint(null);
+                  }
+                }}
                 className="bg-surface border-border-main text-text-primary focus:border-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none"
                 placeholder={t('auth.emailPlaceholder')}
                 required

@@ -78,6 +78,85 @@ describe('классификация активов', () => {
     expect(tagsOf(makeItem('c', 'Тонер', 'toner', ['Mandelic Acid']))).toContain('aha');
   });
 
+  // Бета-аудит 11.12.2026: citric acid в хвосте состава — буфер pH, а не
+  // эксфолиант; ложный тег aha пугал предупреждениями на мягких пенках и SPF.
+  it('aha: цитрат в следовой дозе (после 5-й строки INCI) НЕ эксфолиант', () => {
+    const gentleCleanser = makeItem('a', 'Мягкая пенка', 'cleanser', [
+      'Purified Water',
+      'Sodium Cocoyl Isethionate',
+      'Glycerin',
+      'Sodium Methyl Cocoyl Taurate',
+      'Cocobetain',
+      'Potassium Cocoyl Glycinate',
+      'Potassium Benzoate',
+      'Sodium Chloride',
+      'Citric Acid',
+      'Panthenol',
+    ]);
+    expect(tagsOf(gentleCleanser)).not.toContain('aha');
+    const spf = makeItem(
+      'b',
+      'SPF50',
+      'spf',
+      [],
+      'both',
+      'Water, Oryza Sativa Seed Water, Dibutyl Adipate, Panthenol, Silica, Carbomer, Ferulic Acid, Citric Acid, Tocopherol',
+    );
+    expect(tagsOf(spf)).not.toContain('aha');
+  });
+
+  it('aha: цитрат в начале состава (пилинг) — эксфолиант', () => {
+    const peel = makeItem('a', 'Пилинг', 'exfoliant', [
+      'Aqua',
+      'Citric Acid',
+      'Sodium Hydroxide',
+      'Panthenol',
+    ]);
+    expect(tagsOf(peel)).toContain('aha');
+  });
+
+  // Реальные каталожные составы из бета-аудита 11.12.2026: рутина «Первый уход»
+  // пугала предупреждением об «отшелушивающих кислотах» на мягких средствах.
+  it('реальные составы: эксфолиант только там, где он правда есть', () => {
+    const dokdo = makeItem(
+      'dokdo',
+      '1025 Dokdo Cleanser',
+      'cleanser',
+      [],
+      'both',
+      'Purified Water, Sodium Cocoyl Isethionate, Glycerin, Sodium Methyl Cocoyl Taurate, Cocobetain, Potassium Cocoyl Glycinate, Potassium Benzoate, Sodium Chloride, Polyquaternium-67, Potassium Cocoate, Citric Acid, Fructooligosaccharides, Saccharide Hydrolysate, Disodium EDTA, Pullulan, 1,2-Hexanediol, Allantoin, Panthenol, Sea Water, Sodium Acetate, Butylene Glycol, Matricaria Flower Oil, Caprylic/Capric Triglyceride, Beta-Glucan, Phosphatidylcholine, Hyaluronic Acid, Ethylhexylglycerin, Ceramide NP, Glycine, Hydrolyzed Hyaluronic Acid, Glutamic Acid, Serine, Sodium Hyaluronate, Lysine, Alanine, Arginine, Threonine, Proline',
+    );
+    const haB5 = makeItem(
+      'hab5',
+      'Hyaluronic Acid 2% + B5',
+      'essence',
+      [],
+      'pm',
+      'Aqua, Sodium hyaluronate, Pentylene glycol, Propanediol, Sodium hyaluronate crosspolymer, Panthenol, Glycerin, Trisodium ethylenediamine disuccinate, Citric acid, Isoceteth-20, Ethoxydiglycol, Ethylhexylglycerin, 1,2-hexanediol, Hydroxyacetophenone',
+    );
+    const reliefSun = makeItem(
+      'spf',
+      'Relief Sun Aqua-fresh Rice+B5 SPF50+ PA++++',
+      'spf',
+      [],
+      'am',
+      'Water, Oryza Sativa (Rice) Seed Water, Dibutyl Adipate, Butyloctyl Salicylate, Ethylhexyl Triazone, 1,2-Hexanediol, Drometrizole Trisiloxane, Polyglyceryl-3 Distearate, Terephthalylidene Dicamphor Sulfonic Acid, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Polymethylsilsesquioxane, Tromethamine, Panthenol, Pentylene Glycol, Glyceryl Stearate, Silica, Caprylyl Methicone, Avena Sativa (Oat) Kernel Extract, Cynara Scolymus (Artichoke) Leaf Extract, Camellia Sinensis Leaf Water, Hydrogenated Lecithin, Oryza Sativa (Rice) Bran Oil, Sodium Hyaluronate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Propanediol, Potassium Cetyl Phosphate, Poly C10-30 Alkyl Acrylate, Methylpropanediol, Carbomer, Acrylates/C10-30 Alkyl Acrylate Crosspolymer, Ethylhexylglycerin, Xanthan Gum, Glycerin, Polyether-1, Polyquaternium-51, Beta-Glucan, Biosaccharide Gum-1, Inositol, Tocopherol, Ferulic Acid, Citric Acid, Ceramide Np, Phytosphingosine, Rice Amino Acids, Rice Sh-Oligopeptide-1',
+    );
+    const bhaToner = makeItem(
+      'bha',
+      'BHA Blackhead Power Liquid',
+      'toner',
+      [],
+      'am',
+      'Water, Butylene glycol, Betaine, Betaine salicylate, 1,2-hexanediol, Panthenol, Sodium hyaluronate',
+    );
+    for (const item of [dokdo, haB5, reliefSun]) {
+      const tags = tagsOf(item);
+      expect(tags.some((t) => EXFOLIANT_TAGS.includes(t))).toBe(false);
+    }
+    expect(tagsOf(bhaToner)).toContain('bha');
+  });
+
   it('bha: salicylic acid', () => {
     expect(tagsOf(makeItem('a', 'Сыворотка', 'serum', ['Salicylic Acid']))).toContain('bha');
   });

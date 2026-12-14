@@ -159,7 +159,7 @@ export function ProConcentrationAnalysis() {
                   <div
                     key={`active-${idx}`}
                     className={clsx(
-                      'rounded-2xl border bg-white p-4 shadow-sm transition-all hover:shadow-md',
+                      'bg-surface rounded-2xl border p-4 shadow-sm transition-all hover:shadow-md',
                       isHigh ? 'border-emerald-200' : 'border-amber-200',
                     )}
                   >

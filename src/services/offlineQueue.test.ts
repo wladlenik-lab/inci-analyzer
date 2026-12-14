@@ -15,6 +15,7 @@ vi.mock('localforage', () => ({
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: { getUser: vi.fn() },
+    rpc: vi.fn().mockResolvedValue({ data: { status: 'success', revision: 1 }, error: null }),
     from: vi.fn(() => ({
       insert: vi.fn(() => ({ error: null })),
       upsert: vi.fn(() => ({ error: null })),

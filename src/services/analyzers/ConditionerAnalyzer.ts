@@ -548,6 +548,7 @@ function detectRedFlags(
       humectantNames,
       weatherData.tempF,
       weatherData.humidity,
+      profile.language === 'en' ? 'en' : 'ru',
     );
 
     if (weatherCompat.warnings.length > 0) {

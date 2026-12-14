@@ -1,175 +1,159 @@
 /**
- * HistoryScreen Tests - Working Version
- * Tests for history screen functionality based on actual rendered content
+ * HistoryScreen Tests — Stage 5 simplified cards, retention disclosure and
+ * reliable delete/undo behaviour.
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { HistoryScreen } from './HistoryScreen';
 import '@testing-library/jest-dom';
 
-// Mock dependencies
+const h = vi.hoisted(() => ({
+  historyMeta: [] as any[],
+  currentAnalysis: null as any,
+  loadAnalysis: vi.fn(),
+  deleteAnalysis: vi.fn(),
+  saveAnalysis: vi.fn(),
+  clearHistory: vi.fn(),
+  addToCosmeticBag: vi.fn(),
+  addToast: vi.fn(),
+}));
+
 vi.mock('../store', () => ({
-  useAppStore: () => ({
-    profile: { language: 'ru' },
-    historyMeta: [],
-    deleteAnalysis: vi.fn(),
-    loadAnalysis: vi.fn().mockResolvedValue(undefined),
-    saveAnalysis: vi.fn(),
-    addToCosmeticBag: vi.fn(),
-    clearHistory: vi.fn(),
-    loadHistory: vi.fn(),
-    addToast: vi.fn(),
-  }),
+  useAppStore: Object.assign(
+    () => ({
+      profile: { language: 'ru' },
+      historyMeta: h.historyMeta,
+      currentAnalysis: h.currentAnalysis,
+      loadAnalysis: h.loadAnalysis,
+      deleteAnalysis: h.deleteAnalysis,
+      saveAnalysis: h.saveAnalysis,
+      clearHistory: h.clearHistory,
+      addToCosmeticBag: h.addToCosmeticBag,
+      addToast: h.addToast,
+    }),
+    { getState: () => ({ currentAnalysis: h.currentAnalysis }) },
+  ),
 }));
 
 vi.mock('../i18n', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
+  useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 vi.mock('framer-motion', () => ({
   motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    div: ({
+      children,
+      initial: _initial,
+      animate: _animate,
+      exit: _exit,
+      layout: _layout,
+      transition: _transition,
+      ...rest
+    }: any) => <div {...rest}>{children}</div>,
   },
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+const record = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  date: '2026-11-20T10:00:00.000Z',
+  productType: 'serum',
+  productTypeRu: 'Сыворотка',
+  name: `Serum ${id}`,
+  overallScore: 8,
+  algorithmVerdict: 'good',
+  rawComposition: 'water, glycerin, niacinamide',
+  ...over,
+});
+
+function renderHistory() {
+  return render(
+    <MemoryRouter>
+      <HistoryScreen />
+    </MemoryRouter>,
+  );
+}
+
 describe('HistoryScreen', () => {
-  const renderHistoryScreen = () => {
-    return render(
-      <MemoryRouter>
-        <HistoryScreen />
-      </MemoryRouter>,
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.historyMeta = [record('a'), record('b', { name: 'Cream B', productType: 'cream' })];
+    h.currentAnalysis = null;
+    h.loadAnalysis.mockImplementation(async (id: string) => {
+      const found = h.historyMeta.find((m) => m.id === id) ?? null;
+      h.currentAnalysis = found;
+      return found;
+    });
+    h.deleteAnalysis.mockResolvedValue(true);
+    h.saveAnalysis.mockResolvedValue(true);
+    h.clearHistory.mockResolvedValue(true);
+  });
+
+  it('discloses the local retention policy', () => {
+    renderHistory();
+    expect(screen.getByTestId('history-retention-policy')).toHaveTextContent(
+      'history.storagePolicy',
     );
-  };
-
-  it('renders history screen with header', () => {
-    renderHistoryScreen();
-
-    expect(screen.getByText('history.title')).toBeTruthy();
-    expect(screen.getByText('0 анализов')).toBeTruthy();
   });
 
-  it('displays filter buttons', () => {
-    renderHistoryScreen();
-
-    expect(screen.getByText('history.filterAll')).toBeTruthy();
-    expect(screen.getByText('history.filterFace')).toBeTruthy();
-    expect(screen.getByText('history.filterHair')).toBeTruthy();
+  it('shows a simplified card: identity, verdict, score and primary actions', () => {
+    renderHistory();
+    expect(screen.getByText('Serum a')).toBeInTheDocument();
+    expect(screen.getAllByText('good').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('8').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('history-open-a')).toBeInTheDocument();
+    expect(screen.getByTestId('history-more-a')).toBeInTheDocument();
+    // Raw INCI is no longer dumped on the card (search still uses it).
+    expect(screen.queryByText(/water, glycerin/)).not.toBeInTheDocument();
   });
 
-  it('shows search input', () => {
-    renderHistoryScreen();
-
-    expect(screen.getByPlaceholderText('history.searchPlaceholder')).toBeTruthy();
+  it('opens a record through loadAnalysis', async () => {
+    renderHistory();
+    fireEvent.click(screen.getByTestId('history-open-a'));
+    await waitFor(() => expect(h.loadAnalysis).toHaveBeenCalledWith('a'));
   });
 
-  it('displays sort dropdown', () => {
-    renderHistoryScreen();
-
-    // HistoryScreen currently has no sort dropdown; verify filter buttons instead
-    expect(screen.getByText('history.filterAll')).toBeTruthy();
-    expect(screen.getByText('history.filterFace')).toBeTruthy();
-    expect(screen.getByText('history.filterHair')).toBeTruthy();
+  it('keeps secondary actions behind the More menu', () => {
+    renderHistory();
+    expect(screen.queryByText('history.delete')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('history-more-a'));
+    expect(screen.getByText('history.delete')).toBeInTheDocument();
+    expect(screen.getAllByText(/history.addToBag/).length).toBeGreaterThan(0);
   });
 
-  it('shows empty state when no history', () => {
-    renderHistoryScreen();
-
-    expect(screen.getByText('history.empty')).toBeTruthy();
+  it('shows undo only after a successful delete', async () => {
+    renderHistory();
+    fireEvent.click(screen.getByTestId('history-more-a'));
+    fireEvent.click(screen.getByText('history.delete'));
+    await waitFor(() => expect(h.deleteAnalysis).toHaveBeenCalledWith('a'));
+    expect(await screen.findByTestId('history-undo-bar')).toBeInTheDocument();
   });
 
-  it('has help button in header', () => {
-    renderHistoryScreen();
-
-    const helpButton = screen.getAllByRole('button')[0];
-    expect(helpButton).toBeTruthy();
+  it('does not show undo when the device delete fails', async () => {
+    h.deleteAnalysis.mockResolvedValue(false);
+    renderHistory();
+    fireEvent.click(screen.getByTestId('history-more-a'));
+    fireEvent.click(screen.getByText('history.delete'));
+    await waitFor(() => expect(h.deleteAnalysis).toHaveBeenCalled());
+    expect(screen.queryByTestId('history-undo-bar')).not.toBeInTheDocument();
   });
 
-  it('handles filter button clicks', () => {
-    renderHistoryScreen();
-
-    const allFilter = screen.getByText('history.filterAll');
-    fireEvent.click(allFilter);
-
-    expect(allFilter).toBeTruthy();
+  it('undo restores the record through saveAnalysis', async () => {
+    renderHistory();
+    fireEvent.click(screen.getByTestId('history-more-a'));
+    fireEvent.click(screen.getByText('history.delete'));
+    const undo = await screen.findByTestId('history-undo-bar');
+    fireEvent.click(within(undo).getByText('history.undoBtn'));
+    await waitFor(() => expect(h.saveAnalysis).toHaveBeenCalled());
   });
 
-  it('handles search input changes', () => {
-    renderHistoryScreen();
-
-    const searchInput = screen.getByPlaceholderText('history.searchPlaceholder');
-    fireEvent.change(searchInput, { target: { value: 'test search' } });
-
-    expect(searchInput).toHaveValue('test search');
-  });
-
-  it('handles sort dropdown changes', () => {
-    renderHistoryScreen();
-
-    // No sort dropdown exists; verify filter switching instead
-    const faceFilter = screen.getByText('history.filterFace');
-    fireEvent.click(faceFilter);
-    expect(screen.getByText('history.empty')).toBeTruthy();
-  });
-
-  it('shows start analysis button in empty state', () => {
-    renderHistoryScreen();
-
-    // Empty state only shows the empty message
-    expect(screen.getByText('history.empty')).toBeTruthy();
-  });
-
-  it('handles start analysis button click', () => {
-    renderHistoryScreen();
-
-    // Empty state renders correctly
-    expect(screen.getByText('history.empty')).toBeTruthy();
-  });
-
-  it('displays proper empty state layout', () => {
-    renderHistoryScreen();
-
-    // Should have empty state message
-    expect(screen.getByText('history.empty')).toBeTruthy();
-  });
-
-  it('has proper filter layout', () => {
-    renderHistoryScreen();
-
-    const filterButtons = screen.getAllByText(/history.filter/);
-    expect(filterButtons.length).toBe(3);
-  });
-
-  it('shows search and sort controls', () => {
-    renderHistoryScreen();
-
-    expect(screen.getByPlaceholderText('history.searchPlaceholder')).toBeTruthy();
-  });
-
-  it('has responsive layout structure', () => {
-    renderHistoryScreen();
-
-    // Should render all main sections
-    expect(screen.getByText('history.title')).toBeTruthy();
-    expect(screen.getByText('history.filterAll')).toBeTruthy();
-    expect(screen.getByPlaceholderText('history.searchPlaceholder')).toBeTruthy();
-    expect(screen.getByText('history.empty')).toBeTruthy();
-  });
-
-  it('handles user interactions properly', () => {
-    renderHistoryScreen();
-
-    // Filter interaction
-    fireEvent.click(screen.getByText('history.filterFace'));
-
-    // Search interaction
-    const searchInput = screen.getByPlaceholderText('history.searchPlaceholder');
-    fireEvent.change(searchInput, { target: { value: 'test' } });
-
-    // All interactions should work without errors
-    expect(screen.getByText('history.empty')).toBeTruthy();
+  it('search still matches the raw composition even though cards hide it', () => {
+    renderHistory();
+    fireEvent.change(screen.getByPlaceholderText('history.searchPlaceholder'), {
+      target: { value: 'niacinamide' },
+    });
+    expect(screen.getByText('Serum a')).toBeInTheDocument();
+    expect(screen.getByText('Cream B')).toBeInTheDocument();
   });
 });

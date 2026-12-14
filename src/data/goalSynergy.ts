@@ -1,4 +1,4 @@
-import { CosmeticGoal, ProductType } from '../types';
+import { ActiveRequirementMode, CosmeticGoal, ProductType } from '../types';
 import { GOAL_PLANS } from './wizardData';
 
 /**
@@ -482,6 +482,8 @@ export interface GoalSlot {
   required: boolean;
   /** Сигнатуры активов, закрывающих слот */
   actives: string[];
+  /** Whether one alternative is enough or every active is required. */
+  activeMode: ActiveRequirementMode;
   /** Цели, которым нужен этот слот */
   goals: CosmeticGoal[];
 }
@@ -506,9 +508,14 @@ export function getGoalSlots(goals: CosmeticGoal[]): GoalSlots {
     (['am', 'pm'] as const).forEach((timeOfDay) => {
       plan[timeOfDay].forEach((step) => {
         const key = `${timeOfDay}:${step.type}`;
+        const stepMode = step.activeMode ?? 'anyOf';
         const existing = map.get(key);
         if (existing) {
           existing.required = existing.required || CORE_TYPES.includes(step.type);
+          // A merged slot never becomes stricter merely because another goal
+          // shares the same product type.
+          existing.activeMode =
+            existing.activeMode === 'allOf' && stepMode === 'allOf' ? 'allOf' : 'anyOf';
           step.actives?.forEach((a) => {
             if (!existing.actives.includes(a)) existing.actives.push(a);
           });
@@ -519,6 +526,7 @@ export function getGoalSlots(goals: CosmeticGoal[]): GoalSlots {
             productType: step.type,
             required: CORE_TYPES.includes(step.type),
             actives: step.actives ? [...step.actives] : [],
+            activeMode: stepMode,
             goals: [goal],
           });
         }

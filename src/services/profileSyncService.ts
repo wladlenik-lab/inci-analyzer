@@ -15,19 +15,31 @@ import type { CosmeticGoal, RoutineScenario, UserProfile } from '../types';
 import { ALL_GOALS } from '../data/goalSynergy';
 import { slimBagForSync, slimScenariosForSync } from './bagSlimFormat';
 
-/**
- * «column does not exist» на уровне Postgres (42703) или PostgREST-схемы
- * (PGRST204) — колонки из ещё не применённых миграций 002/003.
- */
-function isMissingColumnError(error: { code?: string; message?: string }): boolean {
-  const code = error.code ?? '';
-  return (
-    code === 'PGRST204' ||
-    code === '42703' ||
-    code.startsWith('427') ||
-    /column .+ does not exist/i.test(error.message ?? '')
-  );
-}
+export type SupabaseProfile = Partial<UserProfile> & { routineCards?: RoutineScenario[] };
+
+export type ProfileLoadResult =
+  | { status: 'success'; profile: SupabaseProfile; revision: number }
+  | { status: 'not-found' }
+  | { status: 'unauthenticated' }
+  | { status: 'error'; error: string };
+
+export type ProfileSaveResult =
+  | { success: true; revision: number }
+  | {
+      success: false;
+      error: string;
+      conflict?: boolean;
+      revision?: number;
+      serverProfile?: SupabaseProfile;
+    };
+
+const errorMessage = (error: unknown) => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String(error.message);
+  }
+  return String(error);
+};
 
 /**
  * Shape of a single entry inside the ``routine_cards`` JSONB column.
@@ -44,6 +56,9 @@ export interface RoutineCardRecord {
   items: RoutineScenario['items'];
   dismissedSlotKeys?: string[];
   slotEdits?: RoutineScenario['slotEdits'];
+  comboId?: string;
+  analyzedAt?: string;
+  dayEdits?: RoutineScenario['dayEdits'];
 }
 
 /** Преобразует карточку (сценарий) в запись для routine_cards JSONB. */
@@ -58,6 +73,9 @@ export function scenarioToRoutineCard(scenario: RoutineScenario): RoutineCardRec
     items: Array.isArray(scenario.items) ? scenario.items : [],
     dismissedSlotKeys: scenario.dismissedSlotKeys,
     slotEdits: scenario.slotEdits,
+    comboId: scenario.comboId,
+    analyzedAt: scenario.analyzedAt,
+    dayEdits: scenario.dayEdits,
   };
 }
 
@@ -80,17 +98,13 @@ export function routineCardToScenario(
     items: Array.isArray(card.items) ? card.items : [],
     dismissedSlotKeys: Array.isArray(card.dismissedSlotKeys) ? card.dismissedSlotKeys : undefined,
     slotEdits: card.slotEdits && typeof card.slotEdits === 'object' ? card.slotEdits : undefined,
+    comboId: card.comboId,
+    analyzedAt: card.analyzedAt,
+    dayEdits: card.dayEdits && typeof card.dayEdits === 'object' ? card.dayEdits : undefined,
   };
 }
 
-/**
- * Преобразует UserProfile в формат для Supabase.
- *
- * ВАЖНО (деплой-безопасность): базовый upsert НЕ содержит колонку
- * routine_cards (миграция 003 может быть не применена
- * на проде — тогда PostgREST роняет ВЕСЬ upsert). Эта колонка пишется
- * отдельным update-запросом с изолированным catch (см. saveProfileToSupabase).
- */
+/** routine_cards сохраняется отдельно от базового профиля. */
 export function toSupabaseFormat(
   profile: UserProfile,
   _scenarios?: RoutineScenario[],
@@ -123,16 +137,27 @@ export function toSupabaseFormat(
     show_conflicts: profile.showConflicts,
     language: profile.language,
     theme: profile.theme,
+    personalized: profile.personalized ?? false,
     // Slim-формат (миграция ёмкости, H2): в облако уходит сырьё
     // (rawComposition), полный разбор пересчитывается локально.
-    cosmetic_bag: slimBagForSync(profile.cosmeticBag),
+    cosmetic_bag: slimBagForSync(profile.cosmeticBag ?? []),
+  };
+}
+
+/** Full atomic sync payload: base profile + routine cards in ONE RPC call. */
+export function toSyncPayload(
+  profile: UserProfile,
+  scenarios?: RoutineScenario[],
+): Record<string, unknown> {
+  return {
+    ...toSupabaseFormat(profile, scenarios),
+    routine_cards: slimScenariosForSync(scenarios ?? []).map(scenarioToRoutineCard),
   };
 }
 
 /**
- * Колонка из миграции 003 (routine_cards) — пишется
- * ОТДЕЛЬНЫМ запросом, чтобы её отсутствие на проде не роняло сохранение
- * профиля. undefined-ключи дропаются JSON-сериализацией.
+ * routine_cards пишется отдельным запросом; undefined-ключи дропаются
+ * JSON-сериализацией.
  */
 export function toSupabasePhase2Format(
   profile: UserProfile,
@@ -179,6 +204,7 @@ export function fromSupabaseFormat(
     show_conflicts?: UserProfile['showConflicts'];
     language?: UserProfile['language'];
     theme?: UserProfile['theme'];
+    personalized?: UserProfile['personalized'];
     cosmetic_bag?: UserProfile['cosmeticBag'];
     routine_cards?: (Partial<RoutineCardRecord> & { id: string })[];
   };
@@ -208,6 +234,7 @@ export function fromSupabaseFormat(
     showConflicts: data.show_conflicts ?? undefined,
     language: data.language ?? undefined,
     theme: data.theme ?? undefined,
+    personalized: data.personalized ?? undefined,
     cosmeticBag: data.cosmetic_bag ?? [],
     routineCards:
       Array.isArray(data.routine_cards) && data.routine_cards.length > 0
@@ -218,21 +245,19 @@ export function fromSupabaseFormat(
   };
 }
 
-/**
- * Загружает профиль из Supabase
- * Возвращает профиль или null, если пользователь не авторизован или профиль не найден
- */
-export async function loadProfileFromSupabase(): Promise<
-  (Partial<UserProfile> & { routineCards?: RoutineScenario[] }) | null
-> {
+/** Загружает профиль, не смешивая отсутствие записи с ошибкой чтения. */
+export async function loadProfileFromSupabase(): Promise<ProfileLoadResult> {
   try {
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+
+    if (authError) return { status: 'error', error: authError.message };
 
     if (!user) {
       if (import.meta.env.DEV) console.log('No authenticated user, skipping Supabase load');
-      return null;
+      return { status: 'unauthenticated' };
     }
 
     const { data, error } = await supabase
@@ -243,94 +268,84 @@ export async function loadProfileFromSupabase(): Promise<
 
     if (error) {
       if (error.code === 'PGRST116') {
-        // Профиль не найден — это нормально для новых пользователей
         if (import.meta.env.DEV)
           console.log('Profile not found in Supabase, will create on first save');
-        return null;
+        return { status: 'not-found' };
       }
       throw error;
     }
 
-    if (data) {
-      return fromSupabaseFormat(data);
-    }
-
-    return null;
+    return data
+      ? {
+          status: 'success',
+          profile: fromSupabaseFormat(data),
+          revision: typeof data.revision === 'number' ? data.revision : 0,
+        }
+      : { status: 'not-found' };
   } catch (error) {
     if (import.meta.env.DEV) console.error('Error loading profile from Supabase:', error);
-    return null;
+    return { status: 'error', error: errorMessage(error) };
   }
 }
 
 /**
- * Сохраняет профиль в Supabase
- * Если пользователь не авторизован — no-op (профиль живёт в Zustand persist)
+ * Atomic, revision-checked profile save via the save_user_profile RPC.
+ * The whole DTO (profile + routine cards) is written in ONE transaction; a
+ * stale expected revision returns a conflict instead of silently overwriting
+ * another device's changes.
  */
 export async function saveProfileToSupabase(
   profile: UserProfile,
   scenarios?: RoutineScenario[],
-): Promise<{ success: boolean; error?: string }> {
+  expectedRevision = 0,
+): Promise<ProfileSaveResult> {
   try {
     const {
       data: { user },
+      error: authError,
     } = await supabase.auth.getUser();
+
+    if (authError) return { success: false, error: authError.message };
 
     if (!user) {
       if (import.meta.env.DEV)
         console.log('No authenticated user, profile stays local (Zustand persist)');
-      return { success: true };
+      return { success: true, revision: expectedRevision };
     }
 
-    const supabaseData = toSupabaseFormat(profile, scenarios);
-
-    // Используем upsert для создания или обновления.
-    // БЕЗ колонки routine_cards: если миграция 003 не
-    // применена на проде, PostgREST уронил бы весь upsert профиля.
-    const { error } = await supabase.from('user_profiles').upsert(
-      {
-        user_id: user.id,
-        ...supabaseData,
-        updated_at: new Date().toISOString(),
-      },
-      {
-        onConflict: 'user_id',
-      },
-    );
+    const payload = toSyncPayload(profile, scenarios);
+    const { data, error } = await supabase.rpc('save_user_profile', {
+      p_profile: payload,
+      p_expected_revision: expectedRevision,
+    });
 
     if (error) {
       if (import.meta.env.DEV) console.error('Error saving profile to Supabase:', error);
       return { success: false, error: error.message };
     }
 
-    // Phase-2 колонки — отдельным запросом с ИЗОЛИРОВАННЫМ catch: падение
-    // карточек/focus не должно ломать сохранение профиля.
-    const phase2Data = toSupabasePhase2Format(profile, scenarios);
-    if (Object.keys(phase2Data).length > 0) {
-      try {
-        const { error: phase2Error } = await supabase
-          .from('user_profiles')
-          .update(phase2Data)
-          .eq('user_id', user.id);
-        if (phase2Error) {
-          if (isMissingColumnError(phase2Error)) {
-            // Миграции 002/003 ещё не применены — тихо пропускаем.
-            if (import.meta.env.DEV) {
-              console.log('Phase-2 profile columns not available yet, skipping:', phase2Error.code);
-            }
-          } else if (import.meta.env.DEV) {
-            console.error('Error saving phase-2 profile columns:', phase2Error);
-          }
-        }
-      } catch (phase2Error) {
-        if (import.meta.env.DEV) console.error('Error in phase-2 profile update:', phase2Error);
-      }
-    }
+    const result = data as {
+      status?: string;
+      revision?: number;
+      profile?: Record<string, unknown>;
+    } | null;
 
-    if (import.meta.env.DEV) console.log('Profile saved to Supabase successfully');
-    return { success: true };
+    if (result?.status === 'success' && typeof result.revision === 'number') {
+      return { success: true, revision: result.revision };
+    }
+    if (result?.status === 'conflict') {
+      return {
+        success: false,
+        conflict: true,
+        revision: typeof result.revision === 'number' ? result.revision : undefined,
+        serverProfile: result.profile ? fromSupabaseFormat(result.profile) : undefined,
+        error: 'Profile was changed on another device',
+      };
+    }
+    return { success: false, error: result?.status ?? 'Unexpected profile sync response' };
   } catch (error) {
     if (import.meta.env.DEV) console.error('Error in saveProfileToSupabase:', error);
-    return { success: false, error: error instanceof Error ? error.message : String(error) };
+    return { success: false, error: errorMessage(error) };
   }
 }
 

@@ -154,16 +154,18 @@ const PRODUCT_TYPE_META: Record<
 };
 
 const SEVERITY_STYLES: Record<PlanSeverity, { box: string; icon: React.ReactNode }> = {
+  // Пастельные bg-*-50 в тёмной теме выглядели кремовыми заплатками поверх
+  // тёмного экрана (бета-аудит 13.12.2026): добавлены тёмные варианты.
   critical: {
-    box: 'bg-red-50 border-red-100 text-red-700',
+    box: 'bg-red-50 border-red-100 text-red-700 dark:bg-red-950/40 dark:border-red-900 dark:text-red-200',
     icon: <AlertTriangle size={14} className="text-red-500" />,
   },
   warning: {
-    box: 'bg-amber-50 border-amber-100 text-amber-700',
+    box: 'bg-amber-50 border-amber-100 text-amber-700 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200',
     icon: <AlertCircle size={14} className="text-amber-500" />,
   },
   info: {
-    box: 'bg-blue-50 border-blue-100 text-blue-700',
+    box: 'bg-blue-50 border-blue-100 text-blue-700 dark:bg-blue-950/40 dark:border-blue-900 dark:text-blue-200',
     icon: <Info size={14} className="text-blue-500" />,
   },
 };
@@ -248,6 +250,8 @@ export interface MissingSlotActions {
   onEdit?: (slot: PlanSlot) => void;
   /** Вставить свой состав прямо в слот (открывает SlotFillModal). */
   onFill?: (slot: PlanSlot) => void;
+  /** Open Match with the missing product category already applied. */
+  onMatch?: (slot: PlanSlot) => void;
 }
 
 /**
@@ -259,6 +263,7 @@ export function PlanSlotList({
   lang,
   emptyTextKey,
   shelfItems,
+  compact = false,
   actions,
   missingActions,
 }: {
@@ -266,6 +271,7 @@ export function PlanSlotList({
   lang: 'ru' | 'en';
   emptyTextKey?: string;
   shelfItems?: CosmeticBagItem[];
+  compact?: boolean;
   actions?: SlotActions;
   missingActions?: MissingSlotActions;
 }) {
@@ -284,6 +290,8 @@ export function PlanSlotList({
       {slots.map((slot, index) => {
         if (slot.item) {
           const meta = PRODUCT_TYPE_META[slot.item.productType] ?? PRODUCT_TYPE_META.other;
+          const visibleTags = compact ? slot.tags.slice(0, 1) : slot.tags;
+          const visibleReasons = compact ? slot.reasons.slice(0, 1) : slot.reasons;
           return (
             <div
               key={slot.slotKey}
@@ -302,7 +310,7 @@ export function PlanSlotList({
                   >
                     {getProductTypeLabel(t, slot.item.productType)}
                   </span>
-                  {slot.tags.map((tag) => (
+                  {visibleTags.map((tag) => (
                     <span
                       key={tag}
                       className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px]"
@@ -312,9 +320,9 @@ export function PlanSlotList({
                   ))}
                 </div>
                 <p className="text-text-primary text-[14px] font-medium">{slot.item.name}</p>
-                {slot.reasons.length > 0 && (
+                {visibleReasons.length > 0 && (
                   <div className="mt-1 space-y-0.5">
-                    {slot.reasons.map((reason, rIdx) => (
+                    {visibleReasons.map((reason, rIdx) => (
                       <p key={rIdx} className="text-text-secondary text-[11px] leading-relaxed">
                         {resolvePlanText(t, reason)}
                       </p>
@@ -367,9 +375,9 @@ export function PlanSlotList({
             <div
               key={slot.slotKey}
               data-testid="plan-slot-missing"
-              className="flex items-start gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-3"
+              className="flex items-start gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 p-3 dark:border-amber-900/70 dark:bg-amber-950/25"
             >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-500">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400">
                 <ShoppingBag size={15} />
               </div>
               <div className="min-w-0 flex-1">
@@ -388,7 +396,7 @@ export function PlanSlotList({
                     ))}
                   </div>
                 )}
-                {slot.reasons.map((reason, rIdx) => (
+                {(compact ? slot.reasons.slice(0, 1) : slot.reasons).map((reason, rIdx) => (
                   <p key={rIdx} className="text-text-secondary mt-1 text-[11px] leading-relaxed">
                     {resolvePlanText(t, reason)}
                   </p>
@@ -403,6 +411,15 @@ export function PlanSlotList({
                       {t('cosmeticBag.shelfMatchHint', { name: shelfMatch.name })}
                     </p>
                   </div>
+                )}
+                {missingActions?.onMatch && (
+                  <button
+                    data-testid="plan-slot-missing-match"
+                    onClick={() => missingActions.onMatch!(slot)}
+                    className="bg-primary text-text-on-primary hover:bg-primary-dark mt-2 flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors"
+                  >
+                    <ShoppingBag size={12} /> {t('cosmeticBag.today.findInMatch')}
+                  </button>
                 )}
                 {missingActions?.onFill && (
                   <button
@@ -454,8 +471,9 @@ interface RoutineBoardProps {
   phase: 'am' | 'pm';
   slots: PlanSlot[];
   lang: 'ru' | 'en';
-  onAddProduct: () => void;
+  onAddProduct?: () => void;
   shelfItems?: CosmeticBagItem[];
+  compact?: boolean;
   /**
    * Опциональные действия редактирования шаблона (редактировать / удалить /
    * переставить). Если переданы — каждый слот рендерит inline-кнопки,
@@ -476,6 +494,7 @@ export function RoutineBoard({
   lang,
   onAddProduct,
   shelfItems,
+  compact = false,
   slotActions,
   missingSlotActions,
 }: RoutineBoardProps) {
@@ -500,22 +519,30 @@ export function RoutineBoard({
         <h3 className="text-text-primary font-serif text-[16px] font-bold">
           {t(isAm ? 'cosmeticBag.wizardAmRoutine' : 'cosmeticBag.wizardPmRoutine')}
         </h3>
+        <span className="text-text-tertiary ml-auto text-[11px]">
+          {t('cosmeticBag.today.stepsCount', {
+            count: slots.filter((slot) => slot.item || slot.missingSlot).length,
+          })}
+        </span>
       </div>
 
       <PlanSlotList
         slots={slots}
         lang={lang}
+        compact={compact}
         shelfItems={shelfItems}
         actions={slotActions}
         missingActions={missingSlotActions}
       />
 
-      <button
-        onClick={onAddProduct}
-        className="border-border-light text-text-tertiary hover:border-primary hover:text-primary mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
-      >
-        <Plus size={14} /> {t('cosmeticBag.boardAddProduct')}
-      </button>
+      {onAddProduct && (
+        <button
+          onClick={onAddProduct}
+          className="border-border-light text-text-tertiary hover:border-primary hover:text-primary mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition-colors"
+        >
+          <Plus size={14} /> {t('cosmeticBag.boardAddProduct')}
+        </button>
+      )}
     </div>
   );
 }

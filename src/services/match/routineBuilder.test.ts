@@ -181,6 +181,34 @@ describe('buildRoutinePicks — per-phase active requirements are preserved', ()
     expect(serum?.product).toBeNull();
     expect(res.unmet).toContain('serum');
   });
+
+  it('accepts one anyOf alternative without requiring every listed active', () => {
+    const onlyNiacinamide = buildIndexes([
+      faceFixture(prod({ i: 't:only-nia', c: ['serum'], ci: ['aqua', 'niacinamide'] })),
+    ]);
+    const res = buildRoutinePicks(onlyNiacinamide, ['brightening'], profile, options);
+    expect(pickFor(res, 'serum', 'pm')?.product?.i).toBe('t:only-nia');
+  });
+
+  it('does not fill an allOf combination with only one required active', () => {
+    const onlyHyaluronic = buildIndexes([
+      faceFixture(prod({ i: 't:only-ha', c: ['serum'], ci: ['aqua', 'hyaluronic acid'] })),
+    ]);
+    const incomplete = buildRoutinePicks(onlyHyaluronic, ['hydration'], profile, options);
+    expect(pickFor(incomplete, 'serum', 'am')?.product).toBeNull();
+
+    const completeDb = buildIndexes([
+      faceFixture(
+        prod({
+          i: 't:ha-b5',
+          c: ['serum'],
+          ci: ['aqua', 'hyaluronic acid', 'panthenol'],
+        }),
+      ),
+    ]);
+    const complete = buildRoutinePicks(completeDb, ['hydration'], profile, options);
+    expect(pickFor(complete, 'serum', 'am')?.product?.i).toBe('t:ha-b5');
+  });
 });
 
 describe('recommendForSlot — shares the mentor active semantics', () => {

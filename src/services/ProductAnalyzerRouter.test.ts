@@ -84,6 +84,16 @@ vi.mock('./localAnalysisService', () => ({
     nextSteps: [],
     productProfile: undefined,
   })),
+  // Роутер добавляет единую шкалу безопасности, если анализатор её не дал:
+  // в тестах достаточно детерминированной заглушки с тем же контрактом.
+  buildUnifiedSafetyScale: vi.fn(() => ({
+    id: 'safety',
+    name: 'Безопасность',
+    score: 100,
+    maxScore: 100,
+    inverted: false,
+    description: 'Учитывает критичные и спорные ингредиенты',
+  })),
 }));
 
 vi.mock('../utils/inciParser', async (importOriginal) => {
@@ -146,6 +156,17 @@ vi.mock('./hair', () => ({
     proteinMoistureExplanation: '',
     schedule: null,
     humectantAnalysis: { weatherContext: null, humectantsFound: [] },
+  })),
+  analyzeDewPoint: vi.fn(() => ({
+    currentDewPoint: 50,
+    humidity: 50,
+    temperature: 70,
+    category: 'optimal',
+    humectantRecommendation: 'excellent',
+    frizzRisk: 'low',
+    recommendedHumectants: [],
+    avoidHumectants: [],
+    explanation: '',
   })),
   isHairProductType: vi.fn((type: string) =>
     [

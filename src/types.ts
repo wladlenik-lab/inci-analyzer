@@ -457,6 +457,8 @@ export type IngredientRoutineAnalysis = {
 
 export interface AnalysisResult {
   id: string;
+  /** Local persistence scope only; never part of ingredient analysis semantics. */
+  ownerKey?: string;
   date: string;
   productType: string;
   productTypeRu: string;
@@ -467,6 +469,12 @@ export interface AnalysisResult {
   algorithmVerdict: string;
   ingredients: Ingredient[];
   scales: AnalysisScale[];
+  /**
+   * Сервисная шкала безопасности формулы (0..100) для сравнения средств.
+   * Не входит в scales: те — взвешенные измерения манифеста анализатора.
+   * У офлайн-ветки роль этой метрики играет scales[id='safety'].
+   */
+  safetyScale?: AnalysisScale;
   comedogenic: { name: string; rating: number; description: string }[];
   warnings: string[];
   conflicts: string[];
@@ -706,6 +714,8 @@ export type ProductType =
   | 'pads'
   | 'other';
 export type RoutineType = 'am' | 'pm' | 'shelf';
+
+export type ActiveRequirementMode = 'anyOf' | 'allOf';
 
 export type CosmeticGoal =
   | 'brightening'

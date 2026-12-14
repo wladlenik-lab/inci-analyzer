@@ -46,32 +46,42 @@ vi.mock('../services/match/productDb', async () => {
   };
 });
 
+const mockProfile = vi.hoisted(() => ({
+  language: 'ru' as const,
+  pregnancy: false,
+  sensitivity: 'low' as 'low' | 'medium' | 'high',
+  strictMode: false,
+  concerns: [] as string[],
+  allergies: [] as string[],
+  skinType: 'normal' as 'normal' | 'dry' | 'oily' | 'combination' | 'sensitive',
+  hairConcerns: [] as string[],
+}));
+
 const navigate = vi.fn();
 vi.mock('react-router', async () => {
   const actual = await vi.importActual<typeof import('react-router')>('react-router');
   return { ...actual, useNavigate: () => navigate };
 });
 
-const { mockAddItemToCard, mockCreateScenario } = vi.hoisted(() => ({
+const { mockAddItemToCard, mockCreateScenario, mockSetCardGoals } = vi.hoisted(() => ({
   mockAddItemToCard: vi.fn(),
   /** createScenario возвращает id новой карточки — на этом держится тест шторки. */
   mockCreateScenario: vi.fn(() => 'card-new'),
+  mockSetCardGoals: vi.fn(),
 }));
 
 vi.mock('../store', () => ({
   useAppStore: () => ({
-    profile: {
-      language: 'ru',
-      pregnancy: false,
-      sensitivity: 'low',
-      strictMode: false,
-      concerns: [],
-      allergies: [],
-      skinType: 'normal',
-    },
+    profile: mockProfile,
     cosmeticBag: [],
     scenarios: [
-      { id: 'card-main', name: 'Основная', items: [], createdAt: '2026-01-01', goals: [] },
+      {
+        id: 'card-main',
+        name: 'Основная',
+        items: [],
+        createdAt: '2026-01-01',
+        goals: ['barrier_repair'],
+      },
       { id: 'card-hair', name: 'Волосы', items: [], createdAt: '2026-01-01', goals: [] },
     ],
     activeScenarioId: 'card-main',
@@ -79,6 +89,7 @@ vi.mock('../store', () => ({
     addItemToCard: mockAddItemToCard,
     addToast: vi.fn(),
     createScenario: mockCreateScenario,
+    setCardGoals: mockSetCardGoals,
     ensureDefaultScenario: vi.fn(),
   }),
 }));
@@ -103,9 +114,14 @@ const startFind = async (category: 'serum' | 'cream', priceClass = 1) => {
 describe('MatchScreen', () => {
   beforeEach(() => {
     localStorage.clear();
+    mockProfile.concerns = [];
+    mockProfile.hairConcerns = [];
+    mockProfile.skinType = 'normal';
+    mockProfile.sensitivity = 'low';
     navigate.mockReset();
     mockAddItemToCard.mockClear();
     mockCreateScenario.mockClear();
+    mockSetCardGoals.mockClear();
     vi.setSystemTime(MATCH_NOW);
   });
   afterEach(() => {
@@ -121,6 +137,35 @@ describe('MatchScreen', () => {
 
     fireEvent.click(screen.getByTestId('match-cat-serum'));
     expect((screen.getByTestId('match-start') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('prefills one profile goal and lets the user replace it before searching', async () => {
+    mockProfile.concerns = ['acne'];
+    await open();
+
+    fireEvent.click(screen.getByTestId('match-cat-serum'));
+    // Персонализация видна сразу: цели не спрятаны за свёрнутым раскрытием.
+    expect(screen.getByText(/Профиль и одна релевантная цель/)).toBeTruthy();
+    expect(screen.getByTestId('match-finder-goal-breakouts').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    fireEvent.click(screen.getByTestId('match-finder-goal-marks'));
+    expect(screen.getByTestId('match-finder-goal-marks').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('match-finder-goal-breakouts').getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
+
+  it('shows ten evidence-based cards first without a demand badge', async () => {
+    await startFind('serum');
+    await screen.findByTestId('match-result-t:0');
+
+    expect(screen.getAllByTestId(/^match-result-/)).toHaveLength(10);
+    expect(screen.queryAllByTestId(/^match-demand-/).length).toBe(0);
+    expect(screen.getAllByTestId(/^match-reason-/).length).toBe(10);
+    expect(screen.getAllByTestId(/^match-confidence-/).length).toBe(10);
+    expect(screen.getAllByTestId(/^match-completeness-/).length).toBe(10);
   });
 
   it('класс цены — закрытый выбор, «любой» не становится фильтром', async () => {
@@ -394,5 +439,24 @@ describe('MatchScreen', () => {
     expect(mockCreateScenario).toHaveBeenCalledWith('Рутина из Мэтча', ['hydration']);
     expect(mockAddItemToCard.mock.calls.length).toBeGreaterThan(0);
     expect(mockAddItemToCard.mock.calls.every(([id]) => id === 'card-new')).toBe(true);
+  });
+
+  it('рутина в существующую карточку объединяет цели, не затирая текущие', async () => {
+    await open();
+    fireEvent.click(screen.getByTestId('match-mode-routine'));
+    await screen.findByTestId('match-rgoal-hydration');
+    fireEvent.click(screen.getByTestId('match-rgoal-hydration'));
+    fireEvent.click(screen.getByTestId('match-routine-start'));
+    await screen.findByTestId('match-routine-add-all');
+    if (screen.queryAllByTestId(/^match-routine-add-/).length === 0) return;
+
+    fireEvent.click(screen.getByTestId('match-routine-add-all'));
+    await screen.findByTestId('bag-destination');
+    fireEvent.click(screen.getByTestId('bag-dest-submit'));
+
+    expect(mockSetCardGoals).toHaveBeenCalledWith('card-main', ['barrier_repair', 'hydration']);
+    expect(mockCreateScenario).not.toHaveBeenCalled();
+    expect(mockAddItemToCard.mock.calls.length).toBeGreaterThan(0);
+    expect(mockAddItemToCard.mock.calls.every(([id]) => id === 'card-main')).toBe(true);
   });
 });

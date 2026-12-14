@@ -54,6 +54,7 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
   test('тип + класс цены дают подборку без анкеты', async ({ page }) => {
     await page.goto('/match');
     await page.getByTestId('match-cat-cream').click();
+    // Редизайн 13.12.2026: класс цены виден сразу, без раскрытия настроек.
     await page.getByTestId('match-price-class-1').click();
     await page.getByTestId('match-start').click();
 
@@ -124,9 +125,7 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await expect(page.getByTestId('match-search-chip-ingredient:niacinamide')).toBeVisible();
   });
 
-  test('в выдаче нет цен и ссылок на магазин — вместо них копирование названия', async ({
-    page,
-  }) => {
+  test('в выдаче нет ссылок на магазин; цена только свежая наблюдённая', async ({ page }) => {
     // Буфер обмена в headless-движках доступен по-разному, поэтому подменяем его
     // до старта приложения и проверяем, что именно ушло в копирование.
     await page.addInitScript(() => {
@@ -147,13 +146,9 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     const curated = page.getByTestId('match-result-curated:ordinary-nmf-769915190731');
     await expect(curated).toBeVisible({ timeout: 15000 });
 
-    // Фидбек 13.10.2026: «цены совершенно не соответствуют действительности, а
-    // ссылок на покупку почти нигде нет — хотелось бы либо на всё, либо нигде».
-    // Выбрано «нигде», и это обязано быть проверяемым: ни рубля на карточке,
-    // ни гиперссылки в магазин (ссылки на источник формулы остаются — это
-    // доказательства, а не приглашение купить).
-    const cards = page.locator('[data-testid^="match-result-"]');
-    await expect(cards.filter({ hasText: '₽' })).toHaveCount(0);
+    // Stage 4 policy: no retailer links and no stale prices. A FRESH observed
+    // price on a curated card is allowed (it is evidence, not a buy invitation),
+    // so the old blanket «no ₽ anywhere» assertion is intentionally retired.
     await expect(page.locator('[data-testid^="match-retailer-"]')).toHaveCount(0);
 
     // Сравнение — второй экран, где цифра могла пережить чистку (там жили

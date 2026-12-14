@@ -116,6 +116,15 @@ const FUNCTION_OVERRIDES: Record<string, string[]> = {
   'camellia sinensis leaf extract': ['antioxidant', 'soothing', 'astringent', 'barrier_repair'],
   // COSING raw export incorrectly marks cholesterol as a UV filter.
   cholesterol: ['barrier_repair', 'emollient', 'emulsifying'],
+  /**
+   * Жирные спирты и триглицерид: COSING приписывает им surfactant-роли
+   * (foaming/cleansing/opacifying/fragrance), и карточка крема утверждала,
+   * что цетиловый спирт «пенится и очищает», а эмолент — «ароматизатор»
+   * (бета-аудит 11.12.2026). В формуле это эмоленты/со-эмульгаторы/загустители.
+   */
+  'cetearyl alcohol': ['emollient', 'emulsifying', 'viscosity_controlling'],
+  'cetyl alcohol': ['emollient', 'emulsifying', 'viscosity_controlling'],
+  'caprylic/capric triglyceride': ['emollient', 'solvent', 'barrier_repair'],
   // Popular extracts and ferments misclassified in raw COSING
   'centella asiatica extract': ['soothing', 'barrier_repair', 'antioxidant'],
   'asiatic acid': ['soothing', 'barrier_repair', 'antioxidant'],

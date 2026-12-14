@@ -5,7 +5,13 @@
  * UV-индекс приходит ВХОДНЫМ параметром (weatherService вызывает UI-хук).
  */
 
-import type { CosmeticBagItem, CosmeticGoal, ProductType, SkinType } from '../../types';
+import type {
+  ActiveRequirementMode,
+  CosmeticBagItem,
+  CosmeticGoal,
+  ProductType,
+  SkinType,
+} from '../../types';
 
 /** Активные классы средств — единый словарь тегов движка. */
 export type ActiveTag =
@@ -26,6 +32,8 @@ export type ActiveTag =
   | 'hyaluronic'
   | 'panthenol'
   | 'ceramide'
+  | 'cholesterol'
+  | 'zinc'
   | 'centella'
   | 'spf'
   | 'cleansing_oil'
@@ -52,6 +60,8 @@ export const ALL_ACTIVE_TAGS: ActiveTag[] = [
   'hyaluronic',
   'panthenol',
   'ceramide',
+  'cholesterol',
+  'zinc',
   'centella',
 ];
 
@@ -90,6 +100,8 @@ export interface MissingSlot {
   type: ProductType;
   /** Теги активов, которые движок хотел бы видеть в этом слоте. */
   wantedActives: ActiveTag[];
+  /** Defaults to anyOf for legacy saved/custom slots. */
+  activeMode?: ActiveRequirementMode;
 }
 
 /** Слот AM/PM-расписания. */

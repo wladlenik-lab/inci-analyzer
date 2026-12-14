@@ -111,7 +111,7 @@ export interface NarrativePersonalStrip {
   pregnancy: string;
   pregnancyTone: 'ok' | 'nuance' | 'danger' | 'unknown';
   sensitive: string;
-  sensitiveTone: 'ok' | 'nuance';
+  sensitiveTone: 'ok' | 'nuance' | 'unknown';
 }
 
 export interface NarrativeRoutine {

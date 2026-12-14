@@ -1,11 +1,16 @@
 /**
- * MatchFinder — шаг подбора: сначала тип средства, потом бюджет и цель.
+ * MatchFinder — шаг подбора: сначала тип средства, потом цель, бюджет и слова.
  *
  * Порядок «тип → остальное» — прямая просьба пользователя (фидбек 05.10.2026):
  * человек обязан быстро сказать, ЧТО ему нужно, а не проходить анкету. Раньше
  * «Найти средство» для лица анкету не имел вовсе (кнопка перескакивала в другой
  * режим), а «Подобрать за меня» перебирал 12 курастных позиций и молча
  * отвечал пустотой, как только их цены выходили из семидневного коридора.
+ *
+ * Редизайн бета-аудита 13.12.2026: цели/бюджет/фраза больше не спрятаны в
+ * свёрнутом details — персонализация и есть сердце раздела, а пока она за
+ * кликом, подбор выглядит серой анкетой. Все входы видны сразу, а CTA
+ * повторяет выбор словами («Показать кремы · 211»).
  *
  * Здесь нет ни ранжирования, ни выдачи: компонент собирает выбор и отдаёт его
  * экрану. Подбор делает тот же движок, что и строку «опишите словами»
@@ -88,6 +93,8 @@ export function MatchFinder({
   // Волосные и лицевые цели — разные справочники: показывать «увлажнение» для
   // шампуня значит врать про то, что умеет каталог.
   const goalOptions: readonly MatchGoalId[] = category === 'hair' ? HAIR_GOALS : FACE_GOALS;
+  const selectedCategory = category ? t(`match.picker.categories.${category}`) : null;
+  const readyCount = category ? (counts[category] ?? 0) : 0;
 
   const pill = (selected: boolean) =>
     clsx(
@@ -157,6 +164,35 @@ export function MatchFinder({
         </div>
       </section>
 
+      <div className="bg-primary/5 border-primary/10 text-text-secondary mt-4 rounded-2xl border p-3 text-[12px] leading-relaxed">
+        {t(goals.length > 0 ? 'match.entry.profileAuto' : 'match.entry.profileEmpty')}
+      </div>
+
+      {category && (
+        <section className="mt-6" data-testid="match-entry-settings">
+          <h2 className="text-text-primary mb-1 font-sans text-[15px] font-semibold">
+            {t('match.finder.goalsTitle')}
+          </h2>
+          <p className="text-text-tertiary mb-3 text-[11px] leading-snug">
+            {t('match.finder.goalsOptional')}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {goalOptions.map((goal) => (
+              <button
+                key={goal}
+                type="button"
+                data-testid={`match-finder-goal-${goal}`}
+                aria-pressed={goals.includes(goal)}
+                className={pill(goals.includes(goal))}
+                onClick={() => onToggleGoal(goal)}
+              >
+                {t(goalLabelKey(goal))}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="mt-6">
         <h2 className="text-text-primary mb-3 font-sans text-[15px] font-semibold">
           {t('match.finder.priceClassTitle')}
@@ -189,31 +225,6 @@ export function MatchFinder({
         </p>
       </section>
 
-      {category && (
-        <section className="mt-6">
-          <h2 className="text-text-primary mb-1 font-sans text-[15px] font-semibold">
-            {t('match.finder.goalsTitle')}
-          </h2>
-          <p className="text-text-tertiary mb-3 text-[11px] leading-snug">
-            {t('match.finder.goalsOptional')}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {goalOptions.map((goal) => (
-              <button
-                key={goal}
-                type="button"
-                data-testid={`match-finder-goal-${goal}`}
-                aria-pressed={goals.includes(goal)}
-                className={pill(goals.includes(goal))}
-                onClick={() => onToggleGoal(goal)}
-              >
-                {t(goalLabelKey(goal))}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Фраза — необязательный второй вход в тот же движок, а не отдельный
           режим: «корейская умывалка до 2000 рублей» понимается теми же
           фасетами, что и выбор руками, и уточняет его, а не заменяет. */}
@@ -245,13 +256,17 @@ export function MatchFinder({
         disabled={!category && !phrase.trim()}
         onClick={onStart}
         className={clsx(
-          'mt-7 h-13 w-full rounded-2xl font-sans text-[16px] font-semibold transition-all',
+          'mt-7 min-h-13 w-full rounded-2xl px-4 font-sans text-[15px] font-semibold transition-all',
           category || phrase.trim()
             ? 'bg-primary text-text-on-primary active:bg-primary-dark shadow-lg active:scale-95'
             : 'bg-border-light text-text-tertiary',
         )}
       >
-        {t('match.quick.start')}
+        {/* CTA повторяет выбор словами: кнопка «Показать подборку» не говорила,
+            ЧТО именно покажем (бета-аудит 13.12.2026). */}
+        {selectedCategory && !phrase.trim()
+          ? t('match.quick.startSummary', { category: selectedCategory, count: readyCount })
+          : t('match.quick.start')}
       </button>
     </div>
   );

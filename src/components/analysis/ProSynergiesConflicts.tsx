@@ -102,7 +102,7 @@ export function ProSynergiesConflicts() {
                             ? t('result.pro.synergy.synergyBadge')
                             : t('result.pro.synergy.conflictBadge')}
                         </span>
-                        <span className="text-text-secondary border-border-light rounded-full border bg-white px-2.5 py-0.5 text-[10px] font-medium shadow-xs">
+                        <span className="text-text-secondary border-border-light bg-surface rounded-full border px-2.5 py-0.5 text-[10px] font-medium shadow-xs">
                           {item.target}
                         </span>
                         {item.severity === 'high' && !isSynergy && (

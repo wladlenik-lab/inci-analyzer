@@ -10,6 +10,9 @@ interface Props {
   onClearCache: () => void;
   onExportData: () => void;
   onDeleteAccount: () => void;
+  /** У гостя нет серверного аккаунта: строка «Удалить аккаунт» здесь вела бы
+      в модалку с паролем, которого нет (бета-аудит 11.12.2026). */
+  hasAccount: boolean;
 }
 
 /**
@@ -22,7 +25,13 @@ interface Props {
  * "Конфиденциальность и данные" because users hunt for them under
  * either label.
  */
-export function PrivacySection({ t, onClearCache, onExportData, onDeleteAccount }: Props) {
+export function PrivacySection({
+  t,
+  onClearCache,
+  onExportData,
+  onDeleteAccount,
+  hasAccount,
+}: Props) {
   return (
     <div className="mt-6">
       <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
@@ -69,21 +78,23 @@ export function PrivacySection({ t, onClearCache, onExportData, onDeleteAccount 
           <ChevronRight size={18} className="text-text-tertiary" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            onDeleteAccount();
-          }}
-          className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors"
-        >
-          <div className="flex items-center">
-            <Trash size={18} className="mr-2.5 text-[#C62828]" />
-            <span className="font-sans text-[15px] font-medium text-[#C62828]">
-              {t('profile.deleteAccount')}
-            </span>
-          </div>
-          <ChevronRight size={18} className="text-text-tertiary" />
-        </button>
+        {hasAccount && (
+          <button
+            type="button"
+            onClick={() => {
+              onDeleteAccount();
+            }}
+            className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors"
+          >
+            <div className="flex items-center">
+              <Trash size={18} className="mr-2.5 text-[#C62828]" />
+              <span className="font-sans text-[15px] font-medium text-[#C62828]">
+                {t('profile.deleteAccount')}
+              </span>
+            </div>
+            <ChevronRight size={18} className="text-text-tertiary" />
+          </button>
+        )}
       </div>
     </div>
   );

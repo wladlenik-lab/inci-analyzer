@@ -41,16 +41,16 @@ const INGREDIENT_SIGNATURES: Array<{ tag: ActiveTag; patterns: RegExp[] }> = [
       /\bvitamin c\b/i,
     ],
   },
-  // AHA-кислоты
+  // AHA-кислоты. Citric/malic/tartaric вынесены в BUFFER_ACID_PATTERNS: в
+  // большинстве формул они буфер pH в следовой дозе, и тег «aha» из них
+  // давал ложные предупреждения «отшелушивающие кислоты» на мягких пенках
+  // и SPF (бета-аудит 11.12.2026).
   {
     tag: 'aha',
     patterns: [
       /\bglycolic acid\b/i,
       /\blactic acid\b/i,
       /\bmandelic acid\b/i,
-      /\bmalic acid\b/i,
-      /\btartaric acid\b/i,
-      /\bcitric acid\b/i,
       /\balpha hydroxy\b/i,
       /\baha\b/i,
       /\bsodium glycolate\b/i,
@@ -153,6 +153,16 @@ const INGREDIENT_SIGNATURES: Array<{ tag: ActiveTag; patterns: RegExp[] }> = [
     tag: 'ceramide',
     patterns: [/\bceramide\b/i, /\bцерамид/i, /\bкерамид/i],
   },
+  // Холестерол — отдельный компонент липидной комбинации, не синоним церамидов.
+  {
+    tag: 'cholesterol',
+    patterns: [/\bcholesterol\b/i],
+  },
+  // Цинк — отдельный актив, чтобы правила allOf не подменяли его ниацинамидом.
+  {
+    tag: 'zinc',
+    patterns: [/\bzinc\b/i, /\bцинк/i],
+  },
   // Центелла / мадекассозид
   {
     tag: 'centella',
@@ -193,6 +203,18 @@ const CLEANSING_OIL_PATTERNS: RegExp[] = [
 ];
 const CLEANSING_OIL_WORD_PATTERN =
   /гидрофильн\w+ масл|hydrophilic oil|cleansing oil|масло для (снятия )?макияжа/i;
+
+/**
+ * Кислоты-AHA по химии, но в косметике почти всегда буфер pH в следовой дозе.
+ * Считаются эксфолиантом только в заметной позиции состава (первые 5 строк
+ * INCI): там они действительно рабочий актив пилинга, а не регулировка pH.
+ */
+const BUFFER_ACID_PATTERNS: RegExp[] = [
+  /\bcitric acid\b/i,
+  /\bmalic acid\b/i,
+  /\btartaric acid\b/i,
+];
+const BUFFER_ACID_ACTIVE_INDEX = 4;
 
 /** Поверхностно-активные маркеры очищающих средств. */
 const SURFACTANT_PATTERNS: RegExp[] = [
@@ -300,6 +322,17 @@ export function classifyItem(
     if (tags.has(tag)) continue;
     if (names.some((n) => matchAny(n, patterns)) || matchAny(raw, patterns)) {
       tags.add(tag);
+    }
+  }
+
+  // --- Буферные кислоты: тег aha только при рабочей позиции в составе ---
+  if (!tags.has('aha')) {
+    const rawParts = raw.split(',');
+    const position = names.findIndex((n) => matchAny(n, BUFFER_ACID_PATTERNS));
+    const bufferPosition =
+      position !== -1 ? position : rawParts.findIndex((p) => matchAny(p, BUFFER_ACID_PATTERNS));
+    if (bufferPosition !== -1 && bufferPosition <= BUFFER_ACID_ACTIVE_INDEX) {
+      tags.add('aha');
     }
   }
 
@@ -426,6 +459,8 @@ const ACTIVE_STRING_TO_TAG: Array<{ re: RegExp; tag: ActiveTag }> = [
   { re: /peptide|пептид/i, tag: 'peptide' },
   { re: /tea tree|melaleuca|чайн/i, tag: 'tea_tree' },
   { re: /benzoyl peroxide/i, tag: 'benzoyl_peroxide' },
+  { re: /cholesterol|холестерин/i, tag: 'cholesterol' },
+  { re: /zinc|цинк/i, tag: 'zinc' },
 ];
 
 /** Строки активов слота → множество тегов движка (пусто, если тегов нет). */

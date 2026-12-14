@@ -30,11 +30,11 @@ test.describe('Critical Path 1: Text Analysis', () => {
     // Expand ingredients list (narrative redesign v3: «Полный состав · N компонентов»)
     await page.click('button:has-text("Полный состав")');
 
-    // Check that Niacinamide is in the ingredient list. The narrative result
-    // screen renders the INCI name in several places (promise chips, actives
-    // rows, expanded list), so pin the expanded-list entry and use .first()
-    // to avoid a strict-mode violation.
-    await expect(page.getByText('NIACINAMIDE', { exact: true }).first()).toBeVisible();
+    // Check that Niacinamide is in the expanded full-INCI list (scope avoids
+    // hidden duplicate mentions in collapsed narrative chips).
+    await expect(
+      page.getByTestId('result-full-inci').getByText('NIACINAMIDE', { exact: true }).first(),
+    ).toBeVisible();
 
     // Check that the hero verdict block is displayed («Итог для вас» label).
     await expect(page.getByText('Итог для вас')).toBeVisible();
@@ -55,6 +55,8 @@ test.describe('Critical Path 1: Text Analysis', () => {
       'Aqua, Niacinamide, Zinc PCA, Panthenol, Glycerin, Xanthan Gum, Phenoxyethanol',
     );
     await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    // Similar products live behind a progressive disclosure summary (Stage 2).
+    await page.getByTestId('result-similar-details').locator('summary').click();
     await expect(page.getByTestId('also-like')).toBeVisible({ timeout: 30000 });
   };
 
@@ -146,8 +148,9 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await expect(page.locator('text=Компоненты без данных в базе')).toHaveCount(0);
 
     await page.click('button:has-text("Полный состав")');
-    await expect(page.getByText('PHENOXYETHANOL', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('SALICYLIC ACID', { exact: true }).first()).toBeVisible();
+    const fullInci = page.getByTestId('result-full-inci');
+    await expect(fullInci.getByText('PHENOXYETHANOL', { exact: true }).first()).toBeVisible();
+    await expect(fullInci.getByText('SALICYLIC ACID', { exact: true }).first()).toBeVisible();
     await expect(page.locator('text=2-Phenoxyethanol')).toHaveCount(0);
     await expect(page.locator('text=Benzoic acid, 2-hydroxy-')).toHaveCount(0);
     await expect(page.locator('text=Chlorophenoxy')).toHaveCount(0);

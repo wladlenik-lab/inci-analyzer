@@ -31,6 +31,21 @@ const DB_NAME = 'inci-analyses';
 const DB_VERSION = 1;
 const STORE_NAME = 'analyses';
 const DATE_INDEX = 'date';
+const GUEST_OWNER = 'guest';
+let currentOwner = GUEST_OWNER;
+
+/** Local history is scoped to the signed-in account; guest data stays separate. */
+export function setAnalysisOwner(ownerId?: string | null): void {
+  currentOwner = ownerId?.trim() || GUEST_OWNER;
+}
+
+export function getAnalysisOwner(): string {
+  return currentOwner;
+}
+
+function belongsToCurrentOwner(record: AnalysisResult): boolean {
+  return (record.ownerKey ?? GUEST_OWNER) === currentOwner;
+}
 
 // ─── DB singleton ────────────────────────────────────────────────
 let _db: IDBDatabase | null = null;
@@ -78,6 +93,16 @@ function promisify<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
+/** Resolve only when the whole write transaction commits (not just one request). */
+function transactionComplete(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error('Analysis storage transaction aborted'));
+  });
+}
+
 /** Extract lightweight metadata from a full AnalysisResult. */
 export function toMeta(r: AnalysisResult): HistoryMeta {
   return {
@@ -103,7 +128,8 @@ export async function initAnalysisDB(): Promise<void> {
 export async function saveAnalysis(result: AnalysisResult): Promise<void> {
   await openDB();
   const store = tx('readwrite');
-  await promisify(store.put(result));
+  store.put({ ...result, ownerKey: currentOwner });
+  await transactionComplete(store.transaction);
 }
 
 /** Load a single full analysis by ID. Returns null if not found. */
@@ -112,6 +138,7 @@ export async function getAnalysis(id: string): Promise<AnalysisResult | null> {
   const store = tx('readonly');
   const result = await promisify(store.get(id));
   const analysis = (result as AnalysisResult) ?? null;
+  if (!analysis || !belongsToCurrentOwner(analysis)) return null;
 
   // Migrate old analysis records on-the-fly when loaded
   if (analysis && needsMigration(analysis)) {
@@ -130,6 +157,7 @@ export async function getAllMeta(): Promise<HistoryMeta[]> {
   const store = tx('readonly');
   const all = await promisify(store.getAll());
   return (all as AnalysisResult[])
+    .filter(belongsToCurrentOwner)
     .map(toMeta)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
@@ -137,12 +165,28 @@ export async function getAllMeta(): Promise<HistoryMeta[]> {
 /** Delete a single analysis by ID. */
 export async function deleteAnalysis(id: string): Promise<void> {
   await openDB();
+  const readStore = tx('readonly');
+  const record = (await promisify(readStore.get(id))) as AnalysisResult | undefined;
+  if (!record || !belongsToCurrentOwner(record)) return;
   const store = tx('readwrite');
-  await promisify(store.delete(id));
+  store.delete(id);
+  await transactionComplete(store.transaction);
 }
 
-/** Delete ALL analysis records (used by clearHistory). */
+/** Delete ALL analysis records owned by the current account/guest context. */
 export async function deleteAllAnalyses(): Promise<void> {
+  await openDB();
+  const readStore = tx('readonly');
+  const records = (await promisify(readStore.getAll())) as AnalysisResult[];
+  const store = tx('readwrite');
+  for (const record of records.filter(belongsToCurrentOwner)) {
+    store.delete(record.id);
+  }
+  await transactionComplete(store.transaction);
+}
+
+/** Device-wide erase, used only by the explicit shared-device logout flow. */
+export async function deleteAllAnalysesForAllOwners(): Promise<void> {
   await openDB();
   const store = tx('readwrite');
   await promisify(store.clear());
@@ -154,12 +198,12 @@ export async function deleteAllAnalyses(): Promise<void> {
  */
 export async function pruneEntries(maxEntries: number, ttlDays: number): Promise<string[]> {
   await openDB();
-  const store = tx('readwrite');
+  const readStore = tx('readonly');
 
   // 1. Collect all records sorted by date (via index)
-  const dateIndex = store.index(DATE_INDEX);
+  const dateIndex = readStore.index(DATE_INDEX);
   const all = await promisify(dateIndex.getAll());
-  const records = all as AnalysisResult[];
+  const records = (all as AnalysisResult[]).filter(belongsToCurrentOwner);
 
   const cutoff = Date.now() - ttlDays * 24 * 60 * 60 * 1000;
   const idsToRemove: string[] = [];
@@ -181,12 +225,34 @@ export async function pruneEntries(maxEntries: number, ttlDays: number): Promise
     }
   }
 
-  // 4. Delete marked entries
+  // 4. Delete marked entries in one committed transaction.
+  const store = tx('readwrite');
   for (const id of idsToRemove) {
-    await promisify(store.delete(id));
+    store.delete(id);
   }
+  await transactionComplete(store.transaction);
 
   return idsToRemove;
+}
+
+/**
+ * One-time adoption of pre-owner records (no ownerKey) into the current account.
+ * Explicit guest records are NOT adopted: shared-device guest data must stay
+ * separate from the signed-in account.
+ */
+export async function adoptUnownedAnalyses(): Promise<number> {
+  if (currentOwner === GUEST_OWNER) return 0;
+  await openDB();
+  const readStore = tx('readonly');
+  const records = (await promisify(readStore.getAll())) as AnalysisResult[];
+  const legacy = records.filter((record) => record.ownerKey == null);
+  if (legacy.length === 0) return 0;
+  const store = tx('readwrite');
+  for (const record of legacy) {
+    store.put({ ...record, ownerKey: currentOwner });
+  }
+  await transactionComplete(store.transaction);
+  return legacy.length;
 }
 
 /**
@@ -197,8 +263,11 @@ export async function migrateFromLocalStorage(oldHistory: AnalysisResult[]): Pro
   await openDB();
   const store = tx('readwrite');
   for (const item of oldHistory) {
-    await promisify(store.put(item));
+    // Preserve any existing owner marker; pre-owner records stay unowned so the
+    // first authenticated hydration can adopt them into the account bucket.
+    store.put(item);
   }
+  await transactionComplete(store.transaction);
 }
 
 /**
@@ -208,7 +277,8 @@ export async function migrateFromLocalStorage(oldHistory: AnalysisResult[]): Pro
 export async function getAnalysisCount(): Promise<number> {
   await openDB();
   const store = tx('readonly');
-  return promisify(store.count());
+  const records = (await promisify(store.getAll())) as AnalysisResult[];
+  return records.filter(belongsToCurrentOwner).length;
 }
 
 // ─── Migration helpers ───────────────────────────────────────────

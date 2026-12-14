@@ -62,6 +62,7 @@ vi.mock('./profile', () => ({
     </div>
   ),
   SkinProfileSection: () => <div data-testid="skin-profile-section">Skin Profile Section</div>,
+  ProfileSyncSection: () => <div data-testid="profile-sync-section">Profile Sync Section</div>,
   HairProfileSection: () => <div data-testid="hair-profile-section">Hair Profile Section</div>,
   AnalysisSettingsSection: () => (
     <div data-testid="analysis-settings-section">Analysis Settings Section</div>
@@ -117,6 +118,15 @@ describe('ProfileScreen', () => {
   it('displays guest prompt for unauthenticated users', () => {
     renderProfileScreen();
     expect(screen.getByTestId('guest-prompt')).toBeTruthy();
+  });
+
+  it('groups secondary settings behind a collapsed progressive disclosure', () => {
+    renderProfileScreen();
+    const preferences = screen.getByTestId('profile-preferences');
+    expect(preferences).toBeTruthy();
+    expect(preferences).not.toHaveAttribute('open');
+    // Children are still mounted (accessible to search/tests) but hidden by default.
+    expect(screen.getByTestId('analysis-settings-section')).toBeTruthy();
   });
 
   /**

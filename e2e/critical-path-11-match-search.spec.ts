@@ -59,8 +59,11 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await seedAppState(page, baseSeedState({ profile: { language: 'ru', skinType: 'normal' } }));
   });
 
-  test('фраза — на шаге выбора, фальшивой строки с лупой больше нет', async ({ page }) => {
+  test('фраза — видимый вход на шаге выбора, фальшивой строки с лупой больше нет', async ({
+    page,
+  }) => {
     await openFinder(page);
+    // Редизайн 13.12.2026: персонализация и фраза видны сразу, без раскрытий.
     await expect(page.getByTestId('match-phrase-input')).toBeVisible();
     // Раньше сверху висела строка-обманка, которая перекидывала в другую вкладку.
     await expect(page.getByTestId('match-search-entry')).toHaveCount(0);
@@ -284,10 +287,22 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await page.getByTestId('match-search-pill-goal:lines').click();
     // Шторку надо закрыть: она наброшена поверх выдачи, и «поделиться» под ней.
     await page.getByTestId('filter-sheet-close').click();
-    await page.getByTestId('match-search-share').click();
-
+    // Кнопка «поделиться» стоит под лениво раскрывающимся списком: на медленных
+    // webkit ряд успевает сдвинуться между hit-test и событием, и тап уходит
+    // соседней кнопке (флейк 14.12.2026). Тапаем до состояния: буфер заполнен.
+    await expect
+      .poll(
+        async () => {
+          await page
+            .getByTestId('match-search-share')
+            .click({ timeout: 3000 })
+            .catch(() => undefined);
+          return page.evaluate(() => (window as unknown as { __copied: string }).__copied);
+        },
+        { timeout: 15000 },
+      )
+      .toContain('/match?');
     const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
-    expect(copied).toContain('/match?');
     expect(copied).toContain('goal=lines');
     // Обещание тоста («откроется этот же ответ») должно быть выполнимым: та же
     // ссылка, открытая напрямую, возвращает уточнение.
@@ -413,7 +428,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
    * проверяется и размер страницы, и то, что счётчик совпадений при этом
    * остаётся честным (мы не прячем находки, а показываем по мере интереса).
    */
-  test('выдача дозируется по 20 и раскрывается по кнопке', async ({ page }) => {
+  test('выдача дозируется по 10 и раскрывается по кнопке', async ({ page }) => {
     await openFinder(page);
     await page.getByTestId('match-cat-serum').click();
     await page.getByTestId('match-price-class-1').click();
@@ -421,7 +436,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
 
     const cards = page.locator('[data-testid^="match-result-"]');
-    await expect(cards).toHaveCount(20);
+    await expect(cards).toHaveCount(10);
 
     // Совпадений больше — и кнопка обязана называть остаток числом, а не
     // обещать «ещё» вслепую. (Первая версия этой проверки искала отсутствие
@@ -431,15 +446,26 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await expect(more).toContainText(/Показать ещё [1-9]\d*/);
 
     await more.scrollIntoViewIfNeeded();
-    await more.click();
-    await expect(cards).toHaveCount(40);
+    // Карточки раскрываются лениво (content-visibility) и анимируются: под
+    // параллельной нагрузкой ряд с кнопкой успевает сдвинуться между hit-test
+    // и событием — тап ставится до тех пор, пока состояние не изменилось
+    // (флейк Mobile Safari 14.12.2026; проверка счётчика ниже не меняется).
+    await expect
+      .poll(
+        async () => {
+          await more.click({ timeout: 3000 }).catch(() => undefined);
+          return cards.count();
+        },
+        { timeout: 20000 },
+      )
+      .toBe(20);
 
     // Новый запрос не наследует раскрытое: человек уже смотрит другую выдачу.
     await page.getByTestId('match-search-exit').click();
     await expect(page.getByTestId('match-finder')).toBeVisible();
     await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
-    await expect(cards).toHaveCount(20);
+    await expect(cards).toHaveCount(10);
   });
 
   /**

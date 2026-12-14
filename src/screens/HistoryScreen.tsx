@@ -11,6 +11,7 @@ import {
   Undo2,
   Sun,
   Moon,
+  MoreHorizontal,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
@@ -23,6 +24,8 @@ import {
 } from '../utils/translationUtils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
+import { getScoreStatus, SCORE_STATUS_CLASS } from '../services/narrative/bands';
+import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 
 const FACE_PRODUCT_TYPE_IDS = new Set(FACE_CATEGORIES.map((c) => c.id));
 const HAIR_PRODUCT_TYPE_IDS = new Set(HAIR_CATEGORIES.map((c) => c.id));
@@ -52,6 +55,7 @@ export function HistoryScreen() {
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   /* Undo-удаление вместо window.confirm: запись можно вернуть 6 секунд. */
   const [undoRecord, setUndoRecord] = useState<import('../types').AnalysisResult | null>(null);
+  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const filteredHistory = useMemo(() => {
@@ -87,9 +91,9 @@ export function HistoryScreen() {
 
   const handleViewDetails = useCallback(
     async (id: string) => {
-      await loadAnalysis(id);
+      const record = await loadAnalysis(id);
       // Записи может не быть в IndexedDB (удалена/pruned) — не уходим в пустой экран.
-      if (useAppStore.getState().currentAnalysis?.id === id) {
+      if (record?.id === id) {
         navigate(`/result/${id}`);
       } else {
         addToast(t('result.notFoundAnalysis'), 'warning');
@@ -101,9 +105,9 @@ export function HistoryScreen() {
   const handleDelete = useCallback(
     async (id: string) => {
       // Сохраняем полную запись до удаления, чтобы показать «Вернуть».
-      await loadAnalysis(id);
-      const record = useAppStore.getState().currentAnalysis;
-      deleteAnalysis(id);
+      const record = await loadAnalysis(id);
+      const deleted = await deleteAnalysis(id);
+      if (!deleted) return;
       addToast(t('history.deletedToast'), 'success');
       if (record) {
         setUndoRecord(record);
@@ -115,9 +119,10 @@ export function HistoryScreen() {
     [deleteAnalysis, loadAnalysis, addToast, mode, sourceId, navigate, t],
   );
 
-  const handleUndo = useCallback(() => {
+  const handleUndo = useCallback(async () => {
     if (!undoRecord) return;
-    saveAnalysis(undoRecord);
+    const restored = await saveAnalysis(undoRecord);
+    if (!restored) return;
     setUndoRecord(null);
     if (undoTimer.current) clearTimeout(undoTimer.current);
   }, [undoRecord, saveAnalysis]);
@@ -125,13 +130,24 @@ export function HistoryScreen() {
   /* «В косметичку» прямо из истории: одним кликом в утро / вечер / на полку. */
   const handleAddToBag = useCallback(
     async (id: string, dest: 'am' | 'pm' | 'shelf') => {
-      await loadAnalysis(id);
-      const analysis = useAppStore.getState().currentAnalysis;
-      if (!analysis) return;
+      const analysis = await loadAnalysis(id);
+      if (!analysis) {
+        addToast(t('result.notFoundAnalysis'), 'warning');
+        return;
+      }
+      const productType = normalizeBagProductType(analysis.productType);
+      const duplicate = findBagDuplicate(allBagItems(useAppStore.getState()), {
+        rawComposition: analysis.rawComposition,
+        productType,
+      });
+      if (duplicate) {
+        addToast(t('match.detail.inBag'), 'info');
+        return;
+      }
       addToCosmeticBag({
         id: crypto.randomUUID(),
         name: analysis.productName ?? String(t(`categories.${analysis.productType}.title`)),
-        productType: normalizeBagProductType(analysis.productType),
+        productType,
         ingredients: analysis.ingredients,
         rawComposition: analysis.rawComposition,
         isFromCatalog: false,
@@ -165,8 +181,9 @@ export function HistoryScreen() {
           {historyMeta.length > 0 && (
             <button
               onClick={() => {
-                if (window.confirm(t('history.clearConfirm'))) clearHistory();
+                if (window.confirm(t('history.clearConfirm'))) void clearHistory();
               }}
+              aria-label={t('history.clearConfirm')}
               className="text-text-tertiary hover:text-status-danger p-2 transition-colors"
             >
               <Trash2 size={20} />
@@ -227,6 +244,15 @@ export function HistoryScreen() {
         )}
       </div>
 
+      <div className="px-4 pt-3">
+        <p
+          className="bg-surface-secondary text-text-secondary rounded-xl px-3 py-2 text-[11px] leading-relaxed"
+          data-testid="history-retention-policy"
+        >
+          {t('history.storagePolicy')}
+        </p>
+      </div>
+
       {/* List */}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28">
         {filteredHistory.length === 0 ? (
@@ -248,122 +274,125 @@ export function HistoryScreen() {
                   : 'border-border-main hover:border-primary/20 shadow-xs',
               )}
             >
-              <div className="mb-3 flex items-start justify-between">
-                <div className="min-w-0 flex-1 pr-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <h3 className="text-text-primary truncate font-sans text-[16px] font-bold">
                     {item.name || String(t(`categories.${item.productType}.title`))}
                   </h3>
-                  {/* INCI-сниппет отличает одинаковые «Сыворотки» (audit U3). */}
-                  {item.rawComposition ? (
-                    <p className="text-text-tertiary mt-0.5 truncate text-[11px]">
-                      {item.rawComposition}
-                    </p>
-                  ) : null}
-                  <div className="mt-1 flex items-center gap-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
                     <span className="text-text-tertiary bg-surface-secondary rounded px-1.5 py-0.5 text-[11px] font-bold">
                       {getProductTypeLabel(t, item.productType)}
                     </span>
-                    <div className="text-text-tertiary flex items-center gap-1 text-[11px]">
+                    <span className="text-text-tertiary flex items-center gap-1 text-[11px]">
                       <Calendar size={10} />
                       {new Date(item.date).toLocaleDateString(
                         profile.language === 'ru' ? 'ru-RU' : 'en-US',
                         { day: 'numeric', month: 'short' },
                       )}
-                    </div>
+                    </span>
                   </div>
+                  <p className="text-text-secondary mt-2 line-clamp-1 text-[12px]">
+                    {item.algorithmVerdict || t('history.noVerdict')}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div
-                    className={clsx(
-                      'flex h-10 w-10 flex-col items-center justify-center rounded-xl text-[15px] font-black',
-                      item.overallScore >= 8
-                        ? 'bg-status-good/10 text-status-good'
-                        : item.overallScore >= 5
-                          ? 'bg-status-warning/10 text-status-warning'
-                          : 'bg-status-danger/10 text-status-danger',
-                    )}
-                  >
-                    {item.overallScore}
-                  </div>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    aria-label={t('history.deleteAriaLabel')}
-                    className="text-text-tertiary hover:text-status-danger p-2 transition-colors"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                <div
+                  className={clsx(
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-black',
+                    SCORE_STATUS_CLASS[getScoreStatus(item.overallScore)],
+                  )}
+                >
+                  {item.overallScore}
                 </div>
               </div>
 
-              <div className="border-border-main/50 flex items-center justify-between border-t pt-3">
-                <div className="flex gap-2">
-                  {historyMeta.length >= 2 && (
-                    <button
-                      onClick={() => {
-                        if (mode === 'compare' && sourceId) {
-                          if (sourceId === item.id) {
-                            navigate('/history'); // Deselect
-                          } else {
-                            navigate(`/compare?a=${sourceId}&b=${item.id}`);
-                          }
-                        } else {
-                          navigate(`/history?mode=compare&source=${item.id}`);
-                          addToast(t('history.compareSelectSecond'), 'info');
-                        }
-                      }}
-                      className={clsx(
-                        'flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[11px] font-bold transition-all',
-                        mode === 'compare' && sourceId === item.id
-                          ? 'bg-primary border-primary text-white'
-                          : 'bg-surface border-border-main text-text-primary hover:bg-surface-secondary',
-                      )}
-                    >
-                      <Scale
-                        size={12}
-                        className={
-                          mode === 'compare' && sourceId === item.id ? 'text-white' : 'text-primary'
-                        }
-                      />
-                      {mode === 'compare' && sourceId === item.id
-                        ? t('history.comparing')
-                        : t('history.compare')}
-                    </button>
-                  )}
-                  <div
-                    data-testid="history-add-to-bag"
-                    className="flex items-center gap-1"
-                    title={String(t('history.addToBag'))}
-                  >
-                    <button
-                      onClick={() => handleAddToBag(item.id, 'am')}
-                      aria-label={`${t('history.addToBag')} → ${t('cosmeticBag.tabAm')}`}
-                      className="text-text-tertiary rounded-md p-1.5 transition-colors hover:bg-amber-50 hover:text-amber-600"
-                    >
-                      <Sun size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleAddToBag(item.id, 'pm')}
-                      aria-label={`${t('history.addToBag')} → ${t('cosmeticBag.tabPm')}`}
-                      className="text-text-tertiary rounded-md p-1.5 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
-                    >
-                      <Moon size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleAddToBag(item.id, 'shelf')}
-                      aria-label={`${t('history.addToBag')} → ${t('cosmeticBag.addProduct.destShelf')}`}
-                      className="text-text-tertiary hover:text-primary hover:bg-primary/10 rounded-md p-1.5 transition-colors"
-                    >
-                      <Package size={13} />
-                    </button>
-                  </div>
-                </div>
+              <div className="mt-3 flex items-center gap-2">
                 <button
                   onClick={() => handleViewDetails(item.id)}
-                  className="bg-primary/5 text-primary flex items-center gap-1 rounded-lg px-3 py-1.5 text-[12px] font-bold transition-all active:scale-95"
+                  data-testid={`history-open-${item.id}`}
+                  className="bg-primary text-text-on-primary flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-3 text-[12px] font-bold transition-all active:scale-95"
                 >
-                  {t('history.details')}
+                  {t('history.open')}
                   <ChevronRight size={14} />
                 </button>
+                {historyMeta.length >= 2 && (
+                  <button
+                    onClick={() => {
+                      if (mode === 'compare' && sourceId) {
+                        if (sourceId === item.id) navigate('/history');
+                        else navigate(`/compare?a=${sourceId}&b=${item.id}`);
+                      } else {
+                        navigate(`/history?mode=compare&source=${item.id}`);
+                        addToast(t('history.compareSelectSecond'), 'info');
+                      }
+                    }}
+                    className={clsx(
+                      'flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-[11px] font-bold transition-all',
+                      mode === 'compare' && sourceId === item.id
+                        ? 'bg-primary border-primary text-white'
+                        : 'bg-surface border-border-main text-text-primary hover:bg-surface-secondary',
+                    )}
+                  >
+                    <Scale size={12} />
+                    {mode === 'compare' && sourceId === item.id
+                      ? t('history.comparing')
+                      : t('history.compare')}
+                  </button>
+                )}
+                <div className="relative">
+                  <button
+                    onClick={() => setMenuOpenId(menuOpenId === item.id ? null : item.id)}
+                    aria-label={t('history.more')}
+                    aria-expanded={menuOpenId === item.id}
+                    data-testid={`history-more-${item.id}`}
+                    className="border-border-main text-text-secondary flex h-11 w-11 items-center justify-center rounded-xl border"
+                  >
+                    <MoreHorizontal size={17} />
+                  </button>
+                  {menuOpenId === item.id && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
+                      <div className="bg-surface border-border-main absolute top-12 right-0 z-20 w-52 rounded-xl border py-1 shadow-xl">
+                        <button
+                          onClick={() => {
+                            setMenuOpenId(null);
+                            void handleAddToBag(item.id, 'am');
+                          }}
+                          className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
+                        >
+                          <Sun size={14} /> {t('history.addToBag')} · {t('cosmeticBag.tabAm')}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMenuOpenId(null);
+                            void handleAddToBag(item.id, 'pm');
+                          }}
+                          className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
+                        >
+                          <Moon size={14} /> {t('history.addToBag')} · {t('cosmeticBag.tabPm')}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMenuOpenId(null);
+                            void handleAddToBag(item.id, 'shelf');
+                          }}
+                          className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
+                        >
+                          <Package size={14} /> {t('cosmeticBag.addProduct.destShelf')}
+                        </button>
+                        <div className="border-border-light my-1 border-t" />
+                        <button
+                          onClick={() => {
+                            setMenuOpenId(null);
+                            void handleDelete(item.id);
+                          }}
+                          className="text-status-danger hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
+                        >
+                          <Trash2 size={14} /> {t('history.delete')}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
             </motion.div>
           ))
@@ -410,7 +439,7 @@ export function HistoryScreen() {
           >
             <p className="text-text-secondary text-[13px]">{t('history.deletedToast')}</p>
             <button
-              onClick={handleUndo}
+              onClick={() => void handleUndo()}
               className="text-primary hover:bg-primary/10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-bold transition-colors"
             >
               <Undo2 size={14} />

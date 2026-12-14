@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store';
+import { useTranslation } from '../../i18n';
 import { CosmeticBagItem, ProductType } from '../../types';
 import { parseRawCompositionLocally } from '../../services';
 
@@ -37,7 +38,13 @@ interface EditProductModalProps {
 }
 
 export function EditProductModal({ product, onClose }: EditProductModalProps) {
-  const { updateCosmeticBag, addToast } = useAppStore();
+  const { updateCosmeticBag, addToast, profile } = useAppStore();
+  const { t } = useTranslation(profile.language);
+  const typeLabel = (value: string, fallback: string) => {
+    const key = `cosmeticBag.productType.${value}`;
+    const translated = t(key);
+    return translated === key ? fallback : translated;
+  };
   const [name, setName] = useState(product.name);
   const [productType, setProductType] = useState<ProductType>(product.productType);
   const [rawComposition, setRawComposition] = useState(product.rawComposition || '');
@@ -46,7 +53,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
 
   const handleUpdate = async () => {
     if (!name.trim()) {
-      addToast('Введите название продукта', 'warning');
+      addToast(t('cosmeticBag.editProduct.nameRequired'), 'warning');
       return;
     }
 
@@ -72,7 +79,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
       if (import.meta.env.DEV) {
         console.error('Error updating product:', error);
       }
-      addToast('Ошибка при обновлении продукта. Попробуйте снова.', 'error');
+      addToast(t('cosmeticBag.editProduct.updateError'), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -80,13 +87,14 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white">
+      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl">
         {/* Header */}
         <div className="border-border-main border-b px-6 py-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-primary text-xl font-bold">Редактировать продукт</h2>
+            <h2 className="text-primary text-xl font-bold">{t('cosmeticBag.editProduct.title')}</h2>
             <button
               onClick={onClose}
+              aria-label={t('common.close')}
               className="text-text-tertiary hover:text-secondary p-2 transition-colors"
             >
               ✕
@@ -97,27 +105,31 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
         <div className="space-y-6 p-6">
           {/* Product Name */}
           <div>
-            <label className="text-primary mb-2 block text-sm font-medium">Название продукта</label>
+            <label className="text-primary mb-2 block text-sm font-medium">
+              {t('cosmeticBag.editProduct.nameLabel')}
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Например: Увлажняющий крем"
+              placeholder={t('cosmeticBag.editProduct.namePlaceholder')}
               className="border-border-main focus:border-primary w-full rounded-xl border px-4 py-3 focus:outline-none"
             />
           </div>
 
           {/* Product Type */}
           <div>
-            <label className="text-primary mb-2 block text-sm font-medium">Тип продукта</label>
+            <label className="text-primary mb-2 block text-sm font-medium">
+              {t('cosmeticBag.editProduct.typeLabel')}
+            </label>
             <select
               value={productType}
               onChange={(e) => setProductType(e.target.value as ProductType)}
-              className="border-border-main focus:border-primary w-full rounded-xl border bg-white px-4 py-3 focus:outline-none"
+              className="border-border-main focus:border-primary bg-surface w-full rounded-xl border px-4 py-3 focus:outline-none"
             >
               {Object.entries(PRODUCT_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {typeLabel(value, label)}
                 </option>
               ))}
             </select>
@@ -125,19 +137,21 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
 
           {/* Expiry Date */}
           <div>
-            <label className="text-primary mb-2 block text-sm font-medium">Срок годности</label>
+            <label className="text-primary mb-2 block text-sm font-medium">
+              {t('cosmeticBag.editProduct.expiryLabel')}
+            </label>
             <input
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="border-border-main focus:border-primary w-full rounded-xl border bg-white px-4 py-3 focus:outline-none"
+              className="border-border-main focus:border-primary bg-surface w-full rounded-xl border px-4 py-3 focus:outline-none"
             />
           </div>
 
           {/* Composition */}
           <div>
             <label className="text-primary mb-2 block text-sm font-medium">
-              Состав (необязательно)
+              {t('cosmeticBag.editProduct.compositionLabel')}
             </label>
             <textarea
               value={rawComposition}
@@ -147,7 +161,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
               className="border-border-main focus:border-primary w-full resize-none rounded-xl border px-4 py-3 text-sm focus:outline-none"
             />
             <p className="text-text-tertiary mt-2 text-xs">
-              Можно скопировать состав с упаковки. Если оставить пустым, состав не изменится.
+              {t('cosmeticBag.editProduct.compositionHint')}
             </p>
           </div>
         </div>
@@ -158,14 +172,14 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
             onClick={onClose}
             className="border-border-main text-secondary flex-1 rounded-xl border py-3 font-medium"
           >
-            Отмена
+            {t('common.cancel')}
           </button>
           <button
             onClick={handleUpdate}
             disabled={isLoading}
             className="bg-primary flex-1 rounded-xl py-3 font-medium text-white disabled:opacity-50"
           >
-            {isLoading ? 'Сохранение...' : 'Сохранить'}
+            {isLoading ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>
