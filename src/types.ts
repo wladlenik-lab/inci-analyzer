@@ -12,7 +12,7 @@ export type AppScreen =
   | 'cosmeticbag-result';
 
 export type SkinType = 'oily' | 'dry' | 'sensitive' | 'combination' | 'normal';
-export type CategoryType = 'face' | 'hair';
+export type CategoryType = 'face' | 'hair' | 'body' | 'makeup';
 
 // ═══════════════════════════════════════════════════════════════
 //  HAIR PROFILE TYPES — Phase 4 Professional

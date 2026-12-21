@@ -57,6 +57,7 @@ import { SourceBanner, StatCard } from './admin/AdminSharedUi';
 import { AdminCurationTab } from './admin/AdminCurationTab';
 import { AdminProductsTab } from './admin/AdminProductsTab';
 import { AdminErrorsTab } from './admin/AdminErrorsTab';
+import { AdminSpotlightsTab } from './admin/AdminSpotlightsTab';
 
 export function AdminScreen() {
   const { profile, account, addToast } = useAppStore(
@@ -628,6 +629,7 @@ export function AdminScreen() {
     { id: 'curation', label: t('admin.curation') },
     { id: 'products', label: t('admin.tabProducts'), badge: productQueue.length },
     { id: 'errors', label: t('admin.tabErrors'), badge: errorGroups.length },
+    { id: 'spotlights', label: t('admin.tabSpotlights') },
   ];
 
   return (
@@ -1099,6 +1101,8 @@ export function AdminScreen() {
             onRemoveProductEntry={removeProductEntry}
             t={t}
           />
+        ) : activeTab === 'spotlights' ? (
+          <AdminSpotlightsTab t={t} addToast={addToast} />
         ) : (
           <AdminErrorsTab
             sources={sources}

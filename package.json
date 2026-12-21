@@ -45,6 +45,7 @@
     "qa:ph": "tsx scripts/qa-find-ph.ts",
     "qa:safety-refs": "tsx scripts/qa-safety-refs.ts",
     "qa:safety-refs:verify": "tsx scripts/qa-safety-refs.ts --verify",
+    "qa:regulatory:sync": "tsx scripts/verify-regulatory-pipeline.ts",
     "qa:regional": "tsx scripts/qa-regional-probe.ts",
     "qa:provenance": "tsx scripts/qa-provenance-report.ts",
     "qa:provenance:verify": "tsx scripts/qa-add-source.ts --verify --dry-run",

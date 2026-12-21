@@ -4,7 +4,7 @@ import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { normalizeBagProductType, getCategoryTypeLabel } from '../utils/translationUtils';
-import { FACE_CATEGORIES, HAIR_CATEGORIES, productTypeById } from '../constants/categories';
+import { getDomainForProductType } from '../constants/categoryRegistry';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
@@ -12,6 +12,7 @@ import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/c
 import { toBagItem } from '../services/match/routineBuilder';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { ReadingDensityProvider } from '../components/common/ReadingDensity';
+import { ReportIssueButton } from '../components/common/ReportIssueButton';
 import {
   anchorFromAnalysis,
   shelfForAnalysis,
@@ -426,11 +427,8 @@ export function ResultScreen() {
     }
   };
 
-  // Варианты исправления типа: только внутри того же органа — лицом нельзя
-  // «пересчитать» шампунь, и наоборот. Текущий тип остаётся в списке: без него
-  // не видно, чем именно средство разобрано сейчас.
-  const currentFamily = productTypeById(currentAnalysis.productType)?.type ?? 'face';
-  const typeChoices = currentFamily === 'hair' ? HAIR_CATEGORIES : FACE_CATEGORIES;
+  // Варианты исправления типа: только внутри того же домена из categoryRegistry (9.6b).
+  const typeChoices = getDomainForProductType(currentAnalysis.productType).subcategories;
 
   return (
     <ReadingDensityProvider>
@@ -682,6 +680,20 @@ export function ResultScreen() {
                 </div>
               </details>
             )}
+
+            <div className="mt-4 flex justify-center">
+              <ReportIssueButton
+                targetType={catalog ? 'catalog' : 'formula'}
+                label={
+                  catalog
+                    ? `${catalog.product.b} — ${catalog.product.n}`
+                    : (currentAnalysis.productName ??
+                      getCategoryTypeLabel(t, currentAnalysis.productType))
+                }
+                brand={catalog?.product.b}
+                testId="result-report-issue"
+              />
+            </div>
 
             <p
               data-testid="medical-disclaimer"

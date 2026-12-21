@@ -112,7 +112,8 @@ vi.mock('../components/analysis', async (importOriginal) => {
 });
 
 // Mock services
-vi.mock('../hooks', () => ({
+vi.mock('../hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../hooks')>()),
   useSubscriptionFeatures: () => ({
     hasActiveProSubscription: true,
   }),

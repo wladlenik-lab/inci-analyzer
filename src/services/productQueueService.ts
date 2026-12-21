@@ -123,3 +123,104 @@ export async function flushProductQueue(): Promise<boolean> {
     return false;
   }
 }
+
+// ── 9.2: User-initiated error reports ("Сообщить об ошибке") ────────────────
+
+export type IssueReason =
+  | 'wrong_inci'
+  | 'wrong_category'
+  | 'wrong_ingredient'
+  | 'outdated_formula'
+  | 'other';
+
+const ISSUE_RL_KEY = 'inci-issue-report-rl-v1';
+const ISSUE_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const ISSUE_MAX_PER_WINDOW = 5;
+const ISSUE_DUPLICATE_COOLDOWN_MS = 30 * 1000;
+
+interface IssueRateRecord {
+  ts: number;
+  target: string;
+}
+
+function readIssueRateLog(): IssueRateRecord[] {
+  try {
+    const raw = localStorage.getItem(ISSUE_RL_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as IssueRateRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIssueRateLog(records: IssueRateRecord[]): void {
+  try {
+    localStorage.setItem(ISSUE_RL_KEY, JSON.stringify(records));
+  } catch {
+    /* quota/private mode */
+  }
+}
+
+export function resetIssueReportRateLimitForTests(): void {
+  try {
+    localStorage.removeItem(ISSUE_RL_KEY);
+  } catch {
+    /* noop */
+  }
+}
+
+export interface ReportIssueInput {
+  targetType: 'formula' | 'catalog';
+  label: string;
+  brand?: string;
+  reason: IssueReason;
+  details?: string;
+  isAuthenticated?: boolean;
+  now?: number;
+}
+
+export interface ReportIssueResult {
+  ok: boolean;
+  rateLimited?: boolean;
+  reason?: 'quota' | 'duplicate' | 'invalid';
+}
+
+/**
+ * Queue a structured formula/catalog error report into the existing
+ * `product_verification_queue` pipeline with strict client-side rate limiting
+ * (5/hour + 30s duplicate cooldown) and length capping to match DB CHECK limits.
+ */
+export function reportProductIssue(input: ReportIssueInput): ReportIssueResult {
+  const cleanLabel = normalizeQueryKey(input.label);
+  if (cleanLabel.length < 2) {
+    return { ok: false, reason: 'invalid' };
+  }
+
+  const now = input.now ?? Date.now();
+  const recent = readIssueRateLog().filter((r) => now - r.ts < ISSUE_WINDOW_MS);
+
+  if (recent.length >= ISSUE_MAX_PER_WINDOW) {
+    writeIssueRateLog(recent);
+    return { ok: false, rateLimited: true, reason: 'quota' };
+  }
+
+  const targetSig = `${input.targetType}:${input.reason}:${cleanLabel.slice(0, 60)}`;
+  if (recent.some((r) => r.target === targetSig && now - r.ts < ISSUE_DUPLICATE_COOLDOWN_MS)) {
+    return { ok: false, rateLimited: true, reason: 'duplicate' };
+  }
+
+  const note = input.details ? normalizeQueryKey(input.details).slice(0, 48) : '';
+  const encoded = note
+    ? `issue:${input.reason}:${cleanLabel.slice(0, 48)} | ${note}`
+    : `issue:${input.reason}:${cleanLabel.slice(0, 90)}`;
+
+  reportUnmatchedSearch(encoded.slice(0, 118), input.brand);
+  writeIssueRateLog([...recent, { ts: now, target: targetSig }]);
+
+  if (input.isAuthenticated) {
+    void flushProductQueue();
+  }
+
+  return { ok: true };
+}

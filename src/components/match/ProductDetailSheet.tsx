@@ -14,6 +14,7 @@ import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { ProductImage } from './ProductImage';
 import { FaceEvidence } from './FaceEvidence';
 import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
+import { ReportIssueButton } from '../common/ReportIssueButton';
 
 const POSITIVE_TRAITS = [
   'no-fragrance',
@@ -277,6 +278,15 @@ export function ProductDetailSheet({
                   >
                     <Heart size={18} fill={inWishlist ? 'currentColor' : 'none'} />
                   </button>
+                </div>
+
+                <div className="mt-3 flex justify-center">
+                  <ReportIssueButton
+                    targetType="catalog"
+                    label={`${product.b} — ${product.n}`}
+                    brand={product.b}
+                    testId="match-report-issue"
+                  />
                 </div>
               </div>
             </motion.div>

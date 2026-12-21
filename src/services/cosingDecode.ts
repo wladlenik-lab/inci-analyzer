@@ -1112,5 +1112,16 @@ export function buildIndexes(entries: IngredientDBEntry[]): {
       if (!index.has(syn)) index.set(syn, entry);
     }
   }
+  // Pass 4 (9.6): Index CAS & EC registry numbers without overwriting any INCI name.
+  for (const entry of entries) {
+    for (const cas of entry.casNumbers ?? []) {
+      const key = cas.trim().toLowerCase();
+      if (key && !index.has(key)) index.set(key, entry);
+    }
+    for (const ec of entry.ecNumbers ?? []) {
+      const key = ec.trim().toLowerCase();
+      if (key && !index.has(key)) index.set(key, entry);
+    }
+  }
   return { cache, index };
 }

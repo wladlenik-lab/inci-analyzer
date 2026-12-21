@@ -49,6 +49,20 @@ export function initializeIngredientsCache(data: IngredientDBEntry[]): void {
         }
       }
     }
+
+    // 9.6: Index CAS and EC numbers for direct regulatory identifier resolution
+    for (const cas of entry.casNumbers ?? []) {
+      const key = cas.trim().toLowerCase();
+      if (key && !ingredientsByNameIndex.has(key)) {
+        ingredientsByNameIndex.set(key, entry);
+      }
+    }
+    for (const ec of entry.ecNumbers ?? []) {
+      const key = ec.trim().toLowerCase();
+      if (key && !ingredientsByNameIndex.has(key)) {
+        ingredientsByNameIndex.set(key, entry);
+      }
+    }
   }
 }
 
@@ -88,6 +102,14 @@ export function resolveIngredients(rawNames: string[]): Map<string, IngredientDB
   for (const name of rawNames) {
     const normalized = name.trim().toLowerCase();
     let entry = ingredientsByNameIndex.get(normalized);
+
+    // 9.6: Direct CAS / EC identifier lookup (supports "CAS 98-92-0" / "EC 202-713-4")
+    if (!entry) {
+      const strippedRegId = normalized.replace(/^(?:cas|ec)(?:\s*no\.?|\s*#|[:\s])+/, '').trim();
+      if (strippedRegId !== normalized && /^\d{2,7}-\d{2}-\d$/.test(strippedRegId)) {
+        entry = ingredientsByNameIndex.get(strippedRegId);
+      }
+    }
 
     // Fallback: try deaccented version (e.g. "glycérine" → "glycerine")
     if (!entry) {

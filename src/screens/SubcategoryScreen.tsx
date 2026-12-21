@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAppStore } from '../store';
-import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
+import { getCategoryDomain } from '../constants/categoryRegistry';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router';
 
@@ -54,11 +54,10 @@ export function SubcategoryScreen() {
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
 
-  // FE-04: категория персистится в сторе; для прямого захода без выбора
-  // дефолт — лицо (основной сценарий), а не молчаливые волосы.
-  const category = selectedCategory ?? 'face';
-  const categories = category === 'face' ? FACE_CATEGORIES : HAIR_CATEGORIES;
-  const title = category === 'face' ? t('subcategory.faceCare') : t('subcategory.hairCare');
+  // FE-04 + 9.6b: домен берётся из единого реестра (дефолт — первый активный).
+  const domain = getCategoryDomain(selectedCategory);
+  const categories = domain.subcategories;
+  const title = t(domain.subcategoryTitleKey);
 
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col">

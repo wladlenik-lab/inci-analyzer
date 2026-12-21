@@ -1,11 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Lightbulb, Search, Sprout, Wheat } from 'lucide-react';
+import { ArrowRight, Heart, Lightbulb, Search, Sparkles, Sprout, Wheat } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { concernsToGoals } from '../store/appStore';
+import { ENABLED_CATEGORY_DOMAINS, type CategoryDomainConfig } from '../constants/categoryRegistry';
 import { useTranslation } from '../i18n';
 import { buildDailyTips, getDaySeed } from '../utils/tipsRotation';
 import { useNavigate } from 'react-router';
+
+const DOMAIN_ICONS: Record<CategoryDomainConfig['icon'], typeof Sprout> = {
+  Sprout,
+  Wheat,
+  Heart,
+  Sparkles,
+};
 
 export function HomeScreen() {
   const { selectCategory, selectSubcategory, profile } = useAppStore(
@@ -61,45 +69,31 @@ export function HomeScreen() {
         </button>
       </div>
 
-      {/* Categories — Two big cards */}
-      <div className="mt-8 flex space-x-4 px-5">
-        {/* Mint card — Face care */}
-        <button
-          onClick={() => {
-            selectCategory('face');
-            navigate('/subcategory');
-          }}
-          className="bg-primary-light flex flex-1 flex-col items-start rounded-[20px] border border-[#D8E9E0] p-4 shadow-sm transition-transform active:scale-95"
-        >
-          <div className="mb-3">
-            <Sprout size={32} className="text-primary" strokeWidth={1.5} />
-          </div>
-          <h2 className="text-text-primary text-left font-sans text-[17px] leading-tight font-semibold">
-            {t('home.faceCare')}
-          </h2>
-          <p className="text-text-secondary mt-2 text-left font-sans text-[13px] leading-[1.3]">
-            {t('home.faceCareSub')}
-          </p>
-        </button>
-
-        {/* Peach card — Hair care */}
-        <button
-          onClick={() => {
-            selectCategory('hair');
-            navigate('/subcategory');
-          }}
-          className="bg-surface-peach flex flex-1 flex-col items-start rounded-[20px] border border-[#F7E8C7] p-4 shadow-sm transition-transform active:scale-95"
-        >
-          <div className="mb-3">
-            <Wheat size={32} className="text-[#E6A723]" strokeWidth={1.5} />
-          </div>
-          <h2 className="text-text-primary text-left font-sans text-[17px] leading-tight font-semibold">
-            {t('home.hairCare')}
-          </h2>
-          <p className="text-text-secondary mt-2 text-left font-sans text-[13px] leading-[1.3]">
-            {t('home.hairCareSub')}
-          </p>
-        </button>
+      {/* Categories — Registry-driven domain cards (9.6b) */}
+      <div className="mt-8 grid grid-cols-2 gap-4 px-5">
+        {ENABLED_CATEGORY_DOMAINS.map((domain) => {
+          const Icon = DOMAIN_ICONS[domain.icon];
+          return (
+            <button
+              key={domain.id}
+              onClick={() => {
+                selectCategory(domain.id);
+                navigate('/subcategory');
+              }}
+              className={`flex flex-1 flex-col items-start rounded-[20px] border p-4 shadow-sm transition-transform active:scale-95 ${domain.cardClass}`}
+            >
+              <div className="mb-3">
+                <Icon size={32} className={domain.iconClass} strokeWidth={1.5} />
+              </div>
+              <h2 className="text-text-primary text-left font-sans text-[17px] leading-tight font-semibold">
+                {t(domain.homeTitleKey)}
+              </h2>
+              <p className="text-text-secondary mt-2 text-left font-sans text-[13px] leading-[1.3]">
+                {t(domain.homeSubtitleKey)}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Quick Start */}

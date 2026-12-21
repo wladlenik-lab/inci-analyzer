@@ -44,6 +44,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   }
 }
 
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
 // Безопасные placeholder-значения, чтобы createClient не крэшился
 // при отсутствии конфигурации (например, при первом запуске без .env).
 // Любые реальные API-вызовы просто вернут сетевую ошибку, которую UI перехватит.

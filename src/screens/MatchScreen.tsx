@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, Heart, Layers, Wand2 } from 'lucide-react';
+import { ChevronLeft, Heart, Layers, Trophy, Wand2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
@@ -63,13 +63,14 @@ import { MatchFinder } from '../components/match/MatchFinder';
 import { MatchSearch } from '../components/match/MatchSearch';
 import { CompareTray } from '../components/match/CompareTray';
 import { RoutineStage } from '../components/match/RoutineStage';
+import { TopsAndHypeStage } from '../components/match/TopsAndHypeStage';
 import { AddToBagDestination, type BagDestination } from '../components/routine';
 import { resolveCardDisplayName } from '../components/routine/planUtils';
 import { reportUnmatchedSearch } from '../services/productQueueService';
 import { flushEngagement, recordEngagement } from '../services/productEngagementService';
 import { copyToClipboard } from '../services/telegram/miniApp';
 
-type Mode = 'find' | 'routine';
+type Mode = 'find' | 'routine' | 'tops';
 
 /**
  * Что человек попросил положить в косметичку. Адресат (карточка и время суток)
@@ -608,7 +609,12 @@ export function MatchScreen() {
     t,
   };
 
-  const headerTitle = mode === 'routine' ? t('match.routine.title') : t('match.title');
+  const headerTitle =
+    mode === 'routine'
+      ? t('match.routine.title')
+      : mode === 'tops'
+        ? t('match.tops.title')
+        : t('match.title');
 
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col pb-24">
@@ -664,12 +670,12 @@ export function MatchScreen() {
               aria-pressed={mode === 'find'}
               className={
                 mode === 'find'
-                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] font-semibold min-[430px]:px-3'
-                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] min-[430px]:px-3'
+                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] font-semibold lg:px-3'
+                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] lg:px-3'
               }
             >
               <Wand2 size={15} aria-hidden />
-              <span className="hidden min-[375px]:inline">{t('match.mode.findShort')}</span>
+              <span className="hidden lg:inline">{t('match.mode.findShort')}</span>
             </button>
             <button
               type="button"
@@ -680,12 +686,28 @@ export function MatchScreen() {
               aria-pressed={mode === 'routine'}
               className={
                 mode === 'routine'
-                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] font-semibold min-[430px]:px-3'
-                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2.5 font-sans text-[12px] min-[430px]:px-3'
+                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] font-semibold lg:px-3'
+                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] lg:px-3'
               }
             >
               <Layers size={15} aria-hidden />
-              <span className="hidden min-[375px]:inline">{t('match.mode.routineShort')}</span>
+              <span className="hidden lg:inline">{t('match.mode.routineShort')}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="match-mode-tops"
+              onClick={() => switchMode('tops')}
+              aria-label={t('match.mode.tops')}
+              title={String(t('match.mode.tops'))}
+              aria-pressed={mode === 'tops'}
+              className={
+                mode === 'tops'
+                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] font-semibold lg:px-3'
+                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] lg:px-3'
+              }
+            >
+              <Trophy size={15} aria-hidden />
+              <span className="hidden lg:inline">{t('match.mode.topsShort')}</span>
             </button>
           </div>
         )}
@@ -722,6 +744,21 @@ export function MatchScreen() {
             className="text-text-tertiary flex flex-1 items-center justify-center font-sans text-[14px]"
           >
             {t('match.loading')}
+          </motion.div>
+        ) : mode === 'tops' ? (
+          <motion.div key="tops" className="flex min-h-0 flex-1 flex-col">
+            <TopsAndHypeStage
+              products={db.products}
+              matchProfile={matchProfile}
+              wishlistIds={wishlistIds}
+              bagIds={bagIds}
+              onToggleWishlist={handleToggleWishlist}
+              onAddToBag={handleAddToBag}
+              onCopyProduct={handleCopyProduct}
+              onViewProduct={(p) => recordEngagement(p.i, 'card_view', p.b)}
+              language={profile.language}
+              t={t}
+            />
           </motion.div>
         ) : mode === 'routine' && routineBuild ? (
           <motion.div key="routine" className="flex min-h-0 flex-1 flex-col">

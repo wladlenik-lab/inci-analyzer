@@ -1,4 +1,11 @@
-export const ADMIN_TABS = ['users', 'ingredients', 'curation', 'products', 'errors'] as const;
+export const ADMIN_TABS = [
+  'users',
+  'ingredients',
+  'curation',
+  'products',
+  'errors',
+  'spotlights',
+] as const;
 export type AdminTab = (typeof ADMIN_TABS)[number];
 
 export interface AdminUser {

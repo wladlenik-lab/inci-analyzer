@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search } from 'lucide-react';
+import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, Sparkles } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
 import { productTypeById } from '../constants/categories';
+import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
+import { matchProductType } from '../services/match/routineBuilder';
+import type { MatchProduct } from '../services/match/types';
 import { getCategoryTypeLabel } from '../utils/translationUtils';
 import { MAX_INCI_LENGTH } from '../utils/inciParser';
 import { clsx } from 'clsx';
@@ -33,6 +37,61 @@ export function InputScreen() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [progressText, setProgressText] = useState('');
   const [pasteError, setPasteError] = useState(false);
+
+  // 9.1: Live fuzzy/translit/phonetic catalog autocomplete
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogDb, setCatalogDb] = useState<MatchDb | null>(null);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const catalogBoxRef = useRef<HTMLDivElement>(null);
+
+  const ensureCatalogLoaded = () => {
+    if (catalogDb || catalogLoading) return;
+    setCatalogLoading(true);
+    loadProductDb()
+      .then((loaded) => setCatalogDb(loaded))
+      .catch(() => {})
+      .finally(() => setCatalogLoading(false));
+  };
+
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
+      if (catalogBoxRef.current && !catalogBoxRef.current.contains(event.target as Node)) {
+        setCatalogOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, []);
+
+  const catalogSuggestions = useMemo(() => {
+    if (!catalogDb || catalogQuery.trim().length < 2) return [];
+    return suggestCatalogProducts(catalogDb.products, catalogQuery, 7);
+  }, [catalogDb, catalogQuery]);
+
+  const handlePickCatalogProduct = (product: MatchProduct) => {
+    const rawInci = (product.face?.rawInci?.length ? product.face.rawInci : product.ci).join(', ');
+    const displayName = product.n.toLowerCase().includes(product.b.toLowerCase())
+      ? product.n
+      : `${product.b} — ${product.n}`;
+    const mappedType = matchProductType(product);
+    const sub = productTypeById(mappedType);
+
+    setProductName(displayName);
+    setCatalogQuery(displayName);
+    setCatalogOpen(false);
+    setActiveSuggestionIdx(-1);
+
+    if (sub && sub.id !== selectedSubcategory?.id) {
+      localStorage.setItem(`inci-input-draft:${sub.id}`, rawInci);
+      selectSubcategory(sub);
+    } else {
+      localStorage.setItem(draftKey, rawInci);
+    }
+    setText(rawInci);
+    addToast(String(t('input.catalogSelected', { name: displayName })), 'success');
+  };
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftKey = `inci-input-draft:${selectedSubcategory?.id ?? 'universal'}`;
@@ -245,6 +304,148 @@ export function InputScreen() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* 9.1: Live product search & typo/translit autocomplete from local catalog */}
+        <div ref={catalogBoxRef} className="relative mx-4 mt-4">
+          <label
+            htmlFor="input-catalog-search"
+            className="text-text-secondary mb-1.5 flex items-center gap-1.5 font-sans text-[12px] font-semibold"
+          >
+            <Sparkles size={13} className="text-primary" aria-hidden />
+            {t('input.catalogSearchLabel')}
+          </label>
+          <div className="relative">
+            <Search
+              size={16}
+              className="text-text-tertiary pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+              aria-hidden
+            />
+            <input
+              id="input-catalog-search"
+              data-testid="input-catalog-search"
+              type="text"
+              role="combobox"
+              aria-expanded={catalogOpen && catalogQuery.trim().length >= 2}
+              aria-controls="input-catalog-listbox"
+              aria-autocomplete="list"
+              value={catalogQuery}
+              onFocus={() => {
+                ensureCatalogLoaded();
+                if (catalogQuery.trim().length >= 2) setCatalogOpen(true);
+              }}
+              onChange={(e) => {
+                const v = e.target.value;
+                setCatalogQuery(v);
+                setActiveSuggestionIdx(-1);
+                if (v.trim().length >= 2) {
+                  ensureCatalogLoaded();
+                  setCatalogOpen(true);
+                } else {
+                  setCatalogOpen(false);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!catalogOpen || catalogSuggestions.length === 0) {
+                  if (e.key === 'Escape') setCatalogOpen(false);
+                  return;
+                }
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setActiveSuggestionIdx((idx) => (idx + 1) % catalogSuggestions.length);
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActiveSuggestionIdx((idx) =>
+                    idx <= 0 ? catalogSuggestions.length - 1 : idx - 1,
+                  );
+                } else if (e.key === 'Enter' && activeSuggestionIdx >= 0) {
+                  e.preventDefault();
+                  handlePickCatalogProduct(catalogSuggestions[activeSuggestionIdx].product);
+                } else if (e.key === 'Escape') {
+                  setCatalogOpen(false);
+                }
+              }}
+              placeholder={String(t('input.catalogSearchPlaceholder'))}
+              className="border-border-main bg-surface text-text-primary placeholder:text-text-tertiary focus:border-primary w-full rounded-2xl border py-3 pr-9 pl-10 font-sans text-[14px] outline-none"
+            />
+            {catalogQuery && (
+              <button
+                type="button"
+                aria-label={String(t('input.clear'))}
+                onClick={() => {
+                  setCatalogQuery('');
+                  setCatalogOpen(false);
+                  setActiveSuggestionIdx(-1);
+                }}
+                className="text-text-tertiary absolute top-1/2 right-2.5 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          {catalogOpen && catalogQuery.trim().length >= 2 && (
+            <div
+              id="input-catalog-listbox"
+              role="listbox"
+              data-testid="input-catalog-suggestions"
+              className="bg-surface border-border-main absolute right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border p-1.5 shadow-xl"
+            >
+              {catalogLoading && !catalogDb ? (
+                <p className="text-text-tertiary px-3 py-3 text-center font-sans text-[12px]">
+                  {t('common.loading')}
+                </p>
+              ) : catalogSuggestions.length === 0 ? (
+                <p
+                  className="text-text-secondary px-3 py-3 text-center font-sans text-[12px]"
+                  data-testid="input-catalog-empty"
+                >
+                  {t('input.catalogNoMatch')}
+                </p>
+              ) : (
+                catalogSuggestions.map((s, idx) => {
+                  const active = idx === activeSuggestionIdx;
+                  const typeLabel = getCategoryTypeLabel(t, matchProductType(s.product));
+                  return (
+                    <button
+                      key={s.product.i}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      data-testid={`input-catalog-option-${s.product.i}`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        handlePickCatalogProduct(s.product);
+                      }}
+                      className={clsx(
+                        'flex w-full items-start justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors',
+                        active ? 'bg-primary-soft' : 'hover:bg-surface-secondary',
+                      )}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-text-tertiary truncate font-sans text-[10px] font-semibold tracking-wide uppercase">
+                          {s.product.b}
+                        </p>
+                        <p className="text-text-primary line-clamp-1 font-sans text-[13px] font-semibold">
+                          {s.product.n}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[10px] font-medium">
+                          {typeLabel}
+                        </span>
+                        {s.matchedBy === 'fuzzy' && (
+                          <span className="text-text-tertiary font-sans text-[9px]">
+                            {t('input.catalogFuzzyHint')}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Textarea */}
         <div className="relative mx-4 mt-4">
