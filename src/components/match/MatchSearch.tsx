@@ -36,7 +36,6 @@ import {
   brandByCompact,
   compactOf,
   parseMatchQuery,
-  type ExplicitFacet,
   type MatchQueryFacets,
 } from '../../services/match/query/parseMatchQuery';
 import { decodeSearchState, encodeSearchState } from '../../services/match/query/queryCodec';
@@ -51,11 +50,8 @@ import {
   searchProducts,
   type RelaxableFacet,
 } from '../../services/match/query/searchProducts';
-import { priceClassLabelKey } from '../../services/match/productsCompile';
-import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import {
   applyRefinement,
-  goalLabelKey,
   mergeTypedQuery,
   refineOptions,
   sortSearchResults,
@@ -72,176 +68,9 @@ import { relatedProducts } from '../../services/match/query/relatedProducts';
 import { reportUnmatchedSearch } from '../../services/productQueueService';
 import { FilterSheet } from './FilterSheet';
 import { ResultsList } from './ResultsList';
+import { chipsFor, compactCounter } from './matchSearchHelpers';
 
 type ListProps = Omit<ComponentProps<typeof ResultsList>, 'results' | 'onNewSearch' | 'hideFooter'>;
-
-interface Chip {
-  key: string;
-  label: string;
-  remove: (f: MatchQueryFacets) => MatchQueryFacets;
-}
-
-/** Явный фильтр снят полностью — снимаем и пометку explicit, иначе пилюля
- *  осталась бы «строгой» без своего фильтра. */
-const dropExplicit = (f: MatchQueryFacets, key: ExplicitFacet): ExplicitFacet[] =>
-  f.explicit.filter((e) => e !== key);
-
-/**
- * Подпись актива в чипе. Канонический INCI — внутренний id: карточка средства
- * объясняет совпадение по-русски («Активы под цель: ниацинамид»), а чип
- * понятного фильтра показывал сырое `niacinamide` (замечено живым вводом
- * «сыворотка с ниацинамидом» 15.10.2026). Тот же словарь подписей, что и в
- * строке карточки; для английского остаётся канон — он там и есть подпись.
- */
-const ingredientChipLabel = (language: 'ru' | 'en', inci: string): string =>
-  language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
-
-function chipsFor(
-  facets: MatchQueryFacets,
-  t: ListProps['t'],
-  language: ListProps['language'],
-): Chip[] {
-  const out: Chip[] = [];
-  if (facets.brand) {
-    out.push({
-      key: 'brand',
-      label: facets.brand,
-      remove: (f) => ({ ...f, brand: undefined, brandCompact: undefined }),
-    });
-  }
-  if (facets.origin) {
-    out.push({
-      key: 'origin',
-      label: t(`match.search.origins.${facets.origin}`),
-      remove: (f) => ({ ...f, origin: undefined, explicit: dropExplicit(f, 'origin') }),
-    });
-  }
-  if (facets.category) {
-    out.push({
-      key: 'category',
-      label: facets.makeupRemover
-        ? `${t(`match.picker.categories.${facets.category}`)} · ${t('match.search.makeupRemover')}`
-        : t(`match.picker.categories.${facets.category}`),
-      remove: (f) => ({
-        ...f,
-        category: undefined,
-        hairSub: undefined,
-        makeupRemover: false,
-        explicit: dropExplicit(f, 'category'),
-      }),
-    });
-  }
-  if (facets.hairSub) {
-    out.push({
-      key: 'hairSub',
-      label: t(`match.hairSub.${facets.hairSub}`),
-      remove: (f) => ({ ...f, hairSub: undefined }),
-    });
-  }
-  if (facets.eyeOnly) {
-    out.push({
-      key: 'eye',
-      label: t('match.filters.eye'),
-      remove: (f) => ({ ...f, eyeOnly: false, explicit: dropExplicit(f, 'eyeOnly') }),
-    });
-  }
-  for (const goal of facets.goals) {
-    out.push({
-      key: `goal:${goal}`,
-      // Подпись берём тем же помощником, что и пилюли уточнений: волосная цель
-      // живёт в `match.goals.<id>.title`, и собранный вручную ключ показал бы
-      // вместо «Против перхоти и зуда» сырой `match.quick.goals.hair-dandruff`.
-      label: t(goalLabelKey(goal)),
-      remove: (f) => {
-        const goals = f.goals.filter((g) => g !== goal);
-        return { ...f, goals, explicit: goals.length ? f.explicit : dropExplicit(f, 'goals') };
-      },
-    });
-  }
-  for (const ingredient of facets.ingredients) {
-    out.push({
-      key: `ingredient:${ingredient}`,
-      label: ingredientChipLabel(language, ingredient),
-      remove: (f) => {
-        const ingredients = f.ingredients.filter((i) => i !== ingredient);
-        return {
-          ...f,
-          ingredients,
-          explicit: ingredients.length ? f.explicit : dropExplicit(f, 'ingredients'),
-        };
-      },
-    });
-  }
-  for (const trait of facets.traits) {
-    out.push({
-      key: `trait:${trait}`,
-      label: t(`match.traits.${trait}`),
-      remove: (f) => {
-        const traits = f.traits.filter((x) => x !== trait);
-        return { ...f, traits, explicit: traits.length ? f.explicit : dropExplicit(f, 'traits') };
-      },
-    });
-  }
-  if (facets.priceClass !== undefined) {
-    // Подпись класса + названная сумма: человек написал «до 2000», и чип обязан
-    // показать, как именно мы это прочли, а не молча выдать «средний» класс.
-    out.push({
-      key: 'priceClass',
-      label:
-        facets.statedBudget != null
-          ? `≤ ${facets.statedBudget} ₽ · ${String(t(priceClassLabelKey(facets.priceClass)))}`
-          : `≤ ${String(t(priceClassLabelKey(facets.priceClass)))}`,
-      remove: (f) => ({
-        ...f,
-        priceClass: undefined,
-        statedBudget: undefined,
-        explicit: dropExplicit(f, 'priceClass'),
-      }),
-    });
-  }
-  if (facets.tierHint) {
-    out.push({
-      key: 'tier',
-      label: t(`match.search.tier.${facets.tierHint}`),
-      remove: (f) => ({ ...f, tierHint: undefined }),
-    });
-  }
-  if (facets.reactive === 'yes') {
-    out.push({
-      key: 'reactive',
-      label: t('match.quick.reactions.yes'),
-      remove: (f) => ({ ...f, reactive: undefined }),
-    });
-  }
-  if (facets.pregnancySafe) {
-    out.push({
-      key: 'pregnancy',
-      label: t('match.search.pregnancySafe'),
-      remove: (f) => ({ ...f, pregnancySafe: false }),
-    });
-  }
-  return out;
-}
-
-/**
- * Компактный счётчик для ряда над списком: «20 из 211» вместо
- * «211 совпадений · показано 20 из 211». Разница не в эстетике: полная
- * формулировка занимает 210 px из 280 доступных на 320 px, и из-за неё кнопка
- * сортировки уезжала за правый край (замер 16.10.2026). Число при этом то же,
- * а полная формулировка остаётся в шторке и в футере «показать ещё».
- */
-const compactCounter = (
-  t: (key: string, params?: Record<string, unknown>) => string,
-  shown: number,
-  total: number,
-): string =>
-  total > shown
-    ? String(t('match.search.shownCompact', { shown, total }))
-    : String(
-        t(total === 1 ? 'match.search.resultsCount' : 'match.search.resultsCountMany', {
-          count: total,
-        }),
-      );
 
 /** Ten evidence-rich cards first; additional matches remain available on demand. */
 const RESULTS_PAGE = 10;

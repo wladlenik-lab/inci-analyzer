@@ -13,7 +13,6 @@ import curationPriority from '../data/curation-priority.json';
 import {
   Users,
   FlaskConical,
-  TrendingUp,
   Crown,
   ArrowLeft,
   Shield,
@@ -21,7 +20,6 @@ import {
   Calendar,
   Search,
   CheckCircle,
-  Activity,
   AlertCircle,
   Database,
   ArrowRight,
@@ -41,96 +39,24 @@ import {
  * себе после части действий. Плюс вкладка не переживает «назад»/пересланную ссылку,
  * и два человека не могут обсуждать один и тот же экран.
  */
-const ADMIN_TABS = ['users', 'ingredients', 'curation', 'products', 'errors'] as const;
-type AdminTab = (typeof ADMIN_TABS)[number];
-
-interface AdminUser {
-  id: string;
-  email: string;
-  created_at: string;
-  is_premium: boolean;
-  is_admin: boolean;
-  auth_provider: string;
-}
-
-interface UnknownIngredient {
-  name: string;
-  count: number;
-  example?: string;
-  status?: string;
-  /** 'unknown' — имени нет в реестре; 'thin' — есть, но без экспертных данных. */
-  reason?: string;
-}
-
-/** Строка очереди СРЕДСТВ (миграция 013): чего не хватает каталогу. */
-interface ProductQueueItem {
-  query: string;
-  brand: string | null;
-  count: number;
-  last_seen: string;
-}
-
-/** Группа падений клиента (миграция 015): одно и то же сообщение приходит сотнями. */
-interface ErrorGroup {
-  fingerprint: string;
-  message: string;
-  occurrences: number;
-  distinct_users: number;
-  last_seen: string;
-  sample_stack?: string | null;
-  sample_url?: string | null;
-}
-
-/**
- * Состояние ИСТОЧНИКА данных, а не только «есть ли строки».
- *
- * Причина: панель молча подставляла пустой список на любую ошибку RPC, и
- * владелец не мог отличить «никто ничего не искал» от «в базе нет таблицы,
- * потому что миграция не применена». Прогон 15.10.2026 показал ровно этот
- * случай: `admin_list_product_queue` отсутствует (миграция 013 не применена),
- * а вкладка «Средства» утверждала «Пока никто не искал то, чего у нас нет».
- * Это ложь, и она стоила каталогу целого канала спроса.
- */
-type SourceState = 'ok' | 'missing' | 'denied' | 'offline' | 'error';
-type SourceKey = 'stats' | 'users' | 'queue' | 'products' | 'errors';
-type Sources = Partial<Record<SourceKey, SourceState>>;
-
-/** Сколько профилей реально возвращает `admin_list_users` (p_limit). */
-const USER_LIST_LIMIT = 100;
-/** Потолок p_limit у той же RPC — выше сервер не отдаёт (миграция 004). */
-const USER_LIST_MAX = 500;
-
-/**
- * Чем именно недоступен источник. Supabase отвечает разными кодами, и за
- * «нет функции», «нет прав» и «нет сети» отвечают разные действия — сводить их
- * к одному «ошибка загрузки» значит заставить админа гадать.
- */
-function classifySourceError(error: unknown): SourceState {
-  const e = (error ?? {}) as { code?: string; message?: string };
-  const code = String(e.code ?? '');
-  const msg = String(e.message ?? '').toLowerCase();
-  // PGRST202 — нет функции, PGRST205 — нет таблицы, 42883 — нет функции в БД,
-  // 42703 — нет колонки. Всё это один диагноз: схема отстала от кода.
-  if (
-    code === 'PGRST202' ||
-    code === 'PGRST205' ||
-    code === '42883' ||
-    code === '42703' ||
-    /could not find|does not exist|schema cache/.test(msg)
-  ) {
-    return 'missing';
-  }
-  if (code === '42501' || /admin access required|permission denied/.test(msg)) return 'denied';
-  if (/failed to fetch|networkerror|network request failed/.test(msg)) return 'offline';
-  return 'error';
-}
-
-/** Какая миграция стоит за отсутствующим источником — чтобы не искать её руками. */
-const MIGRATION_FOR: Partial<Record<SourceKey, string>> = {
-  products: '20261007000013_product_queue.sql',
-  errors: '20261015000000_admin_error_logs_and_stats.sql',
-  stats: '20261015000000_admin_error_logs_and_stats.sql',
-};
+import {
+  ADMIN_TABS,
+  USER_LIST_LIMIT,
+  USER_LIST_MAX,
+  classifySourceError,
+  type AdminTab,
+  type AdminUser,
+  type ErrorGroup,
+  type ProductQueueItem,
+  type SourceKey,
+  type Sources,
+  type SourceState,
+  type UnknownIngredient,
+} from './admin/adminTypes';
+import { SourceBanner, StatCard } from './admin/AdminSharedUi';
+import { AdminCurationTab } from './admin/AdminCurationTab';
+import { AdminProductsTab } from './admin/AdminProductsTab';
+import { AdminErrorsTab } from './admin/AdminErrorsTab';
 
 export function AdminScreen() {
   const { profile, account, addToast } = useAppStore(
@@ -688,39 +614,6 @@ export function AdminScreen() {
   /** Честное число: null = сервер этих данных не имеет, а не «нулъ событий». */
   const statNumber = (n: number | null) => (n === null ? '—' : String(n));
 
-  /**
-   * Баннер недоступного источника. Формулирует ДИАГНОЗ и следующий шаг, а не
-   * просто «ошибка»: отсутствие функции — это «примените миграцию N», отсутствие
-   * прав — «вы не админ», сеть — «повторите позже».
-   */
-  const SourceBanner = ({ source, rpc }: { source: SourceKey; rpc: string }) => {
-    const state = sources[source];
-    if (!state || state === 'ok') return null;
-    const migration = MIGRATION_FOR[source];
-    const text =
-      state === 'missing'
-        ? t('admin.sourceMissing') +
-          (migration ? ` ${t('admin.sourceMigration', { migration })}` : '')
-        : state === 'denied'
-          ? t('admin.sourceDenied')
-          : state === 'offline'
-            ? t('admin.sourceOffline')
-            : t('admin.sourceError');
-    return (
-      <div
-        role="alert"
-        data-testid={`admin-source-${source}`}
-        className="border-status-danger/30 bg-status-danger-light text-status-danger flex gap-3 rounded-2xl border p-4"
-      >
-        <AlertCircle size={20} className="shrink-0" />
-        <div className="min-w-0">
-          <p className="text-[13px] leading-relaxed font-medium">{text}</p>
-          <p className="text-text-tertiary mt-1 font-sans text-[11px] break-all">RPC: {rpc}</p>
-        </div>
-      </div>
-    );
-  };
-
   if (loading) {
     return (
       <div className="bg-background flex flex-1 items-center justify-center">
@@ -944,7 +837,7 @@ export function AdminScreen() {
                           onClick={() => togglePremium(user.id, user.is_premium)}
                           className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-all ${
                             user.is_premium
-                              ? 'border border-amber-200 bg-amber-50 text-amber-700'
+                              ? 'border-status-warning-border bg-status-warning-light text-status-warning border'
                               : 'bg-surface-secondary text-text-tertiary border-border-main hover:border-primary/30 border'
                           }`}
                         >
@@ -986,7 +879,12 @@ export function AdminScreen() {
         ) : activeTab === 'ingredients' ? (
           /* Verification Tab */
           <div className="space-y-4">
-            <SourceBanner source="queue" rpc="admin_list_verification_queue" />
+            <SourceBanner
+              source="queue"
+              rpc="admin_list_verification_queue"
+              sources={sources}
+              t={t}
+            />
             <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
               <AlertCircle size={20} className="text-primary shrink-0" />
               <p className="text-text-secondary text-[13px] leading-relaxed">
@@ -1183,264 +1081,32 @@ export function AdminScreen() {
             </button>
           </div>
         ) : activeTab === 'curation' ? (
-          /* Curation Priority Tab (Волна 1) — топ по реальной встречаемости без экспертных данных */
-          <div className="space-y-4">
-            <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
-              <TrendingUp size={20} className="text-primary shrink-0" />
-              <p className="text-text-secondary text-[13px] leading-relaxed">
-                {t('admin.curationHint')}
-              </p>
-            </div>
-
-            <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
-              <div className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
-                {t('admin.curationCoverage')}
-              </div>
-              <div className="text-text-primary text-[24px] font-bold">
-                {curationPriority.frequencyWeightedExpertCoverage}%
-              </div>
-              {/*
-                Это снимок из JSON, а не живые данные: без пометки «обновить»
-                в шапке выглядит как актуальное покрытие, и админ принимает
-                решения по устаревшему отчёту.
-              */}
-              <p className="text-text-tertiary mt-1 font-sans text-[10px] leading-relaxed">
-                {t('admin.curationSnapshot')}
-              </p>
-            </div>
-
-            <div className="relative">
-              <Search
-                size={16}
-                className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
-              />
-              <input
-                type="text"
-                value={curationSearch}
-                onChange={(e) => setCurationSearch(e.target.value)}
-                placeholder={t('admin.curationSearch')}
-                className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary/50 w-full rounded-xl border py-2.5 pr-4 pl-9 text-[13px] focus:outline-none"
-              />
-            </div>
-
-            <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
-              <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
-                <Database size={16} className="text-primary" />
-                <span className="text-text-primary text-[13px] font-bold">
-                  {t('admin.curationTitle')}
-                </span>
-                <span className="text-text-tertiary text-[11px]">({curationItems.length})</span>
-              </div>
-              <div className="divide-border-light divide-y">
-                {curationItems.map((item) => (
-                  <div
-                    key={item.name}
-                    className="hover:bg-surface-secondary/30 flex items-start justify-between gap-2 p-4 transition-colors"
-                  >
-                    {/* min-w-0 обязателен: без него truncate у inline-span не
-                        работает, и длинные INCI-имена наползают на кнопку. */}
-                    <div className="min-w-0 flex-1">
-                      <span className="text-text-primary block truncate text-[14px] font-medium">
-                        {item.name}
-                      </span>
-                      <div className="text-text-tertiary mt-0.5 truncate text-[11px]">
-                        {t('admin.occurrences')}:{' '}
-                        <span className="text-primary font-bold">{item.count}</span>
-                        {item.categories?.length ? ` · ${item.categories.join(', ')}` : ''}
-                        {` · ${t('admin.weightedPop')}: ${item.weightedPop}`}
-                      </div>
-                      <div className="text-text-tertiary text-[10px]">
-                        {t('admin.evidenceTier')}: {item.evidenceTier}
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setPublishList([{ name: item.name, count: item.count }])}
-                      aria-label={t('admin.publishToBase')}
-                      title={t('admin.publishToBase')}
-                      className="text-text-tertiary hover:text-primary hover:bg-primary/10 shrink-0 rounded-lg p-2 transition-colors"
-                    >
-                      <BookPlus size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <AdminCurationTab
+            coveragePercent={curationPriority.frequencyWeightedExpertCoverage}
+            curationSearch={curationSearch}
+            onCurationSearchChange={setCurationSearch}
+            curationItems={curationItems}
+            onPublish={setPublishList}
+            t={t}
+          />
         ) : activeTab === 'products' ? (
-          /*
-           * Очередь СРЕДСТВ (миграция 013). Фидбек 07.10.2026 был прямо про это:
-           * «не может предложить нормальное средство, а пишет, что не нашёл».
-           * Пока админ не видит, чего именно искали и не нашли, каталог
-           * пополняется вслепую — этот список и есть очередь на наполнение.
-           */
-          <div className="space-y-4">
-            <SourceBanner source="products" rpc="admin_list_product_queue" />
-            <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
-              <Search size={20} className="text-primary shrink-0" />
-              <p className="text-text-secondary text-[13px] leading-relaxed">
-                {t('admin.productQueueNote')}
-              </p>
-            </div>
-
-            {/* Очередь средств выросла до десятков строк: без поиска админ
-                листает её глазами и не может проверить, вносил ли уже это
-                средство в каталог. */}
-            <div className="relative">
-              <Search
-                size={16}
-                className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
-              />
-              <input
-                type="text"
-                value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                placeholder={t('admin.productQueueSearch')}
-                aria-label={t('admin.productQueueSearch')}
-                className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary/50 w-full rounded-xl border py-2.5 pr-4 pl-9 text-[13px] focus:outline-none"
-              />
-            </div>
-
-            <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
-              <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
-                <Database size={16} className="text-primary" />
-                <span className="text-text-primary text-[13px] font-bold">
-                  {t('admin.productQueueTitle')}
-                </span>
-                <span className="text-text-tertiary text-[11px]">
-                  ({visibleProductQueue.length}
-                  {productSearch.trim() && productQueue.length !== visibleProductQueue.length
-                    ? ` / ${productQueue.length}`
-                    : ''}
-                  )
-                </span>
-              </div>
-              <div className="divide-border-light divide-y">
-                {visibleProductQueue.length === 0 ? (
-                  <div className="text-text-tertiary px-4 py-8 text-center text-[13px]">
-                    {sources.products && sources.products !== 'ok'
-                      ? t('admin.productQueueUnavailable')
-                      : productSearch.trim()
-                        ? t('admin.queueNoMatches')
-                        : t('admin.productQueueEmpty')}
-                  </div>
-                ) : (
-                  visibleProductQueue.map((item) => (
-                    <div
-                      key={item.query}
-                      data-testid={`admin-product-entry-${item.query}`}
-                      className="hover:bg-surface-secondary/30 flex items-start justify-between p-4 transition-colors"
-                    >
-                      <div className="min-w-0 flex-1 pr-2">
-                        <span className="text-text-primary truncate text-[14px] font-medium">
-                          {item.query}
-                        </span>
-                        <div className="text-text-tertiary mt-0.5 text-[11px]">
-                          {t('admin.productQueueSeen', { count: item.count })}
-                          {item.brand
-                            ? ` · ${t('admin.productQueueBrand', { brand: item.brand })}`
-                            : ''}
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        {/* Ищем средство по его же названию — решение о наполнении
-                            принимается на живой выдаче, а не вслепую. */}
-                        <button
-                          onClick={() =>
-                            window.open(
-                              `https://www.google.com/search?q=${encodeURIComponent(item.query + ' косметика')}`,
-                              '_blank',
-                            )
-                          }
-                          aria-label={t('admin.searchWeb')}
-                          title={t('admin.searchWeb')}
-                          className="text-primary hover:bg-primary/10 rounded-lg p-2 transition-colors"
-                        >
-                          <ArrowRight size={18} />
-                        </button>
-                        <button
-                          onClick={() => removeProductEntry(item.query)}
-                          aria-label={t('admin.productQueueRemove')}
-                          title={t('admin.productQueueRemove')}
-                          className="text-text-tertiary hover:text-status-danger hover:bg-status-danger/10 rounded-lg p-2 transition-colors"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
+          <AdminProductsTab
+            sources={sources}
+            productSearch={productSearch}
+            onProductSearchChange={setProductSearch}
+            productQueue={productQueue}
+            visibleProductQueue={visibleProductQueue}
+            onRemoveProductEntry={removeProductEntry}
+            t={t}
+          />
         ) : (
-          /*
-           * Падения клиента (миграция 015). ErrorBoundary пишет каждую ошибку в
-           * public.error_logs с 11.08.2026, но прочитать их было нечем: у
-           * таблицы только INSERT-политика. Collector собирал данные в пустоту.
-           */
-          <div className="space-y-4">
-            <SourceBanner source="errors" rpc="admin_list_error_logs" />
-            <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
-              <Bug size={20} className="text-primary shrink-0" />
-              <p className="text-text-secondary text-[13px] leading-relaxed">
-                {t('admin.errorsHint')}
-              </p>
-            </div>
-
-            <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
-              <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
-                <Activity size={16} className="text-primary" />
-                <span className="text-text-primary text-[13px] font-bold">
-                  {t('admin.errorsTitle')}
-                </span>
-                <span className="text-text-tertiary text-[11px]">({errorGroups.length})</span>
-                {errorGroups.length > 0 && (
-                  <button
-                    onClick={purgeOldErrors}
-                    className="border-border-main text-text-tertiary hover:text-status-danger ml-auto rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors"
-                  >
-                    {t('admin.errorsPurge')}
-                  </button>
-                )}
-              </div>
-              <div className="divide-border-light divide-y">
-                {errorGroups.length === 0 ? (
-                  <div className="text-text-tertiary px-4 py-8 text-center text-[13px]">
-                    {sources.errors && sources.errors !== 'ok'
-                      ? t('admin.errorsUnavailable')
-                      : t('admin.errorsEmpty')}
-                  </div>
-                ) : (
-                  errorGroups.map((g) => (
-                    <div key={g.fingerprint} className="p-4">
-                      <div className="text-text-primary text-[13px] leading-snug font-medium">
-                        {g.message}
-                      </div>
-                      <div className="text-text-tertiary mt-1 text-[11px]">
-                        {t('admin.errorsSeen', { count: g.occurrences, users: g.distinct_users })}
-                        {g.last_seen ? ` · ${formatDate(g.last_seen)}` : ''}
-                      </div>
-                      {g.sample_url && (
-                        <div className="text-text-tertiary mt-0.5 truncate text-[10px]">
-                          {g.sample_url}
-                        </div>
-                      )}
-                      {g.sample_stack && (
-                        <details className="mt-2">
-                          <summary className="text-text-tertiary cursor-pointer text-[11px]">
-                            stack
-                          </summary>
-                          <pre className="bg-surface-secondary text-text-secondary mt-1 max-h-40 overflow-auto rounded-lg p-2 text-[10px] break-all whitespace-pre-wrap">
-                            {g.sample_stack}
-                          </pre>
-                        </details>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
+          <AdminErrorsTab
+            sources={sources}
+            errorGroups={errorGroups}
+            formatDate={formatDate}
+            onPurgeOldErrors={purgeOldErrors}
+            t={t}
+          />
         )}
       </div>
 
@@ -1462,40 +1128,6 @@ export function AdminScreen() {
           }}
         />
       )}
-    </div>
-  );
-}
-
-/** Карточка счётчика: значение и, если нужно, честная подпись к нему. */
-function StatCard({
-  icon,
-  label,
-  value,
-  note,
-  id,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  note?: string;
-  /** Тестам нужно само число, а не подпись: `id` даёт стабильный testid. */
-  id?: string;
-}) {
-  return (
-    <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
-      <div className="mb-2 flex items-center gap-2">
-        {icon}
-        <span className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
-          {label}
-        </span>
-      </div>
-      <div
-        className="text-text-primary text-[24px] font-bold"
-        data-testid={id ? `admin-stat-${id}` : undefined}
-      >
-        {value}
-      </div>
-      {note && <div className="text-text-tertiary mt-1 font-sans text-[10px]">{note}</div>}
     </div>
   );
 }

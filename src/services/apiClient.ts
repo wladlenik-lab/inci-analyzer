@@ -4,6 +4,7 @@ import { withRetry } from '../utils/retry';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import { buildProfileAnalysisContext } from './profileContextAnalysis';
 import { getAllMeta, getAnalysis } from './analysisDb';
+import { useWishlistStore } from './match/wishlistStore';
 
 export const compressImage = async (file: File, maxWidth = 1024): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -159,9 +160,19 @@ export async function exportMyData(): Promise<void> {
     /* IndexedDB недоступен (private mode) — экспортируем что есть */
   }
 
-  // Профиль из Supabase — только для авторизованных. Гость экспортирует локальные
-  // данные (раньше экспорт гостя падал на запросе user_profiles без сессии).
+  // Локальный вишлист «Мэтча» (GDPR-полнота: хранится в отдельном ключе).
+  let wishlist: { items: unknown[]; entries: unknown[] } = { items: [], entries: [] };
+  try {
+    const wl = useWishlistStore.getState();
+    wishlist = { items: wl.items ?? [], entries: wl.entries ?? [] };
+  } catch {
+    /* wishlist store unavailable */
+  }
+
+  // Профиль, расшаренные ссылки и оплаты из Supabase — только для авторизованных.
   let userProfiles: unknown[] = [];
+  let sharedAnalyses: unknown[] = [];
+  let payments: unknown[] = [];
   const sessionData = await supabase.auth.getSession();
   const session = sessionData?.data?.session;
   if (session) {
@@ -170,13 +181,31 @@ export async function exportMyData(): Promise<void> {
       .select('*');
     if (profileError) throw new Error('Unable to load your profile');
     userProfiles = profileData || [];
+
+    // Дополнительные таблицы (shared_analysis, payments) — best-effort,
+    // чтобы не блокировать выгрузку, если у пользователя нет записей или таблица недоступна.
+    try {
+      const { data: sharedData } = await supabase.from('shared_analysis').select('*');
+      if (Array.isArray(sharedData)) sharedAnalyses = sharedData;
+    } catch {
+      /* optional table */
+    }
+    try {
+      const { data: paymentsData } = await supabase.from('payments').select('*');
+      if (Array.isArray(paymentsData)) payments = paymentsData;
+    } catch {
+      /* optional table */
+    }
   }
 
   const exportPayload = {
     exportedAt: new Date().toISOString(),
     localState,
     analyses,
+    wishlist,
     userProfiles,
+    sharedAnalyses,
+    payments,
   };
 
   const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });

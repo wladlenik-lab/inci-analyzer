@@ -13,7 +13,8 @@ import { useAppStore } from '../store';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
-import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../constants/legal';
+import { getLegalDocument } from '../constants/legal';
+import { useDialogA11y } from '../hooks';
 import {
   HairType,
   HairThickness,
@@ -129,6 +130,7 @@ export function OnboardingScreen() {
   const { t } = useTranslation(profile.language);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [modalContent, setModalContent] = useState<'privacy' | 'terms' | null>(null);
+  const legalDialogRef = useDialogA11y<HTMLDivElement>(!!modalContent, () => setModalContent(null));
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [allergenInput, setAllergenInput] = useState('');
 
@@ -838,21 +840,33 @@ export function OnboardingScreen() {
 
       {/* Legal Modals */}
       {modalContent && (
-        <div className="bg-background fixed inset-0 z-50 flex flex-col">
+        <div
+          ref={legalDialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            modalContent === 'privacy' ? t('profile.privacyPolicy') : t('profile.termsOfService')
+          }
+          tabIndex={-1}
+          className="bg-background fixed inset-0 z-[70] flex flex-col outline-none"
+        >
           <div className="pt-safe border-border-main bg-surface flex shrink-0 items-center justify-between border-b p-4">
             <h2 className="text-text-primary font-sans text-[16px] font-semibold">
               {modalContent === 'privacy'
                 ? t('profile.privacyPolicy')
                 : t('profile.termsOfService')}
             </h2>
-            <button onClick={() => setModalContent(null)} className="p-2 active:opacity-50">
+            <button
+              type="button"
+              onClick={() => setModalContent(null)}
+              aria-label={t('common.close')}
+              className="p-2 active:opacity-50"
+            >
               <X size={24} className="text-text-primary" />
             </button>
           </div>
           <div className="pb-safe flex-1 overflow-y-auto">
-            <LegalDocument
-              content={modalContent === 'privacy' ? PRIVACY_POLICY : TERMS_OF_SERVICE}
-            />
+            <LegalDocument content={getLegalDocument(modalContent, profile.language)} />
           </div>
           <div className="border-border-main bg-surface safe-area-bottom shrink-0 border-t p-4">
             <button

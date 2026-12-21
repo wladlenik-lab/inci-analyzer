@@ -17,7 +17,7 @@ import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { buildHairVerdict, createHairVerdictList } from './hairVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
 
-const genId = () => Math.random().toString(36).substring(2, 15);
+import { genId, findByCatalogWithDb } from './sharedHelpers';
 
 export interface HairSPFAnalysisInput {
   ingredients: Ingredient[];
@@ -118,16 +118,7 @@ function find(
   dbMap: Map<string, IngredientDBEntry>,
   catalog: string[],
 ): string[] {
-  const found: string[] = [];
-  for (const ing of ingredients) {
-    const n = normalizeIngredientName(ing.name);
-    const dbEntry = dbMap.get(n);
-    const searchString = (ing.name + ' ' + (dbEntry?.aliases?.join(' ') || '')).toLowerCase();
-    if (catalog.some((cat) => searchString.includes(cat))) {
-      found.push(ing.name);
-    }
-  }
-  return Array.from(new Set(found));
+  return findByCatalogWithDb(ingredients, dbMap, catalog, false);
 }
 
 function analyzeUVProtection(ingredients: Ingredient[], dbMap: Map<string, IngredientDBEntry>) {

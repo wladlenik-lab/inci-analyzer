@@ -328,7 +328,12 @@ export function ProfileScreen() {
         </div>
       )}
 
-      <LegalModal which={legalModal} onClose={() => setLegalModal(null)} t={t} />
+      <LegalModal
+        which={legalModal}
+        onClose={() => setLegalModal(null)}
+        t={t}
+        language={profile.language}
+      />
 
       <ProblemsModal
         open={problemsModalOpen}

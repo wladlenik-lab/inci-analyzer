@@ -1,21 +1,17 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { clsx } from 'clsx';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
-import { useTranslation, Language } from '../i18n';
+import { useTranslation } from '../i18n';
 import {
   Plus,
   Package,
-  MoreHorizontal,
   Edit3,
-  Clock,
   Sparkles,
   Archive,
-  ArchiveRestore,
   Trash2,
   Sun,
-  Moon,
   Target,
   Crown,
   ClipboardCheck,
@@ -33,12 +29,12 @@ import {
   PlanMessages,
   BagAuditModal,
   SlotFillModal,
+  ProductRow,
 } from '../components/routine';
 import type { SlotActions, MissingSlotActions } from '../components/routine';
 import type { PlanSlot } from '../services/routine';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { ConfirmModal } from '../components/common/ConfirmModal';
-import { getProductTypeLabel } from '../utils/translationUtils';
 import { compareByLadder, isOccasionalType, isHairType } from '../data/goalSynergy';
 import { useRoutinePlan } from '../hooks/useRoutinePlan';
 import { matchShelfForProductType } from '../services/match/routineBuilder';
@@ -48,257 +44,6 @@ import { encodeSearchState } from '../services/match/query/queryCodec';
 type TabId = 'today' | 'products' | 'week' | 'customize' | 'archive';
 
 const DAILY_STEP_LIMIT = 5;
-
-/* ── Single product row for "All products" tab ── */
-function ProductRow({
-  item,
-  onEdit,
-  onArchive,
-  onUnarchive,
-  onMove,
-  onDelete,
-  lang,
-}: {
-  item: CosmeticBagItem;
-  onEdit: (i: CosmeticBagItem) => void;
-  onArchive: (id: string) => void;
-  onUnarchive: (id: string) => void;
-  onMove: (id: string, to: 'am' | 'pm' | 'both') => void;
-  onDelete: (id: string) => void;
-  lang: Language;
-}) {
-  const { t } = useTranslation(lang);
-  const locale = lang === 'en' ? 'en-GB' : 'ru-RU';
-  const [menuOpen, setMenuOpen] = useState(false);
-  /* Куда разворачивать меню строки и где его ставить на экране. Меню не может
-     быть `absolute` внутри строки: список — `overflow-y-auto`, и выпадающий
-     блок обрезается его краем. На мобильном Safari это кончалось тем, что
-     пункт «В вечер» оказывался под backdrop'ом и тап не доходил (e2e
-     critical-path-4, 23.10.2026). Поэтому меню — `fixed` по координатам строки,
-     с зажимом в вьюпорт: оно не зависит от скролл-контейнера и нижних вкладок. */
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
-  const toggleMenu = () => {
-    if (menuOpen) {
-      setMenuOpen(false);
-      return;
-    }
-    const rect = rowRef.current?.getBoundingClientRect();
-    const MENU_HEIGHT = 260; // правка + три перемещения + архив + удаление
-    const BOTTOM_CHROME = 90; // нижние вкладки с отступом
-    if (rect) {
-      const openUp = rect.bottom + MENU_HEIGHT > window.innerHeight - BOTTOM_CHROME;
-      setMenuPos({
-        top: openUp
-          ? Math.max(8, rect.top - MENU_HEIGHT - 4)
-          : Math.min(window.innerHeight - MENU_HEIGHT - 8, rect.bottom + 4),
-        right: Math.max(8, window.innerWidth - rect.right),
-      });
-    } else {
-      setMenuPos(null);
-    }
-    setMenuOpen(true);
-  };
-  // Меню висит в координатах экрана: скролл списка или поворот экрана его бы
-  // оторвали от строки, поэтому любой скролл/ресайз просто закрывает его.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const close = () => setMenuOpen(false);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [menuOpen]);
-  const badge = {
-    am: {
-      label: t('cosmeticBag.badgeAm'),
-      cls: 'bg-status-warning-light text-status-warning',
-    },
-    pm: {
-      label: t('cosmeticBag.badgePm'),
-      cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-    },
-    both: {
-      label: t('cosmeticBag.badgeBoth'),
-      cls: 'bg-status-good-light text-status-good',
-    },
-    shelf: {
-      label: t('cosmeticBag.badgeShelf'),
-      cls: 'bg-surface-secondary text-text-secondary',
-    },
-  }[item.timeOfDay];
-
-  const dotColor =
-    item.timeOfDay === 'am'
-      ? 'bg-amber-400'
-      : item.timeOfDay === 'pm'
-        ? 'bg-indigo-400'
-        : item.timeOfDay === 'both'
-          ? 'bg-green-400'
-          : 'bg-gray-300';
-
-  const expiryDateFormatted = item.expiryDate
-    ? new Date(item.expiryDate).toLocaleDateString(locale, {
-        day: 'numeric',
-        month: 'short',
-        year: '2-digit',
-      })
-    : '';
-  const expiryText = expiryDateFormatted
-    ? String(t('cosmeticBag.expiryDate')).replace('{{date}}', expiryDateFormatted)
-    : '';
-  const isExpired = item.expiryDate ? new Date(item.expiryDate) < new Date() : false;
-
-  return (
-    <div className="relative" data-testid="item-row" ref={rowRef}>
-      <div
-        className={`bg-surface hover:border-primary/40 flex items-center gap-3 rounded-xl border p-3 transition-colors ${item.archived ? 'border-border-light opacity-60' : 'border-border-main'}`}
-      >
-        <div className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
-        <div className="min-w-0 flex-1">
-          <p className="text-text-primary truncate text-[14px] font-medium">{item.name}</p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2">
-            <span className="text-text-tertiary text-[11px]">
-              {getProductTypeLabel(t, item.productType)}
-            </span>
-            <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${badge.cls}`}>
-              {badge.label}
-            </span>
-            {item.isPlaceholder && (
-              <span className="text-text-tertiary text-[11px] italic">
-                {t('cosmeticBag.badgePlaceholder')}
-              </span>
-            )}
-            {item.archived && (
-              <span className="bg-surface-secondary text-text-secondary rounded-full px-1.5 py-0.5 text-[11px] font-medium">
-                {t('cosmeticBag.badgeArchive')}
-              </span>
-            )}
-            {isExpired && (
-              <span className="text-status-danger bg-status-danger-light rounded-full px-1.5 py-0.5 text-[11px] font-medium">
-                {t('cosmeticBag.badgeExpired')}
-              </span>
-            )}
-          </div>
-          {expiryText && (
-            <div className="mt-1 flex items-center gap-2">
-              <span
-                className={`text-[10px] ${isExpired ? 'text-status-danger' : 'text-text-tertiary'}`}
-              >
-                {expiryText}
-              </span>
-            </div>
-          )}
-        </div>
-        {/* Только один орган управления на строке: «⋯». Быстрые ☀/☾ убраны —
-            они дублировали «⋯ → Переместить» и превращали список в панель из
-            мелких иконок (фидбек 07.10.2026). Дата добавления тоже ушла: на
-            неё нельзя опереться ни в одном решении, а место она занимала. */}
-        <div className="flex shrink-0 items-center gap-0.5">
-          <button
-            onClick={toggleMenu}
-            aria-label={String(t('cosmeticBag.menuAria'))}
-            aria-expanded={menuOpen}
-            className="text-text-tertiary hover:text-text-secondary hover:bg-surface-secondary rounded-full p-2"
-          >
-            <MoreHorizontal size={18} />
-          </button>
-        </div>
-      </div>
-      {menuOpen && (
-        <>
-          <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />
-          <div
-            className="bg-surface border-border-main fixed z-50 w-48 rounded-xl border py-1 shadow-xl"
-            style={menuPos ? { top: menuPos.top, right: menuPos.right } : undefined}
-          >
-            <button
-              onClick={() => {
-                onEdit(item);
-                setMenuOpen(false);
-              }}
-              className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
-            >
-              <Edit3 size={14} /> {t('cosmeticBag.menuEdit')}
-            </button>
-            <div className="px-3 py-1">
-              <p className="text-text-tertiary text-[11px] tracking-wide uppercase">
-                {t('cosmeticBag.menuMoveTo')}
-              </p>
-            </div>
-            {item.timeOfDay !== 'am' && (
-              <button
-                onClick={() => {
-                  onMove(item.id, 'am');
-                  setMenuOpen(false);
-                }}
-                className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2 text-left text-[14px]"
-              >
-                <Sun size={14} /> {t('cosmeticBag.menuMoveAm')}
-              </button>
-            )}
-            {item.timeOfDay !== 'pm' && (
-              <button
-                onClick={() => {
-                  onMove(item.id, 'pm');
-                  setMenuOpen(false);
-                }}
-                className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2 text-left text-[14px]"
-              >
-                <Moon size={14} /> {t('cosmeticBag.menuMovePm')}
-              </button>
-            )}
-            {item.timeOfDay !== 'both' && (
-              <button
-                onClick={() => {
-                  onMove(item.id, 'both');
-                  setMenuOpen(false);
-                }}
-                className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2 text-left text-[14px]"
-              >
-                <Clock size={14} /> {t('cosmeticBag.menuMoveBoth')}
-              </button>
-            )}
-            <div className="border-border-light my-1 border-t" />
-            {item.archived ? (
-              <button
-                onClick={() => {
-                  onUnarchive(item.id);
-                  setMenuOpen(false);
-                }}
-                className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
-              >
-                <ArchiveRestore size={14} /> {t('cosmeticBag.menuUnarchive')}
-              </button>
-            ) : (
-              <button
-                onClick={() => {
-                  onArchive(item.id);
-                  setMenuOpen(false);
-                }}
-                className="text-text-tertiary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
-              >
-                <Archive size={14} /> {t('cosmeticBag.menuArchive')}
-              </button>
-            )}
-            <div className="border-border-light my-1 border-t" />
-            <button
-              onClick={() => {
-                setMenuOpen(false);
-                onDelete(item.id);
-              }}
-              className="text-status-danger hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
-            >
-              <Trash2 size={14} /> {t('cosmeticBag.menuDelete')}
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 export function CosmeticBagScreen() {
   const {

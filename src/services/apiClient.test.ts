@@ -235,6 +235,9 @@ describe('exportMyData', () => {
     });
 
     await expect(exportMyData()).resolves.toBeUndefined();
+    expect(supabase.from).toHaveBeenCalledWith('user_profiles');
+    expect(supabase.from).toHaveBeenCalledWith('shared_analysis');
+    expect(supabase.from).toHaveBeenCalledWith('payments');
   });
 
   it('exports local data for a guest (no session) without querying user_profiles', async () => {

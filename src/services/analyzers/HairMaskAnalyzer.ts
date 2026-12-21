@@ -24,7 +24,7 @@ import {
 } from './hairVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
 
-const genId = () => Math.random().toString(36).substring(2, 15);
+import { genId } from './sharedHelpers';
 
 export interface HairMaskAnalysisInput {
   ingredients: Ingredient[];

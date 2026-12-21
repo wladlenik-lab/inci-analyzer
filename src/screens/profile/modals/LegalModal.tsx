@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../../../constants/legal';
+import { getLegalDocument } from '../../../constants/legal';
 import { useDialogA11y } from '../../../hooks';
 
 type Translator = (key: string) => string;
@@ -8,13 +8,14 @@ interface Props {
   which: 'privacy' | 'terms' | null;
   onClose: () => void;
   t: Translator;
+  language?: 'ru' | 'en';
 }
 
 /**
  * Bottom-sheet modal that renders the privacy policy or terms of service
  * verbatim from ``constants/legal``.
  */
-export function LegalModal({ which, onClose, t }: Props) {
+export function LegalModal({ which, onClose, t, language = 'ru' }: Props) {
   const dialogRef = useDialogA11y<HTMLDivElement>(!!which, onClose);
   if (!which) return null;
   const title = which === 'privacy' ? t('profile.privacyPolicy') : t('profile.termsOfService');
@@ -46,7 +47,7 @@ export function LegalModal({ which, onClose, t }: Props) {
         </div>
         <div className="flex-1 overflow-y-auto p-4">
           <div className="text-text-secondary font-sans text-[14px] leading-5.5 whitespace-pre-line">
-            {which === 'privacy' ? PRIVACY_POLICY : TERMS_OF_SERVICE}
+            {getLegalDocument(which, language)}
           </div>
         </div>
       </div>

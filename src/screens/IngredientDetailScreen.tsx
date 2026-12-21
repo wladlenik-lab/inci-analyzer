@@ -590,6 +590,17 @@ export function IngredientDetailScreen() {
             <p className="text-text-secondary font-sans text-[12px]">{cosing.aliases.join(', ')}</p>
           </div>
         )}
+
+        <p
+          data-testid="medical-disclaimer"
+          className="text-text-tertiary px-2 pt-1 text-center font-sans text-[11px] leading-relaxed"
+        >
+          {tt(
+            'legal.inlineDisclaimer',
+            'Анализ носит справочный характер и не заменяет консультацию дерматолога. Реакция кожи индивидуальна.',
+            'For informational purposes only — not medical advice or a substitute for a dermatologist. Individual reactions vary.',
+          )}
+        </p>
       </div>
     </div>
   );

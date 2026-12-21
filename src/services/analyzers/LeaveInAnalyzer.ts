@@ -24,7 +24,7 @@ import {
 } from './hairVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
 
-const genId = () => Math.random().toString(36).substring(2, 15);
+import { genId, findByCatalog as find } from './sharedHelpers';
 
 export interface LeaveInAnalysisInput {
   ingredients: Ingredient[];
@@ -101,19 +101,6 @@ const SEALING_EMOLLIENTS = [
 const ANTISTATIC = ['polyquaternium', 'guar hydroxypropyltrimonium', 'cetrimonium'];
 
 // ===== ХЕЛПЕРЫ =====
-
-function n(name: string): string {
-  return name.toLowerCase().trim();
-}
-
-function find(ingredients: Ingredient[], catalog: string[]): string[] {
-  const found: string[] = [];
-  for (const ing of ingredients) {
-    const name = n(ing.name);
-    if (catalog.some((cat) => name.includes(cat))) found.push(ing.name);
-  }
-  return Array.from(new Set(found));
-}
 
 function _analyzeLeaveInIngredients(ingredients: Ingredient[]) {
   const cationics = find(ingredients, LEAVE_IN_CATIONICS);

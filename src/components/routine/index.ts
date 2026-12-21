@@ -10,3 +10,4 @@ export { BagAuditModal } from './BagAuditModal';
 export { SlotFillModal } from './SlotFillModal';
 export { AddToBagDestination } from './AddToBagDestination';
 export type { BagDestination, BagTimeOfDay } from './AddToBagDestination';
+export { ProductRow } from './ProductRow';

@@ -25,7 +25,7 @@ export interface StylingAnalysisInput {
   productName?: string;
 }
 
-const genId = () => Math.random().toString(36).substring(2, 15);
+import { genId, findByCatalog as find } from './sharedHelpers';
 
 // ===== КАТЕГОРИИ ИНГРЕДИЕНТОВ =====
 
@@ -103,19 +103,6 @@ const DRYING_ALCOHOLS = [
 const ANTI_HUMECTANTS = ['silicone', 'dimethicone', 'cyclomethicone', 'vp/va copolymer'];
 
 // ===== ХЕЛПЕРЫ =====
-
-function n(name: string): string {
-  return name.toLowerCase().trim();
-}
-
-function find(ingredients: Ingredient[], catalog: string[]): string[] {
-  const found: string[] = [];
-  for (const ing of ingredients) {
-    const name = n(ing.name);
-    if (catalog.some((cat) => name.includes(cat))) found.push(ing.name);
-  }
-  return Array.from(new Set(found));
-}
 
 function _analyzeStylingIngredients(ingredients: Ingredient[]) {
   const holdPolymers = find(ingredients, HOLD_POLYMERS);

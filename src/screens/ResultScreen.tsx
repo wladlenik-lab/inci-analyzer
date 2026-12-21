@@ -667,6 +667,13 @@ export function ResultScreen() {
             </div>
           </details>
         )}
+
+        <p
+          data-testid="medical-disclaimer"
+          className="text-text-tertiary mx-4 mt-5 px-2 text-center font-sans text-[11px] leading-relaxed"
+        >
+          {t('legal.inlineDisclaimer')}
+        </p>
       </div>
     </ReadingDensityProvider>
   );

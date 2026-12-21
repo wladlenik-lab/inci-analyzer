@@ -116,3 +116,6 @@ qa/tmp-*
 src/data/cosing.json
 src/data/cosing-index.json
 src/data/annexes.json
+
+# Supabase CLI local temp state
+supabase/.temp/

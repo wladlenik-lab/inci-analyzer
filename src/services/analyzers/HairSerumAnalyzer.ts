@@ -12,7 +12,7 @@
 import { Ingredient, UserProfile } from '../../types';
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { DetailedProductAnalysis, RedFlag } from '../../types/productAnalysis';
-import { normalizeIngredientName, hasNormalizedFunction } from '../../data/ingestRegistry';
+import { normalizeIngredientName } from '../../data/ingestRegistry';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
 import { calculateHeadroomScaledBonus } from '../scoring/calibration';
 import {
@@ -23,7 +23,7 @@ import {
 } from './hairVerdictBuilder';
 import { checkPregnancySafety } from './pregnancySafety';
 
-const genId = () => Math.random().toString(36).substring(2, 15);
+import { genId, findByCatalogWithDb } from './sharedHelpers';
 
 export interface HairSerumAnalysisInput {
   ingredients: Ingredient[];
@@ -161,18 +161,7 @@ function find(
   dbMap: Map<string, IngredientDBEntry>,
   catalog: string[],
 ): string[] {
-  const found: string[] = [];
-  for (const ing of ingredients) {
-    const name = normalizeIngredientName(ing.name);
-    const db = dbMap.get(name);
-    const searchString = (ing.name + ' ' + (db?.aliases?.join(' ') || '')).toLowerCase();
-    if (catalog.some((cat) => searchString.includes(cat))) {
-      found.push(ing.name);
-      continue;
-    }
-    if (catalog.some((cat) => hasNormalizedFunction(db?.hairFunctions, cat))) found.push(ing.name);
-  }
-  return Array.from(new Set(found));
+  return findByCatalogWithDb(ingredients, dbMap, catalog, true);
 }
 
 function countClinicalTreatmentSignatures(
