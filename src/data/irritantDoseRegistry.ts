@@ -182,13 +182,17 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
  *
  * Accepts a raw or pre-normalized name; normalization is applied internally.
  */
-export function findIrritantDoseEntry(rawName: string, casNumbers?: string | readonly string[]): IrritantDoseEntry | undefined {
+export function findIrritantDoseEntry(
+  rawName: string,
+  casNumbers?: string | readonly string[],
+): IrritantDoseEntry | undefined {
   const name = normalizeIngredientName(rawName);
   const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
   if (!name && suppliedCas.length === 0) return undefined;
 
   return IRRITANT_DOSE_REGISTRY.find((entry) => {
-    const matches = entry.match.some((token) => normalizeIngredientName(token) === name) ||
+    const matches =
+      entry.match.some((token) => normalizeIngredientName(token) === name) ||
       suppliedCas.some((cas) => entry.casNumbers?.includes(cas.trim()));
     if (!matches) return false;
     if (entry.exclude?.some((token) => normalizeIngredientName(token) === name)) return false;

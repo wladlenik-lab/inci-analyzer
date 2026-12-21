@@ -136,8 +136,10 @@ export function resolveIngredients(rawNames: string[]): Map<string, IngredientDB
         allergenFlag: null,
         prohibitedFlag: true,
         casNumbers: /^\d{2,7}-\d{2}-\d$/.test(name.trim()) ? [name.trim()] : [],
-        description: 'Prohibited in EU cosmetic products under Regulation (EC) No 1223/2009, Annex II.',
-        notes: 'Exact Annex II name or CAS match; not present in the retained CosIng Inventory snapshot.',
+        description:
+          'Prohibited in EU cosmetic products under Regulation (EC) No 1223/2009, Annex II.',
+        notes:
+          'Exact Annex II name or CAS match; not present in the retained CosIng Inventory snapshot.',
         source: 'official-eu-annex-ii',
         tier: 3,
         verified: false,

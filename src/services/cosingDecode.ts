@@ -339,7 +339,9 @@ function resolveKnowledgeOverlayKey(
 function sanitizeFunctions(nameLower: string, functions: string[]): string[] {
   const normalized = normalizeIngredientFunctions(functions);
   if (!normalized.includes('uv_protection')) return normalized;
-  return isUvFilterIdentity(nameLower) ? normalized : normalized.filter((fn) => fn !== 'uv_protection');
+  return isUvFilterIdentity(nameLower)
+    ? normalized
+    : normalized.filter((fn) => fn !== 'uv_protection');
 }
 
 /**
@@ -1001,10 +1003,9 @@ export function mergeDuplicateEntries(entries: IngredientDBEntry[]): IngredientD
       base.casNumbers = unionList(base.casNumbers, other.casNumbers, (value) => value);
       base.ecNumbers = unionList(base.ecNumbers, other.ecNumbers, (value) => value);
       const regulatoryById = new Map(
-        [...(base.regulatoryRestrictions ?? []), ...(other.regulatoryRestrictions ?? [])].map((r) => [
-          `${r.annex}:${r.referenceNumber}`,
-          r,
-        ]),
+        [...(base.regulatoryRestrictions ?? []), ...(other.regulatoryRestrictions ?? [])].map(
+          (r) => [`${r.annex}:${r.referenceNumber}`, r],
+        ),
       );
       base.regulatoryRestrictions = [...regulatoryById.values()];
       if (!base.description) base.description = other.description;

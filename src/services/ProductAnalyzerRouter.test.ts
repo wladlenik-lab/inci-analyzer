@@ -881,7 +881,9 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
 
     (resolveIngredientsByNames as any).mockResolvedValueOnce(dbFixture());
     const withoutContext = await analyzeProductWithRouter(input);
-    expect(withoutContext.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe('');
+    expect(withoutContext.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe(
+      '',
+    );
 
     (resolveIngredientsByNames as any).mockResolvedValueOnce(dbFixture());
     const withContext = await analyzeProductWithRouter({ ...input, profileContext: {} });

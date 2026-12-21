@@ -26,7 +26,13 @@ export function getCustomKnowledgeCache(
     }
     const result = new Map<string, Record<string, unknown>>();
     for (const row of rows) {
-      if (!row || typeof row.name !== 'string' || !row.data || typeof row.data !== 'object' || Array.isArray(row.data)) {
+      if (
+        !row ||
+        typeof row.name !== 'string' ||
+        !row.data ||
+        typeof row.data !== 'object' ||
+        Array.isArray(row.data)
+      ) {
         continue;
       }
       result.set(row.name.toLowerCase(), row.data as Record<string, unknown>);

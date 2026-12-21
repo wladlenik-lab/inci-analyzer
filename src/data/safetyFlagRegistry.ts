@@ -256,7 +256,10 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
 ];
 
 /** Найти safety-флаги по точному INCI alias или CAS, без подстрочных совпадений. */
-export function findSafetyFlags(rawName: string, casNumbers?: string | readonly string[]): SafetyFlagEntry | undefined {
+export function findSafetyFlags(
+  rawName: string,
+  casNumbers?: string | readonly string[],
+): SafetyFlagEntry | undefined {
   const name = normalizeIngredientName(rawName);
   const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
   if (!name && suppliedCas.length === 0) return undefined;

@@ -933,8 +933,9 @@ export function buildNarrative(
   );
   const promiseSource = surfaceActions.length > 0 ? surfaceActions : actions;
   const promises: NarrativePromise[] = [];
-  for (const action of
-    hasProhibited || lowRecognition ? [] : sortActions(promiseSource).slice(0, 3)) {
+  for (const action of hasProhibited || lowRecognition
+    ? []
+    : sortActions(promiseSource).slice(0, 3)) {
     if (action.strength < 1) continue;
     const contributors = (action.contributors ?? []).filter(
       (c) => !bannedForPromises.has(c.toLowerCase()),
