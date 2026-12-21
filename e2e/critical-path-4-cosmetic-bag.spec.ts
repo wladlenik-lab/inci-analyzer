@@ -102,7 +102,16 @@ function readBagCount(page: Page) {
   return page.evaluate(() => {
     const raw = localStorage.getItem('inci-analyzer-storage');
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed?.state?.cosmeticBag?.length ?? -1;
+    const state = parsed?.state;
+    if (!state) return -1;
+    // Stage 5 single-copy persist: active items live inside scenarios when scenarios exist.
+    if (Array.isArray(state.scenarios) && state.scenarios.length > 0) {
+      const active =
+        state.scenarios.find((s: { id?: string }) => s.id === state.activeScenarioId) ??
+        state.scenarios[0];
+      return Array.isArray(active?.items) ? active.items.length : 0;
+    }
+    return Array.isArray(state.cosmeticBag) ? state.cosmeticBag.length : -1;
   });
 }
 
@@ -429,13 +438,14 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByTestId('plan-slot-move-up')).toHaveCount(0);
     await expect(page.getByTestId('plan-slot-move-down')).toHaveCount(0);
 
-    // Remove the second slot. Confirm the dialog.
-    page.on('dialog', (dialog) => dialog.accept());
+    // Remove the second slot via ConfirmModal (replaces native window.confirm for Telegram WebView).
     const beforeCount = await readTotalItems(page);
     expect(beforeCount).toBe(3);
     const secondSlot = page.getByTestId('plan-slot-item').nth(1);
     await secondSlot.hover();
     await secondSlot.getByTestId('plan-slot-remove').click();
+    await expect(page.getByTestId('confirm-modal')).toBeVisible({ timeout: 5000 });
+    await page.getByTestId('confirm-modal-confirm').click();
 
     // Wait until the total unique items drops to 2 (both bag and scenario).
     await expect(async () => {
@@ -446,13 +456,14 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
 
   test('should clear cosmetic bag after confirmation', async ({ page }) => {
     await setup(page, { cosmeticBag: [{ ...BAG_ITEM }] });
-    page.on('dialog', (dialog) => dialog.accept());
 
     // «Очистить» больше не живёт в шапке рядом с «добавить»: необратимое
     // действие переехало во вкладку «Все средства», где чистят список.
     await page.getByTestId('bag-tab-products').click();
     await expect(page.getByTestId('cosmetic-bag-clear')).toBeVisible({ timeout: 5000 });
     await page.getByTestId('cosmetic-bag-clear').click();
+    await expect(page.getByTestId('confirm-modal')).toBeVisible({ timeout: 5000 });
+    await page.getByTestId('confirm-modal-confirm').click();
 
     await expect(async () => {
       expect(await readBagCount(page)).toBe(0);

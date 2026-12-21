@@ -77,7 +77,9 @@ test.describe('Onboarding & First Analysis', () => {
     // legal.acceptMedical / legal.acceptDataTransfer).
     await page.getByText('Я прочитал(а) и принимаю').click();
     await page.getByText('Я понимаю, что анализ носит информационный характер').click();
-    await page.getByText('Я согласен(на) на обработку и передачу данных').click();
+    await page
+      .getByText('Я согласен(на) на обработку и (при входе в аккаунт) трансграничную передачу данных')
+      .click();
 
     // Final CTA is «Начать» (onboarding.start), not «Готово» anymore.
     await page.getByRole('button', { name: 'Начать' }).click();

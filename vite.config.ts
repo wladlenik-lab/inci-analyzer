@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
         // VITE_SUPABASE_URL конкретной сборки: prod — боевой проект, CI/e2e —
         // placeholder, без .env — только 'self' (приложение и так offline-only).
         name: 'inci-csp-supabase-host',
-        transformIndexHtml(html) {
+        transformIndexHtml(html, ctx) {
           let connectSrc = '';
           try {
             const u = new URL(env.VITE_SUPABASE_URL || '');
@@ -45,7 +45,17 @@ export default defineConfig(({ mode }) => {
           } catch {
             /* нет валидного URL — offline-only сборка, без supabase в CSP */
           }
-          return html.replace('__SUPABASE_CONNECT_SRC__', connectSrc);
+          let out = html.replace('__SUPABASE_CONNECT_SRC__', connectSrc);
+          // vite-plugin-pwa injects <link rel="manifest"> on `vite build` only.
+          // In dev mode (`ctx.server` present), inject a single manifest link so
+          // dev PWA checks see it without duplicating the tag in dist/index.html.
+          if (ctx.server && !/rel=["']manifest["']/i.test(out)) {
+            out = out.replace(
+              '</head>',
+              '  <link rel="manifest" href="/manifest.webmanifest" />\n  </head>',
+            );
+          }
+          return out;
         },
       },
       VitePWA({

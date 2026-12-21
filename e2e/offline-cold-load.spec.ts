@@ -37,14 +37,12 @@ const VITE_BIN = path.resolve(process.cwd(), 'node_modules', 'vite', 'bin', 'vit
 const DIST_INDEX = path.resolve(process.cwd(), 'dist', 'index.html');
 const DIST_ASSETS = path.resolve(process.cwd(), 'dist', 'assets');
 /**
- * Данные лежат в двух копиях: воркер тянет cosing-compiled-*.js, а main-thread
- * fallback — cosing-data-*.js (manualChunks), плюс ingredient-knowledge-*.js
- * у каждого своя. В обычном визите приложение грузит только один путь, но
- * офлайн должно пережить падение/таймаут воркера и уйти в fallback. Поэтому
- * перед офлайн-фазой прогреваем ОБЕ копии и требуем их в кэше — иначе тест
- * зависит от того, какой путь выберет загрузчик под нагрузкой.
+ * Stage 5 single-copy datasets: и воркер, и main-thread fallback читают одни и
+ * те же runtime-кэшируемые JSON-ассеты (`cosing-compiled-*.json` и
+ * `ingredient-knowledge-*.json` через `?url` + `fetch`), без дублирующихся
+ * JS-копий в бандле. Перед офлайн-фазой прогреваем оба JSON через SW-кэш.
  */
-const DATA_CHUNKS_PATTERN = /^(?:cosing-(?:data|compiled)|ingredient-knowledge)-[^/]+\.js$/;
+const DATA_CHUNKS_PATTERN = /^(?:cosing-compiled|ingredient-knowledge)-[^/]+\.json$/;
 /** Считаем ПОСЛЕ beforeAll: на чистом checkout dist ещё может не существовать. */
 function dataChunks(): string[] {
   return existsSync(DIST_ASSETS)
@@ -204,11 +202,11 @@ test.describe('Offline cold-load (production precache)', () => {
     await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
     await waitForAppBoot(page);
 
-    // Догружаем вторую копию данных через страницу: fetch идёт через SW и
-    // попадает в runtime-кэш так же, как при реальном fallback.
+    // Прогреваем оба runtime-JSON датасета через страницу: fetch идёт через SW
+    // и попадает в runtime-кэш `static-assets` (CacheFirst).
     const files = dataChunks();
-    expect(files.length, 'в dist нет ни одного чанка данных — сборка не та').toBeGreaterThanOrEqual(
-      3,
+    expect(files.length, 'в dist нет JSON-датасетов CosIng/knowledge — сборка не та').toBeGreaterThanOrEqual(
+      2,
     );
     await page.evaluate(async (list: string[]) => {
       await Promise.all(
@@ -224,14 +222,13 @@ test.describe('Offline cold-load (production precache)', () => {
           return (
             has(/\/index\.html$/) &&
             has(/\/assets\/index-[^/]+\.js$/) &&
-            has(/\/assets\/cosing-data-[^/]+\.js$/) &&
-            has(/\/assets\/cosing-compiled-[^/]+\.js$/) &&
-            has(/\/assets\/ingredient-knowledge-[^/]+\.js$/)
+            has(/\/assets\/cosing-compiled-[^/]+\.json$/) &&
+            has(/\/assets\/ingredient-knowledge-[^/]+\.json$/)
           );
         },
         {
           timeout: 120_000,
-          message: 'данные обоих путей не попали в кэш — офлайн был бы лотереей',
+          message: 'JSON-датасеты и shell не попали в кэш — офлайн был бы лотереей',
         },
       )
       .toBe(true);
