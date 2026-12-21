@@ -53,3 +53,40 @@ export function isProhibitedName(raw: string, casNumbers?: string | readonly str
   const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
   return values.some((value) => CAS_SET.has(value.trim()));
 }
+
+/** Минимальная форма записи реестра, достаточная для решения о запрете. */
+export interface EuBanCheckEntry {
+  prohibitedFlag?: boolean | null;
+  regulatoryRestrictions?: ReadonlyArray<{
+    annex: string;
+    productTypes?: string;
+    conditions?: string;
+  }>;
+}
+
+/**
+ * Запрет в ПОТРЕБИТЕЛЬСКОЙ косметике — только нюансный слой поверх курируемого
+ * `prohibitedFlag`. Безусловные Annex II-запреты (бензол, ртуть…) уже несут
+ * `prohibitedFlag` из собранного списка, поэтому сюда сознательно НЕ лезет голый
+ * Annex II без III-исключения: в реестре таких 2 400+ записей (Petrolatum 904,
+ * CI-пигменты, нефтяные фракции), где запрет условный или отсутствует для
+ * косметики — стоп-сигнал по ним врал бы о легальных формулах и ломал калибровку
+ * оценок. Здесь ловим ровно один класс: строка Annex II с единственным
+ * Annex III-исключением, не оставляющим потребительского применения (гидрохинон —
+ * только профессиональные системы для ногтей, 0.02%). Annex III-исключение,
+ * разрешающее потребителя (verbena absolute ≤0.2%, balsam Peru ≤0.4%), —
+ * ограничение, а не запрет: стоп-сигнала нет.
+ */
+export function isEuBannedForConsumerUse(entry?: EuBanCheckEntry | null): boolean {
+  if (!entry) return false;
+  if (entry.prohibitedFlag === true) return true;
+  const restrictions = entry.regulatoryRestrictions ?? [];
+  if (!restrictions.some((r) => r.annex === 'II')) return false;
+  const exceptions = restrictions.filter((r) => r.annex === 'III');
+  // Голый Annex II — прерогатива prohibitedFlag, а не этот эвристический слой.
+  if (exceptions.length === 0) return false;
+  // Хоть одно потребительское III-исключение => ограничение, а не запрет.
+  return exceptions.every(
+    (r) => /professional/i.test(r.conditions ?? '') || /nail/i.test(r.productTypes ?? ''),
+  );
+}

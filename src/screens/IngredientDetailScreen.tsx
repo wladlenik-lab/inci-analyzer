@@ -148,6 +148,8 @@ export function IngredientDetailScreen() {
     endocrineDisruptor: cosing?.endocrineDisruptor,
     // DAT-01: запрещённое Annex II вещество обязано давать 'danger'.
     prohibitedFlag: cosing?.prohibitedFlag,
+    // Annex II с профессиональным Annex III-исключением (гидрохинон) — тоже 'danger'.
+    regulatoryRestrictions: cosing?.regulatoryRestrictions,
   });
   const rc =
     safetyTier === 'safe'
