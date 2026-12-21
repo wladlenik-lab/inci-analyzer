@@ -17,6 +17,7 @@ import { describe, it, expect } from 'vitest';
 import {
   canonicalProhibitedName,
   isProhibitedName,
+  isEuBannedForConsumerUse,
   prohibitedNamesFrom,
   shippedProhibitedCount,
 } from './prohibitedSubstances';
@@ -194,5 +195,47 @@ describe('Annex II: правила отбора строк', () => {
   it('нормализация снимает метки номенклатуры и пунктуацию по краям', () => {
     expect(canonicalProhibitedName(' 1,2-Dibromoethane (EC 200-581-1) ')).toBe('1,2-dibromoethane');
     expect(canonicalProhibitedName('Lead and its compounds')).toBe('lead and its compounds');
+  });
+});
+
+describe('isEuBannedForConsumerUse: запрет для потребительской косметики', () => {
+  const II = { annex: 'II', productTypes: '', conditions: '' };
+  const III_PRO = {
+    annex: 'III',
+    productTypes: 'Artificial nail systems',
+    conditions: 'Professional use',
+  };
+  const III_CONSUMER = {
+    annex: 'III',
+    productTypes: '',
+    conditions: 'Labeling required above 0.001% in leave-on products',
+  };
+
+  it('безусловный Annex II-флаг — запрет', () => {
+    expect(isEuBannedForConsumerUse({ prohibitedFlag: true })).toBe(true);
+  });
+
+  it('Annex II + профессиональное Annex III-исключение (гидрохинон) — запрет', () => {
+    expect(isEuBannedForConsumerUse({ regulatoryRestrictions: [II, III_PRO] })).toBe(true);
+  });
+
+  it('голый Annex II без III-исключения — НЕ стоп-сигнал здесь (это зона prohibitedFlag)', () => {
+    // Petrolatum 904, CI-пигменты и т.п. — условный/отсутствующий запрет для
+    // косметики; безусловные запреты уже несут prohibitedFlag из курируемого
+    // списка. Здесь важно НЕ флаговать легальные формулы (регресс QA-шкал).
+    expect(isEuBannedForConsumerUse({ regulatoryRestrictions: [II] })).toBe(false);
+  });
+
+  it('Annex II + потребительское Annex III-исключение (verbena/balsam) — не запрет', () => {
+    expect(isEuBannedForConsumerUse({ regulatoryRestrictions: [II, III_CONSUMER] })).toBe(false);
+  });
+
+  it('только Annex III — не запрет', () => {
+    expect(isEuBannedForConsumerUse({ regulatoryRestrictions: [III_CONSUMER] })).toBe(false);
+  });
+
+  it('пустая запись — не запрет', () => {
+    expect(isEuBannedForConsumerUse(undefined)).toBe(false);
+    expect(isEuBannedForConsumerUse({})).toBe(false);
   });
 });

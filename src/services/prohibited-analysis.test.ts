@@ -11,6 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadCosingData, isCosingLoaded } from './cosingLoader';
 import { resolveIngredientsByNamesSync } from './ingredientDbService';
+import { isEuBannedForConsumerUse } from '../data/prohibitedSubstances';
 
 describe('запрет в живом реестре (без моков)', () => {
   it('гидрохинон сохраняет узкое Annex III исключение, но не остаётся «good»', async () => {
@@ -32,6 +33,20 @@ describe('запрет в живом реестре (без моков)', () => 
       expect(map.get(name)?.prohibitedFlag, `${name} не должен быть запрещённым`).toBeUndefined();
       expect(map.get(name)?.rating).toBe('good');
     }
+  });
+
+  /**
+   * Стоп-сигнал для потребителя: гидрохинон (Annex II + профессиональное
+   * Annex III-исключение) обязан читаться как запрет, а verbena absolute
+   * (Annex II + потребительское Annex III-исключение) — как ограничение.
+   * Иначе экран либо молчит о нелегальном креме, либо врёт о легальном.
+   */
+  it('гидрохинон — запрет для потребителя, verbena absolute — ограничение', async () => {
+    if (!isCosingLoaded()) await loadCosingData();
+    const map = resolveIngredientsByNamesSync(['Hydroquinone', 'Verbena Absolute', 'Benzene']);
+    expect(isEuBannedForConsumerUse(map.get('hydroquinone'))).toBe(true);
+    expect(isEuBannedForConsumerUse(map.get('benzene'))).toBe(true);
+    expect(isEuBannedForConsumerUse(map.get('verbena absolute'))).toBe(false);
   });
 
   /**

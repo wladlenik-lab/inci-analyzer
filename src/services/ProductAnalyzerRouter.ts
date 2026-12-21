@@ -84,6 +84,7 @@ import { determineProductArchetype } from './productArchetypeService';
 import { buildAnalysisConfidence } from './analysisConfidence';
 import { isCosingLoaded, loadCosingData } from './cosingLoader';
 import { normalizeIngredientFunctions } from '../data/ingestRegistry';
+import { isEuBannedForConsumerUse } from '../data/prohibitedSubstances';
 import {
   applyEvidenceAwareScoreCalibration,
   getFlashVerdictForScore,
@@ -291,7 +292,8 @@ export async function analyzeProductWithRouter(
       rating: entry?.rating || 'unknown',
       // Запрет по Annex II доезжает до списка ингредиентов: без него ни
       // плашка в списке, ни карточка риска не назвали бы вещество.
-      prohibited: entry?.prohibitedFlag === true,
+      // Annex II с узким профессиональным исключением (гидрохинон) — тоже запрет.
+      prohibited: isEuBannedForConsumerUse(entry),
       functions: normalizeIngredientFunctions(entry?.functions || []),
       // Keep only product-declared concentrations here.
       // Typical DB ranges are knowledge metadata, not evidence from this formula.
@@ -1029,7 +1031,7 @@ function convertToLegacyResult(
    * считает их обычными (рейтинг выводится из присутствия в COSING). 18.10.2026
    * гидрохинон, ртуть и бензол приезжали отсюда как `good`.
    */
-  const prohibited = dbMatches.flatMap((d) => (d?.prohibitedFlag === true ? [d.name] : []));
+  const prohibited = dbMatches.flatMap((d) => (d && isEuBannedForConsumerUse(d) ? [d.name] : []));
 
   // Собираем комедогенные ингредиенты из COSING базы
   const comedogenic: { name: string; rating: number; description: string }[] = [];

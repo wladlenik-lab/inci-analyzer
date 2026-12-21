@@ -20,6 +20,7 @@ import type { Ingredient } from '../../types';
 import type { ActiveEvidenceSignal } from '../../types';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
+import { isEuBannedForConsumerUse } from '../../data/prohibitedSubstances';
 import { buildUVAnalysis } from '../uvAnalysis';
 import { findUvFilter } from '../../data/uvRegistry';
 
@@ -939,7 +940,7 @@ export function computeUniversalOverallScoreBreakdown(
    * «хороший состав»: реестр отдавал запрещённые позиции с рейтингом `good`
    * (замер 18.10.2026 — 2 094 таких записи).
    */
-  if (resolved.some(({ entry }) => entry?.prohibitedFlag === true)) {
+  if (resolved.some(({ entry }) => isEuBannedForConsumerUse(entry))) {
     score = Math.min(score, PROHIBITED_SCORE_CAP);
     notes.push('prohibited ingredient cap');
   }

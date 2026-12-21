@@ -6,6 +6,7 @@
  */
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientFunctions } from '../../data/ingestRegistry';
+import { isEuBannedForConsumerUse } from '../../data/prohibitedSubstances';
 import { ACTIVE_GLOSS } from './pools/activeGloss';
 import { ACTIVE_GLOSS_EN } from './pools/activeGlossEn';
 
@@ -120,7 +121,7 @@ export function resolveActiveGloss(
    * запретил. Проверка идёт ДО курированного пула: факт запрета важнее
    * любой классификации.
    */
-  if (dbEntry?.prohibitedFlag === true) {
+  if (isEuBannedForConsumerUse(dbEntry)) {
     return lang === 'en'
       ? 'Prohibited in EU cosmetics (COSING Annex II).'
       : 'Запрещено в косметике в ЕС (список COSING Annex II).';

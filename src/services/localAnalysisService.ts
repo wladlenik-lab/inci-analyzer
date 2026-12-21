@@ -15,6 +15,7 @@ import {
   RoutineOrderEntry,
 } from '../types';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
+import { isEuBannedForConsumerUse } from '../data/prohibitedSubstances';
 import { collectAllergenNames } from './allergenSafety';
 import { buildUVAnalysis } from './uvAnalysis';
 import { resolveIngredientsByNamesSync } from './ingredientDbService';
@@ -111,7 +112,8 @@ function buildIngredient(
     rating: entry.rating,
     // Запрещённое по Annex II вещество не может быть «просто ингредиентом»:
     // факт идёт дальше на экран отдельной карточкой и потолком балла.
-    prohibited: entry.prohibitedFlag === true,
+    // Annex II с узким профессиональным исключением (гидрохинон) — тоже запрет.
+    prohibited: isEuBannedForConsumerUse(entry),
     functions: normalizeIngredientFunctions(entry.functions),
     // Store only concentrations declared on the analysed product itself.
     concentration: extractConcentration(originalRaw ?? raw) || '',
@@ -417,7 +419,7 @@ function buildWarnings(
    * До 18.10.2026 такого сигнала не было вообще: реестр отдавал гидрохинон,
    * ртуть и бензол с рейтингом `good`, и разбор молчал.
    */
-  const prohibitedList = dbMatches.filter((d) => d.prohibitedFlag === true);
+  const prohibitedList = dbMatches.filter((d) => isEuBannedForConsumerUse(d));
   if (prohibitedList.length > 0) {
     warnings.push(`result.warnProhibited:${prohibitedList.map((d) => d.name).join(',')}`);
   }
@@ -930,7 +932,7 @@ export async function analyzeProductLocally(
     pregnancyUnsafeIngredients: pregnancy.unsafe,
     pregnancyUnknownIngredients: pregnancy.unknown,
     allergens: collectAllergenNames(allDbMatches),
-    prohibited: allDbMatches.flatMap((d) => (d?.prohibitedFlag === true ? [d.name] : [])),
+    prohibited: allDbMatches.flatMap((d) => (d && isEuBannedForConsumerUse(d) ? [d.name] : [])),
   };
 }
 

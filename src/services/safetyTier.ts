@@ -1,4 +1,5 @@
 import type { EvidenceTier } from '../data/ingredientsDatabase';
+import { isEuBannedForConsumerUse } from '../data/prohibitedSubstances';
 
 /**
  * Честный уровень безопасности ингредиента для UI (Ступень 3 / Волна 0).
@@ -26,6 +27,12 @@ export interface SafetyTierInput {
   endocrineDisruptor?: boolean | null;
   /** Запрет по COSING Annex II (регуляторный, не экспертный). */
   prohibitedFlag?: boolean | null;
+  /** Annex-строки записи: нужны для запрета с узким профессиональным исключением. */
+  regulatoryRestrictions?: ReadonlyArray<{
+    annex: string;
+    productTypes?: string;
+    conditions?: string;
+  }>;
 }
 
 /**
@@ -39,7 +46,9 @@ export function resolveSafetyTier(entry?: SafetyTierInput | null): SafetyTier {
   if (!entry) return 'unknown';
   // Регуляторный запрет важнее рейтинга и уровня достоверности: вещество из
   // Annex II запрещено использовать в косметике — это 'danger', а не 'unknown'.
-  if (entry.prohibitedFlag) return 'danger';
+  // Сюда же входит Annex II с узким профессиональным Annex III-исключением
+  // (гидрохинон): для потребительского средства это тот же запрет.
+  if (isEuBannedForConsumerUse(entry)) return 'danger';
   // Не-экспертная запись: регуляторный статус не выдаём за безопасность.
   if (entry.evidenceTier !== 'expert') return 'unknown';
   // Курируемые safety-флаги важнее реестрового rating.
