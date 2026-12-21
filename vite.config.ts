@@ -49,7 +49,10 @@ export default defineConfig(({ mode }) => {
         },
       },
       VitePWA({
-        registerType: 'autoUpdate',
+        // `prompt` mode (without skipWaiting) lets `onNeedRefresh` fire and
+        // activates the waiting worker when the user clicks UpdateBanner,
+        // avoiding mid-session chunk mismatches.
+        registerType: 'prompt',
         // We register the SW manually via virtual:pwa-register in main.tsx —
         // disable auto-injection to avoid double registration.
         injectRegister: false,
@@ -59,21 +62,19 @@ export default defineConfig(({ mode }) => {
           'cream-icon-120.png', 'cream-icon-152.png', 'cream-icon-167.png', 'cream-icon-180.png',
         ],
         workbox: {
-          // Брейс-паттерн снова безопасен: убран package.json override
-          // «brace-expansion: ^2.1.4», из-за которого glob-потребитель, ждущий
-          // именованный экспорт { expand }, получал function-версию и не раскрывал
-          // {…} (precache пустел до одних иконок). Теперь каждый резолвится своей
-          // (пропатченной)brace-expansion; при желании паттерн можно и перечислить.
-          globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'cream-icon-*.png'],
+          // Icons are already listed in includeAssets — do NOT duplicate them
+          // in globPatterns (~400 KB saved from double precache).
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
           // Splash screens are huge (~5MB combined) and only used by iOS via
           // <link rel="apple-touch-startup-image"> — the browser fetches them
           // directly, no need to precache for every device.
           globIgnores: [
             '**/cream-splash-*.png',
             // Huge ingredient/product datasets — do NOT precache at install
-            // (they add ~7 MB to every first load). They are runtime-cached
+            // (they add ~10 MB to every first load). They are runtime-cached
             // (CacheFirst, below) on first use, so offline still works after
             // the first analysis without bloating every first visit.
+            'assets/*.json',
             'assets/cosing-*.js',
             'assets/products-compiled-*.js',
             'assets/ingredient-knowledge-*.js',
@@ -81,16 +82,15 @@ export default defineConfig(({ mode }) => {
           globDirectory: 'dist',
           cleanupOutdatedCaches: true,
           clientsClaim: true,
-          skipWaiting: true,
           maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/ollama\//],
           runtimeCaching: [
             {
-              // Same-origin JS/CSS — including the big data chunks excluded
+              // Same-origin JS/CSS/JSON — including the big data assets excluded
               // from precache — cached on first use for offline + repeat speed.
               urlPattern: ({ url, sameOrigin }) =>
-                sameOrigin && /\.(?:js|css)$/.test(url.pathname),
+                sameOrigin && /\.(?:js|css|json)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'static-assets',
@@ -217,21 +217,16 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            // COSING 2026 local database (~5.7 MB) — isolate into its own chunk
-            // so it caches once and doesn't bloat the service chunk.
-            if (id.includes('src/data/cosing')) {
-              return 'cosing-data';
-            }
             if (!id.includes('node_modules')) return undefined;
             // Core framework — almost every page uses it. One stable chunk.
             if (id.includes('react-dom') || id.includes('scheduler') || id.includes('/react/')) {
               return 'vendor-react';
             }
             if (id.includes('react-router')) return 'vendor-router';
+            if (id.includes('@supabase')) return 'vendor-supabase';
             // Heavy, route-specific deps — split out so they only download
             // when the user opens the relevant screen.
             if (id.includes('motion') || id.includes('framer-motion')) return 'vendor-motion';
-            if (id.includes('localforage')) return 'vendor-storage';
             if (id.includes('@radix-ui')) return 'vendor-radix';
             if (id.includes('date-fns')) return 'vendor-date';
             // NOTE: do NOT chunk `lucide-react` together — each icon is a

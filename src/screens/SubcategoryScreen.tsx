@@ -89,9 +89,9 @@ export function SubcategoryScreen() {
                   selectSubcategory(cat);
                   navigate('/input');
                 }}
-                className="bg-surface border-border-main flex h-27.5 flex-col items-start rounded-2xl border p-4 text-left shadow-sm transition-transform active:scale-95"
+                className="bg-surface border-border-main flex min-h-27.5 flex-col items-start rounded-2xl border p-4 text-left shadow-sm transition-transform active:scale-95"
               >
-                <Icon size={28} className="text-primary mb-2" />
+                <Icon size={28} className="text-primary mb-2 shrink-0" />
                 <h3 className="text-text-primary mb-1 font-sans text-[15px] leading-tight font-semibold">
                   {t(`categories.${cat.id}.title`)}
                 </h3>

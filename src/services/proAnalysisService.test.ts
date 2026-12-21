@@ -1,7 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import type { AnalysisResult, Ingredient } from '../types';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { scoreProductTypeRelevance } from './productTypeRelevance';
+import { fetchIngredientKnowledge } from './cosingDataFetch';
+
+beforeAll(async () => {
+  await fetchIngredientKnowledge();
+});
 
 vi.mock('./cosingResolver', () => ({
   getIngredientsCache: () =>

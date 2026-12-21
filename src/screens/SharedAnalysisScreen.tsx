@@ -191,7 +191,7 @@ export function SharedAnalysisScreen() {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="bg-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl font-sans text-[14px] font-semibold text-white active:opacity-90"
+                className="bg-primary text-text-on-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl font-sans text-[14px] font-semibold active:opacity-90"
               >
                 <LogIn size={16} />
                 {t('result.sharedLoginToView')}
@@ -200,7 +200,7 @@ export function SharedAnalysisScreen() {
               <button
                 type="button"
                 onClick={() => navigate('/input')}
-                className="bg-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl font-sans text-[14px] font-semibold text-white active:opacity-90"
+                className="bg-primary text-text-on-primary flex h-12 w-full items-center justify-center gap-2 rounded-xl font-sans text-[14px] font-semibold active:opacity-90"
               >
                 {t('result.sharedAnalyzeOwn')}
               </button>
@@ -228,7 +228,7 @@ export function SharedAnalysisScreen() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="bg-primary h-11 rounded-xl px-5 font-sans text-[14px] font-semibold text-white"
+            className="bg-primary text-text-on-primary h-11 rounded-xl px-5 font-sans text-[14px] font-semibold"
           >
             {t('result.sharedGoHome')}
           </button>

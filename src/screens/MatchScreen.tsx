@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, Heart, Layers, Wand2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { loadProductDb, ALL_CATEGORIES, type MatchDb } from '../services/match/productDb';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
@@ -101,7 +102,19 @@ export function MatchScreen() {
     createScenario,
     setCardGoals,
     addToast,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((s) => ({
+      profile: s.profile,
+      cosmeticBag: s.cosmeticBag,
+      scenarios: s.scenarios,
+      activeScenarioId: s.activeScenarioId,
+      isAuthenticated: s.isAuthenticated,
+      addItemToCard: s.addItemToCard,
+      createScenario: s.createScenario,
+      setCardGoals: s.setCardGoals,
+      addToast: s.addToast,
+    })),
+  );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();

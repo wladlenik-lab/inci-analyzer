@@ -33,7 +33,7 @@ export function WishlistSection({ t }: WishlistSectionProps) {
             {t('match.wishlist.title')}
             {items.length > 0 && ` (${items.length})`}
           </span>
-          <span className="text-text-tertiary block truncate font-sans text-[12px]">
+          <span className="text-text-tertiary line-clamp-2 block font-sans text-[12px] leading-snug">
             {items.length === 0
               ? t('match.wishlist.empty')
               : items

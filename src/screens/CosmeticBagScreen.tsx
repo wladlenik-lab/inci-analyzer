@@ -37,6 +37,7 @@ import {
 import type { SlotActions, MissingSlotActions } from '../components/routine';
 import type { PlanSlot } from '../services/routine';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
+import { ConfirmModal } from '../components/common/ConfirmModal';
 import { getProductTypeLabel } from '../utils/translationUtils';
 import { compareByLadder, isOccasionalType, isHairType } from '../data/goalSynergy';
 import { useRoutinePlan } from '../hooks/useRoutinePlan';
@@ -111,10 +112,22 @@ function ProductRow({
     };
   }, [menuOpen]);
   const badge = {
-    am: { label: t('cosmeticBag.badgeAm'), cls: 'bg-amber-50 text-amber-700' },
-    pm: { label: t('cosmeticBag.badgePm'), cls: 'bg-indigo-50 text-indigo-700' },
-    both: { label: t('cosmeticBag.badgeBoth'), cls: 'bg-green-50 text-green-700' },
-    shelf: { label: t('cosmeticBag.badgeShelf'), cls: 'bg-gray-50 text-gray-500' },
+    am: {
+      label: t('cosmeticBag.badgeAm'),
+      cls: 'bg-status-warning-light text-status-warning',
+    },
+    pm: {
+      label: t('cosmeticBag.badgePm'),
+      cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
+    },
+    both: {
+      label: t('cosmeticBag.badgeBoth'),
+      cls: 'bg-status-good-light text-status-good',
+    },
+    shelf: {
+      label: t('cosmeticBag.badgeShelf'),
+      cls: 'bg-surface-secondary text-text-secondary',
+    },
   }[item.timeOfDay];
 
   const dotColor =
@@ -159,12 +172,12 @@ function ProductRow({
               </span>
             )}
             {item.archived && (
-              <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-500">
+              <span className="bg-surface-secondary text-text-secondary rounded-full px-1.5 py-0.5 text-[11px] font-medium">
                 {t('cosmeticBag.badgeArchive')}
               </span>
             )}
             {isExpired && (
-              <span className="text-status-danger rounded-full bg-red-50 px-1.5 py-0.5 text-[11px] font-medium">
+              <span className="text-status-danger bg-status-danger-light rounded-full px-1.5 py-0.5 text-[11px] font-medium">
                 {t('cosmeticBag.badgeExpired')}
               </span>
             )}
@@ -273,16 +286,8 @@ function ProductRow({
             <div className="border-border-light my-1 border-t" />
             <button
               onClick={() => {
-                // Удаление необратимо (в отличие от архива) — просим подтверждение.
-                if (
-                  typeof window !== 'undefined' &&
-                  !window.confirm(String(t('cosmeticBag.menuDeleteConfirm')))
-                ) {
-                  setMenuOpen(false);
-                  return;
-                }
-                onDelete(item.id);
                 setMenuOpen(false);
+                onDelete(item.id);
               }}
               className="text-status-danger hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px]"
             >
@@ -340,22 +345,31 @@ export function CosmeticBagScreen() {
     subscriptionTier === 'premium' &&
     (!subscriptionExpiry || new Date(subscriptionExpiry).getTime() > Date.now());
 
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  } | null>(null);
+
   /* Inline-действия редактирования шаблона (редактировать / удалить /
      переставить). Передаются в RoutineBoard, который рендерит кнопки
-     на каждом слоте. Удаление — с подтверждением через confirm(), чтобы
-     исключить случайный клик. */
+     на каждом слоте. Удаление — через ConfirmModal (работает и в Telegram WebView). */
   const slotActions: SlotActions = useMemo(
     () => ({
       onEdit: (item: CosmeticBagItem) => setEditingItem(item),
       onRemove: (item: CosmeticBagItem) => {
         const message = String(t('cosmeticBag.slotRemoveConfirm')).replace('{{name}}', item.name);
-        if (window.confirm(message)) {
-          removeFromCosmeticBag(item.id);
-          addToast(
-            String(t('cosmeticBag.slotRemovedToast')).replace('{{name}}', item.name),
-            'success',
-          );
-        }
+        setConfirmState({
+          title: String(t('cosmeticBag.menuDelete')),
+          message,
+          onConfirm: () => {
+            removeFromCosmeticBag(item.id);
+            addToast(
+              String(t('cosmeticBag.slotRemovedToast')).replace('{{name}}', item.name),
+              'success',
+            );
+          },
+        });
       },
     }),
     [removeFromCosmeticBag, addToast, t],
@@ -509,8 +523,14 @@ export function CosmeticBagScreen() {
         onUnarchive={unarchiveCosmeticBagItem}
         onMove={moveItemTimeOfDay}
         onDelete={(id) => {
-          removeFromCosmeticBag(id);
-          addToast(String(t('cosmeticBag.removedToast')), 'success');
+          setConfirmState({
+            title: String(t('cosmeticBag.menuDelete')),
+            message: String(t('cosmeticBag.menuDeleteConfirm')),
+            onConfirm: () => {
+              removeFromCosmeticBag(id);
+              addToast(String(t('cosmeticBag.removedToast')), 'success');
+            },
+          });
         }}
         lang={language}
       />
@@ -581,9 +601,13 @@ export function CosmeticBagScreen() {
           <button
             data-testid="cosmetic-bag-clear"
             onClick={() => {
-              if (window.confirm(String(t('cosmeticBag.clearBagConfirm')))) clearCosmeticBag();
+              setConfirmState({
+                title: String(t('cosmeticBag.clearBag')),
+                message: String(t('cosmeticBag.clearBagConfirm')),
+                onConfirm: () => clearCosmeticBag(),
+              });
             }}
-            className="text-text-tertiary hover:text-status-danger flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors hover:bg-red-50"
+            className="text-text-tertiary hover:text-status-danger hover:bg-status-danger-light flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition-colors"
           >
             <Trash2 size={12} />
             {t('cosmeticBag.clearBag')}
@@ -616,7 +640,7 @@ export function CosmeticBagScreen() {
             <button
               data-testid="bag-add-inline"
               onClick={() => openAdd('shelf')}
-              className="bg-primary hover:bg-primary-dark mt-5 flex min-h-11 items-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-colors"
+              className="bg-primary hover:bg-primary-dark text-text-on-primary mt-5 flex min-h-11 items-center gap-2 rounded-xl px-6 py-3 font-medium transition-colors"
             >
               <Plus size={18} /> {t('cosmeticBag.addProductBtn')}
             </button>
@@ -664,12 +688,12 @@ export function CosmeticBagScreen() {
       <GuestPrompt context="cosmeticbag" dismissible={false} />
 
       <nav
-        className="bg-surface border-border-main/50 overflow-x-auto border-b px-3 py-3"
+        className="bg-surface border-border-main/50 border-b px-3 py-2.5"
         aria-label={String(t('cosmeticBag.today.navigation'))}
       >
-        {/* Четыре вкладки вместо пяти: архив — состояние списка средств, а не
-            раздел (бета-аудит 13.12.2026); он живёт сегментом внутри «Мои средства». */}
-        <div className="bg-surface-secondary flex min-w-max gap-1.5 rounded-2xl p-1.5 shadow-inner">
+        {/* Четыре вкладки в сетке 4 колонки: на 390px и 446px все помещаются без
+            обрезки «Цел…» и без горизонтального скроллбара. */}
+        <div className="bg-surface-secondary grid grid-cols-4 gap-1 rounded-2xl p-1 shadow-inner">
           {(['today', 'products', 'week', 'customize'] as TabId[]).map((tabId) => {
             const Icon =
               tabId === 'today'
@@ -686,22 +710,25 @@ export function CosmeticBagScreen() {
             return (
               <button
                 key={tabId}
+                type="button"
                 data-testid={`bag-tab-${tabId}`}
                 onClick={() => setActiveTab(tabId)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center text-[10px] leading-[1.15] font-bold transition-colors ${
                   isActive
                     ? 'bg-surface text-primary shadow-sm'
                     : 'text-text-tertiary hover:text-text-secondary'
                 }`}
               >
-                <Icon size={15} />
-                <span>{t(`cosmeticBag.today.tab.${tabId}`)}</span>
-                {count > 0 && (
-                  <span className="bg-surface text-text-tertiary inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none">
-                    {count}
-                  </span>
-                )}
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon size={15} />
+                  {count > 0 && (
+                    <span className="bg-primary text-text-on-primary absolute -top-1.5 -right-3 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] leading-none font-bold">
+                      {count}
+                    </span>
+                  )}
+                </span>
+                <span className="w-full">{t(`cosmeticBag.today.tab.${tabId}`)}</span>
               </button>
             );
           })}
@@ -719,8 +746,8 @@ export function CosmeticBagScreen() {
               className="flex flex-col items-center px-5 py-8 text-center"
               data-testid="bag-empty-today"
             >
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50">
-                <Sun size={28} className="text-amber-500" />
+              <div className="bg-status-warning-light mb-4 flex h-16 w-16 items-center justify-center rounded-2xl">
+                <Sun size={28} className="text-status-warning" />
               </div>
               <h2 className="text-text-primary font-serif text-[22px] font-bold">
                 {t('cosmeticBag.today.title')}
@@ -731,7 +758,7 @@ export function CosmeticBagScreen() {
               <button
                 data-testid="cosmetic-bag-wizard"
                 onClick={() => setWizard({ cardId: activeCard?.id })}
-                className="bg-primary hover:bg-primary-dark mt-6 flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3 font-bold text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark text-text-on-primary mt-6 flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3 font-bold transition-colors"
               >
                 <Sparkles size={18} /> {t('cosmeticBag.today.buildRoutine')}
               </button>
@@ -772,15 +799,22 @@ export function CosmeticBagScreen() {
               </div>
 
               {!hasGoals && (
-                <div
-                  className="border-border-main bg-surface flex items-center gap-3 rounded-2xl border p-3"
-                  data-testid="bag-no-goals"
-                >
-                  <Target size={18} className="text-primary shrink-0" />
-                  <p className="text-text-secondary min-w-0 flex-1 text-[12px] leading-snug">
-                    {t('cosmeticBag.cards.noGoalsDesc')}
-                  </p>
-                </div>
+                <>
+                  <div
+                    className="border-border-main bg-surface flex items-center gap-3 rounded-2xl border p-3"
+                    data-testid="bag-no-goals"
+                  >
+                    <Target size={18} className="text-primary shrink-0" />
+                    <p className="text-text-secondary min-w-0 flex-1 text-[12px] leading-snug">
+                      {t('cosmeticBag.cards.noGoalsDesc')}
+                    </p>
+                  </div>
+                  {cosmeticBag.some((i) => !i.archived) && (
+                    <div className="space-y-2" data-testid="bag-today-items-nogoals">
+                      {renderRows(cosmeticBag.filter((i) => !i.archived))}
+                    </div>
+                  )}
+                </>
               )}
 
               {hasGoals && (
@@ -929,10 +963,10 @@ export function CosmeticBagScreen() {
           {!isPremium && (
             <div
               data-testid="bag-premium-upsell"
-              className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-linear-to-br from-amber-50 to-white p-4"
+              className="border-status-warning-border bg-status-warning-light flex items-start gap-3 rounded-2xl border p-4"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                <Crown size={18} className="text-amber-500" />
+              <div className="bg-surface/80 flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+                <Crown size={18} className="text-status-warning" />
               </div>
               <div className="min-w-0 flex-1">
                 <h4 className="text-text-primary text-[13px] font-bold">
@@ -944,7 +978,7 @@ export function CosmeticBagScreen() {
                 <button
                   data-testid="bag-premium-cta"
                   onClick={() => navigate('/profile', { state: { openPlans: true } })}
-                  className="mt-2 min-h-11 rounded-lg bg-amber-500 px-3.5 py-1.5 text-[12px] font-bold text-white shadow-sm transition-all hover:bg-amber-600 active:scale-95"
+                  className="mt-2 min-h-11 rounded-lg bg-[#9A5B00] px-3.5 py-1.5 text-[12px] font-bold text-white shadow-sm transition-all hover:bg-[#7F4A00] active:scale-95"
                 >
                   {t('cosmeticBag.premiumDeepCta')}
                 </button>
@@ -976,6 +1010,19 @@ export function CosmeticBagScreen() {
         />
       )}
       {wizard && <RoutineWizard cardId={wizard.cardId} onClose={() => setWizard(null)} />}
+      <ConfirmModal
+        isOpen={!!confirmState}
+        title={confirmState?.title ?? ''}
+        message={confirmState?.message ?? ''}
+        confirmText={String(t('common.delete'))}
+        cancelText={String(t('common.cancel'))}
+        isDestructive
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => {
+          confirmState?.onConfirm();
+          setConfirmState(null);
+        }}
+      />
     </div>
   );
 }

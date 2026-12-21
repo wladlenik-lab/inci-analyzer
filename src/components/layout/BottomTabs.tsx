@@ -1,13 +1,14 @@
 import React from 'react';
 import { FlaskConical, History, User, Package } from 'lucide-react';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useLocation, useNavigate } from 'react-router';
 import { SpiritIcon } from '../match/SpiritIcon';
 
 export function BottomTabs() {
-  const { profile } = useAppStore();
+  const { profile } = useAppStore(useShallow((s) => ({ profile: s.profile })));
   const { t } = useTranslation(profile.language);
   const location = useLocation();
   const navigate = useNavigate();
@@ -21,7 +22,10 @@ export function BottomTabs() {
   ];
 
   return (
-    <div className="absolute bottom-0 z-50 w-full">
+    <nav
+      aria-label={profile.language === 'en' ? 'Main' : 'Основная'}
+      className="absolute bottom-0 z-50 w-full select-none"
+    >
       {/* Elevated background with shadow for depth. Непрозрачный фон:
           сквозь frosted-glass просвечивала красная строка «Удалить аккаунт»
           розовым пятном (админ-аудит 12.08.2026). */}
@@ -34,7 +38,9 @@ export function BottomTabs() {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => navigate(tab.id)}
+              aria-current={isActive ? 'page' : undefined}
               className={clsx(
                 'relative flex h-full flex-1 flex-col items-center justify-center',
                 'transition-all duration-200 ease-out',
@@ -52,7 +58,7 @@ export function BottomTabs() {
                     ? clsx(
                         'h-12 w-12 rounded-full shadow-lg',
                         isActive
-                          ? 'bg-primary shadow-primary/30 text-white'
+                          ? 'bg-primary shadow-primary/30 text-text-on-primary'
                           : 'bg-primary-light text-primary shadow-primary/10',
                       )
                     : 'h-9 w-9 rounded-xl',
@@ -86,6 +92,6 @@ export function BottomTabs() {
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }

@@ -33,19 +33,19 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
       </h3>
       <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         {/* Strict mode */}
-        <div className="border-border-light flex h-16 items-center justify-between border-b px-4">
-          <div className="flex flex-1 items-start">
-            <Shield size={18} className="text-primary mt-0.5 mr-2.5" />
-            <div>
-              <span className="text-text-primary block font-sans text-[15px] font-medium">
+        <div className="border-border-light flex min-h-16 items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-start">
+            <Shield size={18} className="text-primary mt-0.5 mr-2.5 shrink-0" />
+            <div className="min-w-0">
+              <span className="text-text-primary block font-sans text-[15px] leading-snug font-medium">
                 {t('profile.strictMode')}
               </span>
-              <span className="text-text-tertiary mt-0.5 block font-sans text-[12px]">
+              <span className="text-text-tertiary mt-0.5 block font-sans text-[12px] leading-snug">
                 {t('profile.strictModeSub')}
               </span>
             </div>
           </div>
-          <label className="relative ml-4 inline-flex cursor-pointer items-center">
+          <label className="relative ml-2 inline-flex shrink-0 cursor-pointer items-center">
             <input
               type="checkbox"
               className="peer sr-only"
@@ -59,19 +59,19 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
         </div>
 
         {/* Unknown ingredients */}
-        <div className="border-border-light flex h-16 items-center justify-between border-b px-4">
-          <div className="flex flex-1 items-start">
-            <HelpCircle size={18} className="text-primary mt-0.5 mr-2.5" />
-            <div>
-              <span className="text-text-primary block font-sans text-[15px] font-medium">
+        <div className="border-border-light flex min-h-16 items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="flex min-w-0 flex-1 items-start">
+            <HelpCircle size={18} className="text-primary mt-0.5 mr-2.5 shrink-0" />
+            <div className="min-w-0">
+              <span className="text-text-primary block font-sans text-[15px] leading-snug font-medium">
                 {t('profile.unknownIngredients')}
               </span>
-              <span className="text-text-tertiary mt-0.5 block font-sans text-[12px]">
+              <span className="text-text-tertiary mt-0.5 block font-sans text-[12px] leading-snug">
                 {t('profile.unknownIngredientsSub')}
               </span>
             </div>
           </div>
-          <label className="relative ml-4 inline-flex cursor-pointer items-center">
+          <label className="relative ml-2 inline-flex shrink-0 cursor-pointer items-center">
             <input
               type="checkbox"
               className="peer sr-only"
@@ -85,10 +85,10 @@ export function AnalysisSettingsSection({ profile, updateProfile, t }: Props) {
         </div>
 
         {/* Analysis language */}
-        <div className="flex h-13.5 items-center justify-between px-4">
-          <div className="flex items-center">
-            <Globe size={18} className="text-primary mr-2.5" />
-            <span className="text-text-primary font-sans text-[15px] font-medium">
+        <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex min-w-0 items-center">
+            <Globe size={18} className="text-primary mr-2.5 shrink-0" />
+            <span className="text-text-primary font-sans text-[15px] leading-snug font-medium">
               {t('profile.analysisLanguage')}
             </span>
           </div>

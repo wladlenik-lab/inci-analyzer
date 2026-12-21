@@ -5335,8 +5335,8 @@
       },
       {
         "with": "Retinol",
-        "reason": "Кислоты + ретиноид в один вечер — чрезмерное отшелушивание. Чередуйте через день.",
-        "reasonEn": "Acids + retinoid in the same evening = over-exfoliation. Alternate every other day.",
+        "reason": "Медные пептиды и ретиноиды лучше разделять по времени (пептиды утром, ретиноид вечером), чтобы снизить риск раздражения и сохранить стабильность.",
+        "reasonEn": "Copper peptides and retinoids are best separated by routine step (peptides AM, retinoid PM) to reduce irritation risk and preserve stability.",
         "severity": "medium"
       },
       {
@@ -8411,8 +8411,8 @@
       },
       {
         "with": "Retinol",
-        "reason": "Кислоты + ретиноид в один вечер — чрезмерное отшелушивание. Чередуйте через день.",
-        "reasonEn": "Acids + retinoid in the same evening = over-exfoliation. Alternate every other day.",
+        "reason": "Медные пептиды и ретиноиды лучше разделять по времени (пептиды утром, ретиноид вечером), чтобы снизить риск раздражения и сохранить стабильность.",
+        "reasonEn": "Copper peptides and retinoids are best separated by routine step (peptides AM, retinoid PM) to reduce irritation risk and preserve stability.",
         "severity": "medium"
       },
       {
@@ -16086,8 +16086,8 @@
     "conflicts": [
       {
         "with": "Retinol",
-        "reason": "Кислоты + ретиноид в один вечер — чрезмерное отшелушивание. Чередуйте через день.",
-        "reasonEn": "Acids + retinoid in the same evening = over-exfoliation. Alternate every other day.",
+        "reason": "Ферментный эксфолиант + ретиноид в один вечер усиливают риск раздражения и нарушения барьера. Чередуйте через день.",
+        "reasonEn": "Enzyme exfoliant + retinoid in the same evening increases irritation and barrier stress. Alternate nights.",
         "severity": "medium"
       },
       {
@@ -16128,8 +16128,8 @@
     "conflicts": [
       {
         "with": "Retinol",
-        "reason": "Кислоты + ретиноид в один вечер — чрезмерное отшелушивание. Чередуйте через день.",
-        "reasonEn": "Acids + retinoid in the same evening = over-exfoliation. Alternate every other day.",
+        "reason": "Ферментный эксфолиант + ретиноид в один вечер усиливают риск раздражения и нарушения барьера. Чередуйте через день.",
+        "reasonEn": "Enzyme exfoliant + retinoid in the same evening increases irritation and barrier stress. Alternate nights.",
         "severity": "medium"
       },
       {

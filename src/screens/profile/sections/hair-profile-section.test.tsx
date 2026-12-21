@@ -5,7 +5,14 @@ import { HairProfileSection } from './HairProfileSection';
 import type { UserProfile } from '../../../types';
 import '@testing-library/jest-dom';
 
-const t = (key: string) => key;
+const t = (key: string) =>
+  key === 'curlTypes'
+    ? ({
+        '2a': '2A — лёгкие волны',
+        '2b': '2B — волны',
+        '2c': '2C — выраженные волны',
+      } as unknown as string)
+    : key;
 const baseProfile = {
   skinType: 'normal',
   sensitivity: 'low',

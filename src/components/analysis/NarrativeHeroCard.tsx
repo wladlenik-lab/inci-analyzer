@@ -147,7 +147,7 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
                       <p className="text-text-primary text-[13px] leading-snug font-semibold">
                         {card.title}
                       </p>
-                      <p className="text-text-secondary mt-0.5 line-clamp-2 text-[12px] leading-snug">
+                      <p className="text-text-secondary mt-0.5 text-[12px] leading-relaxed">
                         {card.body}
                       </p>
                     </div>

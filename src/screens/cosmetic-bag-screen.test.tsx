@@ -439,27 +439,26 @@ describe('CosmeticBagScreen', () => {
 
   it('slot remove button fires removeFromCosmeticBag after confirm and shows a toast', async () => {
     state.scenarios[0].goals = ['hydration'];
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderScreen();
     fireEvent.click(screen.getByTestId('bag-tab-customize'));
     const removeButtons = await screen.findAllByTestId('plan-slot-remove');
     fireEvent.click(removeButtons[0]);
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('confirm-modal')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
     expect(state.removeFromCosmeticBag).toHaveBeenCalledWith('1');
     expect(state.addToast).toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   it('slot remove button cancels when user declines the confirm dialog', async () => {
     state.scenarios[0].goals = ['hydration'];
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderScreen();
     fireEvent.click(screen.getByTestId('bag-tab-customize'));
     const removeButtons = await screen.findAllByTestId('plan-slot-remove');
     fireEvent.click(removeButtons[0]);
+    expect(screen.getByTestId('confirm-modal')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('confirm-modal-cancel'));
     expect(state.removeFromCosmeticBag).not.toHaveBeenCalled();
     expect(state.addToast).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   it('auto-sorts the products tab by the care ladder (cleanser → cream → spf)', () => {
@@ -522,7 +521,6 @@ describe('CosmeticBagScreen', () => {
   });
 
   it('product-row menu offers Delete and fires removeFromCosmeticBag after confirm', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     state.cosmeticBag = [
       {
         id: '7',
@@ -538,8 +536,8 @@ describe('CosmeticBagScreen', () => {
     const row = screen.getByTestId('item-row');
     fireEvent.click(row.querySelector('button:last-child')!);
     fireEvent.click(screen.getByText('cosmeticBag.menuDelete'));
-    expect(confirmSpy).toHaveBeenCalled();
+    expect(screen.getByTestId('confirm-modal')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('confirm-modal-confirm'));
     expect(state.removeFromCosmeticBag).toHaveBeenCalledWith('7');
-    confirmSpy.mockRestore();
   });
 });

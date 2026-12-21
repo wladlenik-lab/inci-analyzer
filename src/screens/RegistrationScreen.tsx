@@ -203,7 +203,7 @@ export function RegistrationScreen() {
               type="button"
               onClick={handleConfirmedLogin}
               disabled={isLoading}
-              className="bg-primary mt-4 flex h-13 w-full items-center justify-center rounded-2xl font-sans text-[15px] font-semibold text-white disabled:opacity-50"
+              className="bg-primary text-text-on-primary mt-4 flex h-13 w-full items-center justify-center rounded-2xl font-sans text-[15px] font-semibold disabled:opacity-50"
             >
               {isLoading ? t('auth.loading') : t('auth.confirmSentButton')}
             </button>

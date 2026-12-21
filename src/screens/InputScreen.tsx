@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search } from 'lucide-react';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
 import { productTypeById } from '../constants/categories';
 import { getCategoryTypeLabel } from '../utils/translationUtils';
@@ -14,7 +15,15 @@ import type { ProductType } from '../types';
 
 export function InputScreen() {
   const { selectedSubcategory, setCurrentAnalysis, selectSubcategory, profile, addToast } =
-    useAppStore();
+    useAppStore(
+      useShallow((s) => ({
+        selectedSubcategory: s.selectedSubcategory,
+        setCurrentAnalysis: s.setCurrentAnalysis,
+        selectSubcategory: s.selectSubcategory,
+        profile: s.profile,
+        addToast: s.addToast,
+      })),
+    );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const { isIOS } = useIOSKeyboard();
@@ -216,9 +225,9 @@ export function InputScreen() {
         <AnimatePresence>
           {showBanner && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
               className="bg-surface-secondary border-border-main relative mx-4 mt-4 flex items-start rounded-xl border p-3"
             >
               <Info size={18} className="text-text-secondary mt-0.5 mr-2 shrink-0" />
@@ -226,9 +235,10 @@ export function InputScreen() {
                 {t('input.banner')}
               </p>
               <button
+                type="button"
                 onClick={() => setShowBanner(false)}
                 aria-label={t('common.close')}
-                className="absolute top-2 right-2 p-1 active:opacity-50"
+                className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg active:opacity-50"
               >
                 <X size={16} className="text-text-tertiary" />
               </button>
@@ -261,10 +271,10 @@ export function InputScreen() {
             transition={{ duration: 0.4 }}
             placeholder={t('input.placeholder')}
             className={clsx(
-              'bg-surface border-1.5 text-text-primary border-border-main focus:border-primary max-h-[300px] min-h-45 w-full resize-none rounded-2xl p-3.5 font-sans text-[14px] transition-colors placeholder:text-[#BBBBBB] focus:outline-none',
+              'bg-surface border-1.5 text-text-primary border-border-main focus:border-primary placeholder:text-text-tertiary max-h-[300px] min-h-45 w-full resize-none rounded-2xl p-3.5 font-sans text-[14px] transition-colors focus:outline-none',
             )}
           />
-          <span className="absolute right-3 bottom-3 font-sans text-[11px] text-[#BBBBBB]">
+          <span className="text-text-tertiary absolute right-3 bottom-3 font-sans text-[11px]">
             {t('input.charCount', { count: text.length })}
           </span>
         </div>
@@ -376,7 +386,7 @@ export function InputScreen() {
             className={clsx(
               'flex h-14 w-full items-center justify-center space-x-2 rounded-2xl transition-all',
               !isAnalyzing && (!selectedSubcategory || text.trim())
-                ? 'bg-primary text-white shadow-md active:scale-95'
+                ? 'bg-primary text-text-on-primary shadow-md active:scale-95'
                 : 'bg-border-main text-[#AAAAAA]',
             )}
           >

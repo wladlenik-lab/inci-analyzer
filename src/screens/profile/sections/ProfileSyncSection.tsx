@@ -75,7 +75,7 @@ export function ProfileSyncSection({ t }: Props) {
             <button
               type="button"
               onClick={() => void resolveProfileConflict('local')}
-              className="bg-primary flex-1 rounded-xl px-3 py-2 font-sans text-[12px] font-semibold text-white"
+              className="bg-primary text-text-on-primary flex-1 rounded-xl px-3 py-2 font-sans text-[12px] font-semibold"
             >
               {t('profile.syncKeepLocal')}
             </button>

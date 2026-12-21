@@ -102,21 +102,12 @@ vi.mock('motion/react', () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-// Mock only the heavy/Pro components; narrative sections render for real.
+// Mock only IngredientsList; narrative sections render for real.
 vi.mock('../components/analysis', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../components/analysis')>();
   return {
     ...actual,
-    ProFeature: ({ children }: any) => <div data-testid="pro-feature-mock">{children}</div>,
     IngredientsList: () => <div data-testid="ingredients-list">Aqua, Glycerin</div>,
-    SmartMetricsPanel: () => <div data-testid="smart-metrics-panel">Smart Metrics</div>,
-    ScoreBreakdownSection: () => <div data-testid="score-breakdown-section">Score Breakdown</div>,
-    HiddenPitfallsCard: () => <div data-testid="hidden-pitfalls-card">Hidden Pitfalls</div>,
-    ProteinMoistureCard: () => <div data-testid="protein-moisture-card">Protein</div>,
-    DewPointCard: () => <div data-testid="dew-point-card">Dew Point</div>,
-    ProConcentrationAnalysis: () => <div data-testid="pro-concentration">Conc</div>,
-    ProFormulaQuality: () => <div data-testid="pro-formula">Formula</div>,
-    ProSynergiesConflicts: () => <div data-testid="pro-synergies">Synergies</div>,
   };
 });
 

@@ -3,6 +3,7 @@ import { Search, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { clsx } from 'clsx';
 import type { HairConcern } from '../../../types';
+import { useDialogA11y } from '../../../hooks';
 
 type Translator = (key: string) => string;
 
@@ -45,6 +46,7 @@ const HAIR_CONCERN_ICONS: Record<HairConcern, string> = {
  * keeps a local draft so the user can multi-select and only commits on "Готово".
  */
 export function HairConcernsModal({ open, onClose, initialConcerns, onSave, t }: Props) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, onClose);
   const [searchQuery, setSearchQuery] = useState('');
   const [tempConcerns, setTempConcerns] = useState<HairConcern[]>(initialConcerns);
 
@@ -79,11 +81,16 @@ export function HairConcernsModal({ open, onClose, initialConcerns, onSave, t }:
             className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px]"
           />
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('profile.selectHairConcerns')}
+            tabIndex={-1}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="bg-background fixed right-0 bottom-0 left-0 z-[80] flex h-[85vh] flex-col rounded-t-[24px]"
+            className="bg-background fixed right-0 bottom-0 left-0 z-[80] flex h-[85vh] flex-col rounded-t-[24px] outline-none"
           >
             <div className="shrink-0 px-4 pt-2 pb-4">
               <div className="bg-border-main mx-auto mb-4 h-1 w-10 rounded-full" />
@@ -133,7 +140,7 @@ export function HairConcernsModal({ open, onClose, initialConcerns, onSave, t }:
                             isSelected ? 'bg-primary border-primary' : 'border-border-main',
                           )}
                         >
-                          {isSelected && <Check size={12} className="text-white" />}
+                          {isSelected && <Check size={12} className="text-text-on-primary" />}
                         </div>
                       </button>
                       {index < arr.length - 1 && <div className="bg-border-light ml-11 h-px" />}
@@ -151,7 +158,7 @@ export function HairConcernsModal({ open, onClose, initialConcerns, onSave, t }:
             <div className="bg-background/90 border-border-light pb-safe absolute right-0 bottom-0 left-0 border-t p-4 backdrop-blur-sm">
               <button
                 onClick={() => onSave(tempConcerns)}
-                className="bg-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold text-white shadow-sm transition-transform active:scale-95"
+                className="bg-primary text-text-on-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold shadow-sm transition-transform active:scale-95"
               >
                 {t('profile.done')} ({tempConcerns.length})
               </button>

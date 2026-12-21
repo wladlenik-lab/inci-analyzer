@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { clsx } from 'clsx';
 import {
@@ -22,10 +23,11 @@ import {
   getProductTypeLabel,
   normalizeBagProductType,
 } from '../utils/translationUtils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
 import { getScoreStatus, SCORE_STATUS_CLASS } from '../services/narrative/bands';
 import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
+import { ConfirmModal } from '../components/common/ConfirmModal';
 
 const FACE_PRODUCT_TYPE_IDS = new Set(FACE_CATEGORIES.map((c) => c.id));
 const HAIR_PRODUCT_TYPE_IDS = new Set(HAIR_CATEGORIES.map((c) => c.id));
@@ -42,7 +44,18 @@ export function HistoryScreen() {
     addToCosmeticBag,
     profile,
     addToast,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((s) => ({
+      historyMeta: s.historyMeta,
+      clearHistory: s.clearHistory,
+      deleteAnalysis: s.deleteAnalysis,
+      loadAnalysis: s.loadAnalysis,
+      saveAnalysis: s.saveAnalysis,
+      addToCosmeticBag: s.addToCosmeticBag,
+      profile: s.profile,
+      addToast: s.addToast,
+    })),
+  );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -53,6 +66,7 @@ export function HistoryScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'face' | 'hair'>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   /* Undo-удаление вместо window.confirm: запись можно вернуть 6 секунд. */
   const [undoRecord, setUndoRecord] = useState<import('../types').AnalysisResult | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
@@ -184,9 +198,8 @@ export function HistoryScreen() {
           </div>
           {historyMeta.length > 0 && (
             <button
-              onClick={() => {
-                if (window.confirm(t('history.clearConfirm'))) void clearHistory();
-              }}
+              type="button"
+              onClick={() => setConfirmClearOpen(true)}
               aria-label={t('history.clearConfirm')}
               className="text-text-tertiary hover:text-status-danger p-2 transition-colors"
             >
@@ -196,8 +209,8 @@ export function HistoryScreen() {
         </div>
 
         {/* Search & Filter Bar */}
-        <div className="flex gap-2">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-2 min-[420px]:flex-row">
+          <div className="relative min-w-0 flex-1">
             <Search
               className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
               size={16}
@@ -205,18 +218,20 @@ export function HistoryScreen() {
             <input
               type="text"
               placeholder={t('history.searchPlaceholder')}
+              aria-label={t('history.searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-surface-secondary focus:border-primary/30 w-full rounded-xl border border-transparent py-2.5 pr-4 pl-9 text-[14px] transition-all outline-none"
+              className="bg-surface-secondary text-text-primary placeholder:text-text-tertiary focus:border-primary/30 w-full rounded-xl border border-transparent py-2.5 pr-4 pl-9 text-[14px] transition-all outline-none"
             />
           </div>
-          <div className="bg-surface-secondary flex rounded-xl p-1">
+          <div className="bg-surface-secondary flex shrink-0 rounded-xl p-1">
             {(['all', 'face', 'hair'] as const).map((f) => (
               <button
                 key={f}
+                type="button"
                 onClick={() => setFilter(f)}
                 className={clsx(
-                  'rounded-lg px-3 py-1.5 text-[11px] font-bold transition-all',
+                  'min-h-9 flex-1 rounded-lg px-3 py-1.5 text-[11px] font-bold transition-all min-[420px]:flex-initial',
                   filter === f ? 'bg-surface text-primary shadow-sm' : 'text-text-tertiary',
                 )}
               >
@@ -336,7 +351,7 @@ export function HistoryScreen() {
                     className={clsx(
                       'flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-[11px] font-bold transition-all',
                       mode === 'compare' && sourceId === item.id
-                        ? 'bg-primary border-primary text-white'
+                        ? 'bg-primary border-primary text-text-on-primary'
                         : 'bg-surface border-border-main text-text-primary hover:bg-surface-secondary',
                     )}
                   >
@@ -414,20 +429,22 @@ export function HistoryScreen() {
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}
-            className="bg-primary fixed right-4 bottom-20 left-4 z-50 flex items-center justify-between rounded-2xl p-4 text-white shadow-xl"
+            className="bg-primary text-text-on-primary fixed right-4 bottom-20 left-4 z-50 flex items-center justify-between rounded-2xl p-4 shadow-xl"
           >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
+              <div className="bg-text-on-primary/15 flex h-10 w-10 items-center justify-center rounded-xl">
                 <Scale size={20} />
               </div>
               <div>
                 <p className="text-[14px] font-bold">{t('history.compareActive')}</p>
-                <p className="text-[11px] text-white/80">{t('history.comparePrompt')}</p>
+                <p className="text-text-on-primary/80 text-[11px]">{t('history.comparePrompt')}</p>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => navigate('/history')}
-              className="rounded-lg p-2 transition-colors hover:bg-white/10"
+              aria-label={String(t('common.close'))}
+              className="hover:bg-text-on-primary/10 rounded-lg p-2 transition-colors"
             >
               <X size={20} />
             </button>
@@ -456,6 +473,20 @@ export function HistoryScreen() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        isOpen={confirmClearOpen}
+        title={t('history.clearConfirmTitle')}
+        message={t('history.clearConfirm')}
+        confirmText={t('history.clearConfirmButton')}
+        cancelText={t('common.cancel')}
+        isDestructive
+        onCancel={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          setConfirmClearOpen(false);
+          void clearHistory();
+        }}
+      />
     </div>
   );
 }

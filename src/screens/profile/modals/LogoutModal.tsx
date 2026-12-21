@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
+import { useDialogA11y } from '../../../hooks';
 
 type Translator = (key: string) => string;
 
@@ -24,6 +25,7 @@ interface Props {
  * одно действие.
  */
 export function LogoutModal({ open, onClose, onSignOut, onSignOutAndErase, t }: Props) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, onClose);
   return (
     <AnimatePresence>
       {open && (
@@ -36,13 +38,15 @@ export function LogoutModal({ open, onClose, onSignOut, onSignOutAndErase, t }: 
             className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-[2px]"
           />
           <motion.div
+            ref={dialogRef}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             role="dialog"
             aria-modal="true"
             aria-label={t('profile.logoutTitle')}
-            className="bg-surface fixed top-1/2 right-8 left-8 z-[80] -translate-y-1/2 rounded-3xl p-6 shadow-xl"
+            tabIndex={-1}
+            className="bg-surface fixed top-1/2 right-8 left-8 z-[80] -translate-y-1/2 rounded-3xl p-6 shadow-xl outline-none"
           >
             <h3 className="text-text-primary mb-2 text-center font-sans text-[20px] font-semibold">
               {t('profile.logoutTitle')}
@@ -56,7 +60,7 @@ export function LogoutModal({ open, onClose, onSignOut, onSignOutAndErase, t }: 
                 type="button"
                 onClick={onSignOut}
                 data-testid="logout-confirm"
-                className="bg-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold text-white transition-transform active:scale-95"
+                className="bg-primary text-text-on-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold transition-transform active:scale-95"
               >
                 {t('profile.logoutConfirm')}
               </button>

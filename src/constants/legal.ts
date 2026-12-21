@@ -1,4 +1,4 @@
-export const CURRENT_PRIVACY_VERSION = '2.1';
+export { CURRENT_PRIVACY_VERSION } from './legalVersion';
 
 export const PRIVACY_POLICY = `ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
 ПРИЛОЖЕНИЯ INCI ANALYZER

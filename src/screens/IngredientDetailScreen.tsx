@@ -110,23 +110,23 @@ export function IngredientDetailScreen() {
     { color: string; bg: string; border: string; icon: React.ReactNode; label: string }
   > = {
     good: {
-      color: 'text-emerald-700',
-      bg: 'bg-emerald-50',
-      border: 'border-emerald-200',
+      color: 'text-status-good',
+      bg: 'bg-status-good-light',
+      border: 'border-status-good-border',
       icon: <CheckCircle2 size={18} />,
       label: tt('ingredient.ratingGood', 'Безопасен', 'Safe'),
     },
     warning: {
-      color: 'text-amber-700',
-      bg: 'bg-amber-50',
-      border: 'border-amber-200',
+      color: 'text-status-warning',
+      bg: 'bg-status-warning-light',
+      border: 'border-status-warning-border',
       icon: <AlertTriangle size={18} />,
       label: tt('ingredient.ratingWarning', 'Осторожно', 'Caution'),
     },
     bad: {
-      color: 'text-red-700',
-      bg: 'bg-red-50',
-      border: 'border-red-200',
+      color: 'text-status-danger',
+      bg: 'bg-status-danger-light',
+      border: 'border-status-danger-border',
       icon: <XCircle size={18} />,
       label: tt('ingredient.ratingBad', 'Опасен', 'Dangerous'),
     },
@@ -167,17 +167,17 @@ export function IngredientDetailScreen() {
     { className: string; icon: React.ReactNode; text: string }
   > = {
     unsafe: {
-      className: 'text-red-600',
+      className: 'text-status-danger',
       icon: <XCircle size={13} />,
       text: tt('cosmeticBag.ingredientDetail.pregnancyUnsafe', 'избегать', 'avoid'),
     },
     caution: {
-      className: 'text-amber-600',
+      className: 'text-status-warning',
       icon: <AlertTriangle size={13} />,
       text: tt('cosmeticBag.ingredientDetail.pregnancyCaution', 'с осторожностью', 'with caution'),
     },
     safe: {
-      className: 'text-emerald-600',
+      className: 'text-status-good',
       icon: <Baby size={13} />,
       text: tt('cosmeticBag.ingredientDetail.pregnancySafe', 'безопасно', 'safe'),
     },
@@ -464,14 +464,14 @@ export function IngredientDetailScreen() {
             {bestFor.length > 0 && (
               <div className="bg-surface border-border-main rounded-2xl border p-4">
                 <p className="text-text-tertiary mb-2 flex items-center gap-1.5 font-sans text-[12px] font-medium tracking-wide uppercase">
-                  <Target size={13} className="text-emerald-600" />
+                  <Target size={13} className="text-status-good" />
                   {tt('ingredient.bestFor', 'Подходит для', 'Best for')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {bestFor.map((b) => (
                     <span
                       key={b}
-                      className="rounded-lg bg-emerald-50 px-2.5 py-1 font-sans text-[12px] text-emerald-700"
+                      className="bg-status-good-light text-status-good rounded-lg px-2.5 py-1 font-sans text-[12px]"
                     >
                       {concernOrFunctionLabel(lang, b)}
                     </span>
@@ -482,14 +482,14 @@ export function IngredientDetailScreen() {
             {avoidIf.length > 0 && (
               <div className="bg-surface border-border-main rounded-2xl border p-4">
                 <p className="text-text-tertiary mb-2 flex items-center gap-1.5 font-sans text-[12px] font-medium tracking-wide uppercase">
-                  <Ban size={13} className="text-amber-600" />
+                  <Ban size={13} className="text-status-warning" />
                   {tt('ingredient.avoidIf', 'Избегать, если', 'Avoid if')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {avoidIf.map((a) => (
                     <span
                       key={a}
-                      className="rounded-lg bg-amber-50 px-2.5 py-1 font-sans text-[12px] text-amber-700"
+                      className="bg-status-warning-light text-status-warning rounded-lg px-2.5 py-1 font-sans text-[12px]"
                     >
                       {concernOrFunctionLabel(lang, a)}
                     </span>

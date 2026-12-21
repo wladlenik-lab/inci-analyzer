@@ -500,10 +500,11 @@ export function MatchSearch({
             data-testid="match-search-exit"
             onClick={onExit}
             aria-label={t('match.search.exit')}
-            className="text-text-secondary -ml-1 flex h-11 shrink-0 items-center gap-0.5 px-1 font-sans text-[12px] active:scale-95"
+            title={String(t('match.search.exit'))}
+            className="text-text-secondary bg-surface-secondary -ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:scale-95"
           >
-            <ChevronLeft size={16} aria-hidden />
-            {t('match.search.exit')}
+            <ChevronLeft size={18} aria-hidden />
+            <span className="sr-only">{t('match.search.exit')}</span>
           </button>
         )}
         <label className="sr-only" htmlFor="match-search-input">

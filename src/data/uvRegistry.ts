@@ -56,15 +56,19 @@ function recordNames(record: UvRegulatoryRecord): string[] {
     record.commonIngredientName,
     ...record.identifiedIngredients,
     ...record.chemicalName.split(';'),
-  ].map(normalizedUvName).filter(Boolean);
+  ]
+    .map(normalizedUvName)
+    .filter(Boolean);
 }
 
 function regulatoryForProfile(filter: CanonicalUvFilter): UvRegulatoryRecord | undefined {
   const names = [filter.canonicalName, ...filter.aliases].map(normalizedUvName);
   return ANNEX_VI_RECORDS.find((record) => {
     const recordNameSet = new Set(recordNames(record));
-    return names.some((name) => recordNameSet.has(name)) ||
-      (filter.casNumbers ?? []).some((cas) => record.casNumbers.includes(cas));
+    return (
+      names.some((name) => recordNameSet.has(name)) ||
+      (filter.casNumbers ?? []).some((cas) => record.casNumbers.includes(cas))
+    );
   });
 }
 
@@ -325,12 +329,17 @@ export function findUvFilter(ingredientName: string): CanonicalUvFilter | undefi
 }
 
 /** Official UV identity check (exact INCI/common name or exact CAS). */
-export function isUvFilterIdentity(ingredientName: string, casNumbers?: string | readonly string[]): boolean {
+export function isUvFilterIdentity(
+  ingredientName: string,
+  casNumbers?: string | readonly string[],
+): boolean {
   if (findUvFilter(ingredientName)) return true;
   const name = normalizedUvName(ingredientName);
   const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
-  return ANNEX_VI_RECORDS.some((record) =>
-    recordNames(record).includes(name) || values.some((cas) => record.casNumbers.includes(cas.trim())),
+  return ANNEX_VI_RECORDS.some(
+    (record) =>
+      recordNames(record).includes(name) ||
+      values.some((cas) => record.casNumbers.includes(cas.trim())),
   );
 }
 
@@ -340,7 +349,9 @@ export function findUvRegulatoryRecord(
 ): UvRegulatoryRecord | undefined {
   const name = normalizedUvName(ingredientName);
   const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
-  return ANNEX_VI_RECORDS.find((record) =>
-    recordNames(record).includes(name) || values.some((cas) => record.casNumbers.includes(cas.trim())),
+  return ANNEX_VI_RECORDS.find(
+    (record) =>
+      recordNames(record).includes(name) ||
+      values.some((cas) => record.casNumbers.includes(cas.trim())),
   );
 }

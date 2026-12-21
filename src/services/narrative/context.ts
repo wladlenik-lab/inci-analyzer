@@ -933,8 +933,9 @@ export function buildNarrative(
   );
   const promiseSource = surfaceActions.length > 0 ? surfaceActions : actions;
   const promises: NarrativePromise[] = [];
-  for (const action of
-    hasProhibited || lowRecognition ? [] : sortActions(promiseSource).slice(0, 3)) {
+  for (const action of hasProhibited || lowRecognition
+    ? []
+    : sortActions(promiseSource).slice(0, 3)) {
     if (action.strength < 1) continue;
     const contributors = (action.contributors ?? []).filter(
       (c) => !bannedForPromises.has(c.toLowerCase()),
@@ -1191,11 +1192,26 @@ export function buildNarrative(
       });
     }
     if (attention.length === 0 && negGroups.length === 0 && band !== 'poor') {
-      attention.push({
-        kind: 'info',
-        title: pickVariant(CLEAN_L, `${seed}:clean`),
-        body: '',
-      });
+      if (nameHas(analysis.ingredients, RE_RETINOID)) {
+        attention.push({
+          kind: 'warning',
+          title: L
+            ? 'Retinoid: gradual introduction & SPF required'
+            : 'Ретиноид: нужно постепенное введение и SPF',
+          body: L
+            ? 'Retinoids increase photosensitivity, can cause dryness or peeling during adaptation, and are not recommended during pregnancy.'
+            : 'Ретиноиды повышают чувствительность к солнцу, могут вызывать сухость и шелушение на этапе адаптации и противопоказаны при беременности.',
+          action: L
+            ? 'Use in the evening 2–3 times a week at first and wear SPF in the morning'
+            : 'Вводите вечером 2–3 раза в неделю и используйте SPF утром',
+        });
+      } else {
+        attention.push({
+          kind: 'info',
+          title: pickVariant(CLEAN_L, `${seed}:clean`),
+          body: '',
+        });
+      }
     }
   }
 

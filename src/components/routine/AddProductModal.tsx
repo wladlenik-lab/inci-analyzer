@@ -5,6 +5,7 @@ import { parseRawCompositionLocally, autoDetectProductType } from '../../service
 import { MAX_INCI_LENGTH } from '../../utils/inciParser';
 import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
+import { useDialogA11y } from '../../hooks';
 import { Sparkles, AlertCircle, Sun, Moon, Package } from 'lucide-react';
 
 /* Порядок чипов: лицевая «лестница ухода», затем «другое» и волосяные группы. */
@@ -49,6 +50,7 @@ interface AddProductModalProps {
  * форма открывается пустой.
  */
 export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProductModalProps) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
   const addToCosmeticBag = useAppStore((s) => s.addToCosmeticBag);
   const addToast = useAppStore((s) => s.addToast);
   const language = useAppStore((s) => s.profile.language);
@@ -158,8 +160,20 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
     timeOfDay === 'am' ? tk('submitAm') : timeOfDay === 'pm' ? tk('submitPm') : tk('submitShelf');
 
   return (
-    <div className="fixed inset-0 z-60 flex items-end justify-center bg-black/50 sm:items-center">
-      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl sm:rounded-2xl">
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={tk('title')}
+        tabIndex={-1}
+        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+      >
         {/* Header */}
         <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
           <h2 className="text-text-primary font-serif text-[20px] font-bold">{tk('title')}</h2>
@@ -232,9 +246,9 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
                     className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[12px] font-bold transition-all ${
                       isActive
                         ? dest === 'am'
-                          ? 'bg-amber-50 text-amber-700 shadow-sm'
+                          ? 'bg-status-warning-light text-status-warning shadow-sm'
                           : dest === 'pm'
-                            ? 'bg-indigo-50 text-indigo-700 shadow-sm'
+                            ? 'bg-indigo-50 text-indigo-700 shadow-sm dark:bg-indigo-950/60 dark:text-indigo-300'
                             : 'bg-surface text-primary shadow-sm'
                         : 'text-text-tertiary hover:text-text-secondary'
                     }`}
@@ -268,7 +282,7 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
                     aria-pressed={isActive}
                     className={`rounded-xl border px-3.5 py-2 text-[13px] font-medium transition-all ${
                       isActive
-                        ? 'bg-primary border-primary text-white shadow-sm'
+                        ? 'bg-primary border-primary text-text-on-primary shadow-sm'
                         : 'bg-surface text-text-secondary border-border-main hover:border-primary/50'
                     }`}
                   >
@@ -329,7 +343,7 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
             data-testid="add-product-submit"
             onClick={handleSubmit}
             disabled={isAdding}
-            className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium text-white disabled:opacity-50"
+            className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-medium disabled:opacity-50"
           >
             {isAdding ? (
               <>

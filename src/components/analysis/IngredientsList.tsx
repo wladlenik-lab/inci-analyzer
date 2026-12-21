@@ -24,6 +24,7 @@ import { EvidenceTierBadge, IngredientInteractions } from './ingredientCardParts
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { relevantDisplayFunctions } from '../../services/productTypeRelevance';
 import { pickIngredientDisplay } from '../../utils/inciParser';
+import { useDialogA11y } from '../../hooks';
 
 // Per-row derived-value memo: inferRole runs several regexes for every
 // ingredient on every render of the results list. Caching by a stable key
@@ -123,6 +124,9 @@ export function IngredientsList({
     'all',
   );
   const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
+  const sheetRef = useDialogA11y<HTMLDivElement>(!!selectedIngredientName, () =>
+    setSelectedIngredientName(null),
+  );
   const [selectedIngredient, setSelectedIngredient] = useState<IngredientDBEntry | null>(null);
   const [, setLoadingDetail] = useState(false);
 
@@ -240,7 +244,7 @@ export function IngredientsList({
                         <Select.Item
                           key={f}
                           value={f}
-                          className="text-primary rounded-0.75 data-highlighted:bg-primary relative flex h-6.25 items-center pr-8.75 pl-6.25 text-[13px] leading-none select-none data-disabled:pointer-events-none data-disabled:text-gray-300 data-highlighted:text-white data-highlighted:outline-none"
+                          className="text-primary rounded-0.75 data-highlighted:bg-primary data-highlighted:text-text-on-primary relative flex h-6.25 items-center pr-8.75 pl-6.25 text-[13px] leading-none select-none data-disabled:pointer-events-none data-disabled:text-gray-300 data-highlighted:outline-none"
                         >
                           <Select.ItemText>
                             {f === 'all'
@@ -417,11 +421,16 @@ export function IngredientsList({
             onClick={() => setSelectedIngredientName(null)}
           >
             <motion.div
+              ref={sheetRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedIngredientName}
+              tabIndex={-1}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-              className="bg-surface pb-safe max-h-[75vh] w-full overflow-y-auto rounded-t-3xl p-4"
+              className="bg-surface pb-safe max-h-[75vh] w-full overflow-y-auto rounded-t-3xl p-4 outline-none"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">
@@ -438,6 +447,7 @@ export function IngredientsList({
                 <button
                   type="button"
                   onClick={() => setSelectedIngredientName(null)}
+                  aria-label={String(t('common.close'))}
                   className="bg-surface-secondary flex h-9 w-9 items-center justify-center rounded-xl"
                 >
                   <X size={16} className="text-text-secondary" />
@@ -464,22 +474,22 @@ export function IngredientsList({
                     selectedIngredient.fungalAcneSafe !== undefined) && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {selectedIngredient.allergenFlag && (
-                        <span className="rounded-md bg-red-50 px-2 py-1 font-sans text-[11px] font-medium text-red-700">
+                        <span className="bg-status-danger-light text-status-danger rounded-md px-2 py-1 font-sans text-[11px] font-medium">
                           ⚠ {t('cosmeticBag.ingredientDetail.allergen')}
                         </span>
                       )}
                       {selectedIngredient.endocrineDisruptor && (
-                        <span className="rounded-md bg-orange-50 px-2 py-1 font-sans text-[11px] font-medium text-orange-700">
+                        <span className="rounded-md bg-orange-50 px-2 py-1 font-sans text-[11px] font-medium text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
                           ⚠ {t('cosmeticBag.ingredientDetail.endocrine')}
                         </span>
                       )}
                       {selectedIngredient.fungalAcneSafe === true && (
-                        <span className="rounded-md bg-green-50 px-2 py-1 font-sans text-[11px] font-medium text-green-700">
+                        <span className="bg-status-good-light text-status-good rounded-md px-2 py-1 font-sans text-[11px] font-medium">
                           ✓ {t('cosmeticBag.ingredientDetail.fungalSafe')}
                         </span>
                       )}
                       {selectedIngredient.fungalAcneSafe === false && (
-                        <span className="rounded-md bg-amber-50 px-2 py-1 font-sans text-[11px] font-medium text-amber-700">
+                        <span className="bg-status-warning-light text-status-warning rounded-md px-2 py-1 font-sans text-[11px] font-medium">
                           ✗ {t('cosmeticBag.ingredientDetail.fungalUnsafe')}
                         </span>
                       )}
@@ -510,11 +520,11 @@ export function IngredientsList({
                       );
                       const cls =
                         st === 'unsafe'
-                          ? 'bg-red-50 text-red-700'
+                          ? 'bg-status-danger-light text-status-danger'
                           : st === 'caution'
-                            ? 'bg-amber-50 text-amber-700'
+                            ? 'bg-status-warning-light text-status-warning'
                             : st === 'safe'
-                              ? 'bg-green-50 text-green-700'
+                              ? 'bg-status-good-light text-status-good'
                               : 'bg-surface-secondary text-text-secondary';
                       const label =
                         st === 'unsafe'
@@ -571,7 +581,7 @@ export function IngredientsList({
                       setSelectedIngredientName(null);
                       navigate(`/ingredient/${encodeURIComponent(selectedIngredientName!)}`);
                     }}
-                    className="bg-primary mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl font-sans text-[13px] font-medium text-white active:opacity-90"
+                    className="bg-primary text-text-on-primary mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl font-sans text-[13px] font-medium active:opacity-90"
                   >
                     <ExternalLink size={14} />
                     {tt('ingredient.moreDetails', 'Подробнее об ингредиенте')}

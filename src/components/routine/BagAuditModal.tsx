@@ -6,6 +6,7 @@ import { useTranslation } from '../../i18n';
 import { resolveTranslationKey } from '../../utils/translationUtils';
 import { auditCosmeticBag } from '../../services/routine';
 import type { AuditAction, AuditFinding, AuditSeverity } from '../../services/routine';
+import { useDialogA11y } from '../../hooks';
 import {
   AlertTriangle,
   AlertCircle,
@@ -24,18 +25,18 @@ const SEVERITY_META: Record<
   { box: string; icon: React.ReactNode; labelKey: string }
 > = {
   critical: {
-    box: 'border-red-100 bg-red-50',
-    icon: <AlertTriangle size={15} className="text-red-500" />,
+    box: 'border-status-danger-border bg-status-danger-light',
+    icon: <AlertTriangle size={15} className="text-status-danger" />,
     labelKey: 'cosmeticBag.audit.severityCritical',
   },
   warning: {
-    box: 'border-amber-100 bg-amber-50',
-    icon: <AlertCircle size={15} className="text-amber-500" />,
+    box: 'border-status-warning-border bg-status-warning-light',
+    icon: <AlertCircle size={15} className="text-status-warning" />,
     labelKey: 'cosmeticBag.audit.severityWarning',
   },
   info: {
-    box: 'border-blue-100 bg-blue-50',
-    icon: <Info size={15} className="text-blue-500" />,
+    box: 'border-status-info/30 bg-status-info-light',
+    icon: <Info size={15} className="text-status-info" />,
     labelKey: 'cosmeticBag.audit.severityInfo',
   },
 };
@@ -52,6 +53,7 @@ interface BagAuditModalProps {
  * средствами (перенести, убрать из рутины, в архив, поиск, добавить).
  */
 export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
   const {
     cosmeticBag,
     profile,
@@ -179,8 +181,20 @@ export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
   }, [findings]);
 
   return (
-    <div className="fixed inset-0 z-60 flex items-end justify-center bg-black/50 sm:items-center">
-      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl sm:rounded-2xl">
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={String(t('cosmeticBag.audit.title'))}
+        tabIndex={-1}
+        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+      >
         {/* Header */}
         <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -212,14 +226,14 @@ export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
           {findings.length === 0 ? (
             <div
               data-testid="bag-audit-all-good"
-              className="flex items-start gap-3 rounded-2xl border border-green-100 bg-green-50 p-4"
+              className="border-status-good-border bg-status-good-light flex items-start gap-3 rounded-2xl border p-4"
             >
-              <CheckCircle size={18} className="mt-0.5 shrink-0 text-green-600" />
+              <CheckCircle size={18} className="text-status-good mt-0.5 shrink-0" />
               <div>
-                <p className="text-[14px] font-bold text-green-800">
+                <p className="text-status-good text-[14px] font-bold">
                   {t('cosmeticBag.audit.allGoodTitle')}
                 </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-green-700">
+                <p className="text-text-secondary mt-1 text-[12px] leading-relaxed">
                   {t('cosmeticBag.audit.allGoodDesc')}
                 </p>
               </div>

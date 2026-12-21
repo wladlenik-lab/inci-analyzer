@@ -38,14 +38,6 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
-vi.mock('../services/offlineQueue', () => ({
-  offlineQueue: {
-    addItem: vi.fn(),
-    clearQueue: vi.fn(),
-    isOnline: vi.fn().mockReturnValue(true),
-  },
-}));
-
 vi.mock('../services/profileSyncService', () => ({
   saveProfileToSupabase: vi.fn().mockResolvedValue({ success: true, revision: 1 }),
   loadProfileFromSupabase: vi.fn().mockResolvedValue({ status: 'not-found' }),
@@ -846,7 +838,11 @@ describe('appStore — persist hydration race (skipHydration)', () => {
     useAppStore.getState().updateProfile({ firstName: 'AfterHydration' });
     const persisted = JSON.parse(mockLocalStorage[STORAGE_KEY]);
     expect(persisted.state.profile.firstName).toBe('AfterHydration');
-    expect(persisted.state.cosmeticBag.map((i: any) => i.id)).toEqual(['seed-item-1']);
+    // Single-copy persistence: when scenarios exist, items are persisted once
+    // inside scenarios[0].items instead of triple-serialized into cosmeticBag / profile.
+    expect(persisted.state.scenarios[0].items.map((i: any) => i.id)).toEqual(['seed-item-1']);
+    expect(persisted.state.cosmeticBag).toEqual([]);
+    expect(persisted.state.profile.cosmeticBag).toBeUndefined();
   });
 
   it('corrupted payload: rehydrate resolves without throwing', async () => {

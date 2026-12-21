@@ -251,8 +251,9 @@ export function OnboardingScreen() {
       <div className="pt-safe relative h-12 shrink-0">
         {currentSlide > 0 && (
           <button
+            type="button"
             onClick={() => setCurrentSlide((prev) => prev - 1)}
-            className="text-text-tertiary absolute top-1/2 left-3 flex -translate-y-1/2 items-center space-x-1 px-2 py-1 font-sans text-sm active:opacity-60"
+            className="text-text-tertiary absolute top-1/2 left-2 flex min-h-11 -translate-y-1/2 items-center space-x-1 px-3 py-2 font-sans text-sm active:opacity-60"
           >
             <ChevronLeft size={16} />
             <span>{t('onboarding.back')}</span>
@@ -260,12 +261,13 @@ export function OnboardingScreen() {
         )}
         {currentSlide < SLIDES.length - 1 && (
           <button
+            type="button"
             onClick={() => {
               // То, что уже выбрано на пройденных слайдах, не должно теряться.
               savePersonalization();
               setCurrentSlide(SLIDES.length - 1);
             }}
-            className="text-text-tertiary absolute top-1/2 right-3 -translate-y-1/2 px-2 py-1 font-sans text-sm active:opacity-60"
+            className="text-text-tertiary absolute top-1/2 right-2 flex min-h-11 -translate-y-1/2 items-center px-3 py-2 font-sans text-sm active:opacity-60"
           >
             {t('onboarding.skip')}
           </button>
@@ -351,7 +353,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -379,7 +381,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -412,7 +414,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -497,7 +499,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -525,7 +527,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -555,7 +557,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -585,7 +587,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -619,7 +621,7 @@ export function OnboardingScreen() {
                             className={clsx(
                               'rounded-lg border px-2.5 py-1.5 font-sans text-[12px] transition-colors',
                               active
-                                ? 'bg-primary border-primary text-white'
+                                ? 'bg-primary border-primary text-text-on-primary'
                                 : 'bg-surface border-border-main text-text-secondary',
                             )}
                           >
@@ -688,7 +690,7 @@ export function OnboardingScreen() {
                           className={clsx(
                             'rounded-full border px-3 py-1.5 font-sans text-[13px] transition-colors',
                             active
-                              ? 'bg-primary border-primary text-white'
+                              ? 'bg-primary border-primary text-text-on-primary'
                               : 'bg-surface border-border-main text-text-secondary',
                           )}
                           aria-pressed={active}
@@ -736,12 +738,13 @@ export function OnboardingScreen() {
             )}
 
             {currentSlide === SLIDES.length - 1 && (
-              <div className="mb-4 w-full space-y-3">
+              <div className="mb-10 w-full space-y-3">
                 {/* Document buttons */}
                 <div className="space-y-2 px-2">
                   <button
+                    type="button"
                     onClick={() => setModalContent('terms')}
-                    className="from-surface-blue flex w-full items-center rounded-xl bg-linear-to-r to-[#F4E6D6] p-3 text-left shadow-sm transition-transform active:scale-98"
+                    className="bg-surface-peach border-border-main flex w-full items-center rounded-xl border p-3 text-left shadow-sm transition-transform active:scale-98"
                   >
                     <div className="bg-surface mr-3 flex h-9 w-9 items-center justify-center rounded-lg shadow-sm">
                       <FileText size={18} className="text-primary" />
@@ -754,8 +757,9 @@ export function OnboardingScreen() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setModalContent('privacy')}
-                    className="to-surface-blue flex w-full items-center rounded-xl bg-linear-to-r from-[#EAF4FC] p-3 text-left shadow-sm transition-transform active:scale-98"
+                    className="bg-surface-blue border-border-main flex w-full items-center rounded-xl border p-3 text-left shadow-sm transition-transform active:scale-98"
                   >
                     <div className="bg-surface mr-3 flex h-9 w-9 items-center justify-center rounded-lg shadow-sm">
                       <ShieldCheck size={18} className="text-primary" />
@@ -802,7 +806,7 @@ export function OnboardingScreen() {
 
       {/* Sticky footer */}
       <div className="pb-safe bg-surface/90 border-border-main/60 flex shrink-0 flex-col items-center border-t px-5 pt-3 pb-6 backdrop-blur-sm">
-        <div className="mb-4 flex space-x-2">
+        <div className="mb-3 flex items-center gap-1">
           {SLIDES.map((_, idx) => (
             <button
               key={idx}
@@ -810,17 +814,23 @@ export function OnboardingScreen() {
               aria-label={`${t('onboarding.next')} ${idx + 1}`}
               onClick={() => idx < currentSlide && setCurrentSlide(idx)}
               className={clsx(
-                'h-1.5 rounded-full transition-all duration-300',
-                idx === currentSlide ? 'bg-primary w-5' : 'bg-border-main w-1.5',
+                'flex min-h-6 min-w-6 items-center justify-center',
                 idx < currentSlide && 'cursor-pointer',
               )}
-            />
+            >
+              <span
+                className={clsx(
+                  'h-1.5 rounded-full transition-all duration-300',
+                  idx === currentSlide ? 'bg-primary w-5' : 'bg-border-main w-1.5',
+                )}
+              />
+            </button>
           ))}
         </div>
 
         <button
           onClick={handleNext}
-          className="bg-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold text-white transition-all active:scale-95"
+          className="bg-primary text-text-on-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold transition-all active:scale-95"
         >
           {currentSlide === SLIDES.length - 1 ? t('onboarding.start') : t('onboarding.next')}
         </button>
@@ -847,7 +857,7 @@ export function OnboardingScreen() {
           <div className="border-border-main bg-surface safe-area-bottom shrink-0 border-t p-4">
             <button
               onClick={() => setModalContent(null)}
-              className="bg-primary h-12 w-full rounded-xl font-sans text-[16px] font-semibold text-white transition-transform active:scale-95"
+              className="bg-primary text-text-on-primary h-12 w-full rounded-xl font-sans text-[16px] font-semibold transition-transform active:scale-95"
             >
               {t('common.close')}
             </button>

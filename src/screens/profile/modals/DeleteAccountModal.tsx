@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import type { AccountInfo } from '../../../types';
+import { useDialogA11y } from '../../../hooks';
 
 type Translator = (key: string) => string;
 
@@ -34,6 +35,8 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Pro
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, onClose);
+
   // Reset every time the sheet re-opens so a previous error/value
   // never leaks across sessions.
   useEffect(() => {
@@ -62,14 +65,26 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Pro
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose();
+      }}
+    >
       {/* Токены поверхности вместо bg-white: модалка удаления аккаунта —
           GDPR-экран, и в тёмной теме белый фон с светлым текстом делал
           кнопки нечитаемыми (бета-аудит 11.12.2026). */}
-      <div className="bg-surface w-full overflow-hidden rounded-t-2xl shadow-xl sm:max-w-md sm:rounded-2xl">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('profile.deleteAccountModal.title')}
+        tabIndex={-1}
+        className="bg-surface w-full overflow-hidden rounded-t-2xl shadow-xl outline-none sm:max-w-md sm:rounded-2xl"
+      >
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={20} className="text-[#C62828]" />
+            <AlertTriangle size={20} className="text-status-danger" />
             <h2 className="text-text-primary font-serif text-[18px] font-bold">
               {t('profile.deleteAccountModal.title')}
             </h2>

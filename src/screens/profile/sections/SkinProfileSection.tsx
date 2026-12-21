@@ -44,7 +44,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
   };
 
   const controlWrap =
-    'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-11 w-45 shrink-0 ' +
+    'inline-flex items-center justify-between rounded-xl px-3 text-[13.5px] h-11 w-40 max-w-[48%] shrink-0 ' +
     'bg-surface text-primary shadow-sm hover:bg-surface-secondary focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
     'border border-border-main';
 
@@ -58,7 +58,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
         <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Droplet size={18} className="text-primary shrink-0" />
-            <span className="text-text-primary truncate font-sans text-[15px] font-medium">
+            <span className="text-text-primary font-sans text-[14.5px] leading-snug font-medium">
               {t('profile.skinType')}
             </span>
           </div>
@@ -99,7 +99,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
         <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <Heart size={18} className="text-primary shrink-0" />
-            <span className="text-text-primary truncate font-sans text-[15px] font-medium">
+            <span className="text-text-primary font-sans text-[14.5px] leading-snug font-medium">
               {t('profile.sensitivity')}
             </span>
           </div>
@@ -242,7 +242,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
               <span className="text-text-primary block font-sans text-[15px] font-medium">
                 {t('profile.pregnancy')}
               </span>
-              <span className="text-text-tertiary block truncate font-sans text-[12px]">
+              <span className="text-text-tertiary block font-sans text-[12px] leading-snug">
                 {t('profile.pregnancySub')}
               </span>
             </div>

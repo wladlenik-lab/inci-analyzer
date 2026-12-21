@@ -36,7 +36,6 @@ vi.mock('../../services/ingredientDbService', () => ({
 
 import { BottomTabs } from './layout/BottomTabs';
 import { OfflineBanner } from './common/OfflineBanner';
-import { SafetySummaryCard } from './analysis/SafetySummaryCard';
 import { ErrorBoundary } from './common/ErrorBoundary';
 
 describe('BottomTabs', () => {
@@ -68,35 +67,6 @@ describe('OfflineBanner', () => {
   it('returns null when online and never offline', () => {
     const { container } = render(<OfflineBanner />);
     expect(container.firstChild).toBeNull();
-  });
-});
-
-describe('SafetySummaryCard', () => {
-  it('renders with default good rating', () => {
-    render(<SafetySummaryCard overallRating="good" pregnancySafety="safe" safetyNotes={[]} />);
-    expect(screen.getByText('Хороший профиль безопасности')).toBeTruthy();
-    const pregnancyBadge = screen.getByText('безопасно');
-    expect(pregnancyBadge).toBeTruthy();
-  });
-
-  it('renders poor rating with risks', () => {
-    render(
-      <SafetySummaryCard
-        overallRating="poor"
-        pregnancySafety="unsafe"
-        endocrine={{ hasDisruptors: true, severityScore: 7, disruptors: [], summary: 'High risk' }}
-        carcinogenRisk={true}
-        allergenRisk={true}
-        safetyNotes={['Contains parabens']}
-      />,
-    );
-    expect(screen.getByText('Выявлены серьёзные риски')).toBeTruthy();
-    const pregnancyBadge = screen.getByText('Небезопасно при беременности');
-    expect(pregnancyBadge).toBeTruthy();
-    expect(pregnancyBadge.className).toContain('text-red-700');
-    expect(screen.getByText('❌ Обнаружены потенциальные канцерогены')).toBeTruthy();
-    expect(screen.getByText('⚠️ Потенциальные аллергены')).toBeTruthy();
-    expect(screen.getByText('Contains parabens')).toBeTruthy();
   });
 });
 

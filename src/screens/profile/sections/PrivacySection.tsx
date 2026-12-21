@@ -87,8 +87,8 @@ export function PrivacySection({
             className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors"
           >
             <div className="flex items-center">
-              <Trash size={18} className="mr-2.5 text-[#C62828]" />
-              <span className="font-sans text-[15px] font-medium text-[#C62828]">
+              <Trash size={18} className="text-status-danger mr-2.5" />
+              <span className="text-status-danger font-sans text-[15px] font-medium">
                 {t('profile.deleteAccount')}
               </span>
             </div>

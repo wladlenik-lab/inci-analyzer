@@ -37,26 +37,27 @@ export function Toast({
   const getIcon = () => {
     switch (type) {
       case 'success':
-        return <CheckCircle size={18} className="mr-3 shrink-0 text-white" />;
+        return <CheckCircle size={18} aria-hidden="true" className="mr-3 shrink-0 text-white" />;
       case 'warning':
-        return <AlertTriangle size={18} className="mr-3 shrink-0 text-white" />;
+        return <AlertTriangle size={18} aria-hidden="true" className="mr-3 shrink-0 text-white" />;
       case 'error':
-        return <XCircle size={18} className="mr-3 shrink-0 text-white" />;
+        return <XCircle size={18} aria-hidden="true" className="mr-3 shrink-0 text-white" />;
       default:
-        return <Info size={18} className="mr-3 shrink-0 text-blue-400" />;
+        return <Info size={18} aria-hidden="true" className="mr-3 shrink-0 text-sky-300" />;
     }
   };
 
+  /* Dedicated high-contrast surfaces (>= 5.1:1 with white text in both light & dark modes). */
   const getBgColor = () => {
     switch (type) {
       case 'success':
-        return 'bg-status-success';
+        return 'bg-[#2E7D32]';
       case 'warning':
-        return 'bg-status-warning';
+        return 'bg-[#9A5B00]';
       case 'error':
-        return 'bg-status-error';
+        return 'bg-[#C62828]';
       default:
-        return 'bg-gray-800';
+        return 'bg-slate-800 dark:bg-slate-700';
     }
   };
 
@@ -64,6 +65,8 @@ export function Toast({
     <AnimatePresence>
       {isVisible && (
         <motion.div
+          role={type === 'error' ? 'alert' : 'status'}
+          aria-live={type === 'error' ? 'assertive' : 'polite'}
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 50 }}

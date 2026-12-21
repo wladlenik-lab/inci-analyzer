@@ -38,6 +38,7 @@ import {
 } from '../../services/match/productDb';
 import { FACE_GOALS, HAIR_GOALS, type MatchGoalId } from '../../services/match/faceTypes';
 import { goalLabelKey } from '../../services/match/query/refineQuery';
+import { ruCountForm } from '../../utils/ruCount';
 
 const ICONS: Record<MatchCategoryId, ElementType> = {
   serum: Droplets,
@@ -146,7 +147,14 @@ export function MatchFinder({
                   {t(`match.picker.categories.${id}`)}
                 </span>
                 <span className="text-text-tertiary font-sans text-[10px]">
-                  {t('match.picker.count', { count: n })}
+                  {(() => {
+                    const forms = t('match.picker.countForms') as unknown as
+                      | [string, string, string]
+                      | string;
+                    return Array.isArray(forms) && forms.length === 3
+                      ? `${n} ${ruCountForm(n, forms)}`
+                      : t('match.picker.count', { count: n });
+                  })()}
                 </span>
                 {locked && (
                   <span className="bg-surface-secondary text-text-tertiary absolute -top-1.5 -right-1.5 rounded-full px-2 py-0.5 font-sans text-[10px] font-semibold">

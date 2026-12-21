@@ -259,7 +259,7 @@ export function AddToBagDestination({
             type="button"
             data-testid="bag-dest-submit"
             onClick={submit}
-            className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-sans text-[14px] font-medium text-white transition-colors"
+            className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 font-sans text-[14px] font-medium transition-colors"
           >
             <Check size={16} aria-hidden />
             {t('match.bag.pick.submit')}

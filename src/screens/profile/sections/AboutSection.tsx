@@ -23,9 +23,10 @@ export function AboutSection({ t, onOpenLegal }: Props) {
         {t('profile.aboutApp')}
       </h3>
       <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
-        <div
+        <button
+          type="button"
           onClick={() => onOpenLegal('privacy')}
-          className="active:bg-surface-secondary border-border-light flex h-13.5 cursor-pointer items-center justify-between border-b px-4 transition-colors"
+          className="active:bg-surface-secondary border-border-light flex h-13.5 w-full cursor-pointer items-center justify-between border-b px-4 text-left transition-colors"
         >
           <div className="flex items-center">
             <Shield size={18} className="text-primary mr-2.5" />
@@ -34,11 +35,12 @@ export function AboutSection({ t, onOpenLegal }: Props) {
             </span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => onOpenLegal('terms')}
-          className="active:bg-surface-secondary flex h-13.5 cursor-pointer items-center justify-between px-4 transition-colors"
+          className="active:bg-surface-secondary flex h-13.5 w-full cursor-pointer items-center justify-between px-4 text-left transition-colors"
         >
           <div className="flex items-center">
             <FileText size={18} className="text-primary mr-2.5" />
@@ -47,7 +49,7 @@ export function AboutSection({ t, onOpenLegal }: Props) {
             </span>
           </div>
           <ChevronRight size={18} className="text-text-tertiary" />
-        </div>
+        </button>
       </div>
     </div>
   );

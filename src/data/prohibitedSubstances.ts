@@ -21,7 +21,11 @@ import prohibitedNames from './prohibited-names.json';
 import prohibitedCasNumbers from './prohibited-cas-numbers.json';
 import { canonicalProhibitedName } from './prohibitedRules';
 
-export { canonicalProhibitedName, prohibitedCasNumbersFrom, prohibitedNamesFrom } from './prohibitedRules';
+export {
+  canonicalProhibitedName,
+  prohibitedCasNumbersFrom,
+  prohibitedNamesFrom,
+} from './prohibitedRules';
 
 const SET = new Set<string>(prohibitedNames as string[]);
 const CAS_SET = new Set<string>(prohibitedCasNumbers as string[]);

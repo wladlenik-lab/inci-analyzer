@@ -122,12 +122,12 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
               } ${isActive ? 'ring-primary ring-2' : ''}`}
             >
               {plan.highlighted && (
-                <div className="bg-primary absolute -top-3 left-5 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide text-white uppercase">
+                <div className="bg-primary text-text-on-primary absolute -top-3 left-5 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase">
                   {t('plans.popular')}
                 </div>
               )}
-              <div className="flex items-start justify-between">
-                <div>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
                   <h3 className="text-text-primary font-sans text-[18px] font-semibold">
                     {plan.label}
                   </h3>
@@ -135,9 +135,9 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
                     {plan.description}
                   </p>
                 </div>
-                <div className="bg-surface-secondary flex items-center space-x-1 rounded-full px-3 py-1.5">
-                  <Star size={14} className="text-primary" />
-                  <span className="text-text-primary font-sans text-[14px] font-semibold">
+                <div className="bg-surface-secondary flex shrink-0 items-center space-x-1 rounded-full px-3 py-1.5 whitespace-nowrap">
+                  <Star size={14} className="text-primary shrink-0" />
+                  <span className="text-text-primary font-sans text-[14px] font-semibold whitespace-nowrap">
                     {plan.priceLabel}
                   </span>
                 </div>
@@ -192,7 +192,7 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
                   isActive
                     ? 'bg-status-good-light text-status-good border-status-good border'
                     : plan.highlighted
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-text-on-primary'
                       : 'bg-surface-secondary text-text-primary border-border-main border'
                 }`}
               >

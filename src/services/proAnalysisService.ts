@@ -1,4 +1,3 @@
-import ingredientKnowledge from '../data/ingredient-knowledge.json';
 import type {
   ActiveCoverageSummary,
   ActiveEvidenceSignal,
@@ -9,6 +8,7 @@ import type {
 } from '../types';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { getIngredientsCache } from './cosingResolver';
+import { getKnowledgeIndexSync } from './cosingDataFetch';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { normalizeIngredientFunctions } from '../data/ingestRegistry';
 import {
@@ -110,11 +110,10 @@ interface KnowledgeOverlayEntry {
   conflicts?: Array<{ with: string; reason: string; severity?: string }>;
 }
 
-const KNOWLEDGE_INDEX = ingredientKnowledge as Record<string, KnowledgeOverlayEntry>;
 const PRO_ANALYSIS_CACHE = new WeakMap<AnalysisResult, ProAnalysisResult>();
 
 function getKnowledgeEntry(name: string): KnowledgeOverlayEntry | undefined {
-  return KNOWLEDGE_INDEX[cleanName(name)];
+  return (getKnowledgeIndexSync() as Record<string, KnowledgeOverlayEntry>)[cleanName(name)];
 }
 
 function getIngredientKnowledge(

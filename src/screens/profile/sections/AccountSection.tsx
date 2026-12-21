@@ -79,8 +79,8 @@ export function AccountSection({
                     {account.email}
                   </span>
                   {account.isPremium ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF4D2] px-2 py-0.5 font-sans text-[11px] font-semibold text-[#7A5B00]">
-                      <Star size={10} className="fill-[#FFC107] text-[#FFC107]" />
+                    <span className="bg-status-warning-light text-status-warning inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold">
+                      <Star size={10} className="fill-current" />
                       Premium
                     </span>
                   ) : null}
@@ -114,7 +114,7 @@ export function AccountSection({
                 <button
                   type="button"
                   onClick={onLogin}
-                  className="bg-primary flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-[13px] font-medium text-white transition-opacity active:opacity-90"
+                  className="bg-primary text-text-on-primary flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-[13px] font-medium transition-opacity active:opacity-90"
                 >
                   <LogIn size={14} />
                   {t('profile.accountLogin')}
@@ -189,8 +189,8 @@ export function AccountSection({
           className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
         >
           <div className="flex items-center">
-            <Trash2 size={18} className="mr-2.5 text-[#C62828]" />
-            <span className="font-sans text-[15px] font-medium text-[#C62828]">
+            <Trash2 size={18} className="text-status-danger mr-2.5" />
+            <span className="text-status-danger font-sans text-[15px] font-medium">
               {t('profile.accountDeleteAccount')}
             </span>
           </div>

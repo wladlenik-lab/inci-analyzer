@@ -12,6 +12,7 @@ import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { canonicalKnowledgeKey } from '../data/knowledgeOverlayAliases';
 import { findIngredientByName, searchIngredientFuzzy } from './cosingResolver';
+import { fetchIngredientKnowledge } from './cosingDataFetch';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
 import { supabase } from '../lib/supabase';
 import { Lang } from './ingredientLabels';
@@ -107,11 +108,10 @@ async function loadOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
   if (overlayCache) return overlayCache;
 
   try {
-    const mod = await import('../data/ingredient-knowledge.json');
-    const data = (mod.default ?? mod) as Record<string, KnowledgeOverlayEntry>;
+    const data = await fetchIngredientKnowledge();
     overlayCache = new Map();
     for (const [key, value] of Object.entries(data)) {
-      overlayCache.set(key.toLowerCase(), value);
+      overlayCache.set(key.toLowerCase(), value as unknown as KnowledgeOverlayEntry);
     }
     return overlayCache;
   } catch {

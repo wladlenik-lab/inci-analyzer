@@ -45,6 +45,25 @@ declare global {
   }
 }
 
+// Recover once from stale lazy-loaded chunk errors after a fresh deployment
+// (when an open tab references old hashed JS chunks evicted by the server/SW).
+if (typeof window !== 'undefined') {
+  const PRELOAD_RELOAD_KEY = 'inci-preload-reload-at';
+  window.addEventListener('vite:preloadError', (event) => {
+    try {
+      const last = Number(sessionStorage.getItem(PRELOAD_RELOAD_KEY) || '0');
+      const now = Date.now();
+      if (now - last > 30_000) {
+        sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(now));
+        event.preventDefault();
+        window.location.reload();
+      }
+    } catch {
+      /* private mode — let default error boundary handle it */
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Service Worker registration (production only).
 // Uses virtual:pwa-register from vite-plugin-pwa instead of the previous

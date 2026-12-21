@@ -6,13 +6,8 @@
  * the decoded payload to IndexedDB. Then build the resolver lookup Maps and
  * post them back (structured clone) so the main thread only assigns them.
  */
-import {
-  decodeAll,
-  buildIndexes,
-  applyAnnexIIProhibition,
-  type CompactEntry,
-  type KnowledgeOverlayEntry,
-} from './cosingDecode';
+import { decodeAll, buildIndexes, applyAnnexIIProhibition } from './cosingDecode';
+import { fetchCosingCompiled, fetchIngredientKnowledge } from './cosingDataFetch';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { COSING_CACHE_VERSION } from '../data/cosing-cache-version';
 
@@ -84,14 +79,10 @@ async function main(): Promise<void> {
   const cached = await idbGet();
   let entries = cached;
   if (!entries || entries.length === 0) {
-    const [cosingMod, knowledgeMod] = await Promise.all([
-      import('../data/cosing-compiled.json'),
-      import('../data/ingredient-knowledge.json').catch(() => null),
+    const [compact, overlay] = await Promise.all([
+      fetchCosingCompiled(),
+      fetchIngredientKnowledge().catch(() => null),
     ]);
-    const compact = (cosingMod.default ?? cosingMod) as unknown as CompactEntry[];
-    const overlay = knowledgeMod
-      ? ((knowledgeMod.default ?? knowledgeMod) as Record<string, KnowledgeOverlayEntry>)
-      : null;
     entries = decodeAll(compact, overlay);
     await idbSet(entries);
   } else {

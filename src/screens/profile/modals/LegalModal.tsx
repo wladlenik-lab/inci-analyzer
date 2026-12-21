@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from '../../../constants/legal';
+import { useDialogA11y } from '../../../hooks';
 
 type Translator = (key: string) => string;
 
@@ -14,20 +15,37 @@ interface Props {
  * verbatim from ``constants/legal``.
  */
 export function LegalModal({ which, onClose, t }: Props) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(!!which, onClose);
   if (!which) return null;
+  const title = which === 'privacy' ? t('profile.privacyPolicy') : t('profile.termsOfService');
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center">
-      <div className="bg-surface flex h-[90vh] w-full flex-col rounded-t-2xl sm:h-150 sm:w-100 sm:rounded-2xl">
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        className="bg-surface flex h-[90vh] w-full flex-col rounded-t-2xl outline-none sm:h-150 sm:w-100 sm:rounded-2xl"
+      >
         <div className="border-border-main flex shrink-0 items-center justify-between border-b p-4">
-          <h2 className="text-text-primary font-sans text-[16px] font-semibold">
-            {which === 'privacy' ? t('profile.privacyPolicy') : t('profile.termsOfService')}
-          </h2>
-          <button onClick={onClose} className="p-2 active:opacity-50">
+          <h2 className="text-text-primary font-sans text-[16px] font-semibold">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('common.close')}
+            className="flex h-9 w-9 items-center justify-center rounded-xl active:opacity-50"
+          >
             <X size={20} className="text-text-tertiary" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-4">
-          <div className="font-sans text-[14px] leading-5.5 whitespace-pre-line text-[#333333]">
+          <div className="text-text-secondary font-sans text-[14px] leading-5.5 whitespace-pre-line">
             {which === 'privacy' ? PRIVACY_POLICY : TERMS_OF_SERVICE}
           </div>
         </div>

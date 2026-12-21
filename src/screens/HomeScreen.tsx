@@ -1,13 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Lightbulb, Search, Sprout, Wheat } from 'lucide-react';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { concernsToGoals } from '../store/appStore';
 import { useTranslation } from '../i18n';
 import { buildDailyTips, getDaySeed } from '../utils/tipsRotation';
 import { useNavigate } from 'react-router';
 
 export function HomeScreen() {
-  const { selectCategory, selectSubcategory, profile } = useAppStore();
+  const { selectCategory, selectSubcategory, profile } = useAppStore(
+    useShallow((s) => ({
+      selectCategory: s.selectCategory,
+      selectSubcategory: s.selectSubcategory,
+      profile: s.profile,
+    })),
+  );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [activeTipIndex, setActiveTipIndex] = useState(0);
@@ -112,10 +119,10 @@ export function HomeScreen() {
               });
               navigate('/input');
             }}
-            className="bg-primary flex h-14 w-full items-center justify-between rounded-2xl px-5 text-white shadow-sm transition-transform active:scale-95"
+            className="bg-primary text-text-on-primary flex h-14 w-full items-center justify-between rounded-2xl px-5 shadow-sm transition-transform active:scale-95"
           >
             <span className="font-sans text-[16px] font-medium">{t('home.universalAnalysis')}</span>
-            <ArrowRight size={20} className="text-white" />
+            <ArrowRight size={20} />
           </button>
         </div>
       </div>

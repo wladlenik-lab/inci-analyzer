@@ -29,32 +29,32 @@ const EVENING_STYLES: Record<
   { chip: string; dot: string; labelKey: string }
 > = {
   retinoid: {
-    chip: 'bg-violet-50 text-violet-700',
+    chip: 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
     dot: 'bg-violet-400',
     labelKey: 'cosmeticBag.cards.eveningKind.retinoid',
   },
   exfoliant: {
-    chip: 'bg-orange-50 text-orange-700',
+    chip: 'bg-orange-50 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300',
     dot: 'bg-orange-400',
     labelKey: 'cosmeticBag.cards.eveningKind.exfoliant',
   },
   support: {
-    chip: 'bg-green-50 text-green-700',
+    chip: 'bg-status-good-light text-status-good',
     dot: 'bg-green-400',
     labelKey: 'cosmeticBag.cards.eveningKind.support',
   },
   rest: {
-    chip: 'bg-gray-100 text-gray-600',
-    dot: 'bg-gray-300',
+    chip: 'bg-surface-secondary text-text-secondary',
+    dot: 'bg-text-tertiary',
     labelKey: 'cosmeticBag.cards.eveningKind.rest',
   },
   brightening: {
-    chip: 'bg-amber-50 text-amber-700',
+    chip: 'bg-status-warning-light text-status-warning',
     dot: 'bg-amber-400',
     labelKey: 'cosmeticBag.cards.eveningKind.brightening',
   },
   hydrating: {
-    chip: 'bg-sky-50 text-sky-700',
+    chip: 'bg-status-info-light text-status-info',
     dot: 'bg-sky-400',
     labelKey: 'cosmeticBag.cards.eveningKind.hydrating',
   },
@@ -125,8 +125,8 @@ export function WeeklyPlan({
     const label = phase === 'am' ? t('cosmeticBag.weeklyPlanAm') : t('cosmeticBag.weeklyPlanPm');
     const pillCls =
       phase === 'am'
-        ? 'bg-amber-50 text-amber-700 border border-amber-100'
-        : 'bg-indigo-50 text-indigo-700 border border-indigo-100';
+        ? 'bg-status-warning-light text-status-warning border border-status-warning-border'
+        : 'bg-indigo-50 text-indigo-800 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-200 dark:border-indigo-800/60';
     // Склоняем «шаг/шага/шагов» по числу вместо жёсткого «{{count}} шагов»
     // (пользователь видел «2 шагов», «1 шагов»). EN-формы ['step','steps','steps'].
     const stepForms = t('cosmeticBag.weeklyStepCountForms') as unknown as [string, string, string];
@@ -164,7 +164,7 @@ export function WeeklyPlan({
                 key={`${id}-${i}`}
                 className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${pillCls}`}
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/70 text-[10px] font-bold opacity-80">
+                <span className="bg-surface/80 text-text-primary flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold">
                   {i + 1}
                 </span>
                 <span className="min-w-0 text-[12px]">
@@ -208,7 +208,7 @@ export function WeeklyPlan({
                 </p>
               )}
               {restDayCount > 0 && !locked && (
-                <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-500">
+                <span className="bg-surface-secondary text-text-secondary rounded-full px-1.5 py-0.5 text-[10px] font-medium">
                   {String(t('cosmeticBag.weeklyRestDays')).replace(
                     '{{count}}',
                     String(restDayCount),
@@ -229,9 +229,9 @@ export function WeeklyPlan({
       {/* ── До разбора — дисклеймер, а не выдуманная неделя ── */}
       {locked && (
         <div className="px-4 pb-4">
-          <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 p-3">
-            <AlertCircle size={15} className="mt-0.5 shrink-0 text-blue-600" />
-            <p className="text-[12px] leading-relaxed text-blue-700">
+          <div className="border-status-info/30 bg-status-info-light flex items-start gap-2.5 rounded-xl border p-3">
+            <AlertCircle size={15} className="text-status-info mt-0.5 shrink-0" />
+            <p className="text-status-info text-[12px] leading-relaxed">
               {t('cosmeticBag.weeklyLocked')}
             </p>
           </div>
@@ -240,7 +240,7 @@ export function WeeklyPlan({
 
       {/* ── Пробел анти-эйдж цели: ретинола нет в косметичке ── */}
       {antiAgeGap && (
-        <div className="mx-4 mb-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-[12px] leading-relaxed text-violet-900">
+        <div className="mx-4 mb-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-[12px] leading-relaxed text-violet-900 dark:border-violet-800/60 dark:bg-violet-950/50 dark:text-violet-200">
           {t('cosmeticBag.weeklyAntiAgeGap')}
         </div>
       )}
@@ -260,7 +260,7 @@ export function WeeklyPlan({
                   onClick={onSelectDay ? () => onSelectDay(idx) : () => setOpen(true)}
                   className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition-all ${
                     isSelected
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-text-on-primary'
                       : isToday
                         ? 'bg-primary/10 text-primary ring-primary/30 ring-1'
                         : day.restDay
@@ -270,13 +270,13 @@ export function WeeklyPlan({
                   title={day.note ? noteFor(day) : labelFor(day.eveningKind)}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-white' : style.dot}`}
+                    className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-text-on-primary' : style.dot}`}
                   />
                   <span>{String(t(day.dayKey))}</span>
                   <span
                     className={`text-[8px] leading-none font-semibold ${
                       isSelected
-                        ? 'text-white'
+                        ? 'text-text-on-primary'
                         : day.restDay
                           ? 'text-text-tertiary'
                           : 'text-text-secondary'
@@ -358,11 +358,11 @@ export function WeeklyPlan({
                     onClick={onSelectDay ? () => onSelectDay(idx) : undefined}
                     className={`rounded-lg py-2 text-center text-[11px] font-medium transition-colors ${
                       isSelected
-                        ? 'bg-primary text-white'
+                        ? 'bg-primary text-text-on-primary'
                         : isToday
                           ? onSelectDay
                             ? 'bg-primary/10 text-primary ring-primary/40 ring-1'
-                            : 'bg-primary text-white'
+                            : 'bg-primary text-text-on-primary'
                           : day.restDay
                             ? 'bg-background text-text-tertiary'
                             : 'bg-surface-secondary text-text-secondary'
@@ -370,12 +370,12 @@ export function WeeklyPlan({
                     title={day.note ? noteFor(day) : labelFor(day.eveningKind)}
                   >
                     <span
-                      className={`mx-auto mb-0.5 block h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-white' : style.dot}`}
+                      className={`mx-auto mb-0.5 block h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-text-on-primary' : style.dot}`}
                     />
                     {String(t(day.dayKey))}
                     <span
                       className={`block text-[8px] leading-tight font-semibold ${
-                        isSelected ? 'text-white' : 'opacity-70'
+                        isSelected ? 'text-text-on-primary' : 'opacity-70'
                       }`}
                     >
                       {String(t(EVENING_SHORT_KEYS[day.eveningKind]))}

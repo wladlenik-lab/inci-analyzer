@@ -129,11 +129,11 @@ export function SearchScreen() {
   const getSafetyColor = (ing: IngredientDBEntry) => {
     switch (resolveSafetyTier(ing)) {
       case 'safe':
-        return 'text-emerald-600 bg-emerald-50 border-emerald-200';
+        return 'text-status-good bg-status-good-light border-status-good-border';
       case 'caution':
-        return 'text-amber-600 bg-amber-50 border-amber-200';
+        return 'text-status-warning bg-status-warning-light border-status-warning-border';
       case 'danger':
-        return 'text-red-600 bg-red-50 border-red-200';
+        return 'text-status-danger bg-status-danger-light border-status-danger-border';
       default:
         return 'text-text-tertiary bg-surface-secondary border-border-light';
     }
@@ -176,26 +176,38 @@ export function SearchScreen() {
               type="text"
               value={query}
               onChange={(e) => handleChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  if (debounceRef.current) clearTimeout(debounceRef.current);
+                  void performSearch(query, filters);
+                }
+              }}
               placeholder={tt('common.search', 'Поиск ингредиентов...')}
+              aria-label={tt('common.search', 'Поиск ингредиентов...')}
               className="bg-surface-secondary border-border-main text-text-primary placeholder:text-text-tertiary focus:ring-primary/20 h-10 w-full rounded-xl border pr-9 pl-9 font-sans text-[14px] focus:ring-2 focus:outline-none"
               autoFocus
             />
             {query && (
               <button
+                type="button"
                 onClick={handleClear}
-                className="bg-text-tertiary/20 text-text-tertiary absolute top-1/2 right-2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full"
+                aria-label={tt('common.clear', 'Очистить', 'Clear')}
+                className="bg-text-tertiary/20 text-text-tertiary absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full"
               >
-                <X size={12} />
+                <X size={13} />
               </button>
             )}
           </div>
 
           <button
+            type="button"
             onClick={() => setShowFilters(!showFilters)}
+            aria-label={tt('search.filters', 'Фильтры', 'Filters')}
+            aria-expanded={showFilters}
             className={clsx(
               'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
               showFilters || Object.values(filters).some((v) => v === true || v !== undefined)
-                ? 'bg-primary text-white'
+                ? 'bg-primary text-text-on-primary'
                 : 'bg-surface-secondary text-text-secondary',
             )}
           >
@@ -213,7 +225,7 @@ export function SearchScreen() {
                 className={clsx(
                   'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
                   filters.pregnancySafe
-                    ? 'bg-primary border-primary text-white'
+                    ? 'bg-primary border-primary text-text-on-primary'
                     : 'bg-surface border-border-main text-text-secondary',
                 )}
               >
@@ -225,7 +237,7 @@ export function SearchScreen() {
                   className={clsx(
                     'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
                     filters.fungalAcneSafe
-                      ? 'bg-primary border-primary text-white'
+                      ? 'bg-primary border-primary text-text-on-primary'
                       : 'bg-surface border-border-main text-text-secondary',
                   )}
                 >
@@ -247,7 +259,7 @@ export function SearchScreen() {
                     className={clsx(
                       'flex-1 rounded-lg border py-1.5 text-[11px] font-bold capitalize transition-all',
                       filters.rating === r
-                        ? 'bg-primary border-primary text-white'
+                        ? 'bg-primary border-primary text-text-on-primary'
                         : 'bg-surface border-border-main text-text-secondary',
                     )}
                   >
@@ -283,7 +295,7 @@ export function SearchScreen() {
                     className={clsx(
                       'rounded-lg border px-3 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all',
                       filters.category === cat
-                        ? 'bg-primary border-primary text-white'
+                        ? 'bg-primary border-primary text-text-on-primary'
                         : 'bg-surface border-border-main text-text-secondary',
                     )}
                   >

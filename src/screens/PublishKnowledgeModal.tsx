@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 import { supabase } from '../lib/supabase';
-import { useEscapeDismiss } from '../hooks/useEscapeDismiss';
+import { useDialogA11y } from '../hooks';
 import { invalidateCustomOverlayCache } from '../services/knowledgeOverlay';
 import { invalidateCustomKnowledgeCache } from '../services/ingredientDbService';
 import { getIngredientFamilyDossier } from '../services/ingredientFamilyDossiers';
@@ -96,8 +96,8 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   /** Пустая публикация: раньше «Опубликовать» была активна при всех пустых полях. */
   const [validateError, setValidateError] = useState(false);
 
-  // Escape закрывает ровно то, что открыто (соглашение проекта, hooks/useEscapeDismiss).
-  useEscapeDismiss(true, onClose);
+  // Escape + focus trap (соглашение проекта, hooks/useDialogA11y).
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
 
   const commaList = (v: string) =>
     v
@@ -230,10 +230,12 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('admin.publishTitle')}
-        className="bg-surface max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl"
+        tabIndex={-1}
+        className="bg-surface max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl outline-none"
       >
         <div className="border-border-main flex items-center justify-between border-b px-5 py-4">
           <div className="min-w-0">
@@ -256,8 +258,8 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
 
         <div className="space-y-4 p-5">
           {dossier && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-              <p className="text-[12px] leading-relaxed text-amber-800">
+            <div className="border-status-warning-border bg-status-warning-light rounded-xl border px-3 py-2.5">
+              <p className="text-status-warning text-[12px] leading-relaxed">
                 {t('admin.publishSuggestedBanner')}{' '}
                 <span className="font-semibold">«{dossier.displayNameRu}»</span>.{' '}
                 {t('admin.publishSuggestedHint')}
@@ -555,7 +557,7 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
                 onClick={handlePublish}
                 disabled={busy}
                 data-testid="admin-publish-save"
-                className="bg-primary flex-1 rounded-xl py-3 text-[13px] font-semibold text-white disabled:opacity-50"
+                className="bg-primary text-text-on-primary flex-1 rounded-xl py-3 text-[13px] font-semibold disabled:opacity-50"
               >
                 {t('admin.publishSave')}
               </button>

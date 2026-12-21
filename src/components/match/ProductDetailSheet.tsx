@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router';
 import { FlaskConical, Copy, Heart, ShoppingBag, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { GoalResult } from '../../services/match/goalEngine';
-import { useEscapeDismiss } from '../../hooks';
+import { useDialogA11y } from '../../hooks';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { ProductImage } from './ProductImage';
 import { FaceEvidence } from './FaceEvidence';
@@ -54,7 +54,7 @@ export function ProductDetailSheet({
   const product = result?.product ?? null;
   const matched = new Set(result?.matched ?? []);
   // Шторка наброшена на выдачу и держит клики: Escape обязан из неё вести.
-  useEscapeDismiss(!!product, onClose);
+  const dialogRef = useDialogA11y<HTMLDivElement>(!!product, onClose);
 
   const display = (inci: string) =>
     language === 'ru' ? (getRuIngredientDisplayName(inci) ?? inci) : inci;
@@ -81,11 +81,16 @@ export function ProductDetailSheet({
           />
           <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[80vh] justify-center">
             <motion.div
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={product.n}
+              tabIndex={-1}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-              className="bg-surface pointer-events-auto w-full max-w-107 overflow-y-auto rounded-t-3xl shadow-xl"
+              className="bg-surface pointer-events-auto w-full max-w-107 overflow-y-auto rounded-t-3xl shadow-xl outline-none"
               data-testid="match-product-sheet"
             >
               <div className="border-border-light flex items-start gap-3 border-b px-5 py-4">
@@ -117,7 +122,12 @@ export function ProductDetailSheet({
                     )}
                   </div>
                 </div>
-                <button onClick={onClose} className="text-text-tertiary -mt-1 -mr-1 p-2">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t('common.close')}
+                  className="text-text-tertiary -mt-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                >
                   <X size={20} />
                 </button>
               </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../i18n';
 import { ReadingDensityContext, useDensityState } from './readingDensityState';
 
@@ -37,7 +38,7 @@ export function ReadingDensityProvider({ children }: { children: React.ReactNode
  * в чёрное поле справа от мобильной колонки на десктопе (бета-аудит 11.12.2026).
  */
 function SideCollapseToggle({ compact, onToggle }: { compact: boolean; onToggle: () => void }) {
-  const { profile } = useAppStore();
+  const { profile } = useAppStore(useShallow((s) => ({ profile: s.profile })));
   const { t } = useTranslation(profile.language);
   return (
     <button

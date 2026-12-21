@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Share2, Scale, Plus } from 'lucide-react';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { normalizeBagProductType, getCategoryTypeLabel } from '../utils/translationUtils';
 import { FACE_CATEGORIES, HAIR_CATEGORIES, productTypeById } from '../constants/categories';
@@ -46,7 +47,18 @@ export function ResultScreen() {
     addToast,
     addToCosmeticBag,
     cosmeticBag,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((s) => ({
+      currentAnalysis: s.currentAnalysis,
+      setCurrentAnalysis: s.setCurrentAnalysis,
+      saveAnalysis: s.saveAnalysis,
+      loadAnalysis: s.loadAnalysis,
+      profile: s.profile,
+      addToast: s.addToast,
+      addToCosmeticBag: s.addToCosmeticBag,
+      cosmeticBag: s.cosmeticBag,
+    })),
+  );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const { id: routeId } = useParams();
@@ -235,7 +247,7 @@ export function ResultScreen() {
         </p>
         <button
           onClick={() => navigate(catalogId ? '/match' : '/history')}
-          className="bg-primary rounded-xl px-4 py-2 text-[13px] font-bold text-white active:scale-95"
+          className="bg-primary text-text-on-primary rounded-xl px-4 py-2 text-[13px] font-bold active:scale-95"
         >
           {t(catalogId ? 'tabs.match' : 'tabs.history')}
         </button>
@@ -527,7 +539,7 @@ export function ResultScreen() {
             type="button"
             onClick={() => setShowBagChoices((open) => !open)}
             aria-expanded={showBagChoices}
-            className="bg-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[14px] font-bold text-white shadow-sm active:scale-[0.99]"
+            className="bg-primary text-text-on-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[14px] font-bold shadow-sm active:scale-[0.99]"
           >
             <Plus size={18} />
             {t('result.addToRoutine')}

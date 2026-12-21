@@ -1,5 +1,4 @@
 export * from './apiClient';
-export * from './offlineQueue';
 export * from './localAnalysisService';
 export * from './ingredientDbService';
 export * from './autoDetectProductType';

@@ -1,9 +1,12 @@
 import React from 'react';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { Toast } from './Toast';
 
 export function ToastContainer() {
-  const { toasts, removeToast } = useAppStore();
+  const { toasts, removeToast } = useAppStore(
+    useShallow((s) => ({ toasts: s.toasts, removeToast: s.removeToast })),
+  );
 
   return (
     <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-[100] flex flex-col items-center gap-2">

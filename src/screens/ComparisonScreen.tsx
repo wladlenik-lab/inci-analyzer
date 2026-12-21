@@ -7,6 +7,7 @@ import { compareTwoProducts, type ComparisonResult } from '../services/compariso
 import type { AnalysisResult, CosmeticBagItem, ProductType, UserProfile } from '../types';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
+import { getProductTypeLabel } from '../utils/translationUtils';
 import {
   analyzeCatalogProduct,
   weakestCompleteness,
@@ -225,8 +226,8 @@ export function ComparisonScreen() {
     return () => {
       cancelled = true;
     };
-    // Catalog analysis is intentionally re-run only for a new pair or skin type.
-  }, [idA, idB, source, profile.skinType]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Catalog analysis is intentionally re-run for a new pair, skin type, or language switch.
+  }, [idA, idB, source, profile.skinType, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -240,15 +241,22 @@ export function ComparisonScreen() {
     return (
       <div className="bg-background flex flex-1 flex-col items-center justify-center p-6">
         <p className="text-text-secondary mb-4">{t('comparison.selectTwo')}</p>
-        <button onClick={() => navigate(-1)} className="bg-primary rounded-lg px-4 py-2 text-white">
+        <button
+          onClick={() => navigate(-1)}
+          className="bg-primary text-text-on-primary rounded-lg px-4 py-2"
+        >
           {t('comparison.back')}
         </button>
       </div>
     );
   }
 
-  const nameA = productA.productName?.trim() || productA.productTypeRu;
-  const nameB = productB.productName?.trim() || productB.productTypeRu;
+  const nameA =
+    productA.productName?.trim() ||
+    (lang === 'en' ? getProductTypeLabel(t, productA.productType) : productA.productTypeRu);
+  const nameB =
+    productB.productName?.trim() ||
+    (lang === 'en' ? getProductTypeLabel(t, productB.productType) : productB.productTypeRu);
   const tradeoffs = comparison.goalVerdicts.filter((item) => item.winner !== 'Tie').slice(0, 2);
   const hasPersonalRestrictions = profile.pregnancy || (profile.allergies?.length ?? 0) > 0;
 

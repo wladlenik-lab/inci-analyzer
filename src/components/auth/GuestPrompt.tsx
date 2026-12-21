@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { LogIn, Cloud, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
+import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
+import { useTranslation } from '../../i18n';
 
 interface GuestPromptProps {
   context?: 'history' | 'cosmeticbag' | 'diary' | 'profile' | 'general';
@@ -10,27 +12,15 @@ interface GuestPromptProps {
   dismissible?: boolean;
 }
 
-const CONTEXT_COPY: Record<string, { title: string; body: string }> = {
-  history: {
-    title: 'Сохраняйте историю анализов',
-    body: 'Ваши анализы хранятся локально на устройстве. Войдите, чтобы не потерять данные при смене телефона.',
-  },
+const CONTEXT_KEYS: Record<string, { titleKey: string; bodyKey: string }> = {
+  history: { titleKey: 'guestPrompt.historyTitle', bodyKey: 'guestPrompt.historyBody' },
   cosmeticbag: {
-    title: 'Синхронизируйте косметичку',
-    body: 'Ваша косметичка сохраняется здесь. Авторизуйтесь для доступа с любого устройства.',
+    titleKey: 'guestPrompt.cosmeticbagTitle',
+    bodyKey: 'guestPrompt.cosmeticbagBody',
   },
-  diary: {
-    title: 'Сохраняйте записи дневника',
-    body: 'Записи о состоянии кожи хранятся локально. Войдите для облачного бэкапа.',
-  },
-  profile: {
-    title: 'Войдите в аккаунт',
-    body: 'Получите доступ ко всем функциям: синхронизация, Premium, персональные настройки.',
-  },
-  general: {
-    title: 'Войдите для синхронизации',
-    body: 'Ваши данные хранятся локально. Авторизуйтесь, чтобы не потерять их.',
-  },
+  diary: { titleKey: 'guestPrompt.diaryTitle', bodyKey: 'guestPrompt.diaryBody' },
+  profile: { titleKey: 'guestPrompt.profileTitle', bodyKey: 'guestPrompt.profileBody' },
+  general: { titleKey: 'guestPrompt.generalTitle', bodyKey: 'guestPrompt.generalBody' },
 };
 
 export function GuestPrompt({
@@ -39,8 +29,14 @@ export function GuestPrompt({
   dismissible = true,
 }: GuestPromptProps) {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAppStore();
-  const copy = CONTEXT_COPY[context] || CONTEXT_COPY.general;
+  const { isAuthenticated, language } = useAppStore(
+    useShallow((s) => ({
+      isAuthenticated: s.isAuthenticated,
+      language: s.profile?.language ?? 'ru',
+    })),
+  );
+  const { t } = useTranslation(language);
+  const keys = CONTEXT_KEYS[context] || CONTEXT_KEYS.general;
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -68,48 +64,54 @@ export function GuestPrompt({
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
-        className="mx-5 mt-4 mb-2 overflow-hidden rounded-2xl border border-[#E8D5C1] bg-linear-to-br from-[#FDF6F0] to-[#F4E6D6]"
+        className="border-border-main bg-surface-peach mx-5 mt-4 mb-2 overflow-hidden rounded-2xl border"
       >
         <div className="flex items-start gap-3 p-4">
-          <div className="bg-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-            <Cloud size={20} className="text-primary-dark" />
+          <div className="bg-primary/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+            <Cloud size={20} className="text-primary" />
           </div>
           <div className="min-w-0 flex-1">
-            <h4 className="font-sans text-[14px] leading-tight font-semibold text-[#5C4033]">
-              {copy.title}
+            <h4 className="text-text-primary font-sans text-[14px] leading-tight font-semibold">
+              {t(keys.titleKey)}
             </h4>
-            <p className="mt-1 font-sans text-[12px] leading-relaxed text-[#8B7355]">{copy.body}</p>
-            <div className="mt-3 flex items-center gap-2">
+            <p className="text-text-secondary mt-1 font-sans text-[12px] leading-relaxed">
+              {t(keys.bodyKey)}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={() => {
                   setVisible(false);
                   navigate('/login');
                 }}
-                className="bg-primary flex items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-[13px] font-medium text-white transition-opacity active:opacity-90"
+                className="bg-primary text-text-on-primary flex items-center gap-1.5 rounded-xl px-4 py-2 font-sans text-[13px] font-medium transition-opacity active:opacity-90"
               >
                 <LogIn size={14} />
-                Войти
+                {t('guestPrompt.signIn')}
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setVisible(false);
                   navigate('/register');
                 }}
-                className="rounded-xl border border-[#E8D5C1] bg-white/80 px-4 py-2 font-sans text-[13px] font-medium text-[#8B7355] transition-opacity active:opacity-80"
+                className="border-border-main bg-surface text-text-secondary rounded-xl border px-4 py-2 font-sans text-[13px] font-medium transition-opacity active:opacity-80"
               >
-                Создать аккаунт
+                {t('guestPrompt.createAccount')}
               </button>
             </div>
           </div>
           {dismissible && onDismiss && (
             <button
+              type="button"
               onClick={() => {
                 setVisible(false);
                 onDismiss();
               }}
+              aria-label={String(t('common.close'))}
               className="hover:bg-primary/10 shrink-0 rounded-full p-1 transition-opacity active:opacity-60"
             >
-              <X size={16} className="text-primary-dark" />
+              <X size={16} className="text-text-secondary" />
             </button>
           )}
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAppStore } from '../../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../i18n';
 
 interface RequireAuthProps {
@@ -23,7 +24,14 @@ interface RequireAuthProps {
  * профиля упала и account так и не появился, экран не крутит спиннер вечно.
  */
 export function RequireAuth({ children, adminOnly = false }: RequireAuthProps) {
-  const { isAuthenticated, account, authChecked, profile } = useAppStore();
+  const { isAuthenticated, account, authChecked, profile } = useAppStore(
+    useShallow((s) => ({
+      isAuthenticated: s.isAuthenticated,
+      account: s.account,
+      authChecked: s.authChecked,
+      profile: s.profile,
+    })),
+  );
   const { t } = useTranslation(profile.language);
   const location = useLocation();
 

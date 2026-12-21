@@ -98,13 +98,17 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
  * Найти скальп-dose запись для ингредиента, или undefined, если ингредиент не
  * является курируемым реактивным активом для кожи головы.
  */
-export function findScalpDoseEntry(rawName: string, casNumbers?: string | readonly string[]): IrritantDoseEntry | undefined {
+export function findScalpDoseEntry(
+  rawName: string,
+  casNumbers?: string | readonly string[],
+): IrritantDoseEntry | undefined {
   const name = normalizeIngredientName(rawName);
   const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
   if (!name && suppliedCas.length === 0) return undefined;
 
   return SCALP_DOSE_REGISTRY.find((entry) => {
-    const matches = entry.match.some((token) => normalizeIngredientName(token) === name) ||
+    const matches =
+      entry.match.some((token) => normalizeIngredientName(token) === name) ||
       suppliedCas.some((cas) => entry.casNumbers?.includes(cas.trim()));
     if (!matches) return false;
     if (entry.exclude?.some((token) => normalizeIngredientName(token) === name)) return false;

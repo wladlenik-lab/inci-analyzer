@@ -134,7 +134,29 @@ export const useWishlistStore = create<WishlistState>()(
     {
       name: 'match-wishlist',
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: (name) => {
+          try {
+            return localStorage.getItem(name);
+          } catch {
+            return null;
+          }
+        },
+        setItem: (name, value) => {
+          try {
+            localStorage.setItem(name, value);
+          } catch {
+            /* private mode / quota exceeded — keep in-memory state working */
+          }
+        },
+        removeItem: (name) => {
+          try {
+            localStorage.removeItem(name);
+          } catch {
+            /* ignore */
+          }
+        },
+      })),
       partialize: (state) => ({ buckets: state.buckets }),
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as {

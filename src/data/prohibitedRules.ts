@@ -96,15 +96,24 @@ function parentheticalNames(raw: string): string[] {
   for (const match of raw.matchAll(/\(([^()]*)\)/g)) {
     let value = (match[1] ?? '').replace(/\(\*\)/g, '').trim();
     if (!value || /^(?:iso|iupac|ec|cas)\b/i.test(value)) continue;
-    if (/\b(?:except|unless|contains?|nano|mixture|maximum|minimum|used as|when used)\b/i.test(value)) continue;
-    value = value.replace(/^inci\s*:\s*/i, '').replace(/[*)]+$/g, '').trim();
+    if (
+      /\b(?:except|unless|contains?|nano|mixture|maximum|minimum|used as|when used)\b/i.test(value)
+    )
+      continue;
+    value = value
+      .replace(/^inci\s*:\s*/i, '')
+      .replace(/[*)]+$/g, '')
+      .trim();
     if (value.length >= MIN_NAME && !/^\d/.test(value)) out.push(value);
   }
   return out;
 }
 
 function chemicalNameParts(raw: string): string[] {
-  return raw.split(';').map((part) => part.trim()).filter(Boolean);
+  return raw
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean);
 }
 
 function isValidCas(value: string): boolean {

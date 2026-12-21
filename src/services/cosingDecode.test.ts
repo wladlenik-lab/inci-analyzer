@@ -362,15 +362,31 @@ describe('cosingDecode — частотно-курируемые safety-запи
  */
 describe('cosingDecode — запрещённые по Annex II', () => {
   it('сохраняет узкое исключение Hydroquinone и понижает безусловный «good»', () => {
-    const [e] = decodeAll([compactEntry('Hydroquinone', {
-      v: [
-        { a: 'II', r: '1339', ca: ['123-31-9'], ec: ['204-617-8'], m: '', p: '', c: '' },
-        { a: 'III', r: '14', ca: ['123-31-9'], ec: ['204-617-8'], m: '0.02% (after mixing for use)', p: 'Artificial nail systems', c: 'Professional use' },
+    const [e] = decodeAll(
+      [
+        compactEntry('Hydroquinone', {
+          v: [
+            { a: 'II', r: '1339', ca: ['123-31-9'], ec: ['204-617-8'], m: '', p: '', c: '' },
+            {
+              a: 'III',
+              r: '14',
+              ca: ['123-31-9'],
+              ec: ['204-617-8'],
+              m: '0.02% (after mixing for use)',
+              p: 'Artificial nail systems',
+              c: 'Professional use',
+            },
+          ],
+        }),
       ],
-    })], null);
+      null,
+    );
     expect(e.prohibitedFlag).toBeUndefined();
     expect(e.rating).not.toBe('good');
-    expect(e.regulatoryRestrictions?.map((restriction) => restriction.annex)).toEqual(['II', 'III']);
+    expect(e.regulatoryRestrictions?.map((restriction) => restriction.annex)).toEqual([
+      'II',
+      'III',
+    ]);
   });
 
   it('ловит безусловный запрет по CAS даже при неизвестном INCI-имени', () => {

@@ -3,6 +3,7 @@ import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import { CosmeticBagItem, ProductType } from '../../types';
 import { parseRawCompositionLocally } from '../../services';
+import { useDialogA11y } from '../../hooks';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',
@@ -38,6 +39,7 @@ interface EditProductModalProps {
 }
 
 export function EditProductModal({ product, onClose }: EditProductModalProps) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
   const { updateCosmeticBag, addToast, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const typeLabel = (value: string, fallback: string) => {
@@ -86,8 +88,20 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl">
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('cosmeticBag.editProduct.title')}
+        tabIndex={-1}
+        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl outline-none"
+      >
         {/* Header */}
         <div className="border-border-main border-b px-6 py-4">
           <div className="flex items-center justify-between">
@@ -177,7 +191,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
           <button
             onClick={handleUpdate}
             disabled={isLoading}
-            className="bg-primary flex-1 rounded-xl py-3 font-medium text-white disabled:opacity-50"
+            className="bg-primary text-text-on-primary flex-1 rounded-xl py-3 font-medium disabled:opacity-50"
           >
             {isLoading ? t('common.saving') : t('common.save')}
           </button>

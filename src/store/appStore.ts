@@ -11,7 +11,6 @@ import {
   CosmeticGoal,
   RoutineScenario,
 } from '../types';
-import { offlineQueue } from '../services/offlineQueue';
 import { supabase } from '../lib/supabase';
 import {
   saveProfileToSupabase,
@@ -25,7 +24,7 @@ import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat
 import { flushVerificationQueue } from '../services/verificationQueueService';
 import { flushProductQueue, clearProductQueue } from '../services/productQueueService';
 import { clearSupabaseApiCache } from '../lib/cacheCleanup';
-import { CURRENT_PRIVACY_VERSION } from '../constants/legal';
+import { CURRENT_PRIVACY_VERSION } from '../constants/legalVersion';
 import { getTranslator } from '../i18n';
 import {
   type HistoryMeta,
@@ -461,7 +460,8 @@ export const useAppStore = create<AppState>()(
       addToast: (message, type = 'info', duration = 3000, action) =>
         set((state) => ({
           toasts: [
-            ...state.toasts,
+            // Deduplicate identical active toasts so repeated taps never stack
+            ...state.toasts.filter((t) => !(t.message === message && t.type === type)),
             {
               id:
                 typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -636,7 +636,6 @@ export const useAppStore = create<AppState>()(
           profileSyncTimer = null;
         }
         await supabase.auth.signOut({ scope: 'global' });
-        await offlineQueue.clearQueue();
         // SEC-06: сетевой кэш Supabase (PII прошлой сессии) и очередь поиска
         // не должны переживать аккаунт на общем устройстве.
         await clearSupabaseApiCache();
@@ -662,10 +661,11 @@ export const useAppStore = create<AppState>()(
           cosmeticBag: [],
           scenarios: [],
           activeScenarioId: null,
-          // SEC-04: тариф живёт только в памяти и приходит из БД при входе —
-          // после выхода локальный Premium обязан исчезнуть.
+          // SEC-04 / F-05: тариф живёт только в памяти и приходит из БД при входе —
+          // после выхода локальный Premium и флаг персонализации обязаны сброситься.
           subscriptionTier: 'free',
           subscriptionExpiry: null,
+          profilePersonalized: false,
           profileSyncStatus: 'idle',
           profileSyncRevision: 0,
           profileSyncError: null,
@@ -1263,10 +1263,9 @@ export const useAppStore = create<AppState>()(
         scheduleProfileSync();
       },
 
-      // Routine card actions (Phase 2)
+      // Routine card actions (Phase 2) — updateScenario already schedules profile sync.
       setCardGoals: (id, goals) => {
         get().updateScenario(id, { goals });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       setCardOverride: (id, slot, itemId) => {
@@ -1275,17 +1274,14 @@ export const useAppStore = create<AppState>()(
         get().updateScenario(id, {
           manualOverrides: { ...(card.manualOverrides ?? {}), [slot]: itemId },
         });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       clearCardOverrides: (id) => {
         get().updateScenario(id, { manualOverrides: {} });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       markCardAssembled: (id) => {
         get().updateScenario(id, { autoAssembledAt: new Date().toISOString() });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       dismissSlot: (slotKey) => {
@@ -1295,7 +1291,6 @@ export const useAppStore = create<AppState>()(
         const dismissed = new Set(card.dismissedSlotKeys ?? []);
         dismissed.add(slotKey);
         get().updateScenario(id, { dismissedSlotKeys: [...dismissed] });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       editSlot: (slotKey, edit) => {
@@ -1305,14 +1300,12 @@ export const useAppStore = create<AppState>()(
         get().updateScenario(id, {
           slotEdits: { ...(card.slotEdits ?? {}), [slotKey]: edit },
         });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       markBagAnalyzed: () => {
         const id = get().activeScenarioId;
         if (!id) return;
         get().updateScenario(id, { analyzedAt: new Date().toISOString() });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       setDayEdit: (dayIdx, edit) => {
@@ -1322,7 +1315,6 @@ export const useAppStore = create<AppState>()(
         get().updateScenario(id, {
           dayEdits: { ...(card.dayEdits ?? {}), [dayIdx]: edit },
         });
-        if (get().isAuthenticated) scheduleProfileSync();
       },
 
       setSubscriptionTier: (tier, expiry) => {
@@ -1494,30 +1486,52 @@ export const useAppStore = create<AppState>()(
         if (typeof mergedProfile.curlType === 'string') {
           mergedProfile.curlType = mergedProfile.curlType.toLowerCase() as UserProfile['curlType'];
         }
+        // Single-copy bag rehydration: partialize no longer duplicates the active
+        // bag into `profile.cosmeticBag` and top-level `cosmeticBag` when scenarios
+        // are present. Derive the mirror cleanly from the active scenario on boot.
+        const persistedScenarios = Array.isArray(p.scenarios) ? p.scenarios : [];
+        const activeScenario =
+          persistedScenarios.find((s) => s.id === p.activeScenarioId) ?? persistedScenarios[0];
+        const resolvedBag =
+          activeScenario && Array.isArray(activeScenario.items)
+            ? activeScenario.items
+            : Array.isArray(p.cosmeticBag) && p.cosmeticBag.length > 0
+              ? p.cosmeticBag
+              : Array.isArray(p.profile?.cosmeticBag)
+                ? p.profile.cosmeticBag
+                : [];
+        mergedProfile.cosmeticBag = resolvedBag;
         return {
           ...currentState,
           ...p,
+          cosmeticBag: resolvedBag,
           profile: mergedProfile,
         };
       },
-      partialize: (state) => ({
-        onboardingCompleted: state.onboardingCompleted,
-        profilePersonalized: state.profilePersonalized,
-        historyMeta: state.historyMeta,
-        profile: { ...state.profile, cosmeticBag: state.profile.cosmeticBag ?? [] },
-        privacyAccepted: state.privacyAccepted,
-        privacyAcceptedDate: state.privacyAcceptedDate,
-        privacyVersion: state.privacyVersion,
-        cosmeticBag: state.cosmeticBag,
-        scenarios: state.scenarios,
-        activeScenarioId: state.activeScenarioId ?? '',
-        // FE-04: выбор категории переживает F5 на /subcategory — раньше стор
-        // не персистил его, и экран молча переключался на волосы.
-        selectedCategory: state.selectedCategory,
-        // SEC-04: subscriptionTier/subscriptionExpiry НЕ персистятся —
-        // авторитет только в БД (hydrateFromBackend), иначе DevTools включал
-        // Premium за 2 секунды, а logout оставлял чужой тариф на устройстве.
-      }),
+      partialize: (state) => {
+        // Persist cosmeticBag ONCE (inside scenarios when present, or top-level
+        // when no scenarios exist) instead of triple-serializing it in localStorage.
+        const profileWithoutBag = { ...state.profile };
+        delete profileWithoutBag.cosmeticBag;
+        return {
+          onboardingCompleted: state.onboardingCompleted,
+          profilePersonalized: state.profilePersonalized,
+          historyMeta: state.historyMeta,
+          profile: profileWithoutBag,
+          privacyAccepted: state.privacyAccepted,
+          privacyAcceptedDate: state.privacyAcceptedDate,
+          privacyVersion: state.privacyVersion,
+          cosmeticBag: state.scenarios.length > 0 ? [] : state.cosmeticBag,
+          scenarios: state.scenarios,
+          activeScenarioId: state.activeScenarioId ?? '',
+          // FE-04: выбор категории переживает F5 на /subcategory — раньше стор
+          // не персистил его, и экран молча переключался на волосы.
+          selectedCategory: state.selectedCategory,
+          // SEC-04: subscriptionTier/subscriptionExpiry НЕ персистятся —
+          // авторитет только в БД (hydrateFromBackend), иначе DevTools включал
+          // Premium за 2 секунды, а logout оставлял чужой тариф на устройстве.
+        };
+      },
     },
   ),
 );

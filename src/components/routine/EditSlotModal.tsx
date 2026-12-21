@@ -5,34 +5,36 @@ import type { ProductType } from '../../types';
 import type { ActiveTag, PlanSlot } from '../../services/routine';
 import { ALL_ACTIVE_TAGS } from '../../services/routine';
 import { translateActiveTag } from './planUtils';
+import { getProductTypeLabel } from '../../utils/translationUtils';
+import { useDialogA11y } from '../../hooks';
 
-const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  cleanser: 'Очищение',
-  toner: 'Тонер',
-  serum: 'Сыворотка',
-  essence: 'Эссенция',
-  ampoule: 'Ампула',
-  exfoliant: 'Эксфолиант',
-  retinol: 'Ретинол-средство',
-  spot_treatment: 'Точечное средство',
-  face_oil: 'Масло для лица',
-  cream: 'Крем',
-  eye_cream: 'Крем для глаз',
-  mask: 'Маска',
-  spf: 'SPF',
-  other: 'Другое',
-  shampoo: 'Шампунь',
-  conditioner: 'Кондиционер',
-  hair_mask: 'Маска для волос',
-  hair_oil: 'Масло для волос',
-  hair_serum: 'Сыворотка для волос',
-  leave_in: 'Несмываемый уход',
-  scalp_care: 'Уход за кожей головы',
-  hair_spf: 'SPF для волос',
-  styling: 'Стайлинг',
-  scalp_scrub: 'Скраб для кожи головы',
-  pads: 'Пэды для лица',
-};
+const PRODUCT_TYPES: ProductType[] = [
+  'cleanser',
+  'toner',
+  'serum',
+  'essence',
+  'ampoule',
+  'exfoliant',
+  'retinol',
+  'spot_treatment',
+  'face_oil',
+  'cream',
+  'eye_cream',
+  'mask',
+  'spf',
+  'other',
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'hair_oil',
+  'hair_serum',
+  'leave_in',
+  'scalp_care',
+  'hair_spf',
+  'styling',
+  'scalp_scrub',
+  'pads',
+];
 
 interface EditSlotModalProps {
   slot: PlanSlot;
@@ -44,6 +46,7 @@ interface EditSlotModalProps {
  * желаемый тип продукта и активы — движок пересобирает шаблон (фидбек 11.08.2026).
  */
 export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
   const { editSlot, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
 
@@ -60,13 +63,27 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl">
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={String(t('cosmeticBag.editSlotTitle'))}
+        tabIndex={-1}
+        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl outline-none"
+      >
         <div className="border-border-main border-b px-6 py-4">
           <div className="flex items-center justify-between">
             <h2 className="text-primary text-xl font-bold">{t('cosmeticBag.editSlotTitle')}</h2>
             <button
+              type="button"
               onClick={onClose}
+              aria-label={String(t('common.close'))}
               className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
             >
               ✕
@@ -82,11 +99,11 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
             <select
               value={productType}
               onChange={(e) => setProductType(e.target.value as ProductType)}
-              className="border-border-main focus:border-primary bg-surface w-full rounded-xl border px-4 py-3 focus:outline-none"
+              className="border-border-main focus:border-primary bg-surface text-text-primary w-full rounded-xl border px-4 py-3 focus:outline-none"
             >
-              {Object.entries(PRODUCT_TYPE_LABELS).map(([value, label]) => (
+              {PRODUCT_TYPES.map((value) => (
                 <option key={value} value={value}>
-                  {label}
+                  {getProductTypeLabel(t, value)}
                 </option>
               ))}
             </select>
@@ -106,7 +123,7 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
                     onClick={() => toggleTag(tag)}
                     className={`rounded-lg border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                       active
-                        ? 'bg-primary border-primary text-white'
+                        ? 'bg-primary border-primary text-text-on-primary'
                         : 'bg-surface text-text-secondary border-border-main hover:border-primary/40'
                     }`}
                   >
@@ -128,7 +145,7 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
           </button>
           <button
             onClick={handleSave}
-            className="bg-primary flex-1 rounded-xl py-3 font-medium text-white"
+            className="bg-primary text-text-on-primary flex-1 rounded-xl py-3 font-medium"
           >
             {t('cosmeticBag.editSlotSave')}
           </button>

@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    setupFiles: ['src/test/vitestSetup.ts'],
     // Модуль разбора грузит и декодирует весь COSING-индекс (36 000 записей) в
     // каждый воркер, поэтому тяжёлые тесты на реальных формулах в изоляции
     // укладываются в 2 секунды, а в полном прогоне на 199 файлов при дележке CPU

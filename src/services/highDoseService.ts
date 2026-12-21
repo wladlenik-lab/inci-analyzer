@@ -72,7 +72,7 @@ export function detectHighDoseWarnings(analysis: AnalysisResult): DoseWarning[] 
     const signalKey = normalizeIngredientName(signal.name);
     const matchedIngredient = ingredients.find(
       (ingredient) => normalizeIngredientName(ingredient.name) === signalKey,
-    ) as (typeof ingredients)[number] & { casNumbers?: string[] } | undefined;
+    ) as ((typeof ingredients)[number] & { casNumbers?: string[] }) | undefined;
     const entry = findDoseEntry(signal.name, matchedIngredient?.casNumbers);
     if (!entry) continue;
     if (signal.estimatedPctValue == null) continue;

@@ -16,12 +16,7 @@
 
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { adoptIngredientsCache } from './cosingResolver';
-import {
-  decodeAll,
-  buildIndexes,
-  type CompactEntry,
-  type KnowledgeOverlayEntry,
-} from './cosingDecode';
+import { fetchCosingCompiled, fetchIngredientKnowledge } from './cosingDataFetch';
 
 let initialized = false;
 let loadPromise: Promise<void> | null = null;
@@ -60,14 +55,11 @@ function loadInWorker(): Promise<void> {
 }
 
 async function loadOnMainThread(): Promise<void> {
-  const [cosingMod, knowledgeMod] = await Promise.all([
-    import('../data/cosing-compiled.json'),
-    import('../data/ingredient-knowledge.json').catch(() => null),
+  const [{ decodeAll, buildIndexes }, compact, overlay] = await Promise.all([
+    import('./cosingDecode'),
+    fetchCosingCompiled(),
+    fetchIngredientKnowledge().catch(() => null),
   ]);
-  const compact = (cosingMod.default ?? cosingMod) as unknown as CompactEntry[];
-  const overlay = knowledgeMod
-    ? ((knowledgeMod.default ?? knowledgeMod) as Record<string, KnowledgeOverlayEntry>)
-    : null;
   const entries = decodeAll(compact, overlay);
   const { cache, index } = buildIndexes(entries);
   adoptIngredientsCache(cache, index);
@@ -84,7 +76,7 @@ export function loadCosingData(): Promise<void> {
   loadPromise = (async () => {
     try {
       if (typeof Worker !== 'undefined') {
-        await loadInWorker();
+        await Promise.all([loadInWorker(), fetchIngredientKnowledge().catch(() => null)]);
         return;
       }
       throw new Error('Worker unavailable');

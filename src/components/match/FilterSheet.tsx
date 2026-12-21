@@ -23,7 +23,7 @@
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { useEscapeDismiss } from '../../hooks';
+import { useDialogA11y } from '../../hooks';
 import type { RefineGroup } from '../../services/match/query/refineQuery';
 import { SEARCH_SORT_MODES, type SearchSortMode } from '../../services/match/query/refineQuery';
 
@@ -63,7 +63,7 @@ export function FilterSheet({
 }: FilterSheetProps) {
   // Хук до раннего return: порядок вызовов hooks обязан быть постоянным.
   // Шторка держит половину экрана и весь клик на подложке — Escape из неё ведёт.
-  useEscapeDismiss(open, onClose);
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, onClose);
   if (!open) return null;
   /**
    * Сколько фильтров настроено — ровно число снимаемых чипов. Раньше сюда
@@ -87,11 +87,16 @@ export function FilterSheet({
       />
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[135] flex max-h-[80vh] justify-center">
         <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('match.search.sheetTitle')}
+          tabIndex={-1}
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-          className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-hidden rounded-t-3xl shadow-xl"
+          className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-hidden rounded-t-3xl shadow-xl outline-none"
           data-testid="filter-sheet"
         >
           <div className="border-border-light flex items-start justify-between gap-3 border-b px-5 py-4">

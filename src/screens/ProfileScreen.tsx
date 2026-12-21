@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { User, Info, ChevronLeft, Globe, Link2, Send } from 'lucide-react';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { useTranslation } from '../i18n';
+import { useEscapeDismiss } from '../hooks';
 import { deleteMyAccount, exportMyData } from '../services';
 import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useWishlistStore } from '../services/match/wishlistStore';
@@ -86,7 +88,16 @@ async function wipeLocalPrivateData() {
 export function ProfileScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, account, updateProfile, addToast, onLogout, selectedCategory } = useAppStore();
+  const { profile, account, updateProfile, addToast, onLogout, selectedCategory } = useAppStore(
+    useShallow((s) => ({
+      profile: s.profile,
+      account: s.account,
+      updateProfile: s.updateProfile,
+      addToast: s.addToast,
+      onLogout: s.onLogout,
+      selectedCategory: s.selectedCategory,
+    })),
+  );
   const { t } = useTranslation(profile.language);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
@@ -95,6 +106,7 @@ export function ProfileScreen() {
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  useEscapeDismiss(plansOpen, () => setPlansOpen(false));
 
   // Open plans automatically if navigated with state { openPlans: true }
   useEffect(() => {
@@ -291,12 +303,21 @@ export function ProfileScreen() {
       <VersionFooter t={t} />
 
       {plansOpen && (
-        <div className="fixed inset-0 z-50 flex justify-center bg-black/30">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('plans.title')}
+          className="fixed inset-0 z-[70] flex justify-center bg-black/50"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPlansOpen(false);
+          }}
+        >
           <div className="bg-background flex h-full w-full flex-col shadow-2xl sm:max-w-md">
             <div className="pt-safe border-border-main bg-surface flex shrink-0 items-center border-b px-3 py-2.5">
               <button
+                type="button"
                 onClick={() => setPlansOpen(false)}
-                className="text-text-secondary flex items-center gap-1 rounded-lg px-2 py-1.5 font-sans text-[14px] active:opacity-60"
+                className="text-text-secondary flex min-h-10 items-center gap-1 rounded-lg px-2 py-1.5 font-sans text-[14px] active:opacity-60"
               >
                 <ChevronLeft size={18} />
                 {t('profile.back')}

@@ -17,13 +17,13 @@ export function EvidenceTierBadge({ tier, language }: { tier?: EvidenceTier; lan
     tier === 'expert'
       ? {
           icon: <CheckCircle2 size={13} />,
-          cls: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+          cls: 'text-status-good bg-status-good-light border-status-good-border',
           label: t('ingredient.tierExpert'),
         }
       : tier === 'class_inferred'
         ? {
             icon: <Info size={13} />,
-            cls: 'text-amber-700 bg-amber-50 border-amber-200',
+            cls: 'text-status-warning bg-status-warning-light border-status-warning-border',
             label: t('ingredient.tierClass'),
           }
         : {
@@ -69,9 +69,9 @@ export function IngredientInteractions({
         : t('ingredient.severityLow');
   const sevCls = (s: 'low' | 'medium' | 'high') =>
     s === 'high'
-      ? 'text-red-600 bg-red-50 border-red-200'
+      ? 'text-status-danger bg-status-danger-light border-status-danger-border'
       : s === 'medium'
-        ? 'text-amber-600 bg-amber-50 border-amber-200'
+        ? 'text-status-warning bg-status-warning-light border-status-warning-border'
         : 'text-text-tertiary bg-surface-secondary border-border-light';
 
   if (conflicts.length === 0 && synergies.length === 0) return null;

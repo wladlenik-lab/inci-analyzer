@@ -5,9 +5,11 @@
  * Run: npx tsx scripts/check-i18n-parity.ts
  * Exit code 1 when keys are missing in either locale.
  */
-import { translations } from '../src/i18n';
+import { ensureLocaleLoaded, translations } from '../src/i18n';
 
 export {};
+
+await ensureLocaleLoaded('en');
 
 type Tree = Record<string, unknown>;
 

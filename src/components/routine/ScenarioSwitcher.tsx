@@ -5,6 +5,7 @@ import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import type { RoutineScenario } from '../../types';
 import { translateGoal, resolveCardDisplayName } from './planUtils';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 interface ScenarioSwitcherProps {
   language: 'ru' | 'en';
@@ -33,6 +34,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
   const { t } = useTranslation(language);
   const [menuId, setMenuId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [deletingScenario, setDeletingScenario] = useState<RoutineScenario | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const menuButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -70,14 +72,9 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
   };
 
   const handleDelete = (scenario: RoutineScenario) => {
-    const message = String(t('cosmeticBag.scenarios.deleteConfirm')).replace(
-      '{{name}}',
-      scenario.name,
-    );
-    if (!window.confirm(message)) return;
-    deleteScenario(scenario.id);
     setMenuId(null);
     setMenuPosition(null);
+    setDeletingScenario(scenario);
   };
 
   const toggleMenu = (scenarioId: string, buttonElement: HTMLButtonElement) => {
@@ -132,7 +129,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                 <button
                   type="button"
                   onClick={submitRename}
-                  className="bg-primary rounded-lg p-1.5 text-white"
+                  className="bg-primary text-text-on-primary rounded-lg p-1.5"
                   aria-label={String(t('profile.save'))}
                 >
                   <Check size={14} />
@@ -157,7 +154,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                 onClick={() => switchScenario(scenario.id)}
                 className={`flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-2xl border px-3 py-1.5 text-[12px] font-semibold transition-all ${
                   isActive
-                    ? 'bg-primary border-primary text-white shadow-sm'
+                    ? 'bg-primary border-primary text-text-on-primary shadow-sm'
                     : 'bg-surface border-border-main text-text-secondary hover:border-primary/30'
                 }`}
               >
@@ -168,7 +165,9 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                       <span
                         key={goal}
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-primary/10 text-primary'
+                          isActive
+                            ? 'bg-text-on-primary/15 text-text-on-primary'
+                            : 'bg-primary/10 text-primary'
                         }`}
                       >
                         {translateGoal(t, goal)}
@@ -229,7 +228,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
                       <button
                         type="button"
                         onClick={() => handleDelete(scenario)}
-                        className="text-status-danger flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-red-50"
+                        className="text-status-danger hover:bg-status-danger-light flex w-full items-center gap-2 px-3 py-2 text-left text-[13px]"
                       >
                         <Trash2 size={13} /> {t('cosmeticBag.scenarios.delete')}
                       </button>
@@ -251,6 +250,27 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
           {t('cosmeticBag.scenarios.new')}
         </button>
       </div>
+
+      <ConfirmModal
+        isOpen={!!deletingScenario}
+        title={String(t('cosmeticBag.scenarios.delete'))}
+        message={
+          deletingScenario
+            ? String(t('cosmeticBag.scenarios.deleteConfirm')).replace(
+                '{{name}}',
+                deletingScenario.name,
+              )
+            : ''
+        }
+        confirmText={String(t('common.delete'))}
+        cancelText={String(t('common.cancel'))}
+        isDestructive
+        onCancel={() => setDeletingScenario(null)}
+        onConfirm={() => {
+          if (deletingScenario) deleteScenario(deletingScenario.id);
+          setDeletingScenario(null);
+        }}
+      />
     </div>
   );
 }

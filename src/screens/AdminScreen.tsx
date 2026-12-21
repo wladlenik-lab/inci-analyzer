@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { supabase } from '../lib/supabase';
 import { PublishKnowledgeModal } from './PublishKnowledgeModal';
@@ -132,7 +133,13 @@ const MIGRATION_FOR: Partial<Record<SourceKey, string>> = {
 };
 
 export function AdminScreen() {
-  const { profile, account, addToast } = useAppStore();
+  const { profile, account, addToast } = useAppStore(
+    useShallow((s) => ({
+      profile: s.profile,
+      account: s.account,
+      addToast: s.addToast,
+    })),
+  );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
 
@@ -1028,7 +1035,7 @@ export function AdminScreen() {
                     aria-pressed={showSkipped}
                     className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
                       showSkipped
-                        ? 'bg-primary border-primary text-white'
+                        ? 'bg-primary border-primary text-text-on-primary'
                         : 'bg-surface border-border-main text-text-tertiary'
                     }`}
                   >
@@ -1036,7 +1043,7 @@ export function AdminScreen() {
                   </button>
                   <button
                     onClick={startVerification}
-                    className="bg-primary rounded-lg px-2 py-1 text-[11px] font-bold text-white transition-transform active:scale-95"
+                    className="bg-primary text-text-on-primary rounded-lg px-2 py-1 text-[11px] font-bold transition-transform active:scale-95"
                   >
                     {t('admin.queueVerifyNext')}
                   </button>
@@ -1170,7 +1177,7 @@ export function AdminScreen() {
             <button
               onClick={copyVisibleQueue}
               disabled={visibleQueue.length === 0}
-              className="bg-primary disabled:bg-surface-secondary disabled:text-text-tertiary w-full rounded-2xl py-4 text-[15px] font-bold text-white shadow-sm transition-transform active:scale-[0.98] disabled:shadow-none"
+              className="bg-primary disabled:bg-surface-secondary disabled:text-text-tertiary text-text-on-primary w-full rounded-2xl py-4 text-[15px] font-bold shadow-sm transition-transform active:scale-[0.98] disabled:shadow-none"
             >
               {t('admin.exportQueue')}
             </button>

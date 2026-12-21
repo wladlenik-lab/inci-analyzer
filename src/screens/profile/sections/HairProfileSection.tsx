@@ -23,16 +23,16 @@ interface Props {
   defaultOpen?: boolean;
 }
 
-const CURL_TYPE_LABELS: Record<CurlType, string> = {
-  '2a': '2A — лёгкие волны',
-  '2b': '2B — волны',
-  '2c': '2C — выраженные волны',
-  '3a': '3A — крупные локоны',
-  '3b': '3B — пружинки',
-  '3c': '3C — плотные локоны',
-  '4a': '4A — мелкие спирали',
-  '4b': '4B — зигзаги',
-  '4c': '4C — очень плотные',
+const CURL_TYPE_FALLBACK: Record<CurlType, string> = {
+  '2a': '2A',
+  '2b': '2B',
+  '2c': '2C',
+  '3a': '3A',
+  '3b': '3B',
+  '3c': '3C',
+  '4a': '4A',
+  '4b': '4B',
+  '4c': '4C',
 };
 
 function curlOptionsForHairType(hairType?: HairType): CurlType[] {
@@ -91,9 +91,14 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
     HairConcern,
     string
   >;
+  const CURL_TYPE_LABELS = t('curlTypes') as unknown as Record<CurlType, string> | string;
+  const curlLabel = (key: CurlType) =>
+    typeof CURL_TYPE_LABELS === 'object' && CURL_TYPE_LABELS?.[key]
+      ? CURL_TYPE_LABELS[key]
+      : CURL_TYPE_FALLBACK[key];
 
   const controlWrap =
-    'inline-flex items-center justify-between rounded-xl px-3 text-[14px] h-11 w-45 shrink-0 ' +
+    'inline-flex items-center justify-between rounded-xl px-3 text-[13.5px] h-11 w-40 max-w-[48%] shrink-0 ' +
     'bg-surface text-primary shadow-sm hover:bg-surface-secondary focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
     'border border-border-main';
 
@@ -121,7 +126,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
           <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <Scissors size={18} className="text-primary shrink-0" />
-              <span className="text-text-primary truncate font-sans text-[15px] font-medium">
+              <span className="text-text-primary font-sans text-[14.5px] leading-snug font-medium">
                 {t('profile.hairType')}
               </span>
             </div>
@@ -176,7 +181,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
           <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <Heart size={18} className="text-primary shrink-0" />
-              <span className="text-text-primary truncate font-sans text-[15px] font-medium">
+              <span className="text-text-primary font-sans text-[14.5px] leading-snug font-medium">
                 {t('profile.hairThickness')}
               </span>
             </div>
@@ -229,7 +234,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
             <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <Scissors size={18} className="text-primary shrink-0" />
-                <span className="text-text-primary truncate font-sans text-[15px] font-medium">
+                <span className="text-text-primary font-sans text-[14.5px] leading-snug font-medium">
                   {t('profile.curlType')}
                 </span>
               </div>
@@ -265,7 +270,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
                           value={key}
                           className="text-text-primary hover:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
                         >
-                          <Select.ItemText>{CURL_TYPE_LABELS[key]}</Select.ItemText>
+                          <Select.ItemText>{curlLabel(key)}</Select.ItemText>
                           <Select.ItemIndicator className="absolute right-2 inline-flex items-center justify-center">
                             <Check size={14} className="text-primary" />
                           </Select.ItemIndicator>
@@ -282,7 +287,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
           <div className="border-border-light flex min-h-13 items-center justify-between gap-3 border-b px-4 py-3">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <AlertCircle size={18} className="text-primary shrink-0" />
-              <span className="text-text-primary truncate font-sans text-[15px] font-medium">
+              <span className="text-text-primary font-sans text-[14.5px] leading-snug font-medium">
                 {t('profile.scalpType')}
               </span>
             </div>
@@ -333,7 +338,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
                 <span className="text-text-primary block font-sans text-[15px] font-medium">
                   {t('profile.colorTreated')}
                 </span>
-                <span className="text-text-tertiary block truncate font-sans text-[12px]">
+                <span className="text-text-tertiary block font-sans text-[12px] leading-snug">
                   {t('profile.colorTreatedSub')}
                 </span>
               </div>

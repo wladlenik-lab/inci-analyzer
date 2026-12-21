@@ -5,9 +5,10 @@
    and desyncs from the `.dark` token overrides (muddy half-dark UI). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* iOS: Dynamic viewport height */
+/* iOS: Dynamic viewport height + color-scheme for native controls/scrollbars */
 :root {
     --vh: 1vh;
+    color-scheme: light;
 }
 
 /* stylelint-disable-next-line at-rule-no-unknown */
@@ -15,9 +16,9 @@
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
     --font-serif: "Playfair Display", ui-serif, Georgia, serif;
 
-    /* Primary brand color - teal/turquoise */
-    --color-primary: #2A9D8F;
-    --color-primary-dark: #1E7268;
+    /* Primary brand color - teal/turquoise (WCAG AA >= 4.5:1 on white, cream, and primary-light) */
+    --color-primary: #1D7A70;
+    --color-primary-dark: #155B54;
     --color-primary-light: #E8F4F0;
 
     /* Background colors - warm cream */
@@ -27,34 +28,34 @@
     /* Непрозрачная «приподнятая» поверхность (нижняя навигация и т.п.) */
     --color-surface-elevated: #FFFFFF;
 
-    /* Text colors - dark blue/graphite */
+    /* Text colors - dark blue/graphite (WCAG AA >= 4.5:1 on #FFFFFF and #F5F5F0) */
     --color-text-primary: #2C3E50;
-    --color-text-secondary: #7F8C8D;
-    --color-text-tertiary: #95A5A6;
+    --color-text-secondary: #52606D;
+    --color-text-tertiary: #5E6B75;
     --color-text-on-primary: #FFFFFF;
 
-    /* Status colors */
-    --color-status-good: #7CB342;
+    /* Status colors (WCAG AA >= 4.5:1 on both white and *-light pills) */
+    --color-status-good: #2E7D32;
     --color-status-good-light: #E8F5E9;
     --color-status-good-border: #A5D6A7;
 
-    --color-status-warning: #F4D03F;
+    --color-status-warning: #9A5B00;
     --color-status-warning-light: #FFF8E1;
     --color-status-warning-border: #FFE082;
 
-    --color-status-danger: #E74C3C;
+    --color-status-danger: #C62828;
     --color-status-danger-light: #FFEBEE;
     --color-status-danger-border: #EF9A9A;
 
-    --color-status-info: #3498DB;
+    --color-status-info: #1565C0;
     --color-status-info-light: #E3F2FD;
 
-    --color-status-unknown: #9E9E9E;
+    --color-status-unknown: #5C5C5C;
     --color-status-unknown-light: #F5F5F5;
 
     /* Border colors */
-    --color-border-main: #E8E8E4;
-    --color-border-light: #F0F0F0;
+    --color-border-main: #E0E0DA;
+    --color-border-light: #ECECE8;
 
     /* Category card colors */
     --color-surface-mint: #E8F4F0;
@@ -62,8 +63,8 @@
     --color-surface-blue: #E3EDF4;
 
     /* Accent colors */
-    --color-accent-green: #7CB342;
-    --color-accent-yellow: #F4D03F;
+    --color-accent-green: #2E7D32;
+    --color-accent-yellow: #9A5B00;
 
     /* UI-01: алиасы токенов, которые компоненты уже используют. Без них
        Tailwind молча не генерировал классы: success/error-тосты были
@@ -78,6 +79,7 @@
 }
 
 .dark {
+    color-scheme: dark;
     /* Primary brand color - lighter for dark mode */
     --color-primary: #3BC4B3;
     --color-primary-dark: #2A9D8F;
@@ -90,13 +92,13 @@
     /* Непрозрачная «приподнятая» поверхность (нижняя навигация и т.п.) */
     --color-surface-elevated: #242424;
 
-    /* Text colors */
+    /* Text colors (WCAG AA >= 4.5:1 on #1E1E1E and #2A2A2A) */
     --color-text-primary: #F0F0F0;
-    --color-text-secondary: #B0B0B0;
-    --color-text-tertiary: #808080;
+    --color-text-secondary: #B8B8B8;
+    --color-text-tertiary: #9E9E9E;
     --color-text-on-primary: #121212;
 
-    /* Status colors - slightly lighter for dark mode */
+    /* Status colors - bright on dark surfaces */
     --color-status-good: #8BC34A;
     --color-status-good-light: #1B2E1C;
     --color-status-good-border: #4CAF50;
@@ -105,7 +107,7 @@
     --color-status-warning-light: #2E220A;
     --color-status-warning-border: #F4D03F;
 
-    --color-status-danger: #EF5350;
+    --color-status-danger: #F87171;
     --color-status-danger-light: #2E0A0A;
     --color-status-danger-border: #E74C3C;
 
@@ -139,9 +141,6 @@
         /* stylelint-disable-next-line at-rule-no-unknown */
         @apply bg-background text-text-primary font-sans;
         -webkit-tap-highlight-color: transparent;
-        -webkit-touch-callout: none;
-        -webkit-user-select: none;
-        user-select: none;
         /* Prevent rubber band scrolling on iOS */
         overscroll-behavior: none;
         /* Prevent zoom on double tap */
@@ -153,12 +152,19 @@
         min-height: -webkit-fill-available;
     }
 
-    /* Allow text selection in form elements */
-    input,
-    textarea,
-    [contenteditable] {
-        -webkit-user-select: text;
-        user-select: text;
+    /* Native modal dialog scroll containment */
+    dialog:modal {
+        overscroll-behavior: contain;
+    }
+    dialog::backdrop {
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    /* Accessible keyboard focus indicator */
+    :where(a[href], button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
     }
 
     /* iOS/Android: explicit tap target — kills the 300ms delay & double-tap

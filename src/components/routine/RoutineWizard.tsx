@@ -54,6 +54,7 @@ import {
 import { PlanMessages, PlanSlotList } from './RoutineBoard';
 import { translateActiveTag, GOAL_LABEL_KEYS } from './planUtils';
 import { getProductTypeLabel } from '../../utils/translationUtils';
+import { useDialogA11y } from '../../hooks';
 
 const GOAL_META: Record<CosmeticGoal, { icon: React.ReactNode; color: string }> = {
   antiaging: { icon: <RefreshCw size={20} />, color: 'bg-rose-50 text-rose-600' },
@@ -338,10 +339,26 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
           ? t('cosmeticBag.cards.stepPicks')
           : t('cosmeticBag.cards.stepPreview');
 
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
+
   return (
-    <div className="fixed inset-0 z-60 flex items-end justify-center bg-black/50 sm:items-center">
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
-        className="bg-surface flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl shadow-xl sm:rounded-2xl"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={String(
+          mode === 'create'
+            ? t('cosmeticBag.cards.newCardTitle')
+            : t('cosmeticBag.cards.editCardTitle'),
+        )}
+        tabIndex={-1}
+        className="bg-surface flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
         data-testid="routine-wizard-dialog"
       >
         {/* Header */}
@@ -383,33 +400,33 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
 
               {/* Profile-aware banners */}
               {isPregnant && (
-                <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3">
-                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-500" />
-                  <p className="text-[12px] leading-relaxed text-red-700">
+                <div className="border-status-danger-border bg-status-danger-light flex items-start gap-2 rounded-xl border p-3">
+                  <AlertTriangle size={16} className="text-status-danger mt-0.5 shrink-0" />
+                  <p className="text-status-danger text-[12px] leading-relaxed">
                     {String(t('cosmeticBag.wizardPregnancyWarning'))}
                   </p>
                 </div>
               )}
               {isSensitive && (
-                <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50 p-3">
-                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-500" />
-                  <p className="text-[12px] leading-relaxed text-amber-700">
+                <div className="border-status-warning-border bg-status-warning-light flex items-start gap-2 rounded-xl border p-3">
+                  <AlertTriangle size={16} className="text-status-warning mt-0.5 shrink-0" />
+                  <p className="text-status-warning text-[12px] leading-relaxed">
                     {String(t('cosmeticBag.wizardSensitiveWarning'))}
                   </p>
                 </div>
               )}
               {profile.skinType === 'dry' && (
-                <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3">
-                  <Droplets size={16} className="mt-0.5 shrink-0 text-blue-500" />
-                  <p className="text-[12px] leading-relaxed text-blue-700">
+                <div className="border-status-info/30 bg-status-info-light flex items-start gap-2 rounded-xl border p-3">
+                  <Droplets size={16} className="text-status-info mt-0.5 shrink-0" />
+                  <p className="text-status-info text-[12px] leading-relaxed">
                     {String(t('cosmeticBag.wizardDryTip'))}
                   </p>
                 </div>
               )}
               {profile.skinType === 'oily' && (
-                <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3">
-                  <Droplets size={16} className="mt-0.5 shrink-0 text-blue-500" />
-                  <p className="text-[12px] leading-relaxed text-blue-700">
+                <div className="border-status-info/30 bg-status-info-light flex items-start gap-2 rounded-xl border p-3">
+                  <Droplets size={16} className="text-status-info mt-0.5 shrink-0" />
+                  <p className="text-status-info text-[12px] leading-relaxed">
                     {String(t('cosmeticBag.wizardOilyTip'))}
                   </p>
                 </div>
@@ -577,7 +594,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 disabled={!canProceed}
                 className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors ${
                   canProceed
-                    ? 'bg-primary hover:bg-primary-dark text-white'
+                    ? 'bg-primary hover:bg-primary-dark text-text-on-primary'
                     : 'bg-surface-secondary text-text-tertiary cursor-not-allowed'
                 }`}
               >
@@ -620,10 +637,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               </div>
 
               {/* Что искать при покупке */}
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-emerald-700 uppercase">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-100">
-                    <ShoppingBag size={13} className="text-emerald-600" />
+              <div className="border-status-good-border bg-status-good-light rounded-2xl border p-4">
+                <p className="text-status-good mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase">
+                  <span className="bg-surface/70 flex h-6 w-6 items-center justify-center rounded-lg">
+                    <ShoppingBag size={13} className="text-status-good" />
                   </span>
                   {t('cosmeticBag.cards.guideBuyTitle')}
                 </p>
@@ -655,10 +672,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               </div>
 
               {/* Как сочетать */}
-              <div className="rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-violet-700 uppercase">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-100">
-                    <Layers size={13} className="text-violet-600" />
+              <div className="rounded-2xl border border-violet-200 bg-violet-50/60 p-4 dark:border-violet-800/50 dark:bg-violet-950/40">
+                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-violet-700 uppercase dark:text-violet-300">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-violet-100 dark:bg-violet-900/60">
+                    <Layers size={13} className="text-violet-700 dark:text-violet-300" />
                   </span>
                   {t('cosmeticBag.cards.guideCombineTitle')}
                 </p>
@@ -681,10 +698,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               </div>
 
               {/* Утро и вечер */}
-              <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest text-amber-700 uppercase">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100">
-                    <SunMoon size={13} className="text-amber-600" />
+              <div className="border-status-warning-border bg-status-warning-light rounded-2xl border p-4">
+                <p className="text-status-warning mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase">
+                  <span className="bg-surface/70 flex h-6 w-6 items-center justify-center rounded-lg">
+                    <SunMoon size={13} className="text-status-warning" />
                   </span>
                   {t('cosmeticBag.cards.guideAmPmTitle')}
                 </p>
@@ -753,7 +770,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               <button
                 data-testid="routine-wizard-next"
                 onClick={() => setStep(3)}
-                className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
               >
                 {t('cosmeticBag.cards.nextStep')} <ArrowRight size={16} />
               </button>
@@ -837,7 +854,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               <button
                 data-testid="routine-wizard-next"
                 onClick={() => setStep(4)}
-                className="bg-primary hover:bg-primary-dark flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
               >
                 {t('cosmeticBag.cards.nextStep')} <ArrowRight size={16} />
               </button>
@@ -908,7 +925,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               <button
                 data-testid="routine-wizard-add"
                 onClick={handleConfirm}
-                className="bg-primary hover:bg-primary-dark flex-1 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap text-white transition-colors"
+                className="bg-primary hover:bg-primary-dark text-text-on-primary flex-1 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
               >
                 {mode === 'create'
                   ? t('cosmeticBag.cards.confirmCreate')

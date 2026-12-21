@@ -30,7 +30,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="bg-primary mt-5 h-11 rounded-xl px-5 font-sans text-[14px] font-semibold text-white active:opacity-90"
+          className="bg-primary text-text-on-primary mt-5 h-11 rounded-xl px-5 font-sans text-[14px] font-semibold active:opacity-90"
         >
           {actionLabel}
         </button>

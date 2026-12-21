@@ -179,12 +179,12 @@ export function LoginScreen() {
           <button
             type="submit"
             disabled={isLoading}
-            className="bg-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-[0_2px_8px_rgba(74,144,226,0.3)] transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+            className="bg-primary text-text-on-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-sm transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
           >
-            <span className="font-sans text-[16px] font-semibold text-white">
+            <span className="font-sans text-[16px] font-semibold">
               {isLoading ? t('auth.loading') : t('auth.loginButton')}
             </span>
-            {!isLoading && <ArrowRight size={20} className="ml-2 text-white" />}
+            {!isLoading && <ArrowRight size={20} className="ml-2" />}
           </button>
 
           {/* Текст ошибки живёт до следующей попытки, а не 3 секунды тоста. */}
@@ -251,9 +251,9 @@ export function LoginScreen() {
             <button
               type="submit"
               disabled={isLoading}
-              className="bg-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-[0_2px_8px_rgba(74,144,226,0.3)] transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+              className="bg-primary text-text-on-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-sm transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
             >
-              <span className="font-sans text-[16px] font-semibold text-white">
+              <span className="font-sans text-[16px] font-semibold">
                 {isLoading ? t('auth.sending') : t('auth.sendResetLink')}
               </span>
             </button>

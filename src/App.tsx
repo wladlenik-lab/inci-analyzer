@@ -1,12 +1,14 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAppStore } from './store';
+import { useShallow } from 'zustand/react/shallow';
 import { supabase } from './lib/supabase';
 import { buildErrorLogRow, consumeErrorReportQuota } from './lib/errorReport';
 import { MobileContainer, BottomTabs } from './components/layout';
 import { ToastContainer, OfflineBanner } from './components/common';
 import { usePWA, useIOSKeyboard } from './hooks';
+import { ensureLocaleLoaded, getLocaleVersion, subscribeLocaleChange } from './i18n';
 import { RequireAuth } from './components/auth/RequireAuth';
 import { UpdateBanner } from './components/pwa/UpdateBanner';
 import {
@@ -60,11 +62,14 @@ const IngredientDetailScreen = lazyNamed(
 );
 const ComparisonScreen = lazyNamed(() => import('./screens/ComparisonScreen'), 'ComparisonScreen');
 
-const ScreenFallback = () => (
-  <div className="bg-background flex flex-1 items-center justify-center">
-    <div className="text-primary animate-pulse">Загрузка…</div>
-  </div>
-);
+const ScreenFallback = () => {
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
+  return (
+    <div className="bg-background flex flex-1 items-center justify-center">
+      <div className="text-primary animate-pulse">{isEn ? 'Loading…' : 'Загрузка…'}</div>
+    </div>
+  );
+};
 
 const SESSION_RESTORE_RETRIES = 3;
 const SESSION_RETRY_DELAY_MS = 700;
@@ -78,24 +83,30 @@ function ErrorFallback({
   resetErrorBoundary: () => void;
 }) {
   const message = error instanceof Error ? error.message : String(error);
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   return (
     <div className="bg-background flex min-h-screen items-center justify-center p-4">
       <div className="bg-surface border-border-main w-full max-w-md rounded-2xl border p-6 shadow-lg">
         <div className="mb-4 text-4xl">⚠️</div>
-        <h2 className="text-text-primary mb-2 text-xl font-bold">Что-то пошло не так</h2>
+        <h2 className="text-text-primary mb-2 text-xl font-bold">
+          {isEn ? 'Something went wrong' : 'Что-то пошло не так'}
+        </h2>
         <p className="text-text-secondary mb-1 text-sm">
-          Произошла непредвиденная ошибка. Попробуйте перезагрузить приложение.
+          {isEn
+            ? 'An unexpected error occurred. Try reloading the app.'
+            : 'Произошла непредвиденная ошибка. Попробуйте перезагрузить приложение.'}
         </p>
         {import.meta.env.DEV && (
-          <pre className="mb-4 max-h-32 overflow-auto rounded bg-red-50 p-2 text-xs text-red-500">
+          <pre className="bg-status-danger-light text-status-danger mb-4 max-h-32 overflow-auto rounded p-2 text-xs">
             {message}
           </pre>
         )}
         <button
+          type="button"
           onClick={resetErrorBoundary}
-          className="bg-primary hover:bg-primary/90 w-full rounded-lg py-3 font-semibold text-white transition-all active:scale-[0.98]"
+          className="bg-primary hover:bg-primary/90 text-text-on-primary w-full rounded-lg py-3 font-semibold transition-all active:scale-[0.98]"
         >
-          Обновить приложение
+          {isEn ? 'Reload app' : 'Обновить приложение'}
         </button>
       </div>
     </div>
@@ -114,7 +125,16 @@ export default function App() {
     onLogin,
     initHistoryFromDB,
     markAuthChecked,
-  } = useAppStore();
+  } = useAppStore(
+    useShallow((s) => ({
+      onboardingCompleted: s.onboardingCompleted,
+      profile: s.profile,
+      isAuthenticated: s.isAuthenticated,
+      onLogin: s.onLogin,
+      initHistoryFromDB: s.initHistoryFromDB,
+      markAuthChecked: s.markAuthChecked,
+    })),
+  );
   const [isHydrated, setIsHydrated] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -123,6 +143,15 @@ export default function App() {
   const [appReady, setAppReady] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const sessionRestored = useRef(false);
+
+  // Trigger a re-render when the lazy EN locale dictionary finishes loading.
+  useSyncExternalStore(subscribeLocaleChange, getLocaleVersion, getLocaleVersion);
+  useEffect(() => {
+    document.documentElement.lang = profile.language === 'en' ? 'en' : 'ru';
+    if (profile.language === 'en') {
+      void ensureLocaleLoaded('en');
+    }
+  }, [profile.language]);
 
   // Wait for zustand hydration
   useEffect(() => {
@@ -187,6 +216,18 @@ export default function App() {
         if (!cancelled) markAuthChecked();
       });
 
+    return () => {
+      cancelled = true;
+    };
+    // Баг-фикс (админ-аудит 12.08.2026): с deps [] эффект early-return'ился
+    // до гидратации zustand и больше не выполнялся — сессия не восстанавливалась
+    // после перезагрузки страницы. Зависимость от isHydrated перезапускает его.
+  }, [isHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Subscribe to auth state changes unconditionally after hydration so token
+  // refreshes and cross-tab sign-ins are never missed even if already logged in.
+  useEffect(() => {
+    if (!isHydrated) return;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -196,15 +237,10 @@ export default function App() {
         );
       }
     });
-
     return () => {
-      cancelled = true;
       subscription.unsubscribe();
     };
-    // Баг-фикс (админ-аудит 12.08.2026): с deps [] эффект early-return'ился
-    // до гидратации zustand и больше не выполнялся — сессия не восстанавливалась
-    // после перезагрузки страницы. Зависимость от isHydrated перезапускает его.
-  }, [isHydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isHydrated, onLogin]);
 
   // Load analysis history metadata from IndexedDB on app mount
   useEffect(() => {
