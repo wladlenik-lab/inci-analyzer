@@ -419,4 +419,23 @@ describe('IngredientsList', () => {
       expect(mockFindIngredientByName).toHaveBeenCalledTimes(0); // No ingredient clicked yet
     });
   });
+
+  it('filters ingredients by functional role and risk chips', async () => {
+    render(<IngredientsList defaultExpanded />);
+
+    expect(screen.getByTestId('inci-role-filters')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('inci-role-filter-risk'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Alcohol')).toBeInTheDocument();
+      expect(screen.getByText('Fragrance')).toBeInTheDocument();
+      expect(screen.queryByText('Water')).toBeNull();
+      expect(screen.queryByText('Glycerin')).toBeNull();
+    });
+
+    fireEvent.click(screen.getByTestId('inci-role-filter-all'));
+    await waitFor(() => {
+      expect(screen.getByText('Water')).toBeInTheDocument();
+    });
+  });
 });

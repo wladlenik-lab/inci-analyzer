@@ -419,6 +419,22 @@ export default function App() {
     !isKeyboardVisible && // Hide tabs when keyboard is open
     ['/', '/history', '/profile', '/cosmeticbag', '/match'].includes(location.pathname);
 
+  // Desktop container width scales by route: narrow focused forms stay compact,
+  // analytical workspaces open into a 2-column layout, and Admin gets a wide dashboard.
+  const containerSize = location.pathname.startsWith('/admin')
+    ? 'dashboard'
+    : location.pathname === '/' ||
+        location.pathname.startsWith('/result') ||
+        location.pathname.startsWith('/analysis/') ||
+        location.pathname.startsWith('/match') ||
+        location.pathname.startsWith('/cosmeticbag') ||
+        location.pathname.startsWith('/compare') ||
+        location.pathname.startsWith('/history') ||
+        location.pathname.startsWith('/search') ||
+        location.pathname.startsWith('/ingredient/')
+      ? 'wide'
+      : 'compact';
+
   if (!isHydrated || !appReady) {
     return (
       <div className="bg-background flex h-screen w-full items-center justify-center">
@@ -466,7 +482,7 @@ export default function App() {
         {updateAvailable ? (
           <UpdateBanner onDismiss={() => setUpdateAvailable(false)} onUpdate={applyPwaUpdate} />
         ) : null}
-        <MobileContainer>
+        <MobileContainer size={containerSize}>
           <div
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
             style={{
@@ -476,9 +492,10 @@ export default function App() {
           >
             <Suspense fallback={<ScreenFallback />}>
               <Routes>
-                {/* Auth routes always accessible */}
+                {/* Auth & public shared analysis routes always accessible */}
                 <Route path="/login" element={<LoginScreen />} />
                 <Route path="/register" element={<RegistrationScreen />} />
+                <Route path="/analysis/:id" element={<SharedAnalysisScreen />} />
 
                 {!onboardingCompleted && <Route path="*" element={<OnboardingScreen />} />}
 
@@ -489,7 +506,6 @@ export default function App() {
                     <Route path="/input" element={<InputScreen />} />
                     <Route path="/result" element={<ResultScreen />} />
                     <Route path="/result/:id" element={<ResultScreen />} />
-                    <Route path="/analysis/:id" element={<SharedAnalysisScreen />} />
                     <Route path="/compare" element={<ComparisonScreen />} />
                     <Route path="/history" element={<HistoryScreen />} />
                     {/* «Мэтч» replaces Spirit/Progress (plan Step 3); legacy links redirect. */}

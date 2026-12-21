@@ -137,9 +137,18 @@ export function ResultScreen() {
   // Load analysis from IndexedDB when navigating via /result/:id
   useEffect(() => {
     if (routeId && !catalogId && (!currentAnalysis || currentAnalysis.id !== routeId)) {
+      let cancelled = false;
       setIsLoading(true);
-      loadAnalysis(routeId).finally(() => setIsLoading(false));
+      loadAnalysis(routeId)
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setIsLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
     }
+    return undefined;
   }, [routeId, catalogId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-save analysis so user never loses it when navigating back.
@@ -486,194 +495,202 @@ export function ResultScreen() {
           </p>
         )}
 
-        {/* ===== Section 0–1: header chip row + serif title ===== */}
-        {narrative && <ResultTitleHeader narrative={narrative} />}
+        {/* Responsive 2-column desktop workspace: verdict & primary action stay
+            anchored on the left while deep disclosures & full INCI scroll on the right. */}
+        <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:px-6 lg:pt-4">
+          <div className="lg:sticky lg:top-16 lg:col-span-5">
+            {/* ===== Section 0–1: header chip row + serif title ===== */}
+            {narrative && <ResultTitleHeader narrative={narrative} />}
 
-        {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
-          и угадать несложно (санскрин выглядит как сыворотка). Оценку считает
-          анализатор конкретного типа, поэтому даём исправить без возвращения
-          назад. Каталогную карточку не пересчитываем: это чужой разбор. ===== */}
-        {!catalogId && (
-          <details
-            className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-3"
-            data-testid="result-type-details"
-          >
-            <summary className="text-text-secondary cursor-pointer text-[12px] font-semibold">
-              {t('result.typeSummary', {
-                type: getCategoryTypeLabel(t, currentAnalysis.productType),
-              })}
-            </summary>
-            <p className="text-text-tertiary mt-2 text-[11px] leading-snug">
-              {t('result.typeNote')}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {typeChoices.map((c) => {
-                const active = c.id === currentAnalysis.productType;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    disabled={reclassifying || active}
-                    aria-pressed={active}
-                    data-testid={`result-type-${c.id}`}
-                    onClick={() => reclassify(c)}
-                    className={
-                      active
-                        ? 'border-primary bg-primary-soft text-primary min-h-11 rounded-full border px-3 text-[12px] font-semibold'
-                        : 'border-border-light bg-surface-secondary text-text-primary min-h-11 rounded-full border px-3 text-[12px] font-medium active:scale-95 disabled:opacity-50'
-                    }
-                  >
-                    {getCategoryTypeLabel(t, c.id)}
-                  </button>
-                );
-              })}
-            </div>
-          </details>
-        )}
+            {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
+              и угадать несложно (санскрин выглядит как сыворотка). Оценку считает
+              анализатор конкретного типа, поэтому даём исправить без возвращения
+              назад. Каталогную карточку не пересчитываем: это чужой разбор. ===== */}
+            {!catalogId && (
+              <details
+                className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-3 lg:mx-0"
+                data-testid="result-type-details"
+              >
+                <summary className="text-text-secondary cursor-pointer text-[12px] font-semibold">
+                  {t('result.typeSummary', {
+                    type: getCategoryTypeLabel(t, currentAnalysis.productType),
+                  })}
+                </summary>
+                <p className="text-text-tertiary mt-2 text-[11px] leading-snug">
+                  {t('result.typeNote')}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {typeChoices.map((c) => {
+                    const active = c.id === currentAnalysis.productType;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        disabled={reclassifying || active}
+                        aria-pressed={active}
+                        data-testid={`result-type-${c.id}`}
+                        onClick={() => reclassify(c)}
+                        className={
+                          active
+                            ? 'border-primary bg-primary-soft text-primary min-h-11 rounded-full border px-3 text-[12px] font-semibold'
+                            : 'border-border-light bg-surface-secondary text-text-primary min-h-11 rounded-full border px-3 text-[12px] font-medium active:scale-95 disabled:opacity-50'
+                        }
+                      >
+                        {getCategoryTypeLabel(t, c.id)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
 
-        {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
-        {narrative && <NarrativeHeroCard narrative={narrative} />}
+            {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
+            {narrative && <NarrativeHeroCard narrative={narrative} />}
 
-        <div className="mx-4 mt-4" data-testid="result-primary-action">
-          <button
-            type="button"
-            onClick={() => setShowBagChoices((open) => !open)}
-            aria-expanded={showBagChoices}
-            className="bg-primary text-text-on-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[14px] font-bold shadow-sm active:scale-[0.99]"
-          >
-            <Plus size={18} />
-            {t('result.addToRoutine')}
-          </button>
-          {showBagChoices && (
-            <div className="bg-surface border-border-main mt-2 rounded-2xl border p-3">
-              <p className="text-text-secondary mb-2 text-center text-[12px] font-medium">
-                {t('result.chooseRoutineTime')}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowBagChoices(false);
-                    handleAddToBag('am');
-                  }}
-                  className="min-h-11 rounded-xl border border-amber-200 bg-amber-50 px-3 text-[13px] font-bold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200"
-                >
-                  {t('result.addToAM')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowBagChoices(false);
-                    handleAddToBag('pm');
-                  }}
-                  className="min-h-11 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-bold text-indigo-900 dark:border-indigo-900/40 dark:bg-indigo-950/30 dark:text-indigo-200"
-                >
-                  {t('result.addToPM')}
-                </button>
-              </div>
+            <div className="mx-4 mt-4 lg:mx-0" data-testid="result-primary-action">
               <button
                 type="button"
-                onClick={() => setShowBagChoices(false)}
-                className="text-text-secondary mt-2 min-h-11 w-full text-[12px] font-medium"
+                onClick={() => setShowBagChoices((open) => !open)}
+                aria-expanded={showBagChoices}
+                className="bg-primary text-text-on-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-[14px] font-bold shadow-sm active:scale-[0.99]"
               >
-                {t('result.cancel')}
+                <Plus size={18} />
+                {t('result.addToRoutine')}
               </button>
+              {showBagChoices && (
+                <div className="bg-surface border-border-main mt-2 rounded-2xl border p-3">
+                  <p className="text-text-secondary mb-2 text-center text-[12px] font-medium">
+                    {t('result.chooseRoutineTime')}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowBagChoices(false);
+                        handleAddToBag('am');
+                      }}
+                      className="min-h-11 rounded-xl border border-amber-200 bg-amber-50 px-3 text-[13px] font-bold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200"
+                    >
+                      {t('result.addToAM')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowBagChoices(false);
+                        handleAddToBag('pm');
+                      }}
+                      className="min-h-11 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-[13px] font-bold text-indigo-900 dark:border-indigo-900/40 dark:bg-indigo-950/30 dark:text-indigo-200"
+                    >
+                      {t('result.addToPM')}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBagChoices(false)}
+                    className="text-text-secondary mt-2 min-h-11 w-full text-[12px] font-medium"
+                  >
+                    {t('result.cancel')}
+                  </button>
+                </div>
+              )}
+              {!catalogId && (
+                <p className="text-text-tertiary mt-2 text-center text-[11px]">
+                  {t('result.autoSaved')}
+                </p>
+              )}
             </div>
-          )}
-          {!catalogId && (
-            <p className="text-text-tertiary mt-2 text-center text-[11px]">
-              {t('result.autoSaved')}
-            </p>
-          )}
-        </div>
+          </div>
 
-        <details
-          className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border"
-          data-testid="result-effect-details"
-        >
-          <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
-            {t('result.detailsEffect')}
-          </summary>
-          <div className="pb-4">
-            {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
-            {narrative && <ClaimRealityCard narrative={narrative} />}
+          <div className="lg:col-span-7">
+            <details
+              className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border lg:mx-0 lg:mt-0"
+              data-testid="result-effect-details"
+            >
+              <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+                {t('result.detailsEffect')}
+              </summary>
+              <div className="pb-4">
+                {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
+                {narrative && <ClaimRealityCard narrative={narrative} />}
 
-            {/* ===== Section 4: what it will do for skin/hair ===== */}
-            {narrative && <SkinPromisesSection narrative={narrative} />}
+                {/* ===== Section 4: what it will do for skin/hair ===== */}
+                {narrative && <SkinPromisesSection narrative={narrative} />}
 
-            {/* ===== Section 5: actives and their doses ===== */}
-            {narrative && <ActivesDosesSection narrative={narrative} />}
+                {/* ===== Section 5: actives and their doses ===== */}
+                {narrative && <ActivesDosesSection narrative={narrative} />}
 
-            {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
-          а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
-          молчит). ===== */}
-            {currentAnalysis.uvProtection && (
-              <UVProtectionSection uv={currentAnalysis.uvProtection} />
+                {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
+              а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
+              молчит). ===== */}
+                {currentAnalysis.uvProtection && (
+                  <UVProtectionSection uv={currentAnalysis.uvProtection} />
+                )}
+              </div>
+            </details>
+
+            <details
+              className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border lg:mx-0"
+              data-testid="result-safety-details"
+            >
+              <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+                {t('result.detailsSafety')}
+              </summary>
+              <div className="pb-4">
+                {/* ===== Section 6: what to watch for ===== */}
+                {narrative && <AttentionSection narrative={narrative} />}
+
+                {/* ===== Section 7: routine placement ===== */}
+                {narrative && <RoutinePlacementSection narrative={narrative} />}
+              </div>
+            </details>
+
+            {/* ===== Section 8: Full INCI ===== */}
+            <div className="mt-4 px-4 lg:px-0" data-testid="result-full-inci">
+              <button
+                onClick={() => setShowFullInci(!showFullInci)}
+                className="bg-surface border-border-main text-text-primary flex w-full items-center justify-center gap-2 rounded-2xl border py-4 text-[14px] font-semibold"
+              >
+                {showFullInci
+                  ? t('result.hideIngredients')
+                  : t('narrative.fullInci', { count: currentAnalysis.ingredients.length })}
+              </button>
+
+              {showFullInci && (
+                <div className="animate-in fade-in slide-in-from-top-2 mt-4 duration-300">
+                  <IngredientsList defaultExpanded hideHeaderToggle />
+                </div>
+              )}
+            </div>
+
+            {/* ===== Section 8.5: также вам может подойти ===== */}
+            {similar.length >= 2 && (
+              <details
+                className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border lg:mx-0"
+                data-testid="result-similar-details"
+              >
+                <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+                  {t('result.detailsSimilar')}
+                </summary>
+                <div className="pb-4">
+                  <SimilarProductsSection
+                    items={similar}
+                    onOpenProduct={(productId) =>
+                      navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
+                    }
+                    onSeeMore={openAllSimilar}
+                  />
+                </div>
+              </details>
             )}
+
+            <p
+              data-testid="medical-disclaimer"
+              className="text-text-tertiary mx-4 mt-5 px-2 text-center font-sans text-[11px] leading-relaxed lg:mx-0"
+            >
+              {t('legal.inlineDisclaimer')}
+            </p>
           </div>
-        </details>
-
-        <details
-          className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border"
-          data-testid="result-safety-details"
-        >
-          <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
-            {t('result.detailsSafety')}
-          </summary>
-          <div className="pb-4">
-            {/* ===== Section 6: what to watch for ===== */}
-            {narrative && <AttentionSection narrative={narrative} />}
-
-            {/* ===== Section 7: routine placement ===== */}
-            {narrative && <RoutinePlacementSection narrative={narrative} />}
-          </div>
-        </details>
-
-        {/* ===== Section 8: Full INCI ===== */}
-        <div className="mt-4 px-4" data-testid="result-full-inci">
-          <button
-            onClick={() => setShowFullInci(!showFullInci)}
-            className="bg-surface border-border-main text-text-primary flex w-full items-center justify-center gap-2 rounded-2xl border py-4 text-[14px] font-semibold"
-          >
-            {showFullInci
-              ? t('result.hideIngredients')
-              : t('narrative.fullInci', { count: currentAnalysis.ingredients.length })}
-          </button>
-
-          {showFullInci && (
-            <div className="animate-in fade-in slide-in-from-top-2 mt-4 duration-300">
-              <IngredientsList defaultExpanded hideHeaderToggle />
-            </div>
-          )}
         </div>
-
-        {/* ===== Section 8.5: также вам может подойти ===== */}
-        {similar.length >= 2 && (
-          <details
-            className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border"
-            data-testid="result-similar-details"
-          >
-            <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
-              {t('result.detailsSimilar')}
-            </summary>
-            <div className="pb-4">
-              <SimilarProductsSection
-                items={similar}
-                onOpenProduct={(productId) =>
-                  navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
-                }
-                onSeeMore={openAllSimilar}
-              />
-            </div>
-          </details>
-        )}
-
-        <p
-          data-testid="medical-disclaimer"
-          className="text-text-tertiary mx-4 mt-5 px-2 text-center font-sans text-[11px] leading-relaxed"
-        >
-          {t('legal.inlineDisclaimer')}
-        </p>
       </div>
     </ReadingDensityProvider>
   );

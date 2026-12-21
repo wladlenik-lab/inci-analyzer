@@ -258,28 +258,31 @@ export function CosmeticBagScreen() {
 
   const hasDailyOverflow = plan.am.length > DAILY_STEP_LIMIT || plan.pm.length > DAILY_STEP_LIMIT;
 
-  const renderRows = (items: CosmeticBagItem[]) =>
-    items.map((item) => (
-      <ProductRow
-        key={item.id}
-        item={item}
-        onEdit={setEditingItem}
-        onArchive={archiveCosmeticBagItem}
-        onUnarchive={unarchiveCosmeticBagItem}
-        onMove={moveItemTimeOfDay}
-        onDelete={(id) => {
-          setConfirmState({
-            title: String(t('cosmeticBag.menuDelete')),
-            message: String(t('cosmeticBag.menuDeleteConfirm')),
-            onConfirm: () => {
-              removeFromCosmeticBag(id);
-              addToast(String(t('cosmeticBag.removedToast')), 'success');
-            },
-          });
-        }}
-        lang={language}
-      />
-    ));
+  const renderRows = (items: CosmeticBagItem[]) => (
+    <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
+      {items.map((item) => (
+        <ProductRow
+          key={item.id}
+          item={item}
+          onEdit={setEditingItem}
+          onArchive={archiveCosmeticBagItem}
+          onUnarchive={unarchiveCosmeticBagItem}
+          onMove={moveItemTimeOfDay}
+          onDelete={(id) => {
+            setConfirmState({
+              title: String(t('cosmeticBag.menuDelete')),
+              message: String(t('cosmeticBag.menuDeleteConfirm')),
+              onConfirm: () => {
+                removeFromCosmeticBag(id);
+                addToast(String(t('cosmeticBag.removedToast')), 'success');
+              },
+            });
+          }}
+          lang={language}
+        />
+      ))}
+    </div>
+  );
 
   const sectionTitle = (key: string) => (
     <p className="text-text-tertiary px-1 pt-2 text-[11px] font-bold tracking-widest uppercase">
@@ -579,8 +582,10 @@ export function CosmeticBagScreen() {
                       </span>
                     )}
                   </div>
-                  {renderPhaseBoard('am', true)}
-                  {renderPhaseBoard('pm', true)}
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+                    {renderPhaseBoard('am', true)}
+                    {renderPhaseBoard('pm', true)}
+                  </div>
                   {hasDailyOverflow && (
                     <button
                       data-testid="bag-more-steps"
@@ -692,10 +697,10 @@ export function CosmeticBagScreen() {
 
           <PlanMessages messages={plan.warnings} lang={language} />
           {hasGoals && (
-            <>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
               {renderPhaseBoard('am', false)}
               {renderPhaseBoard('pm', false)}
-            </>
+            </div>
           )}
           {hasGoals && plan.tips.length > 0 && (
             <PlanMessages

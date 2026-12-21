@@ -14,7 +14,7 @@ export function ResultTitleHeader({ narrative }: { narrative: NarrativeModel }) 
   if (!currentAnalysis) return null;
 
   return (
-    <div className="px-5 pt-4" data-testid="narrative-title-header">
+    <div className="px-5 pt-4 lg:px-0 lg:pt-0" data-testid="narrative-title-header">
       <div className="flex items-center justify-between">
         <span className="text-text-tertiary text-[10px] font-semibold tracking-[1.5px] uppercase">
           {t('narrative.header')}

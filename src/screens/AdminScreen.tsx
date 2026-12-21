@@ -708,7 +708,7 @@ export function AdminScreen() {
         {activeTab === 'users' ? (
           <>
             {/* Stats Cards — только то, что сервер действительно знает. */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
               <StatCard
                 icon={<Users size={16} className="text-primary" />}
                 label={t('admin.users')}

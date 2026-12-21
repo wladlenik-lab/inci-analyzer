@@ -24,12 +24,12 @@ export function BottomTabs() {
   return (
     <nav
       aria-label={profile.language === 'en' ? 'Main' : 'Основная'}
-      className="absolute bottom-0 z-50 w-full select-none"
+      className="pointer-events-none absolute bottom-0 z-50 flex w-full justify-center select-none"
     >
       {/* Elevated background with shadow for depth. Непрозрачный фон:
           сквозь frosted-glass просвечивала красная строка «Удалить аккаунт»
           розовым пятном (админ-аудит 12.08.2026). */}
-      <div className="bg-surface-elevated border-border-light pb-safe mx-3 mb-3 flex h-19 items-center justify-around overflow-hidden rounded-2xl border shadow-[0_-4px_20px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.05)]">
+      <div className="bg-surface-elevated border-border-light pb-safe pointer-events-auto mx-3 mb-3 flex h-19 w-full max-w-md items-center justify-around overflow-hidden rounded-2xl border shadow-[0_-4px_20px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.05)]">
         {tabs.map((tab) => {
           const isActive = location.pathname === tab.id;
           const Icon = tab.icon;

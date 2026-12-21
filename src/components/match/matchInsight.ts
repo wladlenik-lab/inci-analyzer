@@ -63,3 +63,62 @@ export function buildMatchCardInsight(
     price: observedPrice && fresh(observedPrice.source, 7, Date.now()) ? observedPrice.value : null,
   };
 }
+
+const CALM_TRAITS = ['no-fragrance', 'no-alcohol', 'no-essential-oils'] as const;
+
+/**
+ * Explain in one concrete phrase why #1 (`leader`) outranks #2 (`runnerUp`).
+ * Returns `null` on a genuine tie instead of fabricating a difference.
+ */
+export function buildRankAdvantage(
+  leader: GoalResult,
+  runnerUp: GoalResult | undefined,
+  t: Translate,
+): string | null {
+  if (!runnerUp) return null;
+
+  if (leader.totalSignals > 0 && leader.matchedMarkers > runnerUp.matchedMarkers) {
+    return t('match.insight.rankAdvantage.signals', {
+      a: leader.matchedMarkers,
+      b: runnerUp.matchedMarkers,
+    });
+  }
+
+  if (leader.product.face?.complete === true && runnerUp.product.face?.complete !== true) {
+    return t('match.insight.rankAdvantage.verified');
+  }
+
+  const leaderQ = leader.product.q ?? 0;
+  const runnerQ = runnerUp.product.q ?? 0;
+  if (leaderQ >= 50 && leaderQ - runnerQ >= 4) {
+    return t('match.insight.rankAdvantage.quality', {
+      a: Math.round(leaderQ),
+      b: Math.round(runnerQ),
+    });
+  }
+
+  if (leader.matchedConcerns.length > runnerUp.matchedConcerns.length) {
+    return t('match.insight.rankAdvantage.goals', {
+      a: leader.matchedConcerns.length,
+      b: runnerUp.matchedConcerns.length,
+    });
+  }
+
+  const leaderCalm = CALM_TRAITS.filter((tr) => leader.product.tr.includes(tr)).length;
+  const runnerCalm = CALM_TRAITS.filter((tr) => runnerUp.product.tr.includes(tr)).length;
+  if (leaderCalm > runnerCalm) {
+    return t('match.insight.rankAdvantage.calmer');
+  }
+
+  const leaderDem = leader.product.dem ?? leader.product.pop ?? 0;
+  const runnerDem = runnerUp.product.dem ?? runnerUp.product.pop ?? 0;
+  if (leaderDem - runnerDem >= 5) {
+    return t('match.insight.rankAdvantage.demand');
+  }
+
+  if (leader.percent > runnerUp.percent) {
+    return t('match.insight.rankAdvantage.percent', { a: leader.percent, b: runnerUp.percent });
+  }
+
+  return null;
+}

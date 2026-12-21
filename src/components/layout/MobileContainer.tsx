@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from 'react';
 
-export function MobileContainer({ children }: { children: React.ReactNode }) {
+export type ContainerSize = 'compact' | 'wide' | 'dashboard';
+
+const SIZE_CLASSES: Record<ContainerSize, string> = {
+  compact: 'sm:max-w-md lg:max-w-2xl',
+  wide: 'sm:max-w-md lg:max-w-5xl',
+  dashboard: 'sm:max-w-md lg:max-w-6xl',
+};
+
+export function MobileContainer({
+  children,
+  size = 'compact',
+}: {
+  children: React.ReactNode;
+  size?: ContainerSize;
+}) {
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
 
@@ -29,7 +43,8 @@ export function MobileContainer({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`h-screen-safe sm:border-border-main bg-background relative flex w-full flex-col overflow-hidden sm:mx-auto sm:max-w-md sm:border-x ${isIOS && isStandalone ? 'shadow-none' : 'shadow-2xl'} `}
+      data-container-size={size}
+      className={`h-screen-safe sm:border-border-main bg-background relative flex w-full flex-col overflow-hidden sm:mx-auto sm:border-x ${SIZE_CLASSES[size]} ${isIOS && isStandalone ? 'shadow-none' : 'shadow-2xl'} `}
     >
       {children}
     </div>

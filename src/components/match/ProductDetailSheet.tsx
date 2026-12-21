@@ -105,12 +105,12 @@ export function ProductDetailSheet({
                     {product.n}
                   </h3>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    {result && product.c.includes('hair') && (
+                    {result && result.totalSignals > 0 && result.percent > 0 && (
                       <span className="bg-primary-soft text-primary rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold">
                         {t('match.goalStage.matchPercent', { percent: result.percent })}
                       </span>
                     )}
-                    {product.q != null && product.c.includes('hair') && (
+                    {product.q != null && (
                       <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]">
                         {t('match.detail.quality', { score: product.q })}
                       </span>

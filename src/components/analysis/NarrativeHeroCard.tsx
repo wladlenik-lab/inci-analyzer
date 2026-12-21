@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, Check, ChevronDown, Info, ShieldAlert } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
 import { BAND_STYLE, type BandVisualStyle, type NarrativeModel } from '../../services/narrative';
 import { ScoreRationaleSection } from './ScoreRationaleSection';
+import { buildFormulaFacts } from './resultFacts';
 
 /**
  * ENG-03: при низком распознавании состава числовой балл не показываем —
@@ -22,6 +23,12 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
   const { t } = useTranslation(profile.language);
   const [showRationale, setShowRationale] = useState(false);
 
+  const lang = profile.language === 'en' ? 'en' : 'ru';
+  const formulaFacts = useMemo(
+    () => (currentAnalysis ? buildFormulaFacts(currentAnalysis, narrative, lang) : []),
+    [currentAnalysis, narrative, lang],
+  );
+
   if (!currentAnalysis) return null;
 
   const withheld = currentAnalysis.scoreWithheld === true;
@@ -36,24 +43,15 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
     : currentAnalysis.ingredients.length === 0
       ? t('narrative.verdictInsufficient')
       : t(`narrative.verdict.${narrative.band}`);
-  const reasons =
-    narrative.rationale.length > 0
-      ? narrative.rationale
-          .slice(0, 3)
-          .map((row) => ({ id: row.id, title: row.title, body: row.subline }))
-      : narrative.promises
-          .filter((promise) => !promise.negative)
-          .slice(0, 3)
-          .map((promise) => ({ id: promise.title, title: promise.title, body: promise.body }));
   const limitations = narrative.attention
     .filter((card) => card.kind === 'warning' || (card.kind === 'info' && card.body.length > 0))
     .slice(0, 2);
 
   return (
-    <div className="mx-4 mt-4" data-testid="narrative-hero-card">
+    <div className="mx-4 mt-4 lg:mx-0" data-testid="narrative-hero-card">
       <div
         className={clsx(
-          'overflow-hidden rounded-3xl border border-black/5 shadow-sm',
+          'overflow-hidden rounded-3xl border border-black/5 shadow-sm dark:border-white/10',
           'bg-linear-to-b',
           style.heroBg,
         )}
@@ -61,7 +59,7 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold tracking-[1.5px] uppercase opacity-60">
+              <p className="text-text-secondary text-[10px] font-semibold tracking-[1.5px] uppercase">
                 {t('narrative.verdictLabel')}
               </p>
               <h2
@@ -93,35 +91,91 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
                   </>
                 )}
               </div>
-              <span className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+              <span className="text-text-secondary text-[9px] font-semibold tracking-wide uppercase">
                 {withheld ? t('narrative.withheldBadge') : t('narrative.weightedBadge')}
               </span>
             </div>
           </div>
 
-          <p className="text-text-primary mt-3 font-sans text-[13.5px] leading-relaxed">
-            {narrative.effectSummary}
-          </p>
+          {/* Layer 1 safety & suitability status strip — immediately visible above the fold */}
+          <div
+            className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-white/55 p-3 dark:bg-black/20"
+            data-testid="narrative-safety-strip"
+          >
+            <div className="min-w-0">
+              <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                {t('narrative.personalGoal')}
+              </p>
+              <p className="text-text-primary mt-0.5 text-[12px] leading-snug font-bold">
+                {personal.goal}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                {t('narrative.personalPregnancy')}
+              </p>
+              <p
+                className={clsx(
+                  'mt-0.5 text-[12px] leading-snug font-bold',
+                  personal.pregnancyTone === 'danger'
+                    ? 'text-status-danger'
+                    : personal.pregnancyTone === 'nuance'
+                      ? 'text-status-warning'
+                      : personal.pregnancyTone === 'ok'
+                        ? 'text-status-good'
+                        : 'text-text-secondary',
+                )}
+              >
+                {personal.pregnancy}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
+                {t('narrative.personalSensitive')}
+              </p>
+              <p
+                className={clsx(
+                  'mt-0.5 text-[12px] leading-snug font-bold',
+                  personal.sensitiveTone === 'nuance'
+                    ? 'text-status-warning'
+                    : personal.sensitiveTone === 'ok'
+                      ? 'text-status-good'
+                      : 'text-text-secondary',
+                )}
+              >
+                {personal.sensitive}
+              </p>
+            </div>
+          </div>
 
-          {reasons.length > 0 && (
-            <section className="mt-5" aria-label={t('narrative.keyReasons')}>
-              <h3 className="text-text-primary text-[12px] font-bold tracking-wide uppercase">
+          {/* Layer 1: 3 concrete, data-backed facts about THIS specific formula */}
+          {formulaFacts.length > 0 && (
+            <section className="mt-4" aria-label={t('narrative.keyReasons')}>
+              <h3 className="text-text-primary text-[11px] font-bold tracking-wide uppercase">
                 {t('narrative.keyReasons')}
               </h3>
               <ul className="mt-2 space-y-2.5">
-                {reasons.map((reason) => (
+                {formulaFacts.map((fact) => (
                   <li
-                    key={reason.id}
+                    key={fact.id}
                     className="flex items-start gap-2"
                     data-testid="narrative-key-reason"
                   >
-                    <Check size={15} className="mt-0.5 shrink-0 text-emerald-700" />
-                    <div>
+                    {fact.tone === 'danger' ? (
+                      <ShieldAlert size={15} className="text-status-danger mt-0.5 shrink-0" />
+                    ) : fact.tone === 'warning' ? (
+                      <AlertTriangle size={15} className="text-status-warning mt-0.5 shrink-0" />
+                    ) : fact.tone === 'positive' ? (
+                      <Check size={15} className="text-status-good mt-0.5 shrink-0" />
+                    ) : (
+                      <Info size={15} className="text-text-secondary mt-0.5 shrink-0" />
+                    )}
+                    <div className="min-w-0">
                       <p className="text-text-primary text-[13px] leading-snug font-semibold">
-                        {reason.title}
+                        {fact.title}
                       </p>
                       <p className="text-text-secondary mt-0.5 text-[12px] leading-snug">
-                        {reason.body}
+                        {fact.body}
                       </p>
                     </div>
                   </li>
@@ -131,19 +185,19 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
           )}
 
           {limitations.length > 0 && (
-            <section className="mt-5" aria-label={t('narrative.keyLimitations')}>
-              <h3 className="text-text-primary text-[12px] font-bold tracking-wide uppercase">
+            <section className="mt-4" aria-label={t('narrative.keyLimitations')}>
+              <h3 className="text-text-primary text-[11px] font-bold tracking-wide uppercase">
                 {t('narrative.keyLimitations')}
               </h3>
               <ul className="mt-2 space-y-2">
                 {limitations.map((card, index) => (
                   <li
                     key={`${card.title}-${index}`}
-                    className="flex items-start gap-2 rounded-2xl bg-white/45 p-3 dark:bg-black/10"
+                    className="flex items-start gap-2 rounded-2xl bg-white/55 p-3 dark:bg-black/20"
                     data-testid="narrative-key-limitation"
                   >
-                    <AlertTriangle size={15} className="mt-0.5 shrink-0 text-[#B26A00]" />
-                    <div>
+                    <AlertTriangle size={15} className="text-status-warning mt-0.5 shrink-0" />
+                    <div className="min-w-0">
                       <p className="text-text-primary text-[13px] leading-snug font-semibold">
                         {card.title}
                       </p>
@@ -158,10 +212,13 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
           )}
         </div>
 
+        {/* Layer 2 trigger: transparent score math, actives vs base, UV gen, EU Annex/SCCS refs */}
         <button
+          type="button"
           onClick={() => setShowRationale(!showRationale)}
           className="bg-surface border-border-main text-text-primary flex w-full items-center justify-between border-t px-5 py-3.5 text-[13px] font-semibold"
           aria-expanded={showRationale}
+          data-testid="narrative-rationale-toggle"
         >
           {rationaleTitle}
           <ChevronDown
@@ -184,48 +241,6 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
               >
                 {narrative.paragraph}
               </p>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                <div>
-                  <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
-                    {t('narrative.personalGoal')}
-                  </p>
-                  <p className="text-text-primary mt-1 text-[12px] leading-snug font-bold">
-                    {personal.goal}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
-                    {t('narrative.personalPregnancy')}
-                  </p>
-                  <p
-                    className={clsx(
-                      'mt-1 text-[12px] leading-snug font-bold',
-                      personal.pregnancyTone === 'danger'
-                        ? 'text-[#C62828] dark:text-[#EF9A9A]'
-                        : personal.pregnancyTone === 'nuance'
-                          ? 'text-[#B26A00] dark:text-[#FFCC80]'
-                          : 'text-text-secondary',
-                    )}
-                  >
-                    {personal.pregnancy}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
-                    {t('narrative.personalSensitive')}
-                  </p>
-                  <p
-                    className={clsx(
-                      'mt-1 text-[12px] leading-snug font-bold',
-                      personal.sensitiveTone === 'nuance'
-                        ? 'text-[#B26A00] dark:text-[#FFCC80]'
-                        : 'text-text-secondary',
-                    )}
-                  >
-                    {personal.sensitive}
-                  </p>
-                </div>
-              </div>
             </div>
             <ScoreRationaleSection narrative={narrative} />
           </div>

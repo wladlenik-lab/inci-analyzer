@@ -439,9 +439,28 @@ function scoreOne(p: MatchProduct, facets: MatchQueryFacets, hard: HardMatch): S
   };
 }
 
+/**
+ * Честный дифференцированный процент совпадения (15..99%):
+ * вместо плоского `hits / signals * 100`, который выдавал «100% совпадение»
+ * десяти сывороткам подряд при одном фильтре категории, итоговый % монотонно
+ * следует тем же двум осям, что и ранжирование `byScore`:
+ *  • совпадение с критериями запроса `hits / signals` (55%);
+ *  • итоговый `bonus` формулы (гигиена `q`, спрос `dem`, кураст `face`, 40%).
+ * Это исключает перевёртыши («#1 = 75%» выше «#3 = 82%») и не присваивает
+ * непроверенным карточкам каталога ложные «100%».
+ */
+export function computeMatchPercent(s: Scored): number {
+  if (s.signals === 0) return 0;
+  const queryRatio = Math.min(s.hits, s.signals) / s.signals;
+  // Максимальный bonus: q=100 (+4.0) + dem=100 (+1.67) + curated face (+6.0) ≈ 11.67.
+  const bonusNorm = Math.max(0, Math.min(1, s.bonus / 11.67));
+  const raw = queryRatio * 55 + bonusNorm * 40;
+  return Math.max(15, Math.min(99, Math.round(raw)));
+}
+
 /** Scored → GoalResult: переиспользуем карточку результатов Match без правок UI. */
 export function toGoalResult(s: Scored, requestedGoals: MatchGoalId[] = []): GoalResult {
-  const percent = s.signals === 0 ? 0 : Math.round((Math.min(s.hits, s.signals) / s.signals) * 100);
+  const percent = computeMatchPercent(s);
   // Объяснение берём по цели, которую подтвердила ИМЕННО эта карточка. В
   // «похожих средствах» запрошенных целей нет, и matchedConcerns там хранят
   // теги bestFor — для них остаётся первое кура-объяснение.

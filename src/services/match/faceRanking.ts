@@ -230,6 +230,13 @@ export function rankFaceProducts(
       15 * ((0.5 * cheapestPack) / offer.price!.value + (0.5 * cheapestUnit) / pricePer100(offer)!);
     r.face!.components.value = value;
     r.score += value;
+    r.percent = Math.max(10, Math.min(99, Math.round(r.score)));
+    r.totalSignals = Math.max(1, r.totalSignals);
+    r.matchedMarkers = Math.max(1, r.matchedMarkers);
+  }
+  for (const r of [...out.supporting, ...out.checkOffers]) {
+    r.percent = Math.max(10, Math.min(95, Math.round(r.score)));
+    r.totalSignals = Math.max(1, r.totalSignals);
   }
   const compare = (a: GoalResult, b: GoalResult) =>
     b.score - a.score || a.product.i.localeCompare(b.product.i);

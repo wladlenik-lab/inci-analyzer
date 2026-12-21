@@ -123,6 +123,9 @@ export function IngredientsList({
   const [filter, setFilter] = useState<'all' | 'good' | 'warning' | 'bad' | 'unknown' | 'neutral'>(
     'all',
   );
+  const [roleFilter, setRoleFilter] = useState<
+    'all' | 'active' | 'base' | 'supporting' | 'preservative' | 'risk'
+  >('all');
   const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
   const sheetRef = useDialogA11y<HTMLDivElement>(!!selectedIngredientName, () =>
     setSelectedIngredientName(null),
@@ -135,10 +138,21 @@ export function IngredientsList({
       setSelectedIngredient(null);
       return;
     }
+    let cancelled = false;
     setLoadingDetail(true);
     findIngredientByName(selectedIngredientName)
-      .then((entry) => setSelectedIngredient(entry))
-      .finally(() => setLoadingDetail(false));
+      .then((entry) => {
+        if (!cancelled) setSelectedIngredient(entry);
+      })
+      .catch(() => {
+        if (!cancelled) setSelectedIngredient(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetail(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedIngredientName]);
 
   // Build contributor set from product profile actions for highlighting
@@ -161,9 +175,15 @@ export function IngredientsList({
     ? currentAnalysis.ingredients
     : currentAnalysis.ingredients.filter((ing) => ing.rating !== 'unknown');
 
-  const filteredIngredients = visibleIngredients.filter(
-    (ing) => filter === 'all' || ing.rating === filter,
-  );
+  const isRiskIngredient = (ing: (typeof visibleIngredients)[number]) =>
+    ing.prohibited === true || ing.rating === 'bad' || ing.rating === 'warning';
+
+  const filteredIngredients = visibleIngredients.filter((ing) => {
+    if (filter !== 'all' && ing.rating !== filter) return false;
+    if (roleFilter === 'all') return true;
+    if (roleFilter === 'risk') return isRiskIngredient(ing);
+    return memoInferRole(ing).label === roleFilter;
+  });
 
   const stats = {
     good: visibleIngredients.filter((i) => i.rating === 'good').length,
@@ -172,6 +192,18 @@ export function IngredientsList({
     unknown: visibleIngredients.filter((i) => i.rating === 'unknown').length,
     neutral: visibleIngredients.filter((i) => i.rating === 'neutral').length,
   };
+
+  const roleCounts = {
+    active: visibleIngredients.filter((i) => memoInferRole(i).label === 'active').length,
+    base: visibleIngredients.filter((i) => memoInferRole(i).label === 'base').length,
+    supporting: visibleIngredients.filter((i) => memoInferRole(i).label === 'supporting').length,
+    preservative: visibleIngredients.filter((i) => memoInferRole(i).label === 'preservative')
+      .length,
+    risk: visibleIngredients.filter(isRiskIngredient).length,
+  };
+
+  const toggleRatingFilter = (next: 'good' | 'warning' | 'bad' | 'unknown') =>
+    setFilter((curr) => (curr === next ? 'all' : next));
 
   return (
     <div className="mx-4 mt-3">
@@ -204,21 +236,106 @@ export function IngredientsList({
             className="mt-3"
           >
             <div className="mb-3 flex flex-wrap gap-2">
-              <div className="bg-status-good-light flex items-center rounded-md px-2 py-1 font-sans text-[12px] text-[#2E7D32]">
+              <button
+                type="button"
+                aria-pressed={filter === 'good'}
+                onClick={() => toggleRatingFilter('good')}
+                className={clsx(
+                  'bg-status-good-light text-status-good flex items-center rounded-md px-2 py-1 font-sans text-[12px] font-medium transition-all',
+                  filter === 'good' && 'ring-status-good ring-2',
+                )}
+              >
                 <CheckCircle2 size={12} className="mr-1" /> {stats.good} {t('result.good')}
-              </div>
-              <div className="bg-status-warning-light flex items-center rounded-md px-2 py-1 font-sans text-[12px] text-[#E65100]">
+              </button>
+              <button
+                type="button"
+                aria-pressed={filter === 'warning'}
+                onClick={() => toggleRatingFilter('warning')}
+                className={clsx(
+                  'bg-status-warning-light text-status-warning flex items-center rounded-md px-2 py-1 font-sans text-[12px] font-medium transition-all',
+                  filter === 'warning' && 'ring-status-warning ring-2',
+                )}
+              >
                 <AlertTriangle size={12} className="mr-1" /> {stats.warning} {t('result.warning')}
-              </div>
-              <div className="bg-status-danger-light flex items-center rounded-md px-2 py-1 font-sans text-[12px] text-[#C62828]">
+              </button>
+              <button
+                type="button"
+                aria-pressed={filter === 'bad'}
+                onClick={() => toggleRatingFilter('bad')}
+                className={clsx(
+                  'bg-status-danger-light text-status-danger flex items-center rounded-md px-2 py-1 font-sans text-[12px] font-medium transition-all',
+                  filter === 'bad' && 'ring-status-danger ring-2',
+                )}
+              >
                 <XCircle size={12} className="mr-1" /> {stats.bad} {t('result.bad')}
-              </div>
+              </button>
               {(stats.unknown > 0 || stats.neutral > 0) && (
-                <div className="bg-status-unknown-light flex items-center rounded-md px-2 py-1 font-sans text-[12px] text-[#666666]">
+                <button
+                  type="button"
+                  aria-pressed={filter === 'unknown'}
+                  onClick={() => toggleRatingFilter('unknown')}
+                  className={clsx(
+                    'bg-status-unknown-light text-text-secondary flex items-center rounded-md px-2 py-1 font-sans text-[12px] font-medium transition-all',
+                    filter === 'unknown' && 'ring-border-main ring-2',
+                  )}
+                >
                   <span className="mr-1">?</span> {stats.unknown + stats.neutral}{' '}
                   {t('result.unknown')}
-                </div>
+                </button>
               )}
+            </div>
+
+            {/* One-tap role & risk filter pills */}
+            <div
+              className="mb-3 flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={tt('result.roleFilterLabel', 'Фильтр по роли')}
+              data-testid="inci-role-filters"
+            >
+              {(
+                [
+                  {
+                    id: 'all',
+                    label: lang === 'en' ? 'All roles' : 'Все роли',
+                    count: visibleIngredients.length,
+                  },
+                  { id: 'active', label: ROLE_LABELS.active[lang], count: roleCounts.active },
+                  { id: 'base', label: ROLE_LABELS.base[lang], count: roleCounts.base },
+                  {
+                    id: 'supporting',
+                    label: ROLE_LABELS.supporting[lang],
+                    count: roleCounts.supporting,
+                  },
+                  {
+                    id: 'preservative',
+                    label: ROLE_LABELS.preservative[lang],
+                    count: roleCounts.preservative,
+                  },
+                  { id: 'risk', label: lang === 'en' ? 'Risks' : 'Риски', count: roleCounts.risk },
+                ] as const
+              )
+                .filter((opt) => opt.id === 'all' || opt.count > 0)
+                .map((opt) => {
+                  const active = roleFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`inci-role-filter-${opt.id}`}
+                      aria-pressed={active}
+                      onClick={() => setRoleFilter(opt.id)}
+                      className={clsx(
+                        'flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold transition-colors',
+                        active
+                          ? 'border-primary bg-primary-soft text-primary'
+                          : 'border-border-light bg-surface text-text-secondary hover:bg-surface-secondary',
+                      )}
+                    >
+                      {opt.label}
+                      <span className="opacity-70">{opt.count}</span>
+                    </button>
+                  );
+                })}
             </div>
 
             <div className="mb-3">
@@ -285,7 +402,15 @@ export function IngredientsList({
                 return (
                   <div
                     key={idx}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelectedIngredientName(ing.name)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedIngredientName(ing.name);
+                      }
+                    }}
                     className={clsx(
                       'flex cursor-pointer flex-col rounded-xl border-l-[3px] p-3 transition-all active:opacity-90',
                       isContributor
@@ -344,7 +469,7 @@ export function IngredientsList({
                           {ROLE_LABELS[role.label]?.[lang] || role.label}
                         </span>
                         {/* ENG-12: позиции 1-based — «#0 для Aqua» путал порядок INCI. */}
-                        <span className="font-sans text-[11px] text-[#999999]">
+                        <span className="text-text-tertiary font-sans text-[11px]">
                           #{ing.position + 1}
                         </span>
                       </div>
@@ -417,7 +542,7 @@ export function IngredientsList({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-70 flex items-end bg-black/40"
+            className="fixed inset-0 z-70 flex items-end justify-center bg-black/40 lg:items-center"
             onClick={() => setSelectedIngredientName(null)}
           >
             <motion.div
@@ -430,7 +555,7 @@ export function IngredientsList({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-              className="bg-surface pb-safe max-h-[75vh] w-full overflow-y-auto rounded-t-3xl p-4 outline-none"
+              className="bg-surface pb-safe max-h-[75vh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 outline-none lg:rounded-3xl lg:shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">

@@ -38,5 +38,22 @@ describe('MobileContainer', () => {
     const div = container.querySelector('div');
     expect(div?.classList.contains('bg-background')).toBe(true);
     expect(div?.classList.contains('flex')).toBe(true);
+    expect(div?.getAttribute('data-container-size')).toBe('compact');
+  });
+
+  it('applies wide and dashboard desktop width classes cleanly', () => {
+    const { container, rerender } = render(
+      <MobileContainer size="wide">
+        <div>Wide</div>
+      </MobileContainer>,
+    );
+    expect(container.querySelector('div')?.className).toContain('lg:max-w-5xl');
+
+    rerender(
+      <MobileContainer size="dashboard">
+        <div>Admin</div>
+      </MobileContainer>,
+    );
+    expect(container.querySelector('div')?.className).toContain('lg:max-w-6xl');
   });
 });
