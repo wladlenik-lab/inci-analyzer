@@ -867,7 +867,7 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     expect(withEmptyContext.pregnancySafety).toBe(withoutContext.pregnancySafety);
   });
 
-  it('legacy (no profileContext): concentration falls back to typicalConcentration; with context — declared only', async () => {
+  it('typicalConcentration никогда не выдается за дозу из состава', async () => {
     const dbFixture = () =>
       new Map([
         ['water', makeDbEntry('Water', { category: 'other', typicalConcentration: '60-80%' })],
@@ -880,23 +880,15 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     };
 
     (resolveIngredientsByNames as any).mockResolvedValueOnce(dbFixture());
-    const legacy = await analyzeProductWithRouter(input);
-    expect(legacy.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe('2-5%');
+    const withoutContext = await analyzeProductWithRouter(input);
+    expect(withoutContext.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe('');
 
     (resolveIngredientsByNames as any).mockResolvedValueOnce(dbFixture());
     const withContext = await analyzeProductWithRouter({ ...input, profileContext: {} });
     expect(withContext.ingredients.find((i) => i.name === 'Niacinamide')?.concentration).toBe('');
   });
 
-  it('legacy (no profileContext): score is plain Math.round(score/10) without evidence-aware calibration', async () => {
-    const { applyEvidenceAwareScoreCalibration } = await import('./scoring/calibration');
-    const calibrationSpy = vi.spyOn(
-      { applyEvidenceAwareScoreCalibration },
-      'applyEvidenceAwareScoreCalibration',
-    );
-    // Поведенческая проверка: без контекста итог не зависит от калибровки —
-    // сравниваем с результатом при пустом контексте на слабой формуле,
-    // где калибровка могла бы занизить балл.
+  it('использует один и тот же калиброванный путь без optional profileContext', async () => {
     const input = {
       rawComposition: 'Water, Unknown Extract, Another Mystery',
       productType: makeType('serum', 'Сыворотка'),
@@ -906,12 +898,6 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     const withoutContext = await analyzeProductWithRouter(input);
     const withContext = await analyzeProductWithRouter({ ...input, profileContext: {} });
 
-    // Оба результата валидны и в диапазоне 0-10; legacy-путь без калибровки
-    // не может дать оценку выше допустимого диапазона.
-    expect(withoutContext.overallScore).toBeGreaterThanOrEqual(0);
-    expect(withoutContext.overallScore).toBeLessThanOrEqual(10);
-    expect(withContext.overallScore).toBeGreaterThanOrEqual(0);
-    expect(withContext.overallScore).toBeLessThanOrEqual(10);
-    calibrationSpy.mockRestore();
+    expect(withoutContext.overallScore).toBe(withContext.overallScore);
   });
 });

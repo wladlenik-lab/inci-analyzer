@@ -146,6 +146,8 @@ export function IngredientDetailScreen() {
     evidenceTier: cosing?.evidenceTier,
     carcinogenFlag: cosing?.carcinogenFlag,
     endocrineDisruptor: cosing?.endocrineDisruptor,
+    // DAT-01: запрещённое Annex II вещество обязано давать 'danger'.
+    prohibitedFlag: cosing?.prohibitedFlag,
   });
   const rc =
     safetyTier === 'safe'

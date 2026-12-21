@@ -429,12 +429,19 @@ export function estimateConcentrationByPosition(
   const lowKnots = knotValues(LOW_DOSE_PRIORS, totalCount);
 
   let lastAnchor: { pos: number; cap: number } | null = null;
+  // ENG-11: монотонность позиционных оценок. Оценка предыдущей позиции —
+  // потолок для следующей: INCI упорядочен по убыванию доли (выше 1%), и
+  // экран не имеет права показывать «Octocrylene 0.1–0.3%» ДО «Glycerin
+  // 3–10%». Заявленные брендом проценты — факты-якоря, они не ограничиваются.
+  let prevEst: number | null = null;
 
   return ingredients.map((ing) => {
     const pos = ing.position + 1; // 1-based position
     const name = cleanName(ing.name);
     const db = dbMap.get(name);
-    const lowDoseActive = isLowDosePerformanceActive(db);
+    // ENG-11: UV-фильтры работают в процентах (3–10%+), а не в следовых
+    // дозах пептидов — низкодозная кривая им не подходит.
+    const lowDoseActive = isLowDosePerformanceActive(db) && !isKnownUvFilter(ing.name);
 
     // 1. Явно заявленная концентрация — строгий якорь и high-точность.
     let declared = parseDeclaredConcentration(ing.concentration);
@@ -447,6 +454,7 @@ export function estimateConcentrationByPosition(
     if (fromName !== null) declared = fromName;
     if (declared !== null) {
       lastAnchor = { pos, cap: declared };
+      prevEst = declared;
       return {
         ingredient: ing.name,
         position: ing.position,
@@ -480,7 +488,16 @@ export function estimateConcentrationByPosition(
       lastAnchor = { pos, cap: Math.min(anchor.cap, est) };
     }
 
+    // 5. ENG-11: позиционная оценка не может превышать оценку предыдущей
+    // позиции (монотонная огибающая). Якорное затухание выше уже учитывает
+    // заявленные факты; этот шаг закрывает инверсии между кривыми.
+    if (prevEst != null && est > prevEst) {
+      est = prevEst;
+      anchored = true;
+    }
+
     est = Math.max(0.05, Math.round(est * 1000) / 1000);
+    prevEst = est;
     const confidence: ConfidenceLevel = anchored ? 'low' : pos <= 8 ? 'medium' : 'low';
 
     return {

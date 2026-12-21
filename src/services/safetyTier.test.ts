@@ -46,4 +46,20 @@ describe('resolveSafetyTier (Ступень 3 — честный safety-бейд
     expect(resolveSafetyTier(null)).toBe('unknown');
     expect(resolveSafetyTier(undefined)).toBe('unknown');
   });
+
+  it('DAT-01: запрет Annex II → danger независимо от rating и evidenceTier', () => {
+    // Гидрохинон приезжал из COSING как good/registry_only и получал
+    // 'unknown' — 1553 запрещённых вещества не давали 'danger' вовсе.
+    expect(
+      resolveSafetyTier({ rating: 'good', evidenceTier: 'registry_only', prohibitedFlag: true }),
+    ).toBe('danger');
+    expect(resolveSafetyTier({ rating: 'warning', prohibitedFlag: true })).toBe('danger');
+    expect(
+      resolveSafetyTier({ rating: 'good', evidenceTier: 'expert', prohibitedFlag: true }),
+    ).toBe('danger');
+    // Без запрета поведение не меняется.
+    expect(
+      resolveSafetyTier({ rating: 'good', evidenceTier: 'expert', prohibitedFlag: false }),
+    ).toBe('safe');
+  });
 });

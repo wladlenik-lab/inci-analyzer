@@ -904,6 +904,27 @@ export function analyzeSynergiesConflicts(
       for (const conflict of dbEntry.conflicts) {
         if (!ingredientNames.has(cleanName(conflict)) || cleanName(conflict) === cleaned) continue;
 
+        // ENG-06: ниацинамид, гиалуронат и церамиды не становятся
+        // несовместимыми с кислотами от нахождения в одной готовой формуле.
+        // pH готового продукта нельзя вывести по списку INCI, а миф о
+        // превращении ниацинамида в ниацин не подтверждён для обычных условий.
+        // Реальное раздражение от кислот анализируется отдельными сигналами.
+        const conflictName = cleanName(conflict);
+        const isUsuallyCompatible = (name: string) =>
+          name.includes('niacinamide') ||
+          name.includes('hyaluronic acid') ||
+          name.includes('ceramide');
+        const isPHDependentAcid = (name: string) =>
+          /(?:ascorbic|glycolic|lactic|salicylic|mandelic|malic|tartaric|citric) acid|strong acids|vitamin c/.test(
+            name,
+          );
+        if (
+          (isUsuallyCompatible(cleaned) && isPHDependentAcid(conflictName)) ||
+          (isPHDependentAcid(cleaned) && isUsuallyCompatible(conflictName))
+        ) {
+          continue;
+        }
+
         const key = pairKey('conflict', ing.name, conflict);
         if (!results.has(key)) {
           const conflictDbEntry = db.get(cleanName(conflict));
@@ -920,24 +941,6 @@ export function analyzeSynergiesConflicts(
             evidence?.reason ||
             'Есть риск, что эта связка усилит раздражение или снизит переносимость.';
           let severity = (evidence?.severity as 'low' | 'medium' | 'high') || 'medium';
-
-          // pH-dependent conflict: Acids + Niacinamide
-          if (
-            (cleaned.includes('niacinamide') &&
-              (conflict.toLowerCase().includes('acid') ||
-                conflict.toLowerCase().includes('ascorbic'))) ||
-            (conflict.toLowerCase().includes('niacinamide') &&
-              (cleaned.includes('acid') || cleaned.includes('ascorbic')))
-          ) {
-            const isHighDose =
-              (concentrationSignalA?.estimatedPctValue || 0) >= 5 ||
-              (concentrationSignalB?.estimatedPctValue || 0) >= 5;
-            if (isHighDose) {
-              description =
-                'Высокая концентрация ниацинамида и кислот в одной формуле может вызвать временное покраснение (flush-эффект) из-за превращения в ниацин при низком pH.';
-              severity = 'medium';
-            }
-          }
 
           // Expert conflict: Retinol + Acids (High load)
           if (

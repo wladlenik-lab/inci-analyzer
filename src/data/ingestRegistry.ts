@@ -141,45 +141,27 @@ export function normalizeCategory(rawCategoryId: string): string {
 //  3. INGREDIENT NAME NORMALIZATION (for Keys/Synergies/Conflicts)
 // ═══════════════════════════════════════════════════════════════
 
-/**
- * Resolve slash-separated INCI synonyms to the canonical (first) name.
- * e.g. "Aqua/Water/Eau" → "Aqua"
- * e.g. "Butyrospermum Parkii Butter/Shea Butter" → "Butyrospermum Parkii Butter"
- *
- * Exception: chemical numerals like "1,2-Hexanediol" must NOT be split here —
- * those are handled earlier in the pipeline before slashes are processed.
- */
+/** Only explicitly reviewed whole-string slash synonyms are collapsed. */
+const SLASH_ALIAS_ALLOWLIST: Record<string, string> = {
+  'aqua/water/eau': 'aqua',
+  'water/aqua/eau': 'water',
+  'aqua/water': 'aqua',
+  'water/aqua': 'water',
+  'water/eau': 'water',
+  'eau/water': 'water',
+  'aqua/eau': 'aqua',
+  'parfum/fragrance': 'parfum',
+  'fragrance/parfum': 'fragrance',
+  'paraffinum liquidum/mineral oil': 'paraffinum liquidum',
+  'mineral oil/paraffinum liquidum': 'paraffinum liquidum',
+  'butyrospermum parkii butter/shea butter': 'butyrospermum parkii butter',
+  'shea butter/butyrospermum parkii butter': 'butyrospermum parkii butter',
+};
+
 function resolveSlashAlias(name: string): string {
   if (!name.includes('/')) return name;
-  // Preserve numeric fractions like C10/30, PEG/PPG-10/1 — they contain digits around slash
-  if (/\d\/\d/.test(name)) return name;
-  // Preserve compound INCI names (single chemical entity, not a synonym list):
-  // "Caprylic/Capric Triglyceride", "PEG-6 Caprylic/Capric Glycerides",
-  // "Vinyl Dimethicone/Methicone Silsesquioxane Crosspolymer". Признак: последнее
-  // слово имени — химкласс-термин. Списки синонимов ("Aqua/Water/Eau",
-  // "...Butter/Shea Butter") так не заканчиваются и по-прежнему сводятся к первому.
-  const lastWord =
-    name
-      .trim()
-      .toLowerCase()
-      .split(/[\s-]+/)
-      .pop() ?? '';
-  if (COMPOUND_SLASH_CLASS_WORDS.includes(lastWord)) return name;
-  const parts = name.split('/');
-  return parts[0].trim();
+  return SLASH_ALIAS_ALLOWLIST[name.trim().toLowerCase()] ?? name;
 }
-
-/** Химкласс-суффиксы составных (не синонимных) слэш-имён INCI. */
-const COMPOUND_SLASH_CLASS_WORDS = [
-  'triglyceride',
-  'triglycerides',
-  'glycerides',
-  'glucoside',
-  'crosspolymer',
-  'copolymer',
-  'caprate',
-  'sterols',
-];
 
 export function normalizeIngredientName(name: string): string {
   let s = name.trim();

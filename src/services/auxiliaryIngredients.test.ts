@@ -36,11 +36,24 @@ describe('раздел «Активы и их дозы»', () => {
       'Zinc Oxide',
       'Urea',
       'Glycerin',
-      'Dimethicone',
       'Centella Asiatica Extract',
     ]) {
       expect(isAuxiliaryIngredient(lookup(name)), name).toBe(false);
     }
+  });
+
+  it('ENG-09: силиконы — база на коже, но рабочий кондиционер на волосах', () => {
+    const dimethicone = lookup('Dimethicone');
+    expect(isAuxiliaryIngredient(dimethicone)).toBe(true);
+    expect(isAuxiliaryIngredient(dimethicone, { hairContext: true })).toBe(false);
+  });
+
+  it('ENG-09: BHT и гликоли-растворители — технологические, не активы', () => {
+    expect(isAuxiliaryIngredient(lookup('BHT'))).toBe(true);
+    expect(isAuxiliaryIngredient(lookup('Propanediol'))).toBe(true);
+    expect(isAuxiliaryIngredient(lookup('Pentylene Glycol'))).toBe(true);
+    // На волосах гликоли всё равно технологические (не кондиционеры).
+    expect(isAuxiliaryIngredient(lookup('Propanediol'), { hairContext: true })).toBe(true);
   });
 
   it('смягчающие и кондиционирующие функции остаются работой формулы', () => {

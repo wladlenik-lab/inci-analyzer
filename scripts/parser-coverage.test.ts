@@ -40,6 +40,11 @@ async function catalogRows(): Promise<Row[]> {
 }
 
 describe('покрытие реестра: каталог без неразознанных имён', () => {
+  // This product label spelling is not in the retained 2026-10-08 Inventory
+  // snapshot. Keep it explicitly unresolved until an official CosIng Inventory
+  // row is available; mapping it to the related extract would invent identity.
+  const SNAPSHOT_INVENTORY_GAPS = new Set(['aralia mandshurica leaf/stem water']);
+
   it('ни одна позиция INCI живого каталога не остаётся без записи в базе', async () => {
     if (!isCosingLoaded()) await loadCosingData();
     const rows = (await catalogRows()).map((p) => normalizeIngredientList(p));
@@ -51,7 +56,9 @@ describe('покрытие реестра: каталог без неразоз�
         }
       }
     }
-    expect(missing).toEqual([]);
+    const unresolvedNames = missing.map((item) => item.split(' ← ')[0]);
+    expect(unresolvedNames.filter((name) => !SNAPSHOT_INVENTORY_GAPS.has(name))).toEqual([]);
+    expect(unresolvedNames.sort()).toEqual([...SNAPSHOT_INVENTORY_GAPS].sort());
   });
 
   it('пустой или мусорный состав не считается покрытым (проверка не декоративная)', async () => {

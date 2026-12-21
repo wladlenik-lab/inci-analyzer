@@ -5,6 +5,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import { IngredientsList } from './IngredientsList';
 import { useAppStore } from '../../store';
 import { findIngredientByName } from '../../services/ingredientDbService';
@@ -157,6 +158,31 @@ describe('IngredientsList', () => {
 
     // Button text should change — use regex to avoid multiple matches
     expect(screen.getByText(/result\.hideIngredients/)).toBeTruthy();
+  });
+
+  it('marks prohibited ingredients and uses one-based positions', async () => {
+    mockUseAppStore.mockReturnValue({
+      currentAnalysis: {
+        ...mockCurrentAnalysis,
+        ingredients: [
+          {
+            name: 'Hydroquinone',
+            rating: 'bad',
+            concentration: '',
+            functions: [],
+            position: 0,
+            prohibited: true,
+          },
+        ],
+      },
+      profile: mockProfile,
+    });
+
+    render(<IngredientsList />);
+    fireEvent.click(screen.getByText(/result\.showIngredients/));
+
+    expect(await screen.findByText('result.prohibitedBadge')).toBeInTheDocument();
+    expect(screen.getByText('#1')).toBeInTheDocument();
   });
 
   it('displays ingredient statistics correctly', async () => {

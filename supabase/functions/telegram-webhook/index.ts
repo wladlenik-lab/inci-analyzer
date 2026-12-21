@@ -60,6 +60,19 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// SEC-12: сравнение секрета за постоянное время — обычный `!==` возвращает
+// управление на первом несовпавшем байте и теоретически позволяет побайтовый
+// timing-подбор секрета вебхука.
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
+  return diff === 0;
+}
+
 // =============================================================================
 // Pricing + payload/amount/currency validators live in ../_shared/pricing.ts
 // (single source of truth shared with telegram-miniapp) — see the import above.
@@ -139,7 +152,7 @@ Deno.serve(async (req) => {
   // SECURITY: Verify Telegram webhook secret
   // ==========================================================================
   const secretHeader = req.headers.get('X-Telegram-Bot-Api-Secret-Token');
-  if (secretHeader !== webhookSecret) {
+  if (!secretHeader || !constantTimeEqual(secretHeader, webhookSecret)) {
     console.warn('Unauthorized webhook request — secret mismatch');
     return jsonResp({ error: 'Unauthorized' }, 401);
   }

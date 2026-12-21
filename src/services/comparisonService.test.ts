@@ -973,6 +973,22 @@ describe('comparisonService — честный исход (outcome) и совп�
     expect(result.recommendation.prosA).toContain('Заметно более высокий рейтинг состава');
   });
 
+  it('не использует скрытый балл при сравнении продуктов', () => {
+    const item = makeBagItem('Product', []);
+    const result = compareTwoProducts(
+      item,
+      makeAnalysis({ overallScore: 2, scoreWithheld: true }),
+      item,
+      makeAnalysis({ overallScore: 9 }),
+    );
+
+    expect(result.sideBySide.overallScore.a).toBeNull();
+    expect(result.sideBySide.overallScore.b).toBe(9);
+    expect(result.sideBySide.overallScore.winner).toBe('Tie');
+    expect(result.recommendation.prosA).not.toContain('Рейтинг состава');
+    expect(result.recommendation.prosB).not.toContain('Заметно более высокий рейтинг состава');
+  });
+
   it('не приписывает победителю преимущество по активам, когда их метрики неизвестны', () => {
     const item = makeBagItem('Product', []);
     const strongGoal = serumProfile('hydration', 'Увлажнение', ['Glycerin']);
@@ -1019,5 +1035,36 @@ describe('comparisonService — честный исход (outcome) и совп�
     expect(result.duplicateActives[0].adviceRu).not.toMatch(/[а-яё]/i);
     // skinType is undefined → skin fit is unknown → localized "No data"
     expect(result.sideBySide.skinTypeFit.a.label).toBe('No data');
+  });
+
+  it('describes SPF comparison as an INCI estimate, without a stability claim', () => {
+    const item = makeBagItem('SPF', []);
+    const broadSpectrum = makeAnalysis({
+      productType: 'spf',
+      uvProtection: {
+        hasUVFilters: true,
+        filters: [],
+        coverage: 'broad_spectrum',
+        stability: 'stable',
+        hasMineral: false,
+        hasChemical: true,
+        badFilters: [],
+        summary: '',
+      },
+    });
+    const narrowSpectrum = makeAnalysis({
+      productType: 'spf',
+      uvProtection: {
+        ...broadSpectrum.uvProtection!,
+        coverage: 'uvb_only',
+        stability: 'mixed',
+      },
+    });
+    const result = compareTwoProducts(item, broadSpectrum, item, narrowSpectrum);
+
+    expect(result.recommendation.prosA).toContain('Выше оценка UV-фильтров по составу');
+    expect([...result.recommendation.prosA, ...result.recommendation.prosB].join(' ')).not.toMatch(
+      /современн.*стабильн/i,
+    );
   });
 });

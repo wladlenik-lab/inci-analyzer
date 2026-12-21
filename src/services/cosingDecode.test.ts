@@ -361,14 +361,20 @@ describe('cosingDecode — частотно-курируемые safety-запи
  * запрещённые списки. Замер 18.10.2026: 2 094 записи с `rating: 'good'`.
  */
 describe('cosingDecode — запрещённые по Annex II', () => {
-  it('помечает hydroquinone и снимает «good» с рейтинга', () => {
-    const [e] = decodeAll([compactEntry('Hydroquinone')], null);
-    expect(e.prohibitedFlag).toBe(true);
+  it('сохраняет узкое исключение Hydroquinone и понижает безусловный «good»', () => {
+    const [e] = decodeAll([compactEntry('Hydroquinone', {
+      v: [
+        { a: 'II', r: '1339', ca: ['123-31-9'], ec: ['204-617-8'], m: '', p: '', c: '' },
+        { a: 'III', r: '14', ca: ['123-31-9'], ec: ['204-617-8'], m: '0.02% (after mixing for use)', p: 'Artificial nail systems', c: 'Professional use' },
+      ],
+    })], null);
+    expect(e.prohibitedFlag).toBeUndefined();
     expect(e.rating).not.toBe('good');
+    expect(e.regulatoryRestrictions?.map((restriction) => restriction.annex)).toEqual(['II', 'III']);
   });
 
-  it('ловит запрет и по алиасу, а не только по entry.name', () => {
-    const [e] = decodeAll([compactEntry('1,4-Benzenediol', { a: ['Hydroquinone'] })], null);
+  it('ловит безусловный запрет по CAS даже при неизвестном INCI-имени', () => {
+    const [e] = decodeAll([compactEntry('Unlisted ingredient', { ca: ['7439-97-6'] })], null);
     expect(e.prohibitedFlag).toBe(true);
   });
 
@@ -391,7 +397,7 @@ describe('cosingDecode — запрещённые по Annex II', () => {
    * прогоняет флаг по записям и из кэша тоже — ниже тот самый случай.
    */
   it('спасает устаревший кэш: записи без флага получают флаг и теряют «good»', () => {
-    const stale = decodeAll([compactEntry('Hydroquinone')], null).map((e) => ({
+    const stale = decodeAll([compactEntry('Mercury')], null).map((e) => ({
       ...e,
       prohibitedFlag: undefined,
       rating: 'good' as const,

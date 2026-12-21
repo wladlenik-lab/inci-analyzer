@@ -30,6 +30,9 @@
 *.cmd text eol=crlf
 
 # Бинарные файлы (не обрабатывать как текст)
+# Официальные CSV-экспорты аннексов CosIng хранятся байт-в-байт: их sha256/bytes
+# записаны в manifest.json и eu-cosmetic-regulation.json, нормализация EOL сломала бы хеши
+data/cosing-official-*/*.csv -text
 *.png binary
 *.jpg binary
 *.jpeg binary

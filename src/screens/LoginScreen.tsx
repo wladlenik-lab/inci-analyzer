@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Mail, Lock, ArrowRight, X } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import { supabase } from '../lib/supabase';
 import {
   AUTH_ERROR_KEYS,
@@ -15,6 +15,11 @@ export function LoginScreen() {
   const { profile, addToast, onLogin } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const location = useLocation();
+  // FE-04: RequireAuth кладёт исходный маршрут в state.from — после входа
+  // возвращаем человека туда, откуда его увели, а не всегда на главную.
+  const fromState = (location.state as { from?: string } | null)?.from;
+  const returnTo = fromState && fromState.startsWith('/') ? fromState : '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +51,7 @@ export function LoginScreen() {
       );
 
       addToast(t('auth.loginSuccess'), 'success');
-      navigate('/');
+      navigate(returnTo, { replace: true });
     } catch (err) {
       // Безликая «Ошибка входа» скрывала и неверный пароль, и неподтверждённую
       // почту, и лимит отправок, и отсутствие сети. Теперь — класс + действие.

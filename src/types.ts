@@ -466,6 +466,13 @@ export interface AnalysisResult {
   productName?: string;
   rawComposition: string;
   overallScore: number;
+  /**
+   * ENG-03: доля распознанных ингредиентов (0..1). При < 0.5 числовой балл
+   * не показывается пользователю (scoreWithheld) — оценка была бы гаданием.
+   */
+  recognitionRate?: number;
+  /** Числовой балл скрыт из-за низкого распознавания состава. */
+  scoreWithheld?: boolean;
   algorithmVerdict: string;
   ingredients: Ingredient[];
   scales: AnalysisScale[];

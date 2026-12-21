@@ -84,6 +84,34 @@ export function normalizeFunction(fn: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
+/**
+ * ENG-09: технологические компоненты, которые COSING-функции не выдают.
+ * BHT — консервант-антиоксидант в следовых долях (0.01–0.1%), а не «актив
+ * в рабочей дозе»; гликоли-растворители — база формулы. «BHA» здесь —
+ * бутилгидроксианизол (консервант), не бета-гидроксикислота (та в INCI
+ * называется salicylic acid).
+ */
+const TECHNOLOGICAL_NAMES = new Set([
+  'bht',
+  'bha',
+  'butylated hydroxytoluene',
+  'butylated hydroxyanisole',
+  'propanediol',
+  'pentylene glycol',
+  'butylene glycol',
+  'dipropylene glycol',
+  'propylene glycol',
+  'hexylene glycol',
+  'caprylyl glycol',
+  'ethoxydiglycol',
+  'dimethyl isosorbide',
+]);
+
+/** Силиконы: на коже — инертная база/окклюзия, на волосах — рабочий кондиционер. */
+function isSiliconeName(name: string): boolean {
+  return /(?:methicone|siloxane|silsesquioxane|silanol|dimethiconol)/i.test(name);
+}
+
 /** Есть ли у компонента хотя бы одна нетехнологическая заявленная польза. */
 export function hasBenefitSignal(tokens: string[] | undefined): boolean {
   return (tokens ?? []).some((t) => !AUXILIARY_FUNCTIONS.has(normalizeFunction(t)));
@@ -93,10 +121,20 @@ export function hasBenefitSignal(tokens: string[] | undefined): boolean {
  * True — компонент является технологической частью формулы, а не активом.
  * Пустой список функций (ketoconazole в COSING) даёт false: молча убрать
  * реальный актив хуже, чем показать лишнюю строку.
+ *
+ * ENG-09: дополнительно скрываем BHT/гликоли-растворители (всегда) и
+ * силиконы (только в кожном контексте — на волосах это рабочая функция).
  */
-export function isAuxiliaryIngredient(db: IngredientDBEntry | null | undefined): boolean {
-  const functions = db?.functions ?? [];
+export function isAuxiliaryIngredient(
+  db: IngredientDBEntry | null | undefined,
+  opts?: { hairContext?: boolean },
+): boolean {
+  if (!db) return false;
+  const nameLower = db.name.toLowerCase().trim();
+  if (TECHNOLOGICAL_NAMES.has(nameLower)) return true;
+  if (!opts?.hairContext && (db.category === 'silicone' || isSiliconeName(nameLower))) return true;
+  const functions = db.functions ?? [];
   if (functions.length === 0) return false;
-  if (hasBenefitSignal(db?.bestFor) || hasBenefitSignal(db?.hairFunctions)) return false;
+  if (hasBenefitSignal(db.bestFor) || hasBenefitSignal(db.hairFunctions)) return false;
   return functions.every((fn) => AUXILIARY_FUNCTIONS.has(normalizeFunction(fn)));
 }

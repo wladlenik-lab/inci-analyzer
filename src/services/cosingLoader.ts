@@ -92,6 +92,11 @@ export function loadCosingData(): Promise<void> {
       await loadOnMainThread();
     }
   })();
+  // FE-05: неудачная загрузка не должна кэшироваться навсегда — сбрасываем
+  // loadPromise при ошибке, чтобы следующая попытка реально перезагрузила данные.
+  loadPromise.catch(() => {
+    loadPromise = null;
+  });
   return loadPromise;
 }
 
@@ -103,4 +108,42 @@ export function ensureCosingLoaded(): Promise<void> {
 /** Whether the COSING cache has been initialized. */
 export function isCosingLoaded(): boolean {
   return initialized;
+}
+
+// Имя базы/стора обязано совпадать с cosingWorker.ts (worker-скрипт нельзя
+// импортировать на main thread — он сразу запускает main()).
+const CACHE_DB_NAME = 'inci-cosing-cache';
+const CACHE_STORE = 'decoded';
+
+/**
+ * FE-02: «Очистить кэш» — реальное удаление декодированного COSING-кэша
+ * (ВСЕХ версионных ключей v1..vN, а не только текущего). Очищаем стор, а не
+ * deleteDatabase: открытые соединения воркера блокировали бы удаление базы.
+ * После очистки следующая загрузка пересоберёт кэш («загрузки будут медленнее»).
+ */
+export async function clearCosingCache(): Promise<void> {
+  initialized = false;
+  loadPromise = null;
+  if (typeof indexedDB === 'undefined') return;
+  try {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open(CACHE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains(CACHE_STORE)) d.createObjectStore(CACHE_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    await new Promise<void>((resolve) => {
+      const tx = db.transaction(CACHE_STORE, 'readwrite');
+      tx.objectStore(CACHE_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    });
+    db.close();
+  } catch {
+    /* private mode / quota — best effort */
+  }
 }

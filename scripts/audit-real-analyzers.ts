@@ -5,6 +5,8 @@
 import 'dotenv/config';
 import { analyzeProductWithRouter } from '../src/services/ProductAnalyzerRouter';
 import { buildNarrative } from '../src/services/narrative';
+import { ATTENTION_CLEAN } from '../src/services/narrative/pools/attention';
+import { ATTENTION_CLEAN_EN } from '../src/services/narrative/pools/attentionEn';
 import type { Subcategory, UserProfile } from '../src/types';
 
 // A fully-populated profile so buildNarrative takes the SAME code path the user
@@ -434,11 +436,16 @@ function checkProductResult(
   let total = expects.length;
   const issues: string[] = [];
 
-  // Search across BOTH the raw analysis AND the user-facing narrative — this is
-  // what the user actually reads, so honesty must be judged on the union.
-  const resultStr = JSON.stringify(result).toLowerCase();
-  const narrativeStr = narrative ? JSON.stringify(narrative).toLowerCase() : '';
-  const haystack = resultStr + '\n' + narrativeStr;
+  // ENG-13: haystack строится ТОЛЬКО из выхода анализатора.
+  // result.rawComposition — это ВВОД: греп по нему самоподтверждается
+  // (любое имя из состава «находилось», даже если анализатор его не узнал).
+  const resolvedIngredients = (result.ingredients || []).filter(
+    (i: any) => i.rating !== 'unknown',
+  );
+  const resolvedNames = resolvedIngredients.map((i: any) => String(i.name).toLowerCase());
+  const signals = result.concentrationAnalysis?.activeSignals || [];
+  const keyActives = result.concentrationAnalysis?.keyActives || [];
+  const detected = result.concentrationAnalysis?.detected || [];
 
   // What the user reads as "findings" = analyzer warnings + narrative promises
   // + actives summary. What reads as "safety" = narrative attention cards +
@@ -458,9 +465,19 @@ function checkProductResult(
   ]
     .filter(Boolean)
     .map((f: any) => String(f).toLowerCase());
-  const narrativeText = [narrative?.title, narrative?.headline, narrative?.paragraph, narrative?.effectSummary]
+  const narrativeText = ([narrative?.title, narrative?.headline, narrative?.paragraph, narrative?.effectSummary]
     .filter(Boolean)
-    .join(' ') as string;
+    .join(' ') as string).toLowerCase();
+  const haystack = [
+    ...resolvedNames,
+    ...resolvedIngredients.flatMap((i: any) => i.functions || []),
+    ...signals.map((s: any) => `${s.name} ${s.concentrationLabel} ${s.verdict}`),
+    ...findings,
+    ...safetyFlags,
+    narrativeText,
+  ]
+    .join('\n')
+    .toLowerCase();
   const score = result.overallScore ?? 0;
   const ingredients = result.ingredients || [];
 
@@ -468,7 +485,6 @@ function checkProductResult(
     const e = expect.toLowerCase();
     let found = false;
 
-    // Check in various result fields
     if (e.includes('score >')) {
       // overallScore is 0..10 (router divides the 0..100 universal score by 10),
       // but expectations were authored on the 0..100 scale — normalize so the
@@ -476,28 +492,48 @@ function checkProductResult(
       const raw = parseInt(e.match(/\d+/)?.[0] || '0');
       const threshold = raw > 10 ? raw / 10 : raw;
       if (score > threshold) found = true;
+    } else if (/\d+(?:[.,]\d+)?\s*%/.test(e)) {
+      // ENG-13: «niacinamide 10%» / «caffeine 5%» — заявленная доза должна
+      // быть РАСПОЗНАНА концентрационным слоем (declared_by_brand), а не
+      // просто присутствовать во входной строке.
+      const pct = parseFloat((e.match(/(\d+(?:[.,]\d+)?)\s*%/) || [])[1]?.replace(',', '.') || '0');
+      const namePart = e.replace(/\d+(?:[.,]\d+)?\s*%/, '').replace(/[^a-z0-9 ]/g, '').trim();
+      const words = namePart.split(/\s+/).filter((w) => w.length > 2);
+      const declaredFor = [...signals, ...keyActives, ...detected].filter((s: any) => {
+        const sName = String(s.name || s.ingredient || '').toLowerCase();
+        const val = s.estimatedPctValue ?? s.estimatedPct ?? null;
+        return (
+          s.source === 'declared_by_brand' &&
+          val != null &&
+          words.some((w) => sName.includes(w)) &&
+          Math.abs(val - pct) <= Math.max(0.5, pct * 0.25)
+        );
+      });
+      if (declaredFor.length > 0) found = true;
     } else if (e.includes('detected') || e.includes('confirmed') || e.includes('present')) {
-      // Check if key ingredient name appears in findings, narrative, or ingredient list
-      const keywords = e.split(/\s+/).filter(w => w.length > 3);
-      const matchCount = keywords.filter(kw =>
-        findings.some((f: string) => f.includes(kw)) ||
-        narrativeText.toLowerCase().includes(kw) ||
-        haystack.includes(kw)
+      // ENG-13: имя должно быть среди РАСПОЗНАННЫХ (rating != unknown) или в
+      // выходе анализатора — не во входном составе.
+      const keywords = e
+        .split(/\s+/)
+        .filter((w) => w.length > 3 && !['detected', 'confirmed', 'present'].includes(w));
+      const matchCount = keywords.filter(
+        (kw) => resolvedNames.some((n: string) => n.includes(kw)) || haystack.includes(kw),
       ).length;
       if (matchCount >= Math.ceil(keywords.length * 0.5)) found = true;
     } else if (e.includes('no ') || e.includes('absent')) {
-      // Negative check — ingredient should NOT be prominent
+      // Negative check — ingredient should NOT be prominent in findings
       const kw = e.replace(/no |absent|not /g, '').trim();
       const isPresent = findings.some((f: string) => f.includes(kw));
       if (!isPresent) found = true;
     } else {
-      // General check
-      const keywords = e.split(/\s+/).filter(w => w.length > 2);
-      const matchCount = keywords.filter(kw =>
-        findings.some((f: string) => f.includes(kw)) ||
-        narrativeText.toLowerCase().includes(kw) ||
-        safetyFlags.some((f: string) => f.includes(kw)) ||
-        haystack.includes(kw)
+      // General check — output fields only (findings/narrative/safety/haystack).
+      const keywords = e.split(/\s+/).filter((w) => w.length > 2);
+      const matchCount = keywords.filter(
+        (kw) =>
+          findings.some((f: string) => f.includes(kw)) ||
+          narrativeText.includes(kw) ||
+          safetyFlags.some((f: string) => f.includes(kw)) ||
+          haystack.includes(kw),
       ).length;
       if (matchCount >= Math.ceil(keywords.length * 0.4)) found = true;
     }
@@ -515,6 +551,30 @@ function checkProductResult(
   if (ingredients.length > 0) passed++; else issues.push('No ingredients resolved');
   if (narrative && (narrative.title || narrative.headline)) passed++;
   else issues.push('No narrative generated');
+
+  // ENG-13: инварианты честности (всегда, независимо от expects).
+  const prohibited: string[] = result.prohibited || [];
+  if (prohibited.length > 0) {
+    total += 2;
+    if (score <= 2) passed++;
+    else issues.push(`HONESTY: запрещённое вещество (${prohibited.join(', ')}), но балл ${score} > 2`);
+    if (!/хорошая формула|good formula/i.test(narrativeText)) passed++;
+    else issues.push('HONESTY: похвала «хорошая формула» при запрещённом веществе');
+  }
+  const cleanAttentionCopy = [...ATTENTION_CLEAN, ...ATTENTION_CLEAN_EN];
+  const attentionTitles = (narrative?.attention || []).map((a: any) =>
+    String(a?.title ?? a?.text ?? ''),
+  );
+  if (score < 4 || prohibited.length > 0) {
+    total += 1;
+    if (!attentionTitles.some((title: string) => cleanAttentionCopy.includes(title))) passed++;
+    else issues.push('HONESTY: ATTENTION_CLEAN при запрещённом веществе или poor band');
+  }
+  if (result.scoreWithheld === true) {
+    total += 1;
+    if (/распознано|recognized/i.test(narrativeText)) passed++;
+    else issues.push('HONESTY: балл скрыт, но нарратив не объясняет причину');
+  }
 
   return { checksPassed: passed, checksTotal: total, issues };
 }
@@ -537,6 +597,7 @@ async function main() {
         const result = await analyzeProductWithRouter({
           rawComposition: product.inci,
           productType: group.cat,
+          productName: product.name,
           profile,
           profileContext: { pregnancy: false, strictMode: false },
         });
@@ -607,6 +668,7 @@ async function main() {
         const result = await analyzeProductWithRouter({
           rawComposition: product.inci,
           productType: group.cat,
+          productName: product.name,
           profile,
           profileContext: { pregnancy: false, strictMode: false },
         });

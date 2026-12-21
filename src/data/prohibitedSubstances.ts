@@ -18,11 +18,13 @@
  * список поймает CI, а не пользователь.
  */
 import prohibitedNames from './prohibited-names.json';
+import prohibitedCasNumbers from './prohibited-cas-numbers.json';
 import { canonicalProhibitedName } from './prohibitedRules';
 
-export { canonicalProhibitedName, prohibitedNamesFrom } from './prohibitedRules';
+export { canonicalProhibitedName, prohibitedCasNumbersFrom, prohibitedNamesFrom } from './prohibitedRules';
 
 const SET = new Set<string>(prohibitedNames as string[]);
+const CAS_SET = new Set<string>(prohibitedCasNumbers as string[]);
 
 /** Сам список — нужен тесту-сверке с `annexes.json`, а не только счётчику. */
 export function shippedProhibitedNames(): readonly string[] {
@@ -34,8 +36,16 @@ export function shippedProhibitedCount(): number {
   return SET.size;
 }
 
+export function shippedProhibitedCasNumbers(): readonly string[] {
+  return prohibitedCasNumbers as readonly string[];
+}
+
 /** Точное (не подстрочное!) попадание имени вещества в Annex II. */
-export function isProhibitedName(raw: string): boolean {
+export function isProhibitedName(raw: string, casNumbers?: string | readonly string[]): boolean {
+  const rawCas = raw.trim();
+  if (/^\d{2,7}-\d{2}-\d$/.test(rawCas) && CAS_SET.has(rawCas)) return true;
   const key = canonicalProhibitedName(raw);
-  return key.length >= 4 && SET.has(key);
+  if (key.length >= 4 && SET.has(key)) return true;
+  const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  return values.some((value) => CAS_SET.has(value.trim()));
 }

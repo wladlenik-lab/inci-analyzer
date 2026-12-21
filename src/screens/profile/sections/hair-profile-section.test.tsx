@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { HairProfileSection } from './HairProfileSection';
 import type { UserProfile } from '../../../types';
 import '@testing-library/jest-dom';
@@ -38,5 +39,54 @@ describe('HairProfileSection progressive disclosure', () => {
   it('opens when the current context is hair care', () => {
     render(<HairProfileSection profile={baseProfile} updateProfile={vi.fn()} t={t} defaultOpen />);
     expect(screen.getByTestId('hair-profile-details')).toHaveAttribute('open');
+  });
+});
+
+describe('HairProfileSection — curl select (UI-02)', () => {
+  beforeAll(() => {
+    // Radix Select требует pointer-capture API, которых нет в jsdom.
+    Element.prototype.hasPointerCapture = vi.fn(() => false);
+    Element.prototype.setPointerCapture = vi.fn();
+    Element.prototype.releasePointerCapture = vi.fn();
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('селект завитков открывается без краша; «Авто» сбрасывает значение', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn();
+    render(
+      <HairProfileSection
+        profile={{ ...baseProfile, hairType: 'wavy', curlType: '2b' }}
+        updateProfile={updateProfile}
+        t={t}
+      />,
+    );
+
+    // Триггер(curl) показывает текущее значение из CURL_TYPE_LABELS.
+    const trigger = screen.getByText('2B — волны').closest('[role="combobox"]')!;
+    expect(trigger).toBeTruthy();
+    // Прежний value={undefined} у Select.Item ронял Radix при открытии.
+    await user.click(trigger);
+
+    const auto = await screen.findByText('profile.autoCurl');
+    await user.click(auto);
+    expect(updateProfile).toHaveBeenCalledWith({ curlType: undefined });
+  });
+
+  it('выбор завитка сохраняет канонический lowercase-ключ', async () => {
+    const user = userEvent.setup();
+    const updateProfile = vi.fn();
+    render(
+      <HairProfileSection
+        profile={{ ...baseProfile, hairType: 'wavy' }}
+        updateProfile={updateProfile}
+        t={t}
+      />,
+    );
+
+    const trigger = screen.getByText('profile.auto').closest('[role="combobox"]')!;
+    await user.click(trigger);
+    await user.click(await screen.findByText('2C — выраженные волны'));
+    expect(updateProfile).toHaveBeenCalledWith({ curlType: '2c' });
   });
 });

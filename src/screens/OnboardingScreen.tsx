@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   FileText,
@@ -120,7 +120,9 @@ const SKIN_TYPE_KEYS = ['normal', 'dry', 'oily', 'combination', 'sensitive'] as 
 
 const HAIR_DENSITY_KEYS = ['sparse', 'normal', 'dense'] as const;
 
-const CURL_TYPE_KEYS = ['2A', '2B', '2C', '3A', '3B', '3C', '4A', '4B', '4C'] as const;
+// UI-02: ключи в нижнем регистре — канонический CurlType профиля ('2a'..'4c').
+// Раньше онбординг писал '2A'..'4C', и профиль/разбор не узнавали свой тип.
+const CURL_TYPE_KEYS = ['2a', '2b', '2c', '3a', '3b', '3c', '4a', '4b', '4c'] as const;
 
 export function OnboardingScreen() {
   const { completeOnboarding, profile, updateProfile, addToast } = useAppStore();
@@ -177,6 +179,14 @@ export function OnboardingScreen() {
   const HAIR_SLIDE = 3;
   const HAIR_CONCERNS_SLIDE = 4;
 
+  // UI-02: «Пропустить» на ранних слайдах не должен записывать хардкодные
+  // дефолты волос ('straight'/'medium'/'normal') в профиль — человек их не
+  // выбирал. Поля волос сохраняем только если слайд волос был показан.
+  const [hairVisited, setHairVisited] = useState(false);
+  useEffect(() => {
+    if (currentSlide >= HAIR_SLIDE) setHairVisited(true);
+  }, [currentSlide]);
+
   const savePersonalization = () => {
     const concerns = selectedGoals
       .map((g) => GOAL_KEYS.find((k) => k.key === g)?.concern)
@@ -190,13 +200,17 @@ export function OnboardingScreen() {
     updateProfile({
       concerns,
       ...(allergens ? { allergies: allergens } : {}),
-      hairType,
-      hairThickness,
-      hairDensity,
-      scalpType,
-      curlType: curlType as UserProfile['curlType'],
-      hairConcerns: selectedHairConcerns,
-      colorTreated: isColorTreated,
+      ...(hairVisited
+        ? {
+            hairType,
+            hairThickness,
+            hairDensity,
+            scalpType,
+            curlType: curlType as UserProfile['curlType'],
+            hairConcerns: selectedHairConcerns,
+            colorTreated: isColorTreated,
+          }
+        : {}),
     });
   };
 
@@ -609,7 +623,7 @@ export function OnboardingScreen() {
                                 : 'bg-surface border-border-main text-text-secondary',
                             )}
                           >
-                            {ct}
+                            {ct.toUpperCase()}
                           </button>
                         );
                       })}

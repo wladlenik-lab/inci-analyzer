@@ -68,6 +68,11 @@ const MOCK_PROFILE_ROW = {
   theme: 'system',
   haptics: true,
   analysis_focus: null,
+  // Устоявшийся облачный профиль: ревизия > 0 и осознанная персонализация.
+  // Без этих полей приложение считает строку «нетронутой» (serverIsPristine,
+  // бета-аудит 11.12.2026) и честно оставляет локальные данные гостя.
+  revision: 3,
+  personalized: true,
   cosmetic_bag: [
     {
       id: 'cloud-prod-1',

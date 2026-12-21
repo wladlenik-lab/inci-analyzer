@@ -5,9 +5,10 @@
  * «эндокринным дизруптором» только с ссылкой на первичный акт: Annex II/III/V
  * Регламента (EC) 1223/2009 и его поправки, оценки CIR, мнения SCCS. Реестр
  * `qa/corpus/safety-refs-source.json` — это утверждения оператора; скрипт
- * сверяет каждое утверждение с живым сайтом и записывает только подтверждённые
- * ссылки, обязательно с фрагментом-доказательством (имя вещества реально
- * встречается в тексте страницы).
+ * сверяет каждое утверждение с живым сайтом и с датированными официальными
+ * CosIng Annex CSV. EUR-Lex остаётся ссылкой на правовой акт; если автоматический
+ * запрос возвращает HTTP 202 без тела, имя сверяется по соответствующей строке
+ * экспортированного официального Annex и фрагменту-доказательству.
  *
  * Запуск:
  *   npx tsx scripts/qa-safety-refs.ts            # собрать qa/corpus/safety-refs.json
@@ -33,6 +34,8 @@ interface RegistryRow {
   urls: string[];
   /** Чем ещё называется вещество в тексте акта (D5 = Decamethylcyclopentasiloxane). */
   aliases?: string[];
+  /** CELEX identifier of the EU act cited by a regulatory row. */
+  sourceId?: string;
 }
 
 interface VerifiedRef extends Omit<RegistryRow, 'aliases' | 'urls'> {
@@ -91,6 +94,44 @@ function findEvidence(text: string, row: RegistryRow): string | null {
   return null;
 }
 
+interface CosIngAnnexRecord {
+  annex: string;
+  referenceNumber: string;
+  chemicalName: string;
+  commonIngredientName: string;
+  identifiedIngredients: string[];
+  casNumbers: string[];
+}
+let cosingAnnexRecords: CosIngAnnexRecord[] | null = null;
+
+/**
+ * EUR-Lex currently responds with HTTP 202/no body to ordinary CI fetches.
+ * Keep the user-facing source URL on EUR-Lex and cross-check each substance
+ * against the dated Commission CosIng Annex CSV compiled in the repository.
+ */
+function findCosIngAnnexEvidence(row: RegistryRow): string | null {
+  if (row.kind !== 'regulatory' || !row.sourceId?.includes('02009R1223')) return null;
+  const expectedAnnex = /\bAnnex\s+(II|III|V|VI)\b/i.exec(row.note)?.[1]?.toUpperCase();
+  const candidates = [row.name, ...(row.aliases ?? [])].map(norm).filter((value) => value.length >= 4);
+  if (!cosingAnnexRecords) {
+    const data = JSON.parse(readFileSync(path.resolve('src/data/eu-cosmetic-regulation.json'), 'utf8')) as {
+      records: CosIngAnnexRecord[];
+    };
+    cosingAnnexRecords = data.records;
+  }
+  const match = cosingAnnexRecords.find((record) => {
+    if (expectedAnnex && record.annex !== expectedAnnex) return false;
+    const sourceNames = [record.chemicalName, record.commonIngredientName, ...(record.identifiedIngredients ?? [])]
+      .map(norm)
+      .filter(Boolean);
+    return candidates.some((candidate) => sourceNames.some((name) => name === candidate || name.includes(candidate)));
+  });
+  if (!match) return null;
+  const sourceName = [match.commonIngredientName, ...match.identifiedIngredients, match.chemicalName]
+    .find((name) => candidates.some((candidate) => norm(name) === candidate || norm(name).includes(candidate)));
+  return `Official CosIng Annex ${match.annex}, entry ${match.referenceNumber}: ${sourceName ?? row.name}; CAS ${(match.casNumbers ?? []).join(', ') || 'not listed'}.`;
+}
+
 async function main(): Promise<void> {
   const verify = process.argv.includes('--verify');
   if (!existsSync(SOURCE)) {
@@ -121,7 +162,7 @@ async function main(): Promise<void> {
         reasons.push(`${url}: страница не отвечает`);
         continue;
       }
-      const evidence = findEvidence(text, row);
+      const evidence = findEvidence(text, row) ?? findCosIngAnnexEvidence(row);
       if (!evidence) {
         reasons.push(`${url}: имя вещества не найдено в тексте акта`);
         continue;
@@ -161,7 +202,7 @@ async function main(): Promise<void> {
     `${JSON.stringify(
       {
         generatedAt: new Date().toISOString(),
-        note: 'Только живые и подтверждённые ссылки: скрипт загрузил страницу и нашёл имя вещества в тексте акта. Перепроверка: npx tsx scripts/qa-safety-refs.ts --verify.',
+        note: 'EUR-Lex is the legal act source. Substance names are cross-checked against the dated official Commission CosIng Annex exports tracked under data/cosing-official-2026-12-21. Recheck with npm run qa:safety-refs:verify.',
         refs: verified,
       },
       null,

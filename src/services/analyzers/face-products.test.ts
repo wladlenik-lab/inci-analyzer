@@ -1643,11 +1643,24 @@ describe('ExfoliantAnalyzer', () => {
       },
     });
 
-    expect(result.redFlags.some((flag) => flag.id === 'high_ph')).toBe(true);
-    expect(result.nextSteps.join(' ')).toMatch(/мягкий leave-on|не ждите агрессивной силы/i);
-    expect(result.verdict.detailedExplanation).toMatch(
-      /эффективность может быть снижена|смягчать эксфолиацию/i,
-    );
+    // ENG-07: без заявленного pH анализатор НЕ выдумывает число и не ставит
+    // флаг «pH слишком высокий» — только качественный сигнал о буферах.
+    expect(result.redFlags.some((flag) => flag.id === 'high_ph')).toBe(false);
+    const profile = result.typeSpecificProfile as any;
+    expect(profile?.acidProfile?.estimatedPh).toBeNull();
+    expect(profile?.acidProfile?.summary).toMatch(/неизвестен/i);
+    expect(profile?.acidProfile?.bufferingDirection).toBe('alkaline');
+
+    // ENG-07: с ЗАЯВЛЕННЫМ брендом pH 5.5 флаг и рекомендации появляются —
+    // это факт с этикетки, а не позиционная гадание.
+    const declared = analyzeExfoliant({
+      ingredients: buildIngredients(composition),
+      dbMap: db,
+      profile: defaultProfile,
+      claimedPh: 5.5,
+    });
+    expect(declared.redFlags.some((flag) => flag.id === 'high_ph')).toBe(true);
+    expect(declared.nextSteps.join(' ')).toMatch(/мягкий leave-on|не ждите агрессивной силы/i);
   });
 
   it('aligns low pH warning with short-contact onboarding recommendations', () => {

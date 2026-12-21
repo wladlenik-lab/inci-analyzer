@@ -106,6 +106,36 @@ import { useTranslation, Language } from '../i18n';
 
 const genId = () => Math.random().toString(36).substring(2, 15);
 
+/**
+ * ENG-03: доля распознавания и отказ от числового балла. При распознавании
+ * < 50% списка балл — гадание: ставим scoreWithheld, UI и нарратив обязаны
+ * скрыть число и объяснить причину. Применяется к ОБЕИМ веткам роутера.
+ */
+function attachRecognition(result: AnalysisResult, language: Language = 'ru'): AnalysisResult {
+  const total = result.ingredients.length;
+  const recognized = result.ingredients.filter((i) => i.rating !== 'unknown').length;
+  const rate = total > 0 ? recognized / total : 0;
+  result.recognitionRate = rate;
+  result.scoreWithheld = total > 0 && rate < 0.5;
+  if (result.scoreWithheld) {
+    const withheldVerdict =
+      language === 'en'
+        ? 'Not enough recognized ingredients to score'
+        : 'Недостаточно распознанных ингредиентов для оценки';
+    result.scoreExplanation =
+      language === 'en'
+        ? `Only ${recognized} of ${total} ingredients were recognized. The numeric score is withheld because it would be guesswork.`
+        : `Распознано ${recognized} из ${total} компонентов. Числовой балл скрыт, потому что оценка была бы гаданием.`;
+    result.algorithmVerdict = withheldVerdict;
+    result.aiConclusion = result.scoreExplanation;
+    if (result.structuredReport) {
+      result.structuredReport.flash_verdict = withheldVerdict;
+      result.structuredReport.conclusion = result.scoreExplanation;
+    }
+  }
+  return result;
+}
+
 /** All product type IDs that belong to the hair family (for hair-aware scoring). */
 const HAIR_PRODUCT_TYPES = new Set([
   'shampoo',
@@ -265,11 +295,9 @@ export async function analyzeProductWithRouter(
       functions: normalizeIngredientFunctions(entry?.functions || []),
       // Keep only product-declared concentrations here.
       // Typical DB ranges are knowledge metadata, not evidence from this formula.
-      // Исключение — режим без profileContext: поведение должно быть идентично
-      // pre-change, где typicalConcentration использовалась как fallback.
-      concentration:
-        extractConcentration(originalTokens[idx] ?? name) ||
-        (profileContext === undefined ? entry?.typicalConcentration || '' : ''),
+      // ENG-13: fallback на typicalConcentration удалён вместе с legacy-веткой —
+      // он просачивался в разбор как «заявленная брендом» доза.
+      concentration: extractConcentration(originalTokens[idx] ?? name) || '',
       isMarketing,
       position: idx,
     };
@@ -625,28 +653,12 @@ export async function analyzeProductWithRouter(
     if (hardCapDelta !== 0)
       traceAdjustments.push({ id: 'hardCap', labelKey: hardCapLabelKey, delta: hardCapDelta });
 
-    // Wash-off discount: beneficial ingredients in rinse-off products
-    // wash off the skin/hair, so their contribution is overstated.
-    // Nuanced approach: full wash-off for pure rinse-off, partial for
-    // products that stay partially, zero for leave-on products.
-    const scoreBeforeWashOff = detailedAnalysis.overallScore;
-    const FULL_WASH_OFF_TYPES = new Set(['cleanser', 'shampoo', 'scalp_scrub']);
-    const PARTIAL_WASH_OFF_TYPES = new Set(['mask', 'conditioner', 'hair_mask']);
-    if (FULL_WASH_OFF_TYPES.has(typeId)) {
-      // 18% discount for full rinse-off products
-      detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.82));
-    } else if (PARTIAL_WASH_OFF_TYPES.has(typeId)) {
-      // 10% discount for semi-rinse-off products
-      detailedAnalysis.overallScore = Math.max(0, Math.round(detailedAnalysis.overallScore * 0.9));
-    }
-    // Leave-in, hair_oil, hair_serum, styling, hair_spf: no wash-off discount
-    const washOffDelta = detailedAnalysis.overallScore - scoreBeforeWashOff;
-    if (washOffDelta !== 0)
-      traceAdjustments.push({
-        id: 'washOff',
-        labelKey: SCORE_ADJUSTMENT_LABELS.washOff,
-        delta: washOffDelta,
-      });
+    // Wash-off discount УДАЛЁН (ENG-10): blanket ×0.82 для смываемых типов
+    // опускал мягкую детскую умывалку ниже силиконового праймера и наказывал
+    // очищение как класс, а не конкретную формулу. Мягкость моющей системы
+    // уже учитывается в universalScore (mildSystem/harsh-штрафы с поправкой
+    // на rinse-off), а польза активов в смываемом средстве ограничена их
+    // контактными дозами — отдельный множитель поверх этого двойной штраф.
 
     // v2: категорийные safety-капы (SPF/retinol/exfoliant/…) применяются поверх
     // универсального балла — иначе после унификации они молча терялись.
@@ -686,8 +698,10 @@ export async function analyzeProductWithRouter(
           type: 'warning',
           severity: conflict.severity,
           message: conflict.message,
+          // ENG-07: совет «разнести на 20–30 минут» внутри одного флакона —
+          // абсурд. Честно говорим о формуляторном компромиссе pH.
           recommendation:
-            'Используйте эти ингредиенты в разное время суток или с перерывом в 20-30 минут.',
+            'В одной формуле pH выдерживается под один класс активов: эффективность другого может быть ниже заявленной. Это нюанс формулы, а не повод разносить нанесение по времени.',
         });
       });
 
@@ -710,7 +724,6 @@ export async function analyzeProductWithRouter(
         dbMap,
         profile,
         weatherData ?? undefined,
-        profileContext,
       );
 
       // Ф3а: классифицируем беременность ВСЕГДА — без флага чип не должен
@@ -740,7 +753,7 @@ export async function analyzeProductWithRouter(
       if (dbMap) {
         applyDefiningAxisBoost(legacyResult.productProfile, productType.id, ingredients, dbMap);
       }
-      return legacyResult;
+      return attachRecognition(legacyResult, profile.language);
     }
   }
 
@@ -771,7 +784,7 @@ export async function analyzeProductWithRouter(
   // специализированного анализатора (pads) конфликт аскорбиновой кислоты и
   // гиалуроновой просто исчезал из результата (аудит 25.10.2026, Round Lab pad).
   legacyResult.phConflicts = phConflicts;
-  return legacyResult;
+  return attachRecognition(legacyResult, profile.language);
 }
 
 /**
@@ -798,14 +811,11 @@ function convertToLegacyResult(
   dbMap?: Map<string, IngredientDBEntry>,
   profile?: UserProfile,
   weatherData?: WeatherData,
-  profileContext?: ProfileAnalysisContext,
 ): AnalysisResult {
-  // Обещание ревью-фикса: БЕЗ profileContext вывод идентичен pre-change —
-  // без evidence-aware калибровки и с legacy структурой scoreBreakdown/actions
-  // (fallback typicalConcentration — в analyzeProductWithRouter). Вердикт же
-  // всегда считается единой шкалой (getFlashVerdictForScore), чтобы пороги не
-  // разъезжались с оффлайн-веткой и бейджами качества.
-  const isLegacyMode = profileContext === undefined;
+  // ENG-13: мёртвая ветка isLegacyMode удалена. Production (apiClient) всегда
+  // передаёт profileContext, а goldenDataset тестировал неиспользуемый legacy-
+  // путь, где typicalConcentration просачивалась как declared_by_brand.
+  // Теперь единственный путь — evidence-aware, как в production.
   const legacyFlashVerdict = getFlashVerdictForScore(detailed.overallScore);
   // Преобразуем dimensions в scales (propagate adaptive weight)
   const scales = detailed.dimensions.map((dim) => ({
@@ -942,9 +952,7 @@ function convertToLegacyResult(
   );
 
   const structuredReport = {
-    flash_verdict: isLegacyMode
-      ? legacyFlashVerdict
-      : getFlashVerdictForScore(detailed.overallScore),
+    flash_verdict: legacyFlashVerdict,
     findings: detailed.redFlags.map((flag) => ({
       icon: (flag.severity === 'critical' ? '❌' : flag.severity === 'warning' ? '⚠️' : '💡') as
         | '❌'
@@ -1052,16 +1060,13 @@ function convertToLegacyResult(
   // (fixes the previous barrier_repair / uv_protection key mismatch).
   const computedActions: ProductAction[] = !dbMap
     ? []
-    : isLegacyMode
-      ? // pre-change: 3-арг вызов без hair-флага и activeSignals
-        computeProductActions(ingredients, dbMap, cleanName)
-      : computeProductActions(
-          ingredients,
-          dbMap,
-          cleanName,
-          isHairProductType(productType.id),
-          detailed.concentrationAnalysis?.activeSignals,
-        );
+    : computeProductActions(
+        ingredients,
+        dbMap,
+        cleanName,
+        isHairProductType(productType.id),
+        detailed.concentrationAnalysis?.activeSignals,
+      );
 
   // Calculate product-level comedogenic index and risk for compatibility
   let comedogenicIndex: number = 0;
@@ -1097,16 +1102,13 @@ function convertToLegacyResult(
     detailed.concentrationAnalysis,
   );
 
-  const calibratedScore = isLegacyMode
-    ? null
-    : applyEvidenceAwareScoreCalibration(detailed.overallScore, analysisConfidence, productType.id);
-  // pre-change: Math.round(score / 10) без какой-либо калибровки
-  const finalTenPointScore = calibratedScore
-    ? Math.max(0, Math.min(10, Math.round(calibratedScore.score / 10)))
-    : Math.round(detailed.overallScore / 10);
-  structuredReport.flash_verdict = calibratedScore
-    ? getFlashVerdictForScore(calibratedScore.score)
-    : legacyFlashVerdict;
+  const calibratedScore = applyEvidenceAwareScoreCalibration(
+    detailed.overallScore,
+    analysisConfidence,
+    productType.id,
+  );
+  const finalTenPointScore = Math.max(0, Math.min(10, Math.round(calibratedScore.score / 10)));
+  structuredReport.flash_verdict = getFlashVerdictForScore(calibratedScore.score);
 
   // Calculate score explanation
   const badCount = ingredients.filter((i) => i.rating === 'bad').length;
@@ -1123,7 +1125,13 @@ function convertToLegacyResult(
       (signal) => signal.source === 'declared_by_brand',
     ) && (dominantAction?.weight ?? 0) >= 2;
   let scoreExplanation: string;
-  if (isFocusedWorkingFormula && validScore < 5 && dominantAction?.labelRu) {
+  if (prohibited.length > 0) {
+    const names = [...new Set(prohibited)].join(', ');
+    scoreExplanation =
+      profile?.language === 'en'
+        ? `EU Annex II prohibited ingredient(s) detected: ${names}. Do not use this product.`
+        : `В составе найдены вещества, запрещённые в ЕС (Annex II): ${names}. Не используйте средство.`;
+  } else if (isFocusedWorkingFormula && validScore < 5 && dominantAction?.labelRu) {
     scoreExplanation = translateText('scoreExplanation.workingFormulaForGoal', {
       goal: dominantAction.labelRu,
     });
@@ -1197,9 +1205,7 @@ function convertToLegacyResult(
     productTypeRu: productType.title,
     rawComposition,
     overallScore: finalTenPointScore, // 0-100 → 0-10
-    algorithmVerdict: calibratedScore
-      ? getFlashVerdictForScore(calibratedScore.score)
-      : legacyFlashVerdict,
+    algorithmVerdict: getFlashVerdictForScore(calibratedScore.score),
     ingredients,
     scales,
     safetyScale: formulaSafety,
@@ -1211,10 +1217,7 @@ function convertToLegacyResult(
     marketingIngredients: ingredients.filter((i) => i.isMarketing).map((i) => i.name),
     marketingDoseCount: ingredients.filter((i) => i.isMarketing).length,
     structuredReport,
-    // pre-change: scoreBreakdown строился только по dimension-шкалам
-    scoreBreakdown: isLegacyMode
-      ? dimensionBreakdownItems
-      : [overallBreakdownItem, ...dimensionBreakdownItems],
+    scoreBreakdown: [overallBreakdownItem, ...dimensionBreakdownItems],
     scoreParts,
     nextSteps: detailed.nextSteps,
     productProfile: {
@@ -1230,9 +1233,7 @@ function convertToLegacyResult(
       })),
       bestFor: detailed.verdict.bestFor,
       avoidIf: detailed.verdict.avoidIf,
-      concentrationConfidence: isLegacyMode
-        ? 0.7
-        : (detailed.concentrationAnalysis?.confidenceScore ?? 0),
+      concentrationConfidence: detailed.concentrationAnalysis?.confidenceScore ?? 0,
     },
     weatherContext,
     proteinMoistureAnalysis,
@@ -1252,33 +1253,6 @@ function convertToLegacyResult(
     allergens,
     prohibited,
   };
-
-  // Legacy-режим (без profileContext): возвращаем результат как есть,
-  // без PRO-нарратива и пересборки productProfile — так было pre-change.
-  if (isLegacyMode) {
-    // Ключевой факт о рабочих дозах активов должен быть виден и в legacy-ветке:
-    // структура возврата не меняется, лишь дополняется conclusion.
-    const workingActives = (result.concentrationAnalysis?.activeSignals ?? []).filter(
-      (signal) =>
-        signal.verdict === 'above_effective_threshold' ||
-        signal.verdict === 'possible_working_range',
-    ).length;
-    const activeFinding = 'активов в достаточной концентрации';
-    if (
-      workingActives > 0 &&
-      result.structuredReport &&
-      !result.structuredReport.conclusion.toLowerCase().includes(activeFinding)
-    ) {
-      // Ф7: согласованное число — «обнаружено N активов», а не «обнаружены активов».
-      result.structuredReport.conclusion =
-        `${result.structuredReport.conclusion} В формуле обнаружено ${workingActives} ${activeFinding}: заявленная эффективность подкреплена рабочими дозами.`.trim();
-    }
-    // Сверка «заявлено vs фактически» + предупреждения о высоких дозах.
-    // В legacy-ветке productProfile.actions уже финализирован, поэтому считаем здесь.
-    result.claimCheck = reconcileClaim(result, dbMap) ?? undefined;
-    result.doseWarnings = detectHighDoseWarnings(result);
-    return result;
-  }
 
   // WHY: главный экспертный вывод должен объяснять рейтинг тем же evidence-core,
   // что уже питает PRO-разбор, иначе экран результата и PRO-карточки начинают

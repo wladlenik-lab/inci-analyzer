@@ -4,6 +4,7 @@ import knowledge from '../data/ingredient-knowledge.json';
 import { decodeAll, type CompactEntry, type KnowledgeOverlayEntry } from './cosingDecode';
 import { initializeIngredientsCache, resolveIngredients } from './cosingResolver';
 import { normalizeIngredientName } from '../data/ingestRegistry';
+import { findUvFilter } from '../data/uvRegistry';
 
 /**
  * Гейт очереди верификации (23.10.2026, дополнен 24.10.2026).
@@ -116,6 +117,13 @@ describe('очередь верификации: закрытые имена о�
     const record = [normalizeIngredientName(name), normalizeIngredientName(entry.name)]
       .map((key) => overlay[key])
       .find(Boolean);
+    const uvProfile = findUvFilter(name) ?? findUvFilter(entry.name);
+    if (!record && uvProfile) {
+      expect(entry.category).toBe('uv_filter');
+      expect(entry.casNumbers?.length, 'нет CAS из Annex VI').toBeGreaterThan(0);
+      expect(uvProfile.euMaximumConcentration, 'нет предела Annex VI').toBeTruthy();
+      return;
+    }
     expect(record, 'нет курируемой записи').toBeDefined();
     expect(record!.descriptionRu?.trim().length, 'нет descriptionRu').toBeGreaterThan(20);
     expect(record!.descriptionEn?.trim().length, 'нет descriptionEn').toBeGreaterThan(20);

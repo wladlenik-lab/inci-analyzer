@@ -18,6 +18,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
     // 2% — стандартная OTC-доза; выше обычно рецептурные концентрации.
     name: 'Ketoconazole',
     match: ['ketoconazole'],
+    casNumbers: ['65277-42-1'],
     cautionPct: 2,
     hardCeilingPct: 4,
     severity: 'warning',
@@ -28,6 +29,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Zinc Pyrithione',
     match: ['zinc pyrithione', 'pyrithione zinc'],
+    casNumbers: ['13463-41-7'],
     cautionPct: 1.5,
     hardCeilingPct: 3,
     severity: 'info',
@@ -38,6 +40,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Piroctone Olamine',
     match: ['piroctone olamine'],
+    casNumbers: ['68890-66-4'],
     cautionPct: 1,
     severity: 'info',
     reactionRu: 'доза выше типичного рабочего диапазона, возможно раздражение',
@@ -47,6 +50,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Selenium Sulfide',
     match: ['selenium sulfide', 'selenium sulphide'],
+    casNumbers: ['7488-56-4'],
     cautionPct: 2.5,
     hardCeilingPct: 3,
     severity: 'warning',
@@ -58,6 +62,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
     // Кератолитики на коже головы:Leave-on выше 3% уже агрессивно.
     name: 'Salicylic Acid',
     match: ['salicylic acid'],
+    casNumbers: ['69-72-7'],
     cautionPct: 3,
     hardCeilingPct: 6,
     severity: 'warning',
@@ -68,6 +73,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Benzoyl Peroxide',
     match: ['benzoyl peroxide'],
+    casNumbers: ['94-36-0'],
     cautionPct: 5,
     hardCeilingPct: 10,
     severity: 'warning',
@@ -78,6 +84,7 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Glycolic Acid',
     match: ['glycolic acid'],
+    casNumbers: ['79-14-1'],
     cautionPct: 10,
     hardCeilingPct: 20,
     severity: 'info',
@@ -91,14 +98,16 @@ export const SCALP_DOSE_REGISTRY: IrritantDoseEntry[] = [
  * Найти скальп-dose запись для ингредиента, или undefined, если ингредиент не
  * является курируемым реактивным активом для кожи головы.
  */
-export function findScalpDoseEntry(rawName: string): IrritantDoseEntry | undefined {
+export function findScalpDoseEntry(rawName: string, casNumbers?: string | readonly string[]): IrritantDoseEntry | undefined {
   const name = normalizeIngredientName(rawName);
-  if (!name) return undefined;
+  const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  if (!name && suppliedCas.length === 0) return undefined;
 
   return SCALP_DOSE_REGISTRY.find((entry) => {
-    const matches = entry.match.some((token) => name.includes(token));
+    const matches = entry.match.some((token) => normalizeIngredientName(token) === name) ||
+      suppliedCas.some((cas) => entry.casNumbers?.includes(cas.trim()));
     if (!matches) return false;
-    if (entry.exclude?.some((token) => name.includes(token))) return false;
+    if (entry.exclude?.some((token) => normalizeIngredientName(token) === name)) return false;
     return true;
   });
 }

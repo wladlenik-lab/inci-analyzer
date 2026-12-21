@@ -64,8 +64,7 @@ const CLARIFYING_AGENTS = [
   'sodium polystyrene sulfonate',
   'tetrasodium edta',
   'trisodium edta',
-  'citric acid',
-  'sodium citrate',
+  // ENG-07: citric acid / sodium citrate — pH-буферы, а не «глубокое очищение».
   'apple cider vinegar',
   'acetic acid',
 ];
@@ -282,7 +281,8 @@ function analyzeScalpCompatibility(
 
   return {
     type: target,
-    phBalance: true,
+    // ENG-07: pH без заявления бренда неизвестен — не выдаём «сбалансирован».
+    phBalance: false,
     fungalSafe: antifungalFound.length > 0 || irritantsFound.length === 0,
     irritantsFound,
     soothingFound,

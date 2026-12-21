@@ -17,7 +17,7 @@
 import { normalizeIngredientName } from '../src/data/ingestRegistry';
 import { loadCosingData } from '../src/services/cosingLoader';
 import { resolveIngredientsByNamesSync } from '../src/services/ingredientDbService';
-import trendyData from '../data/trendy-ingredients-found.json';
+import { readGeneratedJson } from './lib/readGeneratedJson';
 
 interface TrendyIngredient {
   inci: string;
@@ -54,7 +54,10 @@ const SPOT_CHECK_INGREDIENTS = [
   'SPICULES',
 ];
 
-const trendyIngredients = trendyData as TrendyIngredient[];
+const trendyIngredients = readGeneratedJson<TrendyIngredient[]>(
+  'data/trendy-ingredients-found.json',
+  'Generate it with scripts/check-trendy.ts first.',
+);
 
 await loadCosingData();
 const resolved = resolveIngredientsByNamesSync(trendyIngredients.map((i) => i.inci));

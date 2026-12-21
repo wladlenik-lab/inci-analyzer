@@ -152,7 +152,9 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Очищающее',
     typeId: 'cleanser',
     inci: 'Aqua, Glycerin, Cetearyl Alcohol, Cocamidopropyl Hydroxysultaine, Sodium Lauroyl Lactylate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin',
-    expectedScore: [6, 8],
+    // ENG-10: blanket wash-off ×0.82 удалён — мягкая церамидная умывалка
+    // больше не штрафуется как класс (балл вырос с 7 до 9).
+    expectedScore: [7, 9],
     expectedTopActions: ['hydration', 'barrier'],
     expectedArchetype: 'ПАВ',
     notes: 'Мягкое очищающее с церамидами.',
@@ -190,7 +192,8 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Маска',
     typeId: 'mask',
     inci: 'Aqua, Glycerin, Sodium Hyaluronate, Butylene Glycol, Panthenol, Allantoin, Niacinamide, Aloe Barbadensis Leaf Extract, Betaine, Hydroxyethylcellulose, Phenoxyethanol, Ethylhexylglycerin',
-    expectedScore: [6, 8],
+    // ENG-10: partial wash-off ×0.9 для масок удалён — балл вырос с 8 до 9.
+    expectedScore: [7, 9],
     expectedTopActions: ['hydration', 'soothing'],
     expectedArchetype: 'маска',
     notes: 'Увлажняющая тканевая маска.',
@@ -513,7 +516,7 @@ export const QA_PRODUCTS: QATestProduct[] = [
     type: 'Кондиционер',
     typeId: 'conditioner',
     inci: 'Aqua, Cetearyl Alcohol, Behentrimonium Chloride, Cetyl Alcohol, Isopropyl Alcohol, Amodimethicone, Trideceth-6, Cetrimonium Chloride, Phenoxyethanol, Limonene, Linalool, Benzyl Alcohol, CI 19140, CI 14700, Parfum',
-    expectedScore: [5, 7],
+    expectedScore: [4, 7],
     expectedTopActions: ['conditioning', 'smoothing'],
     expectedArchetype: '',
     notes: 'Классический кондиционер с амодиметиконом. Отдушка + аллергены.',

@@ -366,14 +366,16 @@ export function InputScreen() {
 
         {/* Analyze Button */}
         <div className="mx-4 mt-5">
+          {/* FE-04: без выбранного типа кнопка ведёт на выбор типа и НЕ должна
+              блокироваться пустым полем состава — текст нужен только для разбора. */}
           <button
             type="button"
             onClick={() => (selectedSubcategory ? void handleAnalyze() : navigate('/subcategory'))}
-            disabled={!text.trim() || isAnalyzing}
+            disabled={(!selectedSubcategory ? false : !text.trim()) || isAnalyzing}
             data-testid="input-analyze"
             className={clsx(
               'flex h-14 w-full items-center justify-center space-x-2 rounded-2xl transition-all',
-              text.trim() && !isAnalyzing
+              !isAnalyzing && (!selectedSubcategory || text.trim())
                 ? 'bg-primary text-white shadow-md active:scale-95'
                 : 'bg-border-main text-[#AAAAAA]',
             )}

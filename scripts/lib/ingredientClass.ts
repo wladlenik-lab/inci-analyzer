@@ -24,7 +24,9 @@ export type IngredientClass =
   | 'botanical' // plant extract/oil/butter (non-performance): provenance + comedogenic if face-relevant
   | 'colorant' // CI ##### pigments/dyes: provenance only
   | 'mineral_inert' // salts/oxides/clays/paraffin/polyethylene/talc/mica: provenance + comedogenic if face
-  | 'propellant'; // butane/propane/isobutane/... : provenance only
+  | 'propellant' // butane/propane/isobutane/... : provenance only
+  | 'uv_filter' // regulated UV filters: provenance only unless separate evidence provides skin-fit data
+  | 'hair_functional'; // hair dye/waving substances: provenance only, not a facial-skin active
 
 /** Минимальный формат overlay-записи, нужный классификатору (без полного типа). */
 export interface OverlayRecordLike {
@@ -188,6 +190,9 @@ export function classifyIngredient(input: ClassifyInput): IngredientClass {
     return 'fragrance_allergen';
   }
 
+  if (category === 'uv_filter') return 'uv_filter';
+  if (decoded?.functions.some((fn) => fn === 'hair_dyeing' || fn === 'hair_waving')) return 'hair_functional';
+
   // 3.5. Водные дистилляты листа/цветка (гидрозоли) — ботаника, а не актив.
   //      Порядок важен: сильный active-паттерн «camellia sinensis» иначе
   //      поднимал бы гидрозоль в активы и требовал от водной фазы рабочих доз
@@ -260,13 +265,15 @@ export function classifyIngredient(input: ClassifyInput): IngredientClass {
  * 'face_relevant' — отдельный предикат (нужен ли comedogenic), см. isFaceRelevant.
  */
 export const REQUIRED_FIELDS_BY_CLASS: Record<IngredientClass, string[]> = {
-  active: ['descriptionRu', 'descriptionEn', 'workingConcentrations', 'mechanismRu', 'mechanismEn', 'bestFor', 'comedogenic'],
+  active: ['descriptionRu', 'descriptionEn', 'workingConcentrations', 'bestFor', 'comedogenic'],
   excipient: ['descriptionRu', 'descriptionEn', 'comedogenic'],
   fragrance_allergen: ['descriptionRu', 'descriptionEn'],
   botanical: ['descriptionRu', 'descriptionEn', 'comedogenic'],
   colorant: ['descriptionRu', 'descriptionEn'],
   mineral_inert: ['descriptionRu', 'descriptionEn', 'comedogenic'],
   propellant: ['descriptionRu', 'descriptionEn'],
+  uv_filter: ['descriptionRu', 'descriptionEn'],
+  hair_functional: ['descriptionRu', 'descriptionEn'],
 };
 
 /**

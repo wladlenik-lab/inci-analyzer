@@ -1,3 +1,5 @@
+import euAnnexVI from './eu-annex-vi.json';
+
 export interface CanonicalUvFilter {
   id: string; // Internal canonical ID
   canonicalName: string; // The preferred display name
@@ -22,6 +24,48 @@ export interface CanonicalUvFilter {
   };
   notes?: string;
   regionRestrictions?: string[]; // e.g., 'Hawaii', 'EU_only'
+  casNumbers?: string[];
+  ecNumbers?: string[];
+  euMaximumConcentration?: string;
+  euProductTypes?: string;
+  euConditions?: string;
+}
+
+export interface UvRegulatoryRecord {
+  referenceNumber: string;
+  chemicalName: string;
+  commonIngredientName: string;
+  casNumbers: string[];
+  ecNumbers: string[];
+  productTypes: string;
+  maximumConcentration: string;
+  otherConditions: string;
+  labelConditions: string;
+  identifiedIngredients: string[];
+  regulation: string;
+}
+
+const ANNEX_VI_RECORDS = (euAnnexVI as { records: UvRegulatoryRecord[] }).records;
+
+function normalizedUvName(name: string): string {
+  return name.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function recordNames(record: UvRegulatoryRecord): string[] {
+  return [
+    record.commonIngredientName,
+    ...record.identifiedIngredients,
+    ...record.chemicalName.split(';'),
+  ].map(normalizedUvName).filter(Boolean);
+}
+
+function regulatoryForProfile(filter: CanonicalUvFilter): UvRegulatoryRecord | undefined {
+  const names = [filter.canonicalName, ...filter.aliases].map(normalizedUvName);
+  return ANNEX_VI_RECORDS.find((record) => {
+    const recordNameSet = new Set(recordNames(record));
+    return names.some((name) => recordNameSet.has(name)) ||
+      (filter.casNumbers ?? []).some((cas) => record.casNumbers.includes(cas));
+  });
 }
 
 export const UV_FILTER_REGISTRY: CanonicalUvFilter[] = [
@@ -249,19 +293,54 @@ export const UV_FILTER_REGISTRY: CanonicalUvFilter[] = [
   },
 ];
 
+// CosIng Annex VI identifiers and limits are authoritative here. Enrich the
+// curated spectrum/safety profiles with current identifiers and restrictions.
+for (const filter of UV_FILTER_REGISTRY) {
+  const record = regulatoryForProfile(filter);
+  if (!record) continue;
+  filter.casNumbers = record.casNumbers;
+  filter.ecNumbers = record.ecNumbers;
+  filter.euMaximumConcentration = record.maximumConcentration;
+  filter.euProductTypes = record.productTypes;
+  filter.euConditions = [record.otherConditions, record.labelConditions].filter(Boolean).join('\n');
+}
+
 export function findUvFilter(ingredientName: string): CanonicalUvFilter | undefined {
-  const lowerName = ingredientName.toLowerCase().trim();
-  // Exact alias match first
-  for (const filter of UV_FILTER_REGISTRY) {
-    if (filter.aliases.includes(lowerName)) {
-      return filter;
-    }
-  }
-  // Substring match
-  for (const filter of UV_FILTER_REGISTRY) {
-    if (filter.aliases.some((alias) => lowerName.includes(alias))) {
-      return filter;
-    }
-  }
-  return undefined;
+  const name = normalizedUvName(ingredientName);
+  if (!name) return undefined;
+  const curated = UV_FILTER_REGISTRY.find((filter) =>
+    [filter.canonicalName, ...filter.aliases].some((alias) => normalizedUvName(alias) === name),
+  );
+  if (curated) return curated;
+
+  // Some CosIng inventory rows use the full chemical name plus a common name,
+  // while Annex VI identifies the INCI/common name. Resolve an exact Annex VI
+  // row to its curated profile through that record; never use substring tests.
+  const record = ANNEX_VI_RECORDS.find((candidate) => recordNames(candidate).includes(name));
+  if (!record) return undefined;
+  return UV_FILTER_REGISTRY.find((filter) => {
+    const profileRecord = regulatoryForProfile(filter);
+    return profileRecord?.casNumbers.some((cas) => record.casNumbers.includes(cas)) ?? false;
+  });
+}
+
+/** Official UV identity check (exact INCI/common name or exact CAS). */
+export function isUvFilterIdentity(ingredientName: string, casNumbers?: string | readonly string[]): boolean {
+  if (findUvFilter(ingredientName)) return true;
+  const name = normalizedUvName(ingredientName);
+  const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  return ANNEX_VI_RECORDS.some((record) =>
+    recordNames(record).includes(name) || values.some((cas) => record.casNumbers.includes(cas.trim())),
+  );
+}
+
+export function findUvRegulatoryRecord(
+  ingredientName: string,
+  casNumbers?: string | readonly string[],
+): UvRegulatoryRecord | undefined {
+  const name = normalizedUvName(ingredientName);
+  const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  return ANNEX_VI_RECORDS.find((record) =>
+    recordNames(record).includes(name) || values.some((cas) => record.casNumbers.includes(cas.trim())),
+  );
 }

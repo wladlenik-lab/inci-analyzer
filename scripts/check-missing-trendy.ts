@@ -12,7 +12,7 @@
 import { normalizeIngredientName } from '../src/data/ingestRegistry';
 import { loadCosingData } from '../src/services/cosingLoader';
 import { resolveIngredientsByNamesSync } from '../src/services/ingredientDbService';
-import trendyData from '../data/trendy-ingredients-found.json';
+import { readGeneratedJson } from './lib/readGeneratedJson';
 
 interface TrendyIngredient {
   inci: string;
@@ -21,7 +21,10 @@ interface TrendyIngredient {
   cas: string;
 }
 
-const trendyIngredients = trendyData as TrendyIngredient[];
+const trendyIngredients = readGeneratedJson<TrendyIngredient[]>(
+  'data/trendy-ingredients-found.json',
+  'Generate it with scripts/check-trendy.ts first.',
+);
 await loadCosingData();
 
 // Ключ ответа — нормализованное имя, поэтому ищем тем же ключом, а не как

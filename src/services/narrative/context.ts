@@ -638,6 +638,22 @@ export function buildNarrative(
   const configSurface: NarrativeSurface = config.surface;
   const L = profile.language === 'en';
 
+  // ENG-01: факты, которые запрещают хвалебный hero. Запрещённое Annex II
+  // вещество и нераспознанный состав не могут получать «Хорошая формула».
+  const prohibitedList = [
+    ...new Set([
+      ...(analysis.prohibited ?? []),
+      ...analysis.ingredients.filter((i) => i.prohibited === true).map((i) => i.name),
+    ]),
+  ];
+  const hasProhibited = prohibitedList.length > 0;
+  const recognizedCount = analysis.ingredients.filter((i) => i.rating !== 'unknown').length;
+  const recognitionRate =
+    analysis.ingredients.length > 0 ? recognizedCount / analysis.ingredients.length : 0;
+  // ENG-03: при распознавании < 50% числовой балл — гадание; hero обязан
+  // сказать «оценить нельзя», а не хвалить формулу.
+  const lowRecognition = analysis.ingredients.length > 0 && recognitionRate < 0.5;
+
   // Волосы/скальп: цель продукта берём из доминирующей размерности
   // специализированного анализатора (рост/ремонт/фиксация/UV…), а не из общей
   // кожной оси productActions — иначе «сыворотка для роста» становится
@@ -725,8 +741,12 @@ export function buildNarrative(
   const glossDb: Map<string, IngredientDBEntry> =
     glossNames.length > 0 ? resolveIngredientsByNamesSync(glossNames) : new Map();
   const dbFor = (name: string) => glossDb.get(normalizeIngredientName(name));
-  const signals = allSignals.filter((s) => !isAuxiliaryIngredient(dbFor(s.name)));
-  const workingSignals = workingSignalsAll.filter((s) => !isAuxiliaryIngredient(dbFor(s.name)));
+  // ENG-09: силиконы на волосах — рабочий кондиционер, на коже — база.
+  const auxOpts = { hairContext: surface !== 'skin' };
+  const signals = allSignals.filter((s) => !isAuxiliaryIngredient(dbFor(s.name), auxOpts));
+  const workingSignals = workingSignalsAll.filter(
+    (s) => !isAuxiliaryIngredient(dbFor(s.name), auxOpts),
+  );
   const character = getFormulaCharacter(
     signals.length,
     workingSignals.length,
@@ -814,13 +834,31 @@ export function buildNarrative(
    * карточкой «Заявлено одно — по составу другое» — противоречие в одном
    * экране (проклик 24.10.2026, COSRX AHA/BHA). Балл уже ограничен потолком
    * claimCap; hero обязан назвать причину, а не хвалить формулу без оговорки.
+   *
+   * ENG-01: «Хорошая формула — слабое обещание» ЗАПРЕЩЕНО перекрывать
+   * запрещённое Annex II вещество, низкое распознавание и бенд 'poor':
+   * именно так крем с гидрохиноном/лиалем/ZPT и 0%-распознанный русский
+   * INCI получали похвалу в главном блоке экрана.
    */
-  const claimUnsupported = claimCheck != null && claimCheck.verdict !== 'confirmed';
-  const headline = claimUnsupported
+  const claimUnsupported =
+    claimCheck != null &&
+    claimCheck.verdict !== 'confirmed' &&
+    !hasProhibited &&
+    !lowRecognition &&
+    band !== 'poor';
+  const headline = hasProhibited
     ? L
-      ? 'A good formula with a weak claim'
-      : 'Хорошая формула — слабое обещание'
-    : pickVariant(HEADLINES[band], `${seed}:headline:${band}`);
+      ? 'Contains an EU-banned substance'
+      : 'В составе запрещённое в ЕС вещество'
+    : lowRecognition
+      ? L
+        ? 'Too few recognized ingredients to score'
+        : 'Слишком мало распознанных ингредиентов для оценки'
+      : claimUnsupported
+        ? L
+          ? 'A good formula with a weak claim'
+          : 'Хорошая формула — слабое обещание'
+        : pickVariant(HEADLINES[band], `${seed}:headline:${band}`);
   // Диагноз в hero-абзаце обязан следовать из фактов, а не из генератора чисел.
   // «Главная проблема — дозы» честно только тогда, когда рабочих доз меньшинство;
   // «формула собрана вокруг маркетинга» — когда рабочих активов нет либо в
@@ -837,10 +875,20 @@ export function buildNarrative(
       : heroPool;
   const paragraphTemplate = pickVariant(heroCandidates, `${seed}:para:${band}:${config.family}`);
   let paragraph = fill(paragraphTemplate, slots);
-  // Неподтверждённое обещание заменяет хвалебный шаблон, а не дописывается к
-  // нему: «уверенное да» + «не подтверждено» в одном абзаце — то же
-  // противоречие, что мы убирали в заголовке.
-  if (claimUnsupported) {
+  // ENG-01: запрет и нераспознанный состав говорят сами за себя — хвалебный
+  // шаблон заменяется полностью, категорийный нюанс к ним не дописывается.
+  if (hasProhibited) {
+    paragraph = L
+      ? `This formula contains ${prohibitedList.join(', ')} — banned in EU cosmetics (COSING Annex II). Do not use this product; check where it was purchased.`
+      : `В составе есть ${prohibitedList.join(', ')} — вещества, запрещённые в косметике ЕС (COSING Annex II). Не используйте средство и проверьте, где оно куплено.`;
+  } else if (lowRecognition) {
+    paragraph = L
+      ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized, so a numeric score would be guesswork and we withhold it. Check the spelling of the names or the source of this ingredient list.`
+      : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов, поэтому числовой балл был бы гаданием — мы его не показываем. Проверьте написание названий или источник состава.`;
+  } else if (claimUnsupported) {
+    // Неподтверждённое обещание заменяет хвалебный шаблон, а не дописывается к
+    // нему: «уверенное да» + «не подтверждено» в одном абзаце — то же
+    // противоречие, что мы убирали в заголовке.
     const weak = claimCheck!.verdict === 'weak_dose';
     paragraph = L
       ? weak
@@ -851,8 +899,13 @@ export function buildNarrative(
         : `Формула собрана аккуратно, но «${claimCheck!.claimedLabelRu}» она не даст: активы под это обещание стоят в субрабочих дозах.`;
   }
   // Категорийный нюанс должен звучать в каждом hero: если шаблон не содержит
-  // слота {nuance}, добавляем его отдельным предложением.
-  if (claimUnsupported || !paragraphTemplate.includes('{nuance}')) {
+  // слота {nuance}, добавляем его отдельным предложением. К запретному и
+  // нераспознанному составу нюанс не примешивается — он размывает стоп-сигнал.
+  if (
+    !hasProhibited &&
+    !lowRecognition &&
+    (claimUnsupported || !paragraphTemplate.includes('{nuance}'))
+  ) {
     paragraph = `${paragraph} ${catCopy.nuance}`;
   }
 
@@ -880,7 +933,8 @@ export function buildNarrative(
   );
   const promiseSource = surfaceActions.length > 0 ? surfaceActions : actions;
   const promises: NarrativePromise[] = [];
-  for (const action of sortActions(promiseSource).slice(0, 3)) {
+  for (const action of
+    hasProhibited || lowRecognition ? [] : sortActions(promiseSource).slice(0, 3)) {
     if (action.strength < 1) continue;
     const contributors = (action.contributors ?? []).filter(
       (c) => !bannedForPromises.has(c.toLowerCase()),
@@ -930,7 +984,7 @@ export function buildNarrative(
     .map((s) => s.name);
   const effectContributors =
     summaryContributors.length > 0 ? summaryContributors : marketingList.slice(0, 2);
-  const effectSummary = conjugateContributorVerb(
+  const generatedEffectSummary = conjugateContributorVerb(
     fill(
       pickVariant(
         (L ? EFFECT_SUMMARY_EN : EFFECT_SUMMARY)[band][character],
@@ -943,6 +997,15 @@ export function buildNarrative(
     ),
     effectContributors.length,
   );
+  const effectSummary = hasProhibited
+    ? L
+      ? `The formula contains EU-banned ingredients: ${prohibitedList.join(', ')}. Do not use it.`
+      : `В составе есть вещества, запрещённые в ЕС: ${prohibitedList.join(', ')}. Не используйте средство.`
+    : lowRecognition
+      ? L
+        ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized. Their effects cannot represent the whole formula.`
+        : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов. Их эффекты не описывают формулу целиком.`
+      : generatedEffectSummary;
 
   // ── Активы и дозы ──
   const sortedSignals = [...signals].sort(
@@ -1011,7 +1074,7 @@ export function buildNarrative(
   }
 
   const totalActives = signals.length;
-  const activesSummary =
+  const supportedActivesSummary =
     totalActives === 0
       ? pickVariant(EMPTY_L.actives, `${seed}:activesEmpty`)
       : workingSignals.length > 0
@@ -1043,6 +1106,15 @@ export function buildNarrative(
                 ],
             `${seed}:activesSummary0`,
           );
+  const activesSummary = hasProhibited
+    ? L
+      ? 'This product contains an EU-banned ingredient. Do not use it.'
+      : 'В составе есть вещество, запрещённое в ЕС. Не используйте средство.'
+    : lowRecognition
+      ? L
+        ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized. An active summary would be incomplete.`
+        : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов. Сводка активов была бы неполной.`
+      : supportedActivesSummary;
 
   // ── Attention ──
   // Карточки высоких доз идут первыми: это самое практичное предупреждение.
@@ -1095,11 +1167,36 @@ export function buildNarrative(
     });
   }
   if (attention.length === 0) {
-    attention.push({
-      kind: 'info',
-      title: pickVariant(CLEAN_L, `${seed}:clean`),
-      body: '',
-    });
+    // ENG-05: «Без красных флагов — редкая находка» ЗАПРЕЩЕНО при негативных
+    // группах и бенде 'poor': SLS/SLES/MCI/MI-шампунь на 3/10 получал похвалу
+    // рядом с красным баллом. Негативные группы поднимаем в attention.
+    for (const g of negGroups) {
+      const copy = ATT_BY_SURFACE[surface]?.[g] ?? ATT_L[g];
+      if (!copy) continue;
+      attention.push({
+        kind: 'warning',
+        title: pickVariant(copy.titles, `${seed}:attneg:${g}`),
+        body: pickVariant(copy.bodies, `${seed}:attnegb:${g}`),
+        action: pickVariant(copy.actions, `${seed}:attnega:${g}`),
+      });
+    }
+    if (attention.length === 0 && (negGroups.length > 0 || band === 'poor')) {
+      attention.push({
+        kind: 'warning',
+        title: L ? 'Review the formula before use' : 'Изучите состав перед использованием',
+        body: L
+          ? 'The formula has risk signals or a low overall score. Review the ingredient list and the score breakdown before use.'
+          : 'В формуле есть сигналы риска или низкий итоговый балл. Перед использованием изучите список ингредиентов и разбор оценки.',
+        action: L ? 'Review the ingredient list' : 'Изучите список ингредиентов',
+      });
+    }
+    if (attention.length === 0 && negGroups.length === 0 && band !== 'poor') {
+      attention.push({
+        kind: 'info',
+        title: pickVariant(CLEAN_L, `${seed}:clean`),
+        body: '',
+      });
+    }
   }
 
   // ── Rationale («Из чего сложилась оценка») ──

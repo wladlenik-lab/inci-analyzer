@@ -6,15 +6,23 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { computeDataCompleteness, type CompletenessRecord } from './data-completeness';
 import { classifyIngredient } from './lib/ingredientClass';
+import { decodeAll, type CompactEntry, type KnowledgeOverlayEntry } from '../src/services/cosingDecode';
 
 function buildRecords(): CompletenessRecord[] {
   const overlay = JSON.parse(
     readFileSync('src/data/ingredient-knowledge.json', 'utf8'),
   ) as Record<string, Record<string, unknown>>;
+  const compact = JSON.parse(readFileSync('src/data/cosing-compiled.json', 'utf8')) as CompactEntry[];
+  const decoded = decodeAll(compact, overlay as Record<string, KnowledgeOverlayEntry>);
+  const byKey = new Map<string, (typeof decoded)[number]>();
+  for (const entry of decoded) {
+    byKey.set(entry.name.toLowerCase(), entry);
+    for (const alias of entry.aliases ?? []) byKey.set(alias.toLowerCase(), entry);
+  }
 
   return Object.keys(overlay).sort().map((key) => {
     const entry = overlay[key];
-    const cls = classifyIngredient({ key, overlay: entry, decoded: null });
+    const cls = classifyIngredient({ key, overlay: entry, decoded: byKey.get(key.toLowerCase()) ?? null });
     const has = {
       provenance:
         typeof entry.source === 'string' &&
@@ -54,7 +62,7 @@ describe('Data Completeness CI Gate', () => {
     expect(report.totals.withProvenance).toBe(report.totals.records);
   });
 
-  it('all applicable fields must be filled for active class', () => {
+  it('verified active fields must be filled; mechanisms may remain unknown', () => {
     const records = buildRecords();
     const report = computeDataCompleteness(records);
 
@@ -62,11 +70,22 @@ describe('Data Completeness CI Gate', () => {
     expect(active).toBeDefined();
 
     // Check all gaps are filled (100%)
-    for (const field of ['workingConcentrations', 'mechanism', 'bestFor', 'comedogenic']) {
+    for (const field of ['workingConcentrations', 'bestFor', 'comedogenic']) {
       const gap = active.gaps[field];
       expect(gap, `active.${field}`).toBeDefined();
       expect(gap.pct, `active.${field}.pct`).toBe(100);
       expect(gap.missing, `active.${field}.missing`).toHaveLength(0);
+    }
+  });
+
+  it('does not require or fabricate mechanism boilerplate', () => {
+    const overlay = JSON.parse(readFileSync('src/data/ingredient-knowledge.json', 'utf8')) as
+      Record<string, Record<string, unknown>>;
+    for (const entry of Object.values(overlay)) {
+      for (const field of ['mechanismRu', 'mechanismEn']) {
+        const value = entry[field];
+        expect(value == null || (typeof value === 'string' && value.trim().length > 0)).toBe(true);
+      }
     }
   });
 

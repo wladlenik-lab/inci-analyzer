@@ -105,13 +105,16 @@ describe('разбор балла на реальных составах', () =>
     expect(missing).toEqual([]);
   });
 
-  it('смываемые формы показывают свою скидку отдельной строкой', () => {
-    for (const type of ['shampoo', 'conditioner', 'hair_mask']) {
+  it('ENG-10: blanket wash-off скидка удалена — строки washOff больше нет', () => {
+    // Мягкость моющей системы уже учитывается в universalScore; отдельный
+    // множитель ×0.82 наказывал очищение как класс (детская умывалка ниже
+    // силиконового праймера) и удалён.
+    for (const type of ['shampoo', 'conditioner', 'hair_mask', 'cleanser']) {
       const sample = results.find(({ r, type: t }) => t === type && r.scoreParts?.length);
       expect(
         sample?.r.scoreParts?.some((p) => p.id === 'washOff'),
-        `${type} без строки washOff`,
-      ).toBe(true);
+        `${type} всё ещё содержит строку washOff`,
+      ).toBe(false);
     }
   });
 

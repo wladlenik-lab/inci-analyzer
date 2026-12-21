@@ -43,6 +43,43 @@ export interface ErrorLogInput {
 }
 
 /**
+ * SEC-07: из URL убираем query и hash ДО отправки. В фрагменте живут
+ * `#tgWebAppData=…` (подпись Telegram-сессии) и `#access_token=…` (JWT после
+ * magiclink) — в журнале крашей им не место. Остаются origin + pathname.
+ */
+export function sanitizeErrorUrl(href: string | null | undefined): string {
+  const raw = (href ?? '').toString().trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    // Не абсолютный URL (тесты/SSR) — режем разделители вручную.
+    return raw.split('#')[0].split('?')[0];
+  }
+}
+
+/**
+ * Лимит отправок на сессию страницы: краш-луп (падений подряд) не должен
+ * забивать журнал и free-tier БД. Счётчик живёт в модуле и обнуляется при
+ * перезагрузке страницы — новая сессия, новый лимит.
+ */
+export const MAX_ERROR_REPORTS_PER_SESSION = 5;
+let sentThisSession = 0;
+
+/** Спишет одну отправку из лимита; false — лимит исчерпан, не отправлять. */
+export function consumeErrorReportQuota(): boolean {
+  if (sentThisSession >= MAX_ERROR_REPORTS_PER_SESSION) return false;
+  sentThisSession++;
+  return true;
+}
+
+/** Только для тестов: обнуляет счётчик сессии. */
+export function resetErrorReportQuota(): void {
+  sentThisSession = 0;
+}
+
+/**
  * Тело INSERT в `error_logs`. Пустое message — не запись: база его тоже не
  * принимает (CHECK), а смысл строки журнала без текста нулевой.
  */
@@ -53,7 +90,7 @@ export function buildErrorLogRow(input: ErrorLogInput): Record<ErrorLogField, st
     message,
     stack: clampField('stack', input.stack),
     component_stack: clampField('component_stack', input.componentStack),
-    url: clampField('url', input.url),
+    url: clampField('url', sanitizeErrorUrl(input.url)),
     user_agent: clampField('user_agent', input.userAgent),
   };
 }

@@ -69,7 +69,11 @@ export function detectHighDoseWarnings(analysis: AnalysisResult): DoseWarning[] 
   const seen = new Set<string>();
 
   for (const signal of signals) {
-    const entry = findDoseEntry(signal.name);
+    const signalKey = normalizeIngredientName(signal.name);
+    const matchedIngredient = ingredients.find(
+      (ingredient) => normalizeIngredientName(ingredient.name) === signalKey,
+    ) as (typeof ingredients)[number] & { casNumbers?: string[] } | undefined;
+    const entry = findDoseEntry(signal.name, matchedIngredient?.casNumbers);
     if (!entry) continue;
     if (signal.estimatedPctValue == null) continue;
 
@@ -86,7 +90,6 @@ export function detectHighDoseWarnings(analysis: AnalysisResult): DoseWarning[] 
     } else {
       if (signal.confidence === 'low') continue;
       // Позиционной оценке доверяем только в самом верху INCI (см. POSITION_GATE_MAX_INDEX).
-      const signalKey = normalizeIngredientName(signal.name);
       const position = ingredients.find(
         (i) => normalizeIngredientName(i.name) === signalKey,
       )?.position;

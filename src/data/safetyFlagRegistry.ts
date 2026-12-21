@@ -19,12 +19,13 @@ import { normalizeIngredientName } from './ingestRegistry';
 export interface SafetyFlagEntry {
   /** Каноническое отображаемое имя. */
   name: string;
-  /** Lowercase-подстроки; совпадение любой (после нормализации) выбирает запись. */
+  /** Exact lowercase INCI/common-name aliases. */
   match: string[];
-  /** Подстроки, отменяющие совпадение. */
-  exclude?: string[];
+  /** Exact CAS identifiers from the corresponding official substance record. */
+  casNumbers?: string[];
   endocrineDisruptor?: boolean;
   carcinogenFlag?: boolean;
+  formaldehydeReleaser?: boolean;
   fungalAcneSafe?: boolean;
   /** Источник данных (провенанс). */
   source: string;
@@ -37,13 +38,15 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Benzophenone-3 (Oxybenzone)',
     match: ['benzophenone-3', 'oxybenzone'],
+    casNumbers: ['131-57-7'],
     endocrineDisruptor: true,
     source: 'EU EDC-список / SCCS; EDF',
     evidenceGrade: 'B',
   },
   {
     name: '4-Methylbenzylidene Camphor',
-    match: ['4-methylbenzylidene camphor', 'methylbenzylidene camphor', 'enzacamene'],
+    match: ['4-methylbenzylidene camphor', 'enzacamene'],
+    casNumbers: ['36861-47-9'],
     endocrineDisruptor: true,
     source: 'EU SCCS (эндокринный дизраптор)',
     evidenceGrade: 'B',
@@ -51,20 +54,23 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Triclosan',
     match: ['triclosan'],
+    casNumbers: ['3380-34-5'],
     endocrineDisruptor: true,
     source: 'EDC (щитовидная железа); ограничен в EU',
     evidenceGrade: 'B',
   },
   {
     name: 'Propylparaben',
-    match: ['propylparaben'],
+    match: ['propylparaben', 'isopropylparaben'],
+    casNumbers: ['94-13-3', '4191-73-5'],
     endocrineDisruptor: true,
     source: 'EU ограничен (эндокринные опасения)',
     evidenceGrade: 'B',
   },
   {
     name: 'Butylparaben',
-    match: ['butylparaben'],
+    match: ['butylparaben', 'isobutylparaben'],
+    casNumbers: ['94-26-8', '4247-02-3'],
     endocrineDisruptor: true,
     source: 'EU ограничен (эндокринные опасения)',
     evidenceGrade: 'B',
@@ -74,6 +80,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Pentylparaben',
     match: ['pentylparaben'],
+    casNumbers: ['6521-29-5'],
     endocrineDisruptor: true,
     source: 'EU Reg. 1004/2014 (запрещён); эндокринные опасения',
     evidenceGrade: 'B',
@@ -81,6 +88,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Benzylparaben',
     match: ['benzylparaben'],
+    casNumbers: ['94-18-8'],
     endocrineDisruptor: true,
     source: 'EU Reg. 1004/2014 (запрещён); эндокринные опасения',
     evidenceGrade: 'B',
@@ -88,6 +96,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Phenylparaben',
     match: ['phenylparaben'],
+    casNumbers: ['17696-62-7'],
     endocrineDisruptor: true,
     source: 'EU Reg. 1004/2014 (запрещён); эндокринные опасения',
     evidenceGrade: 'B',
@@ -97,58 +106,67 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Formaldehyde',
     match: ['formaldehyde'],
+    casNumbers: ['50-00-0'],
     carcinogenFlag: true,
     source: 'IARC Group 1 (канцероген для человека)',
     evidenceGrade: 'A',
   },
-  // Формальдегид-релизеры: расщепляются с высвобождением формальдегида (IARC Group 1).
+  // Formaldehyde releasers are irritant/sensitization considerations. They are
+  // not automatically classified as carcinogens because they can release it.
   {
     name: 'DMDM Hydantoin',
     match: ['dmdm hydantoin'],
-    carcinogenFlag: true,
-    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    casNumbers: ['6440-58-0'],
+    formaldehydeReleaser: true,
+    source: 'Formaldehyde-releasing preservative; CosIng identity record',
     evidenceGrade: 'B',
   },
   {
     name: 'Quaternium-15',
     match: ['quaternium-15'],
-    carcinogenFlag: true,
-    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    casNumbers: ['4080-31-3'],
+    formaldehydeReleaser: true,
+    source: 'Formaldehyde-releasing preservative; CosIng identity record',
     evidenceGrade: 'B',
   },
   {
     name: 'Diazolidinyl Urea',
     match: ['diazolidinyl urea'],
-    carcinogenFlag: true,
-    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    casNumbers: ['78491-02-8'],
+    formaldehydeReleaser: true,
+    source: 'Formaldehyde-releasing preservative; CosIng identity record',
     evidenceGrade: 'B',
   },
   {
     name: 'Imidazolidinyl Urea',
     match: ['imidazolidinyl urea'],
-    carcinogenFlag: true,
-    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    casNumbers: ['39236-46-9'],
+    formaldehydeReleaser: true,
+    source: 'Formaldehyde-releasing preservative; CosIng identity record',
     evidenceGrade: 'B',
   },
   {
     name: 'Sodium Hydroxymethylglycinate',
     match: ['sodium hydroxymethylglycinate'],
-    carcinogenFlag: true,
-    source: 'Формальдегид-релизер (IARC Group 1); CIR',
+    casNumbers: ['70161-44-3'],
+    formaldehydeReleaser: true,
+    source: 'Formaldehyde-releasing preservative; CosIng identity record',
     evidenceGrade: 'B',
   },
   {
     name: 'Bronopol (2-Bromo-2-nitropropane-1,3-diol)',
-    match: ['bronopol', '2-bromo-2-nitropropane'],
-    carcinogenFlag: true,
-    source: 'Формальдегид-релизер (IARC Group 1); может образовывать нитрозамины',
+    match: ['bronopol', '2-bromo-2-nitropropane-1,3-diol'],
+    casNumbers: ['52-51-7'],
+    formaldehydeReleaser: true,
+    source: 'Formaldehyde-releasing preservative; CosIng identity record',
     evidenceGrade: 'B',
   },
 
   // ── Грибковый акне (Malassezia): триггеры (питаются липидами C11–C24) ─────
   {
     name: 'Coconut Oil',
-    match: ['cocos nucifera', 'coconut oil'],
+    match: ['cocos nucifera oil', 'coconut oil'],
+    casNumbers: ['8001-31-8'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающий липид',
     evidenceGrade: 'C',
@@ -156,6 +174,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Isopropyl Palmitate',
     match: ['isopropyl palmitate'],
+    casNumbers: ['142-91-6'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающийся эфир',
     evidenceGrade: 'C',
@@ -163,6 +182,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Isopropyl Myristate',
     match: ['isopropyl myristate'],
+    casNumbers: ['110-27-0'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающийся эфир',
     evidenceGrade: 'C',
@@ -170,6 +190,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Oleic Acid',
     match: ['oleic acid'],
+    casNumbers: ['112-80-1'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающаяся жирная кислота',
     evidenceGrade: 'C',
@@ -177,6 +198,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Lauric Acid',
     match: ['lauric acid'],
+    casNumbers: ['143-07-7'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающаяся жирная кислота',
     evidenceGrade: 'C',
@@ -184,6 +206,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Myristic Acid',
     match: ['myristic acid'],
+    casNumbers: ['544-63-8'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающаяся жирная кислота',
     evidenceGrade: 'C',
@@ -191,6 +214,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Palmitic Acid',
     match: ['palmitic acid'],
+    casNumbers: ['57-10-3'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающаяся жирная кислота (C16)',
     evidenceGrade: 'C',
@@ -198,6 +222,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Stearic Acid',
     match: ['stearic acid'],
+    casNumbers: ['57-11-4'],
     fungalAcneSafe: false,
     source: 'Malassezia-питающаяся жирная кислота (C18)',
     evidenceGrade: 'C',
@@ -207,6 +232,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Mineral Oil',
     match: ['paraffinum liquidum', 'mineral oil'],
+    casNumbers: ['8042-47-5'],
     fungalAcneSafe: true,
     source: 'Неферментируемый углеводород',
     evidenceGrade: 'C',
@@ -214,6 +240,7 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Squalane',
     match: ['squalane'],
+    casNumbers: ['111-01-3'],
     fungalAcneSafe: true,
     source: 'Насыщенный углеводород, Malassezia-безопасен',
     evidenceGrade: 'C',
@@ -221,20 +248,21 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
   {
     name: 'Dimethicone (silicones)',
     match: ['dimethicone'],
+    casNumbers: ['9006-65-9'],
     fungalAcneSafe: true,
     source: 'Силикон, неферментируемый',
     evidenceGrade: 'C',
   },
 ];
 
-/** Найти safety-флаги для ингредиента, или undefined. */
-export function findSafetyFlags(rawName: string): SafetyFlagEntry | undefined {
+/** Найти safety-флаги по точному INCI alias или CAS, без подстрочных совпадений. */
+export function findSafetyFlags(rawName: string, casNumbers?: string | readonly string[]): SafetyFlagEntry | undefined {
   const name = normalizeIngredientName(rawName);
-  if (!name) return undefined;
+  const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  if (!name && suppliedCas.length === 0) return undefined;
   return SAFETY_FLAG_REGISTRY.find((entry) => {
-    const matches = entry.match.some((token) => name.includes(token));
-    if (!matches) return false;
-    if (entry.exclude?.some((token) => name.includes(token))) return false;
-    return true;
+    const nameMatches = entry.match.some((token) => normalizeIngredientName(token) === name);
+    const casMatches = suppliedCas.some((cas) => entry.casNumbers?.includes(cas.trim()));
+    return nameMatches || casMatches;
   });
 }

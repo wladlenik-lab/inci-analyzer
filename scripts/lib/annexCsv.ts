@@ -84,13 +84,24 @@ export function splitIdentified(cell: string): string[] {
 export function prohibitionRowsFromCsv(text: string): ProhibitionRow[] {
   const rows = parseCsvRows(text);
   const out: ProhibitionRow[] = [];
-  // Первые строки — шапка выгрузки (дата файла, заголовок списка, колонки).
-  for (let i = 5; i < rows.length; i++) {
+  const headerIndex = rows.findIndex((row) => row[0] === 'Reference Number');
+  if (headerIndex < 0) return out;
+  const header = rows[headerIndex];
+  const col = (name: string) => header.indexOf(name);
+  const nameCol = col('Chemical name / INN');
+  const casCol = col('CAS Number');
+  const identifiedCol = col('Identified INGREDIENTS or substances e.g.');
+  if (nameCol < 0 || identifiedCol < 0) return out;
+  for (let i = headerIndex + 1; i < rows.length; i++) {
     const row = rows[i];
     if (!row || row.length < 2) continue;
-    const name = (row[1] ?? '').trim();
+    const name = (row[nameCol] ?? '').trim();
     if (!name || name === '-' || name === 'Moved or deleted') continue;
-    out.push({ name, identified: splitIdentified(row[8] ?? '') });
+    out.push({
+      name,
+      identified: splitIdentified(row[identifiedCol] ?? ''),
+      casNumbers: casCol < 0 ? [] : (row[casCol] ?? '').split(/[;/]/).map((value) => value.trim()).filter(Boolean),
+    });
   }
   return out;
 }

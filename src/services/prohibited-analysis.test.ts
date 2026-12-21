@@ -13,13 +13,16 @@ import { loadCosingData, isCosingLoaded } from './cosingLoader';
 import { resolveIngredientsByNamesSync } from './ingredientDbService';
 
 describe('запрет в живом реестре (без моков)', () => {
-  it('гидрохинон помечен запрещённым и больше не «good»', async () => {
+  it('гидрохинон сохраняет узкое Annex III исключение, но не остаётся «good»', async () => {
     if (!isCosingLoaded()) await loadCosingData();
     const map = resolveIngredientsByNamesSync(['Hydroquinone', 'Niacinamide', 'Glycerin']);
     const hq = map.get('hydroquinone');
     expect(hq, 'реестр должен знать гидрохинон (он в инвентаре COSING)').toBeDefined();
-    expect(hq?.prohibitedFlag).toBe(true);
+    expect(hq?.prohibitedFlag).not.toBe(true);
     expect(hq?.rating).not.toBe('good');
+    expect(hq?.regulatoryRestrictions?.map((restriction) => restriction.annex)).toEqual(
+      expect.arrayContaining(['II', 'III']),
+    );
   });
 
   it('легальные позиции остались без флага и со своим рейтингом', async () => {
@@ -38,12 +41,12 @@ describe('запрет в живом реестре (без моков)', () => 
   it('все шесть заведомо запрещённых позиций помечены в живом реестре', async () => {
     if (!isCosingLoaded()) await loadCosingData();
     const sample = resolveIngredientsByNamesSync([
-      'Hydroquinone',
+      'Atranol',
       'Benzene',
       'Mercury',
       'Lead',
       '1,2-Dibromoethane',
-      'Rh-Polypeptide-105',
+      'Chloroatranol',
     ]);
     const flagged = [...sample.values()].filter((e) => e.prohibitedFlag === true);
     // Сравниваем с размером ответа, а не с числом запроса: часть имён реестр

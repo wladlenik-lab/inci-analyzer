@@ -67,29 +67,60 @@ export async function fetchBarcodeProduct(barcode: string) {
 // ===== GDPR / Account self-service (Section 2 PR-J) =====
 
 export interface DeleteAccountPayload {
-  /** Kept for API compatibility; no longer required with Supabase Auth. */
+  /** Пароль для re-auth перед удалением (обязателен для email-аккаунтов). */
   password?: string;
+  /** Подтверждение e-mail для OAuth/Telegram-аккаунтов (без пароля). */
   emailConfirmation?: string;
 }
 
 /**
  * Delete the authenticated user's account via Supabase Edge Function.
  * The caller is responsible for tearing down local state afterwards.
+ *
+ * SEC-03: подтверждение личности РЕАЛЬНОЕ, до вызова delete-user:
+ *  - email-аккаунт — re-auth через signInWithPassword (неверный пароль = отказ);
+ *  - OAuth/Telegram — эхо e-mail должно совпасть с e-mail аккаунта.
+ * Пустое/фиктивное поле в модалке больше не удаляет аккаунт.
  */
-export async function deleteMyAccount(_payload: DeleteAccountPayload): Promise<void> {
-  // Call the secure delete-user Edge Function which handles full GDPR deletion
+export async function deleteMyAccount(payload: DeleteAccountPayload): Promise<void> {
   const { data: sessionData } = await withRetry(() => Promise.resolve(supabase.auth.getSession()));
-  const accessToken = sessionData.session?.access_token;
+  const session = sessionData.session;
+  const accessToken = session?.access_token;
 
-  if (!accessToken) {
+  if (!session || !accessToken) {
     throw new Error('Please sign in to continue');
   }
+
+  const provider = (session.user.app_metadata?.provider as string | undefined) ?? 'email';
+  if (provider === 'email') {
+    const email = session.user.email;
+    if (!payload.password || !email) {
+      throw new Error('Password confirmation required');
+    }
+    const { error: reauthError } = await supabase.auth.signInWithPassword({
+      email,
+      password: payload.password,
+    });
+    if (reauthError) {
+      throw new Error('Invalid password');
+    }
+  } else {
+    const expected = (session.user.email ?? '').trim().toLowerCase();
+    const given = (payload.emailConfirmation ?? '').trim().toLowerCase();
+    if (!expected || given !== expected) {
+      throw new Error('Email confirmation does not match');
+    }
+  }
+
+  // Re-auth мог обновить токен — берём свежую сессию для Edge Function.
+  const { data: freshData } = await supabase.auth.getSession();
+  const freshToken = freshData.session?.access_token ?? accessToken;
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const response = await fetch(`${supabaseUrl}/functions/v1/delete-user`, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${freshToken}`,
       'Content-Type': 'application/json',
     },
   });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
@@ -18,13 +18,27 @@ interface RequireAuthProps {
  * pushState-навигацией внутри SPA и помечал поведение как продуктовый баг;
  * здесь баг закрыт: пока попытка восстановления не завершена (`authChecked`),
  * маршрут показывает ожидание, а не редирект.
+ *
+ * FE-03: ожидание account для adminOnly ограничено по времени — если загрузка
+ * профиля упала и account так и не появился, экран не крутит спиннер вечно.
  */
 export function RequireAuth({ children, adminOnly = false }: RequireAuthProps) {
   const { isAuthenticated, account, authChecked, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const location = useLocation();
 
-  if (!authChecked || (adminOnly && isAuthenticated && !account)) {
+  const waitingForAccount = adminOnly && isAuthenticated && !account;
+  const [waitExpired, setWaitExpired] = useState(false);
+  useEffect(() => {
+    if (!waitingForAccount) {
+      setWaitExpired(false);
+      return;
+    }
+    const timer = setTimeout(() => setWaitExpired(true), 10000);
+    return () => clearTimeout(timer);
+  }, [waitingForAccount]);
+
+  if (!authChecked || (waitingForAccount && !waitExpired)) {
     return (
       <div className="bg-background flex flex-1 items-center justify-center">
         <div className="text-primary animate-pulse font-medium">{t('auth.checkingSession')}</div>

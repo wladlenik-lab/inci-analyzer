@@ -108,6 +108,13 @@ describe('HistoryScreen', () => {
     expect(screen.queryByText(/water, glycerin/)).not.toBeInTheDocument();
   });
 
+  it('does not reveal a score when ingredient recognition is below the threshold', () => {
+    h.historyMeta = [record('uncertain', { overallScore: 5, scoreWithheld: true })];
+    renderHistory();
+    expect(screen.getByTestId('history-score-uncertain')).toHaveTextContent('—');
+    expect(screen.queryByText('5')).not.toBeInTheDocument();
+  });
+
   it('opens a record through loadAnalysis', async () => {
     renderHistory();
     fireEvent.click(screen.getByTestId('history-open-a'));

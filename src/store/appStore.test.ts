@@ -1048,3 +1048,66 @@ describe('appStore — profile sync contract', () => {
     vi.useRealTimers();
   });
 });
+
+describe('appStore — SEC-04: тариф не персистится и сбрасывается при logout', () => {
+  const STORAGE_KEY = 'inci-analyzer-storage';
+
+  beforeEach(async () => {
+    delete mockLocalStorage[STORAGE_KEY];
+    useAppStore.getState().setSubscriptionTier('free');
+    // Разрешаем persist-запись (гейт rehydrateSettled) детерминированно.
+    await useAppStore.persist.rehydrate();
+  });
+
+  afterEach(() => {
+    delete mockLocalStorage[STORAGE_KEY];
+    useAppStore.getState().setSubscriptionTier('free');
+  });
+
+  it('partialize не пишет subscriptionTier/subscriptionExpiry в localStorage', () => {
+    useAppStore.getState().setSubscriptionTier('premium', '2099-12-31');
+    useAppStore.getState().updateProfile({ firstName: 'PersistProbe' });
+    const persisted = JSON.parse(mockLocalStorage[STORAGE_KEY]);
+    expect(persisted.state.subscriptionTier).toBeUndefined();
+    expect(persisted.state.subscriptionExpiry).toBeUndefined();
+    expect(persisted.version).toBeGreaterThanOrEqual(8);
+  });
+
+  it('onLogout сбрасывает premium до free и очищает expiry', async () => {
+    (supabase.auth.signOut as any).mockResolvedValueOnce({ error: null });
+    useAppStore.getState().setSubscriptionTier('premium', '2099-12-31');
+    await useAppStore.getState().onLogout();
+    expect(useAppStore.getState().subscriptionTier).toBe('free');
+    expect(useAppStore.getState().subscriptionExpiry).toBeNull();
+  });
+
+  it('миграция v7→v8 стирает персистнутый premium (DevTools-подделка)', async () => {
+    mockLocalStorage[STORAGE_KEY] = JSON.stringify({
+      state: {
+        onboardingCompleted: true,
+        profile: { language: 'ru' },
+        subscriptionTier: 'premium',
+        subscriptionExpiry: '2099-12-31',
+      },
+      version: 7,
+    });
+    await useAppStore.persist.rehydrate();
+    expect(useAppStore.getState().subscriptionTier).toBe('free');
+    expect(useAppStore.getState().subscriptionExpiry).toBeNull();
+  });
+
+  it('merge вырезает тариф даже из слотки текущей версии (защита в глубину)', async () => {
+    mockLocalStorage[STORAGE_KEY] = JSON.stringify({
+      state: {
+        onboardingCompleted: true,
+        profile: { language: 'ru' },
+        subscriptionTier: 'premium',
+        subscriptionExpiry: '2099-12-31',
+      },
+      version: 8,
+    });
+    await useAppStore.persist.rehydrate();
+    expect(useAppStore.getState().subscriptionTier).toBe('free');
+    expect(useAppStore.getState().subscriptionExpiry).toBeNull();
+  });
+});

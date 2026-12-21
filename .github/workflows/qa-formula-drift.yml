@@ -26,14 +26,18 @@ on:
         required: false
         default: ''
 
+# SEC-11: минимальные права по умолчанию; write-права нужны только джобе,
+# которая открывает PR с находками.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   drift:
     name: Re-collect published formulas and compare
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -68,10 +72,18 @@ jobs:
       # там, где два домена вчера ещё согласовались.
       - name: Collect drift candidates (read-only)
         if: steps.gate.outputs.present == 'true'
+        # SEC-11: input передаётся через env, а не интерполяцией ${{ }} в тело
+        # скрипта (expression injection). Значение дополнительно валидируется
+        # как целое число — мусор не доедет до аргументов скрипта.
+        env:
+          DRIFT_LIMIT: ${{ github.event.inputs.limit }}
         run: |
           ARGS="--all"
-          if [ -n "${{ github.event.inputs.limit }}" ]; then
-            ARGS="$ARGS --limit=${{ github.event.inputs.limit }}"
+          if [ -n "$DRIFT_LIMIT" ]; then
+            case "$DRIFT_LIMIT" in
+              *[!0-9]*) echo "::error::limit must be a positive integer"; exit 1 ;;
+            esac
+            ARGS="$ARGS --limit=$DRIFT_LIMIT"
           fi
           npx tsx scripts/qa-refresh-formulas.ts $ARGS
 
@@ -130,9 +142,10 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          READY_COUNT: ${{ steps.findings.outputs.ready }}
         run: |
           if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
-            MESSAGE="🧪 QA formula drift: ${{ steps.findings.outputs.ready }} средств, где публикация уехала от корпуса. Actions → QA Formula Drift"
+            MESSAGE="🧪 QA formula drift: $READY_COUNT средств, где публикация уехала от корпуса. Actions → QA Formula Drift"
             curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
               -d "chat_id=$TELEGRAM_CHAT_ID" \
               -d "text=$MESSAGE"

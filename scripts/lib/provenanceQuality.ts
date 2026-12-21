@@ -1,59 +1,44 @@
-/**
- * provenanceQuality.ts — инварианты ДОСТОВЕРНОСТИ источника (аудит 2026-09).
- *
- * validate-knowledge.ts проверяет схему/целостность (типы, min≤max, наличие
- * provenance). Этот модуль добавляет проверки КАЧЕСТВА источника, чтобы данные не
- * деградировали обратно к «угадывателю»:
- *   1. self-citation запрещён — «INCI Analyzer curation» не является внешним источником;
- *   2. evidenceGrade 'A' ⇒ конкретная ссылка (PMC/DOI/CIR/SCCS/CosIng/IARC/Reg/http).
- *      Grade B/C с описательным источником допустимы (признанный/консенсус-уровень).
- *
- * Используется валидатором (npm run validate:data → CI job lint-and-test) и
- * аудит-скриптами (scripts/audit-accuracy.ts). Чистые функции — тестируемы.
- */
+/** Quality gates for knowledge provenance. */
 
-/** Конкретная внешняя ссылка = признак реальной верификации (не «от балды»). */
-export const CITATION_RE = /PMC\d|PubMed|doi|10\.\d{4}|\bCIR\b|SCCS|CosIng|IARC|Reg\.\s?\d|https?:/i;
+/** Stable identifiers that can be independently resolved to a publication or regulation. */
+export const STRUCTURED_CITATION_RE =
+  /(?:\bPMC\d{4,}\b|\bPMID\s*[:#]?\s*\d{5,}\b|\b10\.\d{4,9}\/[\w.()/:;-]+|\bCELEX\s*[:#]?\s*(?:02009R1223|3\d{4}R\d{4})\b|\bSCCS\/\d{4}\/\d{2,4}\b|\bNBK\d{4,}\b|\b(?:Regulation|Reg\.)\s*\((?:EU|EC)\)\s*\d{4}\/\d+\b|\bIARC\s+Monographs?\s+(?:Vol(?:ume)?\.?\s*)?\d+[A-Z]?\b)/i;
+/** Compatibility alias for existing data-audit scripts. */
+export const CITATION_RE = STRUCTURED_CITATION_RE;
 
-/** Self-citation: источник ссылается на сам проект, а не на внешние данные. */
+/** Sources that are commercial directories, retailer content, or non-primary blogs. */
+export const BLOCKED_SOURCE_RE =
+  /\b(?:patsnap|specialchem|boldpurity|ataman(?:\s+chemical)?|dermalogica|healthline|veoli(?:\s+botanica)?|luxejoie|corquimia|chenlang|elchemy|typology|researchgate|sincere\s*skincare|ory\s+skincare|zxchem|gw\s+united|clean\s+formulation|retailer|shop(?:ping)?\s+site|product\s+page)\b/i;
+
 export const SELF_CITATION_RE = /INCI Analyzer curation/i;
 
-/** Минимальная форма записи, нужная проверке (без полного типа overlay). */
 export interface ProvenanceQualityInput {
   source?: unknown;
   evidenceGrade?: unknown;
 }
 
-/** Есть ли в source конкретная внешняя ссылка. */
 export function hasConcreteCitation(source: unknown): boolean {
-  return typeof source === 'string' && CITATION_RE.test(source);
+  return typeof source === 'string' && STRUCTURED_CITATION_RE.test(source);
 }
 
-/** Является ли source self-citation («INCI Analyzer curation …»). */
+export function containsBlockedSource(source: unknown): boolean {
+  return typeof source === 'string' && BLOCKED_SOURCE_RE.test(source);
+}
+
 export function isSelfCitation(source: unknown): boolean {
   return typeof source === 'string' && SELF_CITATION_RE.test(source);
 }
 
-/**
- * Проверить качество provenance записи. Возвращает список нарушений (пусто = OK).
- * Правила:
- *  - self-citation запрещён всегда (любой grade);
- *  - grade 'A' обязан иметь конкретную ссылку (B/C — описательный источник допустим).
- */
 export function checkProvenanceQuality(key: string, entry: ProvenanceQualityInput): string[] {
   const problems: string[] = [];
-
   if (isSelfCitation(entry.source)) {
-    problems.push(
-      `${key}: source — self-citation ("INCI Analyzer curation"); укажи внешний источник (CosIng/CIR/SCCS/PMC/DOI)`,
-    );
+    problems.push(`${key}: source is self-citation (INCI Analyzer curation)`);
   }
-
+  if (containsBlockedSource(entry.source)) {
+    problems.push(`${key}: source contains a blocked blog, retailer, or commercial-directory reference`);
+  }
   if (entry.evidenceGrade === 'A' && !hasConcreteCitation(entry.source)) {
-    problems.push(
-      `${key}: evidenceGrade 'A' без конкретной ссылки (PMC/DOI/CIR/SCCS/CosIng/IARC/Reg)`,
-    );
+    problems.push(`${key}: evidenceGrade 'A' requires a structured citation ID (PMID/PMC/DOI/CELEX/SCCS/NBK)`);
   }
-
   return problems;
 }

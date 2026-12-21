@@ -116,8 +116,10 @@ export interface ExfoliantProfile {
     acidsFound: { name: string; type: string; strength: string; position: number }[];
     totalConcentration: 'low' | 'medium' | 'high' | 'very_high';
     estimatedPh: number | null;
+    summary: string;
     phScore: number;
     isOptimalPh: boolean;
+    bufferingDirection: 'acidic' | 'balanced' | 'alkaline' | 'unknown';
     ahaPercentage: number;
     bhaPercentage: number;
     phaPercentage: number;

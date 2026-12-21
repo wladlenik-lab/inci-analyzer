@@ -23,7 +23,8 @@ import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat';
 import { flushVerificationQueue } from '../services/verificationQueueService';
-import { flushProductQueue } from '../services/productQueueService';
+import { flushProductQueue, clearProductQueue } from '../services/productQueueService';
+import { clearSupabaseApiCache } from '../lib/cacheCleanup';
 import { CURRENT_PRIVACY_VERSION } from '../constants/legal';
 import { getTranslator } from '../i18n';
 import {
@@ -260,6 +261,13 @@ interface AppState {
   clearHistory: () => Promise<boolean>;
   loadAnalysis: (id: string) => Promise<AnalysisResult | null>;
   initHistoryFromDB: () => Promise<void>;
+  /**
+   * FE-02: сброс персистимого слайса к дефолтам (профиль/косметичка/рутины/
+   * онбординг/согласия). История анализов НЕ трогается — meta перечитывается
+   * из IndexedDB. Вызывается «Очистить кэш» ПЕРЕД persist.clearStorage(),
+   * иначе отложенная запись стора воскресит удалённый ключ.
+   */
+  resetPersistedSlice: () => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => void;
   setAccount: (account: AccountInfo | null) => void;
 
@@ -544,6 +552,31 @@ export const useAppStore = create<AppState>()(
         const meta = await idbGetAllMeta();
         set({ historyMeta: meta });
       },
+      resetPersistedSlice: async () => {
+        // FE-02: «Очистить кэш» обязан реально удалять сохранённые данные.
+        // Сбрасываем память ДО persist.clearStorage() — иначе debounce-запись
+        // стора через 300 мс воскресит удалённый ключ (старый no-op баг).
+        if (profileSyncTimer) {
+          clearTimeout(profileSyncTimer);
+          profileSyncTimer = null;
+        }
+        set({
+          onboardingCompleted: false,
+          profilePersonalized: false,
+          profile: DEFAULT_PROFILE,
+          cosmeticBag: [],
+          scenarios: [],
+          activeScenarioId: null,
+          privacyAccepted: false,
+          privacyAcceptedDate: null,
+          privacyVersion: null,
+          profileSyncStatus: 'idle',
+          profileSyncRevision: 0,
+          profileSyncError: null,
+        });
+        // История анализов обещана модалкой «сохранится» — перечитываем meta.
+        await get().initHistoryFromDB();
+      },
       updateProfile: (updates) => {
         set((state) => {
           // Осознанное заполнение профиля (тип кожи или цели) включает
@@ -604,6 +637,10 @@ export const useAppStore = create<AppState>()(
         }
         await supabase.auth.signOut({ scope: 'global' });
         await offlineQueue.clearQueue();
+        // SEC-06: сетевой кэш Supabase (PII прошлой сессии) и очередь поиска
+        // не должны переживать аккаунт на общем устройстве.
+        await clearSupabaseApiCache();
+        clearProductQueue();
         // Local history/wishlist are account-scoped. Ordinary logout returns to
         // the guest bucket; it does NOT erase device data (the explicit
         // shared-device wipe does that separately).
@@ -625,6 +662,10 @@ export const useAppStore = create<AppState>()(
           cosmeticBag: [],
           scenarios: [],
           activeScenarioId: null,
+          // SEC-04: тариф живёт только в памяти и приходит из БД при входе —
+          // после выхода локальный Premium обязан исчезнуть.
+          subscriptionTier: 'free',
+          subscriptionExpiry: null,
           profileSyncStatus: 'idle',
           profileSyncRevision: 0,
           profileSyncError: null,
@@ -665,7 +706,23 @@ export const useAppStore = create<AppState>()(
           const profileResult = await loadProfileFromSupabase();
           if (profileResult.status === 'error') {
             console.error('Profile hydration stopped:', profileResult.error);
-            set({ profileSyncStatus: 'error', profileSyncError: profileResult.error });
+            // FE-03: аккаунт обязан появиться даже при ошибке загрузки профиля,
+            // иначе RequireAuth(adminOnly) вечно крутит спиннер в ожидании
+            // account. Без профильной строки админ-права не подтверждены —
+            // isAdmin=false честно уводит с /admin, а не держит экран.
+            set({
+              profileSyncStatus: 'error',
+              profileSyncError: profileResult.error,
+              account: get().account ?? {
+                id: user.id as unknown as number,
+                email: user.email ?? null,
+                authProvider: (user.app_metadata?.provider ||
+                  'email') as import('../types').AuthProvider,
+                isPremium: false,
+                isAdmin: false,
+                createdAt: user.created_at ?? null,
+              },
+            });
             return;
           }
           if (profileResult.status === 'unauthenticated') return;
@@ -1285,7 +1342,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'inci-analyzer-storage',
-      version: 7,
+      version: 8,
       // Hydration race fix: do NOT auto-rehydrate on store creation. Early
       // writers (initHistoryFromDB, completeOnboarding, ensureDefaultScenario)
       // could otherwise persist in-memory defaults before the async rehydrate
@@ -1400,6 +1457,16 @@ export const useAppStore = create<AppState>()(
             s.profilePersonalized = true;
           }
         }
+        if (version < 8) {
+          // SEC-04: тариф больше не персистится. Старые записи с локальным
+          // 'premium' (в т.ч. включённым через DevTools) стираются — статус
+          // придёт из БД при hydrateFromBackend.
+          const s = state as { subscriptionTier?: unknown; subscriptionExpiry?: unknown } | null;
+          if (s) {
+            delete s.subscriptionTier;
+            delete s.subscriptionExpiry;
+          }
+        }
         // Миграция применена: zustand сразу после этого делает write-back
         // мигрированного состояния (ещё ДО hasHydrated) — разрешаем его.
         rehydrateSettled = true;
@@ -1414,14 +1481,23 @@ export const useAppStore = create<AppState>()(
       // migrate этого не ловит: при совпавшей версии он не вызывается.
       merge: (persistedState: unknown, currentState: AppState): AppState => {
         const p = (persistedState ?? {}) as Partial<AppState>;
+        // SEC-04: защита в глубину — даже если в слотке той же версии остался
+        // тариф (ручная правка localStorage), он не попадает в стор.
+        delete p.subscriptionTier;
+        delete p.subscriptionExpiry;
         // Флаг «профиль заполнен осознанно» живёт в profile.personalized — это
         // читают «Мэтч» и подсказки. Старый top-level профильный флаг остаётся
         // только в persist-слотке (миграция v7), поэтому проецируем его сюда.
         const personalized = Boolean(p.profilePersonalized) || Boolean(p.profile?.personalized);
+        const mergedProfile = { ...DEFAULT_PROFILE, ...(p.profile ?? {}), personalized };
+        // UI-02: легаси-онбординг писал '2A'..'4C' — нормализуем к канону '2a'..'4c'.
+        if (typeof mergedProfile.curlType === 'string') {
+          mergedProfile.curlType = mergedProfile.curlType.toLowerCase() as UserProfile['curlType'];
+        }
         return {
           ...currentState,
           ...p,
-          profile: { ...DEFAULT_PROFILE, ...(p.profile ?? {}), personalized },
+          profile: mergedProfile,
         };
       },
       partialize: (state) => ({
@@ -1435,8 +1511,12 @@ export const useAppStore = create<AppState>()(
         cosmeticBag: state.cosmeticBag,
         scenarios: state.scenarios,
         activeScenarioId: state.activeScenarioId ?? '',
-        subscriptionTier: state.subscriptionTier,
-        subscriptionExpiry: state.subscriptionExpiry,
+        // FE-04: выбор категории переживает F5 на /subcategory — раньше стор
+        // не персистил его, и экран молча переключался на волосы.
+        selectedCategory: state.selectedCategory,
+        // SEC-04: subscriptionTier/subscriptionExpiry НЕ персистятся —
+        // авторитет только в БД (hydrateFromBackend), иначе DevTools включал
+        // Premium за 2 секунды, а logout оставлял чужой тариф на устройстве.
       }),
     },
   ),

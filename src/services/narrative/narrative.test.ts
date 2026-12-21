@@ -846,9 +846,12 @@ describe('effect summary — зона × характер формулы', () =>
     }
   });
 
-  it('excellent × working names a concrete effect with a time horizon', () => {
+  it('excellent × working names a concrete effect WITHOUT fabricated timeframes', () => {
+    // ENG-12: «через 2–3 недели» — непроверяемое обещание; честный текст
+    // называет зависимость от регулярности, а не выдуманный срок.
     const summary = buildNarrative(makeAnalysis('serum', 9), PROFILE, []).effectSummary;
-    expect(summary).toMatch(/недел/i);
+    expect(summary).toMatch(/регулярн|индивидуальн/i);
+    expect(summary).not.toMatch(/\d+[–-]\d+\s*недел/i);
   });
 
   it('partial character separates working and marketing parts', () => {
@@ -934,16 +937,19 @@ describe('effect summary pools — аудит всех 96 вариантов', (
     }
   });
 
-  it('excellent × working always names a time horizon', () => {
+  it('excellent × working never fabricates a numeric time horizon', () => {
+    // ENG-12: сроки эффекта не фабрикуются ни в одном варианте пула.
     for (const { template } of variantsOf(EFFECT_SUMMARY).filter(
       (v) => v.band === 'excellent' && v.ch === 'working',
     )) {
-      expect(template).toMatch(/недел/i);
+      expect(template).not.toMatch(/\d+[–-]\d+\s*недел|к \d+[–-]\d+ неделе/i);
+      expect(template).toMatch(/регулярн/i);
     }
     for (const { template } of variantsOf(EFFECT_SUMMARY_EN).filter(
       (v) => v.band === 'excellent' && v.ch === 'working',
     )) {
-      expect(template).toMatch(/week/i);
+      expect(template).not.toMatch(/\d+[–-]\d+\s*weeks|by week \d+/i);
+      expect(template).toMatch(/regular|consistent/i);
     }
   });
 });

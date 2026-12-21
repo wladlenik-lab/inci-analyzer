@@ -17,6 +17,7 @@ import {
   Layers,
   Stethoscope,
   Brush,
+  CircleDot,
   type LucideIcon,
 } from 'lucide-react';
 import { useAppStore } from '../store';
@@ -44,6 +45,8 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Layers,
   Stethoscope,
   Brush,
+  // FE-04: «Пэды для лица» ссылаются на CircleDot — без него рендерился '?'.
+  CircleDot,
 };
 
 export function SubcategoryScreen() {
@@ -51,8 +54,11 @@ export function SubcategoryScreen() {
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
 
-  const categories = selectedCategory === 'face' ? FACE_CATEGORIES : HAIR_CATEGORIES;
-  const title = selectedCategory === 'face' ? t('subcategory.faceCare') : t('subcategory.hairCare');
+  // FE-04: категория персистится в сторе; для прямого захода без выбора
+  // дефолт — лицо (основной сценарий), а не молчаливые волосы.
+  const category = selectedCategory ?? 'face';
+  const categories = category === 'face' ? FACE_CATEGORIES : HAIR_CATEGORIES;
+  const title = category === 'face' ? t('subcategory.faceCare') : t('subcategory.hairCare');
 
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col">

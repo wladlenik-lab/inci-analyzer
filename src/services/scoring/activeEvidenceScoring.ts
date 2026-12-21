@@ -115,7 +115,7 @@ export function isPerformanceRelevantActive(
   );
 }
 
-/** Water/aqua and other non-performance carriers should never enter active scoring. */
+/** Water/aqua and non-performance emollient carriers should never enter active scoring. */
 export function isFormulaBaseIngredient(
   dbEntry: IngredientDBEntry | null | undefined,
   name: string,
@@ -132,6 +132,17 @@ export function isFormulaBaseIngredient(
   if (
     (entryName === 'water' || entryName.startsWith('aqua')) &&
     dbEntry.minEffectivePct == null &&
+    !hasPerformanceFunction(normalizeFunctions(dbEntry.functions || []))
+  ) {
+    return true;
+  }
+
+  // Emollients such as squalane and caprylic/capric triglyceride can support
+  // comfort and barrier function, but their position or bulk dose does not make
+  // them targeted treatment actives. Keep them in formula-base scoring and
+  // skin-fit analysis; do not count them as working actives in dose summaries.
+  if (
+    dbEntry.category === 'emollient' &&
     !hasPerformanceFunction(normalizeFunctions(dbEntry.functions || []))
   ) {
     return true;

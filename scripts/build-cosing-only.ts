@@ -1,12 +1,12 @@
 /**
  * build-cosing-only.ts
  *
- * Compiles the official COSING 2026 ingredient registry
- * (data/cosing-raw-2026.json, 36,493 entries) into the compact
+ * Compiles the locally retained CosIng inventory snapshot
+ * (data/cosing-2026-full.json) and fresh official EU Annex exports into the compact
  * browser-bundleable format (src/data/cosing-compiled.json).
  *
- * This script ONLY uses verified COSING 2026 data — no OBF scraped
- * entries, no auto-generated noise, no Wikipedia/Wikidata blending.
+ * It does not reconstruct the Inventory by crawling search results. The dated
+ * Annex CSV source hashes and this snapshot's hash are recorded in the manifest.
  *
  * Run: npx tsx scripts/build-cosing-only.ts
  *
@@ -26,19 +26,26 @@
  */
 
 import { readFileSync, writeFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findUvFilter, isUvFilterIdentity } from "../src/data/uvRegistry";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
-const INPUT = resolve(ROOT, "data", "cosing-raw-2026.json");
+const INPUT = resolve(ROOT, "data", "cosing-2026-full.json");
 const OUTPUT = resolve(ROOT, "src", "data", "cosing-compiled.json");
+const REGULATORY_INPUT = resolve(ROOT, "src", "data", "eu-cosmetic-regulation.json");
+const ALLERGEN_INPUT = resolve(ROOT, "src", "data", "fragrance-allergens.json");
 
 // ─── COSING raw entry shape ────────────────────────────────────────────────
 interface CosignRawEntry {
   inciName: string;
   nameOfCommonIngredientsGlossary?: string;
   functionName?: string;
+  functions?: string[] | string;
+  casNumber?: string;
+  ecNumber?: string;
   chemicalDescription?: string;
   status?: string;   // "Active" | "Inactive" | undefined
   perfuming?: string; // "Y" | "N"
@@ -58,6 +65,34 @@ interface CompactEntry {
   u: number | null; // uvFilterGeneration
   g: boolean | null; // allergenFlag
   t: string;   // typicalConcentration
+  ca?: string[]; // CAS numbers from CosIng / EU Annexes
+  ec?: string[]; // EC numbers from CosIng / EU Annexes
+  v?: CompactRegulatoryEntry[];
+}
+
+interface RegulatoryRecord {
+  annex: "II" | "III" | "V" | "VI";
+  referenceNumber: string;
+  chemicalName: string;
+  commonIngredientName: string;
+  casNumbers: string[];
+  ecNumbers: string[];
+  productTypes: string;
+  maximumConcentration: string;
+  otherConditions: string;
+  labelConditions: string;
+  regulation: string;
+  identifiedIngredients: string[];
+}
+
+interface CompactRegulatoryEntry {
+  a: "II" | "III" | "V" | "VI";
+  r: string;
+  ca: string[];
+  ec: string[];
+  m: string;
+  p: string;
+  c: string;
 }
 
 // ─── Category mapping from COSING functionName ─────────────────────────────
@@ -76,7 +111,9 @@ function mapFnToCategory(fn: string): Category | null {
 
   // UV filters
   if (fn === "uv absorber" || fn === "uv filter") return "uv_filter";
-  if (fn === "light stabilizer") return "uv_filter";
+  // A light stabilizer protects the formula from light; Annex VI and the
+  // canonical UV registry alone determine whether the substance is a UV filter.
+  if (fn === "light stabilizer") return "additive";
 
   // Antioxidant
   if (fn === "antioxidant") return "antioxidant";
@@ -142,17 +179,10 @@ function mapFnToCategory(fn: string): Category | null {
     fn === "antistatic"
   ) return "additive";
 
-  // Botanical / hair
-  if (
-    fn === "hair conditioning" ||
-    fn === "hair dyeing" ||
-    fn === "hair fixing" ||
-    fn === "hair waving or straightening" ||
-    fn === "eyelash conditioning" ||
-    fn === "nail conditioning" ||
-    fn === "nail sculpting" ||
-    fn === "detangling"
-  ) return "botanical";
+  // Hair and nail functions describe product role, not plant origin.
+  if (fn === "hair conditioning" || fn === "eyelash conditioning" || fn === "nail conditioning" || fn === "detangling") return "emollient";
+  if (fn === "hair fixing" || fn === "nail sculpting") return "additive";
+  if (fn === "hair dyeing" || fn === "hair waving or straightening") return "additive";
 
   // Exfoliating / keratolytic → active
   if (
@@ -245,7 +275,6 @@ const COSING_FN_TO_INTERNAL: Record<string, string> = {
   "antimicrobial": "preservative",
   "uv absorber": "uv_protection",
   "uv filter": "uv_protection",
-  "light stabilizer": "uv_protection",
   "fragrance": "fragrance",
   "perfuming": "fragrance",
   "flavouring": "fragrance",
@@ -260,6 +289,7 @@ const COSING_FN_TO_INTERNAL: Record<string, string> = {
   "tanning": "tanning",
   "hair conditioning": "conditioning",
   "hair dyeing": "hair_dyeing",
+  "hair waving or straightening": "hair_waving",
   "hair fixing": "hair_fixing",
   "detangling": "detangling",
   "eyelash conditioning": "conditioning",
@@ -305,30 +335,9 @@ function mapRating(status: string | undefined): string {
   return "unknown";
 }
 
-// ─── UV filter generation ─────────────────────────────────────────────────
-const UV_GEN1 = [
-  "benzophenone-3", "benzophenone-4", "oxybenzone", "sulisobenzone",
-  "octinoxate", "ethylhexyl methoxycinnamate", "octyl methoxycinnamate",
-  "homosalate", "octisalate", "ethylhexyl salicylate", "octyl salicylate",
-  "ensulizole", "phenylbenzimidazole sulfonic acid", "padimate o", "paba",
-];
-const UV_GEN3 = [
-  "tinosorb", "mexoryl", "ecamsule", "drometrizole trisiloxane",
-  "bis-ethylhexyloxyphenol", "bisoctrizole", "methylene bis-benzotriazolyl",
-  "ethylhexyl triazone", "diethylamino hydroxybenzoyl",
-  "diethylhexyl butamido triazone", "bemotrizinol", "uvinul", "avobenzone",
-  "butyl methoxydibenzoylmethane",
-];
-
-function getUvGeneration(name: string): number {
-  const lower = name.toLowerCase();
-  if (UV_GEN3.some(p => lower.includes(p))) return 3;
-  if (UV_GEN1.some(p => lower.includes(p))) return 1;
-  return 2;
-}
-
-function isUvFilter(category: string): boolean {
-  return category === "uv_filter";
+function categoryFromRegulatoryFunctions(functionName: string, perfuming: boolean): Category {
+  const mapped = selectCategory(functionName, perfuming);
+  return mapped;
 }
 
 // ─── Category + function overrides for key actives COSING under-classifies ─
@@ -414,42 +423,136 @@ const CATEGORY_OVERRIDES: Record<string, { category: Category; functions?: strin
 };
 
 // ─── Fragrance allergens ──────────────────────────────────────────────────
-const FRAGRANCE_ALLERGENS = new Set([
-  "limonene", "linalool", "citronellol", "geraniol", "citral",
-  "eugenol", "farnesol", "coumarin", "benzyl salicylate",
-  "benzyl benzoate", "benzyl cinnamate", "benzyl alcohol",
-  "anise alcohol", "cinnamal", "cinnamyl alcohol", "isoeugenol",
-  "evernia prunastri extract", "evernia furfuracea extract",
-  "hydroxycitronellal", "hydroxyisohexyl 3-cyclohexene carboxaldehyde",
-  "alpha-isomethyl ionone", "butylphenyl methylpropional",
-  "hexyl cinnamal", "methyl 2-octynoate", "tree moss extract",
-  "oak moss extract",
+const allergenData = JSON.parse(readFileSync(ALLERGEN_INPUT, "utf8")) as {
+  records: Array<{ labelNames: string[]; casNumbers: string[]; ecNumbers: string[]; annexReference: string }>;
+  legacyRecords?: Array<{ legacyName: string; casNumbers: string[] }>;
+};
+const FRAGRANCE_ALLERGENS = new Set(
+  allergenData.records.flatMap((record) => record.labelNames.map(canonicalName)),
+);
+const LEGACY_FRAGRANCE_ALLERGENS = new Set(
+  (allergenData.legacyRecords ?? []).map((record) => canonicalName(record.legacyName)),
+);
+const ALL_FRAGRANCE_ALLERGEN_CAS = new Set([
+  ...allergenData.records.flatMap((record) => record.casNumbers),
+  ...(allergenData.legacyRecords ?? []).flatMap((record) => record.casNumbers),
 ]);
+
+const regulatoryData = JSON.parse(readFileSync(REGULATORY_INPUT, "utf8")) as { records: RegulatoryRecord[] };
+const regulatoryByCas = new Map<string, RegulatoryRecord[]>();
+const regulatoryByEc = new Map<string, RegulatoryRecord[]>();
+const regulatoryByName = new Map<string, RegulatoryRecord[]>();
+for (const record of regulatoryData.records) {
+  const names = [record.commonIngredientName, ...record.identifiedIngredients, record.chemicalName];
+  for (const rawName of names) {
+    const key = canonicalName(rawName);
+    if (!key || key === "-") continue;
+    regulatoryByName.set(key, [...(regulatoryByName.get(key) ?? []), record]);
+  }
+  for (const cas of record.casNumbers) regulatoryByCas.set(cas, [...(regulatoryByCas.get(cas) ?? []), record]);
+  for (const ec of record.ecNumbers) regulatoryByEc.set(ec, [...(regulatoryByEc.get(ec) ?? []), record]);
+}
+
+function canonicalName(value: string): string {
+  return (value || "").toLowerCase().normalize("NFKC").replace(/\s+/g, " ").trim().replace(/[.;]+$/, "");
+}
+
+function splitIdentifiers(value: string | undefined): string[] {
+  return [...new Set((value ?? "").split(/[;/]/).map((part) => part.trim()).filter((part) => part && part !== "-"))];
+}
+
+function regulatoryFor(entry: CosignRawEntry): CompactRegulatoryEntry[] {
+  const names = [entry.inciName, entry.nameOfCommonIngredientsGlossary ?? ""].map(canonicalName).filter(Boolean);
+  const cas = splitIdentifiers(entry.casNumber);
+  const ec = splitIdentifiers(entry.ecNumber);
+  const found = new Map<string, RegulatoryRecord>();
+  for (const name of names) for (const record of regulatoryByName.get(name) ?? []) found.set(`${record.annex}:${record.referenceNumber}`, record);
+  for (const number of cas) for (const record of regulatoryByCas.get(number) ?? []) found.set(`${record.annex}:${record.referenceNumber}`, record);
+  for (const number of ec) for (const record of regulatoryByEc.get(number) ?? []) found.set(`${record.annex}:${record.referenceNumber}`, record);
+  return [...found.values()].map((record) => ({
+    a: record.annex,
+    r: record.referenceNumber,
+    ca: record.casNumbers,
+    ec: record.ecNumbers,
+    m: record.maximumConcentration,
+    p: record.productTypes,
+    c: [record.otherConditions, record.labelConditions].filter(Boolean).join("\n"),
+  }));
+}
+
+/**
+ * Annex V sometimes calls the same preservative by its chemical name and
+ * gives the INCI in `identifiedIngredients` (for example 2-Phenoxyethanol →
+ * PHENOXYETHANOL). Re-key only when that official INCI is present in the
+ * retained Inventory snapshot, preserving the chemical spelling as an alias.
+ */
+function canonicalInventoryNameFromAnnexV(
+  sourceName: string,
+  inventoryNames: ReadonlyMap<string, string>,
+): string {
+  const sourceKey = canonicalName(sourceName);
+  const records = regulatoryByName.get(sourceKey) ?? [];
+  const candidates = new Set<string>();
+  for (const record of records) {
+    if (record.annex !== "V" || canonicalName(record.chemicalName) !== sourceKey) continue;
+    for (const identified of record.identifiedIngredients) {
+      const inventoryName = inventoryNames.get(canonicalName(identified));
+      if (inventoryName && canonicalName(inventoryName) !== sourceKey) candidates.add(inventoryName);
+    }
+  }
+  return candidates.size === 1 ? [...candidates][0] : sourceName;
+}
 
 // ─── Name normalization ──────────────────────────────────────────────────
 function normalizeName(raw: string): string {
   return (raw || "").trim();
 }
 
+const BOTANICAL_PART = /\b(?:leaf|leaves|root|roots|flower|fruit|seed|bark|wood|peel|kernel|herb|plant|whole|stem|tuber|bulb|bud|twig|branch|grass|algae|alga|moss|mushroom|pulp|juice|extract|oil|water|ferment|resin|sap|pollen|gum|nectar|rhizome)\b/i;
+const NON_BOTANICAL_PREFIX = /^(?:hydrolyzed|sodium|potassium|calcium|magnesium|zinc|iron|copper|poly|peg-|ppg-|di-|tri-|tetra-|penta-|hexa-|octa-|iso-|mineral\s+oil\b|paraffin\b|hydrogenated\s+poly|benzyl\s+)/i;
+const NON_BOTANICAL_ORIGIN = /\b(?:homo sapiens|human|animal|equine|equus|porcine|sus|bovine|bos|ovine|ovis|cervus|capra hircus|gallus|fish|salmon|gadus|silk|milk|egg|honey|beeswax|royal jelly|abalone|sulculus|haliotis|mollusc|mollusk|caviar|sponge|pearl|conchiolin|placenta|snail|saccharomyces|yeast|lactobacillus|bifida)\b/i;
+
+/** Plant-part INCI names are botanical; technological hair functions are not. */
+function isBotanicalInciName(name: string): boolean {
+  return (
+    !NON_BOTANICAL_PREFIX.test(name) &&
+    !NON_BOTANICAL_ORIGIN.test(name) &&
+    /^[A-Z][A-Z'-]+\s+[A-Z][A-Z'-]+/i.test(name) &&
+    BOTANICAL_PART.test(name)
+  );
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────
 function main() {
-  console.log(`📂 Reading COSING 2026: ${INPUT}`);
-  const raw: CosignRawEntry[] = JSON.parse(readFileSync(INPUT, "utf-8"));
+  console.log(`📂 Reading retained CosIng snapshot: ${INPUT}`);
+  const rawBytes = readFileSync(INPUT);
+  const raw: CosignRawEntry[] = JSON.parse(rawBytes.toString("utf-8"));
+  const inventoryHash = createHash("sha256").update(rawBytes).digest("hex");
+  const inventoryNames = new Map(
+    raw.filter((entry) => entry.inciName?.trim()).map((entry) => [canonicalName(entry.inciName), entry.inciName.trim()]),
+  );
   console.log(`   Source entries: ${raw.length.toLocaleString()}`);
+
+  const previous = JSON.parse(readFileSync(OUTPUT, "utf8")) as CompactEntry[];
+  const previousByName = new Map(previous.map((entry) => [canonicalName(entry.n), entry]));
 
   let skipped = 0;
   const transformed: CompactEntry[] = [];
 
   for (const entry of raw) {
-    const rawName = normalizeName(entry.inciName);
-    if (!rawName) { skipped++; continue; }
+    const sourceName = normalizeName(entry.inciName);
+    if (!sourceName) { skipped++; continue; }
+    const rawName = canonicalInventoryNameFromAnnexV(sourceName, inventoryNames);
 
     const isPerfuming = entry.perfuming === "Y";
-    let category = selectCategory(entry.functionName || "", isPerfuming);
-    let rating = mapRating(entry.status);
+    const functionName = Array.isArray(entry.functions) ? entry.functions.join("; ") : (entry.functionName || entry.functions || "");
+    let category = categoryFromRegulatoryFunctions(functionName, isPerfuming);
+    if (isBotanicalInciName(rawName)) category = "botanical";
+    let rating = entry.status ? mapRating(entry.status) : (previousByName.get(canonicalName(rawName))?.r ?? "unknown");
 
     // Build aliases: add glossary name + common aliases
     const aliases: string[] = [];
+    if (canonicalName(sourceName) !== canonicalName(rawName)) aliases.push(sourceName);
     const glossaryName = normalizeName(entry.nameOfCommonIngredientsGlossary || "");
     if (glossaryName && glossaryName.toLowerCase() !== rawName.toLowerCase()) {
       aliases.push(glossaryName);
@@ -460,7 +563,7 @@ function main() {
     }
 
     // Map functions
-    const functions = mapFunctions(entry.functionName || "");
+    const functions = mapFunctions(functionName);
     // If perfuming:Y but function list doesn't include fragrance yet, add it
     if (isPerfuming && !functions.includes("fragrance")) {
       functions.unshift("fragrance");
@@ -477,17 +580,36 @@ function main() {
       }
     }
 
-    // Allergen detection
+    const regulatory = regulatoryFor(entry);
+    const casNumbers = splitIdentifiers(entry.casNumber);
+    const ecNumbers = splitIdentifiers(entry.ecNumber);
+    const uv = findUvFilter(rawName);
+    const inAnnexVI = isUvFilterIdentity(rawName, casNumbers);
+    if (uv || inAnnexVI) {
+      category = "uv_filter";
+      if (!functions.includes("uv_protection")) functions.push("uv_protection");
+    }
+    else if (category === "uv_filter") category = "other";
+
+    // Allergen detection: exact INCI/CAS identity from Annex III.
     let allergenFlag: boolean | null = null;
-    if (FRAGRANCE_ALLERGENS.has(nameLower)) {
+    if (
+      FRAGRANCE_ALLERGENS.has(canonicalName(rawName)) ||
+      LEGACY_FRAGRANCE_ALLERGENS.has(canonicalName(rawName)) ||
+      casNumbers.some((cas) => ALL_FRAGRANCE_ALLERGEN_CAS.has(cas))
+    ) {
       allergenFlag = true;
       if (rating === "good" || rating === "unknown") rating = "warning";
     }
 
     // UV filter generation
     let uvFilterGeneration: number | null = null;
-    if (isUvFilter(category)) {
-      uvFilterGeneration = getUvGeneration(rawName);
+    if (uv) {
+      uvFilterGeneration = uv.generation;
+    }
+    if (!inAnnexVI) {
+      const uvProtectionIndex = functions.indexOf("uv_protection");
+      if (uvProtectionIndex >= 0) functions.splice(uvProtectionIndex, 1);
     }
 
     transformed.push({
@@ -503,6 +625,9 @@ function main() {
       u: uvFilterGeneration,
       g: allergenFlag,
       t: "",
+      ca: [...new Set([...casNumbers, ...regulatory.flatMap((r) => r.ca)])],
+      ec: [...new Set([...ecNumbers, ...regulatory.flatMap((r) => r.ec)])],
+      v: regulatory,
     });
   }
 
@@ -522,9 +647,19 @@ function main() {
       dups++;
       const ep = ratingPriority[existing.r] ?? 5;
       const np = ratingPriority[e.r] ?? 5;
-      if (np < ep || (np === ep && e.f.length > existing.f.length)) {
-        deduped.set(key, e);
-      }
+      const keep = np < ep || (np === ep && e.f.length > existing.f.length) ? e : existing;
+      const other = keep === existing ? e : existing;
+      keep.a = [...new Set([...keep.a, ...other.a])];
+      keep.f = [...new Set([...keep.f, ...other.f])];
+      keep.ca = [...new Set([...(keep.ca ?? []), ...(other.ca ?? [])])];
+      keep.ec = [...new Set([...(keep.ec ?? []), ...(other.ec ?? [])])];
+      const mergedRegulatory = new Map(
+        [...(keep.v ?? []), ...(other.v ?? [])].map((item) => [`${item.a}:${item.r}`, item]),
+      );
+      keep.v = [...mergedRegulatory.values()];
+      keep.u ??= other.u;
+      if (keep.g == null) keep.g = other.g;
+      deduped.set(key, keep);
     } else {
       deduped.set(key, e);
     }
@@ -561,8 +696,24 @@ function main() {
   console.log(`\n🔆 UV filters: ${uv}`);
   console.log(`⚠️  Allergens flagged: ${allergens}`);
   console.log(`📋 With mapped functions: ${withFunctions} / ${result.length}`);
-  console.log(`\n🏛️  Source: Official COSING 2026 Registry only`);
-  console.log(`   verified: true | source: "cosing"`);
+  const manifestPath = resolve(ROOT, "data", "cosing-official-2026-12-21", "manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+  manifest.inventory = {
+    sourceFile: "data/cosing-2026-full.json",
+    sha256: inventoryHash,
+    rows: raw.length,
+    snapshotDate: "2026-10-08",
+    note: "Retained local CosIng Inventory snapshot. The current public API exposes no bulk Inventory CSV endpoint; this workflow does not crawl search results to reconstruct one.",
+  };
+  manifest.compiledInventory = {
+    sourceFile: "src/data/cosing-compiled.json",
+    sha256: createHash("sha256").update(readFileSync(OUTPUT)).digest("hex"),
+    rows: result.length,
+    categories: Object.fromEntries([...cats.entries()].sort(([a], [b]) => a.localeCompare(b))),
+  };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  console.log(`\n🏛️  Source: retained CosIng snapshot + official Annex II/III/V/VI exports`);
+  console.log(`   inventory sha256: ${inventoryHash} | rows: ${raw.length}`);
 }
 
 main();

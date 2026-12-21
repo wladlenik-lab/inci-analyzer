@@ -5,6 +5,10 @@ on:
     - cron: '0 2 * * *'  # Daily at 2 AM UTC
   workflow_dispatch:
 
+# SEC-11: минимальные права токена — бэкапу нужен только checkout.
+permissions:
+  contents: read
+
 jobs:
   backup:
     name: Backup PostgreSQL Database
@@ -46,17 +50,26 @@ jobs:
           gzip "$BACKUP_FILE"
           COMPRESSED_FILE="${BACKUP_FILE}.gz"
 
-          # Encrypt if key provided
-          if [ -n "$BACKUP_ENCRYPTION_KEY" ]; then
-            openssl enc -aes-256-cbc -salt -in "$COMPRESSED_FILE" -out "${COMPRESSED_FILE}.enc" -k "$BACKUP_ENCRYPTION_KEY"
-            rm "$COMPRESSED_FILE"
-            FINAL_FILE="${COMPRESSED_FILE}.enc"
-          else
-            FINAL_FILE="$COMPRESSED_FILE"
+          # SEC-08: fail-closed. Без ключа шифрования полный дамп (auth.users,
+          # payments, user_profiles) НЕ загружается в GitHub Artifacts открытым —
+          # джоба падает, пока ключ не настроен.
+          if [ -z "$BACKUP_ENCRYPTION_KEY" ]; then
+            echo "::error::BACKUP_ENCRYPTION_KEY not set — refusing to upload an unencrypted DB dump"
+            rm -f "$COMPRESSED_FILE"
+            exit 1
           fi
 
+          # SEC-08: PBKDF2 (200k итераций) вместо устаревшего EVP_BytesToKey
+          # (1 раунд MD5); ключ передаётся через env, а не в argv (-k светил
+          # секрет в списке процессов раннера).
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 \
+            -in "$COMPRESSED_FILE" -out "${COMPRESSED_FILE}.enc" \
+            -pass env:BACKUP_ENCRYPTION_KEY
+          rm "$COMPRESSED_FILE"
+          FINAL_FILE="${COMPRESSED_FILE}.enc"
+
           echo "BACKUP_FILE=$FINAL_FILE" >> $GITHUB_ENV
-          echo "✅ Backup created: $FINAL_FILE"
+          echo "✅ Backup created (encrypted): $FINAL_FILE"
 
       - name: Upload to GitHub Artifacts
         uses: actions/upload-artifact@v3

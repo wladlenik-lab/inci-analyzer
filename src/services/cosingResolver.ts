@@ -9,6 +9,7 @@ import { IngredientDBEntry, SearchFilters } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { translateRuIngredientQuery } from './ruIngredientNames';
 import { resolveSafetyTier } from './safetyTier';
+import { isProhibitedName } from '../data/prohibitedSubstances';
 
 // In-memory cache of ingredient database
 let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
@@ -64,6 +65,20 @@ export function adoptIngredientsCache(
 }
 
 /**
+ * ENG-03: частые написания-варианты, которых нет в COSING-алиасах.
+ * «Glycerine» (британское написание) встречается на этикетках не реже
+ * «Glycerin», но резолвер его не узнавал.
+ */
+const SPELLING_ALIASES: Record<string, string> = {
+  glycerine: 'glycerin',
+  glycerol: 'glycerin',
+  'vitamin c': 'ascorbic acid',
+  'vitamin e': 'tocopherol',
+  'vitamin b3': 'niacinamide',
+  'vitamin b5': 'panthenol',
+};
+
+/**
  * Resolve ingredients by exact name match (synchronous).
  * Returns a Map of normalized names to IngredientDBEntry objects.
  */
@@ -79,6 +94,56 @@ export function resolveIngredients(rawNames: string[]): Map<string, IngredientDB
       entry = ingredientsByNameIndex.get(deaccent(normalized));
     }
 
+    // ENG-03: кириллица переводится в INCI ДО поиска. Русский состав с
+    // маркетплейса («Вода, глицерин, ниацинамид…») раньше давал 0/N
+    // распознанных, а экран хвалил «хорошую формулу».
+    if (!entry) {
+      const translated = translateRuIngredientQuery(normalized);
+      if (translated) {
+        entry = ingredientsByNameIndex.get(translated.toLowerCase());
+      }
+    }
+
+    // ENG-03: британские/бытовые написания-варианты (glycerine → glycerin).
+    if (!entry) {
+      const alias = SPELLING_ALIASES[normalized] ?? SPELLING_ALIASES[deaccent(normalized)];
+      if (alias) {
+        entry = ingredientsByNameIndex.get(alias);
+      }
+    }
+
+    // Annex II includes prohibited entries that are absent from the searchable
+    // CosIng Inventory. Keep exact prohibited INCI/CAS tokens visible to the
+    // analyzer instead of silently treating them as ordinary unknowns.
+    if (!entry && isProhibitedName(name)) {
+      entry = {
+        name: name.trim(),
+        aliases: [],
+        category: 'other',
+        rating: 'bad',
+        pregnancySafe: null,
+        comedogenic: null,
+        functions: [],
+        conflicts: [],
+        synergies: [],
+        uvFilterGeneration: null,
+        minEffectivePct: null,
+        maxSafePct: null,
+        typicalConcentration: '',
+        fungalAcneSafe: null,
+        endocrineDisruptor: null,
+        carcinogenFlag: null,
+        allergenFlag: null,
+        prohibitedFlag: true,
+        casNumbers: /^\d{2,7}-\d{2}-\d$/.test(name.trim()) ? [name.trim()] : [],
+        description: 'Prohibited in EU cosmetic products under Regulation (EC) No 1223/2009, Annex II.',
+        notes: 'Exact Annex II name or CAS match; not present in the retained CosIng Inventory snapshot.',
+        source: 'official-eu-annex-ii',
+        tier: 3,
+        verified: false,
+        evidenceTier: 'registry_only',
+      };
+    }
     if (!entry) continue;
 
     results.set(normalized, entry);

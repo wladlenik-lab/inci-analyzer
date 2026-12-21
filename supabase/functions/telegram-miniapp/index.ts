@@ -31,16 +31,18 @@ const TG_EMAIL_DOMAIN = 'tg.inci-analyzer.app';
 // fresh on open, so a day is generous while still bounding replay attacks.
 const INIT_DATA_MAX_AGE_SECONDS = 86400;
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-function jsonResp(body: Record<string, unknown>, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+// SEC-11/SEC-12: CORS ограничен публичным origin приложения (PUBLIC_APP_URL),
+// а не '*'. Заголовки собираются на каждый запрос внутри обработчика.
+function buildCorsHeaders(): Record<string, string> {
+  const appOrigin = (Deno.env.get('PUBLIC_APP_URL') ?? '').replace(/\/+$/, '');
+  return {
+    // Без настроенного PUBLIC_APP_URL браузерные cross-origin вызовы запрещены
+    // ('null' не совпадёт ни с одним Origin). Telegram-вызовы initData это не
+    // ослабляет: доверие даёт HMAC-подпись, а не CORS.
+    'Access-Control-Allow-Origin': appOrigin || 'null',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    Vary: 'Origin',
+  };
 }
 
 // =============================================================================
@@ -101,13 +103,13 @@ async function validateInitData(
     return { ok: false, error: 'Invalid initData signature' };
   }
 
-  // Freshness check
-  if (authDateStr) {
-    const authDate = Number(authDateStr);
-    const ageSec = Math.floor(Date.now() / 1000) - authDate;
-    if (!Number.isFinite(ageSec) || ageSec < 0 || ageSec > INIT_DATA_MAX_AGE_SECONDS) {
-      return { ok: false, error: 'initData expired' };
-    }
+  // Freshness check — SEC-12: auth_date ОБЯЗАТЕЛЕН. Без него initData нельзя
+  // ограничить по времени (вечный replay украденной подписи).
+  if (!authDateStr) return { ok: false, error: 'Missing auth_date' };
+  const authDate = Number(authDateStr);
+  const ageSec = Math.floor(Date.now() / 1000) - authDate;
+  if (!Number.isFinite(ageSec) || ageSec < 0 || ageSec > INIT_DATA_MAX_AGE_SECONDS) {
+    return { ok: false, error: 'initData expired' };
   }
 
   if (!userStr) return { ok: false, error: 'Missing user in initData' };
@@ -143,6 +145,13 @@ async function callTelegram(botToken: string, method: string, body: unknown): Pr
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders();
+  const jsonResp = (body: Record<string, unknown>, status = 200): Response =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -191,7 +200,7 @@ Deno.serve(async (req) => {
       // 1) Existing link?
       const { data: profile, error: profileError } = await supabase
         .from('user_profiles')
-        .select('user_id, email')
+        .select('user_id')
         .eq('telegram_id', tgUser.id)
         .maybeSingle();
 
@@ -201,13 +210,13 @@ Deno.serve(async (req) => {
       }
 
       let userId: string | undefined = profile?.user_id;
-      let email: string | undefined = profile?.email;
+      let email: string | undefined;
 
       // 2) No link yet — create (or reuse) a Telegram-backed auth user.
       if (!userId) {
-        email = `tg_${tgUser.id}@${TG_EMAIL_DOMAIN}`;
+        const syntheticEmail = `tg_${tgUser.id}@${TG_EMAIL_DOMAIN}`;
         const { data: created, error: createError } = await supabase.auth.admin.createUser({
-          email,
+          email: syntheticEmail,
           email_confirm: true,
           user_metadata: { first_name: tgUser.first_name ?? null, telegram_id: tgUser.id },
           app_metadata: { provider: 'telegram' },
@@ -232,7 +241,7 @@ Deno.serve(async (req) => {
           const { data: linked } = await supabase
             .from('user_profiles')
             .select('user_id')
-            .eq('email', email)
+            .eq('email', syntheticEmail)
             .maybeSingle();
           userId = linked?.user_id;
         }
@@ -260,7 +269,7 @@ Deno.serve(async (req) => {
           if (linkError.code === '23505') {
             const { data: canonical } = await supabase
               .from('user_profiles')
-              .select('user_id, email')
+              .select('user_id')
               .eq('telegram_id', tgUser.id)
               .maybeSingle();
             if (!canonical?.user_id) {
@@ -268,22 +277,31 @@ Deno.serve(async (req) => {
               return jsonResp({ error: 'Account linking failed' }, 500);
             }
             userId = canonical.user_id;
-            email = canonical.email ?? email;
           } else {
             console.error('telegram_id link error:', linkError.message);
             return jsonResp({ error: 'Account linking failed' }, 500);
           }
         }
-      } else if (!email) {
-        // Linked profile without a stored e-mail — pull it from the auth user.
-        const { data: adminUser } = await supabase.auth.admin.getUserById(userId);
-        email = adminUser?.user?.email ?? `tg_${tgUser.id}@${TG_EMAIL_DOMAIN}`;
+      }
+
+      // SEC-01 (P0 Account Takeover): e-mail для magiclink берётся СТРОГО из
+      // auth.users через admin API. Поле user_profiles.email редактировалось
+      // клиентом — атакующий подставлял e-mail админа и получал его JWT.
+      // Профильная строка теперь недоверенный источник и не читается вовсе.
+      {
+        const { data: adminUser, error: adminUserError } =
+          await supabase.auth.admin.getUserById(userId);
+        email = adminUser?.user?.email;
+        if (adminUserError || !email) {
+          console.error('getUserById error:', adminUserError?.message ?? 'no email on auth user');
+          return jsonResp({ error: 'Session generation failed' }, 500);
+        }
       }
 
       // 4) Mint a session: magiclink generateLink -> server-side verify.
       const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
         type: 'magiclink',
-        email: email as string,
+        email,
       });
       const hashedToken = linkData?.properties?.hashed_token;
       if (linkError || !hashedToken) {

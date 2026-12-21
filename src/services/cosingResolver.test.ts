@@ -11,6 +11,7 @@ import { loadCosingData } from './cosingLoader';
 import { resolveIngredientsByNames } from './ingredientDbService';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
+import { resolveSafetyTier } from './safetyTier';
 import type { UserProfile, Subcategory } from '../types';
 
 const defaultProfile: UserProfile = {
@@ -82,6 +83,15 @@ describe('Ф3б: приоритет точного совпадения в COSIN
     const gly = map.get('glycerin');
     expect(bg?.name.toLowerCase()).toBe('butylene glycol');
     expect(gly?.name.toLowerCase()).toBe('glycerin');
+  });
+
+  it('запрещённые Annex II имена вне Inventory получают явный danger, а не теряются как unknown', async () => {
+    const map = await resolveIngredientsByNames(['Atranol', 'Chloroatranol', '80-54-6']);
+    for (const key of ['atranol', 'chloroatranol', '80-54-6']) {
+      const entry = map.get(key);
+      expect(entry?.prohibitedFlag, key).toBe(true);
+      expect(resolveSafetyTier(entry), key).toBe('danger');
+    }
   });
 });
 

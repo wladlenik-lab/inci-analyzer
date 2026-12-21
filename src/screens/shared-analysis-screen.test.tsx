@@ -61,4 +61,32 @@ describe('SharedAnalysisScreen', () => {
     // Should NOT navigate to result page (full data lives in owner's IndexedDB)
     expect(navigate).not.toHaveBeenCalled();
   });
+
+  it('FE-01: показывает реальную дату шары (created_at), а не «сегодня»', async () => {
+    (getSharedAnalysisById as any).mockResolvedValueOnce({
+      id: 'abc',
+      productTypeRu: 'Крем',
+      overallScore: 6,
+      createdAt: '2026-01-15T10:00:00.000Z',
+    });
+    render(<SharedAnalysisScreen />);
+    await waitFor(() => {
+      expect(screen.getByText('15.01.2026')).toBeTruthy();
+    });
+  });
+
+  it('FE-01: без даты не фабрикует текущую (блок даты скрыт)', async () => {
+    (getSharedAnalysisById as any).mockResolvedValueOnce({
+      id: 'abc',
+      productTypeRu: 'Крем',
+      overallScore: 6,
+      createdAt: null,
+    });
+    render(<SharedAnalysisScreen />);
+    await waitFor(() => {
+      expect(screen.getByText('Крем')).toBeTruthy();
+    });
+    const today = new Date().toLocaleDateString('ru-RU');
+    expect(screen.queryByText(today)).toBeNull();
+  });
 });

@@ -27,6 +27,10 @@ import {
 } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { supabase } from '../lib/supabase';
+import {
+  getCustomKnowledgeCache,
+  invalidateCustomKnowledgeCache as invalidateSharedCustomKnowledgeCache,
+} from './customKnowledgeCache';
 
 // ---- In-memory cache is now handled by cosingResolver ----
 
@@ -201,18 +205,11 @@ function mergeCustomInto(entry: IngredientDBEntry, e: CustomOverlayRow): Ingredi
  */
 export async function loadCustomKnowledge(): Promise<void> {
   if (customRawCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return;
-  const map = new Map<string, CustomOverlayRow>();
-  try {
+  const map = await getCustomKnowledgeCache(async () => {
     const { data } = await supabase.from('ingredient_knowledge_custom').select('name,data');
-    for (const row of (data ?? []) as Array<{ name: string; data: unknown }>) {
-      if (row.data && typeof row.data === 'object' && !Array.isArray(row.data)) {
-        map.set(row.name.toLowerCase(), row.data as CustomOverlayRow);
-      }
-    }
-  } catch {
-    // offline / таблица отсутствует — фолбэк на чистый COSING
-  }
-  customRawCache = map;
+    return (data ?? []) as Array<{ name: string; data: unknown }>;
+  });
+  customRawCache = map as Map<string, CustomOverlayRow>;
   customCacheAt = Date.now();
 }
 
@@ -220,6 +217,7 @@ export async function loadCustomKnowledge(): Promise<void> {
 export function invalidateCustomKnowledgeCache(): void {
   customRawCache = null;
   customCacheAt = 0;
+  invalidateSharedCustomKnowledgeCache();
 }
 
 /** Clear the in-memory cache (useful for testing). */

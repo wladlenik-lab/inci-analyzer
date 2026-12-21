@@ -254,7 +254,7 @@ export function CompareTray({
                             key={h}
                             className={
                               r.matched.includes(h)
-                                ? 'mr-1 inline-block rounded bg-[color:var(--primary-soft,#e6f0ff)] px-1.5 py-0.5 font-sans text-[10px] text-[color:var(--primary,#2563eb)]'
+                                ? 'bg-primary-soft text-primary mr-1 inline-block rounded px-1.5 py-0.5 font-sans text-[10px]'
                                 : 'bg-surface-secondary text-text-tertiary mr-1 inline-block rounded px-1.5 py-0.5 font-sans text-[10px]'
                             }
                           >

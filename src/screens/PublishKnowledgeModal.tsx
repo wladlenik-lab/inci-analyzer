@@ -185,8 +185,10 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       invalidateCustomOverlayCache();
       invalidateCustomKnowledgeCache();
       addToast(t('admin.publishSaved'), 'success');
+      // FE-04: НЕ закрываем модалку сами — onPublished продвигает пакетную
+      // очередь к следующей записи; прежнее onClose() обрывал проход после
+      // первой же позиции. Пустая очередь размонтирует модалку в AdminScreen.
       onPublished();
-      onClose();
     } catch (err) {
       if (import.meta.env.DEV) console.error('Publish knowledge failed:', err);
       addToast(t('admin.publishFailed'), 'error');
@@ -204,8 +206,8 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       invalidateCustomOverlayCache();
       invalidateCustomKnowledgeCache();
       addToast(t('admin.publishDeleted'), 'info');
+      // FE-04: пакетный проход продолжается (см. handlePublish).
       onPublished();
-      onClose();
     } catch (err) {
       if (import.meta.env.DEV) console.error('Delete knowledge failed:', err);
       addToast(t('admin.deleteFailed'), 'error');

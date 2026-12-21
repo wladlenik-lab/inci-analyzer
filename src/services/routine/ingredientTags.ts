@@ -15,7 +15,7 @@ import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../../data/ingestRegistry';
 import { resolveIngredientsByNamesSync } from '../ingredientDbService';
 import { RETINOID_PATTERNS } from '../retinoids';
-import { findUvFilter } from '../../data/uvRegistry';
+import { isUvFilterIdentity } from '../../data/uvRegistry';
 import type { ActiveTag } from './types';
 
 /** Все имена проверяются в нижнем регистре. */
@@ -170,25 +170,6 @@ const INGREDIENT_SIGNATURES: Array<{ tag: ActiveTag; patterns: RegExp[] }> = [
   },
 ];
 
-/** UV-фильтры: минеральные и органические (покрывает и homologs вроде homosalate). */
-const UV_FILTER_NAME_PATTERNS: RegExp[] = [
-  /\btitanium dioxide\b/i,
-  /\bzinc oxide\b/i,
-  /\bhomosalate\b/i,
-  /\boctocrylene\b/i,
-  /\bavobenzone\b/i,
-  /\boctisalate\b/i,
-  /\bethylhexyl methoxycinnamate\b/i,
-  /\boctinoxate\b/i,
-  /\bbis-ethylhexyloxyphenol methoxyphenyl triazine\b/i,
-  /\bmethylene bis-benzotriazolyl\b/i,
-  /\bdrometrizole trisiloxane\b/i,
-  /\bterephthalylidene dicamphor sulfonic acid\b/i,
-  /\bdiethylamino hydroxybenzoyl hexyl benzoate\b/i,
-  /\bethylhexyl triazone\b/i,
-  /\bphenylbenzimidazole sulfonic acid\b/i,
-];
-
 /** Слова-маркеры SPF-средства в названии/сыром составе. */
 const SPF_WORD_PATTERN =
   /\bspf\s*\d+|\bsunscreen\b|\bsun screen\b|\bsunblock\b|\buv\s*filter\b|\bсолнцезащит/i;
@@ -336,10 +317,9 @@ export function classifyItem(
     }
   }
 
-  // --- SPF: UV-фильтры по именам, COSING-функциям и словам-маркерам ---
+  // --- SPF: UV-фильтры по официальному Annex VI / единому uvRegistry ---
   const hasUvFilterIngredient =
-    names.some((n) => matchAny(n, UV_FILTER_NAME_PATTERNS) || findUvFilter(n) !== undefined) ||
-    matchAny(raw, UV_FILTER_NAME_PATTERNS) ||
+    names.some((n) => isUvFilterIdentity(n)) ||
     names.some((n) => dbMarksUvFilter(dbMap?.get(normalizeIngredientName(n))));
   const hasSpfWords =
     item.productType === 'spf' ||

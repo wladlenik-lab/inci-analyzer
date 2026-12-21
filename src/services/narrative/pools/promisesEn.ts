@@ -30,7 +30,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
       ['Skin will feel softer and less tight', 'Stable hydration through the day'],
       '{contributors} hold water in the upper skin layer — comfort is felt from the first uses.',
       ['Softness and comfort without tightness', 'Basic support of hydration'],
-      '{contributors} give moderate water retention — the effect is cumulative, 1–2 weeks.',
+      '{contributors} give moderate water retention — the effect is cumulative and depends on regular use.',
       ['Background hydration, nothing more', 'Moisture only while the product is on the skin'],
       '{contributors} are present below the level at which they were studied for hydration.',
     ),
@@ -57,15 +57,15 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   barrier: {
     skin: skin(
       ['The barrier recovers, reactivity fades', 'Less redness and flaking'],
-      '{contributors} support the lipid barrier — the effect is cumulative, 2–4 weeks.',
+      '{contributors} support the lipid barrier — the effect is cumulative and depends on regular use.',
       ['Barrier support with regular use', 'Skin becomes more resilient to external stress'],
-      '{contributors} work on the barrier, but doses are moderate — expect the effect in 3–4 weeks.',
+      '{contributors} work on the barrier, but doses are moderate — the effect depends on regular use.',
       ['Barrier support is weak', 'This won’t restore the barrier'],
       '{contributors} are below the working threshold: there is some input, but it does not define the result.',
     ),
     hair: skin(
       ['Smoother cuticle, stronger length', 'Less split ends'],
-      '{contributors} smooth the cuticle and reduce breakage — the effect shows in 2–3 weeks.',
+      '{contributors} smooth the cuticle and reduce breakage — the effect is cumulative; the pace depends on regular use.',
       ['Support of hair structure', 'Ends split less with regular care'],
       '{contributors} give moderate cuticle support, the effect is cumulative.',
       ['Repair is mostly visual', 'Hair won’t get stronger from this'],
@@ -112,7 +112,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   soothing: {
     skin: skin(
       ['Less reactivity and redness', 'Skin reacts calmer to care and weather'],
-      '{contributors} reduce reactivity — the effect is cumulative, 2–4 weeks.',
+      '{contributors} reduce reactivity — the effect is cumulative and depends on regular use.',
       ['Comfort for sensitive skin', 'Redness fades softer and faster'],
       '{contributors} work on soothing, but doses are moderate — the effect will be mild.',
       ['The soothing effect is background-level', 'This won’t reduce reactivity'],
@@ -120,7 +120,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
     ),
     scalp: skin(
       ['Less itch and scalp irritation', 'The scalp stays calm even after styling'],
-      '{contributors} reduce scalp reactivity — itch fades in 1–2 weeks.',
+      '{contributors} reduce scalp reactivity — itch fades gradually with regular use.',
       ['Comfort for a sensitive scalp', 'Post-wash irritation fades softer'],
       '{contributors} give moderate scalp soothing with regular use.',
       ['Scalp soothing is weak', 'This won’t remove the itch'],
@@ -130,7 +130,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   brightening: {
     skin: skin(
       ['Noticeable lightening of pigment', 'The tone is more even, post-acne fades faster'],
-      '{contributors} work on tone and pigment — first changes in 4–8 weeks.',
+      '{contributors} work on tone and pigment — first changes depend on regular use.',
       ['The tone looks fresher and more even', 'Post-acne lightens a bit faster'],
       '{contributors} give moderate lightening; stubborn pigment needs a higher threshold.',
       ['Lightening is minimal', 'There is glow, but the pigment stays'],
@@ -140,7 +140,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   exfoliation: {
     skin: skin(
       ['Smoother texture, cleaner pores', 'Fewer closed comedones and dullness'],
-      '{contributors} renew the stratum corneum — texture evens out in 2–3 weeks.',
+      '{contributors} renew the stratum corneum — texture evens out gradually with regular use.',
       ['Mild renewal without aggression', 'Dullness fades, the tone looks fresher'],
       '{contributors} give mild exfoliation; a pronounced effect needs a higher concentration.',
       ['Renewal is barely felt', 'Exfoliation is symbolic'],
@@ -158,7 +158,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   anti_aging: {
     skin: skin(
       ['Wrinkles look softer, density is higher', 'Skin looks firm and rested'],
-      '{contributors} stimulate renewal — a stable result in 8–12 weeks.',
+      '{contributors} stimulate renewal — a stable result depends on regular use.',
       ['Support of firmness and tone', 'Fine lines look softer'],
       '{contributors} work on anti-age, but doses are moderate — expect a mild cumulative effect.',
       ['The anti-age effect is background-level', 'This won’t bring firmness back'],
@@ -168,7 +168,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   sebum_control: {
     skin: skin(
       ['Less shine by midday', 'Pores look cleaner, skin is more matte'],
-      '{contributors} regulate sebum — the effect is noticeable in 2–4 weeks.',
+      '{contributors} regulate sebum — the effect depends on regular use.',
       ['Shine is controlled softer', 'Skin gets less oily by the evening'],
       '{contributors} give moderate sebum control; a pronounced effect needs working doses.',
       ['Matting is cosmetic', 'Sebum stays as it was'],
@@ -185,26 +185,29 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   },
   sun_protection: {
     skin: skin(
-      ['Confident UVA and UVB protection', 'Pigmentation and photoaging under control'],
-      '{contributors} cover a broad spectrum and are stable in the sun.',
-      ['Basic protection for every day', 'Enough for city sun'],
-      '{contributors} protect, but the spectrum or stability is not ideal — renew the layer.',
-      ['Protection is partial', 'This won’t cover UVA'],
-      'The filter set does not cover the full spectrum — protection is half-measure.',
+      ['UV filters are listed in the INCI', 'The formula contains UV filters'],
+      '{contributors} appear in the ingredient list. The finished product’s tested SPF, UVA-PF and photostability require product testing.',
+      ['SPF level cannot be read from INCI', 'Filters are listed, but protection is unverified'],
+      '{contributors} appear in the INCI, but the ingredient list does not confirm measured SPF or UVA protection.',
+      ['Protection cannot be confirmed from INCI', 'SPF performance is unknown'],
+      'A filter list alone does not confirm protection from the finished product. Check its SPF and UVA labeling.',
     ),
     hair: skin(
-      ['Color does not fade in the sun', 'A light UV veil for the length'],
-      '{contributors} protect hair from UV — color and shine last longer.',
-      ['Support of color in the sunny season', 'Less sun dryness'],
-      '{contributors} give moderate UV support to hair.',
-      ['UV protection is symbolic', 'This won’t stop fading'],
-      '{contributors} are in a trace share — there is effectively no UV filter.',
+      ['UV ingredients are listed in the INCI', 'The formula contains UV ingredients'],
+      '{contributors} appear in the ingredient list. Protection from the finished product depends on manufacturer testing and labeling.',
+      [
+        'Hair protection cannot be read from INCI',
+        'UV ingredients are listed, but protection is unverified',
+      ],
+      '{contributors} appear in the INCI, but it does not show measured performance of the finished product.',
+      ['UV protection cannot be confirmed', 'UV performance is unknown'],
+      'The ingredient list alone cannot confirm the finished product’s level of UV protection.',
     ),
   },
   anti_acne: {
     skin: skin(
       ['Fewer inflammations and new breakouts', 'Skin is cleaner, healing is faster'],
-      '{contributors} work on inflammation — first results in 2–4 weeks.',
+      '{contributors} work on inflammation — first results depend on regular use.',
       ['Breakouts appear less often', 'Inflammations calm down faster'],
       '{contributors} give a moderate anti-inflammatory effect; serious acne needs working doses.',
       ['The anti-inflammatory effect is background-level', 'Breakouts stay as they were'],
@@ -254,7 +257,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   },
   strengthening: {
     hair: skin(
-      ['Hair is stronger, less breakage', 'Brittleness fades in 3–4 weeks'],
+      ['Hair is stronger, less breakage', 'Brittleness fades gradually'],
       '{contributors} strengthen the hair structure — fewer hairs stay on the comb.',
       ['Support of length strength', 'Breakage while combing is rarer'],
       '{contributors} give moderate strengthening with regular use.',
@@ -264,7 +267,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   },
   dandruff_control: {
     scalp: skin(
-      ['Noticeably less dandruff in 2 weeks', 'The scalp is clean, without flaking'],
+      ['Noticeably less dandruff with regular care', 'The scalp is clean, without flaking'],
       '{contributors} reduce the Malassezia population and flaking — a confirmed effect.',
       ['Flaking fades softer', 'Less dandruff with regular use'],
       '{contributors} give moderate dandruff control; pronounced forms need working doses.',
@@ -275,7 +278,7 @@ export const PROMISES_EN: Record<string, Partial<Record<NarrativeSurface, Surfac
   scalp_soothing: {
     scalp: skin(
       ['Itch and discomfort fade', 'The scalp is calm and comfortable'],
-      '{contributors} reduce scalp irritation — comfort in 1–2 weeks.',
+      '{contributors} reduce scalp irritation — comfort comes gradually with regular use.',
       ['Less itch after washing', 'The scalp reacts calmer'],
       '{contributors} give moderate scalp soothing.',
       ['Soothing is weak', 'This won’t remove the itch'],

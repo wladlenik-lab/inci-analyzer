@@ -7,9 +7,9 @@ import type { EffectSummaryPool } from './effectSummary';
 export const EFFECT_SUMMARY_EN: EffectSummaryPool = {
   excellent: {
     working: [
-      'With {contributors} in honest working doses, the effect will be pronounced: noticeable “{axis}” for your {surfaceNom}, first changes in 2–4 weeks of regular use.',
-      'The formula works the “{axis}” axis at full strength: {activesLine}. This is result, not background — and it is felt within the first 2–3 weeks of regular use.',
-      'A composition like this is placed in a routine for the result: working doses give your {surfaceNom} a cumulative effect along “{axis}”, full reveal by week 8–12.',
+      'With {contributors} in honest working doses, the effect will be pronounced: noticeable “{axis}” for your {surfaceNom}, first changes depend on regular use and individual response.',
+      'The formula works the “{axis}” axis at full strength: {activesLine}. This is result, not background — the strength of the effect depends on regular use and individual response.',
+      'A composition like this is placed in a routine for the result: working doses give your {surfaceNom} a cumulative effect along “{axis}”, full reveal depends on consistent care.',
     ],
     partial: [
       'The working part of the formula gives your {surfaceNom} a tangible effect along “{axis}”; the rest is a calm, harmless background.',
@@ -31,7 +31,7 @@ export const EFFECT_SUMMARY_EN: EffectSummaryPool = {
     working: [
       'With {contributors} in working doses, expect a noticeable supportive effect along “{axis}” — no dramatic changes, but tangible.',
       'The formula carries result, not just a label: {activesLine}. The effect is noticeable within supportive care.',
-      'This is the working layer of the routine: regular use gives a stable effect along “{axis}”, first shifts in 2–4 weeks.',
+      'This is the working layer of the routine: regular use gives a stable effect along “{axis}”, first shifts depend on regular use.',
     ],
     partial: [
       'One direction in the formula really works and gives a mild effect; the rest is a pleasant background.',

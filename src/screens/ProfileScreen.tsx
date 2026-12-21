@@ -8,6 +8,10 @@ import { deleteMyAccount, exportMyData } from '../services';
 import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { clearVerificationQueue } from '../services/verificationQueueService';
+import { clearProductQueue } from '../services/productQueueService';
+import { clearEngagement } from '../services/productEngagementService';
+import { clearCosingCache } from '../services/cosingLoader';
+import { clearSupabaseApiCache, clearRuntimeCaches } from '../lib/cacheCleanup';
 import {
   AccountSection,
   ProfileSyncSection,
@@ -50,6 +54,9 @@ async function wipeLocalPrivateData() {
     await deleteAllAnalysesForAllOwners();
     useWishlistStore.getState().clearAllWishlists();
     clearVerificationQueue();
+    // SEC-06: очередь поиска и сетевой кэш Supabase тоже переживают аккаунт.
+    clearProductQueue();
+    await clearSupabaseApiCache();
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (k && k.startsWith('inci-input-draft:')) localStorage.removeItem(k);
@@ -79,8 +86,7 @@ async function wipeLocalPrivateData() {
 export function ProfileScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, account, updateProfile, addToast, onLogout, setScreen, selectedCategory } =
-    useAppStore();
+  const { profile, account, updateProfile, addToast, onLogout, selectedCategory } = useAppStore();
   const { t } = useTranslation(profile.language);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
@@ -137,8 +143,10 @@ export function ProfileScreen() {
     await wipeLocalPrivateData();
     setDeleteAccountOpen(false);
     addToast(deletedToast, 'success');
-    onLogout();
-    setScreen('onboarding');
+    // SEC-03: дожидаемся полного выхода (сброс сессии/сторов) и уводим на
+    // онбординг роутером — мёртвый setScreen больше не используется.
+    await onLogout();
+    navigate('/onboarding', { replace: true });
   };
 
   /** Выход из аккаунта; `erase` — вариант для общего устройства. */
@@ -150,15 +158,27 @@ export function ProfileScreen() {
     addToast(loggedOutToast, 'success');
   };
 
-  const handleClearCacheConfirm = () => {
-    // Wipe persisted Zustand slice — keeps user's auth cookies alone.
-    try {
-      localStorage.removeItem('inci-analyzer-storage');
-    } catch {
-      /* private mode, etc. */
-    }
+  const handleClearCacheConfirm = async () => {
+    // FE-02: раньше это был no-op — removeItem('inci-analyzer-storage')
+    // воскресал через 300 мс отложенной записью стора, а IndexedDB и SW-кэши
+    // не чистились вовсе. Теперь: память стора сбрасывается ПЕРЕД очисткой
+    // хранилища, COSING-кэш и runtime-кэши реально удаляются, история остаётся.
+    const clearedToast = t('profile.cacheCleared');
     setClearCacheOpen(false);
-    addToast(t('profile.cacheCleared'), 'success');
+    try {
+      await clearCosingCache();
+      await clearRuntimeCaches();
+      await clearSupabaseApiCache();
+      useWishlistStore.getState().clearAllWishlists();
+      clearVerificationQueue();
+      clearProductQueue();
+      clearEngagement();
+      await useAppStore.getState().resetPersistedSlice();
+      useAppStore.persist.clearStorage();
+      addToast(clearedToast, 'success');
+    } catch {
+      addToast(t('profile.clearCacheError'), 'error');
+    }
   };
 
   return (

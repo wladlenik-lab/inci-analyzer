@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [main, develop]
 
+# SEC-11: минимальные права токена.
+permissions:
+  contents: read
+
 jobs:
   lighthouse:
     name: Performance Budget

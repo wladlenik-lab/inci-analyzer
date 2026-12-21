@@ -13,7 +13,9 @@ describe('getRuIngredientDisplayName', () => {
   });
 
   it('возвращает null для неизвестного INCI', () => {
-    expect(getRuIngredientDisplayName('aqua')).toBeNull();
+    // ENG-03: «вода» добавлена в словарь (русские составы с маркетплейсов),
+    // поэтому aqua теперь имеет RU-имя — это намеренное улучшение.
+    expect(getRuIngredientDisplayName('aqua')).toBe('Вода');
     expect(getRuIngredientDisplayName('unknown compound xyz')).toBeNull();
   });
 

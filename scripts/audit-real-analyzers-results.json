@@ -6,13 +6,11 @@
     "product": "Paula's Choice Skin Perfecting 2% BHA Liquid",
     "score": 8,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "pH кислотного тонера слишком высокий — кислоты не работают"
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Противовоспалительный тонер — Сильная формула",
+    "narrativeSummary": "Противовоспалительный тонер — Смело в рутину",
     "ingredientCount": 8,
     "resolvedCount": 8,
     "expects": [
@@ -20,10 +18,12 @@
       "exfoliating active",
       "score > 50"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 6,
-    "passRate": 100,
-    "issues": []
+    "passRate": 83,
+    "issues": [
+      "MISS: \"exfoliating active\""
+    ]
   },
   {
     "category": "Тонер",
@@ -34,7 +34,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Успокаивающий тонер — Рабочий состав",
     "ingredientCount": 20,
@@ -62,7 +62,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Увлажняющие пэды для лица — Сильная формула",
+    "narrativeSummary": "Увлажняющие пэды для лица — Можно брать",
     "ingredientCount": 17,
     "resolvedCount": 17,
     "expects": [
@@ -70,11 +70,13 @@
       "exfoliating acids",
       "tea tree detected"
     ],
-    "checksPassed": 5,
+    "checksPassed": 3,
     "checksTotal": 6,
-    "passRate": 83,
+    "passRate": 50,
     "issues": [
-      "MISS: \"exfoliating acids\""
+      "MISS: \"AHA+BHA+PHA detected\"",
+      "MISS: \"exfoliating acids\"",
+      "MISS: \"tea tree detected\""
     ]
   },
   {
@@ -88,7 +90,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Успокаивающие пэды для лица — Сильная формула",
+    "narrativeSummary": "Успокаивающие пэды для лица — Заслуженная покупка",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -110,9 +112,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "NIACINAMIDE ~22.5% (по позиции) — выше комфортного порога"
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющая сыворотка — Сильная формула",
+    "narrativeSummary": "Увлажняющая сыворотка — Можно брать",
     "ingredientCount": 11,
     "resolvedCount": 11,
     "expects": [
@@ -130,17 +132,17 @@
     "categoryId": "serum",
     "family": "face",
     "product": "La Roche-Posay Hyalu B5 Serum",
-    "score": 8,
+    "score": 7,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [
       "8 активных компонентов — риск раздражения"
     ],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "Компоненты-раздражители"
     ],
-    "narrativeSummary": "Увлажняющая сыворотка — Заслуженная покупка",
+    "narrativeSummary": "Увлажняющая сыворотка — Хороший вариант",
     "ingredientCount": 18,
-    "resolvedCount": 17,
+    "resolvedCount": 18,
     "expects": [
       "hyaluronic acid",
       "panthenol/B5",
@@ -162,7 +164,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Восстанавливающий крем — Сильная формула",
     "ingredientCount": 21,
@@ -190,9 +192,9 @@
     "overallVerdict": "Средний продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Увлажняющий крем — Можно брать с нюансом",
+    "narrativeSummary": "Увлажняющий крем — Достойная формула",
     "ingredientCount": 10,
     "resolvedCount": 9,
     "expects": [
@@ -217,9 +219,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Есть «пища» для Malassezia"
+      "Не подходит при грибковых акне"
     ],
-    "narrativeSummary": "Солнцезащитный SPF — Сильная формула",
+    "narrativeSummary": "Солнцезащитный SPF — Можно брать",
     "ingredientCount": 18,
     "resolvedCount": 18,
     "expects": [
@@ -228,10 +230,11 @@
       "SPF confirmed",
       "score > 60"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
+      "MISS: \"multiple UV filters\"",
       "MISS: \"UVMune 400 filter\""
     ]
   },
@@ -244,9 +247,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющий SPF — Можно брать",
+    "narrativeSummary": "Солнцезащитный SPF — Смело в рутину",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -255,10 +258,11 @@
       "botanical extracts",
       "SPF confirmed"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
+      "MISS: \"hybrid filters\"",
       "MISS: \"botanical extracts\""
     ]
   },
@@ -267,13 +271,13 @@
     "categoryId": "cleanser",
     "family": "face",
     "product": "CeraVe Hydrating Cleanser",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Есть риск для пор"
     ],
-    "narrativeSummary": "Восстанавливающее очищение — Надёжная поддержка",
+    "narrativeSummary": "Восстанавливающее очищение — Хороший вариант",
     "ingredientCount": 20,
     "resolvedCount": 20,
     "expects": [
@@ -281,10 +285,11 @@
       "ceramides preserved",
       "wash-off"
     ],
-    "checksPassed": 4,
+    "checksPassed": 3,
     "checksTotal": 6,
-    "passRate": 67,
+    "passRate": 50,
     "issues": [
+      "MISS: \"gentle cleanser\"",
       "MISS: \"ceramides preserved\"",
       "MISS: \"wash-off\""
     ]
@@ -294,13 +299,13 @@
     "categoryId": "cleanser",
     "family": "face",
     "product": "COSRX Low pH Good Morning Gel Cleanser",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
+    "score": 8,
+    "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "1 компонент без открытых данных"
+      "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Очищение — Надёжная поддержка",
+    "narrativeSummary": "Очищение — Можно брать",
     "ingredientCount": 16,
     "resolvedCount": 15,
     "expects": [
@@ -327,7 +332,7 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Восстанавливающий крем для глаз — Можно брать",
     "ingredientCount": 16,
@@ -348,15 +353,13 @@
     "categoryId": "eye_cream",
     "family": "face",
     "product": "The Ordinary Caffeine Solution 5% + EGCG",
-    "score": 9,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [
-      "HYALURONIC ACID (Широкий диапазон) и SALICYLIC ACID (Низкий pH (кислый)) требуют разного pH для эффективности. Их совместное использование в одной формуле может снизить эффективность одного из них."
-    ],
+    "keyFindings": [],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Увлажняющий крем для глаз — Можно брать",
+    "narrativeSummary": "Восстанавливающий крем для глаз — Сильная формула",
     "ingredientCount": 22,
     "resolvedCount": 22,
     "expects": [
@@ -393,11 +396,12 @@
       "honey extract",
       "sleeping mask"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
-      "MISS: \"hyaluronic acid\""
+      "MISS: \"hyaluronic acid\"",
+      "MISS: \"sleeping mask\""
     ]
   },
   {
@@ -405,13 +409,13 @@
     "categoryId": "mask",
     "family": "face",
     "product": "Aztec Secret Indian Healing Clay",
-    "score": 4,
-    "overallVerdict": "Требует внимания",
+    "score": 5,
+    "overallVerdict": "Недостаточно распознанных ингредиентов для оценки",
     "keyFindings": [],
     "safetyFlags": [
       "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Маска — Неоднозначный вариант",
+    "narrativeSummary": "Маска — Слишком мало распознанных ингредиентов для оценки",
     "ingredientCount": 1,
     "resolvedCount": 0,
     "expects": [
@@ -419,10 +423,12 @@
       "bentonite clay",
       "simple formula"
     ],
-    "checksPassed": 5,
-    "checksTotal": 6,
-    "passRate": 83,
+    "checksPassed": 4,
+    "checksTotal": 7,
+    "passRate": 57,
     "issues": [
+      "MISS: \"single ingredient\"",
+      "MISS: \"bentonite clay\"",
       "MISS: \"simple formula\""
     ]
   },
@@ -431,13 +437,13 @@
     "categoryId": "exfoliant",
     "family": "face",
     "product": "The Ordinary Glycolic Acid 7% Toning Solution",
-    "score": 9,
+    "score": 7,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Аллергены из EU-списка"
     ],
-    "narrativeSummary": "Увлажняющий эксфолиант — Заслуженная покупка",
+    "narrativeSummary": "Кондиционирующий эксфолиант — Достойная формула",
     "ingredientCount": 24,
     "resolvedCount": 24,
     "expects": [
@@ -446,10 +452,12 @@
       "soothing TAS",
       "amino acid complex"
     ],
-    "checksPassed": 7,
+    "checksPassed": 6,
     "checksTotal": 7,
-    "passRate": 100,
-    "issues": []
+    "passRate": 86,
+    "issues": [
+      "MISS: \"AHA\""
+    ]
   },
   {
     "category": "Эксфолиант",
@@ -471,11 +479,12 @@
       "multi-acid peel",
       "high potency"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
-      "MISS: \"AHA 25% complex\""
+      "MISS: \"AHA 25% complex\"",
+      "MISS: \"BHA 2%\""
     ]
   },
   {
@@ -491,7 +500,7 @@
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Масло для лица — Надёжная поддержка",
+    "narrativeSummary": "Восстанавливающее масло для лица — Хороший вариант",
     "ingredientCount": 1,
     "resolvedCount": 1,
     "expects": [
@@ -509,15 +518,16 @@
     "categoryId": "face_oil",
     "family": "face",
     "product": "Sunday Riley Luna Sleeping Night Oil",
-    "score": 7,
-    "overallVerdict": "Хороший продукт",
+    "score": 5,
+    "overallVerdict": "Средний продукт",
     "keyFindings": [
       "Комедогенные масла для проблемной кожи"
     ],
     "safetyFlags": [
+      "Компоненты, обязательные к отдельной строке в составе",
       "2 компонента без открытых данных"
     ],
-    "narrativeSummary": "Восстанавливающее масло для лица — Хороший вариант",
+    "narrativeSummary": "Восстанавливающее масло для лица — Обещаний больше, чем работы",
     "ingredientCount": 14,
     "resolvedCount": 12,
     "expects": [
@@ -539,13 +549,13 @@
     "categoryId": "essence",
     "family": "face",
     "product": "COSRX Advanced Snail 96 Mucin Power Essence",
-    "score": 9,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Успокаивающая эссенция — Рабочий состав",
+    "narrativeSummary": "Успокаивающая эссенция — Сильная формула",
     "ingredientCount": 11,
     "resolvedCount": 11,
     "expects": [
@@ -567,13 +577,13 @@
     "categoryId": "essence",
     "family": "face",
     "product": "Missha Time Revolution The First Treatment Essence",
-    "score": 10,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Восстанавливающая эссенция — Сильная формула",
+    "narrativeSummary": "Восстанавливающая эссенция — Заслуженная покупка",
     "ingredientCount": 12,
     "resolvedCount": 12,
     "expects": [
@@ -600,7 +610,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Антиоксидантное ретинол-средство — Берите, если подходит цель",
+    "narrativeSummary": "Антивозрастное ретинол-средство — Берите, если подходит цель",
     "ingredientCount": 9,
     "resolvedCount": 9,
     "expects": [
@@ -609,10 +619,12 @@
       "antioxidant complex",
       "pregnancy caution"
     ],
-    "checksPassed": 7,
+    "checksPassed": 6,
     "checksTotal": 7,
-    "passRate": 100,
-    "issues": []
+    "passRate": 86,
+    "issues": [
+      "MISS: \"pregnancy caution\""
+    ]
   },
   {
     "category": "Ретинол",
@@ -623,9 +635,9 @@
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Восстанавливающее ретинол-средство — Сильная формула",
+    "narrativeSummary": "Восстанавливающее ретинол-средство — Можно брать",
     "ingredientCount": 19,
     "resolvedCount": 19,
     "expects": [
@@ -646,13 +658,14 @@
     "categoryId": "spot_treatment",
     "family": "face",
     "product": "Mario Badescu Drying Lotion",
-    "score": 9,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
+      "Компоненты, обязательные к отдельной строке в составе",
       "1 компонент без открытых данных"
     ],
-    "narrativeSummary": "Восстанавливающее точечное средство — Заслуженная покупка",
+    "narrativeSummary": "Противовоспалительное точечное средство — Можно брать",
     "ingredientCount": 11,
     "resolvedCount": 10,
     "expects": [
@@ -661,10 +674,12 @@
       "sulfur",
       "drying agents"
     ],
-    "checksPassed": 7,
+    "checksPassed": 6,
     "checksTotal": 7,
-    "passRate": 100,
-    "issues": []
+    "passRate": 86,
+    "issues": [
+      "MISS: \"drying agents\""
+    ]
   },
   {
     "category": "Точечное средство",
@@ -672,14 +687,14 @@
     "family": "face",
     "product": "COSRX Acne Pimple Master Patch",
     "score": 5,
-    "overallVerdict": "Средний продукт",
+    "overallVerdict": "Недостаточно распознанных ингредиентов для оценки",
     "keyFindings": [
       "Нет активных компонентов против акне"
     ],
     "safetyFlags": [
-      "Не все компоненты опознаются базой"
+      "5 компонентов без открытых данных"
     ],
-    "narrativeSummary": "Защитное точечное средство — Неоднозначный вариант",
+    "narrativeSummary": "Защитное точечное средство — Слишком мало распознанных ингредиентов для оценки",
     "ingredientCount": 6,
     "resolvedCount": 1,
     "expects": [
@@ -687,9 +702,9 @@
       "no active ingredients",
       "physical barrier"
     ],
-    "checksPassed": 4,
-    "checksTotal": 6,
-    "passRate": 67,
+    "checksPassed": 5,
+    "checksTotal": 7,
+    "passRate": 71,
     "issues": [
       "MISS: \"hydrocolloid patch\"",
       "MISS: \"physical barrier\""
@@ -700,15 +715,17 @@
     "categoryId": "shampoo",
     "family": "hair",
     "product": "Olaplex No.4 Bond Maintenance Shampoo",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
     "keyFindings": [
-      "1 потенциальных раздражителя — аккуратно при чувствительной коже головы"
+      "1 потенциальных раздражителя — аккуратно при чувствительной коже головы",
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Есть потенциальные ирританты"
     ],
-    "narrativeSummary": "Очищающий шампунь — Можно брать с нюансом",
+    "narrativeSummary": "Очищающий шампунь — Достойная формула",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -716,11 +733,12 @@
       "sulfate-free surfactants",
       "score > 55"
     ],
-    "checksPassed": 5,
+    "checksPassed": 4,
     "checksTotal": 6,
-    "passRate": 83,
+    "passRate": 67,
     "issues": [
-      "MISS: \"bond builder (Bis-Aminopropyl Diglycol Dimaleate)\""
+      "MISS: \"bond builder (Bis-Aminopropyl Diglycol Dimaleate)\"",
+      "MISS: \"sulfate-free surfactants\""
     ]
   },
   {
@@ -728,17 +746,17 @@
     "categoryId": "shampoo",
     "family": "hair",
     "product": "Head & Shoulders Classic Clean",
-    "score": 3,
+    "score": 2,
     "overallVerdict": "Требует внимания",
     "keyFindings": [
       "Сульфаты могут вымывать цвет окрашенных волос",
       "4 потенциальных раздражителя — аккуратно при чувствительной коже головы"
     ],
     "safetyFlags": [
-      "Компонент из списка запрета (Annex II)",
-      "1 компонент без открытых данных"
+      "Запрещённое в ЕС вещество",
+      "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Успокаивающий шампунь — Слабая формула",
+    "narrativeSummary": "Успокаивающий шампунь — В составе запрещённое в ЕС вещество",
     "ingredientCount": 18,
     "resolvedCount": 17,
     "expects": [
@@ -747,11 +765,13 @@
       "anti-dandruff",
       "restricted ingredient"
     ],
-    "checksPassed": 6,
-    "checksTotal": 7,
-    "passRate": 86,
+    "checksPassed": 7,
+    "checksTotal": 10,
+    "passRate": 70,
     "issues": [
-      "MISS: \"SLS/SLES\""
+      "MISS: \"SLS/SLES\"",
+      "MISS: \"anti-dandruff\"",
+      "MISS: \"restricted ingredient\""
     ]
   },
   {
@@ -762,12 +782,15 @@
     "score": 6,
     "overallVerdict": "Средний продукт",
     "keyFindings": [
-      ""
+      "",
+      "",
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Кондиционер — Надёжная поддержка",
+    "narrativeSummary": "Кондиционер — Хороший вариант",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -787,13 +810,17 @@
     "categoryId": "conditioner",
     "family": "hair",
     "product": "SheaMoisture Jamaican Black Castor Oil Strengthen & Restore Conditioner",
-    "score": 7,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+    "keyFindings": [
+      "",
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
-    "narrativeSummary": "Кондиционер — Надёжная поддержка",
+    "safetyFlags": [
+      "Компоненты, обязательные к отдельной строке в составе"
+    ],
+    "narrativeSummary": "Кондиционер — Сильная формула",
     "ingredientCount": 16,
     "resolvedCount": 16,
     "expects": [
@@ -815,13 +842,16 @@
     "categoryId": "hair_mask",
     "family": "hair",
     "product": "Olaplex No.3 Hair Perfector",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
-    "narrativeSummary": "Кондиционирующая маска для волос — Берите, если подходит цель",
+    "safetyFlags": [
+      "Без красных флагов — редкая находка в этой категории."
+    ],
+    "narrativeSummary": "Кондиционирующая маска для волос — Хороший вариант",
     "ingredientCount": 13,
     "resolvedCount": 13,
     "expects": [
@@ -842,13 +872,16 @@
     "categoryId": "hair_mask",
     "family": "hair",
     "product": "Macadamia Natural Oil Deep Repair Masque",
-    "score": 7,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Не все компоненты опознаются базой"
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
-    "narrativeSummary": "Кондиционирующая маска для волос — Берите, если подходит цель",
+    "safetyFlags": [
+      "1 компонент без открытых данных"
+    ],
+    "narrativeSummary": "Кондиционирующая маска для волос — Смело в рутину",
     "ingredientCount": 15,
     "resolvedCount": 14,
     "expects": [
@@ -871,11 +904,14 @@
     "product": "The Ordinary Multi-Peptide Serum for Hair Density",
     "score": 9,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN, ETHYLHEXYLGLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
-    "narrativeSummary": "Стимулирующая рост сыворотка для волос — Можно брать",
+    "safetyFlags": [
+      "Формула чистая: спорных компонентов не найдено."
+    ],
+    "narrativeSummary": "Стимулирующая рост сыворотка для волос — Заслуженная покупка",
     "ingredientCount": 21,
     "resolvedCount": 21,
     "expects": [
@@ -896,17 +932,17 @@
     "categoryId": "hair_serum",
     "family": "hair",
     "product": "Moroccanoil Treatment (Original)",
-    "score": 4,
+    "score": 2,
     "overallVerdict": "Требует внимания",
     "keyFindings": [
       "Потенциальные раздражители: BUTYLPHENYL METHYLPROPIONAL, LINALOOL, PARFUM."
     ],
     "safetyFlags": [
-      "Ароматизатор на заметной позиции",
-      "Аллергены из EU-списка",
-      "Запрещённое в ЕС вещество"
+      "Отдушка в составе",
+      "Компоненты, обязательные к отдельной строке в составе",
+      "Компонент из списка запрета (Annex II)"
     ],
-    "narrativeSummary": "Успокаивающая сыворотка для волос — Обещаний больше, чем работы",
+    "narrativeSummary": "Успокаивающая сыворотка для волос — В составе запрещённое в ЕС вещество",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -915,23 +951,25 @@
       "linseed oil",
       "fragrance"
     ],
-    "checksPassed": 7,
-    "checksTotal": 7,
-    "passRate": 100,
-    "issues": []
+    "checksPassed": 9,
+    "checksTotal": 10,
+    "passRate": 90,
+    "issues": [
+      "MISS: \"silicones base\""
+    ]
   },
   {
     "category": "Масло для волос",
     "categoryId": "hair_oil",
     "family": "hair",
     "product": "Moroccanoil Light Hair Oil",
-    "score": 4,
+    "score": 2,
     "overallVerdict": "Требует внимания",
     "keyFindings": [],
     "safetyFlags": [
       "Компонент из списка запрета (Annex II)"
     ],
-    "narrativeSummary": "Разглаживающее масло для волос — Средне — но бывает хуже",
+    "narrativeSummary": "Разглаживающее масло для волос — В составе запрещённое в ЕС вещество",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -941,23 +979,25 @@
       "olive oil",
       "silicone base"
     ],
-    "checksPassed": 8,
-    "checksTotal": 8,
-    "passRate": 100,
-    "issues": []
+    "checksPassed": 10,
+    "checksTotal": 11,
+    "passRate": 91,
+    "issues": [
+      "MISS: \"silicone base\""
+    ]
   },
   {
     "category": "Масло для волос",
     "categoryId": "hair_oil",
     "family": "hair",
     "product": "Aussie Miracle Oil",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
+    "score": 8,
+    "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+      "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Разглаживающее масло для волос — Надёжная поддержка",
+    "narrativeSummary": "Разглаживающее масло для волос — Рабочий состав",
     "ingredientCount": 10,
     "resolvedCount": 10,
     "expects": [
@@ -977,13 +1017,17 @@
     "categoryId": "leave_in",
     "family": "hair",
     "product": "It's A 10 Miracle Leave-In Conditioner",
-    "score": 9,
+    "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: ETHYLHEXYLGLYCERIN",
+      "Текущая точка росы (24.4°F) не оптимальна для: ETHYLHEXYLGLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
+    ],
     "safetyFlags": [
       "Без красных флагов — редкая находка в этой категории."
     ],
-    "narrativeSummary": "Кондиционирующий несмываемый уход — Можно брать",
+    "narrativeSummary": "Кондиционирующий несмываемый уход — Хороший вариант",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -1004,11 +1048,15 @@
     "categoryId": "leave_in",
     "family": "hair",
     "product": "SheaMoisture Jamaican Black Castor Oil Leave-In Conditioner",
-    "score": 8,
+    "score": 9,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
+    ],
     "safetyFlags": [
-      "Формула чистая: спорных компонентов не найдено."
+      "Без красных флагов — редкая находка в этой категории."
     ],
     "narrativeSummary": "Увлажняющий несмываемый уход — Заслуженная покупка",
     "ingredientCount": 16,
@@ -1036,7 +1084,7 @@
     "safetyFlags": [
       "Формула чистая: спорных компонентов не найдено."
     ],
-    "narrativeSummary": "Стимулирующий рост уход за кожей головы — Рабочий состав",
+    "narrativeSummary": "Стимулирующий рост уход за кожей головы — Сильная формула",
     "ingredientCount": 19,
     "resolvedCount": 19,
     "expects": [
@@ -1045,11 +1093,12 @@
       "zinc",
       "scalp treatment"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
-      "MISS: \"peptides\""
+      "MISS: \"peptides\"",
+      "MISS: \"scalp treatment\""
     ]
   },
   {
@@ -1057,17 +1106,19 @@
     "categoryId": "scalp_care",
     "family": "hair",
     "product": "Nizoral Anti-Dandruff Shampoo (Scalp Treatment)",
-    "score": 4,
+    "score": 2,
     "overallVerdict": "Требует внимания",
     "keyFindings": [
-      "Потенциальные раздражители для чувствительной кожи: SODIUM LAURETH SULFATE, Fragrance."
+      "Потенциальные раздражители для чувствительной кожи: SODIUM LAURETH SULFATE, Fragrance.",
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
     "safetyFlags": [
       "KETOCONAZOLE ~14.286% (по позиции) — выше комфортного порога",
-      "Отдушка в составе",
-      "Компонент из списка запрета (Annex II)"
+      "Ароматизатор на заметной позиции",
+      "Запрещённое в ЕС вещество"
     ],
-    "narrativeSummary": "Противоперхотный уход за кожей головы — Спорная формула",
+    "narrativeSummary": "Противоперхотный уход за кожей головы — В составе запрещённое в ЕС вещество",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1076,9 +1127,9 @@
       "medicated scalp",
       "restricted"
     ],
-    "checksPassed": 5,
-    "checksTotal": 7,
-    "passRate": 71,
+    "checksPassed": 8,
+    "checksTotal": 10,
+    "passRate": 80,
     "issues": [
       "MISS: \"anti-fungal\"",
       "MISS: \"restricted\""
@@ -1089,14 +1140,14 @@
     "categoryId": "hair_spf",
     "family": "hair",
     "product": "Aveda Sun Care Hair Veil",
-    "score": 7,
+    "score": 8,
     "overallVerdict": "Хороший продукт",
     "keyFindings": [],
     "safetyFlags": [
       "Есть компонент со спорным эндокринным профилем",
       "Компоненты, обязательные к отдельной строке в составе"
     ],
-    "narrativeSummary": "Солнцезащитный SPF для волос — Хороший вариант",
+    "narrativeSummary": "Солнцезащитный SPF для волос — Сильная формула",
     "ingredientCount": 15,
     "resolvedCount": 15,
     "expects": [
@@ -1104,10 +1155,12 @@
       "antioxidant oils",
       "hair UV protection"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 6,
-    "passRate": 100,
-    "issues": []
+    "passRate": 83,
+    "issues": [
+      "MISS: \"UV filters\""
+    ]
   },
   {
     "category": "SPF для волос",
@@ -1116,9 +1169,12 @@
     "product": "Shu Uemura Color Lustre Brilliance Balm (UV Protection)",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
+    ],
     "safetyFlags": [
-      "Есть компонент со спорным эндокринным профилем"
+      "Эндокринный нюанс состава"
     ],
     "narrativeSummary": "Солнцезащитный SPF для волос — Достойная формула",
     "ingredientCount": 13,
@@ -1143,12 +1199,14 @@
     "score": 4,
     "overallVerdict": "Требует внимания",
     "keyFindings": [
-      "Обнаружены сушащие спирты (ALCOHOL DENAT., PHENOXYETHANOL) без компенсирующего увлажнения — на кудрявой и сухой длине это заметнее."
+      "Обнаружены сушащие спирты (ALCOHOL DENAT., PHENOXYETHANOL) без компенсирующего увлажнения — на кудрявой и сухой длине это заметнее.",
+      "Текущая точка росы (24.4°F) не оптимальна для: ETHYLHEXYLGLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
     "safetyFlags": [
       "2 компонента без открытых данных"
     ],
-    "narrativeSummary": "Фиксирующий стайлинг — Средне — но бывает хуже",
+    "narrativeSummary": "Фиксирующий стайлинг — Есть вопросы к составу",
     "ingredientCount": 16,
     "resolvedCount": 14,
     "expects": [
@@ -1157,11 +1215,12 @@
       "aerosol propellant",
       "dry shampoo"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
-      "MISS: \"aerosol propellant\""
+      "MISS: \"aerosol propellant\"",
+      "MISS: \"dry shampoo\""
     ]
   },
   {
@@ -1177,7 +1236,7 @@
     "safetyFlags": [
       "Компоненты, обязательные к отдельной строке в составе"
     ],
-    "narrativeSummary": "Фиксирующий стайлинг — Берите, если подходит цель",
+    "narrativeSummary": "Фиксирующий стайлинг — Хороший вариант",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1200,11 +1259,15 @@
     "product": "Briogeo Scalp Revival Charcoal + Coconut Oil Micro-exfoliating Shampoo",
     "score": 7,
     "overallVerdict": "Хороший продукт",
-    "keyFindings": [],
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN, ETHYLHEXYLGLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
+    ],
     "safetyFlags": [
+      "Аллергены из EU-списка",
       "Не все компоненты опознаются базой"
     ],
-    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Берите, если подходит цель",
+    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Надёжная поддержка",
     "ingredientCount": 15,
     "resolvedCount": 14,
     "expects": [
@@ -1226,13 +1289,16 @@
     "categoryId": "scalp_scrub",
     "family": "hair",
     "product": "Drunk Elephant Healthy Scalp Scrub",
-    "score": 6,
-    "overallVerdict": "Средний продукт",
-    "keyFindings": [],
-    "safetyFlags": [
-      "Без красных флагов — редкая находка в этой категории."
+    "score": 7,
+    "overallVerdict": "Хороший продукт",
+    "keyFindings": [
+      "Текущая точка росы (24.4°F) не оптимальна для: GLYCERIN",
+      "Точка росы 24.4°F — очень сухо. Сильные увлажнители (глицерин) будут вытягивать влагу ИЗ волос в воздух. Используйте эмоленты/окклюзивы вместо них."
     ],
-    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Надёжная поддержка",
+    "safetyFlags": [
+      "Формула чистая: спорных компонентов не найдено."
+    ],
+    "narrativeSummary": "Отшелушивающий скраб для кожи головы — Достойная формула",
     "ingredientCount": 14,
     "resolvedCount": 14,
     "expects": [
@@ -1241,11 +1307,12 @@
       "bamboo powder",
       "chemical + physical exfoliation"
     ],
-    "checksPassed": 6,
+    "checksPassed": 5,
     "checksTotal": 7,
-    "passRate": 86,
+    "passRate": 71,
     "issues": [
-      "MISS: \"BHA+AHA\""
+      "MISS: \"BHA+AHA\"",
+      "MISS: \"chemical + physical exfoliation\""
     ]
   }
 ]

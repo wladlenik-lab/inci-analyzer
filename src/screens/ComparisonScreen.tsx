@@ -423,11 +423,15 @@ export function ComparisonScreen() {
               <p
                 className={clsx(
                   'mt-2 font-serif text-[22px] font-bold',
-                  SCORE_STATUS_TEXT_CLASS[getScoreStatus(analysis.overallScore)],
+                  analysis.scoreWithheld
+                    ? 'text-text-tertiary'
+                    : SCORE_STATUS_TEXT_CLASS[getScoreStatus(analysis.overallScore)],
                 )}
               >
-                {analysis.overallScore}
-                <span className="text-text-tertiary font-sans text-[11px] font-normal">/10</span>
+                {analysis.scoreWithheld ? '—' : analysis.overallScore}
+                {!analysis.scoreWithheld && (
+                  <span className="text-text-tertiary font-sans text-[11px] font-normal">/10</span>
+                )}
               </p>
             </div>
           ))}
@@ -451,8 +455,16 @@ export function ComparisonScreen() {
           <div className="bg-surface border-border-main divide-border-light divide-y rounded-2xl border">
             <MetricRow
               label={t('comparison.overallRating')}
-              valueA={`${comparison.sideBySide.overallScore.a}/10`}
-              valueB={`${comparison.sideBySide.overallScore.b}/10`}
+              valueA={
+                comparison.sideBySide.overallScore.a === null
+                  ? '—'
+                  : `${comparison.sideBySide.overallScore.a}/10`
+              }
+              valueB={
+                comparison.sideBySide.overallScore.b === null
+                  ? '—'
+                  : `${comparison.sideBySide.overallScore.b}/10`
+              }
               winner={comparison.sideBySide.overallScore.winner}
             />
             {comparison.skinOnlyMetricsRelevant && (

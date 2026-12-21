@@ -75,4 +75,35 @@ describe('OnboardingScreen', () => {
 
     expect(updateProfile).toHaveBeenCalled();
   });
+
+  it('UI-02: «Пропустить» на первом слайде не пишет дефолты волос в профиль', () => {
+    render(<OnboardingScreen />);
+    fireEvent.click(screen.getByText('onboarding.skip'));
+    expect(updateProfile).toHaveBeenCalled();
+    const payload = updateProfile.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('hairType');
+    expect(payload).not.toHaveProperty('hairThickness');
+    expect(payload).not.toHaveProperty('scalpType');
+    expect(payload).not.toHaveProperty('curlType');
+  });
+
+  it('UI-02: тип завитков сохраняется в каноническом нижнем регистре (2a, не 2A)', () => {
+    render(<OnboardingScreen />);
+    // Слайд волос — индекс 3: next ×3.
+    fireEvent.click(screen.getByText('onboarding.next'));
+    fireEvent.click(screen.getByText('onboarding.next'));
+    fireEvent.click(screen.getByText('onboarding.next'));
+
+    // Волнистые волосы открывают выбор завитков; подписи кнопок — '2A'..'2C'.
+    fireEvent.click(screen.getByText('wavy'));
+    fireEvent.click(screen.getByText('2A'));
+
+    updateProfile.mockClear();
+    fireEvent.click(screen.getByText('onboarding.next'));
+
+    expect(updateProfile).toHaveBeenCalled();
+    const payload = updateProfile.mock.calls.at(-1)![0];
+    expect(payload.curlType).toBe('2a');
+    expect(payload.hairType).toBe('wavy');
+  });
 });

@@ -13,11 +13,12 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { prohibitedNamesFrom } from '../src/data/prohibitedRules';
+import { prohibitedCasNumbersFrom, prohibitedNamesFrom } from '../src/data/prohibitedRules';
 import { prohibitionRowsFromCsv } from './lib/annexCsv';
 
-const SOURCE = path.join(process.cwd(), 'data', 'cosing-annex-II.csv');
+const SOURCE = path.join(process.cwd(), 'data', 'cosing-official-2026-12-21', 'annex-II.csv');
 const OUTPUT = path.join(process.cwd(), 'src', 'data', 'prohibited-names.json');
+const CAS_OUTPUT = path.join(process.cwd(), 'src', 'data', 'prohibited-cas-numbers.json');
 
 if (!fs.existsSync(SOURCE)) {
   console.error(`Нет источника: ${SOURCE} — без него запрет строить нечем`);
@@ -31,12 +32,15 @@ if (rows.length < 300) {
 }
 
 const names = [...prohibitedNamesFrom(rows)].sort();
+const casNumbers = [...prohibitedCasNumbersFrom(rows)].sort();
 fs.writeFileSync(OUTPUT, JSON.stringify(names));
+fs.writeFileSync(CAS_OUTPUT, `${JSON.stringify(casNumbers)}\n`);
 const kb = (fs.statSync(OUTPUT).size / 1024).toFixed(1);
 const has = (n: string) => names.includes(n);
 
 console.log(`Строк Annex II: ${rows.length} → имён в списке запрета: ${names.length}`);
 console.log(`${OUTPUT} (${kb} KB)`);
+console.log(`CAS identifiers: ${casNumbers.length} → ${CAS_OUTPUT}`);
 // Печатаем именно те проверки, на которых список либо растет, либо ломается:
 // запрещённые должны быть, легальные — ни в коем случае.
 console.log('запрещённые:', ['hydroquinone', 'mercury', 'lead', 'benzene', 'diethylene glycol'].map((n) => `${n}=${has(n)}`).join(' '));

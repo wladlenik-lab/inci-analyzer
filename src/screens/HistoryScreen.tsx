@@ -79,8 +79,12 @@ export function HistoryScreen() {
           case 'oldest':
             return new Date(a.date).getTime() - new Date(b.date).getTime();
           case 'scoreDesc':
+            if ((a.scoreWithheld === true) !== (b.scoreWithheld === true))
+              return a.scoreWithheld ? 1 : -1;
             return b.overallScore - a.overallScore;
           case 'scoreAsc':
+            if ((a.scoreWithheld === true) !== (b.scoreWithheld === true))
+              return a.scoreWithheld ? 1 : -1;
             return a.overallScore - b.overallScore;
           case 'newest':
           default:
@@ -296,12 +300,16 @@ export function HistoryScreen() {
                   </p>
                 </div>
                 <div
+                  data-testid={`history-score-${item.id}`}
                   className={clsx(
                     'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-black',
-                    SCORE_STATUS_CLASS[getScoreStatus(item.overallScore)],
+                    item.scoreWithheld
+                      ? 'bg-surface-secondary text-text-tertiary'
+                      : SCORE_STATUS_CLASS[getScoreStatus(item.overallScore)],
                   )}
+                  aria-label={item.scoreWithheld ? t('narrative.verdictWithheld') : undefined}
                 >
-                  {item.overallScore}
+                  {item.scoreWithheld ? '—' : item.overallScore}
                 </div>
               </div>
 

@@ -1,9 +1,9 @@
 import { Ingredient, UVFilterAnalysis, UVFilterInfo } from '../types';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
-import { findUvFilter } from '../data/uvRegistry';
+import { findUvFilter, isUvFilterIdentity } from '../data/uvRegistry';
 
 export function isKnownUvFilter(name: string): boolean {
-  return findUvFilter(name) !== undefined;
+  return isUvFilterIdentity(name);
 }
 
 import { normalizeIngredientName as cleanName } from '../data/ingestRegistry';

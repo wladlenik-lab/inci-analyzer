@@ -92,6 +92,7 @@ describe('toMeta', () => {
       overallScore: 80,
       algorithmVerdict: 'good',
       rawComposition: 'water, glycerin',
+      scoreWithheld: false,
     });
   });
 

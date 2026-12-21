@@ -1,12 +1,29 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Try VITE_ (Vite/Client) first, then process.env (Node/Scripts)
-const supabaseUrl =
-  (typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_SUPABASE_URL : null) ||
-  process.env.VITE_SUPABASE_URL;
-const supabaseAnonKey =
-  (typeof import.meta.env !== 'undefined' ? import.meta.env.VITE_SUPABASE_ANON_KEY : null) ||
-  process.env.VITE_SUPABASE_ANON_KEY;
+/**
+ * APP-01: чистый резолвер конфигурации. В браузере `process` не существует —
+ * прежний код читал process.env.VITE_SUPABASE_URL без guard и падал с
+ * ReferenceError до монтирования React (белый экран при старте без .env).
+ * Выделен в функцию, чтобы отсутствие Node-окружения проверялось тестом.
+ */
+export function resolveSupabaseEnv(
+  viteEnv: { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string } | undefined,
+  nodeEnv: Record<string, string | undefined> | undefined,
+): { url: string | undefined; anonKey: string | undefined } {
+  return {
+    url: viteEnv?.VITE_SUPABASE_URL || nodeEnv?.VITE_SUPABASE_URL,
+    anonKey: viteEnv?.VITE_SUPABASE_ANON_KEY || nodeEnv?.VITE_SUPABASE_ANON_KEY,
+  };
+}
+
+// Try VITE_ (Vite/Client) first, then process.env (Node/Scripts).
+const nodeEnv = typeof process !== 'undefined' ? process.env : undefined;
+const { url: supabaseUrl, anonKey: supabaseAnonKey } = resolveSupabaseEnv(
+  typeof import.meta.env !== 'undefined'
+    ? (import.meta.env as { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string })
+    : undefined,
+  nodeEnv,
+);
 
 if (!supabaseUrl || !supabaseAnonKey) {
   if (typeof import.meta.env !== 'undefined' && import.meta.env.DEV) {

@@ -20,7 +20,8 @@ import {
   normalizeIngredientName,
   semicolonSynonyms,
 } from '../data/ingestRegistry';
-import { findUvFilter } from '../data/uvRegistry';
+import { findUvFilter, isUvFilterIdentity } from '../data/uvRegistry';
+import { KNOWLEDGE_OVERLAY_ALIASES } from '../data/knowledgeOverlayAliases';
 import { isRetinoidName } from './retinoids';
 import { isProhibitedName } from '../data/prohibitedSubstances';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
@@ -33,7 +34,9 @@ import {
 import { applyHairEnrichment } from '../data/hairEnrichmentOverlay';
 import { findSafetyFlags } from '../data/safetyFlagRegistry';
 
-const DEFAULT_SKIN_FIT: SkinTypeFit = { oily: 0, dry: 0, sensitive: 0, acne: 0 };
+// ENG-08: DEFAULT_SKIN_FIT удалён. Нулевой объект {oily:0,dry:0,...} для
+// каждой из 36k записей confidence-слой считал «данными о совместимости»
+// и задирал уверенность до 95–100%. Нет данных — undefined, а не нули.
 
 /**
  * COSING function overrides for known misclassifications.
@@ -315,11 +318,6 @@ export interface KnowledgeOverlayEntry {
   classInferred?: boolean;
 }
 
-/** INCI names that should inherit another knowledge-overlay entry. */
-const KNOWLEDGE_OVERLAY_ALIASES: Record<string, string> = {
-  'ascorbic acid': 'l-ascorbic acid',
-};
-
 const GENERIC_OVERLAY_ONLY_KEYS = new Set([
   'peptides',
   'copper peptide',
@@ -341,7 +339,7 @@ function resolveKnowledgeOverlayKey(
 function sanitizeFunctions(nameLower: string, functions: string[]): string[] {
   const normalized = normalizeIngredientFunctions(functions);
   if (!normalized.includes('uv_protection')) return normalized;
-  return findUvFilter(nameLower) ? normalized : normalized.filter((fn) => fn !== 'uv_protection');
+  return isUvFilterIdentity(nameLower) ? normalized : normalized.filter((fn) => fn !== 'uv_protection');
 }
 
 /**
@@ -438,8 +436,8 @@ const SKIN_FIT_OVERRIDES: Record<string, SkinTypeFit> = {
   'dipotassium glycyrrhizate': { oily: 0, dry: 0, sensitive: 1, acne: 1 },
 };
 
-function resolveSkinFit(nameLower: string): SkinTypeFit {
-  return SKIN_FIT_OVERRIDES[nameLower] ?? getSignalFamilySkinFit(nameLower) ?? DEFAULT_SKIN_FIT;
+function resolveSkinFit(nameLower: string): SkinTypeFit | undefined {
+  return SKIN_FIT_OVERRIDES[nameLower] ?? getSignalFamilySkinFit(nameLower) ?? undefined;
 }
 
 function mergeKnowledgeIntoEntry(entry: IngredientDBEntry, knowledge: KnowledgeOverlayEntry): void {
@@ -654,6 +652,17 @@ export interface CompactEntry {
   u: number | null;
   g: boolean | null;
   t: string;
+  ca?: string[];
+  ec?: string[];
+  v?: Array<{
+    a: 'II' | 'III' | 'V' | 'VI';
+    r: string;
+    ca: string[];
+    ec: string[];
+    m: string;
+    p: string;
+    c: string;
+  }>;
 }
 
 function decodeCompact(e: CompactEntry): IngredientDBEntry {
@@ -699,6 +708,18 @@ function decodeCompact(e: CompactEntry): IngredientDBEntry {
     endocrineDisruptor: null,
     carcinogenFlag: null,
     allergenFlag: e.g ?? null,
+    casNumbers: e.ca ?? [],
+    ecNumbers: e.ec ?? [],
+    regulatoryRestrictions: (e.v ?? []).map((r) => ({
+      annex: r.a,
+      referenceNumber: r.r,
+      casNumbers: r.ca ?? [],
+      ecNumbers: r.ec ?? [],
+      maximumConcentration: r.m ?? '',
+      productTypes: r.p ?? '',
+      conditions: r.c ?? '',
+    })),
+    formaldehydeReleaser: null,
     description: '',
     notes: '',
     source: 'cosing',
@@ -727,13 +748,16 @@ export function precomputeLower(e: IngredientDBEntry): void {
  */
 function applySafetyFlags(entries: IngredientDBEntry[]): void {
   for (const entry of entries) {
-    const flag = findSafetyFlags(entry.name);
+    const flag = findSafetyFlags(entry.name, entry.casNumbers);
     if (!flag) continue;
     if (flag.endocrineDisruptor !== undefined && entry.endocrineDisruptor == null) {
       entry.endocrineDisruptor = flag.endocrineDisruptor;
     }
     if (flag.carcinogenFlag !== undefined && entry.carcinogenFlag == null) {
       entry.carcinogenFlag = flag.carcinogenFlag;
+    }
+    if (flag.formaldehydeReleaser !== undefined && entry.formaldehydeReleaser == null) {
+      entry.formaldehydeReleaser = flag.formaldehydeReleaser;
     }
     if (flag.fungalAcneSafe !== undefined && entry.fungalAcneSafe == null) {
       entry.fungalAcneSafe = flag.fungalAcneSafe;
@@ -814,16 +838,25 @@ function applyUvRegistryData(entries: IngredientDBEntry[]): void {
      * там, где бренд раскрыл его долю (дефект D-40). Прикрепляем только когда
      * имя записи совпадает с алиасом реестра целиком: подстрочное совпадение
      * (ALUMINUM ZINC OXIDE → «zinc oxide») aliases чужому веществу не даёт.
+     *
+     * ENG-04: nano-квалификатор священен. normalizeIngredientName срезает
+     * скобки, поэтому «Zinc Oxide (Nano)」 совпадал с алиасом «Zinc Oxide» и
+     * забирал его себе — обычный (не-нано) оксид цинка подменялся нано-записью.
+     * Алиас прикрепляется только при совпадающем nano-статусе.
      */
+    const isNanoName = (s: string) => /\(\s*nano\s*\)/i.test(s);
     const sameToken = (a: string, b: string) =>
-      normalizeIngredientName(a) === normalizeIngredientName(b);
+      normalizeIngredientName(a) === normalizeIngredientName(b) && isNanoName(a) === isNanoName(b);
     const matchesRegistry =
       sameToken(entry.name, uv.canonicalName) ||
       (uv.aliases ?? []).some((alias) => sameToken(entry.name, alias));
     if (matchesRegistry) {
       const known = new Set((entry.aliases ?? []).map((alias) => normalizeIngredientName(alias)));
       const additions = [uv.canonicalName, ...(uv.aliases ?? [])].filter(
-        (alias) => alias && !known.has(normalizeIngredientName(alias)),
+        (alias) =>
+          alias &&
+          !known.has(normalizeIngredientName(alias)) &&
+          isNanoName(alias) === isNanoName(entry.name),
       );
       if (additions.length > 0) entry.aliases = [...(entry.aliases ?? []), ...additions];
     }
@@ -870,10 +903,23 @@ export function applyAnnexIIProhibition(entries: IngredientDBEntry[]): number {
   let hits = 0;
   for (const e of entries) {
     const candidates = [e.name, ...(e.aliases ?? [])];
-    if (!candidates.some(isProhibitedName)) continue;
-    e.prohibitedFlag = true;
-    if (e.rating === 'good') e.rating = 'warning';
-    hits += 1;
+    if (candidates.some((name) => isProhibitedName(name, e.casNumbers))) {
+      e.prohibitedFlag = true;
+      if (e.rating === 'good') e.rating = 'warning';
+      hits += 1;
+      continue;
+    }
+    // Annex II rows can explicitly defer to a narrowly scoped Annex III
+    // exception (Hydroquinone is allowed only in professional artificial nail
+    // systems at 0.02% after mixing). Keep that exception out of the blanket
+    // prohibition set, but avoid presenting the substance as unqualified good.
+    if (
+      e.rating === 'good' &&
+      e.regulatoryRestrictions?.some((restriction) => restriction.annex === 'II') &&
+      e.regulatoryRestrictions?.some((restriction) => restriction.annex === 'III')
+    ) {
+      e.rating = 'warning';
+    }
   }
   return hits;
 }
@@ -950,7 +996,17 @@ export function mergeDuplicateEntries(entries: IngredientDBEntry[]): IngredientD
       base.fungalAcneSafe ??= other.fungalAcneSafe;
       base.endocrineDisruptor ??= other.endocrineDisruptor;
       base.carcinogenFlag ??= other.carcinogenFlag;
+      base.formaldehydeReleaser ??= other.formaldehydeReleaser;
       base.allergenFlag ??= other.allergenFlag;
+      base.casNumbers = unionList(base.casNumbers, other.casNumbers, (value) => value);
+      base.ecNumbers = unionList(base.ecNumbers, other.ecNumbers, (value) => value);
+      const regulatoryById = new Map(
+        [...(base.regulatoryRestrictions ?? []), ...(other.regulatoryRestrictions ?? [])].map((r) => [
+          `${r.annex}:${r.referenceNumber}`,
+          r,
+        ]),
+      );
+      base.regulatoryRestrictions = [...regulatoryById.values()];
       if (!base.description) base.description = other.description;
       if (!base.notes) base.notes = other.notes;
       base.prohibitedFlag = base.prohibitedFlag || other.prohibitedFlag;
@@ -1009,20 +1065,35 @@ export function buildIndexes(entries: IngredientDBEntry[]): {
 } {
   const cache = new Map<string, IngredientDBEntry>();
   const index = new Map<string, IngredientDBEntry>();
+  // Проход 1: ТОЛЬКО точные имена записей (и их нормализованные/deaccented
+  // формы). Проход 2: алиасы. Двухпроходность обязательна — алиас более поздней
+  // записи не имеет права перетереть точное имя более ранней (ENG-04/D-35:
+  // «Zinc Oxide (Nano)» с алиасом «zinc oxide» подменял обычный оксид цинка;
+  // замер аудита — 81 такая перезапись).
   for (const entry of entries) {
     const lower = entry.nameLower ?? entry.name.toLowerCase();
     cache.set(lower, entry);
     index.set(lower, entry);
+  }
+  for (const entry of entries) {
+    const lower = entry.nameLower ?? entry.name.toLowerCase();
     // Волна 3: индексируем и нормализованную форму имени (strip trailing dot /
     // скобок / процентов / slash-синонимов), чтобы запросы после
     // normalizeIngredientName матчили записи вроде «Alcohol Denat.» (с точкой).
+    // Нормализация срезает (nano)-квалификатор, поэтому нормализованный ключ НЕ
+    // должен перетирать точное имя другой записи: «zinc oxide» обязан остаться
+    // за не-нано записью, а не доставаться нано-форме.
     const norm = normalizeIngredientName(entry.name);
     if (norm && !index.has(norm)) index.set(norm, entry);
     const deacc = deaccent(lower);
     if (deacc !== lower && !index.has(deacc)) index.set(deacc, entry);
+  }
+  for (const entry of entries) {
     const aliasesLower = entry.aliasesLower ?? (entry.aliases || []).map((a) => a.toLowerCase());
     for (const aliasLower of aliasesLower) {
-      index.set(aliasLower, entry);
+      // Алиас никогда не перетирает существующий ключ (точное имя или алиас
+      // более ранней записи): слабый ключ не вытесняет сильный.
+      if (!index.has(aliasLower)) index.set(aliasLower, entry);
       const aliasDeacc = deaccent(aliasLower);
       if (aliasDeacc !== aliasLower && !index.has(aliasDeacc)) index.set(aliasDeacc, entry);
       const aliasNorm = normalizeIngredientName(aliasLower);

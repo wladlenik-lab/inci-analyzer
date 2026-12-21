@@ -224,7 +224,8 @@ export function fromSupabaseFormat(
     hairThickness: data.hair_thickness,
     hairDensity: data.hair_density,
     scalpType: data.scalp_type,
-    curlType: data.curl_type,
+    // UI-02: легаси-онбординг писал '2A'..'4C' — нормализуем к канону '2a'..'4c'.
+    curlType: (data.curl_type?.toLowerCase() as UserProfile['curlType']) ?? undefined,
     colorTreated: data.color_treated ?? undefined,
     hairConcerns: data.hair_concerns ?? undefined,
     // Settings

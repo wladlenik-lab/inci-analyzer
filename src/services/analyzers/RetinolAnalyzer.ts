@@ -45,7 +45,8 @@ const RETINOL_CONFLICTS = [
   'lactic acid',
   'salicylic acid',
   'mandelic acid',
-  'citric acid',
+  // ENG-07: citric acid убран — это pH-буфер в следовых долях (0.05%),
+  // а не «критический конфликт» с ретинолом.
   'vitamin c',
   'l-ascorbic acid',
   'benzoyl peroxide',
@@ -195,7 +196,8 @@ export function analyzeRetinol(input: RetinolAnalysisInput): DetailedProductAnal
       ),
     },
     pHCompatibility: {
-      optimal: true, // По умолчанию, без лабораторного анализа не определить
+      // ENG-07: без заявленного pH optimal неизвестен, а не «true по умолчанию».
+      optimal: false,
       bufferIngredients: findBufferIngredients(ingredients),
     },
   };

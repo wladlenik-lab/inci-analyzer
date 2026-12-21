@@ -3,7 +3,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAppStore } from './store';
 import { supabase } from './lib/supabase';
-import { buildErrorLogRow } from './lib/errorReport';
+import { buildErrorLogRow, consumeErrorReportQuota } from './lib/errorReport';
 import { MobileContainer, BottomTabs } from './components/layout';
 import { ToastContainer, OfflineBanner } from './components/common';
 import { usePWA, useIOSKeyboard } from './hooks';
@@ -355,12 +355,16 @@ export default function App() {
   }, [isIOS, isStandalone]);
 
   useEffect(() => {
-    // Basic redirect logic if not onboarded (allow auth routes)
+    // Basic redirect logic if not onboarded (allow auth routes).
+    // FE-01: расшаренная ссылка /analysis/:id — публичный вход: нового
+    // пользователя нельзя выкидывать на онбординг и терять разбор.
     const authRoutes = ['/login', '/register'];
+    const isSharedAnalysis = location.pathname.startsWith('/analysis/');
     if (
       !onboardingCompleted &&
       !authRoutes.includes(location.pathname) &&
-      location.pathname !== '/onboarding'
+      location.pathname !== '/onboarding' &&
+      !isSharedAnalysis
     ) {
       navigate('/onboarding', { replace: true });
     }
@@ -407,7 +411,9 @@ export default function App() {
             url: window.location.href,
             userAgent: navigator.userAgent,
           });
-          if (!row) return;
+          // SEC-07: URL уже без query/hash (sanitizeErrorUrl внутри buildErrorLogRow);
+          // лимит на сессию не даёт краш-лупу забить журнал.
+          if (!row || !consumeErrorReportQuota()) return;
           Promise.resolve(supabase.from('error_logs').insert(row))
             .then(() => {})
             .catch(() => {});

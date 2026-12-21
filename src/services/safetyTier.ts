@@ -24,15 +24,22 @@ export interface SafetyTierInput {
   carcinogenFlag?: boolean | null;
   /** Курируемый флаг эндокринного дизраптора. */
   endocrineDisruptor?: boolean | null;
+  /** Запрет по COSING Annex II (регуляторный, не экспертный). */
+  prohibitedFlag?: boolean | null;
 }
 
 /**
  * Резолвит честный уровень безопасности. Порядок значимости:
+ * запрет Annex II → danger (DAT-01: раньше 1553 запрещённых вещества давали
+ * 'unknown', потому что флаг запрета вообще не проверялся);
  * не-эксперт → unknown; канцероген → danger; эндокринный дизраптор → caution;
  * иначе — по реестровому rating (good/warning/bad).
  */
 export function resolveSafetyTier(entry?: SafetyTierInput | null): SafetyTier {
   if (!entry) return 'unknown';
+  // Регуляторный запрет важнее рейтинга и уровня достоверности: вещество из
+  // Annex II запрещено использовать в косметике — это 'danger', а не 'unknown'.
+  if (entry.prohibitedFlag) return 'danger';
   // Не-экспертная запись: регуляторный статус не выдаём за безопасность.
   if (entry.evidenceTier !== 'expert') return 'unknown';
   // Курируемые safety-флаги важнее реестрового rating.

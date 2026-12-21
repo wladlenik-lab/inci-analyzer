@@ -1169,7 +1169,9 @@ export async function analyzeCosmeticBagLocally(
       const fitKey = validKeys[userSkin] ?? null;
       if (!fitKey) return 70;
       const fitEntries = itemIngredients.flatMap((ii) =>
-        ii.dbEntries.filter((d) => d.skinTypeFit).map((d) => d.skinTypeFit[fitKey] ?? 0),
+        // ENG-08: skinTypeFit теперь optional (нет данных ≠ нули) — учитываем
+        // только записи с реальными данными о совместимости.
+        ii.dbEntries.flatMap((d) => (d.skinTypeFit ? [d.skinTypeFit[fitKey] ?? 0] : [])),
       );
       if (fitEntries.length === 0) return 70;
       const avgFit = fitEntries.reduce((a, b) => a + b, 0) / fitEntries.length;

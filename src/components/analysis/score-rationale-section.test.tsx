@@ -66,4 +66,16 @@ describe('ScoreRationaleSection · разбор балла', () => {
     expect(screen.queryByTestId('narrative-score-math-title')).toBeNull();
     expect(screen.getByText('Соответствие вашей цели')).toBeInTheDocument();
   });
+
+  it('не показывает даже строки слагаемых, если числовой балл скрыт', () => {
+    mockUseAppStore.mockReturnValue({
+      profile: { language: 'ru' },
+      currentAnalysis: { overallScore: 5, scoreWithheld: true, scoreParts: parts },
+    } as any);
+    render(<ScoreRationaleSection narrative={narrative} />);
+    expect(screen.queryByTestId('narrative-score-math-title')).toBeNull();
+    expect(screen.queryByTestId('narrative-score-part-row')).toBeNull();
+    expect(screen.queryByTestId('narrative-score-parts-total')).toBeNull();
+    expect(screen.getByText('Соответствие вашей цели')).toBeInTheDocument();
+  });
 });

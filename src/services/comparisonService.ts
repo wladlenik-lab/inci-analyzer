@@ -84,8 +84,8 @@ export interface ComparisonResult {
       winner: 'A' | 'B' | 'Tie';
     };
     overallScore: {
-      a: number;
-      b: number;
+      a: number | null;
+      b: number | null;
       winner: 'A' | 'B' | 'Tie';
     };
     activeSupport: {
@@ -992,9 +992,12 @@ export function compareTwoProducts(
       winner: compareScores(getSafetyScore(analysisA), getSafetyScore(analysisB)),
     },
     overallScore: {
-      a: analysisA.overallScore,
-      b: analysisB.overallScore,
-      winner: compareScores(analysisA.overallScore, analysisB.overallScore),
+      a: analysisA.scoreWithheld ? null : analysisA.overallScore,
+      b: analysisB.scoreWithheld ? null : analysisB.overallScore,
+      winner: compareScores(
+        analysisA.scoreWithheld ? null : analysisA.overallScore,
+        analysisB.scoreWithheld ? null : analysisB.overallScore,
+      ),
     },
     activeSupport: {
       a: activeSupportA,
@@ -1056,7 +1059,11 @@ export function compareTwoProducts(
   const consB: string[] = [];
 
   // Overall Score
-  if (sideBySide.overallScore.a - sideBySide.overallScore.b >= 2) {
+  if (
+    sideBySide.overallScore.a !== null &&
+    sideBySide.overallScore.b !== null &&
+    sideBySide.overallScore.a - sideBySide.overallScore.b >= 2
+  ) {
     prosA.push(
       pick(language, 'Заметно более высокий рейтинг состава', 'Noticeably higher formula rating'),
     );
@@ -1067,7 +1074,11 @@ export function compareTwoProducts(
         'Lower formula rating than the alternative',
       ),
     );
-  } else if (sideBySide.overallScore.b - sideBySide.overallScore.a >= 2) {
+  } else if (
+    sideBySide.overallScore.a !== null &&
+    sideBySide.overallScore.b !== null &&
+    sideBySide.overallScore.b - sideBySide.overallScore.a >= 2
+  ) {
     prosB.push(
       pick(language, 'Заметно более высокий рейтинг состава', 'Noticeably higher formula rating'),
     );
@@ -1078,11 +1089,19 @@ export function compareTwoProducts(
         'Lower formula rating than the alternative',
       ),
     );
-  } else if (sideBySide.overallScore.a > sideBySide.overallScore.b) {
+  } else if (
+    sideBySide.overallScore.a !== null &&
+    sideBySide.overallScore.b !== null &&
+    sideBySide.overallScore.a > sideBySide.overallScore.b
+  ) {
     prosA.push(
       pick(language, 'Немного более высокий рейтинг состава', 'Slightly higher formula rating'),
     );
-  } else if (sideBySide.overallScore.b > sideBySide.overallScore.a) {
+  } else if (
+    sideBySide.overallScore.a !== null &&
+    sideBySide.overallScore.b !== null &&
+    sideBySide.overallScore.b > sideBySide.overallScore.a
+  ) {
     prosB.push(
       pick(language, 'Немного более высокий рейтинг состава', 'Slightly higher formula rating'),
     );
@@ -1185,8 +1204,8 @@ export function compareTwoProducts(
       prosA.push(
         pick(
           language,
-          'Более современные и стабильные УФ-фильтры',
-          'More modern and stable UV filters',
+          'Выше оценка UV-фильтров по составу',
+          'Higher INCI-based UV filter estimate',
         ),
       );
       if (
@@ -1202,8 +1221,8 @@ export function compareTwoProducts(
       prosB.push(
         pick(
           language,
-          'Более современные и стабильные УФ-фильтры',
-          'More modern and stable UV filters',
+          'Выше оценка UV-фильтров по составу',
+          'Higher INCI-based UV filter estimate',
         ),
       );
       if (
@@ -1326,7 +1345,10 @@ export function compareTwoProducts(
   const formulaMatch = computeFormulaMatch(productA, productB);
 
   // 8. Честный исход: почти равные / разные цели / мало данных / есть различия.
-  const scoreDiff = Math.abs(sideBySide.overallScore.a - sideBySide.overallScore.b);
+  const scoreDiff =
+    sideBySide.overallScore.a === null || sideBySide.overallScore.b === null
+      ? null
+      : Math.abs(sideBySide.overallScore.a - sideBySide.overallScore.b);
   const activeSupportClose =
     activeSupportA.score === activeSupportB.score ||
     (activeSupportA.score !== null &&
@@ -1337,17 +1359,25 @@ export function compareTwoProducts(
   // Каждое средство сильнее под разные задачи → взаимодополняющие, не эквивалент.
   const complementary = aGoalWins > 0 && bGoalWins > 0;
   const insufficientEvidence =
-    totalGoals === 0 &&
-    functionalComparison.length === 0 &&
-    signalsA.length === 0 &&
-    signalsB.length === 0;
+    analysisA.scoreWithheld === true ||
+    analysisB.scoreWithheld === true ||
+    (totalGoals === 0 &&
+      functionalComparison.length === 0 &&
+      signalsA.length === 0 &&
+      signalsB.length === 0);
 
   let outcome: ComparisonOutcome;
   if (isDifferentPurposes(analysisA.productType, analysisB.productType)) {
     outcome = 'different_purposes';
   } else if (insufficientEvidence) {
     outcome = 'insufficient_evidence';
-  } else if (!complementary && similarityRatio >= 0.6 && scoreDiff <= 1 && activeSupportClose) {
+  } else if (
+    !complementary &&
+    similarityRatio >= 0.6 &&
+    scoreDiff !== null &&
+    scoreDiff <= 1 &&
+    activeSupportClose
+  ) {
     outcome = 'practically_equivalent';
   } else {
     outcome = 'meaningfully_different';
@@ -1469,14 +1499,22 @@ export function compareTwoProducts(
       `Средство ${productB.name} выигрывает по сумме доступных сигналов сравнения. Основания преимущества перечислены в критериях ниже.`,
       `${productB.name} wins on the available comparison signals. The grounds are listed in the criteria below.`,
     );
-  } else if (sideBySide.overallScore.a > sideBySide.overallScore.b) {
+  } else if (
+    sideBySide.overallScore.a !== null &&
+    sideBySide.overallScore.b !== null &&
+    sideBySide.overallScore.a > sideBySide.overallScore.b
+  ) {
     overallWinner = 'A';
     reason = pick(
       language,
       `${productA.name} имеет небольшое преимущество по общей оценке формулы.`,
       `${productA.name} has a small advantage in overall formula rating.`,
     );
-  } else if (sideBySide.overallScore.b > sideBySide.overallScore.a) {
+  } else if (
+    sideBySide.overallScore.a !== null &&
+    sideBySide.overallScore.b !== null &&
+    sideBySide.overallScore.b > sideBySide.overallScore.a
+  ) {
     overallWinner = 'B';
     reason = pick(
       language,

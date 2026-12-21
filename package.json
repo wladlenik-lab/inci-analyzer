@@ -4,6 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "cache:version": "tsx scripts/update-cosing-cache-version.ts",
+    "cosing:import": "tsx scripts/import-cosing-official.ts",
+    "cosing:refresh": "tsx scripts/import-cosing-official.ts --download && tsx scripts/build-cosing-only.ts && npm run cache:version",
+    "knowledge:repair": "tsx scripts/repair-stage4-knowledge.ts",
+    "predev": "npm run cache:version",
+    "prebuild": "npm run cache:version",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

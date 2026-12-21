@@ -308,6 +308,7 @@ export function CosmeticBagScreen() {
     language,
     activeCard,
     subscriptionTier,
+    subscriptionExpiry,
     setDayEdit,
   } = useAppStore(
     useShallow((s) => ({
@@ -322,6 +323,7 @@ export function CosmeticBagScreen() {
       language: s.profile.language,
       activeCard: s.scenarios.find((sc) => sc.id === s.activeScenarioId) ?? null,
       subscriptionTier: s.subscriptionTier,
+      subscriptionExpiry: s.subscriptionExpiry,
       markBagAnalyzed: s.markBagAnalyzed,
       setDayEdit: s.setDayEdit,
     })),
@@ -332,8 +334,11 @@ export function CosmeticBagScreen() {
 
   /* Канонический признак платной подписки — читаем из `subscriptionTier`,
      чтобы оверлей «Глубокий анализ» корректно скрывался сразу после
-     выбора тарифа в модальном окне, не дожидаясь синхронизации с Supabase. */
-  const isPremium = subscriptionTier === 'premium';
+     выбора тарифа в модальном окне, не дожидаясь синхронизации с Supabase.
+     SEC-04: истёкшая подписка не считается Premium (expiry из БД). */
+  const isPremium =
+    subscriptionTier === 'premium' &&
+    (!subscriptionExpiry || new Date(subscriptionExpiry).getTime() > Date.now());
 
   /* Inline-действия редактирования шаблона (редактировать / удалить /
      переставить). Передаются в RoutineBoard, который рендерит кнопки

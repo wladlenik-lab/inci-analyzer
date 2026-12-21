@@ -17,8 +17,14 @@ vi.mock('react-router', async (orig) => {
 });
 
 const signUp = vi.fn();
+const resend = vi.fn();
 vi.mock('../lib/supabase', () => ({
-  supabase: { auth: { signUp: (...args: any[]) => signUp(...args) } },
+  supabase: {
+    auth: {
+      signUp: (...args: any[]) => signUp(...args),
+      resend: (...args: any[]) => resend(...args),
+    },
+  },
 }));
 
 describe('RegistrationScreen', () => {
@@ -27,6 +33,7 @@ describe('RegistrationScreen', () => {
     onLogin.mockClear();
     navigate.mockClear();
     signUp.mockReset();
+    resend.mockReset();
   });
 
   const type = (sel: string, value: string) => {
@@ -120,5 +127,45 @@ describe('RegistrationScreen', () => {
     // Кнопка «войти» именно внутри ошибки: внизу формы тоже есть ссылка на вход.
     fireEvent.click(screen.getByRole('alert').querySelector('button')!);
     expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('FE-04: повторная отправка с { error } показывает ошибку, а не зелёный успех', async () => {
+    signUp.mockResolvedValue({ data: { session: null, user: { id: 'u' } }, error: null });
+    resend.mockResolvedValue({
+      data: null,
+      error: { code: 429, error_code: 'over_email_send_rate_limit', message: 'rate limit' },
+    });
+
+    render(<RegistrationScreen />);
+    type('auth.emailPlaceholder', 'new@example.com');
+    type('auth.passwordPlaceholder', 'Aa1!aaaa');
+    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
+    fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
+
+    await waitFor(() => expect(screen.getByText('auth.confirmResend')).toBeTruthy());
+    fireEvent.click(screen.getByText('auth.confirmResend'));
+
+    await waitFor(() => expect(resend).toHaveBeenCalled());
+    await waitFor(() => expect(addToast).toHaveBeenCalledWith('auth.errRateLimited', 'error'));
+    expect(addToast).not.toHaveBeenCalledWith(
+      expect.stringContaining('auth.confirmSentHint'),
+      'success',
+    );
+  });
+
+  it('FE-04: успешная повторная отправка показывает успех', async () => {
+    signUp.mockResolvedValue({ data: { session: null, user: { id: 'u' } }, error: null });
+    resend.mockResolvedValue({ data: {}, error: null });
+
+    render(<RegistrationScreen />);
+    type('auth.emailPlaceholder', 'new@example.com');
+    type('auth.passwordPlaceholder', 'Aa1!aaaa');
+    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
+    fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
+
+    await waitFor(() => expect(screen.getByText('auth.confirmResend')).toBeTruthy());
+    fireEvent.click(screen.getByText('auth.confirmResend'));
+
+    await waitFor(() => expect(addToast).toHaveBeenCalledWith('auth.confirmSentHint', 'success'));
   });
 });

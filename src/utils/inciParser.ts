@@ -141,8 +141,13 @@ export function extractInciList(rawOcrText: string): string[] {
   for (let i = 0; i < parts.length; i++) {
     let s = parts[i].trim();
 
-    // Remove leading bullets / numbers
-    s = s.replace(/^[-•·\d.\s)]+/, '').trim();
+    // Remove leading bullets / list numbering, but NOT chemical locants:
+    // «1,2-Hexanediol», «3-O-Ethyl Ascorbic Acid», «4-Butylresorcinol» обязаны
+    // сохранить ведущие цифры (DAT-06: прежний /^[-•·\d.\s)]+/ срезал их).
+    s = s
+      .replace(/^[-•·]+\s*/, '')
+      .replace(/^\d{1,2}[.)]\s+/, '')
+      .trim();
 
     // Handle orphaned numbers like "1" followed by "2-Hexanediol" -> "1,2-Hexanediol"
     if (/^\d+$/.test(s) && i < parts.length - 1) {

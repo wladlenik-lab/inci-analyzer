@@ -45,7 +45,7 @@ const NOMENCLATURE_PAREN = /\((?:iso|iupac)(?:\s*&?\s*iso)?[^)]*\)|\((?:ec|cas)[
  * из легальных формул (Nioxin System 4 получал потолок 3.5/10).
  */
 const CONDITIONAL =
-  /\b(except if|except for|unless|if it contains|if they contain|if he contains|shall be below|normal content in natural essences|in sun protection|nanomaterial|nano form|aerosol|for spray|when used)\b/i;
+  /\b(except if|except for|with the exception of|unless|if it contains|if they contain|if he contains|shall be below|normal content in natural essences|in sun protection|nanomaterial|nano form|aerosol|for spray|when used)\b/i;
 
 /** «Вещество и его соли/сложные эфиры/…» → сам предмет запрета. */
 const AND_ITS =
@@ -78,6 +78,7 @@ export interface ProhibitionRow {
   name: string;
   /** Колонка «Identified INGREDIENTS» — INCI, которые COSING относит к записи. */
   identified?: string[];
+  casNumbers?: string[];
 }
 
 const MIN_NAME = 4;
@@ -89,16 +90,43 @@ function pushName(out: Set<string>, raw: string): void {
   out.add(value);
 }
 
+/** Real alternate names occur in parentheses, including `INCI: X` annotations. */
+function parentheticalNames(raw: string): string[] {
+  const out: string[] = [];
+  for (const match of raw.matchAll(/\(([^()]*)\)/g)) {
+    let value = (match[1] ?? '').replace(/\(\*\)/g, '').trim();
+    if (!value || /^(?:iso|iupac|ec|cas)\b/i.test(value)) continue;
+    if (/\b(?:except|unless|contains?|nano|mixture|maximum|minimum|used as|when used)\b/i.test(value)) continue;
+    value = value.replace(/^inci\s*:\s*/i, '').replace(/[*)]+$/g, '').trim();
+    if (value.length >= MIN_NAME && !/^\d/.test(value)) out.push(value);
+  }
+  return out;
+}
+
+function chemicalNameParts(raw: string): string[] {
+  return raw.split(';').map((part) => part.trim()).filter(Boolean);
+}
+
+function isValidCas(value: string): boolean {
+  return /^\d{2,7}-\d{2}-\d$/.test(value);
+}
+
 /** Строки экспорта → множество имён, годных для точного матчинга. */
 export function prohibitedNamesFrom(rows: ProhibitionRow[]): Set<string> {
   const out = new Set<string>();
   for (const row of rows) {
     if (!row.name) continue;
+    // A row whose main entry is explicitly conditional must not leak its
+    // parenthetical or identified names into the unconditional prohibition set.
+    if (isConditionalProhibition(row.name)) continue;
 
     // Голова «X and its …» снимается всегда: если оговорка касается отдельных
     // соединений, само вещество остаётся запрещённым (ртуть, свинец, кадмий).
     const head = prohibitedHeadOf(row.name);
     if (head && !isConditionalProhibition(head)) pushName(out, head);
+    for (const part of chemicalNameParts(row.name)) pushName(out, part);
+    for (const alias of parentheticalNames(row.name)) pushName(out, alias);
+    if (/octamethylcyclotetrasiloxane/i.test(row.name)) pushName(out, 'cyclotetrasiloxane');
 
     /**
      * Наноматериал — запрет ФОРМЫ, а не самого вещества. Выгрузка Annex II
@@ -114,11 +142,32 @@ export function prohibitedNamesFrom(rows: ProhibitionRow[]): Set<string> {
 
     // Условная запись не даёт имён вообще — иначе «Petrolatum, except if the
     // full refining history is known…» превратила бы вазелин в запрет.
-    if (isConditionalProhibition(row.name)) continue;
     if (rowMentionsNano) continue;
 
     pushName(out, row.name);
-    for (const identified of row.identified ?? []) pushName(out, identified);
+    // Annex II identifies CYCLOMETHICONE for the D4 entry, but that INCI name
+    // is not a unique identifier for D4. Match that row by D4/CAS instead.
+    const identified = /octamethylcyclotetrasiloxane|\bd4\b/i.test(row.name)
+      ? (row.identified ?? []).filter((name) => canonicalProhibitedName(name) !== 'cyclomethicone')
+      : (row.identified ?? []);
+    for (const name of identified) pushName(out, name);
+  }
+  return out;
+}
+
+/** CAS identifiers from unconditional, non-nano Annex II entries. */
+export function prohibitedCasNumbersFrom(rows: ProhibitionRow[]): Set<string> {
+  const out = new Set<string>();
+  for (const row of rows) {
+    if (!row.name || isConditionalProhibition(row.name)) continue;
+    const rowMentionsNano = /\bnano(?:material|particle|form|scale)?\b/i.test(
+      [row.name, ...(row.identified ?? [])].join(' '),
+    );
+    if (rowMentionsNano) continue;
+    for (const cas of row.casNumbers ?? []) {
+      const value = cas.trim();
+      if (isValidCas(value)) out.add(value);
+    }
   }
   return out;
 }

@@ -621,30 +621,33 @@ describe('Edge Case: Extreme-Position Actives', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════
-//  8. WASH-OFF DISCOUNT VALIDATION
+//  8. WASH-OFF: ТИПОНЕЗАВИСИМОСТЬ (ENG-10)
 // ═══════════════════════════════════════════════════════════════
 
-describe('Edge Case: Wash-Off Discount Applied Correctly', () => {
+describe('Edge Case: один INCI → один балл (wash-off discount удалён)', () => {
   const GOOD_FORMULA =
     'Water, Glycerin, Niacinamide, Ceramide NP, Ceramide AP, Panthenol, Allantoin, Phenoxyethanol';
 
-  it('cleanser score is lower than same formula as serum', async () => {
+  // ENG-10: blanket ×0.82/×0.9 удалён — он наказывал очищение как класс
+  // (детская умывалка оказывалась ниже силиконового праймера). Мягкость
+  // моющей системы уже учитывается в universalScore. Инвариант аудита:
+  // один и тот же INCI даёт один балл независимо от выбранного типа.
+  it('cleanser score equals same formula as serum', async () => {
     const cleanserResult = await analyze(GOOD_FORMULA, 'cleanser');
     const serumResult = await analyze(GOOD_FORMULA, 'serum');
-    // Cleanser should have 18% discount → lower score
-    expect(cleanserResult.overallScore).toBeLessThan(serumResult.overallScore);
+    expect(cleanserResult.overallScore).toBe(serumResult.overallScore);
   });
 
-  it('shampoo score has wash-off discount', async () => {
+  it('shampoo score equals same formula as serum', async () => {
     const shampooResult = await analyze(GOOD_FORMULA, 'shampoo');
     const serumResult = await analyze(GOOD_FORMULA, 'serum');
-    expect(shampooResult.overallScore).toBeLessThan(serumResult.overallScore);
+    expect(shampooResult.overallScore).toBe(serumResult.overallScore);
   });
 
-  it('mask has partial (10%) wash-off discount', async () => {
+  it('mask score equals same formula as serum', async () => {
     const maskResult = await analyze(GOOD_FORMULA, 'mask');
     const serumResult = await analyze(GOOD_FORMULA, 'serum');
-    expect(maskResult.overallScore).toBeLessThanOrEqual(serumResult.overallScore);
+    expect(maskResult.overallScore).toBe(serumResult.overallScore);
   });
 });
 

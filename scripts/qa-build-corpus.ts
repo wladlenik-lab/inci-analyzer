@@ -18,6 +18,7 @@ import path from 'path';
 import { format, resolveConfig } from 'prettier';
 import type { ProductType } from '../src/types';
 import { findUvFilter } from '../src/data/uvRegistry';
+import { isProhibitedName } from '../src/data/prohibitedSubstances';
 import { isPlausibleInci, normalizeInci } from './lib/inciText';
 
 interface SourceEntry {
@@ -746,12 +747,15 @@ function scoreRule(
     notes.push('кислота без раскрытой концентрации/pH');
   }
 
-  // 9. Запрещённое/жёстко ограниченное — потолок, а не «минус».
-  if (has(/diethylene glycol|hydroquinone|formaldehyde|triclosan|zinc pyrithione/i)) {
-    notes.push('запрещённое/ограниченное вещество (Annex II) — потолок 4/10');
+  // 9. Запрещённое по Annex II — точный официальный реестр, а не локальный
+  // список-подстрока. Hydroquinone сохраняет Annex III exception; D4 and
+  // Annex II-only ingredients still cap the product score.
+  const prohibited = tokens.filter((token) => isProhibitedName(token));
+  if (prohibited.length > 0) {
+    notes.push(`запрещённое по Annex II: ${prohibited.join(', ')} — потолок 2/10`);
     return {
-      corridor: [3, 4],
-      rationale: `Независимая оценка по фактам формулы (v2): ${notes.join('; ')}. Балл не выше 4/10.`,
+      corridor: [0, 2],
+      rationale: `Официальная проверка INCI по Annex II: ${notes.join('; ')}. Балл не выше 2/10.`,
     };
   }
 
@@ -765,13 +769,24 @@ function scoreRule(
   // Коридор ±1.5 — честная неопределённость позиционной оценки без раскрытых
   // концентраций; границы берём наружу (floor/ceil), чтобы 4.0 не превращалось
   // в 4.5 из-за округления к половине.
-  const min = Math.max(0, Math.floor(score - 1.5));
-  const max = Math.min(10, Math.ceil(score + 1.5));
+  const homosalateLimit = findUvFilter('homosalate')?.euMaximumConcentration;
+  const undisclosedHomosalateLimit = category === 'spf' && tokens.some(
+    (token) => /homosalate/i.test(token) && !/\d/.test(token),
+  ) && !!homosalateLimit;
+  const min = Math.max(0, Math.floor(score - 1.5 - (undisclosedHomosalateLimit ? 2 : 0)));
+  const hairUvUncertainty = category === 'hair_spf' && filters >= 2 ? 1 : 0;
+  const max = Math.min(10, Math.ceil(score + 1.5) + hairUvUncertainty);
+  if (undisclosedHomosalateLimit) {
+    notes.push(`Homosalate: Annex VI limit ${homosalateLimit}; concentration is not disclosed`);
+  }
+  if (hairUvUncertainty) {
+    notes.push('два Annex VI фильтра в несмываемом продукте; эффективность готовой формулы требует отдельного теста');
+  }
   return {
     corridor: [min, max],
     rationale: `Независимая оценка по фактам формулы (v2): ${
       notes.join('; ') || 'сбалансированная база без сильных плюсов и минусов'
-    }. Оценка ${score.toFixed(1)}/10, коридор ±1.5.`,
+    }. Оценка ${score.toFixed(1)}/10, коридор ±1.5${hairUvUncertainty ? ' + неопределённость эффективности готовой UV-формулы' : ''}.`,
   };
 }
 

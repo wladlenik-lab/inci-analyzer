@@ -16,14 +16,22 @@ function ingredient(name: string, position = 0): Ingredient {
 const emptyMap = new Map<string, never[]>();
 
 describe('checkPHConflicts: только обоснованные конфликты', () => {
-  it('кислый витамин C и гиалуроновая кислота — конфликт есть', () => {
+  it('ENG-07: витамин C + гиалуроновая кислота — ложного конфликта НЕТ', () => {
+    // HA стабильна в диапазоне pH готовой формулы; прежний «конфликт» с
+    // советом «разнести на 20–30 минут» внутри одного флакона был мифом.
     const conflicts = checkPHConflicts(
       [ingredient('Ascorbic Acid'), ingredient('Hyaluronic Acid')],
       emptyMap as never,
     );
-    expect(conflicts).toHaveLength(1);
-    expect(conflicts[0]!.severity).toBe('warning');
-    expect(conflicts[0]!.message).toContain('pH');
+    expect(conflicts).toEqual([]);
+  });
+
+  it('ENG-07: ниацинамид + кислоты — ложного конфликта НЕТ', () => {
+    const conflicts = checkPHConflicts(
+      [ingredient('Niacinamide'), ingredient('Glycolic Acid'), ingredient('Ascorbic Acid')],
+      emptyMap as never,
+    );
+    expect(conflicts).toEqual([]);
   });
 
   it('две кислоты с пересекающимися зонами — ложного конфликта нет', () => {

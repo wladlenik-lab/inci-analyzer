@@ -45,7 +45,7 @@ describe('findSafetyFlags (Ступень 4 — курируемые safety-фл
     expect(findSafetyFlags('Ethylparaben')).toBeUndefined();
   });
 
-  it('формальдегид-релизеры → канцероген (высвобождают IARC Group 1)', () => {
+  it('формальдегид-релизеры отмечены отдельно от канцерогена', () => {
     for (const n of [
       'DMDM Hydantoin',
       'Quaternium-15',
@@ -54,8 +54,17 @@ describe('findSafetyFlags (Ступень 4 — курируемые safety-фл
       'Sodium Hydroxymethylglycinate',
       'Bronopol',
     ]) {
-      expect(findSafetyFlags(n)?.carcinogenFlag).toBe(true);
+      expect(findSafetyFlags(n)?.formaldehydeReleaser).toBe(true);
+      expect(findSafetyFlags(n)?.carcinogenFlag).toBeUndefined();
     }
+  });
+
+  it('точные совпадения исключают похожие INCI-имена', () => {
+    expect(findSafetyFlags('Polyquaternium-15')?.carcinogenFlag).toBeUndefined();
+    expect(findSafetyFlags('Silicone Quaternium-15')?.carcinogenFlag).toBeUndefined();
+    expect(findSafetyFlags('Cocos Nucifera Fruit Water')?.fungalAcneSafe).toBeUndefined();
+    expect(findSafetyFlags('Dilinoleic Acid')?.fungalAcneSafe).toBeUndefined();
+    expect(findSafetyFlags('Benzophenone-30')?.endocrineDisruptor).toBeUndefined();
   });
 
   it('релизеры не дают ложных срабатываний на обычной мочевине', () => {

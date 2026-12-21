@@ -15,7 +15,7 @@ import type { Page } from '@playwright/test';
  */
 
 export const STORAGE_KEY = 'inci-analyzer-storage';
-export const PERSIST_VERSION = 7;
+export const PERSIST_VERSION = 8;
 
 /** Minimal v5-compatible seed state; spread `overrides` on top. */
 export function baseSeedState(overrides: Record<string, unknown> = {}): Record<string, unknown> {

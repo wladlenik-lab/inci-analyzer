@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { PREGNANCY_UNSAFE_PATTERNS } from '../src/services/retinoids';
-import { checkProvenanceQuality } from './lib/provenanceQuality';
+import { checkProvenanceQuality, hasConcreteCitation } from './lib/provenanceQuality';
 
 type Entry = Record<string, unknown>;
 
@@ -89,6 +89,32 @@ function check(key: string, entry: Entry): void {
     }
   }
 
+  if (entry.regulatoryLimits !== undefined) {
+    if (!Array.isArray(entry.regulatoryLimits)) {
+      errors.push(`${key}: regulatoryLimits must be array`);
+    } else {
+      entry.regulatoryLimits.forEach((value, i) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+          errors.push(`${key}: regulatoryLimits[${i}] must be object`);
+          return;
+        }
+        const limit = value as Entry;
+        if (limit.jurisdiction !== 'EU') errors.push(`${key}: regulatoryLimits[${i}].jurisdiction must be EU`);
+        if (!['II', 'III', 'V', 'VI'].includes(String(limit.annex))) {
+          errors.push(`${key}: regulatoryLimits[${i}].annex must be II|III|V|VI`);
+        }
+        for (const field of ['entry', 'maximumConcentration', 'productTypes', 'conditions', 'sourceId']) {
+          if (!isStr(limit[field]) || !limit[field].trim()) {
+            errors.push(`${key}: regulatoryLimits[${i}].${field} must be a non-empty string`);
+          }
+        }
+        if (!isStr(limit.sourceId) || !hasConcreteCitation(limit.sourceId)) {
+          errors.push(`${key}: regulatoryLimits[${i}].sourceId must contain a structured citation ID`);
+        }
+      });
+    }
+  }
+
   const pairList = (f: string, needSeverity: boolean) => {
     const v = entry[f];
     if (v === undefined) return;
@@ -149,9 +175,7 @@ async function strictCheck(data: Record<string, Entry>): Promise<void> {
       if (!wc || (wc.min == null && wc.max == null && !wc.typical)) {
         errors.push(`${key}: [strict] active missing workingConcentrations`);
       }
-      if (!isStr(e.mechanismRu) || !e.mechanismRu || !isStr(e.mechanismEn) || !e.mechanismEn) {
-        errors.push(`${key}: [strict] active missing mechanismRu/En`);
-      }
+      // Mechanisms are optional: omitted mechanisms are safer than copied or inferred claims.
       if (!Array.isArray(e.bestFor) || e.bestFor.length === 0) {
         errors.push(`${key}: [strict] active missing bestFor`);
       }

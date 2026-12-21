@@ -336,6 +336,11 @@ export const RU_TO_EN_INGREDIENT: Record<string, string> = {
   отдушка: 'fragrance',
   парфюм: 'fragrance',
   ароматизатор: 'fragrance',
+  // ENG-03: «Вода» — первое слово почти любого русского состава с Ozon/WB.
+  вода: 'aqua',
+  'очищенная вода': 'aqua',
+  'деионизированная вода': 'aqua',
+  'дистиллированная вода': 'aqua',
   'эфирное масло': 'fragrance',
   кетоконазол: 'ketoconazole',
   гидроксиэтилцеллюлоза: 'hydroxyethylcellulose',

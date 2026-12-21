@@ -11,7 +11,9 @@ import { clsx } from 'clsx';
 interface PreviewPayload {
   id: string;
   title: string;
-  score: number;
+  /** null/withheld — балл не публиковался (низкое распознавание, ENG-03). */
+  score: number | null;
+  withheld?: boolean;
   date: string;
 }
 
@@ -19,7 +21,9 @@ interface PreviewPayload {
 interface RemoteMetadata {
   id: string;
   productTypeRu: string;
-  overallScore: number;
+  overallScore: number | null;
+  /** Реальная дата создания шары; null — дата неизвестна, не фабрикуем. */
+  createdAt: string | null;
 }
 
 function decodePreview(search: string): PreviewPayload | null {
@@ -38,7 +42,7 @@ export function SharedAnalysisScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { setCurrentAnalysis, isAuthenticated, profile } = useAppStore();
+  const { setCurrentAnalysis, isAuthenticated, profile, onboardingCompleted } = useAppStore();
   const { t } = useTranslation(profile.language);
   const [isLoading, setIsLoading] = useState(true);
   const [remoteMeta, setRemoteMeta] = useState<RemoteMetadata | null>(null);
@@ -56,8 +60,21 @@ export function SharedAnalysisScreen() {
 
       const localMatch = await idbGetAnalysis(id);
       if (localMatch) {
-        setCurrentAnalysis(localMatch);
-        navigate(`/result/${id}`, { replace: true });
+        if (!active) return;
+        // FE-01: гостя без онбординга гейт выкинул бы с /result — показываем
+        // превью прямо здесь, разбор не теряется.
+        if (onboardingCompleted) {
+          setCurrentAnalysis(localMatch);
+          navigate(`/result/${id}`, { replace: true });
+        } else {
+          setRemoteMeta({
+            id: localMatch.id,
+            productTypeRu: localMatch.productTypeRu || localMatch.productType || 'Product',
+            overallScore: localMatch.scoreWithheld ? null : localMatch.overallScore,
+            createdAt: localMatch.date ?? null,
+          });
+          setIsLoading(false);
+        }
         return;
       }
 
@@ -71,6 +88,7 @@ export function SharedAnalysisScreen() {
           id: remoteMatch.id,
           productTypeRu: remoteMatch.productTypeRu,
           overallScore: remoteMatch.overallScore,
+          createdAt: remoteMatch.createdAt,
         });
         setIsLoading(false);
         return;
@@ -88,21 +106,31 @@ export function SharedAnalysisScreen() {
     return () => {
       active = false;
     };
-  }, [id, navigate, setCurrentAnalysis]);
+  }, [id, navigate, setCurrentAnalysis, onboardingCompleted]);
 
   // Build a display payload preferring URL-embedded preview, then remote metadata.
   const displayPayload = useMemo(() => {
-    if (preview) return preview;
+    if (preview) {
+      return { ...preview, score: preview.withheld ? null : preview.score };
+    }
     if (remoteMeta) {
       return {
         id: remoteMeta.id,
         title: remoteMeta.productTypeRu || 'Product',
         score: remoteMeta.overallScore,
-        date: new Date().toISOString(),
+        // FE-01: реальная дата шары, а не new Date() момента просмотра.
+        date: remoteMeta.createdAt ?? '',
       };
     }
     return null;
   }, [preview, remoteMeta]);
+
+  // ENG-03: балл не опубликован — нейтральная карточка без числа и бенда.
+  const scoreWithheld = displayPayload != null && displayPayload.score == null;
+  const bandStyle =
+    displayPayload && displayPayload.score != null
+      ? BAND_STYLE[getNarrativeBand(displayPayload.score)]
+      : null;
 
   if (isLoading) {
     return (
@@ -122,36 +150,39 @@ export function SharedAnalysisScreen() {
           <h2 className="text-text-primary mb-1 font-sans text-[20px] font-semibold">
             {displayPayload.title}
           </h2>
-          <div className="text-text-secondary mb-1 flex items-center gap-2">
-            <Calendar size={14} />
-            <span className="font-sans text-[13px]">
-              {(() => {
-                const d = new Date(displayPayload.date);
-                return isNaN(d.getTime())
-                  ? ''
-                  : d.toLocaleDateString(profile.language === 'ru' ? 'ru-RU' : 'en-US');
-              })()}
-            </span>
-          </div>
+          {displayPayload.date && !isNaN(new Date(displayPayload.date).getTime()) ? (
+            <div className="text-text-secondary mb-1 flex items-center gap-2">
+              <Calendar size={14} />
+              <span className="font-sans text-[13px]">
+                {new Date(displayPayload.date).toLocaleDateString(
+                  profile.language === 'ru' ? 'ru-RU' : 'en-US',
+                )}
+              </span>
+            </div>
+          ) : null}
           <div
             className={clsx(
               'mt-3 mb-6 w-full max-w-65 rounded-3xl border border-black/5 bg-linear-to-b p-5 shadow-sm',
-              BAND_STYLE[getNarrativeBand(displayPayload.score)].heroBg,
+              bandStyle
+                ? bandStyle.heroBg
+                : 'from-[#ECECEA] to-[#E2E2DE] dark:from-[#2A2A2A] dark:to-[#242424]',
             )}
           >
             <p className="mb-1 font-sans text-[10px] font-semibold tracking-[1.5px] uppercase opacity-60">
-              {t('narrative.verdictLabel')}
+              {scoreWithheld ? t('narrative.verdictWithheld') : t('narrative.verdictLabel')}
             </p>
             <div className="flex items-baseline justify-center gap-1">
               <span
                 className={clsx(
                   'font-serif text-[42px] leading-none font-bold',
-                  BAND_STYLE[getNarrativeBand(displayPayload.score)].headline,
+                  bandStyle ? bandStyle.headline : 'text-text-secondary',
                 )}
               >
-                {displayPayload.score}
+                {scoreWithheld ? '—' : displayPayload.score}
               </span>
-              <span className="text-text-tertiary font-sans text-[16px]">/10</span>
+              {!scoreWithheld && (
+                <span className="text-text-tertiary font-sans text-[16px]">/10</span>
+              )}
             </div>
           </div>
 

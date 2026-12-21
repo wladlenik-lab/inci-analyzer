@@ -3,8 +3,19 @@ import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTranslation } from '../../i18n';
 import { useAppStore } from '../../store';
-import { BAND_STYLE, type NarrativeModel } from '../../services/narrative';
+import { BAND_STYLE, type BandVisualStyle, type NarrativeModel } from '../../services/narrative';
 import { ScoreRationaleSection } from './ScoreRationaleSection';
+
+/**
+ * ENG-03: при низком распознавании состава числовой балл не показываем —
+ * нейтральная карточка вместо цветного бенда, который выглядел бы как оценка.
+ */
+const WITHHELD_STYLE: BandVisualStyle = {
+  heroBg: 'from-[#ECECEA] to-[#E2E2DE] dark:from-[#2A2A2A] dark:to-[#242424]',
+  headline: 'text-text-primary',
+  scoreCircle: 'bg-white/80 text-text-secondary dark:bg-[#1E1E1E]/70 dark:text-text-secondary',
+  labelKey: 'narrative.verdictWithheld',
+};
 
 export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) {
   const { currentAnalysis, profile } = useAppStore();
@@ -13,14 +24,16 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
 
   if (!currentAnalysis) return null;
 
-  const style = BAND_STYLE[narrative.band];
+  const withheld = currentAnalysis.scoreWithheld === true;
+  const style = withheld ? WITHHELD_STYLE : BAND_STYLE[narrative.band];
   const personal = narrative.personal;
-  const hasScoreParts = (currentAnalysis.scoreParts?.length ?? 0) > 0;
+  const hasScoreParts = !withheld && (currentAnalysis.scoreParts?.length ?? 0) > 0;
   const rationaleTitle = hasScoreParts
     ? t('narrative.rationaleTitleWithScore')
     : t('narrative.rationaleTitle');
-  const verdict =
-    currentAnalysis.ingredients.length === 0
+  const verdict = withheld
+    ? t('narrative.verdictWithheld')
+    : currentAnalysis.ingredients.length === 0
       ? t('narrative.verdictInsufficient')
       : t(`narrative.verdict.${narrative.band}`);
   const reasons =
@@ -67,12 +80,21 @@ export function NarrativeHeroCard({ narrative }: { narrative: NarrativeModel }) 
                   'flex h-14 w-14 items-center justify-center rounded-full font-serif text-[18px] font-bold shadow-sm',
                   style.scoreCircle,
                 )}
+                data-testid="narrative-score"
               >
-                {currentAnalysis.overallScore}
-                <span className="text-[11px] font-normal opacity-70">/10</span>
+                {withheld ? (
+                  <span className="text-[22px]" aria-label={t('narrative.verdictWithheld')}>
+                    —
+                  </span>
+                ) : (
+                  <>
+                    {currentAnalysis.overallScore}
+                    <span className="text-[11px] font-normal opacity-70">/10</span>
+                  </>
+                )}
               </div>
               <span className="text-text-tertiary text-[9px] font-semibold tracking-wide uppercase">
-                {t('narrative.weightedBadge')}
+                {withheld ? t('narrative.withheldBadge') : t('narrative.weightedBadge')}
               </span>
             </div>
           </div>

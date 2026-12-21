@@ -24,7 +24,7 @@ import { normalizeIngredientName } from '../src/data/ingestRegistry';
 import { loadCosingData } from '../src/services/cosingLoader';
 import { getIngredientsCache } from '../src/services/cosingResolver';
 import { isProhibitedName, shippedProhibitedNames } from '../src/data/prohibitedSubstances';
-import annexes from '../src/data/annexes.json';
+import { readGeneratedJson } from './lib/readGeneratedJson';
 
 type AnnexShape = {
   II: string[];
@@ -34,7 +34,10 @@ type AnnexShape = {
   VI: Record<string, { maxPct: string }>;
 };
 
-const data = annexes as AnnexShape;
+const data = readGeneratedJson<AnnexShape>(
+  'src/data/annexes.json',
+  'Generate it from the official Annex CSV files with scripts/build-annexes-json.ts first.',
+);
 const keys = (o: Record<string, unknown>) => Object.keys(o);
 const hasName = (list: string[], needle: string) =>
   list.some((x) => normalizeIngredientName(x) === normalizeIngredientName(needle));
@@ -104,7 +107,7 @@ for (const entry of getIngredientsCache().values()) {
   if (seen.has(entry.name)) continue;
   seen.add(entry.name);
   const names = [entry.name, ...(entry.aliases ?? [])];
-  if (!names.some(isProhibitedName)) continue;
+  if (!names.some((name) => isProhibitedName(name))) continue;
   known += 1;
   if (entry.rating === 'good') goodButBanned.push(entry.name);
   if (entry.prohibitedFlag !== true) unRated.push(entry.name);

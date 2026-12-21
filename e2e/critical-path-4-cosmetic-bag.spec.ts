@@ -53,9 +53,9 @@ function bootstrapState(overrides: Record<string, unknown> = {}) {
   }
   return {
     state,
-    // Должно совпадать с текущей версией persist стора (appStore version: 7).
+    // Должно совпадать с текущей версией persist стора (appStore version: 8).
     // Меньшая версия гоняет needless миграции и рассинхронизирует сид.
-    version: 7,
+    version: 8,
   };
 }
 

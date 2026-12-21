@@ -520,12 +520,16 @@ function analyzeTonerPH(
     const likelyTooBuffered = alkalineSupport > acidBufferSupport + 0.5;
     return {
       score: likelyWorkingAcid ? (likelyTooBuffered ? 55 : 72) : 50,
-      isOptimal: likelyWorkingAcid && !likelyTooBuffered,
-      isWrongForType: likelyTooBuffered,
+      // ENG-07: без заявленного pH нельзя утверждать «оптимальный» или
+      // «неправильный» pH — позиционная эвристика даёт только осторожный
+      // качественный сигнал. Critical-флаг «кислоты не работают» допустим
+      // только по заявленному брендом pH.
+      isOptimal: false,
+      isWrongForType: false,
       summary: likelyWorkingAcid
         ? likelyTooBuffered
-          ? 'По составу тонер выглядит пере-buffered: кислоты есть, но pH может быть слишком мягким для выраженной эксфолиации.'
-          : 'По составу виден кислотный профиль, который может поддерживать рабочий pH-диапазон.'
+          ? 'По составу тонер выглядит пере-buffered: кислоты есть, но pH может быть слишком мягким для выраженной эксфолиации. Точный pH без заявления бренда неизвестен.'
+          : 'По составу виден кислотный профиль, который может поддерживать рабочий pH-диапазон. Точный pH без заявления бренда неизвестен.'
         : 'Без заявленного pH вывод по кислотности остается ограниченным.',
       inferredFromFormula: true,
     };
@@ -534,8 +538,9 @@ function analyzeTonerPH(
   const harshAlkaline = alkalineSupport >= 1.2;
   return {
     score: harshAlkaline ? 55 : 68,
-    isOptimal: !harshAlkaline && acidBufferSupport >= 0.4,
-    isWrongForType: harshAlkaline,
+    // ENG-07: то же правило — без заявленного pH не утверждаем оптимальность.
+    isOptimal: false,
+    isWrongForType: false,
     summary: harshAlkaline
       ? 'pH не указан, а по составу есть ощутимый щелочной буфер — мягкость тонера может быть ниже ожидаемой.'
       : 'pH не указан, но формула не выглядит явно конфликтной для обычного тонера.',

@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // ---- Mocks ----
 vi.mock('../lib/supabase', () => ({
   supabase: {
-    auth: { getSession: vi.fn(), signOut: vi.fn() },
+    auth: { getSession: vi.fn(), signOut: vi.fn(), signInWithPassword: vi.fn() },
     from: vi.fn(() => ({
       select: vi.fn(() => ({ order: vi.fn() })),
       insert: vi.fn(() => ({ select: vi.fn(() => ({ single: vi.fn() })) })),
@@ -103,6 +103,15 @@ describe('fetchBarcodeProduct', () => {
 });
 
 describe('deleteMyAccount', () => {
+  const emailSession = {
+    access_token: 'tok123',
+    user: { email: 'user@example.com', app_metadata: { provider: 'email' } },
+  };
+  const telegramSession = {
+    access_token: 'tok-tg',
+    user: { email: 'tg_42@tg.inci-analyzer.app', app_metadata: { provider: 'telegram' } },
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -112,12 +121,81 @@ describe('deleteMyAccount', () => {
     await expect(deleteMyAccount({})).rejects.toThrow('Please sign in to continue');
   });
 
-  it('calls edge function and signs out', async () => {
-    (supabase.auth.getSession as any).mockResolvedValue({
-      data: { session: { access_token: 'tok123' } },
+  it('SEC-03: email-аккаунт без пароля не удаляется', async () => {
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: emailSession } });
+    global.fetch = vi.fn();
+    await expect(deleteMyAccount({})).rejects.toThrow('Password confirmation required');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('SEC-03: неверный пароль отклоняется re-auth до вызова delete-user', async () => {
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: emailSession } });
+    (supabase.auth.signInWithPassword as any).mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Invalid login credentials' },
     });
-    global.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
-    await expect(deleteMyAccount({})).rejects.toThrow();
+    global.fetch = vi.fn();
+    await expect(deleteMyAccount({ password: 'a' })).rejects.toThrow('Invalid password');
+    expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'user@example.com',
+      password: 'a',
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('SEC-03: верный пароль проходит re-auth, затем delete-user и signOut', async () => {
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: emailSession } });
+    (supabase.auth.signInWithPassword as any).mockResolvedValue({
+      data: { session: emailSession },
+      error: null,
+    });
+    (supabase.auth.signOut as any).mockResolvedValue({ error: null });
+    global.fetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ success: true }) } as any);
+
+    await expect(deleteMyAccount({ password: 'correct' })).resolves.toBeUndefined();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = (global.fetch as any).mock.calls[0];
+    expect(String(url)).toContain('/functions/v1/delete-user');
+    expect(init.headers.Authorization).toBe('Bearer tok123');
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
+  });
+
+  it('SEC-03: Telegram-аккаунт с несовпадающим эхо e-mail не удаляется', async () => {
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: telegramSession } });
+    global.fetch = vi.fn();
+    await expect(
+      deleteMyAccount({ emailConfirmation: 'someone-else@example.com' }),
+    ).rejects.toThrow('Email confirmation does not match');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('SEC-03: Telegram-аккаунт с верным эхо (регистр/пробелы) удаляется', async () => {
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: telegramSession } });
+    (supabase.auth.signOut as any).mockResolvedValue({ error: null });
+    global.fetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, json: async () => ({ success: true }) } as any);
+    await expect(
+      deleteMyAccount({ emailConfirmation: '  TG_42@TG.INCI-ANALYZER.APP ' }),
+    ).resolves.toBeUndefined();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ошибка Edge Function пробрасывается наружу', async () => {
+    (supabase.auth.getSession as any).mockResolvedValue({ data: { session: emailSession } });
+    (supabase.auth.signInWithPassword as any).mockResolvedValue({
+      data: { session: emailSession },
+      error: null,
+    });
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'Partial deletion failure' }),
+    } as any);
+    await expect(deleteMyAccount({ password: 'correct' })).rejects.toThrow(
+      'Partial deletion failure',
+    );
   });
 });
 

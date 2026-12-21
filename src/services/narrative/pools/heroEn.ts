@@ -52,8 +52,8 @@ export const HERO_PARAGRAPHS_EN: Record<NarrativeBand, FamilyPool> = {
       'The formula is built around your goal — {goal}. Doses look honest, the INCI is transparent: take it.',
     ],
     protect: [
-      'Modern, stable filters — the protection will be honest. For every morning, this is exactly what your skin needs.',
-      'Sun protection without questionable filters, with skin support. Make it the last morning step — and don’t think about it.',
+      'The formula is built around UV filters: protection is its main job. Apply as the last morning step and reapply under active sun.',
+      'Sun protection with skin support. Make it the last morning step; filter generation and stability are in the “Sun protection” block.',
     ],
     hair_rinse: [
       'The base is mild and the working components are chosen with purpose — a rarity for regular use in this category.',

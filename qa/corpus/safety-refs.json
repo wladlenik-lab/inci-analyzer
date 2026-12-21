@@ -1,254 +1,312 @@
 {
-  "generatedAt": "2026-10-26T18:27:34.532Z",
-  "note": "Только живые и подтверждённые ссылки: скрипт загрузил страницу и нашёл имя вещества в тексте акта. Перепроверка: npx tsx scripts/qa-safety-refs.ts --verify.",
+  "generatedAt": "2026-12-21T12:34:09.483Z",
+  "note": "EUR-Lex is the legal act source. Substance names are cross-checked against the dated official Commission CosIng Annex exports tracked under data/cosing-official-2026-12-21. Recheck with npm run qa:safety-refs:verify.",
   "refs": [
     {
       "name": "limonene",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, подлежит маркировке при >0,001% (leave-on) и >0,01% (rinse-off)",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "eave on products xd 0 01 % in rinse off products xd f1 88 d limonene 1 methyl 4 cyclohexene limonene 5989 27 5 227 813 5 the pre"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 88: Limonene; CAS 138-86-3, 7705-14-8, 5989-27-5, 5989-54-8."
     },
     {
       "name": "linalool",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "d f22 f22 f22 f22 f22 f22 84 1 6 octadien 3 ol 3 7 dimethyl linalool 78 70 6 201 134 4 the presence of the substance must be ind"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 84: Linalool; CAS 78-70-6."
     },
     {
       "name": "citronellol",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "in leave on products xd 0 01 % in rinse off products xd 86 citronellol 3 7 dimethyloct 6 en 1 ol citronellol 106 22 9 26489 01 0 2"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 86: Citronellol; CAS 106-22-9, 26489-01-0, 1117-61-9, 7540-51-4."
     },
     {
       "name": "geraniol",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "in rinse off products xd 78 2 6 octadien 1 ol 3 7 dimethyl geraniol 106 24 1 203 377 1 the presence of the substance must be in"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 78: Geraniol; CAS 106-24-1."
     },
     {
       "name": "hexyl cinnamal",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген (гексилкоричный альдегид)",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "xd 0 01 % in rinse off products xd 87 2 benzylideneoctanal hexyl cinnamal 101 86 0 202 983 3 the presence of the substance must be in"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 87: HEXYL CINNAMAL; CAS 101-86-0."
     },
     {
       "name": "citral",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген, порог маркировки 0,001% / 0,01%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "1 % in rinse off products xd 70 3 7 dimethyl 2 6 octadienal citral 5392 40 5 226 394 6 the presence of the substance must be i"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 70: Citral; Geranial; Neral; CAS 5392-40-5, 141-27-5, 106-26-3."
     },
     {
       "name": "benzyl salicylate",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "in leave on products xd 0 01 % in rinse off products xd 75 benzyl salicylate benzyl salicylate 118 58 1 204 262 9 the presence of the su"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 75: Benzyl salicylate; CAS 118-58-1."
     },
     {
       "name": "benzyl alcohol",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009: аллерген маркировки (Annex III) и консервант с пределом (Annex V, entry 26)",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "thylol ethylene thiourea nail products 2 % ph lt 4 f1 x1 45 benzyl alcohol g benzyl alcohol 100 51 6 202 859 9 solvent for purposes ot"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 45: BENZYL ALCOHOL; CAS 100-51-6."
     },
     {
       "name": "hydroxycitronellal",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "eave on products xd 0 01 % in rinse off products xd f1 72 7 hydroxycitronellal hydroxycitronellal 107 75 5 203 518 7 oral products xd the"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 72: HYDROXYCITRONELLAL; CAS 107-75-5."
     },
     {
       "name": "farnesol",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "off products xd 82 2 6 10 dodecatrien 1 ol 3 7 11 trimethyl farnesol 4602 84 0 225 004 1 the presence of the substance must be i"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 82: Farnesol; CAS 4602-84-0."
     },
     {
       "name": "alpha isomethyl ionone",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "duct shall not exceed 0 01 % xd 90 3 methyl 4 3 buten 2 one alpha isomethyl ionone 127 51 5 204 846 3 the presence of the substance must be in"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 90: ALPHA-ISOMETHYL IONONE; CAS 127-51-5."
     },
     {
       "name": "benzyl benzoate",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: ароматический аллерген",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "in leave on products xd 0 01 % in rinse off products xd 85 benzyl benzoate benzyl benzoate 120 51 4 204 402 9 the presence of the subs"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 85: Benzyl benzoate; CAS 120-51-4."
     },
     {
       "name": "coumarin",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III: аллерген; в парфюмерии ограничен из-за гепатотоксичности",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "e on products xd 0 01 % in rinse off products xd 46 6 methylcoumarin 6 methylcoumarin 92 48 8 202 158 8 oral products 0 003 % f1"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 46: 6-Methylcoumarin; CAS 92-48-8."
     },
     {
       "name": "hydroxyisohexyl 3 cyclohexene carboxaldehyde",
       "kind": "regulatory",
-      "note": "Лираль: сильнейший контактный аллерген, ограничен Annex III и впоследствии исключён из рынка ЕС",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "se off products xd 79 3 and 4 cyclohex 3 ene 1 carbaldehyde hydroxyisohexyl 3 cyclohexene carboxaldehyde 51414 25 6 31906 04 4 257 187 9 250 863 4 the presence of t"
+      "note": "Regulation (EC) No 1223/2009, Annex II entry 1380: HICC is prohibited in EU cosmetics.",
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex II, entry 1380: HYDROXYISOHEXYL 3-CYCLOHEXENE CARBOXALDEHYDE; CAS 31906-04-4, 51414-25-6."
     },
     {
       "name": "butylphenyl methylpropional",
       "kind": "regulatory",
       "note": "Лиллиаль: Регламент (EU) 2020/1683 перевёл вещество в Annex II (запрет с 01.03.2022) как CMR репротоксикант",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
-      "accessedAt": "2026-10-26",
-      "evidence": "62 0 1665 2 2 bis propane 1 3 diol 3296 90 0 221 967 7 1666 2 propionaldehyde 80 54 6 201 289 8 1667 diisooctyl phthalate 27554 26 3 248"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex II, entry 1666: BUTYLPHENYL METHYLPROPIONAL; CAS 80-54-6."
     },
     {
       "name": "methylparaben",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,4% для отдельного парагидробензоата (в кислой форме), 0,8% для смеси",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "l and ethyl esters and their salts 4 hydroxybenzoic acid xd methylparaben xd potassium ethylparaben xd potassium paraben xd sodium me"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 12: 4-HYDROXYBENZOIC ACID / METHYLPARABEN /POTASSIUM ETHYLPARABEN /POTASSIUM PARABEN /SODIUM METHYLPARABEN /SODIUM ETHYLPARABEN /ETHYLPARABEN /SODIUM PARABEN / POTASSIUM METHYLPARABEN / CALCIUM PARABEN; CAS 99-96-7, 99-76-3, 36457-19-9, 16782-08-4, 5026-62-0, 35285-68-8, 120-47-8, 114-63-6, 26112-07-2, 69959-44-0."
     },
     {
       "name": "ethylparaben",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex V entry 13: Limits for parabens",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "and ethyl esters and their salts 4 hydroxybenzoic acid xd methylparaben xd potassium ethylparaben xd potassium paraben xd sodium me"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 12: 4-HYDROXYBENZOIC ACID / METHYLPARABEN /POTASSIUM ETHYLPARABEN /POTASSIUM PARABEN /SODIUM METHYLPARABEN /SODIUM ETHYLPARABEN /ETHYLPARABEN /SODIUM PARABEN / POTASSIUM METHYLPARABEN / CALCIUM PARABEN; CAS 99-96-7, 99-76-3, 36457-19-9, 16782-08-4, 5026-62-0, 35285-68-8, 120-47-8, 114-63-6, 26112-07-2, 69959-44-0."
     },
     {
       "name": "propylparaben",
       "kind": "regulatory",
       "note": "Регламент (EU) 358/2014 вынес пропил- и бутилпарабены в отдельные записи Annex V (13a/13b) с запретом в leave-on",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "d propyl 4 hydroxybenzoate and its salts xd butylparaben xd propylparaben xd sodium propylparaben xd sodium butylparaben xd potassium"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 12 a: BUTYLPARABEN/PROPYLPARABEN/SODIUM PROPOYLPARABEN/SODIUM BUTYLPARABEN/POTASSIUM BUTYLPARABEN/POTASSIUM PROPYLPARABEN; CAS 94-26-8, 94-13-3, 35285-69-9, 36457-20-2, 38566-94-8, 84930-16-5."
     },
     {
       "name": "butylparaben",
       "kind": "regulatory",
       "note": "Регламент (EU) 358/2014, Annex V entries 13a/13b: запрещён в средствах, не смываемых с кожи",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "and its salts xd propyl 4 hydroxybenzoate and its salts xd butylparaben xd propylparaben xd sodium propylparaben xd sodium butylpar"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 12 a: BUTYLPARABEN/PROPYLPARABEN/SODIUM PROPOYLPARABEN/SODIUM BUTYLPARABEN/POTASSIUM BUTYLPARABEN/POTASSIUM PROPYLPARABEN; CAS 94-26-8, 94-13-3, 35285-69-9, 36457-20-2, 38566-94-8, 84930-16-5."
     },
     {
       "name": "phenoxyethanol",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex V entry 29: предел 1%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "lead to exposure of the end user s lungs by inhalation 29 2 phenoxyethanol phenoxyethanol 122 99 6 204 589 7 1 0 % 30 methenamine meth"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 29: PHENOXYETHANOL; CAS 122-99-6."
     },
     {
       "name": "methylisothiazolinone",
       "kind": "regulatory",
       "note": "Регламент (EU) 2016/1198: MIT разрешён только в смываемых средствах, предел 0,0015%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "e other than as a preservative see annex iii no 286 xd q f9 methylisothiazolinone is also regulated in entry 57 the two entries are mutually"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 39: METHYLCHLOROISOTHIAZOLINONE AND METHYLISOTHIAZOLINONE; CAS 26172-55-4, 2682-20-4, 55965-84-9."
     },
     {
       "name": "methylchloroisothiazolinone",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex V: смесь с MIT ограничена смываемыми средствами",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "wo entries are mutually exclusive the use of the mixture of methylchloroisothiazolinone methylisothiazolinone is incompatible with the use of methy"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 39: METHYLCHLOROISOTHIAZOLINONE AND METHYLISOTHIAZOLINONE; CAS 26172-55-4, 2682-20-4, 55965-84-9."
     },
     {
       "name": "formaldehyde",
       "kind": "regulatory",
-      "note": "Регламент (EC) 1223/2009, Annex V entry 13: предел 0,2%, запрет в аэрозолях; доноры формальдегида требуют маркировки",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "ducts containing substances in this annex and which release formaldehyde must be labelled with the warning f2 releases formaldehyde"
+      "note": "Regulation (EC) No 1223/2009, Annex II entry 1577 prohibits formaldehyde as an ingredient; formaldehyde-releasing preservatives are regulated separately in Annex V.",
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex II, entry 1128: Reaction product of acetophenone, formaldehyde, cyclohexylamine, methanol and acetic acid; CAS not listed."
     },
     {
       "name": "triclosan",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex V entry 21: предел 0,3%; заявлен как подозреваемый ЭД",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/V",
-      "accessedAt": "2026-10-26",
-      "evidence": "applied on mucuous membranes 0 2 % f17 25 5 chloro 2 phenol triclosan 3380 34 5 222 182 2 toothpastes hand soaps xd body soaps sh"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex V, entry 25: Triclosan; CAS 3380-34-5."
+    },
+    {
+      "name": "hydroquinone",
+      "kind": "regulatory",
+      "note": "Регламент (EC) 1223/2009, Annex II: запрещён в косметике (кроме ногтевых акрилатов)",
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex II, entry 1339: HYDROQUINONE; CAS 123-31-9."
     },
     {
       "name": "diethylene glycol",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex II: запрещён (репродуктивная токсичность)",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/II",
-      "accessedAt": "2026-10-26",
-      "evidence": "s a substance in hair dye products 1328 53 6 215 524 7 1370 diethylene glycol 2 2 oxydiethanol for traces level see annex iii 111 46 6 20"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex II, entry 676: DIMETHOXYDIGLYCOL; CAS 111-96-6."
     },
     {
       "name": "homosalate",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex VI: UV-фильтр из списка разрешённых с пределом концентрации; поправка (EU) 2019/1966 понижила предел",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
-      "accessedAt": "2026-10-26",
-      "evidence": "% 3 benzoic acid 2 hydroxy 3 3 5 trimethylcyclohexyl ester homosalate homosalate 118 56 9 204 260 8 10 % f6 4 2 hydroxy 4 methoxy"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex VI, entry 3: HOMOSALATE; CAS 118-56-9."
     },
     {
       "name": "benzophenone 3",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex VI: oxybenzone разрешён с пределом; пересмотр SCCS из-за эндокринных свойств",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
-      "accessedAt": "2026-10-26",
-      "evidence": "260 8 10 % f6 4 2 hydroxy 4 methoxybenzophenone oxybenzone benzophenone 3 131 57 7 205 031 5 f7 product types xd skin products other"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex VI, entry 4: BENZOPHENONE-3; CAS 131-57-7."
     },
     {
       "name": "oxybenzone",
       "kind": "regulatory",
       "note": "То же вещество, что Benzophenone-3: Annex VI, предел и условия маркировки",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
-      "accessedAt": "2026-10-26",
-      "evidence": "18 56 9 204 260 8 10 % f6 4 2 hydroxy 4 methoxybenzophenone oxybenzone benzophenone 3 131 57 7 205 031 5 f7 product types xd skin"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex VI, entry 4: BENZOPHENONE-3; CAS 131-57-7."
     },
     {
       "name": "benzophenone 4",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex VI: сулисобензон, предел для leave-on",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
-      "accessedAt": "2026-10-26",
-      "evidence": "zophenone 5 sulfonic acid and its sodium salt sulisobenzone benzophenone 4 benzophenone 5 4065 45 6 6628 37 1 223 772 2 5 % f12 23 2 2"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex VI, entry 22: Benzophenone-4; Benzophenone-5; CAS 4065-45-6, 6628-37-1."
     },
     {
       "name": "ethylhexyl methoxycinnamate",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex VI: octinoxate, предел 6%",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/VI",
-      "accessedAt": "2026-10-26",
-      "evidence": "3783 61 2 6 % 12 2 ethylhexyl 4 methoxycinnamate octinoxate ethylhexyl methoxycinnamate 5466 77 3 226 775 7 10 % 13 ethoxylated ethyl 4 aminobenzoa"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex VI, entry 12: ETHYLHEXYL METHOXYCINNAMATE; CAS 5466-77-3."
+    },
+    {
+      "name": "cyclomethicone",
+      "kind": "regulatory",
+      "note": "D5 (декаметилциклопентасилоксан): ограничение REACH по смываемой косметике, Регламент (EU) 2020/2081",
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex II, entry 1388: CYCLOMETHICONE; CAS 556-67-2."
     },
     {
       "name": "salicylic acid",
       "kind": "regulatory",
       "note": "Регламент (EC) 1223/2009, Annex III entry 98: предел 2%, запрет для детей младше 3 лет",
-      "url": "https://www.legislation.gov.uk/eur/2009/1223/annex/III",
-      "accessedAt": "2026-10-26",
-      "evidence": "0 042 % in other products f5 x2 98 benzoic acid 2 hydroxy j salicylic acid 69 72 7 200 712 3 rinse off hair products xd other products"
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 98: SALICYLIC ACID; CAS 69-72-7."
+    },
+    {
+      "name": "retinol",
+      "kind": "regulatory",
+      "note": "Витамин A: лимиты по ретиноидам (поправка (EU) 2023/1399); SCCS пересматривает суммарное воздействие",
+      "sourceId": "CELEX:02009R1223",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02009R1223",
+      "accessedAt": "2026-12-21",
+      "evidence": "Official CosIng Annex III, entry 376: Retinol; Retinyl Acetate; Retinyl Palmitate; CAS 11103-57-4, 68-26-8, 127-47-9, 79-81-2."
     }
   ]
 }

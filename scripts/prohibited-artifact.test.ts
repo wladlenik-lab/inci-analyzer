@@ -9,11 +9,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { prohibitedNamesFrom } from '../src/data/prohibitedRules';
+import { prohibitedCasNumbersFrom, prohibitedNamesFrom } from '../src/data/prohibitedRules';
 import { prohibitionRowsFromCsv, parseCsvRows, splitIdentified } from './lib/annexCsv';
-import { shippedProhibitedNames } from '../src/data/prohibitedSubstances';
+import { shippedProhibitedCasNumbers, shippedProhibitedNames } from '../src/data/prohibitedSubstances';
 
-const csv = readFileSync('data/cosing-annex-II.csv', 'utf8');
+const csv = readFileSync('data/cosing-official-2026-12-21/annex-II.csv', 'utf8');
 const rows = prohibitionRowsFromCsv(csv);
 
 describe('артефакт Annex II совпадает с экспортом COSING', () => {
@@ -25,10 +25,11 @@ describe('артефакт Annex II совпадает с экспортом COS
     expect(mercury?.name).toContain('Annex V');
   });
 
-  it('пересборка правил даёт ровно тот же список, что лежит в бандле', () => {
+  it('пересборка правил даёт ровно те же имена и CAS, что лежат в бандле', () => {
     const rebuilt = [...prohibitedNamesFrom(rows)].sort();
     const shipped = [...shippedProhibitedNames()].sort();
     expect(shipped).toEqual(rebuilt);
+    expect([...shippedProhibitedCasNumbers()].sort()).toEqual([...prohibitedCasNumbersFrom(rows)].sort());
   });
 
   /**
@@ -47,9 +48,11 @@ describe('артефакт Annex II совпадает с экспортом COS
 
   it('запрещённые вещества в списке есть', () => {
     const set = new Set(shippedProhibitedNames());
-    for (const banned of ['hydroquinone', 'mercury', 'lead', 'benzene', 'diethylene glycol']) {
+    for (const banned of ['mercury', 'lead', 'benzene', 'diethylene glycol', 'atranol', 'chloroatranol', 'benzylparaben', 'cyclotetrasiloxane']) {
       expect(set.has(banned), `${banned} обязан быть в запрете`).toBe(true);
     }
+    expect(set.has('hydroquinone')).toBe(false); // Annex III entry 14 is an explicit exception.
+    expect(set.has('benzoyl peroxide')).toBe(false); // Annex III entry 94: restricted professional nail use.
   });
 });
 

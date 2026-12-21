@@ -28,6 +28,26 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        // SEC-11: CSP connect-src больше не содержит wildcard `*.supabase.co`
+        // (эксфильтрация на ЛЮБОЙ supabase-проект). Хост подставляется из
+        // VITE_SUPABASE_URL конкретной сборки: prod — боевой проект, CI/e2e —
+        // placeholder, без .env — только 'self' (приложение и так offline-only).
+        name: 'inci-csp-supabase-host',
+        transformIndexHtml(html) {
+          let connectSrc = '';
+          try {
+            const u = new URL(env.VITE_SUPABASE_URL || '');
+            if (u.protocol === 'https:' || u.protocol === 'http:') {
+              const wsOrigin = `${u.protocol === 'https:' ? 'wss:' : 'ws:'}//${u.host}`;
+              connectSrc = `${u.origin} ${wsOrigin}`;
+            }
+          } catch {
+            /* нет валидного URL — offline-only сборка, без supabase в CSP */
+          }
+          return html.replace('__SUPABASE_CONNECT_SRC__', connectSrc);
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         // We register the SW manually via virtual:pwa-register in main.tsx —
@@ -95,19 +115,11 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              // Supabase REST API — stale-while-revalidate for reads,
-              // always network for mutations (handled by Supabase client).
-              urlPattern: ({ url }) => url.hostname.includes('supabase.co'),
-              handler: 'NetworkFirst',
-              method: 'GET',
-              options: {
-                cacheName: 'supabase-api-cache',
-                networkTimeoutSeconds: 8,
-                expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 6 },
-                cacheableResponse: { statuses: [200] },
-              },
-            },
-            {
+              // SEC-06: GET-ответы Supabase (user_profiles, auth/user) БОЛЬШЕ НЕ
+              // кэшируются service worker'ом: прежний supabase-api-cache держал
+              // PII 6 часов без учёта Authorization и пережил logout на общем
+              // устройстве. Офлайн-режим опирается на локальные базы (COSING,
+              // IndexedDB), а не на сетевой кэш приватных ответов.
               urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
               handler: 'CacheFirst',
               options: {

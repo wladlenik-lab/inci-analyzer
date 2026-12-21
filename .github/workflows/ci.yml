@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, develop]
 
+# SEC-11: CI только читает репозиторий — write-права токена не нужны.
+permissions:
+  contents: read
+
 jobs:
   lint-and-test:
     name: Lint & Unit Tests

@@ -10,10 +10,15 @@
 
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
+import { canonicalKnowledgeKey } from '../data/knowledgeOverlayAliases';
 import { findIngredientByName, searchIngredientFuzzy } from './cosingResolver';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
 import { supabase } from '../lib/supabase';
 import { Lang } from './ingredientLabels';
+import {
+  getCustomKnowledgeCache,
+  invalidateCustomKnowledgeCache as invalidateSharedCustomKnowledgeCache,
+} from './customKnowledgeCache';
 
 // ─── Overlay data types ────────────────────────────────────────────────────────
 
@@ -126,6 +131,7 @@ const CUSTOM_TTL_MS = 10 * 60 * 1000;
 export function invalidateCustomOverlayCache(): void {
   customCache = null;
   customCacheAt = 0;
+  invalidateSharedCustomKnowledgeCache();
 }
 
 /**
@@ -134,21 +140,13 @@ export function invalidateCustomOverlayCache(): void {
  */
 async function loadCustomOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
   if (customCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return customCache;
-
-  const map = new Map<string, KnowledgeOverlayEntry>();
-  try {
+  const map = await getCustomKnowledgeCache(async () => {
     const { data } = await supabase.from('ingredient_knowledge_custom').select('name,data');
-    for (const row of (data ?? []) as Array<{ name: string; data: unknown }>) {
-      if (row.data && typeof row.data === 'object' && !Array.isArray(row.data)) {
-        map.set(row.name.toLowerCase(), row.data as KnowledgeOverlayEntry);
-      }
-    }
-  } catch {
-    // offline или таблица отсутствует — работаем без custom-слоя
-  }
-  customCache = map;
+    return (data ?? []) as Array<{ name: string; data: unknown }>;
+  });
+  customCache = map as Map<string, KnowledgeOverlayEntry>;
   customCacheAt = Date.now();
-  return map;
+  return customCache;
 }
 
 /**
@@ -176,8 +174,8 @@ export async function getEnrichedIngredient(
    * без второго ключа карточка такого ингредиента оставалась пустой: ни
    * описания, ни источника — при том что в базе всё есть.
    */
-  const canonical = cosing ? normalizeIngredientName(cosing.name) : '';
-  const keys = canonical && canonical !== normalized ? [normalized, canonical] : [normalized];
+  const canonical = cosing ? normalizeIngredientName(cosing.name) : canonicalKnowledgeKey(name);
+  const keys = [...new Set([normalized, canonical, canonicalKnowledgeKey(normalized)])];
   // Слои склеиваются ПО ПОЛЯМ, а не заменяют друг друга целиком. Прежний
   // `customMap.get(...) ?? overlayMap.get(...) ?? family` означал: админ
   // опубликовал одно поле (например pregnancySafe) — и карточка ингредиента

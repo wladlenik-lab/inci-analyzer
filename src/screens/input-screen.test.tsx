@@ -218,7 +218,9 @@ describe('InputScreen - Simple', () => {
       expect(mocks.navigate).toHaveBeenCalledWith('/subcategory');
     });
 
-    it('без текста кнопка по-прежнему неактивна (ни шага вперёд вслепую)', () => {
+    it('FE-04: без текста кнопка выбора типа АКТИВНА — пустое поле не блокирует шаг', () => {
+      // Прежний баг: disabled={!text.trim()} глушил кнопку «Сначала выберите
+      // тип средства», и человек с пустым полем не мог даже дойти до выбора.
       mocks.state.selectedSubcategory = null;
       render(
         <MemoryRouter>
@@ -226,7 +228,10 @@ describe('InputScreen - Simple', () => {
         </MemoryRouter>,
       );
 
-      expect(screen.getByTestId('input-analyze')).toBeDisabled();
+      const button = screen.getByTestId('input-analyze');
+      expect(button).not.toBeDisabled();
+      fireEvent.click(button);
+      expect(mocks.navigate).toHaveBeenCalledWith('/subcategory');
     });
   });
 });

@@ -49,6 +49,17 @@ export interface IngredientInteractions {
   synergies: IngredientSynergy[];
 }
 
+/** Official EU Cosmetics Regulation Annex entry attached to a matched INCI. */
+export interface RegulatoryRestriction {
+  annex: 'II' | 'III' | 'V' | 'VI';
+  referenceNumber: string;
+  casNumbers: string[];
+  ecNumbers: string[];
+  maximumConcentration: string;
+  productTypes: string;
+  conditions: string;
+}
+
 /** Происхождение данных (для честного бейджа и аудита). */
 export interface IngredientProvenance {
   source?: string;
@@ -100,7 +111,12 @@ export interface IngredientDBEntry {
    * компонент»: у соли и загустителя базовых функций нет, но и bestFor пуст.
    */
   bestFor?: string[];
-  skinTypeFit: SkinTypeFit;
+  /**
+   * ENG-08: отсутствие поля = НЕТ данных о совместимости с типом кожи.
+   * Раньше всем 36k записей подставлялся DEFAULT_SKIN_FIT из нулей, и
+   * confidence считал его доказательством данных (уверенность 95–100%).
+   */
+  skinTypeFit?: SkinTypeFit;
   uvFilterGeneration: number | null; // 1=legacy, 2=acceptable, 3=modern
   minEffectivePct: number | null; // minimum % for efficacy
   maxSafePct: number | null; // safety ceiling %
@@ -109,6 +125,12 @@ export interface IngredientDBEntry {
   endocrineDisruptor: boolean | null;
   carcinogenFlag: boolean | null;
   allergenFlag: boolean | null;
+  /** CAS / EC identifiers from the CosIng inventory and Annex tables. */
+  casNumbers?: string[];
+  ecNumbers?: string[];
+  regulatoryRestrictions?: RegulatoryRestriction[];
+  /** Preservative releases formaldehyde; this is not an IARC carcinogen flag. */
+  formaldehydeReleaser?: boolean | null;
   /**
    * Вещество числится в COSING Annex II — списке запрещённых в косметике ЕС.
    * Ставится на загрузке данных (`applyAnnexIIProhibition`), а не из курированного

@@ -22,6 +22,8 @@ export interface HistoryMeta {
   /** Имя средства, если пользователь указал его при разборе. */
   name?: string;
   overallScore: number;
+  /** Числовой балл скрыт, если распознано меньше половины состава. */
+  scoreWithheld?: boolean;
   algorithmVerdict: string;
   rawComposition: string;
 }
@@ -112,6 +114,7 @@ export function toMeta(r: AnalysisResult): HistoryMeta {
     productTypeRu: r.productTypeRu,
     name: r.productName,
     overallScore: r.overallScore,
+    scoreWithheld: r.scoreWithheld === true,
     algorithmVerdict: r.algorithmVerdict ?? '',
     rawComposition: r.rawComposition ?? '',
   };

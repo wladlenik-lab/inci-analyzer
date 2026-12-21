@@ -146,14 +146,17 @@ export function RegistrationScreen() {
 
   const handleResend = async () => {
     try {
-      await supabase.auth.resend({
+      // FE-04: resend возвращает { error }, а не бросает — без проверки
+      // rate-limit/сетевая ошибка показывалась как зелёный «успех».
+      const { error } = await supabase.auth.resend({
         type: 'signup',
         email: email.toLowerCase().trim(),
         options: { emailRedirectTo: `${window.location.origin}/` },
       });
+      if (error) throw error;
       addToast(t('auth.confirmSentHint', { email: email.toLowerCase().trim() }), 'success');
-    } catch {
-      addToast(t('auth.resetError'), 'error');
+    } catch (err) {
+      addToast(t(AUTH_ERROR_KEYS[classifyAuthError(err)]), 'error');
     }
   };
 

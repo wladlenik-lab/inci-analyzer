@@ -101,7 +101,9 @@ function RationaleRowItem({ row }: { row: NarrativeRationaleRow }) {
 export function ScoreRationaleSection({ narrative }: { narrative: NarrativeModel }) {
   const { profile, currentAnalysis } = useAppStore();
   const { t } = useTranslation(profile.language);
-  const parts = currentAnalysis?.scoreParts ?? [];
+  // Низкое распознавание делает и итог, и его арифметическую разбивку
+  // ненадёжными. Не показываем частичные баллы как будто они подтверждены.
+  const parts = currentAnalysis?.scoreWithheld ? [] : (currentAnalysis?.scoreParts ?? []);
   const maxAbs = Math.max(1, ...parts.map((p) => Math.abs(p.points)));
 
   return (

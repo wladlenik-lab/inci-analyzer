@@ -147,8 +147,10 @@ export const UNKNOWN_DATA_COPY_EN = {
     'Not all components are recognized by the base',
   ],
   bodies: [
-    'These are texture and stabilizing substances — there is no public research on them, rather than a “hidden danger”. They barely affect the result.',
-    'Unrecognized components are usually auxiliary base (emulsifiers, stabilizers). There is no risk in them, but we cannot evaluate them either.',
+    // ENG-02 mirror: unknown names are NOT "safe stabilizers" — we simply
+    // have no data on them. Say "no data", never "no risk".
+    'These names were not found in the COSING database. They may be typos, trade names or rare ingredients — we cannot assess their safety from public data.',
+    'Unrecognized names are not “safe stabilizers”: there is simply no data on them. Check the spelling and the source of the ingredient list before trusting the assessment.',
   ],
   action: 'View the list',
 };

@@ -64,6 +64,17 @@
     /* Accent colors */
     --color-accent-green: #7CB342;
     --color-accent-yellow: #F4D03F;
+
+    /* UI-01: алиасы токенов, которые компоненты уже используют. Без них
+       Tailwind молча не генерировал классы: success/error-тосты были
+       невидимы (белый текст без фона), bg-primary-soft не давал подложку.
+       Алиасы ссылаются на канонические статусные цвета и наследуют их
+       тёмные переопределения из .dark. */
+    --color-status-success: var(--color-status-good);
+    --color-status-success-light: var(--color-status-good-light);
+    --color-status-error: var(--color-status-danger);
+    --color-status-error-light: var(--color-status-danger-light);
+    --color-primary-soft: var(--color-primary-light);
 }
 
 .dark {
@@ -263,6 +274,21 @@
     /* iOS momentum scrolling */
     .momentum-scroll {
         -webkit-overflow-scrolling: touch;
+    }
+
+    /* UI-01: утилиты, которые компоненты использовали без определения. */
+    .shadow-float {
+        box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+    }
+    .safe-area-bottom {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
     }
 }
 

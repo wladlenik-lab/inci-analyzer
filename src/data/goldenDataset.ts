@@ -113,7 +113,7 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [6, 10], // Very good (wash-off discount applies to cleanser)
+      scoreRange: [6, 10], // ENG-10: blanket wash-off ×0.82 удалён — мягкая моющая система ценится сама по себе
       keyFindings: ['мягкие пав'],
     },
   },
@@ -132,7 +132,9 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
     expected: {
       scoreRange: [8, 10],
       efficacyRange: [8, 10], // High efficacy
-      keyFindings: ['активов в достаточной концентрации'],
+      // ENG-13: legacy-дописка «активов в достаточной концентрации» удалена
+      // вместе с мёртвой веткой; production-conclusion называет сами активы.
+      keyFindings: ['niacinamide'],
     },
   },
   {
@@ -346,7 +348,10 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [3, 7], // Adjusted
+      // ENG-01: Zinc Pyrithione запрещён в ЕС (Annex II, CMR, с 2022) —
+      // жёсткий потолок 20 → 2/10. Прежний коридор [3,7] отражал до-запретный
+      // cap 35 и похвалу «хорошая формула» рядом с запрещённым веществом.
+      scoreRange: [1, 3],
       keyFindings: ['антимикробных агентов'],
     },
   },
@@ -536,7 +541,9 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [3, 6], // v2 rebasing: working salicylic dose credited
+      // ENG-10: моно-ZnO теперь даёт частичный UV-бонус (типонезависимо,
+      // «один INCI → один балл»), поэтому потолок коридора поднят до 7.
+      scoreRange: [3, 7],
       keyFindings: ['salicylic acid'],
     },
   },
@@ -745,7 +752,8 @@ export const GOLDEN_DATASET: GoldenProduct[] = [
       { name: 'Phenoxyethanol' },
     ],
     expected: {
-      scoreRange: [5, 8],
+      // ENG-10: blanket wash-off ×0.82 для scalp_scrub удалён — балл вырос.
+      scoreRange: [5, 9],
       keyFindings: ['пав'],
     },
   },

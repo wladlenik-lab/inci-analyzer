@@ -67,7 +67,7 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
             <h2 className="text-primary text-xl font-bold">{t('cosmeticBag.editSlotTitle')}</h2>
             <button
               onClick={onClose}
-              className="text-text-tertiary hover:text-secondary p-2 transition-colors"
+              className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
             >
               ✕
             </button>
@@ -122,7 +122,7 @@ export function EditSlotModal({ slot, onClose }: EditSlotModalProps) {
         <div className="border-border-main flex space-x-3 border-t px-6 py-4">
           <button
             onClick={onClose}
-            className="border-border-main text-secondary flex-1 rounded-xl border py-3 font-medium"
+            className="border-border-main text-text-secondary flex-1 rounded-xl border py-3 font-medium"
           >
             {t('cosmeticBag.editSlotCancel')}
           </button>

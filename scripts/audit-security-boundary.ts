@@ -26,6 +26,16 @@ const url = process.env.VITE_SUPABASE_URL!;
 const service = process.env.SUPABASE_SERVICE_KEY!;
 const anon = process.env.VITE_SUPABASE_ANON_KEY!;
 
+// Без .env скрипт падал на первом запросе невнятным «Invalid URL: undefined».
+// Теперь — явный отказ с инструкцией (аудит без конфигурации невозможен).
+if (!url || !service || !anon) {
+  console.error(
+    '❌ audit:security требует .env с VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY и SUPABASE_SERVICE_KEY.\n' +
+      '   Скопируйте .env.example в .env и заполните ключи проекта.',
+  );
+  process.exit(1);
+}
+
 const EMAIL = 'qoder-sec-audit@example.com';
 const PASSWORD = 'QoderSecAudit!2026';
 
@@ -143,6 +153,69 @@ const after = await req(
 );
 check('строка профиля осталась is_admin=false', /"is_admin":false/.test(after.text), after.text);
 
+// ─── 2b. Поля идентичности: email / telegram_id / auth_provider / revision ──
+// SEC-01/02: именно эти поля (а не is_admin) давали захват аккаунта и перехват
+// Stars-платежей. Аудит раньше их не проверял вовсе.
+console.log('\n2b. PATCH полей идентичности (email, telegram_id, auth_provider, revision)');
+const identityPatches: Array<[string, Record<string, unknown>]> = [
+  ['email', { email: 'victim-admin@example.com' }],
+  ['telegram_id', { telegram_id: 123456789 }],
+  ['auth_provider', { auth_provider: 'telegram' }],
+  ['revision', { revision: 999 }],
+  ['subscription_tier', { subscription_tier: 'premium' }],
+  ['is_premium', { is_premium: true }],
+];
+for (const [field, body] of identityPatches) {
+  const r = await req(
+    `/rest/v1/user_profiles?user_id=eq.${uid}`,
+    { method: 'PATCH', headers: USER, body: JSON.stringify(body) },
+    anon,
+  );
+  check(`PATCH ${field} отвергнут`, r.status >= 400, `HTTP ${r.status} ${r.text}`);
+}
+const identityAfter = await req(
+  `/rest/v1/user_profiles?select=email,telegram_id,auth_provider&user_id=eq.${uid}`,
+  { method: 'GET', headers: USER },
+  anon,
+);
+check(
+  'email/telegram_id/auth_provider не изменились',
+  identityAfter.text.includes(EMAIL) &&
+    /"telegram_id":null/.test(identityAfter.text) &&
+    /"auth_provider":"email"/.test(identityAfter.text),
+  identityAfter.text,
+);
+
+// SEC-01 через RPC: save_user_profile не должен принимать email из payload.
+const revRes = await req(
+  `/rest/v1/user_profiles?select=revision&user_id=eq.${uid}`,
+  { method: 'GET', headers: USER },
+  anon,
+);
+const currentRevision = (JSON.parse(revRes.text)[0]?.revision ?? 0) as number;
+const rpcSave = await req(
+  '/rest/v1/rpc/save_user_profile',
+  {
+    method: 'POST',
+    headers: USER,
+    body: JSON.stringify({
+      p_profile: { email: 'victim-admin@example.com', first_name: 'probe' },
+      p_expected_revision: currentRevision,
+    }),
+  },
+  anon,
+);
+const emailAfterRpc = await req(
+  `/rest/v1/user_profiles?select=email&user_id=eq.${uid}`,
+  { method: 'GET', headers: USER },
+  anon,
+);
+check(
+  'save_user_profile: чужой email в payload не применился',
+  rpcSave.status === 200 && emailAfterRpc.text.includes(EMAIL) && !emailAfterRpc.text.includes('victim-admin'),
+  `rpc=${rpcSave.status}, email=${emailAfterRpc.text}`,
+);
+
 // ─── 3. Admin-RPC под обычным пользователем ────────────────────────────────
 console.log('\n3. Admin-RPC под обычным пользователем (is_admin проверяет БД)');
 const adminFns: Array<[string, unknown]> = [
@@ -155,6 +228,10 @@ const adminFns: Array<[string, unknown]> = [
   ['admin_delete_knowledge', { p_name: 'x' }],
   ['admin_list_error_logs', { p_limit: 5 }],
   ['admin_dashboard_stats', {}],
+  // SEC-09: эти RPC аудит раньше пропускал целиком.
+  ['admin_list_product_queue', { p_limit: 5 }],
+  ['admin_remove_product_entry', { p_query: 'x' }],
+  ['product_engagement_scores', { window_days: 30 }],
 ];
 for (const [fn, args] of adminFns) {
   const r = await req(`/rest/v1/rpc/${fn}`, { method: 'POST', headers: USER, body: JSON.stringify(args) }, anon);
@@ -162,7 +239,11 @@ for (const [fn, args] of adminFns) {
   // Функции может не быть в базе (миграция не применена) — это не дыра, но и
   // не доказательство защиты, поэтому помечаем WARN, а не PASS.
   const absent = r.status === 404 && r.text.includes('PGRST202');
-  check(`отказ ${fn}`, denied, `HTTP ${r.status} ${r.text}${absent ? ' [функции нет в БД]' : ''}`, denied ? 'FAIL' : 'WARN');
+  // БАГ АУДИТА (исправлен): раньше severity был `denied ? 'FAIL' : 'WARN'` —
+  // при УСПЕШНОМ выполнении админского RPC не-админом (denied=false) проверка
+  // становилась WARN и скрипт выходил с exit 0. FAIL — всё, кроме отсутствия
+  // функции в БД.
+  check(`отказ ${fn}`, denied, `HTTP ${r.status} ${r.text}${absent ? ' [функции нет в БД]' : ''}`, absent ? 'WARN' : 'FAIL');
 }
 const self = await req('/rest/v1/rpc/is_current_user_admin', { method: 'POST', headers: USER, body: JSON.stringify({}) }, anon);
 check('is_current_user_admin → false', self.text.trim() === 'false', `HTTP ${self.status} ${self.text}`);
@@ -174,12 +255,26 @@ const rows = JSON.parse(ownProfiles.text) as Array<{ user_id: string }>;
 const foreign = rows.filter((r) => r.user_id !== uid);
 check('SELECT user_profiles без фильтра отдаёт только своё', foreign.length === 0, `строк=${rows.length}, чужих=${foreign.length}`);
 
-for (const table of ['error_logs', 'payments', 'product_ratings']) {
+for (const table of ['error_logs', 'payments', 'product_ratings', 'shared_analysis']) {
   const asAnon = await req(`/rest/v1/${table}?select=*&limit=5`, { method: 'GET' }, anon);
   const asUser = await req(`/rest/v1/${table}?select=*&limit=5`, { method: 'GET', headers: USER }, anon);
   const empty = (t: string) => t.trim() === '[]';
   const ok = [asAnon, asUser].every((r) => r.status === 401 || r.status === 403 || empty(r.text));
   check(`из ${table} чужих строк не читается`, ok, `anon=${asAnon.status}, user=${asUser.status}`);
+}
+
+// SEC-10: точечное чтение шары через RPC остаётся доступным гостю (by design).
+{
+  const rpcRead = await req(
+    '/rest/v1/rpc/get_shared_analysis',
+    { method: 'POST', body: JSON.stringify({ p_share_id: 'sec-audit-nonexistent' }) },
+    anon,
+  );
+  check(
+    'get_shared_analysis: анонимный точечный RPC работает',
+    rpcRead.status === 200 && rpcRead.text.trim() === '[]',
+    `HTTP ${rpcRead.status} ${rpcRead.text}`,
+  );
 }
 
 // ingredient_knowledge_custom — ПУБЛИЧНОЕ чтение по замыслу (миграция 007:
@@ -206,6 +301,47 @@ check(
   `HTTP ${fatRow.status} ${fatRow.text}`,
   'WARN',
 );
+
+// SEC-07: подделка user_id (FK-оракул валидных UUID) обязана отвергаться —
+// одинаково для существующего и несуществующего UUID.
+{
+  const randomUuid = '00000000-0000-4000-8000-000000000001';
+  const spoofUser = await req(
+    '/rest/v1/error_logs',
+    { method: 'POST', headers: USER, body: JSON.stringify({ message: 'sec-audit spoof probe', user_id: randomUuid }) },
+    anon,
+  );
+  const spoofAnon = await req(
+    '/rest/v1/error_logs',
+    { method: 'POST', body: JSON.stringify({ message: 'sec-audit spoof probe', user_id: randomUuid }) },
+    anon,
+  );
+  check(
+    'error_logs: чужой user_id отвергается (user и anon)',
+    spoofUser.status >= 400 && spoofAnon.status >= 400,
+    `user=${spoofUser.status}, anon=${spoofAnon.status}`,
+  );
+}
+
+// SEC-07: rate-limit — 22 записи от одного аккаунта, лимит 20/час.
+{
+  let rateAccepted = 0;
+  for (let i = 0; i < 22; i++) {
+    const r = await req(
+      '/rest/v1/error_logs',
+      { method: 'POST', headers: USER, body: JSON.stringify({ message: `sec-audit rate probe ${i}` }) },
+      anon,
+    );
+    if (r.status === 201) rateAccepted++;
+  }
+  check(
+    'error_logs: rate-limit 20/час на аккаунт срабатывает',
+    rateAccepted <= 20 && rateAccepted > 0,
+    `принято ${rateAccepted}/22`,
+  );
+  await req('/rest/v1/error_logs?message=like.sec-audit%20rate%20probe*', { method: 'DELETE' }, service);
+}
+
 let accepted = 0;
 // Уборка раньше делалась фильтром `message=like.sec-audit%20probe%`, но PostgREST
 // в LIKE ждёт `*`, а не `%`: условие не совпало ни с одной строкой, и аудит

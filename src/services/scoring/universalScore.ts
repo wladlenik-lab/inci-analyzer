@@ -320,8 +320,11 @@ const RESTRICTED_SCORE_CAP = 65;
 const RESTRICTED_HAIR_HERO_CAP = 78;
 /** Жёсткий потолок при наличии курируемого канцерогена (IARC Group 1 / формальдегид-релизер). */
 const CARCINOGEN_SCORE_CAP = 55;
-/** Жёсткий потолок при запрещённом по COSING Annex II веществе — ниже канцерогенного. */
-const PROHIBITED_SCORE_CAP = 35;
+/** Жёсткий потолок при запрещённом по COSING Annex II веществе — ниже канцерогенного.
+ * ENG-01: 35 округлялось до 4/10 → жёлтый бенд 'mixed' и похвала hero. Запрет —
+ * это стоп-сигнал: 20 → 2/10 → красный бенд 'poor', согласованный с вердиктом
+ * «не используйте средство». */
+const PROHIBITED_SCORE_CAP = 20;
 
 /** Порог суммарных бонусов, выше которого включается сжатие (бонус-stacking penalty). */
 const BONUS_COMPRESSION_THRESHOLD = 22;
@@ -574,6 +577,12 @@ export function computeUniversalOverallScoreBreakdown(
   for (const { entry, name, position, ing } of resolved) {
     if (!entry || ing.isMarketing || isMarketingEntry(entry)) continue;
     if (name === 'water' || name === 'aqua' || name === 'mineral water') continue;
+    // ENG-09: силиконы на коже — инертная окклюзивная база, а не «поддержка,
+    // дающая бонус мягкой формулы» (силиконовый праймер получал gentle +0.8).
+    // На волосах силиконы — рабочий кондиционер (isHairSupport ниже).
+    // BHT — технологический консервант-антиоксидант, не уход.
+    const isSilicone = /(?:methicone|siloxane|silsesquioxane|silanol|dimethiconol)/i.test(name);
+    if (!isHair && (isSilicone || name === 'bht' || name === 'bha')) continue;
     const isSupport =
       (SUPPORT_CATEGORIES.has(entry.category) && entry.rating !== 'bad') ||
       ACTIVE_DENY_NAMES.includes(name) ||
@@ -654,10 +663,21 @@ export function computeUniversalOverallScoreBreakdown(
   let uvBonus = 0;
   let uvPenalty = 0;
   const uv = buildUVAnalysis(ingredients, dbMap);
-  if (uv?.hasUVFilters && uv.filters.length >= UV_MIN_FILTERS_FOR_BONUS) {
+  // ENG-10: моно-ZnO — широкий спектр (UVA+UVB) по физике фильтра, а не
+  // «ноль бонуса»: минеральный моно-фильтр получает частичный UV-бонус.
+  // Многофильтровые системы по-прежнему ценнее (полный бонус от 2 фильтров).
+  const monoMineralBroad =
+    uv?.filters.length === 1 &&
+    uv.filters[0].type === 'mineral' &&
+    uv.filters[0].uva &&
+    uv.filters[0].uvb;
+  if (uv?.hasUVFilters && (uv.filters.length >= UV_MIN_FILTERS_FOR_BONUS || monoMineralBroad)) {
     const hasUvb = uv.filters.some((f) => f.uvb);
     const hasUva = uv.filters.some((f) => f.uva);
-    uvBonus += hasUvb && hasUva ? UV_BROAD_BONUS : UV_PARTIAL_BONUS;
+    uvBonus +=
+      uv.filters.length >= UV_MIN_FILTERS_FOR_BONUS && hasUvb && hasUva
+        ? UV_BROAD_BONUS
+        : UV_PARTIAL_BONUS;
     const allStableOrMineral = uv.filters.every((f) => f.stable || f.type === 'mineral');
     if (allStableOrMineral) uvBonus += UV_STABLE_BONUS;
 
@@ -725,11 +745,23 @@ export function computeUniversalOverallScoreBreakdown(
     comboPenalty = ACID_ALCOHOL_COMBO_PENALTY;
     notes.push('acid + early alcohol without soothers');
   }
-  // Ретинол в первой тройке без успокаивающей/барьерной поддержки И без
+  // Ретинол в первых позициях без успокаивающей/барьерной поддержки И без
   // спиртового растворителя — «чистый ретинол в масле», самый агрессивный кейс.
+  // ENG-10: окно расширено до топ-5 (позиция <= 4): ретинол на 3-й позиции
+  // раньше ускользал от штрафа и получал бонус «мягкой формулы».
   const hasAlcoholDenat = resolved.some(({ name }) => ALCOHOL_DENAT_NAMES.includes(name));
+  const RETINOID_NAMES = [
+    'retinol',
+    'retinal',
+    'retinyl palmitate',
+    'retinyl acetate',
+    'tretinoin',
+    'adapalene',
+    'hydroxypinacolone retinoate',
+  ];
+  const hasRetinoid = resolved.some(({ name }) => RETINOID_NAMES.includes(name));
   const hasEarlyRetinol = resolved.some(
-    ({ name, position }) => (name === 'retinol' || name === 'retinal') && position <= 2,
+    ({ name, position }) => (name === 'retinol' || name === 'retinal') && position <= 4,
   );
   if (hasEarlyRetinol && !hasSoother && !hasCeramide && !hasAlcoholDenat) {
     comboPenalty += RETINOL_NO_SOOTHER_PENALTY;
@@ -860,10 +892,13 @@ export function computeUniversalOverallScoreBreakdown(
   parts.bonusCompression = -bonusCompression;
 
   // «Чистая мягкая формула»: ноль штрафных сигналов + богатая поддержка базы.
+  // ENG-10: ретиноиды не бывают «мягкой формулой» — чистый ретинол в сквалане
+  // получал gentle-бонус, потому что не попадал в окно раннего ретинола.
   const isGentleFormula =
     rawIrritant === 0 &&
     comboPenalty === 0 &&
     unknownPenalty === 0 &&
+    !hasRetinoid &&
     parts.support >= GENTLE_MIN_SUPPORT;
   parts.gentle = isGentleFormula ? GENTLE_FORMULA_BONUS : 0;
 

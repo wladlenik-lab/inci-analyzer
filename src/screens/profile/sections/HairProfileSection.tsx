@@ -236,7 +236,9 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
               <Select.Root
                 value={profile.curlType || undefined}
                 onValueChange={(value) => {
-                  updateProfile({ curlType: value as CurlType });
+                  updateProfile({
+                    curlType: value === NONE ? undefined : (value as CurlType),
+                  });
                 }}
               >
                 <Select.Trigger className={controlWrap}>
@@ -248,8 +250,11 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
                 <Select.Portal>
                   <Select.Content className="border-border-main bg-surface z-50 w-55 overflow-hidden rounded-xl border shadow-lg">
                     <Select.Viewport className="p-1">
+                      {/* UI-02: Radix Select.Item не принимает value=undefined
+                          (краш при открытии). «Авто» — сентинел NONE, как в
+                          селекте толщины волос. */}
                       <Select.Item
-                        value={undefined as unknown as string}
+                        value={NONE}
                         className="text-text-tertiary hover:bg-surface-secondary relative flex h-9 cursor-pointer items-center rounded-lg px-3 text-[14px] select-none focus:outline-none"
                       >
                         <Select.ItemText>{t('profile.autoCurl')}</Select.ItemText>

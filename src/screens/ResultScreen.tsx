@@ -353,6 +353,8 @@ export function ResultScreen() {
       id: currentAnalysis.id,
       title: t(`categories.${currentAnalysis.productType}.title`) as string,
       score: currentAnalysis.overallScore,
+      // ENG-03: получатель ссылки не должен видеть балл-гадание.
+      withheld: currentAnalysis.scoreWithheld === true,
       date: currentAnalysis.date,
     };
 

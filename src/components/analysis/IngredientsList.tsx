@@ -286,13 +286,15 @@ export function IngredientsList({
                       'flex cursor-pointer flex-col rounded-xl border-l-[3px] p-3 transition-all active:opacity-90',
                       isContributor
                         ? 'bg-primary/5 border-l-primary ring-primary/10 ring-1'
-                        : ing.rating === 'good'
-                          ? 'bg-status-good-light border-status-good'
-                          : ing.rating === 'warning'
-                            ? 'bg-status-warning-light border-status-warning'
-                            : ing.rating === 'bad'
-                              ? 'bg-status-danger-light border-status-danger'
-                              : 'bg-status-unknown-light border-status-unknown',
+                        : ing.prohibited === true
+                          ? 'bg-status-danger-light border-status-danger'
+                          : ing.rating === 'good'
+                            ? 'bg-status-good-light border-status-good'
+                            : ing.rating === 'warning'
+                              ? 'bg-status-warning-light border-status-warning'
+                              : ing.rating === 'bad'
+                                ? 'bg-status-danger-light border-status-danger'
+                                : 'bg-status-unknown-light border-status-unknown',
                     )}
                   >
                     <div className="flex items-center justify-between">
@@ -300,18 +302,27 @@ export function IngredientsList({
                         <div
                           className={clsx(
                             'mr-2 h-2 w-2 shrink-0 rounded-full',
-                            ing.rating === 'good'
-                              ? 'bg-status-good'
-                              : ing.rating === 'warning'
-                                ? 'bg-status-warning'
-                                : ing.rating === 'bad'
-                                  ? 'bg-status-danger'
-                                  : 'bg-status-unknown',
+                            ing.prohibited === true
+                              ? 'bg-status-danger'
+                              : ing.rating === 'good'
+                                ? 'bg-status-good'
+                                : ing.rating === 'warning'
+                                  ? 'bg-status-warning'
+                                  : ing.rating === 'bad'
+                                    ? 'bg-status-danger'
+                                    : 'bg-status-unknown',
                           )}
                         />
                         <span className="text-text-primary truncate font-sans text-[14px] font-semibold">
                           {pickIngredientDisplay(ing.russianName ?? ing.name, ing.name)}
                         </span>
+                        {/* ENG-05: запрещённое Annex II вещество обязано быть
+                            названо прямо в списке, а не только в карточке риска. */}
+                        {ing.prohibited === true && (
+                          <span className="bg-status-danger ml-1.5 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white">
+                            {tt('result.prohibitedBadge', 'Запрещено в ЕС')}
+                          </span>
+                        )}
                         {isContributor && (
                           <span className="bg-primary/10 text-primary ml-1.5 shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold">
                             ★
@@ -328,8 +339,9 @@ export function IngredientsList({
                           {role.icon}
                           {ROLE_LABELS[role.label]?.[lang] || role.label}
                         </span>
+                        {/* ENG-12: позиции 1-based — «#0 для Aqua» путал порядок INCI. */}
                         <span className="font-sans text-[11px] text-[#999999]">
-                          #{ing.position}
+                          #{ing.position + 1}
                         </span>
                       </div>
                     </div>

@@ -539,21 +539,41 @@ export function AdminScreen() {
   };
 
   const skipSelected = async () => {
+    // FE-04: ошибки RPC больше не игнорируются — локально помечаем только
+    // реально пропущенные записи, остальное остаётся в очереди для повтора.
+    const failed: string[] = [];
+    const succeeded = new Set<string>();
     for (const name of selected) {
-      await supabase.rpc('admin_set_queue_status', { p_name: name, p_status: 'skipped' });
+      const { error } = await supabase.rpc('admin_set_queue_status', {
+        p_name: name,
+        p_status: 'skipped',
+      });
+      if (error) failed.push(name);
+      else succeeded.add(name);
     }
     setUnknownIngredients((prev) =>
-      prev.map((i) => (selected.has(i.name) ? { ...i, status: 'skipped' } : i)),
+      prev.map((i) => (succeeded.has(i.name) ? { ...i, status: 'skipped' } : i)),
     );
     setSelected(new Set());
+    if (failed.length > 0) {
+      addToast(t('admin.queueActionFailed', { count: failed.length }), 'error');
+    }
   };
 
   const deleteSelected = async () => {
+    // FE-04: удаляем из локального списка только подтверждённые сервером.
+    const failed: string[] = [];
+    const succeeded = new Set<string>();
     for (const name of selected) {
-      await supabase.rpc('admin_remove_verification_entry', { p_name: name });
+      const { error } = await supabase.rpc('admin_remove_verification_entry', { p_name: name });
+      if (error) failed.push(name);
+      else succeeded.add(name);
     }
-    setUnknownIngredients((prev) => prev.filter((i) => !selected.has(i.name)));
+    setUnknownIngredients((prev) => prev.filter((i) => !succeeded.has(i.name)));
     setSelected(new Set());
+    if (failed.length > 0) {
+      addToast(t('admin.queueActionFailed', { count: failed.length }), 'error');
+    }
   };
 
   /**
@@ -1419,6 +1439,9 @@ export function AdminScreen() {
 
       {publishTarget && (
         <PublishKnowledgeModal
+          // FE-04: key по имени — форма каждой записи начинается с чистого
+          // состояния (иначе префилл предыдущего ингредиента протекал в следующий).
+          key={publishTarget.name}
           name={publishTarget.name}
           example={publishTarget.example}
           language={profile.language}

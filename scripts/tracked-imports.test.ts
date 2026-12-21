@@ -1,24 +1,16 @@
 /**
- * Инвариант: дерево коммита не должно ссылаться на файлы, которых нет в git.
+ * Инвариант: TypeScript-дерево проекта не должно ссылаться на отсутствующие файлы.
  *
- * ЗАЧЕМ. CI собирает только commited-состояние, а на машине разработчика рядом
- * лежат игнорируемые входы (`data/*-found.json`, `data/*.csv`, крупные дампы).
- * `tsc` с этим справляется локально и падает в CI с TS2307: 03.11.2026 пуш
- * покраснел именно так — `scripts/check-missing-trendy.ts` и
- * `scripts/verify-trendy-ingredients.ts` импортировали
- * `data/trendy-ingredients-found.json`, который в `.gitignore` (строка
- * `data/*-found.json`). Локальные прогоны ничего не обещали, потому что файл
- * был на диске.
+ * ЗАЧЕМ. Пользовательские data/ и build outputs могут отсутствовать в clean
+ * checkout. Скрипты читают такие JSON только при запуске, а исходный код должен
+ * оставаться компилируемым и иметь только существующие статические импорты.
  *
- * КАК. Каждый относительный импорт отслеживаемого ts/tsx-файла должен резолвиться
- * в том же дереве коммита. Содержимое читается с диска, если файл не изменён
- * относительно HEAD (тогда он идентичен коммиту), и через `git show` для
- * изменённых — так проверка не зависит от незакоммиченных правок и при этом не
- * порождает процесс `git show` на каждый из 600+ файлов (первая версия укладывалась
- * в 17 с в изоляции и не успевала под нагрузкой общего прогона).
+ * КАК. Проверяются текущие tracked и untracked файлы, включая незакоммиченные
+ * изменения: гейт можно запускать до git add/commit. Игнорируемые build-артефакты
+ * исключены, а удалённые файлы в набор не попадают.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -40,29 +32,13 @@ function git(args: string[]): string {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 }
 
-/** Полное дерево HEAD: именно его клонирует CI. */
+/** Текущее рабочее дерево: tracked и untracked, без удалённых файлов. */
 export function trackedTree(): Set<string> {
   return new Set(
-    git(['ls-tree', '-r', '--name-only', 'HEAD'])
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean),
+    git(['ls-files', '-c', '-o', '--exclude-standard', '-z'])
+      .split('\0')
+      .filter((file) => file && existsSync(file)),
   );
-}
-
-/** Пути, изменённые или удалённые в рабочем дереве (NUL-разделители — без quoting-ловушек). */
-export function dirtyPaths(): Set<string> {
-  const raw = execFileSync('git', ['status', '--porcelain', '-z'], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  const found = new Set<string>();
-  for (const record of raw.split('\0')) {
-    if (!record) continue;
-    // Формат: '<XY> <path>' (для переименований — '<XY> <from>\0<to>').
-    found.add(record.slice(3).split('\0')[0].trim());
-  }
-  return found;
 }
 
 /**
@@ -76,7 +52,7 @@ export function dirtyPaths(): Set<string> {
  *     side-effect-форма `import '…'`.
  *
  * Динамические `import('./x')` сознательно НЕ разбираются: замер по дереву
- * коммита даёт 0 относительных динамических импортов, а отложенная загрузка
+ * проекта даёт 0 относительных динамических импортов, а отложенная загрузка
  * ресурсов идёт через `new URL(...)`, где TS2307 невозможен. Первая попытка
  * добавить это правило, заставляло гейт флагать собственную фикстуру.
  */
@@ -106,30 +82,12 @@ export function resolves(tracked: Set<string>, fromFile: string, spec: string): 
   return candidates.some((candidate) => tracked.has(candidate));
 }
 
-/** Содержимое файла так, как его увидит CI: из коммита, а не из черновика на диске. */
-function committedSource(file: string, dirty: Set<string>): string | null {
-  if (!dirty.has(file)) {
-    try {
-      return readFileSync(file, 'utf8');
-    } catch {
-      return null;
-    }
-  }
-  try {
-    return git(['show', `HEAD:${file}`]);
-  } catch {
-    return null;
-  }
-}
-
 export function findBrokenImports(): string[] {
   const tracked = trackedTree();
-  const dirty = dirtyPaths();
   const broken: string[] = [];
   for (const file of [...tracked].filter((f) => /\.tsx?$/.test(f)).sort()) {
     const allowed = TEMPLATE_LITERAL_SPECIFIERS.get(file);
-    const source = committedSource(file, dirty);
-    if (source === null) continue;
+    const source = readFileSync(file, 'utf8');
     for (const spec of relativeSpecifiers(source)) {
       if (allowed && spec === allowed) continue;
       if (!resolves(tracked, file, spec)) broken.push(`${file} -> ${spec}`);
@@ -138,14 +96,14 @@ export function findBrokenImports(): string[] {
   return broken;
 }
 
-describe('дерево commit самодостаточно по импортам', () => {
-  it('git отдал непустое дерево', () => {
+describe('рабочее дерево самодостаточно по импортам', () => {
+  it('в нём есть исходные TypeScript-файлы', () => {
     const tracked = trackedTree();
     expect([...tracked].filter((f) => /\.tsx?$/.test(f)).length).toBeGreaterThan(100);
   });
 
   it('каждый относительный импорт ссылается на файл из того же дерева', () => {
-    // Пустой список — иначе CI поймает TS2307 на чистом клоне.
+    // Пустой список — иначе TypeScript или CI поймает несуществующую зависимость.
     expect(findBrokenImports()).toEqual([]);
   });
 });

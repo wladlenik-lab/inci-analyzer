@@ -27,7 +27,6 @@ const row = (name: string, identified: string[] = []): ProhibitionRow => ({ name
 describe('Annex II: матчинг по собранному списку', () => {
   // Попадания сверены с живым реестром и с таблицей COSING 18.10.2026.
   const BANNED = [
-    'hydroquinone',
     'benzene',
     'mercury',
     'lead',
@@ -46,6 +45,8 @@ describe('Annex II: матчинг по собранному списку', () =
     'glycerin',
     'niacinamide',
     'retinol',
+    // Annex II entry 1339 explicitly excepts Annex III entry 14: professional nail use.
+    'hydroquinone',
     'ascorbic acid',
     'salicylic acid',
     'benzyl alcohol',
@@ -79,9 +80,14 @@ describe('Annex II: матчинг по собранному списку', () =
   });
 
   it('регистр, пунктуация по краям и лишние пробелы не ломают попадание', () => {
-    expect(isProhibitedName('  HYDROQUINONE ')).toBe(true);
-    expect(isProhibitedName('Hydroquinone.')).toBe(true);
-    expect(isProhibitedName('hydroquinone (ISO)')).toBe(true);
+    expect(isProhibitedName('  BENZENE ')).toBe(true);
+    expect(isProhibitedName('Benzene.')).toBe(true);
+    expect(isProhibitedName('hydroquinone (ISO)')).toBe(false);
+  });
+
+  it('распознаёт запрещённый CAS как отдельный точный идентификатор', () => {
+    expect(isProhibitedName('80-54-6')).toBe(true);
+    expect(isProhibitedName('80-54-60')).toBe(false);
   });
 
   it('список непустой — иначе все проверки выше повисли бы на пустоте', () => {

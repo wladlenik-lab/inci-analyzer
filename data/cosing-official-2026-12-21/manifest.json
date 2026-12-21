@@ -1,0 +1,68 @@
+{
+  "source": "European Commission CosIng Annex exports",
+  "attribution": "CosIng, European Commission, Annexes II, III, V and VI of Regulation (EC) No 1223/2009; retrieved from the European Commission CosIng API.",
+  "sourceUrls": {
+    "II": "https://api.tech.ec.europa.eu/cosing20/1.0/api/annexes/II/export-csv",
+    "III": "https://api.tech.ec.europa.eu/cosing20/1.0/api/annexes/III/export-csv",
+    "V": "https://api.tech.ec.europa.eu/cosing20/1.0/api/annexes/V/export-csv",
+    "VI": "https://api.tech.ec.europa.eu/cosing20/1.0/api/annexes/VI/export-csv"
+  },
+  "files": {
+    "II": {
+      "bytes": 650518,
+      "sha256": "b17ec69a8ad1370916c44ead87e608393ddc546fe5c84fa2e33fdc59563256d6",
+      "fileCreated": "21/12/2026",
+      "lastUpdate": "17/12/2026",
+      "rows": 1758
+    },
+    "III": {
+      "bytes": 296578,
+      "sha256": "0b48c676429a540ae6d0074ff10d355b7330c08b201819bef16d889984f6ce4e",
+      "fileCreated": "21/12/2026",
+      "lastUpdate": "17/12/2026",
+      "rows": 381
+    },
+    "V": {
+      "bytes": 31439,
+      "sha256": "f5d7dc0f852121d5cb5b85335bb2822ddf1a827c148ae7910f4f275ad33fb2f9",
+      "fileCreated": "21/12/2026",
+      "lastUpdate": "17/12/2026",
+      "rows": 58
+    },
+    "VI": {
+      "bytes": 19161,
+      "sha256": "2dda4870dabe8991d83f0ea60a9acfb0d49f3b8b1faebeb2f94fd213f96d528f",
+      "fileCreated": "21/12/2026",
+      "lastUpdate": "17/12/2026",
+      "rows": 34
+    }
+  },
+  "inventory": {
+    "sourceFile": "data/cosing-2026-full.json",
+    "sha256": "8f3aad49a3dfee2b14bdc3b3dc14dbb49150b5e82077d89b0aefc7fb426125e9",
+    "rows": 36518,
+    "snapshotDate": "2026-10-08",
+    "note": "Retained local CosIng Inventory snapshot. The current public API exposes no bulk Inventory CSV endpoint; this workflow does not crawl search results to reconstruct one."
+  },
+  "compiledInventory": {
+    "sourceFile": "src/data/cosing-compiled.json",
+    "sha256": "73b27824bac0d83bc699818abdabb91f2458c031483775881b3ebd1c7d6807e8",
+    "rows": 36384,
+    "categories": {
+      "active": 711,
+      "additive": 2902,
+      "antioxidant": 1437,
+      "botanical": 11130,
+      "emollient": 7746,
+      "fragrance": 1985,
+      "humectant": 1241,
+      "moisturizer": 3,
+      "other": 3525,
+      "peptide": 9,
+      "preservative": 799,
+      "soothing": 8,
+      "surfactant": 4822,
+      "uv_filter": 66
+    }
+  }
+}

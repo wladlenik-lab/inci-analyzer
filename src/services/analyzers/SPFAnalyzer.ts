@@ -66,7 +66,10 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   const stability = analyzeStability(ingredients, uva1Filters);
 
   // 4. Безопасность
-  const safety = analyzeSafety(ingredients, allUvaFilters, dbMap);
+  // ENG-10: проверяем ВСЕ фильтры, а не только UVA — раньше UVB-фильтры
+  // (Homosalate, Octisalate, Octinoxate, Octocrylene) выпадали из проверки
+  // эндокринного риска, региональных ограничений и риф-безопасности.
+  const safety = analyzeSafety(ingredients, allFilters, dbMap);
 
   // 6. Red flags
   const redFlags = collectSPFRedFlags(uvbFilters, uva1Filters, stability, safety, ingredients);
@@ -417,13 +420,11 @@ function analyzeSafety(
 function calculateUVBScore(uvbFilters: ReturnType<typeof findUVBFilters>): number {
   if (uvbFilters.length === 0) return 0;
 
-  // Физические фильтры дают больше баллов (лучше защита)
-  const physicalCount = uvbFilters.filter((f) => f.type === 'physical').length;
-  const chemicalCount = uvbFilters.filter((f) => f.type === 'chemical').length;
-
+  // ENG-10: «физические фильтры лучше химических» — миф (прежние +20 против
+  // +10 за класс фильтра). Защита определяется спектром, дозой и
+  // фотостабильностью, а не классом: считаем факт UVB-покрытия и разнообразие.
   let score = 60; // База
-  score += physicalCount * 20;
-  score += chemicalCount * 10;
+  score += uvbFilters.length * 12;
   score += Math.min(20, uvbFilters.length * 5); // бонус за разнообразие
 
   return Math.min(100, score);
@@ -507,7 +508,8 @@ function collectSPFRedFlags(
     });
   }
 
-  // Только химические фильтры для детской/чувствительной кожи
+  // Только химические фильтры: не «хуже», но отдельный класс с другими
+  // нюансами переносимости — информационная заметка, не штраф.
   const physicalCount = uvb.filter((f) => f.type === 'physical').length;
   const chemicalCount = uvb.filter((f) => f.type === 'chemical').length;
   if (physicalCount === 0 && chemicalCount > 0) {
@@ -515,7 +517,8 @@ function collectSPFRedFlags(
       id: 'only_chemical',
       severity: 'info',
       message: 'Только химические фильтры',
-      recommendation: 'Для чувствительной кожи добавьте цинк оксид (физический фильтр)',
+      recommendation:
+        'Некоторые химические фильтры могут раздражать чувствительную кожу; минеральный Zinc Oxide — равноправная альтернатива, а не «лучшая защита».',
     });
   }
 

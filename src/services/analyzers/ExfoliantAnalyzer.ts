@@ -424,8 +424,10 @@ export function analyzeExfoliant(input: ExfoliantAnalysisInput): DetailedProduct
       acidsFound: acidAnalysis.found,
       totalConcentration: acidAnalysis.totalAcidConc,
       estimatedPh: phAnalysis.estimatedPh,
+      summary: phAnalysis.summary,
       phScore: phAnalysis.score,
       isOptimalPh: phAnalysis.isOptimal,
+      bufferingDirection: phAnalysis.bufferingDirection,
       ahaPercentage: acidAnalysis.ahaPercentage,
       bhaPercentage: acidAnalysis.bhaPercentage,
       phaPercentage: acidAnalysis.phaPercentage,
@@ -799,52 +801,40 @@ function analyzePH(
     };
   }
 
-  let estimatedPh: number | null = null;
-  if (acidPressure === 'strong' && netDirection < 0.2) {
-    estimatedPh = alkalineSupport > 0.45 ? 3.8 : 3.4;
-  } else if (acidPressure === 'moderate' && netDirection < 0.35) {
-    estimatedPh = alkalineSupport > 0.55 ? 4.2 : 3.9;
-  } else if (netDirection >= 1.2) {
-    estimatedPh = 5.0;
-  } else if (netDirection >= 0.7) {
-    estimatedPh = 4.7;
-  } else if (acidPressure === 'low' && (acidBufferSupport > 0.35 || alkalineSupport > 0.2)) {
-    estimatedPh = 4.4;
-  }
+  // ENG-07: числовой pH без заявления бренда НЕ выдумываем. Позиции кислот и
+  // нейтрализаторов дают качественный сигнал (acidPressure/bufferingDirection),
+  // но не число: pH зависит от молярных концентраций и pKa, которых в INCI нет.
+  // Прежние «3.4/3.8/4.2/4.7/5.0 по позициям» были фабрикацией с противоположными
+  // выводами на одном и том же составе в разных типах продукта.
+  const irritationRisk = false;
+  const effectivenessRisk = false;
+  const isOptimal = false;
+  const useMode =
+    acidPressure === 'strong'
+      ? 'standard_leave_on'
+      : acidPressure === 'moderate' || acidPressure === 'low'
+        ? 'flexible'
+        : 'unknown';
+  // Нейтральный балл: данных о pH нет, поощрять/штрафовать не за что.
+  const score = 52;
 
-  const irritationRisk = estimatedPh != null && estimatedPh < 3.1;
-  const effectivenessRisk = estimatedPh != null && estimatedPh > 4.5;
-  const isOptimal = estimatedPh != null && estimatedPh >= 3.1 && estimatedPh <= 4.2;
-  const useMode = irritationRisk
-    ? 'short_contact'
-    : effectivenessRisk
-      ? 'gentle_leave_on'
-      : acidPressure === 'strong'
-        ? 'standard_leave_on'
-        : estimatedPh != null
-          ? 'flexible'
-          : 'unknown';
-  const score =
-    estimatedPh == null ? 52 : isOptimal ? 88 : irritationRisk ? 58 : effectivenessRisk ? 44 : 69;
-
+  const directionNote =
+    bufferingDirection === 'alkaline'
+      ? ` В составе заметны нейтрализаторы (${formatIngredientList(alkalineAdjusters) || 'buffering agents'}) — они могут смягчать кислотный профиль.`
+      : bufferingDirection === 'acidic'
+        ? ' Кислотный профиль выражен, буферов мало.'
+        : '';
   const summary =
-    estimatedPh == null
-      ? 'Без заявленного pH вывод ограничен: кислотный профиль виден, но формула не дает достаточно опор для уверенного диапазона.'
-      : isOptimal
-        ? `По формуле pH выглядит близким к рабочему диапазону (${estimatedPh}) для кислотного профиля.`
-        : effectivenessRisk
-          ? `По формуле pH выглядит смещенным вверх (~${estimatedPh}): щелочные нейтрализаторы (${formatIngredientList(alkalineAdjusters) || 'buffering agents'}) могут смягчать эксфолиацию.`
-          : irritationRisk
-            ? `По формуле pH выглядит очень низким (~${estimatedPh}), поэтому эффективность может быть высокой, но и риск раздражения заметнее.`
-            : `По формуле pH выглядит пограничным (~${estimatedPh}): кислоты должны работать, но выраженность эффекта зависит от общей сборки формулы.`;
+    'Точный pH без заявления бренда неизвестен: INCI не содержит молярных концентраций. Рабочий pH смотрите на этикетке или у производителя.' +
+    directionNote;
 
   return {
     score,
-    estimatedPh,
+    estimatedPh: null,
     isOptimal,
     summary,
     inferredFromFormula: true,
-    confidence: estimatedPh == null ? 'low' : acidPressure === 'strong' ? 'medium' : 'low',
+    confidence: 'low',
     bufferingDirection,
     acidPressure,
     useMode,

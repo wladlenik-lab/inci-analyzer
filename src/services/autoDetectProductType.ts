@@ -1,5 +1,5 @@
 import { ProductType } from '../types';
-import { findUvFilter } from '../data/uvRegistry';
+import { findUvFilter, isUvFilterIdentity } from '../data/uvRegistry';
 import { splitInci, stripInciHeader } from '../utils/inciParser';
 import { classifyHairSubtype, type HairSubCategory } from './match/productsCompile';
 
@@ -900,9 +900,17 @@ export function detectedUvFilters(rawComposition: string): string[] {
   const seen = new Set<string>();
   for (const token of splitInci(stripInciHeader(rawComposition))) {
     const filter = findUvFilter(token);
-    if (!filter || seen.has(filter.id)) continue;
-    seen.add(filter.id);
-    out.push(filter.canonicalName);
+    if (filter) {
+      if (seen.has(filter.id)) continue;
+      seen.add(filter.id);
+      out.push(filter.canonicalName);
+      continue;
+    }
+    const key = token.toLowerCase().trim();
+    if (isUvFilterIdentity(token) && key && !seen.has(key)) {
+      seen.add(key);
+      out.push(token.trim());
+    }
   }
   return out;
 }

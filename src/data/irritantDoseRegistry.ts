@@ -23,10 +23,11 @@ export type DoseSeverity = 'info' | 'warning' | 'high';
 export interface IrritantDoseEntry {
   /** Canonical display name for the active. */
   name: string;
-  /** Lowercase substrings; a match on ANY (after normalization) selects this entry. */
+  /** Exact normalized INCI/common-name aliases. */
   match: string[];
-  /** Lowercase substrings that VETO a match (e.g. gentler derivative forms). */
+  /** Exact normalized aliases that VETO a match (e.g. gentler derivatives). */
   exclude?: string[];
+  casNumbers?: string[];
   /** % at which a reaction becomes plausible; crossing it emits `severity`. */
   cautionPct: number;
   /** % above which severity escalates to 'high'. */
@@ -45,6 +46,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
     // starts above that so we only flag genuinely high 15–20% formulas.
     name: 'Niacinamide',
     match: ['niacinamide'],
+    casNumbers: ['98-92-0'],
     cautionPct: 15,
     hardCeilingPct: 20,
     severity: 'warning',
@@ -56,7 +58,8 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     // Pure L-ascorbic acid only; gentler derivatives (SAP, MAP, ethyl, THD) are excluded.
     name: 'L-Ascorbic Acid',
-    match: ['ascorbic acid'],
+    match: ['ascorbic acid', 'l-ascorbic acid'],
+    casNumbers: ['50-81-7'],
     exclude: [
       'ethyl',
       'sodium',
@@ -77,6 +80,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Glycolic Acid',
     match: ['glycolic acid'],
+    casNumbers: ['79-14-1'],
     cautionPct: 12,
     hardCeilingPct: 20,
     severity: 'warning',
@@ -87,6 +91,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Lactic Acid',
     match: ['lactic acid'],
+    casNumbers: ['50-21-5'],
     cautionPct: 15,
     hardCeilingPct: 20,
     severity: 'warning',
@@ -97,6 +102,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Mandelic Acid',
     match: ['mandelic acid'],
+    casNumbers: ['90-64-2'],
     cautionPct: 20,
     severity: 'info',
     reactionRu: 'при высокой дозе возможно легкое покалывание',
@@ -107,6 +113,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
     // 2% leave-on BHA is standard and safe — caution starts above it.
     name: 'Salicylic Acid',
     match: ['salicylic acid'],
+    casNumbers: ['69-72-7'],
     cautionPct: 2.5,
     hardCeilingPct: 5,
     severity: 'warning',
@@ -117,6 +124,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Retinol',
     match: ['retinol'],
+    casNumbers: ['68-26-8'],
     cautionPct: 1,
     hardCeilingPct: 2,
     severity: 'warning',
@@ -128,6 +136,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
     // Retinaldehyde is ~10x more potent than retinol; works at 0.05–0.1%.
     name: 'Retinal',
     match: ['retinal', 'retinaldehyde'],
+    casNumbers: ['116-31-4'],
     cautionPct: 0.2,
     severity: 'warning',
     reactionRu: 'сильная ретинизация: шелушение, покраснение и сухость в период адаптации',
@@ -137,6 +146,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Benzoyl Peroxide',
     match: ['benzoyl peroxide'],
+    casNumbers: ['94-36-0'],
     cautionPct: 5,
     hardCeilingPct: 10,
     severity: 'warning',
@@ -147,6 +157,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Azelaic Acid',
     match: ['azelaic acid'],
+    casNumbers: ['123-99-9'],
     cautionPct: 20,
     severity: 'info',
     reactionRu: 'может вызывать покалывание и зуд в первые недели использования',
@@ -156,6 +167,7 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
   {
     name: 'Tranexamic Acid',
     match: ['tranexamic acid'],
+    casNumbers: ['1197-18-8'],
     cautionPct: 5,
     severity: 'info',
     reactionRu: 'обычно переносится хорошо, но доза выше типичной рабочей',
@@ -170,14 +182,16 @@ export const IRRITANT_DOSE_REGISTRY: IrritantDoseEntry[] = [
  *
  * Accepts a raw or pre-normalized name; normalization is applied internally.
  */
-export function findIrritantDoseEntry(rawName: string): IrritantDoseEntry | undefined {
+export function findIrritantDoseEntry(rawName: string, casNumbers?: string | readonly string[]): IrritantDoseEntry | undefined {
   const name = normalizeIngredientName(rawName);
-  if (!name) return undefined;
+  const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  if (!name && suppliedCas.length === 0) return undefined;
 
   return IRRITANT_DOSE_REGISTRY.find((entry) => {
-    const matches = entry.match.some((token) => name.includes(token));
+    const matches = entry.match.some((token) => normalizeIngredientName(token) === name) ||
+      suppliedCas.some((cas) => entry.casNumbers?.includes(cas.trim()));
     if (!matches) return false;
-    if (entry.exclude?.some((token) => name.includes(token))) return false;
+    if (entry.exclude?.some((token) => normalizeIngredientName(token) === name)) return false;
     return true;
   });
 }
