@@ -150,7 +150,7 @@ const anonGet = async (path: string) => {
   return { status: res.status, text: (await res.text()).trim() };
 };
 
-for (const table of ['user_profiles', 'error_logs', 'payments', 'ingredient_knowledge_custom']) {
+for (const table of ['user_profiles', 'error_logs', 'payments']) {
   const probe = await anonGet(`${table}?select=*&limit=5`);
   const closed =
     probe.status === 401 ||
@@ -158,6 +158,29 @@ for (const table of ['user_profiles', 'error_logs', 'payments', 'ingredient_know
     probe.text === '[]' ||
     /permission denied|row-level security/i.test(probe.text);
   report(closed, `аноним не читает ${table}`, `HTTP ${probe.status} ${probe.text.slice(0, 60)}`);
+}
+
+// ingredient_knowledge_custom — публичное чтение ПО ЗАМЫСЛУ (миграция 007:
+// знания не чувствительны и нужны всем клиентам, включая анонимных; тот же
+// контракт проверяет audit-security-boundary.ts). Дыра была бы не в чтении,
+// а в публичной ЗАПИСИ — её и проверяем, как в живом аудите.
+{
+  const read = await anonGet('ingredient_knowledge_custom?select=name&limit=1');
+  report(read.status === 200, 'knowledge_custom: публичное чтение разрешено (by design)', `HTTP ${read.status}`);
+  const write = await fetch(`${url}/rest/v1/ingredient_knowledge_custom`, {
+    method: 'POST',
+    headers: {
+      apikey: anon!,
+      Authorization: `Bearer ${anon}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name: 'db-status-probe', data: { probe: true } }),
+  });
+  report(
+    write.status === 401 || write.status === 403,
+    'knowledge_custom: публичная запись запрещена',
+    `anon INSERT=${write.status}`,
+  );
 }
 
 for (const [fn, args] of [
@@ -192,7 +215,6 @@ try {
     'user_profiles',
     'error_logs',
     'payments',
-    'ingredient_knowledge_custom',
   ].filter((t) => anonPaths.includes(`/${t}`));
   const leakedRpcs = anonPaths
     .filter((p) => p.startsWith('/rpc/admin_'))
