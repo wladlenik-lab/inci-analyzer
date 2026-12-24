@@ -38,6 +38,7 @@ describe('brandCatalog', () => {
       tr: [],
     }),
     mk({ i: '7', b: 'La Roche-Posay', n: 'Cicaplast Baume B5+', c: ['cream'], q: 92, tr: [] }),
+    mk({ i: '8', b: 'Dr.Althea', n: '345 Relief Cream', c: ['cream'], q: 88, tr: [] }),
   ];
 
   it('merges L’Oréal variants and resolves Celimax from OEM manufacturer field', () => {
@@ -70,5 +71,8 @@ describe('brandCatalog', () => {
     expect(suggestBrands(sample, 'силимакс')[0]?.brand.slug).toBe('celimax');
     expect(suggestBrands(sample, 'Celemax')[0]?.brand.slug).toBe('celimax');
     expect(suggestBrands(sample, 'судшьфч')[0]?.brand.slug).toBe('celimax');
+    expect(suggestBrands(sample, 'доктор алтея')[0]?.brand.slug).toBe('dr-althea');
+    expect(suggestBrands(sample, 'доктор ал')[0]?.brand.slug).toBe('dr-althea');
+    expect(suggestBrands(sample, 'doctor althea')[0]?.brand.slug).toBe('dr-althea');
   });
 });

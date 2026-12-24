@@ -64,9 +64,16 @@ export function swapKeyboardLayout(text: string): string {
   return out;
 }
 
-/** Lowercase, fold `ё → е`, strip diacritics, remove apostrophes, normalize spaces. */
+/** Normalize common multilingual brand title abbreviations (`доктор`/`doctor` → `dr`, `сент`/`saint` → `st`). */
+export function normalizeBrandAbbreviations(norm: string): string {
+  return norm
+    .replace(/(^|\s)(?:доктор|доктора|др|doctor|doc)(?=\s|$)/g, '$1dr')
+    .replace(/(^|\s)(?:сент|сен|saint)(?=\s|$)/g, '$1st');
+}
+
+/** Lowercase, fold `ё → е`, strip diacritics, remove apostrophes, normalize spaces & abbreviations. */
 export function normalizeSearchText(text: string): string {
-  return text
+  const base = text
     .toLowerCase()
     .replace(/ё/g, 'е')
     .normalize('NFD')
@@ -75,6 +82,7 @@ export function normalizeSearchText(text: string): string {
     .replace(/['’`]/g, '')
     .replace(/[^a-z0-9а-я]+/g, ' ')
     .trim();
+  return normalizeBrandAbbreviations(base);
 }
 
 function tokenize(norm: string): string[] {

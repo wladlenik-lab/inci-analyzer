@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
+  ArrowLeft,
   Search,
   Trash2,
   ChevronRight,
@@ -183,12 +184,21 @@ export function HistoryScreen() {
       {/* Header */}
       <div className="bg-surface border-border-main/50 border-b px-5 pt-6 pb-4 shadow-sm">
         <div className="mb-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary/10 flex h-10 w-10 items-center justify-center rounded-xl">
-              <History size={22} className="text-primary" />
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+              aria-label={String(t('common.back'))}
+              data-testid="history-back-btn"
+              className="text-text-primary hover:bg-surface-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <div className="bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+              <History size={20} className="text-primary" />
             </div>
             <div>
-              <h1 className="text-text-primary font-serif text-[22px] leading-tight font-bold">
+              <h1 className="heading-ui text-text-primary text-[20px] leading-tight">
                 {t('history.title')}
               </h1>
               <p className="text-text-tertiary text-[12px]">

@@ -307,6 +307,7 @@ export interface KnowledgeOverlayEntry {
   workingConcentrations?: { min: number | null; max: number | null; typical: string };
   comedogenic?: number;
   pregnancySafe?: boolean;
+  pregnancyCaution?: boolean;
   /** Для различения «актив vs технологический компонент» (см. auxiliaryIngredients). */
   bestFor?: string[];
   conflicts?: Array<{ with: string; reason: string; reasonEn?: string; severity?: string }>;
@@ -454,6 +455,10 @@ function mergeKnowledgeIntoEntry(entry: IngredientDBEntry, knowledge: KnowledgeO
   }
   if (knowledge.pregnancySafe != null && entry.pregnancySafe == null) {
     entry.pregnancySafe = knowledge.pregnancySafe;
+  }
+  if (knowledge.pregnancyCaution === true && entry.pregnancySafe !== false) {
+    entry.pregnancyCaution = true;
+    entry.pregnancySafe = null;
   }
   if (knowledge.comedogenic != null && entry.comedogenic == null) {
     entry.comedogenic = knowledge.comedogenic;
@@ -603,7 +608,8 @@ function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): Ingredient
     aliases: [name],
     category: resolveCategory(nameLower, inferCategory(name)),
     rating: 'good',
-    pregnancySafe: k.pregnancySafe ?? null,
+    pregnancySafe: k.pregnancyCaution ? null : (k.pregnancySafe ?? null),
+    pregnancyCaution: k.pregnancyCaution ?? null,
     comedogenic: k.comedogenic ?? null,
     functions: resolveFunctions(nameLower, []),
     bestFor: k.bestFor ? [...new Set(k.bestFor)] : [],
@@ -646,7 +652,7 @@ export interface CompactEntry {
   a: string[];
   c: string;
   r: string;
-  p: boolean | null;
+  p: boolean | 'c' | null;
   d: number | null;
   f: string[];
   x: string[];
@@ -696,7 +702,8 @@ function decodeCompact(e: CompactEntry): IngredientDBEntry {
     aliases,
     category: resolveCategory(nameLower, category),
     rating: e.r as IngredientDBEntry['rating'],
-    pregnancySafe: e.p ?? null,
+    pregnancySafe: e.p === true ? true : e.p === false ? false : null,
+    pregnancyCaution: e.p === 'c' ? true : null,
     comedogenic: e.d ?? null,
     functions,
     conflicts: e.x || [],
@@ -990,6 +997,7 @@ export function mergeDuplicateEntries(entries: IngredientDBEntry[]): IngredientD
       base.hairFunctions = unionList(base.hairFunctions, other.hairFunctions, (v) => v);
 
       base.pregnancySafe ??= other.pregnancySafe;
+      base.pregnancyCaution ??= other.pregnancyCaution;
       base.comedogenic ??= other.comedogenic;
       base.uvFilterGeneration ??= other.uvFilterGeneration;
       base.minEffectivePct ??= other.minEffectivePct;

@@ -19,6 +19,8 @@ export interface WishlistEntry {
   /** true when the product is no longer present in the loaded catalog. */
   stale?: boolean;
   addedAt: string;
+  /** Optional user note (e.g. "For winter", "Replace current serum"). */
+  note?: string;
 }
 
 export interface WishlistState {
@@ -29,6 +31,8 @@ export interface WishlistState {
   entries: WishlistEntry[];
   addToWishlist: (product: MatchProduct) => void;
   removeFromWishlist: (productId: string) => void;
+  setWishlistNote: (productId: string, note: string) => void;
+  moveWishlistItem: (productId: string, direction: 'up' | 'down') => void;
   hasInWishlist: (productId: string) => boolean;
   clearWishlist: () => void;
   clearAllWishlists: () => void;
@@ -89,6 +93,27 @@ export const useWishlistStore = create<WishlistState>()(
           const bucket = (state.buckets[state.ownerKey] ?? []).filter(
             (e) => e.productId !== productId,
           );
+          const buckets = { ...state.buckets, [state.ownerKey]: bucket };
+          return { buckets, ...derive(buckets, state.ownerKey) };
+        }),
+      setWishlistNote: (productId, note) =>
+        set((state) => {
+          const trimmed = note.trim();
+          const bucket = (state.buckets[state.ownerKey] ?? []).map((e) =>
+            e.productId === productId ? { ...e, note: trimmed || undefined } : e,
+          );
+          const buckets = { ...state.buckets, [state.ownerKey]: bucket };
+          return { buckets, ...derive(buckets, state.ownerKey) };
+        }),
+      moveWishlistItem: (productId, direction) =>
+        set((state) => {
+          const bucket = [...(state.buckets[state.ownerKey] ?? [])];
+          const idx = bucket.findIndex((e) => e.productId === productId);
+          if (idx < 0) return state;
+          const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+          if (targetIdx < 0 || targetIdx >= bucket.length) return state;
+          const [moved] = bucket.splice(idx, 1);
+          bucket.splice(targetIdx, 0, moved);
           const buckets = { ...state.buckets, [state.ownerKey]: bucket };
           return { buckets, ...derive(buckets, state.ownerKey) };
         }),

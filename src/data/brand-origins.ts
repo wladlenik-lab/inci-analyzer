@@ -98,6 +98,7 @@ export const BRANDS_BY_COUNTRY: Record<BrandCountryCode, string[]> = {
     'benton',
     'beauty of joseon',
     'cosrx',
+    'celimax',
     'ceuracle',
     'althea',
     'melaxin',

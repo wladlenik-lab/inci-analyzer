@@ -1,13 +1,11 @@
 /**
- * ProductImage — фото товара из каталога.
+ * ProductImage — фото товара из каталога в едином стандарте (белый студийный фон,
+ * как в Золотом Яблоке).
  *
- * Раньше два разных состояния сливались в одно «битое изображение» (ImageOff):
- *   1) фото в данных просто нет (`img === ''` — так выглядит 40 из 71 seed-
- *      карточки: COSRX, Round Lab, Etude House… их почти нет в Open Beauty
- *      Facts) — это не поломка, поэтому показываем монограмму бренда;
- *   2) фото есть, но не загрузилось (офлайн, 404, CSP) — вот здесь честно
- *      выглядит ImageOff.
- * Выдумывать URL для первого случая нельзя: каталог живёт на провенансе.
+ * Два честных состояния:
+ *   1) фото нет (или отсеяно как нестудийное «на ладони») → аккуратная
+ *      минималистичная монограмма бренда;
+ *   2) фото есть, но сеть/сервер не ответили → иконка сбоя загрузки.
  */
 import React, { useState } from 'react';
 import { ImageOff } from 'lucide-react';
@@ -19,13 +17,14 @@ interface ProductImageProps {
   alt: string;
   /** Бренд карточки — нужен для монограммы, когда фото нет в данных. */
   brand?: string;
+  /** Если у товара несколько студийных ракурсов — показываем счётчик. */
+  photoCount?: number;
   className?: string;
 }
 
-export function ProductImage({ src, alt, brand, className }: ProductImageProps) {
+export function ProductImage({ src, alt, brand, photoCount, className }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
 
-  // Фото нет в каталоге — спокойная плашка с инициалами, без «ошибки».
   if (!src) {
     return (
       <span
@@ -33,22 +32,21 @@ export function ProductImage({ src, alt, brand, className }: ProductImageProps) 
         aria-label={alt}
         data-testid="product-image-missing"
         className={clsx(
-          'bg-surface-secondary text-text-tertiary flex h-full w-full items-center',
-          'justify-center font-sans text-[13px] font-semibold tracking-wide select-none',
+          'bg-surface-subtle text-text-tertiary flex h-full w-full flex-col items-center',
+          'justify-center font-sans text-[14px] font-bold tracking-wide select-none',
           className,
         )}
       >
-        {brandInitials(brand ?? alt)}
+        <span>{brandInitials(brand ?? alt)}</span>
       </span>
     );
   }
 
-  // Фото есть, но пришло с ошибкой — это реальный сбой загрузки.
   if (failed) {
     return (
       <span
         className={clsx(
-          'text-text-tertiary flex h-full w-full items-center justify-center',
+          'bg-surface-subtle text-text-tertiary flex h-full w-full items-center justify-center',
           className,
         )}
         aria-label={alt}
@@ -60,12 +58,22 @@ export function ProductImage({ src, alt, brand, className }: ProductImageProps) 
   }
 
   return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={clsx('h-full w-full object-contain', className)}
-    />
+    <span className="relative flex h-full w-full items-center justify-center bg-white p-1.5">
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className={clsx('h-full w-full object-contain', className)}
+      />
+      {photoCount != null && photoCount > 1 && (
+        <span
+          aria-hidden="true"
+          className="absolute right-1 bottom-1 rounded-full bg-black/55 px-1.5 py-0.5 font-sans text-[9px] leading-none font-semibold text-white backdrop-blur-xs"
+        >
+          1/{photoCount}
+        </span>
+      )}
+    </span>
   );
 }

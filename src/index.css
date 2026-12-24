@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Class-based dark mode: the app toggles `.dark` on <html> (see App.tsx).
    Without this, Tailwind v4's `dark:` variant follows the OS media query
@@ -7,377 +7,402 @@
 
 /* iOS: Dynamic viewport height + color-scheme for native controls/scrollbars */
 :root {
-    --vh: 1vh;
-    color-scheme: light;
+  --vh: 1vh;
+  color-scheme: light;
 }
 
 /* stylelint-disable-next-line at-rule-no-unknown */
 @theme {
-    --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-    --font-serif: "Playfair Display", ui-serif, Georgia, serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
 
-    /* Primary brand color - teal/turquoise (WCAG AA >= 4.5:1 on white, cream, and primary-light) */
-    --color-primary: #1D7A70;
-    --color-primary-dark: #155B54;
-    --color-primary-light: #E8F4F0;
+  /* Primary brand color - teal/turquoise (WCAG AA >= 4.5:1 on white, cream, and primary-light) */
+  --color-primary: #1d7a70;
+  --color-primary-dark: #155b54;
+  --color-primary-light: #e8f4f0;
 
-    /* Background colors - warm cream (3-level surface system: background → surface → surface-subtle) */
-    --color-background: #F5F5F0;
-    --color-surface: #FFFFFF;
-    --color-surface-secondary: #F5F5F0;
-    --color-surface-subtle: #F9F9F6;
-    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
-    --color-surface-elevated: #FFFFFF;
+  /* Background colors - warm cream (3-level surface system: background → surface → surface-subtle) */
+  --color-background: #f5f5f0;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f5f5f0;
+  --color-surface-subtle: #f9f9f6;
+  /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
+  --color-surface-elevated: #ffffff;
 
-    /* Neutral metadata badges (keeps semantic green/amber/red reserved for real verdicts) */
-    --color-badge-neutral-bg: #F0F1EC;
-    --color-badge-neutral-text: #4A5560;
-    --color-badge-neutral-border: #E2E4DD;
+  /* Neutral metadata badges (keeps semantic green/amber/red reserved for real verdicts) */
+  --color-badge-neutral-bg: #f0f1ec;
+  --color-badge-neutral-text: #4a5560;
+  --color-badge-neutral-border: #e2e4dd;
 
-    /* Text colors - dark blue/graphite (WCAG AA >= 4.5:1 on #FFFFFF and #F5F5F0) */
-    --color-text-primary: #2C3E50;
-    --color-text-secondary: #52606D;
-    --color-text-tertiary: #5E6B75;
-    --color-text-on-primary: #FFFFFF;
+  /* Text colors - dark blue/graphite (WCAG AA >= 4.5:1 on #FFFFFF and #F5F5F0) */
+  --color-text-primary: #2c3e50;
+  --color-text-secondary: #52606d;
+  --color-text-tertiary: #5e6b75;
+  --color-text-on-primary: #ffffff;
 
-    /* Status colors (WCAG AA >= 4.5:1 on both white and *-light pills) */
-    --color-status-good: #2E7D32;
-    --color-status-good-light: #E8F5E9;
-    --color-status-good-border: #A5D6A7;
+  /* Status colors (WCAG AA >= 4.5:1 on both white and *-light pills) */
+  --color-status-good: #2e7d32;
+  --color-status-good-light: #e8f5e9;
+  --color-status-good-border: #a5d6a7;
 
-    --color-status-warning: #9A5B00;
-    --color-status-warning-light: #FFF8E1;
-    --color-status-warning-border: #FFE082;
+  --color-status-warning: #9a5b00;
+  --color-status-warning-light: #fff8e1;
+  --color-status-warning-border: #ffe082;
 
-    --color-status-danger: #C62828;
-    --color-status-danger-light: #FFEBEE;
-    --color-status-danger-border: #EF9A9A;
+  --color-status-danger: #c62828;
+  --color-status-danger-light: #ffebee;
+  --color-status-danger-border: #ef9a9a;
 
-    --color-status-info: #1565C0;
-    --color-status-info-light: #E3F2FD;
+  --color-status-info: #1565c0;
+  --color-status-info-light: #e3f2fd;
 
-    --color-status-unknown: #5C5C5C;
-    --color-status-unknown-light: #F5F5F5;
+  --color-status-unknown: #5c5c5c;
+  --color-status-unknown-light: #f5f5f5;
 
-    /* Border colors */
-    --color-border-main: #E0E0DA;
-    --color-border-light: #ECECE8;
+  /* Border colors */
+  --color-border-main: #e0e0da;
+  --color-border-light: #ecece8;
 
-    /* Category card colors */
-    --color-surface-mint: #E8F4F0;
-    --color-surface-peach: #FDF6E3;
-    --color-surface-blue: #E3EDF4;
+  /* Category card colors */
+  --color-surface-mint: #e8f4f0;
+  --color-surface-peach: #fdf6e3;
+  --color-surface-blue: #e3edf4;
 
-    /* Accent colors */
-    --color-accent-green: #2E7D32;
-    --color-accent-yellow: #9A5B00;
+  /* Accent colors */
+  --color-accent-green: #2e7d32;
+  --color-accent-yellow: #9a5b00;
 
-    /* UI-01: алиасы токенов, которые компоненты уже используют. Без них
+  /* UI-01: алиасы токенов, которые компоненты уже используют. Без них
        Tailwind молча не генерировал классы: success/error-тосты были
        невидимы (белый текст без фона), bg-primary-soft не давал подложку.
        Алиасы ссылаются на канонические статусные цвета и наследуют их
        тёмные переопределения из .dark. */
-    --color-status-success: var(--color-status-good);
-    --color-status-success-light: var(--color-status-good-light);
-    --color-status-error: var(--color-status-danger);
-    --color-status-error-light: var(--color-status-danger-light);
-    --color-primary-soft: var(--color-primary-light);
+  --color-status-success: var(--color-status-good);
+  --color-status-success-light: var(--color-status-good-light);
+  --color-status-error: var(--color-status-danger);
+  --color-status-error-light: var(--color-status-danger-light);
+  --color-primary-soft: var(--color-primary-light);
 }
 
 .dark {
-    color-scheme: dark;
-    /* Primary brand color - lighter for dark mode */
-    --color-primary: #3BC4B3;
-    --color-primary-dark: #2A9D8F;
-    --color-primary-light: #1A3D38;
+  color-scheme: dark;
+  /* Primary brand color - lighter for dark mode */
+  --color-primary: #3bc4b3;
+  --color-primary-dark: #2a9d8f;
+  --color-primary-light: #1a3d38;
 
-    /* Background colors - dark (3-level surface system) */
-    --color-background: #121212;
-    --color-surface: #1E1E1E;
-    --color-surface-secondary: #2A2A2A;
-    --color-surface-subtle: #242424;
-    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
-    --color-surface-elevated: #242424;
+  /* Background colors - dark (3-level surface system) */
+  --color-background: #121212;
+  --color-surface: #1e1e1e;
+  --color-surface-secondary: #2a2a2a;
+  --color-surface-subtle: #242424;
+  /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
+  --color-surface-elevated: #242424;
 
-    /* Neutral metadata badges - dark */
-    --color-badge-neutral-bg: #292B2D;
-    --color-badge-neutral-text: #C4CCD4;
-    --color-badge-neutral-border: #383B3E;
+  /* Neutral metadata badges - dark */
+  --color-badge-neutral-bg: #292b2d;
+  --color-badge-neutral-text: #c4ccd4;
+  --color-badge-neutral-border: #383b3e;
 
-    /* Text colors (WCAG AA >= 4.5:1 on #1E1E1E and #2A2A2A) */
-    --color-text-primary: #F0F0F0;
-    --color-text-secondary: #B8B8B8;
-    --color-text-tertiary: #9E9E9E;
-    --color-text-on-primary: #121212;
+  /* Text colors (WCAG AA >= 4.5:1 on #1E1E1E and #2A2A2A) */
+  --color-text-primary: #f0f0f0;
+  --color-text-secondary: #b8b8b8;
+  --color-text-tertiary: #9e9e9e;
+  --color-text-on-primary: #121212;
 
-    /* Status colors - bright on dark surfaces */
-    --color-status-good: #8BC34A;
-    --color-status-good-light: #1B2E1C;
-    --color-status-good-border: #4CAF50;
+  /* Status colors - bright on dark surfaces */
+  --color-status-good: #8bc34a;
+  --color-status-good-light: #1b2e1c;
+  --color-status-good-border: #4caf50;
 
-    --color-status-warning: #FFD54F;
-    --color-status-warning-light: #2E220A;
-    --color-status-warning-border: #F4D03F;
+  --color-status-warning: #ffd54f;
+  --color-status-warning-light: #2e220a;
+  --color-status-warning-border: #f4d03f;
 
-    --color-status-danger: #F87171;
-    --color-status-danger-light: #2E0A0A;
-    --color-status-danger-border: #E74C3C;
+  --color-status-danger: #f87171;
+  --color-status-danger-light: #2e0a0a;
+  --color-status-danger-border: #e74c3c;
 
-    --color-status-info: #5DADE2;
-    --color-status-info-light: #0A1E2E;
+  --color-status-info: #5dade2;
+  --color-status-info-light: #0a1e2e;
 
-    --color-status-unknown: #BDBDBD;
-    --color-status-unknown-light: #2A2A2A;
+  --color-status-unknown: #bdbdbd;
+  --color-status-unknown-light: #2a2a2a;
 
-    /* Border colors */
-    --color-border-main: #333333;
-    --color-border-light: #2A2A2A;
+  /* Border colors */
+  --color-border-main: #333333;
+  --color-border-light: #2a2a2a;
 
-    /* Category card colors - dark variants */
-    --color-surface-mint: #1A3D38;
-    --color-surface-peach: #3D352A;
-    --color-surface-blue: #2A353D;
+  /* Category card colors - dark variants */
+  --color-surface-mint: #1a3d38;
+  --color-surface-peach: #3d352a;
+  --color-surface-blue: #2a353d;
 
-    /* Accent colors */
-    --color-accent-green: #8BC34A;
-    --color-accent-yellow: #FFD54F;
+  /* Accent colors */
+  --color-accent-green: #8bc34a;
+  --color-accent-yellow: #ffd54f;
 }
 
 @layer base {
-    html {
-        height: 100%;
-        height: -webkit-fill-available;
-    }
+  html {
+    height: 100%;
+    height: -webkit-fill-available;
+  }
 
-    body {
-        /* stylelint-disable-next-line at-rule-no-unknown */
-        @apply bg-background text-text-primary font-sans;
-        -webkit-tap-highlight-color: transparent;
-        /* Prevent rubber band scrolling on iOS */
-        overscroll-behavior: none;
-        /* Prevent zoom on double tap */
-        touch-action: manipulation;
-        /* Ensure proper height on iOS */
-        height: 100%;
-        height: -webkit-fill-available;
-        min-height: 100vh;
-        min-height: -webkit-fill-available;
-    }
+  body {
+    /* stylelint-disable-next-line at-rule-no-unknown */
+    @apply bg-background text-text-primary font-sans;
+    -webkit-tap-highlight-color: transparent;
+    /* Prevent rubber band scrolling on iOS */
+    overscroll-behavior: none;
+    /* Prevent zoom on double tap */
+    touch-action: manipulation;
+    /* Ensure proper height on iOS */
+    height: 100%;
+    height: -webkit-fill-available;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+  }
 
-    /* Native modal dialog scroll containment */
-    dialog:modal {
-        overscroll-behavior: contain;
-    }
-    dialog::backdrop {
-        overflow: hidden;
-        overscroll-behavior: contain;
-    }
+  /* Native modal dialog scroll containment */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
 
-    /* Accessible keyboard focus indicator */
-    :where(a[href], button, input, select, textarea, [tabindex]):focus-visible {
-        outline: 2px solid var(--color-primary);
-        outline-offset: 2px;
-    }
+  /* Accessible keyboard focus indicator */
+  :where(a[href], button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 
-    /* iOS/Android: explicit tap target — kills the 300ms delay & double-tap
+  /* iOS/Android: explicit tap target — kills the 300ms delay & double-tap
        zoom without resorting to global touchend hacks in JS. */
-    button,
-    a,
-    [role="button"],
-    label,
-    select {
-        touch-action: manipulation;
-    }
+  button,
+  a,
+  [role='button'],
+  label,
+  select {
+    touch-action: manipulation;
+  }
 
-    /* Android Chrome flashes a blue rectangle on tap; suppress it. */
-    button,
-    a,
-    [role="button"] {
-        -webkit-tap-highlight-color: transparent;
-    }
+  /* Android Chrome flashes a blue rectangle on tap; suppress it. */
+  button,
+  a,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-    /* Improve text rendering on retina/Hi-DPI screens. */
-    body {
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-        text-rendering: optimizeLegibility;
-    }
+  /* Apple-style tactile spring feedback on tap/press across interactive buttons */
+  button:not(:disabled):not([data-no-press]),
+  [role='button']:not([aria-disabled='true']):not([data-no-press]) {
+    transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    will-change: transform;
+  }
 
-    /* Prevent iOS zoom on input focus */
-    input,
-    select,
-    textarea {
-        font-size: 16px;
-    }
+  button:not(:disabled):not([data-no-press]):active,
+  [role='button']:not([aria-disabled='true']):not([data-no-press]):active {
+    transform: scale(1.035);
+  }
 
-    /* Mobile-first container */
-    .mobile-container {
-        @apply w-full max-w-120 mx-auto;
+  @media (hover: hover) and (pointer: fine) {
+    button:not(:disabled):not([data-no-press]):hover {
+      filter: brightness(0.99);
     }
+    button:not(:disabled):not([data-no-press]):active,
+    [role='button']:not([aria-disabled='true']):not([data-no-press]):active {
+      transform: scale(1.03);
+    }
+  }
 
-    /* iOS safe areas */
-    .ios-safe-top {
-        padding-top: env(safe-area-inset-top);
+  @media (prefers-reduced-motion: reduce) {
+    button:not(:disabled):not([data-no-press]):active,
+    [role='button']:not([aria-disabled='true']):not([data-no-press]):active {
+      transform: none;
     }
-    .ios-safe-bottom {
-        padding-bottom: env(safe-area-inset-bottom);
-    }
+  }
 
-    /* Keyboard handling - use CSS variable --keyboard-height set by JS */
-    .keyboard-visible {
-        height: calc(100vh - var(--keyboard-height, 0px));
-    }
+  /* Improve text rendering on retina/Hi-DPI screens. */
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Prevent iOS zoom on input focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* Mobile-first container */
+  .mobile-container {
+    @apply mx-auto w-full max-w-120;
+  }
+
+  /* iOS safe areas */
+  .ios-safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .ios-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Keyboard handling - use CSS variable --keyboard-height set by JS */
+  .keyboard-visible {
+    height: calc(100vh - var(--keyboard-height, 0px));
+  }
 }
 
 @layer utilities {
-    .pt-safe {
-        padding-top: env(safe-area-inset-top);
-    }
-    .pb-safe {
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-    .pl-safe {
-        padding-left: env(safe-area-inset-left);
-    }
-    .pr-safe {
-        padding-right: env(safe-area-inset-right);
-    }
-    .px-safe {
-        padding-left: env(safe-area-inset-left);
-        padding-right: env(safe-area-inset-right);
-    }
-    .py-safe {
-        padding-top: env(safe-area-inset-top);
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-    .min-h-screen-safe {
-        min-height: 100vh;
-        min-height: calc(
-            100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top)
-        );
-    }
-    .h-screen-safe {
-        height: 100vh;
-        height: 100dvh;
-        height: calc(
-            100vh - env(safe-area-inset-bottom) - env(safe-area-inset-top)
-        );
-        height: calc(
-            100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top)
-        );
-    }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pl-safe {
+    padding-left: env(safe-area-inset-left);
+  }
+  .pr-safe {
+    padding-right: env(safe-area-inset-right);
+  }
+  .px-safe {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .py-safe {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .min-h-screen-safe {
+    min-height: 100vh;
+    min-height: calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  }
+  .h-screen-safe {
+    height: 100vh;
+    height: 100dvh;
+    height: calc(100vh - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+    height: calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  }
 
-    /* PWA Standalone mode adjustments */
-    .pt-standalone {
-        padding-top: max(env(safe-area-inset-top), 20px);
-    }
+  /* PWA Standalone mode adjustments */
+  .pt-standalone {
+    padding-top: max(env(safe-area-inset-top), 20px);
+  }
 
-    /* iOS bottom bar compensation for home indicator */
-    .pb-home-indicator {
-        padding-bottom: max(env(safe-area-inset-bottom), 34px);
-    }
+  /* iOS bottom bar compensation for home indicator */
+  .pb-home-indicator {
+    padding-bottom: max(env(safe-area-inset-bottom), 34px);
+  }
 
-    /* Prevent text size adjustment on orientation change */
-    .text-size-adjust-none {
-        -webkit-text-size-adjust: 100%;
-        text-size-adjust: 100%;
-    }
+  /* Prevent text size adjustment on orientation change */
+  .text-size-adjust-none {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
 
-    /* Smooth scrolling for iOS */
-    .scroll-smooth-ios {
-        -webkit-overflow-scrolling: touch;
-        scroll-behavior: smooth;
-    }
+  /* Smooth scrolling for iOS */
+  .scroll-smooth-ios {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
 
-    /* iOS momentum scrolling */
-    .momentum-scroll {
-        -webkit-overflow-scrolling: touch;
-    }
+  /* iOS momentum scrolling */
+  .momentum-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
 
-    /* UI-01: утилиты, которые компоненты использовали без определения. */
-    .shadow-float {
-        box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
-    }
-    .safe-area-bottom {
-        padding-bottom: env(safe-area-inset-bottom);
-    }
-    .scrollbar-hide {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-    }
-    .scrollbar-hide::-webkit-scrollbar {
-        display: none;
-    }
+  /* UI-01: утилиты, которые компоненты использовали без определения. */
+  .shadow-float {
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  }
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
 
-    /* D1 Design System utilities: flat 3-level surfaces, tabular numerals, balanced chip rows */
-    .surface-card {
-        background-color: var(--color-surface);
-        border: 1px solid var(--color-border-light);
-        border-radius: 1rem;
-    }
-    .surface-inset {
-        background-color: var(--color-surface-subtle);
-        border: 1px solid var(--color-border-light);
-        border-radius: 0.75rem;
-    }
-    .heading-ui {
-        font-family: var(--font-sans);
-        font-weight: 700;
-        letter-spacing: -0.015em;
-    }
-    .heading-editorial {
-        font-family: var(--font-serif);
-        font-weight: 700;
-        letter-spacing: -0.01em;
-    }
-    .metric-value {
-        font-variant-numeric: tabular-nums;
-    }
-    .chip-row {
-        display: flex;
-        flex-wrap: wrap;
-        flex-wrap: balance;
-        gap: 0.375rem;
-    }
-    .scroll-stable {
-        scrollbar-gutter: stable;
-        overscroll-behavior: contain;
-    }
+  /* D1 Design System utilities: flat 3-level surfaces, tabular numerals, balanced chip rows */
+  .surface-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: 1rem;
+  }
+  .surface-inset {
+    background-color: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-light);
+    border-radius: 0.75rem;
+  }
+  .heading-ui {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+  .heading-editorial {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .metric-value {
+    font-variant-numeric: tabular-nums;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    gap: 0.375rem;
+  }
+  .scroll-stable {
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
 }
 
 /* Hide scrollbar for Chrome, Safari and Opera */
 .no-scrollbar::-webkit-scrollbar {
-    display: none;
+  display: none;
 }
 
 /* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
 }
 
 /* Themed scrollbars: дефолтные белые полосы ломали тёмную тему — лента
    вкладок косметички/админки и скролл модалок рисовались светлым прямоугольником
    поверх тёмного UI (бета-аудит 11.12.2026). */
 * {
-    scrollbar-color: var(--color-border-main) transparent;
-    scrollbar-width: thin;
+  scrollbar-color: var(--color-border-main) transparent;
+  scrollbar-width: thin;
 }
 
 *::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  width: 6px;
+  height: 6px;
 }
 
 *::-webkit-scrollbar-track {
-    background: transparent;
+  background: transparent;
 }
 
 *::-webkit-scrollbar-thumb {
-    background: var(--color-border-main);
-    border-radius: 9999px;
+  background: var(--color-border-main);
+  border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-    background: var(--color-text-tertiary);
+  background: var(--color-text-tertiary);
 }

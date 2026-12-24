@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ChevronRight,
+  Droplets,
   Flame,
+  FlaskConical,
   Heart,
   History,
   Lightbulb,
+  Loader2,
   Search,
-  Sparkles,
   Sprout,
   Wheat,
   X,
@@ -40,7 +42,7 @@ const DOMAIN_ICONS: Record<CategoryDomainConfig['icon'], typeof Sprout> = {
   Sprout,
   Wheat,
   Heart,
-  Sparkles,
+  Sparkles: Droplets,
 };
 
 const DEMO_INCI =
@@ -75,6 +77,7 @@ export function HomeScreen() {
   const [catalogDb, setCatalogDb] = useState<MatchDb | null>(null);
   const [searchHelpers, setSearchHelpers] = useState<HomeSearchHelpers | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const searchWrapRef = useRef<HTMLDivElement>(null);
 
   const ensureCatalogLoaded = () => {
@@ -149,27 +152,37 @@ export function HomeScreen() {
     }
   };
 
-  const openUniversalInput = (prefillDemo = false) => {
-    const sub = prefillDemo
-      ? (productTypeById('serum') ?? {
-          id: 'universal',
-          title: String(t('home.universalAnalysis')),
-          description: '',
-          icon: '',
-          type: 'face' as const,
-        })
-      : {
-          id: 'universal',
-          title: String(t('home.universalAnalysis')),
-          description: '',
-          icon: '',
-          type: 'face' as const,
-        };
-    if (prefillDemo) {
-      localStorage.setItem(`inci-input-draft:${sub.id}`, DEMO_INCI);
-    }
-    selectSubcategory(sub);
+  const openUniversalInput = () => {
+    selectSubcategory({
+      id: 'universal',
+      title: String(t('home.universalAnalysis')),
+      description: '',
+      icon: '',
+      type: 'face' as const,
+    });
     navigate('/input');
+  };
+
+  const handleTryDemo = async () => {
+    if (demoLoading) return;
+    setDemoLoading(true);
+    try {
+      const { analyzeProductLocally } = await import('../services/localAnalysisService');
+      const serumSub = productTypeById('serum');
+      const result = await analyzeProductLocally(
+        DEMO_INCI,
+        'serum',
+        serumSub ? getCategoryTypeLabel(t, serumSub.id) : String(t('categories.serum.title')),
+        profile,
+        'Demo Barrier Niacinamide Serum',
+      );
+      setCurrentAnalysis(result);
+      navigate('/result');
+    } catch {
+      addToast(String(t('common.error')), 'error');
+    } finally {
+      setDemoLoading(false);
+    }
   };
 
   const recentItems = useMemo(
@@ -368,12 +381,13 @@ export function HomeScreen() {
               )}
             </div>
 
-            {/* Primary 1-tap INCI analysis CTA + Try Example */}
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            {/* Primary 1-tap INCI analysis CTA + Direct Demo Result */}
+            <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
               <button
                 type="button"
-                onClick={() => openUniversalInput(false)}
-                className="bg-primary hover:bg-primary-dark text-text-on-primary flex h-12 flex-1 items-center justify-between rounded-xl px-4 transition-colors active:scale-[0.99]"
+                onClick={openUniversalInput}
+                data-testid="home-universal-cta"
+                className="bg-primary hover:bg-primary-dark text-text-on-primary flex h-12 min-h-12 w-full items-center justify-between rounded-xl px-4 sm:w-auto sm:flex-1"
               >
                 <span className="font-sans text-[15px] font-semibold">
                   {t('home.universalAnalysis')}
@@ -383,10 +397,15 @@ export function HomeScreen() {
               <button
                 type="button"
                 data-testid="home-try-demo"
-                onClick={() => openUniversalInput(true)}
-                className="border-border-light bg-surface-subtle text-text-secondary hover:text-text-primary flex h-12 items-center justify-center gap-1.5 rounded-xl border px-4 font-sans text-[13px] font-semibold transition-colors sm:shrink-0"
+                disabled={demoLoading}
+                onClick={() => void handleTryDemo()}
+                className="border-border-light bg-surface-subtle text-text-primary hover:border-primary/40 flex h-12 min-h-12 w-full items-center justify-center gap-2 rounded-xl border px-4 font-sans text-[14px] font-semibold sm:w-auto sm:shrink-0"
               >
-                <Sparkles size={15} className="text-primary" />
+                {demoLoading ? (
+                  <Loader2 size={16} className="text-primary animate-spin" />
+                ) : (
+                  <FlaskConical size={16} className="text-primary" />
+                )}
                 <span>{t('home.tryDemo')}</span>
               </button>
             </div>
@@ -407,7 +426,7 @@ export function HomeScreen() {
                     selectCategory(domain.id);
                     navigate('/subcategory');
                   }}
-                  className="bg-surface border-border-light hover:border-primary/40 flex items-center gap-2.5 rounded-2xl border p-3 text-left transition-colors active:scale-[0.99]"
+                  className="bg-surface border-border-light hover:border-primary/40 flex items-center gap-2.5 rounded-2xl border p-3 text-left"
                 >
                   <div
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${domain.cardClass}`}

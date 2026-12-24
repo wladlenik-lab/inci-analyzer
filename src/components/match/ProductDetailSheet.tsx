@@ -12,7 +12,7 @@ import type { GoalResult } from '../../services/match/goalEngine';
 import { useDialogA11y } from '../../hooks';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { brandSlugForProduct, canonicalBrandOf } from '../../services/match/brandCatalog';
-import { ProductImage } from './ProductImage';
+import { ProductGallery } from './ProductGallery';
 import { FaceEvidence } from './FaceEvidence';
 import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
 import { ReportIssueButton } from '../common/ReportIssueButton';
@@ -95,52 +95,59 @@ export function ProductDetailSheet({
               className="bg-surface pointer-events-auto w-full max-w-107 overflow-y-auto rounded-t-3xl shadow-xl outline-none"
               data-testid="match-product-sheet"
             >
-              <div className="border-border-light flex items-start gap-3 border-b px-5 py-4">
-                <div className="bg-surface-secondary flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                  <ProductImage src={product.img} alt={product.n} brand={product.b} />
-                </div>
-                <div className="min-w-0 flex-1">
+              <div className="border-border-light border-b px-5 pt-4 pb-4">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      data-testid="sheet-brand-link"
+                      onClick={() => {
+                        const slug = brandSlugForProduct(product);
+                        onClose();
+                        if (slug) navigate(`/brand/${slug}`);
+                      }}
+                      className="text-primary block max-w-full truncate font-sans text-[11px] font-semibold tracking-wide uppercase hover:underline"
+                    >
+                      {canonicalBrandOf(product)} →
+                    </button>
+                    <h3 className="heading-ui text-text-primary mt-0.5 text-[17px] leading-snug">
+                      {product.n}
+                    </h3>
+                  </div>
                   <button
                     type="button"
-                    data-testid="sheet-brand-link"
-                    onClick={() => {
-                      const slug = brandSlugForProduct(product);
-                      onClose();
-                      if (slug) navigate(`/brand/${slug}`);
-                    }}
-                    className="text-primary block max-w-full truncate font-sans text-[11px] font-semibold tracking-wide uppercase hover:underline"
+                    onClick={onClose}
+                    aria-label={t('common.close')}
+                    className="text-text-tertiary -mt-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                   >
-                    {canonicalBrandOf(product)} →
+                    <X size={20} />
                   </button>
-                  <h3 className="text-text-primary font-sans text-[15px] leading-snug font-semibold">
-                    {product.n}
-                  </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    {result && result.totalSignals > 0 && result.percent > 0 && (
-                      <span className="bg-primary-soft text-primary rounded-full px-2 py-0.5 font-sans text-[11px] font-semibold">
-                        {t('match.goalStage.matchPercent', { percent: result.percent })}
-                      </span>
-                    )}
-                    {product.q != null && (
-                      <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[11px]">
-                        {t('match.detail.quality', { score: product.q })}
-                      </span>
-                    )}
-                    {product.spf != null && (
-                      <span className="rounded-full bg-orange-100 px-2 py-0.5 font-sans text-[11px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
-                        SPF {product.spf}
-                      </span>
-                    )}
-                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label={t('common.close')}
-                  className="text-text-tertiary -mt-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                >
-                  <X size={20} />
-                </button>
+
+                <ProductGallery
+                  img={product.img}
+                  imgs={product.imgs}
+                  alt={product.n}
+                  brand={product.b}
+                />
+
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {result && result.totalSignals > 0 && result.percent > 0 && (
+                    <span className="bg-primary-soft text-primary rounded-full px-2.5 py-0.5 font-sans text-[11px] font-semibold">
+                      {t('match.goalStage.matchPercent', { percent: result.percent })}
+                    </span>
+                  )}
+                  {product.q != null && (
+                    <span className="bg-surface-secondary text-text-secondary rounded-full px-2.5 py-0.5 font-sans text-[11px] font-medium">
+                      {t('match.detail.quality', { score: product.q })}
+                    </span>
+                  )}
+                  {product.spf != null && (
+                    <span className="rounded-full bg-orange-100 px-2.5 py-0.5 font-sans text-[11px] font-semibold text-orange-700 dark:bg-orange-900/40 dark:text-orange-300">
+                      SPF {product.spf}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {result?.face && (

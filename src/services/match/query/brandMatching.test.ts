@@ -79,8 +79,8 @@ describe('кириллические написания марок', () => {
 });
 
 describe('марки, которой в каталоге нет', () => {
-  it('"от селимакс" называется как догадка, а не подменяется похожей маркой', () => {
-    const f = brand('крем от селимакс');
+  it('неизвестная марка называется как догадка, а не подменяется похожей маркой', () => {
+    const f = brand('крем от квазарскин');
     expect(f.brand).toBeUndefined();
     expect(f.brandGuess).toBeTruthy();
     expect((f.brandGuess ?? '').length).toBeGreaterThan(3);

@@ -119,6 +119,19 @@ export function IngredientsList({
   const { t, tt } = useTranslation(profile.language);
   const navigate = useNavigate();
 
+  const pregnancyUnsafeSet = useMemo(
+    () => new Set((currentAnalysis?.pregnancyUnsafeIngredients ?? []).map((s) => s.toLowerCase())),
+    [currentAnalysis?.pregnancyUnsafeIngredients],
+  );
+  const pregnancyCautionSet = useMemo(
+    () => new Set((currentAnalysis?.pregnancyCautionIngredients ?? []).map((s) => s.toLowerCase())),
+    [currentAnalysis?.pregnancyCautionIngredients],
+  );
+  const pregnancyUnknownSet = useMemo(
+    () => new Set((currentAnalysis?.pregnancyUnknownIngredients ?? []).map((s) => s.toLowerCase())),
+    [currentAnalysis?.pregnancyUnknownIngredients],
+  );
+
   const [showIngredients, setShowIngredients] = useState(defaultExpanded);
   const [filter, setFilter] = useState<'all' | 'good' | 'warning' | 'bad' | 'unknown' | 'neutral'>(
     'all',
@@ -512,6 +525,50 @@ export function IngredientsList({
                     )}
 
                     <div className="mt-2 ml-4 flex flex-wrap gap-1.5">
+                      {(() => {
+                        const lower = ing.name.toLowerCase();
+                        const st =
+                          pregnancyUnsafeSet.has(lower) ||
+                          ing.prohibited === true ||
+                          resolvePregnancyUiState(ing.name, null) === 'unsafe'
+                            ? 'unsafe'
+                            : pregnancyCautionSet.has(lower) ||
+                                resolvePregnancyUiState(ing.name, null) === 'caution'
+                              ? 'caution'
+                              : pregnancyUnknownSet.has(lower)
+                                ? 'unknown'
+                                : 'safe';
+                        if (st === 'unknown') return null;
+                        const badgeCls =
+                          st === 'unsafe'
+                            ? 'bg-status-danger-light text-status-danger border border-status-danger-border'
+                            : st === 'caution'
+                              ? 'bg-status-warning-light text-status-warning border border-status-warning-border'
+                              : 'bg-status-good-light text-status-good border border-status-good-border/60';
+                        const badgeText =
+                          st === 'unsafe'
+                            ? lang === 'en'
+                              ? 'Pregnancy: avoid'
+                              : 'Беременность: нельзя'
+                            : st === 'caution'
+                              ? lang === 'en'
+                                ? 'Pregnancy: caution'
+                                : 'Беременность: осторожно'
+                              : lang === 'en'
+                                ? 'Pregnancy: safe'
+                                : 'Беременность: можно';
+                        return (
+                          <span
+                            data-testid="ingredient-pregnancy-badge"
+                            className={clsx(
+                              'rounded-md px-2 py-0.5 font-sans text-[11px] font-medium',
+                              badgeCls,
+                            )}
+                          >
+                            {badgeText}
+                          </span>
+                        );
+                      })()}
                       {relevantDisplayFunctions(ing.functions, currentAnalysis.productType).map(
                         (f) => (
                           <span

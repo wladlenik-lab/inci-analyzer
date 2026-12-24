@@ -101,6 +101,7 @@ export interface IngredientDBEntry {
   category: IngredientCategory;
   rating: IngredientRating;
   pregnancySafe: boolean | null;
+  pregnancyCaution?: boolean | null;
   comedogenic: number | null; // 0–5 scale
   functions: string[];
   conflicts: string[];

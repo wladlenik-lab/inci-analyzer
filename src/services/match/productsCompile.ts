@@ -306,6 +306,8 @@ export interface CompactProduct {
   tr: string[]; // trait ids (see TRAIT_* sets below)
   t: BudgetTier; // budget tier from curated brand table
   img: string; // remote image URL (never bundled)
+  /** Optional additional studio angles (front, box, texture) for product gallery. */
+  imgs?: string[];
   spf?: number; // parsed SPF value when present in name
   p?: 1; // contains >=1 knowledge-overlay ingredient with pregnancySafe=false
   cf?: string[]; // concern-fit tags: union of knowledge `bestFor` across INCI

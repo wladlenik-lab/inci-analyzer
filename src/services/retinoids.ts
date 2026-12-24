@@ -12,6 +12,7 @@ type BasicDbEntry = {
   functions?: string[];
   name?: string;
   pregnancySafe?: boolean | null;
+  pregnancyCaution?: boolean | null;
 };
 
 export const RETINOID_KEYWORDS = [
@@ -156,6 +157,9 @@ export function isPregnancyCautionIngredient(
   }
   if (dbEntry?.pregnancySafe === false) {
     return false;
+  }
+  if (dbEntry?.pregnancyCaution === true && !isPregnancyUnsafeIngredient(ingredientName, dbEntry)) {
+    return true;
   }
 
   return PREGNANCY_CAUTION_PATTERNS.some((pattern) => pattern.test(ingredientName));

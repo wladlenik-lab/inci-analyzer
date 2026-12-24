@@ -128,4 +128,26 @@ describe('wishlistStore', () => {
     const v2 = catalogVersionOf(product('a', { ci: ['aqua', 'glycerin', 'niacinamide'] }));
     expect(v1).not.toBe(v2);
   });
+
+  it('supports Steam-style personal notes and ranked reordering', () => {
+    const { addToWishlist, setWishlistNote, moveWishlistItem } = useWishlistStore.getState();
+    addToWishlist(product('first'));
+    addToWishlist(product('second'));
+    addToWishlist(product('third'));
+    expect(useWishlistStore.getState().entries.map((e) => e.productId)).toEqual([
+      'third',
+      'second',
+      'first',
+    ]);
+    moveWishlistItem('first', 'up');
+    expect(useWishlistStore.getState().entries.map((e) => e.productId)).toEqual([
+      'third',
+      'first',
+      'second',
+    ]);
+    setWishlistNote('first', '  For winter routine  ');
+    expect(useWishlistStore.getState().entries.find((e) => e.productId === 'first')?.note).toBe(
+      'For winter routine',
+    );
+  });
 });

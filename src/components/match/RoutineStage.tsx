@@ -442,8 +442,8 @@ function StepCard({
             >
               <Check size={14} />
             </button>
-            <div className="bg-surface-secondary flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg">
-              <ProductImage src={p.img} alt={p.n} brand={p.b} />
+            <div className="border-border-light flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white">
+              <ProductImage src={p.img} alt={p.n} brand={p.b} photoCount={p.imgs?.length} />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">{p.b}</p>

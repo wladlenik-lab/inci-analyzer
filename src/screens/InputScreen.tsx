@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, Sparkles } from 'lucide-react';
+import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, FlaskConical } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
@@ -283,9 +283,11 @@ export function InputScreen() {
       {/* Header */}
       <div className="relative flex h-14 shrink-0 items-center px-2 pt-4">
         <button
-          onClick={() => navigate('/subcategory')}
+          type="button"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
           aria-label={t('common.back')}
-          className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center active:opacity-50"
+          data-testid="input-back-btn"
+          className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl"
         >
           <ChevronLeft size={24} className="text-text-primary" />
         </button>
@@ -374,7 +376,7 @@ export function InputScreen() {
             htmlFor="input-catalog-search"
             className="text-text-secondary mb-1.5 flex items-center gap-1.5 font-sans text-[12px] font-semibold"
           >
-            <Sparkles size={13} className="text-primary" aria-hidden />
+            <Search size={13} className="text-primary" aria-hidden />
             {t('input.catalogSearchLabel')}
           </label>
           <div className="relative">
@@ -591,7 +593,7 @@ export function InputScreen() {
               type="button"
               data-testid="input-type-apply"
               onClick={() => applyDetectedType(detectedType)}
-              className="border-primary text-primary mt-2 rounded-xl border px-3 py-2 text-[13px] font-semibold active:scale-95"
+              className="border-primary text-primary mt-2 rounded-xl border px-3 py-2 text-[13px] font-semibold"
             >
               {t('input.detectedAction', { type: getCategoryTypeLabel(t, detectedType) })}
             </button>
@@ -649,7 +651,7 @@ export function InputScreen() {
           <button
             type="button"
             onClick={handlePaste}
-            className="bg-surface border-primary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border transition-transform active:scale-95"
+            className="bg-surface border-primary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border"
           >
             <ClipboardPaste size={15} className="text-primary" />
             <span className="text-primary font-sans text-[13px] font-semibold">
@@ -660,15 +662,15 @@ export function InputScreen() {
             type="button"
             data-testid="input-try-demo"
             onClick={handleLoadDemo}
-            className="bg-surface border-border-light text-text-secondary hover:text-text-primary flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 font-sans text-[12px] font-semibold transition-colors active:scale-95"
+            className="bg-surface border-border-light text-text-secondary hover:text-text-primary flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 font-sans text-[12px] font-semibold"
           >
-            <Sparkles size={14} className="text-primary" />
+            <FlaskConical size={14} className="text-primary" />
             <span>{t('input.tryDemo')}</span>
           </button>
           <button
             type="button"
             onClick={handleClear}
-            className="bg-surface border-border-light flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 transition-transform active:scale-95"
+            className="bg-surface border-border-light flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3"
           >
             <Trash2 size={15} className="text-text-secondary" />
             <span className="text-text-secondary font-sans text-[13px] font-medium">
@@ -689,7 +691,7 @@ export function InputScreen() {
             className={clsx(
               'flex h-14 w-full items-center justify-center space-x-2 rounded-2xl transition-all',
               !isAnalyzing && (!selectedSubcategory || text.trim())
-                ? 'bg-primary text-text-on-primary shadow-md active:scale-95'
+                ? 'bg-primary text-text-on-primary shadow-md'
                 : 'bg-border-main text-[#AAAAAA]',
             )}
           >

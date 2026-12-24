@@ -295,8 +295,13 @@ export function TopsAndHypeStage({
                       >
                         #{entry.rank}
                       </span>
-                      <div className="bg-surface-secondary flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                        <ProductImage src={product.img} alt={product.n} brand={product.b} />
+                      <div className="border-border-light flex h-18 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-white">
+                        <ProductImage
+                          src={product.img}
+                          alt={product.n}
+                          brand={product.b}
+                          photoCount={product.imgs?.length}
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <button

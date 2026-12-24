@@ -11,3 +11,4 @@ export {
   MetricPill,
   type BadgeTone,
 } from './DesignPrimitives';
+export { CountryFlag, CountryBadge } from './CountryFlag';

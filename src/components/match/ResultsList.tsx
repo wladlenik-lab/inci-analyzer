@@ -121,8 +121,13 @@ export function ResultsList({
                   </div>
                 )}
                 <div className="flex items-start gap-3">
-                  <div className="bg-surface-secondary flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                    <ProductImage src={product.img} alt={product.n} brand={product.b} />
+                  <div className="border-border-light flex h-20 w-18 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-white">
+                    <ProductImage
+                      src={product.img}
+                      alt={product.n}
+                      brand={product.b}
+                      photoCount={product.imgs?.length}
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-text-tertiary truncate font-sans text-[10px] font-medium tracking-wide uppercase">

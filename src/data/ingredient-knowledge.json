@@ -14,7 +14,8 @@
     "comedogenic": 0,
     "source": "EU CosIng: отдельной записи «Monascus» нет — ближайшие официальные — BACILLUS/MONASCUS/… FERMENT FILTRATE (skin conditioning, antioxidant); обзоры по монаколинам красных дрожжей",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "aspergillus ferment": {
     "descriptionRu": "Продукт ферментации плесневого гриба Aspergillus. Используется как ферментный экстракт/фильтрат для мягкой поддержки и текстуры; состав и активность зависят от субстрата ферментации, поэтому обещать конкретный «уход» по названию нельзя.",
@@ -149,7 +150,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (Sodium Acetate: buffering)",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "tannic acid": {
     "descriptionRu": "Танин (дубильная кислота) — полифенол растительного происхождения. В косметике работает как вяжущий (astringent) и антиоксидантный компонент: осаждает белки кожи, даёт ощущение «подсушивания» и матирования. Данных о защите кожи от раздражения по нему достаточно, но это не «актив от пор» — эффект поверхностный, а в высокой концентрации он может сушить.",
@@ -347,7 +349,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III + Reg. 2023/1545 (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "benzyl benzoate": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU) и растворитель для ароматических веществ.",
@@ -362,7 +365,8 @@
       "solvent",
       "fragrance",
       "antiparasitic"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "ci 77492": {
     "descriptionRu": "Оксид железа (жёлтый пигмент, CI 77492); минеральный краситель для декоративной косметики.",
@@ -370,7 +374,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "methylpropanediol": {
     "descriptionRu": "Растворитель и увлажнитель; улучшает текстуру и усиливает проникновение других компонентов.",
@@ -378,7 +383,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "glucose": {
     "descriptionRu": "Увлажнитель и компонент натурального увлажняющего фактора; удерживает влагу.",
@@ -386,7 +392,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "sodium xylenesulfonate": {
     "descriptionRu": "Гидротропный агент/растворитель; повышает прозрачность и стабильность жидких формул.",
@@ -394,7 +401,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "silica dimethyl silylate": {
     "descriptionRu": "Загуститель, антикомкующий и плёнкообразующий агент; улучшает текстуру и стойкость.",
@@ -402,7 +410,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "polyhydroxystearic acid": {
     "descriptionRu": "Диспергатор и эмульгатор; помогает равномерно распределять пигменты и UV-фильтры.",
@@ -410,7 +419,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "triethylene glycol": {
     "descriptionRu": "Растворитель и регулятор вязкости; часто в парфюмерии и средствах для волос.",
@@ -418,7 +428,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "magnesium nitrate": {
     "descriptionRu": "Стабилизатор системы консервантов MCI/MI; также регулятор вязкости.",
@@ -426,7 +437,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "tetramethyl acetyloctahydronaphthalenes": {
     "descriptionRu": "Синтетический ароматический мускус (Iso E Super); используется в отдушках.",
@@ -434,7 +446,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "hexamethylindanopyran": {
     "descriptionRu": "Синтетический полициклический мускус (Galaxolide); ароматический компонент отдушк.",
@@ -442,7 +455,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "sodium salicylate": {
     "descriptionRu": "Соль салициловой кислоты; кератолитический/консервирующий компонент, мягче чистой салициловой кислоты.",
@@ -450,7 +464,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "aloe barbadensis leaf juice powder": {
     "descriptionRu": "Концентрированный порошок сока алоэ; успокаивает и увлажняет кожу.",
@@ -465,7 +480,8 @@
       "wound_healing",
       "soothing",
       "anti-aging"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "sodium c14-16 olefin sulfonate": {
     "descriptionRu": "Анионный ПАВ (очищающий/пенообразующий); эффективный, но может быть более жёстким для сухой/чувствительной кожи.",
@@ -473,7 +489,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "edta": {
     "descriptionRu": "Хелатирующий агент: связывает ионы металлов, стабилизирует формулу и усиливает действие консервантов. Через кожу практически не всасывается; CIR признаёт безопасным в применяемых концентрациях.",
@@ -517,7 +534,8 @@
     "comedogenic": 0,
     "source": "CIR; EU CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "magnesium chloride": {
     "descriptionRu": "Минеральная соль: регулятор вязкости, буфер и источник магния. Инертна, хорошо переносится кожей.",
@@ -642,7 +660,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (fragrance component)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "behentrimonium methosulfate": {
     "descriptionRu": "Кондиционирующий/антистатический агент для волос (BTMS). Несмотря на название — НЕ сульфат, производится из рапсового масла; очень мягкий, распутывает волосы. Хорошо переносится кожей головы.",
@@ -695,7 +714,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "hydrolyzed collagen": {
     "descriptionRu": "Гидролизованный коллаген — мелкие пептиды-фрагменты коллагена. Работает как увлажнитель и плёнкообразователь: удерживает влагу на поверхности и смягчает кожу. ВАЖНО: молекулы слишком крупны, чтобы проникнуть и «восстановить» собственный коллаген — эффект поверхностный, увлажняющий.",
@@ -964,7 +984,8 @@
     "comedogenic": 0,
     "source": "botanical literature",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "pimenta racemosa leaf/fruit oil": {
     "descriptionRu": "Эфирное масло бей (вест-индийское лавровое): содержит 44–56% эвгенола — сильный сенсибилизатор/аллерген. Антиоксидантное, противовоспалительное и ароматическое действие; избегать чувствительной коже.",
@@ -972,7 +993,8 @@
     "comedogenic": 0,
     "source": "essential-oil composition literature",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "cera microcristallina": {
     "descriptionRu": "Микрокристаллический воск (нефтяного происхождения): инертный окклюзивный эмолент, связующий и загуститель; придаёт плотность и стабильность. Некомедогенен.",
@@ -998,7 +1020,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "propylheptyl caprylate": {
     "descriptionRu": "Лёгкий эмолент-эфир; даёт шелковистое, нежирное ощущение и улучшает растекаемость. Очень низкая комедогенность.",
@@ -1033,7 +1056,8 @@
     "comedogenic": 0,
     "source": "botanical literature",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "ppg-5-ceteth-20": {
     "descriptionRu": "Неионный эмульгатор/солюбилизатор; помогает смешивать трудносмешиваемые компоненты и стабилизирует эмульсии. Некомедогенен.",
@@ -1068,7 +1092,8 @@
     "comedogenic": 0,
     "source": "CIR citrus peel-oil assessment",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "peg-12 dimethicone": {
     "descriptionRu": "Водорастворимый силиконовый эмульгатор/кондиционер; придаёт шелковистость и стабилизирует эмульсии, не оставляя жирной плёнки. Некомедогенен.",
@@ -1328,7 +1353,8 @@
     "bestFor": [
       "soothing",
       "antioxidant"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "pelargonium graveolens flower oil": {
     "descriptionRu": "Эфирное масло герани (розовой герани): балансирует себум, противовоспалительное, антиоксидантное и вяжущее действие; подходит жирной/проблемной и чувствительной коже. Возможна индивидуальная сенсибилизация (эфирное масло).",
@@ -1336,7 +1362,8 @@
     "comedogenic": 0,
     "source": "essential-oil literature",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "polyethylene": {
     "descriptionRu": "Инертный полимер: плёнкообразователь, наполнитель/связующее, ранее — микрогранулы в скрабах. Не проникает в кожу, некомедогенен.",
@@ -1353,7 +1380,8 @@
     "comedogenic": 0,
     "source": "CIR; FDA allergy warning",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "sodium cetearyl sulfate": {
     "descriptionRu": "Анионный ПАВ и эмульгатор (сульфат цетеарилового спирта); очищает и стабилизирует эмульсии, мягче лаурилсульфатов. Некомедогенен.",
@@ -1476,7 +1504,8 @@
     "comedogenic": 0,
     "source": "CIR polyacrylamide/acrylamide assessment",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "polyquaternium-37": {
     "descriptionRu": "Катионный кондиционирующий полимер и загуститель; антистатик, облегчает расчёсывание, придаёт мягкость и объём волосам. Некомедогенен.",
@@ -1599,7 +1628,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "diazolidinyl urea": {
     "descriptionRu": "Консервант-релизер формальдегида: высвобождает малые количества формальдегида для защиты от бактерий. Потенциальный сенсибилизатор (аллергия на формальдегид, 0.5–1.4% в Европе); CIR признаёт безопасным при ≤0.5% с ограничением высвобождения формальдегида.",
@@ -1607,7 +1637,8 @@
     "comedogenic": 0,
     "source": "CIR; formaldehyde-releaser literature",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": false
   },
   "honey": {
     "descriptionRu": "Мёд: натуральный увлажнитель, смягчает и успокаивает кожу, антиоксидант и лёгкое антимикробное действие; способствует заживлению. Некомедогенен.",
@@ -1651,7 +1682,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "maris sal": {
     "descriptionRu": "Морская соль: минеральный компонент, абсорбент/наполнитель и мягкий эксфолиант; содержит микроэлементы, успокаивает. Некомедогенна.",
@@ -1694,7 +1726,8 @@
     },
     "bestFor": [
       "preservative"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "decyl oleate": {
     "descriptionRu": "Эмолент-эфир олеиновой кислоты; смягчает кожу, улучшает растекаемость. Умеренно-низкая комедогенность (олеаты могут забивать поры у склонной к акне кожи).",
@@ -1711,7 +1744,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex III (hair-dye limits)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "disodium lauryl sulfosuccinate": {
     "descriptionRu": "Мягкий анионный ПАВ (сульфосукцинат): крупная молекула не проникает в кожу, поэтому деликатно очищает и пенится; основа бессульфатных cleanser'ов. Некомедогенен.",
@@ -1746,7 +1780,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex V (preservative limits)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "capryloyl salicylic acid": {
     "descriptionRu": "LHA (липогидроксикислота, производное салициловой кислоты): мягкий эксфолиант, противовоспалительное и антисептическое действие, выравнивает текстуру. Как салицилаты — с осторожностью при беременности (статус «caution», как у салициловой кислоты).",
@@ -1765,7 +1800,8 @@
     "bestFor": [
       "acne",
       "exfoliation"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "isononyl isononanoate": {
     "descriptionRu": "Очень лёгкий эмолент-эфир с сухим шелковистым ощущением; улучшает растекаемость, не утяжеляя. Низкая комедогенность.",
@@ -1827,7 +1863,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "triethanolamine": {
     "descriptionRu": "Регулятор pH и эмульгатор; нейтрализует кислоты (например, карбомеры) для стабилизации формулы.",
@@ -1835,7 +1872,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "dibutyl adipate": {
     "descriptionRu": "Лёгкий эмолент и растворитель; часто используется в солнцезащитных средствах для улучшения растекаемости фильтров.",
@@ -1843,7 +1881,8 @@
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
-    "comedogenic": 0
+    "comedogenic": 0,
+    "pregnancySafe": true
   },
   "potassium cetyl phosphate": {
     "descriptionRu": "Эмульгатор (анионный ПАВ); стабилизирует эмульсии, часто в солнцезащитных и кремовых формулах.",
@@ -1858,7 +1897,8 @@
       "emulsifier",
       "cleansing",
       "skin_conditioning"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "ci 77891": {
     "descriptionRu": "Диоксид титана — белый минеральный пигмент (CI 77891); также минеральный UV-фильтр.",
@@ -1866,7 +1906,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "ci 77491": {
     "descriptionRu": "Оксид железа (красный пигмент, CI 77491); минеральный краситель для декоративной косметики.",
@@ -1874,7 +1915,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "ci 19140": {
     "descriptionRu": "Тартразин (Yellow 5, CI 19140) — синтетический жёлтый краситель.",
@@ -1882,7 +1924,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "ci 42090": {
     "descriptionRu": "Бриллиантовый синий FCF (Blue 1, CI 42090) — синтетический синий краситель.",
@@ -1890,7 +1933,8 @@
     "comedogenic": 0,
     "source": "EU CosIng Annex IV (красители); Colour Index (CI)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "trisodium ethylenediamine disuccinate": {
     "descriptionRu": "Биоразлагаемый хелатирующий агент (EDDS); связывает ионы металлов, стабилизируя формулу — экологичная альтернатива EDTA.",
@@ -1905,7 +1949,8 @@
       "chelator",
       "stabilizer",
       "eco_friendly"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "tetrasodium glutamate diacetate": {
     "descriptionRu": "Биоразлагаемый хелатирующий агент; связывает ионы металлов, усиливая стабильность и консервацию.",
@@ -1920,7 +1965,8 @@
       "chelator",
       "stabilizer",
       "eco_friendly"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "paraffinum liquidum": {
     "descriptionRu": "Минеральное масло — окклюзионный эмолент; образует защитную плёнку, удерживая влагу. Косметическая степень очищенности некомедогенна и инертна.",
@@ -1975,7 +2021,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "behentrimonium chloride": {
     "descriptionRu": "Катионный кондиционирующий агент для волос; смягчает и облегчает расчёсывание.",
@@ -1983,7 +2030,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "ceteareth-20": {
     "descriptionRu": "Неионогенный эмульгатор/ПАВ; помогает смешивать масляную и водную фазы в кремах.",
@@ -1991,7 +2039,8 @@
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
     "lastReviewed": "2026-09",
-    "comedogenic": 0
+    "comedogenic": 0,
+    "pregnancySafe": true
   },
   "acrylates copolymer": {
     "descriptionRu": "Плёнкообразователь и загуститель/связующее; создаёт гелевую текстуру и фиксирующую плёнку.",
@@ -1999,7 +2048,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "methylparaben": {
     "descriptionRu": "Консервант (парабен) с мягкой антимикробной активностью; наименее спорный из парабенов, широко используется.",
@@ -2007,7 +2057,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "caprylhydroxamic acid": {
     "descriptionRu": "Хелатирующий агент и консервант-бустер (не классический консервант). По оценке CIR безопасен в косметических концентрациях.",
@@ -2015,7 +2066,8 @@
     "comedogenic": 0,
     "source": "CIR assessment",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "isopropyl alcohol": {
     "descriptionRu": "Растворитель и пеногаситель; быстро испаряется. В высокой концентрации может сушить кожу.",
@@ -2023,7 +2075,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "sodium lauroyl lactylate": {
     "descriptionRu": "Мягкий анионный ПАВ и эмульгатор; деликатно очищает, хорошо переносится.",
@@ -2031,7 +2084,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "potassium hydroxide": {
     "descriptionRu": "Регулятор pH (щёлочь); используется в малых количествах для нейтрализации и выравнивания pH.",
@@ -2046,7 +2100,8 @@
       "pH_adjuster",
       "saponification",
       "alkaline_agent"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "cocamide mea": {
     "descriptionRu": "Усилитель пены и загуститель (ПАВ-бустер) из кокосовых жирных кислот; стабилизирует пену в очищающих средствах.",
@@ -2054,7 +2109,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "linalyl acetate": {
     "descriptionRu": "Ароматический компонент (эфир линалоола, из лаванды); используется в отдушках.",
@@ -2062,7 +2118,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "stearamidopropyl dimethylamine": {
     "descriptionRu": "Катионный кондиционирующий агент; смягчает кожу и волосы, улучшает растекаемость.",
@@ -2070,7 +2127,8 @@
     "comedogenic": 0,
     "source": "EU CosIng (INCI function)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "parfum": {
     "descriptionRu": "Отдушка / ароматическая композиция. Обобщённое название смеси ароматических веществ, конкретный состав не раскрывается. Частая причина контактной сенсибилизации у чувствительных — при реактивной коже или экземе лучше выбирать средства без отдушки.",
@@ -2078,7 +2136,8 @@
     "comedogenic": 0,
     "source": "INCI naming convention (EU CosIng)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "methylisothiazolinone": {
     "descriptionRu": "Консервант. Сильный контактный сенсибилизатор; в EU разрешён только в смываемых средствах при концентрации до 0.0015% (15 ppm) и запрещён в несмываемых.",
@@ -2097,7 +2156,8 @@
         "conditions": "Not allowed in leave-on products.",
         "sourceId": "CELEX:02009R1223; CELEX:32017R1224"
       }
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "methylchloroisothiazolinone": {
     "descriptionRu": "Консервант. Сильный контактный сенсибилизатор; применяется в смеси MCI/MI, в EU только в смываемых средствах до 0.0015%.",
@@ -2105,7 +2165,8 @@
     "comedogenic": 0,
     "source": "EU CosIng/SCCS (Reg. 1003/2014)",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "menthol": {
     "descriptionRu": "Охлаждающий агент и ароматический компонент. Даёт ощущение прохлады; в высокой концентрации может раздражать чувствительную кожу.",
@@ -2113,7 +2174,8 @@
     "comedogenic": 0,
     "source": "CIR Amended Safety Assessment of Mentha piperita (Peppermint)-Derived Ingredients (2023); SCCS: ментол — контактный аллерген",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancySafe": true
   },
   "bisabolol": {
     "descriptionRu": "Успокаивающий актив (из ромашки). Снижает раздражение и покраснение, хорошо переносится чувствительной кожей.",
@@ -2147,7 +2209,8 @@
     },
     "bestFor": [
       "antioxidant"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "coumarin": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с запахом свежескошенного сена.",
@@ -2155,7 +2218,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "hydroxycitronellal": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с цветочным запахом.",
@@ -2163,7 +2227,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "citric acid": {
     "descriptionRu": "Регулятор pH и мягкая AHA-кислота. В косметике чаще всего применяется в следовых количествах для выравнивания pH формулы.",
@@ -2178,7 +2243,8 @@
       "exfoliation",
       "antioxidant",
       "pH_adjuster"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "sodium hydroxide": {
     "descriptionRu": "Регулятор pH (щёлочь). Применяется в малых количествах для нейтрализации кислот и выравнивания pH; в готовой формуле фактически нейтрализована.",
@@ -2193,7 +2259,8 @@
       "pH_adjuster",
       "buffering_agent",
       "stabilizer"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "sodium citrate": {
     "descriptionRu": "Буфер и хелатирующий агент; стабилизирует pH и улучшает стабильность формулы.",
@@ -2208,7 +2275,8 @@
       "pH_adjuster",
       "chelator",
       "stabilizer"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "benzyl alcohol": {
     "descriptionRu": "Консервант и растворитель; также входит в официальный список аллергенов EU.",
@@ -2223,7 +2291,8 @@
       "preservative",
       "solvent",
       "fragrance"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "linalool": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU). Ароматический компонент эфирных масел; основная значимость — сенсибилизация у чувствительных людей.",
@@ -2231,7 +2300,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "limonene": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); цитрусовый ароматический компонент.",
@@ -2239,7 +2309,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "citronellol": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент розы и герани.",
@@ -2247,7 +2318,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "geraniol": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент гераниевого и розового масел.",
@@ -2255,7 +2327,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "hexyl cinnamal": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с цветочным запахом.",
@@ -2263,7 +2336,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "benzyl salicylate": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент со слабым UV-поглощением.",
@@ -2271,7 +2345,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "alpha-isomethyl ionone": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент с фиалковым запахом.",
@@ -2279,7 +2354,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "citral": {
     "descriptionRu": "Фрагранс-аллерген (официальный список EU); ароматический компонент цитрусовых масел.",
@@ -2287,7 +2363,8 @@
     "comedogenic": 0,
     "source": "EU Reg. 1223/2009 Annex III (фрагранс-аллергены); CosIng",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "ketoconazole": {
     "descriptionRu": "Противогрибковый актив для лечения себорейного дерматита и перхоти. В OTC-шампунях обычно 1-2%.",
@@ -2304,7 +2381,8 @@
     "bestFor": [
       "acne",
       "dandruff"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "zinc pyrithione": {
     "descriptionRu": "Противогрибковый и антибактериальный актив против перхоти. Типичная рабочая доза 0.3-1.5%.",
@@ -2321,7 +2399,8 @@
     "bestFor": [
       "dandruff",
       "acne"
-    ]
+    ],
+    "pregnancySafe": false
   },
   "piroctone olamine": {
     "descriptionRu": "Мягкий противогрибковый актив против перхоти, частая альтернатива цинк-пиритиону. Рабочая доза 0.3-1%.",
@@ -2338,7 +2417,8 @@
     "bestFor": [
       "acne",
       "dandruff"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "selenium sulfide": {
     "descriptionRu": "Противогрибковый актив против перхоти и себорейного дерматита. OTC-доза 1-2.5%.",
@@ -2355,7 +2435,8 @@
     "bestFor": [
       "dandruff",
       "acne"
-    ]
+    ],
+    "pregnancySafe": false
   },
   "pdrn": {
     "descriptionRu": "PDRN (полидезоксирибонуклеотид) — фрагменты ДНК лосося, мощный регенерирующий компонент. Стимулирует заживление тканей, уменьшает воспаление, ускоряет восстановление кожи после повреждений. Используется в корейской косметике и эстетической медицине.",
@@ -3047,7 +3128,8 @@
     "funFactEn": "Salicylic acid is a relative of aspirin (acetylsalicylic acid) — so aspirin allergy calls for caution.",
     "source": "CIR Final Report on Salicylic Acid; PMC4554394 comprehensive review on keratolytic/comedolytic properties",
     "evidenceGrade": "A",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "glycolic acid": {
     "descriptionRu": "Гликолевая кислота (AHA) — самая маленькая альфа-гидроксикислота, глубоко проникает в кожу. Эффективно отшелушивает, стимулирует коллаген, осветляет пигментацию. Может вызывать повышенную чувствительность к солнцу.",
@@ -3122,7 +3204,8 @@
     "funFactEn": "Glycolic acid increases UV sensitivity by 18% — SPF is mandatory!",
     "source": "CIR Final Report on Glycolic Acid; PMC7891644 clinical study (pH 4 collagen stimulation)",
     "evidenceGrade": "A",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "lactic acid": {
     "descriptionRu": "Молочная кислота (AHA) — более мягкая альтернатива гликолевой кислоте. Отшелушивает, увлажняет, осветляет. Молекула крупнее, проникает медленнее — меньше раздражения.",
@@ -3188,7 +3271,8 @@
     "actionEn": "Low concentrations are acceptable; discuss high % during pregnancy with a doctor.",
     "source": "CIR Final Report on Lactic Acid; Rawlings et al. (1996) PMID: 8818186 (ceramide synthesis study)",
     "evidenceGrade": "A",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "l-ascorbic acid": {
     "descriptionRu": "L-аскорбиновая кислота — самая активная и изученная форма витамина C. Мощный антиоксидант, стимулятор коллагена. Эффективна при pH 2.5-3.5, нестабильна на воздухе.",
@@ -3672,7 +3756,8 @@
     "evidenceGrade": "A",
     "lastReviewed": "2026-09",
     "mechanismRu": "Высвобождает реактивные формы кислорода → окисляет бактериальные белки → бактерицидное действие против C. acnes → кератолитическое действие (эксфолиация) → комедолитическое (разблокирует поры) → противовоспалительное → не вызывает резистентности бактерий.",
-    "mechanismEn": "Releases reactive oxygen species → oxidizes bacterial proteins → bactericidal action against C. acnes → keratolytic action (exfoliation) → comedolytic (unclogs pores) → anti-inflammatory → does not cause bacterial resistance."
+    "mechanismEn": "Releases reactive oxygen species → oxidizes bacterial proteins → bactericidal action against C. acnes → keratolytic action (exfoliation) → comedolytic (unclogs pores) → anti-inflammatory → does not cause bacterial resistance.",
+    "pregnancyCaution": true
   },
   "tea tree oil": {
     "descriptionRu": "Масло чайного дерева — натуральный антисептик с доказанной эффективностью против акне. Содержит терпинен-4-ол — основной активный компонент. Может вызывать аллергию при чувствительной коже.",
@@ -4268,7 +4353,8 @@
     "funFactEn": "The word “fragrance” can hide up to 3000 different chemicals — legally protected as trade secrets.",
     "source": "EU Annex III fragrance allergen list + CIR",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "tocopherol": {
     "descriptionRu": "Токоферол (витамин E) — жирорастворимый антиоксидант, защищающий мембраны клеток от окисления. Увлажняет, ускоряет заживление, стабилизирует другие масла в формуле.",
@@ -5083,7 +5169,8 @@
     "actionEn": "A mild choice outside pregnancy; use high % in pregnancy with caution.",
     "source": "dermatology AHA literature",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-09"
+    "lastReviewed": "2026-09",
+    "pregnancyCaution": true
   },
   "tranexamic acid": {
     "descriptionRu": "Транексамовая кислота — мощный осветляющий ингредиент, блокирующий выработку меланина через ингибирование плазмина. Эффективна против мелазмы и пост-акне.",
@@ -14815,7 +14902,8 @@
     "bestFor": [
       "hyperpigmentation",
       "brightening"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "acetyl glucosamine": {
     "pregnancySafe": true,
@@ -16925,7 +17013,8 @@
     "bestFor": [
       "hyperpigmentation",
       "brightening"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "4-butylresorcinol": {
     "descriptionRu": "4-бутилрезорцинол — мощный ингибитор тирозиназы для стойкой пигментации; требует осторожности и обязательного SPF.",
@@ -16978,7 +17067,8 @@
       "brightening",
       "hyperpigmentation",
       "anti-aging"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "hexylresorcinol": {
     "descriptionRu": "Гексилрезорцинол — осветляющий и антиоксидантный актив, мягче гидрохинона; популярен в «brightening»-формулах.",
@@ -17031,7 +17121,8 @@
       "brightening",
       "anti-aging",
       "antioxidant"
-    ]
+    ],
+    "pregnancyCaution": true
   },
   "succinic acid": {
     "descriptionRu": "Янтарная кислота — мягкий антибактериальный актив против акне, тренд 2022+ как «щадящая альтернатива» кислотам.",
@@ -17236,7 +17327,8 @@
       "antioxidant",
       "anti-aging",
       "energy"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "quercetin": {
     "descriptionRu": "Кверцетин — флавоноид с выраженным противовоспалительным и антиоксидантным действием; «успокаивающий» тренд.",
@@ -17993,7 +18085,8 @@
       "wound_healing",
       "barrier_repair",
       "anti-aging"
-    ]
+    ],
+    "pregnancySafe": true
   },
   "hexamethyldisiloxane": {
     "descriptionRu": "Летучий линейный силикон (D2, CAS 107-46-0). В формуле работает как растворитель и модификатор текстуры: даёт лёгкое скольжение, быстро испаряется и не оставляет жирной плёнки. В реестре COSING 2026 этой записи нет, поэтому категория взята по соседним силиконам того же реестра (emollient/solvent), а не придумана.",
@@ -18006,7 +18099,8 @@
     ],
     "source": "CAS 107-46-0; Environment Canada — Draft Screening Assessment, Siloxanes Group (SIDS initial assessment for Hexamethyldisiloxane); CosIng 2026 sibling records Cyclopentasiloxane/Cyclohexasiloxane (emollient, conditioning, solvent)",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "methylsulfonylmethane": {
     "descriptionRu": "Органическое соединение серы (MSM, CAS 67-71-0). В косметике заявляется как conditioning-компонент. Существенная доказательная база относится к приёму внутрь (обзор Butawan et al., 2017), данных о местном применении на коже мало — поэтому запись помечена как «other», а не как актив.",
@@ -18014,7 +18108,8 @@
     "comedogenic": 0,
     "source": "CAS 67-71-0; PubChem CID 13022; Butawan M. et al., “Methylsulfonylmethane: Applications and Safety of a Novel Nutrient” (PMC5372953, 2017); absent from the CosIng 2026 export",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "aralia mandshurica leaf": {
     "descriptionRu": "Лист аралии маньчжурской (Aralia mandshurica, аралиевые) — растительная фракция сибирской косметики, близкая по составу к корню того же рода: у аралий описаны иридоиды и тритерпеновые гликозиды. Именно этого названия в COSING 2026 нет (реестр знает Aralia cordata), поэтому запись курируемая, а не реестровая.",
@@ -18022,7 +18117,8 @@
     "comedogenic": 0,
     "source": "Araliaceae phytochemistry reviews (genus Aralia: iridoids, triterpene glycosides); CosIng 2026 lists Aralia cordata, not Aralia mandshurica; label INCI of a Russian botanical brand (Natura Siberica)",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "lophanthus anisatus extract": {
     "descriptionRu": "Экстракт лофантиса анисового (Lophanthus, яснотковые) — ароматная фракция, богатая фенолоидами и флавоноидами, родственная агастахе и эльшольтции. COSING 2026 записывает те же растения под современными названиями: Agastache rugosa (antioxidant, hydration) и Elsholtzia splendens/ciliata (antioxidant, skin conditioning); самого слова «Lophanthus» в реестре нет.",
@@ -18030,7 +18126,8 @@
     "comedogenic": 0,
     "source": "CosIng 2026 records for Agastache rugosa and Elsholtzia spp. (same genera within Lamiaceae); Lamiaceae phenolics reviews; label INCI of a Russian botanical brand (Natura Siberica)",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "coptis japonica root extract": {
     "descriptionRu": "Корень коптиса японского (Coptis japonica, лютиковые) — растительное сырьё, главный алкалоид которого — берберин. Именно с ним связывают антимикробное и противовоспалительное действие, но экстракт не стандартизирован: содержание берберина зависит от сырья и способа экстракции, а CIR этот ингредиент не оценивал. В формуле — ботанический компонент для проблемной и реактивной кожи; берберин жёлтый и может подкрашивать формулу.",
@@ -18038,7 +18135,8 @@
     "comedogenic": 0,
     "source": "EU CosIng #55691 (Coptis Japonica Root Extract: skin conditioning); Neag et al., “Berberine: Botanical Occurrence, Traditional Uses, Extraction Methods…” (PMC6111450, 2018) — антимикробные/противовоспалительные свойства берберина и традиционное применение при кожных болезнях; оценки CIR по Coptis нет",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancyCaution": true
   },
   "potassium cocoyl glycinate": {
     "descriptionRu": "Мягкий анионный ПАВ из кокосового масла и глицина. Даёт плотную кремовую пену и раздражает кожу слабее сульфатов: CIR оценил 115 аминокислотных алкиламидов (включая эту соль) как безопасные в существующей практике, а в кожном тесте на кроликах раздражение было слабым. Это очищающая основа, а не уход: после смывания она ничего не «лечит».",
@@ -18068,7 +18166,8 @@
     ],
     "source": "EU CosIng #54747 (Betaine Salicylate: antimicrobial, keratolytic); EU Reg 1223/2009 Annex III, entry 98 — ограничение 2% для салициловой кислоты в leave-on; CIR Amended Safety Assessment of Salicylic Acid and Salicylates (2018) — контекст по классу; отдельной оценки именно бетаин-салицилата в открытых источниках не подтверждено",
     "evidenceGrade": "C",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancyCaution": true
   },
   "artemisia princeps leaf extract": {
     "descriptionRu": "Лист полыни принцепс (корейская полынь, ssuk) — растительное сырьё с флавоноидами (эупатилин) и сесквитерпеновыми лактонами. В клеточных исследованиях экстракт повышал экспрессию филаггрина и лорикрина — белков барьера — и подавлял воспалительный ответ; клинических работ мало. В формуле — успокаивающий ботанический компонент; у людей с аллергией на полынь возможна реакция.",
@@ -18201,7 +18300,8 @@
     ],
     "source": "EU Reg 1223/2009 Annex VI (Ethylhexyl Triazone, max 5%); EU CosIng (Ethylhexyl Triazone); SCCS opinions on UV filters",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancySafe": true
   },
   "theobroma cacao extract": {
     "descriptionRu": "Экстракт какао (Theobroma cacao). По CosIng — эмолент и кондиционирующий компонент: в формуле смягчает кожу и поддерживает барьер за счёт жирных кислот и полифенолов какао. В экстракте есть теобромин и следы кофеина; CIR признал эти метилксантины безопасными в косметике в текущих практиках применения, но «тонизирующего» или «лифтинг»-эффекта у крема с экстрактом какао нет.",
@@ -18237,7 +18337,8 @@
     ],
     "source": "EU CosIng (Trifolium Pratense Flower Extract: astringent, perfuming); CIR 2023 — Trifolium pratense (clover) flower extract, повестка и отчёт CIR; Gościniak et al., Molecules 2023, 28(13):5178 (doi:10.3390/molecules28135178) — фитохимия и фитоэстрогенная активность красного клевера",
     "evidenceGrade": "B",
-    "lastReviewed": "2026-10"
+    "lastReviewed": "2026-10",
+    "pregnancyCaution": true
   },
   "cocos nucifera fruit extract": {
     "descriptionRu": "Водная или водно-спиртовая вытяжка мякоти кокоса — не кокосовое масло. CosIng: эмолент и кондиционирование; в формуле это увлажняющий и смягчающий компонент. Разница принципиальна: у кокосового масла в тесте на кроличьем ухе комедогенность 4 из 5, а у водного экстракта мякоти такого жирного остатка нет.",
@@ -18341,6 +18442,7 @@
     ],
     "source": "CELEX:02009R1223 (Annex VI, entry 3); Regulation (EU) 2022/2195",
     "evidenceGrade": "A",
-    "lastReviewed": "2026-12"
+    "lastReviewed": "2026-12",
+    "pregnancyCaution": true
   }
 }

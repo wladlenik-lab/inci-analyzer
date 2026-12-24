@@ -1130,5 +1130,12 @@ export const BRAND_QUERY_ALIASES: Record<string, string> = {
   джумисо: 'Jumiso',
   белиф: 'belif',
   'др джат': 'Dr. Jart+',
+  'доктор джарт': 'Dr. Jart+',
+  'доктор алтея': 'Dr.Althea',
+  'др алтея': 'Dr.Althea',
+  алтея: 'Dr.Althea',
+  'скин 1004': 'SKIN1004',
+  скин1004: 'SKIN1004',
+  'бьюти оф чосон': 'Beauty of Joseon',
   кореако: 'KOREACO',
 };

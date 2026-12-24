@@ -19,8 +19,6 @@ import {
   Heart,
   ShieldCheck,
   AlertTriangle,
-  ArrowRight,
-  X,
 } from 'lucide-react';
 import type { CosmeticBagItem, RoutineType } from '../types';
 import {
@@ -39,21 +37,10 @@ import {
 import type { SlotActions, MissingSlotActions } from '../components/routine';
 import type { PlanSlot } from '../services/routine';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
-import {
-  ConfirmModal,
-  EmptyState,
-  MetricPill,
-  SemanticBadge,
-  SurfaceCard,
-} from '../components/common';
-import { ProductImage } from '../components/match/ProductImage';
+import { ConfirmModal, SurfaceCard } from '../components/common';
+import { SteamWishlistView } from '../components/match/SteamWishlistView';
 import { useWishlistStore } from '../services/match/wishlistStore';
-import { brandSlugForProduct, canonicalBrandOf } from '../services/match/brandCatalog';
-import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
-import {
-  countShelfInternalConflicts,
-  evaluateShelfCompatibility,
-} from '../services/shelfCompatibility';
+import { countShelfInternalConflicts } from '../services/shelfCompatibility';
 import { compareByLadder, isOccasionalType, isHairType } from '../data/goalSynergy';
 import { useRoutinePlan } from '../hooks/useRoutinePlan';
 import { matchShelfForProductType } from '../services/match/routineBuilder';
@@ -75,6 +62,7 @@ export function CosmeticBagScreen() {
     addToCosmeticBag,
     dismissSlot,
     addToast,
+    profile,
     language,
     activeCard,
     subscriptionTier,
@@ -91,6 +79,7 @@ export function CosmeticBagScreen() {
       addToCosmeticBag: s.addToCosmeticBag,
       dismissSlot: s.dismissSlot,
       addToast: s.addToast,
+      profile: s.profile,
       language: s.profile.language,
       activeCard: s.scenarios.find((sc) => sc.id === s.activeScenarioId) ?? null,
       subscriptionTier: s.subscriptionTier,
@@ -106,7 +95,11 @@ export function CosmeticBagScreen() {
 
   const [shelfView, setShelfView] = useState<'shelf' | 'wishlist'>('shelf');
   const wishlistItems = useWishlistStore((s) => s.items);
+  const wishlistEntries = useWishlistStore((s) => s.entries);
   const removeFromWishlist = useWishlistStore((s) => s.removeFromWishlist);
+  const setWishlistNote = useWishlistStore((s) => s.setWishlistNote);
+  const moveWishlistItem = useWishlistStore((s) => s.moveWishlistItem);
+  const setCurrentAnalysis = useAppStore((s) => s.setCurrentAnalysis);
   const internalConflictCount = useMemo(
     () => countShelfInternalConflicts(cosmeticBag),
     [cosmeticBag],
@@ -578,108 +571,22 @@ export function CosmeticBagScreen() {
 
       {/* Wishlist («Хочу купить») View with live shelf compatibility + 1-tap Bought → Move to shelf */}
       {shelfView === 'wishlist' && (
-        <div
-          className="scroll-stable min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28 lg:pb-10"
-          data-testid="shelf-wishlist-tab"
-        >
-          {wishlistItems.length === 0 ? (
-            <EmptyState
-              icon={Heart}
-              title={String(t('shelf.wishlistEmpty'))}
-              description={String(t('shelf.wishlistEmptyDesc'))}
-              actionLabel={String(t('shelf.goToMatch'))}
-              onAction={() => navigate('/match')}
-            />
-          ) : (
-            <SurfaceCard padded={false} className="divide-border-light divide-y overflow-hidden">
-              {wishlistItems.map((product) => {
-                const inci = product.face?.rawInci?.length ? product.face.rawInci : product.ci;
-                const compat = evaluateShelfCompatibility(inci, cosmeticBag);
-                const brandName = canonicalBrandOf(product);
-                const brandSlug = brandSlugForProduct(product);
-                return (
-                  <div
-                    key={product.i}
-                    data-testid="shelf-wishlist-row"
-                    className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="bg-surface-secondary flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
-                        <ProductImage src={product.img} alt={product.n} brand={brandName} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        {brandSlug && (
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/brand/${brandSlug}`)}
-                            className="text-primary block max-w-full truncate font-sans text-[11px] font-semibold uppercase hover:underline"
-                          >
-                            {brandName}
-                          </button>
-                        )}
-                        <p className="text-text-primary truncate font-sans text-[14px] font-semibold">
-                          {product.n}
-                        </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {typeof product.q === 'number' && product.q > 0 && (
-                            <MetricPill
-                              label="INCI"
-                              value={product.q}
-                              tone={
-                                product.q >= 80 ? 'good' : product.q >= 60 ? 'warning' : 'danger'
-                              }
-                            />
-                          )}
-                          {compat.status === 'conflict' && (
-                            <SemanticBadge tone="warning">
-                              <AlertTriangle size={11} />
-                              {t('shelf.compatWithShelfWarn')}
-                            </SemanticBadge>
-                          )}
-                          {compat.status === 'compatible' && (
-                            <SemanticBadge tone="good">
-                              <ShieldCheck size={11} />
-                              {t('shelf.compatWithShelfOk')}
-                            </SemanticBadge>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid={`wishlist-move-to-shelf-${product.i}`}
-                        onClick={() => {
-                          const type = matchProductType(product);
-                          const tod = phaseToTimeOfDay(type === 'spf' ? ['am'] : ['am', 'pm']);
-                          addToCosmeticBag(toBagItem(product, type, tod));
-                          removeFromWishlist(product.i);
-                          addToast(
-                            String(t('shelf.movedToShelfToast', { name: product.n })),
-                            'success',
-                          );
-                        }}
-                        className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 font-sans text-[12px] font-semibold transition-colors sm:flex-initial"
-                      >
-                        <span>{t('shelf.boughtMoveToShelf')}</span>
-                        <ArrowRight size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeFromWishlist(product.i)}
-                        aria-label={String(t('common.delete'))}
-                        className="border-border-light bg-surface text-text-tertiary hover:text-status-danger flex h-9 w-9 items-center justify-center rounded-xl border transition-colors"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </SurfaceCard>
-          )}
-        </div>
+        <SteamWishlistView
+          entries={wishlistEntries}
+          cosmeticBag={cosmeticBag}
+          profile={profile}
+          lang={language}
+          t={t}
+          onAddToBag={addToCosmeticBag}
+          onRemove={removeFromWishlist}
+          onSetNote={setWishlistNote}
+          onMoveItem={moveWishlistItem}
+          onOpenAnalysis={(analysis, brand) => {
+            setCurrentAnalysis(analysis);
+            navigate('/result', { state: brand ? { brand } : undefined });
+          }}
+          onToast={addToast}
+        />
       )}
 
       {/* On-Shelf Content */}

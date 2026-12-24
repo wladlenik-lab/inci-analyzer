@@ -37,6 +37,18 @@ export const BRAND_CATEGORY_ORDER: readonly BrandCategoryKey[] = [
   'other',
 ] as const;
 
+// Priority when resolving a product's primary category (SPF always wins over cream)
+const PRIMARY_CATEGORY_PRIORITY: readonly BrandCategoryKey[] = [
+  'spf',
+  'pads',
+  'cleanser',
+  'toner',
+  'serum',
+  'cream',
+  'mask',
+  'hair',
+] as const;
+
 export interface BrandCategoryGroup {
   category: BrandCategoryKey;
   products: MatchProduct[];
@@ -120,8 +132,7 @@ export function brandSlugForProduct(product: MatchProduct): string {
 /** Pick primary display category for grouping on a brand page. */
 export function primaryBrandCategory(product: MatchProduct): BrandCategoryKey {
   const cats = (product.c ?? []).map((c) => String(c).toLowerCase());
-  for (const key of BRAND_CATEGORY_ORDER) {
-    if (key === 'other') continue;
+  for (const key of PRIMARY_CATEGORY_PRIORITY) {
     if (cats.includes(key)) return key;
   }
   return 'other';
@@ -281,6 +292,127 @@ const NORMALIZED_ALIASES: Array<{ alias: string; targetNorm: string }> = Object.
   alias: normalizeSearchText(alias),
   targetNorm: normalizeSearchText(BRAND_CANONICAL_MERGES[normalizeSearchText(target)] ?? target),
 }));
+
+export interface BrandLineGroup {
+  id: string;
+  title: string;
+  products: MatchProduct[];
+  coverImg: string;
+  avgScore: number;
+}
+
+const KNOWN_LINE_RULES: Array<{ brand: string; id: string; title: string; re: RegExp }> = [
+  // SKIN1004
+  { brand: 'skin1004', id: 'hyalu-cica', title: 'Hyalu-Cica', re: /hyalu[\s-]?cica/i },
+  { brand: 'skin1004', id: 'tone-brightening', title: 'Tone Brightening', re: /tone brightening/i },
+  { brand: 'skin1004', id: 'poremizing', title: 'Poremizing', re: /poremizing/i },
+  { brand: 'skin1004', id: 'tea-trica', title: 'Tea-Trica', re: /tea[\s-]?trica/i },
+  { brand: 'skin1004', id: 'centella-classic', title: 'Madagascar Centella', re: /centella/i },
+  // Torriden
+  { brand: 'torriden', id: 'dive-in', title: 'DIVE-IN (Hyaluronic)', re: /dive[\s-]?in/i },
+  { brand: 'torriden', id: 'balanceful', title: 'BALANCEFUL (Cica)', re: /balanceful/i },
+  { brand: 'torriden', id: 'solid-in', title: 'SOLID-IN (Ceramide)', re: /solid[\s-]?in/i },
+  { brand: 'torriden', id: 'cellmazing', title: 'CELLMAZING', re: /cellmazing/i },
+  // Anua
+  { brand: 'anua', id: 'heartleaf', title: 'Heartleaf 77', re: /heartleaf/i },
+  { brand: 'anua', id: 'rice-70', title: 'Rice 70 Glow', re: /rice\s*70/i },
+  { brand: 'anua', id: 'peach-70', title: 'Peach 70', re: /peach\s*70/i },
+  { brand: 'anua', id: 'actives', title: 'Niacinamide & Azelaic', re: /niacinamide|azelaic|txa/i },
+  // Round Lab
+  { brand: 'round-lab', id: 'dokdo', title: '1025 Dokdo', re: /dokdo|1025/i },
+  { brand: 'round-lab', id: 'birch', title: 'Birch Juice', re: /birch/i },
+  { brand: 'round-lab', id: 'pine', title: 'Pine Calming Cica', re: /pine/i },
+  { brand: 'round-lab', id: 'camellia', title: 'Camellia Collagen', re: /camellia/i },
+  // Celimax
+  { brand: 'celimax', id: 'dual-barrier', title: 'Dual Barrier', re: /dual barrier/i },
+  { brand: 'celimax', id: 'noni', title: 'The Real Noni', re: /noni/i },
+  { brand: 'celimax', id: 'vita-a', title: 'The Vita-A Retinal', re: /vita[\s-]?a|retinal/i },
+  { brand: 'celimax', id: 'ji-woo-gae', title: 'Ji Woo Gae', re: /ji woo gae|madecica/i },
+  // Beauty of Joseon
+  { brand: 'beauty-of-joseon', id: 'relief-sun', title: 'Relief Sun & SPF', re: /sun|spf/i },
+  { brand: 'beauty-of-joseon', id: 'serums', title: 'Hanbang Serums', re: /serum/i },
+  { brand: 'beauty-of-joseon', id: 'dynasty', title: 'Dynasty & Ginseng', re: /dynasty|ginseng/i },
+  // COSRX
+  { brand: 'cosrx', id: 'snail', title: 'Advanced Snail', re: /snail/i },
+  {
+    brand: 'cosrx',
+    id: 'rx-actives',
+    title: 'The RX Actives',
+    re: /peptide|niacinamide|retinol|hyaluronic|bha|aha/i,
+  },
+  {
+    brand: 'cosrx',
+    id: 'balancium',
+    title: 'Balancium & Low pH',
+    re: /balancium|low ph|good morning|aloe/i,
+  },
+  // CeraVe
+  { brand: 'cerave', id: 'sa', title: 'SA Smoothing', re: /\bsa\b|rough|bumpy/i },
+  { brand: 'cerave', id: 'hydrating', title: 'Hydrating', re: /hydrat|moisturiz|moisturis/i },
+  { brand: 'cerave', id: 'acne', title: 'Acne & Foaming', re: /acne|foaming/i },
+  { brand: 'cerave', id: 'skin-renewing', title: 'Skin Renewing', re: /renewing|retinol/i },
+  // Dr.Althea
+  { brand: 'dr-althea', id: '345-147', title: '345 & 147 Barrier', re: /345|147|pdrn/i },
+  { brand: 'dr-althea', id: 'care', title: 'Cleansing & Actives', re: /balm|vitamin|mist/i },
+];
+
+/** Group a brand's catalog into Spotify-style product lines ("Albums"). */
+export function extractBrandLines(brand: BrandCatalogEntry): BrandLineGroup[] {
+  const rules = KNOWN_LINE_RULES.filter((r) => r.brand === brand.slug);
+  if (rules.length === 0 || brand.products.length < 4) return [];
+
+  const buckets = new Map<string, { title: string; products: MatchProduct[] }>();
+  for (const product of brand.products) {
+    const matched = rules.find((r) => r.re.test(product.n));
+    if (!matched) continue;
+    let b = buckets.get(matched.id);
+    if (!b) {
+      b = { title: matched.title, products: [] };
+      buckets.set(matched.id, b);
+    }
+    b.products.push(product);
+  }
+
+  const out: BrandLineGroup[] = [];
+  for (const [id, { title, products }] of buckets.entries()) {
+    if (products.length === 0) continue;
+    const coverImg = products.find((p) => Boolean(p.img))?.img ?? '';
+    const avgScore = Math.round(
+      products.reduce((s, p) => s + (p.q ?? 0), 0) / Math.max(1, products.length),
+    );
+    out.push({ id, title, products, coverImg, avgScore });
+  }
+  out.sort((a, b) => b.products.length - a.products.length || b.avgScore - a.avgScore);
+  return out.length >= 2 ? out : [];
+}
+
+/** Spotify-style "Fans Also Like" similar brands by country, active overlap, and depth. */
+export function findSimilarBrands(
+  allBrands: BrandCatalogEntry[],
+  target: BrandCatalogEntry,
+  limit = 5,
+): BrandCatalogEntry[] {
+  const targetActives = new Set(target.topActives.map((a) => a.toLowerCase()));
+  const targetCats = new Set(target.categories.map((c) => c.category));
+
+  const scored: Array<{ brand: BrandCatalogEntry; score: number }> = [];
+  for (const cand of allBrands) {
+    if (cand.slug === target.slug || cand.productCount < 2) continue;
+    let score = 0;
+    if (target.countryCode && cand.countryCode === target.countryCode) score += 35;
+    for (const act of cand.topActives) {
+      if (targetActives.has(act.toLowerCase())) score += 18;
+    }
+    for (const grp of cand.categories) {
+      if (targetCats.has(grp.category)) score += 6;
+    }
+    score += Math.min(20, cand.productCount * 2);
+    if (score >= 25) scored.push({ brand: cand, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score || b.brand.productCount - a.brand.productCount);
+  return scored.slice(0, limit).map((s) => s.brand);
+}
 
 /**
  * Spotify-style brand suggestions (exact > prefix > RU alias > phonetic/typo).
