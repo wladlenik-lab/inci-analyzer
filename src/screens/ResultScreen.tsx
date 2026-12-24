@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { normalizeBagProductType, getCategoryTypeLabel } from '../utils/translationUtils';
 import { getDomainForProductType } from '../constants/categoryRegistry';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
 import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
@@ -13,6 +13,14 @@ import { toBagItem } from '../services/match/routineBuilder';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { ReadingDensityProvider } from '../components/common/ReadingDensity';
 import { ReportIssueButton } from '../components/common/ReportIssueButton';
+import { ShelfCompatibilityCard } from '../components/result/ShelfCompatibilityCard';
+import { QuickContextChips, type QuickContextState } from '../components/result/QuickContextChips';
+import { ComparePickerModal } from '../components/result/ComparePickerModal';
+import {
+  brandSlugForProduct,
+  canonicalBrandOf,
+  suggestBrands,
+} from '../services/match/brandCatalog';
 import {
   anchorFromAnalysis,
   shelfForAnalysis,
@@ -22,7 +30,7 @@ import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { toMatchProfileContext } from '../services/match/profileContext';
 import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
 import { encodeSearchState } from '../services/match/query/queryCodec';
-import type { CosmeticBagItem, Subcategory } from '../types';
+import type { AnalysisResult, CosmeticBagItem, Subcategory, UserProfile } from '../types';
 
 import {
   IngredientsList,
@@ -62,6 +70,7 @@ export function ResultScreen() {
   );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const location = useLocation();
   const { id: routeId } = useParams();
   const [searchParams] = useSearchParams();
   /**
@@ -79,6 +88,14 @@ export function ResultScreen() {
   const [isLoading, setIsLoading] = useState(catalogRequested);
   const [showFullInci, setShowFullInci] = useState(false);
   const [showBagChoices, setShowBagChoices] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [quickContext, setQuickContext] = useState<QuickContextState>({
+    sensitive: false,
+    pregnancy: false,
+    acne: false,
+  });
+  const [previewAnalysis, setPreviewAnalysis] = useState<AnalysisResult | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   /** Пересчёт разбора другим типом средства (см. секцию «Тип разбора»). */
   const [reclassifying, setReclassifying] = useState(false);
   const catalogDocIdRef = useRef<string | null>(null);
@@ -163,18 +180,66 @@ export function ResultScreen() {
     }
   }, [currentAnalysis, catalogRequested, isOwnAnalysis, saveAnalysis]);
 
+  // Temporary context preview profile (Stage D5 / 4.4) — never mutates saved profile
+  const hasQuickContext = quickContext.sensitive || quickContext.pregnancy || quickContext.acne;
+  const effectiveProfile = useMemo<UserProfile>(() => {
+    if (!hasQuickContext) return profile;
+    const concerns = new Set(profile.concerns ?? []);
+    if (quickContext.sensitive) concerns.add('sensitive');
+    if (quickContext.acne) concerns.add('acne');
+    return {
+      ...profile,
+      personalized: true,
+      sensitivity: quickContext.sensitive ? 'high' : profile.sensitivity,
+      skinType: quickContext.sensitive ? 'sensitive' : profile.skinType,
+      pregnancy: quickContext.pregnancy ? true : profile.pregnancy,
+      concerns: Array.from(concerns),
+    };
+  }, [profile, hasQuickContext, quickContext]);
+
+  useEffect(() => {
+    if (!hasQuickContext || !currentAnalysis?.rawComposition) {
+      setPreviewAnalysis(null);
+      setPreviewLoading(false);
+      return;
+    }
+    let alive = true;
+    setPreviewLoading(true);
+    analyzeProductLocally(
+      currentAnalysis.rawComposition,
+      currentAnalysis.productType,
+      currentAnalysis.productTypeRu,
+      effectiveProfile,
+      currentAnalysis.productName,
+    )
+      .then((recomputed) => {
+        if (alive) setPreviewAnalysis(recomputed);
+      })
+      .catch(() => {
+        if (alive) setPreviewAnalysis(null);
+      })
+      .finally(() => {
+        if (alive) setPreviewLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [hasQuickContext, currentAnalysis, effectiveProfile]);
+
+  const activeAnalysis = previewAnalysis ?? currentAnalysis;
+
   // Narrative model: human-readable story over the computed analysis.
   const narrative = useMemo(() => {
-    if (!currentAnalysis) return null;
+    if (!activeAnalysis) return null;
     try {
-      return buildNarrative(currentAnalysis, profile, cosmeticBag);
+      return buildNarrative(activeAnalysis, effectiveProfile, cosmeticBag);
     } catch (error) {
       if (import.meta.env.DEV) {
         console.error('Failed to build narrative:', error);
       }
       return null;
     }
-  }, [currentAnalysis, profile, cosmeticBag]);
+  }, [activeAnalysis, effectiveProfile, cosmeticBag]);
 
   /**
    * «Также вам может подойти». Каталог грузится только если типу разбора
@@ -239,6 +304,24 @@ export function ResultScreen() {
     navigate(`/match?${params}`);
   };
 
+  const stateBrand = (location.state as { brand?: { name: string; slug: string } } | null)?.brand;
+
+  const matchedBrand = useMemo(() => {
+    if (stateBrand?.slug && stateBrand?.name) {
+      return stateBrand;
+    }
+    if (catalog?.product) {
+      const slug = brandSlugForProduct(catalog.product);
+      return slug ? { name: canonicalBrandOf(catalog.product), slug } : null;
+    }
+    if (!db || !currentAnalysis?.productName) return null;
+    const head = currentAnalysis.productName.split(/[—–-]/)[0]?.trim() ?? '';
+    if (head.length < 2) return null;
+    const hit = suggestBrands(db.products, head, 1)[0];
+    if (!hit || hit.matchedBy === 'fuzzy') return null;
+    return { name: hit.brand.name, slug: hit.brand.slug };
+  }, [stateBrand, catalog, db, currentAnalysis?.productName]);
+
   if (isLoading) {
     return (
       <div className="bg-background flex flex-1 items-center justify-center">
@@ -267,7 +350,7 @@ export function ResultScreen() {
 
   const handleCompare = () => {
     if (currentAnalysis) {
-      navigate('/history?mode=compare&source=' + currentAnalysis.id);
+      setCompareOpen(true);
     }
   };
 
@@ -500,6 +583,19 @@ export function ResultScreen() {
             {/* ===== Section 0–1: header chip row + serif title ===== */}
             {narrative && <ResultTitleHeader narrative={narrative} />}
 
+            {matchedBrand && (
+              <div className="mx-4 mt-2 lg:mx-0">
+                <button
+                  type="button"
+                  data-testid="result-brand-link"
+                  onClick={() => navigate(`/brand/${matchedBrand.slug}`)}
+                  className="bg-primary-soft text-primary border-primary/20 hover:bg-primary hover:text-text-on-primary inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 font-sans text-[12px] font-semibold transition-colors"
+                >
+                  {t('resultV2.openBrandLink', { brand: matchedBrand.name })} →
+                </button>
+              </div>
+            )}
+
             {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
               и угадать несложно (санскрин выглядит как сыворотка). Оценку считает
               анализатор конкретного типа, поэтому даём исправить без возвращения
@@ -544,6 +640,24 @@ export function ResultScreen() {
 
             {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
             {narrative && <NarrativeHeroCard narrative={narrative} />}
+
+            {/* Stage D5 (4.4): Quick temporary context preview presets */}
+            {!catalogId && (
+              <QuickContextChips
+                value={quickContext}
+                loading={previewLoading}
+                onChange={setQuickContext}
+                t={t}
+              />
+            )}
+
+            {/* Stage D5 (4.1): Live compatibility with user's active shelf */}
+            <ShelfCompatibilityCard
+              ingredients={activeAnalysis?.ingredients ?? currentAnalysis.ingredients}
+              cosmeticBag={cosmeticBag}
+              language={profile.language === 'en' ? 'en' : 'ru'}
+              t={t}
+            />
 
             <div className="mx-4 mt-4 lg:mx-0" data-testid="result-primary-action">
               <button
@@ -703,6 +817,13 @@ export function ResultScreen() {
             </p>
           </div>
         </div>
+
+        <ComparePickerModal
+          isOpen={compareOpen}
+          currentAnalysis={currentAnalysis}
+          onClose={() => setCompareOpen(false)}
+          t={t}
+        />
       </div>
     </ReadingDensityProvider>
   );

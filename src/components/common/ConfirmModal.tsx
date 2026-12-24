@@ -48,12 +48,12 @@ export function ConfirmModal({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-surface pointer-events-auto w-full max-w-80 overflow-hidden rounded-3xl shadow-xl outline-none"
+              className="bg-surface border-border-light pointer-events-auto w-full max-w-80 overflow-hidden rounded-3xl border shadow-xl outline-none"
             >
               <div className="p-6">
                 <div className="mb-4 flex items-start justify-between">
-                  <div className="bg-status-error/10 flex h-12 w-12 items-center justify-center rounded-full">
-                    <AlertTriangle size={24} className="text-status-error" />
+                  <div className="bg-status-error/10 flex h-11 w-11 items-center justify-center rounded-full">
+                    <AlertTriangle size={22} className="text-status-error" />
                   </div>
                   <button
                     type="button"
@@ -65,10 +65,10 @@ export function ConfirmModal({
                   </button>
                 </div>
 
-                <h3 className="text-text-primary mb-2 font-serif text-[22px] leading-tight font-bold">
+                <h3 className="heading-ui text-text-primary mb-2 text-[19px] leading-snug">
                   {title}
                 </h3>
-                <p className="text-text-secondary mb-6 font-sans text-[15px] leading-relaxed">
+                <p className="text-text-secondary mb-6 font-sans text-[14px] leading-relaxed">
                   {message}
                 </p>
 

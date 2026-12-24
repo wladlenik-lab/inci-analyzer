@@ -47,13 +47,13 @@ describe('MobileContainer', () => {
         <div>Wide</div>
       </MobileContainer>,
     );
-    expect(container.querySelector('div')?.className).toContain('lg:max-w-5xl');
+    expect(container.querySelector('div')?.className).toContain('lg:max-w-6xl');
 
     rerender(
       <MobileContainer size="dashboard">
         <div>Admin</div>
       </MobileContainer>,
     );
-    expect(container.querySelector('div')?.className).toContain('lg:max-w-6xl');
+    expect(container.querySelector('div')?.className).toContain('lg:max-w-7xl');
   });
 });

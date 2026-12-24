@@ -5,7 +5,7 @@ import { useAppStore } from './store';
 import { useShallow } from 'zustand/react/shallow';
 import { supabase } from './lib/supabase';
 import { buildErrorLogRow, consumeErrorReportQuota } from './lib/errorReport';
-import { MobileContainer, BottomTabs } from './components/layout';
+import { MobileContainer, BottomTabs, DesktopSidebar, MAIN_NAV_PATHS } from './components/layout';
 import { ToastContainer, OfflineBanner } from './components/common';
 import { usePWA, useIOSKeyboard } from './hooks';
 import { ensureLocaleLoaded, getLocaleVersion, subscribeLocaleChange } from './i18n';
@@ -45,6 +45,8 @@ const InputScreen = lazyNamed(() => import('./screens/InputScreen'), 'InputScree
 const ResultScreen = lazyNamed(() => import('./screens/ResultScreen'), 'ResultScreen');
 const HistoryScreen = lazyNamed(() => import('./screens/HistoryScreen'), 'HistoryScreen');
 const MatchScreen = lazyNamed(() => import('./screens/MatchScreen'), 'MatchScreen');
+const TopsScreen = lazyNamed(() => import('./screens/TopsScreen'), 'TopsScreen');
+const BrandScreen = lazyNamed(() => import('./screens/BrandScreen'), 'BrandScreen');
 const ProfileScreen = lazyNamed(() => import('./screens/ProfileScreen'), 'ProfileScreen');
 const CosmeticBagScreen = lazyNamed(
   () => import('./screens/CosmeticBagScreen'),
@@ -412,12 +414,20 @@ export default function App() {
     resetKeyboard();
   }, [location.pathname, resetKeyboard]);
 
-  // BottomTabs should only show on main root screens
+  // Navigation chrome (mobile BottomTabs / desktop Sidebar) on primary routes
   const showTabs =
     isHydrated &&
     onboardingCompleted &&
     !isKeyboardVisible && // Hide tabs when keyboard is open
-    ['/', '/history', '/profile', '/cosmeticbag', '/match'].includes(location.pathname);
+    MAIN_NAV_PATHS.has(location.pathname);
+
+  const showDesktopSidebar =
+    isHydrated &&
+    onboardingCompleted &&
+    !location.pathname.startsWith('/admin') &&
+    !location.pathname.startsWith('/login') &&
+    !location.pathname.startsWith('/register') &&
+    !location.pathname.startsWith('/onboarding');
 
   // Desktop container width scales by route: narrow focused forms stay compact,
   // analytical workspaces open into a 2-column layout, and Admin gets a wide dashboard.
@@ -427,6 +437,8 @@ export default function App() {
         location.pathname.startsWith('/result') ||
         location.pathname.startsWith('/analysis/') ||
         location.pathname.startsWith('/match') ||
+        location.pathname.startsWith('/tops') ||
+        location.pathname.startsWith('/brand/') ||
         location.pathname.startsWith('/cosmeticbag') ||
         location.pathname.startsWith('/compare') ||
         location.pathname.startsWith('/history') ||
@@ -482,7 +494,10 @@ export default function App() {
         {updateAvailable ? (
           <UpdateBanner onDismiss={() => setUpdateAvailable(false)} onUpdate={applyPwaUpdate} />
         ) : null}
-        <MobileContainer size={containerSize}>
+        <MobileContainer
+          size={containerSize}
+          sidebar={showDesktopSidebar ? <DesktopSidebar /> : undefined}
+        >
           <div
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
             style={{
@@ -510,6 +525,8 @@ export default function App() {
                     <Route path="/history" element={<HistoryScreen />} />
                     {/* «Мэтч» replaces Spirit/Progress (plan Step 3); legacy links redirect. */}
                     <Route path="/match" element={<MatchScreen />} />
+                    <Route path="/tops" element={<TopsScreen />} />
+                    <Route path="/brand/:slug" element={<BrandScreen />} />
                     <Route path="/spirit" element={<Navigate to="/match" replace />} />
                     <Route path="/progress" element={<Navigate to="/match" replace />} />
                     <Route path="/profile" element={<ProfileScreen />} />

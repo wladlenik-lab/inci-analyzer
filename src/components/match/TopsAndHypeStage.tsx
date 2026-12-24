@@ -28,6 +28,7 @@ import {
   loadEditorialSpotlights,
   type EvaluatedSpotlight,
 } from '../../services/editorialSpotlightService';
+import { brandSlugForProduct, canonicalBrandOf } from '../../services/match/brandCatalog';
 import { ProductImage } from './ProductImage';
 import { ProductDetailSheet } from './ProductDetailSheet';
 
@@ -42,6 +43,7 @@ interface TopsAndHypeStageProps {
   onViewProduct: (product: MatchProduct) => void;
   language: 'ru' | 'en';
   t: (key: string, params?: Record<string, unknown>) => string;
+  initialTab?: 'formula' | 'hype';
 }
 
 type TopsSubTab = 'formula' | 'hype';
@@ -57,6 +59,7 @@ export function TopsAndHypeStage({
   onViewProduct,
   language,
   t,
+  initialTab = 'formula',
 }: TopsAndHypeStageProps) {
   const navigate = useNavigate();
   const { profile, setCurrentAnalysis } = useAppStore(
@@ -66,7 +69,7 @@ export function TopsAndHypeStage({
     })),
   );
 
-  const [subTab, setSubTab] = useState<TopsSubTab>('formula');
+  const [subTab, setSubTab] = useState<TopsSubTab>(initialTab);
   const [category, setCategory] = useState<TopCategoryFilter>('all');
   const [properties, setProperties] = useState<TopPropertyFilter[]>([]);
   const [activeFilter, setActiveFilter] = useState<TopActiveFilter>('any');
@@ -296,14 +299,22 @@ export function TopsAndHypeStage({
                         <ProductImage src={product.img} alt={product.n} brand={product.b} />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-text-tertiary truncate font-sans text-[10px] font-semibold uppercase">
-                          {product.b}
-                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const slug = brandSlugForProduct(product);
+                            if (slug) navigate(`/brand/${slug}`);
+                          }}
+                          className="text-primary block max-w-full truncate font-sans text-[10px] font-semibold uppercase hover:underline"
+                        >
+                          {canonicalBrandOf(product)}
+                        </button>
                         <h3 className="text-text-primary line-clamp-2 font-sans text-[13.5px] leading-snug font-semibold">
                           {product.n}
                         </h3>
                         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          <span className="bg-status-good-light text-status-good rounded-full px-2 py-0.5 font-sans text-[10px] font-bold">
+                          <span className="metric-value bg-status-good-light text-status-good rounded-full px-2 py-0.5 font-sans text-[10px] font-bold">
                             INCI {entry.hygieneQ}/100
                           </span>
                           {entry.verified && (

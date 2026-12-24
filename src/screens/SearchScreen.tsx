@@ -1,6 +1,6 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
-import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter } from 'lucide-react';
+import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, ChevronRight } from 'lucide-react';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
 import { useAppStore } from '../store';
 import {
@@ -11,7 +11,10 @@ import {
 import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { resolveSafetyTier } from '../services/safetyTier';
-import { EmptyState } from '../components/common';
+import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import { suggestBrands } from '../services/match/brandCatalog';
+import { brandInitials } from '../components/match/brandInitials';
+import { EmptyState, SectionHeader, SurfaceCard } from '../components/common';
 import { clsx } from 'clsx';
 
 const DEBOUNCE_MS = 300;
@@ -49,6 +52,25 @@ export function SearchScreen() {
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [catalogDb, setCatalogDb] = useState<MatchDb | null>(null);
+
+  useEffect(() => {
+    if (query.trim().length < 2 || catalogDb) return;
+    let active = true;
+    loadProductDb()
+      .then((loaded) => {
+        if (active) setCatalogDb(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [query, catalogDb]);
+
+  const brandHits = useMemo(() => {
+    if (!catalogDb || query.trim().length < 2) return [];
+    return suggestBrands(catalogDb.products, query, 4);
+  }, [catalogDb, query]);
 
   const [filters, setFilters] = useState<SearchFilters>({
     pregnancySafe: false,
@@ -309,7 +331,36 @@ export function SearchScreen() {
       </div>
 
       {/* Results */}
-      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-3 pb-24">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-24">
+        {brandHits.length > 0 && (
+          <section data-testid="search-brands-section" className="space-y-2">
+            <SectionHeader title={t('home.brandsGroup')} />
+            <SurfaceCard padded={false} className="divide-border-light divide-y overflow-hidden">
+              {brandHits.map(({ brand }) => (
+                <button
+                  key={brand.slug}
+                  type="button"
+                  onClick={() => navigate(`/brand/${brand.slug}`)}
+                  className="hover:bg-surface-subtle flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
+                >
+                  <span className="bg-primary-soft text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-sans text-[12px] font-bold">
+                    {brandInitials(brand.name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-text-primary truncate font-sans text-[14px] font-semibold">
+                      {brand.name}
+                    </div>
+                    <div className="text-text-tertiary font-sans text-[11px]">
+                      {t('brand.productsCount', { count: brand.productCount })}
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-text-tertiary shrink-0" />
+                </button>
+              ))}
+            </SurfaceCard>
+          </section>
+        )}
+
         {loading && (
           <div className="text-text-tertiary flex items-center justify-center gap-2 py-12">
             <Loader2 size={18} className="animate-spin" />
@@ -317,7 +368,7 @@ export function SearchScreen() {
           </div>
         )}
 
-        {!loading && searched && results.length === 0 && (
+        {!loading && searched && results.length === 0 && brandHits.length === 0 && (
           <EmptyState
             icon={FlaskConical}
             title={tt('common.nothingFound', 'Ничего не найдено')}

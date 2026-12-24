@@ -22,20 +22,19 @@ describe('BottomTabs', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('tabs.analysis')).toBeTruthy();
-    expect(screen.getByText('tabs.bag')).toBeTruthy();
     expect(screen.getByText('tabs.match')).toBeTruthy();
-    expect(screen.getByText('tabs.history')).toBeTruthy();
+    expect(screen.getByText('tabs.tops')).toBeTruthy();
+    expect(screen.getByText('tabs.shelf')).toBeTruthy();
     expect(screen.getByText('tabs.profile')).toBeTruthy();
   });
 
   it('marks active tab on current route', () => {
-    const { container } = render(
+    render(
       <MemoryRouter initialEntries={['/match']}>
         <BottomTabs />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('match-active')).toBeTruthy();
-    expect(container).toBeTruthy();
+    expect(screen.getByTestId('nav-tab-match').getAttribute('aria-current')).toBe('page');
   });
 
   it('navigates on tab click', () => {
@@ -44,9 +43,8 @@ describe('BottomTabs', () => {
         <BottomTabs />
       </MemoryRouter>,
     );
-    const bagTab = screen.getByText('tabs.bag');
-    fireEvent.click(bagTab);
-    // Navigation happened via react-router; we verify the element is clickable
-    expect(bagTab).toBeTruthy();
+    const shelfTab = screen.getByText('tabs.shelf');
+    fireEvent.click(shelfTab);
+    expect(shelfTab).toBeTruthy();
   });
 });

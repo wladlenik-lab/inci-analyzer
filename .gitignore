@@ -34,6 +34,7 @@ playwright/.cache/
 # Сборка
 dist/
 dist-noenv/
+graphify-out/
 build/
 coverage/
 

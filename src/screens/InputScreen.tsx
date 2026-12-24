@@ -3,9 +3,10 @@ import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, Sparkles } from '
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
-import { productTypeById } from '../constants/categories';
+import { FACE_CATEGORIES, HAIR_CATEGORIES, productTypeById } from '../constants/categories';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
+import { suggestBrands } from '../services/match/brandCatalog';
 import { matchProductType } from '../services/match/routineBuilder';
 import type { MatchProduct } from '../services/match/types';
 import { getCategoryTypeLabel } from '../utils/translationUtils';
@@ -69,6 +70,25 @@ export function InputScreen() {
     if (!catalogDb || catalogQuery.trim().length < 2) return [];
     return suggestCatalogProducts(catalogDb.products, catalogQuery, 7);
   }, [catalogDb, catalogQuery]);
+
+  const brandSuggestions = useMemo(() => {
+    if (!catalogDb || catalogQuery.trim().length < 2) return [];
+    return suggestBrands(catalogDb.products, catalogQuery, 3);
+  }, [catalogDb, catalogQuery]);
+
+  const allSubcategories = useMemo(() => [...FACE_CATEGORIES, ...HAIR_CATEGORIES], []);
+
+  const handleLoadDemo = () => {
+    const demoInci =
+      'Aqua, Glycerin, Niacinamide, Panthenol, Sodium Hyaluronate, Ceramide NP, Centella Asiatica Extract, Allantoin, Tocopherol';
+    const sub = productTypeById('serum');
+    if (sub && sub.id !== selectedSubcategory?.id) {
+      localStorage.setItem(`inci-input-draft:${sub.id}`, demoInci);
+      selectSubcategory(sub);
+    }
+    setProductName('Demo Barrier Niacinamide Serum');
+    setText(demoInci);
+  };
 
   const handlePickCatalogProduct = (product: MatchProduct) => {
     const rawInci = (product.face?.rawInci?.length ? product.face.rawInci : product.ci).join(', ');
@@ -275,8 +295,51 @@ export function InputScreen() {
                 заголовок был пустым, а кнопка — мёртвой. */}
             {selectedSubcategory?.title ?? t('input.pickTypeTitle')}
           </h1>
-          <p className="text-text-secondary font-sans text-[13px]">{t('input.title')}</p>
+          <p className="text-text-secondary font-sans text-[12px]">{t('input.title')}</p>
         </div>
+      </div>
+
+      {/* Inline compact Product Type selector — eliminates forced /subcategory detour */}
+      <div className="mx-4 mt-2 flex items-center justify-between gap-2">
+        <label
+          htmlFor="input-type-picker"
+          className="text-text-tertiary shrink-0 font-sans text-[11px] font-semibold tracking-[0.05em] uppercase"
+        >
+          {t('input.typePickerLabel')}
+        </label>
+        <select
+          id="input-type-picker"
+          data-testid="input-type-picker"
+          value={selectedSubcategory?.id ?? 'universal'}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (val === 'universal') {
+              selectSubcategory({
+                id: 'universal',
+                title: String(t('home.universalAnalysis')),
+                description: '',
+                icon: '',
+                type: 'face',
+              });
+              return;
+            }
+            const next = productTypeById(val as ProductType);
+            if (next) {
+              if (text.trim()) localStorage.setItem(`inci-input-draft:${next.id}`, text);
+              selectSubcategory(next);
+            }
+          }}
+          className="border-border-light bg-surface text-text-primary focus:border-primary max-w-[230px] truncate rounded-xl border px-3 py-1.5 font-sans text-[12px] font-semibold outline-none"
+        >
+          <option value="universal">
+            {t('home.universalAnalysis')} ({t('input.typeAutoBadge')})
+          </option>
+          {allSubcategories.map((sub) => (
+            <option key={sub.id} value={sub.id}>
+              {getCategoryTypeLabel(t, sub.id)}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="flex-1 overflow-y-auto pb-24">
@@ -394,7 +457,7 @@ export function InputScreen() {
                 <p className="text-text-tertiary px-3 py-3 text-center font-sans text-[12px]">
                   {t('common.loading')}
                 </p>
-              ) : catalogSuggestions.length === 0 ? (
+              ) : catalogSuggestions.length === 0 && brandSuggestions.length === 0 ? (
                 <p
                   className="text-text-secondary px-3 py-3 text-center font-sans text-[12px]"
                   data-testid="input-catalog-empty"
@@ -402,46 +465,74 @@ export function InputScreen() {
                   {t('input.catalogNoMatch')}
                 </p>
               ) : (
-                catalogSuggestions.map((s, idx) => {
-                  const active = idx === activeSuggestionIdx;
-                  const typeLabel = getCategoryTypeLabel(t, matchProductType(s.product));
-                  return (
-                    <button
-                      key={s.product.i}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      data-testid={`input-catalog-option-${s.product.i}`}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        handlePickCatalogProduct(s.product);
-                      }}
-                      className={clsx(
-                        'flex w-full items-start justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors',
-                        active ? 'bg-primary-soft' : 'hover:bg-surface-secondary',
-                      )}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-text-tertiary truncate font-sans text-[10px] font-semibold tracking-wide uppercase">
-                          {s.product.b}
-                        </p>
-                        <p className="text-text-primary line-clamp-1 font-sans text-[13px] font-semibold">
-                          {s.product.n}
-                        </p>
+                <>
+                  {brandSuggestions.length > 0 && (
+                    <div className="border-border-light mb-1 border-b pb-1">
+                      <div className="text-text-tertiary px-3 py-1 font-sans text-[10px] font-semibold tracking-[0.06em] uppercase">
+                        {t('home.brandsGroup')}
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[10px] font-medium">
-                          {typeLabel}
-                        </span>
-                        {s.matchedBy === 'fuzzy' && (
-                          <span className="text-text-tertiary font-sans text-[9px]">
-                            {t('input.catalogFuzzyHint')}
+                      {brandSuggestions.map(({ brand }) => (
+                        <button
+                          key={brand.slug}
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setCatalogOpen(false);
+                            navigate(`/brand/${brand.slug}`);
+                          }}
+                          className="hover:bg-surface-secondary flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors"
+                        >
+                          <span className="text-text-primary truncate font-sans text-[13px] font-semibold">
+                            {brand.name}
                           </span>
+                          <span className="text-primary shrink-0 font-sans text-[11px] font-semibold">
+                            {brand.productCount} →
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {catalogSuggestions.map((s, idx) => {
+                    const active = idx === activeSuggestionIdx;
+                    const typeLabel = getCategoryTypeLabel(t, matchProductType(s.product));
+                    return (
+                      <button
+                        key={s.product.i}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        data-testid={`input-catalog-option-${s.product.i}`}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handlePickCatalogProduct(s.product);
+                        }}
+                        className={clsx(
+                          'flex w-full items-start justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors',
+                          active ? 'bg-primary-soft' : 'hover:bg-surface-secondary',
                         )}
-                      </div>
-                    </button>
-                  );
-                })
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-text-tertiary truncate font-sans text-[10px] font-semibold tracking-wide uppercase">
+                            {s.product.b}
+                          </p>
+                          <p className="text-text-primary line-clamp-1 font-sans text-[13px] font-semibold">
+                            {s.product.n}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="bg-surface-secondary text-text-secondary rounded-full px-2 py-0.5 font-sans text-[10px] font-medium">
+                            {typeLabel}
+                          </span>
+                          {s.matchedBy === 'fuzzy' && (
+                            <span className="text-text-tertiary font-sans text-[9px]">
+                              {t('input.catalogFuzzyHint')}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </>
               )}
             </div>
           )}
@@ -554,22 +645,33 @@ export function InputScreen() {
         </AnimatePresence>
 
         {/* Buttons */}
-        <div className="mx-4 mt-3 flex space-x-2">
+        <div className="mx-4 mt-3 flex gap-2">
           <button
+            type="button"
             onClick={handlePaste}
-            className="bg-surface border-1.5 border-primary flex h-11 flex-1 items-center justify-center space-x-2 rounded-xl transition-transform active:scale-95"
+            className="bg-surface border-primary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border transition-transform active:scale-95"
           >
-            <ClipboardPaste size={16} className="text-primary" />
-            <span className="text-primary font-sans text-[14px] font-medium">
+            <ClipboardPaste size={15} className="text-primary" />
+            <span className="text-primary font-sans text-[13px] font-semibold">
               {t('input.paste')}
             </span>
           </button>
           <button
-            onClick={handleClear}
-            className="bg-surface border-1.5 border-border-main flex h-11 flex-1 items-center justify-center space-x-2 rounded-xl transition-transform active:scale-95"
+            type="button"
+            data-testid="input-try-demo"
+            onClick={handleLoadDemo}
+            className="bg-surface border-border-light text-text-secondary hover:text-text-primary flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 font-sans text-[12px] font-semibold transition-colors active:scale-95"
           >
-            <Trash2 size={16} className="text-text-secondary" />
-            <span className="text-text-secondary font-sans text-[14px] font-medium">
+            <Sparkles size={14} className="text-primary" />
+            <span>{t('input.tryDemo')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleClear}
+            className="bg-surface border-border-light flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 transition-transform active:scale-95"
+          >
+            <Trash2 size={15} className="text-text-secondary" />
+            <span className="text-text-secondary font-sans text-[13px] font-medium">
               {t('input.clear')}
             </span>
           </button>

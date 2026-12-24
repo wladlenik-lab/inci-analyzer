@@ -104,10 +104,7 @@ export function ReportIssueButton({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2
-                  id="report-issue-title"
-                  className="text-text-primary font-serif text-[18px] font-bold"
-                >
+                <h2 id="report-issue-title" className="heading-ui text-text-primary text-[18px]">
                   {t('reportIssue.title')}
                 </h2>
                 <p className="text-text-secondary mt-0.5 line-clamp-1 font-sans text-[12px]">

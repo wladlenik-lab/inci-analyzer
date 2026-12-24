@@ -21,12 +21,18 @@
     --color-primary-dark: #155B54;
     --color-primary-light: #E8F4F0;
 
-    /* Background colors - warm cream */
+    /* Background colors - warm cream (3-level surface system: background → surface → surface-subtle) */
     --color-background: #F5F5F0;
     --color-surface: #FFFFFF;
     --color-surface-secondary: #F5F5F0;
-    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и т.п.) */
+    --color-surface-subtle: #F9F9F6;
+    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
     --color-surface-elevated: #FFFFFF;
+
+    /* Neutral metadata badges (keeps semantic green/amber/red reserved for real verdicts) */
+    --color-badge-neutral-bg: #F0F1EC;
+    --color-badge-neutral-text: #4A5560;
+    --color-badge-neutral-border: #E2E4DD;
 
     /* Text colors - dark blue/graphite (WCAG AA >= 4.5:1 on #FFFFFF and #F5F5F0) */
     --color-text-primary: #2C3E50;
@@ -85,12 +91,18 @@
     --color-primary-dark: #2A9D8F;
     --color-primary-light: #1A3D38;
 
-    /* Background colors - dark */
+    /* Background colors - dark (3-level surface system) */
     --color-background: #121212;
     --color-surface: #1E1E1E;
     --color-surface-secondary: #2A2A2A;
-    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и т.п.) */
+    --color-surface-subtle: #242424;
+    /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
     --color-surface-elevated: #242424;
+
+    /* Neutral metadata badges - dark */
+    --color-badge-neutral-bg: #292B2D;
+    --color-badge-neutral-text: #C4CCD4;
+    --color-badge-neutral-border: #383B3E;
 
     /* Text colors (WCAG AA >= 4.5:1 on #1E1E1E and #2A2A2A) */
     --color-text-primary: #F0F0F0;
@@ -295,6 +307,41 @@
     }
     .scrollbar-hide::-webkit-scrollbar {
         display: none;
+    }
+
+    /* D1 Design System utilities: flat 3-level surfaces, tabular numerals, balanced chip rows */
+    .surface-card {
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-border-light);
+        border-radius: 1rem;
+    }
+    .surface-inset {
+        background-color: var(--color-surface-subtle);
+        border: 1px solid var(--color-border-light);
+        border-radius: 0.75rem;
+    }
+    .heading-ui {
+        font-family: var(--font-sans);
+        font-weight: 700;
+        letter-spacing: -0.015em;
+    }
+    .heading-editorial {
+        font-family: var(--font-serif);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .metric-value {
+        font-variant-numeric: tabular-nums;
+    }
+    .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        flex-wrap: balance;
+        gap: 0.375rem;
+    }
+    .scroll-stable {
+        scrollbar-gutter: stable;
+        overscroll-behavior: contain;
     }
 }
 

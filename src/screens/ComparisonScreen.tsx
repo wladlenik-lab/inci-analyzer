@@ -184,7 +184,16 @@ export function ComparisonScreen() {
       let itemA: CosmeticBagItem | null = null;
       let itemB: CosmeticBagItem | null = null;
       try {
-        if (source === 'match') {
+        const navState = location.state as {
+          analysisA?: AnalysisResult;
+          analysisB?: AnalysisResult;
+        } | null;
+        if (navState?.analysisA && navState?.analysisB) {
+          resultsA = navState.analysisA;
+          resultsB = navState.analysisB;
+          itemA = toBagItem(resultsA.id || 'a', resultsA);
+          itemB = toBagItem(resultsB.id || 'b', resultsB);
+        } else if (source === 'match') {
           const pair = await analyseCatalogPair(idA, idB, profile);
           itemA = pair.a?.item ?? null;
           itemB = pair.b?.item ?? null;

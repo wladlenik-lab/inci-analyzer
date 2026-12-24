@@ -185,8 +185,8 @@ test.describe('Onboarding & First Analysis', () => {
     await page.goto('/');
     await expect(page).toHaveURL('/');
 
-    // Go to history via bottom tabs
-    await page.locator('button:has-text("История")').first().click();
+    // Go to history via visible navigation (DesktopSidebar / Home header link)
+    await page.locator('button:visible').filter({ hasText: /История|Вся история/ }).first().click();
     await expect(page).toHaveURL(/.*history/);
     await expect(page.getByText(/Крем/).first()).toBeVisible();
   });
@@ -195,22 +195,21 @@ test.describe('Onboarding & First Analysis', () => {
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
     const tabs = [
-      { label: 'Косметичка', url: '/cosmeticbag' },
-      { label: 'История', url: '/history' },
+      { label: 'Полка', url: '/cosmeticbag' },
+      { label: 'Подбор', url: '/match' },
+      { label: 'Топы', url: '/tops' },
       { label: 'Профиль', url: '/profile' },
       { label: 'Анализ', url: '/' },
     ];
 
     for (const tab of tabs) {
-      // Home screens contain hidden/repeated buttons with the same copy
-      // (e.g. a hidden cosmetic-bag CTA matched .first() on Mobile Safari).
-      // BottomTabs renders after all screen content, so the visible tab
-      // button is the LAST match — and drop force:true so hidden elements
-      // can never be picked.
+      // Desktop renders DesktopSidebar and hides BottomTabs (lg:hidden);
+      // mobile renders BottomTabs and hides DesktopSidebar (hidden lg:flex).
+      // Matching visible buttons verifies whichever primary nav chrome is active.
       const tabBtn = page
-        .locator('button')
+        .locator('button:visible')
         .filter({ hasText: new RegExp(`^${tab.label}$`) })
-        .last();
+        .first();
       await expect(tabBtn).toBeVisible();
       await tabBtn.click();
       await expect(page).toHaveURL(new RegExp(`.*${tab.url.replace('/', '')}`));

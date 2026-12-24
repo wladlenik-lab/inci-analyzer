@@ -43,6 +43,8 @@ vi.mock('./components/layout', () => ({
     <div data-testid="mobile-container">{children}</div>
   ),
   BottomTabs: () => <div data-testid="bottom-tabs">Bottom Tabs</div>,
+  DesktopSidebar: () => <aside data-testid="desktop-sidebar">Sidebar</aside>,
+  MAIN_NAV_PATHS: new Set(['/', '/match', '/tops', '/cosmeticbag', '/profile']),
 }));
 
 vi.mock('./components/common', () => ({

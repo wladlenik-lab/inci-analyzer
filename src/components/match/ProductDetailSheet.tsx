@@ -11,6 +11,7 @@ import { clsx } from 'clsx';
 import type { GoalResult } from '../../services/match/goalEngine';
 import { useDialogA11y } from '../../hooks';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
+import { brandSlugForProduct, canonicalBrandOf } from '../../services/match/brandCatalog';
 import { ProductImage } from './ProductImage';
 import { FaceEvidence } from './FaceEvidence';
 import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
@@ -99,9 +100,18 @@ export function ProductDetailSheet({
                   <ProductImage src={product.img} alt={product.n} brand={product.b} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-text-tertiary truncate font-sans text-[11px] font-medium tracking-wide uppercase">
-                    {product.b}
-                  </p>
+                  <button
+                    type="button"
+                    data-testid="sheet-brand-link"
+                    onClick={() => {
+                      const slug = brandSlugForProduct(product);
+                      onClose();
+                      if (slug) navigate(`/brand/${slug}`);
+                    }}
+                    className="text-primary block max-w-full truncate font-sans text-[11px] font-semibold tracking-wide uppercase hover:underline"
+                  >
+                    {canonicalBrandOf(product)} →
+                  </button>
                   <h3 className="text-text-primary font-sans text-[15px] leading-snug font-semibold">
                     {product.n}
                   </h3>

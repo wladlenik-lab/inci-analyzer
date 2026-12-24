@@ -16,6 +16,11 @@ import {
   Crown,
   ClipboardCheck,
   CalendarDays,
+  Heart,
+  ShieldCheck,
+  AlertTriangle,
+  ArrowRight,
+  X,
 } from 'lucide-react';
 import type { CosmeticBagItem, RoutineType } from '../types';
 import {
@@ -34,7 +39,21 @@ import {
 import type { SlotActions, MissingSlotActions } from '../components/routine';
 import type { PlanSlot } from '../services/routine';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
-import { ConfirmModal } from '../components/common/ConfirmModal';
+import {
+  ConfirmModal,
+  EmptyState,
+  MetricPill,
+  SemanticBadge,
+  SurfaceCard,
+} from '../components/common';
+import { ProductImage } from '../components/match/ProductImage';
+import { useWishlistStore } from '../services/match/wishlistStore';
+import { brandSlugForProduct, canonicalBrandOf } from '../services/match/brandCatalog';
+import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
+import {
+  countShelfInternalConflicts,
+  evaluateShelfCompatibility,
+} from '../services/shelfCompatibility';
 import { compareByLadder, isOccasionalType, isHairType } from '../data/goalSynergy';
 import { useRoutinePlan } from '../hooks/useRoutinePlan';
 import { matchShelfForProductType } from '../services/match/routineBuilder';
@@ -53,6 +72,7 @@ export function CosmeticBagScreen() {
     moveItemTimeOfDay,
     clearCosmeticBag,
     removeFromCosmeticBag,
+    addToCosmeticBag,
     dismissSlot,
     addToast,
     language,
@@ -68,6 +88,7 @@ export function CosmeticBagScreen() {
       moveItemTimeOfDay: s.moveItemTimeOfDay,
       clearCosmeticBag: s.clearCosmeticBag,
       removeFromCosmeticBag: s.removeFromCosmeticBag,
+      addToCosmeticBag: s.addToCosmeticBag,
       dismissSlot: s.dismissSlot,
       addToast: s.addToast,
       language: s.profile.language,
@@ -79,8 +100,17 @@ export function CosmeticBagScreen() {
     })),
   );
   const { t } = useTranslation(language);
+  const lang = language === 'en' ? 'en' : 'ru';
   const { plan, uvLoading } = useRoutinePlan();
   const navigate = useNavigate();
+
+  const [shelfView, setShelfView] = useState<'shelf' | 'wishlist'>('shelf');
+  const wishlistItems = useWishlistStore((s) => s.items);
+  const removeFromWishlist = useWishlistStore((s) => s.removeFromWishlist);
+  const internalConflictCount = useMemo(
+    () => countShelfInternalConflicts(cosmeticBag),
+    [cosmeticBag],
+  );
 
   /* Канонический признак платной подписки — читаем из `subscriptionTier`,
      чтобы оверлей «Глубокий анализ» корректно скрывался сразу после
@@ -426,69 +456,285 @@ export function CosmeticBagScreen() {
 
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
-      <div className="bg-surface px-5 pt-5 pb-3">
-        <h1 className="text-text-primary truncate font-serif text-[24px] font-bold">
-          {t('tabs.bag')}
-        </h1>
-        <ScenarioSwitcher language={language} />
+      {/* Compact single-surface header: title + 2-segment My Shelf / Want to buy switcher */}
+      <div className="bg-surface border-border-light border-b px-4 pt-4 pb-3 sm:px-5">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="heading-ui text-text-primary truncate text-[21px]">{t('shelf.title')}</h1>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => openAdd('shelf')}
+              data-testid="shelf-quick-add"
+              className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-9 items-center gap-1 rounded-xl px-3 font-sans text-[12px] font-semibold transition-colors"
+            >
+              <Plus size={14} />
+              <span>{t('cosmeticBag.addProductBtn')}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Top 2-section segmented bar: On Shelf vs Want to buy (Wishlist) */}
+        <div
+          className="bg-surface-secondary mt-3 grid grid-cols-2 gap-1 rounded-xl p-1"
+          role="tablist"
+          aria-label={String(t('shelf.title'))}
+          data-testid="shelf-primary-tabs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={shelfView === 'shelf'}
+            data-testid="shelf-tab-owned"
+            onClick={() => setShelfView('shelf')}
+            className={clsx(
+              'flex h-9 items-center justify-center gap-1.5 rounded-lg font-sans text-[13px] font-semibold transition-colors',
+              shelfView === 'shelf'
+                ? 'bg-surface text-text-primary shadow-xs'
+                : 'text-text-secondary hover:text-text-primary',
+            )}
+          >
+            <Package size={14} />
+            <span>{t('shelf.tabOnShelf')}</span>
+            <span className="metric-value text-text-tertiary text-[11px]">
+              ({cosmeticBag.filter((i) => !i.archived).length})
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={shelfView === 'wishlist'}
+            data-testid="shelf-tab-wishlist"
+            onClick={() => setShelfView('wishlist')}
+            className={clsx(
+              'flex h-9 items-center justify-center gap-1.5 rounded-lg font-sans text-[13px] font-semibold transition-colors',
+              shelfView === 'wishlist'
+                ? 'bg-surface text-text-primary shadow-xs'
+                : 'text-text-secondary hover:text-text-primary',
+            )}
+          >
+            <Heart size={14} />
+            <span>{t('shelf.tabWishlist')}</span>
+            {wishlistItems.length > 0 && (
+              <span className="metric-value bg-primary-soft text-primary rounded-full px-1.5 py-0.5 text-[10px] font-bold">
+                {wishlistItems.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {shelfView === 'shelf' && (
+          <div className="mt-2.5 space-y-2">
+            <ScenarioSwitcher language={language} />
+
+            {/* Slim single-line sub-navigation pills (keeps all bag-tab-* testids intact) */}
+            <nav aria-label={String(t('cosmeticBag.today.navigation'))}>
+              <div className="grid grid-cols-4 gap-1">
+                {(['today', 'products', 'week', 'customize'] as TabId[]).map((tabId) => {
+                  const Icon =
+                    tabId === 'today'
+                      ? Sun
+                      : tabId === 'products'
+                        ? Package
+                        : tabId === 'week'
+                          ? CalendarDays
+                          : tabId === 'customize'
+                            ? Edit3
+                            : Archive;
+                  const isActive = activeTab === tabId;
+                  const count = counts[tabId];
+                  return (
+                    <button
+                      key={tabId}
+                      type="button"
+                      data-testid={`bag-tab-${tabId}`}
+                      onClick={() => setActiveTab(tabId)}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={clsx(
+                        'relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center font-sans text-[10px] leading-[1.15] font-semibold transition-colors sm:min-h-9 sm:flex-row sm:gap-1 sm:text-[11px]',
+                        isActive
+                          ? 'border-primary/30 bg-primary-soft text-primary'
+                          : 'border-border-light bg-surface-subtle text-text-secondary hover:text-text-primary',
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Icon size={13} className="shrink-0" />
+                        {count > 0 && (
+                          <span className="metric-value text-[10px] opacity-80">{count}</span>
+                        )}
+                      </span>
+                      <span className="w-full sm:w-auto">
+                        {t(`cosmeticBag.today.tab.${tabId}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          </div>
+        )}
       </div>
 
-      <GuestPrompt context="cosmeticbag" dismissible={false} />
+      <GuestPrompt context="cosmeticbag" dismissible />
 
-      <nav
-        className="bg-surface border-border-main/50 border-b px-3 py-2.5"
-        aria-label={String(t('cosmeticBag.today.navigation'))}
-      >
-        {/* Четыре вкладки в сетке 4 колонки: на 390px и 446px все помещаются без
-            обрезки «Цел…» и без горизонтального скроллбара. */}
-        <div className="bg-surface-secondary grid grid-cols-4 gap-1 rounded-2xl p-1 shadow-inner">
-          {(['today', 'products', 'week', 'customize'] as TabId[]).map((tabId) => {
-            const Icon =
-              tabId === 'today'
-                ? Sun
-                : tabId === 'products'
-                  ? Package
-                  : tabId === 'week'
-                    ? CalendarDays
-                    : tabId === 'customize'
-                      ? Edit3
-                      : Archive;
-            const isActive = activeTab === tabId;
-            const count = counts[tabId];
-            return (
-              <button
-                key={tabId}
-                type="button"
-                data-testid={`bag-tab-${tabId}`}
-                onClick={() => setActiveTab(tabId)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center text-[10px] leading-[1.15] font-bold transition-colors ${
-                  isActive
-                    ? 'bg-surface text-primary shadow-sm'
-                    : 'text-text-tertiary hover:text-text-secondary'
-                }`}
-              >
-                <span className="relative inline-flex items-center justify-center">
-                  <Icon size={15} />
-                  {count > 0 && (
-                    <span className="bg-primary text-text-on-primary absolute -top-1.5 -right-3 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] leading-none font-bold">
-                      {count}
-                    </span>
-                  )}
-                </span>
-                <span className="w-full">{t(`cosmeticBag.today.tab.${tabId}`)}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Content */}
-      {activeTab === 'today' && (
+      {/* Wishlist («Хочу купить») View with live shelf compatibility + 1-tap Bought → Move to shelf */}
+      {shelfView === 'wishlist' && (
         <div
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 pb-28"
+          className="scroll-stable min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28 lg:pb-10"
+          data-testid="shelf-wishlist-tab"
+        >
+          {wishlistItems.length === 0 ? (
+            <EmptyState
+              icon={Heart}
+              title={String(t('shelf.wishlistEmpty'))}
+              description={String(t('shelf.wishlistEmptyDesc'))}
+              actionLabel={String(t('shelf.goToMatch'))}
+              onAction={() => navigate('/match')}
+            />
+          ) : (
+            <SurfaceCard padded={false} className="divide-border-light divide-y overflow-hidden">
+              {wishlistItems.map((product) => {
+                const inci = product.face?.rawInci?.length ? product.face.rawInci : product.ci;
+                const compat = evaluateShelfCompatibility(inci, cosmeticBag);
+                const brandName = canonicalBrandOf(product);
+                const brandSlug = brandSlugForProduct(product);
+                return (
+                  <div
+                    key={product.i}
+                    data-testid="shelf-wishlist-row"
+                    className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="bg-surface-secondary flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
+                        <ProductImage src={product.img} alt={product.n} brand={brandName} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        {brandSlug && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/brand/${brandSlug}`)}
+                            className="text-primary block max-w-full truncate font-sans text-[11px] font-semibold uppercase hover:underline"
+                          >
+                            {brandName}
+                          </button>
+                        )}
+                        <p className="text-text-primary truncate font-sans text-[14px] font-semibold">
+                          {product.n}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {typeof product.q === 'number' && product.q > 0 && (
+                            <MetricPill
+                              label="INCI"
+                              value={product.q}
+                              tone={
+                                product.q >= 80 ? 'good' : product.q >= 60 ? 'warning' : 'danger'
+                              }
+                            />
+                          )}
+                          {compat.status === 'conflict' && (
+                            <SemanticBadge tone="warning">
+                              <AlertTriangle size={11} />
+                              {t('shelf.compatWithShelfWarn')}
+                            </SemanticBadge>
+                          )}
+                          {compat.status === 'compatible' && (
+                            <SemanticBadge tone="good">
+                              <ShieldCheck size={11} />
+                              {t('shelf.compatWithShelfOk')}
+                            </SemanticBadge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid={`wishlist-move-to-shelf-${product.i}`}
+                        onClick={() => {
+                          const type = matchProductType(product);
+                          const tod = phaseToTimeOfDay(type === 'spf' ? ['am'] : ['am', 'pm']);
+                          addToCosmeticBag(toBagItem(product, type, tod));
+                          removeFromWishlist(product.i);
+                          addToast(
+                            String(t('shelf.movedToShelfToast', { name: product.n })),
+                            'success',
+                          );
+                        }}
+                        className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 font-sans text-[12px] font-semibold transition-colors sm:flex-initial"
+                      >
+                        <span>{t('shelf.boughtMoveToShelf')}</span>
+                        <ArrowRight size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeFromWishlist(product.i)}
+                        aria-label={String(t('common.delete'))}
+                        className="border-border-light bg-surface text-text-tertiary hover:text-status-danger flex h-9 w-9 items-center justify-center rounded-xl border transition-colors"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </SurfaceCard>
+          )}
+        </div>
+      )}
+
+      {/* On-Shelf Content */}
+      {shelfView === 'shelf' && activeTab === 'today' && (
+        <div
+          className="scroll-stable min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 pb-28 lg:pb-10"
           data-testid="bag-today-tab"
         >
+          {/* Live Shelf Compatibility Summary Card */}
+          {cosmeticBag.filter((i) => !i.archived).length >= 2 && (
+            <SurfaceCard
+              className="flex items-center justify-between gap-3 py-3"
+              data-testid="shelf-compat-summary"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div
+                  className={clsx(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                    internalConflictCount > 0
+                      ? 'bg-status-warning-light text-status-warning'
+                      : 'bg-status-good-light text-status-good',
+                  )}
+                >
+                  {internalConflictCount > 0 ? (
+                    <AlertTriangle size={17} />
+                  ) : (
+                    <ShieldCheck size={17} />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-text-primary font-sans text-[13px] font-semibold">
+                    {internalConflictCount > 0
+                      ? t('shelf.compatConflicts', { count: internalConflictCount })
+                      : t('shelf.compatOk')}
+                  </div>
+                  <p className="text-text-secondary line-clamp-2 font-sans text-[11px] leading-snug">
+                    {lang === 'en'
+                      ? internalConflictCount > 0
+                        ? 'Review pairing notes in routine audit'
+                        : t('shelf.compatOkDesc')
+                      : internalConflictCount > 0
+                        ? 'Откройте аудит полки, чтобы развести активы по времени'
+                        : t('shelf.compatOkDesc')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAudit(true)}
+                className="text-primary shrink-0 font-sans text-[12px] font-semibold hover:underline"
+              >
+                {t('cosmeticBag.today.reviewChanges')}
+              </button>
+            </SurfaceCard>
+          )}
           {showIntro ? (
             <div
               className="flex flex-col items-center px-5 py-8 text-center"
@@ -620,10 +866,10 @@ export function CosmeticBagScreen() {
         </div>
       )}
 
-      {activeTab === 'products' && renderProductCollection(false)}
-      {activeTab === 'archive' && renderProductCollection(true)}
+      {shelfView === 'shelf' && activeTab === 'products' && renderProductCollection(false)}
+      {shelfView === 'shelf' && activeTab === 'archive' && renderProductCollection(true)}
 
-      {activeTab === 'week' && (
+      {shelfView === 'shelf' && activeTab === 'week' && (
         <div
           className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28"
           data-testid="bag-week-tab"
@@ -651,7 +897,7 @@ export function CosmeticBagScreen() {
         </div>
       )}
 
-      {activeTab === 'customize' && (
+      {shelfView === 'shelf' && activeTab === 'customize' && (
         <div
           className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28"
           data-testid="bag-customize-tab"
