@@ -214,12 +214,10 @@ function classifyCompactEntry(e: CompactEntry): {
   for (const name of allNames) {
     const uv = findUvFilter(name);
     if (uv) {
-      if (uv.pregnancySafe === false || uv.endocrineDisruptor === true) {
+      if (uv.safety.pregnancyRisk || uv.safety.endocrineRisk) {
         return { p: 'c', reason: 'uv_registry_caution', fixRatingBad: false };
       }
-      if (uv.pregnancySafe === true) {
-        return { p: true, reason: 'uv_registry_safe', fixRatingBad: false };
-      }
+      return { p: true, reason: 'uv_registry_safe', fixRatingBad: false };
     }
   }
 
