@@ -5,7 +5,11 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { autoDetectProductType, detectedUvFilters } from './autoDetectProductType';
+import {
+  autoDetectProductType,
+  detectedUvFilters,
+  detectExplicitLabel,
+} from './autoDetectProductType';
 
 // Реальный состав пользовательского тонера (Aravia Hyaluron Filler Hydrating)
 const USER_TONER =
@@ -407,5 +411,34 @@ describe('autoDetectProductType — формы из расширенного к�
         'Niacinamide 10% + Zinc',
       ),
     ).toBe('serum');
+  });
+
+  it('лицевая пенка с Polyquaternium-7 + Hydrolyzed Hyaluronic Acid + Rosmarinus не становится шампунем', () => {
+    // COSRX Hydrium Triple Hyaluronic Moisturizing Cleanser (без названия)
+    const hydriumInci =
+      'Water, Stearic Acid, Myristic Acid, Lauric Acid, Palmitic Acid, Potassium Cocoyl Glycinate, ' +
+      'Palm Kernel/Coco Glucoside, Glyceryl Stearate, Parfum, Polyquaternium-7, Sodium Cocoyl Isethionate, ' +
+      'Arachidic Acid, Disodium EDTA, Oleic Acid, Quillaja Saponaria Bark Extract, Panthenol, ' +
+      'Hyaluronic Acid, Ethylhexylglycerin, Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate';
+    expect(autoDetectProductType(hydriumInci)).toBe('cleanser');
+
+    // Лицевая умывалка с Hydroxypropyltrimonium Hyaluronate, Rosmarinus Officinalis, Ceramide NP, Polyquaternium-7
+    const barrierCleanserInci =
+      'Water, Glycerin, Sodium Cocoyl Glycinate, Coco-Glucoside, Polyquaternium-7, ' +
+      'Phytosteryl/Octyldodecyl Lauroyl Glutamate, Sodium Metabisulfite, Ceramide NP, ' +
+      'Chamomilla Recutita (Matricaria) Flower Extract, Rosmarinus Officinalis (Rosemary) Leaf Extract, ' +
+      'Hydroxypropyltrimonium Hyaluronate, Lactobacillus/Soymilk Ferment Filtrate, ' +
+      'Hydrolyzed Hyaluronic Acid, Sodium Hyaluronate';
+    expect(autoDetectProductType(barrierCleanserInci)).toBe('cleanser');
+  });
+
+  it('detectExplicitLabel распознаёт явную этикетку в имени или шапке перед Ingredients:, но не в самом INCI', () => {
+    expect(detectExplicitLabel('Aqua, Sodium Laureth Sulfate, Parfum', '')).toBeNull();
+    expect(
+      detectExplicitLabel('Aqua, Sodium Laureth Sulfate, Parfum', 'Pantene Daily Shampoo'),
+    ).toBe('shampoo');
+    expect(
+      detectExplicitLabel('Шампунь увлажняющий\nСостав: Aqua, Sodium Laureth Sulfate, Parfum', ''),
+    ).toBe('shampoo');
   });
 });

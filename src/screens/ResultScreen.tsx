@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { normalizeBagProductType, getCategoryTypeLabel } from '../utils/translationUtils';
 import { getDomainForProductType } from '../constants/categoryRegistry';
+import { productTypeById } from '../constants/categories';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
@@ -14,7 +15,8 @@ import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { ReadingDensityProvider } from '../components/common/ReadingDensity';
 import { ReportIssueButton } from '../components/common/ReportIssueButton';
 import { ShelfCompatibilityCard } from '../components/result/ShelfCompatibilityCard';
-import { QuickContextChips, type QuickContextState } from '../components/result/QuickContextChips';
+import { QuickContextChips } from '../components/result/QuickContextChips';
+import type { ContextLensId } from '../services/scoring/contextLens';
 import { ComparePickerModal } from '../components/result/ComparePickerModal';
 import {
   brandSlugForProduct,
@@ -30,7 +32,7 @@ import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { toMatchProfileContext } from '../services/match/profileContext';
 import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
 import { encodeSearchState } from '../services/match/query/queryCodec';
-import type { AnalysisResult, CosmeticBagItem, Subcategory, UserProfile } from '../types';
+import type { CosmeticBagItem, Subcategory } from '../types';
 
 import {
   IngredientsList,
@@ -89,13 +91,7 @@ export function ResultScreen() {
   const [showFullInci, setShowFullInci] = useState(false);
   const [showBagChoices, setShowBagChoices] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [quickContext, setQuickContext] = useState<QuickContextState>({
-    sensitive: false,
-    pregnancy: false,
-    acne: false,
-  });
-  const [previewAnalysis, setPreviewAnalysis] = useState<AnalysisResult | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
+  const [selectedContexts, setSelectedContexts] = useState<ContextLensId[]>([]);
   /** Пересчёт разбора другим типом средства (см. секцию «Тип разбора»). */
   const [reclassifying, setReclassifying] = useState(false);
   const catalogDocIdRef = useRef<string | null>(null);
@@ -180,66 +176,23 @@ export function ResultScreen() {
     }
   }, [currentAnalysis, catalogRequested, isOwnAnalysis, saveAnalysis]);
 
-  // Temporary context preview profile (Stage D5 / 4.4) — never mutates saved profile
-  const hasQuickContext = quickContext.sensitive || quickContext.pregnancy || quickContext.acne;
-  const effectiveProfile = useMemo<UserProfile>(() => {
-    if (!hasQuickContext) return profile;
-    const concerns = new Set(profile.concerns ?? []);
-    if (quickContext.sensitive) concerns.add('sensitive');
-    if (quickContext.acne) concerns.add('acne');
-    return {
-      ...profile,
-      personalized: true,
-      sensitivity: quickContext.sensitive ? 'high' : profile.sensitivity,
-      skinType: quickContext.sensitive ? 'sensitive' : profile.skinType,
-      pregnancy: quickContext.pregnancy ? true : profile.pregnancy,
-      concerns: Array.from(concerns),
-    };
-  }, [profile, hasQuickContext, quickContext]);
-
+  // Reset temporary context lenses when switching to another analysis
   useEffect(() => {
-    if (!hasQuickContext || !currentAnalysis?.rawComposition) {
-      setPreviewAnalysis(null);
-      setPreviewLoading(false);
-      return;
-    }
-    let alive = true;
-    setPreviewLoading(true);
-    analyzeProductLocally(
-      currentAnalysis.rawComposition,
-      currentAnalysis.productType,
-      currentAnalysis.productTypeRu,
-      effectiveProfile,
-      currentAnalysis.productName,
-    )
-      .then((recomputed) => {
-        if (alive) setPreviewAnalysis(recomputed);
-      })
-      .catch(() => {
-        if (alive) setPreviewAnalysis(null);
-      })
-      .finally(() => {
-        if (alive) setPreviewLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [hasQuickContext, currentAnalysis, effectiveProfile]);
-
-  const activeAnalysis = previewAnalysis ?? currentAnalysis;
+    setSelectedContexts([]);
+  }, [currentAnalysis?.id]);
 
   // Narrative model: human-readable story over the computed analysis.
   const narrative = useMemo(() => {
-    if (!activeAnalysis) return null;
+    if (!currentAnalysis) return null;
     try {
-      return buildNarrative(activeAnalysis, effectiveProfile, cosmeticBag);
+      return buildNarrative(currentAnalysis, profile, cosmeticBag);
     } catch (error) {
       if (import.meta.env.DEV) {
         console.error('Failed to build narrative:', error);
       }
       return null;
     }
-  }, [activeAnalysis, effectiveProfile, cosmeticBag]);
+  }, [currentAnalysis, profile, cosmeticBag]);
 
   /**
    * «Также вам может подойти». Каталог грузится только если типу разбора
@@ -639,21 +592,33 @@ export function ResultScreen() {
             )}
 
             {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}
-            {narrative && <NarrativeHeroCard narrative={narrative} />}
-
-            {/* Stage D5 (4.4): Quick temporary context preview presets */}
-            {!catalogId && (
-              <QuickContextChips
-                value={quickContext}
-                loading={previewLoading}
-                onChange={setQuickContext}
-                t={t}
+            {narrative && (
+              <NarrativeHeroCard
+                narrative={narrative}
+                onReclassify={
+                  !catalogId
+                    ? (typeId) => {
+                        const sub = productTypeById(typeId);
+                        if (sub) void reclassify(sub);
+                      }
+                    : undefined
+                }
+                reclassifying={reclassifying}
               />
             )}
 
+            {/* Instant Context Lenses: works for BOTH manual analyses and Match catalog cards (0 ms) */}
+            <QuickContextChips
+              analysis={currentAnalysis}
+              selected={selectedContexts}
+              onChange={setSelectedContexts}
+              language={profile.language === 'en' ? 'en' : 'ru'}
+              t={t}
+            />
+
             {/* Stage D5 (4.1): Live compatibility with user's active shelf */}
             <ShelfCompatibilityCard
-              ingredients={activeAnalysis?.ingredients ?? currentAnalysis.ingredients}
+              ingredients={currentAnalysis.ingredients}
               cosmeticBag={cosmeticBag}
               language={profile.language === 'en' ? 'en' : 'ru'}
               t={t}

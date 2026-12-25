@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -28,6 +28,7 @@ import {
   isNotableActive,
   type BrandCategoryKey,
 } from '../services/match/brandCatalog';
+import { isFragranceFreeProduct } from '../services/match/productsCompile';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { analyzeProductLocally } from '../services/localAnalysisService';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
@@ -72,8 +73,8 @@ function saveFollowedBrands(set: Set<string>): void {
 }
 
 function scoreTone(q: number): 'good' | 'warning' | 'danger' | 'neutral' {
-  if (q >= 80) return 'good';
-  if (q >= 60) return 'warning';
+  if (q >= 65) return 'good';
+  if (q >= 45) return 'warning';
   if (q > 0) return 'danger';
   return 'neutral';
 }
@@ -83,9 +84,11 @@ function sortBrandProducts(list: MatchProduct[], sortBy: BrandSort): MatchProduc
   if (sortBy === 'name') {
     out.sort((a, b) => a.n.localeCompare(b.n));
   } else if (sortBy === 'fragranceFree') {
-    const isFF = (p: MatchProduct) =>
-      !(p.tr ?? []).includes('fragrance') && !(p.tr ?? []).includes('essential_oil');
-    out.sort((a, b) => Number(isFF(b)) - Number(isFF(a)) || (b.q ?? 0) - (a.q ?? 0));
+    out.sort(
+      (a, b) =>
+        Number(isFragranceFreeProduct(b)) - Number(isFragranceFreeProduct(a)) ||
+        (b.q ?? 0) - (a.q ?? 0),
+    );
   } else {
     out.sort((a, b) => (b.q ?? 0) - (a.q ?? 0) || a.n.localeCompare(b.n));
   }
@@ -129,6 +132,7 @@ export function BrandScreen() {
   const [previewProduct, setPreviewProduct] = useState<MatchProduct | null>(null);
   const [followedBrands, setFollowedBrands] = useState<Set<string>>(() => readFollowedBrands());
 
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const wishlistItems = useWishlistStore((s) => s.items);
   const addToWishlist = useWishlistStore((s) => s.addToWishlist);
   const removeFromWishlist = useWishlistStore((s) => s.removeFromWishlist);
@@ -140,6 +144,14 @@ export function BrandScreen() {
     setActiveLineId(null);
     setSelectedActive(null);
     setSortBy('score');
+    setPreviewProduct(null);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+      scrollContainerRef.current.scrollTo?.({ top: 0, behavior: 'instant' });
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo?.(0, 0);
+    }
     loadProductDb()
       .then((loaded) => {
         if (active) setDb(loaded);
@@ -259,6 +271,7 @@ export function BrandScreen() {
 
   return (
     <div
+      ref={scrollContainerRef}
       className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10"
       data-testid="brand-screen"
     >

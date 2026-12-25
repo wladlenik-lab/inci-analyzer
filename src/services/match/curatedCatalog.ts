@@ -112,6 +112,12 @@ function validateCatalogShape(input: unknown, now: number): string[] {
       check(isHttpSource(p.image), `${key}: invalid image`);
       source(p.imageSource, `${key}: image`);
     }
+    if (p.images !== undefined) {
+      check(
+        Array.isArray(p.images) && p.images.every((url) => isHttpSource(url)),
+        `${key}: invalid images`,
+      );
+    }
     if (!Array.isArray(p.support) || !p.support.length) errors.push(`${key}: missing support`);
     else
       for (const s of p.support) {
@@ -273,6 +279,7 @@ export function compileCuratedCatalog(
       tr: [],
       t: 1,
       img: face.image ?? '',
+      ...(face.images?.length ? { imgs: face.images } : {}),
       src: 'seed',
       face,
       ...(face.spf ? { spf: face.spf.value } : {}),

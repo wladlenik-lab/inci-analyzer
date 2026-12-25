@@ -20,9 +20,18 @@ import type { Ingredient } from '../../types';
 import type { ActiveEvidenceSignal } from '../../types';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
-import { isEuBannedForConsumerUse } from '../../data/prohibitedSubstances';
+import {
+  classifyIngredientRegulatoryTier,
+  isHardHealthBanned,
+  isRegionalEuBanned,
+} from '../../data/regulatoryClassification';
 import { buildUVAnalysis } from '../uvAnalysis';
 import { findUvFilter } from '../../data/uvRegistry';
+import {
+  detectHairConditioningSystem,
+  detectLipidOilSystem,
+  detectStylingSystem,
+} from './functionalGroups';
 
 // ═══════════════════════════════════════════════════════════════
 //  Справочники фактов формулы (тип-независимые)
@@ -349,6 +358,8 @@ export interface UniversalScoreOptions {
    * бонус за мягкую формулу учитывает волос-специфичные паттерны.
    */
   productFamily?: 'face' | 'hair';
+  /** Конкретная категория анализатора (spf, cleanser, eye_cream, face_oil и т.д.). */
+  productType?: string;
 }
 
 export interface UniversalScoreBreakdown {
@@ -828,14 +839,21 @@ export function computeUniversalOverallScoreBreakdown(
     }
 
     // Warning-рейтинг (консерванты типа феноксиэтанола не штрафуем — они стандарт;
-    // жёсткие ПАВ уже наказаны по списку harsh — без двойного счёта).
+    // жёсткие ПАВ уже наказаны по списку harsh — без двойного счёта;
+    // экологические REACH-компоненты и не-раздражающие региональные баны не
+    // штрафуем как кожные раздражители).
     // Аэрозольные пропелленты — функциональный формат доставки: пенальти × 0.5.
     const isPropellant = AEROSOL_PROPELLANT_NAMES.includes(name);
+    const regCls = classifyIngredientRegulatoryTier(entry, name);
+    const skipWarningForRegTier =
+      regCls?.tier === 'eco_restricted' ||
+      (regCls?.tier === 'regional_eu_ban' && !regCls.triggersSensitiveSkin);
     if (
       entry.rating === 'warning' &&
       entry.category !== 'preservative' &&
       !ing.isMarketing &&
-      !harshPenalizedNames.has(name)
+      !harshPenalizedNames.has(name) &&
+      !skipWarningForRegTier
     ) {
       warningPenalty += isPropellant ? Math.round(WARNING_PENALTY * 0.5) : WARNING_PENALTY;
     }
@@ -845,6 +863,15 @@ export function computeUniversalOverallScoreBreakdown(
   warningPenalty = Math.min(warningPenalty, WARNING_PENALTY_CAP);
   comedogenicPenalty = Math.min(comedogenicPenalty, COMEDOGENIC_PENALTY_CAP);
   unknownPenalty = Math.min(unknownPenalty, UNKNOWN_PENALTY_CAP);
+
+  // Категорийная чувствительность зоны вокруг глаз: спирт, отдушки и аллергены
+  // штрафуются строже, т.к. периорбитальная кожа тоньше и реактивнее.
+  const productType = options?.productType?.toLowerCase();
+  if (productType === 'eye_cream') {
+    alcoholPenalty = Math.round(alcoholPenalty * 1.4);
+    fragrancePenalty = Math.round(fragrancePenalty * 1.4);
+    allergenPenalty = Math.min(Math.round(allergenPenalty * 1.3), ALLERGEN_PENALTY_CAP + 2);
+  }
 
   // ── Hair-specific: silicone buildup penalty ──────────────────
   // Non-soluble silicones without clarifying agents = buildup risk for hair.
@@ -916,31 +943,59 @@ export function computeUniversalOverallScoreBreakdown(
     parts.bonusCompression +
     parts.gentle;
 
-  // Ограниченные/запрещённые ингредиенты ставят жёсткий потолок.
-  // Исключение: hair-hero контекст (ZPT в anti-dandruff) — кап ослабляется.
-  const hasRestricted = resolved.some(({ name }) => matchesAny(name, RESTRICTED_MARKERS));
-  if (hasRestricted) {
-    const restrictedIsHairHero =
-      isHair &&
-      resolved.some(
-        ({ name, position }) =>
-          matchesAny(name, RESTRICTED_MARKERS) && isHairHeroActive(name) && position <= 4,
-      );
-    const cap = restrictedIsHairHero ? RESTRICTED_HAIR_HERO_CAP : RESTRICTED_SCORE_CAP;
-    score = Math.min(score, cap);
-    notes.push(restrictedIsHairHero ? 'restricted hair-hero cap' : 'restricted ingredient cap');
+  // 4-уровневая регуляторная модель:
+  //   Tier 1 (`banned_health`): острые запреты Annex II (ртуть, гидрохинон,
+  //     бензол, бораты, чистый D4…) -> жёсткий потолок 20/100 (2/10).
+  //   Tier 2 (`regional_eu_ban`): региональные / недавние запреты ЕС (Lilial,
+  //     Lyral, 4-MBC, Pentasodium Pentetate, OTC-активы ZPT/Ketoconazole) ->
+  //     умеренный потолок 60/100 (5–6/10) или 75/100 для OTC hair-hero.
+  //   Tier 3 (`eco_restricted`): REACH экология (Cyclomethicone, D5, D6) ->
+  //     0 штрафа к кожной безопасности.
+  const regionalEntries = resolved
+    .map(({ entry, name, position }) => ({
+      name,
+      position,
+      cls: isRegionalEuBanned(entry, name) ? classifyIngredientRegulatoryTier(entry, name) : null,
+    }))
+    .filter(
+      (
+        item,
+      ): item is {
+        name: string;
+        position: number;
+        cls: NonNullable<ReturnType<typeof classifyIngredientRegulatoryTier>>;
+      } => item.cls !== null,
+    );
+
+  if (regionalEntries.length > 0) {
+    let regionalCap = 100;
+    for (const { name, position, cls } of regionalEntries) {
+      const isHairHeroOtc =
+        isHair && cls.hairHeroCap != null && isHairHeroActive(name) && position <= 4;
+      const cap = isHairHeroOtc ? cls.hairHeroCap! : (cls.scoreCap ?? RESTRICTED_SCORE_CAP);
+      regionalCap = Math.min(regionalCap, cap);
+    }
+    if (score > regionalCap) {
+      score = regionalCap;
+      notes.push('regional eu ban cap');
+    }
+  } else {
+    // Legacy fallback for any explicit RESTRICTED_MARKERS not classified above
+    const hasRestricted = resolved.some(({ name }) => matchesAny(name, RESTRICTED_MARKERS));
+    if (hasRestricted) {
+      const restrictedIsHairHero =
+        isHair &&
+        resolved.some(
+          ({ name, position }) =>
+            matchesAny(name, RESTRICTED_MARKERS) && isHairHeroActive(name) && position <= 4,
+        );
+      const cap = restrictedIsHairHero ? RESTRICTED_HAIR_HERO_CAP : RESTRICTED_SCORE_CAP;
+      score = Math.min(score, cap);
+      notes.push(restrictedIsHairHero ? 'restricted hair-hero cap' : 'restricted ingredient cap');
+    }
   }
 
-  /**
-   * Запрещённое в ЕС вещество (COSING Annex II) — самое жёсткое основание
-   * сбить балл: регулятор не «сомневается», а запрещает. Потолок ниже
-   * канцерогенного, потому что здесь не нужна ни доза, ни контекст.
-   *
-   * Без этой ветки разбор нелегального крема с гидрохиноном выглядел как
-   * «хороший состав»: реестр отдавал запрещённые позиции с рейтингом `good`
-   * (замер 18.10.2026 — 2 094 таких записи).
-   */
-  if (resolved.some(({ entry }) => isEuBannedForConsumerUse(entry))) {
+  if (resolved.some(({ entry, name }) => isHardHealthBanned(entry, name))) {
     score = Math.min(score, PROHIBITED_SCORE_CAP);
     notes.push('prohibited ingredient cap');
   }
@@ -971,7 +1026,18 @@ export function computeUniversalOverallScoreBreakdown(
    * UV-бонус засчитывается как «актив»: для санскрина фильтры и есть работающая
    * часть формулы, и его нельзя резать этим правилом.
    */
-  const hasHeroEvidence = heroBonus > 0 || parts.uv > 0;
+  const hasCategoryCoreHero =
+    productType === 'cleanser' || productType === 'shampoo'
+      ? parts.mildSystem > 0
+      : productType === 'face_oil' || productType === 'hair_oil'
+        ? detectLipidOilSystem(ingredients, dbMap).isOilBasedTop5
+        : productType === 'conditioner' || productType === 'hair_mask'
+          ? detectHairConditioningSystem(ingredients, dbMap).hasConditioningCore
+          : productType === 'styling'
+            ? detectStylingSystem(ingredients, dbMap).hasStylingAgents
+            : false;
+
+  const hasHeroEvidence = heroBonus > 0 || parts.uv > 0 || hasCategoryCoreHero;
   if (!hasHeroEvidence && score > ELITE_REQUIRES_ACTIVE_CAP) {
     score = ELITE_REQUIRES_ACTIVE_CAP;
     notes.push('no hero active: elite cap');

@@ -2382,7 +2382,7 @@
       "acne",
       "dandruff"
     ],
-    "pregnancyCaution": true
+    "pregnancySafe": false
   },
   "zinc pyrithione": {
     "descriptionRu": "Противогрибковый и антибактериальный актив против перхоти. Типичная рабочая доза 0.3-1.5%.",

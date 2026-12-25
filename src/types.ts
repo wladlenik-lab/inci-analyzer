@@ -72,6 +72,23 @@ export interface Ingredient {
    * запрета не выражает (замер 18.10.2026 — гидрохинон приезжал как «good»).
    */
   prohibited?: boolean;
+  /** 4-уровневый регуляторный статус (острый запрет / региональный / эко-REACH / концентрация). */
+  regulatoryTier?:
+    | 'banned_health'
+    | 'regional_eu_ban'
+    | 'eco_restricted'
+    | 'concentration_restricted';
+}
+
+export interface RegulatoryFindingSummary {
+  name: string;
+  tier: 'banned_health' | 'regional_eu_ban' | 'eco_restricted' | 'concentration_restricted';
+  labelRu: string;
+  labelEn: string;
+  reasonRu: string;
+  reasonEn: string;
+  triggersSensitiveSkin?: boolean;
+  aerosolWarning?: boolean;
 }
 
 export interface AnalysisScale {
@@ -563,13 +580,18 @@ export interface AnalysisResult {
   allergens?: string[];
 
   /**
-   * Вещества, запрещённые в косметике ЕС (COSING Annex II). Структурное поле,
-   * а не строка в `warnings`: про них обязана появиться отдельная карточка в
-   * «На что обратить внимание», а не амбер-плашка «предупреждение». До
-   * 18.10.2026 сигнала не было вовсе — реестр отдавал гидрохинон и ртуть как
-   * обычные ингредиенты с `good`.
+   * Вещества, запрещённые в косметике ЕС (COSING Annex II — острый риск для здоровья).
+   * Структурное поле, а не строка в `warnings`: про них обязана появиться отдельная
+   * красная стоп-карточка. Региональные/устаревшие баны и экологические ограничения
+   * REACH вынесены в отдельные поля `regionalBanned` и `ecoRestricted`.
    */
   prohibited?: string[];
+  /** Региональные / недавние запреты ЕС (Lilial, Lyral, 4-MBC, OTC-активы и т.п.). */
+  regionalBanned?: RegulatoryFindingSummary[];
+  /** Экологические ограничения ЕС (REACH PBT/vPvB: Cyclomethicone, D5, D6) — безопасно для кожи. */
+  ecoRestricted?: RegulatoryFindingSummary[];
+  /** Проверка функционального соответствия выбранной категории средства. */
+  categoryFit?: import('./services/scoring/categoryFit').CategoryFitResult;
 
   /**
    * Заявленное назначение средства («зачем я его купил»). Заполняется вручную

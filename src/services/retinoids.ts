@@ -48,7 +48,12 @@ export const RETINOID_PATTERNS: RegExp[] = [
   /\bisotretinoin\b/i,
 ];
 
-export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [...RETINOID_PATTERNS, /\bhydroquinone\b/i];
+export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [
+  ...RETINOID_PATTERNS,
+  /\bhydroquinone\b/i,
+  // Pure D4 (octamethylcyclotetrasiloxane) is ECHA CMR Repr. 2 / Annex II #1388.
+  /\bcyclotetrasiloxane\b/i,
+];
 
 export const PREGNANCY_CAUTION_PATTERNS: RegExp[] = [
   /\bsalicylic acid\b/i,
@@ -87,6 +92,9 @@ export const PREGNANCY_CAUTION_OVERRIDES: RegExp[] = [
   /\balcohol denat\b/i,
   /\bsd alcohol\b/i,
   /\bisopropyl alcohol\b/i,
+  // Cyclomethicone — зонтичное INCI-имя для D4/D5/D6: возможны следы D4,
+  // но в современных кремах преобладают D5/D6 → «с осторожностью», не «Стоп-лист».
+  /\bcyclomethicone\b/i,
 ];
 
 /**

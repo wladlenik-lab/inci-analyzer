@@ -26,12 +26,56 @@ import {
   collapseDuplicates,
   DEMAND_QUALITY_FLOOR,
   enrichProduct,
+  extractTraits,
   repairSplitNames,
   stampFirstSeen,
   type CompactProduct,
+  type TraitContext,
 } from '../src/services/match/productsCompile';
+import { findUvFilter } from '../src/data/uvRegistry';
+import { analyzeProductLocally } from '../src/services/localAnalysisService';
+import { matchProductType } from '../src/services/match/routineBuilder';
+import type { UserProfile } from '../src/types';
 
 export {};
+
+const NEUTRAL_PROFILE: UserProfile = {
+  skinType: 'normal',
+  sensitivity: 'low',
+  concerns: [],
+  allergies: [],
+  pregnancy: false,
+  strictMode: false,
+  showUnknownIngredients: true,
+  concentrationUnit: 'percent',
+  showConflicts: true,
+  language: 'ru',
+  theme: 'light',
+};
+
+/**
+ * Compute catalog `q` (0..100) using the exact same local analyzer pipeline that
+ * runs when a user opens a card («Разобрать»). Guarantees Math.round(q / 10)
+ * matches the analyzer's 0..10 overallScore so catalog badges never contradict
+ * full INCI analysis (e.g. a 7/10 cleanser showing a red INCI 41 badge).
+ */
+async function computeAnalyzerAlignedQuality(p: CompactProduct): Promise<number> {
+  const rawInci = (p.face?.rawInci?.length ? p.face.rawInci : p.ci).join(', ');
+  if (!rawInci) return 0;
+  const mappedType = matchProductType(p);
+  const res = await analyzeProductLocally(rawInci, mappedType, mappedType, NEUTRAL_PROFILE, p.n);
+  let score100 = res.overallScore * 10;
+  if (Array.isArray(res.scoreParts) && res.scoreParts.length > 0) {
+    const preRounding = res.scoreParts
+      .filter((r) => r.id !== 'rounding')
+      .reduce((sum, r) => sum + Math.round(r.points * 10), 0);
+    const clamped = Math.max(0, Math.min(100, preRounding));
+    if (Math.round(clamped / 10) === res.overallScore) {
+      score100 = clamped;
+    }
+  }
+  return score100;
+}
 
 /** data/brand-fixes.json: ручные правки бренда и принятые наблюдения. */
 interface BrandFixFile {
@@ -46,9 +90,69 @@ const EXTRA_ALIASES: Array<[string, string]> = [
   ['vitamin e', 'tocopherol'],
 ];
 
-function main() {
+/**
+ * Targeted post-repair for non-adjacent or tail-dropped OBF split tokens:
+ *  1) Bare `styrene` (never a standalone cosmetic ingredient): rejoin with a
+ *     non-adjacent `acrylates copolymer` (or `vp copolymer`) into the verified
+ *     CosIng copolymer name, or replace an orphaned `styrene` token whose
+ *     `/acrylates copolymer` tail was dropped by OBF.
+ *  2) Stray bare `phenol` emitted when OBF splits the IUPAC name of an
+ *     authorized UV filter already present in the same list (e.g.
+ *     `...oxy)phenol) / bemotrizinol` in Cosmica Kids Active Sun Spray SPF30).
+ */
+function repairBrokenObfTokens(names: string[], index: Map<string, string>): string[] {
+  const base = repairSplitNames(names, index);
+  const hasStyrene = base.some((n) => n.toLowerCase() === 'styrene');
+  const hasPhenol = base.some((n) => n.toLowerCase() === 'phenol');
+  if (!hasStyrene && !hasPhenol) return base;
+
+  const canonicalStyreneAcrylates =
+    index.get('styrene/acrylates copolymer') ?? 'styrene/acrylates copolymer';
+  const canonicalStyreneVp = index.get('styrene/vp copolymer') ?? 'styrene/vp copolymer';
+
+  let out = [...base];
+  if (hasStyrene) {
+    const lower = out.map((n) => n.toLowerCase());
+    const alreadyHasCopolymer = lower.some((n) => /styrene\/(?:acrylates|vp)\s+copolymer/.test(n));
+    const acrylatesIdx = lower.indexOf('acrylates copolymer');
+    const vpIdx = lower.indexOf('vp copolymer');
+
+    if (alreadyHasCopolymer) {
+      out = out.filter((n) => n.toLowerCase() !== 'styrene');
+    } else if (acrylatesIdx >= 0) {
+      out[acrylatesIdx] = canonicalStyreneAcrylates;
+      out = out.filter((n) => n.toLowerCase() !== 'styrene');
+    } else if (vpIdx >= 0) {
+      out[vpIdx] = canonicalStyreneVp;
+      out = out.filter((n) => n.toLowerCase() !== 'styrene');
+    } else {
+      out = out.map((n) => (n.toLowerCase() === 'styrene' ? canonicalStyreneAcrylates : n));
+    }
+  }
+
+  if (hasPhenol) {
+    const hasPhenolIupacFilter = out.some(
+      (n) =>
+        n.toLowerCase() !== 'phenol' &&
+        /(?:oxy\)phenol|bemotrizinol|ethylhexyloxyphenol|tetramethylbutylphenol)/i.test(n),
+    );
+    if (hasPhenolIupacFilter) {
+      out = out.filter((n) => n.toLowerCase() !== 'phenol');
+    }
+  }
+
+  return out;
+}
+
+async function main() {
   const target = join('src', 'data', 'products-compiled.json');
   const products = JSON.parse(readFileSync(target, 'utf-8')) as CompactProduct[];
+  const imgBefore = products.filter((p) => Boolean(p.img)).length;
+  const imgsBefore = products.filter((p) => Boolean(p.imgs && p.imgs.length > 0)).length;
+  const totalImgsBefore = products.reduce((sum, p) => sum + (p.imgs?.length ?? 0), 0);
+  const photoSnapshot = new Map(
+    products.map((p) => [p.i, { img: p.img, imgs: p.imgs ? [...p.imgs] : undefined }]),
+  );
   // ── Починка имён ──────────────────────────────────────────────────────────
   // OBF отдаёт «Styrene/Acrylates Copolymer» двумя тегами, а полное название
   // масла — парой «butyrospermum parkii butter» + «butter». В составе карточки
@@ -60,13 +164,24 @@ function main() {
   ) as Array<{ n: string; a?: string[] }>;
   const knowledge = JSON.parse(
     readFileSync(join('src', 'data', 'ingredient-knowledge.json'), 'utf-8'),
-  ) as Record<string, unknown>;
+  ) as Record<string, { comedogenic?: number | null }>;
+  const knowledgeByLower = new Map<string, { comedogenic?: number | null }>(
+    Object.entries(knowledge).map(([k, v]) => [k.toLowerCase(), v]),
+  );
+  const traitCtx: TraitContext = {
+    comedogenicOf: (name) => knowledgeByLower.get(name.toLowerCase())?.comedogenic ?? null,
+    uvTypeOf: (name) => {
+      const f = findUvFilter(name);
+      if (!f) return null;
+      return f.type === 'mineral' ? 'mineral' : 'chemical';
+    },
+  };
   const index = buildInciNameIndex(cosing, Object.keys(knowledge), EXTRA_ALIASES);
 
   let repairedCards = 0;
   let removedTokens = 0;
   const withRepair = products.map((p) => {
-    const ci = repairSplitNames(p.ci, index);
+    const ci = repairBrokenObfTokens(p.ci, index);
     if (ci.length === p.ci.length && ci.every((n, i) => n === p.ci[i])) return p;
     repairedCards++;
     removedTokens += p.ci.length - ci.length;
@@ -123,12 +238,32 @@ function main() {
     new Date().toISOString().slice(0, 10),
   );
 
+  // ── Трейты (tr) + оценка формулы (q) ─────────────────────────────────────
+  // Пересчитываем `tr` из актуального extractTraits (с расширенным списком
+  // эфирных масел и скобочных форм) и синхронизируем `q` (0..100) с боевым
+  // анализатором (analyzeProductLocally), чтобы бейдж INCI на карточке
+  // совпадал с вердиктом при нажатии «Разобрать».
+  let traitsUpdated = 0;
+  let scoresUpdated = 0;
+  const rescored: CompactProduct[] = [];
+  for (const p of stamped.products) {
+    const nextTr = extractTraits(p.ci, traitCtx);
+    const trChanged =
+      nextTr.length !== (p.tr?.length ?? 0) || nextTr.some((v, idx) => v !== p.tr?.[idx]);
+    if (trChanged) traitsUpdated++;
+
+    const nextQ = await computeAnalyzerAlignedQuality(p);
+    if (nextQ !== p.q) scoresUpdated++;
+
+    rescored.push({ ...p, tr: nextTr, q: nextQ });
+  }
+
   // ── Востребованность ─────────────────────────────────────────────────────
   const observedPath = join('data', 'product-engagement-scores.json');
   const observed = existsSync(observedPath)
     ? (JSON.parse(readFileSync(observedPath, 'utf-8')) as Record<string, { score: number }>)
     : undefined;
-  const final = applyDemand(stamped.products, DEMAND_QUALITY_FLOOR, observed);
+  const final = applyDemand(rescored, DEMAND_QUALITY_FLOOR, observed);
 
   const hcCounts: Record<string, number> = {};
   let withHero = 0;
@@ -145,16 +280,38 @@ function main() {
   const dominant = [...demHist.entries()].sort((a, b) => b[1] - a[1])[0];
   const share = dominant ? dominant[1] / final.length : 0;
 
+  const imgAfter = final.filter((p) => Boolean(p.img)).length;
+  const imgsAfter = final.filter((p) => Boolean(p.imgs && p.imgs.length > 0)).length;
+  const totalImgsAfter = final.reduce((sum, p) => sum + (p.imgs?.length ?? 0), 0);
+  if (imgAfter !== imgBefore || imgsAfter !== imgsBefore || totalImgsAfter !== totalImgsBefore) {
+    throw new Error(
+      `Studio photo count mismatch! before=(img:${imgBefore}, imgs:${imgsBefore}, total:${totalImgsBefore}) after=(img:${imgAfter}, imgs:${imgsAfter}, total:${totalImgsAfter})`,
+    );
+  }
+  for (const p of final) {
+    const prev = photoSnapshot.get(p.i);
+    if (prev && (prev.img !== p.img || JSON.stringify(prev.imgs) !== JSON.stringify(p.imgs))) {
+      throw new Error(`Studio photo URL changed for ${p.i}!`);
+    }
+  }
+
   writeFileSync(target, JSON.stringify(final));
-  writeFileSync(
-    join('data', 'match-dedup-report.json'),
-    `${JSON.stringify({ generatedBy: 'scripts/enrich-products-compiled.ts', collapsed: dedup.collapsed }, null, 2)}\n`,
-  );
+  if (dedup.collapsed.length > 0) {
+    writeFileSync(
+      join('data', 'match-dedup-report.json'),
+      `${JSON.stringify({ generatedBy: 'scripts/enrich-products-compiled.ts', collapsed: dedup.collapsed }, null, 2)}\n`,
+    );
+  }
 
   const sizeKb = Math.round(JSON.stringify(final).length / 1024);
   console.log('=== enrich-products-compiled report ===');
   console.log(`total products: ${final.length} (before dedup ${products.length})`);
+  console.log(
+    `studio photos preserved: img=${imgAfter}/${imgBefore}, imgsCards=${imgsAfter}/${imgsBefore}, totalImgs=${totalImgsAfter}/${totalImgsBefore}`,
+  );
   console.log(`INCI names repaired: cards=${repairedCards} removedTokens=${removedTokens}`);
+  console.log(`traits recomputed: updated=${traitsUpdated}/${final.length}`);
+  console.log(`analyzer-aligned q recomputed: updated=${scoresUpdated}/${final.length}`);
   console.log(`duplicates collapsed: ${dedup.collapsed.length}`);
   console.log(`brands fixed from data/brand-fixes.json: ${brandsFixed}`);
   console.log(`firstSeen stamped for new cards: ${stamped.added}`);
@@ -170,4 +327,7 @@ function main() {
   if (share > 0.4) process.exitCode = 1;
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

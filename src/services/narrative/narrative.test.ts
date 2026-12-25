@@ -397,7 +397,7 @@ describe('честность подписей (проклик 15–16.10.2026)',
     clean.allergens = [];
     clean.productProfile!.flags = [];
     const calm = buildNarrative(clean, PROFILE, []);
-    expect(calm.personal.sensitive).toBe('Известных нюансов нет');
+    expect(calm.personal.sensitive).toBe('Подходит');
     expect(calm.personal.sensitiveTone).toBe('ok');
   });
 
@@ -715,9 +715,9 @@ describe('buildNarrative situational logic', () => {
 
     const c = makeAnalysis('toner', 8);
     c.pregnancySafety = 'safe';
-    expect(buildNarrative(c, PROFILE, []).personal.pregnancy).toBe('Ограничений не найдено');
+    expect(buildNarrative(c, PROFILE, []).personal.pregnancy).toBe('Без ограничений');
     expect(buildNarrative(c, { ...PROFILE, language: 'en' as const }, []).personal.pregnancy).toBe(
-      'No known restrictions',
+      'No restrictions',
     );
   });
 

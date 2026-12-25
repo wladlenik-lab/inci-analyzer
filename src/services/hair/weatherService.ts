@@ -280,7 +280,7 @@ export async function getCurrentWeatherData(
     // широту; иначе широта по умолчанию
     const uvLatitude = location?.lat ?? DEFAULT_FALLBACK_LATITUDE;
 
-    return {
+    const fallback: WeatherData = {
       tempF,
       tempC: ((tempF - 32) * 5) / 9,
       humidity,
@@ -290,6 +290,10 @@ export async function getCurrentWeatherData(
       uvIndex: estimateSeasonalUvIndex(uvLatitude),
       isEstimated: true,
     };
+    // Кэшируем сезонный фолбэк в памяти, чтобы при отказе геолокации/сети
+    // повторные разборы и переключение категории не висели по 5–6 секунд.
+    memoryCache = { data: fallback, savedAt: Date.now() };
+    return fallback;
   }
 
   return null;

@@ -21,7 +21,9 @@ import {
 } from '../../types/productAnalysis';
 import { detectUvFilterProfile } from '../uvAnalysis';
 import { findUvFilter } from '../../data/uvRegistry';
+import { normalizeIngredientName as cleanName } from '../../data/ingestRegistry';
 import { calculateScoreFromManifest } from '../scoring/scoringEngine';
+import { detectUvSystem } from '../scoring/functionalGroups';
 import { buildFaceVerdict, createFaceVerdictList } from './faceVerdictBuilder';
 
 // ═══════════════════════════════════════════════════════════════
@@ -53,6 +55,8 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   const uvbFilters = findUVBFilters(ingredients, dbMap);
   const uva1Filters = findUVA1Filters(ingredients, dbMap);
   const uva2Filters = findUVA2Filters(ingredients, dbMap);
+  const uvSystem = detectUvSystem(ingredients, dbMap);
+  const hasTraceFilterOnly = uvSystem.allFilters.length > 0 && !uvSystem.hasPrimaryPositionFilter;
 
   // 2. Анализ покрытия
   const allUvaFilters = [...uva1Filters, ...uva2Filters];
@@ -72,7 +76,15 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   const safety = analyzeSafety(ingredients, allFilters, dbMap);
 
   // 6. Red flags
-  const redFlags = collectSPFRedFlags(uvbFilters, uva1Filters, stability, safety, ingredients);
+  const redFlags = collectSPFRedFlags(
+    uvbFilters,
+    uva1Filters,
+    uva2Filters,
+    stability,
+    safety,
+    ingredients,
+    hasTraceFilterOnly,
+  );
 
   // 7. Измерения
   const dimensions: ProductDimension[] = [
@@ -145,6 +157,22 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   }
 
   // Калибровка: жесткие капы за критические проблемы
+  if (!coverage.hasUVB && !coverage.hasUVA) {
+    overallScore = Math.min(overallScore, 15);
+    safetyCap = Math.min(safetyCap, 15);
+  }
+  if (!coverage.hasUVB) {
+    overallScore = Math.min(overallScore, 30);
+    safetyCap = Math.min(safetyCap, 30);
+  }
+  if (!coverage.hasUVA) {
+    overallScore = Math.min(overallScore, 35); // Не выше 3.5/10 если вообще нет UVA
+    safetyCap = Math.min(safetyCap, 35);
+  }
+  if (hasTraceFilterOnly) {
+    overallScore = Math.min(overallScore, 35);
+    safetyCap = Math.min(safetyCap, 35);
+  }
   if (stability.hasUnstableAvobenzone) {
     overallScore = Math.min(overallScore, 55); // Не выше 5/10 если нестабилен
     safetyCap = Math.min(safetyCap, 55);
@@ -152,10 +180,6 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   if (!coverage.hasBroadSpectrum) {
     overallScore = Math.min(overallScore, 65); // Не выше 6/10 если нет широкого спектра
     safetyCap = Math.min(safetyCap, 65);
-  }
-  if (!coverage.hasUVA) {
-    overallScore = Math.min(overallScore, 45); // Не выше 4/10 если вообще нет UVA
-    safetyCap = Math.min(safetyCap, 45);
   }
 
   // 9. Формируем профиль
@@ -186,7 +210,7 @@ export function analyzeSPF(input: SPFAnalysisInput): DetailedProductAnalysis {
   };
 
   // 10. Вердикт
-  const verdict = generateSPFVerdict(coverage, stability, safety, dimensions);
+  const verdict = generateSPFVerdict(coverage, stability, safety, dimensions, hasTraceFilterOnly);
 
   // 11. Рекомендации
   const nextSteps = generateSPFRecommendations(
@@ -230,8 +254,7 @@ function findUVBFilters(
   const found: FoundFilter[] = [];
 
   for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
-    const dbEntry = dbMap.get(name);
+    const dbEntry = dbMap.get(cleanName(ing.name)) ?? dbMap.get(ing.name.toLowerCase());
     const detected = detectUvFilterProfile(ing.name, dbEntry);
 
     if (detected?.uvb) {
@@ -253,8 +276,7 @@ function findUVA1Filters(
   const found: FoundFilter[] = [];
 
   for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
-    const dbEntry = dbMap.get(name);
+    const dbEntry = dbMap.get(cleanName(ing.name)) ?? dbMap.get(ing.name.toLowerCase());
     const detected = detectUvFilterProfile(ing.name, dbEntry);
 
     if (detected?.uva1) {
@@ -276,8 +298,7 @@ function findUVA2Filters(
   const found: FoundFilter[] = [];
 
   for (const ing of ingredients) {
-    const name = ing.name.toLowerCase();
-    const dbEntry = dbMap.get(name);
+    const dbEntry = dbMap.get(cleanName(ing.name)) ?? dbMap.get(ing.name.toLowerCase());
     const detected = detectUvFilterProfile(ing.name, dbEntry);
 
     if (detected?.uva2) {
@@ -440,9 +461,11 @@ function calculateUVAScore(
   score += uva1.length * 15; // Long UVA важнее
   score += uva2.length * 10;
 
-  // Бонус за Tinosorb или Mexoryl (лучшие UVA фильтры)
+  // Бонус за современные фотостабильные UVA фильтры (Tinosorb, Mexoryl, TriAsorB, HAA299, Uvinul A Plus)
   const premiumUVA = [...uva1, ...uva2].filter((f) =>
-    ['tinosorb', 'mexoryl'].some((p) => f.name.toLowerCase().includes(p)),
+    ['tinosorb', 'mexoryl', 'triasorb', 'haa299', 'uvinul a plus'].some((p) =>
+      f.name.toLowerCase().includes(p),
+    ),
   ).length;
   score += premiumUVA * 15;
 
@@ -456,11 +479,33 @@ function calculateUVAScore(
 function collectSPFRedFlags(
   uvb: ReturnType<typeof findUVBFilters>,
   uva1: ReturnType<typeof findUVA1Filters>,
+  uva2: ReturnType<typeof findUVA2Filters>,
   stability: ReturnType<typeof analyzeStability>,
-  safety: ReturnType<typeof analyzeSafety>,
+  _safety: ReturnType<typeof analyzeSafety>,
   ingredients: Ingredient[],
+  hasTraceFilterOnly: boolean,
 ): RedFlag[] {
   const flags: RedFlag[] = [];
+  const hasAnyFilter = uvb.length > 0 || uva1.length > 0 || uva2.length > 0;
+
+  if (!hasAnyFilter) {
+    flags.push({
+      id: 'no_uv_filters',
+      severity: 'critical',
+      message: 'В составе нет УФ-фильтров — это не солнцезащитное средство',
+      recommendation:
+        'Проверьте выбранную категорию или выберите средство с подтверждёнными УФ-фильтрами (Zinc Oxide, Tinosorb S/M, Uvinul A Plus, Uvinul T 150)',
+    });
+  } else if (hasTraceFilterOnly) {
+    flags.push({
+      id: 'trace_uv_filter_only',
+      severity: 'critical',
+      message:
+        'УФ-фильтр стоит только в самом конце состава — вероятно, это краситель или стабилизатор, а не полноценная SPF-защита',
+      recommendation:
+        'Для надёжной защиты от солнца выбирайте средства с фильтрами в основной части состава',
+    });
+  }
 
   // Нет UVB защиты
   if (uvb.length === 0) {
@@ -534,46 +579,68 @@ function generateSPFVerdict(
   stability: ReturnType<typeof analyzeStability>,
   safety: ReturnType<typeof analyzeSafety>,
   _dimensions: ProductDimension[],
+  hasTraceFilterOnly = false,
 ): DetailedProductAnalysis['verdict'] {
   let category: string;
   let oneLiner: string;
+  const hasAnyUv = coverage.hasUVB || coverage.hasUVA;
 
-  if (!coverage.hasUVB) {
-    category = 'НЕТ SPF ЗАЩИТЫ';
-    oneLiner = 'Продукт не содержит UVB фильтров';
+  if (!hasAnyUv) {
+    category = 'НЕТ УФ-ФИЛЬТРОВ';
+    oneLiner = 'В составе нет УФ-фильтров — это не солнцезащитное средство';
+  } else if (hasTraceFilterOnly) {
+    category = 'СЛЕДОВОЙ УФ-ФИЛЬТР';
+    oneLiner = 'УФ-фильтр только в конце состава — не обеспечивает полноценную SPF-защиту';
+  } else if (!coverage.hasUVB) {
+    category = 'НЕТ UVB ЗАЩИТЫ';
+    oneLiner = 'Продукт не содержит UVB фильтров — нет защиты от солнечных ожогов';
   } else if (coverage.hasBroadSpectrum) {
     category = 'Broad Spectrum SPF';
-    oneLiner = `Широкий спектр защиты (UVB + UVA)`;
+    oneLiner = 'Широкий спектр защиты (UVB + UVA)';
   } else {
     category = 'UVB-only SPF';
     oneLiner = 'Только UVB защита (нет UVA)';
   }
 
   const parts: string[] = [];
-  if (coverage.hasBroadSpectrum) {
-    parts.push('Отличная защита от UVA и UVB.');
-  }
-  if (stability.score > 80) {
-    parts.push('Фотостабильная формула.');
-  }
-  if (safety.hasReefSafeFilters) {
-    parts.push('Reef-safe фильтры.');
+  if (!hasAnyUv) {
+    parts.push('В списке INCI не обнаружено ни одного УФ-фильтра.');
+  } else if (hasTraceFilterOnly) {
+    parts.push('Единственный УФ-фильтр стоит в хвосте состава (краситель или стабилизатор).');
+  } else {
+    if (coverage.hasBroadSpectrum) {
+      parts.push('Отличная защита от UVA и UVB.');
+    }
+    if (stability.score > 80) {
+      parts.push('Фотостабильная формула.');
+    }
+    if (safety.hasReefSafeFilters) {
+      parts.push('Reef-safe фильтры.');
+    }
   }
 
-  const bestFor = createFaceVerdictList(
-    coverage.hasBroadSpectrum ? 'Ежедневная защита' : 'Защита от ожогов',
-    'Антивозрастной уход (при UVA)',
-  ).addWhen(safety.hasReefSafeFilters, 'Экологичный выбор');
+  const bestFor =
+    hasAnyUv && !hasTraceFilterOnly
+      ? createFaceVerdictList(
+          coverage.hasBroadSpectrum ? 'Ежедневная защита' : 'Защита от ожогов',
+          'Антивозрастной уход (при UVA)',
+        ).addWhen(safety.hasReefSafeFilters, 'Экологичный выбор')
+      : createFaceVerdictList();
   const avoidIf = createFaceVerdictList()
-    .addWhen(!coverage.hasUVA, 'Для антивозрастной защиты (нет UVA)')
+    .addWhen(!hasAnyUv, 'В качестве солнцезащитного средства (нет УФ-фильтров)')
+    .addWhen(hasTraceFilterOnly, 'В качестве основного SPF (фильтр в следовой позиции)')
+    .addWhen(hasAnyUv && !coverage.hasUVA, 'Для антивозрастной защиты (нет UVA)')
     .addWhen(safety.hasPregnancyRiskFilters, 'Беременность (много химических)')
     .addWhen(safety.hasIrritatingFilters, 'Очень чувствительная кожа');
 
   return buildFaceVerdict({
     scenario: { category, oneLiner },
     parts,
-    fallbackDetailedExplanation: 'Солнцезащитный продукт.',
+    fallbackDetailedExplanation: hasAnyUv
+      ? 'Солнцезащитный продукт.'
+      : 'В составе нет УФ-фильтров — это не солнцезащитное средство.',
     bestFor: bestFor.toArray(),
+    defaultBestFor: hasAnyUv && !hasTraceFilterOnly ? undefined : [],
     avoidIf: avoidIf.toArray(),
   });
 }

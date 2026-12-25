@@ -624,24 +624,30 @@ describe('Edge Case: Extreme-Position Actives', () => {
 //  8. WASH-OFF: ТИПОНЕЗАВИСИМОСТЬ (ENG-10)
 // ═══════════════════════════════════════════════════════════════
 
-describe('Edge Case: один INCI → один балл (wash-off discount удалён)', () => {
+describe('Edge Case: категорийный фит (wash-off без ПАВ режется, совместимые форматы сохраняют балл)', () => {
   const GOOD_FORMULA =
     'Water, Glycerin, Niacinamide, Ceramide NP, Ceramide AP, Panthenol, Allantoin, Phenoxyethanol';
+  const MILD_CLEANSER_FORMULA =
+    'Water, Glycerin, Sodium Cocoyl Isethionate, Cocamidopropyl Betaine, Niacinamide, Ceramide NP, Panthenol, Allantoin, Phenoxyethanol';
 
-  // ENG-10: blanket ×0.82/×0.9 удалён — он наказывал очищение как класс
-  // (детская умывалка оказывалась ниже силиконового праймера). Мягкость
-  // моющей системы уже учитывается в universalScore. Инвариант аудита:
-  // один и тот же INCI даёт один балл независимо от выбранного типа.
-  it('cleanser score equals same formula as serum', async () => {
+  it('surfactant-free serum pasted as cleanser is capped by Category-Fit', async () => {
     const cleanserResult = await analyze(GOOD_FORMULA, 'cleanser');
     const serumResult = await analyze(GOOD_FORMULA, 'serum');
-    expect(cleanserResult.overallScore).toBe(serumResult.overallScore);
+    expect(serumResult.overallScore).toBeGreaterThanOrEqual(7);
+    expect(cleanserResult.overallScore).toBeLessThanOrEqual(3);
+    expect(cleanserResult.categoryFit?.status).toBe('mismatch');
   });
 
-  it('shampoo score equals same formula as serum', async () => {
+  it('surfactant-free serum pasted as shampoo is capped by Category-Fit', async () => {
     const shampooResult = await analyze(GOOD_FORMULA, 'shampoo');
-    const serumResult = await analyze(GOOD_FORMULA, 'serum');
-    expect(shampooResult.overallScore).toBe(serumResult.overallScore);
+    expect(shampooResult.overallScore).toBeLessThanOrEqual(3);
+    expect(shampooResult.categoryFit?.status).toBe('mismatch');
+  });
+
+  it('real mild cleanser is not penalized by legacy wash-off discount', async () => {
+    const mildCleanser = await analyze(MILD_CLEANSER_FORMULA, 'cleanser');
+    expect(mildCleanser.categoryFit?.status).toBe('fit');
+    expect(mildCleanser.overallScore).toBeGreaterThanOrEqual(7);
   });
 
   it('mask score equals same formula as serum', async () => {

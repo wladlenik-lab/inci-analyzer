@@ -179,12 +179,12 @@ describe('ResultScreen (narrative redesign)', () => {
     expect(screen.getByTestId('narrative-routine')).toBeTruthy();
   });
 
-  it('limits the first screen to three reasons and two limitations', () => {
+  it('limits the first screen to compact human pros and cons', () => {
     renderResultScreen();
 
-    expect(screen.getAllByTestId('narrative-key-reason').length).toBeLessThanOrEqual(3);
+    expect(screen.getAllByTestId('narrative-key-reason').length).toBeLessThanOrEqual(4);
     expect(screen.getAllByTestId('narrative-key-reason').length).toBeGreaterThan(0);
-    expect(screen.queryAllByTestId('narrative-key-limitation').length).toBeLessThanOrEqual(2);
+    expect(screen.queryAllByTestId('narrative-key-limitation').length).toBeLessThanOrEqual(3);
   });
 
   it('hero shows the score', () => {

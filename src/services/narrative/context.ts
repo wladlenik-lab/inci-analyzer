@@ -504,6 +504,30 @@ function classifyIssue(text: string): string | null {
  * классификатора, который породил группу, поэтому карточка не может назвать
  * то, из-за чего её не показывала.
  */
+const FRAGRANCE_INCI_RE = /\b(?:parfum|fragrance|perfume)\b|^aroma$/i;
+
+const ESSENTIAL_OIL_INCI_PATTERNS: readonly RegExp[] = [
+  /\blavandula\b.*\boil\b/i,
+  /\blavender oil\b/i,
+  /\bmentha piperita\b.*\boil\b/i,
+  /\bpeppermint oil\b/i,
+  /\beucalyptus\b.*\boil\b/i,
+  /\bcitrus\s+(?:limon|aurantium|paradisi|sinensis|bergamia|nobilis|grandis)\b.*\boil\b/i,
+  /\brosmarinus officinalis\b.*\boil\b/i,
+  /\brosemary oil\b/i,
+  /\bpelargonium\b.*\boil\b/i,
+  /\bcananga odorata\b.*\boil\b/i,
+  /\bcymbopogon\b.*\boil\b/i,
+  /\bmelaleuca alternifolia\b.*\boil\b/i,
+  /\btea tree oil\b/i,
+  /\bessential oil\b/i,
+];
+
+const VASODILATOR_IRRITANT_INCI_RE = /\b(?:menthol|camphor)\b/i;
+
+const EU_ALLERGEN_INCI_RE =
+  /\b(?:limonene|linalool|citronellol|geraniol|citral|eugenol|coumarin|hexyl cinnamal|benzyl salicylate|alpha-isomethyl ionone|cinnamal|farnesol)\b/i;
+
 function groupIngredientNames(analysis: AnalysisResult, group: string): string[] {
   let names: string[];
   switch (group) {
@@ -521,7 +545,12 @@ function groupIngredientNames(analysis: AnalysisResult, group: string): string[]
       names = (analysis.fungalAcne?.flaggedIngredients ?? []).map((f) => f.name);
       break;
     case 'allergen':
-      names = analysis.allergens ?? [];
+      names = [
+        ...(analysis.allergens ?? []),
+        ...analysis.ingredients
+          .filter((i) => EU_ALLERGEN_INCI_RE.test(normalizeIngredientName(i.name)))
+          .map((i) => i.name),
+      ];
       break;
     case 'prohibited':
       names = analysis.prohibited ?? [];
@@ -529,6 +558,13 @@ function groupIngredientNames(analysis: AnalysisResult, group: string): string[]
     default: {
       names = [];
       for (const i of analysis.ingredients) {
+        if (
+          group === 'irritant' &&
+          VASODILATOR_IRRITANT_INCI_RE.test(normalizeIngredientName(i.name))
+        ) {
+          names.push(i.name);
+          continue;
+        }
         if (i.rating !== 'warning' && i.rating !== 'bad') continue;
         const g = classifyIssue(
           `${i.name} ${i.functions.join(' ')} ${(i.functionsEn ?? []).join(' ')}`,
@@ -551,6 +587,21 @@ function collectIssueGroups(analysis: AnalysisResult, surface: NarrativeSurface)
   for (const warning of analysis.warnings ?? []) {
     const g = classifyIssue(warning);
     if (g) groups.add(g);
+  }
+  // Прямая проверка состава на отдушки, эфирные масла, ментол/камфору и
+  // EU-аллергены: держит плитку «Чувств. кожа» и attention-карточки в синхроне
+  // с минусом «Отдушки и аллергены» из productTheses (даже если анализатор не
+  // выставил FRAGRANCE_HIGH или оставил PARFUM с рейтингом good).
+  for (const ing of analysis.ingredients ?? []) {
+    const norm = normalizeIngredientName(ing.name);
+    if (!norm) continue;
+    if (FRAGRANCE_INCI_RE.test(norm) || ESSENTIAL_OIL_INCI_PATTERNS.some((re) => re.test(norm))) {
+      groups.add('fragrance');
+    } else if (VASODILATOR_IRRITANT_INCI_RE.test(norm)) {
+      groups.add('irritant');
+    } else if (EU_ALLERGEN_INCI_RE.test(norm)) {
+      groups.add('allergen');
+    }
   }
   if (analysis.endocrine?.hasDisruptors) groups.add('endocrine');
   // EU-аллергены: структурированный факт анализа, а не разбор строки. Релевантны
@@ -633,7 +684,10 @@ export function buildNarrative(
   // разбор того же INCI подбирал другие синонимы (расхождение 24.10.2026:
   // 2525 и 2575 символов на одном и том же тонере).
   const seed = `${analysis.productType}:${stableHash(analysis.rawComposition || 'narrative')}`;
-  const band = getNarrativeBand(analysis.overallScore);
+  const categoryFit = analysis.categoryFit;
+  const categoryMismatch = categoryFit?.status === 'mismatch';
+  const band =
+    categoryFit?.hardVerdictOverride === 'poor' ? 'poor' : getNarrativeBand(analysis.overallScore);
   const config = getCategoryConfig(analysis.productType);
   const configSurface: NarrativeSurface = config.surface;
   const L = profile.language === 'en';
@@ -781,7 +835,7 @@ export function buildNarrative(
     (config.id === 'cleanser' && titleAxis === 'cleansing') ||
     (config.id === 'conditioner' && titleAxis === 'conditioning');
   const title =
-    adjective && !tautology
+    !categoryMismatch && adjective && !tautology
       ? L
         ? `${adjective} ${lowerKeepAcronyms(nounEn)}`
         : `${adjective} ${lowerKeepAcronyms(config.noun)}`
@@ -845,6 +899,7 @@ export function buildNarrative(
     claimCheck.verdict !== 'confirmed' &&
     !hasProhibited &&
     !lowRecognition &&
+    !categoryMismatch &&
     band !== 'poor';
   const headline = hasProhibited
     ? L
@@ -854,11 +909,15 @@ export function buildNarrative(
       ? L
         ? 'Too few recognized ingredients to score'
         : 'Слишком мало распознанных ингредиентов для оценки'
-      : claimUnsupported
+      : categoryMismatch && categoryFit
         ? L
-          ? 'A good formula with a weak claim'
-          : 'Хорошая формула — слабое обещание'
-        : pickVariant(HEADLINES[band], `${seed}:headline:${band}`);
+          ? categoryFit.titleEn
+          : categoryFit.titleRu
+        : claimUnsupported
+          ? L
+            ? 'A good formula with a weak claim'
+            : 'Хорошая формула — слабое обещание'
+          : pickVariant(HEADLINES[band], `${seed}:headline:${band}`);
   // Диагноз в hero-абзаце обязан следовать из фактов, а не из генератора чисел.
   // «Главная проблема — дозы» честно только тогда, когда рабочих доз меньшинство;
   // «формула собрана вокруг маркетинга» — когда рабочих активов нет либо в
@@ -885,6 +944,8 @@ export function buildNarrative(
     paragraph = L
       ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized, so a numeric score would be guesswork and we withhold it. Check the spelling of the names or the source of this ingredient list.`
       : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов, поэтому числовой балл был бы гаданием — мы его не показываем. Проверьте написание названий или источник состава.`;
+  } else if (categoryMismatch && categoryFit) {
+    paragraph = L ? categoryFit.explanationEn : categoryFit.explanationRu;
   } else if (claimUnsupported) {
     // Неподтверждённое обещание заменяет хвалебный шаблон, а не дописывается к
     // нему: «уверенное да» + «не подтверждено» в одном абзаце — то же
@@ -904,6 +965,7 @@ export function buildNarrative(
   if (
     !hasProhibited &&
     !lowRecognition &&
+    !categoryMismatch &&
     (claimUnsupported || !paragraphTemplate.includes('{nuance}'))
   ) {
     paragraph = `${paragraph} ${catCopy.nuance}`;
@@ -1118,9 +1180,60 @@ export function buildNarrative(
       : supportedActivesSummary;
 
   // ── Attention ──
+  // Карточки несоответствия категории, региональных ограничений, высоких доз
+  // и экологических REACH-ограничений (без ярлыка «контрафакт»).
+  const categoryFitCard: NarrativeAttentionCard[] =
+    categoryFit && categoryFit.status !== 'fit' && !hasProhibited && !lowRecognition
+      ? [
+          {
+            kind: 'warning',
+            title: L ? categoryFit.titleEn : categoryFit.titleRu,
+            body: L ? categoryFit.explanationEn : categoryFit.explanationRu,
+          },
+        ]
+      : [];
+
+  const regionalItems = analysis.regionalBanned ?? [];
+  const regionalCard: NarrativeAttentionCard[] =
+    regionalItems.length > 0
+      ? [
+          {
+            kind: 'warning',
+            title: L
+              ? 'EU regional restriction / legacy formula'
+              : 'Ограничено в ЕС (региональный или устаревший состав)',
+            body:
+              regionalItems.length === 1
+                ? `${regionalItems[0].name}: ${L ? regionalItems[0].reasonEn : regionalItems[0].reasonRu}`
+                : `${regionalItems.map((r) => r.name).join(', ')} — ${L ? regionalItems[0].reasonEn : regionalItems[0].reasonRu}`,
+            expandable: regionalItems.map((r) => r.name),
+          },
+        ]
+      : [];
+
+  const ecoItems = analysis.ecoRestricted ?? [];
+  const ecoCard: NarrativeAttentionCard[] =
+    ecoItems.length > 0
+      ? [
+          {
+            kind: 'info',
+            title: L
+              ? 'EU environmental restriction (REACH) — safe for skin'
+              : 'Экологическое ограничение ЕС (REACH) — безопасно для кожи',
+            body:
+              ecoItems.length === 1
+                ? `${ecoItems[0].name}: ${L ? ecoItems[0].reasonEn : ecoItems[0].reasonRu}`
+                : `${ecoItems.map((r) => r.name).join(', ')} — ${L ? ecoItems[0].reasonEn : ecoItems[0].reasonRu}`,
+            expandable: ecoItems.map((r) => r.name),
+          },
+        ]
+      : [];
+
   // Карточки высоких доз идут первыми: это самое практичное предупреждение.
   const doseCards = doseWarnings.map((w) => buildDoseAttentionCard(w, L));
   const attention: NarrativeAttentionCard[] = [
+    ...categoryFitCard,
+    ...regionalCard,
     ...doseCards,
     ...warnGroups.map((g) => {
       const copy = ATT_BY_SURFACE[surface]?.[g] ?? ATT_L[g];
@@ -1138,6 +1251,7 @@ export function buildNarrative(
         expandable: g === 'prohibited' ? groupIngredientNames(analysis, g) : undefined,
       };
     }),
+    ...ecoCard,
   ];
 
   // Нераспознанные компоненты: показываем карточку и «без открытых данных»
@@ -1399,8 +1513,8 @@ export function buildNarrative(
             ? 'No data'
             : 'Нет данных'
           : L
-            ? 'No known restrictions'
-            : 'Ограничений не найдено',
+            ? 'No restrictions'
+            : 'Без ограничений',
     pregnancyTone: (pregnancyUnsafe
       ? 'danger'
       : pregnancyCaution
@@ -1418,8 +1532,8 @@ export function buildNarrative(
             ? `${sensitiveCount} nuance${sensitiveCount > 1 ? 's' : ''}`
             : `${sensitiveCount} ${ruPlural(sensitiveCount, ['нюанс', 'нюанса', 'нюансов'])}`
           : L
-            ? 'No known nuances'
-            : 'Известных нюансов нет',
+            ? 'Suitable'
+            : 'Подходит',
     sensitiveTone: (analysis.ingredients.length === 0
       ? 'unknown'
       : sensitiveCount > 0

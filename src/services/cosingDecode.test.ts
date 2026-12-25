@@ -119,6 +119,24 @@ describe('cosingDecode — оверрайды функций', () => {
     expect(entry?.functions).not.toContain('fragrance');
     expect(entry?.category).toBe('additive');
   });
+
+  it('4 новых функциональных оверрайда (Lactobionic Acid, Papain, 3-O-Ethyl Ascorbic Acid, Tranexamic Acid)', () => {
+    const entries = decodeAll(
+      [
+        compactEntry('Lactobionic Acid', { f: ['buffering'] }),
+        compactEntry('Papain', { f: ['conditioning'] }),
+        compactEntry('3-O-Ethyl Ascorbic Acid', { f: ['emollient'] }),
+        compactEntry('Tranexamic Acid', { f: ['astringent'] }),
+      ],
+      null,
+    );
+    expect(entries.find((e) => e.name === 'Lactobionic Acid')?.functions).toContain('exfoliation');
+    expect(entries.find((e) => e.name === 'Papain')?.functions).toContain('exfoliation');
+    expect(entries.find((e) => e.name === '3-O-Ethyl Ascorbic Acid')?.functions).toEqual(
+      expect.arrayContaining(['brightening', 'antioxidant']),
+    );
+    expect(entries.find((e) => e.name === 'Tranexamic Acid')?.functions).toContain('brightening');
+  });
 });
 
 describe('cosingDecode — структурированные взаимодействия (Волна 0)', () => {
@@ -389,9 +407,68 @@ describe('cosingDecode — запрещённые по Annex II', () => {
     ]);
   });
 
-  it('ловит безусловный запрет по CAS даже при неизвестном INCI-имени', () => {
-    const [e] = decodeAll([compactEntry('Unlisted ingredient', { ca: ['7439-97-6'] })], null);
-    expect(e.prohibitedFlag).toBe(true);
+  it('ловит безусловный запрет по CAS при наличии Annex II на самой записи, но НЕ банит Annex III-only полимеры', () => {
+    const [banned, pegCopolymer] = decodeAll(
+      [
+        compactEntry('Unlisted ingredient', {
+          ca: ['7439-97-6'],
+          v: [{ a: 'II', r: '221', ca: ['7439-97-6'], ec: [], m: '', p: '', c: '' }],
+        }),
+        compactEntry('PEG/PPG-18/6 DIMETHICONE', {
+          ca: ['111-46-6'],
+          v: [{ a: 'III', r: '186', ca: ['111-46-6'], ec: [], m: '0.1%', p: '', c: '' }],
+        }),
+      ],
+      null,
+    );
+    expect(banned.prohibitedFlag).toBe(true);
+    expect(banned.regulatoryTier).toBe('banned_health');
+    expect(pegCopolymer.prohibitedFlag).toBeUndefined();
+    expect(pegCopolymer.rating).toBe('good');
+    expect(pegCopolymer.regulatoryTier).toBe('concentration_restricted');
+  });
+
+  it('не банит Cyclomethicone/D5/D6 (eco_restricted), Melia Azadirachta Leaf и Laurus Nobilis Leaf', () => {
+    const entries = decodeAll(
+      [
+        compactEntry('CYCLOMETHICONE', {
+          r: 'bad',
+          ca: ['69430-24-6', '556-67-2'],
+          v: [{ a: 'II', r: '1388', ca: ['556-67-2'], ec: [], m: '', p: '', c: '' }],
+        }),
+        compactEntry('CYCLOPENTASILOXANE', { ca: ['541-02-6'] }),
+        compactEntry('CYCLOHEXASILOXANE', { ca: ['540-97-6'] }),
+        compactEntry('MELIA AZADIRACHTA LEAF EXTRACT', {
+          ca: ['84696-25-3'],
+          v: [{ a: 'II', r: '1716', ca: ['84696-25-3'], ec: [], m: '', p: '', c: '' }],
+        }),
+        compactEntry('LAURUS NOBILIS LEAF EXTRACT', {
+          ca: ['84603-73-6'],
+          v: [
+            { a: 'II', r: '359', ca: ['84603-73-6'], ec: [], m: '', p: '', c: '' },
+            { a: 'III', r: '359', ca: ['84603-73-6'], ec: [], m: '', p: '', c: 'Labeling' },
+          ],
+        }),
+        compactEntry('BUTYLPHENYL METHYLPROPIONAL', {
+          ca: ['80-54-6'],
+          v: [{ a: 'II', r: '1666', ca: ['80-54-6'], ec: [], m: '', p: '', c: '' }],
+        }),
+      ],
+      null,
+    );
+    const byName = new Map(entries.map((e) => [e.name, e]));
+    for (const sil of ['CYCLOMETHICONE', 'CYCLOPENTASILOXANE', 'CYCLOHEXASILOXANE']) {
+      expect(byName.get(sil)?.prohibitedFlag, sil).toBe(false);
+      expect(byName.get(sil)?.rating, sil).toBe('good');
+      expect(byName.get(sil)?.regulatoryTier, sil).toBe('eco_restricted');
+    }
+    expect(byName.get('MELIA AZADIRACHTA LEAF EXTRACT')?.prohibitedFlag).toBeUndefined();
+    expect(byName.get('MELIA AZADIRACHTA LEAF EXTRACT')?.rating).toBe('good');
+    expect(byName.get('LAURUS NOBILIS LEAF EXTRACT')?.prohibitedFlag).toBeUndefined();
+    expect(byName.get('LAURUS NOBILIS LEAF EXTRACT')?.regulatoryTier).toBe(
+      'concentration_restricted',
+    );
+    expect(byName.get('BUTYLPHENYL METHYLPROPIONAL')?.regulatoryTier).toBe('regional_eu_ban');
   });
 
   it('легальный ингредиент остаётся без флага и со своим рейтингом', () => {

@@ -14,7 +14,7 @@ const mk = (overrides: Partial<MatchProduct>): MatchProduct => ({
   n: overrides.n ?? 'Foaming Cleanser',
   c: overrides.c ?? ['cleanser'],
   ci: overrides.ci ?? ['aqua', 'ceramide np', 'niacinamide'],
-  tr: overrides.tr ?? [],
+  tr: overrides.tr ?? ['no-fragrance', 'no-essential-oils'],
   q: overrides.q ?? 86,
   t: overrides.t ?? 2,
   img: overrides.img ?? '',
@@ -24,21 +24,46 @@ const mk = (overrides: Partial<MatchProduct>): MatchProduct => ({
 
 describe('brandCatalog', () => {
   const sample: MatchProduct[] = [
-    mk({ i: '1', b: 'CeraVe', n: 'Foaming Cleanser', c: ['cleanser'], q: 88, tr: [] }),
-    mk({ i: '2', b: 'CeraVe', n: 'Moisturising Cream', c: ['cream'], q: 90, tr: [] }),
-    mk({ i: '3', b: 'CeraVe', n: 'AM SPF50 Lotion', c: ['spf'], q: 84, tr: [] }),
-    mk({ i: '4', b: "L'Oréal", n: 'Revitalift Serum', c: ['serum'], q: 78, tr: ['fragrance'] }),
-    mk({ i: '5', b: "L'Oréal Paris", n: 'Hyaluron Gel', c: ['cleanser'], q: 82, tr: [] }),
+    mk({ i: '1', b: 'CeraVe', n: 'Foaming Cleanser', c: ['cleanser'], q: 88 }),
+    mk({ i: '2', b: 'CeraVe', n: 'Moisturising Cream', c: ['cream'], q: 90 }),
+    mk({ i: '3', b: 'CeraVe', n: 'AM SPF50 Lotion', c: ['spf'], q: 84 }),
+    mk({
+      i: '4',
+      b: "L'Oréal",
+      n: 'Revitalift Serum',
+      c: ['serum'],
+      q: 78,
+      ci: ['aqua', 'glycerin', 'parfum', 'linalool'],
+      tr: ['no-alcohol', 'no-sls', 'no-essential-oils'],
+    }),
+    mk({ i: '5', b: "L'Oréal Paris", n: 'Hyaluron Gel', c: ['cleanser'], q: 82 }),
     mk({
       i: '6',
       b: 'Absorblab Co. ltd.',
       n: 'Celimax Ji Woo Gae Blemish Toner Pads',
       c: ['pads', 'toner'],
       q: 84,
+    }),
+    mk({ i: '7', b: 'La Roche-Posay', n: 'Cicaplast Baume B5+', c: ['cream'], q: 92 }),
+    mk({ i: '8', b: 'Dr.Althea', n: '345 Relief Cream', c: ['cream'], q: 88 }),
+    mk({
+      i: '9',
+      b: 'Round Lab',
+      n: 'Birch Juice Sun Serum',
+      c: ['spf'],
+      q: 80,
+      ci: ['aqua', 'anthemis nobilis flower oil', 'pinus sylvestris leaf oil'],
+      tr: ['no-fragrance', 'no-alcohol'],
+    }),
+    mk({
+      i: '10',
+      b: 'Round Lab',
+      n: '1025 Dokdo Cleanser',
+      c: ['cleanser'],
+      q: undefined,
+      ci: ['aqua', 'glycerin', 'panthenol'],
       tr: [],
     }),
-    mk({ i: '7', b: 'La Roche-Posay', n: 'Cicaplast Baume B5+', c: ['cream'], q: 92, tr: [] }),
-    mk({ i: '8', b: 'Dr.Althea', n: '345 Relief Cream', c: ['cream'], q: 88, tr: [] }),
   ];
 
   it('merges L’Oréal variants and resolves Celimax from OEM manufacturer field', () => {
@@ -54,6 +79,15 @@ describe('brandCatalog', () => {
     const celimax = findBrandBySlug(sample, 'celimax');
     expect(celimax?.name).toBe('Celimax');
     expect(celimax?.productCount).toBe(1);
+  });
+
+  it('computes honest fragrance-free % with real no-fragrance/no-essential-oils traits, essential oils, and curated empty tr[]', () => {
+    const roundLab = findBrandBySlug(sample, 'round-lab');
+    expect(roundLab).not.toBeNull();
+    // 1 of 2 products is fragrance-free (Dokdo Cleanser has tr:[] + clean ci; Birch Juice has essential oils)
+    expect(roundLab!.fragranceFreePct).toBe(50);
+    // Missing q on curated Dokdo Cleanser must not drag avgInciScore down to 40
+    expect(roundLab!.avgInciScore).toBe(80);
   });
 
   it('groups brand products cleanly by care category in ladder order', () => {

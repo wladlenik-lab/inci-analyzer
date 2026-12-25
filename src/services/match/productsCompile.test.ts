@@ -10,6 +10,7 @@ import {
   categorizeProduct,
   parseSpf,
   extractTraits,
+  isFragranceFreeProduct,
   resolveCategoryCollisions,
   normalizeProductCategories,
   tierForBrand,
@@ -327,10 +328,25 @@ describe('extractTraits', () => {
   it('flags fragrance-free only when no parfum and no EU allergens', () => {
     const clean = extractTraits(['aqua', 'glycerin'], base);
     expect(clean).toContain('no-fragrance');
+    expect(clean).toContain('no-essential-oils');
     const perfumed = extractTraits(['aqua', 'parfum'], base);
     expect(perfumed).not.toContain('no-fragrance');
     const allergen = extractTraits(['aqua', 'limonene'], base);
     expect(allergen).not.toContain('no-fragrance');
+    // Parenthetical and floral/wood essential oils are caught; UV filter 4-methylbenzylidene camphor is NOT
+    const eo = extractTraits(
+      ['aqua', 'anthemis nobilis flower oil', 'lavandula angustifolia (lavender) oil'],
+      base,
+    );
+    expect(eo).not.toContain('no-essential-oils');
+    const uvCamphor = extractTraits(['aqua', '4-methylbenzylidene camphor'], base);
+    expect(uvCamphor).toContain('no-essential-oils');
+    expect(isFragranceFreeProduct({ ci: ['aqua', 'glycerin'], tr: clean })).toBe(true);
+    expect(isFragranceFreeProduct({ ci: ['aqua', 'parfum'], tr: perfumed })).toBe(false);
+    expect(isFragranceFreeProduct({ ci: ['aqua', 'anthemis nobilis flower oil'], tr: [] })).toBe(
+      false,
+    );
+    expect(isFragranceFreeProduct({ ci: ['aqua', 'glycerin'], tr: [] })).toBe(true);
   });
 
   it('does not flag fatty alcohols as drying alcohol', () => {

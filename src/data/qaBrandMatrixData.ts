@@ -2541,9 +2541,9 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     safetyNotes: 'содержит спирт; содержит отдушку; консервант феноксиэтанол',
     expectedAxes: ['barrier'],
     expectedArchetype: 'крем',
-    scoreCorridor: [0, 2],
+    scoreCorridor: [4, 6],
     corridorRationale:
-      'Официальная проверка INCI по Annex II: актив в хвосте списка (поз. 25); есть липидная фаза; увлажняющая/успокаивающая поддержка; спирт в составе; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор; запрещённое по Annex II: butylphenyl methylpropional — потолок 2/10. Балл не выше 2/10.',
+      'Официальная проверка INCI по 4-уровневой модели: актив в хвосте списка (поз. 25); есть липидная фаза; увлажняющая/успокаивающая поддержка; спирт и отдушка с 7 аллергенами; Lilial (butylphenyl methylpropional) относится к региональным/устаревшим банам ЕС (Tier 2) — потолок 5–6/10 («Можно с оговорками») без ложного красного стопа контрафакта.',
     safetyRefs: [
       {
         name: 'phenoxyethanol',
@@ -3721,9 +3721,9 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     safetyNotes: 'содержит отдушку; консервант феноксиэтанол; консервант MIT/CMIT',
     expectedAxes: ['hold'],
     expectedArchetype: 'стайлинг',
-    scoreCorridor: [0, 2],
+    scoreCorridor: [4, 6],
     corridorRationale:
-      'Официальная проверка INCI по Annex II: увлажняющая/успокаивающая поддержка; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор; запрещённое по Annex II: butylphenyl methylpropional — потолок 2/10. Балл не выше 2/10.',
+      'Официальная проверка INCI по 4-уровневой модели: увлажняющая/успокаивающая поддержка; отдушка; ароматические аллергены; Lilial (butylphenyl methylpropional) — региональный/устаревший бан ЕС (Tier 2), потолок 5–6/10.',
     safetyRefs: [
       {
         name: 'phenoxyethanol',
@@ -3978,9 +3978,9 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     safetyNotes: 'содержит отдушку; консервант феноксиэтанол',
     expectedAxes: ['conditioning'],
     expectedArchetype: 'кондиционер',
-    scoreCorridor: [0, 2],
+    scoreCorridor: [5, 8],
     corridorRationale:
-      'Официальная проверка INCI по Annex II: богатая липидная фаза; увлажняющая/успокаивающая поддержка; катионное кондиционирование; отдушка; несколько ароматических аллергенов; запрещённое по Annex II: acetic acid — потолок 2/10. Балл не выше 2/10.',
+      'Официальная проверка INCI: богатая липидная фаза; увлажняющая/успокаивающая поддержка; катионное кондиционирование; отдушка; ароматические аллергены. Acetic Acid — легальный pH-регулятор (не Annex II).',
     safetyRefs: [
       {
         name: 'phenoxyethanol',
@@ -4085,9 +4085,9 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     safetyNotes: 'содержит отдушку; жёсткий сульфат SLS; сульфат SLES; консервант MIT/CMIT',
     expectedAxes: ['conditioning'],
     expectedArchetype: 'сыворотка для волос',
-    scoreCorridor: [0, 2],
+    scoreCorridor: [2, 6],
     corridorRationale:
-      'Официальная проверка INCI по Annex II: есть липидная фаза; увлажняющая/успокаивающая поддержка; жёсткий сульфат SLS; гидролизованные протеины; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор; запрещённое по Annex II: butylphenyl methylpropional — потолок 2/10. Балл не выше 2/10.',
+      'Официальная проверка INCI по 4-уровневой модели: жёсткий сульфат SLS в leave-on сыворотке + отдушка + Lilial (Tier 2).',
     safetyRefs: [
       {
         name: 'benzyl alcohol',
@@ -4784,9 +4784,9 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     safetyNotes: 'содержит отдушку; сульфат SLES',
     expectedAxes: ['cleansing'],
     expectedArchetype: 'шампунь',
-    scoreCorridor: [0, 2],
+    scoreCorridor: [3, 6],
     corridorRationale:
-      'Официальная проверка INCI по Annex II: актив в хвосте списка (поз. 15); увлажняющая/успокаивающая поддержка; сульфат SLES; катионное кондиционирование; гидролизованные протеины; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор; кислота без раскрытой концентрации/pH; запрещённое по Annex II: butylphenyl methylpropional — потолок 2/10. Балл не выше 2/10.',
+      'Официальная проверка INCI по 4-уровневой модели: SLES + кондиционирование + протеины + Lilial (Tier 2, региональный/устаревший бан ЕС, потолок 6/10).',
     safetyRefs: [
       {
         name: 'salicylic acid',
@@ -7176,9 +7176,9 @@ export const QA_MATRIX_DATA: MatrixProduct[] = [
     safetyNotes: 'содержит отдушку; консервант MIT/CMIT',
     expectedAxes: ['conditioning'],
     expectedArchetype: 'несмываемый уход',
-    scoreCorridor: [0, 2],
+    scoreCorridor: [4, 6],
     corridorRationale:
-      'Официальная проверка INCI по Annex II: актив в хвосте списка (поз. 17); увлажняющая/успокаивающая поддержка; катионное кондиционирование; гидролизованные протеины; отдушка; несколько ароматических аллергенов; сильный аллерген/CMR-ароматизатор; запрещённое по Annex II: hydroxyisohexyl 3-cyclohexene carboxaldehyde, butylphenyl methylpropional — потолок 2/10. Балл не выше 2/10.',
+      'Официальная проверка INCI по 4-уровневой модели: катионное кондиционирование + протеины + Lyral/Lilial (Tier 2, региональный/устаревший бан ЕС, потолок 6/10).',
     safetyRefs: [
       {
         name: 'hydroxycitronellal',

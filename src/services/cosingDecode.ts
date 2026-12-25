@@ -23,7 +23,12 @@ import {
 import { findUvFilter, isUvFilterIdentity } from '../data/uvRegistry';
 import { KNOWLEDGE_OVERLAY_ALIASES } from '../data/knowledgeOverlayAliases';
 import { isRetinoidName } from './retinoids';
-import { isProhibitedName } from '../data/prohibitedSubstances';
+import {
+  hasProhibitedCasNumber,
+  isCasCollisionExcludedName,
+  isProhibitedExactName,
+} from '../data/prohibitedSubstances';
+import { classifyIngredientRegulatoryTier } from '../data/regulatoryClassification';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
 import {
   getIngredientFamilyCategory as getSignalFamilyCategory,
@@ -65,6 +70,14 @@ const FUNCTION_OVERRIDES: Record<string, string[]> = {
    * Состав функций — из карточки ингредиента и CIR (Glycolactones, 2022).
    */
   gluconolactone: ['exfoliation', 'hydration', 'antioxidant', 'chelating'],
+  /** Лактобионовая кислота — PHA-кислота: мягкое отшелушивание + увлажнение + антиоксидант. */
+  'lactobionic acid': ['exfoliation', 'hydration', 'antioxidant', 'buffering'],
+  /** Папаин — протеолитический фермент (энзимный эксфолиант). */
+  papain: ['exfoliation', 'conditioning'],
+  /** 3-O-этиласкорбиновая кислота — стабильная производная витамина C. */
+  '3-o-ethyl ascorbic acid': ['brightening', 'antioxidant'],
+  /** Транексамовая кислота — антимеланогенный осветляющий актив. */
+  'tranexamic acid': ['brightening', 'soothing'],
   /**
    * Сера — классический противовоспалительный/анти-акне агент (Vichy Normaderm
    * S.O.S.). COSING хранит её как `other`, и без явной функции точечное
@@ -911,23 +924,57 @@ function applyCommonNameAliases(entries: IngredientDBEntry[]): void {
 export function applyAnnexIIProhibition(entries: IngredientDBEntry[]): number {
   let hits = 0;
   for (const e of entries) {
+    // Tier 3 (eco_restricted: Cyclomethicone, D5, D6): EU REACH environmental
+    // persistence restriction only — NOT prohibited for dermal use.
+    const preTier = classifyIngredientRegulatoryTier(e);
+    if (preTier?.tier === 'eco_restricted') {
+      e.prohibitedFlag = false;
+      e.rating = 'good';
+      e.regulatoryTier = 'eco_restricted';
+      continue;
+    }
+
+    const excludedByName = isCasCollisionExcludedName(e.name);
+    const hasAnnexII = e.regulatoryRestrictions?.some((r) => r.annex === 'II') ?? false;
     const candidates = [e.name, ...(e.aliases ?? [])];
-    if (candidates.some((name) => isProhibitedName(name, e.casNumbers))) {
+    const matchedByExactName =
+      !excludedByName && candidates.some((name) => isProhibitedExactName(name));
+    // CAS-only prohibition MUST require an Annex II restriction on the entry
+    // itself so Annex III-only entries (e.g. 18 PEG copolymers with trace DEG
+    // CAS 111-46-6, or Laurus Nobilis Leaf Oil) are never falsely banned.
+    const matchedByAnnexIICas =
+      !excludedByName && hasAnnexII && hasProhibitedCasNumber(e.casNumbers);
+
+    if (matchedByExactName || matchedByAnnexIICas) {
       e.prohibitedFlag = true;
       if (e.rating === 'good') e.rating = 'warning';
+      e.regulatoryTier = classifyIngredientRegulatoryTier(e)?.tier ?? 'banned_health';
       hits += 1;
       continue;
     }
+
+    // Self-heal stale caches if a CAS-collision-excluded botanical was flagged earlier.
+    if (excludedByName && e.prohibitedFlag) {
+      e.prohibitedFlag = false;
+      if (e.rating === 'bad') e.rating = 'good';
+    }
+
     // Annex II rows can explicitly defer to a narrowly scoped Annex III
     // exception (Hydroquinone is allowed only in professional artificial nail
     // systems at 0.02% after mixing). Keep that exception out of the blanket
     // prohibition set, but avoid presenting the substance as unqualified good.
     if (
+      !excludedByName &&
       e.rating === 'good' &&
-      e.regulatoryRestrictions?.some((restriction) => restriction.annex === 'II') &&
+      hasAnnexII &&
       e.regulatoryRestrictions?.some((restriction) => restriction.annex === 'III')
     ) {
       e.rating = 'warning';
+    }
+
+    const postTier = classifyIngredientRegulatoryTier(e);
+    if (postTier) {
+      e.regulatoryTier = postTier.tier;
     }
   }
   return hits;

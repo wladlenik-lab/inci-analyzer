@@ -140,6 +140,12 @@ export interface IngredientDBEntry {
    * потому что он выводится из присутствия в COSING (замер 18.10.2026).
    */
   prohibitedFlag?: boolean;
+  /** 4-tier regulatory severity classification (banned_health / regional_eu_ban / eco_restricted / concentration_restricted). */
+  regulatoryTier?:
+    | 'banned_health'
+    | 'regional_eu_ban'
+    | 'eco_restricted'
+    | 'concentration_restricted';
 
   // ═══════════════════════════════════════════════════════════════
   //  HAIR-SPECIFIC FIELDS — Phase 4 Professional

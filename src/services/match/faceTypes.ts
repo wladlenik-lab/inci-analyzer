@@ -118,6 +118,7 @@ export interface CuratedFaceProduct {
   formulaSource: EvidenceSource;
   complete: boolean;
   image?: string;
+  images?: string[];
   imageSource?: EvidenceSource;
   support: GoalSupport[];
   comfort: SkinComfort[];

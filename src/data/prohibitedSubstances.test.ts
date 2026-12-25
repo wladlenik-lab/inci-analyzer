@@ -69,6 +69,12 @@ describe('Annex II: матчинг по собранному списку', () =
     'paraffinum liquidum',
     'ceresin',
     'microcrystalline wax',
+    // Fixed false positives: chemical stem parenthetical & CAS-collision exclusions.
+    'acetic acid',
+    'cyclomethicone',
+    'melia azadirachta leaf extract',
+    'laurus nobilis leaf extract',
+    'laurus nobilis leaf oil',
   ];
   it.each(LEGAL)('%s НЕ считается запрещённым', (name) => {
     expect(isProhibitedName(name)).toBe(false);
@@ -89,6 +95,14 @@ describe('Annex II: матчинг по собранному списку', () =
   it('распознаёт запрещённый CAS как отдельный точный идентификатор', () => {
     expect(isProhibitedName('80-54-6')).toBe(true);
     expect(isProhibitedName('80-54-60')).toBe(false);
+    // Raw D4 CAS remains backward-compatible for direct CAS lookups,
+    // while umbrella Cyclomethicone and legal botanical plant-parts are never banned by CAS collision.
+    expect(isProhibitedName('556-67-2')).toBe(true);
+    expect(isProhibitedName('Cyclomethicone', ['556-67-2'])).toBe(false);
+    expect(isProhibitedName('Cyclotetrasiloxane', ['556-67-2'])).toBe(true);
+    expect(isProhibitedName('MELIA AZADIRACHTA LEAF EXTRACT', ['84696-25-3'])).toBe(false);
+    expect(isProhibitedName('LAURUS NOBILIS LEAF EXTRACT', ['84603-73-6'])).toBe(false);
+    expect(isProhibitedName('LAURUS NOBILIS LEAF OIL', ['84603-73-6'])).toBe(false);
   });
 
   it('список непустой — иначе все проверки выше повисли бы на пустоте', () => {
@@ -195,6 +209,19 @@ describe('Annex II: правила отбора строк', () => {
   it('нормализация снимает метки номенклатуры и пунктуацию по краям', () => {
     expect(canonicalProhibitedName(' 1,2-Dibromoethane (EC 200-581-1) ')).toBe('1,2-dibromoethane');
     expect(canonicalProhibitedName('Lead and its compounds')).toBe('lead and its compounds');
+  });
+
+  it('не вырезает химические фрагменты из приклеенных скобок вроде tetra(acetic acid)', () => {
+    const set = prohibitedNamesFrom([
+      row('[(carboxymethyl)imino]bis(ethylenenitrilo)tetra(acetic acid) (Pentetic Acid)'),
+      row('Bis(2-ethylhexyl) phthalate (DEHP)'),
+    ]);
+    expect(set.has('acetic acid')).toBe(false);
+    expect(set.has('ethylenenitrilo')).toBe(false);
+    expect(set.has('2-ethylhexyl')).toBe(false);
+    // Standalone whitespace-preceded parenthetical aliases are still extracted.
+    expect(set.has('pentetic acid')).toBe(true);
+    expect(set.has('dehp')).toBe(true);
   });
 });
 

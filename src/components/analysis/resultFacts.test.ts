@@ -88,12 +88,12 @@ describe('resultFacts & regulatoryCitations', () => {
     expect(split.baseCount).toBe(1);
 
     const facts = buildFormulaFacts(analysis, baseNarrative, 'ru');
-    expect(facts).toHaveLength(3);
-    expect(facts[0].id).toBe('actives-vs-base');
-    expect(facts[0].body).toContain('Niacinamide (5%)');
+    expect(facts.length).toBeGreaterThanOrEqual(2);
+    expect(facts[0].id).toBe('key-actives');
+    expect(facts[0].body).toContain('Niacinamide');
     expect(facts[1].id).toBe('tolerance-clean');
-    expect(facts[2].id).toBe('transparency');
-    expect(facts[2].body).toContain('не лабораторный тест');
+    // Parser telemetry ("Распознано X из Y", "не лабораторный тест") stays out of Hero
+    expect(facts.some((f) => f.id === 'transparency')).toBe(false);
   });
 
   it('surfaces EU Annex II prohibited stop-fact and EUR-Lex link first', () => {

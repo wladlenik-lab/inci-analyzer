@@ -66,7 +66,8 @@ const QUERIES: Array<{ query: string; expect: Expectation }> = [
   { query: 'средство от морщин', expect: 'answer' },
   { query: 'восстановление барьера', expect: 'answer' },
   { query: 'найди что-то от косрикс', expect: 'answer' },
-  { query: 'от селимакс', expect: 'empty' },
+  // Celimax добавлен в каталог (7 карточек), поэтому теперь честный ответ — выдача.
+  { query: 'от селимакс', expect: 'answer' },
   { query: 'что-нибудь хорошее', expect: 'empty' },
   { query: 'zzzqqq', expect: 'empty' },
 ];
@@ -167,8 +168,12 @@ function main(): void {
       queries: queries.length,
       answeredAsExpected:
         queries.filter((q) => (q.expect === 'answer') === q.found > 0).length,
+      // Запросы с явным фильтром бренда (напр. «от косрикс») по определению
+      // выдают 1 марку — разнообразие марок проверяем на общих запросах.
       minBrandsInTop12: Math.min(
-        ...queries.filter((q) => q.found >= 12).map((q) => q.brandsTop12),
+        ...queries
+          .filter((q) => q.found >= 12 && !q.facets.includes('brand='))
+          .map((q) => q.brandsTop12),
       ),
       maxResults: Math.max(...queries.map((q) => q.found)),
       dominantDemandShare: dominant ? Math.round((dominant[1] / products.length) * 100) : 0,

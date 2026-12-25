@@ -15,7 +15,12 @@ import {
   RoutineOrderEntry,
 } from '../types';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
-import { isEuBannedForConsumerUse } from '../data/prohibitedSubstances';
+import {
+  classifyIngredientRegulatoryTier,
+  collectRegulatoryFindings,
+  isHardHealthBanned,
+} from '../data/regulatoryClassification';
+import { evaluateCategoryFit } from './scoring/categoryFit';
 import { collectAllergenNames } from './allergenSafety';
 import { buildUVAnalysis } from './uvAnalysis';
 import { resolveIngredientsByNamesSync } from './ingredientDbService';
@@ -106,14 +111,15 @@ function buildIngredient(
     entry.typicalConcentration.toLowerCase().includes('trace') ||
     (entry.rating === 'warning' && entry.notes.includes('Маркетинг'));
 
+  const regCls = classifyIngredientRegulatoryTier(entry, raw);
   return {
     name: entry.name,
     russianName: raw.trim(),
     rating: entry.rating,
-    // Запрещённое по Annex II вещество не может быть «просто ингредиентом»:
-    // факт идёт дальше на экран отдельной карточкой и потолком балла.
-    // Annex II с узким профессиональным исключением (гидрохинон) — тоже запрет.
-    prohibited: isEuBannedForConsumerUse(entry),
+    // Запрещённое по Annex II (Tier 1: острый риск). Региональные баны и
+    // экологические ограничения REACH идут через regulatoryTier.
+    prohibited: isHardHealthBanned(entry, raw),
+    regulatoryTier: regCls?.tier,
     functions: normalizeIngredientFunctions(entry.functions),
     // Store only concentrations declared on the analysed product itself.
     concentration: extractConcentration(originalRaw ?? raw) || '',
@@ -419,9 +425,11 @@ function buildWarnings(
    * До 18.10.2026 такого сигнала не было вообще: реестр отдавал гидрохинон,
    * ртуть и бензол с рейтингом `good`, и разбор молчал.
    */
-  const prohibitedList = dbMatches.filter((d) => isEuBannedForConsumerUse(d));
+  const prohibitedList = dbMatches.filter((d, idx) =>
+    isHardHealthBanned(d, ingredients[idx]?.name),
+  );
   if (prohibitedList.length > 0) {
-    warnings.push(`result.warnProhibited:${prohibitedList.map((d) => d.name).join(',')}`);
+    warnings.push(`result.warnProhibited:${prohibitedList.map((d) => d!.name).join(',')}`);
   }
 
   // Allergens — тот же детектор, что и в рутере: факт обязан доходить до
@@ -748,6 +756,8 @@ export async function analyzeProductLocally(
             (token) => extractConcentration(token) || null,
           ),
           activeSignals: concentrationAnalysis.activeSignals,
+          productFamily: isHairProductType(productType) ? 'hair' : 'face',
+          productType,
         });
   const universalBaseScore = universal.score;
 
@@ -764,9 +774,11 @@ export async function analyzeProductLocally(
         ? SCORE_ADJUSTMENT_LABELS.prohibitedCap
         : universal.notes.includes('carcinogen cap')
           ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
-          : universal.notes.some((n) => n.startsWith('restricted'))
-            ? SCORE_ADJUSTMENT_LABELS.restrictedCap
-            : SCORE_ADJUSTMENT_LABELS.ceiling,
+          : universal.notes.includes('regional eu ban cap')
+            ? SCORE_ADJUSTMENT_LABELS.regionalBanCap
+            : universal.notes.some((n) => n.startsWith('restricted'))
+              ? SCORE_ADJUSTMENT_LABELS.restrictedCap
+              : SCORE_ADJUSTMENT_LABELS.ceiling,
       delta: hardCapDelta,
     });
   const structuredReport = generateStructuredReport(ingredients, productType, profile, dbMap);
@@ -868,12 +880,27 @@ export async function analyzeProductLocally(
       delta: coverageDelta,
     });
 
+  const categoryFit = evaluateCategoryFit(productType, ingredients, dbMap, {
+    rawComposition,
+    productName,
+  });
+  let preCalibrationScore = universalBaseScore + scoreAdjustment;
+  if (categoryFit.scoreCap < 100 && preCalibrationScore > categoryFit.scoreCap) {
+    const fitCapDelta = categoryFit.scoreCap - preCalibrationScore;
+    preCalibrationScore = categoryFit.scoreCap;
+    scoreTraceAdjustments.push({
+      id: 'categoryFitCap',
+      labelKey: SCORE_ADJUSTMENT_LABELS.categoryFitCap,
+      delta: fitCapDelta,
+    });
+  }
+
   const calibratedScore = applyEvidenceAwareScoreCalibration(
-    universalBaseScore + scoreAdjustment,
+    preCalibrationScore,
     analysisConfidence,
     productType,
   );
-  const evidenceDelta = calibratedScore.score - (universalBaseScore + scoreAdjustment);
+  const evidenceDelta = calibratedScore.score - preCalibrationScore;
   if (Math.round(evidenceDelta) !== 0)
     scoreTraceAdjustments.push({
       id: 'evidence',
@@ -883,14 +910,23 @@ export async function analyzeProductLocally(
 
   const finalScore = Math.max(0, Math.min(10, Math.round(calibratedScore.score / 10)));
   const scoreParts = buildScoreParts(universal.parts, scoreTraceAdjustments, finalScore);
-  let scoreExplanation = generateScoreExplanation(
-    finalScore,
-    productProfile,
+  const { prohibited, regionalBanned, ecoRestricted } = collectRegulatoryFindings(
     ingredients,
-    dbMap,
-    isFocusedWorkingFormula ? dominantAction?.labelRu : undefined,
-    t,
+    allDbMatches,
   );
+  let scoreExplanation =
+    categoryFit.status === 'mismatch' && prohibited.length === 0
+      ? profile.language === 'en'
+        ? categoryFit.explanationEn
+        : categoryFit.explanationRu
+      : generateScoreExplanation(
+          finalScore,
+          productProfile,
+          ingredients,
+          dbMap,
+          isFocusedWorkingFormula ? dominantAction?.labelRu : undefined,
+          t,
+        );
   if (calibratedScore.note) {
     scoreExplanation += ` ${calibratedScore.note}`;
   }
@@ -931,8 +967,12 @@ export async function analyzeProductLocally(
     pregnancySafety: pregnancy.status,
     pregnancyUnsafeIngredients: pregnancy.unsafe,
     pregnancyUnknownIngredients: pregnancy.unknown,
+    pregnancyCautionIngredients: pregnancy.caution,
     allergens: collectAllergenNames(allDbMatches),
-    prohibited: allDbMatches.flatMap((d) => (d && isEuBannedForConsumerUse(d) ? [d.name] : [])),
+    prohibited,
+    regionalBanned,
+    ecoRestricted,
+    categoryFit,
   };
 }
 

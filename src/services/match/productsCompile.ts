@@ -993,18 +993,88 @@ const ESSENTIAL_OIL_TERMS = new Set([
   'lavender oil',
   'citrus limon peel oil',
   'citrus aurantium dulcis peel oil',
+  'citrus aurantium dulcis oil',
+  'citrus aurantium amara flower oil',
+  'citrus aurantium amara peel oil',
   'citrus aurantium bergamia fruit oil',
+  'citrus aurantium bergamia peel oil',
   'citrus paradisi peel oil',
+  'citrus nobilis peel oil',
+  'citrus reticulata peel oil',
+  'citrus sinensis peel oil',
   'eucalyptus globulus leaf oil',
   'melaleuca alternifolia leaf oil',
   'mentha piperita oil',
+  'mentha arvensis leaf oil',
+  'mentha viridis leaf oil',
   'rosmarinus officinalis leaf oil',
   'pelargonium graveolens oil',
+  'pelargonium graveolens flower oil',
+  'geranium maculatum oil',
   'cananga odorata flower oil',
   'ocimum basilicum oil',
+  'rosa damascena flower oil',
+  'anthemis nobilis flower oil',
+  'pinus sylvestris leaf oil',
+  'abies lasiocarpa branch/leaf oil',
+  'pimenta racemosa leaf/fruit oil',
+  'cymbopogon winterianus herb oil',
+  'cymbopogon schoenanthus oil',
+  'santalum spicatum wood oil',
+  'santalum album oil',
+  'salvia sclarea oil',
+  'cinnamomum zeylanicum leaf oil',
+  'cinnamomum zeylanicum bark oil',
+  'elettaria cardamomum seed oil',
+  'cedrus atlantica bark oil',
+  'juniperus communis fruit oil',
+  'cupressus sempervirens oil',
+  'litsea cubeba fruit oil',
+  'coriandrum sativum fruit oil',
+  'thymus vulgaris oil',
+  'origanum majorana leaf oil',
+  'pogostemon cablin oil',
+  'vetiveria zizanoides root oil',
+  'boswellia carterii oil',
+  'myristica fragrans kernel oil',
+  'eugenia caryophyllus leaf oil',
+  'zingiber officinale root oil',
   'menthol',
   'camphor',
 ]);
+
+/** Normalize an INCI string for trait-term lookup (lowercase, strip parenthetical synonyms). */
+function normalizeTraitTerm(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** True if the INCI list contains any fragrance, EU fragrance allergen, or essential oil. */
+export function hasFragranceOrEssentialOil(canonicalInci: string[]): boolean {
+  return canonicalInci.some((raw) => {
+    const clean = normalizeTraitTerm(raw);
+    return FRAGRANCE_TERMS.has(clean) || ESSENTIAL_OIL_TERMS.has(clean);
+  });
+}
+
+/**
+ * Honest fragrance-free check for catalog cards (handles both compiled `tr[]`
+ * absence flags `'no-fragrance'`/`'no-essential-oils'` AND curated products
+ * whose `tr[]` is empty by inspecting `ci[]` directly).
+ */
+export function isFragranceFreeProduct(product: { ci?: string[]; tr?: string[] }): boolean {
+  const tr = product.tr ?? [];
+  if (tr.includes('fragrance') || tr.includes('essential_oil')) return false;
+  const ci = product.ci ?? [];
+  if (ci.length > 0 && hasFragranceOrEssentialOil(ci)) return false;
+  if (tr.length > 0) {
+    return tr.includes('no-fragrance') && tr.includes('no-essential-oils');
+  }
+  return true;
+}
 
 /** Silicone suffix heuristic: last word ends with -cone/-conol/-xane. */
 const SILICONE_SUFFIX_RE = /(cone|conol|xane)$/;
@@ -1093,15 +1163,17 @@ export function extractTraits(canonicalInci: string[], ctx: TraitContext): strin
   const traits: string[] = [];
 
   const hasAny = (set: Set<string>) => canonicalInci.some((n) => set.has(n));
+  const hasAnyNormalized = (set: Set<string>) =>
+    canonicalInci.some((n) => set.has(normalizeTraitTerm(n)));
   const hasSilicone =
     hasAny(SILICONE_TERMS) ||
     canonicalInci.some((n) => SILICONE_SUFFIX_RE.test(n.split(' ').pop() ?? ''));
 
-  if (!hasAny(FRAGRANCE_TERMS)) traits.push('no-fragrance');
+  if (!hasAnyNormalized(FRAGRANCE_TERMS)) traits.push('no-fragrance');
   if (!hasAny(ALCOHOL_TERMS)) traits.push('no-alcohol');
   if (!hasAny(SLS_TERMS)) traits.push('no-sls');
   if (!hasSilicone) traits.push('no-silicones');
-  if (!hasAny(ESSENTIAL_OIL_TERMS)) traits.push('no-essential-oils');
+  if (!hasAnyNormalized(ESSENTIAL_OIL_TERMS)) traits.push('no-essential-oils');
   if (canonicalInci.some((n) => (ctx.comedogenicOf(n) ?? 0) >= 3)) traits.push('comedo-risk');
   const hasFungalTrigger = canonicalInci.some(
     (n) =>

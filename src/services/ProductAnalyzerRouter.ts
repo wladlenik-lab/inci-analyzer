@@ -84,13 +84,18 @@ import { determineProductArchetype } from './productArchetypeService';
 import { buildAnalysisConfidence } from './analysisConfidence';
 import { isCosingLoaded, loadCosingData } from './cosingLoader';
 import { normalizeIngredientFunctions } from '../data/ingestRegistry';
-import { isEuBannedForConsumerUse } from '../data/prohibitedSubstances';
+import {
+  classifyIngredientRegulatoryTier,
+  collectRegulatoryFindings,
+  isHardHealthBanned,
+} from '../data/regulatoryClassification';
 import {
   applyEvidenceAwareScoreCalibration,
   getFlashVerdictForScore,
   getScoreExplanationForBand,
 } from './scoring/calibration';
 import { computeUniversalOverallScoreBreakdown } from './scoring/universalScore';
+import { evaluateCategoryFit } from './scoring/categoryFit';
 import { buildScoreParts, SCORE_ADJUSTMENT_LABELS } from './scoring/scoreParts';
 import { applyClaimScoreCap } from './scoring/claimCap';
 import { assembleProductProfile } from './productProfileAssembly';
@@ -286,14 +291,15 @@ export async function analyzeProductWithRouter(
       entry?.typicalConcentration?.toLowerCase()?.includes('trace') ||
       (entry?.rating === 'warning' && entry?.notes?.includes('Маркетинг'));
 
+    const regCls = classifyIngredientRegulatoryTier(entry, name);
     return {
       name: entry?.name || name.trim(),
       russianName: name.trim(),
       rating: entry?.rating || 'unknown',
-      // Запрет по Annex II доезжает до списка ингредиентов: без него ни
-      // плашка в списке, ни карточка риска не назвали бы вещество.
-      // Annex II с узким профессиональным исключением (гидрохинон) — тоже запрет.
-      prohibited: isEuBannedForConsumerUse(entry),
+      // Запрет по Annex II (Tier 1: острый риск для здоровья). Региональные
+      // баны (Tier 2) и REACH-экология (Tier 3) хранятся через regulatoryTier.
+      prohibited: isHardHealthBanned(entry, name),
+      regulatoryTier: regCls?.tier,
       functions: normalizeIngredientFunctions(entry?.functions || []),
       // Keep only product-declared concentrations here.
       // Typical DB ranges are knowledge metadata, not evidence from this formula.
@@ -332,8 +338,9 @@ export async function analyzeProductWithRouter(
 
   const typeId = normalizeCategory(productType.id);
 
-  // Получаем текущие погодные данные для dew point анализа (async)
-  const weatherData = await getCurrentWeatherData(); // кэш внутри weatherService (in-memory ~1ч + localStorage) — повторных запросов к Open-Meteo нет
+  // Погодные данные (dew point) нужны только для волосяных категорий — для
+  // лицевых средств не блокируем разбор и переключение категории геолокацией/API.
+  const weatherData = isHairProductType(typeId) ? await getCurrentWeatherData() : null;
 
   // Проверяем, есть ли специфичный анализатор для этого типа (Phase 3+ expands this list)
   const hasSpecializedAnalyzer = [
@@ -636,31 +643,26 @@ export async function analyzeProductWithRouter(
       declaredConcentrations: originalTokens.map((token) => extractConcentration(token) || null),
       activeSignals: concentrationAnalysis.activeSignals,
       productFamily,
+      productType: typeId,
     });
     detailedAnalysis.overallScore = universal.score;
 
-    // Потолки внутри универсального скорера (restricted / carcinogen) и подрезка
-    // до 95 — не «части» формулы, а отдельные шаги. Без них разбор балла не
-    // сходится с числом, и пользователь видит «5.0» там, где посчитано 3.0.
+    // Потолки внутри универсального скорера (prohibited / regional / carcinogen / restricted)
+    // и подрезка до 95 — отдельные шаги в разборе балла.
     const partsSum = Object.values(universal.parts).reduce((a, b) => a + b, 0);
     const hardCapDelta = universal.score - partsSum;
     const hardCapLabelKey = universal.notes.includes('prohibited ingredient cap')
       ? SCORE_ADJUSTMENT_LABELS.prohibitedCap
       : universal.notes.includes('carcinogen cap')
         ? SCORE_ADJUSTMENT_LABELS.carcinogenCap
-        : universal.notes.some((n) => n.startsWith('restricted'))
-          ? SCORE_ADJUSTMENT_LABELS.restrictedCap
-          : SCORE_ADJUSTMENT_LABELS.ceiling;
+        : universal.notes.includes('regional eu ban cap')
+          ? SCORE_ADJUSTMENT_LABELS.regionalBanCap
+          : universal.notes.some((n) => n.startsWith('restricted'))
+            ? SCORE_ADJUSTMENT_LABELS.restrictedCap
+            : SCORE_ADJUSTMENT_LABELS.ceiling;
     const traceAdjustments: ScoreAdjustment[] = [];
     if (hardCapDelta !== 0)
       traceAdjustments.push({ id: 'hardCap', labelKey: hardCapLabelKey, delta: hardCapDelta });
-
-    // Wash-off discount УДАЛЁН (ENG-10): blanket ×0.82 для смываемых типов
-    // опускал мягкую детскую умывалку ниже силиконового праймера и наказывал
-    // очищение как класс, а не конкретную формулу. Мягкость моющей системы
-    // уже учитывается в universalScore (mildSystem/harsh-штрафы с поправкой
-    // на rinse-off), а польза активов в смываемом средстве ограничена их
-    // контактными дозами — отдельный множитель поверх этого двойной штраф.
 
     // v2: категорийные safety-капы (SPF/retinol/exfoliant/…) применяются поверх
     // универсального балла — иначе после унификации они молча терялись.
@@ -678,6 +680,26 @@ export async function analyzeProductWithRouter(
         labelKey: SCORE_ADJUSTMENT_LABELS.typeSafetyCap,
         delta: typeCapDelta,
       });
+
+    // Category-Fit Gate: проверка функционального соответствия выбранной категории
+    // (например, SPF без УФ-фильтров → ≤15/100, ретинол без ретиноидов → ≤25/100).
+    const categoryFit = evaluateCategoryFit(typeId, ingredients, dbMap, {
+      rawComposition,
+      productName,
+    });
+    detailedAnalysis.categoryFit = categoryFit;
+    const scoreBeforeFitCap = detailedAnalysis.overallScore;
+    if (categoryFit.scoreCap < 100) {
+      detailedAnalysis.overallScore = Math.min(detailedAnalysis.overallScore, categoryFit.scoreCap);
+    }
+    const fitCapDelta = detailedAnalysis.overallScore - scoreBeforeFitCap;
+    if (fitCapDelta !== 0) {
+      traceAdjustments.push({
+        id: 'categoryFitCap',
+        labelKey: SCORE_ADJUSTMENT_LABELS.categoryFitCap,
+        delta: fitCapDelta,
+      });
+    }
 
     detailedAnalysis.scoreTrace = { parts: universal.parts, adjustments: traceAdjustments };
 
@@ -1026,12 +1048,15 @@ function convertToLegacyResult(
   const allergens = collectAllergenNames(dbMatches);
 
   /**
-   * Запрещённые по COSING Annex II — тот же класс беды, что и аллергены выше:
-   * ни один специализированный анализатор их не выдаёт, потому что реестр
-   * считает их обычными (рейтинг выводится из присутствия в COSING). 18.10.2026
-   * гидрохинон, ртуть и бензол приезжали отсюда как `good`.
+   * 4-уровневая регуляторная разбивка:
+   *   - `prohibited`: только Tier 1 (`banned_health` — острые запреты Annex II)
+   *   - `regionalBanned`: Tier 2 (региональные / устаревшие баны ЕС и OTC-активы)
+   *   - `ecoRestricted`: Tier 3 (REACH PBT/vPvB экология: Cyclomethicone, D5, D6)
    */
-  const prohibited = dbMatches.flatMap((d) => (d && isEuBannedForConsumerUse(d) ? [d.name] : []));
+  const { prohibited, regionalBanned, ecoRestricted } = collectRegulatoryFindings(
+    ingredients,
+    dbMatches,
+  );
 
   // Собираем комедогенные ингредиенты из COSING базы
   const comedogenic: { name: string; rating: number; description: string }[] = [];
@@ -1133,6 +1158,11 @@ function convertToLegacyResult(
       profile?.language === 'en'
         ? `EU Annex II prohibited ingredient(s) detected: ${names}. Do not use this product.`
         : `В составе найдены вещества, запрещённые в ЕС (Annex II): ${names}. Не используйте средство.`;
+  } else if (detailed.categoryFit?.status === 'mismatch') {
+    scoreExplanation =
+      profile?.language === 'en'
+        ? detailed.categoryFit.explanationEn
+        : detailed.categoryFit.explanationRu;
   } else if (isFocusedWorkingFormula && validScore < 5 && dominantAction?.labelRu) {
     scoreExplanation = translateText('scoreExplanation.workingFormulaForGoal', {
       goal: dominantAction.labelRu,
@@ -1254,6 +1284,9 @@ function convertToLegacyResult(
     scoreExplanation,
     allergens,
     prohibited,
+    regionalBanned,
+    ecoRestricted,
+    categoryFit: detailed.categoryFit,
   };
 
   // WHY: главный экспертный вывод должен объяснять рейтинг тем же evidence-core,

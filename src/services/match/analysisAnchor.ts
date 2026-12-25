@@ -122,9 +122,19 @@ export function similarForAnalysis(
   const anchor = opts.catalogAnchor ?? anchorFromAnalysis(opts.analysis, pool);
   if (!anchor) return [];
 
-  // Берём с запасом: часть отсеется требованиями ниже.
-  const { similar } = relatedProducts(products, anchor, opts.profile, limit * 4);
-  return similar
-    .filter((r) => r.product.i !== anchor.i && r.matched.length > 0 && !!r.product.img)
-    .slice(0, limit);
+  // Берём с запасом: часть отсеется требованиями ниже (плюс разнообразие брендов).
+  const { similar } = relatedProducts(products, anchor, opts.profile, limit * 6);
+  const filtered = similar.filter(
+    (r) => r.product.i !== anchor.i && r.matched.length > 0 && !!r.product.img,
+  );
+  const picked: GoalResult[] = [];
+  const seenBrands = new Set<string>();
+  for (const r of filtered) {
+    const brandKey = (r.product.b ?? '').trim().toLowerCase();
+    if (brandKey && seenBrands.has(brandKey)) continue;
+    if (brandKey) seenBrands.add(brandKey);
+    picked.push(r);
+    if (picked.length >= limit) break;
+  }
+  return picked;
 }

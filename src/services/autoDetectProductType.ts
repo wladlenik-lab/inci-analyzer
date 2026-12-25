@@ -295,6 +295,8 @@ const HAIR_ORGAN_STEMS = [
   // Стебли проверяются по ОДНОМУ токену (words() режет по пробелам), поэтому
   // многословные обороты вроде «saç kremi» ловит не этот список, а
   // classifyHairSubtype ниже — он работает по всей строке сразу.
+  'шампун',
+  'кондиционер',
   'shamp', // shampoo, shampoing, shampooing
   'sampu', // şampuan → sampuan (диакритика уже снята)
   'szampon',
@@ -638,17 +640,16 @@ const PLANT_OILS = [
 ];
 
 /**
- * Катионные кондиционирующие агенты, которых в лицевых средствах практически
- * не бывает: хлориды/бромиды четвертичных аммониев, amodimethicone,
- * кондиционирующие гуары и поликватерниумы, «bond builder» Olaplex.
+ * Сильные катионные кондиционирующие агенты, практически специфичные для
+ * ухода за волосами: хлориды/бромиды четвертичных аммониев, amodimethicone,
+ * «bond builder» Olaplex.
  *
  * `Behentrimonium METHOSULFATE` в список намеренно НЕ включён: его кладут в
- * эмульсии кремов для лица (CeraVe Moisturizing Cream), и по нему различить
- * «волосы» и «лицо» нельзя. Прежняя версия детектора на этих хлоридах молча
- * выдавала кондиционер за «крем», а шампунь — за «очищение», и разбор уходил в
- * лицевой анализатор, который не знает ни про протеины, ни про смываемость.
+ * эмульсии кремов для лица (CeraVe Moisturizing Cream).
+ * `Hydroxypropyltrimonium Hyaluronate` — это катионизированная гиалуроновая
+ * кислота (хумектант в лицевых умывалках и кремах), НЕ волосяной кондиционер.
  */
-const HAIR_CONDITIONING = [
+const HAIR_STRONG_CATIONS = [
   'behentrimonium chloride',
   'cetrimonium chloride',
   'cetrimonium bromide',
@@ -657,14 +658,27 @@ const HAIR_CONDITIONING = [
   'coco-trimonium chloride',
   'stearamidopropyl dimethylamine',
   'hydroxyethyl dimonium chloride',
+  'distearoylethyl dimonium chloride',
+  'dicetyldimonium chloride',
   'amodimethicone',
+  'quaternium-80',
+  'bis-aminopropyl diglycol dimaleate',
+];
+
+/**
+ * Слабые/универсальные полимерные кондиционеры и загустители: часто стоят в
+ * азиатских и дерматологических пенках для умывания (COSRX Hydrium, Hada Labo,
+ * Clinique Face Wash, Tula) как стабилизаторы пены и скольжения. Сами по себе
+ * (или в паре с гиалуроновой кислотой / экстрактами) они НЕ отличают шампунь
+ * от лицевой умывалки — засчитываются только как усилитель к сильному
+ * волосяному катиону.
+ */
+const HAIR_SOFT_POLYMERS = [
   'polyquaternium-37',
   'polyquaternium-10',
   'polyquaternium-11',
   'polyquaternium-7',
   'guar hydroxypropyltrimonium',
-  'quaternium-80',
-  'bis-aminopropyl diglycol dimaleate',
 ];
 
 /**
@@ -682,8 +696,13 @@ const HAIR_EXCLUSIVE_ACTIVES = [
 ];
 
 /**
- * Плёнкообразующие силиконы и протеины — второй, независимый признак
- * волосяного ухода: на них держат кондиционеры и несмываемые средства.
+ * Плёнкообразующие силиконы и волосяные гидролизаты протеинов — второй,
+ * независимый признак волосяного ухода.
+ *
+ * Голое `'hydrolyzed'` сюда НЕ включается: оно ложно срабатывало на лицевые
+ * хумектанты и экстракты (`Hydrolyzed Hyaluronic Acid`, `Hydrolyzed Sodium
+ * Hyaluronate`, `Hydrolyzed Glycosaminoglycans`) и превращало пенки для лица с
+ * `Polyquaternium-7` в «Шампунь».
  */
 const HAIR_FILM_FORMERS = [
   'dimethicone',
@@ -691,10 +710,17 @@ const HAIR_FILM_FORMERS = [
   'cyclomethicone',
   'phenyl trimethicone',
   'cetearyl methicone',
-  'hydrolyzed',
   'keratin',
-  'amino acids',
-  'collagen',
+  'hydrolyzed keratin',
+  'hydrolyzed silk',
+  'hydrolyzed wheat protein',
+  'hydrolyzed soy protein',
+  'hydrolyzed corn protein',
+  'hydrolyzed oat protein',
+  'hydrolyzed milk protein',
+  'hydrolyzed pea protein',
+  'hydrolyzed vegetable protein',
+  'hydrolyzed elastin',
 ];
 
 /**
@@ -769,7 +795,8 @@ function scoreComposition(items: string[]): FormScore[] {
   const ferments = countHits(items, FERMENTS);
   const acids = countHits(items, EXFOLIATING_ACIDS);
   const oils = countHits(items, PLANT_OILS);
-  const hairCations = countHits(items, HAIR_CONDITIONING);
+  const strongHairCations = countHits(items, HAIR_STRONG_CATIONS);
+  const hairPolymers = countHits(items, HAIR_SOFT_POLYMERS);
   const hairFilm = countHits(items, HAIR_FILM_FORMERS);
   const hairActives = countHits(items, HAIR_EXCLUSIVE_ACTIVES);
   const anionics = countHits(items, PRIMARY_ANIONICS);
@@ -781,31 +808,28 @@ function scoreComposition(items: string[]): FormScore[] {
   // выключается совсем, иначе побеждал бы счётчик эмолентов.
   const oilDominant = !aqueous && oils >= 3;
 
-  // ── Волосы по одной формуле. Катионный кондириант — признак, которого у
-  // лицевого средства быть не может, поэтому он перекрывает лицевые версии
-  // («cleanser»/«cream»), которые раньше собирали 217 волосяных средств.
-  // Дальше формулу не анализируем: «SLES + бегентримония хлорид» — это шампунь,
-  // и оставлять в списке конкурента «очищение» с тем же весом означало бы
-  // ничью и молчаливое `other` там, где признак однозначный.
-  //
-  // Одинокого катиона мало: гели для душа тоже ставят кондиционирующие
-  // полимеры, и первая версия аудита вернула «shampoo» 14 умывалкам. Требуем
-  // либо двух разных катионов, либо катиона плюс плёнки/протеина — той пары,
-  // которая в средстве для волос стоит почти всегда.
+  // ── Волосы по одной формуле. Для безымянной ПАВ-формулы отличить шампунь от
+  // лицевой умывалки можно ТОЛЬКО при наличии сильных волосяных маркеров
+  // (сильные катионные соли, amodimethicone, bond-builder, противоперхотные
+  // активы). Одинокий Polyquaternium-7/10 + гиалуронка/экстракты (розмарин,
+  // ромашка) — обычная азиатская пенка для лица, а не шампунь.
   //
   // `Zinc PCA` в список волосяных активов НЕ входит: это себорегулятор
-  // сывороток для лица (The Ordinary Niacinamide + Zinc), и по нему шампунь
-  // угадывать нельзя.
-  if (hairCations >= 2 || (hairCations >= 1 && hairFilm >= 1) || hairActives >= 1) {
+  // сывороток для лица (The Ordinary Niacinamide + Zinc).
+  if (
+    strongHairCations >= 2 ||
+    (strongHairCations >= 1 && (hairFilm >= 1 || hairPolymers >= 1)) ||
+    hairActives >= 1
+  ) {
     if (anionics > 0 || surfactants >= 2) {
-      return [{ type: 'shampoo', score: 3.5 + (hairCations + hairActives) * 0.5 }];
+      return [{ type: 'shampoo', score: 3.5 + (strongHairCations + hairActives) * 0.5 }];
     }
     // Противоперхотный актив без моющей базы — это лечение кожи головы
     // (лосьон, сыворотка), а не смываемый шампунь.
-    if (hairActives >= 1 && hairCations === 0) {
+    if (hairActives >= 1 && strongHairCations === 0) {
       return [{ type: 'scalp_care', score: 3.5 + hairActives * 0.5 }];
     }
-    return [{ type: 'conditioner', score: 3.5 + hairCations * 0.5 }];
+    return [{ type: 'conditioner', score: 3.5 + strongHairCations * 0.5 }];
   }
 
   const out: FormScore[] = [];
@@ -936,6 +960,24 @@ const HAIR_TYPES: ProductType[] = [
   'hair_spf',
   'scalp_scrub',
 ];
+
+/**
+ * Есть ли явная этикетка типа средства в названии продукта или в заголовке
+ * перед `Ingredients:` / `Состав:` (сам список INCI не сканируется, чтобы
+ * случайные слова вроде `oil` или `butter` не считались этикеткой).
+ */
+export function detectExplicitLabel(rawComposition: string, productName = ''): ProductType | null {
+  const fromName = detectByLabel(productName);
+  if (fromName) return fromName;
+
+  const headerMatch = rawComposition.match(
+    /^([\s\S]{1,180}?)(?:^|[\s\n(])(?:ingredients|inci|composition|formula|состав|ingredientes)\s*[:-]/i,
+  );
+  if (headerMatch?.[1]?.trim()) {
+    return detectByLabel(headerMatch[1]);
+  }
+  return null;
+}
 
 export function autoDetectProductType(rawComposition: string, productName = ''): ProductType {
   const labelType = detectByLabel(productName);

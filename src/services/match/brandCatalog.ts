@@ -7,7 +7,7 @@
  * typo/translit/phonetic brand search for live autocomplete.
  */
 import type { MatchProduct } from './types';
-import { isNonCareProduct } from './productsCompile';
+import { isFragranceFreeProduct, isNonCareProduct } from './productsCompile';
 import { brandOriginOf } from './query/brandOrigin';
 import { BRAND_QUERY_ALIASES } from './query/lexicon';
 import { ruToLatin } from './query/transliterate';
@@ -188,13 +188,11 @@ export function buildBrandCatalog(products: MatchProduct[]): BrandCatalogEntry[]
       (a, b) => (b.q ?? 0) - (a.q ?? 0) || a.n.localeCompare(b.n),
     );
 
-    const totalQ = sortedItems.reduce((sum, p) => sum + (p.q ?? 0), 0);
-    const avgInciScore = sortedItems.length > 0 ? Math.round(totalQ / sortedItems.length) : 0;
+    const scoredItems = sortedItems.filter((p) => typeof p.q === 'number' && p.q > 0);
+    const totalQ = scoredItems.reduce((sum, p) => sum + (p.q ?? 0), 0);
+    const avgInciScore = scoredItems.length > 0 ? Math.round(totalQ / scoredItems.length) : 0;
 
-    const ffCount = sortedItems.filter((p) => {
-      const tr = p.tr ?? [];
-      return !tr.includes('fragrance') && !tr.includes('essential_oil');
-    }).length;
+    const ffCount = sortedItems.filter((p) => isFragranceFreeProduct(p)).length;
     const fragranceFreePct =
       sortedItems.length > 0 ? Math.round((ffCount / sortedItems.length) * 100) : 0;
 
@@ -377,9 +375,11 @@ export function extractBrandLines(brand: BrandCatalogEntry): BrandLineGroup[] {
   for (const [id, { title, products }] of buckets.entries()) {
     if (products.length === 0) continue;
     const coverImg = products.find((p) => Boolean(p.img))?.img ?? '';
-    const avgScore = Math.round(
-      products.reduce((s, p) => s + (p.q ?? 0), 0) / Math.max(1, products.length),
-    );
+    const scored = products.filter((p) => typeof p.q === 'number' && p.q > 0);
+    const avgScore =
+      scored.length > 0
+        ? Math.round(scored.reduce((s, p) => s + (p.q ?? 0), 0) / scored.length)
+        : 0;
     out.push({ id, title, products, coverImg, avgScore });
   }
   out.sort((a, b) => b.products.length - a.products.length || b.avgScore - a.avgScore);

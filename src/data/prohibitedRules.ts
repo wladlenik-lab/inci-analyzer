@@ -93,7 +93,9 @@ function pushName(out: Set<string>, raw: string): void {
 /** Real alternate names occur in parentheses, including `INCI: X` annotations. */
 function parentheticalNames(raw: string): string[] {
   const out: string[] = [];
-  for (const match of raw.matchAll(/\(([^()]*)\)/g)) {
+  // Only extract standalone parentheticals preceded by start-of-string or whitespace —
+  // NEVER attached chemical stem parens like `tetra(acetic acid)` or `bis(2-ethylhexyl)`.
+  for (const match of raw.matchAll(/(?:^|\s)\(([^()]*)\)/g)) {
     let value = (match[1] ?? '').replace(/\(\*\)/g, '').trim();
     if (!value || /^(?:iso|iupac|ec|cas)\b/i.test(value)) continue;
     if (
@@ -161,6 +163,9 @@ export function prohibitedNamesFrom(rows: ProhibitionRow[]): Set<string> {
       : (row.identified ?? []);
     for (const name of identified) pushName(out, name);
   }
+  // Generic umbrella INCI name for cyclic silicones (D4/D5/D6) must never be
+  // emitted as a blanket Annex II name prohibition.
+  out.delete('cyclomethicone');
   return out;
 }
 

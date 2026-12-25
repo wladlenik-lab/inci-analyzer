@@ -44,14 +44,47 @@ export function shippedProhibitedCasNumbers(): readonly string[] {
   return prohibitedCasNumbers as readonly string[];
 }
 
+/**
+ * Generic umbrella names and legal botanical plant-parts that share a generic
+ * CAS number with a narrower Annex II entry (D4 CAS 556-67-2, solvent-extracted
+ * neem kernel II#1716 CAS 84696-25-3, laurel seed oil II#359 CAS 84603-73-6).
+ * These MUST NOT be flagged as Annex II prohibited via CAS collision.
+ */
+const CAS_COLLISION_EXCLUSIONS: readonly RegExp[] = [
+  /^cyclomethicone$/i,
+  /^melia azadirachta (?:leaf|flower|bark)\b/i,
+  /^laurus nobilis (?:leaf|flower|branch|fruit)\b/i,
+];
+
+/** True if the INCI name is explicitly protected from Annex II CAS-collision bans. */
+export function isCasCollisionExcludedName(raw: string): boolean {
+  const key = canonicalProhibitedName(raw);
+  return CAS_COLLISION_EXCLUSIONS.some((re) => re.test(key));
+}
+
+/** True if the raw string is an exact Annex II prohibited name (or bare prohibited CAS). */
+export function isProhibitedExactName(raw: string): boolean {
+  const rawCas = raw.trim();
+  if (/^\d{2,7}-\d{2}-\d$/.test(rawCas) && CAS_SET.has(rawCas)) return true;
+  const key = canonicalProhibitedName(raw);
+  if (isCasCollisionExcludedName(key)) return false;
+  return key.length >= 4 && SET.has(key);
+}
+
+/** True if any supplied CAS number appears in the unconditional Annex II CAS set. */
+export function hasProhibitedCasNumber(casNumbers?: string | readonly string[]): boolean {
+  const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
+  return values.some((value) => CAS_SET.has(value.trim()));
+}
+
 /** Точное (не подстрочное!) попадание имени вещества в Annex II. */
 export function isProhibitedName(raw: string, casNumbers?: string | readonly string[]): boolean {
   const rawCas = raw.trim();
   if (/^\d{2,7}-\d{2}-\d$/.test(rawCas) && CAS_SET.has(rawCas)) return true;
   const key = canonicalProhibitedName(raw);
+  if (isCasCollisionExcludedName(key)) return false;
   if (key.length >= 4 && SET.has(key)) return true;
-  const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
-  return values.some((value) => CAS_SET.has(value.trim()));
+  return hasProhibitedCasNumber(casNumbers);
 }
 
 /** Минимальная форма записи реестра, достаточная для решения о запрете. */

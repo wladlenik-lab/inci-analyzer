@@ -626,6 +626,7 @@ export interface DetailedProductAnalysis {
   skinTypeFit?: SkinTypeFitAnalysis;
   endocrine?: EndocrineAnalysis;
   fungalAcne?: FungalAcneAnalysis;
+  categoryFit?: import('../services/scoring/categoryFit').CategoryFitResult;
 
   // Рекомендации
   nextSteps: string[];

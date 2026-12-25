@@ -3,6 +3,7 @@ import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, FlaskConical } fr
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
+import { detectExplicitLabel } from '../services/autoDetectProductType';
 import { FACE_CATEGORIES, HAIR_CATEGORIES, productTypeById } from '../constants/categories';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
@@ -143,8 +144,28 @@ export function InputScreen() {
     () => (text.trim().length > 20 ? autoDetectProductType(text, productName) : null),
     [text, productName],
   );
-  const typeMismatch =
-    !!detectedType && detectedType !== 'other' && detectedType !== selectedSubcategory?.id;
+  const explicitLabelType = useMemo(
+    () => (text.trim().length > 20 ? detectExplicitLabel(text, productName) : null),
+    [text, productName],
+  );
+  const typeMismatch = useMemo(() => {
+    if (!detectedType || detectedType === 'other' || detectedType === selectedSubcategory?.id) {
+      return false;
+    }
+    // Если пользователь явно выбрал категорию (лицо или волосы, не universal),
+    // не предлагаем кросс-доменный переход face <-> hair (например, «Шампунь»
+    // поверх «Очищения») без явной этикетки в названии или шапке текста.
+    if (selectedSubcategory && selectedSubcategory.id !== 'universal') {
+      const detectedSub = productTypeById(detectedType);
+      if (detectedSub && detectedSub.type !== selectedSubcategory.type) {
+        const explicitSub = explicitLabelType ? productTypeById(explicitLabelType) : null;
+        if (!explicitSub || explicitSub.type !== detectedSub.type) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }, [detectedType, explicitLabelType, selectedSubcategory]);
 
   const applyDetectedType = (type: ProductType) => {
     const sub = productTypeById(type);

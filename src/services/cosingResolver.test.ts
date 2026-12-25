@@ -85,13 +85,17 @@ describe('Ф3б: приоритет точного совпадения в COSIN
     expect(gly?.name.toLowerCase()).toBe('glycerin');
   });
 
-  it('запрещённые Annex II имена вне Inventory получают явный danger, а не теряются как unknown', async () => {
+  it('запрещённые Annex II имена вне Inventory получают явный danger/caution, а не теряются как unknown', async () => {
     const map = await resolveIngredientsByNames(['Atranol', 'Chloroatranol', '80-54-6']);
-    for (const key of ['atranol', 'chloroatranol', '80-54-6']) {
+    for (const key of ['atranol', 'chloroatranol']) {
       const entry = map.get(key);
       expect(entry?.prohibitedFlag, key).toBe(true);
       expect(resolveSafetyTier(entry), key).toBe('danger');
     }
+    // 80-54-6 (Butylphenyl Methylpropional / Lilial) is Tier 2 regional_eu_ban → 'caution'.
+    const lilial = map.get('80-54-6');
+    expect(lilial?.prohibitedFlag, '80-54-6').toBe(true);
+    expect(resolveSafetyTier(lilial), '80-54-6').toBe('caution');
   });
 });
 

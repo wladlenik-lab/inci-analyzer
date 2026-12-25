@@ -42,6 +42,8 @@ export const SCORE_ADJUSTMENT_LABELS = {
   // а в разборе балла подписывался общим «максимум 9,5 из 10» — человек видел
   // «−3.6» без причины. Подпись обязана называть причину.
   prohibitedCap: 'scorePart.prohibitedCap',
+  regionalBanCap: 'scorePart.regionalBanCap',
+  categoryFitCap: 'scorePart.categoryFitCap',
   ceiling: 'scorePart.ceiling',
   washOff: 'scorePart.washOff',
   typeSafetyCap: 'scorePart.typeSafetyCap',

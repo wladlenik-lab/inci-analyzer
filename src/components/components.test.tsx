@@ -46,16 +46,16 @@ describe('BottomTabs', () => {
   it('renders 5 tabs', () => {
     render(<BottomTabs />);
     expect(screen.getByText('Анализ')).toBeTruthy();
-    expect(screen.getByText('Косметичка')).toBeTruthy();
-    expect(screen.getByText('Мэтч')).toBeTruthy();
-    expect(screen.getByText('История')).toBeTruthy();
+    expect(screen.getByText('Подбор')).toBeTruthy();
+    expect(screen.getByText('Топы')).toBeTruthy();
+    expect(screen.getByText('Полка')).toBeTruthy();
     expect(screen.getByText('Профиль')).toBeTruthy();
   });
 
   it('navigates on click', () => {
     render(<BottomTabs />);
-    fireEvent.click(screen.getByText('История'));
-    expect(mockNavigate).toHaveBeenCalledWith('/history');
+    fireEvent.click(screen.getByText('Полка'));
+    expect(mockNavigate).toHaveBeenCalledWith('/cosmeticbag');
   });
 });
 

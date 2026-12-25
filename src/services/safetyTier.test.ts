@@ -62,4 +62,33 @@ describe('resolveSafetyTier (Ступень 3 — честный safety-бейд
       resolveSafetyTier({ rating: 'good', evidenceTier: 'expert', prohibitedFlag: false }),
     ).toBe('safe');
   });
+
+  it('4-tier регуляторная модель: eco_restricted → safe, regional_eu_ban → caution, banned_health → danger', () => {
+    expect(
+      resolveSafetyTier({
+        name: 'CYCLOMETHICONE',
+        rating: 'good',
+        evidenceTier: 'registry_only',
+        regulatoryTier: 'eco_restricted',
+      }),
+    ).toBe('safe');
+    expect(
+      resolveSafetyTier({
+        name: 'BUTYLPHENYL METHYLPROPIONAL',
+        rating: 'warning',
+        evidenceTier: 'expert',
+        prohibitedFlag: true,
+        regulatoryTier: 'regional_eu_ban',
+      }),
+    ).toBe('caution');
+    expect(
+      resolveSafetyTier({
+        name: 'CYCLOTETRASILOXANE',
+        rating: 'bad',
+        evidenceTier: 'registry_only',
+        prohibitedFlag: true,
+        regulatoryTier: 'banned_health',
+      }),
+    ).toBe('danger');
+  });
 });
