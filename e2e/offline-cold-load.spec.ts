@@ -35,16 +35,8 @@ const PORT = 4300 + (process.pid % 500);
 const ORIGIN = `http://localhost:${PORT}`;
 const VITE_BIN = path.resolve(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
 const DIST_INDEX = path.resolve(process.cwd(), 'dist', 'index.html');
-/**
- * Данные, без которых офлайн пуст. Воркер и запасной путь читают один и тот же
- * адрес `/data/*.json.gz`, поэтому обычного визита достаточно, чтобы они
- * оказались в runtime-кэше: отдельно ничего не прогреваем.
- */
-const OFFLINE_DATA = [
-  '/data/cosing-compiled.json.gz',
-  '/data/ingredient-knowledge.json.gz',
-  '/data/products-packed.json.gz',
-];
+/** Данные, которые офлайн читаются из кэша сервис-воркера. */
+const OFFLINE_DATA = ['/data/ingredient-knowledge.json.gz', '/data/products-packed.json.gz'];
 const ERROR_BOUNDARY_COPY = /что-то пошло не так/i;
 
 let server: ChildProcess | undefined;
@@ -108,6 +100,31 @@ async function cachedPaths(page: import('@playwright/test').Page): Promise<strin
       for (const request of await cache.keys()) out.push(new URL(request.url).pathname);
     }
     return out;
+  });
+}
+
+/**
+ * База CosIng лежит в IndexedDB уже разобранной: её скачивает первый визит, ещё
+ * до того, как сервис-воркер возьмёт страницу под контроль. Сначала смотрим
+ * список баз: open() несуществующей создал бы пустую и помешал приложению.
+ */
+async function cosingIsStored(page: import('@playwright/test').Page): Promise<boolean> {
+  return page.evaluate(async () => {
+    const name = 'inci-cosing-cache';
+    if (!(await indexedDB.databases()).some((db) => db.name === name)) return false;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const stored = await new Promise<number>((resolve) => {
+      if (!db.objectStoreNames.contains('decoded')) return resolve(0);
+      const request = db.transaction('decoded').objectStore('decoded').count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(0);
+    });
+    db.close();
+    return stored > 0;
   });
 }
 
@@ -181,11 +198,22 @@ test.describe('Offline cold-load (production precache)', () => {
     // проверкой заглушки. Пути на старте — только '/', иначе тест пустой.
     expect(new URL(page.url()).pathname, 'сид не применился — приложение ушло из «/»').toBe('/');
 
+    // Пока воркер не взял страницу под контроль, запросы идут мимо его кэша.
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), {
+        timeout: 60_000,
+      })
+      .toBe(true);
+
     // Не «подождали секунду», а доказали: воркер активен И данные уже в кэше.
-    // Датасеты не в precache и кэшируются при первом использовании, поэтому
+    // Датасеты не в precache и сохраняются при первом использовании, поэтому
     // проходим экраны, которым они нужны.
     await page.goto(`${ORIGIN}/match`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('match-mode-find')).toBeVisible({ timeout: 20_000 });
+    // Уйти с экрана раньше, чем каталог докачался, значит оборвать загрузку.
+    await expect
+      .poll(() => cachedPaths(page), { timeout: 60_000 })
+      .toEqual(expect.arrayContaining(OFFLINE_DATA));
     await page.goto(`${ORIGIN}/ingredient/Niacinamide`, { waitUntil: 'domcontentloaded' });
     await waitForAppBoot(page);
     await expect(page.locator('h1').first()).toContainText(/niacinamide|ниацинамид/i, {
@@ -202,7 +230,8 @@ test.describe('Offline cold-load (production precache)', () => {
           return (
             has(/\/index\.html$/) &&
             has(/\/assets\/index-[^/]+\.js$/) &&
-            OFFLINE_DATA.every((dataset) => paths.includes(dataset))
+            OFFLINE_DATA.every((dataset) => paths.includes(dataset)) &&
+            (await cosingIsStored(page))
           );
         },
         {
