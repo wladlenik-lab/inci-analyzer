@@ -256,6 +256,19 @@ export const SAFETY_FLAG_REGISTRY: SafetyFlagEntry[] = [
 ];
 
 /** Найти safety-флаги по точному INCI alias или CAS, без подстрочных совпадений. */
+/** Имя или CAS → номер записи: реестр спрашивают на каждую из 30 тысяч строк базы. */
+const ENTRY_BY_NAME = new Map<string, number>();
+const ENTRY_BY_CAS = new Map<string, number>();
+SAFETY_FLAG_REGISTRY.forEach((entry, index) => {
+  for (const token of entry.match) {
+    const name = normalizeIngredientName(token);
+    if (!ENTRY_BY_NAME.has(name)) ENTRY_BY_NAME.set(name, index);
+  }
+  for (const cas of entry.casNumbers ?? []) {
+    if (!ENTRY_BY_CAS.has(cas)) ENTRY_BY_CAS.set(cas, index);
+  }
+});
+
 export function findSafetyFlags(
   rawName: string,
   casNumbers?: string | readonly string[],
@@ -263,9 +276,7 @@ export function findSafetyFlags(
   const name = normalizeIngredientName(rawName);
   const suppliedCas = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
   if (!name && suppliedCas.length === 0) return undefined;
-  return SAFETY_FLAG_REGISTRY.find((entry) => {
-    const nameMatches = entry.match.some((token) => normalizeIngredientName(token) === name);
-    const casMatches = suppliedCas.some((cas) => entry.casNumbers?.includes(cas.trim()));
-    return nameMatches || casMatches;
-  });
+  let first = ENTRY_BY_NAME.get(name) ?? Infinity;
+  for (const cas of suppliedCas) first = Math.min(first, ENTRY_BY_CAS.get(cas.trim()) ?? Infinity);
+  return SAFETY_FLAG_REGISTRY[first];
 }
