@@ -721,9 +721,10 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
   }
   for (let guard = 0; guard < 2 && eatFirst(tokens, consumed, ORIGIN_STEMS); guard++);
 
-  // 5. Снятие макияжа — отдельный признак, уточняющий cleanser.
+  // 5. Снятие макияжа — отдельный признак, уточняющий cleanser. Слово может быть
+  // уже съедено категорией: «мицеллярная» — это и полка, и сам признак.
   for (const stem of MAKEUP_REMOVER_STEMS) {
-    const hit = eatFirst(tokens, consumed, [[stem, true as const]]);
+    const hit = eatFirst(tokens, consumed, [[stem, true as const]], true);
     if (hit) {
       facets.makeupRemover = true;
       if (!facets.category) facets.category = 'cleanser';
@@ -800,6 +801,9 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
     ) {
       facets.goals.push('sun');
     }
+    // «Солнцезащитный крем», «крем с SPF» — это полка SPF, а не любой крем:
+    // раньше первым в ответе стоял крем вообще без фильтров.
+    if (facets.category === 'cream' && facets.goals.includes('sun')) facets.category = 'spf';
   }
 
   // 7. «Без X» → требуемый трейт.
@@ -848,16 +852,27 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
   for (let i = 0; i < tokens.length; i++) {
     if (consumed[i]) continue;
     const pair = tokens[i] + (tokens[i + 1] && !consumed[i + 1] ? ' ' + tokens[i + 1] : '');
-    const both = translateRuIngredientQuery(pair);
+    // «с витамином с», «витамина е»: в словаре только именительный падеж.
+    const both = translateRuIngredientQuery(pair.replace(/^витамин[а-я]* /, 'витамин '));
     const inci = both ?? ingredientFromToken(tokens[i]);
     if (!inci) continue;
+    // Вода есть почти в каждом составе и ничего не отбирает. «Мицеллярная вода»
+    // превращалась в «очищение с активом aqua», то есть в любую умывалку.
+    if (inci === 'water' || inci === 'aqua') {
+      if (facets.category) consumed[i] = true;
+      continue;
+    }
     consumed[i] = true;
     if (both && pair.split(' ').length === 2) consumed[i + 1] = true;
     if (!facets.ingredients.includes(inci)) facets.ingredients.push(inci);
   }
 
   // 11. Остаток: шум игнорируем, всё прочее — текстовые term'ы.
-  const textTerms: string[] = [];
+  // «Мицеллярная» остаётся и словом поиска: среди очищения сначала идут те, у
+  // кого это в названии, а уже потом остальные средства для снятия макияжа.
+  const textTerms: string[] = tokens
+    .filter((t) => /^(?:мицелл|micell|гидрофильн|выпадени|перхот)/.test(t))
+    .slice(0, 1);
   for (let i = 0; i < tokens.length; i++) {
     if (consumed[i]) continue;
     const t = tokens[i];

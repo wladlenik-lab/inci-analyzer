@@ -469,4 +469,19 @@ describe('parseMatchQuery — падежные формы цели (регрес
   it('солнцезащита не притворяется подсолнечником', () => {
     expect(parseMatchQuery('крем с подсолнечным маслом', products).goals).not.toContain('sun');
   });
+
+  it('вода — не актив: «мицеллярная вода» ищет мицеллярную воду', () => {
+    const f = parseMatchQuery('мицеллярная вода', products);
+    expect(f.ingredients).toEqual([]);
+    expect(f).toMatchObject({ category: 'cleanser', makeupRemover: true });
+    expect(f.textTerms).toEqual(['мицеллярная']);
+  });
+
+  it('витамин понимается в любом падеже', () => {
+    expect(parseMatchQuery('сыворотка с витамином с', products).ingredients).toEqual(['vitamin c']);
+  });
+
+  it.each(['солнцезащитный крем 50', 'крем с spf'])('«%s» — это полка SPF', (query) => {
+    expect(parseMatchQuery(query, products).category).toBe('spf');
+  });
 });

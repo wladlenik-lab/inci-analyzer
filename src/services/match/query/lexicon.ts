@@ -965,6 +965,23 @@ export const TEXT_SYNONYMS: Array<[string, string[]]> = [
   // Формы, которых нет в CATEGORY_STEMS намеренно: каталогу не на что вешать
   // «скраб» (у него нет своей полки), но искать его по-русски обязаны умеем.
   ['скраб', ['scrub', 'exfoliat', 'peeling', 'gommage']],
+  ['мицелл', ['micell', 'мицелл']],
+  [
+    'выпадени',
+    [
+      'hair loss',
+      'hair fall',
+      'anti-chute',
+      'antichute',
+      'chute',
+      'anticaída',
+      'caída',
+      'haarausfall',
+      'выпаден',
+    ],
+  ],
+  ['перхот', ['dandruff', 'pellicul', 'caspa', 'schuppen', 'перхот']],
+  ['гидрофильн', ['cleansing oil', 'oil cleanser', 'cleansing balm', 'гидрофильн']],
   ['пилинг', ['peeling', 'peel', 'exfoliat', 'scrub']],
   ['эксфолиант', ['exfoliat', 'peeling', 'scrub']],
   ['скатк', ['peeling', 'exfoliat']],

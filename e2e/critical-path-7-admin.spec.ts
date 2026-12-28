@@ -210,8 +210,9 @@ test.describe('Critical Path 7: Admin Panel', () => {
       await expect(page.getByTestId(`admin-tab-${tab}`)).toBeVisible();
     }
 
-    // Обзор открывается первым и начинается с того, что требует внимания.
-    await expect(page.getByText('Требует внимания')).toBeVisible();
+    // Обзор открывается первым.
+    await expect(page.getByTestId('admin-tab-overview')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('admin-stat-users')).toBeVisible();
   });
 
   /**
@@ -338,11 +339,9 @@ test.describe('Critical Path 7: Admin Panel', () => {
     await expect(page.getByRole('button', { name: /Войти в аккаунт/ })).toBeVisible({
       timeout: 15000,
     });
-    // …ряд «Выйти» исчез вместе с аккаунтом, а «Удалить аккаунт» остался
-    // (он дублируется в секции приватности — отсюда first()): выход не подменил
-    // удаление и не выдумал новый разрушительный путь.
+    // …и вместе с аккаунтом исчезли действия над ним: гостю нечего удалять.
     await expect(page.getByRole('button', { name: /Выйти из аккаунта/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Удалить аккаунт/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Удалить аккаунт/ })).toHaveCount(0);
   });
 
   /**
