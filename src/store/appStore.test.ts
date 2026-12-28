@@ -1079,6 +1079,54 @@ describe('appStore — правки без сети и смена аккаунт
     expect(ids()).toEqual(['a', 'b']);
   });
 
+  it('выход в соседней вкладке стирает профиль и здесь', async () => {
+    mockLocalStorage['inci-signed-out'] = '1';
+    await useAppStore.getState().onSessionLost();
+    delete mockLocalStorage['inci-signed-out'];
+    expect(ids()).toEqual([]);
+    expect(useAppStore.getState().localOwnerId).toBeNull();
+  });
+
+  it('ответ, устаревший в пути, не откатывает сохранённую правку', async () => {
+    useAppStore.getState().addToCosmeticBag(item('new') as any);
+    await useAppStore.getState().syncProfileToBackend();
+    serverHas(5, 'a', 'b');
+    await hydrateAs('u1');
+    expect(ids()).toEqual(['a', 'b', 'new']);
+    expect(useAppStore.getState().profileSyncRevision).toBe(6);
+  });
+
+  it('средство, добавленное во время досчёта составов, не теряется', async () => {
+    const raw = { ...item('raw'), ingredients: [], rawComposition: 'Aqua, Glycerin' };
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision: 6,
+      profile: { skinType: 'dry', routineCards: [{ ...card(), items: [raw] }] },
+    });
+    await hydrateAs('u1');
+    useAppStore.getState().addToCosmeticBag(item('added') as any);
+    await vi.waitFor(
+      () => expect(useAppStore.getState().cosmeticBag[0].ingredients.length).toBe(2),
+      { timeout: 15_000 },
+    );
+    expect(ids()).toEqual(['raw', 'added']);
+    expect(useAppStore.getState().scenarios[0].items.map((i) => i.id)).toEqual(['raw', 'added']);
+  });
+
+  it('ответы гостя, которых нет на сервере, отправляются при первом входе', async () => {
+    useAppStore.setState({ localOwnerId: null, syncedFingerprint: null, syncedRevision: 0 });
+    useAppStore.setState((s) => ({ profile: { ...s.profile, hairType: 'dry' as any } }));
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision: 7,
+      profile: { skinType: 'dry', personalized: true, hairType: null, routineCards: [card('a')] },
+    });
+    useAppStore.setState({ cosmeticBag: [], scenarios: [], activeScenarioId: null });
+    await hydrateAs('u1');
+    await vi.waitFor(() => expect(saveProfileToSupabase).toHaveBeenCalledTimes(1));
+    expect((saveProfileToSupabase as any).mock.calls[0][0].hairType).toBe('dry');
+  });
+
   it('два одновременных запроса гидратации идут в сервер один раз', async () => {
     (supabase.auth.getUser as any).mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
     serverHas(5, 'a', 'b');

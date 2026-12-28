@@ -8,8 +8,8 @@ import {
   slimBagItemForSync,
   slimBagForSync,
   slimScenariosForSync,
-  rehydrateBagItems,
-  rehydrateScenarios,
+  parseMissingIngredients,
+  withIngredients,
 } from './bagSlimFormat';
 
 vi.mock('./localAnalysisService', () => ({
@@ -83,51 +83,26 @@ describe('slimScenariosForSync', () => {
   });
 });
 
-describe('rehydrateBagItems', () => {
-  it('recomputes ingredients from rawComposition for slim items', async () => {
+describe('досчёт состава после синхронизации', () => {
+  const names = (item: CosmeticBagItem) => item.ingredients.map((entry) => entry.name);
+
+  it('считает ингредиенты для средств, пришедших без разбора', async () => {
     const slim = slimBagForSync([fullItem()])!;
-    const re = await rehydrateBagItems(slim);
-    expect(re).not.toBe(slim);
-    expect(re[0].ingredients.map((i) => i.name)).toEqual(['Niacinamide', 'Glycerin']);
+    const [item] = withIngredients(slim, await parseMissingIngredients(slim));
+    expect(names(item)).toEqual(['Niacinamide', 'Glycerin']);
   });
 
-  it('returns same reference when nothing to rehydrate', async () => {
+  it('возвращает тот же массив, если считать нечего', async () => {
     const full = [fullItem()];
-    const re = await rehydrateBagItems(full);
-    expect(re).toBe(full);
-  });
-
-  it('leaves legacy items (no rawComposition) untouched', async () => {
     const legacy = [{ ...fullItem(), rawComposition: undefined, ingredients: [] }];
-    const re = await rehydrateBagItems(legacy);
-    expect(re).toBe(legacy);
-  });
-});
-
-describe('rehydrateScenarios', () => {
-  it('returns same reference when all items are full', async () => {
-    const scenarios: RoutineScenario[] = [
-      {
-        id: 's1',
-        name: 'Основная',
-        items: [fullItem()],
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ];
-    expect(await rehydrateScenarios(scenarios)).toBe(scenarios);
+    expect(withIngredients(full, await parseMissingIngredients(full))).toBe(full);
+    expect(withIngredients(legacy, await parseMissingIngredients(legacy))).toBe(legacy);
   });
 
-  it('rehydrates slim card items', async () => {
-    const scenarios: RoutineScenario[] = [
-      {
-        id: 's1',
-        name: 'Основная',
-        items: slimBagForSync([fullItem()])!,
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ];
-    const re = await rehydrateScenarios(scenarios);
-    expect(re).not.toBe(scenarios);
-    expect(re[0].items[0].ingredients.map((i) => i.name)).toEqual(['Niacinamide', 'Glycerin']);
+  it('не трогает средство, состав которого исправили во время расчёта', async () => {
+    const slim = slimBagForSync([fullItem()])!;
+    const parsed = await parseMissingIngredients(slim);
+    const edited = [{ ...slim[0], rawComposition: 'Aqua, Retinol' }];
+    expect(withIngredients(edited, parsed)).toBe(edited);
   });
 });

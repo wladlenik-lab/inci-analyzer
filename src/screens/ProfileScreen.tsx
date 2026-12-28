@@ -39,6 +39,7 @@ import {
   copyToClipboard,
   getPublicAppUrl,
   hapticNotify,
+  telegramLogin,
 } from '../services/telegram';
 
 /**
@@ -150,6 +151,16 @@ export function ProfileScreen() {
     navigate('/onboarding', { replace: true });
   };
 
+  /** Внутри Telegram входят одним касанием, без почты и пароля. */
+  const handleLogin = async () => {
+    if (!isTelegramMiniApp()) {
+      navigate('/login');
+      return;
+    }
+    const { ok } = await telegramLogin();
+    if (!ok) addToast(t('profile.telegramLoginError'), 'error');
+  };
+
   /** Выход из аккаунта; `erase` — вариант для общего устройства. */
   const handleLogout = async (erase: boolean) => {
     setLogoutOpen(false);
@@ -203,12 +214,7 @@ export function ProfileScreen() {
 
       <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-2 lg:px-2">
         <div>
-          <AccountSection
-            account={account}
-            profile={profile}
-            t={t}
-            onLogin={() => navigate('/login')}
-          />
+          <AccountSection account={account} profile={profile} t={t} onLogin={handleLogin} />
           <ProfileSyncSection t={t} />
           <ProfileProgress profile={profile} onStep={openStep} t={t} />
 

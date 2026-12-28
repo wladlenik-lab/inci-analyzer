@@ -130,9 +130,8 @@ export async function deleteMyAccount(payload: DeleteAccountPayload): Promise<vo
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || 'Unable to delete account');
   }
-
-  // Sign out after successful deletion
-  await supabase.auth.signOut({ scope: 'global' });
+  // Выход делает вызывающий через onLogout: выход отсюда выглядел для приложения
+  // как внезапно истёкшая сессия.
 }
 
 /**

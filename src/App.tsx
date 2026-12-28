@@ -21,6 +21,7 @@ import {
   isForeignTelegramSession,
   loadTelegramSdk,
 } from './services/telegram';
+import { isSignedOutByUser } from './services/signOut';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -248,9 +249,13 @@ export default function App() {
         void onSessionLost();
         return;
       }
+      // Стартовую сессию поднимает эффект выше.
+      if (event === 'INITIAL_SESSION') return;
       // Раз в час обновляется только токен, данные те же: перечитывать профиль
-      // незачем. Стартовую сессию (INITIAL_SESSION) поднимает эффект выше.
-      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') return;
+      // незачем. Но если приложение открыли без сети, вход не состоялся, и
+      // обновлённый токен — единственный знак, что связь вернулась.
+      const { isAuthenticated: signedIn, authChecked: checked } = useAppStore.getState();
+      if (event === 'TOKEN_REFRESHED' && (signedIn || !checked)) return;
       if (!session || isForeignTelegramSession(session.user.email)) return;
       onLogin(session.access_token, session.user as unknown as Record<string, unknown>).catch(
         () => {},
@@ -304,7 +309,13 @@ export default function App() {
 
     // Ждём проверки сохранённой сессии: иначе каждый запуск заводил бы новую, а
     // выход из чужого аккаунта мог закрыть только что открытую.
-    if (authChecked && !isAuthenticated && !telegramLoginAttempted.current) {
+    // Кто вышел или удалил аккаунт сам, входит обратно только своей кнопкой.
+    if (
+      authChecked &&
+      !isAuthenticated &&
+      !telegramLoginAttempted.current &&
+      !isSignedOutByUser()
+    ) {
       telegramLoginAttempted.current = true;
       telegramLogin().catch((err) => {
         if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);

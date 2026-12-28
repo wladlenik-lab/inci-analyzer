@@ -335,6 +335,7 @@ export const en = {
     accountLogin: 'Sign in',
     accountGuestHint: 'Sign in to sync your data across devices',
     accountLoginVia: 'Login via {{provider}}',
+    telegramLoginError: 'Could not sign in. Check your connection and try again',
     accountMemberSince: 'since {{date}}',
     accountLogout: 'Sign out',
     accountLogoutHint: 'Keeps your account; analysis history stays on this device',

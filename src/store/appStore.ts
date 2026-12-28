@@ -21,7 +21,8 @@ import {
 import type { ProfileSaveResult, SupabaseProfile } from '../services/profileSyncService';
 import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
 import { useWishlistStore } from '../services/match/wishlistStore';
-import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat';
+import { parseMissingIngredients, withIngredients } from '../services/bagSlimFormat';
+import { clearSignOutMarker, isSignedOutByUser, signOutByUser } from '../services/signOut';
 import { flushVerificationQueue } from '../services/verificationQueueService';
 import { flushProductQueue, clearProductQueue } from '../services/productQueueService';
 import { clearSupabaseApiCache } from '../lib/cacheCleanup';
@@ -684,6 +685,7 @@ export const useAppStore = create<AppState>()(
 
       onLogin: async (_accessToken, _user) => {
         // Session managed by Supabase client (persistSession: true)
+        clearSignOutMarker();
         set({ isAuthenticated: true });
         await get().hydrateFromBackend();
         /**
@@ -708,7 +710,7 @@ export const useAppStore = create<AppState>()(
         }
         logoutInProgress = true;
         try {
-          await supabase.auth.signOut({ scope: 'global' });
+          await signOutByUser();
         } finally {
           logoutInProgress = false;
         }
@@ -757,8 +759,12 @@ export const useAppStore = create<AppState>()(
           clearTimeout(profileSyncTimer);
           profileSyncTimer = null;
         }
-        // Профиль и косметичку оставляем: человек не просил их стирать, а
-        // localOwnerId не даст им попасть в чужой аккаунт при следующем входе.
+        // Человек сам вышел в соседней вкладке: профиль стираем и здесь, иначе
+        // эта вкладка запишет его обратно в общее хранилище.
+        const signedOutElsewhere = isSignedOutByUser();
+        if (signedOutElsewhere) get().discardAccountData();
+        // Сессия истекла сама — профиль и косметичку оставляем: стирать их никто
+        // не просил, а localOwnerId не даст им попасть в чужой аккаунт.
         setAnalysisOwner(null);
         useWishlistStore.getState().setOwner(null);
         const guestMeta = await idbGetAllMeta().catch(() => [] as HistoryMeta[]);
@@ -773,6 +779,7 @@ export const useAppStore = create<AppState>()(
           profileSyncStatus: 'idle',
           profileSyncError: null,
         });
+        if (signedOutElsewhere) return;
         const { t } = getTranslator(get().profile.language);
         get().addToast(t('auth.sessionExpired'), 'warning', 6000);
       },
@@ -839,28 +846,28 @@ export const useAppStore = create<AppState>()(
         // Фоновая ре-гидратация slim-формата: облачные предметы приходят
         // «сырьём» (без ingredients) — разбор пересчитывается локально.
         // cosmeticBag держим ссылочно равным items активной карточки.
+        // Пока состав считается, человек успевает добавить или убрать средство,
+        // поэтому результат вкладываем в ТЕКУЩИЕ списки, а не возвращаем старые.
         const rehydrateBag = async () => {
-          const reScenarios = await rehydrateScenarios(get().scenarios);
-          if (reScenarios !== get().scenarios) {
-            const activeId = get().activeScenarioId;
-            const active = reScenarios.find((c) => c.id === activeId);
-            set((state) => ({
-              scenarios: reScenarios,
-              cosmeticBag: active ? active.items : state.cosmeticBag,
-              profile: {
-                ...state.profile,
-                cosmeticBag: active ? active.items : state.profile.cosmeticBag,
-              },
-            }));
-            return;
-          }
-          const reBag = await rehydrateBagItems(get().cosmeticBag);
-          if (reBag !== get().cosmeticBag) {
-            set((state) => ({
-              cosmeticBag: reBag,
-              profile: { ...state.profile, cosmeticBag: reBag },
-            }));
-          }
+          const { scenarios, cosmeticBag } = get();
+          const parsed = await parseMissingIngredients([
+            ...scenarios.flatMap((card) => card.items ?? []),
+            ...cosmeticBag,
+          ]);
+          if (parsed.size === 0) return;
+          set((state) => {
+            const cards = state.scenarios.map((card) => {
+              const items = withIngredients(card.items ?? [], parsed);
+              return items === card.items ? card : { ...card, items };
+            });
+            const active = cards.find((card) => card.id === state.activeScenarioId);
+            const bag = active ? active.items : withIngredients(state.cosmeticBag, parsed);
+            return {
+              scenarios: cards,
+              cosmeticBag: bag,
+              profile: { ...state.profile, cosmeticBag: bag },
+            };
+          });
         };
 
         const finishHydration = async (user: User) => {
@@ -946,7 +953,10 @@ export const useAppStore = create<AppState>()(
               const dirty =
                 syncFingerprint(known.profile, known.scenarios) !== known.syncedFingerprint;
               const serverMoved = revision !== known.syncedRevision;
-              if (dirty && serverMoved) {
+              if (revision < known.syncedRevision) {
+                // Ответ устарел в пути: пока он шёл, это же устройство сохранило
+                // правку. Принять его — значит откатить её.
+              } else if (dirty && serverMoved) {
                 set({
                   profileSyncRevision: revision,
                   profileSyncStatus: 'conflict',
@@ -1103,7 +1113,17 @@ export const useAppStore = create<AppState>()(
             }
 
             const merged = get();
-            const needsPush = localBag.length > 0 || hasLocalOnlyCards || serverWasPristine;
+            // Ответы гостя, которых на сервере нет (тип волос, имя), тоже надо
+            // отправить: иначе их сотрёт первая же правка с другого устройства.
+            const guestFilledGaps =
+              supabaseProfile !== null &&
+              syncFingerprint(merged.profile, merged.scenarios) !==
+                syncFingerprint(
+                  { ...merged.profile, ...supabaseProfile },
+                  supabaseProfile.routineCards ?? [],
+                );
+            const needsPush =
+              localBag.length > 0 || hasLocalOnlyCards || serverWasPristine || guestFilledGaps;
             set({
               localOwnerId: user.id,
               // Пока слитые данные не доехали до сервера, отпечатка нет: следующий

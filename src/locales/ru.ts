@@ -157,6 +157,7 @@ export const ru = {
     accountLogin: 'Войти в аккаунт',
     accountGuestHint: 'Войдите, чтобы синхронизировать данные между устройствами',
     accountLoginVia: 'Вход через {{provider}}',
+    telegramLoginError: 'Не получилось войти. Проверьте связь и попробуйте ещё раз',
     accountMemberSince: 'с {{date}}',
     accountLogout: 'Выйти из аккаунта',
     accountLogoutHint: 'Аккаунт не удалится; история разборов останется на устройстве',

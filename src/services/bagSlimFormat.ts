@@ -52,45 +52,53 @@ function needsRehydration(item: CosmeticBagItem): boolean {
 }
 
 /**
- * Ре-гидратация: досчитывает ingredients из rawComposition для slim-предметов.
- * Возвращает ТОТ ЖЕ массив (по ссылке), если пересчитывать нечего — callers
- * используют это как sentinel, чтобы не дёргать store зря.
+ * Досчитывает состав средств, пришедших из облака «сырьём»: id → ингредиенты.
  * Ошибки парсинга некритичны: предмет останется без разбора, UI покажет
  * «состав не распознан» (штатное поведение для битого INCI).
  */
-export async function rehydrateBagItems(items: CosmeticBagItem[]): Promise<CosmeticBagItem[]> {
-  if (!items.some(needsRehydration)) return items;
+export async function parseMissingIngredients(
+  items: CosmeticBagItem[],
+): Promise<Map<string, ParsedComposition>> {
+  const parsed = new Map<string, ParsedComposition>();
+  const pending = new Map(items.filter(needsRehydration).map((item) => [item.id, item]));
+  if (pending.size === 0) return parsed;
 
   // Динамический импорт: localAnalysisService тяжёлый (COSING), и это
   // гарантирует отсутствие циклических импортов store → sync → analyzer.
   const { parseRawCompositionLocally } = await import('./localAnalysisService');
-
-  const parsed = new Map<string, CosmeticBagItem['ingredients']>();
   await Promise.all(
-    items.filter(needsRehydration).map(async (item) => {
+    [...pending.values()].map(async ({ id, rawComposition }) => {
       try {
-        const { ingredients } = await parseRawCompositionLocally(item.rawComposition!);
-        parsed.set(item.id, ingredients);
+        const { ingredients } = await parseRawCompositionLocally(rawComposition!);
+        parsed.set(id, { rawComposition: rawComposition!, ingredients });
       } catch {
         /* предмет останется без разбора */
       }
     }),
   );
-
-  if (parsed.size === 0) return items;
-  return items.map((item) =>
-    parsed.has(item.id) ? { ...item, ingredients: parsed.get(item.id)! } : item,
-  );
+  return parsed;
 }
 
-/** Ре-гидратация предметов во всех карточках сценариев. */
-export async function rehydrateScenarios(scenarios: RoutineScenario[]): Promise<RoutineScenario[]> {
-  if (!scenarios.some((s) => (s.items ?? []).some(needsRehydration))) return scenarios;
+interface ParsedComposition {
+  rawComposition: string;
+  ingredients: CosmeticBagItem['ingredients'];
+}
 
-  const rehydrated: RoutineScenario[] = [];
-  for (const scenario of scenarios) {
-    const items = await rehydrateBagItems(scenario.items ?? []);
-    rehydrated.push(items === scenario.items ? scenario : { ...scenario, items });
-  }
-  return rehydrated;
+/**
+ * Вкладывает посчитанный состав туда, где его всё ещё нет. Если за время расчёта
+ * состав средства исправили, старый результат не подходит. Без изменений
+ * возвращает тот же массив.
+ */
+export function withIngredients(
+  items: CosmeticBagItem[],
+  parsed: Map<string, ParsedComposition>,
+): CosmeticBagItem[] {
+  let changed = false;
+  const next = items.map((item) => {
+    const hit = parsed.get(item.id);
+    if (!hit || !needsRehydration(item) || hit.rawComposition !== item.rawComposition) return item;
+    changed = true;
+    return { ...item, ingredients: hit.ingredients };
+  });
+  return changed ? next : items;
 }
