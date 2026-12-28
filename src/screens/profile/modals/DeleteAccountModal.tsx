@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import type { AccountInfo } from '../../../types';
 import { useDialogA11y } from '../../../hooks';
+import { isTelegramServiceEmail } from '../../../services/telegram';
 
 type Translator = (key: string) => string;
 
@@ -29,6 +30,11 @@ interface Props {
  */
 export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Props) {
   const isEmailAuth = account?.authProvider === 'email';
+  // У Telegram-аккаунта вместо почты служебный адрес, человек его не знает:
+  // просим ввести слово, а не «tg_123@…».
+  const phrase = isTelegramServiceEmail(account?.email)
+    ? t('profile.deleteAccountModal.phrase')
+    : null;
 
   const [password, setPassword] = useState('');
   const [emailConfirmation, setEmailConfirmation] = useState('');
@@ -50,14 +56,21 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Pro
 
   if (!open) return null;
 
-  const canSubmit = isEmailAuth ? password.length > 0 : emailConfirmation.trim().length > 0;
+  const typed = emailConfirmation.trim();
+  const canSubmit = isEmailAuth
+    ? password.length > 0
+    : phrase
+      ? typed.toUpperCase() === phrase
+      : typed.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit || submitting) return;
     setSubmitting(true);
     setError(null);
     try {
-      await onConfirm(isEmailAuth ? { password } : { emailConfirmation: emailConfirmation.trim() });
+      await onConfirm(
+        isEmailAuth ? { password } : { emailConfirmation: phrase ? (account?.email ?? '') : typed },
+      );
     } catch {
       setError(t('profile.deleteAccountModal.error'));
       setSubmitting(false);
@@ -123,18 +136,19 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Pro
           ) : (
             <label className="mt-4 block">
               <span className="text-text-primary font-sans text-[13px] font-medium">
-                {t('profile.deleteAccountModal.confirmEmail')}
-                {account?.email ? ` (${account.email})` : ''}
+                {phrase
+                  ? t('profile.deleteAccountModal.confirmPhrase').replace('{{phrase}}', phrase)
+                  : `${t('profile.deleteAccountModal.confirmEmail')}${account?.email ? ` (${account.email})` : ''}`}
               </span>
               <input
-                type="email"
-                inputMode="email"
-                autoComplete="email"
+                type={phrase ? 'text' : 'email'}
+                inputMode={phrase ? 'text' : 'email'}
+                autoComplete={phrase ? 'off' : 'email'}
                 value={emailConfirmation}
                 onChange={(e) => setEmailConfirmation(e.target.value)}
                 disabled={submitting}
                 className="border-border-main bg-surface disabled:bg-surface-secondary mt-1 h-11 w-full rounded-xl border px-3 text-[14px] focus:ring-2 focus:ring-[#C62828]/30 focus:outline-none"
-                placeholder="you@example.com"
+                placeholder={phrase ?? 'you@example.com'}
               />
             </label>
           )}

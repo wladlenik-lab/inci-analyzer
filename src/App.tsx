@@ -18,6 +18,7 @@ import {
   showBackButton,
   hideBackButton,
   telegramLogin,
+  isForeignTelegramSession,
   loadTelegramSdk,
 } from './services/telegram';
 
@@ -124,7 +125,9 @@ export default function App() {
     onboardingCompleted,
     profile,
     isAuthenticated,
+    authChecked,
     onLogin,
+    onSessionLost,
     initHistoryFromDB,
     markAuthChecked,
   } = useAppStore(
@@ -132,7 +135,9 @@ export default function App() {
       onboardingCompleted: s.onboardingCompleted,
       profile: s.profile,
       isAuthenticated: s.isAuthenticated,
+      authChecked: s.authChecked,
       onLogin: s.onLogin,
+      onSessionLost: s.onSessionLost,
       initHistoryFromDB: s.initHistoryFromDB,
       markAuthChecked: s.markAuthChecked,
     })),
@@ -182,6 +187,12 @@ export default function App() {
           const {
             data: { session },
           } = await supabase.auth.getSession();
+          if (session && isForeignTelegramSession(session.user.email)) {
+            // Только на этом устройстве: у прежнего аккаунта сессии не трогаем.
+            await supabase.auth.signOut({ scope: 'local' });
+            useAppStore.getState().discardAccountData();
+            return;
+          }
           if (session && !cancelled) {
             await onLogin(session.access_token, session.user as unknown as Record<string, unknown>);
           }
@@ -232,17 +243,23 @@ export default function App() {
     if (!isHydrated) return;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        onLogin(session.access_token, session.user as unknown as Record<string, unknown>).catch(
-          () => {},
-        );
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        void onSessionLost();
+        return;
       }
+      // Раз в час обновляется только токен, данные те же: перечитывать профиль
+      // незачем. Стартовую сессию (INITIAL_SESSION) поднимает эффект выше.
+      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') return;
+      if (!session || isForeignTelegramSession(session.user.email)) return;
+      onLogin(session.access_token, session.user as unknown as Record<string, unknown>).catch(
+        () => {},
+      );
     });
     return () => {
       subscription.unsubscribe();
     };
-  }, [isHydrated, onLogin]);
+  }, [isHydrated, onLogin, onSessionLost]);
 
   // Load analysis history metadata from IndexedDB on app mount
   useEffect(() => {
@@ -285,13 +302,15 @@ export default function App() {
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     initTelegram(wantsDark ? 'dark' : 'light');
 
-    if (!isAuthenticated && !telegramLoginAttempted.current) {
+    // Ждём проверки сохранённой сессии: иначе каждый запуск заводил бы новую, а
+    // выход из чужого аккаунта мог закрыть только что открытую.
+    if (authChecked && !isAuthenticated && !telegramLoginAttempted.current) {
       telegramLoginAttempted.current = true;
       telegramLogin().catch((err) => {
         if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);
       });
     }
-  }, [isHydrated, isAuthenticated, profile.theme, telegramSdkReady]);
+  }, [isHydrated, authChecked, isAuthenticated, profile.theme, telegramSdkReady]);
 
   // ---- Telegram Mini App: native BackButton <-> router --------------------
   useEffect(() => {

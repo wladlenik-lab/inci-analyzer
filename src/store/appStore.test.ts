@@ -38,7 +38,9 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
-vi.mock('../services/profileSyncService', () => ({
+vi.mock('../services/profileSyncService', async (importOriginal) => ({
+  toSyncPayload: (await importOriginal<typeof import('../services/profileSyncService')>())
+    .toSyncPayload,
   saveProfileToSupabase: vi.fn().mockResolvedValue({ success: true, revision: 1 }),
   loadProfileFromSupabase: vi.fn().mockResolvedValue({ status: 'not-found' }),
   syncProfile: vi.fn(),
@@ -893,6 +895,8 @@ describe('appStore — hydrateFromBackend merge', () => {
 
   beforeEach(() => {
     (supabase.auth.getUser as any).mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+    // Первый вход гостя: устройство с этим аккаунтом ещё не синхронизировалось.
+    useAppStore.setState({ localOwnerId: null, syncedFingerprint: null, syncedRevision: 0 });
   });
 
   it('merged bag пишется и в cosmeticBag, и в profile.cosmeticBag (иначе re-sync затирает облако)', async () => {
@@ -984,6 +988,104 @@ describe('appStore — hydrateFromBackend merge', () => {
         .cosmeticBag.map((i) => i.id)
         .sort(),
     ).toEqual(['cloud-1', 'local-1']);
+  });
+});
+
+describe('appStore — правки без сети и смена аккаунта', () => {
+  const item = (id: string) => ({
+    id,
+    name: id,
+    productType: 'cream' as const,
+    ingredients: [],
+    addedAt: '2026-01-01T00:00:00.000Z',
+    timeOfDay: 'am' as const,
+  });
+  const card = (...ids: string[]) => ({
+    id: 'card-1',
+    name: 'Основная',
+    items: ids.map(item),
+    createdAt: '2026-01-01T00:00:00.000Z',
+    goals: [],
+    manualOverrides: {},
+  });
+  const serverHas = (revision: number, ...ids: string[]) =>
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision,
+      profile: { skinType: 'dry', personalized: true, routineCards: [card(...ids)] },
+    });
+  const ids = () => useAppStore.getState().cosmeticBag.map((i) => i.id);
+  const hydrateAs = async (id: string) => {
+    (supabase.auth.getUser as any).mockResolvedValueOnce({ data: { user: { id } } });
+    await useAppStore.getState().hydrateFromBackend();
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    // Следующее сохранение управляется в каждом тесте; по умолчанию сеть есть.
+    (saveProfileToSupabase as any).mockResolvedValue({ success: true, revision: 6 });
+    useAppStore.setState({
+      isAuthenticated: true,
+      cosmeticBag: [],
+      scenarios: [],
+      activeScenarioId: null,
+      localOwnerId: null,
+      syncedFingerprint: null,
+      syncedRevision: 0,
+    });
+    serverHas(5, 'a', 'b');
+    await hydrateAs('u1');
+    expect(ids()).toEqual(['a', 'b']);
+    (saveProfileToSupabase as any).mockClear();
+  });
+
+  it('правка, не доехавшая до сервера, переживает повторную гидратацию', async () => {
+    useAppStore.getState().addToCosmeticBag(item('offline') as any);
+    serverHas(5, 'a', 'b');
+    await hydrateAs('u1');
+    expect(ids()).toEqual(['a', 'b', 'offline']);
+    expect(saveProfileToSupabase).toHaveBeenCalledTimes(1);
+  });
+
+  it('удалённое на другом устройстве не воскресает', async () => {
+    serverHas(6, 'a');
+    await hydrateAs('u1');
+    expect(ids()).toEqual(['a']);
+    expect(saveProfileToSupabase).not.toHaveBeenCalled();
+  });
+
+  it('правки с двух устройств — вопрос человеку, а не тихая потеря', async () => {
+    useAppStore.getState().addToCosmeticBag(item('mine') as any);
+    serverHas(6, 'a', 'theirs');
+    await hydrateAs('u1');
+    expect(useAppStore.getState().profileSyncStatus).toBe('conflict');
+    expect(ids()).toContain('mine');
+  });
+
+  it('косметичка прежнего аккаунта не попадает к новому', async () => {
+    useAppStore.getState().addToCosmeticBag(item('secret') as any);
+    serverHas(1, 'z');
+    await hydrateAs('u2');
+    expect(ids()).toEqual(['z']);
+    expect(useAppStore.getState().localOwnerId).toBe('u2');
+    expect(saveProfileToSupabase).not.toHaveBeenCalled();
+  });
+
+  it('истёкшая сессия снимает права, но не стирает данные', async () => {
+    useAppStore.setState({ account: { isAdmin: true } as any, subscriptionTier: 'premium' });
+    await useAppStore.getState().onSessionLost();
+    const s = useAppStore.getState();
+    expect([s.isAuthenticated, s.account, s.subscriptionTier]).toEqual([false, null, 'free']);
+    expect(ids()).toEqual(['a', 'b']);
+  });
+
+  it('два одновременных запроса гидратации идут в сервер один раз', async () => {
+    (supabase.auth.getUser as any).mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+    serverHas(5, 'a', 'b');
+    (loadProfileFromSupabase as any).mockClear();
+    const { hydrateFromBackend } = useAppStore.getState();
+    await Promise.all([hydrateFromBackend(), hydrateFromBackend()]);
+    expect(loadProfileFromSupabase).toHaveBeenCalledTimes(1);
   });
 });
 
