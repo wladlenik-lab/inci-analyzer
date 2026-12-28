@@ -190,6 +190,23 @@ function positionScore(actives: string[], ci: string[]): { early: number; total:
  * «zinc pca»), затем — те же теги активов, что использует classifyItem
  * («retinol» в плане ловит и retinal/retinyl через тег 'retinoid').
  */
+const ciTagCache = new WeakMap<readonly string[], Map<string, ActiveTag[]>>();
+
+function getCachedTags(p: MatchProduct, type: ProductType): ActiveTag[] {
+  let perProduct = ciTagCache.get(p.ci);
+  if (!perProduct) {
+    perProduct = new Map();
+    ciTagCache.set(p.ci, perProduct);
+  }
+  const cacheKey = `${type}:${p.n}:${p.ci.length}`;
+  let tags = perProduct.get(cacheKey);
+  if (!tags) {
+    tags = classifyInciList(p.ci, p.n, type);
+    perProduct.set(cacheKey, tags);
+  }
+  return tags;
+}
+
 function productSatisfiesActives(
   p: MatchProduct,
   actives: string[],
@@ -198,17 +215,20 @@ function productSatisfiesActives(
   activeMode: ActiveRequirementMode,
 ): boolean {
   if (actives.length === 0 && wantedTags.length === 0) return true;
-  const tags = classifyInciList(p.ci, p.n, type);
 
   if (activeMode === 'allOf') {
     if (actives.length > 0) {
+      let tags: ActiveTag[] | undefined;
       return actives.every((active) => {
         const normalized = active.toLowerCase();
         if (p.ci.some((name) => name.includes(normalized))) return true;
         const requiredTags = activeStringsToTags([active]);
-        return requiredTags.length > 0 && requiredTags.every((required) => tags.includes(required));
+        if (requiredTags.length === 0) return false;
+        tags ??= getCachedTags(p, type);
+        return requiredTags.every((required) => tags!.includes(required));
       });
     }
+    const tags = getCachedTags(p, type);
     return wantedTags.every((required) => tags.includes(required));
   }
 
@@ -217,6 +237,8 @@ function productSatisfiesActives(
     return p.ci.some((name) => name.includes(normalized));
   });
   if (substringMatch) return true;
+  if (wantedTags.length === 0) return false;
+  const tags = getCachedTags(p, type);
   return wantedTags.some((required) => tags.includes(required));
 }
 
@@ -373,13 +395,13 @@ function rankForType(
   const map = TYPE_TO_MATCH[type];
   if (!map) return [];
   const requireEligibility = actives.length > 0 || wantedTags.length > 0;
+  const categoryPool =
+    db.byCategory.get(map.cat) ?? db.products.filter((p) => p.c.includes(map.cat));
   if (map.cat !== 'hair') {
-    const candidates = db.products.filter(
+    const prefiltered = categoryPool.filter(
       (p) =>
-        p.c.includes(map.cat) &&
         (type !== 'eye_cream' || p.eye === 1) &&
-        !(SUNSCREEN_IN_CREAM_STEPS.has(type) && isSunscreen(p)) &&
-        (!requireEligibility || productSatisfiesActives(p, actives, wantedTags, type, activeMode)),
+        !(SUNSCREEN_IN_CREAM_STEPS.has(type) && isSunscreen(p)),
     );
     // Тот же путь, что у строки поиска: цель НЕ является явным фильтром
     // (`explicit: []`), поэтому она ранжирует, а не сужает пул до нуля.
@@ -393,12 +415,14 @@ function rankForType(
     };
     // Порог качества здесь включён: шаг рутины — это «подбери», а не «найди
     // конкретную марку», поэтому политика `searchEligible` для него верна.
-    const { eligible } = searchEligible(candidates, profile, facets);
-    return rankWithin(eligible, facets).scored.map((s) => s.product);
+    const { eligible } = searchEligible(prefiltered, profile, facets);
+    const candidates = requireEligibility
+      ? eligible.filter((p) => productSatisfiesActives(p, actives, wantedTags, type, activeMode))
+      : eligible;
+    return rankWithin(candidates, facets).scored.map((s) => s.product);
   }
   const scored: Array<{ p: MatchProduct; s: number }> = [];
-  for (const p of db.products) {
-    if (!p.c.includes(map.cat)) continue;
+  for (const p of categoryPool) {
     if (map.hairSub && p.hc !== undefined && p.hc !== map.hairSub) continue; // respect known step
     // Intended-use: не выдаём обычный крем за крем для глаз (finding: eye_cream).
     if (type === 'eye_cream' && p.eye !== 1) continue;

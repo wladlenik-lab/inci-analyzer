@@ -9,9 +9,9 @@ export function ToastContainer() {
   );
 
   return (
-    <div className="pointer-events-none fixed right-4 bottom-24 left-4 z-[100] flex flex-col items-center gap-2">
+    <div className="pointer-events-none fixed inset-x-4 bottom-24 z-[100] flex flex-col items-center gap-2 lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-full lg:max-w-md lg:items-end">
       {toasts.map((t) => (
-        <div key={t.id} className="pointer-events-auto w-full">
+        <div key={t.id} className="pointer-events-auto w-full max-w-md">
           <Toast
             message={t.message}
             isVisible={true}

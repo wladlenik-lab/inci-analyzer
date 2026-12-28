@@ -1,6 +1,5 @@
 {
   "_comment": "Curated brand → budget tier mapping for «Мэтч». Tiers: 0 = budget, 1 = mid, 2 = premium, 3 = luxury. Keys are lowercase substring patterns matched against OBF brand strings. Unknown brands default to 1 (mid) at build time.",
-
   "mixa": 0,
   "garnier": 0,
   "nivea": 0,
@@ -26,7 +25,6 @@
   "eveline": 0,
   "topicrem": 0,
   "neutrogena": 0,
-
   "cerave": 1,
   "la roche-posay": 1,
   "la roche posay": 1,
@@ -67,7 +65,6 @@
   "manyo": 1,
   "i'm from": 1,
   "im from": 1,
-
   "dr. jart": 2,
   "dr jart": 2,
   "medicube": 2,
@@ -90,7 +87,6 @@
   "dermalogica": 2,
   "caudalie": 2,
   "nuxe": 2,
-
   "la mer": 3,
   "sisley": 3,
   "sk-ii": 3,
@@ -104,5 +100,23 @@
   "dior": 3,
   "chanel": 3,
   "tom ford": 3,
-  "111skin": 3
+  "111skin": 3,
+  "geltek": 1,
+  "гельтек": 1,
+  "olaplex": 2,
+  "k18": 2,
+  "ouai": 2,
+  "color wow": 2,
+  "gisou": 2,
+  "bondiboost": 1,
+  "supergoop": 2,
+  "supergoop!": 2,
+  "bondi sands": 0,
+  "byoma": 0,
+  "cocokind": 1,
+  "kravebeauty": 1,
+  "summer fridays": 2,
+  "glow recipe": 2,
+  "mixsoon": 1,
+  "celimax": 1
 }

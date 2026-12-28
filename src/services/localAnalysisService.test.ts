@@ -472,6 +472,38 @@ describe('analyzeProductLocally', () => {
     expect(result.scoreBreakdown?.length).toBeGreaterThan(0);
     expect(result.scoreBreakdown?.every((item) => item.score >= 0 && item.score <= 10)).toBe(true);
   });
+
+  it('sets rating="unknown" and scoreWithheld=true on garbage/unrecognized compositions', async () => {
+    const result = await analyzeProductLocally(
+      'привет как дела 12345 абракадабра',
+      'universal',
+      'Универсальный анализ',
+      defaultProfile,
+    );
+
+    expect(result.ingredients.length).toBeGreaterThan(0);
+    expect(result.ingredients.every((i) => i.rating === 'unknown')).toBe(true);
+    expect(result.recognitionRate).toBe(0);
+    expect(result.scoreWithheld).toBe(true);
+    expect(result.algorithmVerdict).toMatch(/недостаточно распознанных ингредиентов/i);
+    expect(result.structuredReport?.flash_verdict).toMatch(
+      /недостаточно распознанных ингредиентов/i,
+    );
+    expect(result.scoreExplanation).toMatch(/числовой балл скрыт/i);
+    expect(result.overallScore).toBeLessThanOrEqual(4);
+  });
+
+  it('sets scoreWithheld=true when fewer than 50% of ingredients are recognized', async () => {
+    const result = await analyzeProductLocally(
+      'Aqua, XyzMagic1, XyzMagic2, XyzMagic3',
+      'serum',
+      'Сыворотка',
+      defaultProfile,
+    );
+
+    expect(result.recognitionRate).toBe(0.25);
+    expect(result.scoreWithheld).toBe(true);
+  });
 });
 
 describe('parseRawCompositionLocally', () => {

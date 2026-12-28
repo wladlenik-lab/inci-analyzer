@@ -441,4 +441,44 @@ describe('autoDetectProductType — формы из расширенного к�
       detectExplicitLabel('Шампунь увлажняющий\nСостав: Aqua, Sodium Laureth Sulfate, Parfum', ''),
     ).toBe('shampoo');
   });
+
+  it('Piroctone Olamine в лицевом креме (Effaclar Duo+M) не уводит в scalp_care, а с ПАВ остаётся шампунем', () => {
+    const effaclarDuoM =
+      'Aqua / Water, Glycerin, Dimethicone, Isocetyl Stearate, Niacinamide, Isopropyl Lauroyl Sarcosinate, ' +
+      'Silica, Ammonium Polyacryloyldimethyl Taurate, Oryza Sativa Starch, Punica Granatum Pericarp Extract, ' +
+      'Potassium Cetyl Phosphate, Sorbitan Oleate, Zinc PCA, Glyceryl Stearate SE, Isohexadecane, ' +
+      'Sodium Hydroxide, Myristyl Myristate, 2-Oleamido-1,3-Octadecanediol, Mannose, Poloxamer 338, ' +
+      'Propanediol, Hydroxyethoxyphenyl Butanone, Capryloyl Salicylic Acid, Caprylyl Glycol, ' +
+      'Vitreoscilla Ferment, Citric Acid, Trisodium Ethylenediamine Disuccinate, Maltodextrin, ' +
+      'Xanthan Gum, Pentylene Glycol, Polysorbate 80, Acrylamide/Sodium Acryloyldimethyltaurate Copolymer, ' +
+      'Salicylic Acid, Piroctone Olamine, Parfum / Fragrance';
+    expect(autoDetectProductType(effaclarDuoM)).not.toBe('scalp_care');
+
+    expect(
+      autoDetectProductType(
+        'Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Piroctone Olamine',
+      ),
+    ).toBe('shampoo');
+  });
+
+  it('classifies CeraVe Foaming/Hydrating Cleanser, Bioderma Sensibio H2O without name as cleanser, and Geltek shampoo as shampoo', () => {
+    const ceraveFoaming =
+      'Aqua / Water, Cocamidopropyl Hydroxysultaine, Glycerin, Sodium Lauroyl Sarcosinate, Propanediol, PEG-150 Pentaerythrityl Tetrastearate, Niacinamide, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Sodium Methyl Cocoyl Taurate, Sodium Benzoate, Sodium Chloride, Sodium Lauroyl Lactylate, Cholesterol, Phenoxyethanol, Disodium EDTA, Citric Acid, Tetrasodium EDTA, Phytosphingosine, Xanthan Gum, Ethylhexylglycerin';
+    expect(autoDetectProductType(ceraveFoaming)).toBe('cleanser');
+
+    const ceraveHydrating =
+      'Aqua / Water, Glycerin, Cetearyl Alcohol, PEG-40 Stearate, Stearyl Alcohol, Potassium Phosphate, Ceramide NP, Ceramide AP, Ceramide EOP, Carbomer, Glyceryl Stearate, Behentrimonium Methosulfate, Sodium Lauroyl Lactylate, Sodium Hyaluronate, Cholesterol, Phenoxyethanol, Disodium EDTA, Dipotassium Phosphate, Tocopherol, Phytosphingosine, Xanthan Gum, Cetyl Alcohol, Polysorbate 20, Ethylhexylglycerin';
+    expect(autoDetectProductType(ceraveHydrating)).toBe('cleanser');
+
+    const biodermaSensibio =
+      'Aqua/Water/Eau, PEG-6 Caprylic/Capric Glycerides, Fructooligosaccharides, Mannitol, Xylitol, Rhamnose, Cucumis Sativus (Cucumber) Fruit Extract, Propylene Glycol, Cetrimonium Bromide, Disodium EDTA';
+    expect(autoDetectProductType(biodermaSensibio)).toBe('cleanser');
+
+    expect(
+      autoDetectProductType(
+        'Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Panthenol',
+        'Geltek Шампунь увлажняющий для всех типов волос',
+      ),
+    ).toBe('shampoo');
+  });
 });

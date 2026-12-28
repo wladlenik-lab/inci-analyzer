@@ -219,8 +219,8 @@ export function buildFormulaTops(
 
   scored.sort(
     (a, b) =>
-      b.formulaScore - a.formulaScore ||
       b.hygieneQ - a.hygieneQ ||
+      b.formulaScore - a.formulaScore ||
       Number(b.verified) - Number(a.verified) ||
       demandOf(b.product) - demandOf(a.product) ||
       a.product.i.localeCompare(b.product.i),

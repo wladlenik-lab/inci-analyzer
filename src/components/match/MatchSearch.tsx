@@ -745,7 +745,12 @@ export function MatchSearch({
                             </p>
                             <button
                               type="button"
-                              onClick={() => onComparePair(visible[0], r)}
+                              onClick={() =>
+                                onComparePair(
+                                  visible[0],
+                                  visible.find((v) => v.product.i === r.product.i) ?? r,
+                                )
+                              }
                               className="border-border-primary text-primary mt-auto self-start rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold active:scale-95"
                               data-testid={`match-search-compare-${r.product.i}`}
                             >
@@ -779,7 +784,11 @@ export function MatchSearch({
                             </p>
                             <button
                               type="button"
-                              onClick={() => listProps.onToggleCompare(result)}
+                              onClick={() =>
+                                listProps.onToggleCompare(
+                                  visible.find((v) => v.product.i === result.product.i) ?? result,
+                                )
+                              }
                               className="border-border-light text-text-secondary mt-auto self-start rounded-full border px-2.5 py-1 font-sans text-[11px] active:scale-95"
                             >
                               {t('match.results.compare')}

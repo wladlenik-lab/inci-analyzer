@@ -90,7 +90,12 @@ const SPELLING_ALIASES: Record<string, string> = {
   'vitamin e': 'tocopherol',
   'vitamin b3': 'niacinamide',
   'vitamin b5': 'panthenol',
+  'alpha arbutin': 'alpha-arbutin',
 };
+
+function stripGradeSuffix(name: string): string {
+  return name.replace(/\s+(?:se|nf|usp|bp)$/i, '').trim();
+}
 
 /**
  * Resolve ingredients by exact name match (synchronous).
@@ -122,7 +127,18 @@ export function resolveIngredients(rawNames: string[]): Map<string, IngredientDB
     if (!entry) {
       const translated = translateRuIngredientQuery(normalized);
       if (translated) {
-        entry = ingredientsByNameIndex.get(translated.toLowerCase());
+        const translatedLower = translated.toLowerCase();
+        const translatedNorm = normalizeIngredientName(translatedLower);
+        const translatedAlias =
+          SPELLING_ALIASES[translatedLower] ?? SPELLING_ALIASES[translatedNorm];
+        const translatedBase = stripGradeSuffix(translatedNorm);
+        entry =
+          ingredientsByNameIndex.get(translatedLower) ??
+          ingredientsByNameIndex.get(translatedNorm) ??
+          (translatedAlias ? ingredientsByNameIndex.get(translatedAlias) : undefined) ??
+          (translatedBase !== translatedNorm
+            ? ingredientsByNameIndex.get(translatedBase)
+            : undefined);
       }
     }
 
@@ -131,6 +147,14 @@ export function resolveIngredients(rawNames: string[]): Map<string, IngredientDB
       const alias = SPELLING_ALIASES[normalized] ?? SPELLING_ALIASES[deaccent(normalized)];
       if (alias) {
         entry = ingredientsByNameIndex.get(alias);
+      }
+    }
+
+    // Base-name fallback for grade suffixes ("glyceryl stearate se" -> "glyceryl stearate")
+    if (!entry) {
+      const base = stripGradeSuffix(normalized);
+      if (base !== normalized) {
+        entry = ingredientsByNameIndex.get(base);
       }
     }
 

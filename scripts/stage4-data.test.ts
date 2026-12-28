@@ -7,7 +7,7 @@ import { isUvFilterIdentity } from '../src/data/uvRegistry';
 
 type CompactEntry = {
   n: string;
-  a: string[];
+  a?: string[];
   c: string;
   ca?: string[];
   ec?: string[];
@@ -80,7 +80,7 @@ describe('Stage 4 compiled regulatory data', () => {
       const compiledEntry = entries.find(
         (entry) =>
           normalizedName(entry.n) === normalizedName(target.name) ||
-          entry.a.some((alias) => normalizedName(alias) === normalizedName(target.name)),
+          (entry.a ?? []).some((alias) => normalizedName(alias) === normalizedName(target.name)),
       );
       if (compiledEntry) {
         expect(
@@ -136,7 +136,7 @@ describe('Stage 4 compiled regulatory data', () => {
     for (const entry of entries.filter((item) => item.g)) {
       expect(
         knownNames.has(normalizedName(entry.n)) ||
-          entry.a.some((alias) => knownNames.has(normalizedName(alias))) ||
+          (entry.a ?? []).some((alias) => knownNames.has(normalizedName(alias))) ||
           (entry.ca ?? []).some((cas) => knownCas.has(cas)),
         entry.n,
       ).toBe(true);

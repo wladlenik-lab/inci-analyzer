@@ -33,6 +33,7 @@ import { useWishlistStore } from '../services/match/wishlistStore';
 import { analyzeProductLocally } from '../services/localAnalysisService';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
 import { getCategoryTypeLabel } from '../utils/translationUtils';
+import { ruCountForm } from '../utils/ruCount';
 import { brandInitials } from '../components/match/brandInitials';
 import { ProductImage } from '../components/match/ProductImage';
 import { ProductDetailSheet } from '../components/match/ProductDetailSheet';
@@ -130,6 +131,7 @@ export function BrandScreen() {
   const [sortBy, setSortBy] = useState<BrandSort>('score');
   const [analyzingId, setAnalyzingId] = useState<string | null>(null);
   const [previewProduct, setPreviewProduct] = useState<MatchProduct | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [followedBrands, setFollowedBrands] = useState<Set<string>>(() => readFollowedBrands());
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -145,6 +147,7 @@ export function BrandScreen() {
     setSelectedActive(null);
     setSortBy('score');
     setPreviewProduct(null);
+    setExpandedGroups({});
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
       scrollContainerRef.current.scrollTo?.({ top: 0, behavior: 'instant' });
@@ -341,9 +344,38 @@ export function BrandScreen() {
                       {brand.countryCode && <CountryBadge code={brand.countryCode} lang={lang} />}
                     </div>
                     <p className="text-text-secondary mt-1 font-sans text-[13px]">
-                      {t('brand.productsCount', { count: brand.productCount })}
+                      {(() => {
+                        const productForms = t('brand.productsCountForms') as unknown as
+                          | [string, string, string]
+                          | string;
+                        const productUnit =
+                          Array.isArray(productForms) && productForms.length === 3
+                            ? lang === 'en'
+                              ? Math.abs(Math.trunc(brand.productCount)) === 1
+                                ? productForms[0]
+                                : productForms[2]
+                              : ruCountForm(brand.productCount, productForms)
+                            : '';
+                        return t('brand.productsCount', {
+                          count: brand.productCount,
+                          unit: productUnit,
+                        });
+                      })()}
                       {brandLines.length > 0 &&
-                        ` · ${brandLines.length} ${lang === 'en' ? 'lines' : 'линеек'}`}
+                        (() => {
+                          const lineForms = t('brand.linesCountForms') as unknown as
+                            | [string, string, string]
+                            | string;
+                          const lineUnit =
+                            Array.isArray(lineForms) && lineForms.length === 3
+                              ? lang === 'en'
+                                ? Math.abs(Math.trunc(brandLines.length)) === 1
+                                  ? lineForms[0]
+                                  : lineForms[2]
+                                : ruCountForm(brandLines.length, lineForms)
+                              : '';
+                          return ` · ${t('brand.linesCount', { count: brandLines.length, unit: lineUnit })}`;
+                        })()}
                     </p>
                   </div>
                 </div>
@@ -474,7 +506,7 @@ export function BrandScreen() {
                           <button
                             type="button"
                             onClick={() => setPreviewProduct(product)}
-                            className="text-text-primary hover:text-primary block w-full truncate text-left font-sans text-[14px] font-semibold"
+                            className="text-text-primary hover:text-primary line-clamp-2 block w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
                           >
                             {product.n}
                           </button>
@@ -669,131 +701,151 @@ export function BrandScreen() {
 
             {/* Grouped Product Lists with large studio white-bg tiles */}
             <div className="space-y-5">
-              {visibleGroups.map((group) => (
-                <section
-                  key={group.category}
-                  data-testid={`brand-group-${group.category}`}
-                  className="space-y-2"
-                >
-                  <SectionHeader
-                    title={`${t(`brand.categories.${group.category}`)} · ${group.products.length}`}
-                  />
-                  <SurfaceCard
-                    padded={false}
-                    className="divide-border-light divide-y overflow-hidden"
+              {visibleGroups.map((group) => {
+                const isExpanded = Boolean(expandedGroups[group.category]);
+                const displayedProducts =
+                  group.products.length > 24 && !isExpanded
+                    ? group.products.slice(0, 24)
+                    : group.products;
+                const remainingCount = group.products.length - displayedProducts.length;
+                return (
+                  <section
+                    key={group.category}
+                    data-testid={`brand-group-${group.category}`}
+                    className="space-y-2"
                   >
-                    {group.products.map((product) => {
-                      const saved = wishlistIds.has(product.i);
-                      const isBusy = analyzingId === product.i;
-                      return (
-                        <div
-                          key={product.i}
-                          data-testid="brand-product-row"
-                          className="hover:bg-surface-subtle/60 flex items-center gap-3.5 px-3.5 py-3.5 sm:px-4"
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setPreviewProduct(product)}
-                            aria-label={product.n}
-                            className="border-border-light h-20 w-18 shrink-0 overflow-hidden rounded-2xl border bg-white sm:h-22 sm:w-20"
+                    <SectionHeader
+                      title={`${t(`brand.categories.${group.category}`)} · ${group.products.length}`}
+                    />
+                    <SurfaceCard
+                      padded={false}
+                      className="divide-border-light divide-y overflow-hidden"
+                    >
+                      {displayedProducts.map((product) => {
+                        const saved = wishlistIds.has(product.i);
+                        const isBusy = analyzingId === product.i;
+                        return (
+                          <div
+                            key={product.i}
+                            data-testid="brand-product-row"
+                            className="hover:bg-surface-subtle/60 flex items-center gap-3.5 px-3.5 py-3.5 sm:px-4"
                           >
-                            <ProductImage
-                              src={product.img}
-                              alt={product.n}
-                              brand={brand.name}
-                              photoCount={product.imgs?.length}
-                            />
-                          </button>
-
-                          <div className="min-w-0 flex-1">
                             <button
                               type="button"
                               onClick={() => setPreviewProduct(product)}
-                              className="text-text-primary hover:text-primary block w-full text-left font-sans text-[14px] leading-snug font-semibold"
+                              aria-label={product.n}
+                              className="border-border-light h-20 w-18 shrink-0 overflow-hidden rounded-2xl border bg-white sm:h-22 sm:w-20"
                             >
-                              {product.n}
+                              <ProductImage
+                                src={product.img}
+                                alt={product.n}
+                                brand={brand.name}
+                                photoCount={product.imgs?.length}
+                              />
                             </button>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              {typeof product.q === 'number' && product.q > 0 && (
-                                <MetricPill
-                                  label="INCI"
-                                  value={product.q}
-                                  tone={scoreTone(product.q)}
-                                />
-                              )}
-                              {product.spf != null && (
-                                <SemanticBadge tone="warning">SPF {product.spf}</SemanticBadge>
-                              )}
-                              {(product.ci ?? [])
-                                .filter((ing) => isNotableActive(ing))
-                                .slice(0, 2)
-                                .map((ing) => (
-                                  <button
-                                    key={ing}
-                                    type="button"
-                                    onClick={() =>
-                                      setSelectedActive((prev) => (prev === ing ? null : ing))
-                                    }
-                                    className="bg-badge-neutral-bg text-badge-neutral-text border-badge-neutral-border hover:border-primary/40 rounded-full border px-2 py-0.5 font-sans text-[11px] font-medium"
-                                  >
-                                    {ing}
-                                  </button>
-                                ))}
+
+                            <div className="min-w-0 flex-1">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewProduct(product)}
+                                className="text-text-primary hover:text-primary line-clamp-2 block w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
+                              >
+                                {product.n}
+                              </button>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {typeof product.q === 'number' && product.q > 0 && (
+                                  <MetricPill
+                                    label="INCI"
+                                    value={product.q}
+                                    tone={scoreTone(product.q)}
+                                  />
+                                )}
+                                {product.spf != null && (
+                                  <SemanticBadge tone="warning">SPF {product.spf}</SemanticBadge>
+                                )}
+                                {(product.ci ?? [])
+                                  .filter((ing) => isNotableActive(ing))
+                                  .slice(0, 2)
+                                  .map((ing) => (
+                                    <button
+                                      key={ing}
+                                      type="button"
+                                      onClick={() =>
+                                        setSelectedActive((prev) => (prev === ing ? null : ing))
+                                      }
+                                      className="bg-badge-neutral-bg text-badge-neutral-text border-badge-neutral-border hover:border-primary/40 rounded-full border px-2 py-0.5 font-sans text-[11px] font-medium"
+                                    >
+                                      {ing}
+                                    </button>
+                                  ))}
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleWishlist(product)}
+                                aria-label={String(
+                                  saved ? t('brand.inWishlist') : t('brand.wishlist'),
+                                )}
+                                aria-pressed={saved}
+                                className={clsx(
+                                  'flex h-9 w-9 items-center justify-center rounded-xl border',
+                                  saved
+                                    ? 'border-primary/30 bg-primary-soft text-primary'
+                                    : 'border-border-light bg-surface text-text-tertiary hover:text-text-primary',
+                                )}
+                              >
+                                <Heart size={16} className={saved ? 'fill-current' : undefined} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate('/compare', {
+                                    state: { seedProduct: product },
+                                  })
+                                }
+                                aria-label={String(t('brand.compare'))}
+                                className="border-border-light bg-surface text-text-tertiary hover:text-text-primary hidden h-9 w-9 items-center justify-center rounded-xl border sm:flex"
+                              >
+                                <Scale size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleAnalyzeProduct(product)}
+                                className="bg-primary-soft text-primary hover:bg-primary hover:text-text-on-primary flex h-9 items-center gap-1 rounded-xl px-3 font-sans text-[12px] font-semibold"
+                              >
+                                {isBusy ? (
+                                  <Loader2 size={14} className="animate-spin" />
+                                ) : (
+                                  <>
+                                    <FlaskConical size={13} />
+                                    <span className="hidden sm:inline">{t('brand.analyze')}</span>
+                                    <ChevronRight size={14} className="sm:hidden" />
+                                  </>
+                                )}
+                              </button>
                             </div>
                           </div>
-
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleWishlist(product)}
-                              aria-label={String(
-                                saved ? t('brand.inWishlist') : t('brand.wishlist'),
-                              )}
-                              aria-pressed={saved}
-                              className={clsx(
-                                'flex h-9 w-9 items-center justify-center rounded-xl border',
-                                saved
-                                  ? 'border-primary/30 bg-primary-soft text-primary'
-                                  : 'border-border-light bg-surface text-text-tertiary hover:text-text-primary',
-                              )}
-                            >
-                              <Heart size={16} className={saved ? 'fill-current' : undefined} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigate('/compare', {
-                                  state: { seedProduct: product },
-                                })
-                              }
-                              aria-label={String(t('brand.compare'))}
-                              className="border-border-light bg-surface text-text-tertiary hover:text-text-primary hidden h-9 w-9 items-center justify-center rounded-xl border sm:flex"
-                            >
-                              <Scale size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleAnalyzeProduct(product)}
-                              className="bg-primary-soft text-primary hover:bg-primary hover:text-text-on-primary flex h-9 items-center gap-1 rounded-xl px-3 font-sans text-[12px] font-semibold"
-                            >
-                              {isBusy ? (
-                                <Loader2 size={14} className="animate-spin" />
-                              ) : (
-                                <>
-                                  <FlaskConical size={13} />
-                                  <span className="hidden sm:inline">{t('brand.analyze')}</span>
-                                  <ChevronRight size={14} className="sm:hidden" />
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </SurfaceCard>
-                </section>
-              ))}
+                        );
+                      })}
+                    </SurfaceCard>
+                    {remainingCount > 0 && (
+                      <button
+                        type="button"
+                        data-testid={`brand-show-more-${group.category}`}
+                        onClick={() =>
+                          setExpandedGroups((prev) => ({ ...prev, [group.category]: true }))
+                        }
+                        className="border-border-light bg-surface text-primary hover:border-primary/40 flex h-10 w-full items-center justify-center rounded-xl border font-sans text-[13px] font-semibold"
+                      >
+                        {t('brand.showMoreCount', { count: remainingCount })}
+                      </button>
+                    )}
+                  </section>
+                );
+              })}
             </div>
 
             {/* Spotify-style "Fans Also Like" — Similar Brands */}

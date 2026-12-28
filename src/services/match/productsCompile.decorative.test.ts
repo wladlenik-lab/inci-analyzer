@@ -116,7 +116,7 @@ describe('isFragranceProduct — аромат не должен притворя
     // тела, который каталог записал на полку волос (см. тест выше).
     const hairTreatments = flagged.filter((p) => p.c.includes('hair') && p.hc);
     expect(hairTreatments.map((p) => p.n)).toEqual([]);
-    expect(flagged.filter((p) => p.c.includes('hair')).map((p) => p.n)).toEqual([
+    expect(flagged.filter((p) => p.c.includes('hair')).map((p) => `${p.b} ${p.n}`)).toEqual([
       'Calvin Klein Cotton Musk Hair & Body Perfume Mist',
     ]);
     expect(flagged.filter((p) => /spf|solare/i.test(p.n)).map((p) => p.n)).toEqual([]);

@@ -434,6 +434,9 @@ export default function App() {
   const containerSize = location.pathname.startsWith('/admin')
     ? 'dashboard'
     : location.pathname === '/' ||
+        location.pathname.startsWith('/onboarding') ||
+        location.pathname.startsWith('/input') ||
+        location.pathname.startsWith('/profile') ||
         location.pathname.startsWith('/result') ||
         location.pathname.startsWith('/analysis/') ||
         location.pathname.startsWith('/match') ||

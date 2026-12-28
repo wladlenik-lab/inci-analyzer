@@ -101,6 +101,7 @@ import { applyClaimScoreCap } from './scoring/claimCap';
 import { assembleProductProfile } from './productProfileAssembly';
 import {
   applyProfileContextToAnalysis,
+  buildProfileAnalysisContext,
   formulaScopedFlags,
   type ProfileAnalysisContext,
 } from './profileContextAnalysis';
@@ -341,6 +342,16 @@ export async function analyzeProductWithRouter(
   // Погодные данные (dew point) нужны только для волосяных категорий — для
   // лицевых средств не блокируем разбор и переключение категории геолокацией/API.
   const weatherData = isHairProductType(typeId) ? await getCurrentWeatherData() : null;
+
+  // Профильный контекст (беременность / аллергии / чувствительность).
+  // Нейтральный профиль (sensitivity: 'low', skinType: 'normal', pregnancy: false)
+  // сохраняет детерминированный базовый балл; при активных рисках (high
+  // sensitivity / sensitive skinType / pregnancy) применяются R3-пороги и капы.
+  const effectiveProfileContext =
+    profileContext ??
+    (profile.pregnancy || profile.sensitivity === 'high' || profile.skinType === 'sensitive'
+      ? buildProfileAnalysisContext(profile)
+      : undefined);
 
   // Проверяем, есть ли специфичный анализатор для этого типа (Phase 3+ expands this list)
   const hasSpecializedAnalyzer = [
@@ -729,14 +740,14 @@ export async function analyzeProductWithRouter(
         });
       });
 
-      // Профильный контекст (беременность / аллергии) добавляет только
-      // предупреждения и никогда не двигает overallScore: балл разбора
-      // обязан быть одинаковым для профиля с анкетой и без неё.
-      const contextOutcome = profileContext
-        ? applyProfileContextToAnalysis(detailedAnalysis, profileContext, {
+      // Профильный контекст (беременность / аллергии / чувствительность)
+      const contextOutcome = effectiveProfileContext
+        ? applyProfileContextToAnalysis(detailedAnalysis, effectiveProfileContext, {
             ingredients,
             dbMap,
             cleanNameFn: cleanName,
+            productType: typeId,
+            productName,
           })
         : undefined;
 
@@ -782,12 +793,24 @@ export async function analyzeProductWithRouter(
   }
 
   // Fallback: используем legacy систему для неподдержанных типов
+  const fallbackProfile: UserProfile = profileContext
+    ? {
+        ...profile,
+        pregnancy: profileContext.pregnancy ?? false,
+        strictMode: profileContext.strictMode ?? false,
+        allergies: profileContext.allergies ?? [],
+        sensitivity: profileContext.sensitivity ?? 'low',
+        skinType: profileContext.skinType ?? 'normal',
+        language: profileContext.language ?? profile.language,
+      }
+    : profile;
   const legacyResult = await analyzeProductLocally(
     rawComposition,
     productType.id,
     productType.title,
-    profile,
+    fallbackProfile,
     productName,
+    effectiveProfileContext,
   );
   // Тот же потолок, что и в специализированной ветке: иначе неизвестный тип
   // сохранял бы «отлично» при неподтверждённом обещании.

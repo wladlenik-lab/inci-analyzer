@@ -12,12 +12,15 @@ import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
 import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { resolveSafetyTier } from '../services/safetyTier';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
-import { suggestBrands } from '../services/match/brandCatalog';
+import { canonicalBrandOf, suggestBrands } from '../services/match/brandCatalog';
+import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
 import { brandInitials } from '../components/match/brandInitials';
 import { EmptyState, SectionHeader, SurfaceCard } from '../components/common';
+import { ruCountForm } from '../utils/ruCount';
 import { clsx } from 'clsx';
 
 const DEBOUNCE_MS = 300;
+const RESULTS_BATCH_SIZE = 24;
 
 // Стартовые подсказки пустого экрана: без них диплинк /search?q=… и просто
 // открытый поиск показывали абсолютно пустой экран (бета-аудит 11.12.2026).
@@ -35,7 +38,7 @@ const HAS_FUNGAL_ACNE_DATA = true;
 
 export function SearchScreen() {
   const { profile } = useAppStore();
-  const { t, tt } = useTranslation(profile.language);
+  const { t, tt, lang } = useTranslation(profile.language);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -49,6 +52,7 @@ export function SearchScreen() {
 
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<IngredientDBEntry[]>([]);
+  const [shownCount, setShownCount] = useState(RESULTS_BATCH_SIZE);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -70,6 +74,11 @@ export function SearchScreen() {
   const brandHits = useMemo(() => {
     if (!catalogDb || query.trim().length < 2) return [];
     return suggestBrands(catalogDb.products, query, 4);
+  }, [catalogDb, query]);
+
+  const productHits = useMemo(() => {
+    if (!catalogDb || query.trim().length < 2) return [];
+    return suggestCatalogProducts(catalogDb.products, query, 5);
   }, [catalogDb, query]);
 
   const [filters, setFilters] = useState<SearchFilters>({
@@ -100,12 +109,13 @@ export function SearchScreen() {
     const id = ++requestIdRef.current;
     setLoading(true);
     setSearched(true);
+    setShownCount(RESULTS_BATCH_SIZE);
     try {
       let hits: IngredientDBEntry[] = [];
       if (hasFilters) {
-        hits = await advancedSearchIngredients(q.trim(), currentFilters, 30);
+        hits = await advancedSearchIngredients(q.trim(), currentFilters, 48);
       } else {
-        hits = await searchIngredientFuzzy(q.trim(), 20);
+        hits = await searchIngredientFuzzy(q.trim(), 48);
       }
       if (id !== requestIdRef.current) return;
       setResults(hits);
@@ -145,8 +155,11 @@ export function SearchScreen() {
   const handleClear = () => {
     setQuery('');
     setResults([]);
+    setShownCount(RESULTS_BATCH_SIZE);
     setSearched(false);
   };
+
+  const visibleResults = useMemo(() => results.slice(0, shownCount), [results, shownCount]);
 
   const getSafetyColor = (ing: IngredientDBEntry) => {
     switch (resolveSafetyTier(ing)) {
@@ -351,7 +364,49 @@ export function SearchScreen() {
                       {brand.name}
                     </div>
                     <div className="text-text-tertiary font-sans text-[11px]">
-                      {t('brand.productsCount', { count: brand.productCount })}
+                      {(() => {
+                        const forms = t('brand.productsCountForms') as unknown as
+                          | [string, string, string]
+                          | string;
+                        const unit =
+                          Array.isArray(forms) && forms.length === 3
+                            ? lang === 'en'
+                              ? Math.abs(Math.trunc(brand.productCount)) === 1
+                                ? forms[0]
+                                : forms[2]
+                              : ruCountForm(brand.productCount, forms)
+                            : '';
+                        return t('brand.productsCount', {
+                          count: brand.productCount,
+                          unit,
+                        });
+                      })()}
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-text-tertiary shrink-0" />
+                </button>
+              ))}
+            </SurfaceCard>
+          </section>
+        )}
+
+        {productHits.length > 0 && (
+          <section data-testid="search-products-section" className="space-y-2">
+            <SectionHeader title={t('home.productsGroup')} />
+            <SurfaceCard padded={false} className="divide-border-light divide-y overflow-hidden">
+              {productHits.map(({ product }) => (
+                <button
+                  key={product.i}
+                  type="button"
+                  onClick={() => navigate(`/result?src=match&id=${encodeURIComponent(product.i)}`)}
+                  className="hover:bg-surface-subtle flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-text-primary truncate font-sans text-[14px] font-semibold">
+                      {product.n}
+                    </div>
+                    <div className="text-text-tertiary truncate font-sans text-[11px]">
+                      {canonicalBrandOf(product)}
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-text-tertiary shrink-0" />
@@ -368,16 +423,20 @@ export function SearchScreen() {
           </div>
         )}
 
-        {!loading && searched && results.length === 0 && brandHits.length === 0 && (
-          <EmptyState
-            icon={FlaskConical}
-            title={tt('common.nothingFound', 'Ничего не найдено')}
-            description={tt(
-              'search.emptyDesc',
-              'Попробуйте ввести название на английском или русском',
-            )}
-          />
-        )}
+        {!loading &&
+          searched &&
+          results.length === 0 &&
+          brandHits.length === 0 &&
+          productHits.length === 0 && (
+            <EmptyState
+              icon={FlaskConical}
+              title={tt('common.nothingFound', 'Ничего не найдено')}
+              description={tt(
+                'search.emptyDesc',
+                'Попробуйте ввести название на английском или русском',
+              )}
+            />
+          )}
 
         {!loading && !searched && (
           <div className="px-1 py-6">
@@ -406,11 +465,11 @@ export function SearchScreen() {
         )}
 
         {!loading &&
-          results.map((ing) => (
+          visibleResults.map((ing) => (
             <button
               key={ing.name}
               onClick={() => navigate(`/ingredient/${encodeURIComponent(ing.name)}`)}
-              className="bg-surface border-border-main hover:bg-surface-secondary w-full rounded-xl border p-3 text-left transition-colors active:opacity-80"
+              className="bg-surface border-border-main hover:bg-surface-secondary w-full rounded-xl border p-3 text-left transition-colors [contain-intrinsic-size:auto_120px] [content-visibility:auto] active:opacity-80"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -452,6 +511,17 @@ export function SearchScreen() {
               </div>
             </button>
           ))}
+
+        {!loading && visibleResults.length < results.length && (
+          <button
+            type="button"
+            data-testid="search-show-more"
+            onClick={() => setShownCount((n) => n + RESULTS_BATCH_SIZE)}
+            className="bg-surface border-border-main text-text-primary flex min-h-11 w-full items-center justify-center rounded-2xl border py-3 font-sans text-[13px] font-semibold active:scale-95"
+          >
+            {t('brand.showMoreCount', { count: results.length - visibleResults.length })}
+          </button>
+        )}
       </div>
     </div>
   );

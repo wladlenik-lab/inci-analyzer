@@ -1,4 +1,9 @@
-import { enrichProduct, fillMissingDemand, type CompactProduct } from './productsCompile';
+import {
+  dedupKeyOf,
+  enrichProduct,
+  fillMissingDemand,
+  type CompactProduct,
+} from './productsCompile';
 import {
   FACE_GOALS,
   RETAILER_HOSTS,
@@ -6,6 +11,8 @@ import {
   type CuratedFaceProduct,
   type EvidenceSource,
 } from './faceTypes';
+
+const STUDIO_WEBP_RE = /^\/products\/[a-z0-9][a-z0-9._-]*\.webp$/i;
 
 export function isHttpSource(url: unknown): url is string {
   if (typeof url !== 'string') return false;
@@ -15,6 +22,11 @@ export function isHttpSource(url: unknown): url is string {
   } catch {
     return false;
   }
+}
+
+export function isCatalogImageUrl(url: unknown): url is string {
+  if (typeof url === 'string' && STUDIO_WEBP_RE.test(url)) return true;
+  return isHttpSource(url);
 }
 export function fresh(source: EvidenceSource | undefined, days: number, now: number): boolean {
   if (!source) return false;
@@ -109,12 +121,12 @@ function validateCatalogShape(input: unknown, now: number): string[] {
       `${key}: invalid comfort`,
     );
     if (p.image) {
-      check(isHttpSource(p.image), `${key}: invalid image`);
+      check(isCatalogImageUrl(p.image), `${key}: invalid image`);
       source(p.imageSource, `${key}: image`);
     }
     if (p.images !== undefined) {
       check(
-        Array.isArray(p.images) && p.images.every((url) => isHttpSource(url)),
+        Array.isArray(p.images) && p.images.every((url) => isCatalogImageUrl(url)),
         `${key}: invalid images`,
       );
     }
@@ -292,10 +304,55 @@ export function mergeCuratedProducts(
   legacy: CompactProduct[],
   curated: CompactProduct[],
 ): CompactProduct[] {
-  const byId = new Map(legacy.map((p) => [p.i, p]));
-  for (const product of curated) byId.set(product.i, product);
+  const curatedById = new Map(curated.map((p) => [p.i, p]));
+  const curatedByKey = new Map<string, CompactProduct>();
+  for (const product of curated) {
+    const key = dedupKeyOf(product.b, product.n);
+    if (key && !curatedByKey.has(key)) curatedByKey.set(key, product);
+  }
+  const legacyIds = new Set(legacy.map((p) => p.i));
+  const placed = new Set<string>();
+  const seenLegacy = new Map<string, number>();
+  const merged: CompactProduct[] = [];
+
+  for (const p of legacy) {
+    const existingIdx = seenLegacy.get(p.i);
+    const byId = curatedById.get(p.i);
+    if (byId) {
+      if (existingIdx !== undefined) {
+        merged[existingIdx] = byId;
+      } else if (!placed.has(byId.i)) {
+        seenLegacy.set(p.i, merged.length);
+        merged.push(byId);
+        placed.add(byId.i);
+      }
+      continue;
+    }
+    const key = dedupKeyOf(p.b, p.n);
+    const byKey = key ? curatedByKey.get(key) : undefined;
+    if (byKey) {
+      if (!placed.has(byKey.i) && !legacyIds.has(byKey.i) && existingIdx === undefined) {
+        seenLegacy.set(byKey.i, merged.length);
+        merged.push(byKey);
+        placed.add(byKey.i);
+      }
+      continue;
+    }
+    if (existingIdx !== undefined) {
+      merged[existingIdx] = p;
+    } else {
+      seenLegacy.set(p.i, merged.length);
+      merged.push(p);
+    }
+  }
+  for (const product of curated) {
+    if (!placed.has(product.i)) {
+      merged.push(product);
+      placed.add(product.i);
+    }
+  }
   // Курастные карточки приходят сюда уже собранным JSON, а `dem` сборщик
   // проставляет только большому каталогу. Без дозаполнения вручную проверенное
   // средство показывало бы «востребованность 0/100» — ложное «никто не берёт».
-  return fillMissingDemand([...byId.values()]);
+  return fillMissingDemand(merged);
 }

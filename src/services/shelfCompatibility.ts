@@ -4,6 +4,7 @@
  * and the user's current active shelf (`cosmeticBag`).
  */
 import type { CosmeticBagItem } from '../types';
+import { findBagDuplicate, normalizeBagComposition } from './bagIdentity';
 import { isRetinoid } from './retinoids';
 
 export type ActiveFamilyId =
@@ -31,11 +32,23 @@ export interface ShelfDuplicateMatch {
   shelfItemNames: string[];
 }
 
+export interface ShelfDuplicateProduct {
+  shelfItemId: string;
+  shelfItemName: string;
+}
+
+export interface ShelfCandidateIdentity {
+  catalogProductId?: string;
+  name?: string;
+  brand?: string;
+}
+
 export interface ShelfCompatibilityReport {
   shelfCount: number;
   conflicts: ShelfConflictMatch[];
   duplicates: ShelfDuplicateMatch[];
-  status: 'empty' | 'compatible' | 'conflict';
+  duplicateProducts: ShelfDuplicateProduct[];
+  status: 'empty' | 'compatible' | 'conflict' | 'duplicate';
 }
 
 const FAMILY_LABELS: Record<ActiveFamilyId, { ru: string; en: string }> = {
@@ -178,6 +191,53 @@ function extractShelfItemNames(item: CosmeticBagItem): string[] {
   return [];
 }
 
+function normalizeProductToken(value?: string): string {
+  return (value ?? '')
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function isSameShelfProduct(
+  shelfItem: CosmeticBagItem,
+  candidateInciNames: readonly string[],
+  candidate?: ShelfCandidateIdentity,
+): boolean {
+  if (candidate?.catalogProductId && shelfItem.catalogProductId === candidate.catalogProductId) {
+    return true;
+  }
+
+  const candName = normalizeProductToken(candidate?.name);
+  const shelfName = normalizeProductToken(shelfItem.name);
+  const candBrand = normalizeProductToken(candidate?.brand);
+
+  if (candName.length >= 3 && shelfName.length >= 3) {
+    const namesEqual =
+      shelfName === candName ||
+      (candBrand &&
+        (shelfName === normalizeProductToken(`${candBrand} ${candName}`) ||
+          (shelfName.startsWith(`${candBrand} `) && shelfName.endsWith(` ${candName}`)))) ||
+      (candBrand &&
+        candName.startsWith(`${candBrand} `) &&
+        shelfName === candName.slice(candBrand.length).trim());
+    if (namesEqual) {
+      return true;
+    }
+  }
+
+  // Exact INCI fallback only for substantial formulas (≥ 4 ingredients) and when names don't conflict
+  if (candidateInciNames.length >= 4) {
+    const candComp = normalizeBagComposition(candidateInciNames.join(', '));
+    const shelfComp = normalizeBagComposition(extractShelfItemNames(shelfItem).join(', '));
+    if (candComp && shelfComp && candComp === shelfComp) {
+      if (!candName || !shelfName || candName === shelfName) return true;
+    }
+  }
+
+  return false;
+}
+
 /**
  * Evaluate how a candidate product (INCI list) fits with the user's active shelf.
  */
@@ -185,10 +245,31 @@ export function evaluateShelfCompatibility(
   candidateInciNames: readonly string[],
   shelfItems: readonly CosmeticBagItem[],
   excludeItemId?: string,
+  candidate?: ShelfCandidateIdentity,
 ): ShelfCompatibilityReport {
   const activeShelf = shelfItems.filter((item) => !item.archived && item.id !== excludeItemId);
   if (activeShelf.length === 0) {
-    return { shelfCount: 0, conflicts: [], duplicates: [], status: 'empty' };
+    return { shelfCount: 0, conflicts: [], duplicates: [], duplicateProducts: [], status: 'empty' };
+  }
+
+  const duplicateProducts: ShelfDuplicateProduct[] = [];
+  const dupProductIds = new Set<string>();
+  const addDupProduct = (item: CosmeticBagItem) => {
+    if (dupProductIds.has(item.id)) return;
+    dupProductIds.add(item.id);
+    duplicateProducts.push({ shelfItemId: item.id, shelfItemName: item.name });
+  };
+
+  if (candidate?.catalogProductId) {
+    const matchedById = findBagDuplicate(activeShelf, {
+      catalogProductId: candidate.catalogProductId,
+    });
+    if (matchedById) addDupProduct(matchedById);
+  }
+  for (const shelfItem of activeShelf) {
+    if (isSameShelfProduct(shelfItem, candidateInciNames, candidate)) {
+      addDupProduct(shelfItem);
+    }
   }
 
   const candidateFamilies = detectActiveFamilies(candidateInciNames);
@@ -239,11 +320,15 @@ export function evaluateShelfCompatibility(
     shelfItemNames: names,
   }));
 
+  const status: ShelfCompatibilityReport['status'] =
+    duplicateProducts.length > 0 ? 'duplicate' : conflicts.length > 0 ? 'conflict' : 'compatible';
+
   return {
     shelfCount: activeShelf.length,
     conflicts,
     duplicates,
-    status: conflicts.length > 0 ? 'conflict' : 'compatible',
+    duplicateProducts,
+    status,
   };
 }
 

@@ -60,12 +60,68 @@ function inciKey(s: string): string {
   return s.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
+interface BrandFixFile {
+  fixes: Array<{ id: string; brand: string; why: string }>;
+  accepted: Array<{ id: string; brand: string; why: string }>;
+  titleFixes?: Record<string, string>;
+}
+
+const OBF_DUPE_EXCLUDE_IDS = new Set([
+  'obf:0772618075007',
+  'obf:4005808801039',
+  'obf:5025970022574',
+  'obf:7509552844214',
+]);
+
+const MIXED_TITLE_TOKEN_RULES: Array<[RegExp, string]> = [
+  [/\bHairlar\b/gi, 'Hair'],
+  [/\bOillar\b/gi, 'Oils'],
+  [/\bOils[ıi]z\b/gi, 'Oil-Free'],
+  [/\bSaç Boyası\b/gi, 'Hair Dye'],
+  [/\bTüy Dökücü\b/gi, 'Hair Removal'],
+  [/\bYatıştırıcı\b/gi, 'Soothing'],
+  [/\bCanlandırıcı\b/gi, 'Revitalizing'],
+  [/\bArındırıcı\b/gi, 'Purifying'],
+  [/\bNemlendirici\b/gi, 'Moisturizing'],
+  [/\bTemizleyici\b/gi, 'Cleanser'],
+  [/\bKöpüğü\b/gi, 'Foam'],
+  [/\bŞampuan\b/gi, 'Shampoo'],
+  [/\bGüneş\b/gi, 'Sun'],
+  [/\bBakım\b/gi, 'Care'],
+  [/\bKarşıtı\b/gi, 'Anti-'],
+  [/\bKarşı\b/gi, 'Against'],
+  [/\bSaç\b/gi, 'Hair'],
+  [/\bAcondicionador\b/gi, 'Conditioner'],
+  [/\bChamp[uú]\b/gi, 'Shampoo'],
+  [/\bHidrataci[oó]n\b/gi, 'Hydration'],
+];
+
+function normalizeProductTitle(
+  id: string,
+  name: string,
+  titleFixes?: Record<string, string>,
+): string {
+  const override = titleFixes?.[id];
+  let out = (override ?? name).replace(/\s+/g, ' ').replace(/"$/g, '').trim();
+  if (!override) {
+    for (const [re, rep] of MIXED_TITLE_TOKEN_RULES) {
+      out = out.replace(re, rep);
+    }
+    out = out.replace(/\s+/g, ' ').trim();
+  }
+  return out;
+}
+
 /** OBF brands field sometimes holds legal entity names — map to display names. */
 const BRAND_ALIAS: Record<string, string> = {
-  "l'oreal norge as": "L'Oréal",
-  "l'oreal norge": "L'Oréal",
-  "l'oreal": "L'Oréal",
-  'l oréal': "L'Oréal",
+  "l'oreal norge as": "L'Oréal Paris",
+  "l'oreal norge": "L'Oréal Paris",
+  "l'oreal": "L'Oréal Paris",
+  "l'oréal": "L'Oréal Paris",
+  'l oréal': "L'Oréal Paris",
+  loreal: "L'Oréal Paris",
+  'loreal paris': "L'Oréal Paris",
+  "l'oreal paris": "L'Oréal Paris",
 };
 
 function normalizeBrand(raw: string): string {
@@ -155,6 +211,8 @@ async function main() {
     `raw dump: products=${raw.length} inciRich=${inciRich} (порог ${MIN_INCI_RICH_RAW})`,
   );
   const seedFile = loadJson<{ products: SeedProduct[] }>(join('data', 'products-seed.json'));
+  const brandFixes = loadJson<BrandFixFile>(join('data', 'brand-fixes.json'));
+  const brandFixById = new Map(brandFixes.fixes.map((f) => [f.id, f.brand]));
   const tierTableRaw = loadJson<Record<string, BudgetTier | string>>(
     join('data', 'brand-tiers.json'),
   );
@@ -255,12 +313,15 @@ async function main() {
   };
 
   for (const p of raw) {
-    const name = (p.product_name ?? p.generic_name ?? '').replace(/\s+/g, ' ').trim();
-    if (!name) {
+    const id = `obf:${p.code}`;
+    if (OBF_DUPE_EXCLUDE_IDS.has(id)) continue;
+    const rawName = (p.product_name ?? p.generic_name ?? '').replace(/\s+/g, ' ').trim();
+    if (!rawName) {
       stats.noName++;
       continue;
     }
-    const cats = categorizeProduct(p.product_name ?? '', p.generic_name ?? '', p.categories_tags_en ?? []);
+    const name = normalizeProductTitle(id, rawName, brandFixes.titleFixes);
+    const cats = categorizeProduct(name, p.generic_name ?? '', p.categories_tags_en ?? []);
     if (cats.length === 0) {
       stats.outOfScope++;
       continue;
@@ -274,15 +335,16 @@ async function main() {
       stats.noImage++;
       continue;
     }
-    const brand = (p.brands ?? '').trim();
-    if (!brand) {
+    const rawBrand = (p.brands ?? '').trim();
+    if (!rawBrand) {
       stats.noBrand++;
       continue;
     }
+    const brand = brandFixById.get(id) ?? normalizeBrand(rawBrand);
 
     const entry: CompactProduct = {
-      i: `obf:${p.code}`,
-      b: normalizeBrand(brand),
+      i: id,
+      b: brand,
       n: name,
       c: cats,
       ci: matched,

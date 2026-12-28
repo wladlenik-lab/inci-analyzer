@@ -521,6 +521,39 @@ describe('ProductAnalyzerRouter — Edge Cases', () => {
     expect(analyzeProductLocally).toHaveBeenCalled();
   });
 
+  it('forwards profileContext parity into fallback analyzeProductLocally branch', async () => {
+    const { analyzeProductLocally } = await import('./localAnalysisService');
+    (analyzeProductLocally as any).mockClear();
+
+    await analyzeProductWithRouter({
+      rawComposition: 'Water, Glycerin, Fragrance',
+      productType: makeType('unknown_type_xyz', 'Неизвестный'),
+      profile: defaultProfile,
+      profileContext: {
+        pregnancy: true,
+        sensitivity: 'high',
+        allergies: ['fragrance'],
+      },
+    });
+
+    expect(analyzeProductLocally).toHaveBeenCalledWith(
+      'Water, Glycerin, Fragrance',
+      'unknown_type_xyz',
+      'Неизвестный',
+      expect.objectContaining({
+        pregnancy: true,
+        sensitivity: 'high',
+        allergies: ['fragrance'],
+      }),
+      undefined,
+      expect.objectContaining({
+        pregnancy: true,
+        sensitivity: 'high',
+        allergies: ['fragrance'],
+      }),
+    );
+  });
+
   it('handles empty composition', async () => {
     const result = await analyzeProductWithRouter({
       rawComposition: '',
@@ -798,9 +831,7 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     expect(strict.overallScore).toBe(normal.overallScore);
   });
 
-  it('ни pregnancy, ни strictMode, ни аллергии, ни sensitivity не двигают балл и разбор числа', async () => {
-    // Инвариант объективности разбора: профиль может добавить предупреждение,
-    // но не может изменить итоговое число, его разбивку и шкалы.
+  it('strictMode и аллергии не двигают балл, а pregnancy/sensitivity применяют R3-пороги при конфликте', async () => {
     const input = {
       rawComposition: 'Water, Retinol, Glycerin, Fragrance, Alcohol Denat.',
       productType: makeType('serum', 'Сыворотка'),
@@ -808,6 +839,17 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
     };
 
     const bare = await analyzeProductWithRouter({ ...input, profileContext: {} });
+    const neutralWithFlags = await analyzeProductWithRouter({
+      ...input,
+      profileContext: {
+        strictMode: true,
+        allergies: ['fragrance'],
+      },
+    });
+    expect(neutralWithFlags.overallScore).toBe(bare.overallScore);
+    expect(JSON.stringify(neutralWithFlags.scoreParts)).toBe(JSON.stringify(bare.scoreParts));
+    expect(JSON.stringify(neutralWithFlags.scales)).toBe(JSON.stringify(bare.scales));
+
     const full = await analyzeProductWithRouter({
       ...input,
       profileContext: {
@@ -818,13 +860,13 @@ describe('ProductAnalyzerRouter — Profile Context', () => {
       },
     });
 
-    expect(full.overallScore).toBe(bare.overallScore);
-    expect(JSON.stringify(full.scoreParts)).toBe(JSON.stringify(bare.scoreParts));
-    expect(JSON.stringify(full.scales)).toBe(JSON.stringify(bare.scales));
-    // В разборе числа не должно появиться строки «из-за беременности».
-    expect((full.scoreParts ?? []).map((p) => p.id)).not.toContain('pregnancy');
-    // Классификация состава тоже не зависит от отметок профиля: сыворотка не
-    // может становиться «Проблемной формулой» только из-за чужой беременности.
+    // R3: при active hazard профиле (pregnancy + high sensitivity) балл снижается/капируется
+    expect(full.overallScore).toBeLessThanOrEqual(bare.overallScore);
+    expect(full.overallScore).toBeLessThanOrEqual(4);
+    expect(JSON.stringify(full.scales.filter((s) => s.id !== 'overall'))).toBe(
+      JSON.stringify(bare.scales.filter((s) => s.id !== 'overall')),
+    );
+    // Классификация состава остаётся формульной
     expect(full.productProfile?.archetype).toBe(bare.productProfile?.archetype);
     expect(JSON.stringify(full.productProfile?.bestFor)).toBe(
       JSON.stringify(bare.productProfile?.bestFor),

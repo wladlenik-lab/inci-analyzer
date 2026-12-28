@@ -2,10 +2,12 @@
  * cosingDataFetch.ts — unified zero-duplication loader for the large COSING
  * and ingredient-knowledge JSON datasets.
  *
- * Uses `new URL('...json', import.meta.url).href` + `fetch()` in browsers and
- * Web Workers so Vite emits ONE content-hashed `.json` asset shared by main,
- * worker, and Service Worker runtime cache (`CacheFirst`), parsed natively via
- * `Response.json()` instead of emitting two 8 MB JS copies.
+ * In browsers and Web Workers, fetches pre-compressed `.json.gz` files from
+ * `/data/` (emitted by `scripts/update-cosing-cache-version.ts`) instead of
+ * `new URL('../data/...', import.meta.url)` so Vite does NOT emit uncompressed
+ * 8 MB assets into `dist/assets/`. Checks gzip magic bytes (`0x1f 0x8b`) and
+ * decompresses via `DecompressionStream('gzip')` (or parses directly if a
+ * proxy/CDN already decompressed the response).
  *
  * In Vitest or Node CLI (`tsx`), `!import.meta.env?.PROD` keeps the dynamic
  * import fallback so `vi.mock('../data/...')` and local scripts work without
@@ -14,12 +16,30 @@
 
 import type { CompactEntry, KnowledgeOverlayEntry } from './cosingDecode';
 
+const GZIP_MAGIC_0 = 0x1f;
+const GZIP_MAGIC_1 = 0x8b;
+
 let knowledgeIndexCache: Record<string, KnowledgeOverlayEntry> | null = null;
 let knowledgePromise: Promise<Record<string, KnowledgeOverlayEntry>> | null = null;
 
-function isNodeOrVitest(): boolean {
+export function isNodeOrVitest(): boolean {
   const env = import.meta.env as { PROD?: boolean; VITEST?: unknown } | undefined;
   return Boolean(env?.VITEST || (typeof window === 'undefined' && typeof self === 'undefined'));
+}
+
+export async function fetchJsonWithGzipFallback<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: HTTP ${res.status}`);
+  const buf = new Uint8Array(await res.arrayBuffer());
+  const isGzip = buf.length >= 2 && buf[0] === GZIP_MAGIC_0 && buf[1] === GZIP_MAGIC_1;
+  if (isGzip) {
+    if (typeof DecompressionStream !== 'undefined') {
+      const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return (await new Response(stream).json()) as T;
+    }
+    throw new Error(`Gzip decompression is unavailable in this environment for ${url}`);
+  }
+  return JSON.parse(new TextDecoder().decode(buf)) as T;
 }
 
 /** Synchronous read of the loaded knowledge overlay (populated by ensureCosingLoaded / fetchIngredientKnowledge). */
@@ -32,10 +52,7 @@ export async function fetchCosingCompiled(): Promise<CompactEntry[]> {
     const mod = await import('../data/cosing-compiled.json');
     return (mod.default ?? mod) as unknown as CompactEntry[];
   }
-  const url = new URL('../data/cosing-compiled.json', import.meta.url).href;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch COSING data: HTTP ${res.status}`);
-  return (await res.json()) as CompactEntry[];
+  return fetchJsonWithGzipFallback<CompactEntry[]>('/data/cosing-compiled.json.gz');
 }
 
 export async function fetchIngredientKnowledge(): Promise<Record<string, KnowledgeOverlayEntry>> {
@@ -47,10 +64,9 @@ export async function fetchIngredientKnowledge(): Promise<Record<string, Knowled
       const mod = await import('../data/ingredient-knowledge.json');
       data = (mod.default ?? mod) as Record<string, KnowledgeOverlayEntry>;
     } else {
-      const url = new URL('../data/ingredient-knowledge.json', import.meta.url).href;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Failed to fetch ingredient knowledge: HTTP ${res.status}`);
-      data = (await res.json()) as Record<string, KnowledgeOverlayEntry>;
+      data = await fetchJsonWithGzipFallback<Record<string, KnowledgeOverlayEntry>>(
+        '/data/ingredient-knowledge.json.gz',
+      );
     }
     knowledgeIndexCache = data;
     return data;

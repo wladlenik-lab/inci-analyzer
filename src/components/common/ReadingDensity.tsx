@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../i18n';
@@ -31,11 +31,9 @@ export function ReadingDensityProvider({ children }: { children: React.ReactNode
 }
 
 /**
- * Кнопка живёт на правом краю по вертикали экрана: до неё тянется большой
- * палец, и она не пересекается с нижними табами и с шторкой карточки.
- *
- * Позиционируется absolute внутри оболочки приложения: fixed уводил кнопку
- * в чёрное поле справа от мобильной колонки на десктопе (бета-аудит 11.12.2026).
+ * Кнопка живёт в правом нижнем углу экрана: до неё тянется большой палец,
+ * она не пересекается с карточками по центру экрана (390×844) и лежит на z-30,
+ * строго ниже оверлея CompareTray (z-[130]) и модалок.
  */
 function SideCollapseToggle({ compact, onToggle }: { compact: boolean; onToggle: () => void }) {
   const { profile } = useAppStore(useShallow((s) => ({ profile: s.profile })));
@@ -47,9 +45,9 @@ function SideCollapseToggle({ compact, onToggle }: { compact: boolean; onToggle:
       data-testid="reading-collapse"
       aria-pressed={compact}
       title={t(compact ? 'reading.expand' : 'reading.collapse')}
-      className="bg-surface border-border-main text-text-secondary shadow-float absolute top-1/2 right-0 z-40 flex min-h-11 -translate-y-1/2 items-center gap-1.5 rounded-l-full border border-r-0 px-2.5 py-2 active:scale-95 lg:top-auto lg:right-5 lg:bottom-5 lg:translate-y-0 lg:rounded-full lg:border-r lg:px-3"
+      className="bg-surface border-border-main text-text-secondary shadow-float fixed right-3 bottom-20 z-30 flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-2 active:scale-95 lg:right-5 lg:bottom-5"
     >
-      {compact ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
+      {compact ? <Maximize2 size={14} /> : <Minimize2 size={14} />}
       <span className="font-sans text-[10px] font-semibold">{t('reading.short')}</span>
     </button>
   );

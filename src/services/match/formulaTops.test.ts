@@ -92,4 +92,20 @@ describe('buildFormulaTops (9.7)', () => {
     );
     expect(verified.map((t) => t.product.i)).toEqual(['curated:top-serum']);
   });
+
+  it('ranks higher hygieneQ strictly above lower hygieneQ even when the lower entry is verified', () => {
+    const rankPool: MatchProduct[] = [
+      faceFixture(make('curated:q95', 'VerifiedBrand', 'Verified 95 Serum', ['serum'], { q: 95 })),
+      make('obf:q96', 'Maruderm', 'Azelaic 96 Serum', ['serum'], { q: 96, pop: 10 }),
+      faceFixture(make('curated:q96', 'Verified96', 'Verified 96 Serum', ['serum'], { q: 96 })),
+    ];
+    const tops = buildFormulaTops(
+      rankPool,
+      { category: 'serum', properties: [], active: 'any' },
+      profile,
+    );
+    expect(tops.map((t) => t.product.i)).toEqual(['curated:q96', 'obf:q96', 'curated:q95']);
+    expect(tops[1].hygieneQ).toBe(96);
+    expect(tops[2].hygieneQ).toBe(95);
+  });
 });

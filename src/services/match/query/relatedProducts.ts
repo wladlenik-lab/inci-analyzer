@@ -17,7 +17,7 @@ import type { MatchProduct, MatchProfileContext } from '../types';
 import type { HairSubCategory, MatchCategoryId } from '../productsCompile';
 import { classifyInciList } from '../../routine/ingredientTags';
 import { matchProductType } from '../routineBuilder';
-import { byScore, recommendable, toGoalResult, type Scored } from './searchProducts';
+import { byScore, demandOf, recommendable, toGoalResult, type Scored } from './searchProducts';
 import { compactOf } from './parseMatchQuery';
 
 /** Полный путь ключа в translations: `t()` не додумывает префикс, и сокращённый
@@ -168,10 +168,10 @@ export function relatedProducts(
     score,
     // У «похожих» нет запроса, против которого надо мерить соответствие: весь
     // скор здесь — это похожесть на якорь (в неё уже входят качество и
-    // востребованность), поэтому второй слой остаётся нулевым и порядок не
-    // меняется относительно прежнего.
+    // востребованность), а bonus считаем той же формулой, что в searchProducts,
+    // чтобы процент совпадения в «Сравнить» совпадал с карточкой.
     relevance: score,
-    bonus: 0,
+    bonus: (p.q ?? 60) / 25 + demandOf(p) / 60 + (p.face ? 6 : 0),
     matched: shared(anchorActives, activesOf(p)),
     matchedConcerns: (anchor.cf ?? []).filter((t) => p.cf?.includes(t)),
     matchedTraits: [],

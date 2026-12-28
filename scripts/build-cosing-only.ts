@@ -51,23 +51,44 @@ interface CosignRawEntry {
   perfuming?: string; // "Y" | "N"
 }
 
-// ─── Output compact entry (matches cosingLoader.ts CompactEntry) ──────────
+// ─── Output compact entry (matches cosingDecode.ts CompactEntry) ───────────
 interface CompactEntry {
   n: string;   // name
-  a: string[]; // aliases
+  a?: string[]; // aliases
   c: string;   // category
   r: string;   // rating
-  p: null;     // pregnancySafe
-  d: null;     // comedogenic
+  p?: boolean | "c" | null; // pregnancySafe
+  d?: number | null;        // comedogenic
   f: string[]; // functions
-  x: string[]; // conflicts
-  s: string[]; // synergies
-  u: number | null; // uvFilterGeneration
-  g: boolean | null; // allergenFlag
-  t: string;   // typicalConcentration
+  x?: string[]; // conflicts
+  s?: string[]; // synergies
+  u?: number | null; // uvFilterGeneration
+  g?: boolean | null; // allergenFlag
+  t?: string;   // typicalConcentration
   ca?: string[]; // CAS numbers from CosIng / EU Annexes
   ec?: string[]; // EC numbers from CosIng / EU Annexes
   v?: CompactRegulatoryEntry[];
+}
+
+function stripDefaults(entry: CompactEntry): CompactEntry {
+  const out: CompactEntry = {
+    n: entry.n,
+    c: entry.c,
+    r: entry.r,
+    f: entry.f,
+  };
+  if (entry.a && entry.a.length > 0) out.a = entry.a;
+  if (entry.p != null) out.p = entry.p;
+  if (entry.d != null) out.d = entry.d;
+  if (entry.x && entry.x.length > 0) out.x = entry.x;
+  if (entry.s && entry.s.length > 0) out.s = entry.s;
+  if (entry.u != null) out.u = entry.u;
+  if (entry.g != null) out.g = entry.g;
+  if (entry.t) out.t = entry.t;
+  if (entry.ca && entry.ca.length > 0) out.ca = entry.ca;
+  if (entry.ec && entry.ec.length > 0) out.ec = entry.ec;
+  if (entry.v && entry.v.length > 0) out.v = entry.v;
+  return out;
 }
 
 interface RegulatoryRecord {
@@ -548,7 +569,9 @@ function main() {
     const functionName = Array.isArray(entry.functions) ? entry.functions.join("; ") : (entry.functionName || entry.functions || "");
     let category = categoryFromRegulatoryFunctions(functionName, isPerfuming);
     if (isBotanicalInciName(rawName)) category = "botanical";
-    let rating = entry.status ? mapRating(entry.status) : (previousByName.get(canonicalName(rawName))?.r ?? "unknown");
+    const prev = previousByName.get(canonicalName(rawName));
+    let rating = entry.status ? mapRating(entry.status) : (prev?.r ?? "unknown");
+    const pregnancy = prev?.p ?? null;
 
     // Build aliases: add glossary name + common aliases
     const aliases: string[] = [];
@@ -617,7 +640,7 @@ function main() {
       a: aliases,
       c: category,
       r: rating,
-      p: null,
+      p: pregnancy,
       d: null,
       f: functions,
       x: [],
@@ -649,7 +672,7 @@ function main() {
       const np = ratingPriority[e.r] ?? 5;
       const keep = np < ep || (np === ep && e.f.length > existing.f.length) ? e : existing;
       const other = keep === existing ? e : existing;
-      keep.a = [...new Set([...keep.a, ...other.a])];
+      keep.a = [...new Set([...(keep.a ?? []), ...(other.a ?? [])])];
       keep.f = [...new Set([...keep.f, ...other.f])];
       keep.ca = [...new Set([...(keep.ca ?? []), ...(other.ca ?? [])])];
       keep.ec = [...new Set([...(keep.ec ?? []), ...(other.ec ?? [])])];
@@ -665,7 +688,7 @@ function main() {
     }
   }
 
-  const result = Array.from(deduped.values());
+  const result = Array.from(deduped.values()).map(stripDefaults);
   console.log(`   Duplicates merged: ${dups}, Final entries: ${result.length.toLocaleString()}`);
 
   writeFileSync(OUTPUT, JSON.stringify(result), "utf-8");

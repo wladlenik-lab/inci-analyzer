@@ -1,10 +1,11 @@
 /**
  * InputScreen Tests - Simplified Version
  */
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { InputScreen } from './InputScreen';
+import { analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import '@testing-library/jest-dom';
 
 // Mock dependencies
@@ -86,6 +87,33 @@ describe('InputScreen - Simple', () => {
     expect(screen.getByText('Очищающее средство')).toBeTruthy();
     expect(screen.getByText('Вставить')).toBeTruthy();
     expect(screen.getByText('Очистить')).toBeTruthy();
+  });
+
+  it('preserves existing localStorage draft on initial mount (F5 reload)', () => {
+    const savedInci = 'Aqua, Glycerin, Niacinamide, Panthenol';
+    mocks.state.selectedSubcategory = {
+      id: 'universal',
+      title: 'Универсальный анализ',
+      description: '',
+      icon: '',
+      type: 'face',
+    };
+    localStorageMock.getItem.mockImplementation((key: string) =>
+      key === 'inci-input-draft:universal' ? savedInci : null,
+    );
+
+    render(
+      <MemoryRouter>
+        <InputScreen />
+      </MemoryRouter>,
+    );
+
+    const textarea = screen.getByPlaceholderText(
+      'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toBe(savedInci);
+    expect(localStorageMock.removeItem).not.toHaveBeenCalledWith('inci-input-draft:universal');
+    expect(localStorageMock.setItem).toHaveBeenCalledWith('inci-input-draft:universal', savedInci);
   });
 
   it('shows character count', () => {
@@ -232,6 +260,99 @@ describe('InputScreen - Simple', () => {
       expect(button).not.toBeDisabled();
       fireEvent.click(button);
       expect(mocks.navigate).toHaveBeenCalledWith('/subcategory');
+    });
+
+    it('селектор типа показывает пустой плейсхолдер при selectedSubcategory === null, а не universal', () => {
+      mocks.state.selectedSubcategory = null;
+      render(
+        <MemoryRouter>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+
+      const picker = screen.getByTestId('input-type-picker') as HTMLSelectElement;
+      expect(picker.value).toBe('');
+      expect(within(picker).getByText('— Не выбран —')).toBeTruthy();
+    });
+  });
+
+  describe('универсальный анализ (авто)', () => {
+    const SPF_INCI =
+      'Water, Dibutyl Adipate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Ethylhexyl Triazone, Niacinamide';
+
+    it('автоматически подставляет распознанный тип средства в API-анализ', async () => {
+      mocks.state.selectedSubcategory = {
+        id: 'universal',
+        title: 'Универсальный анализ',
+        description: '',
+        icon: '',
+        type: 'face',
+      };
+      vi.mocked(analyzeTextThroughAPI).mockResolvedValueOnce({
+        id: 'api-spf',
+        date: '2026-01-01',
+        productType: 'spf',
+        productTypeRu: 'SPF / Санскрин',
+        rawComposition: SPF_INCI,
+        ingredients: [],
+        overallScore: 9,
+        algorithmVerdict: 'Подходит',
+        warnings: [],
+        marketingIngredients: [],
+      } as never);
+
+      render(
+        <MemoryRouter>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+      fireEvent.change(
+        screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...'),
+        { target: { value: SPF_INCI } },
+      );
+      fireEvent.click(screen.getByTestId('input-analyze'));
+
+      await waitFor(() => expect(analyzeTextThroughAPI).toHaveBeenCalled());
+      expect(vi.mocked(analyzeTextThroughAPI).mock.calls[0][1]).toEqual(
+        expect.objectContaining({ id: 'spf' }),
+      );
+    });
+
+    it('автоматически подставляет распознанный тип средства в локальный fallback при ошибке API', async () => {
+      mocks.state.selectedSubcategory = {
+        id: 'universal',
+        title: 'Универсальный анализ',
+        description: '',
+        icon: '',
+        type: 'face',
+      };
+      vi.mocked(analyzeTextThroughAPI).mockRejectedValueOnce(new Error('offline'));
+      vi.mocked(analyzeProductLocally).mockResolvedValueOnce({
+        id: 'local-spf',
+        date: '2026-01-01',
+        productType: 'spf',
+        productTypeRu: 'SPF / Санскрин',
+        rawComposition: SPF_INCI,
+        ingredients: [],
+        overallScore: 9,
+        algorithmVerdict: 'Подходит',
+        warnings: [],
+        marketingIngredients: [],
+      } as never);
+
+      render(
+        <MemoryRouter>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+      fireEvent.change(
+        screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...'),
+        { target: { value: SPF_INCI } },
+      );
+      fireEvent.click(screen.getByTestId('input-analyze'));
+
+      await waitFor(() => expect(analyzeProductLocally).toHaveBeenCalled());
+      expect(vi.mocked(analyzeProductLocally).mock.calls[0][1]).toBe('spf');
     });
   });
 });

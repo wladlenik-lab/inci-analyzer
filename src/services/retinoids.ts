@@ -53,6 +53,8 @@ export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [
   /\bhydroquinone\b/i,
   // Pure D4 (octamethylcyclotetrasiloxane) is ECHA CMR Repr. 2 / Annex II #1388.
   /\bcyclotetrasiloxane\b/i,
+  // Free acrylamide monomer is CMR / Annex II prohibited.
+  /^acrylamide$/i,
 ];
 
 export const PREGNANCY_CAUTION_PATTERNS: RegExp[] = [
@@ -98,6 +100,23 @@ export const PREGNANCY_CAUTION_OVERRIDES: RegExp[] = [
 ];
 
 /**
+ * Косметические сополимеры акриламида и таурата под EU Annex III/66 (строгий лимит
+ * остаточного мономера 0.1–0.5 mg/kg): в косметике ЕС безопасны и не должны попадать
+ * ни в «Стоп-лист», ни в «Осторожно» из-за остаточного мономера в CosIng.
+ * Свободный мономер `acrylamide` в это исключение не входит и остаётся заблокированным.
+ */
+export const PREGNANCY_SAFE_OVERRIDES: RegExp[] = [
+  /\bacrylamide\s*\/\s*sodium acryloyldimethyltaurate copolymer\b/i,
+  /\bacrylamide\s*\/\s*sodium acryloyldimethyltaurate\s*\/\s*acrylic acid copolymer\b/i,
+  /\bsodium acrylate\s*\/\s*sodium acryloyldimethyl taurate\s*\/\s*acrylamide copolymer\b/i,
+  /\bsodium acryloyldimethyl taurate\s*\/\s*acrylamide\s*\/\s*vp copolymer\b/i,
+];
+
+export function isPregnancySafeOverride(ingredientName: string): boolean {
+  return PREGNANCY_SAFE_OVERRIDES.some((pattern) => pattern.test(ingredientName));
+}
+
+/**
  * Дешёвый префикс перед регулярками: этот predicate вызывается на каждый
  * ингредиент при разборе (в том числе по всему COSING-индексу), а из ~36 000
  * имён ретиноидов — десятки. Каждый паттерн ниже обязательно содержит одну из
@@ -138,6 +157,9 @@ export function isPregnancyUnsafeIngredient(
   ingredientName: string,
   dbEntry?: BasicDbEntry,
 ): boolean {
+  if (isPregnancySafeOverride(ingredientName)) {
+    return false;
+  }
   // Смягчаемые классы проверяются ДО db-флага: база может ставить false,
   // но «Стоп-лист» для санскрина/отдушки — неверная коммуникация.
   if (PREGNANCY_CAUTION_OVERRIDES.some((pattern) => pattern.test(ingredientName))) {
@@ -160,6 +182,9 @@ export function isPregnancyCautionIngredient(
   ingredientName: string,
   dbEntry?: BasicDbEntry,
 ): boolean {
+  if (isPregnancySafeOverride(ingredientName)) {
+    return false;
+  }
   if (PREGNANCY_CAUTION_OVERRIDES.some((pattern) => pattern.test(ingredientName))) {
     return true;
   }
@@ -189,8 +214,10 @@ export default {
   RETINOID_PATTERNS,
   PREGNANCY_UNSAFE_PATTERNS,
   PREGNANCY_CAUTION_PATTERNS,
+  PREGNANCY_SAFE_OVERRIDES,
   isRetinoidName,
   isRetinoid,
+  isPregnancySafeOverride,
   isPregnancyUnsafeIngredient,
   isPregnancyCautionIngredient,
   findRetinoids,

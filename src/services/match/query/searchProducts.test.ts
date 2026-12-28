@@ -9,7 +9,7 @@
  *     даже если из-за неё выдача пустая.
  */
 import { describe, expect, it, beforeEach } from 'vitest';
-import { ladderFor, searchProducts } from './searchProducts';
+import { diversify, ladderFor, searchProducts, type Scored } from './searchProducts';
 import { parseMatchQuery, _resetBrandIndexForTests } from './parseMatchQuery';
 import { faceFixture } from '../../../test/matchFixtures';
 import type { MatchProduct, MatchProfileContext } from '../types';
@@ -486,5 +486,57 @@ describe('searchProducts — пустая выдача на том, что в к
     expect(r.results.length).toBeGreaterThan(0);
     expect(r.relaxed).toEqual(['brand']);
     expect(r.results.map((x) => x.product.i)).not.toContain('obf:expect-cream');
+  });
+
+  it('diversify preserves monotonically non-increasing match percent within uniform-relevance head', () => {
+    const mkScored = (id: string, brand: string, q: number, dem: number, face = false): Scored => {
+      const p = make(id, brand, `${brand} Cream`, ['cream'], { q, dem });
+      if (face) return { ...scoredBase(faceFixture(p)), bonus: q / 25 + dem / 60 + 6 };
+      return { ...scoredBase(p), bonus: q / 25 + dem / 60 };
+    };
+    const scoredBase = (p: MatchProduct): Scored => ({
+      product: p,
+      score: 25,
+      relevance: 25,
+      bonus: 0,
+      matched: [],
+      matchedConcerns: [],
+      matchedTraits: [],
+      originVerified: true,
+      signals: 1,
+      hits: 1,
+    });
+
+    // Two top-tier items from the same brand (pct ~90), followed by a different-brand item with lower pct (~69)
+    const items = [
+      mkScored('a1', 'BrandA', 90, 60, true),
+      mkScored('a2', 'BrandA', 90, 60, true),
+      mkScored('b1', 'BrandB', 90, 60, true),
+      mkScored('c1', 'BrandC', 75, 10, false),
+      mkScored('c2', 'BrandD', 70, 5, false),
+    ];
+    const diversified = diversify(items);
+    const pcts = diversified.map((s) => Math.round(55 + Math.min(1, s.bonus / 11.67) * 40));
+    for (let i = 1; i < pcts.length; i++) {
+      expect(pcts[i]).toBeLessThanOrEqual(pcts[i - 1]);
+    }
+    // Within the tied top tier, BrandB should still be interleaved before the second BrandA
+    expect(diversified[0].product.b).toBe('BrandA');
+    expect(diversified[1].product.b).toBe('BrandB');
+    expect(diversified[2].product.b).toBe('BrandA');
+  });
+
+  it('searchProducts category results never invert percent across head cards', () => {
+    const brands = ['BrandOne', 'BrandOne', 'BrandOne', 'BrandTwo', 'BrandThree', 'BrandFour'];
+    const bigPool: MatchProduct[] = Array.from({ length: 18 }, (_, idx) =>
+      make(`obf:item-${idx}`, brands[idx % brands.length], `Cream ${idx}`, ['cream'], {
+        q: 95 - (idx % 6) * 5,
+        dem: 80 - (idx % 5) * 15,
+      }),
+    );
+    const r = searchProducts(bigPool, parseMatchQuery('крем', bigPool), profile);
+    for (let i = 1; i < r.results.length; i++) {
+      expect(r.results[i].percent).toBeLessThanOrEqual(r.results[i - 1].percent);
+    }
   });
 });

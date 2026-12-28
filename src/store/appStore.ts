@@ -1501,9 +1501,20 @@ export const useAppStore = create<AppState>()(
                 ? p.profile.cosmeticBag
                 : [];
         mergedProfile.cosmeticBag = resolvedBag;
+        const rawSub = p.selectedSubcategory as Partial<Subcategory> | null | undefined;
+        const validSubcategory: Subcategory | null =
+          rawSub &&
+          typeof rawSub === 'object' &&
+          typeof rawSub.id === 'string' &&
+          rawSub.id.length > 0 &&
+          typeof rawSub.title === 'string' &&
+          rawSub.title.length > 0
+            ? (rawSub as Subcategory)
+            : null;
         return {
           ...currentState,
           ...p,
+          selectedSubcategory: validSubcategory,
           cosmeticBag: resolvedBag,
           profile: mergedProfile,
         };
@@ -1527,6 +1538,7 @@ export const useAppStore = create<AppState>()(
           // FE-04: выбор категории переживает F5 на /subcategory — раньше стор
           // не персистил его, и экран молча переключался на волосы.
           selectedCategory: state.selectedCategory,
+          selectedSubcategory: state.selectedSubcategory,
           // SEC-04: subscriptionTier/subscriptionExpiry НЕ персистятся —
           // авторитет только в БД (hydrateFromBackend), иначе DevTools включал
           // Premium за 2 секунды, а logout оставлял чужой тариф на устройстве.

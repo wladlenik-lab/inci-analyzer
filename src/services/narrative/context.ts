@@ -13,6 +13,8 @@ import { isKnownUvFilter } from '../uvAnalysis';
 import { analyzeRoutineInline } from '../localAnalysisService';
 import { reconcileClaim } from '../claimReconciliation';
 import { detectHighDoseWarnings } from '../highDoseService';
+import { detectSensitiveSkinIrritantConflict } from '../profileContextAnalysis';
+import { detectRetinoidSystem } from '../scoring/functionalGroups';
 import { getNarrativeBand } from './bands';
 import { getCategoryConfig } from './categoryConfig';
 import { fill, pickVariant, stableHash } from './pick';
@@ -576,7 +578,16 @@ function groupIngredientNames(analysis: AnalysisResult, group: string): string[]
   return [...new Set(names)].map((n) => n.trim()).filter(Boolean);
 }
 
-function collectIssueGroups(analysis: AnalysisResult, surface: NarrativeSurface): string[] {
+const LEAVE_ON_STRONG_BHA_RE =
+  /\b(?:salicylic acid|betaine salicylate|capryloyl salicylic acid)\b/i;
+const LEAVE_ON_STRONG_AHA_RE = /\b(?:glycolic acid|lactic acid|mandelic acid)\b/i;
+
+function collectIssueGroups(
+  analysis: AnalysisResult,
+  surface: NarrativeSurface,
+  rinseOff = false,
+  profile?: UserProfile,
+): string[] {
   const groups = new Set<string>();
 
   for (const flag of analysis.productProfile?.flags ?? []) {
@@ -601,6 +612,38 @@ function collectIssueGroups(analysis: AnalysisResult, surface: NarrativeSurface)
       groups.add('irritant');
     } else if (EU_ALLERGEN_INCI_RE.test(norm)) {
       groups.add('allergen');
+    }
+  }
+  // R3: несмываемые сильные эксфолианты (BHA / топ-6 AHA) и ретиноиды — реальные
+  // факторы чувствительности кожи; они обязаны отражаться в «ЧУВСТВ. КОЖА».
+  if (surface === 'skin' && !rinseOff) {
+    const ingredients = analysis.ingredients ?? [];
+    const retinoid = detectRetinoidSystem(ingredients);
+    if (retinoid.trueRetinoids.length > 0) {
+      groups.add('retinoid');
+    }
+    const hasLeaveOnStrongAcid = ingredients.some((ing, idx) => {
+      const norm = normalizeIngredientName(ing.name);
+      if (!norm) return false;
+      if (LEAVE_ON_STRONG_BHA_RE.test(norm)) return true;
+      return idx <= 5 && LEAVE_ON_STRONG_AHA_RE.test(norm);
+    });
+    if (hasLeaveOnStrongAcid) {
+      groups.add('strong_acid');
+    }
+  }
+  if (
+    profile &&
+    (profile.sensitivity === 'high' || profile.skinType === 'sensitive') &&
+    detectSensitiveSkinIrritantConflict(
+      analysis.ingredients ?? [],
+      analysis.productType,
+      analysis.productName,
+      analysis.concentrationAnalysis?.activeSignals,
+    ).hasConflict
+  ) {
+    if (!groups.has('retinoid') && !groups.has('alcohol') && !groups.has('irritant')) {
+      groups.add('strong_acid');
     }
   }
   if (analysis.endocrine?.hasDisruptors) groups.add('endocrine');
@@ -686,8 +729,19 @@ export function buildNarrative(
   const seed = `${analysis.productType}:${stableHash(analysis.rawComposition || 'narrative')}`;
   const categoryFit = analysis.categoryFit;
   const categoryMismatch = categoryFit?.status === 'mismatch';
-  const band =
+  const hasProfileSensitiveConflict =
+    (profile.sensitivity === 'high' || profile.skinType === 'sensitive') &&
+    detectSensitiveSkinIrritantConflict(
+      analysis.ingredients ?? [],
+      analysis.productType,
+      analysis.productName,
+      analysis.concentrationAnalysis?.activeSignals,
+    ).hasConflict;
+  let band =
     categoryFit?.hardVerdictOverride === 'poor' ? 'poor' : getNarrativeBand(analysis.overallScore);
+  if (hasProfileSensitiveConflict && (band === 'excellent' || band === 'good')) {
+    band = 'mixed';
+  }
   const config = getCategoryConfig(analysis.productType);
   const configSurface: NarrativeSurface = config.surface;
   const L = profile.language === 'en';
@@ -782,7 +836,20 @@ export function buildNarrative(
   const axisFitsSurface = (axis: string): boolean =>
     surface === 'skin' || !!PROMISES_L[axis]?.[surface];
   const surfaceActions = actions.filter((a) => axisFitsSurface(a.axis));
-  const dominant = getDominantAction(surfaceActions);
+  const rawDominant = getDominantAction(surfaceActions);
+  // R3: для universal/other или точечного средства с противовоспалительной /
+  // себорегулирующей / отшелушивающей активностью (напр. Effaclar Duo+M)
+  // приоритезируем целевое действие над общим «Увлажнением».
+  const TREATMENT_OVER_HYDRATION_PRIORITY = ['anti_acne', 'sebum_control', 'exfoliation'] as const;
+  const treatmentOverride =
+    surface === 'skin' &&
+    (config.id === 'other' || config.id === 'spot_treatment') &&
+    rawDominant?.axis === 'hydration'
+      ? TREATMENT_OVER_HYDRATION_PRIORITY.map((ax) =>
+          surfaceActions.find((a) => a.axis === ax && (a.strength >= 1 || (a.weight ?? 0) > 0)),
+        ).find(Boolean)
+      : undefined;
+  const dominant = treatmentOverride ?? rawDominant;
   const allSignals = analysis.concentrationAnalysis?.activeSignals ?? [];
   const workingSignalsAll = allSignals.filter(
     (s) => s.verdict === 'above_effective_threshold' || s.verdict === 'possible_working_range',
@@ -972,7 +1039,7 @@ export function buildNarrative(
   }
 
   // ── Проблемные группы → негативные promise / attention ──
-  const issues = collectIssueGroups(analysis, surface);
+  const issues = collectIssueGroups(analysis, surface, config.rinseOff, profile);
   const negGroups = issues.filter((g) => NEGATIVE_PROMISE_GROUPS.includes(g)).slice(0, 2);
   const warnGroups = issues.filter((g) => !NEGATIVE_PROMISE_GROUPS.includes(g)).slice(0, 3);
 
@@ -1237,6 +1304,32 @@ export function buildNarrative(
     ...doseCards,
     ...warnGroups.map((g) => {
       const copy = ATT_BY_SURFACE[surface]?.[g] ?? ATT_L[g];
+      if (!copy) {
+        if (g === 'strong_acid') {
+          return {
+            kind: 'warning' as const,
+            title: L ? 'Active exfoliating acids' : 'Активные кислоты в составе',
+            body: L
+              ? 'Leave-on exfoliating acids (BHA/AHA) can sting or irritate sensitive skin, especially at higher strengths.'
+              : 'Несмываемые кислоты (BHA/AHA) могут вызывать пощипывание и раздражение на чувствительной коже.',
+            action: L
+              ? 'Introduce gradually and wear SPF in the morning'
+              : 'Вводите постепенно и используйте SPF утром',
+          };
+        }
+        return {
+          kind: 'warning' as const,
+          title: L
+            ? 'Retinoid: gradual introduction & SPF required'
+            : 'Ретиноид: нужно постепенное введение и SPF',
+          body: L
+            ? 'Retinoids increase photosensitivity, can cause dryness or peeling during adaptation, and are not recommended during pregnancy.'
+            : 'Ретиноиды повышают чувствительность к солнцу, могут вызывать сухость и шелушение на этапе адаптации и противопоказаны при беременности.',
+          action: L
+            ? 'Use in the evening 2–3 times a week at first and wear SPF in the morning'
+            : 'Вводите вечером 2–3 раза в неделю и используйте SPF утром',
+        };
+      }
       return {
         kind: 'warning' as const,
         title: pickVariant(copy.titles, `${seed}:att:${g}`),
@@ -1487,7 +1580,15 @@ export function buildNarrative(
    * причина контактных реакций». Число нюансов стало фактическим, а не «1»:
    * отдушка высоко в составе + аллергены — это два основания, а не одно.
    */
-  const SENSITIVE_GROUPS = ['fragrance', 'irritant', 'drying', 'alcohol', 'allergen'];
+  const SENSITIVE_GROUPS = [
+    'fragrance',
+    'irritant',
+    'drying',
+    'alcohol',
+    'allergen',
+    'strong_acid',
+    'retinoid',
+  ];
   const sensitiveCount = issues.filter((g) => SENSITIVE_GROUPS.includes(g)).length;
   const personal = {
     // Полоса «ЦЕЛЬ» — это подписной лейбл, а не середина фразы. Словари осей

@@ -270,6 +270,81 @@ describe('ResultScreen (narrative redesign)', () => {
 
     await waitFor(() => expect(mocks.saveAnalysis).toHaveBeenCalled());
   });
+
+  it('hides personal strip, pros, cons, and usage bar when scoreWithheld is true', () => {
+    (mocks.state.current as Record<string, unknown>).currentAnalysis = {
+      ...(mocks.initialAnalysis as object),
+      scoreWithheld: true,
+      ingredients: [
+        {
+          name: 'abracadabra',
+          displayName: 'abracadabra',
+          rating: 'unknown',
+          functions: [],
+          position: 1,
+        },
+      ],
+    };
+    renderResultScreen();
+
+    expect(screen.getByTestId('narrative-verdict')).toHaveTextContent('narrative.verdictWithheld');
+    expect(screen.getByTestId('narrative-score')).toHaveTextContent('—');
+    expect(screen.queryByTestId('narrative-safety-strip')).toBeNull();
+    expect(screen.queryByTestId('hero-pros-section')).toBeNull();
+    expect(screen.queryByTestId('hero-cons-section')).toBeNull();
+    expect(screen.queryByTestId('hero-usage-bar')).toBeNull();
+  });
+
+  it('hides personal strip, pros, cons, and usage bar when every ingredient is unknown even without scoreWithheld', () => {
+    (mocks.state.current as Record<string, unknown>).currentAnalysis = {
+      ...(mocks.initialAnalysis as object),
+      scoreWithheld: undefined,
+      ingredients: [
+        {
+          name: 'Glycerin',
+          displayName: 'Glycerin',
+          rating: 'unknown',
+          functions: [],
+          position: 1,
+        },
+      ],
+    };
+    renderResultScreen();
+
+    expect(screen.getByTestId('narrative-verdict')).toHaveTextContent('narrative.verdictWithheld');
+    expect(screen.queryByTestId('narrative-safety-strip')).toBeNull();
+    expect(screen.queryByTestId('hero-pros-section')).toBeNull();
+    expect(screen.queryByTestId('hero-cons-section')).toBeNull();
+    expect(screen.queryByTestId('hero-usage-bar')).toBeNull();
+  });
+
+  it('keeps verdict withheld and rationale title without score parts when scoreWithheld is true', () => {
+    (mocks.state.current as Record<string, unknown>).currentAnalysis = {
+      ...(mocks.initialAnalysis as object),
+      scoreWithheld: true,
+      scoreParts: [{ key: 'base', delta: 5 }],
+      ingredients: [
+        {
+          name: 'abracadabra',
+          displayName: 'abracadabra',
+          rating: 'unknown',
+          functions: [],
+          position: 1,
+        },
+      ],
+    };
+    renderResultScreen();
+
+    expect(screen.getByTestId('narrative-verdict')).toHaveTextContent('narrative.verdictWithheld');
+    expect(screen.getByTestId('narrative-score')).toHaveTextContent('—');
+    expect(screen.getByTestId('narrative-rationale-toggle')).toHaveTextContent(
+      'narrative.rationaleTitle',
+    );
+    expect(screen.queryByTestId('narrative-safety-strip')).toBeNull();
+    expect(screen.queryByTestId('hero-pros-section')).toBeNull();
+    expect(screen.queryByTestId('hero-cons-section')).toBeNull();
+    expect(screen.queryByTestId('hero-usage-bar')).toBeNull();
+  });
 });
 
 /**

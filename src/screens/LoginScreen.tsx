@@ -29,16 +29,29 @@ export function LoginScreen() {
   /** Класс ошибки прошлого входа — держим, чтобы предложить следующий шаг. */
   const [errorKind, setErrorKind] = useState<AuthErrorKind | null>(null);
   const [serverHint, setServerHint] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedEmail = email.trim();
+    const nextEmailErr = !trimmedEmail ? t('auth.emailRequired') : null;
+    const nextPassErr = !password ? t('auth.passwordRequired') : null;
+    if (nextEmailErr || nextPassErr) {
+      setEmailError(nextEmailErr);
+      setPasswordError(nextPassErr);
+      return;
+    }
+
     setIsLoading(true);
     setErrorKind(null);
     setServerHint(null);
+    setEmailError(null);
+    setPasswordError(null);
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.toLowerCase().trim(),
+        email: trimmedEmail.toLowerCase(),
         password,
       });
 
@@ -54,11 +67,11 @@ export function LoginScreen() {
       navigate(returnTo, { replace: true });
     } catch (err) {
       // Безликая «Ошибка входа» скрывала и неверный пароль, и неподтверждённую
-      // почту, и лимит отправок, и отсутствие сети. Теперь — класс + действие.
+      // почту, и лимит отправок, и отсутствие сети. Теперь — класс + действие
+      // (inline role="alert", без дубля тостом).
       const kind = classifyAuthError(err);
       setErrorKind(kind);
       setServerHint(authServerHint(err));
-      addToast(t(AUTH_ERROR_KEYS[kind]), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -82,9 +95,12 @@ export function LoginScreen() {
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      addToast(t('auth.emailRequired'), 'warning');
+      setEmailError(t('auth.emailRequired'));
       return;
     }
+    setEmailError(null);
+    setErrorKind(null);
+    setServerHint(null);
     setIsLoading(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.toLowerCase().trim(), {
@@ -98,7 +114,6 @@ export function LoginScreen() {
       const kind = classifyAuthError(err);
       setErrorKind(kind);
       setServerHint(authServerHint(err));
-      addToast(t(AUTH_ERROR_KEYS[kind]), 'error');
     } finally {
       setIsLoading(false);
     }
@@ -106,179 +121,273 @@ export function LoginScreen() {
 
   return (
     <div className="bg-background min-h-0 flex-1 overflow-y-auto">
-      <div className="pt-safe px-5 pt-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
-            {t('auth.loginTitle')}
-          </h1>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="text-text-secondary flex h-10 w-10 items-center justify-center rounded-full transition-colors active:bg-black/5"
-            aria-label="Close"
-          >
-            <X size={24} />
-          </button>
-        </div>
-        <p className="text-text-secondary mt-2 font-sans text-[15px]">{t('auth.loginSubtitle')}</p>
-      </div>
-
-      {!forgotMode ? (
-        <form onSubmit={handleLogin} className="mt-8 space-y-4 px-5">
-          <div>
-            <label className="text-text-secondary mb-2 block font-sans text-[13px]">
-              {t('auth.email')}
-            </label>
-            <div className="relative">
-              <Mail
-                size={20}
-                className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="bg-surface border-border-main text-text-primary focus:border-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none"
-                placeholder={t('auth.emailPlaceholder')}
-                required
-                autoComplete="email"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-text-secondary mb-2 block font-sans text-[13px]">
-              {t('auth.password')}
-            </label>
-            <div className="relative">
-              <Lock
-                size={20}
-                className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
-              />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-surface border-border-main text-text-primary focus:border-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none"
-                placeholder={t('auth.passwordPlaceholder')}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-            <div className="mt-2 text-right">
-              <button
-                type="button"
-                onClick={() => setForgotMode(true)}
-                className="text-primary font-sans text-[13px] font-medium"
-              >
-                {t('auth.forgotPassword')}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="bg-primary text-text-on-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-sm transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-          >
-            <span className="font-sans text-[16px] font-semibold">
-              {isLoading ? t('auth.loading') : t('auth.loginButton')}
-            </span>
-            {!isLoading && <ArrowRight size={20} className="ml-2" />}
-          </button>
-
-          {/* Текст ошибки живёт до следующей попытки, а не 3 секунды тоста. */}
-          {errorKind && (
-            <div
-              role="alert"
-              className="border-status-danger/30 bg-status-danger-light text-status-danger rounded-2xl border p-3"
+      <div className="mx-auto w-full max-w-md">
+        <div className="pt-safe px-5 pt-6">
+          <div className="flex items-center justify-between">
+            <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
+              {forgotMode ? t('auth.resetTitle') : t('auth.loginTitle')}
+            </h1>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="text-text-secondary flex h-10 w-10 items-center justify-center rounded-full transition-colors active:bg-black/5"
+              aria-label="Close"
             >
-              <p className="font-sans text-[13px] leading-relaxed">
-                {t(AUTH_ERROR_KEYS[errorKind])}
-              </p>
-              {serverHint && errorKind === 'unknown' && (
-                <p className="text-text-tertiary mt-1 font-sans text-[11px]">{serverHint}</p>
+              <X size={24} />
+            </button>
+          </div>
+          <p className="text-text-secondary mt-2 font-sans text-[15px]">
+            {forgotMode ? t('auth.resetSubtitle') : t('auth.loginSubtitle')}
+          </p>
+        </div>
+
+        {!forgotMode ? (
+          <form onSubmit={handleLogin} noValidate className="mt-8 space-y-4 px-5">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="text-text-secondary mb-2 block font-sans text-[13px]"
+              >
+                {t('auth.email')}
+              </label>
+              <div className="relative">
+                <Mail
+                  size={20}
+                  className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
+                />
+                <input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError(null);
+                    if (errorKind) {
+                      setErrorKind(null);
+                      setServerHint(null);
+                    }
+                  }}
+                  aria-invalid={!!emailError}
+                  className={`bg-surface text-text-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none ${
+                    emailError
+                      ? 'border-status-danger focus:border-status-danger'
+                      : 'border-border-main focus:border-primary'
+                  }`}
+                  placeholder={t('auth.emailPlaceholder')}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+              {emailError && (
+                <p role="alert" className="text-status-danger mt-1.5 px-1 font-sans text-[12px]">
+                  {emailError}
+                </p>
               )}
-              {errorKind === 'emailNotConfirmed' && (
+            </div>
+
+            <div>
+              <label
+                htmlFor="login-password"
+                className="text-text-secondary mb-2 block font-sans text-[13px]"
+              >
+                {t('auth.password')}
+              </label>
+              <div className="relative">
+                <Lock
+                  size={20}
+                  className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
+                />
+                <input
+                  id="login-password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (passwordError) setPasswordError(null);
+                    if (errorKind) {
+                      setErrorKind(null);
+                      setServerHint(null);
+                    }
+                  }}
+                  aria-invalid={!!passwordError}
+                  className={`bg-surface text-text-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none ${
+                    passwordError
+                      ? 'border-status-danger focus:border-status-danger'
+                      : 'border-border-main focus:border-primary'
+                  }`}
+                  placeholder={t('auth.passwordPlaceholder')}
+                  required
+                  autoComplete="current-password"
+                />
+              </div>
+              {passwordError && (
+                <p role="alert" className="text-status-danger mt-1.5 px-1 font-sans text-[12px]">
+                  {passwordError}
+                </p>
+              )}
+              <div className="mt-2 text-right">
                 <button
                   type="button"
-                  onClick={handleResendConfirmation}
-                  className="text-primary mt-2 font-sans text-[13px] font-semibold underline"
-                >
-                  {t('auth.confirmResend')}
-                </button>
-              )}
-              {errorKind === 'invalidCredentials' && (
-                <button
-                  type="button"
-                  onClick={() => setForgotMode(true)}
-                  className="text-primary mt-2 font-sans text-[13px] font-semibold underline"
+                  onClick={() => {
+                    setForgotMode(true);
+                    setErrorKind(null);
+                    setServerHint(null);
+                    setEmailError(null);
+                    setPasswordError(null);
+                  }}
+                  className="text-primary font-sans text-[13px] font-medium"
                 >
                   {t('auth.forgotPassword')}
                 </button>
-              )}
+              </div>
             </div>
-          )}
-        </form>
-      ) : (
-        <form onSubmit={handleForgotPassword} className="mt-8 space-y-4 px-5">
-          <div>
-            <label className="text-text-secondary mb-2 block font-sans text-[13px]">
-              {t('auth.email')}
-            </label>
-            <div className="relative">
-              <Mail
-                size={20}
-                className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
-              />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="bg-surface border-border-main text-text-primary focus:border-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none"
-                placeholder={t('auth.emailPlaceholder')}
-                required
-                autoComplete="email"
-              />
-            </div>
-          </div>
 
-          {resetSent ? (
-            <div className="bg-status-good-light border-status-good rounded-2xl border p-4 text-center">
-              <p className="text-text-primary font-sans text-[14px]">{t('auth.resetSent')}</p>
-            </div>
-          ) : (
             <button
               type="submit"
               disabled={isLoading}
               className="bg-primary text-text-on-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-sm transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
             >
               <span className="font-sans text-[16px] font-semibold">
-                {isLoading ? t('auth.sending') : t('auth.sendResetLink')}
+                {isLoading ? t('auth.loading') : t('auth.loginButton')}
               </span>
+              {!isLoading && <ArrowRight size={20} className="ml-2" />}
             </button>
-          )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setForgotMode(false);
-              setResetSent(false);
-            }}
-            className="text-primary h-12 w-full font-sans text-[14px] font-medium"
-          >
-            {t('auth.backToLogin')}
-          </button>
-        </form>
-      )}
+            {/* Текст ошибки живёт до следующей попытки, а не 3 секунды тоста. */}
+            {errorKind && (
+              <div
+                role="alert"
+                className="border-status-danger/30 bg-status-danger-light text-status-danger rounded-2xl border p-3"
+              >
+                <p className="font-sans text-[13px] leading-relaxed">
+                  {t(AUTH_ERROR_KEYS[errorKind])}
+                </p>
+                {serverHint && errorKind === 'unknown' && (
+                  <p className="text-text-tertiary mt-1 font-sans text-[11px]">{serverHint}</p>
+                )}
+                {errorKind === 'emailNotConfirmed' && (
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    className="text-primary mt-2 font-sans text-[13px] font-semibold underline"
+                  >
+                    {t('auth.confirmResend')}
+                  </button>
+                )}
+                {errorKind === 'invalidCredentials' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotMode(true);
+                      setErrorKind(null);
+                      setServerHint(null);
+                    }}
+                    className="text-primary mt-2 font-sans text-[13px] font-semibold underline"
+                  >
+                    {t('auth.forgotPassword')}
+                  </button>
+                )}
+              </div>
+            )}
+          </form>
+        ) : (
+          <form onSubmit={handleForgotPassword} noValidate className="mt-8 space-y-4 px-5">
+            <div>
+              <label
+                htmlFor="reset-email"
+                className="text-text-secondary mb-2 block font-sans text-[13px]"
+              >
+                {t('auth.email')}
+              </label>
+              <div className="relative">
+                <Mail
+                  size={20}
+                  className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
+                />
+                <input
+                  id="reset-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError(null);
+                    if (errorKind) {
+                      setErrorKind(null);
+                      setServerHint(null);
+                    }
+                  }}
+                  aria-invalid={!!emailError}
+                  className={`bg-surface text-text-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none ${
+                    emailError
+                      ? 'border-status-danger focus:border-status-danger'
+                      : 'border-border-main focus:border-primary'
+                  }`}
+                  placeholder={t('auth.emailPlaceholder')}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+              {emailError && (
+                <p role="alert" className="text-status-danger mt-1.5 px-1 font-sans text-[12px]">
+                  {emailError}
+                </p>
+              )}
+            </div>
 
-      <div className="mt-6 px-5 pb-10 text-center">
-        <p className="text-text-secondary font-sans text-[14px]">
-          {t('auth.noAccount')}{' '}
-          <button onClick={() => navigate('/register')} className="text-primary font-semibold">
-            {t('auth.registerButton')}
-          </button>
-        </p>
+            {resetSent ? (
+              <div className="bg-status-good-light border-status-good rounded-2xl border p-4 text-center">
+                <p className="text-text-primary font-sans text-[14px]">{t('auth.resetSent')}</p>
+              </div>
+            ) : (
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="bg-primary text-text-on-primary flex h-14 w-full items-center justify-center rounded-2xl shadow-sm transition-transform active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+              >
+                <span className="font-sans text-[16px] font-semibold">
+                  {isLoading ? t('auth.sending') : t('auth.sendResetLink')}
+                </span>
+              </button>
+            )}
+
+            {errorKind && (
+              <div
+                role="alert"
+                className="border-status-danger/30 bg-status-danger-light text-status-danger rounded-2xl border p-3"
+              >
+                <p className="font-sans text-[13px] leading-relaxed">
+                  {t(AUTH_ERROR_KEYS[errorKind])}
+                </p>
+                {serverHint && errorKind === 'unknown' && (
+                  <p className="text-text-tertiary mt-1 font-sans text-[11px]">{serverHint}</p>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setForgotMode(false);
+                setResetSent(false);
+                setErrorKind(null);
+                setServerHint(null);
+                setEmailError(null);
+              }}
+              className="text-primary h-12 w-full font-sans text-[14px] font-medium"
+            >
+              {t('auth.backToLogin')}
+            </button>
+          </form>
+        )}
+
+        <div className="mt-6 px-5 pb-10 text-center">
+          <p className="text-text-secondary font-sans text-[14px]">
+            {t('auth.noAccount')}{' '}
+            <button onClick={() => navigate('/register')} className="text-primary font-semibold">
+              {t('auth.registerButton')}
+            </button>
+          </p>
+        </div>
       </div>
     </div>
   );

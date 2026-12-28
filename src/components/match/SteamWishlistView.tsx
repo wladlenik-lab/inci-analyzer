@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Check,
   FlaskConical,
   Heart,
   Loader2,
@@ -28,6 +29,7 @@ import {
 } from '../../services/match/brandCatalog';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../../services/match/routineBuilder';
 import { analyzeProductLocally } from '../../services/localAnalysisService';
+import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { getCategoryTypeLabel } from '../../utils/translationUtils';
 import { ProductImage } from './ProductImage';
 import { ProductDetailSheet } from './ProductDetailSheet';
@@ -113,7 +115,12 @@ export function SteamWishlistView({
     return entries.map((entry, rankIdx) => {
       const product = entry.snapshot;
       const inci = product.face?.rawInci?.length ? product.face.rawInci : product.ci;
-      const compat = evaluateShelfCompatibility(inci, cosmeticBag);
+      const brandName = canonicalBrandOf(product);
+      const compat = evaluateShelfCompatibility(inci, cosmeticBag, undefined, {
+        catalogProductId: product.i,
+        name: product.n,
+        brand: brandName,
+      });
       const isFragranceFree =
         !(product.tr ?? []).includes('fragrance') && !(product.tr ?? []).includes('essential_oil');
       return {
@@ -122,7 +129,7 @@ export function SteamWishlistView({
         rank: rankIdx + 1,
         compat,
         isFragranceFree,
-        brandName: canonicalBrandOf(product),
+        brandName,
         brandSlug: brandSlugForProduct(product),
         category: primaryBrandCategory(product),
       };
@@ -151,7 +158,14 @@ export function SteamWishlistView({
         (a, b) => new Date(b.entry.addedAt).getTime() - new Date(a.entry.addedAt).getTime(),
       );
     } else if (sortBy === 'compatible') {
-      const rankCompat = (st: string) => (st === 'compatible' ? 0 : st === 'empty_shelf' ? 1 : 2);
+      const rankCompat = (st: string) =>
+        st === 'compatible'
+          ? 0
+          : st === 'empty' || st === 'empty_shelf'
+            ? 1
+            : st === 'duplicate'
+              ? 2
+              : 3;
       sorted.sort(
         (a, b) =>
           rankCompat(a.compat.status) - rankCompat(b.compat.status) ||
@@ -221,7 +235,7 @@ export function SteamWishlistView({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={String(t('shelf.wishlistSearchPlaceholder'))}
               aria-label={String(t('shelf.wishlistSearchPlaceholder'))}
-              className="bg-surface-subtle border-border-light text-text-primary placeholder:text-text-tertiary focus:border-primary w-full rounded-xl border py-2 pr-8 pl-9 font-sans text-[13px] outline-none"
+              className="bg-surface-subtle border-border-light text-text-primary placeholder:text-text-tertiary focus:border-primary w-full rounded-xl border py-2 pr-8 pl-9 font-sans text-[13px] outline-none placeholder:text-[12px] sm:placeholder:text-[13px]"
             />
             {query && (
               <button
@@ -391,6 +405,12 @@ export function SteamWishlistView({
                           tone={verdict.tone}
                         />
                       )}
+                      {compat.status === 'duplicate' && (
+                        <SemanticBadge tone="neutral">
+                          <Check size={11} />
+                          {t('shelf.alreadyOnShelf')}
+                        </SemanticBadge>
+                      )}
                       {compat.status === 'conflict' && (
                         <SemanticBadge tone="warning">
                           <AlertTriangle size={11} />
@@ -405,6 +425,19 @@ export function SteamWishlistView({
                       )}
                     </div>
 
+                    {compat.status === 'conflict' && compat.conflicts[0] && (
+                      <p
+                        data-testid="wishlist-conflict-reason"
+                        className="text-status-warning mt-1.5 font-sans text-[12px] leading-snug"
+                      >
+                        {`${compat.conflicts[0].shelfItemName}: ${
+                          lang === 'en'
+                            ? compat.conflicts[0].adviceEn
+                            : compat.conflicts[0].adviceRu
+                        }`}
+                      </p>
+                    )}
+
                     {/* Steam-style TAGS: category + notable actives + fragrance-free + SPF */}
                     <div className="chip-row mt-2">
                       <SemanticBadge tone="neutral">
@@ -418,7 +451,7 @@ export function SteamWishlistView({
                       )}
                       {notableActives.map((act) => (
                         <SemanticBadge key={act} tone="neutral">
-                          {act}
+                          {lang === 'ru' ? (getRuIngredientDisplayName(act) ?? act) : act}
                         </SemanticBadge>
                       ))}
                     </div>
@@ -501,7 +534,7 @@ export function SteamWishlistView({
                         setEditingNoteId(product.i);
                         setNoteDraft('');
                       }}
-                      className="border-border-light bg-surface text-text-tertiary hover:text-text-primary hidden h-9 items-center gap-1 rounded-xl border px-2.5 font-sans text-[11px] font-medium sm:inline-flex"
+                      className="border-border-light bg-surface text-text-tertiary hover:text-text-primary inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 font-sans text-[11px] font-medium"
                     >
                       <Pencil size={11} />
                       <span>{t('shelf.wishlistAddNote')}</span>

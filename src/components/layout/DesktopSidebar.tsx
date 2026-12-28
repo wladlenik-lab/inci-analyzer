@@ -39,7 +39,7 @@ export function DesktopSidebar() {
     <aside
       aria-label={profile.language === 'en' ? 'Main navigation' : 'Основная навигация'}
       data-testid="desktop-sidebar"
-      className="bg-surface border-border-light scroll-stable hidden w-56 shrink-0 flex-col border-r px-3.5 py-5 select-none lg:flex"
+      className="bg-surface border-border-light scroll-stable hidden w-64 shrink-0 flex-col border-r px-3.5 py-5 select-none lg:flex"
     >
       {/* Brand header */}
       <button
@@ -70,7 +70,7 @@ export function DesktopSidebar() {
         className="bg-primary hover:bg-primary-dark text-text-on-primary mb-5 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 font-sans text-[13px] font-semibold transition-colors active:scale-[0.98]"
       >
         <Plus size={16} />
-        <span className="truncate">{t('home.universalAnalysis')}</span>
+        <span className="truncate">{t('home.sidebarAnalyzeCta')}</span>
       </button>
 
       {/* 5 Primary destinations */}

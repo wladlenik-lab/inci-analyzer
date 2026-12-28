@@ -9,7 +9,7 @@
  *  - `usage` — practical timing label + concise skin/hair fit summary
  */
 
-import type { AnalysisResult, DoseWarning, Ingredient } from '../../types';
+import type { AnalysisResult, DoseWarning, Ingredient, UserProfile } from '../../types';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { normalizeCategory, normalizeIngredientName } from '../../data/ingestRegistry';
 import { isAuxiliaryIngredient } from '../auxiliaryIngredients';
@@ -17,6 +17,7 @@ import { detectHighDoseWarnings } from '../highDoseService';
 import { resolveIngredientsByNamesSync } from '../ingredientDbService';
 import { getCategoryConfig } from '../narrative/categoryConfig';
 import type { NarrativeSurface } from '../narrative/types';
+import { detectSensitiveSkinIrritantConflict } from '../profileContextAnalysis';
 import { isPregnancyUnsafeIngredient } from '../retinoids';
 import { getRuIngredientDisplayName } from '../ruIngredientNames';
 import { isKnownUvFilter } from '../uvAnalysis';
@@ -547,6 +548,13 @@ const HUMAN_INGREDIENT_RULES: readonly HumanIngredientRule[] = [
     group: 'prebiotics',
   },
   {
+    pattern: /\brhamnose\b/i,
+    ru: 'рамноза',
+    ruIns: 'рамнозой',
+    en: 'rhamnose',
+    group: 'rhamnose',
+  },
+  {
     pattern: /\bferment (?:lysate|filtrate|extract)\b/i,
     ru: 'пробиотические ферменты',
     ruIns: 'пробиотическими ферментами',
@@ -739,7 +747,14 @@ const HUMAN_INGREDIENT_RULES: readonly HumanIngredientRule[] = [
 
   // ── Exfoliants & Anti-Acne ──
   {
-    pattern: /\bsalicylic acid\b|\bbetaine salicylate\b|\bcapryloyl salicylic acid\b/i,
+    pattern: /\bcapryloyl salicylic acid\b/i,
+    ru: 'каприлоил салициловая кислота (LHA)',
+    ruIns: 'каприлоил салициловой кислотой',
+    en: 'capryloyl salicylic acid (LHA)',
+    group: 'capryloyl_salicylic_acid',
+  },
+  {
+    pattern: /\bsalicylic acid\b|\bbetaine salicylate\b/i,
     ru: 'салициловая кислота',
     ruIns: 'салициловой кислотой',
     en: 'salicylic acid',
@@ -1399,9 +1414,14 @@ const PROBIOTIC_PATTERNS: readonly RegExp[] = [
   /\bferment lysate\b/i,
   /\bferment filtrate\b/i,
   /\bferment extract\b/i,
+];
+
+const PREBIOTIC_PATTERNS: readonly RegExp[] = [
   /\binulin\b/i,
   /\balpha-glucan oligosaccharide\b/i,
   /\bfructooligosaccharides\b/i,
+  /\bxylitol\b/i,
+  /\brhamnose\b/i,
 ];
 
 const HERO_HUMECTANT_PATTERNS: readonly RegExp[] = [
@@ -1856,6 +1876,8 @@ function buildUsageHint(params: {
   isRinseOff: boolean;
   hasTrueRetinoid: boolean;
   hasChemicalExfoliant: boolean;
+  hasBroadSpectrumUv: boolean;
+  hasPrimaryPositionUv: boolean;
   hasProhibited: boolean;
   isMismatch: boolean;
   language: 'ru' | 'en';
@@ -1867,6 +1889,8 @@ function buildUsageHint(params: {
     isRinseOff,
     hasTrueRetinoid,
     hasChemicalExfoliant,
+    hasBroadSpectrumUv,
+    hasPrimaryPositionUv,
     hasProhibited,
     isMismatch,
     language,
@@ -1914,7 +1938,12 @@ function buildUsageHint(params: {
     return { timing: 'wash_off', timingLabel, skinFitLabel };
   }
 
-  if (canonicalType === 'spf') {
+  const isUniversalSpf =
+    (canonicalType === 'other' || canonicalType === 'universal') &&
+    ((analysis.uvProtection?.filters?.length ?? 0) >= 2 ||
+      (hasBroadSpectrumUv && hasPrimaryPositionUv));
+
+  if (canonicalType === 'spf' || isUniversalSpf) {
     return {
       timing: 'am',
       timingLabel: en ? 'Morning before sun exposure' : 'Утром перед выходом',
@@ -2022,9 +2051,28 @@ function buildUsageHint(params: {
 export function buildProductTheses(
   analysis: AnalysisResult,
   language: 'ru' | 'en',
+  profile?: UserProfile,
 ): ProductThesesModel {
   const en = language === 'en';
   const ingredients = analysis.ingredients ?? [];
+  const isWithheld =
+    analysis.scoreWithheld === true ||
+    (ingredients.length > 0 && ingredients.every((i) => i.rating === 'unknown'));
+  if (isWithheld) {
+    return {
+      tldr: en
+        ? 'Not enough known cosmetic ingredients in the list to describe this formula.'
+        : 'Недостаточно известных косметических компонентов в списке, чтобы описать средство.',
+      pros: [],
+      cons: [],
+      usage: {
+        timing: 'both',
+        timingLabel: en ? 'Check the ingredient list' : 'Проверьте список ингредиентов',
+        skinFitLabel: null,
+      },
+    };
+  }
+
   const canonicalType = normalizeCategory(analysis.productType || 'other');
   const catConfig = getCategoryConfig(canonicalType);
   const surface: NarrativeSurface = catConfig.surface;
@@ -2059,6 +2107,7 @@ export function buildProductTheses(
     : ingredients;
 
   const probiotics = matchIngredients(safeIngredients, PROBIOTIC_PATTERNS);
+  const prebiotics = matchIngredients(safeIngredients, PREBIOTIC_PATTERNS);
   const heroHumectants = matchIngredients(safeIngredients, HERO_HUMECTANT_PATTERNS);
   const soothingHits = matchIngredients(safeIngredients, SOOTHING_PATTERNS);
   const brighteningHits = matchIngredients(safeIngredients, BRIGHTENING_PATTERNS);
@@ -2161,6 +2210,67 @@ export function buildProductTheses(
       detail: en
         ? `Contains ${names.text}, which should be avoided during pregnancy and breastfeeding.`
         : `В составе есть ${names.text} — ${names.count > 1 ? 'эти компоненты входят' : 'этот компонент входит'} в стоп-лист при беременности и грудном вскармливании.`,
+    });
+  }
+
+  // 2.55 Pregnancy caution (whenever pregnancyCautionIngredients > 0 and not already unsafe)
+  const SAFE_COPOLYMER_OVERRIDE_RE =
+    /\bacrylamide\/sodium acryloyldimethyltaurate(?:\/acrylic acid)? copolymer\b/i;
+  const rawCautionNames = (analysis.pregnancyCautionIngredients ?? []).filter(
+    (name) =>
+      !prohibitedKeySet.has(normalizeIngredientName(name)) &&
+      !nonProhibitedPregnancyNames.some(
+        (u) => normalizeIngredientName(u) === normalizeIngredientName(name),
+      ),
+  );
+  const clinicalCautionNames = rawCautionNames.filter(
+    (n) => !SAFE_COPOLYMER_OVERRIDE_RE.test(normalizeIngredientName(n)),
+  );
+  const displayCautionNames =
+    clinicalCautionNames.length > 0 ? clinicalCautionNames : rawCautionNames;
+  if (analysis.pregnancySafety !== 'unsafe' && displayCautionNames.length > 0) {
+    const uniqueRawNames: string[] = [];
+    const seenCautionKeys = new Set<string>();
+    for (const raw of displayCautionNames) {
+      const k = normalizeIngredientName(raw);
+      if (!k || seenCautionKeys.has(k)) continue;
+      seenCautionKeys.add(k);
+      uniqueRawNames.push(stripConcentrationClutter(raw));
+    }
+    const rawList = uniqueRawNames.slice(0, 4).join(', ');
+    const names = formatIngredients(uniqueRawNames, language, 3);
+    conCandidates.push({
+      id: 'pregnancy_caution',
+      kind: 'con',
+      severity: 'warning',
+      title: en ? 'Pregnancy: use caution' : 'Беременность: с осторожностью',
+      detail: en
+        ? `Contains ${rawList} — use caution and consult your doctor during pregnancy.`
+        : rawList && rawList.toLowerCase() !== names.text.toLowerCase()
+          ? `В составе есть ${names.text} (${rawList}) — при беременности применяйте с осторожностью и по согласованию с врачом.`
+          : `В составе есть ${names.text} — при беременности применяйте с осторожностью и по согласованию с врачом.`,
+    });
+  }
+
+  // 2.58 Sensitive skin irritation risk (when high sensitivity or sensitive skinType + leave-on irritant)
+  const isSensitiveProfile = profile?.sensitivity === 'high' || profile?.skinType === 'sensitive';
+  const sensitiveCheck = detectSensitiveSkinIrritantConflict(
+    ingredients,
+    canonicalType,
+    analysis.productName,
+    analysis.concentrationAnalysis?.activeSignals,
+  );
+  const hasSensitiveConflict = isSensitiveProfile && sensitiveCheck.hasConflict;
+  if (hasSensitiveConflict) {
+    const triggerNames = formatIngredients(sensitiveCheck.triggers, language, 3);
+    conCandidates.push({
+      id: 'sensitive_skin_caution',
+      kind: 'con',
+      severity: 'warning',
+      title: en ? 'Irritation risk for sensitive skin' : 'Риск раздражения для чувствительной кожи',
+      detail: en
+        ? `Active leave-on formula (${triggerNames.text}) may cause stinging, redness, or barrier dryness on sensitive skin.`
+        : `Активная несмываемая формула (${triggerNames.text}) может вызывать пощипывание, покраснение и сухость на чувствительной коже.`,
     });
   }
 
@@ -2352,7 +2462,7 @@ export function buildProductTheses(
 
   // 3.1 UV Protection (SPF / Hair SPF)
   if (uv.allFilters.length > 0 && uv.hasPrimaryPositionFilter && !isMismatch) {
-    const modernFilters = uv.allFilters.filter((f) => f.generation >= 2 && f.photostable);
+    const modernFilters = uv.allFilters.filter((f) => f.generation >= 3 && f.photostable);
     const allMineral = uv.allFilters.every((f) => f.type === 'mineral');
     const filterNames = formatIngredients(
       (modernFilters.length > 0 ? modernFilters : uv.allFilters).map(
@@ -2521,7 +2631,9 @@ export function buildProductTheses(
           detail: bhaOnly
             ? en
               ? `BHA (${names.text}) works inside pores to dissolve excess oil and reduce blackheads.`
-              : `Салициловая кислота (${names.text}) растворяет себум внутри пор, уменьшая чёрные точки и высыпания.`
+              : names.count === 1 && /^салициловая кислота$/i.test(names.text)
+                ? 'Салициловая кислота растворяет себум внутри пор, уменьшая чёрные точки и высыпания.'
+                : `Салициловая кислота (${names.text}) растворяет себум внутри пор, уменьшая чёрные точки и высыпания.`
             : gentleOnly
               ? en
                 ? `Mild exfoliants (${names.text}) gently polish rough texture with minimal irritation.`
@@ -2820,33 +2932,67 @@ export function buildProductTheses(
     }
   }
 
-  // 3.9 Probiotics / Ferments for Microbiome (skin & scalp)
-  if (probiotics.length > 0 && (isSkin || isScalp)) {
-    const names = formatIngredients(probiotics, language, 3);
-    registerPro(
-      {
-        id: 'probiotics_microbiome',
-        kind: 'pro',
-        title: isSkin
+  // 3.9 Probiotics / Ferments & Prebiotics for Microbiome (skin & scalp)
+  if ((probiotics.length > 0 || prebiotics.length > 0) && (isSkin || isScalp)) {
+    const hasProbiotics = probiotics.length > 0;
+    const hasPrebiotics = prebiotics.length > 0;
+    const microbiomeInputs =
+      hasProbiotics && hasPrebiotics
+        ? [...probiotics, ...prebiotics]
+        : hasProbiotics
+          ? probiotics
+          : prebiotics;
+    const names = formatIngredients(microbiomeInputs, language, 3);
+    const title = isSkin
+      ? hasProbiotics && hasPrebiotics
+        ? en
+          ? 'Probiotics & prebiotics for microbiome'
+          : 'Пробиотики и пребиотики для микробиома'
+        : hasProbiotics
           ? en
             ? 'Probiotics for microbiome'
             : 'Пробиотики для микробиома'
           : en
-            ? 'Scalp microbiome support'
-            : 'Поддержка микробиома',
-        detail: isSkin
+            ? 'Prebiotics for microbiome'
+            : 'Пребиотики для микробиома'
+      : en
+        ? 'Scalp microbiome support'
+        : 'Поддержка микробиома';
+    const detail = isSkin
+      ? hasProbiotics && hasPrebiotics
+        ? en
+          ? `Probiotics and prebiotics (${names.text}) support a balanced skin microbiome and strengthen everyday resilience.`
+          : `Пробиотики и пребиотики (${names.text}) поддерживают здоровый микробиом и повышают устойчивость кожи к стрессу.`
+        : hasProbiotics
           ? en
             ? `Probiotic ferments (${names.text}) support a balanced skin microbiome and strengthen everyday resilience.`
             : names.count === 1
               ? `Пробиотический компонент (${names.text}) поддерживает здоровый микробиом и повышает устойчивость кожи к стрессу.`
               : `Пробиотики и ферменты (${names.text}) поддерживают здоровый микробиом и повышают устойчивость кожи к стрессу.`
           : en
-            ? `Probiotic ferments (${names.text}) help support a balanced, healthy scalp microbiome.`
+            ? `Prebiotic ingredients (${names.text}) support a balanced skin microbiome and strengthen everyday resilience.`
             : names.count === 1
-              ? `Пробиотический компонент (${names.text}) помогает поддерживать здоровый баланс микробиома кожи головы.`
-              : `Пробиотики и ферменты (${names.text}) помогают поддерживать здоровый баланс микробиома кожи головы.`,
+              ? `Пребиотический компонент (${names.text}) поддерживает здоровый микробиом и повышает устойчивость кожи к стрессу.`
+              : `Пребиотики (${names.text}) поддерживают здоровый микробиом и повышают устойчивость кожи к стрессу.`
+      : hasProbiotics
+        ? en
+          ? `Probiotic ferments (${names.text}) help support a balanced, healthy scalp microbiome.`
+          : names.count === 1
+            ? `Пробиотический компонент (${names.text}) помогает поддерживать здоровый баланс микробиома кожи головы.`
+            : `Пробиотики и ферменты (${names.text}) помогают поддерживать здоровый баланс микробиома кожи головы.`
+        : en
+          ? `Prebiotic ingredients (${names.text}) help support a balanced, healthy scalp microbiome.`
+          : names.count === 1
+            ? `Пребиотический компонент (${names.text}) помогает поддерживать здоровый баланс микробиома кожи головы.`
+            : `Пребиотики (${names.text}) помогают поддерживать здоровый баланс микробиома кожи головы.`;
+    registerPro(
+      {
+        id: 'probiotics_microbiome',
+        kind: 'pro',
+        title,
+        detail,
       },
-      probiotics,
+      microbiomeInputs,
     );
   }
 
@@ -2928,9 +3074,12 @@ export function buildProductTheses(
     );
   }
 
-  // 3.14 Clean / Fragrance-Free Formula (only when 0 cons, clean base, and not empty)
+  // 3.14 Clean / Fragrance-Free Formula (only when 0 cons, safe pregnancy, no sensitivity risk, clean base)
   const isFormulaClean =
     cons.length === 0 &&
+    (analysis.pregnancyCautionIngredients?.length ?? 0) === 0 &&
+    analysis.pregnancySafety === 'safe' &&
+    !hasSensitiveConflict &&
     !hasProhibited &&
     !isMismatch &&
     regionalBanned.length === 0 &&
@@ -3222,6 +3371,7 @@ export function buildProductTheses(
     heroHumectants,
     soothingHits,
     probiotics,
+    prebiotics,
     brighteningHits,
     scalpAntiDandruffHits,
     scalpGrowthHits,
@@ -3238,6 +3388,8 @@ export function buildProductTheses(
     isRinseOff: catConfig.rinseOff,
     hasTrueRetinoid: retinoid.trueRetinoids.length > 0,
     hasChemicalExfoliant: exfoliant.hasChemicalExfoliant,
+    hasBroadSpectrumUv: uv.hasBroadSpectrum,
+    hasPrimaryPositionUv: uv.hasPrimaryPositionFilter,
     hasProhibited,
     isMismatch,
     language,
@@ -3270,6 +3422,7 @@ interface TldrContext {
   heroHumectants: string[];
   soothingHits: string[];
   probiotics: string[];
+  prebiotics: string[];
   brighteningHits: string[];
   scalpAntiDandruffHits: string[];
   scalpGrowthHits: string[];
@@ -3299,6 +3452,7 @@ function buildTldr(ctx: TldrContext): string {
     heroHumectants,
     soothingHits,
     probiotics,
+    prebiotics,
     brighteningHits,
     scalpAntiDandruffHits,
     scalpGrowthHits,
@@ -3385,9 +3539,15 @@ function buildTldr(ctx: TldrContext): string {
           extrasRu.push('увлажнителями');
           extrasEn.push('humectants');
         }
-        if (probiotics.length > 0) {
+        if (probiotics.length > 0 && prebiotics.length > 0) {
+          extrasRu.push('пробиотиками и пребиотиками');
+          extrasEn.push('probiotics and prebiotics');
+        } else if (probiotics.length > 0) {
           extrasRu.push('пробиотиками');
           extrasEn.push('probiotics');
+        } else if (prebiotics.length > 0) {
+          extrasRu.push('пребиотиками');
+          extrasEn.push('prebiotics');
         } else if (soothingHits.length > 0) {
           extrasRu.push('успокаивающими компонентами');
           extrasEn.push('soothing ingredients');
@@ -3422,14 +3582,14 @@ function buildTldr(ctx: TldrContext): string {
           ? `A sunscreen with a protection gap (${issue}) — consider a full broad-spectrum SPF for active sun.`
           : `Солнцезащитное средство с ограничением (${issue}) — на активное солнце лучше выбрать более надёжный SPF.`;
       }
-      const modern = uv.allFilters.some((f) => f.generation >= 2 && f.photostable);
+      const modern = uv.allFilters.some((f) => f.generation >= 3 && f.photostable);
       const allMineral =
         uv.allFilters.length > 0 && uv.allFilters.every((f) => f.type === 'mineral');
       const bonusRu =
         soothingHits.length > 0
-          ? ' и успокаивающими компонентами'
+          ? ' и с успокаивающими компонентами'
           : heroHumectants.length > 0
-            ? ' и увлажнителями'
+            ? ' и с увлажнителями'
             : '';
       const bonusEn =
         soothingHits.length > 0
@@ -3670,7 +3830,7 @@ function buildTldr(ctx: TldrContext): string {
           ...retinoid.trueRetinoids.slice(0, 1),
           ...brighteningHits.slice(0, 1),
           ...soothingHits.filter((n) => !/\bpanthenol\b/i.test(n)).slice(0, 1),
-          ...probiotics.slice(0, 1),
+          ...(probiotics.length > 0 ? probiotics : prebiotics).slice(0, 1),
           ...emollient.barrierLipids.slice(0, 1),
           ...heroHumectants.slice(0, 1),
         ],
@@ -3720,15 +3880,21 @@ function buildTldr(ctx: TldrContext): string {
         .map((p) => PRO_EFFECT_CLAUSE[p.id]?.[language])
         .filter((v): v is string => Boolean(v));
       const effectText =
-        clauses.length > 0
-          ? joinHumanList(clauses, language)
-          : surface === 'skin'
-            ? en
-              ? 'delivers basic daily care'
-              : 'даёт базовый ежедневный уход'
-            : en
-              ? 'supports basic care'
-              : 'даёт базовый уход';
+        clauses.length === 2 &&
+        ((language === 'ru' && (clauses[0].includes(' и ') || clauses[1].includes(' и '))) ||
+          (language === 'en' && (clauses[0].includes(' and ') || clauses[1].includes(' and '))))
+          ? language === 'ru'
+            ? `${clauses[0]}, а также ${clauses[1]}`
+            : `${clauses[0]}, and ${clauses[1]}`
+          : clauses.length > 0
+            ? joinHumanList(clauses, language)
+            : surface === 'skin'
+              ? en
+                ? 'delivers basic daily care'
+                : 'даёт базовый ежедневный уход'
+              : en
+                ? 'supports basic care'
+                : 'даёт базовый уход';
 
       return en
         ? `${nounEn}${heroClause} — ${effectText}.`

@@ -69,7 +69,7 @@ export function AccountSection({
       </h3>
       <div className="bg-surface border-border-main mx-4 overflow-hidden rounded-2xl border shadow-sm">
         {/* Identity row */}
-        <div className="border-surface-secondary border-b px-4 py-3">
+        <div className={account ? 'border-surface-secondary border-b px-4 py-3' : 'px-4 py-3'}>
           {account ? (
             <div className="flex items-start">
               <Mail size={18} className="text-primary mt-1 mr-2.5 shrink-0" />
@@ -141,23 +141,22 @@ export function AccountSection({
           </button>
         ) : null}
 
-        {/* Export */}
-        <button
-          type="button"
-          onClick={onExportData}
-          disabled={!account}
-          className="active:bg-surface-secondary border-surface-secondary flex h-13.5 w-full items-center justify-between border-b px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <div className="flex items-center">
-            <Download size={18} className="text-primary mr-2.5" />
-            <span className="text-text-primary font-sans text-[15px] font-medium">
-              {/* То же действие, что в «Конфиденциальность и данные»: одно имя в
-                  двух местах, чтобы не выглядело двумя разными выгрузками. */}
-              {t('profile.exportData')}
-            </span>
-          </div>
-          <ChevronRight size={18} className="text-text-tertiary" />
-        </button>
+        {/* Export — hidden for guests (single Export lives in PrivacySection) */}
+        {account ? (
+          <button
+            type="button"
+            onClick={onExportData}
+            className="active:bg-surface-secondary border-surface-secondary flex h-13.5 w-full items-center justify-between border-b px-4 text-left transition-colors"
+          >
+            <div className="flex items-center">
+              <Download size={18} className="text-primary mr-2.5" />
+              <span className="text-text-primary font-sans text-[15px] font-medium">
+                {t('profile.exportData')}
+              </span>
+            </div>
+            <ChevronRight size={18} className="text-text-tertiary" />
+          </button>
+        ) : null}
 
         {/* Logout — рядовое действие, но до 18.10.2026 его в интерфейсе не было
             вообще: человек, вошедший на чужом телефоне, не мог выйти из
@@ -181,21 +180,22 @@ export function AccountSection({
           </button>
         ) : null}
 
-        {/* Delete */}
-        <button
-          type="button"
-          onClick={onDeleteAccount}
-          disabled={!account}
-          className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <div className="flex items-center">
-            <Trash2 size={18} className="text-status-danger mr-2.5" />
-            <span className="text-status-danger font-sans text-[15px] font-medium">
-              {t('profile.accountDeleteAccount')}
-            </span>
-          </div>
-          <ChevronRight size={18} className="text-text-tertiary" />
-        </button>
+        {/* Delete — hidden for guests */}
+        {account ? (
+          <button
+            type="button"
+            onClick={onDeleteAccount}
+            className="active:bg-surface-secondary flex h-13.5 w-full items-center justify-between px-4 text-left transition-colors"
+          >
+            <div className="flex items-center">
+              <Trash2 size={18} className="text-status-danger mr-2.5" />
+              <span className="text-status-danger font-sans text-[15px] font-medium">
+                {t('profile.accountDeleteAccount')}
+              </span>
+            </div>
+            <ChevronRight size={18} className="text-text-tertiary" />
+          </button>
+        ) : null}
       </div>
     </div>
   );

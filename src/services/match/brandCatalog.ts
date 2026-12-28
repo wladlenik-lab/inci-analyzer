@@ -78,6 +78,10 @@ const BRAND_CANONICAL_MERGES: Record<string, string> = {
   'l oreal': "L'Oréal Paris",
   'l oreal paris': "L'Oréal Paris",
   'loreal paris': "L'Oréal Paris",
+  'l oréal': "L'Oréal Paris",
+  'l oréal paris': "L'Oréal Paris",
+  "l'oréal": "L'Oréal Paris",
+  "l'oréal paris": "L'Oréal Paris",
   'la roche posay': 'La Roche-Posay',
   'beauty of joseon': 'Beauty of Joseon',
   cerave: 'CeraVe',
@@ -92,6 +96,11 @@ const BRAND_CANONICAL_MERGES: Record<string, string> = {
   skin1004: 'SKIN1004',
   'paulas choice': "Paula's Choice",
   'paula s choice': "Paula's Choice",
+  'dr althea': 'Dr.Althea',
+  olaplex: 'Olaplex',
+  k18: 'K18',
+  geltek: 'Geltek',
+  гельтек: 'Geltek',
 };
 
 // Known OEM / manufacturer labels whose product name starts with the consumer brand.

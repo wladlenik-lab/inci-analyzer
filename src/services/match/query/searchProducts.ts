@@ -583,23 +583,28 @@ export function diversify(
 ): Scored[] {
   const window = opts.window ?? 12;
   const lambda = opts.lambda ?? 14;
-  const pool = [...scored];
+  const pool = scored.map((s) => ({ s, pct: computeMatchPercent(s) }));
   const out: Scored[] = [];
   while (pool.length > 0) {
-    let pick = 0;
+    let maxPct = -1;
+    for (const item of pool) {
+      if (item.pct > maxPct) maxPct = item.pct;
+    }
+    let pick = -1;
     let bestRank = Number.NEGATIVE_INFINITY;
     const recent = out.slice(-window);
     for (let i = 0; i < pool.length; i++) {
       const candidate = pool[i];
+      if (candidate.pct < maxPct) continue;
       let penalty = 0;
-      for (const placed of recent) penalty += similarity(candidate.product, placed.product);
-      const rank = candidate.score - lambda * penalty;
+      for (const placed of recent) penalty += similarity(candidate.s.product, placed.product);
+      const rank = candidate.s.score - lambda * penalty;
       if (rank > bestRank + 1e-9) {
         bestRank = rank;
         pick = i;
       }
     }
-    out.push(pool.splice(pick, 1)[0]);
+    out.push(pool.splice(pick >= 0 ? pick : 0, 1)[0].s);
   }
   return out;
 }

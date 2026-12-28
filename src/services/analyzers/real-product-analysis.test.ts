@@ -1190,7 +1190,7 @@ describe('Popular Conditioner & Cream Analysis', () => {
 
 describe('Additional Serums — Anti-aging, Anti-imperfection, Brightening', () => {
   it('The Ordinary Retinol 0.5% in Squalane — detects retinol, flags BHT', async () => {
-    const result = await analyze(ORDINARY_RETINOL_05, 'serum', faceProfile);
+    const result = await analyze(ORDINARY_RETINOL_05, 'serum', defaultProfile);
     logResult('The Ordinary Retinol 0.5%', result);
     expect(result.overallScore).toBeGreaterThanOrEqual(6);
     expect(result.ingredients.length).toBeGreaterThan(5);
@@ -1199,16 +1199,22 @@ describe('Additional Serums — Anti-aging, Anti-imperfection, Brightening', () 
     const warningText = result.warnings.join(' ').toLowerCase();
     expect(warningText).toContain('bht');
     expect(result.productProfile).toBeTruthy();
+
+    const sensitiveResult = await analyze(ORDINARY_RETINOL_05, 'serum', faceProfile);
+    expect(sensitiveResult.overallScore).toBeLessThanOrEqual(5);
   });
 
   it('The Ordinary Salicylic Acid 2% — detects salicylic acid, no fragrance', async () => {
-    const result = await analyze(ORDINARY_SALICYLIC_02, 'serum', faceProfile);
+    const result = await analyze(ORDINARY_SALICYLIC_02, 'serum', defaultProfile);
     logResult('The Ordinary Salicylic Acid 2%', result);
     expect(result.overallScore).toBeGreaterThanOrEqual(6);
     expect(result.ingredients.length).toBeGreaterThan(5);
     expect(result.ingredients.map((i: any) => i.name)).toContain('Salicylic Acid');
     expect(result.warnings.length).toBe(0);
     expect(result.productProfile).toBeTruthy();
+
+    const sensitiveResult = await analyze(ORDINARY_SALICYLIC_02, 'serum', faceProfile);
+    expect(sensitiveResult.overallScore).toBeLessThanOrEqual(5);
   });
 
   it('The Ordinary Vitamin C Suspension 23% + HA — detects ascorbic acid, no fragrance', async () => {

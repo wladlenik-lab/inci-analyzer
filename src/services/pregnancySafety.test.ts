@@ -32,6 +32,7 @@ function makeDbEntry(partial: Partial<IngredientDBEntry>): IngredientDBEntry {
     functions: partial.functions ?? [],
     rating: partial.rating ?? 'good',
     pregnancySafe: partial.pregnancySafe ?? null,
+    pregnancyCaution: partial.pregnancyCaution ?? null,
     comedogenic: partial.comedogenic ?? 0,
     conflicts: partial.conflicts ?? [],
     synergies: partial.synergies ?? [],
@@ -151,6 +152,50 @@ describe('pregnancySafety', () => {
     // но сами ингредиенты остаются в списке для UI.
     expect(result.status).toBe('safe');
     expect(result.unknown).toEqual(['Mystery Extract', 'Another Mystery']);
+  });
+
+  it('drops product status to unknown (never safe) when an explicit caution ingredient sits at position >= 10', () => {
+    const head = Array.from({ length: 12 }, (_, i) => ({ name: `Known Safe ${i}` }));
+    const dbMap = new Map<string, IngredientDBEntry>(
+      head.map((ing) => [
+        cleanName(ing.name),
+        makeDbEntry({ name: ing.name, pregnancySafe: true }),
+      ]),
+    );
+    dbMap.set(
+      'propylparaben',
+      makeDbEntry({ name: 'Propylparaben', pregnancySafe: null, pregnancyCaution: true }),
+    );
+
+    const result = classifyProductPregnancySafety(
+      [...head, { name: 'Propylparaben' }],
+      dbMap,
+      cleanName,
+    );
+
+    expect(result.status).toBe('unknown');
+    expect(result.caution).toEqual(['Propylparaben']);
+  });
+
+  it('classifies Acrylamide/Sodium Acryloyldimethyltaurate Copolymer as safe (not unsafe, not caution) even with stale dbEntry', () => {
+    const copolymer = 'ACRYLAMIDE/SODIUM ACRYLOYLDIMETHYLTAURATE COPOLYMER';
+    const staleEntry = makeDbEntry({ name: copolymer, pregnancySafe: false });
+
+    expect(classifyIngredientPregnancySafety(copolymer, staleEntry)).toBe('safe');
+    expect(resolvePregnancyUiState(copolymer, staleEntry)).toBe('safe');
+
+    const dbMap = new Map<string, IngredientDBEntry>([
+      ['water', makeDbEntry({ name: 'Water', pregnancySafe: true })],
+      [cleanName(copolymer), staleEntry],
+    ]);
+    const result = classifyProductPregnancySafety(
+      [{ name: 'Water' }, { name: copolymer }],
+      dbMap,
+      cleanName,
+    );
+    expect(result.status).toBe('safe');
+    expect(result.unsafe).toEqual([]);
+    expect(result.caution).toEqual([]);
   });
 
   it('keeps product status unknown when an unknown ingredient sits in the significant part', () => {

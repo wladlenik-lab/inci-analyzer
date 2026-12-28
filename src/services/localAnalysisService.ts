@@ -54,6 +54,11 @@ import { isRetinoid } from './retinoids';
 import { getProAnalysis } from './proAnalysisService';
 import { isHairProductType } from './hair';
 import { assembleProductProfile } from './productProfileAssembly';
+import {
+  applyProfileScoreAdjustments,
+  buildProfileAnalysisContext,
+  type ProfileAnalysisContext,
+} from './profileContextAnalysis';
 
 // ---- Normalization helpers ----
 import { normalizeIngredientName as cleanName } from '../data/ingestRegistry';
@@ -92,7 +97,7 @@ function buildIngredient(
     return {
       name: raw.trim(),
       russianName: raw.trim(),
-      rating: 'neutral',
+      rating: 'unknown',
       functions: [],
       concentration: extractConcentration(originalRaw ?? raw) || '',
       isMarketing: false,
@@ -398,6 +403,19 @@ function buildWarnings(
       );
     } else if (pregnancy.status === 'unknown') {
       warnings.push(`Беременность: нет данных по ${pregnancy.unknown.slice(0, 5).join(', ')}`);
+    }
+  }
+  if (profile.allergies && profile.allergies.length > 0) {
+    const allergyTerms = profile.allergies
+      .map((allergy) => allergy.trim().toLowerCase())
+      .filter((allergy) => allergy.length > 1);
+    if (allergyTerms.length > 0) {
+      for (const ingredient of ingredients) {
+        const lowered = ingredient.name.toLowerCase();
+        if (allergyTerms.some((allergy) => lowered.includes(allergy))) {
+          warnings.push(`Возможный аллерген из вашего профиля в составе: ${ingredient.name}`);
+        }
+      }
     }
   }
   // Раздражители — факт формулы: предупреждение видно всем, а не только тем,
@@ -718,14 +736,27 @@ export async function analyzeProductLocally(
   profile: UserProfile,
   /** Название с этикетки — источник заявленных процентов («Niacinamide 10%»). */
   productName?: string,
+  profileContext?: ProfileAnalysisContext,
 ): Promise<AnalysisResult> {
   if (!isCosingLoaded()) {
     await loadCosingData();
   }
   await loadCustomKnowledge();
 
+  const effectiveProfile: UserProfile = profileContext
+    ? {
+        ...profile,
+        pregnancy: profileContext.pregnancy ?? false,
+        strictMode: profileContext.strictMode ?? false,
+        allergies: profileContext.allergies ?? [],
+        sensitivity: profileContext.sensitivity ?? 'low',
+        skinType: profileContext.skinType ?? 'normal',
+        language: profileContext.language ?? profile.language,
+      }
+    : profile;
+
   // eslint-disable-next-line react-hooks/rules-of-hooks -- useTranslation is a pure translator factory here, not a real React hook
-  const { t } = useTranslation(profile.language as Language);
+  const { t } = useTranslation(effectiveProfile.language as Language);
   const rawNames = normalizeInci(rawComposition);
   // Ф4: фильтруем originalTokens тем же предикатом, что и normalizeInci,
   // чтобы индексы rawNames и originalTokens совпадали 1:1 (напр. «(Aqua)» → «»).
@@ -781,7 +812,12 @@ export async function analyzeProductLocally(
               : SCORE_ADJUSTMENT_LABELS.ceiling,
       delta: hardCapDelta,
     });
-  const structuredReport = generateStructuredReport(ingredients, productType, profile, dbMap);
+  const structuredReport = generateStructuredReport(
+    ingredients,
+    productType,
+    effectiveProfile,
+    dbMap,
+  );
   const baseProductProfile = generateProductProfile(ingredients, productType, dbMap);
 
   // Unfiltered: 1:1 index correspondence with ingredients[]
@@ -789,7 +825,7 @@ export async function analyzeProductLocally(
 
   const { conflicts, synergies } = detectConflictsAndSynergies(allDbMatches, t);
   const comedogenic = analyzeComedogenicRisk(ingredients, dbMap, t);
-  const warnings = buildWarnings(ingredients, allDbMatches, dbMap, profile, productType);
+  const warnings = buildWarnings(ingredients, allDbMatches, dbMap, effectiveProfile, productType);
   const pregnancy = classifyProductPregnancySafety(ingredients, dbMap, cleanName);
 
   // Get Pro Analysis early to use its insights for scoring
@@ -807,7 +843,7 @@ export async function analyzeProductLocally(
     activeSignals: concentrationAnalysis.activeSignals,
     activeCoverage: proAnalysis.activeCoverage,
     suitability: proAnalysis.suitability,
-    language: profile.language as Language,
+    language: effectiveProfile.language as Language,
   });
 
   const marketingIngredients = ingredients.filter((i) => i.isMarketing).map((i) => i.name);
@@ -895,6 +931,32 @@ export async function analyzeProductLocally(
     });
   }
 
+  const effectiveScoreContext =
+    profileContext ??
+    (effectiveProfile.pregnancy ||
+    effectiveProfile.sensitivity === 'high' ||
+    effectiveProfile.skinType === 'sensitive'
+      ? buildProfileAnalysisContext(effectiveProfile)
+      : undefined);
+
+  if (effectiveScoreContext) {
+    const profileAdj = applyProfileScoreAdjustments({
+      score: preCalibrationScore,
+      context: effectiveScoreContext,
+      ingredients,
+      dbMap,
+      cleanNameFn: cleanName,
+      productType,
+      productName,
+      activeSignals: concentrationAnalysis.activeSignals,
+      existingPregnancy: pregnancy,
+    });
+    preCalibrationScore = profileAdj.score;
+    if (profileAdj.adjustments.length > 0) {
+      scoreTraceAdjustments.push(...profileAdj.adjustments);
+    }
+  }
+
   const calibratedScore = applyEvidenceAwareScoreCalibration(
     preCalibrationScore,
     analysisConfidence,
@@ -916,7 +978,7 @@ export async function analyzeProductLocally(
   );
   let scoreExplanation =
     categoryFit.status === 'mismatch' && prohibited.length === 0
-      ? profile.language === 'en'
+      ? effectiveProfile.language === 'en'
         ? categoryFit.explanationEn
         : categoryFit.explanationRu
       : generateScoreExplanation(
@@ -930,8 +992,24 @@ export async function analyzeProductLocally(
   if (calibratedScore.note) {
     scoreExplanation += ` ${calibratedScore.note}`;
   }
+  const recognizedCount = ingredients.filter((i) => i.rating !== 'unknown').length;
+  const recognitionRate = ingredients.length > 0 ? recognizedCount / ingredients.length : 0;
+  const scoreWithheld = ingredients.length > 0 && recognitionRate < 0.5;
+  if (scoreWithheld) {
+    const isEn = effectiveProfile.language === 'en';
+    const withheldVerdict = isEn
+      ? 'Not enough recognized ingredients to score'
+      : 'Недостаточно распознанных ингредиентов для оценки';
+    const withheldExplanation = isEn
+      ? `Only ${recognizedCount} of ${ingredients.length} ingredients were recognized. The numeric score is withheld because it would be guesswork.`
+      : `Распознано ${recognizedCount} из ${ingredients.length} компонентов. Числовой балл скрыт, потому что оценка была бы гаданием.`;
+    scoreExplanation = withheldExplanation;
+    structuredReport.flash_verdict = withheldVerdict;
+    structuredReport.conclusion = withheldExplanation;
+  } else {
+    structuredReport.flash_verdict = getFlashVerdictForScore(calibratedScore.score);
+  }
   const scoreBreakdown = buildLegacyScoreBreakdown(scales, finalScore, scoreExplanation);
-  structuredReport.flash_verdict = getFlashVerdictForScore(calibratedScore.score);
 
   // Ensure comedogenicIndex is always a valid number
   const safeComedogenicIndex = Number.isFinite(comedogenicIndex) ? comedogenicIndex : 0;
@@ -944,6 +1022,8 @@ export async function analyzeProductLocally(
     rawComposition,
     overallScore: finalScore,
     algorithmVerdict: structuredReport.flash_verdict,
+    recognitionRate,
+    scoreWithheld,
     ingredients,
     scales,
     comedogenic,
@@ -956,7 +1036,7 @@ export async function analyzeProductLocally(
     structuredReport,
     scoreBreakdown,
     scoreParts,
-    nextSteps: generateNextSteps(ingredients, productType, profile, dbMap),
+    nextSteps: generateNextSteps(ingredients, productType, effectiveProfile, dbMap),
     productProfile,
     uvProtection: buildUVAnalysis(ingredients, dbMap),
     concentrationAnalysis,

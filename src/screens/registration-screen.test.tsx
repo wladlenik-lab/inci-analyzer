@@ -107,7 +107,7 @@ describe('RegistrationScreen', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain('auth.errRateLimited'),
     );
-    expect(addToast).toHaveBeenCalledWith('auth.errRateLimited', 'error');
+    expect(addToast).not.toHaveBeenCalled();
   });
 
   it('занятая почта предлагает войти, а не «попробовать ещё раз»', async () => {

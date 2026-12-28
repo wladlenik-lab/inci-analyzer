@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { relatedProducts } from './relatedProducts';
+import { faceFixture } from '../../../test/matchFixtures';
 import type { MatchProduct, MatchProfileContext } from '../types';
 import type { MatchCategoryId } from '../productsCompile';
 
@@ -157,5 +158,34 @@ describe('relatedProducts — пара к средству', () => {
       ...pairs.map((p) => p.result.product.i),
     ]);
     expect(ids.size).toBe(similar.length + pairs.length);
+  });
+});
+
+describe('relatedProducts — процент совпадения через bonus', () => {
+  it('считает реальный bonus для similar/pairs вместо константы 55%', () => {
+    const curatedRival = faceFixture(
+      card(
+        'curated-rival',
+        'Anua',
+        'Niacinamide 10 TXA 4 Serum',
+        ['serum'],
+        ['aqua', 'niacinamide', 'panthenol'],
+        { q: 92, dem: 70 },
+      ),
+    );
+    const plainRival = card(
+      'plain-rival',
+      'LabC',
+      'Basic Niacinamide Serum',
+      ['serum'],
+      ['aqua', 'niacinamide', 'panthenol'],
+      { q: 72, pop: 10 },
+    );
+    const { similar } = relatedProducts([anchor, curatedRival, plainRival], anchor, profile);
+    const curatedRes = similar.find((r) => r.product.i === 'curated-rival');
+    const plainRes = similar.find((r) => r.product.i === 'plain-rival');
+    expect(curatedRes?.percent).toBeGreaterThan(80);
+    expect(plainRes?.percent).toBeGreaterThan(55);
+    expect(curatedRes!.percent).toBeGreaterThan(plainRes!.percent);
   });
 });

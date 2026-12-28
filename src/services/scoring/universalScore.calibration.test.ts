@@ -142,3 +142,79 @@ describe('Гидролизованные ингредиенты: протеин 
     expect(result.parts.barrier).toBeGreaterThanOrEqual(6);
   });
 });
+
+describe('Моющая система (mildSystem): не даёт бонус санскринам и диспергаторам в хвосте', () => {
+  const dbMap = new Map<string, IngredientDBEntry>([
+    ['water', makeEntry({ name: 'Water', category: 'other' })],
+    ['glycerin', makeEntry({ name: 'Glycerin', category: 'humectant' })],
+    [
+      'ethylhexyl triazone',
+      makeEntry({
+        name: 'Ethylhexyl Triazone',
+        category: 'uv_filter',
+        functions: ['uv_protection'],
+      }),
+    ],
+    [
+      'diethylamino hydroxybenzoyl hexyl benzoate',
+      makeEntry({
+        name: 'Diethylamino Hydroxybenzoyl Hexyl Benzoate',
+        category: 'uv_filter',
+        functions: ['uv_protection'],
+      }),
+    ],
+    ['decyl glucoside', makeEntry({ name: 'Decyl Glucoside', category: 'surfactant' })],
+  ]);
+  const ing = (name: string, position: number) => ({ name, position, isMarketing: false }) as any;
+
+  it('не даёт mildSystem=8 санскрину с Decyl Glucoside при наличии UV-фильтров', () => {
+    const result = computeUniversalOverallScoreBreakdown(
+      [
+        ing('Water', 0),
+        ing('Glycerin', 1),
+        ing('Ethylhexyl Triazone', 2),
+        ing('Diethylamino Hydroxybenzoyl Hexyl Benzoate', 3),
+        ing('Decyl Glucoside', 4),
+      ],
+      dbMap,
+      { productType: 'universal' },
+    );
+    expect(result.parts.uv).toBeGreaterThan(0);
+    expect(result.parts.mildSystem).toBe(0);
+  });
+
+  it('не даёт mildSystem=8 при productType="spf" даже без распознанных UV-фильтров', () => {
+    const result = computeUniversalOverallScoreBreakdown(
+      [ing('Water', 0), ing('Decyl Glucoside', 1), ing('Glycerin', 2)],
+      dbMap,
+      { productType: 'spf' },
+    );
+    expect(result.parts.mildSystem).toBe(0);
+  });
+
+  it('не даёт mildSystem=8 leave-on крему с эмульгатором Decyl Glucoside в хвосте (позиция > 5)', () => {
+    const result = computeUniversalOverallScoreBreakdown(
+      [
+        ing('Water', 0),
+        ing('Glycerin', 1),
+        ing('Glycerin', 2),
+        ing('Glycerin', 3),
+        ing('Glycerin', 4),
+        ing('Glycerin', 5),
+        ing('Decyl Glucoside', 6),
+      ],
+      dbMap,
+      { productType: 'cream' },
+    );
+    expect(result.parts.mildSystem).toBe(0);
+  });
+
+  it('сохраняет mildSystem=8 для мягкого очищающего средства', () => {
+    const result = computeUniversalOverallScoreBreakdown(
+      [ing('Water', 0), ing('Decyl Glucoside', 1), ing('Glycerin', 2)],
+      dbMap,
+      { productType: 'cleanser' },
+    );
+    expect(result.parts.mildSystem).toBe(8);
+  });
+});

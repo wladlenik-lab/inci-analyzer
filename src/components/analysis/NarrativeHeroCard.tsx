@@ -78,13 +78,21 @@ export function NarrativeHeroCard({
 
   const lang = profile.language === 'en' ? 'en' : 'ru';
   const theses = useMemo(
-    () => (currentAnalysis ? buildProductTheses(currentAnalysis, lang) : null),
-    [currentAnalysis, lang],
+    () => (currentAnalysis ? buildProductTheses(currentAnalysis, lang, profile) : null),
+    [currentAnalysis, lang, profile],
   );
 
   if (!currentAnalysis || !theses) return null;
 
-  const withheld = currentAnalysis.scoreWithheld === true;
+  const withheld =
+    currentAnalysis.scoreWithheld === true ||
+    (currentAnalysis.ingredients.length > 0 &&
+      currentAnalysis.ingredients.every((i) => i.rating === 'unknown'));
+  const hasProhibited =
+    (currentAnalysis.prohibited?.length ?? 0) > 0 ||
+    currentAnalysis.ingredients.some(
+      (i) => i.prohibited === true || i.regulatoryTier === 'banned_health',
+    );
   const style = withheld ? WITHHELD_STYLE : BAND_STYLE[narrative.band];
   const personal = narrative.personal;
   const hasScoreParts = !withheld && (currentAnalysis.scoreParts?.length ?? 0) > 0;
@@ -101,7 +109,7 @@ export function NarrativeHeroCard({
   const hasDangerCon = theses.cons.some((c) => c.severity === 'danger');
   const leadWithCons = isMismatch || hasDangerCon || narrative.band === 'poor';
 
-  const prosBlock = theses.pros.length > 0 && (
+  const prosBlock = !withheld && theses.pros.length > 0 && (
     <section
       className="mt-3 rounded-2xl bg-white/55 p-3.5 dark:bg-black/20"
       aria-label={t(leadWithCons ? 'narrative.heroBaseProsTitle' : 'narrative.heroProsTitle')}
@@ -118,7 +126,7 @@ export function NarrativeHeroCard({
     </section>
   );
 
-  const consBlock = theses.cons.length > 0 && (
+  const consBlock = theses.cons.length > 0 && (!withheld || hasProhibited || isMismatch) && (
     <section
       className={clsx(
         'mt-3 rounded-2xl p-3.5',
@@ -230,50 +238,52 @@ export function NarrativeHeroCard({
           )}
 
           {/* 2-row CSS Grid status strip: all 3 values ALWAYS align on the exact same Y baseline */}
-          <div
-            className="mt-3.5 grid grid-cols-[1.2fr_1fr_0.9fr] gap-x-3 gap-y-1 rounded-2xl bg-white/55 px-3.5 py-3 dark:bg-black/20"
-            data-testid="narrative-safety-strip"
-          >
-            <p className="text-text-tertiary self-start text-[9px] leading-tight font-semibold tracking-wide uppercase">
-              {t('narrative.personalGoal')}
-            </p>
-            <p className="text-text-tertiary self-start text-[9px] leading-tight font-semibold tracking-wide uppercase">
-              {t('narrative.personalPregnancy')}
-            </p>
-            <p className="text-text-tertiary self-start text-[9px] leading-tight font-semibold tracking-wide uppercase">
-              {t('narrative.personalSensitive')}
-            </p>
+          {!withheld && (
+            <div
+              className="mt-3.5 grid grid-cols-[1.2fr_1fr_0.9fr] gap-x-3 gap-y-1 rounded-2xl bg-white/55 px-3.5 py-3 dark:bg-black/20"
+              data-testid="narrative-safety-strip"
+            >
+              <p className="text-text-tertiary self-start text-[9px] leading-tight font-semibold tracking-wide uppercase">
+                {t('narrative.personalGoal')}
+              </p>
+              <p className="text-text-tertiary self-start text-[9px] leading-tight font-semibold tracking-wide uppercase">
+                {t('narrative.personalPregnancy')}
+              </p>
+              <p className="text-text-tertiary self-start text-[9px] leading-tight font-semibold tracking-wide uppercase">
+                {t('narrative.personalSensitive')}
+              </p>
 
-            <p className="text-text-primary self-start text-[12px] leading-snug font-bold">
-              {personal.goal}
-            </p>
-            <p
-              className={clsx(
-                'self-start text-[12px] leading-snug font-bold break-words',
-                personal.pregnancyTone === 'danger'
-                  ? 'text-status-danger'
-                  : personal.pregnancyTone === 'nuance'
+              <p className="text-text-primary self-start text-[12px] leading-snug font-bold">
+                {personal.goal}
+              </p>
+              <p
+                className={clsx(
+                  'self-start text-[12px] leading-snug font-bold break-words',
+                  personal.pregnancyTone === 'danger'
+                    ? 'text-status-danger'
+                    : personal.pregnancyTone === 'nuance'
+                      ? 'text-status-warning'
+                      : personal.pregnancyTone === 'ok'
+                        ? 'text-status-good'
+                        : 'text-text-secondary',
+                )}
+              >
+                {personal.pregnancy}
+              </p>
+              <p
+                className={clsx(
+                  'self-start text-[12px] leading-snug font-bold break-words',
+                  personal.sensitiveTone === 'nuance'
                     ? 'text-status-warning'
-                    : personal.pregnancyTone === 'ok'
+                    : personal.sensitiveTone === 'ok'
                       ? 'text-status-good'
                       : 'text-text-secondary',
-              )}
-            >
-              {personal.pregnancy}
-            </p>
-            <p
-              className={clsx(
-                'self-start text-[12px] leading-snug font-bold break-words',
-                personal.sensitiveTone === 'nuance'
-                  ? 'text-status-warning'
-                  : personal.sensitiveTone === 'ok'
-                    ? 'text-status-good'
-                    : 'text-text-secondary',
-              )}
-            >
-              {personal.sensitive}
-            </p>
-          </div>
+                )}
+              >
+                {personal.sensitive}
+              </p>
+            </div>
+          )}
 
           {/* Human Pros & Cons theses */}
           {leadWithCons ? (

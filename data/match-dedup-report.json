@@ -1,4 +1,10 @@
 {
   "generatedBy": "scripts/enrich-products-compiled.ts",
-  "collapsed": []
+  "collapsed": [
+    {
+      "kept": "obf:3600522263685",
+      "dropped": "obf:3600523763986",
+      "name": "L'Oréal Paris L'Oréal Paris Elvive Extraordinary Oil Hair Oil"
+    }
+  ]
 }

@@ -63,4 +63,40 @@ describe('shelfCompatibility', () => {
     ];
     expect(countShelfInternalConflicts(items)).toBe(1);
   });
+
+  it('detects duplicate product on active shelf via catalogProductId or brand+name', () => {
+    const shelf: CosmeticBagItem[] = [
+      {
+        ...shelfItem('s1', 'La Roche-Posay Effaclar Duo+M', [
+          'Aqua',
+          'Niacinamide',
+          'Salicylic Acid',
+        ]),
+        catalogProductId: 'seed:lrp-effaclar-duo-m',
+      },
+    ];
+    const byId = evaluateShelfCompatibility(
+      ['Aqua', 'Niacinamide', 'Salicylic Acid'],
+      shelf,
+      undefined,
+      {
+        catalogProductId: 'seed:lrp-effaclar-duo-m',
+        name: 'Effaclar Duo+M',
+        brand: 'La Roche-Posay',
+      },
+    );
+    expect(byId.status).toBe('duplicate');
+    expect(byId.duplicateProducts).toEqual([
+      { shelfItemId: 's1', shelfItemName: 'La Roche-Posay Effaclar Duo+M' },
+    ]);
+
+    const byBrandAndName = evaluateShelfCompatibility(
+      ['Aqua', 'Niacinamide', 'Salicylic Acid'],
+      shelf,
+      undefined,
+      { name: 'Effaclar Duo+M', brand: 'La Roche-Posay' },
+    );
+    expect(byBrandAndName.status).toBe('duplicate');
+    expect(byBrandAndName.duplicateProducts).toHaveLength(1);
+  });
 });

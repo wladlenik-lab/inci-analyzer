@@ -26,6 +26,7 @@ import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import type { BrandSuggestion } from '../services/match/brandCatalog';
 import type { AutocompleteSuggestion } from '../services/match/catalogAutocomplete';
 import { getCategoryTypeLabel } from '../utils/translationUtils';
+import { ruCountForm } from '../utils/ruCount';
 import { SEED_EDITORIAL_SPOTLIGHTS } from '../data/editorialSpotlights';
 import { brandInitials } from '../components/match/brandInitials';
 import { MetricPill, SectionHeader, SemanticBadge, SurfaceCard } from '../components/common';
@@ -73,6 +74,7 @@ export function HomeScreen() {
 
   // Spotify-style live brand + product search right on HomeScreen (lazy-loaded on focus)
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [catalogDb, setCatalogDb] = useState<MatchDb | null>(null);
   const [searchHelpers, setSearchHelpers] = useState<HomeSearchHelpers | null>(null);
@@ -111,15 +113,25 @@ export function HomeScreen() {
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, []);
 
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) {
+      setDebouncedSearchQuery('');
+      return;
+    }
+    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery), 150);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const brandHits: BrandSuggestion[] = useMemo(() => {
-    if (!catalogDb || !searchHelpers || searchQuery.trim().length < 2) return [];
-    return searchHelpers.suggestBrands(catalogDb.products, searchQuery, 3);
-  }, [catalogDb, searchHelpers, searchQuery]);
+    if (!catalogDb || !searchHelpers || debouncedSearchQuery.trim().length < 2) return [];
+    return searchHelpers.suggestBrands(catalogDb.products, debouncedSearchQuery, 3);
+  }, [catalogDb, searchHelpers, debouncedSearchQuery]);
 
   const productHits: AutocompleteSuggestion[] = useMemo(() => {
-    if (!catalogDb || !searchHelpers || searchQuery.trim().length < 2) return [];
-    return searchHelpers.suggestCatalogProducts(catalogDb.products, searchQuery, 5);
-  }, [catalogDb, searchHelpers, searchQuery]);
+    if (!catalogDb || !searchHelpers || debouncedSearchQuery.trim().length < 2) return [];
+    return searchHelpers.suggestCatalogProducts(catalogDb.products, debouncedSearchQuery, 5);
+  }, [catalogDb, searchHelpers, debouncedSearchQuery]);
 
   const handleOpenProduct = async (product: MatchProduct) => {
     setSearchOpen(false);
@@ -213,7 +225,7 @@ export function HomeScreen() {
 
   const showDropdown =
     searchOpen &&
-    searchQuery.trim().length >= 2 &&
+    debouncedSearchQuery.trim().length >= 2 &&
     (brandHits.length > 0 || productHits.length > 0);
 
   return (
@@ -279,7 +291,7 @@ export function HomeScreen() {
                 }}
                 placeholder={String(t('home.searchPlaceholder'))}
                 aria-label={String(t('home.searchPlaceholder'))}
-                className="bg-surface-subtle border-border-light text-text-primary placeholder:text-text-tertiary focus:border-primary focus:bg-surface w-full rounded-xl border py-3 pr-9 pl-10 font-sans text-[14px] transition-colors outline-none"
+                className="bg-surface-subtle border-border-light text-text-primary placeholder:text-text-tertiary focus:border-primary focus:bg-surface w-full rounded-xl border py-3 pr-9 pl-10 font-sans text-[14px] transition-colors outline-none placeholder:text-[12.5px] sm:placeholder:text-[14px]"
               />
               {searchQuery && (
                 <button
@@ -325,7 +337,23 @@ export function HomeScreen() {
                               {brand.name}
                             </div>
                             <div className="text-text-tertiary font-sans text-[11px]">
-                              {t('brand.productsCount', { count: brand.productCount })}
+                              {(() => {
+                                const forms = t('brand.productsCountForms') as unknown as
+                                  | [string, string, string]
+                                  | string;
+                                const unit =
+                                  Array.isArray(forms) && forms.length === 3
+                                    ? lang === 'en'
+                                      ? Math.abs(Math.trunc(brand.productCount)) === 1
+                                        ? forms[0]
+                                        : forms[2]
+                                      : ruCountForm(brand.productCount, forms)
+                                    : '';
+                                return t('brand.productsCount', {
+                                  count: brand.productCount,
+                                  unit,
+                                });
+                              })()}
                             </div>
                           </div>
                           <ChevronRight size={16} className="text-text-tertiary shrink-0" />
@@ -437,7 +465,7 @@ export function HomeScreen() {
                     <h2 className="text-text-primary font-sans text-[13px] leading-tight font-semibold">
                       {t(domain.homeTitleKey)}
                     </h2>
-                    <p className="text-text-tertiary mt-0.5 line-clamp-1 font-sans text-[11px]">
+                    <p className="text-text-tertiary mt-0.5 font-sans text-[11px] leading-snug">
                       {t(domain.homeSubtitleKey)}
                     </p>
                   </div>

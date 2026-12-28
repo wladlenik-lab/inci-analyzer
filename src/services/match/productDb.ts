@@ -10,6 +10,7 @@ import type { MatchCategoryId } from './productsCompile';
 import { normalizeIngredientList, normalizeProductCategories } from './productsCompile';
 import type { MatchProduct } from './types';
 import { mergeCuratedProducts } from './curatedCatalog';
+import { fetchJsonWithGzipFallback, isNodeOrVitest } from '../cosingDataFetch';
 
 /** Plan Step 0 acceptance: a category launches at >= 80 products. */
 export const CATEGORY_LAUNCH_GATE = 80;
@@ -89,11 +90,21 @@ export async function loadProductDb(): Promise<MatchDb> {
   if (loadingPromise) return loadingPromise;
 
   loadingPromise = (async () => {
-    const [mod, curated] = await Promise.all([
-      import('../../data/products-compiled.json'),
-      import('../../data/match-curated-compiled.json'),
-    ]);
-    const products = (mod.default ?? mod) as unknown as MatchProduct[];
+    let products: MatchProduct[];
+    let curatedList: MatchProduct[];
+    if (!import.meta.env?.PROD && isNodeOrVitest()) {
+      const [mod, curated] = await Promise.all([
+        import('../../data/products-compiled.json'),
+        import('../../data/match-curated-compiled.json'),
+      ]);
+      products = (mod.default ?? mod) as unknown as MatchProduct[];
+      curatedList = (curated.default ?? curated) as unknown as MatchProduct[];
+    } else {
+      [products, curatedList] = await Promise.all([
+        fetchJsonWithGzipFallback<MatchProduct[]>('/data/products-compiled.json.gz'),
+        fetchJsonWithGzipFallback<MatchProduct[]>('/data/match-curated-compiled.json.gz'),
+      ]);
+    }
     // Категории в этом JSON проставлены сборщиком по названию и содержат
     // коллизии «шаг vs текстура» («cream-to-foam cleanser» = и крем, и
     // очищение). Нормализуем на входе — той же функцией, что стоит в конце
@@ -101,7 +112,7 @@ export async function loadProductDb(): Promise<MatchDb> {
     // разойтись, а генерированный JSON с ручными правками пересобирать не
     // нужно.
     dbCache = buildIndexes(
-      mergeCuratedProducts(products, curated.default as unknown as MatchProduct[]).map((p) =>
+      mergeCuratedProducts(products, curatedList).map((p) =>
         // Порядок важен: полки, затем список ингредиентов. Оба прогоняются
         // теми же чистыми функциями, что и сборщик, поэтому собранный каталог
         // и загруженный не расходятся (подробности — в productsCompile).

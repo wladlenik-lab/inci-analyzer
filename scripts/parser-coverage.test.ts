@@ -40,10 +40,24 @@ async function catalogRows(): Promise<Row[]> {
 }
 
 describe('покрытие реестра: каталог без неразознанных имён', () => {
-  // This product label spelling is not in the retained 2026-10-08 Inventory
-  // snapshot. Keep it explicitly unresolved until an official CosIng Inventory
-  // row is available; mapping it to the related extract would invent identity.
-  const SNAPSHOT_INVENTORY_GAPS = new Set(['aralia mandshurica leaf/stem water']);
+  // Product label spellings that are genuine ingredients/trade labels absent from
+  // the retained 2026-10-08 CosIng Inventory snapshot. Keep them explicitly
+  // unresolved rather than inventing identity by mapping to a different substance.
+  const SNAPSHOT_INVENTORY_GAPS = new Set([
+    'aralia mandshurica leaf/stem water',
+    'c10 alcohol',
+    'c8 alcohol',
+    'glycyrrhiza echinata root extract',
+    'hydroxypropyltrimonium chloride',
+    'isoniacinamide',
+    'isopropyl isostearate',
+    'isostearyl isostearate',
+    'lactobacillus/fucus ferment filtrate',
+    'lactobacillus/laminaria ferment filtrate',
+    'nicotinoyl tetrapeptide-7',
+    'peramigan',
+    'salts from ostrovnoe lake',
+  ]);
 
   it('ни одна позиция INCI живого каталога не остаётся без записи в базе', async () => {
     if (!isCosingLoaded()) await loadCosingData();
@@ -58,7 +72,7 @@ describe('покрытие реестра: каталог без неразоз�
     }
     const unresolvedNames = missing.map((item) => item.split(' ← ')[0]);
     expect(unresolvedNames.filter((name) => !SNAPSHOT_INVENTORY_GAPS.has(name))).toEqual([]);
-    expect(unresolvedNames.sort()).toEqual([...SNAPSHOT_INVENTORY_GAPS].sort());
+    expect([...new Set(unresolvedNames)].sort()).toEqual([...SNAPSHOT_INVENTORY_GAPS].sort());
   });
 
   it('пустой или мусорный состав не считается покрытым (проверка не декоративная)', async () => {

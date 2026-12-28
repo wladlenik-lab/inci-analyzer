@@ -72,6 +72,7 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
           <img
             src={activeSrc}
             alt={alt}
+            decoding="async"
             className="max-h-full max-w-full object-contain transition-opacity duration-200"
           />
         </button>
@@ -136,7 +137,13 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
                   : 'border-border-light opacity-75 hover:opacity-100',
               )}
             >
-              <img src={url} alt={`${alt} ${idx + 1}`} className="h-full w-full object-contain" />
+              <img
+                src={url}
+                alt={`${alt} ${idx + 1}`}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-contain"
+              />
             </button>
           ))}
         </div>
@@ -162,7 +169,12 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
             className="relative flex max-h-[82vh] w-full max-w-xl items-center justify-center rounded-3xl bg-white p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <img src={activeSrc} alt={alt} className="max-h-[72vh] max-w-full object-contain" />
+            <img
+              src={activeSrc}
+              alt={alt}
+              decoding="async"
+              className="max-h-[72vh] max-w-full object-contain"
+            />
             {hasMultiple && (
               <>
                 <button

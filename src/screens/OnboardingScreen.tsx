@@ -7,7 +7,8 @@ import {
   ChevronLeft,
   UserRound,
   Settings2,
-  Sparkles,
+  Droplets,
+  FlaskConical,
 } from 'lucide-react';
 import { useAppStore } from '../store';
 import { clsx } from 'clsx';
@@ -164,16 +165,16 @@ export function OnboardingScreen() {
       subtitle: t('onboarding.personalizationSlideSubtitle'),
     },
     {
-      icon: Sparkles,
+      icon: Droplets,
       title: t('onboarding.personalizationHairTitle'),
       subtitle: t('onboarding.hairSlideSubtitle'),
     },
     {
-      icon: Sparkles,
+      icon: Droplets,
       title: t('profile.hairConcerns'),
-      subtitle: t('onboarding.hairSlideSubtitle'),
+      subtitle: t('onboarding.hairConcernsSubtitle'),
     },
-    { icon: Sparkles, ...slides[1] },
+    { icon: FlaskConical, ...slides[1] },
     { icon: ShieldCheck, ...slides[3] },
   ];
 
@@ -278,7 +279,14 @@ export function OnboardingScreen() {
 
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto px-6">
-        <div className={clsx('flex min-h-full flex-col', !isFormSlide && 'justify-center')}>
+        <div
+          className={clsx(
+            'mx-auto flex min-h-full w-full max-w-5xl flex-col',
+            isFormSlide
+              ? 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-4'
+              : 'justify-center lg:mx-auto lg:my-auto lg:max-w-xl',
+          )}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={currentSlide}
@@ -286,7 +294,12 @@ export function OnboardingScreen() {
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.96, x: -30 }}
               transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-              className="flex flex-col items-center text-center"
+              className={clsx(
+                'flex flex-col items-center text-center',
+                isFormSlide
+                  ? 'lg:col-span-5 lg:items-start lg:text-left'
+                  : 'lg:bg-surface lg:border-border-light lg:rounded-3xl lg:border lg:p-10 lg:shadow-sm',
+              )}
             >
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -301,7 +314,7 @@ export function OnboardingScreen() {
               <motion.h1
                 className={clsx(
                   'text-text-primary font-serif leading-tight font-bold',
-                  isFormSlide ? 'mb-2 text-[22px]' : 'mb-4 text-[26px]',
+                  isFormSlide ? 'mb-2 text-[22px] lg:text-[28px]' : 'mb-4 text-[26px]',
                 )}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -312,7 +325,7 @@ export function OnboardingScreen() {
               <motion.p
                 className={clsx(
                   'text-text-secondary font-sans whitespace-pre-line',
-                  isFormSlide ? 'mb-5 text-[14px]' : 'text-[15px]',
+                  isFormSlide ? 'mb-5 text-[14px] lg:mb-0 lg:text-[15px]' : 'text-[15px]',
                 )}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -323,7 +336,14 @@ export function OnboardingScreen() {
             </motion.div>
           </AnimatePresence>
 
-          <div className="w-full pb-6">
+          <div
+            className={clsx(
+              'w-full pb-6',
+              isFormSlide
+                ? 'lg:bg-surface lg:border-border-light lg:col-span-7 lg:max-h-[calc(100dvh-13rem)] lg:overflow-y-auto lg:rounded-3xl lg:border lg:p-6 lg:shadow-sm'
+                : 'lg:mt-4 lg:pb-0',
+            )}
+          >
             {currentSlide === 0 && (
               <button
                 type="button"
@@ -813,7 +833,7 @@ export function OnboardingScreen() {
             <button
               key={idx}
               type="button"
-              aria-label={`${t('onboarding.next')} ${idx + 1}`}
+              aria-label={t('onboarding.stepAria', { current: idx + 1, total: SLIDES.length })}
               onClick={() => idx < currentSlide && setCurrentSlide(idx)}
               className={clsx(
                 'flex min-h-6 min-w-6 items-center justify-center',
@@ -832,7 +852,7 @@ export function OnboardingScreen() {
 
         <button
           onClick={handleNext}
-          className="bg-primary text-text-on-primary h-13 w-full rounded-2xl font-sans text-[16px] font-semibold transition-all active:scale-95"
+          className="bg-primary text-text-on-primary h-13 w-full max-w-md rounded-2xl font-sans text-[16px] font-semibold transition-all active:scale-95"
         >
           {currentSlide === SLIDES.length - 1 ? t('onboarding.start') : t('onboarding.next')}
         </button>

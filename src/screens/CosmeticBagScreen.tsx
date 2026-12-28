@@ -8,7 +8,7 @@ import {
   Plus,
   Package,
   Edit3,
-  Sparkles,
+  FlaskConical,
   Archive,
   Trash2,
   Sun,
@@ -488,8 +488,15 @@ export function CosmeticBagScreen() {
           >
             <Package size={14} />
             <span>{t('shelf.tabOnShelf')}</span>
-            <span className="metric-value text-text-tertiary text-[11px]">
-              ({cosmeticBag.filter((i) => !i.archived).length})
+            <span
+              className={clsx(
+                'metric-value rounded-full px-1.5 py-0.5 text-[10px] font-bold',
+                shelfView === 'shelf'
+                  ? 'bg-primary-soft text-primary'
+                  : 'bg-surface text-text-secondary',
+              )}
+            >
+              {cosmeticBag.filter((i) => !i.archived).length}
             </span>
           </button>
           <button
@@ -507,11 +514,16 @@ export function CosmeticBagScreen() {
           >
             <Heart size={14} />
             <span>{t('shelf.tabWishlist')}</span>
-            {wishlistItems.length > 0 && (
-              <span className="metric-value bg-primary-soft text-primary rounded-full px-1.5 py-0.5 text-[10px] font-bold">
-                {wishlistItems.length}
-              </span>
-            )}
+            <span
+              className={clsx(
+                'metric-value rounded-full px-1.5 py-0.5 text-[10px] font-bold',
+                shelfView === 'wishlist'
+                  ? 'bg-primary-soft text-primary'
+                  : 'bg-surface text-text-secondary',
+              )}
+            >
+              {wishlistItems.length}
+            </span>
           </button>
         </div>
 
@@ -622,7 +634,7 @@ export function CosmeticBagScreen() {
                       ? t('shelf.compatConflicts', { count: internalConflictCount })
                       : t('shelf.compatOk')}
                   </div>
-                  <p className="text-text-secondary line-clamp-2 font-sans text-[11px] leading-snug">
+                  <p className="text-text-secondary font-sans text-[11px] leading-snug">
                     {lang === 'en'
                       ? internalConflictCount > 0
                         ? 'Review pairing notes in routine audit'
@@ -661,7 +673,7 @@ export function CosmeticBagScreen() {
                 onClick={() => setWizard({ cardId: activeCard?.id })}
                 className="bg-primary hover:bg-primary-dark text-text-on-primary mt-6 flex min-h-12 items-center gap-2 rounded-2xl px-6 py-3 font-bold transition-colors"
               >
-                <Sparkles size={18} /> {t('cosmeticBag.today.buildRoutine')}
+                <FlaskConical size={18} /> {t('cosmeticBag.today.buildRoutine')}
               </button>
               <button
                 data-testid="bag-add-inline"
@@ -692,7 +704,7 @@ export function CosmeticBagScreen() {
                   onClick={() => setWizard({ cardId: activeCard?.id })}
                   className="bg-primary text-text-on-primary hover:bg-primary-dark flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold transition-colors"
                 >
-                  <Sparkles size={15} />
+                  <FlaskConical size={15} />
                   {t(
                     hasGoals ? 'cosmeticBag.today.updateRoutine' : 'cosmeticBag.today.buildRoutine',
                   )}

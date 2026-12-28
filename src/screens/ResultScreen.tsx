@@ -4,6 +4,7 @@ import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { normalizeBagProductType, getCategoryTypeLabel } from '../utils/translationUtils';
+import { ruCountForm } from '../utils/ruCount';
 import { getDomainForProductType } from '../constants/categoryRegistry';
 import { productTypeById } from '../constants/categories';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -70,7 +71,7 @@ export function ResultScreen() {
       cosmeticBag: s.cosmeticBag,
     })),
   );
-  const { t } = useTranslation(profile.language);
+  const { t, lang } = useTranslation(profile.language);
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeId } = useParams();
@@ -729,7 +730,21 @@ export function ResultScreen() {
               >
                 {showFullInci
                   ? t('result.hideIngredients')
-                  : t('narrative.fullInci', { count: currentAnalysis.ingredients.length })}
+                  : (() => {
+                      const count = currentAnalysis.ingredients.length;
+                      const forms = t('narrative.componentForms') as unknown as
+                        | [string, string, string]
+                        | string;
+                      const unit =
+                        Array.isArray(forms) && forms.length === 3
+                          ? lang === 'en'
+                            ? Math.abs(Math.trunc(count)) === 1
+                              ? forms[0]
+                              : forms[2]
+                            : ruCountForm(count, forms)
+                          : '';
+                      return t('narrative.fullInci', { count, unit });
+                    })()}
               </button>
 
               {showFullInci && (

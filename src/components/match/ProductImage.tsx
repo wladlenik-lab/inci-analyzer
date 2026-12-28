@@ -63,6 +63,7 @@ export function ProductImage({ src, alt, brand, photoCount, className }: Product
         src={src}
         alt={alt}
         loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className={clsx('h-full w-full object-contain', className)}
       />

@@ -108,10 +108,8 @@ export function TopsScreen() {
             <h1 className="heading-ui text-text-primary truncate text-[20px] leading-tight">
               {t('match.tops.title')}
             </h1>
-            <p className="text-text-secondary truncate font-sans text-[12px]">
-              {lang === 'en'
-                ? 'INCI-only rankings & live viral formula checks'
-                : 'Рейтинги по формуле INCI и живые разборы хитов'}
+            <p className="text-text-secondary line-clamp-2 font-sans text-[12px] leading-snug">
+              {t('match.tops.subtitle')}
             </p>
           </div>
         </div>

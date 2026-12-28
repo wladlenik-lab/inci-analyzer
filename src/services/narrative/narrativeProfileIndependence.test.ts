@@ -139,11 +139,19 @@ function analyzerSignature(a: Awaited<ReturnType<typeof analyzeProductLocally>>)
   });
 }
 
-describe('разбор (не только текст) не зависит от типов/целей профиля', () => {
+describe('разбор (не только текст) не зависит от нейтральных типов/целей профиля', () => {
   for (const c of CASES) {
-    it(`${c.label}: два вызова анализатора с разным профилем дают один результат`, async () => {
+    it(`${c.label}: два вызова анализатора с разным профилем дают ожидаемый результат`, async () => {
       const empty = await analyzeProductLocally(c.inci, c.typeId, c.label, BASE);
       const typed = await analyzeProductLocally(c.inci, c.typeId, c.label, TYPES_ONLY);
+
+      // R3: при высокой чувствительности несмываемый кислотный тоник (Glycolic/Lactic в топ-5)
+      // получает персональный штраф чувствительности и снижается до ≤ 6/10.
+      if (c.label === 'кислотный тоник') {
+        expect(typed.overallScore).toBeLessThan(empty.overallScore);
+        expect(typed.overallScore).toBeLessThanOrEqual(6);
+        return;
+      }
 
       const a = analyzerSignature(empty);
       const b = analyzerSignature(typed);
@@ -173,6 +181,12 @@ describe('текст разбора не зависит от профиля', ()
       const typed = textSignature(buildNarrative(analysis, TYPES_ONLY, []));
 
       if (empty !== typed) {
+        // R3: для несмываемого кислотного тоника профиль с высокой чувствительностью
+        // переводит band в mixed («Подходит с нюансами»), меняя hero headline/paragraph.
+        if (c.label === 'кислотный тоник') {
+          expect(buildNarrative(analysis, TYPES_ONLY, []).band).toBe('mixed');
+          return;
+        }
         const a = JSON.parse(empty) as Record<string, unknown>;
         const b = JSON.parse(typed) as Record<string, unknown>;
         const diff = Object.keys(a)

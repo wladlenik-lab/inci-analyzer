@@ -1584,6 +1584,8 @@ export interface HydratingSoothingActivesResult {
   hasAnyFunctionalBenefit: boolean;
 }
 
+const ZINC_BLEMISH_SALT_RE = /\bzinc\s+(?:pca|gluconate|sulfate|oxide)\b/i;
+
 export function detectHydratingOrSoothingOrActives(
   ingredients: Ingredient[],
   dbMap?: Map<string, IngredientDBEntry>,
@@ -1598,7 +1600,10 @@ export function detectHydratingOrSoothingOrActives(
 
     const dbEntry = lookupDb(ing, dbMap);
 
-    if (matchesAnyPattern(norm, HUMECTANT_PATTERNS) || dbEntry?.category === 'humectant') {
+    if (
+      !ZINC_BLEMISH_SALT_RE.test(norm) &&
+      (matchesAnyPattern(norm, HUMECTANT_PATTERNS) || dbEntry?.category === 'humectant')
+    ) {
       humectants.push(ing.name);
     }
 

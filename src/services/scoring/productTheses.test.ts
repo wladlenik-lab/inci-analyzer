@@ -178,7 +178,7 @@ describe('buildProductTheses — Human Product Thesis Engine', () => {
       ],
       {
         pregnancySafety: 'safe',
-        pregnancyCautionIngredients: ['Cyclomethicone'],
+        pregnancyCautionIngredients: [],
         ecoRestricted: [
           {
             name: 'Cyclomethicone',
@@ -200,9 +200,18 @@ describe('buildProductTheses — Human Product Thesis Engine', () => {
 
     const res = buildProductTheses(analysis, 'ru');
 
-    // ZERO cons: NEVER REACH / Cyclomethicone eco essays, NEVER caution-only pregnancy, NEVER false peppermint extract hit
+    // ZERO cons when pregnancyCautionIngredients is empty: NEVER REACH / Cyclomethicone eco essays
     expect(res.cons).toHaveLength(0);
     expect(collectAllText(res)).not.toMatch(/REACH|Cyclomethicone|циклометикон|эколог/i);
+
+    // When pregnancyCautionIngredients includes Cyclomethicone, R3 explains pregnancy_caution without eco essays
+    const resWithCaution = buildProductTheses(
+      { ...analysis, pregnancyCautionIngredients: ['Cyclomethicone'] },
+      'ru',
+    );
+    expect(resWithCaution.cons.some((c) => c.id === 'pregnancy_caution')).toBe(true);
+    expect(resWithCaution.pros.some((p) => p.id === 'clean_formula')).toBe(false);
+    expect(collectAllText(resWithCaution)).not.toMatch(/REACH|эколог/i);
 
     const proIds = res.pros.map((p) => p.id);
     expect(proIds).toContain('barrier_repair');
@@ -632,5 +641,96 @@ describe('buildProductTheses — Human Product Thesis Engine', () => {
 
     // Strictly deterministic
     expect(buildProductTheses(traceSerum, 'ru')).toEqual(buildProductTheses(traceSerum, 'ru'));
+  });
+
+  it('10. Withheld / all-unknown compositions return empty pros/cons, neutral usage, and zero telemetry words', () => {
+    const unknownOnly = makeAnalysis('universal', ['привет как дела', '12345', 'абракадабра'], {
+      ingredients: makeIngredients(['привет как дела', '12345', 'абракадабра'], {
+        'привет как дела': { rating: 'unknown' },
+        '12345': { rating: 'unknown' },
+        абракадабра: { rating: 'unknown' },
+      }),
+      scoreWithheld: true,
+    });
+
+    const resRu = buildProductTheses(unknownOnly, 'ru');
+    expect(resRu.pros).toHaveLength(0);
+    expect(resRu.cons).toHaveLength(0);
+    expect(resRu.usage.timing).toBe('both');
+    expect(resRu.usage.timingLabel).toBe('Проверьте список ингредиентов');
+    expect(resRu.usage.skinFitLabel).toBeNull();
+    expect(resRu.tldr).not.toMatch(/чистый состав|уходовое средство/i);
+    expect(collectAllText(resRu)).not.toMatch(/распознан|recognized|without open data/i);
+
+    const resEn = buildProductTheses(unknownOnly, 'en');
+    expect(resEn.pros).toHaveLength(0);
+    expect(resEn.cons).toHaveLength(0);
+    expect(resEn.usage.timingLabel).toBe('Check the ingredient list');
+    expect(resEn.usage.skinFitLabel).toBeNull();
+    expect(collectAllText(resEn)).not.toMatch(/распознан|recognized|without open data/i);
+  });
+
+  it('11. Fixes Zinc PCA humectant misclassification, Gen-2 Octisalate modern label, universal SPF timing, BHA tautology, and RU conjunctions/prepositions', () => {
+    // 2a: Zinc PCA must NOT be described as a humectant
+    const niacinamideZinc = makeAnalysis('serum', [
+      'Aqua',
+      'Niacinamide',
+      'Zinc PCA',
+      'Pentylene Glycol',
+    ]);
+    const zincRes = buildProductTheses(niacinamideZinc, 'ru');
+    const zincHydration = zincRes.pros.find((p) => p.id === 'hydration');
+    expect(zincHydration?.detail ?? '').not.toMatch(/цинк/i);
+    expect(zincRes.pros.some((p) => p.id === 'blemish_control')).toBe(true);
+
+    // 2b: Gen-2 Octisalate + Avobenzone must NOT trigger "Фотостабильные фильтры нового поколения"
+    const gen2Spf = makeAnalysis('spf', [
+      'Aqua',
+      'Avobenzone',
+      'Ethylhexyl Salicylate',
+      'Octocrylene',
+      'Glycerin',
+    ]);
+    const gen2Res = buildProductTheses(gen2Spf, 'ru');
+    expect(gen2Res.pros.some((p) => p.id === 'uv_modern_broad')).toBe(false);
+    expect(collectAllText(gen2Res)).not.toMatch(/нового поколения|фотостабильных фильтрах/i);
+
+    // 2c: SPF analyzed via universal mode gets AM usage hint
+    const universalSpf = makeAnalysis('universal', [
+      'Aqua',
+      'Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine',
+      'Ethylhexyl Triazone',
+      'Diethylamino Hydroxybenzoyl Hexyl Benzoate',
+      'Glycerin',
+    ]);
+    const univSpfRu = buildProductTheses(universalSpf, 'ru');
+    expect(univSpfRu.usage.timing).toBe('am');
+    expect(univSpfRu.usage.timingLabel).toBe('Утром перед выходом');
+
+    // 2f: BHA-only formula avoids "Салициловая кислота (салициловая кислота)" tautology
+    const bhaSerum = makeAnalysis('serum', ['Aqua', 'Glycerin', 'Salicylic Acid']);
+    const bhaRes = buildProductTheses(bhaSerum, 'ru');
+    const bhaPro = bhaRes.pros.find((p) => p.id === 'exfoliation');
+    expect(bhaPro?.detail).toContain('Салициловая кислота растворяет себум');
+    expect(bhaPro?.detail).not.toMatch(/Салициловая кислота \(салициловая кислота\)/i);
+
+    // 2g: SPF TL;DR uses "и с успокаивающими компонентами" & serum TL;DR avoids double "и"
+    const soothingSpf = makeAnalysis('spf', [
+      'Aqua',
+      'Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine',
+      'Ethylhexyl Triazone',
+      'Centella Asiatica Extract',
+    ]);
+    expect(buildProductTheses(soothingSpf, 'ru').tldr).toContain('и с успокаивающими компонентами');
+
+    const brighteningSoothingSerum = makeAnalysis('serum', [
+      'Aqua',
+      'Niacinamide',
+      'Centella Asiatica Extract',
+      'Glycerin',
+    ]);
+    const serumTldr = buildProductTheses(brighteningSoothingSerum, 'ru').tldr;
+    expect(serumTldr).toContain(', а также ');
+    expect(serumTldr).not.toMatch(/сияния и успокаивает/i);
   });
 });

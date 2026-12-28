@@ -662,27 +662,27 @@ function buildSyntheticEntry(name: string, k: KnowledgeOverlayEntry): Ingredient
 /** Compact entry as stored in cosing-compiled.json */
 export interface CompactEntry {
   n: string;
-  a: string[];
+  a?: string[];
   c: string;
   r: string;
-  p: boolean | 'c' | null;
-  d: number | null;
-  f: string[];
-  x: string[];
-  s: string[];
-  u: number | null;
-  g: boolean | null;
-  t: string;
+  p?: boolean | 'c' | null;
+  d?: number | null;
+  f?: string[];
+  x?: string[];
+  s?: string[];
+  u?: number | null;
+  g?: boolean | null;
+  t?: string;
   ca?: string[];
   ec?: string[];
   v?: Array<{
     a: 'II' | 'III' | 'V' | 'VI';
     r: string;
-    ca: string[];
-    ec: string[];
-    m: string;
-    p: string;
-    c: string;
+    ca?: string[];
+    ec?: string[];
+    m?: string;
+    p?: string;
+    c?: string;
   }>;
 }
 

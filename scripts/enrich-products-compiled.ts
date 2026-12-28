@@ -27,6 +27,8 @@ import {
   DEMAND_QUALITY_FLOOR,
   enrichProduct,
   extractTraits,
+  normalizeIngredientList,
+  normalizeProductCategories,
   repairSplitNames,
   stampFirstSeen,
   type CompactProduct,
@@ -77,10 +79,50 @@ async function computeAnalyzerAlignedQuality(p: CompactProduct): Promise<number>
   return score100;
 }
 
-/** data/brand-fixes.json: ручные правки бренда и принятые наблюдения. */
+/** data/brand-fixes.json: ручные правки бренда, заголовков и принятые наблюдения. */
 interface BrandFixFile {
   fixes: Array<{ id: string; brand: string; why: string }>;
   accepted: Array<{ id: string; brand: string; why: string }>;
+  titleFixes?: Record<string, string>;
+}
+
+const MIXED_TITLE_TOKEN_RULES: Array<[RegExp, string]> = [
+  [/\bHairlar\b/gi, 'Hair'],
+  [/\bOillar\b/gi, 'Oils'],
+  [/\bOils[ıi]z\b/gi, 'Oil-Free'],
+  [/\bSaç Boyası\b/gi, 'Hair Dye'],
+  [/\bTüy Dökücü\b/gi, 'Hair Removal'],
+  [/\bYatıştırıcı\b/gi, 'Soothing'],
+  [/\bCanlandırıcı\b/gi, 'Revitalizing'],
+  [/\bArındırıcı\b/gi, 'Purifying'],
+  [/\bNemlendirici\b/gi, 'Moisturizing'],
+  [/\bTemizleyici\b/gi, 'Cleanser'],
+  [/\bKöpüğü\b/gi, 'Foam'],
+  [/\bŞampuan\b/gi, 'Shampoo'],
+  [/\bGüneş\b/gi, 'Sun'],
+  [/\bBakım\b/gi, 'Care'],
+  [/\bKarşıtı\b/gi, 'Anti-'],
+  [/\bKarşı\b/gi, 'Against'],
+  [/\bSaç\b/gi, 'Hair'],
+  [/\bAcondicionador\b/gi, 'Conditioner'],
+  [/\bChamp[uú]\b/gi, 'Shampoo'],
+  [/\bHidrataci[oó]n\b/gi, 'Hydration'],
+];
+
+function normalizeProductTitle(
+  id: string,
+  name: string,
+  titleFixes?: Record<string, string>,
+): string {
+  const override = titleFixes?.[id];
+  let out = (override ?? name).replace(/\s+/g, ' ').replace(/"$/g, '').trim();
+  if (!override) {
+    for (const [re, rep] of MIXED_TITLE_TOKEN_RULES) {
+      out = out.replace(re, rep);
+    }
+    out = out.replace(/\s+/g, ' ').trim();
+  }
+  return out;
 }
 
 /** Те же алиасы, что в build-products-db.ts: расхождение дало бы разный результат
@@ -181,11 +223,16 @@ async function main() {
   let repairedCards = 0;
   let removedTokens = 0;
   const withRepair = products.map((p) => {
-    const ci = repairBrokenObfTokens(p.ci, index);
-    if (ci.length === p.ci.length && ci.every((n, i) => n === p.ci[i])) return p;
-    repairedCards++;
-    removedTokens += p.ci.length - ci.length;
-    return { ...p, ci };
+    const cleaned = normalizeProductCategories(normalizeIngredientList(p));
+    const ci = repairBrokenObfTokens(cleaned.ci, index);
+    if (ci.length === p.ci.length && ci.every((n, i) => n === p.ci[i]) && cleaned.c === p.c) {
+      return p;
+    }
+    if (ci.length !== cleaned.ci.length) {
+      repairedCards++;
+      removedTokens += cleaned.ci.length - ci.length;
+    }
+    return { ...cleaned, ci };
   });
 
   const enriched = withRepair.map(enrichProduct);
@@ -202,16 +249,21 @@ async function main() {
   ) as BrandFixFile;
   const fixById = new Map(brandFixes.fixes.map((f) => [f.id, f]));
   let brandsFixed = 0;
+  let titlesFixed = 0;
   const withBrands = enriched.map((p) => {
+    const nextName = normalizeProductTitle(p.i, p.n, brandFixes.titleFixes);
     const fix = fixById.get(p.i);
-    if (!fix || p.b === fix.brand) return p;
-    brandsFixed++;
-    return { ...p, b: fix.brand };
+    const nextBrand = fix && p.b !== fix.brand ? fix.brand : p.b;
+    if (nextBrand !== p.b) brandsFixed++;
+    if (nextName !== p.n) titlesFixed++;
+    if (nextBrand === p.b && nextName === p.n) return p;
+    return { ...p, b: nextBrand, n: nextName };
   });
-  // Правка бренда меняет и всё, что из него выведено (класс цены, страна,
-  // теги), поэтому карточки с исправленной маркой проходят enrichProduct ещё раз.
-  const reEnriched = withBrands.map((p) =>
-    fixById.has(p.i) && p.b === fixById.get(p.i)!.brand ? enrichProduct(p) : p,
+  // Правка бренда или названия меняет и всё, что из них выведено (класс цены,
+  // страна, теги, подтип волос, SPF), поэтому изменённые карточки проходят
+  // enrichProduct ещё раз.
+  const reEnriched = withBrands.map((p, idx) =>
+    p !== enriched[idx] ? enrichProduct(normalizeProductCategories(p)) : p,
   );
 
   // ── Дубли ─────────────────────────────────────────────────────────────────
@@ -314,6 +366,7 @@ async function main() {
   console.log(`analyzer-aligned q recomputed: updated=${scoresUpdated}/${final.length}`);
   console.log(`duplicates collapsed: ${dedup.collapsed.length}`);
   console.log(`brands fixed from data/brand-fixes.json: ${brandsFixed}`);
+  console.log(`titles normalized/translated: ${titlesFixed}`);
   console.log(`firstSeen stamped for new cards: ${stamped.added}`);
   console.log('hair sub-types:', JSON.stringify(hcCounts));
   console.log('products with hero actives:', withHero);

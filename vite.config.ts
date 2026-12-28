@@ -80,14 +80,15 @@ export default defineConfig(({ mode }) => {
           // directly, no need to precache for every device.
           globIgnores: [
             '**/cream-splash-*.png',
-            // Huge ingredient/product datasets — do NOT precache at install
-            // (they add ~10 MB to every first load). They are runtime-cached
-            // (CacheFirst, below) on first use, so offline still works after
-            // the first analysis without bloating every first visit.
+            // Huge ingredient/product datasets & studio photos — do NOT precache
+            // at install (they are runtime-cached on first use via CacheFirst).
+            'data/**',
+            'products/**',
+            '**/cosing-*',
+            '**/products-compiled-*',
+            '**/match-curated-compiled-*',
+            '**/ingredient-knowledge-*',
             'assets/*.json',
-            'assets/cosing-*.js',
-            'assets/products-compiled-*.js',
-            'assets/ingredient-knowledge-*.js',
           ],
           globDirectory: 'dist',
           cleanupOutdatedCaches: true,
@@ -97,14 +98,14 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/ollama\//],
           runtimeCaching: [
             {
-              // Same-origin JS/CSS/JSON — including the big data assets excluded
-              // from precache — cached on first use for offline + repeat speed.
+              // Same-origin JS/CSS/JSON/GZ — including the big runtime datasets in
+              // /data/*.json.gz — cached on first use for offline + repeat speed.
               urlPattern: ({ url, sameOrigin }) =>
-                sameOrigin && /\.(?:js|css|json)$/.test(url.pathname),
+                sameOrigin && /\.(?:js|css|json|gz)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'static-assets',
-                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
                 cacheableResponse: { statuses: [200] },
               },
             },
@@ -134,7 +135,7 @@ export default defineConfig(({ mode }) => {
               handler: 'CacheFirst',
               options: {
                 cacheName: 'image-cache',
-                expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 30 },
                 cacheableResponse: { statuses: [200] },
               },
             },
@@ -227,6 +228,10 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
+            const normId = id.replace(/\\/g, '/');
+            if (normId.includes('/src/locales/ru.ts')) {
+              return 'locale-ru';
+            }
             if (!id.includes('node_modules')) return undefined;
             // Core framework — almost every page uses it. One stable chunk.
             if (id.includes('react-dom') || id.includes('scheduler') || id.includes('/react/')) {

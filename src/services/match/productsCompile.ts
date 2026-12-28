@@ -79,7 +79,7 @@ export function budgetCeilingForClass(cls: BudgetTier | null | undefined): numbe
  * («помад», «румян»), которую надо ловить во всех падежах.
  */
 const DECORATIVE_RE =
-  /\b(shadow|shadows|blush|concealer|foundation|lipstick|mascara|eyeliner|lip tint|lip gloss|highlighter|bronzer|setting spray|nail)\b|\bbb cream\b|\bcc cream\b|\bface powder\b|\bmineral powder\b|(?<![\p{L}])тени|(?<![\p{L}])помад|(?<![\p{L}])тональн|(?<![\p{L}])кушон|(?<![\p{L}])румян|(?<![\p{L}])пудра|(?<![\p{L}])карандаш для глаз/iu;
+  /\b(shadow|shadows|blush|concealer|foundation|lipstick|mascara|eyeliner|lip tint|lip gloss|highlighter|bronzer|setting spray|nail|allık|allik)\b|\bbb cream\b|\bcc cream\b|\bface powder\b|\bmineral powder\b|(?<![\p{L}])тени|(?<![\p{L}])помад|(?<![\p{L}])тональн|(?<![\p{L}])кушон|(?<![\p{L}])румян|(?<![\p{L}])пудра|(?<![\p{L}])карандаш для глаз/iu;
 
 export function isDecorativeCosmetic(p: {
   b?: string;
@@ -227,7 +227,7 @@ export function isOralCareProduct(p: {
  * средства с лицевым INCI, и грубое слово-детектор вырезал бы их заживо.
  */
 const HYGIENE_RE =
-  /detergente intim|intim[oa]e? (wash|gel|soap)|higien(e|a) intim|pour lavages intimes?|intimate wash|intimate (gel|hygiene)|hygiene intime|higiene íntima|do higieny intymn|для интимной гигиены|интимн[а-яё]* (гигиен|средств|мыл|гел)|\bintimo\b|gyneco|vaginal|кандид|lactacyd|epigen|femina|femfresh|saforelle|\b(poise|tampax|o\.b\.)\b|panty liner|incontinence|urinary (pad|protection)|slipeinlage|menstrual|period (pad|leak)|sanitary (pad|napkin)|tampon|diaper|nappy|подгузник|пелёнк/iu;
+  /detergente intim|intim[oa]e? (wash|gel|soap)|higien(e|a) intim|pour lavages intimes?|intimate wash|intimate (gel|hygiene)|hygiene intime|higiene íntima|do higieny intymn|для интимной гигиены|интимн[а-яё]* (гигиен|средств|мыл|гел)|\bintimo\b|gyneco|vaginal|кандид|lactacyd|epigen|femina|femfresh|saforelle|\b(poise|tampax|o\.b\.)\b|panty liner|incontinence|urinary (pad|protection)|slipeinlage|menstrual|period (pad|leak)|sanitary (pad|napkin)|tampon|diaper|nappy|подгузник|пелёнк|makeup brush|sponge shampoo/iu;
 
 export function isHygieneProduct(p: {
   b?: string;
@@ -447,7 +447,17 @@ export function resolveInci(tags: string[], index: Map<string, string>): Resolve
   const seen = new Set<string>();
   let total = 0;
   let resolvedRaw = 0;
-  for (const tag of tags) {
+  for (let i = 0; i < tags.length; i++) {
+    let tag = tags[i];
+    // OBF splits chemical locants like "1,2-Hexanediol" on comma into "en:1" + "en:2-hexanediol".
+    const d1 = /^en:(\d{1,2})$/.exec(tag);
+    if (d1 && i + 1 < tags.length) {
+      const rest = /^en:(\d{1,2}-.+)$/.exec(tags[i + 1]);
+      if (rest) {
+        tag = `en:${d1[1]},${rest[1]}`;
+        i++;
+      }
+    }
     const key = canonizeObfTag(tag);
     if (!key) continue;
     total++;
@@ -551,7 +561,7 @@ const OBF_CAT_MAP: Array<[string, MatchCategoryId]> = [
 // слова такая умывалка для волос попадала в лицевую `cleanser` (найдено
 // 16.10.2026 при сверке карточек с двойной полкой).
 const HAIR_RE =
-  /\b(shampoo\w*|conditioner|hair mask|hairmask|scalp|hair serum|hair oil)\b|hair|saç|şampuan|sampuan|cabello|capelli|haar\b/i;
+  /\b(shampoo\w*|conditioner|hair mask|hairmask|scalp|hair serum|hair oil)\b|hair|saç|şampuan|sampuan|cabello|capelli|haar\b|шампун|для волос|роста волос|кожи головы|кондиционер для волос/iu;
 
 /** Face pads (peeling/toner pads) — own category (plan Step 7). */
 const PADS_RE = /\b(pads?|peeling pad|toner pads?|cotton pads?)\b|пэд|пэды/i;
@@ -571,33 +581,33 @@ const CATEGORY_RULES: Array<{ cat: MatchCategoryId; re: RegExp }> = [
   {
     // \b is ASCII-only in JS — non-ASCII words (güneş, sérum) use plain substring.
     cat: 'spf',
-    re: /\b(spf\s*:?\s*\d+|lsf\s*:?\s*\d+|sunscreen|sunblock|sun\s?(cream|milk|spray|lotion|gel|essence|serum)|solaire|sun protection|sun protect|uv protect)\b|güneş|protector solar|sonnen(creme|milch|schutz)/i,
+    re: /\b(spf\s*:?\s*\d+|lsf\s*:?\s*\d+|sunscreen|sunblock|sun\s?(cream|milk|spray|lotion|gel|essence|serum)|solaire|sun protection|sun protect|uv protect)\b|güneş|protector solar|sonnen(creme|milch|schutz)|солнцезащит/iu,
   },
   {
     cat: 'mask',
     // `maske` as substring catches compounds (Gesichtsmaske) and Turkish
     // inflections (maskesi); maseczka is Polish for face mask.
-    re: /\b(mask|masque|peel[- ]off|peeling|clay mask|sheet mask|sleeping pack|overnight mask|mascarilla|maschera|maseczka)\b|maske/i,
+    re: /\b(mask|masque|peel[- ]off|peeling|clay mask|sheet mask|sleeping pack|overnight mask|mascarilla|maschera|maseczka)\b|maske|маска|пилинг/iu,
   },
   {
     cat: 'serum',
-    re: /serum|sérum|ampoule|ampule|\bampul|concentrate|booster|elixir|essence|facial oil|face oil|\bsiero\b/i,
+    re: /serum|sérum|ampoule|ampule|\bampul|concentrate|booster|elixir|essence|facial oil|face oil|\bsiero\b|сыворотк/iu,
   },
   {
     cat: 'toner',
-    re: /\b(toner|tonic|tonique|face mist|facial mist|facial lotion|face lotion|tonico|gesichtswasser)\b|\btonik\b/i,
+    re: /\b(toner|tonic|tonique|face mist|facial mist|facial lotion|face lotion|tonico|gesichtswasser)\b|\btonik\b|тоник|тонер|лосьон|мист/iu,
   },
   {
     cat: 'cleanser',
     // `reinigung` as substring catches German compounds (Reinigungsgel)
-    re: /\b(cleanser|cleansing|face wash|facial wash|micellar|micellaire|nettoyant|foaming|limpiador|limpiadora|detergente)\b|reinigung|temizleyici|temizleme|yüz yıkama/i,
+    re: /\b(cleanser|cleansing|face wash|facial wash|micellar|micellaire|nettoyant|foaming|limpiador|limpiadora|detergente)\b|reinigung|temizleyici|temizleme|yüz yıkama|пенка|умыван|очищающ|мицелляр|гидрофильн/iu,
   },
   {
     cat: 'cream',
     // cream(?!soap): "Cream Soap" bars are cleansers, not moisturisers.
     // `creme` as substring catches German compounds (Tagescreme, Nachtcreme,
     // Gesichtscreme, Augencreme) which have no word boundary before "creme".
-    re: /\b(cream(?!\s+soap)|crème|crema|moisturizer|moisturiser|emulsion|gel[- ]cream|balm\b(?![^)]*lip)|day care|night care|eye (cream|contour|gel|care))\b|creme|\bkremi\b|\bkrem\b|nemlendirici/i,
+    re: /\b(cream(?!\s+soap)|crème|crema|moisturizer|moisturiser|emulsion|gel[- ]cream|balm\b(?![^)]*lip)|day care|night care|eye (cream|contour|gel|care))\b|creme|\bkremi\b|\bkrem\b|nemlendirici|крем(?!-?\s*сыворотк)|флюид|эмульси/iu,
   },
   {
     cat: 'pads',
@@ -640,6 +650,13 @@ const COMBO_RE =
  * Убранная категория не теряет путь в подбор: средство остаётся в своём шаге
  * и в поиске по названию/составу.
  */
+const NON_SERUM_FORMAT_RE =
+  /\b(cream(?!\s+serum)|creme|crème|crema|krem|kremi|lotion|losyon|moisturizer|moisturiser|sunscreen|sunblock|sun\s?(?:cream|milk|spray|lotion)|cleanser|cleansing|face\s?wash|facial\s?wash|sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|sleeping\s?pack|overnight\s?mask|bb\s?cream)\b|yüz kremi|güneş kremi|крем(?!-?\s*сыворотк)|лосьон|маск/iu;
+
+/** Genuine leave-on cream+serum hybrids ("Serum-cream", "Cream serum", "Retinal Shot Booster krem"). */
+const SERUM_CREAM_HYBRID_RE =
+  /\b(?:serum[- ]?crea?m|crea?m[- ]?serum|serum[- ]?krem|krem[- ]?serum|booster[- ]?(?:cream|krem))\b|сыворотк[а-я]*[- ]?крем|крем[- ]?сыворотк/iu;
+
 export function resolveCategoryCollisions(
   cats: MatchCategoryId[],
   productName: string,
@@ -657,17 +674,45 @@ export function resolveCategoryCollisions(
     return organs.length > 0 ? organs : ['hair'];
   }
 
-  if (cats.length < 2) return cats;
+  let out = cats;
+  // Кремы, лосьоны, санскрины, умывалки и листовые/глиняные/эссенс-маски
+  // не должны попадать на полку `serum` даже при словах `concentrate`/`essence`/`serum in cream`.
+  // Исключение — настоящие гибриды cream+serum («Serum-cream», «Booster krem»).
+  const isSerumCreamHybrid =
+    out.includes('cream') &&
+    out.includes('serum') &&
+    !out.some(
+      (c) => c === 'cleanser' || c === 'mask' || c === 'spf' || c === 'toner' || c === 'pads',
+    ) &&
+    SERUM_CREAM_HYBRID_RE.test(productName);
+  if (out.includes('serum') && !isSerumCreamHybrid && NON_SERUM_FORMAT_RE.test(productName)) {
+    out = out.filter((c) => c !== 'serum');
+    if (out.length === 0) {
+      if (/\b(sunscreen|sunblock|spf|lsf)\b|güneş/i.test(productName)) out = ['spf'];
+      else if (/\b(cleanser|cleansing|face\s?wash|facial\s?wash)\b/i.test(productName))
+        out = ['cleanser'];
+      else if (
+        /\b(sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|mask|masque)\b|маск/iu.test(
+          productName,
+        )
+      )
+        out = ['mask'];
+      else out = ['cream'];
+    }
+  }
+
+  if (out.length < 2) return out;
   // Основание снять категорию есть только рядом со смываемым шагом, тоником или
   // маской: cream+serum остаются как есть — это два равноправных leave-on слоя.
   const combo = COMBO_RE.test(productName);
-  let out = cats;
   const stepWins = (step: MatchCategoryId, losers: MatchCategoryId[]) => {
     if (combo || !out.includes(step)) return;
     out = out.filter((c) => !losers.includes(c) || c === step);
   };
   // Смываемое средство задаёт шаг против любого leave-on слова в названии.
   stepWins('cleanser', LEAVE_ON_CATS);
+  // Пэды (в т.ч. peeling pad) — шаг `pads`, не маска и не крем.
+  stepWins('pads', ['mask', 'cream']);
   // Тоник и маска — шаг; «увлажняющий/кремовый» в их названии — характеристика.
   stepWins('toner', ['cream']);
   stepWins('mask', ['cream']);
@@ -712,7 +757,8 @@ export function categorizeProduct(
  */
 export function normalizeProductCategories<T extends { n: string; c: MatchCategoryId[] }>(p: T): T {
   const resolved = resolveCategoryCollisions(p.c, p.n);
-  return resolved.length === p.c.length ? p : { ...p, c: resolved };
+  const same = resolved.length === p.c.length && resolved.every((cat, i) => cat === p.c[i]);
+  return same ? p : { ...p, c: resolved };
 }
 
 /**
@@ -749,11 +795,41 @@ export function isRestrictionClause(name: string): boolean {
  * шумом выгрузки OBF, и пересобирать его ради одной строки не нужно. Идемпотентно
  * и без копии объекта, когда чистить нечего.
  */
+const LEGACY_INCI_SYNONYMS: Record<string, string> = {
+  'ceramide 3': 'ceramide np',
+  'ceramide 6 ii': 'ceramide ap',
+  'ceramide 6-ii': 'ceramide ap',
+  'ceramide 1': 'ceramide eop',
+  '2-hexanediol': '1,2-hexanediol',
+  '2- hexanediol': '1,2-hexanediol',
+  '2 hexanediol': '1,2-hexanediol',
+  '2-phenylbenzimidazole-5-sulphonic acid and its potassium, sodium and triethanolamine salts / ensulizole':
+    'phenylbenzimidazole sulfonic acid',
+};
+
 export function normalizeIngredientList<T extends { ci?: string[] }>(p: T): T {
   const ci = p.ci;
   if (!Array.isArray(ci) || ci.length === 0) return p;
-  const kept = ci.filter((name) => !isRestrictionClause(name));
-  return kept.length === ci.length ? p : { ...p, ci: kept };
+  let changed = false;
+  const seen = new Set<string>();
+  const kept: string[] = [];
+  for (const name of ci) {
+    if (isRestrictionClause(name)) {
+      changed = true;
+      continue;
+    }
+    const lower = name.toLowerCase().trim();
+    const mapped = LEGACY_INCI_SYNONYMS[lower] ?? name;
+    if (mapped !== name) changed = true;
+    const dedupKey = mapped.toLowerCase();
+    if (seen.has(dedupKey)) {
+      changed = true;
+      continue;
+    }
+    seen.add(dedupKey);
+    kept.push(mapped);
+  }
+  return changed ? { ...p, ci: kept } : p;
 }
 
 /** Parse SPF value from product name (SPF or German LSF). Undefined when absent/implausible. */
@@ -1338,8 +1414,8 @@ export function computeDemand(factors: DemandFactors): { dem: number; demSrc: De
  * орфографией или порядком слов, но НЕ то, что различается числом («Niacinamide
  * 10% + Zinc 1%» и «Niacinamide 15% + Zinc 3%» — разные продукты).
  */
-export function dedupKeyOf(brand: string, name: string): string {
-  const unify = (s: string): string =>
+export function dedupKeyOf(brand = '', name = ''): string {
+  const unify = (s = ''): string =>
     s
       .toLowerCase()
       // Один и тот же бренд в OBF записан и «Isana», и «Isana (Rossmann)».

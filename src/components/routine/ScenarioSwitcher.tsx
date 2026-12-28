@@ -108,7 +108,7 @@ export function ScenarioSwitcher({ language }: ScenarioSwitcherProps) {
 
   return (
     <div className="px-4 pb-2" data-testid="scenario-switcher">
-      <div className="scrollbar-hide flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
         {scenarios.map((scenario) => {
           const isActive = scenario.id === activeScenarioId;
           const isRenaming = renamingId === scenario.id;

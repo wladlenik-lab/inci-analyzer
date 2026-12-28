@@ -27,6 +27,7 @@ import {
 } from '../../data/regulatoryClassification';
 import { buildUVAnalysis } from '../uvAnalysis';
 import { findUvFilter } from '../../data/uvRegistry';
+import { isPregnancyCautionIngredient } from '../retinoids';
 import {
   detectHairConditioningSystem,
   detectLipidOilSystem,
@@ -445,6 +446,7 @@ export function computeUniversalOverallScoreBreakdown(
   const parts: Record<string, number> = { base: BASE_SCORE };
   const notes: string[] = [];
   const isHair = options?.productFamily === 'hair';
+  const productType = options?.productType?.toLowerCase();
 
   if (!dbMap || ingredients.length === 0) {
     return { score: BASE_SCORE, parts, notes: ['no-db-or-empty'] };
@@ -650,10 +652,14 @@ export function computeUniversalOverallScoreBreakdown(
   const harshPenalizedNames = new Set<string>();
   let hasSurfactant = false;
   let hasMild = false;
-  for (const { entry, name } of resolved) {
+  let firstMildSurfactantPos: number | null = null;
+  for (const { entry, name, position } of resolved) {
     const isSurfactant = entry?.category === 'surfactant' || MILD_SURFACTANT_MARKERS.includes(name);
     if (isSurfactant) hasSurfactant = true;
-    if (MILD_SURFACTANT_MARKERS.includes(name)) hasMild = true;
+    if (MILD_SURFACTANT_MARKERS.includes(name)) {
+      hasMild = true;
+      if (firstMildSurfactantPos === null) firstMildSurfactantPos = position;
+    }
     const harshness = HARSH_SURFACTANTS[name];
     if (harshness === 'high') {
       harshPenalty += HARSH_HIGH_PENALTY;
@@ -663,7 +669,6 @@ export function computeUniversalOverallScoreBreakdown(
       harshPenalizedNames.add(name);
     }
   }
-  parts.mildSystem = hasSurfactant && hasMild && harshPenalty === 0 ? MILD_SYSTEM_BONUS : 0;
 
   // v2 (WP5): контактно-осознанный harsh-штраф. Наличие ПАВ-системы выводится
   // из самой формулы (rinse-off сигнал), поэтому SLS в шампуне наказывается
@@ -712,6 +717,18 @@ export function computeUniversalOverallScoreBreakdown(
     if (filterCount >= 4) uvBonus += UV_ELITE_FILTER_BONUS;
   }
   parts.uv = uvBonus;
+  parts.mildSystem =
+    hasSurfactant &&
+    hasMild &&
+    harshPenalty === 0 &&
+    parts.uv === 0 &&
+    productType !== 'spf' &&
+    productType !== 'hair_spf' &&
+    (productType === 'cleanser' ||
+      productType === 'shampoo' ||
+      (firstMildSurfactantPos !== null && firstMildSurfactantPos <= 5))
+      ? MILD_SYSTEM_BONUS
+      : 0;
 
   /**
    * Без доказанного активного ядра (лечебный актив в первых 12 позициях)
@@ -866,7 +883,6 @@ export function computeUniversalOverallScoreBreakdown(
 
   // Категорийная чувствительность зоны вокруг глаз: спирт, отдушки и аллергены
   // штрафуются строже, т.к. периорбитальная кожа тоньше и реактивнее.
-  const productType = options?.productType?.toLowerCase();
   if (productType === 'eye_cream') {
     alcoholPenalty = Math.round(alcoholPenalty * 1.4);
     fragrancePenalty = Math.round(fragrancePenalty * 1.4);
@@ -1060,6 +1076,44 @@ export function computeUniversalOverallScoreBreakdown(
   if (score > ELITE_REQUIRES_ACTIVE_CAP && !(eliteBreadth && eliteEvidence)) {
     score = ELITE_REQUIRES_ACTIVE_CAP;
     notes.push('elite needs breadth + declared evidence: cap');
+  }
+
+  // R3 Rule A: формулы с ранним Alcohol Denat. (топ-3), pregnancy-caution
+  // компонентами (салицилаты, парабены, спорные хим. УФ-фильтры) или
+  // высококонцентрированной несмываемой кислотой не получают 10/10 (кап ≤ 94).
+  const PARABEN_CAUTION_RE = /\b(?:methyl|ethyl|propyl|butyl|isobutyl|isopropyl)paraben\b/i;
+  const isLeaveOnFormula =
+    !isHair &&
+    !['cleanser', 'shampoo', 'conditioner', 'hair_mask', 'scalp_scrub', 'mask'].includes(
+      productType ?? '',
+    );
+  const hasTop3AlcoholDenat = resolved.some(
+    ({ name, position }) => ALCOHOL_DENAT_NAMES.includes(name) && position <= 2,
+  );
+  const hasPregnancyCautionInFormula = resolved.some(
+    ({ ing, entry, name }) =>
+      isPregnancyCautionIngredient(ing.name, entry ?? undefined) || PARABEN_CAUTION_RE.test(name),
+  );
+  const hasHighPotencyLeaveOnAcid =
+    isLeaveOnFormula &&
+    resolved.some(({ name, position, ing }) => {
+      if (ACID_MARKERS.includes(name) && position <= 4) return true;
+      if (name === 'salicylic acid') {
+        const declared = parseDeclaredPct(
+          options?.declaredConcentrations?.[position] ?? ing.concentration,
+        );
+        const sig = signals?.find((s) => cleanName(s.name) === 'salicylic acid');
+        const pct = declared ?? sig?.estimatedPctValue ?? null;
+        if (pct !== null && pct >= 2) return true;
+      }
+      return false;
+    });
+  if (
+    score > ELITE_REQUIRES_ACTIVE_CAP &&
+    (hasTop3AlcoholDenat || hasPregnancyCautionInFormula || hasHighPotencyLeaveOnAcid)
+  ) {
+    score = ELITE_REQUIRES_ACTIVE_CAP;
+    notes.push('formula caution/potency: elite cap');
   }
 
   score = clamp(Math.round(score), 0, 95); // 95 = near-perfect; 100 reserved for impossible perfection

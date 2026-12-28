@@ -208,99 +208,113 @@ export function ProfileScreen() {
       </div>
 
       {/* Profile value tooltip */}
-      <div className="bg-primary/5 border-primary/10 mx-4 mt-3 flex items-start gap-2 rounded-xl border p-3">
-        <Info size={16} className="text-primary mt-0.5 shrink-0" />
-        <p className="text-text-secondary text-[12px] leading-relaxed">
-          <span className="text-text-primary font-semibold">{t('profile.profileValueTitle')}</span>{' '}
-          {t('profile.profileValueDesc')}
-        </p>
+      <div className="mx-auto w-full max-w-6xl lg:px-2">
+        <div className="bg-primary/5 border-primary/10 mx-4 mt-3 flex items-start gap-2 rounded-xl border p-3">
+          <Info size={16} className="text-primary mt-0.5 shrink-0" />
+          <p className="text-text-secondary text-[12px] leading-relaxed">
+            <span className="text-text-primary font-semibold">
+              {t('profile.profileValueTitle')}
+            </span>{' '}
+            {t('profile.profileValueDesc')}
+          </p>
+        </div>
+
+        <GuestPrompt context="profile" dismissible={false} />
       </div>
 
-      <GuestPrompt context="profile" dismissible={false} />
+      <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-12 lg:items-start lg:gap-2 lg:px-2">
+        <div className="lg:col-span-6">
+          <AccountSection
+            account={account}
+            t={t}
+            onLogin={() => navigate('/login')}
+            onExportData={handleExportData}
+            onLogout={() => setLogoutOpen(true)}
+            onDeleteAccount={() => setDeleteAccountOpen(true)}
+          />
 
-      <WishlistSection t={t} />
+          <ProfileSyncSection t={t} />
 
-      <AccountSection
-        account={account}
-        t={t}
-        onLogin={() => navigate('/login')}
-        onExportData={handleExportData}
-        onLogout={() => setLogoutOpen(true)}
-        onDeleteAccount={() => setDeleteAccountOpen(true)}
-      />
+          <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
 
-      <ProfileSyncSection t={t} />
+          <WishlistSection t={t} />
 
-      <SkinProfileSection
-        profile={profile}
-        updateProfile={updateProfile}
-        t={t}
-        onAddProblems={() => setProblemsModalOpen(true)}
-      />
-
-      <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
-
-      {isTelegram && (
-        <div className="border-border-main bg-surface mx-4 mt-3 rounded-2xl border p-4">
-          <p className="text-text-primary mb-1 flex items-center gap-2 font-sans text-[14px] font-semibold">
-            <Send size={15} className="text-primary" />
-            {t('telegram.title')}
-          </p>
-          <p className="text-text-secondary mb-3 font-sans text-[12px]">{t('telegram.subtitle')}</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handleOpenInBrowser}
-              className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
-            >
-              <Globe size={15} />
-              {t('telegram.openInBrowser')}
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
-            >
-              <Link2 size={15} />
-              {t('telegram.copyLink')}
-            </button>
-          </div>
+          {isTelegram && (
+            <div className="border-border-main bg-surface mx-4 mt-3 rounded-2xl border p-4">
+              <p className="text-text-primary mb-1 flex items-center gap-2 font-sans text-[14px] font-semibold">
+                <Send size={15} className="text-primary" />
+                {t('telegram.title')}
+              </p>
+              <p className="text-text-secondary mb-3 font-sans text-[12px]">
+                {t('telegram.subtitle')}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenInBrowser}
+                  className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
+                >
+                  <Globe size={15} />
+                  {t('telegram.openInBrowser')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
+                >
+                  <Link2 size={15} />
+                  {t('telegram.copyLink')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
 
-      <HairProfileSection
-        profile={profile}
-        updateProfile={updateProfile}
-        t={t}
-        defaultOpen={selectedCategory === 'hair'}
-      />
+        <div className="lg:col-span-6">
+          <SkinProfileSection
+            profile={profile}
+            updateProfile={updateProfile}
+            t={t}
+            onAddProblems={() => setProblemsModalOpen(true)}
+          />
 
-      <details className="group mx-4 mt-6" data-testid="profile-preferences">
-        <summary className="bg-surface border-border-main flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl border px-4 py-3 shadow-sm">
-          <span className="text-text-primary font-sans text-[15px] font-semibold">
-            {t('profile.preferences')}
-          </span>
-          <span className="text-text-tertiary min-w-0 flex-1 truncate text-right font-sans text-[11px]">
-            {t('profile.preferencesSub')}
-          </span>
-        </summary>
-        <div className="pt-1">
-          <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
-          <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
-          <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
+          <HairProfileSection
+            profile={profile}
+            updateProfile={updateProfile}
+            t={t}
+            defaultOpen={selectedCategory === 'hair'}
+          />
+
+          <details className="group mx-4 mt-6" data-testid="profile-preferences">
+            <summary className="bg-surface border-border-main flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl border px-4 py-3 shadow-sm">
+              <span className="text-text-primary font-sans text-[15px] font-semibold">
+                {t('profile.preferences')}
+              </span>
+              <span className="text-text-tertiary min-w-0 flex-1 truncate text-right font-sans text-[11px]">
+                {t('profile.preferencesSub')}
+              </span>
+            </summary>
+            <div className="pt-1">
+              <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
+              <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
+              <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
+            </div>
+          </details>
+
+          <PrivacySection
+            profile={profile}
+            t={t}
+            onExportData={handleExportData}
+            onClearCache={() => setClearCacheOpen(true)}
+            onDeleteAccount={() => setDeleteAccountOpen(true)}
+            hasAccount={account !== null}
+          />
         </div>
-      </details>
 
-      <PrivacySection
-        profile={profile}
-        t={t}
-        onExportData={handleExportData}
-        onClearCache={() => setClearCacheOpen(true)}
-        onDeleteAccount={() => setDeleteAccountOpen(true)}
-        hasAccount={account !== null}
-      />
-
-      <VersionFooter t={t} />
+        <div className="lg:col-span-12">
+          <VersionFooter t={t} />
+        </div>
+      </div>
 
       {plansOpen && (
         <div

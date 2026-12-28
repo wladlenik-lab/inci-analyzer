@@ -1,5 +1,9 @@
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
-import { isPregnancyCautionIngredient, isPregnancyUnsafeIngredient } from './retinoids';
+import {
+  isPregnancyCautionIngredient,
+  isPregnancySafeOverride,
+  isPregnancyUnsafeIngredient,
+} from './retinoids';
 
 export type PregnancySafetyStatus = 'safe' | 'unsafe' | 'unknown';
 
@@ -7,6 +11,10 @@ export function classifyIngredientPregnancySafety(
   ingredientName: string,
   dbEntry?: IngredientDBEntry | null,
 ): PregnancySafetyStatus {
+  if (isPregnancySafeOverride(ingredientName)) {
+    return 'safe';
+  }
+
   if (isPregnancyUnsafeIngredient(ingredientName, dbEntry ?? undefined)) {
     return 'unsafe';
   }
@@ -38,6 +46,7 @@ export function resolvePregnancyUiState(
   ingredientName: string,
   dbEntry?: IngredientDBEntry | null,
 ): PregnancyUiState {
+  if (isPregnancySafeOverride(ingredientName)) return 'safe';
   if (isPregnancyUnsafeIngredient(ingredientName, dbEntry ?? undefined)) return 'unsafe';
   if (isPregnancyCautionIngredient(ingredientName, dbEntry ?? undefined)) return 'caution';
   if (dbEntry?.pregnancySafe === true) {
@@ -80,7 +89,10 @@ export function classifyProductPregnancySafety(
   });
 
   if (unsafe.length > 0) return { status: 'unsafe', unsafe, unknown, caution };
-  if (significantUnknownCount > 0 || knownCount === 0) {
+  // Явные клинические caution-ингредиенты (салицилаты, парабены, УФ-фильтры и т.д.)
+  // требуют осторожности при беременности независимо от позиции в INCI-списке,
+  // тогда как *нераспознанные* компоненты в следовом хвосте (position >= 10) не роняют статус.
+  if (significantUnknownCount > 0 || caution.length > 0 || knownCount === 0) {
     return { status: 'unknown', unsafe, unknown, caution };
   }
   return { status: 'safe', unsafe, unknown, caution };
