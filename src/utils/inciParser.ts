@@ -328,7 +328,10 @@ function unifySeparators(raw: string): string {
 
   // Закрывающая «]» списка оттенков; пары вида «[Nano]» не трогаем.
   text = text.replace(/\[([^[\]]*)\]|\]/g, (m) => (m === ']' ? ' ' : m));
-  text = text.replace(FOOTNOTE, '$1');
+  // «*Linalool» в конце — это ингредиент с пометкой, а не сноска о ней.
+  text = text.replace(FOOTNOTE, (tail: string, before: string) =>
+    isKnownInci(tail.slice(before.length).replace(/^[\s*]+/, '')) ? tail : before,
+  );
 
   const hasLists = /[,;\n]/.test(text.trim());
   if (!hasLists) {
@@ -347,10 +350,13 @@ function unifySeparators(raw: string): string {
     /([^\n,;]*[^\n,;\s])[ \t]*\n[ \t]*(?=([^\n,;]+))/g,
     (_match, before: string, after: string) => {
       const joined = isKnownInci(`${before} ${after}`);
-      const separate = isKnownInci(before) && isKnownInci(after);
+      // Знакомое имя целиком стоит на одной из строк — значит, перенос отделяет
+      // его от названия сверху или приписки снизу («Объём 50 мл»), и склейка
+      // потеряла бы ингредиент.
+      const complete = isKnownInci(before) || isKnownInci(after);
       // Справочник знает ответ точно; без него решает вёрстка: если список
       // держится на запятых, одиночный перевод строки — перенос, а не граница.
-      const isWrap = joined || (!separate && wrapped);
+      const isWrap = joined || (!complete && wrapped);
       return isWrap ? `${before} ` : `${before}\n`;
     },
   );

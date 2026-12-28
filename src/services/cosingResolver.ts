@@ -17,7 +17,10 @@ let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
 let ingredientsByNameIndex: Map<string, IngredientDBEntry> = new Map();
 
 // Парсеру нужен ответ «такое имя есть в реестре?» для переносов строки.
-registerInciNameLookup((name) => ingredientsByNameIndex.has(name));
+registerInciNameLookup((name) => {
+  const latin = translateRuIngredientQuery(name) ?? name;
+  return ingredientsByNameIndex.has(SPELLING_ALIASES[latin] ?? latin);
+});
 
 /** Strip diacritical marks for accent-insensitive matching (é→e, ö→o) */
 function deaccent(s: string): string {

@@ -4,8 +4,8 @@
  * спрятать ретинол от беременной или аллерген от аллергика.
  */
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { normalizeInci, splitInci } from './inciParser';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { normalizeInci, registerInciNameLookup, splitInci } from './inciParser';
 
 const TAIL = ['glycerin', 'niacinamide', 'retinol', 'panthenol'];
 
@@ -83,6 +83,41 @@ describe('splitInci — разделители и разметка', () => {
       'mica',
       'ci 77891',
       'ci 77492',
+    ]);
+  });
+});
+
+describe('splitInci — переносы строк, когда справочник загружен', () => {
+  const known = new Set([
+    ...['aqua', 'glycerin', 'niacinamide', 'panthenol', 'sodium hyaluronate', 'linalool'],
+  ]);
+  beforeAll(() => registerInciNameLookup((name) => known.has(name)));
+  afterAll(() => registerInciNameLookup(() => false));
+
+  it('название сверху и приписка снизу не съедают крайние ингредиенты', () => {
+    const out = normalizeInci(
+      'Крем для лица\nAqua, Glycerin, Niacinamide, Panthenol, Linalool\nОбъём 50 мл',
+    );
+    expect(out).toContain('aqua');
+    expect(out).toContain('linalool');
+  });
+
+  it('имя, разорванное переносом, собирается', () => {
+    expect(normalizeInci('Aqua, Glycerin, Sodium\nHyaluronate, Niacinamide, Panthenol')).toEqual([
+      'aqua',
+      'glycerin',
+      'sodium hyaluronate',
+      'niacinamide',
+      'panthenol',
+    ]);
+  });
+
+  it('звёздочка перед последним ингредиентом — пометка, а не сноска', () => {
+    expect(normalizeInci('Aqua, Glycerin, *Linalool')).toContain('linalool');
+    expect(normalizeInci('Aqua, Glycerin*, Niacinamide. *Organic')).toEqual([
+      'aqua',
+      'glycerin',
+      'niacinamide',
     ]);
   });
 });
