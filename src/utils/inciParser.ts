@@ -348,7 +348,10 @@ function unifySeparators(raw: string): string {
   const wrapped = commas >= 4 && commas >= breaks * 2;
   text = text.replace(
     /([^\n,;]*[^\n,;\s])[ \t]*\n[ \t]*(?=([^\n,;]+))/g,
-    (_match, before: string, after: string) => {
+    (match, before: string, after: string, offset: number, whole: string) => {
+      // «1,2-Hexanediol» с новой строки — всегда новое имя. Запятая внутри него
+      // обрезает `after` до «1», и «Церамид⏎1,2-…» читался как «Церамид 1».
+      if (LOCANTS_THEN_NAME.test(whole.slice(offset + match.length))) return `${before}\n`;
       const joined = isKnownInci(`${before} ${after}`);
       // Знакомое имя целиком стоит на одной из строк — значит, перенос отделяет
       // его от названия сверху или приписки снизу («Объём 50 мл»), и склейка
