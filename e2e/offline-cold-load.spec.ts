@@ -35,20 +35,16 @@ const PORT = 4300 + (process.pid % 500);
 const ORIGIN = `http://localhost:${PORT}`;
 const VITE_BIN = path.resolve(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
 const DIST_INDEX = path.resolve(process.cwd(), 'dist', 'index.html');
-const DIST_ASSETS = path.resolve(process.cwd(), 'dist', 'assets');
 /**
- * Stage 5 single-copy datasets: и воркер, и main-thread fallback читают одни и
- * те же runtime-кэшируемые JSON-ассеты (`cosing-compiled-*.json` и
- * `ingredient-knowledge-*.json` через `?url` + `fetch`), без дублирующихся
- * JS-копий в бандле. Перед офлайн-фазой прогреваем оба JSON через SW-кэш.
+ * Данные, без которых офлайн пуст. Воркер и запасной путь читают один и тот же
+ * адрес `/data/*.json.gz`, поэтому обычного визита достаточно, чтобы они
+ * оказались в runtime-кэше: отдельно ничего не прогреваем.
  */
-const DATA_CHUNKS_PATTERN = /^(?:cosing-compiled|ingredient-knowledge)-[^/]+\.json$/;
-/** Считаем ПОСЛЕ beforeAll: на чистом checkout dist ещё может не существовать. */
-function dataChunks(): string[] {
-  return existsSync(DIST_ASSETS)
-    ? readdirSync(DIST_ASSETS).filter((n) => DATA_CHUNKS_PATTERN.test(n))
-    : [];
-}
+const OFFLINE_DATA = [
+  '/data/cosing-compiled.json.gz',
+  '/data/ingredient-knowledge.json.gz',
+  '/data/products-packed.json.gz',
+];
 const ERROR_BOUNDARY_COPY = /что-то пошло не так/i;
 
 let server: ChildProcess | undefined;
@@ -99,7 +95,7 @@ async function waitForPort(limitMs: number): Promise<void> {
 
 /**
  * Пути, реально лежащие в кэшах воркера. Важно: тяжёлые датасеты
- * (cosing-data/cosing-compiled) намеренно исключены из precache
+ * (`/data/*.json.gz`) намеренно исключены из precache
  * (`globIgnores` в vite.config.ts) и кэшируются runtime при первом
  * использовании. Поэтому смотрим ВСЕ кэши, а не только precache.
  */
@@ -186,12 +182,8 @@ test.describe('Offline cold-load (production precache)', () => {
     expect(new URL(page.url()).pathname, 'сид не применился — приложение ушло из «/»').toBe('/');
 
     // Не «подождали секунду», а доказали: воркер активен И данные уже в кэше.
-    // Тяжёлые датасеты не в precache (globIgnores) и кэшируются runtime, причём
-    // в двух копиях: cosing-compiled-*.js — путь воркера, cosing-data-*.js —
-    // main-thread fallback. Обычный визит грузит только один путь; офлайн же
-    // обязан пережить падение/таймаут воркера. Реальный флейк 23.10.2026: сеть
-    // резали, пока 5,6-МБ чанк ещё качался, воркер офлайн уходил в fallback и
-    // падал на никогда не скачанном втором чанке.
+    // Датасеты не в precache и кэшируются при первом использовании, поэтому
+    // проходим экраны, которым они нужны.
     await page.goto(`${ORIGIN}/match`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('match-mode-find')).toBeVisible({ timeout: 20_000 });
     await page.goto(`${ORIGIN}/ingredient/Niacinamide`, { waitUntil: 'domcontentloaded' });
@@ -202,18 +194,6 @@ test.describe('Offline cold-load (production precache)', () => {
     await page.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
     await waitForAppBoot(page);
 
-    // Прогреваем оба runtime-JSON датасета через страницу: fetch идёт через SW
-    // и попадает в runtime-кэш `static-assets` (CacheFirst).
-    const files = dataChunks();
-    expect(files.length, 'в dist нет JSON-датасетов CosIng/knowledge — сборка не та').toBeGreaterThanOrEqual(
-      2,
-    );
-    await page.evaluate(async (list: string[]) => {
-      await Promise.all(
-        list.map((file) => fetch(`/assets/${file}`).then((r) => (r.ok ? r.arrayBuffer() : null))),
-      );
-    }, files);
-
     await expect
       .poll(
         async () => {
@@ -222,8 +202,7 @@ test.describe('Offline cold-load (production precache)', () => {
           return (
             has(/\/index\.html$/) &&
             has(/\/assets\/index-[^/]+\.js$/) &&
-            has(/\/assets\/cosing-compiled-[^/]+\.json$/) &&
-            has(/\/assets\/ingredient-knowledge-[^/]+\.json$/)
+            OFFLINE_DATA.every((dataset) => paths.includes(dataset))
           );
         },
         {
