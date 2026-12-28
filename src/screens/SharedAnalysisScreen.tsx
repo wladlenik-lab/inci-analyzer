@@ -6,16 +6,8 @@ import { useTranslation } from '../i18n';
 import { getSharedAnalysisById } from '../services';
 import { getAnalysis as idbGetAnalysis } from '../services/analysisDb';
 import { BAND_STYLE, getNarrativeBand } from '../services/narrative';
+import { decodeSharePreview } from '../utils/sharePreview';
 import { clsx } from 'clsx';
-
-interface PreviewPayload {
-  id: string;
-  title: string;
-  /** null/withheld — балл не публиковался (низкое распознавание, ENG-03). */
-  score: number | null;
-  withheld?: boolean;
-  date: string;
-}
 
 /** Metadata returned from the remote shared_analysis table. */
 interface RemoteMetadata {
@@ -24,18 +16,6 @@ interface RemoteMetadata {
   overallScore: number | null;
   /** Реальная дата создания шары; null — дата неизвестна, не фабрикуем. */
   createdAt: string | null;
-}
-
-function decodePreview(search: string): PreviewPayload | null {
-  try {
-    const params = new URLSearchParams(search);
-    const raw = params.get('p');
-    if (!raw) return null;
-    const decoded = decodeURIComponent(atob(raw));
-    return JSON.parse(decoded) as PreviewPayload;
-  } catch {
-    return null;
-  }
 }
 
 export function SharedAnalysisScreen() {
@@ -47,7 +27,7 @@ export function SharedAnalysisScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [remoteMeta, setRemoteMeta] = useState<RemoteMetadata | null>(null);
 
-  const preview = useMemo(() => decodePreview(searchParams.toString()), [searchParams]);
+  const preview = useMemo(() => decodeSharePreview(searchParams.get('p')), [searchParams]);
 
   useEffect(() => {
     let active = true;
@@ -108,11 +88,8 @@ export function SharedAnalysisScreen() {
     };
   }, [id, navigate, setCurrentAnalysis, onboardingCompleted]);
 
-  // Build a display payload preferring URL-embedded preview, then remote metadata.
+  // Запись сервера важнее того, что написано в ссылке: ссылку легко подделать.
   const displayPayload = useMemo(() => {
-    if (preview) {
-      return { ...preview, score: preview.withheld ? null : preview.score };
-    }
     if (remoteMeta) {
       return {
         id: remoteMeta.id,
@@ -122,7 +99,7 @@ export function SharedAnalysisScreen() {
         date: remoteMeta.createdAt ?? '',
       };
     }
-    return null;
+    return preview;
   }, [preview, remoteMeta]);
 
   // ENG-03: балл не опубликован — нейтральная карточка без числа и бенда.
@@ -132,7 +109,7 @@ export function SharedAnalysisScreen() {
       ? BAND_STYLE[getNarrativeBand(displayPayload.score)]
       : null;
 
-  if (isLoading) {
+  if (isLoading && !displayPayload) {
     return (
       <div className="bg-background flex flex-1 flex-col items-center justify-center px-6 text-center">
         <div className="text-primary animate-pulse">{t('result.sharedLoading')}</div>
