@@ -44,12 +44,15 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Токен передаём явно. Клиент с service-ключом и чужим заголовком
+  // Authorization — смешение прав, от которого легко ошибиться при правках.
   const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-    global: { headers: { Authorization: authHeader } },
+    auth: { autoRefreshToken: false, persistSession: false },
   });
-
-  // Get the authenticated user
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser(authHeader.replace(/^Bearer\s+/i, ''));
 
   if (userError || !user) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -79,7 +82,6 @@ Deno.serve(async (req) => {
       console.error('Data deletion errors for user', user.id, errors);
       return new Response(JSON.stringify({
         error: 'Partial deletion failure',
-        details: errors,
         message: 'Auth account preserved for retry. Contact support if this persists.',
       }), {
         status: 500,
@@ -98,7 +100,7 @@ Deno.serve(async (req) => {
 
     if (authDeleteError) {
       console.error('Auth deletion failed for user', user.id, authDeleteError);
-      return new Response(JSON.stringify({ error: `Auth delete failed: ${authDeleteError}` }), {
+      return new Response(JSON.stringify({ error: 'Auth delete failed' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -114,7 +116,7 @@ Deno.serve(async (req) => {
     });
   } catch (err: any) {
     console.error('Unexpected deletion error for user', user.id, err.message);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: 'Unexpected error' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
