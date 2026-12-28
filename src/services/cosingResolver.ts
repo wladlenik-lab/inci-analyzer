@@ -7,7 +7,7 @@
 
 import { IngredientDBEntry, SearchFilters } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
-import { translateRuIngredientQuery } from './ruIngredientNames';
+import { translateExactRuIngredient, translateRuIngredientQuery } from './ruIngredientNames';
 import { resolveSafetyTier } from './safetyTier';
 import { isProhibitedName } from '../data/prohibitedSubstances';
 import { registerInciNameLookup } from '../utils/inciParser';
@@ -17,8 +17,10 @@ let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
 let ingredientsByNameIndex: Map<string, IngredientDBEntry> = new Map();
 
 // Парсеру нужен ответ «такое имя есть в реестре?» для переносов строки.
+// Перевод только точный: поиск по основам узнаёт глицерин и в «вода глицерин», и
+// в сноске «глицерин из органического сырья», а это не имена ингредиентов.
 registerInciNameLookup((name) => {
-  const latin = translateRuIngredientQuery(name) ?? name;
+  const latin = translateExactRuIngredient(name) ?? name;
   return ingredientsByNameIndex.has(SPELLING_ALIASES[latin] ?? latin);
 });
 
