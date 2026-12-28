@@ -213,6 +213,39 @@ const DEFAULT_PROFILE: UserProfile = {
   theme: 'system',
 };
 
+const ANSWERS = [
+  'firstName',
+  'lastName',
+  'age',
+  'gender',
+  'skinType',
+  'sensitivity',
+  'concerns',
+  'allergies',
+  'hairType',
+  'hairThickness',
+  'hairDensity',
+  'scalpType',
+  'curlType',
+  'colorTreated',
+  'hairConcerns',
+] as const;
+
+const isBlank = (value: unknown): boolean =>
+  value == null || value === '' || (Array.isArray(value) && value.length === 0);
+
+/**
+ * Есть ли в профиле ответы, которых сервер не знает. Значения по умолчанию — не
+ * ответы: лишняя отправка поднимает ревизию, и на другом телефоне появляется
+ * ложное «профиль изменён на другом устройстве».
+ */
+function hasGuestAnswers(profile: UserProfile, server: SupabaseProfile): boolean {
+  return ANSWERS.some(
+    (key) =>
+      isBlank(server[key]) && !isBlank(profile[key]) && profile[key] !== DEFAULT_PROFILE[key],
+  );
+}
+
 /** Состояние «как на сервере»: локальные правки отбрасываются целиком. */
 function serverProfileState(
   state: AppState,
@@ -1116,12 +1149,7 @@ export const useAppStore = create<AppState>()(
             // Ответы гостя, которых на сервере нет (тип волос, имя), тоже надо
             // отправить: иначе их сотрёт первая же правка с другого устройства.
             const guestFilledGaps =
-              supabaseProfile !== null &&
-              syncFingerprint(merged.profile, merged.scenarios) !==
-                syncFingerprint(
-                  { ...merged.profile, ...supabaseProfile },
-                  supabaseProfile.routineCards ?? [],
-                );
+              supabaseProfile !== null && hasGuestAnswers(merged.profile, supabaseProfile);
             const needsPush =
               localBag.length > 0 || hasLocalOnlyCards || serverWasPristine || guestFilledGaps;
             set({

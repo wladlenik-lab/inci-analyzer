@@ -21,7 +21,7 @@ import {
   isForeignTelegramSession,
   loadTelegramSdk,
 } from './services/telegram';
-import { isSignedOutByUser } from './services/signOut';
+import { isTelegramLoginDeclined } from './services/signOut';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -314,7 +314,7 @@ export default function App() {
       authChecked &&
       !isAuthenticated &&
       !telegramLoginAttempted.current &&
-      !isSignedOutByUser()
+      !isTelegramLoginDeclined()
     ) {
       telegramLoginAttempted.current = true;
       telegramLogin().catch((err) => {

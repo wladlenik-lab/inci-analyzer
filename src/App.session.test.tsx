@@ -20,6 +20,10 @@ vi.mock('./services/telegram', async (original) => ({
   loadTelegramSdk: vi.fn(),
   telegramLogin: vi.fn(async () => ({ ok: true })),
 }));
+vi.mock('./services/telegram/miniApp', async (original) => ({
+  ...(await original<typeof import('./services/telegram/miniApp')>()),
+  getTelegramUserId: () => 1,
+}));
 vi.mock('./lib/supabase', () => ({
   supabase: {
     auth: {

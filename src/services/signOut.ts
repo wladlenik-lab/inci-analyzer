@@ -1,27 +1,49 @@
 import { supabase } from '../lib/supabase';
+import { getTelegramUserId } from './telegram/miniApp';
 
 /**
  * «Человек вышел сам» — в отличие от истёкшей сессии. Отметка лежит в
- * localStorage, потому что ответ нужен и другим вкладкам, и следующему запуску:
- * иначе Telegram тут же впускал вышедшего обратно, а после удаления аккаунта
- * молча заводил новый.
+ * localStorage, потому что ответ нужен и другим вкладкам.
  */
 const MARKER = 'inci-signed-out';
 
-export function isSignedOutByUser(): boolean {
+/**
+ * Отказ от тихого входа — свой у каждого аккаунта Telegram: хранилище у них на
+ * одном телефоне общее, и выход одного не должен закрывать вход другому.
+ */
+const telegramKey = (): string | null => {
+  const id = getTelegramUserId();
+  return id === null ? null : `${MARKER}-tg-${id}`;
+};
+
+/** Хранилище бывает закрыто (приватный режим) — тогда отметок просто нет. */
+function withStorage<T>(action: (storage: Storage) => T, fallback: T): T {
   try {
-    return localStorage.getItem(MARKER) !== null;
+    return action(localStorage);
   } catch {
-    return false;
+    return fallback;
   }
 }
 
+export function isSignedOutByUser(): boolean {
+  return withStorage((storage) => storage.getItem(MARKER) !== null, false);
+}
+
+/**
+ * Без этой проверки Telegram тут же впускал вышедшего обратно, а после удаления
+ * аккаунта молча заводил новый.
+ */
+export function isTelegramLoginDeclined(): boolean {
+  const key = telegramKey();
+  return key !== null && withStorage((storage) => storage.getItem(key) !== null, false);
+}
+
 export function clearSignOutMarker(): void {
-  try {
-    localStorage.removeItem(MARKER);
-  } catch {
-    // Хранилище закрыто — отметки там и не было.
-  }
+  const key = telegramKey();
+  withStorage((storage) => {
+    storage.removeItem(MARKER);
+    if (key) storage.removeItem(key);
+  }, undefined);
 }
 
 /**
@@ -30,21 +52,23 @@ export function clearSignOutMarker(): void {
  * обратно. Поэтому свою копию сессии убираем в любом случае.
  */
 export async function signOutByUser(): Promise<void> {
-  try {
-    localStorage.setItem(MARKER, String(Date.now()));
-  } catch {
-    // Без отметки выход всё равно состоится, просто его не увидят другие вкладки.
-  }
+  const key = telegramKey();
+  withStorage((storage) => {
+    storage.setItem(MARKER, '1');
+    if (key) storage.setItem(key, '1');
+  }, undefined);
+
   const failed = await supabase.auth.signOut({ scope: 'global' }).then(
     (result) => Boolean(result?.error),
     () => true,
   );
   if (!failed) return;
-  try {
-    for (const key of Object.keys(localStorage)) {
-      if (/^sb-.+-auth-token/.test(key)) localStorage.removeItem(key);
+  withStorage((storage) => {
+    for (const name of Object.keys(storage)) {
+      if (/^sb-.+-auth-token/.test(name)) storage.removeItem(name);
     }
-  } catch {
-    // Хранилище закрыто — значит, и сессии в нём нет.
-  }
+  }, undefined);
+  // Сессии уже нет, поэтому сеть не нужна: этот вызов лишь сообщает о выходе
+  // другим вкладкам, иначе они запишут стёртый профиль обратно.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
 }

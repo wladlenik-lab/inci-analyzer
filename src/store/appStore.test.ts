@@ -1025,6 +1025,7 @@ describe('appStore — правки без сети и смена аккаунт
     // Следующее сохранение управляется в каждом тесте; по умолчанию сеть есть.
     (saveProfileToSupabase as any).mockResolvedValue({ success: true, revision: 6 });
     useAppStore.setState({
+      profile: useAppStore.getInitialState().profile,
       isAuthenticated: true,
       cosmeticBag: [],
       scenarios: [],
@@ -1125,6 +1126,26 @@ describe('appStore — правки без сети и смена аккаунт
     await hydrateAs('u1');
     await vi.waitFor(() => expect(saveProfileToSupabase).toHaveBeenCalledTimes(1));
     expect((saveProfileToSupabase as any).mock.calls[0][0].hairType).toBe('dry');
+  });
+
+  it('вход без новых ответов ничего не отправляет: незаполненные поля — не разница', async () => {
+    useAppStore.setState({
+      ...{ cosmeticBag: [], scenarios: [], activeScenarioId: null },
+      ...{ localOwnerId: null, syncedFingerprint: null, syncedRevision: 0 },
+    });
+    useAppStore.setState((s) => ({
+      profile: { ...s.profile, firstName: '', age: undefined, hairType: undefined },
+    }));
+    const empty = { age: null, hairType: null, hairThickness: null, scalpType: null, gender: null };
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision: 7,
+      profile: { skinType: 'dry', personalized: true, ...empty, routineCards: [card('a')] },
+    });
+    await hydrateAs('u1');
+    await new Promise((done) => setTimeout(done, 20));
+    expect(saveProfileToSupabase).not.toHaveBeenCalled();
+    expect(useAppStore.getState().syncedFingerprint).not.toBeNull();
   });
 
   it('два одновременных запроса гидратации идут в сервер один раз', async () => {
