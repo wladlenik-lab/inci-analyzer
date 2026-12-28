@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
-  ChevronRight,
   ExternalLink,
   FlaskConical,
   Heart,
@@ -506,7 +505,7 @@ export function BrandScreen() {
                           <button
                             type="button"
                             onClick={() => setPreviewProduct(product)}
-                            className="text-text-primary hover:text-primary line-clamp-2 block w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
+                            className="text-text-primary hover:text-primary line-clamp-2 w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
                           >
                             {product.n}
                           </button>
@@ -556,9 +555,8 @@ export function BrandScreen() {
                               <Loader2 size={14} className="animate-spin" />
                             ) : (
                               <>
-                                <FlaskConical size={13} />
+                                <FlaskConical size={15} />
                                 <span className="hidden sm:inline">{t('brand.analyze')}</span>
-                                <ChevronRight size={14} className="sm:hidden" />
                               </>
                             )}
                           </button>
@@ -748,7 +746,7 @@ export function BrandScreen() {
                               <button
                                 type="button"
                                 onClick={() => setPreviewProduct(product)}
-                                className="text-text-primary hover:text-primary line-clamp-2 block w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
+                                className="text-text-primary hover:text-primary line-clamp-2 w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
                               >
                                 {product.n}
                               </button>
@@ -820,9 +818,8 @@ export function BrandScreen() {
                                   <Loader2 size={14} className="animate-spin" />
                                 ) : (
                                   <>
-                                    <FlaskConical size={13} />
+                                    <FlaskConical size={15} />
                                     <span className="hidden sm:inline">{t('brand.analyze')}</span>
-                                    <ChevronRight size={14} className="sm:hidden" />
                                   </>
                                 )}
                               </button>

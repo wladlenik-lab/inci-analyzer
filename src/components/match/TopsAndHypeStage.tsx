@@ -192,11 +192,7 @@ export function TopsAndHypeStage({
           </div>
 
           {/* Category filter pills */}
-          <div
-            className="flex flex-wrap gap-1.5"
-            role="group"
-            aria-label={t('match.tops.categoryLabel')}
-          >
+          <div className="chip-scroll" role="group" aria-label={t('match.tops.categoryLabel')}>
             {TOP_CATEGORIES.map((cat) => {
               const active = category === cat;
               return (
@@ -207,7 +203,7 @@ export function TopsAndHypeStage({
                   data-testid={`match-tops-cat-${cat}`}
                   onClick={() => setCategory(cat)}
                   className={clsx(
-                    'min-h-8 rounded-full border px-3 py-1 font-sans text-[11px] font-semibold transition-colors',
+                    'min-h-9 shrink-0 rounded-full border px-3.5 py-1 font-sans text-[13px] font-semibold transition-colors',
                     active
                       ? 'border-primary bg-primary text-text-on-primary'
                       : 'border-border-light bg-surface text-text-secondary',
@@ -220,11 +216,7 @@ export function TopsAndHypeStage({
           </div>
 
           {/* Combinable property chips */}
-          <div
-            className="flex flex-wrap gap-1.5"
-            role="group"
-            aria-label={t('match.tops.filtersLabel')}
-          >
+          <div className="chip-scroll" role="group" aria-label={t('match.tops.filtersLabel')}>
             {TOP_PROPERTIES.map((prop) => {
               const active = properties.includes(prop);
               return (
@@ -235,7 +227,7 @@ export function TopsAndHypeStage({
                   data-testid={`match-tops-prop-${prop}`}
                   onClick={() => toggleProperty(prop)}
                   className={clsx(
-                    'min-h-8 rounded-full border px-2.5 py-1 font-sans text-[11px] font-medium transition-colors',
+                    'min-h-9 shrink-0 rounded-full border px-3 py-1 font-sans text-[13px] font-medium transition-colors',
                     active
                       ? 'border-primary bg-primary-soft text-primary font-semibold'
                       : 'border-border-light bg-surface-secondary text-text-secondary',
@@ -248,11 +240,7 @@ export function TopsAndHypeStage({
           </div>
 
           {/* Active spotlight pills */}
-          <div
-            className="flex flex-wrap gap-1.5"
-            role="group"
-            aria-label={t('match.tops.activesLabel')}
-          >
+          <div className="chip-scroll" role="group" aria-label={t('match.tops.activesLabel')}>
             {TOP_ACTIVES.map((act) => {
               const selected = activeFilter === act;
               return (
@@ -263,7 +251,7 @@ export function TopsAndHypeStage({
                   data-testid={`match-tops-active-${act}`}
                   onClick={() => setActiveFilter(act)}
                   className={clsx(
-                    'min-h-8 rounded-full border px-2.5 py-1 font-sans text-[11px] font-medium transition-colors',
+                    'min-h-9 shrink-0 rounded-full border px-3 py-1 font-sans text-[13px] font-medium transition-colors',
                     selected
                       ? 'border-primary bg-primary-soft text-primary font-semibold'
                       : 'border-border-light bg-surface text-text-tertiary',

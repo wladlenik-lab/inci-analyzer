@@ -162,7 +162,7 @@ export function RegistrationScreen() {
   return (
     <div className="bg-background min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-md">
-        <div className="pt-safe px-5 pt-6">
+        <div className="pt-safe-6 px-5">
           <div className="flex items-center justify-between">
             <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
               {t('auth.registerTitle')}

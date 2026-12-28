@@ -213,11 +213,11 @@ export function AdminQueueTab({
             ({visibleQueue.length}
             {queueSearch.trim() && pending !== visibleQueue.length ? ` / ${pending}` : ''})
           </span>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="flex w-full flex-wrap gap-2">
             <button
               onClick={recheckQueue}
               disabled={rechecking || items.length === 0}
-              className="border-border-main text-text-secondary hover:bg-surface-secondary flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors disabled:opacity-40"
+              className="border-border-main text-text-secondary hover:bg-surface-secondary flex min-h-9 items-center gap-1 rounded-xl border px-3 text-[13px] font-semibold transition-colors disabled:opacity-40"
             >
               <RefreshCw size={12} className={rechecking ? 'animate-spin' : undefined} />
               {rechecking ? t('admin.queueRechecking') : t('admin.queueRecheck')}
@@ -225,7 +225,7 @@ export function AdminQueueTab({
             <button
               onClick={() => setShowSkipped((v) => !v)}
               aria-pressed={showSkipped}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
+              className={`min-h-9 rounded-xl border px-3 text-[13px] font-semibold transition-colors ${
                 showSkipped
                   ? 'bg-primary border-primary text-text-on-primary'
                   : 'bg-surface border-border-main text-text-tertiary'
@@ -235,7 +235,7 @@ export function AdminQueueTab({
             </button>
             <button
               onClick={startVerification}
-              className="bg-primary text-text-on-primary rounded-lg px-2 py-1 text-[11px] font-bold transition-transform active:scale-95"
+              className="bg-primary text-text-on-primary min-h-9 rounded-xl px-3 text-[13px] font-semibold transition-transform active:scale-95"
             >
               {t('admin.queueVerifyNext')}
             </button>

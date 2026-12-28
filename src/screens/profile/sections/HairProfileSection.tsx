@@ -105,6 +105,7 @@ export function HairProfileSection({ profile, updateProfile, t, defaultOpen = fa
   return (
     <div className="mt-6">
       <details
+        id="profile-hair"
         open={hasHairData || defaultOpen}
         data-testid="hair-profile-details"
         className="group mx-4"

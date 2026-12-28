@@ -50,17 +50,8 @@ vi.mock('motion/react', () => ({
 
 // Mock all profile sections and modals
 vi.mock('./profile', () => ({
-  // Макет отдаёт наружу onLogout кнопкой: иначе нельзя доказать, что
-  // ProfileScreen вообще привязал выход к секции (а ровно этого в продукте
-  // и не было до 18.10.2026).
-  AccountSection: ({ onLogout }: { onLogout?: () => void }) => (
-    <div data-testid="account-section">
-      Account Section
-      <button type="button" data-testid="account-logout-trigger" onClick={onLogout}>
-        logout
-      </button>
-    </div>
-  ),
+  AccountSection: () => <div data-testid="account-section">Account Section</div>,
+  ProfileProgress: () => null,
   SkinProfileSection: () => <div data-testid="skin-profile-section">Skin Profile Section</div>,
   ProfileSyncSection: () => <div data-testid="profile-sync-section">Profile Sync Section</div>,
   HairProfileSection: () => <div data-testid="hair-profile-section">Hair Profile Section</div>,
@@ -69,7 +60,16 @@ vi.mock('./profile', () => ({
   ),
   AppearanceSection: () => <div data-testid="appearance-section">Appearance Section</div>,
   AboutSection: () => <div data-testid="about-section">About Section</div>,
-  PrivacySection: () => <div data-testid="privacy-section">Privacy Section</div>,
+  // Макет отдаёт наружу onLogout кнопкой: иначе нельзя доказать, что
+  // ProfileScreen вообще привязал выход к секции (а ровно этого в продукте
+  // и не было до 18.10.2026).
+  PrivacySection: ({ onLogout }: { onLogout: () => void }) => (
+    <div data-testid="privacy-section">
+      <button type="button" data-testid="account-logout-trigger" onClick={onLogout}>
+        logout
+      </button>
+    </div>
+  ),
   SubscriptionSection: () => <div data-testid="subscription-section">Subscription Section</div>,
   VersionFooter: () => <div data-testid="version-footer">Version Footer</div>,
   LegalModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
@@ -86,10 +86,6 @@ vi.mock('./profile', () => ({
 
 vi.mock('../components/subscription/SubscriptionPlans', () => ({
   SubscriptionPlans: () => <div data-testid="subscription-plans">Subscription Plans</div>,
-}));
-
-vi.mock('../components/auth/GuestPrompt', () => ({
-  GuestPrompt: () => <div data-testid="guest-prompt">Guest Prompt</div>,
 }));
 
 describe('ProfileScreen', () => {
@@ -113,11 +109,6 @@ describe('ProfileScreen', () => {
     expect(screen.getByTestId('privacy-section')).toBeTruthy();
     expect(screen.getByTestId('subscription-section')).toBeTruthy();
     expect(screen.getByTestId('version-footer')).toBeTruthy();
-  });
-
-  it('displays guest prompt for unauthenticated users', () => {
-    renderProfileScreen();
-    expect(screen.getByTestId('guest-prompt')).toBeTruthy();
   });
 
   it('groups secondary settings behind a collapsed progressive disclosure', () => {

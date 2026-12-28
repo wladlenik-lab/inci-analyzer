@@ -232,7 +232,7 @@ export function HomeScreen() {
     <div className="momentum-scroll scroll-stable bg-background min-h-0 flex-1 overflow-y-auto pb-28 lg:pb-10">
       <div className="mx-auto w-full max-w-4xl">
         {/* Clean compact header */}
-        <div className="pt-safe flex items-center justify-between px-5 pt-6">
+        <div className="pt-safe-6 flex items-center justify-between px-5">
           <div>
             <h1 className="heading-editorial text-text-primary text-[26px] leading-tight">
               INCI Analyzer

@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { User, Info, ChevronLeft, Globe, Link2, Send } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Globe, Link2, Send } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
-import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { useTranslation } from '../i18n';
 import { useEscapeDismiss } from '../hooks';
 import { deleteMyAccount, exportMyData } from '../services';
@@ -16,6 +15,7 @@ import { clearCosingCache } from '../services/cosingLoader';
 import { clearSupabaseApiCache, clearRuntimeCaches } from '../lib/cacheCleanup';
 import {
   AccountSection,
+  ProfileProgress,
   ProfileSyncSection,
   SkinProfileSection,
   HairProfileSection,
@@ -69,21 +69,9 @@ async function wipeLocalPrivateData() {
 }
 
 /**
- * Profile screen — orchestrator.
- *
- * Sections live in ``src/screens/profile/sections`` and modals in
- * ``src/screens/profile/modals``.  This file owns modal open/close
- * state and the GDPR self-service handlers (export / delete); the
- * theme application effect lives in ``App`` so the ``.dark`` class is
- * in sync on every screen; the visual children are pure.
- *
- * PR-J added: ``AccountSection`` (e-mail / auth provider / GDPR
- * actions), ``AppearanceSection``
- * (light / dark / system theme picker), ``PrivacySection`` (export +
- * clear cache + delete) and the ``DeleteAccountModal`` flow.
- * The notifications section was removed in Phase 1. Since 18.10.2026 the
- * same orchestrator owns ``LogoutModal`` — the app finally has a way to
- * leave an account without deleting it.
+ * Экран профиля. Порядок — по частоте: кто я, чего не хватает разбору, кожа и
+ * волосы, настройки, и только в конце выгрузка, выход и удаление. Здесь живут
+ * состояние модалок и обработчики; секции — чистые компоненты.
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
@@ -106,6 +94,7 @@ export function ProfileScreen() {
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [hairOpen, setHairOpen] = useState(false);
   useEscapeDismiss(plansOpen, () => setPlansOpen(false));
 
   // Open plans automatically if navigated with state { openPlans: true }
@@ -193,51 +182,76 @@ export function ProfileScreen() {
     }
   };
 
+  /** Подсказка ведёт прямо к полю, а не «куда-то ниже». */
+  const openStep = (step: 'skin' | 'goals' | 'hair') => {
+    if (step === 'goals') return setProblemsModalOpen(true);
+    if (step === 'hair') setHairOpen(true);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`profile-${step}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
+
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
-      <div className="bg-surface pt-safe border-border-light relative shrink-0 border-b px-4 pb-5">
-        <div className="pt-4">
-          <h1 className="text-text-primary mb-1 font-serif text-[28px] font-bold">
-            {t('profile.title')}
-          </h1>
-          <p className="text-text-tertiary font-sans text-[14px]">{t('profile.subtitle')}</p>
-        </div>
-        <div className="bg-primary-light border-primary absolute right-4 bottom-5 flex h-13 w-13 items-center justify-center rounded-full border-2">
-          <User size={26} className="text-primary" />
-        </div>
+      <div className="pt-safe mx-auto w-full max-w-6xl shrink-0 lg:px-2">
+        <h1 className="text-text-primary px-4 pt-5 font-serif text-[28px] font-bold">
+          {t('profile.title')}
+        </h1>
       </div>
 
-      {/* Profile value tooltip */}
-      <div className="mx-auto w-full max-w-6xl lg:px-2">
-        <div className="bg-primary/5 border-primary/10 mx-4 mt-3 flex items-start gap-2 rounded-xl border p-3">
-          <Info size={16} className="text-primary mt-0.5 shrink-0" />
-          <p className="text-text-secondary text-[12px] leading-relaxed">
-            <span className="text-text-primary font-semibold">
-              {t('profile.profileValueTitle')}
-            </span>{' '}
-            {t('profile.profileValueDesc')}
-          </p>
-        </div>
-
-        <GuestPrompt context="profile" dismissible={false} />
-      </div>
-
-      <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-12 lg:items-start lg:gap-2 lg:px-2">
-        <div className="lg:col-span-6">
+      <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-2 lg:px-2">
+        <div>
           <AccountSection
             account={account}
+            profile={profile}
             t={t}
             onLogin={() => navigate('/login')}
-            onExportData={handleExportData}
-            onLogout={() => setLogoutOpen(true)}
-            onDeleteAccount={() => setDeleteAccountOpen(true)}
           />
-
           <ProfileSyncSection t={t} />
+          <ProfileProgress profile={profile} onStep={openStep} t={t} />
+
+          <div id="profile-skin" className="scroll-mt-2">
+            <SkinProfileSection
+              profile={profile}
+              updateProfile={updateProfile}
+              t={t}
+              onAddProblems={() => setProblemsModalOpen(true)}
+            />
+          </div>
+
+          <HairProfileSection
+            profile={profile}
+            updateProfile={updateProfile}
+            t={t}
+            defaultOpen={hairOpen || selectedCategory === 'hair'}
+          />
+        </div>
+
+        <div>
+          <WishlistSection t={t} />
+
+          <details className="group mx-4 mt-3" data-testid="profile-preferences">
+            <summary className="bg-surface border-border-main flex min-h-13 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl border px-4 py-3">
+              <span className="text-text-primary font-sans text-[15px] font-semibold">
+                {t('profile.preferences')}
+              </span>
+              <span className="text-text-tertiary min-w-0 flex-1 truncate text-right font-sans text-[12px]">
+                {t('profile.preferencesSub')}
+              </span>
+              <ChevronDown
+                size={16}
+                className="text-text-tertiary shrink-0 transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <div className="-mx-4 pt-1">
+              <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
+              <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
+            </div>
+          </details>
 
           <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
-
-          <WishlistSection t={t} />
 
           {isTelegram && (
             <div className="border-border-main bg-surface mx-4 mt-3 rounded-2xl border p-4">
@@ -268,53 +282,19 @@ export function ProfileScreen() {
               </div>
             </div>
           )}
-        </div>
-
-        <div className="lg:col-span-6">
-          <SkinProfileSection
-            profile={profile}
-            updateProfile={updateProfile}
-            t={t}
-            onAddProblems={() => setProblemsModalOpen(true)}
-          />
-
-          <HairProfileSection
-            profile={profile}
-            updateProfile={updateProfile}
-            t={t}
-            defaultOpen={selectedCategory === 'hair'}
-          />
-
-          <details className="group mx-4 mt-6" data-testid="profile-preferences">
-            <summary className="bg-surface border-border-main flex cursor-pointer list-none items-center justify-between gap-2 rounded-2xl border px-4 py-3 shadow-sm">
-              <span className="text-text-primary font-sans text-[15px] font-semibold">
-                {t('profile.preferences')}
-              </span>
-              <span className="text-text-tertiary min-w-0 flex-1 truncate text-right font-sans text-[11px]">
-                {t('profile.preferencesSub')}
-              </span>
-            </summary>
-            <div className="pt-1">
-              <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
-              <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
-              <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
-            </div>
-          </details>
 
           <PrivacySection
-            profile={profile}
             t={t}
             onExportData={handleExportData}
             onClearCache={() => setClearCacheOpen(true)}
+            onLogout={() => setLogoutOpen(true)}
             onDeleteAccount={() => setDeleteAccountOpen(true)}
             hasAccount={account !== null}
           />
-        </div>
-
-        <div className="lg:col-span-12">
-          <VersionFooter t={t} />
+          <AboutSection t={t} onOpenLegal={(which) => setLegalModal(which)} />
         </div>
       </div>
+      <VersionFooter t={t} />
 
       {plansOpen && (
         <div
@@ -327,7 +307,7 @@ export function ProfileScreen() {
           }}
         >
           <div className="bg-background flex h-full w-full flex-col shadow-2xl sm:max-w-md">
-            <div className="pt-safe border-border-main bg-surface flex shrink-0 items-center border-b px-3 py-2.5">
+            <div className="pt-safe-2 border-border-main bg-surface flex shrink-0 items-center border-b px-3 pb-2.5">
               <button
                 type="button"
                 onClick={() => setPlansOpen(false)}

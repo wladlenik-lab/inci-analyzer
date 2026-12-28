@@ -7,7 +7,7 @@ import type { AdminTranslate, AdminUser, SourceState, UserFilter } from './admin
 
 const FILTERS: UserFilter[] = ['all', 'telegram', 'email', 'admin'];
 /** Как назвать человека: служебный адрес Telegram ничего не говорит. */
-export function userTitle(user: Pick<AdminUser, 'email' | 'firstName' | 'telegramId' | 'id'>) {
+function userTitle(user: Pick<AdminUser, 'email' | 'firstName' | 'telegramId' | 'id'>) {
   const email = isTelegramServiceEmail(user.email) ? '' : user.email;
   return user.firstName || email || (user.telegramId ? `Telegram ${user.telegramId}` : user.id);
 }

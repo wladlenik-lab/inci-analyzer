@@ -143,6 +143,21 @@
   --color-accent-yellow: #ffd54f;
 }
 
+/* Верхний безопасный отступ. В полноэкранном режиме Telegram поверх приложения
+   лежат его собственные кнопки: их высоту SDK отдаёт в --tg-*-inset-top. */
+:root {
+  --safe-top: max(
+    env(safe-area-inset-top, 0px),
+    calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))
+  );
+}
+
+/* Обычный отступ плюс безопасный. Пара классов «pt-safe pt-6» так не работала:
+   pt-safe перекрывал pt-6, и заголовок прилипал к верхнему краю. */
+@utility pt-safe-* {
+  padding-top: calc(var(--spacing) * --value(integer) + var(--safe-top));
+}
+
 @layer base {
   html {
     height: 100%;
@@ -262,7 +277,7 @@
 
 @layer utilities {
   .pt-safe {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--safe-top);
   }
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
@@ -357,6 +372,25 @@
   }
   .metric-value {
     font-variant-numeric: tabular-nums;
+  }
+  /* Фильтры в одну строку: на телефоне листаются пальцем и не съедают экран. */
+  .chip-scroll {
+    display: flex;
+    gap: 0.375rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chip-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  @media (width >= 40rem) {
+    .chip-scroll {
+      flex-wrap: wrap;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
   }
   .chip-row {
     display: flex;
