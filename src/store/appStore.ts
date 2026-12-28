@@ -221,7 +221,6 @@ const ANSWERS = [
   'skinType',
   'sensitivity',
   'concerns',
-  'allergies',
   'hairType',
   'hairThickness',
   'hairDensity',
@@ -234,15 +233,22 @@ const ANSWERS = [
 const isBlank = (value: unknown): boolean =>
   value == null || value === '' || (Array.isArray(value) && value.length === 0);
 
+const filledList = <T>(server: T[] | undefined, local: T[] | undefined): T[] =>
+  (isBlank(server) ? local : server) ?? [];
+
 /**
  * Есть ли в профиле ответы, которых сервер не знает. Значения по умолчанию — не
  * ответы: лишняя отправка поднимает ревизию, и на другом телефоне появляется
  * ложное «профиль изменён на другом устройстве».
  */
 function hasGuestAnswers(profile: UserProfile, server: SupabaseProfile): boolean {
-  return ANSWERS.some(
-    (key) =>
-      isBlank(server[key]) && !isBlank(profile[key]) && profile[key] !== DEFAULT_PROFILE[key],
+  const knownAllergies = new Set(server.allergies ?? []);
+  return (
+    (profile.allergies ?? []).some((name) => !knownAllergies.has(name)) ||
+    ANSWERS.some(
+      (key) =>
+        isBlank(server[key]) && !isBlank(profile[key]) && profile[key] !== DEFAULT_PROFILE[key],
+    )
   );
 }
 
@@ -1044,8 +1050,13 @@ export const useAppStore = create<AppState>()(
                   gender: server.gender || state.profile.gender || '',
                   skinType: server.skinType || state.profile.skinType || 'normal',
                   sensitivity: server.sensitivity || state.profile.sensitivity || 'low',
-                  concerns: server.concerns ?? state.profile.concerns ?? [],
-                  allergies: server.allergies ?? state.profile.allergies ?? [],
+                  // База отдаёт незаполненный список как [], а не null.
+                  concerns: filledList(server.concerns, state.profile.concerns),
+                  // Аллергены складываем: потерять названный гостем опаснее, чем
+                  // предупредить о лишнем.
+                  allergies: [
+                    ...new Set([...(server.allergies ?? []), ...(state.profile.allergies ?? [])]),
+                  ],
                   pregnancy: server.pregnancy ?? state.profile.pregnancy ?? false,
                   strictMode: server.strictMode ?? state.profile.strictMode ?? false,
                   hairType: server.hairType ?? state.profile.hairType,
@@ -1054,7 +1065,7 @@ export const useAppStore = create<AppState>()(
                   scalpType: server.scalpType ?? state.profile.scalpType,
                   curlType: server.curlType ?? state.profile.curlType,
                   colorTreated: server.colorTreated ?? state.profile.colorTreated,
-                  hairConcerns: server.hairConcerns ?? state.profile.hairConcerns ?? [],
+                  hairConcerns: filledList(server.hairConcerns, state.profile.hairConcerns),
                   showUnknownIngredients:
                     server.showUnknownIngredients ?? state.profile.showUnknownIngredients ?? true,
                   concentrationUnit:

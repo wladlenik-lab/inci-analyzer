@@ -1128,6 +1128,28 @@ describe('appStore — правки без сети и смена аккаунт
     expect((saveProfileToSupabase as any).mock.calls[0][0].hairType).toBe('dry');
   });
 
+  it('аллергены и проблемы кожи гостя переживают вход и уезжают на сервер', async () => {
+    useAppStore.setState((s) => ({
+      ...{ cosmeticBag: [], scenarios: [], activeScenarioId: null },
+      ...{ localOwnerId: null, syncedFingerprint: null, syncedRevision: 0 },
+      profile: { ...s.profile, allergies: ['linalool'], concerns: ['acne'] as any },
+    }));
+    (loadProfileFromSupabase as any).mockResolvedValueOnce({
+      status: 'success',
+      revision: 7,
+      profile: {
+        ...{ skinType: 'dry', personalized: true, concerns: [], hairConcerns: [] },
+        allergies: ['limonene'],
+        routineCards: [card('a')],
+      },
+    });
+    await hydrateAs('u1');
+    await vi.waitFor(() => expect(saveProfileToSupabase).toHaveBeenCalledTimes(1));
+    const [sent] = (saveProfileToSupabase as any).mock.calls[0];
+    expect(sent.allergies).toEqual(['limonene', 'linalool']);
+    expect(sent.concerns).toEqual(['acne']);
+  });
+
   it('вход без новых ответов ничего не отправляет: незаполненные поля — не разница', async () => {
     useAppStore.setState({
       ...{ cosmeticBag: [], scenarios: [], activeScenarioId: null },
