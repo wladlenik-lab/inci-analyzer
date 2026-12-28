@@ -244,7 +244,7 @@ async function main() {
     if (
       categories.length === 0 ||
       wrongPlace ||
-      isNonCareProduct({ n: name, b: brand, c: categories })
+      isNonCareProduct({ n: name, b: brand })
     ) {
       skip('не уход за лицом и волосами');
       continue;

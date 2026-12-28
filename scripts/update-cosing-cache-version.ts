@@ -46,7 +46,10 @@ mkdirSync(publicDataDir, { recursive: true });
 const datasets: Array<{ src: string; dest: string; pack?: boolean }> = [
   { src: 'src/data/cosing-compiled.json', dest: 'cosing-compiled.json.gz' },
   { src: 'src/data/ingredient-knowledge.json', dest: 'ingredient-knowledge.json.gz' },
-  { src: 'src/data/products-compiled.json', dest: 'products-compiled.json.gz', pack: true },
+  // Имя новое намеренно: public/data/products-compiled.json.gz (прежний каталог
+  // массивом) скачивают уже установленные версии приложения, упакованный они не
+  // прочтут. Старый файл можно удалить, когда все обновятся.
+  { src: 'src/data/products-compiled.json', dest: 'products-packed.json.gz', pack: true },
   { src: 'src/data/match-curated-compiled.json', dest: 'match-curated-compiled.json.gz' },
 ];
 

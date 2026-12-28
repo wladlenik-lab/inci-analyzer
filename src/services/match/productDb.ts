@@ -103,7 +103,7 @@ export async function loadProductDb(): Promise<MatchDb> {
     } else {
       [products, curatedList] = await Promise.all([
         fetchJsonWithGzipFallback<PackedCatalog | MatchProduct[]>(
-          datasetUrl('products-compiled.json.gz'),
+          datasetUrl('products-packed.json.gz'),
         ).then(unpackCatalog),
         fetchJsonWithGzipFallback<MatchProduct[]>(datasetUrl('match-curated-compiled.json.gz')),
       ]);
