@@ -1040,6 +1040,10 @@ describe('appStore — правки без сети и смена аккаунт
     (saveProfileToSupabase as any).mockClear();
   });
 
+  // Правка сохраняется с задержкой в полсекунды: без сброса таймер одного теста
+  // срабатывал бы внутри следующего. Потеря сессии его снимает.
+  afterEach(() => useAppStore.getState().onSessionLost());
+
   it('правка, не доехавшая до сервера, переживает повторную гидратацию', async () => {
     useAppStore.getState().addToCosmeticBag(item('offline') as any);
     serverHas(5, 'a', 'b');
@@ -1165,7 +1169,7 @@ describe('appStore — правки без сети и смена аккаунт
       profile: { skinType: 'dry', personalized: true, ...empty, routineCards: [card('a')] },
     });
     await hydrateAs('u1');
-    await new Promise((done) => setTimeout(done, 20));
+    await new Promise((done) => setTimeout(done, 700));
     expect(saveProfileToSupabase).not.toHaveBeenCalled();
     expect(useAppStore.getState().syncedFingerprint).not.toBeNull();
   });
