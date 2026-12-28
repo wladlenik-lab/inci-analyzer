@@ -103,16 +103,16 @@ vi.mock('../lib/supabase', () => ({
 /** Все источники живые: панель обязана показать данные, а не баннеры. */
 function healthyBackend() {
   rpc.mockImplementation(async (name: string) => {
-    if (name === 'admin_list_users') {
+    if (name === 'admin_search_users') {
       return {
         data: [
           {
             user_id: 'u-1',
             email: 'qoder-audit-admin@example.com',
             created_at: '2026-10-15T00:00:00Z',
-            is_premium: true,
             is_admin: true,
             auth_provider: 'email',
+            total_count: 137,
           },
         ],
         error: null,
@@ -203,12 +203,53 @@ describe('AdminScreen', () => {
     healthyBackend();
   });
 
-  it('renders stats and users table', async () => {
+  it('обзор начинается со списка дел, и каждое дело открывает свою вкладку', async () => {
     render(<AdminScreen />);
-    await waitFor(() => {
-      const headers = screen.getAllByText(/admin\.(users|analyses|premium|today|title|subtitle)/);
-      expect(headers.length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByText('admin.todoErrors'));
+    expect(url.search).toContain('tab=errors');
+    await waitFor(() => expect(screen.getByText(/admin\.errorsSeen/)).toBeTruthy());
+  });
+
+  it('поиск людей идёт в базу, а не по первой странице списка', async () => {
+    url.search = 'tab=users';
+    render(<AdminScreen />);
+    await waitFor(() => expect(screen.getByText('qoder-audit-admin@example.com')).toBeTruthy());
+    fireEvent.change(screen.getByTestId('admin-user-search'), { target: { value: ' Аня ' } });
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith(
+        'admin_search_users',
+        expect.objectContaining({ p_query: 'Аня', p_offset: 0 }),
+      ),
+    );
+  });
+
+  it('медленный ответ на старый запрос не затирает новый', async () => {
+    url.search = 'tab=users';
+    const base = rpc.getMockImplementation() as (...args: any[]) => Promise<unknown>;
+    let releaseOld: (v: unknown) => void = () => {};
+    const person = (email: string) => ({
+      data: [{ user_id: email, email, created_at: '2026-01-01', total_count: 1 }],
+      error: null,
     });
+    rpc.mockImplementation((name: string, params: any) => {
+      if (name !== 'admin_search_users') return base(name, params);
+      if (params.p_query === 'old') return new Promise((resolve) => (releaseOld = resolve));
+      return Promise.resolve(person(params.p_query === 'new' ? 'new@x' : 'first@x'));
+    });
+    render(<AdminScreen />);
+    const input = await screen.findByTestId('admin-user-search');
+    fireEvent.change(input, { target: { value: 'old' } });
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith(
+        'admin_search_users',
+        expect.objectContaining({ p_query: 'old' }),
+      ),
+    );
+    fireEvent.change(input, { target: { value: 'new' } });
+    await waitFor(() => expect(screen.getByText('new@x')).toBeTruthy());
+    releaseOld(person('old@x'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText('old@x')).toBeNull();
   });
 
   it('redirects non-admin to home', async () => {
@@ -343,12 +384,12 @@ describe('AdminScreen', () => {
     expect(screen.getByTestId('admin-tab-users').getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('неизвестная вкладка в адресе — это «Пользователи», а не пустой экран', async () => {
+  it('неизвестная вкладка в адресе — это «Обзор», а не пустой экран', async () => {
     url.search = 'tab=%3Cscript%3E';
     render(<AdminScreen />);
-    await waitFor(() => expect(screen.getByTestId('admin-tab-users')).toBeTruthy());
-    expect(screen.getByTestId('admin-tab-users').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText('137')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('admin-tab-overview')).toBeTruthy());
+    expect(screen.getByTestId('admin-tab-overview').getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(screen.getByText('137')).toBeTruthy());
   });
 
   /**
