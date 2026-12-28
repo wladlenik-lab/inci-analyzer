@@ -25,6 +25,10 @@ Promise.resolve(useAppStore.persist.rehydrate()).catch((err: unknown) => {
 // await ensureCosingLoaded() so results are never read before it's ready.
 const startCosing = () => {
   void loadCosingData();
+  // Правки ингредиентов из админки — заранее, чтобы первый разбор их не ждал.
+  void import('./services/ingredientDbService')
+    .then((m) => m.loadCustomKnowledge())
+    .catch(() => {});
 };
 if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
   (

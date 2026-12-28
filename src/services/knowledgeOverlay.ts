@@ -14,7 +14,6 @@ import { canonicalKnowledgeKey } from '../data/knowledgeOverlayAliases';
 import { findIngredientByName, searchIngredientFuzzy } from './cosingResolver';
 import { fetchIngredientKnowledge } from './cosingDataFetch';
 import { getFamilyKnowledgeOverlayEntry } from './ingredientFamilyDossiers';
-import { supabase } from '../lib/supabase';
 import { Lang } from './ingredientLabels';
 import {
   getCustomKnowledgeCache,
@@ -115,38 +114,26 @@ async function loadOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
     }
     return overlayCache;
   } catch {
-    // Overlay not yet available — return empty map
-    overlayCache = new Map();
-    return overlayCache;
+    // Не скачалось — в этот раз без него, но пустоту не запоминаем: иначе одна
+    // оборвавшаяся загрузка оставляла карточки без описаний до перезапуска.
+    overlayCache = null;
+    return new Map();
   }
 }
 
 // ─── Custom knowledge overlay (runtime, из БД; шаг 13) ─────────────────────────
 
-let customCache: Map<string, KnowledgeOverlayEntry> | null = null;
-let customCacheAt = 0;
-const CUSTOM_TTL_MS = 10 * 60 * 1000;
-
 /** Сброс кэша custom-слоя (вызывается админкой после публикации). */
 export function invalidateCustomOverlayCache(): void {
-  customCache = null;
-  customCacheAt = 0;
   invalidateSharedCustomKnowledgeCache();
 }
 
 /**
- * Читает ingredient_knowledge_custom (публичное чтение). Защитно: битые
- * записи игнорируются; при offline/ошибке — пустая карта (фолбэк на JSON-сид).
+ * Читает ingredient_knowledge_custom (публичное чтение). Битые записи и работа
+ * без сети — в customKnowledgeCache.
  */
 async function loadCustomOverlay(): Promise<Map<string, KnowledgeOverlayEntry>> {
-  if (customCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return customCache;
-  const map = await getCustomKnowledgeCache(async () => {
-    const { data } = await supabase.from('ingredient_knowledge_custom').select('name,data');
-    return (data ?? []) as Array<{ name: string; data: unknown }>;
-  });
-  customCache = map as Map<string, KnowledgeOverlayEntry>;
-  customCacheAt = Date.now();
-  return customCache;
+  return (await getCustomKnowledgeCache()) as Map<string, KnowledgeOverlayEntry>;
 }
 
 /**

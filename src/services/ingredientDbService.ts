@@ -26,7 +26,6 @@ import {
   IngredientRating,
 } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
-import { supabase } from '../lib/supabase';
 import {
   getCustomKnowledgeCache,
   invalidateCustomKnowledgeCache as invalidateSharedCustomKnowledgeCache,
@@ -85,8 +84,6 @@ interface CustomOverlayRow {
 }
 
 let customRawCache: Map<string, CustomOverlayRow> | null = null;
-let customCacheAt = 0;
-const CUSTOM_TTL_MS = 10 * 60 * 1000;
 
 /** Структурированные взаимодействия: причина и тяжесть важны для объяснения. */
 function interactionsOf(e: CustomOverlayRow): IngredientInteractions | undefined {
@@ -199,24 +196,16 @@ function mergeCustomInto(entry: IngredientDBEntry, e: CustomOverlayRow): Ingredi
 }
 
 /**
- * Загружает ingredient_knowledge_custom в память (TTL 10 мин).
- * Вызывается на анализ-путях рядом с loadCosingData(); при offline —
- * молча работаем без custom-слоя.
+ * Загружает ingredient_knowledge_custom в память. Вызывается на анализ-путях
+ * рядом с loadCosingData(); сроки и работа без сети — в customKnowledgeCache.
  */
 export async function loadCustomKnowledge(): Promise<void> {
-  if (customRawCache && Date.now() - customCacheAt < CUSTOM_TTL_MS) return;
-  const map = await getCustomKnowledgeCache(async () => {
-    const { data } = await supabase.from('ingredient_knowledge_custom').select('name,data');
-    return (data ?? []) as Array<{ name: string; data: unknown }>;
-  });
-  customRawCache = map as Map<string, CustomOverlayRow>;
-  customCacheAt = Date.now();
+  customRawCache = (await getCustomKnowledgeCache()) as Map<string, CustomOverlayRow>;
 }
 
 /** Сброс кэша custom-слоя (после публикации в админке). */
 export function invalidateCustomKnowledgeCache(): void {
   customRawCache = null;
-  customCacheAt = 0;
   invalidateSharedCustomKnowledgeCache();
 }
 
