@@ -87,9 +87,15 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF pg_catalog.octet_length(COALESCE(NEW.cosmetic_bag, '[]'::jsonb)::text) > 1048576
-     OR pg_catalog.octet_length(COALESCE(NEW.routine_cards, '[]'::jsonb)::text) > 2097152 THEN
-    RAISE EXCEPTION 'Profile is too large' USING ERRCODE = '54000';
+  -- Размер проверяем, только когда меняют сам список: у давно раздутой строки
+  -- должны проходить посторонние записи (привязка Telegram, права, тариф).
+  IF TG_OP = 'INSERT'
+     OR NEW.cosmetic_bag IS DISTINCT FROM OLD.cosmetic_bag
+     OR NEW.routine_cards IS DISTINCT FROM OLD.routine_cards THEN
+    IF pg_catalog.octet_length(COALESCE(NEW.cosmetic_bag, '[]'::jsonb)::text) > 1048576
+       OR pg_catalog.octet_length(COALESCE(NEW.routine_cards, '[]'::jsonb)::text) > 2097152 THEN
+      RAISE EXCEPTION 'Profile is too large' USING ERRCODE = '54000';
+    END IF;
   END IF;
   IF NEW.age IS NOT NULL AND NEW.age NOT BETWEEN 1 AND 120 THEN NEW.age := NULL; END IF;
   NEW.first_name := pg_catalog.left(NEW.first_name, 100);

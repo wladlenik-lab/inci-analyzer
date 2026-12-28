@@ -55,6 +55,21 @@ describe('профиль', () => {
     expect(row).toEqual({ age: null, first_name: 'A' });
   });
 
+  it('давно раздутый профиль не мешает посторонним записям в ту же строку', async () => {
+    const id = await h.createUser();
+    await h.db.exec(`
+      ALTER TABLE public.user_profiles DISABLE TRIGGER sanitize_user_profile_row;
+      UPDATE public.user_profiles SET cosmetic_bag = to_jsonb(repeat('x', 2000000)) WHERE user_id = '${id}';
+      ALTER TABLE public.user_profiles ENABLE TRIGGER sanitize_user_profile_row;
+      UPDATE public.user_profiles SET telegram_id = 777001 WHERE user_id = '${id}';
+    `);
+    const { rows } = await h.db.query<{ telegram_id: string }>(
+      'SELECT telegram_id::text FROM public.user_profiles WHERE user_id = $1',
+      [id],
+    );
+    expect(rows).toEqual([{ telegram_id: '777001' }]);
+  });
+
   it('старая ревизия даёт конфликт, а не затирает чужие правки', async () => {
     const id = await h.createUser();
     const save = (rev: number, name: string) =>
