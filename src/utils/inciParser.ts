@@ -1,3 +1,5 @@
+import { normalizeIngredientName } from '../data/ingestRegistry';
+
 /**
  * Extract declared concentration from a raw INCI token.
  * Handles: "Niacinamide 10%", "=10%", "10000ppm", "770,000ppm", "(5%)", "Citric Acid = 10000ppm"
@@ -179,52 +181,234 @@ export function extractInciList(rawOcrText: string): string[] {
 /** Maximum allowed length for raw INCI input to prevent DoS / browser freeze. */
 export const MAX_INCI_LENGTH = 10_000;
 
+const HEADER_WORDS =
+  'ingredients?|inci|composition|formula|состав|ингредиенты|ingredientes|ingrédients';
+const HEADER_AT_START = new RegExp(`^\\s*(?:${HEADER_WORDS})\\s*[:：-]?\\s*`, 'i');
+/** «Описание средства. Ingredients: Water, …» — всё до двоеточия не состав. */
+const HEADER_AFTER_INTRO = new RegExp(
+  `^([^,;\\n]{1,200}?[.!\\n)\\s])\\s*(?:${HEADER_WORDS})\\s*[:：]\\s*`,
+  'i',
+);
+
 export function stripInciHeader(raw: string): string {
-  return raw
-    .trim()
-    .replace(/^\s*(ingredients|inci|composition|formula|состав|ingredientes)\s*[:-]?\s*/i, '');
+  const text = raw.trim();
+  if (HEADER_AT_START.test(text)) return text.replace(HEADER_AT_START, '');
+  // «Active Ingredients: …» — не вступление, а раздел состава с дозами.
+  if (
+    /^(?:active|inactive|активные|вспомогательные)\s+(?:ingredients?|ингредиенты)\s*[:：]/i.test(
+      text,
+    )
+  ) {
+    return text;
+  }
+  return text.replace(HEADER_AFTER_INTRO, '');
 }
 
-import { normalizeIngredientName } from '../data/ingestRegistry';
+/**
+ * Имена, которые сами заканчиваются числом: «Polysorbate 20», «Ceteareth-20»,
+ * «Tripeptide-1», «CI 77491». Запятая после такого числа — граница ингредиентов,
+ * даже если дальше идёт цифра («Polysorbate 20,1,2-Hexanediol»).
+ */
+const NUMBERED_NAME_TAIL =
+  /(?:\b(?:polysorbate|peg|ppg|poloxamer|poloxamine|meroxapol|(?:poly)?quaternium|polyglyceryl|polybutene|nylon|bis-peg|ci|acid|basic|direct|disperse|solvent|pigment|food|red|blue|yellow|violet|green|orange|black|brown|no\.?)|[a-z]*(?:eth|tide|cone|decene|glycerin))[\s-]*\d+(?:\/\d+)*$/i;
+
+/** Локанты в начале имени: «1», «1,2», «(1,3». */
+const LOCANTS_ONLY = /^[\s("'[]*\d{1,2}['’]?(?:\s*,\s*\d{1,2}['’]?)*$/;
+/** Продолжение локантов: «2-Hexanediol», «2,6,6-…». */
+const LOCANTS_THEN_NAME = /^\s*\d{1,2}['’]?(?:\s*,\s*\d{1,2}['’]?)*\s?-\s?[a-zа-я([]/i;
 
 /**
- * Smart split: commas between digits (e.g. "770,000ppm") are preserved as
- * thousands separators, while all other commas act as ingredient delimiters.
- * Also preserves commas inside parentheses.
+ * Запятая внутри числа или химического имени, а не разделитель:
+ * «770,000ppm», «0,3%», «1,2-Hexanediol», «1, 2-Hexanediol».
  */
-export function splitInci(text: string): string[] {
+function isInnerComma(current: string, rest: string): boolean {
+  if (LOCANTS_ONLY.test(current) && LOCANTS_THEN_NAME.test(rest)) return true;
+  if (!/\d$/.test(current) || !/^\d/.test(rest)) return false;
+  // Тысячи и десятичная дробь перед единицей измерения.
+  if (/^\d{3}(?:,\d{3})*(?:\.\d+)?\s*ppm\b/i.test(rest)) return true;
+  if (/^\d{1,3}\s*(?:%|ppm\b)/i.test(rest) && /(?:^|[^\d.,])\d{1,3}$/.test(current)) return true;
+  // Два пятизначных кода подряд — «CI 77491,77492».
+  if (/\d{5}$/.test(current) && /^\d{5}\b/.test(rest)) return false;
+  return !NUMBERED_NAME_TAIL.test(current.trim());
+}
+
+/**
+ * Длина пары скобок, внутри которой есть запятые. Дальше это уже опечатка: «(»
+ * нашла чужую «)». Скобки без запятых («(Adonis Amurensis/Akebia Quinata/…)»)
+ * бывают на тысячи символов, их длина не ограничена.
+ */
+const MAX_PAREN_SPAN = 400;
+
+/**
+ * Чинит скобки ДО разбиения.
+ *
+ * Прежний счётчик глубины ломался от одной опечатки: незакрытая «(» (обычная
+ * ошибка OCR) склеивала весь остаток состава в один «ингредиент», а лишняя «)»
+ * уводила счётчик в минус и отключала разбиение до конца строки. Состав
+ * «Water (Aqua, …, Retinol, Panthenol» превращался в одно неизвестное имя.
+ * Здесь пары ищутся стеком: незакрытая скобка закрывается на ближайшем
+ * разделителе, лишняя закрывающая выбрасывается.
+ */
+function balanceParens(text: string): string {
+  const open: number[] = [];
+  const paired = new Set<number>();
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '(') open.push(i);
+    else if (text[i] === ')') {
+      const from = open.pop();
+      if (from === undefined) continue;
+      if (i - from <= MAX_PAREN_SPAN || !text.slice(from, i).includes(',')) {
+        paired.add(from);
+        paired.add(i);
+      }
+    }
+  }
+  let out = '';
+  let pendingClose = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '(' && !paired.has(i)) {
+      if (pendingClose) out += ')';
+      pendingClose = true;
+      out += ch;
+      continue;
+    }
+    if (ch === ')' && !paired.has(i)) continue;
+    if (pendingClose && (ch === ',' || ch === ';' || ch === '\n')) {
+      out += ')';
+      pendingClose = false;
+    }
+    out += ch;
+  }
+  return pendingClose ? `${out})` : out;
+}
+
+/** Заголовок раздела этикетки внутри текста: сам он не ингредиент. */
+const SECTION_LABEL =
+  /(^|[\n.;,\])])\s*(?:(?:active|inactive|other|key|full|активные|вспомогательные|прочие)\s+)?(?:ingredients?(?:\s+list)?|ингредиенты|состав)\s*[:：]/gi;
+/** «May contain», «+/-» — оттенки декоративной косметики. */
+const MAY_CONTAIN =
+  /(?:\[\s*)?(?:\+\s*\/\s*-|±|\b(?:may contain|peut contenir|kann enthalten|puede contener)\b|может содержать)\s*[:：]?\s*\(?/gi;
+/** Сноски под составом: «*Organic», «** из органического земледелия». */
+const FOOTNOTE = /(^|[.\n;,])\s*\*{1,3}\s*[^,;\n]*$/;
+const HTML_TAG = /<\/?[a-z][^<>]{0,200}>/gi;
+
+let knownInciName: ((normalizedName: string) => boolean) | null = null;
+
+/**
+ * Справочник имён для спорных переносов строки. Парсер остаётся чистым модулем
+ * без данных: проверку регистрирует cosingResolver, когда загрузит реестр.
+ */
+export function registerInciNameLookup(lookup: (normalizedName: string) => boolean): void {
+  knownInciName = lookup;
+}
+
+function isKnownInci(name: string): boolean {
+  return knownInciName !== null && knownInciName(normalizeIngredientName(name));
+}
+
+function countOf(text: string, re: RegExp): number {
+  return text.match(re)?.length ?? 0;
+}
+
+/** Приводит разделители и мусор копипаста к одному виду: «,», «;», перевод строки. */
+function unifySeparators(raw: string): string {
+  let text = raw
+    .replace(/\r\n?/g, '\n')
+    .replace(HTML_TAG, ' ')
+    .replace(/&nbsp;?/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/[，、،﹐]/g, ',')
+    .replace(/[；﹔]/g, ';')
+    .replace(/（/g, '(')
+    .replace(/）/g, ')')
+    .replace(/[•·∙●▪◦‧|¦]+/g, ',')
+    .replace(SECTION_LABEL, (_m, before: string) => (before === '.' ? ',' : `${before},`))
+    .replace(MAY_CONTAIN, ',');
+
+  // Закрывающая «]» списка оттенков; пары вида «[Nano]» не трогаем.
+  text = text.replace(/\[([^[\]]*)\]|\]/g, (m) => (m === ']' ? ' ' : m));
+  text = text.replace(FOOTNOTE, '$1');
+
+  const hasLists = /[,;\n]/.test(text.trim());
+  if (!hasLists) {
+    // Состав, где роль запятой играет « - », « / » или точка.
+    if (countOf(text, /\s[-–—]\s/g) >= 2) text = text.replace(/\s[-–—]\s/g, ',');
+    else if (countOf(text, /\s\/\s/g) >= 3) text = text.replace(/\s\/\s/g, ',');
+    else if (countOf(text, /\.\s+(?=\p{Lu})/gu) >= 2) text = text.replace(/\.\s+(?=\p{Lu})/gu, ',');
+  }
+
+  // Перенос строки посреди имени («Sodium⏎Hyaluronate»).
+  const commas = countOf(text, /[,;]/g);
+  const breaks = countOf(text.trim(), /[^\n]\n[^\n]/g);
+  if (commas === 0 || breaks === 0) return text;
+  const wrapped = commas >= 4 && commas >= breaks * 2;
+  text = text.replace(
+    /([^\n,;]*[^\n,;\s])[ \t]*\n[ \t]*(?=([^\n,;]+))/g,
+    (_match, before: string, after: string) => {
+      const joined = isKnownInci(`${before} ${after}`);
+      const separate = isKnownInci(before) && isKnownInci(after);
+      // Справочник знает ответ точно; без него решает вёрстка: если список
+      // держится на запятых, одиночный перевод строки — перенос, а не граница.
+      const isWrap = joined || (!separate && wrapped);
+      return isWrap ? `${before} ` : `${before}\n`;
+    },
+  );
+  return text;
+}
+
+/**
+ * «Parfum (Linalool, Limonene)»: аллергены в скобках — это состав отдушки, и
+ * прятать их вместе со скобкой нельзя: человек с аллергией их не увидит.
+ */
+const FRAGRANCE_WITH_LIST =
+  /^((?:parfum|fragrance|aroma|perfume|отдушка)[^()]*)\(([^()]*,[^()]*)\)\s*$/i;
+
+/**
+ * Делит состав на ингредиенты. Запятые внутри скобок, чисел («770,000ppm»,
+ * «0,3%») и химических имён («1,2-Hexanediol») разделителями не считаются.
+ */
+export function splitInci(raw: string): string[] {
+  const text = balanceParens(unifySeparators(raw));
   const result: string[] = [];
   let current = '';
   let parenDepth = 0;
 
+  const push = () => {
+    const token = current.trim();
+    current = '';
+    if (!token) return;
+    const fragrance = token.match(FRAGRANCE_WITH_LIST);
+    if (fragrance) {
+      result.push(fragrance[1].trim());
+      for (const part of fragrance[2].split(',')) if (part.trim()) result.push(part.trim());
+      return;
+    }
+    result.push(token);
+  };
+
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
-
     if (char === '(') parenDepth++;
-    else if (char === ')') parenDepth--;
+    else if (char === ')') parenDepth = Math.max(0, parenDepth - 1);
 
-    // Split on semicolon, newline, or comma (if not inside parens or between digits)
-    const isDelimiter =
-      char === ';' ||
-      char === '\n' ||
-      (char === ',' && parenDepth === 0 && !isDigitCommaDigit(text, i));
-
-    if (isDelimiter) {
-      if (current.trim().length > 0) result.push(current.trim());
-      current = '';
+    if (char === ',' && parenDepth === 0) {
+      const rest = text.slice(i + 1, i + 60);
+      if (isInnerComma(current, rest)) {
+        current += char;
+        // «1, 2-Hexanediol» — то же имя, что «1,2-Hexanediol».
+        if (LOCANTS_ONLY.test(current.slice(0, -1))) while (text[i + 1] === ' ') i++;
+        continue;
+      }
+      push();
+    } else if ((char === ';' || char === '\n') && parenDepth === 0) {
+      push();
     } else {
-      current += char;
+      current += char === '\n' ? ' ' : char;
     }
   }
-
-  if (current.trim().length > 0) result.push(current.trim());
+  push();
   return result;
-}
-
-function isDigitCommaDigit(text: string, index: number): boolean {
-  if (text[index] !== ',') return false;
-  if (index === 0 || index === text.length - 1) return false;
-  return /\d/.test(text[index - 1]) && /\d/.test(text[index + 1]);
 }
 
 /**
@@ -237,9 +421,7 @@ export function normalizeInci(raw: string): string[] {
       `Composition too long (${raw.length} chars). Maximum ${MAX_INCI_LENGTH.toLocaleString()} characters allowed.`,
     );
   }
-  const cleanedRaw = stripInciHeader(raw).replace(/[•·]+/g, ',');
-
-  return splitInci(cleanedRaw)
+  return splitInci(stripInciHeader(raw))
     .map((s) => normalizeIngredientName(s))
     .filter((s) => s.length > 2);
 }

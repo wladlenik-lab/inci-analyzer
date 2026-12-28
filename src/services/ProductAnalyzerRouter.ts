@@ -267,7 +267,7 @@ export async function analyzeProductWithRouter(
   // Ф4: фильтруем originalTokens тем же предикатом, что и normalizeInci
   // (выбрасываем токены, чья нормализованная форма ≤ 2 символов, напр. «(Aqua)» → «»),
   // иначе индексы rawNames и originalTokens рассинхронизируются.
-  const originalTokens = splitInci(stripInciHeader(rawComposition).replace(/[•·]+/g, ',')).filter(
+  const originalTokens = splitInci(stripInciHeader(rawComposition)).filter(
     (token) => cleanName(token).length > 2,
   );
 

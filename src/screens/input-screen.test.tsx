@@ -40,7 +40,8 @@ vi.mock('../services', () => ({
   autoDetectProductType: mocks.autoDetectProductType,
 }));
 
-vi.mock('../utils/inciParser', () => ({
+vi.mock('../utils/inciParser', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/inciParser')>()),
   extractInciList: vi.fn(),
   MAX_INCI_LENGTH: 10_000,
 }));

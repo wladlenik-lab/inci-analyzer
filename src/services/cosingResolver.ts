@@ -10,10 +10,14 @@ import { normalizeIngredientName } from '../data/ingestRegistry';
 import { translateRuIngredientQuery } from './ruIngredientNames';
 import { resolveSafetyTier } from './safetyTier';
 import { isProhibitedName } from '../data/prohibitedSubstances';
+import { registerInciNameLookup } from '../utils/inciParser';
 
 // In-memory cache of ingredient database
 let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
 let ingredientsByNameIndex: Map<string, IngredientDBEntry> = new Map();
+
+// Парсеру нужен ответ «такое имя есть в реестре?» для переносов строки.
+registerInciNameLookup((name) => ingredientsByNameIndex.has(name));
 
 /** Strip diacritical marks for accent-insensitive matching (é→e, ö→o) */
 function deaccent(s: string): string {

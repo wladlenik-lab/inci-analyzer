@@ -760,7 +760,7 @@ export async function analyzeProductLocally(
   const rawNames = normalizeInci(rawComposition);
   // Ф4: фильтруем originalTokens тем же предикатом, что и normalizeInci,
   // чтобы индексы rawNames и originalTokens совпадали 1:1 (напр. «(Aqua)» → «»).
-  const originalTokens = splitInci(stripInciHeader(rawComposition).replace(/[•·]+/g, ',')).filter(
+  const originalTokens = splitInci(stripInciHeader(rawComposition)).filter(
     (token) => cleanName(token).length > 2,
   );
   const dbMap = resolveIngredientsByNamesSync(rawNames.map(cleanName));
@@ -1327,7 +1327,11 @@ export async function parseRawCompositionLocally(
   // Тот же «умный» сплит, что и в analyzeProductLocally: наивный split по запятым
   // рвал «30,000 ppm» и «1,2-Hexanediol», из-за чего индексы разъезжались
   // и extractConcentration читал чужой токен.
-  const originalTokens = splitInci(stripInciHeader(rawComposition).replace(/[•·]+/g, ','));
+  // Тот же фильтр, что внутри normalizeInci: без него короткий токен сдвигал бы
+  // индексы, и заявленная доза приписывалась соседнему ингредиенту.
+  const originalTokens = splitInci(stripInciHeader(rawComposition)).filter(
+    (token) => cleanName(token).length > 2,
+  );
   const dbMap = resolveIngredientsByNamesSync(rawNames.map(cleanName));
   const ingredients: Ingredient[] = rawNames.map((name, idx) =>
     buildIngredient(name, idx, dbMap, originalTokens[idx] ?? name),
