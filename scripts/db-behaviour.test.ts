@@ -5,6 +5,7 @@
  * Статический линтер миграций проверяет текст, а эти тесты — что функции
  * действительно вызываются, а чужая роль получает отказ.
  */
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startPgHarness, type PgHarness } from './lib/pgHarness';
 
@@ -53,6 +54,18 @@ describe('профиль', () => {
       'SELECT age, first_name FROM user_profiles',
     );
     expect(row).toEqual({ age: null, first_name: 'A' });
+  });
+
+  it('миграцию ревью можно применить повторно: данные на месте, ошибок нет', async () => {
+    const id = await h.createUser();
+    await h.as('authenticated', id, `SELECT save_user_profile('{"first_name":"Аня"}', 0)`);
+    const sql = readFileSync('supabase/migrations/20261228000000_review_hardening.sql', 'utf8');
+    await h.db.exec(sql);
+    const { rows } = await h.db.query<{ first_name: string }>(
+      'SELECT first_name FROM public.user_profiles WHERE user_id = $1',
+      [id],
+    );
+    expect(rows).toEqual([{ first_name: 'Аня' }]);
   });
 
   it('давно раздутый профиль не мешает посторонним записям в ту же строку', async () => {
