@@ -1311,7 +1311,7 @@ export function buildNarrative(
             title: L ? 'Active exfoliating acids' : 'Активные кислоты в составе',
             body: L
               ? 'Leave-on exfoliating acids (BHA/AHA) can sting or irritate sensitive skin, especially at higher strengths.'
-              : 'Несмываемые кислоты (BHA/AHA) могут вызывать пощипывание и раздражение на чувствительной коже.',
+              : 'Кислоты (BHA/AHA), которые остаются на коже, могут вызывать пощипывание и раздражение на чувствительной коже.',
             action: L
               ? 'Introduce gradually and wear SPF in the morning'
               : 'Вводите постепенно и используйте SPF утром',
