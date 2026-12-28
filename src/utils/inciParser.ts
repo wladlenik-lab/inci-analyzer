@@ -210,7 +210,7 @@ export function stripInciHeader(raw: string): string {
  * даже если дальше идёт цифра («Polysorbate 20,1,2-Hexanediol»).
  */
 const NUMBERED_NAME_TAIL =
-  /(?:\b(?:polysorbate|peg|ppg|poloxamer|poloxamine|meroxapol|(?:poly)?quaternium|polyglyceryl|polybutene|nylon|bis-peg|ci|acid|basic|direct|disperse|solvent|pigment|food|red|blue|yellow|violet|green|orange|black|brown|no\.?)|[a-z]*(?:eth|tide|cone|decene|glycerin))[\s-]*\d+(?:\/\d+)*$/i;
+  /(?:\b(?:polysorbate|peg|ppg|poloxamer|poloxamine|meroxapol|(?:poly)?quaternium|polyglyceryl|polybutene|nylon|bis-peg|ci|acid|basic|direct|disperse|solvent|pigment|food|red|blue|yellow|violet|green|orange|black|brown|no\.?)|[a-z]*(?:eth|tide|cone|phenone|decene|glycerin))[\s-]*\d+(?:\/\d+)*$/i;
 
 /** Локанты в начале имени: «1», «1,2», «(1,3». */
 const LOCANTS_ONLY = /^[\s("'[]*\d{1,2}['’]?(?:\s*,\s*\d{1,2}['’]?)*$/;

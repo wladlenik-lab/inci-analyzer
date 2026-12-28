@@ -14,6 +14,7 @@
  * an HTTP server; Rollup dead-code-eliminates that branch in production builds.
  */
 
+import { DATASET_VERSIONS } from '../data/dataset-versions';
 import type { CompactEntry, KnowledgeOverlayEntry } from './cosingDecode';
 
 const GZIP_MAGIC_0 = 0x1f;
@@ -25,6 +26,17 @@ let knowledgePromise: Promise<Record<string, KnowledgeOverlayEntry>> | null = nu
 export function isNodeOrVitest(): boolean {
   const env = import.meta.env as { PROD?: boolean; VITEST?: unknown } | undefined;
   return Boolean(env?.VITEST || (typeof window === 'undefined' && typeof self === 'undefined'));
+}
+
+/**
+ * Адрес набора данных с версией содержимого.
+ *
+ * Service worker хранит эти файлы 30 дней (CacheFirst). Пока адрес был
+ * постоянным, исправления в запретах и безопасности доходили до людей с
+ * задержкой до месяца. Новый хэш — новый адрес, и файл скачивается сразу.
+ */
+export function datasetUrl(name: keyof typeof DATASET_VERSIONS): string {
+  return `/data/${name}?v=${DATASET_VERSIONS[name]}`;
 }
 
 export async function fetchJsonWithGzipFallback<T>(url: string): Promise<T> {
@@ -52,7 +64,7 @@ export async function fetchCosingCompiled(): Promise<CompactEntry[]> {
     const mod = await import('../data/cosing-compiled.json');
     return (mod.default ?? mod) as unknown as CompactEntry[];
   }
-  return fetchJsonWithGzipFallback<CompactEntry[]>('/data/cosing-compiled.json.gz');
+  return fetchJsonWithGzipFallback<CompactEntry[]>(datasetUrl('cosing-compiled.json.gz'));
 }
 
 export async function fetchIngredientKnowledge(): Promise<Record<string, KnowledgeOverlayEntry>> {
@@ -65,7 +77,7 @@ export async function fetchIngredientKnowledge(): Promise<Record<string, Knowled
       data = (mod.default ?? mod) as Record<string, KnowledgeOverlayEntry>;
     } else {
       data = await fetchJsonWithGzipFallback<Record<string, KnowledgeOverlayEntry>>(
-        '/data/ingredient-knowledge.json.gz',
+        datasetUrl('ingredient-knowledge.json.gz'),
       );
     }
     knowledgeIndexCache = data;

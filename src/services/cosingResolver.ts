@@ -91,6 +91,7 @@ const SPELLING_ALIASES: Record<string, string> = {
   glycerine: 'glycerin',
   glycerol: 'glycerin',
   'vitamin c': 'ascorbic acid',
+  'l-ascorbic acid': 'ascorbic acid',
   'vitamin e': 'tocopherol',
   'vitamin b3': 'niacinamide',
   'vitamin b5': 'panthenol',

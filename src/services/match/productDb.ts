@@ -10,7 +10,8 @@ import type { MatchCategoryId } from './productsCompile';
 import { normalizeIngredientList, normalizeProductCategories } from './productsCompile';
 import type { MatchProduct } from './types';
 import { mergeCuratedProducts } from './curatedCatalog';
-import { fetchJsonWithGzipFallback, isNodeOrVitest } from '../cosingDataFetch';
+import { datasetUrl, fetchJsonWithGzipFallback, isNodeOrVitest } from '../cosingDataFetch';
+import { unpackCatalog, type PackedCatalog } from './catalogPack';
 
 /** Plan Step 0 acceptance: a category launches at >= 80 products. */
 export const CATEGORY_LAUNCH_GATE = 80;
@@ -101,8 +102,10 @@ export async function loadProductDb(): Promise<MatchDb> {
       curatedList = (curated.default ?? curated) as unknown as MatchProduct[];
     } else {
       [products, curatedList] = await Promise.all([
-        fetchJsonWithGzipFallback<MatchProduct[]>('/data/products-compiled.json.gz'),
-        fetchJsonWithGzipFallback<MatchProduct[]>('/data/match-curated-compiled.json.gz'),
+        fetchJsonWithGzipFallback<PackedCatalog | MatchProduct[]>(
+          datasetUrl('products-compiled.json.gz'),
+        ).then(unpackCatalog),
+        fetchJsonWithGzipFallback<MatchProduct[]>(datasetUrl('match-curated-compiled.json.gz')),
       ]);
     }
     // Категории в этом JSON проставлены сборщиком по названию и содержат

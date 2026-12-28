@@ -17,7 +17,7 @@ No backend required for analysis — everything runs locally in the browser.
 - **Spirit AI Expert System** — local rule-based consultant with 11 intent types, 73 curated ingredient knowledge entries, combination compatibility checker, and usage timing advisor
 - **Smart Cosmetic Bag** — AM/PM distribution, archive, expiry tracking, routine conflict & synergy analysis
 - **Routine Wizard** — goals → mini-guide → **real catalog picks per step** → assembly preview; marked picks are written into the card (idempotent on re-run), plus weekly plan scheduling
-- **Match (product finder)** — free-text + facet search over a 1,423-card verified catalog: honest demand score, brand/shelf diversification, up to 240 results paged by 20, shareable URL state, «copy product name» instead of purchase links (see [Match](#match-product-finder))
+- **Match (product finder)** — free-text + facet search over a 6,480-card catalog (1,900+ brands): honest demand score, brand/shelf diversification, up to 240 results paged by 20, shareable URL state, «copy product name» instead of purchase links (see [Match](#match-product-finder))
 - **Progress Diary** — skincare journal with trend tracking
 - **OCR** — Tesseract.js in-browser text recognition from product photos
 - **Barcode Scanner** — QR/barcode scanning with manual fallback
@@ -40,7 +40,7 @@ No backend required for analysis — everything runs locally in the browser.
 | **OCR** | Tesseract.js (browser) | Photo-to-text recognition |
 | **Annex Data** | cosing-compiled.json + prohibited-names.json | Rating, allergen and safety flags per entry; the Annex II ban list is generated from the CSV export and applied at load time |
 | **Analyzer Suite** | TypeScript (pure, no API) | 22 specialized analyzers + universal router |
-| **Match catalog** | Static JSON: 1,411 compiled cards + 14 curated overlays (1,423 after the merge — two curated ids replace their compiled twins) | Pure, deterministic product finder (no LLM, no network) — see [Match](#match-product-finder) |
+| **Match catalog** | Static JSON: 6,480 compiled cards + 14 curated overlays; grown from the Open Beauty Facts dump by `scripts/import-obf-dump.ts` (ODbL) | Pure, deterministic product finder (no LLM, no network) — see [Match](#match-product-finder) |
 | **Payments** | Telegram Stars | Free / Pro / Premium subscriptions |
 
 ---
@@ -83,7 +83,7 @@ TELEGRAM_WEBHOOK_SECRET=...
 npm run dev        # http://localhost:5173
 npm run build      # production build → dist/
 npm run lint       # tsc + eslint
-npm test           # vitest (all tests)
+npm test           # vitest (all tests, incl. migrations and Telegram sign-in on a real Postgres via PGlite)
 ```
 
 ---

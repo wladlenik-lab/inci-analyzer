@@ -436,7 +436,7 @@ describe('MatchScreen', () => {
     fireEvent.click(screen.getByTestId('bag-dest-new'));
     fireEvent.click(screen.getByTestId('bag-dest-submit'));
     // У новой карточки рутины — её цели, а средства получают свои фазы.
-    expect(mockCreateScenario).toHaveBeenCalledWith('Рутина из Мэтча', ['hydration']);
+    expect(mockCreateScenario).toHaveBeenCalledWith('Рутина из подбора', ['hydration']);
     expect(mockAddItemToCard.mock.calls.length).toBeGreaterThan(0);
     expect(mockAddItemToCard.mock.calls.every(([id]) => id === 'card-new')).toBe(true);
   });
