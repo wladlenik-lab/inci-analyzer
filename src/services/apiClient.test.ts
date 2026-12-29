@@ -143,7 +143,7 @@ describe('deleteMyAccount', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('SEC-03: верный пароль проходит re-auth, затем delete-user и signOut', async () => {
+  it('SEC-03: верный пароль проходит re-auth, затем delete-user; выходит вызывающий', async () => {
     (supabase.auth.getSession as any).mockResolvedValue({ data: { session: emailSession } });
     (supabase.auth.signInWithPassword as any).mockResolvedValue({
       data: { session: emailSession },
@@ -159,7 +159,7 @@ describe('deleteMyAccount', () => {
     const [url, init] = (global.fetch as any).mock.calls[0];
     expect(String(url)).toContain('/functions/v1/delete-user');
     expect(init.headers.Authorization).toBe('Bearer tok123');
-    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
   it('SEC-03: Telegram-аккаунт с несовпадающим эхо e-mail не удаляется', async () => {

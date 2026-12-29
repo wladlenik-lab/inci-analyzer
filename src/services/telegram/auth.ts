@@ -5,7 +5,7 @@
  */
 
 import { supabase } from '../../lib/supabase';
-import { getInitData } from './miniApp';
+import { getInitData, getTelegramUserId } from './miniApp';
 
 /** Billing payloads — must match PRICE_MAP in the Edge Functions. */
 export type TelegramStarsTier = 'premium_month' | 'premium_year';
@@ -18,6 +18,27 @@ export interface TelegramLoginResult {
 export interface TelegramInvoiceResult {
   invoiceUrl?: string;
   error?: string;
+}
+
+/** Служебный адрес, который telegram-miniapp выдаёт Telegram-аккаунтам. */
+const TELEGRAM_EMAIL = /^tg_(\d+)@tg\.inci-analyzer\.app$/i;
+
+/** `tg_123@…` — внутренний адрес: показывать его человеку незачем. */
+export function isTelegramServiceEmail(email: string | null | undefined): boolean {
+  return TELEGRAM_EMAIL.test(email ?? '');
+}
+
+/**
+ * Сохранённая сессия принадлежит другому аккаунту Telegram.
+ *
+ * В клиенте Telegram может быть несколько аккаунтов, а хранилище WebView у них
+ * общее: второй человек открывал приложение и видел профиль первого. Вход по
+ * почте внутри Telegram сюда не попадает — это осознанный выбор.
+ */
+export function isForeignTelegramSession(email: string | null | undefined): boolean {
+  const sessionId = TELEGRAM_EMAIL.exec(email ?? '')?.[1];
+  const currentId = getTelegramUserId();
+  return Boolean(sessionId && currentId && sessionId !== String(currentId));
 }
 
 /**

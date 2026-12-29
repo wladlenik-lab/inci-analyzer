@@ -8,6 +8,7 @@ import { ruCountForm } from '../utils/ruCount';
 import { getDomainForProductType } from '../constants/categoryRegistry';
 import { productTypeById } from '../constants/categories';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { encodeSharePreview } from '../utils/sharePreview';
 import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
 import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
@@ -411,18 +412,24 @@ export function ResultScreen() {
     const previewPayload = {
       id: currentAnalysis.id,
       title: t(`categories.${currentAnalysis.productType}.title`) as string,
-      score: currentAnalysis.overallScore,
       // ENG-03: получатель ссылки не должен видеть балл-гадание.
+      score: currentAnalysis.scoreWithheld ? null : currentAnalysis.overallScore,
       withheld: currentAnalysis.scoreWithheld === true,
       date: currentAnalysis.date,
     };
 
-    const previewParam = btoa(unescape(encodeURIComponent(JSON.stringify(previewPayload))));
+    const previewParam = encodeSharePreview(previewPayload);
     const sharedSaved = await saveSharedAnalysis(currentAnalysis.id, currentAnalysis);
     const shareUrl = sharedSaved
       ? `${window.location.origin}/analysis/${currentAnalysis.id}`
       : `${window.location.origin}/analysis/${currentAnalysis.id}?p=${previewParam}`;
-    const shareText = `INCI Analyzer: ${previewPayload.title} — ${previewPayload.score}/10`;
+    // Скрытый балл (мало распознано) не публикуем и в тексте ссылки.
+    const shareText = previewPayload.withheld
+      ? `INCI Analyzer: ${previewPayload.title}`
+      : `INCI Analyzer: ${previewPayload.title} — ${previewPayload.score}/10`;
+    const shareDescription = previewPayload.withheld
+      ? shareText
+      : t('result.shareOgDescription').replace('{{score}}', String(previewPayload.score));
 
     const setMetaContent = (selector: string, content: string) => {
       const tag = document.head.querySelector(selector);
@@ -432,16 +439,10 @@ export function ResultScreen() {
     };
 
     setMetaContent('meta[property="og:title"]', `INCI Analyzer: ${previewPayload.title}`);
-    setMetaContent(
-      'meta[property="og:description"]',
-      t('result.shareOgDescription').replace('{{score}}', String(previewPayload.score)),
-    );
+    setMetaContent('meta[property="og:description"]', shareDescription);
     setMetaContent('meta[property="og:url"]', shareUrl);
     setMetaContent('meta[name="twitter:title"]', `INCI Analyzer: ${previewPayload.title}`);
-    setMetaContent(
-      'meta[name="twitter:description"]',
-      t('result.shareOgDescription').replace('{{score}}', String(previewPayload.score)),
-    );
+    setMetaContent('meta[name="twitter:description"]', shareDescription);
 
     if (navigator.share) {
       try {

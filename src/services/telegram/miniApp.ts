@@ -125,6 +125,25 @@ export function getInitData(): string {
   return webApp()?.initData ?? '';
 }
 
+/**
+ * Telegram-id того, кто открыл приложение. SDK грузится асинхронно, поэтому до
+ * его прихода id читается из хэша запуска. Для решений о доступе не годится:
+ * подпись проверяет только сервер.
+ */
+export function getTelegramUserId(): number | null {
+  const fromSdk = webApp()?.initDataUnsafe?.user?.id;
+  if (fromSdk) return fromSdk;
+  if (typeof window === 'undefined') return null;
+  try {
+    const launch = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const user = new URLSearchParams(launch.get('tgWebAppData') ?? '').get('user');
+    const id = user ? (JSON.parse(user) as { id?: unknown }).id : null;
+    return typeof id === 'number' ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `start_param` from a t.me/...?startapp= deep link (e.g. "premium"). */
 export function getStartParam(): string | undefined {
   const fromTg = webApp()?.initDataUnsafe?.start_param;

@@ -122,11 +122,12 @@ export function similarForAnalysis(
   const anchor = opts.catalogAnchor ?? anchorFromAnalysis(opts.analysis, pool);
   if (!anchor) return [];
 
+  // Блок показывает карточки с фото, поэтому и отбираем только среди них: иначе
+  // ближайшие по составу карточки без фото занимают весь короткий список.
   // Берём с запасом: часть отсеется требованиями ниже (плюс разнообразие брендов).
-  const { similar } = relatedProducts(products, anchor, opts.profile, limit * 6);
-  const filtered = similar.filter(
-    (r) => r.product.i !== anchor.i && r.matched.length > 0 && !!r.product.img,
-  );
+  const withPhoto = products.filter((p) => !!p.img);
+  const { similar } = relatedProducts(withPhoto, anchor, opts.profile, limit * 6);
+  const filtered = similar.filter((r) => r.product.i !== anchor.i && r.matched.length > 0);
   const picked: GoalResult[] = [];
   const seenBrands = new Set<string>();
   for (const r of filtered) {

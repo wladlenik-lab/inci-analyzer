@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, Database, Search, Trash2 } from 'lucide-react';
+import { openLink } from '../../services/telegram';
 import type { AdminTranslate, ProductQueueItem, Sources } from './adminTypes';
 import { SourceBanner } from './AdminSharedUi';
 
@@ -87,9 +88,8 @@ export function AdminProductsTab({
                   <button
                     type="button"
                     onClick={() =>
-                      window.open(
+                      openLink(
                         `https://www.google.com/search?q=${encodeURIComponent(item.query + ' косметика')}`,
-                        '_blank',
                       )
                     }
                     aria-label={t('admin.searchWeb')}

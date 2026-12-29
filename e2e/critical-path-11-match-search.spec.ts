@@ -532,12 +532,12 @@ test.describe('Critical Path 11: Match free-text search', () => {
 
   /** Марки нет — честный ответ с выходом, а не пустой экран. */
   test('марки, которой нет в каталоге, не выдают пустоту без объяснения', async ({ page }) => {
-    await searchFromFinder(page, 'крем от селимакс');
+    await searchFromFinder(page, 'крем от незнакомка');
     const banner = page.getByTestId('match-search-brand-missing');
     await expect(banner).toBeVisible({ timeout: 15000 });
     await expect(banner.getByTestId('match-search-request-brand')).toBeVisible();
     await banner.getByTestId('match-search-request-brand').click();
     // Подтверждение действия обязано быть: иначе кнопка выглядит мёртвой.
-    await expect(page.getByText(/Селимакс|селимакс/).last()).toBeVisible();
+    await expect(page.getByText(/Незнакомка|незнакомка/).last()).toBeVisible();
   });
 });

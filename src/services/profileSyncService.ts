@@ -308,11 +308,8 @@ export async function saveProfileToSupabase(
 
     if (authError) return { success: false, error: authError.message };
 
-    if (!user) {
-      if (import.meta.env.DEV)
-        console.log('No authenticated user, profile stays local (Zustand persist)');
-      return { success: true, revision: expectedRevision };
-    }
+    // «Успех» без сохранения показывал бы человеку «Синхронизировано».
+    if (!user) return { success: false, error: 'unauthenticated' };
 
     const payload = toSyncPayload(profile, scenarios);
     const { data, error } = await supabase.rpc('save_user_profile', {

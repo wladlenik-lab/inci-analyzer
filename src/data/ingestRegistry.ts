@@ -220,6 +220,9 @@ export function normalizeIngredientName(name: string): string {
   // Remove asterisks
   s = s.replace(/\*/g, '').trim();
 
+  // «CI 77491, 77492, 77499»: у следующих кодов приставку «CI» не повторяют.
+  if (/^(?:1[0-9]|2[0-9]|4[0-9]|5[89]|6[0-9]|7[0-9])\d{3}$/.test(s)) s = `CI ${s}`;
+
   // Resolve slash-aliases
   s = resolveSlashAlias(s);
 

@@ -52,6 +52,16 @@ async function clickCategoryCard(page: Page, name: string): Promise<void> {
   }
 }
 
+/**
+ * На Windows и Android у Chromium есть системное окно «Поделиться», и до
+ * копирования дело не доходит. Здесь проверяется именно запасной путь.
+ */
+async function withoutNativeShare(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+}
+
 test.describe('Onboarding & First Analysis', () => {
   test.beforeEach(async ({ page }) => {
     // До первой же навигации: этот beforeEach делает goto + reload ещё до сида,
@@ -128,6 +138,7 @@ test.describe('Onboarding & First Analysis', () => {
 
     // Grant clipboard permissions
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await withoutNativeShare(page);
 
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
@@ -243,6 +254,7 @@ test.describe('InputScreen edge cases', () => {
       `${browserName} has no clipboard permissions in Playwright`,
     );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await withoutNativeShare(page);
     await page.evaluate(async () => {
       await navigator.clipboard.writeText('Water, Glycerin');
     });

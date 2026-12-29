@@ -1,5 +1,5 @@
 /**
- * Выход из аккаунта как отдельное действие (AccountSection + LogoutModal).
+ * Выход из аккаунта как отдельное действие (PrivacySection + LogoutModal).
  *
  * Найдено прокликом 18.10.2026: `onLogout` в сторе жил с самого начала
  * приложения, но до него не вела ни одна кнопка — на чужом телефоне можно
@@ -13,12 +13,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi } from 'vitest';
 import { AccountSection } from './sections/AccountSection';
+import { PrivacySection } from './sections/PrivacySection';
 import { LogoutModal } from './modals/LogoutModal';
 import type { AccountInfo } from '../../types';
-
-const store = { profile: { language: 'ru' } };
-vi.mock('../../store', () => ({ useAppStore: () => store }));
-vi.mock('../../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 const t = (key: string) => key;
 const ACCOUNT: AccountInfo = {
@@ -30,46 +27,70 @@ const ACCOUNT: AccountInfo = {
   createdAt: '2026-01-01T00:00:00Z',
 };
 
-function renderSection(props: Partial<Parameters<typeof AccountSection>[0]> = {}) {
-  const onLogout = vi.fn();
+function renderAccount(account: AccountInfo | null, firstName = '') {
   render(
     <MemoryRouter>
       <AccountSection
-        account={ACCOUNT}
+        account={account}
+        profile={{ firstName, language: 'ru' }}
         t={t}
         onLogin={vi.fn()}
-        onExportData={vi.fn()}
-        onDeleteAccount={vi.fn()}
-        onLogout={onLogout}
-        {...props}
       />
     </MemoryRouter>,
+  );
+}
+
+function renderData(hasAccount: boolean) {
+  const onLogout = vi.fn();
+  render(
+    <PrivacySection
+      t={t}
+      onExportData={vi.fn()}
+      onClearCache={vi.fn()}
+      onLogout={onLogout}
+      onDeleteAccount={vi.fn()}
+      hasAccount={hasAccount}
+    />,
   );
   return onLogout;
 }
 
-describe('AccountSection: выход из аккаунта', () => {
-  it('у вошедшего есть ряд «Выйти», и он вызывает onLogout', () => {
-    const onLogout = renderSection();
+describe('«Данные и аккаунт»', () => {
+  it('у вошедшего есть ряд «Выйти», отдельный от удаления', () => {
+    const onLogout = renderData(true);
     fireEvent.click(screen.getByText('profile.accountLogout'));
     expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('profile.accountDeleteAccount')).toBeTruthy();
   });
 
-  it('гостю ряд не показывается — ему нужна «Войти», а не мёртвая кнопка', () => {
-    renderSection({ account: null });
+  it('гостю не предлагаем выйти и удалить то, чего у него нет', () => {
+    renderData(false);
     expect(screen.queryByText('profile.accountLogout')).toBeNull();
+    expect(screen.queryByText('profile.accountDeleteAccount')).toBeNull();
+    expect(screen.getByText('profile.exportData')).toBeTruthy();
+  });
+});
+
+describe('AccountSection', () => {
+  it('гостю предлагает войти', () => {
+    renderAccount(null);
     expect(screen.getByText('profile.accountLogin')).toBeTruthy();
   });
 
-  it('без пропа onLogout ряда нет (модалка живёт у родителя, а не здесь)', () => {
-    renderSection({ onLogout: undefined });
-    expect(screen.queryByText('profile.accountLogout')).toBeNull();
+  it('у Telegram-аккаунта показывает имя, а не служебный адрес', () => {
+    renderAccount(
+      { ...ACCOUNT, authProvider: 'telegram', email: 'tg_42@tg.inci-analyzer.app' },
+      'Аня',
+    );
+    expect(screen.getByText('Аня')).toBeTruthy();
+    expect(screen.queryByText(/tg_42/)).toBeNull();
   });
 
-  it('«Удалить аккаунт» остался отдельным рядом — выход его не подменил', () => {
-    renderSection();
-    expect(screen.getByText('profile.accountDeleteAccount')).toBeTruthy();
-    expect(screen.getByText('profile.accountLogout')).toBeTruthy();
+  it('вход в админку виден только админу', () => {
+    renderAccount(ACCOUNT);
+    expect(screen.queryByText('profile.adminPanel')).toBeNull();
+    renderAccount({ ...ACCOUNT, isAdmin: true });
+    expect(screen.getByText('profile.adminPanel')).toBeTruthy();
   });
 });
 

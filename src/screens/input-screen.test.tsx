@@ -40,7 +40,8 @@ vi.mock('../services', () => ({
   autoDetectProductType: mocks.autoDetectProductType,
 }));
 
-vi.mock('../utils/inciParser', () => ({
+vi.mock('../utils/inciParser', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/inciParser')>()),
   extractInciList: vi.fn(),
   MAX_INCI_LENGTH: 10_000,
 }));
@@ -141,7 +142,7 @@ describe('InputScreen - Simple', () => {
     const textarea = screen.getByPlaceholderText(
       'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
     ) as HTMLTextAreaElement;
-    const analyzeButton = screen.getByRole('button', { name: 'АНАЛИЗИРОВАТЬ СОСТАВ' });
+    const analyzeButton = screen.getByRole('button', { name: 'Анализировать состав' });
 
     expect(analyzeButton).toBeDisabled();
 
@@ -207,7 +208,7 @@ describe('InputScreen - Simple', () => {
 
   /**
    * Живая проверка 19.10.2026: при прямой ссылке на /input (или после F5, тип
-   * не персистится) кнопка «АНАЛИЗИРОВАТЬ СОСТАВ» выглядела активной, но клик
+   * не персистится) кнопка «Анализировать состав» выглядела активной, но клик
    * молча ничего не делал — `handleAnalyze` выходил по `!selectedSubcategory`,
    * а заголовок экрана был пустым. Экран обязан сказать, чего не хватает, и
    * отвести человека туда, где это выбирается.
@@ -239,7 +240,7 @@ describe('InputScreen - Simple', () => {
       fireEvent.change(area(), { target: { value: 'Aqua, Glycerin, Niacinamide' } });
 
       const button = screen.getByTestId('input-analyze');
-      expect(button.textContent).toContain('СНАЧАЛА ВЫБЕРИТЕ ТИП СРЕДСТВА');
+      expect(button.textContent).toContain('Сначала выберите тип средства');
       expect(button).not.toBeDisabled();
       fireEvent.click(button);
 

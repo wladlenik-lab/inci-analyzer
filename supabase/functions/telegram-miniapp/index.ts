@@ -21,15 +21,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // Prices/validators are shared with telegram-webhook so an invoice created here
 // is always accepted by the webhook at the exact amount (no drift).
 import { PRICE_MAP, EXPECTED_CURRENCY } from '../_shared/pricing.ts';
+import { validateInitData } from '../_shared/initData.ts';
 
 // Synthetic e-mail domain for Telegram-only accounts. We never send mail to it
 // (the magiclink token is captured server-side), it just needs to be a stable,
 // valid, collision-proof address per Telegram user id.
 const TG_EMAIL_DOMAIN = 'tg.inci-analyzer.app';
-
-// Reject initData older than this (seconds). Mini App initData is generated
-// fresh on open, so a day is generous while still bounding replay attacks.
-const INIT_DATA_MAX_AGE_SECONDS = 86400;
 
 // SEC-11/SEC-12: CORS ограничен публичным origin приложения (PUBLIC_APP_URL),
 // а не '*'. Заголовки собираются на каждый запрос внутри обработчика.
@@ -45,83 +42,32 @@ function buildCorsHeaders(): Record<string, string> {
   };
 }
 
-// =============================================================================
-// Crypto helpers (Web Crypto / Deno)
-// =============================================================================
-const textEncoder = new TextEncoder();
-
-async function hmacRaw(key: Uint8Array, msg: string): Promise<Uint8Array> {
-  const cryptoKey = await crypto.subtle.importKey(
-    'raw',
-    key,
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const sig = await crypto.subtle.sign('HMAC', cryptoKey, textEncoder.encode(msg));
-  return new Uint8Array(sig);
-}
-
-function toHex(bytes: Uint8Array): string {
-  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function safeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let out = 0;
-  for (let i = 0; i < a.length; i++) out |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return out === 0;
-}
-
-// Validate Mini App initData per https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
-// Returns the parsed user on success.
-async function validateInitData(
-  initData: string,
-  botToken: string,
-): Promise<{ ok: true; user: { id: number; first_name?: string; username?: string } } | { ok: false; error: string }> {
-  if (!initData) return { ok: false, error: 'Missing initData' };
-
-  const params = new URLSearchParams(initData);
-  const hash = params.get('hash');
-  if (!hash) return { ok: false, error: 'Missing hash' };
-
-  const authDateStr = params.get('auth_date');
-  const userStr = params.get('user');
-
-  // data_check_string = alphabetically sorted "key=value" pairs (excluding hash)
-  params.delete('hash');
-  const dataCheckString = [...params.entries()]
-    .map(([k, v]) => `${k}=${v}`)
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
-    .join('\n');
-
-  // secret_key = HMAC_SHA256(key="WebAppData", msg=botToken)  -> raw bytes
-  const secretKey = await hmacRaw(textEncoder.encode('WebAppData'), botToken);
-  const computedHash = toHex(await hmacRaw(secretKey, dataCheckString));
-
-  if (!safeEqualHex(computedHash, hash)) {
-    return { ok: false, error: 'Invalid initData signature' };
+/**
+ * Аккаунт Telegram-пользователя по служебному e-mail.
+ *
+ * Адрес `tg_<id>@…` предсказуем, а регистрация по почте открыта: кто угодно мог
+ * заранее завести аккаунт с таким адресом и своим паролем, дождаться первого
+ * входа жертвы через Telegram и получить общий с ней аккаунт. Поэтому доверяем
+ * только записи, созданной этой функцией (app_metadata клиент менять не может),
+ * а самозваный адрес переименовываем и заводим аккаунт заново.
+ */
+async function findTelegramAccount(supabase: any, email: string): Promise<string | undefined> {
+  const { data: rows } = await supabase
+    .from('user_profiles')
+    .select('user_id')
+    .eq('email', email)
+    .limit(5);
+  for (const row of rows ?? []) {
+    const { data } = await supabase.auth.admin.getUserById(row.user_id);
+    const user = data?.user;
+    if (!user || user.email?.toLowerCase() !== email) continue;
+    if (user.app_metadata?.provider === 'telegram') return user.id;
+    console.error('Impostor account on a reserved Telegram address, quarantined:', user.id);
+    const quarantined = `revoked-${user.id}@${TG_EMAIL_DOMAIN}`;
+    await supabase.auth.admin.updateUserById(user.id, { email: quarantined, email_confirm: true });
+    await supabase.from('user_profiles').update({ email: quarantined }).eq('user_id', user.id);
   }
-
-  // Freshness check — SEC-12: auth_date ОБЯЗАТЕЛЕН. Без него initData нельзя
-  // ограничить по времени (вечный replay украденной подписи).
-  if (!authDateStr) return { ok: false, error: 'Missing auth_date' };
-  const authDate = Number(authDateStr);
-  const ageSec = Math.floor(Date.now() / 1000) - authDate;
-  if (!Number.isFinite(ageSec) || ageSec < 0 || ageSec > INIT_DATA_MAX_AGE_SECONDS) {
-    return { ok: false, error: 'initData expired' };
-  }
-
-  if (!userStr) return { ok: false, error: 'Missing user in initData' };
-  let user: { id: number; first_name?: string; username?: string };
-  try {
-    user = JSON.parse(userStr);
-  } catch {
-    return { ok: false, error: 'Malformed user payload' };
-  }
-  if (!user || typeof user.id !== 'number') return { ok: false, error: 'Invalid user id' };
-
-  return { ok: true, user };
+  return undefined;
 }
 
 async function callTelegram(botToken: string, method: string, body: unknown): Promise<any> {
@@ -215,35 +161,26 @@ Deno.serve(async (req) => {
       // 2) No link yet — create (or reuse) a Telegram-backed auth user.
       if (!userId) {
         const syntheticEmail = `tg_${tgUser.id}@${TG_EMAIL_DOMAIN}`;
-        const { data: created, error: createError } = await supabase.auth.admin.createUser({
-          email: syntheticEmail,
-          email_confirm: true,
-          user_metadata: { first_name: tgUser.first_name ?? null, telegram_id: tgUser.id },
-          app_metadata: { provider: 'telegram' },
-        });
+        const createTelegramUser = () =>
+          supabase.auth.admin.createUser({
+            email: syntheticEmail,
+            email_confirm: true,
+            user_metadata: { first_name: tgUser.first_name ?? null, telegram_id: tgUser.id },
+            app_metadata: { provider: 'telegram' },
+          });
 
-        if (createError) {
-          // Idempotent: the synthetic address may already exist from a prior run
-          // (e.g. a retry). We resolve the user_id from the profile row below.
-          const alreadyRegistered = /already been registered|already registered/i.test(
-            createError.message ?? '',
-          );
-          if (!alreadyRegistered) {
+        let { data: created, error: createError } = await createTelegramUser();
+        if (createError && /already (been )?registered/i.test(createError.message ?? '')) {
+          // Повтор прерванного входа — или чужая регистрация на этот адрес.
+          userId = await findTelegramAccount(supabase, syntheticEmail);
+          if (!userId) ({ data: created, error: createError } = await createTelegramUser());
+        }
+        if (!userId) {
+          if (createError) {
             console.error('createUser error:', createError.message);
             return jsonResp({ error: 'Account creation failed' }, 500);
           }
-        } else {
           userId = created?.user?.id;
-        }
-
-        // Resolve userId from e-mail if we still don't have it.
-        if (!userId) {
-          const { data: linked } = await supabase
-            .from('user_profiles')
-            .select('user_id')
-            .eq('email', syntheticEmail)
-            .maybeSingle();
-          userId = linked?.user_id;
         }
 
         // 3) Persist telegram_id on the profile row (created by the
@@ -257,6 +194,7 @@ Deno.serve(async (req) => {
           .from('user_profiles')
           .update({
             telegram_id: tgUser.id,
+            auth_provider: 'telegram',
             first_name: tgUser.first_name ?? undefined,
             updated_at: new Date().toISOString(),
           })

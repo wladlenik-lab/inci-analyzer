@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import * as Services from '../services';
 import { SharedAnalysisScreen } from './SharedAnalysisScreen';
+import { encodeSharePreview } from '../utils/sharePreview';
 
 vi.mock('../store', () => ({
   useAppStore: vi.fn(() => ({
@@ -88,5 +89,23 @@ describe('SharedAnalysisScreen', () => {
     });
     const today = new Date().toLocaleDateString('ru-RU');
     expect(screen.queryByText(today)).toBeNull();
+  });
+
+  it('гостевая ссылка показывает карточку сразу, а подделанный балл проигрывает серверу', async () => {
+    searchParams.set(
+      'p',
+      decodeURIComponent(
+        encodeSharePreview({ id: 'abc', title: 'Тоник', score: 10, withheld: false, date: '' }),
+      ),
+    );
+    let answer: (value: unknown) => void = () => {};
+    (getSharedAnalysisById as any).mockReturnValueOnce(new Promise((done) => (answer = done)));
+    render(<SharedAnalysisScreen />);
+    expect(screen.getByText('Тоник')).toBeTruthy();
+    await waitFor(() => expect(getSharedAnalysisById).toHaveBeenCalled());
+    answer({ id: 'abc', productTypeRu: 'Крем', overallScore: 4 });
+    await waitFor(() => expect(screen.getByText('Крем')).toBeTruthy());
+    expect(screen.queryByText('10')).toBeNull();
+    searchParams.delete('p');
   });
 });

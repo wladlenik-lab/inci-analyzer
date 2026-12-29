@@ -7,13 +7,22 @@
 
 import { IngredientDBEntry, SearchFilters } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
-import { translateRuIngredientQuery } from './ruIngredientNames';
+import { translateExactRuIngredient, translateRuIngredientQuery } from './ruIngredientNames';
 import { resolveSafetyTier } from './safetyTier';
 import { isProhibitedName } from '../data/prohibitedSubstances';
+import { registerInciNameLookup } from '../utils/inciParser';
 
 // In-memory cache of ingredient database
 let ingredientsCache: Map<string, IngredientDBEntry> = new Map();
 let ingredientsByNameIndex: Map<string, IngredientDBEntry> = new Map();
+
+// Парсеру нужен ответ «такое имя есть в реестре?» для переносов строки.
+// Перевод только точный: поиск по основам узнаёт глицерин и в «вода глицерин», и
+// в сноске «глицерин из органического сырья», а это не имена ингредиентов.
+registerInciNameLookup((name) => {
+  const latin = translateExactRuIngredient(name) ?? name;
+  return ingredientsByNameIndex.has(SPELLING_ALIASES[latin] ?? latin);
+});
 
 /** Strip diacritical marks for accent-insensitive matching (é→e, ö→o) */
 function deaccent(s: string): string {
@@ -87,6 +96,7 @@ const SPELLING_ALIASES: Record<string, string> = {
   glycerine: 'glycerin',
   glycerol: 'glycerin',
   'vitamin c': 'ascorbic acid',
+  'l-ascorbic acid': 'ascorbic acid',
   'vitamin e': 'tocopherol',
   'vitamin b3': 'niacinamide',
   'vitamin b5': 'panthenol',

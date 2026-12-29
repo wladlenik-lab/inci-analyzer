@@ -99,7 +99,7 @@ export function TopsScreen() {
       className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10"
       data-testid="tops-screen"
     >
-      <header className="bg-surface border-border-light pt-safe sticky top-0 z-20 border-b px-5 py-4">
+      <header className="bg-surface border-border-light pt-safe-4 sticky top-0 z-20 border-b px-5 pb-4">
         <div className="flex items-center gap-2.5">
           <div className="bg-primary-soft text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
             <Trophy size={18} />

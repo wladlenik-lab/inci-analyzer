@@ -21,6 +21,14 @@ export const RU_TO_EN_INGREDIENT: Record<string, string> = {
   ретинилпальмитат: 'retinyl palmitate',
   адапален: 'adapalene',
   третиноин: 'tretinoin',
+  изотретиноин: 'isotretinoin',
+  тазаротен: 'tazarotene',
+  'ретиноевая кислота': 'retinoic acid',
+  ретинилацетат: 'retinyl acetate',
+  'ретинола пальмитат': 'retinyl palmitate',
+  'ретинола ацетат': 'retinyl acetate',
+  'ретинол пальмитат': 'retinyl palmitate',
+  гидрохинон: 'hydroquinone',
   бакучиол: 'bakuchiol',
   'витамин с': 'vitamin c',
   'витамин c': 'vitamin c',
@@ -688,31 +696,39 @@ export const RU_STEMS: Array<[string, string]> = [
   ['жожоба', 'jojoba oil'],
   ['адапален', 'adapalene'],
   ['третиноин', 'tretinoin'],
+  ['изотретиноин', 'isotretinoin'],
+  ['гидрохинон', 'hydroquinone'],
   ['муцин', 'snail mucin'],
   ['прополис', 'propolis'],
 ];
 
-/**
- * Translate a Russian search query to its canonical INCI (English) term.
- * Returns null when the query has no Cyrillic or no known translation.
- */
-export function translateRuIngredientQuery(rawQuery: string): string | null {
-  const q = rawQuery
+const normalizeRu = (raw: string): string =>
+  raw
     .toLowerCase()
     .replace(/ё/g, 'е')
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(/\s*-\s*/g, '-')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!q || !/[а-я]/.test(q)) return null;
 
-  const exact = RU_TO_EN_INGREDIENT[q];
+/** Перевод, только если вся строка — имя ингредиента, а не фраза, где он упомянут. */
+export function translateExactRuIngredient(rawName: string): string | null {
+  const q = normalizeRu(rawName);
+  if (!/[а-я]/.test(q)) return null;
+  const spaced = q.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  return RU_TO_EN_INGREDIENT[q] ?? RU_TO_EN_INGREDIENT[spaced] ?? null;
+}
+
+/**
+ * Translate a Russian search query to its canonical INCI (English) term.
+ * Returns null when the query has no Cyrillic or no known translation.
+ */
+export function translateRuIngredientQuery(rawQuery: string): string | null {
+  const q = normalizeRu(rawQuery);
+  if (!/[а-я]/.test(q)) return null;
+
+  const exact = translateExactRuIngredient(q);
   if (exact) return exact;
-
-  const spaceNormalized = q.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
-  if (spaceNormalized !== q && RU_TO_EN_INGREDIENT[spaceNormalized]) {
-    return RU_TO_EN_INGREDIENT[spaceNormalized];
-  }
 
   // Declined forms via stem prefixes ("ретинолом" → retinol)
   for (const word of q.split(/[\s,;]+/)) {

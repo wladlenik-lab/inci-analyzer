@@ -1,8 +1,13 @@
 import { defineConfig } from 'vitest/config';
 
+// Node 25+ объявляет собственный глобальный localStorage (без файла он undefined)
+// и перекрывает тот, что даёт jsdom: 114 тестов падали на «reading 'clear'».
+const nodeMajor = Number(process.versions.node.split('.')[0]);
+
 export default defineConfig({
   test: {
     globals: true,
+    execArgv: nodeMajor >= 25 ? ['--no-experimental-webstorage'] : [],
     environment: 'jsdom',
     setupFiles: ['src/test/vitestSetup.ts'],
     // Модуль разбора грузит и декодирует весь COSING-индекс (36 000 записей) в

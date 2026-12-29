@@ -44,7 +44,7 @@ export function SkinProfileSection({ profile, updateProfile, t, onAddProblems }:
   };
 
   const controlWrap =
-    'inline-flex items-center justify-between rounded-xl px-3 text-[13.5px] h-11 w-40 max-w-[48%] shrink-0 ' +
+    'inline-flex items-center justify-between rounded-xl px-3 text-[13.5px] h-11 w-40 max-w-[42%] shrink-0 ' +
     'bg-surface text-primary shadow-sm hover:bg-surface-secondary focus:outline-none focus:ring-2 focus:ring-primary/20 ' +
     'border border-border-main';
 

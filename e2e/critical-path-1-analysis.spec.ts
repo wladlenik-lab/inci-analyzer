@@ -171,13 +171,14 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
     await expect(page.getByText('Анализ состава')).toBeVisible({ timeout: 30000 });
 
-    await expect(page.getByText(/Annex II/i).first()).toBeVisible();
-    await expect(page.getByText(/запрещ/i).first()).toBeVisible();
+    // На первом экране, без раскрытия блоков: вердикт и причина.
+    await expect(page.getByText('Не рекомендовано').first()).toBeVisible();
+    await expect(page.getByText('Запрещённый компонент').first()).toBeVisible();
     // «Формула чистая» на таком составе — ложь.
     await expect(page.getByText(/формула чистая/i)).toHaveCount(0);
     // Разбор балла обязан назвать причину потолка, а не спрятать её за общей
     // подписью «максимум 9,5 из 10» (живой прогон 19.10.2026).
-    await page.click('button:has-text("Профиль средства")');
+    await page.click('button:has-text("профиль средства")');
     await expect(page.getByText(/Потолок: вещество запрещено в косметике ЕС/i)).toBeVisible();
   });
 
@@ -203,7 +204,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await page.fill('textarea', 'Aqua, Glycerin, Niacinamide, Panthenol');
 
     const button = page.getByTestId('input-analyze');
-    await expect(button).toContainText('СНАЧАЛА ВЫБЕРИТЕ ТИП СРЕДСТВА');
+    await expect(button).toContainText('Сначала выберите тип средства');
     await button.click();
     await expect(page).toHaveURL(/\/subcategory/);
   });

@@ -139,12 +139,26 @@ function matchesCategory(p: MatchProduct, cat: MatchCategoryId | undefined): boo
   return p.c.includes(cat);
 }
 
+/**
+ * Бытовое имя актива → формы, которыми он записан в составе. «Витамин С» — это
+ * аскорбиновая кислота и её производные; буквально «vitamin c» в INCI не пишут,
+ * поэтому условие не выполнялось ни у кого и молча снималось.
+ */
+const ACTIVE_FAMILIES: Record<string, RegExp> = {
+  'vitamin c': /\bascorb(?:ic|yl|ate)/,
+  'vitamin e': /\btocopher(?:ol|yl)/,
+  'vitamin a': /\bretin(?:ol|al|yl)|\bretinoate\b/,
+  peptides: /\b(?:oligo|di|tri|tetra|penta|hexa|hepta|octa|nona|deca)?peptide/,
+  ceramides: /\bceramide\b/,
+};
+
 function hasActives(p: MatchProduct, ingredients: string[]): string[] {
   if (ingredients.length === 0) return [];
   const ci = p.ci;
-  return ingredients.filter(
-    (want) => ci.includes(want) || ci.some((n) => n === want || n.includes(want)),
-  );
+  return ingredients.filter((want) => {
+    const family = ACTIVE_FAMILIES[want];
+    return ci.some((name) => (family ? family.test(name) : name.includes(want)));
+  });
 }
 
 function cfHits(p: MatchProduct, goals: MatchGoalId[]): string[] {

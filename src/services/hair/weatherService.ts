@@ -51,6 +51,13 @@ const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
  */
 const WEATHER_FETCH_TIMEOUT_MS = 6000;
 
+/**
+ * Сколько разбор готов ждать погоду целиком: разрешение, координаты и ответ API.
+ * `timeout` у геолокации время ответа человека НЕ считает, и незамеченный запрос
+ * разрешения вешал разбор средств для волос навсегда.
+ */
+const WEATHER_WAIT_MS = 4000;
+
 /** TTL in-memory кэша — ~1 час */
 const WEATHER_CACHE_TTL_MS = 60 * 60 * 1000;
 /** Ключ localStorage для последней погоды (offline fallback) */
@@ -226,7 +233,13 @@ function getUserLocation(): Promise<{ lat: number; lon: number } | null> {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      // Десятая доля градуса (~10 км): влажности и UV этого хватает, а точный
+      // адрес человека стороннему сервису знать незачем.
+      (pos) =>
+        resolve({
+          lat: Math.round(pos.coords.latitude * 10) / 10,
+          lon: Math.round(pos.coords.longitude * 10) / 10,
+        }),
       () => resolve(null),
       { timeout: 8000, maximumAge: 300000 },
     );
@@ -252,16 +265,27 @@ export async function getCurrentWeatherData(
     return memoryCache.data;
   }
 
-  // 2. Геолокация + API
-  const location = await getUserLocation();
-  if (location) {
+  // 2. Геолокация + API. Не успели за WEATHER_WAIT_MS — идём дальше, а поздний
+  // ответ ляжет в кэш и достанется следующему разбору.
+  let location: { lat: number; lon: number } | null = null;
+  const loadLive = async (): Promise<WeatherData | null> => {
+    location = await getUserLocation();
+    if (!location) return null;
     const apiData = await fetchWeatherFromApi(location.lat, location.lon);
     if (apiData) {
       memoryCache = { data: apiData, savedAt: Date.now() };
       writeStoredWeather({ data: apiData, lat: location.lat, savedAt: Date.now() });
-      return apiData;
     }
-  }
+    return apiData;
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const live = await Promise.race([
+    loadLive(),
+    new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), WEATHER_WAIT_MS);
+    }),
+  ]).finally(() => clearTimeout(timer));
+  if (live) return live;
 
   // 3. Offline fallback — последняя сохранённая погода (включая uvIndex)
   const stored = readStoredWeather();
@@ -278,7 +302,7 @@ export async function getCurrentWeatherData(
     const dewPointAnalysis = analyzeDewPoint(tempF, humidity);
     // Если геолокация была получена, но API упал — используем реальную
     // широту; иначе широта по умолчанию
-    const uvLatitude = location?.lat ?? DEFAULT_FALLBACK_LATITUDE;
+    const uvLatitude = (location as { lat: number } | null)?.lat ?? DEFAULT_FALLBACK_LATITUDE;
 
     const fallback: WeatherData = {
       tempF,

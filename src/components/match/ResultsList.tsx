@@ -116,17 +116,18 @@ export function ResultsList({
                   data-testid={`match-result-${product.i}`}
                 >
                   {isTopPick && (
-                    <div className="mb-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                      <p className="text-primary flex items-center gap-1 font-sans text-[10px] font-bold tracking-widest uppercase">
+                    <div className="mb-1.5 flex items-center gap-2">
+                      <p className="text-primary flex shrink-0 items-center gap-1 font-sans text-[10px] font-bold tracking-widest uppercase">
                         <Sparkles size={11} aria-hidden />
                         {t('match.results.topPick')}
                       </p>
                       {rankAdvantage && (
                         <span
-                          className="text-text-secondary font-sans text-[10px] leading-tight"
+                          className="text-text-tertiary min-w-0 truncate font-sans text-[11px]"
+                          title={rankAdvantage}
                           data-testid="match-rank-advantage"
                         >
-                          · {rankAdvantage}
+                          {rankAdvantage}
                         </span>
                       )}
                     </div>

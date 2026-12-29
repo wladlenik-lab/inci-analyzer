@@ -206,14 +206,13 @@ test.describe('Critical Path 7: Admin Panel', () => {
     // Вкладки — пять: панель обязана показывать и очередь средств, и журнал
     // падений клиента (с 15.10.2026 ошибки из error_logs читаются, а не копятся
     // в пустоту). Проверяем по data-testid, а не по тексту: подписи переводятся.
-    for (const tab of ['users', 'ingredients', 'curation', 'products', 'errors']) {
+    for (const tab of ['overview', 'users', 'ingredients', 'curation', 'products', 'errors']) {
       await expect(page.getByTestId(`admin-tab-${tab}`)).toBeVisible();
     }
 
-    // Карточки счётчиков. Прежние «Анализов» и «Сегодня» были вечно на «—":
-    // сервер этих данных не имеет. Теперь карточки показывают то, что база
-    // действительно знает: профили, Premium, очередь верификации, ошибки.
-    await expect(page.locator('text=Premium').first()).toBeVisible();
+    // Обзор открывается первым.
+    await expect(page.getByTestId('admin-tab-overview')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('admin-stat-users')).toBeVisible();
   });
 
   /**
@@ -247,7 +246,7 @@ test.describe('Critical Path 7: Admin Panel', () => {
           },
         ]);
       }
-      if (fn === 'admin_list_users') {
+      if (fn === 'admin_search_users') {
         return json([
           {
             user_id: USER_ID,
@@ -340,11 +339,9 @@ test.describe('Critical Path 7: Admin Panel', () => {
     await expect(page.getByRole('button', { name: /Войти в аккаунт/ })).toBeVisible({
       timeout: 15000,
     });
-    // …ряд «Выйти» исчез вместе с аккаунтом, а «Удалить аккаунт» остался
-    // (он дублируется в секции приватности — отсюда first()): выход не подменил
-    // удаление и не выдумал новый разрушительный путь.
+    // …и вместе с аккаунтом исчезли действия над ним: гостю нечего удалять.
     await expect(page.getByRole('button', { name: /Выйти из аккаунта/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Удалить аккаунт/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Удалить аккаунт/ })).toHaveCount(0);
   });
 
   /**

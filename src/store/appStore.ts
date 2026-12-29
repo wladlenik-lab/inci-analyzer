@@ -1,3 +1,4 @@
+import type { User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
@@ -20,7 +21,8 @@ import {
 import type { ProfileSaveResult, SupabaseProfile } from '../services/profileSyncService';
 import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
 import { useWishlistStore } from '../services/match/wishlistStore';
-import { rehydrateBagItems, rehydrateScenarios } from '../services/bagSlimFormat';
+import { parseMissingIngredients, withIngredients } from '../services/bagSlimFormat';
+import { clearSignOutMarker, isSignedOutByUser, signOutByUser } from '../services/signOut';
 import { flushVerificationQueue } from '../services/verificationQueueService';
 import { flushProductQueue, clearProductQueue } from '../services/productQueueService';
 import { clearSupabaseApiCache } from '../lib/cacheCleanup';
@@ -78,6 +80,27 @@ function scheduleProfileSync() {
     });
   }, PROFILE_SYNC_DEBOUNCE_MS);
 }
+
+/**
+ * Отпечаток синхронизируемых данных. По нему видно, есть ли на устройстве
+ * правки, которых сервер ещё не получил, — не отмечая это в каждом действии.
+ */
+export function syncFingerprint(profile: UserProfile, scenarios: RoutineScenario[]): string {
+  const text = JSON.stringify(toSyncPayload(profile, scenarios));
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    a = Math.imul(a ^ ch, 2654435761);
+    b = Math.imul(b ^ ch, 1597334677);
+  }
+  return `${text.length}:${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
+/** Идущая гидратация: старт приложения и событие INITIAL_SESSION просят её разом. */
+let hydrateInFlight: Promise<void> | null = null;
+/** Выход по кнопке: событие SIGNED_OUT от него — не «сессия истекла». */
+let logoutInProgress = false;
 
 // ═══════════════════════════════════════════════════════════════
 //  HISTORY RETENTION POLICY
@@ -190,6 +213,76 @@ const DEFAULT_PROFILE: UserProfile = {
   theme: 'system',
 };
 
+const ANSWERS = [
+  'firstName',
+  'lastName',
+  'age',
+  'gender',
+  'skinType',
+  'sensitivity',
+  'concerns',
+  'hairType',
+  'hairThickness',
+  'hairDensity',
+  'scalpType',
+  'curlType',
+  'colorTreated',
+  'hairConcerns',
+] as const;
+
+const isBlank = (value: unknown): boolean =>
+  value == null || value === '' || (Array.isArray(value) && value.length === 0);
+
+const filledList = <T>(server: T[] | undefined, local: T[] | undefined): T[] =>
+  (isBlank(server) ? local : server) ?? [];
+
+/**
+ * Есть ли в профиле ответы, которых сервер не знает. Значения по умолчанию — не
+ * ответы: лишняя отправка поднимает ревизию, и на другом телефоне появляется
+ * ложное «профиль изменён на другом устройстве».
+ */
+function hasGuestAnswers(profile: UserProfile, server: SupabaseProfile): boolean {
+  const knownAllergies = new Set(server.allergies ?? []);
+  return (
+    (profile.allergies ?? []).some((name) => !knownAllergies.has(name)) ||
+    ANSWERS.some(
+      (key) =>
+        isBlank(server[key]) && !isBlank(profile[key]) && profile[key] !== DEFAULT_PROFILE[key],
+    )
+  );
+}
+
+/** Состояние «как на сервере»: локальные правки отбрасываются целиком. */
+function serverProfileState(
+  state: AppState,
+  server: SupabaseProfile,
+  revision: number,
+): Partial<AppState> {
+  const { routineCards, ...serverProfile } = server;
+  const scenarios = routineCards ?? [];
+  // Открытую карточку не переключаем, если она есть и на сервере.
+  const active = scenarios.find((s) => s.id === state.activeScenarioId) ?? scenarios[0] ?? null;
+  const bag = active ? active.items : (server.cosmeticBag ?? []);
+  const profile: UserProfile = {
+    ...DEFAULT_PROFILE,
+    ...state.profile,
+    ...serverProfile,
+    cosmeticBag: bag,
+  };
+  return {
+    profile,
+    profilePersonalized: Boolean(profile.personalized),
+    scenarios,
+    activeScenarioId: active?.id ?? null,
+    cosmeticBag: bag,
+    profileSyncStatus: 'synced',
+    profileSyncRevision: revision,
+    profileSyncError: null,
+    syncedFingerprint: syncFingerprint(profile, scenarios),
+    syncedRevision: revision,
+  };
+}
+
 export interface ToastMessage {
   id: string;
   message: string;
@@ -240,6 +333,12 @@ interface AppState {
   profileSyncStatus: 'idle' | 'syncing' | 'synced' | 'error' | 'conflict';
   profileSyncRevision: number;
   profileSyncError: string | null;
+  /** Чей это локальный профиль: id аккаунта или null, если данные гостевые. */
+  localOwnerId: string | null;
+  /** Отпечаток данных, которые точно совпадают с сервером (см. syncFingerprint). */
+  syncedFingerprint: string | null;
+  /** Ревизия сервера, к которой относится syncedFingerprint. */
+  syncedRevision: number;
 
   toasts: ToastMessage[];
   addToast: (
@@ -278,7 +377,13 @@ interface AppState {
   // Auth & Sync functions
   onLogin: (accessToken: string, user: Record<string, unknown>) => Promise<void>;
   onLogout: () => Promise<void>;
+  /** Сессию закрыл сервер (истекла, отозвана): выходим, не стирая данные. */
+  onSessionLost: () => Promise<void>;
   hydrateFromBackend: () => Promise<void>;
+  /** Убрать с устройства профиль и косметичку прежнего аккаунта. */
+  discardAccountData: () => void;
+  /** Перечитать тариф и права, не трогая профиль и косметичку. */
+  refreshAccount: (known?: User) => Promise<void>;
   syncProfileToBackend: () => Promise<ProfileSaveResult>;
   resolveProfileConflict: (choice: 'local' | 'server') => Promise<void>;
 
@@ -455,6 +560,9 @@ export const useAppStore = create<AppState>()(
       profileSyncStatus: 'idle',
       profileSyncRevision: 0,
       profileSyncError: null,
+      localOwnerId: null,
+      syncedFingerprint: null,
+      syncedRevision: 0,
 
       toasts: [],
       addToast: (message, type = 'info', duration = 3000, action) =>
@@ -573,6 +681,9 @@ export const useAppStore = create<AppState>()(
           profileSyncStatus: 'idle',
           profileSyncRevision: 0,
           profileSyncError: null,
+          localOwnerId: null,
+          syncedFingerprint: null,
+          syncedRevision: 0,
         });
         // История анализов обещана модалкой «сохранится» — перечитываем meta.
         await get().initHistoryFromDB();
@@ -613,6 +724,7 @@ export const useAppStore = create<AppState>()(
 
       onLogin: async (_accessToken, _user) => {
         // Session managed by Supabase client (persistSession: true)
+        clearSignOutMarker();
         set({ isAuthenticated: true });
         await get().hydrateFromBackend();
         /**
@@ -635,7 +747,12 @@ export const useAppStore = create<AppState>()(
           clearTimeout(profileSyncTimer);
           profileSyncTimer = null;
         }
-        await supabase.auth.signOut({ scope: 'global' });
+        logoutInProgress = true;
+        try {
+          await signOutByUser();
+        } finally {
+          logoutInProgress = false;
+        }
         // SEC-06: сетевой кэш Supabase (PII прошлой сессии) и очередь поиска
         // не должны переживать аккаунт на общем устройстве.
         await clearSupabaseApiCache();
@@ -669,278 +786,413 @@ export const useAppStore = create<AppState>()(
           profileSyncStatus: 'idle',
           profileSyncRevision: 0,
           profileSyncError: null,
+          localOwnerId: null,
+          syncedFingerprint: null,
+          syncedRevision: 0,
         });
       },
 
-      hydrateFromBackend: async () => {
-        try {
-          const {
-            data: { user },
-            error: authError,
-          } = await supabase.auth.getUser();
+      onSessionLost: async () => {
+        if (logoutInProgress || !get().isAuthenticated) return;
+        if (profileSyncTimer) {
+          clearTimeout(profileSyncTimer);
+          profileSyncTimer = null;
+        }
+        // Человек сам вышел в соседней вкладке: профиль стираем и здесь, иначе
+        // эта вкладка запишет его обратно в общее хранилище.
+        const signedOutElsewhere = isSignedOutByUser();
+        if (signedOutElsewhere) get().discardAccountData();
+        // Сессия истекла сама — профиль и косметичку оставляем: стирать их никто
+        // не просил, а localOwnerId не даст им попасть в чужой аккаунт.
+        setAnalysisOwner(null);
+        useWishlistStore.getState().setOwner(null);
+        const guestMeta = await idbGetAllMeta().catch(() => [] as HistoryMeta[]);
+        set({
+          isAuthenticated: false,
+          authChecked: true,
+          account: null,
+          subscriptionTier: 'free',
+          subscriptionExpiry: null,
+          historyMeta: guestMeta,
+          currentAnalysis: null,
+          profileSyncStatus: 'idle',
+          profileSyncError: null,
+        });
+        if (signedOutElsewhere) return;
+        const { t } = getTranslator(get().profile.language);
+        get().addToast(t('auth.sessionExpired'), 'warning', 6000);
+      },
 
-          if (authError) {
-            if (import.meta.env.DEV) console.error('Auth lookup failed:', authError);
-            return;
-          }
-          if (!user) {
-            console.log('No user authenticated, skipping history sync');
-            return;
-          }
+      discardAccountData: () =>
+        set((state) => ({
+          profile: {
+            ...DEFAULT_PROFILE,
+            language: state.profile.language,
+            theme: state.profile.theme,
+          },
+          profilePersonalized: false,
+          cosmeticBag: [],
+          scenarios: [],
+          activeScenarioId: null,
+          currentAnalysis: null,
+          localOwnerId: null,
+          syncedFingerprint: null,
+          syncedRevision: 0,
+        })),
 
-          // Scope local history to this account BEFORE any read/write. Legacy
-          // records without an owner are adopted once; explicit guest records
-          // stay in the guest bucket.
-          setAnalysisOwner(user.id);
-          useWishlistStore.getState().setOwner(user.id);
-          await adoptUnownedAnalyses();
+      refreshAccount: async (known) => {
+        const user = known ?? (await supabase.auth.getUser()).data?.user;
+        if (!user) return;
+        // Account: флаги берём из строки профиля (если есть), email — из auth.
+        const { data: profileRow, error } = await supabase
+          .from('user_profiles')
+          .select(
+            'id, is_premium, is_admin, created_at, auth_provider, subscription_tier, subscription_expiry',
+          )
+          .eq('user_id', user.id)
+          .maybeSingle();
+        // Сбой сети — не повод отнимать у человека Premium до перезапуска.
+        if (error && get().account) return;
 
-          // Email берём из auth до merge: серверная строка может родиться без
-          // него (триггер пишет email, но RPC-сейв гостя шёл раньше), и тогда
-          // админ-список показывал «—» вместо почты человека.
-          if (!get().profile.email && user.email) {
-            const authEmail = user.email;
-            set((st) => ({ profile: { ...st.profile, email: authEmail } }));
-          }
+        // Premium is authoritative from the DB (granted by the Telegram Stars
+        // webhook). An expired subscription_expiry downgrades the local tier
+        // so the UI never shows stale Premium.
+        const expiryIso: string | null = profileRow?.subscription_expiry ?? null;
+        const notExpired = !expiryIso || new Date(expiryIso).getTime() > Date.now();
+        const dbPremium = !!profileRow?.is_premium || profileRow?.subscription_tier === 'premium';
+        const tier = (
+          dbPremium && notExpired ? 'premium' : 'free'
+        ) as import('../types').SubscriptionTier;
+        // Провайдера знает Auth. В строке профиля у Telegram-аккаунтов бывает
+        // 'email' — и при удалении у них спрашивали пароль, которого нет.
+        const authProvider = user.app_metadata?.provider || profileRow?.auth_provider || 'email';
 
-          const profileResult = await loadProfileFromSupabase();
-          if (profileResult.status === 'error') {
-            console.error('Profile hydration stopped:', profileResult.error);
-            // FE-03: аккаунт обязан появиться даже при ошибке загрузки профиля,
-            // иначе RequireAuth(adminOnly) вечно крутит спиннер в ожидании
-            // account. Без профильной строки админ-права не подтверждены —
-            // isAdmin=false честно уводит с /admin, а не держит экран.
-            set({
-              profileSyncStatus: 'error',
-              profileSyncError: profileResult.error,
-              account: get().account ?? {
-                id: user.id as unknown as number,
-                email: user.email ?? null,
-                authProvider: (user.app_metadata?.provider ||
-                  'email') as import('../types').AuthProvider,
-                isPremium: false,
-                isAdmin: false,
-                createdAt: user.created_at ?? null,
-              },
+        set({
+          subscriptionTier: tier,
+          subscriptionExpiry: expiryIso,
+          account: {
+            id: profileRow?.id ?? (user.id as unknown as number),
+            email: user.email ?? null,
+            authProvider: authProvider as import('../types').AuthProvider,
+            isPremium: tier === 'premium',
+            isAdmin: !!profileRow?.is_admin,
+            createdAt: profileRow?.created_at ?? user.created_at ?? null,
+          },
+        });
+      },
+
+      hydrateFromBackend: () => {
+        // Фоновая ре-гидратация slim-формата: облачные предметы приходят
+        // «сырьём» (без ingredients) — разбор пересчитывается локально.
+        // cosmeticBag держим ссылочно равным items активной карточки.
+        // Пока состав считается, человек успевает добавить или убрать средство,
+        // поэтому результат вкладываем в ТЕКУЩИЕ списки, а не возвращаем старые.
+        const rehydrateBag = async () => {
+          const { scenarios, cosmeticBag } = get();
+          const parsed = await parseMissingIngredients([
+            ...scenarios.flatMap((card) => card.items ?? []),
+            ...cosmeticBag,
+          ]);
+          if (parsed.size === 0) return;
+          set((state) => {
+            const cards = state.scenarios.map((card) => {
+              const items = withIngredients(card.items ?? [], parsed);
+              return items === card.items ? card : { ...card, items };
             });
-            return;
-          }
-          if (profileResult.status === 'unauthenticated') return;
-          const supabaseProfile = profileResult.status === 'success' ? profileResult.profile : null;
-          set({
-            profileSyncRevision: profileResult.status === 'success' ? profileResult.revision : 0,
-            profileSyncStatus: 'synced',
-            profileSyncError: null,
+            const active = cards.find((card) => card.id === state.activeScenarioId);
+            const bag = active ? active.items : withIngredients(state.cosmeticBag, parsed);
+            return {
+              scenarios: cards,
+              cosmeticBag: bag,
+              profile: { ...state.profile, cosmeticBag: bag },
+            };
           });
+        };
 
-          const stateBefore = get();
-          const serverRevision = profileResult.status === 'success' ? profileResult.revision : 0;
-          let serverWasPristine = false;
-
-          if (supabaseProfile) {
-            // Строка, созданная триггером БД при регистрации, содержит дефолты,
-            // а не данные человека (revision 0, personalized false). При первом
-            // входе такие «данные» не должны затирать ответы онбординга:
-            // прежде «backend wins» сбрасывал тип кожи/цели гостя на дефолты
-            // (бета-аудит 11.12.2026). Нетронутый сервер считаем пустым.
-            const serverIsPristine = serverRevision === 0 && supabaseProfile.personalized !== true;
-            const server: SupabaseProfile = serverIsPristine ? {} : supabaseProfile;
-            // Merge: backend wins, but local fills empty fields (guest → registered migration)
-            set((state) => ({
-              profile: {
-                ...state.profile,
-                firstName: server.firstName || state.profile.firstName || '',
-                lastName: server.lastName || state.profile.lastName || '',
-                email: server.email || state.profile.email,
-                age: server.age ?? state.profile.age,
-                gender: server.gender || state.profile.gender || '',
-                skinType: server.skinType || state.profile.skinType || 'normal',
-                sensitivity: server.sensitivity || state.profile.sensitivity || 'low',
-                concerns: server.concerns ?? state.profile.concerns ?? [],
-                allergies: server.allergies ?? state.profile.allergies ?? [],
-                pregnancy: server.pregnancy ?? state.profile.pregnancy ?? false,
-                strictMode: server.strictMode ?? state.profile.strictMode ?? false,
-                hairType: server.hairType ?? state.profile.hairType,
-                hairThickness: server.hairThickness ?? state.profile.hairThickness,
-                hairDensity: server.hairDensity ?? state.profile.hairDensity,
-                scalpType: server.scalpType ?? state.profile.scalpType,
-                curlType: server.curlType ?? state.profile.curlType,
-                colorTreated: server.colorTreated ?? state.profile.colorTreated,
-                hairConcerns: server.hairConcerns ?? state.profile.hairConcerns ?? [],
-                showUnknownIngredients:
-                  server.showUnknownIngredients ?? state.profile.showUnknownIngredients ?? true,
-                concentrationUnit:
-                  server.concentrationUnit || state.profile.concentrationUnit || 'percent',
-                showConflicts: server.showConflicts ?? state.profile.showConflicts ?? true,
-                language: server.language || state.profile.language || 'ru',
-                theme: server.theme || state.profile.theme || 'system',
-                personalized: server.personalized ?? state.profile.personalized,
-              },
-            }));
-            // Нетронутый сервер обязан получить данные человека сразу, иначе
-            // следующий вход снова сравняет их с дефолтами.
-            serverWasPristine = serverIsPristine;
-          }
-
-          // Merge Cosmetic Bag by stable id (never by display name).
-          // Выполняется и когда серверного профиля ещё нет (guest → user).
-          const cloudBag: CosmeticBagItem[] = supabaseProfile?.cosmeticBag ?? [];
-          const localBag = stateBefore.cosmeticBag || [];
-          if (cloudBag.length > 0 || localBag.length > 0) {
-            const mergedBag = mergeCosmeticBags(cloudBag, localBag);
-            set((state) => ({
-              cosmeticBag: mergedBag,
-              // profile.cosmeticBag обязан отслеживать тот же merged bag:
-              // иначе immediate re-sync (localBag.length > 0) шлёт на сервер
-              // локальную копию и затирает облачные-only элементы.
-              profile: { ...state.profile, cosmeticBag: mergedBag },
-            }));
-          }
-
-          // Merge routine cards: server wins по id, локально-новые сохраняются.
-          const serverCards = supabaseProfile?.routineCards;
-          let hasLocalOnlyCards = false;
-          if (serverCards && serverCards.length > 0) {
-            set((state) => {
-              const byId = new Map<string, RoutineScenario>();
-              serverCards.forEach((card) => byId.set(card.id, card));
-              const localOnly: RoutineScenario[] = [];
-              state.scenarios.forEach((card) => {
-                if (byId.has(card.id)) return;
-                localOnly.push(card);
-              });
-              hasLocalOnlyCards = localOnly.length > 0;
-              let merged = [...serverCards, ...localOnly];
-              const activeId =
-                state.activeScenarioId && merged.some((c) => c.id === state.activeScenarioId)
-                  ? state.activeScenarioId
-                  : (merged[0]?.id ?? null);
-
-              // Orphan-предметы: есть в локальном bag, но отсутствуют во ВСЕХ
-              // merged-карточках (например, гостевые средства, добавленные с
-              // ResultScreen при scenarios: []). Прицепляем их к активной
-              // карточке, иначе безоговорочная замена bag на active.items
-              // потеряет их локально и затрёт в облаке при re-sync.
-              const orphans = orphanBagItems(localBag, merged);
-
-              let active: RoutineScenario;
-              if (activeId) {
-                active = merged.find((c) => c.id === activeId)!;
-                if (orphans.length > 0) {
-                  active = { ...active, items: [...active.items, ...orphans] };
-                  merged = merged.map((c) => (c.id === active.id ? active : c));
-                }
-              } else {
-                // Карточек нет вовсе — заводим дефолтную с orphan-предметами.
-                active = {
-                  id:
-                    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-                      ? crypto.randomUUID()
-                      : 'default-scenario',
-                  name: DEFAULT_SCENARIO_NAME,
-                  items: orphans,
-                  createdAt: new Date().toISOString(),
-                  goals: [],
-                  manualOverrides: {},
-                };
-                merged = [active];
-              }
-
-              return {
-                scenarios: merged,
-                activeScenarioId: active.id,
-                cosmeticBag: active.items,
-                profile: { ...state.profile, cosmeticBag: active.items },
-              };
-            });
-          } else {
-            hasLocalOnlyCards = stateBefore.scenarios.length > 0;
-          }
-
-          // Critical: push merged guest data back to backend
-          if (localBag.length > 0 || hasLocalOnlyCards || serverWasPristine) {
-            get()
-              .syncProfileToBackend()
-              .catch((err) => console.error('Final sync after login failed:', err));
-          }
-
+        const finishHydration = async (user: User) => {
           // Шаг 12: гостевой агрегат неизвестных INCI уезжает в очередь
           // верификации после логина (fire-and-forget).
           flushVerificationQueue().catch(() => {});
           // Миграция 013: там же — спрос на СРЕДСТВА, которых нет в каталоге.
           flushProductQueue().catch(() => {});
-
-          // Фоновая ре-гидратация slim-формата: облачные предметы приходят
-          // «сырьём» (без ingredients) — разбор пересчитывается локально.
-          // cosmeticBag держим ссылочно равным items активной карточки.
-          void (async () => {
-            const reScenarios = await rehydrateScenarios(get().scenarios);
-            if (reScenarios !== get().scenarios) {
-              const activeId = get().activeScenarioId;
-              const active = reScenarios.find((c) => c.id === activeId);
-              set((state) => ({
-                scenarios: reScenarios,
-                cosmeticBag: active ? active.items : state.cosmeticBag,
-                profile: {
-                  ...state.profile,
-                  cosmeticBag: active ? active.items : state.profile.cosmeticBag,
-                },
-              }));
-              return;
-            }
-            const reBag = await rehydrateBagItems(get().cosmeticBag);
-            if (reBag !== get().cosmeticBag) {
-              set((state) => ({
-                cosmeticBag: reBag,
-                profile: { ...state.profile, cosmeticBag: reBag },
-              }));
-            }
-          })();
-
-          // Account: флаги берём из строки профиля (если есть), email — из auth.
-          const { data: profileRow } = await supabase
-            .from('user_profiles')
-            .select(
-              'id, is_premium, is_admin, created_at, auth_provider, subscription_tier, subscription_expiry',
-            )
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          // Premium is authoritative from the DB (granted by the Telegram Stars
-          // webhook). An expired subscription_expiry downgrades the local tier
-          // so the UI never shows stale Premium.
-          const expiryIso: string | null = profileRow?.subscription_expiry ?? null;
-          const notExpired = !expiryIso || new Date(expiryIso).getTime() > Date.now();
-          const dbPremium = !!profileRow?.is_premium || profileRow?.subscription_tier === 'premium';
-          const tier = (
-            dbPremium && notExpired ? 'premium' : 'free'
-          ) as import('../types').SubscriptionTier;
-
-          set({
-            subscriptionTier: tier,
-            subscriptionExpiry: expiryIso,
-            account: {
-              id: profileRow?.id ?? (user.id as unknown as number),
-              email: user.email ?? null,
-              authProvider: (profileRow?.auth_provider ||
-                user.app_metadata?.provider ||
-                'email') as import('../types').AuthProvider,
-              isPremium: tier === 'premium',
-              isAdmin: !!profileRow?.is_admin,
-              createdAt: profileRow?.created_at ?? user.created_at ?? null,
-            },
-          });
-
+          await get().refreshAccount(user);
           // History is local-only (IndexedDB), scoped to the current account.
           // Prune stale entries on every hydration BEFORE reading metadata.
           await idbPrune(HISTORY_MAX_ENTRIES, HISTORY_TTL_DAYS);
-          const meta = await idbGetAllMeta();
-          set({ historyMeta: meta });
-        } catch (error) {
-          if (import.meta.env.DEV) {
-            console.error('Failed to hydrate from Supabase:', error);
+          set({ historyMeta: await idbGetAllMeta() });
+        };
+
+        const hydrate = async () => {
+          try {
+            const {
+              data: { user },
+              error: authError,
+            } = await supabase.auth.getUser();
+
+            if (authError) {
+              if (import.meta.env.DEV) console.error('Auth lookup failed:', authError);
+              return;
+            }
+            if (!user) return;
+
+            // На устройстве остались данные ДРУГОГО аккаунта (сессия истекла,
+            // сменили аккаунт Telegram). Слияние ниже рассчитано на гостя и
+            // отдало бы чужую косметичку новому человеку.
+            const previousOwner = get().localOwnerId;
+            if (previousOwner !== null && previousOwner !== user.id) get().discardAccountData();
+
+            // Scope local history to this account BEFORE any read/write. Legacy
+            // records without an owner are adopted once; explicit guest records
+            // stay in the guest bucket.
+            setAnalysisOwner(user.id);
+            useWishlistStore.getState().setOwner(user.id);
+            await adoptUnownedAnalyses();
+
+            // Email берём из auth до merge: серверная строка может родиться без
+            // него (триггер пишет email, но RPC-сейв гостя шёл раньше), и тогда
+            // админ-список показывал «—» вместо почты человека.
+            if (!get().profile.email && user.email) {
+              const authEmail = user.email;
+              set((st) => ({ profile: { ...st.profile, email: authEmail } }));
+            }
+
+            const profileResult = await loadProfileFromSupabase();
+            if (profileResult.status === 'error') {
+              console.error('Profile hydration stopped:', profileResult.error);
+              // FE-03: аккаунт обязан появиться даже при ошибке загрузки профиля,
+              // иначе RequireAuth(adminOnly) вечно крутит спиннер в ожидании
+              // account. Без профильной строки админ-права не подтверждены —
+              // isAdmin=false честно уводит с /admin, а не держит экран.
+              set({
+                profileSyncStatus: 'error',
+                profileSyncError: profileResult.error,
+                account: get().account ?? {
+                  id: user.id as unknown as number,
+                  email: user.email ?? null,
+                  authProvider: (user.app_metadata?.provider ||
+                    'email') as import('../types').AuthProvider,
+                  isPremium: false,
+                  isAdmin: false,
+                  createdAt: user.created_at ?? null,
+                },
+              });
+              return;
+            }
+            if (profileResult.status === 'unauthenticated') return;
+
+            // Это устройство уже синхронизировалось с этим аккаунтом: сливать
+            // нечего, нужно лишь понять, чья версия новее.
+            const known = get();
+            if (
+              profileResult.status === 'success' &&
+              known.localOwnerId === user.id &&
+              known.syncedFingerprint !== null
+            ) {
+              const { revision } = profileResult;
+              const dirty =
+                syncFingerprint(known.profile, known.scenarios) !== known.syncedFingerprint;
+              const serverMoved = revision !== known.syncedRevision;
+              if (revision < known.syncedRevision) {
+                // Ответ устарел в пути: пока он шёл, это же устройство сохранило
+                // правку. Принять его — значит откатить её.
+              } else if (dirty && serverMoved) {
+                set({
+                  profileSyncRevision: revision,
+                  profileSyncStatus: 'conflict',
+                  profileSyncError: 'Profile was changed on another device',
+                });
+              } else if (dirty) {
+                set({ profileSyncRevision: revision, profileSyncError: null });
+                void get().syncProfileToBackend();
+              } else if (serverMoved) {
+                set((state) => serverProfileState(state, profileResult.profile, revision));
+                void rehydrateBag();
+              } else {
+                set({
+                  profileSyncRevision: revision,
+                  profileSyncStatus: 'synced',
+                  profileSyncError: null,
+                });
+              }
+              await finishHydration(user);
+              return;
+            }
+
+            const supabaseProfile =
+              profileResult.status === 'success' ? profileResult.profile : null;
+            set({
+              profileSyncRevision: profileResult.status === 'success' ? profileResult.revision : 0,
+              profileSyncStatus: 'synced',
+              profileSyncError: null,
+            });
+
+            const stateBefore = get();
+            const serverRevision = profileResult.status === 'success' ? profileResult.revision : 0;
+            let serverWasPristine = false;
+
+            if (supabaseProfile) {
+              // Строка, созданная триггером БД при регистрации, содержит дефолты,
+              // а не данные человека (revision 0, personalized false). При первом
+              // входе такие «данные» не должны затирать ответы онбординга:
+              // прежде «backend wins» сбрасывал тип кожи/цели гостя на дефолты
+              // (бета-аудит 11.12.2026). Нетронутый сервер считаем пустым.
+              const serverIsPristine =
+                serverRevision === 0 && supabaseProfile.personalized !== true;
+              const server: SupabaseProfile = serverIsPristine ? {} : supabaseProfile;
+              // Merge: backend wins, but local fills empty fields (guest → registered migration)
+              set((state) => ({
+                profile: {
+                  ...state.profile,
+                  firstName: server.firstName || state.profile.firstName || '',
+                  lastName: server.lastName || state.profile.lastName || '',
+                  email: server.email || state.profile.email,
+                  age: server.age ?? state.profile.age,
+                  gender: server.gender || state.profile.gender || '',
+                  skinType: server.skinType || state.profile.skinType || 'normal',
+                  sensitivity: server.sensitivity || state.profile.sensitivity || 'low',
+                  // База отдаёт незаполненный список как [], а не null.
+                  concerns: filledList(server.concerns, state.profile.concerns),
+                  // Аллергены складываем: потерять названный гостем опаснее, чем
+                  // предупредить о лишнем.
+                  allergies: [
+                    ...new Set([...(server.allergies ?? []), ...(state.profile.allergies ?? [])]),
+                  ],
+                  pregnancy: server.pregnancy ?? state.profile.pregnancy ?? false,
+                  strictMode: server.strictMode ?? state.profile.strictMode ?? false,
+                  hairType: server.hairType ?? state.profile.hairType,
+                  hairThickness: server.hairThickness ?? state.profile.hairThickness,
+                  hairDensity: server.hairDensity ?? state.profile.hairDensity,
+                  scalpType: server.scalpType ?? state.profile.scalpType,
+                  curlType: server.curlType ?? state.profile.curlType,
+                  colorTreated: server.colorTreated ?? state.profile.colorTreated,
+                  hairConcerns: filledList(server.hairConcerns, state.profile.hairConcerns),
+                  showUnknownIngredients:
+                    server.showUnknownIngredients ?? state.profile.showUnknownIngredients ?? true,
+                  concentrationUnit:
+                    server.concentrationUnit || state.profile.concentrationUnit || 'percent',
+                  showConflicts: server.showConflicts ?? state.profile.showConflicts ?? true,
+                  language: server.language || state.profile.language || 'ru',
+                  theme: server.theme || state.profile.theme || 'system',
+                  personalized: server.personalized ?? state.profile.personalized,
+                },
+              }));
+              // Нетронутый сервер обязан получить данные человека сразу, иначе
+              // следующий вход снова сравняет их с дефолтами.
+              serverWasPristine = serverIsPristine;
+            }
+
+            // Merge Cosmetic Bag by stable id (never by display name).
+            // Выполняется и когда серверного профиля ещё нет (guest → user).
+            const cloudBag: CosmeticBagItem[] = supabaseProfile?.cosmeticBag ?? [];
+            const localBag = stateBefore.cosmeticBag || [];
+            if (cloudBag.length > 0 || localBag.length > 0) {
+              const mergedBag = mergeCosmeticBags(cloudBag, localBag);
+              set((state) => ({
+                cosmeticBag: mergedBag,
+                // profile.cosmeticBag обязан отслеживать тот же merged bag:
+                // иначе immediate re-sync (localBag.length > 0) шлёт на сервер
+                // локальную копию и затирает облачные-only элементы.
+                profile: { ...state.profile, cosmeticBag: mergedBag },
+              }));
+            }
+
+            // Merge routine cards: server wins по id, локально-новые сохраняются.
+            const serverCards = supabaseProfile?.routineCards;
+            let hasLocalOnlyCards = false;
+            if (serverCards && serverCards.length > 0) {
+              set((state) => {
+                const byId = new Map<string, RoutineScenario>();
+                serverCards.forEach((card) => byId.set(card.id, card));
+                const localOnly: RoutineScenario[] = [];
+                state.scenarios.forEach((card) => {
+                  if (byId.has(card.id)) return;
+                  localOnly.push(card);
+                });
+                hasLocalOnlyCards = localOnly.length > 0;
+                let merged = [...serverCards, ...localOnly];
+                const activeId =
+                  state.activeScenarioId && merged.some((c) => c.id === state.activeScenarioId)
+                    ? state.activeScenarioId
+                    : (merged[0]?.id ?? null);
+
+                // Orphan-предметы: есть в локальном bag, но отсутствуют во ВСЕХ
+                // merged-карточках (например, гостевые средства, добавленные с
+                // ResultScreen при scenarios: []). Прицепляем их к активной
+                // карточке, иначе безоговорочная замена bag на active.items
+                // потеряет их локально и затрёт в облаке при re-sync.
+                const orphans = orphanBagItems(localBag, merged);
+
+                let active: RoutineScenario;
+                if (activeId) {
+                  active = merged.find((c) => c.id === activeId)!;
+                  if (orphans.length > 0) {
+                    active = { ...active, items: [...active.items, ...orphans] };
+                    merged = merged.map((c) => (c.id === active.id ? active : c));
+                  }
+                } else {
+                  // Карточек нет вовсе — заводим дефолтную с orphan-предметами.
+                  active = {
+                    id:
+                      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                        ? crypto.randomUUID()
+                        : 'default-scenario',
+                    name: DEFAULT_SCENARIO_NAME,
+                    items: orphans,
+                    createdAt: new Date().toISOString(),
+                    goals: [],
+                    manualOverrides: {},
+                  };
+                  merged = [active];
+                }
+
+                return {
+                  scenarios: merged,
+                  activeScenarioId: active.id,
+                  cosmeticBag: active.items,
+                  profile: { ...state.profile, cosmeticBag: active.items },
+                };
+              });
+            } else {
+              hasLocalOnlyCards = stateBefore.scenarios.length > 0;
+            }
+
+            const merged = get();
+            // Ответы гостя, которых на сервере нет (тип волос, имя), тоже надо
+            // отправить: иначе их сотрёт первая же правка с другого устройства.
+            const guestFilledGaps =
+              supabaseProfile !== null && hasGuestAnswers(merged.profile, supabaseProfile);
+            const needsPush =
+              localBag.length > 0 || hasLocalOnlyCards || serverWasPristine || guestFilledGaps;
+            set({
+              localOwnerId: user.id,
+              // Пока слитые данные не доехали до сервера, отпечатка нет: следующий
+              // вход повторит слияние, а не сочтёт устройство синхронизированным.
+              syncedFingerprint:
+                needsPush || !supabaseProfile
+                  ? null
+                  : syncFingerprint(merged.profile, merged.scenarios),
+              syncedRevision: serverRevision,
+            });
+            // Critical: push merged guest data back to backend
+            if (needsPush) {
+              get()
+                .syncProfileToBackend()
+                .catch((err) => console.error('Final sync after login failed:', err));
+            }
+
+            void rehydrateBag();
+            await finishHydration(user);
+          } catch (error) {
+            if (import.meta.env.DEV) {
+              console.error('Failed to hydrate from Supabase:', error);
+            }
           }
-        }
+        };
+
+        hydrateInFlight ??= hydrate().finally(() => {
+          hydrateInFlight = null;
+        });
+        return hydrateInFlight;
       },
 
       syncProfileToBackend: async () => {
@@ -966,6 +1218,10 @@ export const useAppStore = create<AppState>()(
               profileSyncStatus: 'synced',
               profileSyncRevision: result.revision,
               profileSyncError: null,
+              // Отпечаток того, что отправили, а не того, что стало: правка,
+              // сделанная во время запроса, должна остаться «неотправленной».
+              syncedFingerprint: syncFingerprint(current.profile, current.scenarios),
+              syncedRevision: result.revision,
             });
             return result;
           }
@@ -988,6 +1244,8 @@ export const useAppStore = create<AppState>()(
                 profileSyncStatus: 'synced',
                 profileSyncRevision: result.revision ?? latest.profileSyncRevision,
                 profileSyncError: null,
+                syncedFingerprint: syncFingerprint(latest.profile, latest.scenarios),
+                syncedRevision: result.revision ?? latest.profileSyncRevision,
               });
               return { success: true, revision: result.revision ?? latest.profileSyncRevision };
             }
@@ -1025,19 +1283,7 @@ export const useAppStore = create<AppState>()(
           });
           return;
         }
-        const server = result.profile;
-        const serverCards = server.routineCards ?? [];
-        const active = serverCards[0] ?? null;
-        const bag = active ? active.items : (server.cosmeticBag ?? []);
-        set((state) => ({
-          profile: { ...DEFAULT_PROFILE, ...state.profile, ...server, cosmeticBag: bag },
-          scenarios: serverCards,
-          activeScenarioId: active?.id ?? null,
-          cosmeticBag: bag,
-          profileSyncStatus: 'synced',
-          profileSyncRevision: result.revision,
-          profileSyncError: null,
-        }));
+        set((state) => serverProfileState(state, result.profile, result.revision));
       },
 
       // Cosmetic Bag methods (AM/PM routines)
@@ -1539,6 +1785,9 @@ export const useAppStore = create<AppState>()(
           // не персистил его, и экран молча переключался на волосы.
           selectedCategory: state.selectedCategory,
           selectedSubcategory: state.selectedSubcategory,
+          localOwnerId: state.localOwnerId,
+          syncedFingerprint: state.syncedFingerprint,
+          syncedRevision: state.syncedRevision,
           // SEC-04: subscriptionTier/subscriptionExpiry НЕ персистятся —
           // авторитет только в БД (hydrateFromBackend), иначе DevTools включал
           // Premium за 2 секунды, а logout оставлял чужой тариф на устройстве.

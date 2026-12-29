@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Search } from 'lucide-react';
 import { MIGRATION_FOR, type AdminTranslate, type SourceKey, type Sources } from './adminTypes';
 
 export function SourceBanner({
@@ -40,35 +40,108 @@ export function SourceBanner({
   );
 }
 
-/** Карточка счётчика: значение и, если нужно, честная подпись к нему. */
+/** Число обзора. С `onClick` ведёт в раздел, где это число можно разобрать. */
 export function StatCard({
   icon,
   label,
   value,
   note,
   id,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  value: number | null;
   note?: string;
   id?: string;
+  onClick?: () => void;
 }) {
-  return (
-    <div className="bg-surface border-border-light rounded-2xl border p-4 shadow-xs">
-      <div className="mb-2 flex items-center gap-2">
+  const body = (
+    <>
+      <span className="text-text-tertiary flex items-center gap-1.5 text-[12px] font-medium">
         {icon}
-        <span className="text-text-tertiary text-[11px] font-medium tracking-wide uppercase">
-          {label}
-        </span>
-      </div>
-      <div
-        className="text-text-primary text-[24px] font-bold"
+        <span className="truncate">{label}</span>
+      </span>
+      <span
+        className="text-text-primary mt-1 block text-[26px] leading-none font-bold tabular-nums"
         data-testid={id ? `admin-stat-${id}` : undefined}
       >
-        {value}
-      </div>
-      {note && <div className="text-text-tertiary mt-1 font-sans text-[10px]">{note}</div>}
+        {/* null — сервер этого не знает, а не «ноль событий». */}
+        {value === null ? '—' : value.toLocaleString('ru-RU')}
+      </span>
+      {note && <span className="text-text-tertiary mt-1.5 block text-[12px]">{note}</span>}
+    </>
+  );
+  const box = 'bg-surface border-border-light rounded-2xl border p-3.5 text-left';
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${box} hover:border-primary/40 transition-colors`}
+    >
+      {body}
+    </button>
+  ) : (
+    <div className={box}>{body}</div>
+  );
+}
+
+export function SearchField({
+  value,
+  onChange,
+  label,
+  testId,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  testId?: string;
+}) {
+  return (
+    <label className="relative block">
+      <Search
+        size={16}
+        className="text-text-tertiary pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+      />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={label}
+        aria-label={label}
+        data-testid={testId}
+        className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary h-11 w-full rounded-xl border pr-4 pl-10 text-[16px] focus:outline-none sm:text-[14px]"
+      />
+    </label>
+  );
+}
+
+export function FilterChips<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: Array<{ id: T; label: string }>;
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
+      {options.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          onClick={() => onChange(id)}
+          className={`min-h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-semibold transition-colors ${
+            value === id
+              ? 'bg-primary border-primary text-text-on-primary'
+              : 'bg-surface border-border-main text-text-secondary'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

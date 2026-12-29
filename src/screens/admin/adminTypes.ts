@@ -1,4 +1,5 @@
 export const ADMIN_TABS = [
+  'overview',
   'users',
   'ingredients',
   'curation',
@@ -11,10 +12,38 @@ export type AdminTab = (typeof ADMIN_TABS)[number];
 export interface AdminUser {
   id: string;
   email: string;
-  created_at: string;
-  is_premium: boolean;
-  is_admin: boolean;
-  auth_provider: string;
+  firstName: string;
+  telegramId: number | null;
+  authProvider: string;
+  isAdmin: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export type UserFilter = 'all' | 'telegram' | 'email' | 'admin';
+
+export interface DailyPoint {
+  day: string;
+  signups: number;
+}
+
+/** Отклик на карточку каталога: 1 — самая востребованная. */
+export interface ProductScore {
+  productKey: string;
+  score: number;
+  events: number;
+}
+
+export interface ServerStats {
+  totalUsers: number | null;
+  newUsers7d: number | null;
+  admins: number | null;
+  shared7d: number | null;
+  queuePending: number | null;
+  errors24h: number | null;
+  telegramUsers: number | null;
+  activeUsers7d: number | null;
+  productsPending: number | null;
 }
 
 export interface UnknownIngredient {
@@ -49,16 +78,15 @@ export type SourceState = 'ok' | 'missing' | 'denied' | 'offline' | 'error';
 export type SourceKey = 'stats' | 'users' | 'queue' | 'products' | 'errors';
 export type Sources = Partial<Record<SourceKey, SourceState>>;
 
-/** Сколько профилей реально возвращает `admin_list_users` (p_limit). */
-export const USER_LIST_LIMIT = 100;
-/** Потолок p_limit у той же RPC — выше сервер не отдаёт (миграция 004). */
-export const USER_LIST_MAX = 500;
+/** Строк на страницу в «Пользователях». */
+export const PAGE_SIZE = 50;
 
 /** Какая миграция стоит за отсутствующим источником. */
 export const MIGRATION_FOR: Partial<Record<SourceKey, string>> = {
   products: '20261007000013_product_queue.sql',
   errors: '20261015000000_admin_error_logs_and_stats.sql',
-  stats: '20261015000000_admin_error_logs_and_stats.sql',
+  stats: '20261228000000_review_hardening.sql',
+  users: '20261228000000_review_hardening.sql',
 };
 
 export function classifySourceError(error: unknown): SourceState {

@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, RefreshCw, AlertTriangle, Check } from 'lucide-react';
+import { CloudOff, RefreshCw, AlertTriangle, Check } from 'lucide-react';
 import { useAppStore } from '../../../store';
 
 type Translator = (key: string) => string;
@@ -20,25 +20,31 @@ export function ProfileSyncSection({ t }: Props) {
 
   if (!isAuthenticated || status === 'idle') return null;
 
+  // Всё хорошо — хватает одной тихой строки, карточка нужна только проблеме.
+  if (status === 'synced' || status === 'syncing') {
+    return (
+      <p
+        className="text-text-tertiary mx-4 mt-2 flex items-center gap-1.5 px-1 text-[12px]"
+        data-testid="profile-sync-status"
+        data-status={status}
+      >
+        {status === 'synced' ? (
+          <Check size={13} className="text-status-good" />
+        ) : (
+          <RefreshCw size={13} className="text-primary animate-spin" />
+        )}
+        {t(status === 'synced' ? 'profile.syncSynced' : 'profile.syncSyncing')}
+      </p>
+    );
+  }
+
   const icon =
-    status === 'synced' ? (
-      <Check size={15} className="text-status-good" />
-    ) : status === 'syncing' ? (
-      <RefreshCw size={15} className="text-primary animate-spin" />
-    ) : status === 'conflict' ? (
+    status === 'conflict' ? (
       <AlertTriangle size={15} className="text-status-warning" />
     ) : (
       <CloudOff size={15} className="text-status-danger" />
     );
-
-  const label =
-    status === 'synced'
-      ? t('profile.syncSynced')
-      : status === 'syncing'
-        ? t('profile.syncSyncing')
-        : status === 'conflict'
-          ? t('profile.syncConflict')
-          : t('profile.syncError');
+  const label = t(status === 'conflict' ? 'profile.syncConflict' : 'profile.syncError');
 
   return (
     <div
@@ -87,13 +93,6 @@ export function ProfileSyncSection({ t }: Props) {
               {t('profile.syncLoadServer')}
             </button>
           </div>
-        </div>
-      )}
-
-      {status === 'synced' && (
-        <div className="text-text-tertiary mt-1 flex items-center gap-1 font-sans text-[11px]">
-          <Cloud size={12} />
-          {t('profile.syncTitle')}
         </div>
       )}
     </div>

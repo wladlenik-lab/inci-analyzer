@@ -219,7 +219,7 @@ describe('weatherService', () => {
       expect(raw).not.toBeNull();
       const stored = JSON.parse(raw!);
       expect(stored.data.uvIndex).toBe(6.4);
-      expect(stored.lat).toBe(55.75);
+      expect(stored.lat).toBe(55.8);
     });
   });
 
@@ -336,6 +336,26 @@ describe('weatherService', () => {
       expect(hanging.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
       // Данные не получены — значит источник не API, а фолбэк, и вызов завершился.
       expect(weather?.source).not.toBe('api');
+    });
+
+    it('незамеченный запрос разрешения не вешает разбор, а поздний ответ пригодится', async () => {
+      vi.useFakeTimers();
+      const fetchMock = mockFetchSuccess(apiResponse(20, 50, 3));
+      let allow: GeoSuccess = () => {};
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        value: { getCurrentPosition: vi.fn((success: GeoSuccess) => (allow = success)) },
+      });
+      const waiting = getCurrentWeatherData();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect((await waiting)?.source).toBe('seasonal_estimate');
+
+      allow({ coords: { latitude: 55.7558, longitude: 37.6173 } } as GeolocationPosition);
+      await vi.advanceTimersByTimeAsync(0);
+      vi.useRealTimers();
+      expect((await getCurrentWeatherData())?.source).toBe('api');
+      // Стороннему сервису уходит район, а не точный адрес.
+      expect(String(fetchMock.mock.calls[0][0])).toContain('latitude=55.8&longitude=37.6&');
     });
   });
 });

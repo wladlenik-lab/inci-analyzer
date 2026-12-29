@@ -46,11 +46,14 @@ export const RETINOID_PATTERNS: RegExp[] = [
   /\badapalene\b/i,
   /\btazarotene\b/i,
   /\bisotretinoin\b/i,
+  // Русские имена, которых нет в реестре: защита не должна зависеть от перевода.
+  /ретин(?:ол|ал|ил|оев|оид|оат)|третиноин|адапален|тазаротен/i,
 ];
 
 export const PREGNANCY_UNSAFE_PATTERNS: RegExp[] = [
   ...RETINOID_PATTERNS,
   /\bhydroquinone\b/i,
+  /гидрохинон/i,
   // Pure D4 (octamethylcyclotetrasiloxane) is ECHA CMR Repr. 2 / Annex II #1388.
   /\bcyclotetrasiloxane\b/i,
   // Free acrylamide monomer is CMR / Annex II prohibited.
@@ -122,7 +125,17 @@ export function isPregnancySafeOverride(ingredientName: string): boolean {
  * имён ретиноидов — десятки. Каждый паттерн ниже обязательно содержит одну из
  * этих подстрок, поэтому срез ничего не теряет.
  */
-const RETINOID_HINTS = ['retin', 'hpr', 'tretinoin', 'adapalene', 'tazarotene', 'isotretinoin'];
+const RETINOID_HINTS = [
+  'retin',
+  'hpr',
+  'tretinoin',
+  'adapalene',
+  'tazarotene',
+  'isotretinoin',
+  'ретин',
+  'адапален',
+  'тазаротен',
+];
 
 export function isRetinoidName(ingredientName: string): boolean {
   const lower = ingredientName.toLowerCase();

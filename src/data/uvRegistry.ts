@@ -63,14 +63,37 @@ function recordNames(record: UvRegulatoryRecord): string[] {
 }
 
 function regulatoryForProfile(filter: CanonicalUvFilter): UvRegulatoryRecord | undefined {
-  const names = [filter.canonicalName, ...filter.aliases].map(normalizedUvName);
-  return ANNEX_VI_RECORDS.find((record) => {
-    const recordNameSet = new Set(recordNames(record));
-    return (
-      names.some((name) => recordNameSet.has(name)) ||
-      (filter.casNumbers ?? []).some((cas) => record.casNumbers.includes(cas))
-    );
-  });
+  return firstRecord(
+    [filter.canonicalName, ...filter.aliases].map(normalizedUvName),
+    filter.casNumbers ?? [],
+  );
+}
+
+/**
+ * Имена и CAS Приложения VI → номер записи. Справочник не меняется, а спрашивают
+ * его на каждый ингредиент каждой карточки: без индекса он заново нормализовался
+ * при каждом вопросе, и подбор похожих средств замирал на секунды.
+ */
+const RECORD_BY_NAME = new Map<string, number>();
+const RECORD_BY_CAS = new Map<string, number>();
+ANNEX_VI_RECORDS.forEach((record, index) => {
+  for (const name of recordNames(record)) {
+    if (!RECORD_BY_NAME.has(name)) RECORD_BY_NAME.set(name, index);
+  }
+  for (const cas of record.casNumbers) {
+    if (!RECORD_BY_CAS.has(cas)) RECORD_BY_CAS.set(cas, index);
+  }
+});
+
+/** Первая по порядку запись, совпавшая с любым из имён или CAS. */
+function firstRecord(
+  names: readonly string[],
+  casNumbers: readonly string[],
+): UvRegulatoryRecord | undefined {
+  let first = Infinity;
+  for (const name of names) first = Math.min(first, RECORD_BY_NAME.get(name) ?? Infinity);
+  for (const cas of casNumbers) first = Math.min(first, RECORD_BY_CAS.get(cas) ?? Infinity);
+  return ANNEX_VI_RECORDS[first];
 }
 
 export const UV_FILTER_REGISTRY: CanonicalUvFilter[] = [
@@ -379,18 +402,24 @@ for (const filter of UV_FILTER_REGISTRY) {
   filter.euConditions = [record.otherConditions, record.labelConditions].filter(Boolean).join('\n');
 }
 
+const CURATED_BY_NAME = new Map<string, CanonicalUvFilter>();
+for (const filter of UV_FILTER_REGISTRY) {
+  for (const alias of [filter.canonicalName, ...filter.aliases]) {
+    const name = normalizedUvName(alias);
+    if (!CURATED_BY_NAME.has(name)) CURATED_BY_NAME.set(name, filter);
+  }
+}
+
 export function findUvFilter(ingredientName: string): CanonicalUvFilter | undefined {
   const name = normalizedUvName(ingredientName);
   if (!name) return undefined;
-  const curated = UV_FILTER_REGISTRY.find((filter) =>
-    [filter.canonicalName, ...filter.aliases].some((alias) => normalizedUvName(alias) === name),
-  );
+  const curated = CURATED_BY_NAME.get(name);
   if (curated) return curated;
 
   // Some CosIng inventory rows use the full chemical name plus a common name,
   // while Annex VI identifies the INCI/common name. Resolve an exact Annex VI
   // row to its curated profile through that record; never use substring tests.
-  const record = ANNEX_VI_RECORDS.find((candidate) => recordNames(candidate).includes(name));
+  const record = firstRecord([name], []);
   if (!record) return undefined;
   return UV_FILTER_REGISTRY.find((filter) => {
     const profileRecord = regulatoryForProfile(filter);
@@ -403,13 +432,9 @@ export function isUvFilterIdentity(
   ingredientName: string,
   casNumbers?: string | readonly string[],
 ): boolean {
-  if (findUvFilter(ingredientName)) return true;
-  const name = normalizedUvName(ingredientName);
-  const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
-  return ANNEX_VI_RECORDS.some(
-    (record) =>
-      recordNames(record).includes(name) ||
-      values.some((cas) => record.casNumbers.includes(cas.trim())),
+  return (
+    findUvFilter(ingredientName) !== undefined ||
+    findUvRegulatoryRecord(ingredientName, casNumbers) !== undefined
   );
 }
 
@@ -417,11 +442,9 @@ export function findUvRegulatoryRecord(
   ingredientName: string,
   casNumbers?: string | readonly string[],
 ): UvRegulatoryRecord | undefined {
-  const name = normalizedUvName(ingredientName);
   const values = typeof casNumbers === 'string' ? [casNumbers] : (casNumbers ?? []);
-  return ANNEX_VI_RECORDS.find(
-    (record) =>
-      recordNames(record).includes(name) ||
-      values.some((cas) => record.casNumbers.includes(cas.trim())),
+  return firstRecord(
+    [normalizedUvName(ingredientName)],
+    values.map((cas) => cas.trim()),
   );
 }

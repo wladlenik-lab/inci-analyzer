@@ -18,8 +18,10 @@ import {
   showBackButton,
   hideBackButton,
   telegramLogin,
+  isForeignTelegramSession,
   loadTelegramSdk,
 } from './services/telegram';
+import { isTelegramLoginDeclined } from './services/signOut';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -124,7 +126,9 @@ export default function App() {
     onboardingCompleted,
     profile,
     isAuthenticated,
+    authChecked,
     onLogin,
+    onSessionLost,
     initHistoryFromDB,
     markAuthChecked,
   } = useAppStore(
@@ -132,7 +136,9 @@ export default function App() {
       onboardingCompleted: s.onboardingCompleted,
       profile: s.profile,
       isAuthenticated: s.isAuthenticated,
+      authChecked: s.authChecked,
       onLogin: s.onLogin,
+      onSessionLost: s.onSessionLost,
       initHistoryFromDB: s.initHistoryFromDB,
       markAuthChecked: s.markAuthChecked,
     })),
@@ -182,6 +188,12 @@ export default function App() {
           const {
             data: { session },
           } = await supabase.auth.getSession();
+          if (session && isForeignTelegramSession(session.user.email)) {
+            // Только на этом устройстве: у прежнего аккаунта сессии не трогаем.
+            await supabase.auth.signOut({ scope: 'local' });
+            useAppStore.getState().discardAccountData();
+            return;
+          }
           if (session && !cancelled) {
             await onLogin(session.access_token, session.user as unknown as Record<string, unknown>);
           }
@@ -232,17 +244,27 @@ export default function App() {
     if (!isHydrated) return;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) {
-        onLogin(session.access_token, session.user as unknown as Record<string, unknown>).catch(
-          () => {},
-        );
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        void onSessionLost();
+        return;
       }
+      // Стартовую сессию поднимает эффект выше.
+      if (event === 'INITIAL_SESSION') return;
+      // Раз в час обновляется только токен, данные те же: перечитывать профиль
+      // незачем. Но если приложение открыли без сети, вход не состоялся, и
+      // обновлённый токен — единственный знак, что связь вернулась.
+      const { isAuthenticated: signedIn, authChecked: checked } = useAppStore.getState();
+      if (event === 'TOKEN_REFRESHED' && (signedIn || !checked)) return;
+      if (!session || isForeignTelegramSession(session.user.email)) return;
+      onLogin(session.access_token, session.user as unknown as Record<string, unknown>).catch(
+        () => {},
+      );
     });
     return () => {
       subscription.unsubscribe();
     };
-  }, [isHydrated, onLogin]);
+  }, [isHydrated, onLogin, onSessionLost]);
 
   // Load analysis history metadata from IndexedDB on app mount
   useEffect(() => {
@@ -285,13 +307,21 @@ export default function App() {
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     initTelegram(wantsDark ? 'dark' : 'light');
 
-    if (!isAuthenticated && !telegramLoginAttempted.current) {
+    // Ждём проверки сохранённой сессии: иначе каждый запуск заводил бы новую, а
+    // выход из чужого аккаунта мог закрыть только что открытую.
+    // Кто вышел или удалил аккаунт сам, входит обратно только своей кнопкой.
+    if (
+      authChecked &&
+      !isAuthenticated &&
+      !telegramLoginAttempted.current &&
+      !isTelegramLoginDeclined()
+    ) {
       telegramLoginAttempted.current = true;
       telegramLogin().catch((err) => {
         if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);
       });
     }
-  }, [isHydrated, isAuthenticated, profile.theme, telegramSdkReady]);
+  }, [isHydrated, authChecked, isAuthenticated, profile.theme, telegramSdkReady]);
 
   // ---- Telegram Mini App: native BackButton <-> router --------------------
   useEffect(() => {
