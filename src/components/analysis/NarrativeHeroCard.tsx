@@ -17,6 +17,7 @@ import { useAppStore } from '../../store';
 import { BAND_STYLE, type BandVisualStyle, type NarrativeModel } from '../../services/narrative';
 import { buildProductTheses, type ThesisItem } from '../../services/scoring/productTheses';
 import { ScoreRationaleSection } from './ScoreRationaleSection';
+import { formulaView } from '../../services/scoring/formulaView';
 
 /**
  * ENG-03: при низком распознавании состава числовой балл не показываем —
@@ -72,7 +73,8 @@ export function NarrativeHeroCard({
   onReclassify?: (typeId: string) => void;
   reclassifying?: boolean;
 }) {
-  const { currentAnalysis, profile } = useAppStore();
+  const { currentAnalysis: stored, profile } = useAppStore();
+  const currentAnalysis = useMemo(() => formulaView(stored), [stored]);
   const { t } = useTranslation(profile.language);
   const [showRationale, setShowRationale] = useState(false);
 

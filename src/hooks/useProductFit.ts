@@ -6,6 +6,7 @@ import { loadProductDb } from '../services/match/productDb';
 import { relatedProducts } from '../services/match/query/relatedProducts';
 import { toMatchProfileContext } from '../services/match/profileContext';
 import { evaluatePersonalFit, isSafeSwap, type PersonalFit } from '../services/scoring/personalFit';
+import { formulaView } from '../services/scoring/formulaView';
 
 export interface FitAlternative {
   product: MatchProduct;
@@ -89,7 +90,11 @@ export function useFitAlternatives(
         if (!candidate || candidate.analysis.scoreWithheld) continue;
         const candidateFit = fitOf(candidate, profile);
         if (status !== 'unknown' && !isSafeSwap(candidateFit)) continue;
-        found.push({ product, score: candidate.analysis.overallScore, fit: candidateFit });
+        found.push({
+          product,
+          score: formulaView(candidate.analysis).overallScore,
+          fit: candidateFit,
+        });
         if (found.length >= SHOWN) break;
       }
       // Сначала те, в ком уверены полностью.

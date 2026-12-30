@@ -932,6 +932,8 @@ export async function analyzeProductLocally(
       ? buildProfileAnalysisContext(effectiveProfile)
       : undefined);
 
+  const formulaPreScore = preCalibrationScore;
+  const formulaAdjustments = [...scoreTraceAdjustments];
   if (effectiveScoreContext) {
     const profileAdj = applyProfileScoreAdjustments({
       score: preCalibrationScore,
@@ -985,6 +987,40 @@ export async function analyzeProductLocally(
   if (calibratedScore.note) {
     scoreExplanation += ` ${calibratedScore.note}`;
   }
+  // Профиль понизил балл: сохраняем и чистый балл формулы (см. AnalysisResult.formula).
+  let formula: AnalysisResult['formula'];
+  if (preCalibrationScore !== formulaPreScore) {
+    const calibrated = applyEvidenceAwareScoreCalibration(
+      formulaPreScore,
+      analysisConfidence,
+      productType,
+    );
+    const delta = calibrated.score - formulaPreScore;
+    const overallScore = Math.max(0, Math.min(10, Math.round(calibrated.score / 10)));
+    const explanation = generateScoreExplanation(
+      overallScore,
+      productProfile,
+      ingredients,
+      dbMap,
+      isFocusedWorkingFormula ? dominantAction?.labelRu : undefined,
+      t,
+    );
+    formula = {
+      overallScore,
+      scoreParts: buildScoreParts(
+        universal.parts,
+        Math.round(delta) === 0
+          ? formulaAdjustments
+          : [
+              ...formulaAdjustments,
+              { id: 'evidence', labelKey: SCORE_ADJUSTMENT_LABELS.evidence, delta },
+            ],
+        overallScore,
+      ),
+      algorithmVerdict: getFlashVerdictForScore(calibrated.score),
+      scoreExplanation: calibrated.note ? `${explanation} ${calibrated.note}` : explanation,
+    };
+  }
   const recognizedCount = ingredients.filter((i) => i.rating !== 'unknown').length;
   const recognitionRate = ingredients.length > 0 ? recognizedCount / ingredients.length : 0;
   const scoreWithheld = ingredients.length > 0 && recognitionRate < 0.5;
@@ -1014,6 +1050,7 @@ export async function analyzeProductLocally(
     productTypeRu: productTypeRu || productType,
     rawComposition,
     overallScore: finalScore,
+    ...(formula && !scoreWithheld ? { formula } : {}),
     algorithmVerdict: structuredReport.flash_verdict,
     recognitionRate,
     scoreWithheld,

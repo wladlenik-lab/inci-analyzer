@@ -37,6 +37,7 @@ import { FaceEvidence } from './FaceEvidence';
 import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
 import { buildCatalogFormulaSummary, buildCatalogShortDescription } from './catalogFormulaSummary';
 import { ReportIssueButton } from '../common/ReportIssueButton';
+import { formulaView } from '../../services/scoring/formulaView';
 
 const POSITIVE_TRAITS = [
   'no-fragrance',
@@ -210,7 +211,7 @@ export function ProductCard({
 
         <div className="space-y-4 px-4 pt-4">
           <AssessmentTiles
-            analysis={catalog?.analysis ?? null}
+            analysis={formulaView(catalog?.analysis ?? null)}
             fit={fit}
             failed={failed}
             language={language}
@@ -502,7 +503,7 @@ export function ProductCard({
       {dialog === 'fit' && fit && catalog && (
         <FitDetailsDialog
           fit={fit}
-          analysis={catalog.analysis}
+          analysis={formulaView(catalog.analysis)}
           productName={`${canonicalBrandOf(product)} · ${product.n}`}
           onClose={() => setDialog(null)}
           onEditProfile={editProfile}
