@@ -136,7 +136,23 @@ function patternHits(pattern: CompiledPattern, tokens: string[], compact: string
 /**
  * Страна бренда по его отображаемому имени из каталога. null = не куратировано.
  */
+const originByBrand = new Map<string, BrandOrigin | null>();
+
+/**
+ * Страна марки. Ответ запоминаем: фильтры спрашивают о каждой карточке каталога десятки
+ * раз, а перебор всего списка марок на слабом телефоне складывался в секунды ожидания.
+ */
 export function brandOriginOf(brand: string | undefined): BrandOrigin | null {
+  if (!brand) return null;
+  let origin = originByBrand.get(brand);
+  if (origin === undefined) {
+    origin = findOrigin(brand);
+    originByBrand.set(brand, origin);
+  }
+  return origin;
+}
+
+function findOrigin(brand: string): BrandOrigin | null {
   if (!brand) return null;
   if (!patternIndex) patternIndex = compile();
   const key = normalizeBrandKey(brand);

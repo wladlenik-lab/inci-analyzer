@@ -186,7 +186,18 @@ export function hairGoalMarkerHits(p: MatchProduct, goal: string): string[] {
 }
 
 /** Подтверждает ли карточка цель: кура support, маркеры волос или тег bestFor. */
+const goalAnswers = new WeakMap<MatchProduct, Map<string, boolean>>();
+
+/** Работает ли средство на цель. Карточка не меняется, поэтому ответ помним. */
 export function supportsGoal(p: MatchProduct, goal: MatchGoalId): boolean {
+  let answers = goalAnswers.get(p);
+  if (!answers) goalAnswers.set(p, (answers = new Map()));
+  let answer = answers.get(goal);
+  if (answer === undefined) answers.set(goal, (answer = checkGoal(p, goal)));
+  return answer;
+}
+
+function checkGoal(p: MatchProduct, goal: MatchGoalId): boolean {
   if (p.face?.support.some((s) => s.goal === goal)) return true;
   if (hairGoalMarkerHits(p, goal).length > 0) return true;
   return cfHits(p, [goal]).length > 0;

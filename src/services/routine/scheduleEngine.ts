@@ -20,7 +20,7 @@ import type {
 } from '../../types';
 import { getGoalSlots, validateGoalCombo, type GoalSlot } from '../../data/goalSynergy';
 import { classifyBag, EXFOLIANT_TAGS, PREGNANCY_UNSAFE_TAGS } from './ingredientTags';
-import { RETINOID_PATTERNS } from '../retinoids';
+import { RETINOID_PATTERNS, namesRetinoid } from '../retinoids';
 import { checkSpfGuard } from './spfGuard';
 import { evaluateAllergySafety } from '../allergenSafety';
 import type {
@@ -199,6 +199,15 @@ function timeOfDayFits(item: CosmeticBagItem, phase: 'am' | 'pm'): boolean {
   return item.timeOfDay === phase || item.timeOfDay === 'both';
 }
 
+/** Смываемое контактирует с кожей минуты: неполный состав беременной здесь не помеха. */
+const RINSE_OFF = new Set<ProductType>([
+  'cleanser',
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'scalp_scrub',
+]);
+
 function prepareCandidates(
   input: RoutinePlanInput,
   tagsByItem: Map<string, ActiveTag[]>,
@@ -217,19 +226,30 @@ function prepareCandidates(
 
   for (const item of input.bag) {
     if (item.archived || item.isPlaceholder) continue;
-    if (!FACE_TYPES.has(item.productType)) continue;
-
+    // Проверяем всё, что лежит на полке, и волосы тоже: шампунь с аллергеном не безопаснее
+    // крема. В лицевые слоты волосы не попадают, это решается ниже.
     const tags = tagsByItem.get(item.id) ?? [];
 
     // Беременность: unsafe-теги (ретиноиды, гидрохинон, высокие BHA, BPO) вне плана.
     if (input.profile.pregnancy) {
       const unsafe = tags.filter((t) => PREGNANCY_UNSAFE_TAGS.includes(t));
+      if (unsafe.length === 0 && namesRetinoid(item.name)) unsafe.push('retinoid');
       if (unsafe.length > 0) {
         ctx.excluded.set(item.id, `${MENTOR_I18N}.pregnancyExcluded`);
         ctx.warnings.push({
           key: `${MENTOR_I18N}.pregnancyExcluded`,
-          params: { product: item.name, actives: unsafe.join(', ') },
+          params: { product: item.name, itemId: item.id, actives: unsafe.join(', ') },
           severity: 'critical',
+        });
+        continue;
+      }
+      if (item.compositionComplete === false && !RINSE_OFF.has(item.productType)) {
+        const key = `${MENTOR_I18N}.pregnancyIncompleteExcluded`;
+        ctx.excluded.set(item.id, key);
+        ctx.warnings.push({
+          key,
+          params: { product: item.name, itemId: item.id },
+          severity: 'warning',
         });
         continue;
       }
@@ -247,6 +267,7 @@ function prepareCandidates(
         key: `${MENTOR_I18N}.allergyExcluded`,
         params: {
           product: item.name,
+          itemId: item.id,
           ingredient: allergySafety.match.ingredient,
           allergy: allergySafety.match.allergy,
         },
@@ -262,13 +283,13 @@ function prepareCandidates(
       ctx.excluded.set(item.id, key);
       ctx.warnings.push({
         key,
-        params: { product: item.name, allergy: allergySafety.allergy ?? '' },
+        params: { product: item.name, itemId: item.id, allergy: allergySafety.allergy ?? '' },
         severity: 'warning',
       });
       continue;
     }
 
-    ctx.candidates.push(item);
+    if (FACE_TYPES.has(item.productType)) ctx.candidates.push(item);
   }
 
   return ctx;
@@ -756,10 +777,14 @@ const NIGHT_NOTE_KEY: Record<EveningKind, string> = {
 };
 
 /** Категории вечеров, которые реально присутствуют в косметичке (по тегам). */
-function ownedNightCategories(ctx: InternalContext): Set<NightCategory> {
+/**
+ * Чем вечера действительно заняты. Ретинол, который человек держит на утро или которого
+ * нет в плане цели, вечер не называет: «Вечер ретинола» без ретинола — обман.
+ */
+function ownedNightCategories(pmSlots: PlanSlot[], ctx: InternalContext): Set<NightCategory> {
   const owned = new Set<NightCategory>();
-  for (const item of ctx.candidates) {
-    owned.add(categorizePmItem(ctx.tagsByItem.get(item.id) ?? []));
+  for (const { item } of pmSlots) {
+    if (item) owned.add(categorizePmItem(ctx.tagsByItem.get(item.id) ?? []));
   }
   return owned;
 }
@@ -770,7 +795,7 @@ function buildWeekly(
   ctx: InternalContext,
   dayEdits?: RoutinePlanInput['dayEdits'],
 ): WeeklyDayPlan[] {
-  const kinds = getWeekNightKinds(ctx.sensitivity, ownedNightCategories(ctx));
+  const kinds = getWeekNightKinds(ctx.sensitivity, ownedNightCategories(pmSlots, ctx));
 
   // AM-база: каждый день одинаковая (витамин C предпочтительно утром).
   const amIds = amSlots.filter((s) => s.item).map((s) => s.item!.id);

@@ -19,6 +19,7 @@ import {
 import { isHairProductType } from '../hair/curlAnalysisService';
 import { getRuIngredientDisplayName } from '../ruIngredientNames';
 import { evaluateContextLenses, type ContextLensId, type ContextLensVerdict } from './contextLens';
+import { namesRetinoid } from '../retinoids';
 
 type Lang = 'ru' | 'en';
 type Translated = Record<Lang, string>;
@@ -287,16 +288,6 @@ function conditionsOf(profile: FitProfile, hair: boolean): Condition[] {
   if (profile.pregnancy) add('pregnancy', 'Беременность или ГВ', 'Pregnancy or nursing');
   return out;
 }
-
-/** «Retinol Alternative», «Bio-Retinol», «без ретинола»: слово есть, ретиноида нет. */
-const RETINOID_CLAIM =
-  /(?:retin\w*|ретино\S*)[\s-]*(?:free|alternative|like)|(?:^|[^a-zа-яё])(?:non|no|phyto|plant|bio|без|био|фито)[\s-]*(?:retin\w*|ретино\S*)/gi;
-const RETINOID_NAME =
-  /retin(?:ol|al|oid|oate)|tretinoin|adapalene|\bretin-?a\b|\bvitamin a\b|ретино[лид]|ретинал|витамин\S* а(?![а-яё])/i;
-
-/** «The Retinol 0.3 Cream», у которого в списке каталога ретинола нет. */
-const namesRetinoid = (title: string): boolean =>
-  RETINOID_NAME.test(title.replace(RETINOID_CLAIM, ' '));
 
 export function evaluatePersonalFit(
   analysis: AnalysisResult,

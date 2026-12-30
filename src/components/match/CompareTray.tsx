@@ -39,9 +39,7 @@ interface CompareTrayProps {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="border-border-light grid grid-cols-[80px_1fr] items-start gap-2 border-b py-2">
-      <span className="text-text-tertiary font-sans text-[11px] font-semibold tracking-wide uppercase">
-        {label}
-      </span>
+      <span className="text-text-tertiary font-sans text-[13px] font-medium">{label}</span>
       {/* Строки сравнения читаются по колонкам: значения должны стоять ровно
           под своими карточками, иначе «какое средство дороже» не понять. */}
       <div className="flex gap-2 [&>*]:min-w-0 [&>*]:flex-1">{children}</div>
@@ -111,15 +109,15 @@ export function CompareTray({
                         <div className="bg-surface-secondary mx-auto mb-1 flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg">
                           <ProductImage src={r.product.img} alt={r.product.n} brand={r.product.b} />
                         </div>
-                        <p className="text-text-primary line-clamp-2 font-sans text-[12px] font-semibold">
+                        <p className="text-text-primary line-clamp-2 font-sans text-[14px] font-semibold">
                           {r.product.n}
                         </p>
-                        <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
+                        <p className="text-text-tertiary truncate font-sans text-[13px]">
                           {r.product.b}
                         </p>
                         <button
                           onClick={() => onRemove(r.product.i)}
-                          className="text-status-error mt-1 font-sans text-[11px]"
+                          className="text-status-error mt-1 font-sans text-[13px]"
                           data-testid={`match-compare-remove-${r.product.i}`}
                         >
                           {t('match.compare.remove')}
@@ -195,7 +193,7 @@ export function CompareTray({
                         return (
                           <p
                             key={r.product.i}
-                            className="text-text-primary truncate text-center text-[12px]"
+                            className="text-text-primary truncate text-center text-[14px]"
                           >
                             {hero ? display(hero) : t('match.compare.noData')}
                             {conc?.percent != null ? ` · ${conc.percent}%` : ''}
@@ -208,7 +206,7 @@ export function CompareTray({
                       {items.map((r) => (
                         <span
                           key={r.product.i}
-                          className="text-text-primary text-center font-sans text-[12px]"
+                          className="text-text-primary text-center font-sans text-[14px]"
                         >
                           {t(`match.picker.tiers.${TIER_KEYS[r.product.t]}`)}
                         </span>
@@ -219,7 +217,7 @@ export function CompareTray({
                       {items.map((r) => (
                         <p
                           key={r.product.i}
-                          className="text-text-secondary line-clamp-2 text-center text-[11px] leading-snug"
+                          className="text-text-secondary line-clamp-2 text-center text-[13px] leading-snug"
                         >
                           {r.face?.support.reason[language] ?? t('match.quick.legacyNote')}
                         </p>
@@ -240,7 +238,7 @@ export function CompareTray({
                               e.stopPropagation();
                               onCopyProduct(r.product);
                             }}
-                            className="bg-surface-secondary text-primary flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 font-sans text-[12px] font-semibold active:scale-95"
+                            className="bg-surface-secondary text-primary flex items-center justify-center gap-1 rounded-xl px-2 py-1.5 font-sans text-[14px] font-semibold"
                           >
                             <Copy size={13} aria-hidden />
                             {t('match.search.copy.short')}
@@ -249,7 +247,7 @@ export function CompareTray({
                       </Row>
                     )}
 
-                    <p className="text-text-tertiary pt-1 text-center text-[11px] leading-snug">
+                    <p className="text-text-tertiary pt-1 text-center text-[13px] leading-snug">
                       {t('match.compare.detailsNote')}
                     </p>
                   </div>
@@ -264,8 +262,8 @@ export function CompareTray({
                             key={h}
                             className={
                               r.matched.includes(h)
-                                ? 'bg-primary-soft text-primary mr-1 inline-block rounded px-1.5 py-0.5 font-sans text-[10px]'
-                                : 'bg-surface-secondary text-text-tertiary mr-1 inline-block rounded px-1.5 py-0.5 font-sans text-[10px]'
+                                ? 'bg-primary-soft text-primary mr-1 inline-block rounded px-1.5 py-0.5 font-sans text-[12px]'
+                                : 'bg-surface-secondary text-text-tertiary mr-1 inline-block rounded px-1.5 py-0.5 font-sans text-[12px]'
                             }
                           >
                             {display(h)}
@@ -281,13 +279,13 @@ export function CompareTray({
                     type="button"
                     data-testid="match-deep-compare"
                     onClick={onDeepCompare}
-                    className="bg-primary text-text-on-primary mt-4 min-h-12 w-full rounded-2xl font-sans text-[14px] font-semibold active:scale-95"
+                    className="bg-primary text-text-on-primary mt-4 min-h-12 w-full rounded-2xl font-sans text-[14px] font-semibold"
                   >
                     {t('match.search.compareDeep')}
                   </button>
                 )}
                 {onDeepCompare && items.length !== 2 && (
-                  <p className="text-text-tertiary mt-3 font-sans text-[11px]">
+                  <p className="text-text-tertiary mt-3 font-sans text-[13px]">
                     {t('match.search.compareNeedTwo')}
                   </p>
                 )}

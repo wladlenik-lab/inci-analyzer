@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
 import { Download, Eraser, LogOut, Trash2 } from 'lucide-react';
+import { Row, RowGroup, SectionTitle } from '../../../components/ui';
 
 type Translator = (key: string) => string;
 
@@ -26,57 +26,27 @@ export function PrivacySection({
   hasAccount,
 }: Props) {
   return (
-    <div className="mt-6">
-      <h3 className="text-text-tertiary px-4 pb-2 font-sans text-[11px] font-semibold tracking-[1.4px] uppercase">
-        {t('profile.privacyTitle')}
-      </h3>
-      <div className="bg-surface border-border-main divide-border-light mx-4 divide-y overflow-hidden rounded-2xl border">
-        <Row icon={<Download size={18} />} onClick={onExportData}>
-          {t('profile.exportData')}
-        </Row>
-        <Row icon={<Eraser size={18} />} onClick={onClearCache}>
-          {t('profile.clearCache')}
-        </Row>
+    <section className="space-y-3">
+      <SectionTitle>{t('profile.privacyTitle')}</SectionTitle>
+      <RowGroup>
+        <Row icon={Download} title={t('profile.exportData')} onClick={onExportData} />
+        <Row icon={Eraser} title={t('profile.clearCache')} onClick={onClearCache} />
         {hasAccount && (
           <>
-            <Row icon={<LogOut size={18} />} onClick={onLogout}>
-              {t('profile.accountLogout')}
-            </Row>
-            <Row icon={<Trash2 size={18} />} onClick={onDeleteAccount} danger>
-              {t('profile.accountDeleteAccount')}
-            </Row>
+            <Row icon={LogOut} title={t('profile.accountLogout')} onClick={onLogout} />
+            <Row
+              icon={Trash2}
+              title={t('profile.accountDeleteAccount')}
+              onClick={onDeleteAccount}
+              danger
+            />
           </>
         )}
-      </div>
+      </RowGroup>
       {/* Где хранятся данные: история разборов локальная и не синхронизируется. */}
-      <p className="text-text-tertiary mx-4 mt-2 px-1 text-[12px] leading-relaxed">
+      <p className="text-text-tertiary px-1 text-[13px] leading-snug">
         {t('profile.storageNoteTitle')} {t('profile.storageNoteBody')}
       </p>
-    </div>
-  );
-}
-
-function Row({
-  icon,
-  onClick,
-  danger = false,
-  children,
-}: {
-  icon: ReactNode;
-  onClick: () => void;
-  danger?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`active:bg-surface-secondary flex min-h-13 w-full items-center gap-2.5 px-4 text-left text-[15px] font-medium transition-colors ${
-        danger ? 'text-status-danger' : 'text-text-primary'
-      }`}
-    >
-      <span className={danger ? '' : 'text-text-tertiary'}>{icon}</span>
-      {children}
-    </button>
+    </section>
   );
 }

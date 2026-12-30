@@ -7,6 +7,7 @@ import type { RoutinePlan, ActiveTag } from '../../services/routine';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
 import { toMatchProfileContext } from '../../services/match/profileContext';
 import { phaseToTimeOfDay, toBagItem } from '../../services/match/routineBuilder';
+import { needsFitCheck, suitableRoutine } from '../../services/match/fitFirst';
 import {
   applySwap,
   buildRoutineDraft,
@@ -247,10 +248,21 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     if (!db || step < 3) return;
     if (draft && draft.goalsKey === goalsKey) return;
     const build = buildRoutineDraft(db, goals, matchProfile, { includeOptional: true });
-    primeStepCache(build);
-    setDraft({ goalsKey, build });
-    setSelection(emptySelection());
-  }, [db, step, draft, goalsKey, goals, matchProfile]);
+    const show = (ready: typeof build) => {
+      primeStepCache(ready);
+      setDraft({ goalsKey, build: ready });
+      setSelection(emptySelection());
+    };
+    if (!needsFitCheck(profile)) return show(build);
+    let alive = true;
+    void suitableRoutine(build, db, profile).then(
+      (ready) => alive && show(ready),
+      () => alive && setDbFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [db, step, draft, goalsKey, goals, matchProfile, profile]);
 
   const steps: ResolvedStep[] = useMemo(() => {
     if (!draft || !db) return [];

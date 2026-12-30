@@ -310,15 +310,9 @@ test('match header and finder stay inside the viewport', async ({ page }) => {
 });
 
 /**
- * Шапка «Мэтча» обязана оставаться одной читаемой строкой и на 430 px, и на
- * десктопе (фидбек 17.10.2026).
- *
- * Скриншот показал «Мэтч», сжавшийся в одну букву, и подзаголовок по слову в
- * строку. Оболочка приложения ограничена 448 px (`sm:max-w-md`), а подписи
- * режимов включались по ширине ОКНА с 430 px — то есть ровно там, где в ряду не
- * оставалось ничего: переключатель с полными фразами занимает 307 px из 424,
- * на заголовок — 29. Перелива при этом нет (текст просто очень высокий), и
- * старые 320/375/390 бага не видели, потому что там подписи скрыты.
+ * Заголовок раздела обязан читаться целиком и на 320 px, и на десктопе (фидбек
+ * 17.10.2026: «Мэтч» сжимался в одну букву рядом с переключателем). Теперь режимы стоят
+ * отдельной строкой под заголовком и подписаны словами.
  */
 test('match header stays one legible row at every width', async ({ page }) => {
   for (const width of [320, 360, 375, 390, 430, 448, 1262]) {
@@ -327,38 +321,23 @@ test('match header stays one legible row at every width', async ({ page }) => {
     await page.goto('/match');
     await expect(page.getByTestId('match-finder')).toBeVisible();
 
-    const measure = () => {
-      const back = document.querySelector('[data-testid="match-back"]')!;
-      const hdr = back.parentElement!;
-      const h1 = hdr.querySelector('h1')!;
-      const lead = document.querySelector('[data-testid="match-finder"] p');
-      return {
-        header: Math.round(hdr.getBoundingClientRect().height),
-        title: Math.round(h1.getBoundingClientRect().width),
-        titleLines: Math.round(h1.getBoundingClientRect().height / 24),
-        lead: lead ? Math.round(lead.getBoundingClientRect().width) : 0,
-      };
-    };
-
-    const m = await page.evaluate(measure);
-    // Одна компактная строка: 65 px вместо башни из переносов.
-    expect(m.header, `header height at ${width}`).toBeLessThanOrEqual(72);
-    // Заголовок читаем: «Мэтч» — 53 px, и он в одну строку.
-    expect(m.title, `title column at ${width}`).toBeGreaterThanOrEqual(56);
-    expect(m.titleLines, `title lines at ${width}`).toBe(1);
-    // Строка о разделе переехала в контент — там у неё весь экран.
-    expect(m.lead, `lead line width at ${width}`).toBeGreaterThanOrEqual(240);
-
-    // Второй режим: «Рутина под ключ» шире отпущенных 131 px и законно
-    // переносится на вторую строку — но не распадается по слову и не
-    // обрезается многоточием, теряющим слово «ключ».
-    await page.getByTestId('match-mode-routine').click();
-    await expect(page.getByTestId('match-rgoal-hydration')).toBeVisible();
-    const r = await page.evaluate(measure);
-    expect(r.header, `routine header height at ${width}`).toBeLessThanOrEqual(96);
-    expect(r.titleLines, `routine title lines at ${width}`).toBeLessThanOrEqual(2);
-    await page.getByTestId('match-mode-find').click();
-    await expect(page.getByTestId('match-finder')).toBeVisible();
+    for (const mode of ['match-mode-find', 'match-mode-routine']) {
+      await page.getByTestId(mode).click();
+      const seen = await page.evaluate(() => {
+        const h1 = document.querySelector('h1')!;
+        const cut = [...document.querySelectorAll<HTMLElement>('[data-testid^="match-mode-"] span')]
+          .filter((label) => label.scrollWidth > label.clientWidth + 1)
+          .map((label) => label.textContent);
+        return {
+          lines: Math.round(
+            h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight),
+          ),
+          wide: h1.scrollWidth <= h1.clientWidth + 1,
+          cut,
+        };
+      });
+      expect(seen, `${mode} at ${width}`).toEqual({ lines: 1, wide: true, cut: [] });
+    }
   }
 });
 
@@ -374,30 +353,17 @@ test('match evidence cards stay bounded and start high on the screen', async ({ 
   await expect(first).toBeVisible({ timeout: 20000 });
   const box = await first.boundingBox();
   expect(box, 'first card box').not.toBeNull();
-  // Потолок 340 px (было 300): редизайн 13.12.2026 добавил в карточку
-  // primary-действие «В уход» — карточка стала покупателем, а не отчётом.
-  // Ограничение остаётся: рост выше строки действия — это уже раздувание.
-  expect(box!.height, 'card height').toBeLessThanOrEqual(340);
+  // Потолок держит карточку короткой: фото, название, ответ, причина и две кнопки.
+  expect(box!.height, 'card height').toBeLessThanOrEqual(270);
   expect(box!.y, 'first card top').toBeLessThanOrEqual(270);
   await expect(first.locator('[data-testid^="match-reason-"]')).toBeVisible();
-  await expect(first.locator('[data-testid^="match-confidence-"]')).toBeVisible();
-  await expect(first.locator('[data-testid^="match-completeness-"]')).toBeVisible();
+  await expect(first.getByTestId('glance-score')).toBeVisible();
 
-  // Режимы живут в шапке, а не отдельной полосой под ней: проверка
-  // геометрическая, потому что «склеить ряды» глазами невозможно, а молча
-  // вернуть отдельную полосу — ровно то, как и деградировал этот экран.
-  const back = await page.getByTestId('match-back').boundingBox();
-  const mode = await page.getByTestId('match-mode-find').boundingBox();
-  const input = await page.getByTestId('match-search-input').boundingBox();
-  expect(mode!.y, 'mode switch lives in the header row').toBeLessThan(back!.y + back!.height);
-  expect(input!.y, 'search row sits below the header').toBeGreaterThan(mode!.y + mode!.height);
-
-  // Иконки не должны стать меньше 32 px ради высоты: это проверяется здесь же,
-  // потому что ровно так и выглядит тихая деградация вёрстки. Допуск в полпикселя:
-  // device pixel ratio даёт 31.999969… — это те же 32 px, а не уменьшение.
-  const copy = await first.locator('[data-testid^="match-copy-"]').boundingBox();
-  expect(copy!.height, 'action hit area height').toBeGreaterThanOrEqual(31.5);
-  expect(copy!.width, 'action hit area width').toBeGreaterThanOrEqual(31.5);
+  // Нажимать нужно пальцем: ни одна кнопка карточки не меньше 44 px.
+  for (const button of await first.getByRole('button').all()) {
+    const size = await button.boundingBox();
+    expect(Math.min(size!.width, size!.height), 'action hit area').toBeGreaterThanOrEqual(43.5);
+  }
 
   // Что между шапкой и списком осталось ровно то, что там и должно быть:
   // строка понятых фильтров и строка «счётчик · фильтры · сортировка». Пилюли

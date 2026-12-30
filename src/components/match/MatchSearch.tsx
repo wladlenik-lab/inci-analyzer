@@ -21,7 +21,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import {
   ArrowUpDown,
-  ChevronLeft,
   CornerDownLeft,
   History,
   Search,
@@ -68,11 +67,14 @@ import { relatedProducts } from '../../services/match/query/relatedProducts';
 import { reportUnmatchedSearch } from '../../services/productQueueService';
 import { FilterSheet } from './FilterSheet';
 import { ResultsList } from './ResultsList';
+import { useSuitableFirst } from '../../hooks/useSuitableFirst';
 import { chipsFor, compactCounter } from './matchSearchHelpers';
 
 type ListProps = Omit<ComponentProps<typeof ResultsList>, 'results' | 'onNewSearch' | 'hideFooter'>;
 
 /** Ten evidence-rich cards first; additional matches remain available on demand. */
+const NOTHING: GoalResult[] = [];
+const NO_PRODUCTS: MatchProduct[] = [];
 const RESULTS_PAGE = 10;
 
 export function MatchSearch({
@@ -83,7 +85,6 @@ export function MatchSearch({
   onShare,
   onRequestBrand,
   initialFacets,
-  onExit,
 }: {
   products: MatchProduct[];
   matchProfile: MatchProfileContext;
@@ -106,7 +107,6 @@ export function MatchSearch({
    */
   initialFacets?: MatchQueryFacets | null;
   /** Вернуться к выбору типа и бюджета. Без неё экран ловушка: выход один. */
-  onExit?: () => void;
 }) {
   const { t } = listProps;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -154,19 +154,24 @@ export function MatchSearch({
     () => (facets ? searchProducts(products, facets, matchProfile) : null),
     [products, facets, matchProfile],
   );
-  /** Тот же набор «можно показать», на котором считает и refineOptions. */
+  /** Шторка фильтров: уточнения и сброс живут там, а не пятью блоками над списком. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  /** Варианты перебирают весь каталог, поэтому считаем их, только когда шторку открыли. */
   const eligible = useMemo(
-    () => (facets ? searchEligible(products, matchProfile, facets).eligible : []),
-    [products, matchProfile, facets],
+    () =>
+      facets && filtersOpen ? searchEligible(products, matchProfile, facets).eligible : NO_PRODUCTS,
+    [products, matchProfile, facets, filtersOpen],
   );
-  const groups = useMemo(() => (facets ? refineOptions(eligible, facets) : []), [facets, eligible]);
-  const visible = useMemo(
+  const groups = useMemo(
+    () => (facets && filtersOpen ? refineOptions(eligible, facets) : []),
+    [facets, eligible, filtersOpen],
+  );
+  const sorted = useMemo(
     () => (outcome ? sortSearchResults(outcome.results, sort) : []),
     [outcome, sort],
   );
+  const { list: visible, checking } = useSuitableFirst(sorted);
   const [shownCount, setShownCount] = useState(RESULTS_PAGE);
-  /** Шторка фильтров: уточнения и сброс живут там, а не пятью блоками над списком. */
-  const [filtersOpen, setFiltersOpen] = useState(false);
   /**
    * Новый запрос или новая сортировка — новая выдача. Оставлять раскрытые
    * «ещё 20» от предыдущего поиска нельзя: человек уже смотрит на другой
@@ -181,8 +186,8 @@ export function MatchSearch({
   const related = useMemo(
     // 4 — размер рейки по плану E: «посмотреть что ещё» не имеет права съедать
     // больше одной полосы, а четвёртый кандидат почти никогда не дочитывают.
-    () => (anchor ? relatedProducts(products, anchor, matchProfile, 4) : null),
-    [products, anchor, matchProfile],
+    () => (anchor && !checking ? relatedProducts(products, anchor, matchProfile, 4) : null),
+    [products, anchor, matchProfile, checking],
   );
   const chips = useMemo(
     () => (facets ? chipsFor(facets, t, listProps.language) : []),
@@ -254,7 +259,7 @@ export function MatchSearch({
     setFacets((prev) => (prev ? applyRefinement(prev, option) : prev));
 
   const pill =
-    'bg-surface-secondary text-text-secondary flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[11px]';
+    'bg-surface border-border-main text-text-primary flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[14px]';
 
   /**
    * Панель уточнений уехала в шторку, но пустой ответ обязан открыть её сам:
@@ -315,27 +320,14 @@ export function MatchSearch({
    */
 
   return (
-    <section className="min-h-0 flex-1 overflow-y-auto pb-4" data-testid="match-search">
+    <section className="pt-1 pb-4" data-testid="match-search">
       <form
-        className="border-border-light bg-surface flex items-center gap-2 border-b px-4 py-2.5"
+        className="bg-surface border-border-main focus-within:border-primary mx-5 flex min-h-13 items-center gap-2 rounded-full border pr-1 pl-4"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        {onExit && (
-          <button
-            type="button"
-            data-testid="match-search-exit"
-            onClick={onExit}
-            aria-label={t('match.search.exit')}
-            title={String(t('match.search.exit'))}
-            className="text-text-secondary bg-surface-secondary -ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full active:scale-95"
-          >
-            <ChevronLeft size={18} aria-hidden />
-            <span className="sr-only">{t('match.search.exit')}</span>
-          </button>
-        )}
         <label className="sr-only" htmlFor="match-search-input">
           {t('match.search.label')}
         </label>
@@ -361,7 +353,7 @@ export function MatchSearch({
               setFacets(null);
             }
           }}
-          className="text-text-primary placeholder:text-text-tertiary min-h-11 min-w-0 flex-1 border-0 bg-inherit bg-transparent text-[14px] outline-none"
+          className="text-text-primary placeholder:text-text-tertiary min-h-11 min-w-0 flex-1 border-0 bg-transparent outline-none"
         />
         {text && (
           <button
@@ -388,11 +380,8 @@ export function MatchSearch({
       </form>
 
       {!!preview.length && (
-        <div
-          className="border-border-light bg-surface px-5 py-2"
-          data-testid="match-search-preview"
-        >
-          <p className="text-text-tertiary text-[10px] font-semibold tracking-wide uppercase">
+        <div className="px-5 pt-3" data-testid="match-search-preview">
+          <p className="text-text-tertiary text-[12px] font-medium">
             {t('match.search.previewTitle')}
           </p>
           <div className="mt-1 flex flex-wrap gap-1.5">
@@ -407,10 +396,10 @@ export function MatchSearch({
 
       {!facets && (
         <div className="px-5 pt-4">
-          <p className="text-text-secondary text-[13px]">{t('match.search.hint')}</p>
+          <p className="text-text-secondary text-[14px]">{t('match.search.hint')}</p>
           {history.length > 0 && (
             <div className="mt-3" data-testid="match-search-history">
-              <div className="text-text-tertiary flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+              <div className="text-text-tertiary flex items-center gap-1.5 text-[13px] font-medium">
                 <History size={12} aria-hidden />
                 {t('match.search.recentTitle')}
                 <button
@@ -420,7 +409,7 @@ export function MatchSearch({
                     clearSearchHistory();
                     setHistory([]);
                   }}
-                  className="text-text-secondary ml-auto font-sans text-[11px] font-normal normal-case underline"
+                  className="text-text-secondary ml-auto font-sans text-[13px] font-normal normal-case underline"
                 >
                   {t('match.search.recentClear')}
                 </button>
@@ -448,14 +437,14 @@ export function MatchSearch({
                   type="button"
                   data-testid={`match-search-example-${i + 1}`}
                   onClick={() => submit(String(t(key)))}
-                  className="border-border-light bg-surface text-text-secondary rounded-2xl border px-3 py-2 text-left font-sans text-[12px] active:scale-[0.99]"
+                  className="border-border-light bg-surface text-text-secondary rounded-2xl border px-3 py-2 text-left font-sans text-[14px] active:scale-[0.99]"
                 >
                   {t(key)}
                 </button>
               ),
             )}
           </div>
-          <p className="text-text-tertiary mt-4 text-[11px] leading-relaxed">
+          <p className="text-text-tertiary mt-4 text-[13px] leading-relaxed">
             {t('match.search.safetyNote')}
           </p>
         </div>
@@ -468,7 +457,7 @@ export function MatchSearch({
               нельзя — человек убирает лишнее сразу, а не из шторки. */}
           <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5" data-testid="match-search-chips">
             {chips.length === 0 ? (
-              <span className="text-text-tertiary shrink-0 font-sans text-[12px]">
+              <span className="text-text-tertiary shrink-0 font-sans text-[14px]">
                 {t('match.search.noFilters')}
               </span>
             ) : (
@@ -493,7 +482,7 @@ export function MatchSearch({
               «почему мне показали не то, что я просил» остаётся без ответа. */}
           {facets.brandSuggested && facets.brand && (
             <p
-              className="text-text-tertiary mt-2 font-sans text-[11px] leading-snug"
+              className="text-text-tertiary mt-2 font-sans text-[13px] leading-snug"
               data-testid="match-search-brand-suggested"
             >
               {t('match.search.brandSuggested', {
@@ -511,10 +500,10 @@ export function MatchSearch({
               className="bg-primary-soft mt-2 rounded-xl px-3 py-2"
               data-testid="match-search-brand-missing"
             >
-              <p className="text-primary font-sans text-[12px] font-semibold">
+              <p className="text-primary font-sans text-[14px] font-semibold">
                 {t('match.search.noBrandTitle', { brand: facets.brandGuess })}
               </p>
-              <p className="text-text-secondary mt-0.5 font-sans text-[11px] leading-snug">
+              <p className="text-text-secondary mt-0.5 font-sans text-[13px] leading-snug">
                 {t('match.search.noBrandText')}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -555,13 +544,13 @@ export function MatchSearch({
 
           {diagnosticsCount > 0 && (
             <details className="mt-3" data-testid="match-search-diagnostics">
-              <summary className="text-text-tertiary cursor-pointer list-none font-sans text-[11px] underline decoration-dotted">
+              <summary className="text-text-tertiary cursor-pointer list-none font-sans text-[13px] underline decoration-dotted">
                 {t('match.search.diagnosticsTitle', { count: diagnosticsCount })}
               </summary>
               <div className="mt-2 space-y-2">
                 {showRelaxed && outcome && (
                   <p
-                    className="bg-primary-soft text-primary rounded-xl px-3 py-2 font-sans text-[12px] leading-snug"
+                    className="bg-primary-soft text-primary rounded-xl px-3 py-2 font-sans text-[14px] leading-snug"
                     data-testid="match-search-relaxed"
                   >
                     {t('match.search.relaxed', {
@@ -583,7 +572,7 @@ export function MatchSearch({
 
                 {outcome && outcome.unmatchedTerms.length > 0 && (
                   <p
-                    className="text-text-tertiary font-sans text-[11px]"
+                    className="text-text-tertiary font-sans text-[13px]"
                     data-testid="match-search-unmatched"
                   >
                     {`${t('match.search.unmatched', { terms: `«${outcome.unmatchedTerms.join('», «')}»` })} ${t('match.search.unmatchedNote')}`}
@@ -602,7 +591,7 @@ export function MatchSearch({
               <p className="text-text-primary font-serif text-[18px] font-bold">
                 {t('match.search.emptyTitle')}
               </p>
-              <p className="text-text-secondary max-w-72 font-sans text-[13px]">
+              <p className="text-text-secondary max-w-72 font-sans text-[14px]">
                 {t('match.search.emptyText')}
               </p>
               {/* Пустой экран обязан иметь выход: шторка фильтров открывается
@@ -612,13 +601,13 @@ export function MatchSearch({
                 type="button"
                 data-testid="match-search-open-filters"
                 onClick={() => setFiltersOpen(true)}
-                className="bg-primary text-text-on-primary flex min-h-11 items-center gap-1.5 rounded-2xl px-4 font-sans text-[13px] font-semibold active:scale-95"
+                className="bg-primary text-text-on-primary flex min-h-11 items-center gap-1.5 rounded-2xl px-4 font-sans text-[14px] font-semibold active:scale-95"
               >
                 <SlidersHorizontal size={15} aria-hidden />
                 {t('match.search.refineTitle')}
               </button>
               {recovering && (
-                <p className="text-text-tertiary max-w-72 font-sans text-[11px] leading-snug">
+                <p className="text-text-tertiary max-w-72 font-sans text-[13px] leading-snug">
                   {t('match.search.refineRecoverNote')}
                 </p>
               )}
@@ -641,7 +630,7 @@ export function MatchSearch({
                        (`flex-wrap`), а не прячет управляющий элемент. */}
                 <div className="flex flex-wrap items-center gap-1.5 pb-1">
                   <span
-                    className="text-text-secondary shrink-0 font-sans text-[12px]"
+                    className="text-text-secondary shrink-0 font-sans text-[14px]"
                     data-testid="match-search-count"
                   >
                     {compactCounter(t, page.length, visible.length)}
@@ -650,7 +639,7 @@ export function MatchSearch({
                     type="button"
                     data-testid="match-search-open-filters"
                     onClick={() => setFiltersOpen(true)}
-                    className="border-border-light text-text-secondary flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 font-sans text-[11px] font-medium active:scale-95"
+                    className="bg-surface border-border-main text-text-primary flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[13.5px] font-medium"
                   >
                     <SlidersHorizontal size={13} aria-hidden />
                     {t('match.search.filter.button', { count: chips.length })}
@@ -663,7 +652,7 @@ export function MatchSearch({
                         mode: t(`match.search.sort.${sort}`),
                       })}
                       onClick={() => setFiltersOpen(true)}
-                      className="bg-primary text-text-on-primary flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-sans text-[11px] font-semibold active:scale-95"
+                      className="bg-surface border-border-main text-text-primary flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[13.5px] font-medium"
                     >
                       <ArrowUpDown size={13} aria-hidden />
                       {/* Здесь намеренно нет `truncate`. По замеру на 320 px
@@ -687,9 +676,15 @@ export function MatchSearch({
                * flex-wrap, а select забирает ширину). Теперь оно внизу, рядом с
                * «показать ещё».
                */}
+              {checking && (
+                <p className="text-text-tertiary px-5 pt-3 text-[14px]" role="status">
+                  {t('match.search.checking')}
+                </p>
+              )}
               <ResultsList
                 {...listProps}
-                results={page}
+                results={checking ? NOTHING : page}
+                pending={checking}
                 hideFooter
                 onNewSearch={() => setFacets(null)}
               />
@@ -699,7 +694,7 @@ export function MatchSearch({
                     type="button"
                     data-testid="match-search-show-more"
                     onClick={() => setShownCount((n) => n + RESULTS_PAGE)}
-                    className="bg-surface border-border-main text-text-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border py-3 font-sans text-[13px] font-semibold active:scale-95"
+                    className="bg-primary-soft text-primary flex min-h-13 w-full items-center justify-center gap-2 rounded-full text-[16px] font-semibold"
                   >
                     {t('match.search.showMore', { count: visible.length - page.length })}
                   </button>
@@ -709,7 +704,7 @@ export function MatchSearch({
                   data-testid="match-search-share"
                   onClick={() => onShare(matchShareUrl(outcome.facets, sort))}
                   aria-label={t('match.search.share')}
-                  className="text-text-tertiary flex min-h-11 items-center justify-center gap-1.5 font-sans text-[11px] active:scale-95"
+                  className="text-text-tertiary flex min-h-11 items-center justify-center gap-1.5 font-sans text-[13px] active:scale-95"
                 >
                   <Share2 size={13} aria-hidden />
                   {t('match.search.share')}
@@ -724,10 +719,10 @@ export function MatchSearch({
                       вырастал второй каталог, не имеющий отношения к запросу. */}
                   {anchor && related.similar.length > 0 && (
                     <section className="mb-3" data-testid="match-search-similar">
-                      <p className="text-text-primary mb-1 font-sans text-[13px] font-semibold">
+                      <p className="text-text-primary mb-1 font-sans text-[14px] font-semibold">
                         {t('match.search.similarTitle')}
                       </p>
-                      <p className="text-text-tertiary mb-2 font-sans text-[11px] leading-snug">
+                      <p className="text-text-tertiary mb-2 font-sans text-[13px] leading-snug">
                         {t('match.search.similarNote')}
                       </p>
                       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
@@ -735,12 +730,12 @@ export function MatchSearch({
                           <div
                             key={r.product.i}
                             data-testid={`match-search-similar-${r.product.i}`}
-                            className="bg-surface-secondary flex w-44 shrink-0 flex-col gap-1 rounded-xl p-2.5"
+                            className="bg-surface border-border-main flex w-48 shrink-0 flex-col gap-1 rounded-3xl border p-3.5"
                           >
-                            <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
+                            <p className="text-text-tertiary truncate font-sans text-[13px]">
                               {r.product.b}
                             </p>
-                            <p className="text-text-primary line-clamp-2 font-sans text-[12px] font-medium">
+                            <p className="text-text-primary line-clamp-2 font-sans text-[14px] font-medium">
                               {r.product.n}
                             </p>
                             <button
@@ -751,7 +746,7 @@ export function MatchSearch({
                                   visible.find((v) => v.product.i === r.product.i) ?? r,
                                 )
                               }
-                              className="border-border-primary text-primary mt-auto self-start rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold active:scale-95"
+                              className="border-primary text-primary mt-auto min-h-11 self-start rounded-full border px-4 py-1 font-sans text-[13px] font-semibold active:scale-95"
                               data-testid={`match-search-compare-${r.product.i}`}
                             >
                               {t('match.search.similarCompare')}
@@ -763,7 +758,7 @@ export function MatchSearch({
                   )}
                   {related.pairs.length > 0 && (
                     <section data-testid="match-search-pairs">
-                      <p className="text-text-primary mb-2 font-sans text-[13px] font-semibold">
+                      <p className="text-text-primary mb-2 font-sans text-[14px] font-semibold">
                         {t('match.search.pairsTitle')}
                       </p>
                       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
@@ -771,15 +766,15 @@ export function MatchSearch({
                           <div
                             key={result.product.i}
                             data-testid={`match-search-pair-${result.product.i}`}
-                            className="bg-surface-secondary flex w-44 shrink-0 flex-col gap-1 rounded-xl p-2.5"
+                            className="bg-surface border-border-main flex w-48 shrink-0 flex-col gap-1 rounded-3xl border p-3.5"
                           >
-                            <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
+                            <p className="text-text-tertiary truncate font-sans text-[13px]">
                               {result.product.b}
                             </p>
-                            <p className="text-text-primary line-clamp-2 font-sans text-[12px] font-medium">
+                            <p className="text-text-primary line-clamp-2 font-sans text-[14px] font-medium">
                               {result.product.n}
                             </p>
-                            <p className="text-text-secondary truncate font-sans text-[11px]">
+                            <p className="text-text-secondary truncate font-sans text-[13px]">
                               {t(reasonKey)}
                             </p>
                             <button
@@ -789,7 +784,7 @@ export function MatchSearch({
                                   visible.find((v) => v.product.i === result.product.i) ?? result,
                                 )
                               }
-                              className="border-border-light text-text-secondary mt-auto self-start rounded-full border px-2.5 py-1 font-sans text-[11px] active:scale-95"
+                              className="border-border-light text-text-secondary mt-auto min-h-11 self-start rounded-full border px-4 py-1 font-sans text-[13px] active:scale-95"
                             >
                               {t('match.results.compare')}
                             </button>
@@ -805,13 +800,13 @@ export function MatchSearch({
                   <button
                     type="button"
                     onClick={() => setOpenUnverified(!openUnverified)}
-                    className="text-text-secondary w-full py-2 text-left font-sans text-[13px]"
+                    className="text-text-secondary w-full py-2 text-left font-sans text-[14px]"
                   >
                     {t('match.search.unverified', { count: outcome.unverified.length })}
                   </button>
                   {openUnverified && (
                     <>
-                      <p className="text-text-tertiary font-sans text-[11px] leading-snug">
+                      <p className="text-text-tertiary font-sans text-[13px] leading-snug">
                         {t('match.search.unverifiedNote', { origin: originLabel })}
                       </p>
                       <ResultsList
@@ -826,7 +821,7 @@ export function MatchSearch({
               )}
             </>
           )}
-          <p className="text-text-tertiary px-5 pt-2 text-[11px] leading-relaxed">
+          <p className="text-text-tertiary px-5 pt-2 text-[13px] leading-relaxed">
             {t('match.search.legacyNote')}
           </p>
         </div>

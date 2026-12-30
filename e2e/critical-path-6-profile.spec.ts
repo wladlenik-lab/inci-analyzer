@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { baseSeedState, blockThirdPartyHosts, seedAppState } from './helpers';
 
 test.describe('Critical Path 6: Profile Screen', () => {
@@ -56,10 +56,10 @@ test.describe('Critical Path 6: Profile Screen', () => {
     await seedAppState(page, baseSeedState({ profile: { language: 'ru' } }));
 
     await page.goto('/profile');
-    await expect(page.locator('text=/Мой профиль кожи/i')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('skin-profile-section')).toBeVisible({ timeout: 8000 });
     await expect(page.locator('text=/Что-то пошло не так/i')).toHaveCount(0);
-    // Чипы проблем рендерятся пустым списком, а не падением.
-    await expect(page.getByRole('button', { name: /добавить/i }).first()).toBeVisible();
+    // Незаполненное зовёт указать, а не падает.
+    await expect(page.getByTestId('profile-row-concerns')).toContainText('Указать');
   });
 
   test('should display profile sections (skin + hair forms, no notifications tab)', async ({
@@ -67,63 +67,50 @@ test.describe('Critical Path 6: Profile Screen', () => {
   }) => {
     await page.goto('/profile');
 
-    // Main sections (the Notifications section was removed — no assert for it)
-    await expect(page.locator('text=/Мой профиль кожи/i')).toBeVisible({ timeout: 8000 });
-    await expect(page.locator('text=/Мой профиль волос/i')).toBeVisible();
-    // Stage 5: secondary settings live behind a progressive disclosure summary.
-    await page.getByTestId('profile-preferences').locator('summary').click();
-    await expect(page.locator('text=/Настройки анализа/i')).toBeVisible();
-    await expect(page.locator('text=/Внешний вид/i')).toBeVisible();
+    await expect(page.getByTestId('skin-profile-section')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('hair-profile-section')).toBeVisible();
+    await expect(page.getByTestId('profile-preferences')).toBeVisible();
+    await expect(page.getByText('Уведомления', { exact: true })).toHaveCount(0);
   });
 
-  test('skin form: skin type select exposes all options', async ({ page }) => {
+  const answer = async (page: Page, question: string, value: string) => {
+    await page.getByTestId(`profile-row-${question}`).click();
+    await page.getByTestId(`profile-answer-${value}`).click();
+    await page.getByTestId('profile-question-save').click();
+    await expect(page.getByTestId('profile-question')).toHaveCount(0);
+  };
+  const stored = (page: Page, field: string) =>
+    page.evaluate((key) => {
+      const raw = localStorage.getItem('inci-analyzer-storage');
+      return raw ? (JSON.parse(raw)?.state?.profile?.[key] ?? null) : null;
+    }, field);
+
+  test('тип кожи: все варианты на экране, ответ сохраняется', async ({ page }) => {
     await page.goto('/profile');
+    await page.getByTestId('profile-row-skinType').click();
+    for (const name of ['Нормальная', 'Сухая', 'Жирная', 'Комбинированная', 'Чувствительная'])
+      await expect(
+        page.getByTestId('profile-question').getByText(name, { exact: true }),
+      ).toBeVisible();
+    await page.keyboard.press('Escape');
 
-    // Open the skin type Radix select (trigger shows the current value)
-    await expect(page.getByText('Нормальная').first()).toBeVisible({ timeout: 8000 });
-    await page.getByText('Нормальная').first().click();
-
-    // Options are rendered in the portal listbox
-    await expect(page.getByText('Сухая', { exact: true })).toBeVisible();
-    await expect(page.getByText('Жирная', { exact: true })).toBeVisible();
-    await expect(page.getByText('Комбинированная', { exact: true })).toBeVisible();
-
-    // Pick "Жирная" — the change is persisted by the real updateProfile flow
-    await page.getByText('Жирная', { exact: true }).click();
-
-    await expect(async () => {
-      const skinType = await page.evaluate(() => {
-        const raw = localStorage.getItem('inci-analyzer-storage');
-        const parsed = raw ? JSON.parse(raw) : null;
-        return parsed?.state?.profile?.skinType ?? null;
-      });
-      expect(skinType).toBe('oily');
-    }).toPass({ timeout: 5000 });
+    await answer(page, 'skinType', 'oily');
+    await expect(page.getByTestId('profile-row-skinType')).toContainText('Жирная');
+    await expect.poll(() => stored(page, 'skinType'), { timeout: 5000 }).toBe('oily');
   });
 
-  test('hair form: hair type select works', async ({ page }) => {
+  test('волосы: тип открывает вопрос о завитке', async ({ page }) => {
     await page.goto('/profile');
-
-    await expect(page.locator('text=/Мой профиль волос/i')).toBeVisible({ timeout: 8000 });
-    // Open the collapsed hair questionnaire before interacting with its select.
-    await page.getByTestId('hair-profile-details').locator('summary').click();
-    // Open the hair type select via its row (label «Тип волос» + combobox trigger)
-    const hairRow = page
-      .locator('div', { has: page.getByText('Тип волос', { exact: true }) })
-      .filter({ has: page.locator('button[role="combobox"]') })
-      .last();
-    await hairRow.locator('button[role="combobox"]').click();
-
-    await expect(page.getByText('Прямые', { exact: true })).toBeVisible();
-    await expect(page.getByText('Волнистые', { exact: true })).toBeVisible();
-    await expect(page.getByText('Кудрявые', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('profile-row-curlType')).toHaveCount(0);
+    await answer(page, 'hairType', 'curly');
+    await answer(page, 'curlType', '3b');
+    await expect(page.getByTestId('profile-row-curlType')).toContainText('3B');
+    await expect.poll(() => stored(page, 'curlType'), { timeout: 5000 }).toBe('3b');
   });
 
   test('should toggle dark mode', async ({ page }) => {
     await page.goto('/profile');
 
-    // Theme picker lives inside the progressive settings group.
-    await page.getByTestId('profile-preferences').locator('summary').click();
     // Find and click dark theme option
     await page.click('text=Тёмная');
 
@@ -146,11 +133,11 @@ test.describe('Critical Path 6: Profile Screen', () => {
 
   test('allergies editor persists a safety-critical allergy', async ({ page }) => {
     await page.goto('/profile');
-    const allergies = page.getByTestId('profile-allergies');
-    await expect(allergies).toBeVisible({ timeout: 8000 });
+    await page.getByTestId('profile-row-allergies').click();
+    // «Добавить» не нажимаем: набранное всё равно должно сохраниться.
     await page.getByLabel('Добавить аллергию').fill('Fragrance');
-    await allergies.getByRole('button', { name: 'Добавить' }).click();
-    await expect(allergies.getByText('Fragrance')).toBeVisible();
+    await page.getByTestId('profile-question-save').click();
+    await expect(page.getByTestId('profile-row-allergies')).toContainText('Fragrance');
     await expect(async () => {
       const stored = await page.evaluate(() => {
         const raw = localStorage.getItem('inci-analyzer-storage');

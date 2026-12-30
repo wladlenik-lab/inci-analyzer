@@ -7,7 +7,7 @@
  * любого состояния раздела есть выход.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { configure, fireEvent, render, screen } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { MatchScreen } from './MatchScreen';
 import { buildIndexes } from '../services/match/productDb';
@@ -133,7 +133,8 @@ describe('MatchScreen', () => {
 
   it('шаг подбора: тип обязателен, старт активен только после него', async () => {
     await open();
-    expect((screen.getByTestId('match-start') as HTMLButtonElement).disabled).toBe(true);
+    // Пока ни типа, ни слов нет, показывать нечего, и кнопки тоже нет.
+    expect(screen.queryByTestId('match-start')).toBeNull();
     // Два режима, а не четыре: «Найти средство» и отдельный «поиск» убраны.
     expect(screen.queryByTestId('match-mode-discovery')).toBeNull();
     expect(screen.queryByTestId('match-search-entry')).toBeNull();
@@ -148,7 +149,7 @@ describe('MatchScreen', () => {
 
     fireEvent.click(screen.getByTestId('match-cat-serum'));
     // Персонализация видна сразу: цели не спрятаны за свёрнутым раскрытием.
-    expect(screen.getByText(/Профиль и одна релевантная цель/)).toBeTruthy();
+    expect(screen.getByText(/Цель взяли из вашего профиля/)).toBeTruthy();
     expect(screen.getByTestId('match-finder-goal-breakouts').getAttribute('aria-pressed')).toBe(
       'true',
     );
@@ -167,8 +168,9 @@ describe('MatchScreen', () => {
     expect(screen.getAllByTestId(/^match-result-/)).toHaveLength(10);
     expect(screen.queryAllByTestId(/^match-demand-/).length).toBe(0);
     expect(screen.getAllByTestId(/^match-reason-/).length).toBe(10);
-    expect(screen.getAllByTestId(/^match-confidence-/).length).toBe(10);
-    expect(screen.getAllByTestId(/^match-completeness-/).length).toBe(10);
+    // У каждой карточки тот же балл, что внутри неё, а не своя шкала «совпадения».
+    await waitFor(() => expect(screen.getAllByTestId('glance-score')).toHaveLength(10));
+    expect(screen.queryAllByTestId(/^match-metric-/)).toHaveLength(0);
   });
 
   it('класс цены — закрытый выбор, «любой» не становится фильтром', async () => {
@@ -274,7 +276,7 @@ describe('MatchScreen', () => {
     expect(text).not.toContain('₽');
     expect(text).not.toContain('Открыть в');
 
-    fireEvent.click(card);
+    fireEvent.click(within(card).getByTestId('match-details-test:serumA'));
     // Доказательная часть осталась — просто живёт в шторке средства.
     expect(
       (await screen.findByTestId('match-evidence-reason-test:serumA')).textContent,
@@ -301,17 +303,19 @@ describe('MatchScreen', () => {
     expect(screen.getByTestId('match-compare-copy-t:0')).toBeTruthy();
   });
 
-  it('из выдачи есть и «сменить тип», и выход из раздела', async () => {
+  it('из выдачи возвращаемся к уточнению, а оттуда к выбору типа', async () => {
     await startFind('serum');
     await screen.findByTestId('match-result-t:0');
 
     fireEvent.click(screen.getByTestId('match-search-exit'));
     await screen.findByTestId('match-finder');
-    // Выбор не теряется: человек вправе просто нажать «Показать подборку» снова.
-    expect(screen.getByTestId('match-cat-serum').getAttribute('aria-pressed') === null).toBe(true);
+    // Выбор не теряется: человек вправе просто нажать «Показать» снова.
+    const settings = screen.getByTestId('match-entry-settings');
+    expect(within(settings).getByTestId('match-start')).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId('match-back'));
-    expect(navigate).toHaveBeenCalledWith('/');
+    fireEvent.click(within(settings).getByRole('button', { name: 'Назад' }));
+    expect(screen.queryByTestId('match-entry-settings')).toBeNull();
+    expect(screen.getByTestId('match-cat-cream')).toBeTruthy();
   });
 
   it('класс цены с шага подбора сохраняется как покупательское намерение — и только он', async () => {
@@ -330,8 +334,8 @@ describe('MatchScreen', () => {
 
     // Кнопки берут `goalCombos.goals.<id>.title`; без него экран показывал
     // «cosmeticBag.goalCombos.goals.hydration.title» прямо в UI.
-    expect(screen.getByTestId('match-rgoal-hydration').textContent).toBe('Увлажнение');
-    expect(document.body.textContent).not.toMatch(/goalCombos\.goals\.[a-z_]+\.title/);
+    expect(screen.getByTestId('match-rgoal-hydration').textContent).toMatch(/^Увлажнение/);
+    expect(document.body.textContent).not.toMatch(/goalCombos\.goals\./);
   });
 
   it('рутина: цель → шаги со средствами, карточка уходит в косметичку', async () => {
@@ -355,7 +359,6 @@ describe('MatchScreen', () => {
     fireEvent.click(screen.getByTestId('match-mode-routine'));
     await screen.findByTestId('match-rgoal-hydration');
     expect(screen.getByTestId('match-mode-find')).toBeTruthy();
-    expect(screen.getByTestId('match-back')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('match-mode-find'));
     await screen.findByTestId('match-finder');
@@ -369,7 +372,7 @@ describe('MatchScreen', () => {
   const openDestinationSheet = async () => {
     await startFind('serum');
     await screen.findByTestId('match-result-t:0');
-    fireEvent.click(screen.getByTestId('match-result-t:0'));
+    fireEvent.click(screen.getByTestId('match-details-t:0'));
     fireEvent.click(await screen.findByTestId('match-sheet-addbag'));
     return screen.findByTestId('bag-destination');
   };

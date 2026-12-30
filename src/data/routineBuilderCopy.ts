@@ -24,7 +24,7 @@ export const ROUTINE_BUILDER_EN = {
   reasonActives: 'Actives that fit the goal: {{names}}',
   reasonGoal: 'Confirms the goal: {{names}}',
   reasons: {
-    cleanFormula: 'Clean formula by our scale ({{score}}/100)',
+    cleanFormula: 'Clean formula',
     curated: 'Source-checked formula',
     brandVariety: 'A different brand than the other steps',
   },
@@ -55,17 +55,16 @@ export const ROUTINE_BUILDER_EN = {
   unmet: 'No candidate for: {{steps}}',
   unmetNote:
     'These steps stay empty — the catalog has nothing that fits them. It is better than offering something random.',
-  toBag: 'Add {{count}} to the bag',
-  toWishlist: 'Save {{count}} to wishlist',
-  toBagOne: 'Add to bag',
+  toBag: 'Add to routine: {{count}}',
+  toWishlist: 'To wishlist: {{count}}',
+  toBagOne: 'To routine',
   toWishlistOne: 'Wishlist',
   addedToBag: 'Added to “{{card}}”',
   addedToWishlist: 'Saved {{count}} products to your wishlist',
   nothingSelected: 'Tick at least one product',
   selectedCount: '{{count}} of {{total}} selected',
   ownedAlready: 'Already in your bag',
-  handoff:
-    'Morning/evening order, frequency and conflicts are handled by the Cosmetic Bag mentor once the products are there.',
+  handoff: 'We will arrange order and pairings by day in Routine.',
   backToGoals: 'Back to goals',
 };
 
@@ -85,7 +84,7 @@ export const ROUTINE_BUILDER_RU: typeof ROUTINE_BUILDER_EN = {
   reasonActives: 'Активы под цель: {{names}}',
   reasonGoal: 'Подтверждает цель: {{names}}',
   reasons: {
-    cleanFormula: 'Формула чистая по нашей шкале ({{score}}/100)',
+    cleanFormula: 'Чистая формула',
     curated: 'Состав сверен по источнику',
     brandVariety: 'Другая марка, чем в остальных шагах',
   },
@@ -114,16 +113,15 @@ export const ROUTINE_BUILDER_RU: typeof ROUTINE_BUILDER_EN = {
   unmet: 'Не подобрано: {{steps}}',
   unmetNote:
     'Эти шаги остаются пустыми — подходящего средства в каталоге нет. Это честнее, чем предложить что попало.',
-  toBag: 'Добавить {{count}} в косметичку',
-  toWishlist: 'Сохранить {{count}} в избранное',
-  toBagOne: 'В косметичку',
+  toBag: 'Добавить в уход: {{count}}',
+  toWishlist: 'В «Хочу»: {{count}}',
+  toBagOne: 'В уход',
   toWishlistOne: 'В избранное',
   addedToBag: 'Добавлено в «{{card}}»',
   addedToWishlist: 'Сохранено в избранном: {{count}} средств',
   nothingSelected: 'Отметьте хотя бы одно средство',
   selectedCount: 'выбрано {{count}} из {{total}}',
-  ownedAlready: 'Уже в косметичке',
-  handoff:
-    'Порядок утро/вечер, частоту и конфликты разберёт наставник косметички, когда средства окажутся там.',
+  ownedAlready: 'Уже в уходе',
+  handoff: 'Порядок и сочетания разложим по дням в «Уходе».',
   backToGoals: 'К целям',
 };

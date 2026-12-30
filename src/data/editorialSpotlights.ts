@@ -32,6 +32,7 @@ export const SEED_EDITORIAL_SPOTLIGHTS: readonly EditorialSpotlight[] = [
   {
     id: 'seed-boj-relief-sun',
     slug: 'boj-relief-sun-spf50',
+    catalogProductId: 'seed:boj-relief-sun',
     brand: 'Beauty of Joseon',
     productName: 'Relief Sun: Rice + Probiotics SPF50+',
     productType: 'spf',
@@ -53,7 +54,7 @@ export const SEED_EDITORIAL_SPOTLIGHTS: readonly EditorialSpotlight[] = [
     brand: 'Celimax',
     productName: 'Ji Woo Gae Heartleaf BHA Peeling Pad',
     productType: 'pads',
-    catalogProductId: 'obf:8809783321225',
+    catalogProductId: 'seed:celimax-celimax-ji-woo-gae-heartleaf-bha-peeling-pad',
     rawInci:
       'Aqua, Butylene Glycol, Glycerin, Betaine Salicylate, Houttuynia Cordata Extract, Madecassoside, Asiaticoside, Asiatic Acid, Madecassic Acid, Sodium Hyaluronate, Panthenol, Allantoin, Arginine, 1,2-Hexanediol',
     trendTag: 'oliveyoung',
@@ -87,6 +88,7 @@ export const SEED_EDITORIAL_SPOTLIGHTS: readonly EditorialSpotlight[] = [
   {
     id: 'seed-anua-heartleaf-77',
     slug: 'anua-heartleaf-77-toner',
+    catalogProductId: 'seed:anua-heartleaf-toner',
     brand: 'Anua',
     productName: 'Heartleaf 77% Soothing Toner',
     productType: 'toner',
@@ -105,6 +107,7 @@ export const SEED_EDITORIAL_SPOTLIGHTS: readonly EditorialSpotlight[] = [
   {
     id: 'seed-cosrx-snail-96',
     slug: 'cosrx-snail-96-mucin',
+    catalogProductId: 'seed:cosrx-snail-96',
     brand: 'COSRX',
     productName: 'Advanced Snail 96 Mucin Power Essence',
     productType: 'essence',

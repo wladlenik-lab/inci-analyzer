@@ -111,8 +111,8 @@ export function initTelegram(theme: 'light' | 'dark' = 'light'): void {
   try {
     wa.ready();
     wa.expand();
-    const header = theme === 'dark' ? '#1E7268' : '#2A9D8F';
-    const background = theme === 'dark' ? '#121816' : '#F5F5F0';
+    const header = theme === 'dark' ? '#101412' : '#F7F9F5';
+    const background = theme === 'dark' ? '#101412' : '#F7F9F5';
     wa.setHeaderColor?.(header);
     wa.setBackgroundColor?.(background);
   } catch {

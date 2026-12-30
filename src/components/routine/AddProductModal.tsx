@@ -6,7 +6,7 @@ import { MAX_INCI_LENGTH } from '../../utils/inciParser';
 import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 import { useDialogA11y } from '../../hooks';
-import { Sparkles, AlertCircle, Sun, Moon, Package } from 'lucide-react';
+import { Sparkles, AlertCircle, Sun, Moon, Package, Search } from 'lucide-react';
 
 /* Порядок чипов: лицевая «лестница ухода», затем «другое» и волосяные группы. */
 const PRODUCT_TYPES: ProductType[] = [
@@ -39,6 +39,8 @@ const PRODUCT_TYPES: ProductType[] = [
 
 interface AddProductModalProps {
   onClose: () => void;
+  /** Есть в каталоге: искать по названию, а не набирать состав. */
+  onFindInCatalog?: () => void;
   /** Куда по умолчанию положить средство: вкладка, с которой открыли модалку. */
   initialTimeOfDay?: RoutineType;
 }
@@ -49,7 +51,11 @@ interface AddProductModalProps {
  * кнопка «Добавить продукт» на экране остаётся на месте. В следующий раз
  * форма открывается пустой.
  */
-export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProductModalProps) {
+export function AddProductModal({
+  onClose,
+  onFindInCatalog,
+  initialTimeOfDay = 'shelf',
+}: AddProductModalProps) {
   const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
   const addToCosmeticBag = useAppStore((s) => s.addToCosmeticBag);
   const addToast = useAppStore((s) => s.addToast);
@@ -188,6 +194,24 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
         </div>
 
         <div className="space-y-5 p-5">
+          {onFindInCatalog && (
+            <button
+              type="button"
+              data-testid="add-product-catalog"
+              onClick={onFindInCatalog}
+              className="bg-tile-sage flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
+            >
+              <Search size={20} aria-hidden className="text-primary shrink-0" />
+              <span className="min-w-0">
+                <span className="text-text-primary block text-[15px] font-semibold">
+                  {tk('catalogTitle')}
+                </span>
+                <span className="text-text-secondary block text-[13px] leading-snug">
+                  {tk('catalogHint')}
+                </span>
+              </span>
+            </button>
+          )}
           {/* Name */}
           <div>
             <label className="text-text-primary mb-2 block text-sm font-medium">

@@ -264,8 +264,8 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await page.reload();
     await expect(page.getByTestId('match-search-chip-goal:lines')).toBeVisible({ timeout: 15000 });
 
-    // Ушёл в другой режим — ссылка очищается, иначе поиск бы «возвращался».
-    await page.getByTestId('match-mode-routine').click();
+    // Вышел из выдачи — ссылка очищается, иначе поиск бы «возвращался».
+    await page.getByTestId('match-search-exit').click();
     await expect.poll(() => new URL(page.url()).search).toBe('');
   });
 
@@ -421,6 +421,9 @@ test.describe('Critical Path 11: Match free-text search', () => {
       timeout: 15000,
     });
 
+    // Из выдачи — к уточнению, оттуда к выбору типа, где видны оба режима.
+    await page.getByTestId('match-search-exit').click();
+    await page.getByTestId('match-entry-settings').getByRole('button', { name: 'Назад' }).click();
     await page.getByTestId('match-mode-routine').click();
     await expect(page.getByTestId('match-rgoal-hydration')).toBeVisible();
   });
@@ -512,7 +515,9 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await searchFromFinder(page, 'крем');
     const first = page.locator('[data-testid^="match-result-"]').first();
     await expect(first).toBeVisible({ timeout: 15000 });
-    const copy = first.locator('[data-testid^="match-copy-"]');
+    // Копирование живёт в карточке средства: в списке остались только решения.
+    await first.click();
+    const copy = page.getByTestId('match-sheet-copy');
     await expect(copy).toBeVisible();
 
     await page.evaluate(() => navigator.clipboard.writeText('').catch(() => undefined));

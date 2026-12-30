@@ -32,7 +32,7 @@ export function ProfileProgress({
       type="button"
       onClick={() => onStep(next.id)}
       data-testid="profile-progress"
-      className="bg-primary-light mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-3 rounded-2xl p-4 text-left transition-transform active:scale-[0.99]"
+      className="bg-tile-sage flex w-full items-center gap-3 rounded-3xl p-4 text-left"
     >
       <span className="min-w-0 flex-1">
         <span className="flex gap-1.5" aria-hidden>
@@ -43,10 +43,10 @@ export function ProfileProgress({
             />
           ))}
         </span>
-        <span className="text-text-primary mt-2.5 block text-[15px] font-semibold">
+        <span className="text-text-primary mt-2.5 block text-[16px] font-semibold">
           {t(`profile.step_${next.id}`)}
         </span>
-        <span className="text-text-secondary mt-0.5 block text-[13px] leading-snug">
+        <span className="text-text-secondary mt-0.5 block text-[14px] leading-snug">
           {t(`profile.step_${next.id}_why`)}
         </span>
         <span className="sr-only">{t('profile.stepsDone', { done, total: steps.length })}</span>

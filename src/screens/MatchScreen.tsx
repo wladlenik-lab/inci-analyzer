@@ -15,12 +15,10 @@
  * пустой раздел — это больше не цена, которую мы не успели перепроверить.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, Heart, Layers, Trophy, Wand2, X } from 'lucide-react';
+import { ChevronLeft, Heart, Scale } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
-import { useDialogA11y } from '../hooks';
 import { useTranslation } from '../i18n';
 import { loadProductDb, ALL_CATEGORIES, type MatchDb } from '../services/match/productDb';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
@@ -38,6 +36,7 @@ import {
   type ResolvedStep,
   type RoutineSelection,
 } from '../services/match/routineProducts';
+import { needsFitCheck, suitableRoutine } from '../services/match/fitFirst';
 import { recommendable } from '../services/match/query/searchProducts';
 import { decodeSearchState } from '../services/match/query/queryCodec';
 import { mergeTypedQuery } from '../services/match/query/refineQuery';
@@ -64,14 +63,16 @@ import { MatchFinder } from '../components/match/MatchFinder';
 import { MatchSearch } from '../components/match/MatchSearch';
 import { CompareTray } from '../components/match/CompareTray';
 import { RoutineStage } from '../components/match/RoutineStage';
-import { TopsAndHypeStage } from '../components/match/TopsAndHypeStage';
+import { ProfilePicks } from '../components/match/ProfilePicks';
+import { IconButton, PrimaryButton, ScreenHeader, Segmented } from '../components/ui';
+import { AnswerCard } from '../components/ui/AnswerCard';
 import { AddToBagDestination, type BagDestination } from '../components/routine';
 import { resolveCardDisplayName } from '../components/routine/planUtils';
 import { reportUnmatchedSearch } from '../services/productQueueService';
 import { flushEngagement, recordEngagement } from '../services/productEngagementService';
 import { copyToClipboard } from '../services/telegram/miniApp';
 
-type Mode = 'find' | 'routine' | 'tops';
+type Mode = 'find' | 'routine';
 
 /**
  * Что человек попросил положить в косметичку. Адресат (карточка и время суток)
@@ -150,11 +151,6 @@ export function MatchScreen() {
 
   const [compared, setCompared] = useState<GoalResult[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
-  const [showWishlist, setShowWishlist] = useState(false);
-  const wishlistDialogRef = useDialogA11y<HTMLDivElement>(showWishlist, () =>
-    setShowWishlist(false),
-  );
-
   const [routineGoals, setRoutineGoals] = useState<CosmeticGoal[]>([]);
   const [routineBuild, setRoutineBuild] = useState<RoutineBuildResult | null>(null);
   /** Выбор человека поверх черновика: снятые галочки, замены, запросы по шагам. */
@@ -438,12 +434,19 @@ export function MatchScreen() {
     // подставлять средний класс — значит снова получать пустые шаги вместо
     // ответа на тот вопрос, который его не касался.
     const build = buildRoutineDraft(dbRef.current, routineGoals, profileRef.current, routineOpts);
-    primeStepCache(build);
-    setRoutineBuild(build);
-    // Новый подбор — пустой выбор: чужие галочки и замены из прошлого набора
-    // не должны переезжать на другие средства.
-    setRoutineSelection(emptySelection());
-  }, [routineGoals, routineOpts]);
+    const show = (ready: RoutineBuildResult) => {
+      primeStepCache(ready);
+      setRoutineBuild(ready);
+      // Новый подбор — пустой выбор: чужие галочки и замены из прошлого набора
+      // не должны переезжать на другие средства.
+      setRoutineSelection(emptySelection());
+    };
+    const db = dbRef.current;
+    if (!needsFitCheck(profile)) return show(build);
+    void suitableRoutine(build, db, profile).then(show, () =>
+      addToast(String(t('match.error')), 'error'),
+    );
+  }, [routineGoals, routineOpts, profile, addToast, t]);
 
   /** Шаги, которые видит экран и которые поедут в косметичку: черновик + выбор. */
   const routineSteps = useMemo<ResolvedStep[]>(() => {
@@ -607,203 +610,101 @@ export function MatchScreen() {
     onAddToBag: handleAddToBag,
     onCopyProduct: handleCopyProduct,
     onViewProduct: (p: MatchProduct) => recordEngagement(p.i, 'card_view', p.b),
-    onOpenWishlist: () => setShowWishlist(true),
+    onOpenWishlist: () => navigate('/cosmeticbag?tab=wishlist'),
     wishlistCount: wishlist.items.length,
     language: profile.language,
     t,
   };
 
-  const headerTitle =
-    mode === 'routine'
-      ? t('match.routine.title')
-      : mode === 'tops'
-        ? t('match.tops.title')
-        : t('match.title');
+  // Готовая выдача и собранный уход занимают экран целиком: сверху только «назад».
+  const inside = (mode === 'find' && started) || (mode === 'routine' && routineBuild);
+  const openWishlist = () => navigate('/cosmeticbag?tab=wishlist');
 
   return (
-    <div className="bg-background flex min-h-0 flex-1 flex-col pb-24">
-      {/* Header: выход из раздела обязана быть на каждой стадии, а не только на первой.
-          Отступы узкие (pt-3 pb-2) намеренно: это одна строка высотой 60-70 px, и
-          44 px кнопки в ней и так больше, чем подписи вокруг. */}
-      <div className="border-border-light bg-surface pt-safe-3 flex items-center gap-2 border-b px-3 pb-2">
-        <button
-          type="button"
-          data-testid="match-back"
-          onClick={() => navigate('/')}
-          aria-label={t('common.back')}
-          className="text-text-primary -ml-1 flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <div className="min-w-0 flex-1">
-          {/* Две строки вместо многоточия: «Рутина под ключ» — 167 px, а на
-              заголовок в ряду с переключателем остаётся 131 px. С обрезкой
-              раздел назывался «Рутина под …», то есть терял слово, ради которого
-              всё и говорилось. Подзаголовка здесь больше нет, так что башни из
-              переносов по слову не будет: самым длинным остаётся заголовок. */}
-          <h1 className="text-text-primary line-clamp-2 font-serif text-[20px] leading-tight font-bold">
-            {headerTitle}
-          </h1>
-        </div>
-        {/* Два режима, и они видны всегда: прятать переключатель внутри выдачи —
-           значит оставить человека в разделе без дверей. Отдельной полосой он
-           больше не идёт (план E, спейс-инжиниринг): над первой карточкой
-           стояло пять подряд непонятных рядов, и список начинался только на
-           третьем экране.
-
-           Подписи короткие, и порог — ширина шапки, а не «430 с лишним».
-           Оболочка приложения ограничена 448 px (sm:max-w-md), поэтому ряд
-           никогда не шире 424 px: на переключатель с полными фразами
-           («Подобрать за меня» + «Собрать рутину» = 307 px) оставалось 29 px,
-           и заголовок с подзаголовком рассыпались по слову в строку. С
-           короткими подписями группа занимает 179 px, и она показывается с
-           375 px — ниже этого на заголовок не оставалось бы и 53 px «Мэтча».
-           Полные фразы не потеряны: они в aria-label и title. */}
-        {db && (
-          <div
-            role="group"
-            aria-label={t('match.mode.label')}
-            className="bg-surface-secondary flex shrink-0 items-center gap-1 rounded-full p-1"
-          >
-            <button
-              type="button"
-              data-testid="match-mode-find"
-              onClick={() => switchMode('find')}
-              aria-label={t('match.quick.mode')}
-              title={String(t('match.quick.mode'))}
-              aria-pressed={mode === 'find'}
-              className={
-                mode === 'find'
-                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] font-semibold lg:px-3'
-                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] lg:px-3'
-              }
-            >
-              <Wand2 size={15} aria-hidden />
-              <span className="hidden lg:inline">{t('match.mode.findShort')}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="match-mode-routine"
-              onClick={() => switchMode('routine')}
-              aria-label={t('match.mode.routine')}
-              title={String(t('match.mode.routine'))}
-              aria-pressed={mode === 'routine'}
-              className={
-                mode === 'routine'
-                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] font-semibold lg:px-3'
-                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] lg:px-3'
-              }
-            >
-              <Layers size={15} aria-hidden />
-              <span className="hidden lg:inline">{t('match.mode.routineShort')}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="match-mode-tops"
-              onClick={() => switchMode('tops')}
-              aria-label={t('match.mode.tops')}
-              title={String(t('match.mode.tops'))}
-              aria-pressed={mode === 'tops'}
-              className={
-                mode === 'tops'
-                  ? 'bg-primary text-text-on-primary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] font-semibold lg:px-3'
-                  : 'text-text-secondary flex h-9 items-center justify-center gap-1 rounded-full px-2 font-sans text-[12px] lg:px-3'
-              }
-            >
-              <Trophy size={15} aria-hidden />
-              <span className="hidden lg:inline">{t('match.mode.topsShort')}</span>
-            </button>
-          </div>
+    <div className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10">
+      <ScreenHeader
+        title={t(
+          mode === 'routine'
+            ? 'match.routine.title'
+            : started
+              ? 'match.results.title'
+              : 'match.title',
         )}
-        <button
-          onClick={() => setShowWishlist(true)}
-          aria-label={t('match.wishlist.title')}
-          className="bg-surface-secondary text-text-secondary relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-          data-testid="match-wishlist-entry"
-        >
-          <Heart size={19} />
-          {wishlist.items.length > 0 && (
-            <span className="bg-primary text-text-on-primary absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-sans text-[10px] font-bold">
-              {wishlist.items.length}
-            </span>
-          )}
-        </button>
-      </div>
+        actions={
+          <>
+            {inside && (
+              <IconButton
+                icon={ChevronLeft}
+                label={t('match.search.exit')}
+                data-testid="match-search-exit"
+                onClick={() => (mode === 'find' ? exitFind() : setRoutineBuild(null))}
+              />
+            )}
+            <IconButton
+              icon={Heart}
+              label={t('match.wishlist.title')}
+              badge={wishlist.items.length}
+              data-testid="match-wishlist-entry"
+              onClick={openWishlist}
+            />
+          </>
+        }
+      >
+        {db && !inside && (
+          <Segmented
+            className="mt-4"
+            label={t('match.mode.label')}
+            value={mode}
+            onChange={switchMode}
+            options={[
+              { id: 'find', label: t('match.mode.findShort'), testId: 'match-mode-find' },
+              { id: 'routine', label: t('match.mode.routineShort'), testId: 'match-mode-routine' },
+            ]}
+          />
+        )}
+      </ScreenHeader>
 
-      <AnimatePresence mode="wait">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col">
         {loadError ? (
-          <motion.div
-            key="error"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-text-secondary flex flex-1 items-center justify-center px-6 text-center font-sans text-[14px]"
-          >
+          <p className="text-text-secondary m-auto px-6 text-center text-[15px]">
             {t('match.error')}
-          </motion.div>
+          </p>
         ) : !db ? (
-          <motion.div
-            key="loading"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-text-tertiary flex flex-1 items-center justify-center font-sans text-[14px]"
-          >
-            {t('match.loading')}
-          </motion.div>
-        ) : mode === 'tops' ? (
-          <motion.div key="tops" className="flex min-h-0 flex-1 flex-col">
-            <TopsAndHypeStage
-              products={db.products}
-              matchProfile={matchProfile}
-              wishlistIds={wishlistIds}
-              bagIds={bagIds}
-              onToggleWishlist={handleToggleWishlist}
-              onAddToBag={handleAddToBag}
-              onCopyProduct={handleCopyProduct}
-              onViewProduct={(p) => recordEngagement(p.i, 'card_view', p.b)}
-              language={profile.language}
-              t={t}
-            />
-          </motion.div>
+          <p className="text-text-tertiary m-auto text-[15px]">{t('match.loading')}</p>
         ) : mode === 'routine' && routineBuild ? (
-          <motion.div key="routine" className="flex min-h-0 flex-1 flex-col">
-            <RoutineStage
-              steps={routineSteps}
-              goals={routineGoals}
-              language={profile.language}
-              bagIds={bagIds}
-              variant="page"
-              onToggleInclusion={(id) => setRoutineSelection((prev) => toggleExcluded(prev, id))}
-              onSwap={(key, id) => setRoutineSelection((prev) => applySwap(prev, key, id))}
-              onQuery={(key, query) =>
-                setRoutineSelection((prev) => setStepQuery(prev, key, query))
-              }
-              onClearOverride={(key) => setRoutineSelection((prev) => clearStepOverride(prev, key))}
-              onAddOne={(step) =>
-                addProductToBag(
-                  step.product!,
-                  step.pick.productType,
-                  phaseToTimeOfDay(step.pick.phases),
-                )
-              }
-              onAddAll={addAllToBag}
-              onWishlistAll={handleRoutineWishlistAll}
-              onRebuild={handleRebuildAll}
-              onBack={() => setRoutineBuild(null)}
-              t={t}
-            />
-          </motion.div>
+          <RoutineStage
+            steps={routineSteps}
+            goals={routineGoals}
+            language={profile.language}
+            bagIds={bagIds}
+            variant="page"
+            onToggleInclusion={(id) => setRoutineSelection((prev) => toggleExcluded(prev, id))}
+            onSwap={(key, id) => setRoutineSelection((prev) => applySwap(prev, key, id))}
+            onQuery={(key, query) => setRoutineSelection((prev) => setStepQuery(prev, key, query))}
+            onClearOverride={(key) => setRoutineSelection((prev) => clearStepOverride(prev, key))}
+            onAddOne={(step) =>
+              addProductToBag(
+                step.product!,
+                step.pick.productType,
+                phaseToTimeOfDay(step.pick.phases),
+              )
+            }
+            onAddAll={addAllToBag}
+            onWishlistAll={handleRoutineWishlistAll}
+            onRebuild={handleRebuildAll}
+            onBack={() => setRoutineBuild(null)}
+            t={t}
+          />
         ) : mode === 'routine' ? (
-          <motion.div key="routine-intro" className="flex min-h-0 flex-1 flex-col">
-            <RoutineGoalsPicker
-              goals={routineGoals}
-              onToggle={toggleRoutineGoal}
-              onStart={startRoutine}
-              priceClass={readExplicitPriceClass() ?? null}
-              includeOptional={includeOptional}
-              onIncludeOptional={setIncludeOptional}
-              t={t}
-            />
-          </motion.div>
+          <RoutineGoalsPicker
+            goals={routineGoals}
+            onToggle={toggleRoutineGoal}
+            onStart={startRoutine}
+            priceClass={readExplicitPriceClass() ?? null}
+            includeOptional={includeOptional}
+            onIncludeOptional={setIncludeOptional}
+            t={t}
+          />
         ) : started ? (
           /**
            * Ссылка или перезагрузка: MatchSearch сам читает состояние из URL,
@@ -820,14 +721,13 @@ export function MatchScreen() {
             onShare={handleShare}
             onRequestBrand={handleRequestBrand}
             initialFacets={initialFacets}
-            onExit={exitFind}
           />
         ) : (
-          <motion.div key="finder" className="flex min-h-0 flex-1 flex-col">
+          <div className="px-5 pt-2">
             <MatchFinder
               counts={counts}
               category={category}
-              onCategory={selectCategory}
+              onCategory={(next) => (next ? selectCategory(next) : setCategory(null))}
               priceClass={priceClass}
               onPriceClass={setPriceClass}
               goals={goals}
@@ -835,20 +735,23 @@ export function MatchScreen() {
               phrase={phrase}
               onPhrase={setPhrase}
               onStart={startFind}
+              onRoutine={() => switchMode('routine')}
               t={t}
-            />
-          </motion.div>
+            >
+              <ProfilePicks db={db} />
+            </MatchFinder>
+          </div>
         )}
-      </AnimatePresence>
+      </div>
 
       {/* Compare floating button */}
       {compared.length >= 2 && mode === 'find' && (
         <button
           data-testid="match-open-compare"
           onClick={() => setCompareOpen(true)}
-          className="bg-primary text-text-on-primary fixed bottom-24 left-1/2 z-[105] flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2.5 font-sans text-[13px] font-semibold shadow-lg"
+          className="bg-primary text-text-on-primary fixed bottom-26 left-1/2 z-[45] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap shadow-lg"
         >
-          <Wand2 size={16} />
+          <Scale size={17} aria-hidden />
           {t('match.compare.open', { count: compared.length })}
         </button>
       )}
@@ -882,81 +785,6 @@ export function MatchScreen() {
           onConfirm={handleDestinationConfirm}
         />
       )}
-
-      {/* Wishlist overlay */}
-      <AnimatePresence>
-        {showWishlist && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[110] bg-black/60"
-              onClick={() => setShowWishlist(false)}
-            />
-            <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[80dvh] justify-center">
-              <motion.div
-                ref={wishlistDialogRef}
-                role="dialog"
-                aria-modal="true"
-                aria-label={String(t('match.wishlist.title'))}
-                tabIndex={-1}
-                initial={{ y: '100%' }}
-                animate={{ y: 0 }}
-                exit={{ y: '100%' }}
-                transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-                className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-hidden rounded-t-3xl shadow-xl outline-none"
-                data-testid="match-wishlist-sheet"
-              >
-                <div className="border-border-light flex shrink-0 items-center justify-between border-b px-5 py-4">
-                  <h2 className="text-text-primary font-serif text-[18px] font-bold">
-                    {t('match.wishlist.title')}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setShowWishlist(false)}
-                    aria-label={String(t('common.close'))}
-                    className="text-text-tertiary hover:text-text-primary -mr-1 flex h-10 w-10 items-center justify-center rounded-xl"
-                  >
-                    <X size={20} />
-                  </button>
-                </div>
-                <div className="pb-safe-4 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-5 pt-4">
-                  {wishlist.items.length === 0 ? (
-                    <p className="text-text-secondary py-6 text-center font-sans text-[14px]">
-                      {t('match.wishlist.empty')}
-                    </p>
-                  ) : (
-                    wishlist.items
-                      .map((saved) => db?.products.find((p) => p.i === saved.i) ?? saved)
-                      .map((p) => (
-                        <div
-                          key={p.i}
-                          className="bg-surface-secondary flex items-center gap-3 rounded-xl p-3"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="text-text-tertiary truncate font-sans text-[11px] uppercase">
-                              {p.b}
-                            </p>
-                            <p className="text-text-primary truncate font-sans text-[14px] font-medium">
-                              {p.n}
-                            </p>
-                          </div>
-                          <button
-                            onClick={() => wishlist.removeFromWishlist(p.i)}
-                            className="text-status-error font-sans text-[12px] font-medium"
-                          >
-                            {t('match.wishlist.remove')}
-                          </button>
-                        </div>
-                      ))
-                  )}
-                </div>
-              </motion.div>
-            </div>
-          </>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -982,68 +810,54 @@ function RoutineGoalsPicker({
 }) {
   const validation = validateGoalCombo(goals);
   return (
-    <div className="flex min-h-0 flex-1 flex-col px-5 py-5">
-      {/* Одна строка о назначении раздела: без неё «Собрать рутину» выглядит
-          как очередной список целей, а не как обещанный уход по шагам. */}
-      <p className="text-text-secondary mb-3 text-[13px] leading-snug">
-        {t('match.routine.purpose')}
-      </p>
-      <p className="text-text-tertiary mb-1 text-[12px]">
-        {t('match.finder.priceClassTitle')}:{' '}
-        {priceClass === null
-          ? t('match.picker.tiers.any')
-          : String(t(priceClassLabelKey(priceClass)))}
-      </p>
-      <label className="text-text-secondary mb-4 flex items-center gap-2 text-[12px]">
+    <div className="space-y-5 px-5 pt-2" data-testid="match-routine-goals">
+      <div>
+        <h2 className="text-text-primary font-serif text-[24px] leading-tight font-bold">
+          {t('match.routine.chooseGoals')}
+        </h2>
+        <p className="text-text-secondary mt-1.5 text-[15px] leading-snug" aria-live="polite">
+          {goals.length > 0 && !validation.valid
+            ? String(t(validation.reasonKey))
+            : t('match.routine.goalsHint', { max: MAX_ROUTINE_GOALS })}
+        </p>
+      </div>
+      <div className="grid gap-2.5 lg:grid-cols-2">
+        {ALL_GOALS.map((g) => (
+          <AnswerCard
+            key={g}
+            testId={`match-rgoal-${g}`}
+            title={t(`cosmeticBag.goalCombos.goals.${g}.title`)}
+            hint={t(`cosmeticBag.goalCombos.goals.${g}.benefits`)}
+            selected={goals.includes(g)}
+            multiple
+            onClick={() => onToggle(g)}
+          />
+        ))}
+      </div>
+      <label className="bg-surface border-border-main text-text-primary flex min-h-14 items-center gap-3 rounded-2xl border px-4 text-[15px]">
         <input
           type="checkbox"
           data-testid="match-routine-optional"
           checked={includeOptional}
           onChange={(e) => onIncludeOptional(e.target.checked)}
+          className="accent-primary h-5 w-5"
         />
         {t('match.quick.optional')}
       </label>
-      <h2 className="text-text-primary mb-1 font-sans text-[15px] font-semibold">
-        {t('match.routine.chooseGoals')}
-      </h2>
-      <p className="text-text-secondary mb-4 font-sans text-[13px]">
-        {goals.length > 0 && !validation.valid
-          ? String(t(validation.reasonKey))
-          : t('match.routine.goalsHint', { max: MAX_ROUTINE_GOALS })}
-      </p>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-2 gap-3">
-          {ALL_GOALS.map((g) => {
-            const active = goals.includes(g);
-            return (
-              <button
-                key={g}
-                data-testid={`match-rgoal-${g}`}
-                onClick={() => onToggle(g)}
-                className={
-                  active
-                    ? 'border-primary bg-primary-soft text-primary rounded-2xl border p-3 text-left font-sans text-[13px] font-semibold'
-                    : 'border-border-light bg-surface text-text-primary rounded-2xl border p-3 text-left font-sans text-[13px] font-medium active:scale-95'
-                }
-              >
-                {t(`cosmeticBag.goalCombos.goals.${g}.title`)}
-              </button>
-            );
-          })}
-        </div>
+      {priceClass !== null && (
+        <p className="text-text-secondary text-[14px]">
+          {t('match.finder.priceClassTitle')}: {String(t(priceClassLabelKey(priceClass)))}
+        </p>
+      )}
+      <div className="bg-background sticky bottom-0 -mx-5 px-5 py-3">
+        <PrimaryButton
+          data-testid="match-routine-start"
+          onClick={onStart}
+          disabled={!validation.valid}
+        >
+          {t('match.routine.start')}
+        </PrimaryButton>
       </div>
-      <button
-        data-testid="match-routine-start"
-        onClick={onStart}
-        disabled={!validation.valid}
-        className={
-          validation.valid
-            ? 'bg-primary text-text-on-primary active:bg-primary-dark mt-4 h-13 w-full shrink-0 rounded-2xl font-sans text-[16px] font-semibold shadow-lg'
-            : 'bg-border-light text-text-tertiary mt-4 h-13 w-full shrink-0 rounded-2xl font-sans text-[16px] font-semibold'
-        }
-      >
-        {t('match.routine.start')}
-      </button>
     </div>
   );
 }
