@@ -408,6 +408,13 @@ const ESSENTIAL_OIL_PATTERNS: readonly RegExp[] = [
   /\brosa damascena\b.*\boil\b/i,
 ];
 
+/**
+ * Эфирное масло, а не жирное из семян того же рода: масло чиа (Salvia hispanica
+ * seed oil) попадало сюда из-за шалфея и зря пугало чувствительную кожу.
+ */
+const isEssentialOil = (name: string): boolean =>
+  matchesAny(name, ESSENTIAL_OIL_PATTERNS) && !/\bseed oil\b/i.test(name);
+
 const BOTANICAL_VASODILATOR_EXTRACT_PATTERNS: readonly RegExp[] = [
   /\bmentha (?:piperita|arvensis|viridis)\b/i,
   /\bpeppermint\b/i,
@@ -1065,7 +1072,7 @@ function evaluateRosacea(ctx: EvaluationContext): ContextLensItemResult {
     }
 
     // 7. Essential oils
-    if (matchesAny(norm, ESSENTIAL_OIL_PATTERNS)) {
+    if (isEssentialOil(norm)) {
       if (!rinseOff && !isTail) {
         majorTriggers.push(ing.name);
       } else {
@@ -1215,7 +1222,7 @@ function evaluatePregnancy(ctx: EvaluationContext): ContextLensItemResult {
     if (
       isPregnancyCautionIngredient(ing.name, dbEntry) ||
       /\b(?:alpha-|beta-)?arbutin\b/i.test(norm) ||
-      matchesAny(norm, ESSENTIAL_OIL_PATTERNS)
+      isEssentialOil(norm)
     ) {
       cautionRaw.push(ing.name);
     }
@@ -1330,7 +1337,7 @@ function evaluatePregnancy(ctx: EvaluationContext): ContextLensItemResult {
           'benzoyl peroxide is best limited to spot use after checking with your doctor',
         );
       }
-      if (cautionList.some((n) => matchesAny(cleanName(n), ESSENTIAL_OIL_PATTERNS))) {
+      if (cautionList.some((n) => isEssentialOil(cleanName(n)))) {
         notesRu.push('эфирные масла при беременности чаще ограничивают из-за риска реактивности');
         notesEn.push('essential oils are often limited during pregnancy due to sensitization risk');
       }

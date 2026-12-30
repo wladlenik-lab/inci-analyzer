@@ -752,7 +752,10 @@ export function getRuIngredientDisplayName(inciName: string): string | null {
     for (const [ru, en] of Object.entries(RU_TO_EN_INGREDIENT)) {
       if (!/[а-яё]/i.test(ru)) continue;
       const key = en.toLowerCase().replace(/ё/g, 'е').trim();
-      if (!enToRuCache.has(key)) enToRuCache.set(key, ru);
+      // «Пантенол», а не «витамин в5»: на этикетке ищут первое.
+      const known = enToRuCache.get(key);
+      if (!known || (known.startsWith('витамин') && !ru.startsWith('витамин')))
+        enToRuCache.set(key, ru);
     }
   }
   const q = inciName.toLowerCase().replace(/ё/g, 'е').trim();
