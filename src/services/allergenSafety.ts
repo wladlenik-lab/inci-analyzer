@@ -166,12 +166,37 @@ function groupSpan(group: AllergyGroup, words: string[]): number {
 }
 
 /**
+ * «Орехи.мёд», «ланолин(отдушка)» — два слова, «бета-глюкан» и «PEG-40» — одно.
+ * Слитное остаётся целым, только если вместе с соседями это известное название.
+ */
+function wordsOf(allergen: string): string[] {
+  const latin = /[а-яё]/i.test(allergen) ? null : exactName(allergen);
+  const text = latin?.official ? allergen : allergen.replace(/[()[\]{}]/g, ' ');
+  const raw = text.split(/\s+/).filter((word) => plain(word) !== '');
+  const isName = (phrase: string): boolean => {
+    const name = exactName(phrase);
+    return name !== null && (name.official || /[а-яё]/i.test(phrase));
+  };
+  return raw.flatMap((word, at) => {
+    const pieces = plain(word).split(' ');
+    if (pieces.length === 1) return [word];
+    for (let from = Math.max(0, at - 5); from <= at; from++)
+      for (let to = at + 1; to <= Math.min(raw.length, from + 6); to++)
+        if (isName(raw.slice(from, to).join(' '))) return [word];
+    return pieces;
+  });
+}
+
+/** Служебные слова из одной буквы; прочие одиночные буквы — недочитанное название. */
+const LONE_LETTER = /^[вксиауо]$/;
+
+/**
  * Запись читается слово за словом: самое длинное известное название, затем
  * следующее. Люди пишут «витамин с ниацинамид» и «орехи ланолин» без запятых, и
  * каждое слово обязано быть чьим-то, иначе запись понята не вся.
  */
 function ruleFor(allergen: string): AllergyRule {
-  const words = allergen.trim().split(/\s+/);
+  const words = wordsOf(allergen);
   const exact: ExactName[] = [];
   const main = new Set<AllergyGroup>();
   const related = new Set<AllergyGroup>();
@@ -236,7 +261,12 @@ function ruleFor(allergen: string): AllergyRule {
         // По одной основе «диметиконола» похож на диметикон: ищем, но понятым не считаем.
         if (guess.official && nominative) understood++;
         else missed++;
-      } else if (!FILLER.test(plain(word)) && plain(word).length > 1) {
+      } else if (
+        !FILLER.test(plain(word)) &&
+        !LONE_LETTER.test(plain(word)) &&
+        // «1) орехи» — номер строки, а не часть названия.
+        !(at === 0 && /^\d$/.test(plain(word)))
+      ) {
         missed++;
         // Незнакомое слово всё равно ищем как есть, но короткое ловило бы чужие имена.
         if (plain(word).length >= 5) guesses.push(word);
@@ -265,12 +295,23 @@ function ruleFor(allergen: string): AllergyRule {
   };
 }
 
+/** «Витамины А, Е и С» → «витамин А, витамин Е, витамин С»: одна буква ничего не называет. */
+const nameEachVitamin = (text: string): string =>
+  text.replace(
+    /(витамин|vitamin)[а-яs]*[\s-]+((?:[a-hkpа-екнр]\d{0,2}(?![a-zа-яё0-9])(?:\s*[,+&/-]\s*|\s+(?:и|and)\s+|\s+|$))+)/gi,
+    (_, head: string, letters: string) => {
+      const tail = /(?:[,+&/-]|\s(?:и|and)|\s)\s*$/i.exec(letters)?.[0] ?? '';
+      const names = letters.match(/[a-hkpа-екнр]\d{0,2}(?![a-zа-яё0-9])/gi) ?? [];
+      return names.map((letter) => `${head} ${letter}`).join(', ') + tail;
+    },
+  );
+
 /**
  * «Орехи, мёд», «ланолин. никель», «отдушки и орехи» — разные аллергены.
  * Запятая в «1,2-гександиол» и дробь в «каприлик/каприк» — часть имени.
  */
 export function splitAllergies(text: string): string[] {
-  const whole = text.trim().replace(/\bC\.?\s*I\.?\s*(?=\d{5})/gi, 'CI ');
+  const whole = nameEachVitamin(text.trim()).replace(/\bC\.?\s*I\.?\s*(?=\d{5})/gi, 'CI ');
   if (translateExactRuIngredient(whole) || canonicalIngredientName(whole)) return [whole];
   return whole
     .replace(/(\d),\s?(?=\d)/g, '$1\uE000')

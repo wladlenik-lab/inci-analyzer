@@ -139,7 +139,13 @@ describe('аллергены из профиля', () => {
     const lost: string[] = [];
     for (const [a, printedA] of list)
       for (const [b, printedB] of list)
-        for (const entry of [`${a} ${b}`, `аллергия на ${a} и ${b}`]) {
+        for (const entry of [
+          `${a} ${b}`,
+          `аллергия на ${a} и ${b}`,
+          ...['-', '.', '_', '|', ':', '\\', '*'].map((mark) => a + mark + b),
+          `${a}(${b})`,
+          `${a} (${b})`,
+        ]) {
           if (!isRecognizedAllergy(entry)) continue;
           if (found(entry, [printedA]).size === 0 || found(entry, [printedB]).size === 0)
             lost.push(entry);
@@ -148,6 +154,50 @@ describe('аллергены из профиля', () => {
     expect(isRecognizedAllergy('витамин с ниацинамид')).toBe(true);
     expect(found('яблочной кислоты', ['pyrus malus fruit extract']).size).toBe(0);
     expect(found('диметиконола', ['dimethiconol']).size).toBe(1);
+  });
+
+  it('слитная запись — два аллергена, а дефис в названии остаётся', () => {
+    const list = ['prunus amygdalus dulcis oil', 'mel', 'parfum', 'lanolin'];
+    expect(found('орехи.мёд', list).size).toBe(2);
+    expect(found('nuts-honey', list).size).toBe(2);
+    expect(found('ланолин(отдушка)', list).size).toBe(2);
+    for (const [said, printed] of [
+      ['бета-глюкан', 'beta-glucan'],
+      ['1,2-hexanediol', '1,2-hexanediol'],
+      ['PEG-40 Hydrogenated Castor Oil', 'peg-40 hydrogenated castor oil'],
+    ]) {
+      expect(found(said, [printed]).size, said).toBe(1);
+      expect(isRecognizedAllergy(said), said).toBe(true);
+    }
+  });
+
+  it('у каждой буквы свой витамин', () => {
+    for (const said of [
+      'витамин а е',
+      'витамин А-Е',
+      'витамины А, Е',
+      'витамин а и е',
+      'vitamin a e',
+      'аллергия на витамин а/е и орехи',
+    ])
+      expect(found(said, ['retinol', 'tocopherol']).size, said).toBe(2);
+    expect(found('витамин с и ниацинамид', ['ascorbic acid', 'niacinamide']).size).toBe(2);
+    expect(isRecognizedAllergy('витамин с и ниацинамид')).toBe(true);
+    expect(isRecognizedAllergy('орехи е')).toBe(false);
+    expect(isRecognizedAllergy('1) орехи')).toBe(true);
+  });
+
+  it('бытовое название находит латинское', () => {
+    for (const [said, printed] of [
+      ['clay', 'kaolin'],
+      ['глина', 'bentonite'],
+      ['sea salt', 'maris sal'],
+      ['морская соль', 'maris sal'],
+      ['cotton', 'gossypium herbaceum seed oil'],
+      ['хлопок', 'gossypium herbaceum seed oil'],
+    ])
+      expect(found(said, [printed]).size, said).toBe(1);
+    expect(found('kaolin', ['bentonite']).size).toBe(0);
   });
 
   it('обёртка и падеж не меняют смысл', () => {

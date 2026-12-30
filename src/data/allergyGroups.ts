@@ -294,6 +294,13 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   },
 
   // Семейства веществ
+  {
+    family: true,
+    said: starts('глин(?:а|ы|у|ой|е)(?: |$)|clays?(?: |$)'),
+    printed: /\b(?:kaolin|bentonite|montmorillonite|illite|hectorite|clay)\b/,
+  },
+  { said: starts('морск\\S* соль|sea salt'), printed: /\bmaris sal\b|\bsea salt\b/ },
+  { said: starts('хлоп(?:ок|к)|cotton'), printed: /\bgossypium\b|\bcotton/ },
   { said: starts('полоксамер|poloxamer'), printed: /\bpoloxamer\b/ },
   { said: starts('лактобактер|лактобацил|lactobacill'), printed: /\blactobacillus\b/ },
   {
