@@ -9,6 +9,9 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+/** Открытые диалоги по порядку: клавиши слушает только верхний. */
+const openDialogs: symbol[] = [];
+
 /**
  * Shared accessibility hook for modal dialogs and bottom sheets:
  * - Closes on Escape
@@ -26,6 +29,9 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>(
 
   useEffect(() => {
     if (!active) return;
+
+    const self = Symbol('dialog');
+    openDialogs.push(self);
 
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -47,6 +53,8 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>(
     const raf = requestAnimationFrame(focusFirst);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // Диалог поверх диалога: без этого Escape закрывал бы оба разом.
+      if (openDialogs.at(-1) !== self) return;
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current();
@@ -81,6 +89,7 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>(
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
+      openDialogs.splice(openDialogs.indexOf(self), 1);
       if (previouslyFocused && previouslyFocused.isConnected) {
         previouslyFocused.focus();
       }

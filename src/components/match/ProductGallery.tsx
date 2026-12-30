@@ -9,13 +9,22 @@ interface ProductGalleryProps {
   alt: string;
   brand?: string;
   className?: string;
+  /** Лента миниатюр под фото. В карточке средства её место занимают оценки. */
+  thumbnails?: boolean;
 }
 
 /**
  * Multi-angle studio product gallery on a unified crisp white canvas
  * (Golden Apple style): supports swipe, arrows, thumbnails, and tap-to-zoom.
  */
-export function ProductGallery({ img, imgs, alt, brand, className }: ProductGalleryProps) {
+export function ProductGallery({
+  img,
+  imgs,
+  alt,
+  brand,
+  className,
+  thumbnails = true,
+}: ProductGalleryProps) {
   const photos = useMemo(() => {
     const list = [img, ...(imgs ?? [])].filter((u): u is string => Boolean(u && u.trim()));
     return Array.from(new Set(list));
@@ -45,6 +54,7 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
     );
   }
 
+  // Фото всегда на белом, поэтому кнопки поверх него тёмные и в тёмной теме.
   return (
     <div className={clsx('space-y-2.5', className)} data-testid="product-gallery">
       <div
@@ -81,7 +91,7 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
           type="button"
           onClick={() => setZoomOpen(true)}
           aria-label="Zoom"
-          className="text-text-secondary hover:text-text-primary absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white/90 shadow-xs backdrop-blur-xs"
+          className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#2c3e50] shadow-xs backdrop-blur-xs"
         >
           <Expand size={14} />
         </button>
@@ -92,7 +102,7 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
               type="button"
               onClick={prev}
               aria-label="Previous photo"
-              className="text-text-primary absolute top-1/2 left-2.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 shadow-sm"
+              className="absolute top-1/2 left-2.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#2c3e50] shadow-sm"
             >
               <ChevronLeft size={18} />
             </button>
@@ -100,7 +110,7 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
               type="button"
               onClick={next}
               aria-label="Next photo"
-              className="text-text-primary absolute top-1/2 right-2.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 shadow-sm"
+              className="absolute top-1/2 right-2.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#2c3e50] shadow-sm"
             >
               <ChevronRight size={18} />
             </button>
@@ -123,7 +133,7 @@ export function ProductGallery({ img, imgs, alt, brand, className }: ProductGall
         )}
       </div>
 
-      {hasMultiple && (
+      {hasMultiple && thumbnails && (
         <div className="scrollbar-hide flex items-center gap-2 overflow-x-auto pb-0.5">
           {photos.map((url, idx) => (
             <button

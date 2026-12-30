@@ -161,7 +161,11 @@ test.describe('Critical Path 11: Match free-text search', () => {
     await page.locator('[data-testid^="match-result-"]').first().click();
     await page.getByTestId('match-sheet-full-analysis').click();
     await expect(page).toHaveURL(/src=match&id=/, { timeout: 15000 });
+    // Назад — туда, откуда пришли: сперва в карточку средства, потом в выдачу.
     await page.getByTestId('result-back').click();
+    await expect(page).toHaveURL(/\/product\//, { timeout: 15000 });
+    await expect(page.getByTestId('assessment-fit')).toBeVisible({ timeout: 30000 });
+    await page.getByTestId('product-back').click();
     await expect(page).toHaveURL(/\/match\?/, { timeout: 15000 });
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
   });

@@ -220,7 +220,7 @@ describe('ProductDetailSheet', () => {
     expect(screen.queryByTestId('match-inci-disodium edta')).toBeNull();
   });
 
-  it('кнопка «Разобрать состав целиком» ведёт на /result?src=match&id=...', () => {
+  it('плитка «Состав» ведёт на полный разбор, не дожидаясь расчёта', () => {
     renderSheet(makeGoalResult());
 
     fireEvent.click(screen.getByTestId('match-sheet-full-analysis'));
@@ -243,7 +243,7 @@ describe('ProductDetailSheet', () => {
     expect(descBlock).toHaveTextContent('match.detail.aboutProduct');
     expect(descBlock).toHaveTextContent('Мягкий пилинг-гель с PHA-кислотой и гиалуронатом натрия.');
 
-    const ingredientsHeading = screen.getByText('match.results.ingredients');
+    const ingredientsHeading = screen.getByText('fit.mainInFormula');
     expect(
       descBlock.compareDocumentPosition(ingredientsHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

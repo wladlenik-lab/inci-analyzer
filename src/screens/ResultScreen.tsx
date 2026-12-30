@@ -31,6 +31,7 @@ import { MetricPill } from '../components/common';
 import { ReportIssueButton } from '../components/common/ReportIssueButton';
 import { ShelfCompatibilityCard } from '../components/result/ShelfCompatibilityCard';
 import { QuickContextChips } from '../components/result/QuickContextChips';
+import { PersonalFitBanner } from '../components/fit/PersonalFitBanner';
 import type { ContextLensId } from '../services/scoring/contextLens';
 import { ComparePickerModal } from '../components/result/ComparePickerModal';
 import {
@@ -630,6 +631,21 @@ export function ResultScreen() {
                   })}
                 </div>
               </details>
+            )}
+
+            {/* Ответ для этого человека — отдельно от оценки формулы под ним. */}
+            {currentAnalysis.ingredients.length > 0 && (
+              <PersonalFitBanner
+                analysis={currentAnalysis}
+                productName={
+                  currentAnalysis.productName ||
+                  getCategoryTypeLabel(t, currentAnalysis.productType)
+                }
+                // Свой состав человек вставил сам; у каталога список бывает неполным.
+                compositionComplete={!catalog || catalog.completeness === 'verified'}
+                onEditProfile={() => navigate('/profile')}
+                t={t}
+              />
             )}
 
             {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}

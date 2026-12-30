@@ -64,6 +64,7 @@ const IngredientDetailScreen = lazyNamed(
   () => import('./screens/IngredientDetailScreen'),
   'IngredientDetailScreen',
 );
+const ProductScreen = lazyNamed(() => import('./screens/ProductScreen'), 'ProductScreen');
 const ComparisonScreen = lazyNamed(() => import('./screens/ComparisonScreen'), 'ComparisonScreen');
 
 const ScreenFallback = () => {
@@ -560,6 +561,7 @@ export default function App() {
                     <Route path="/match" element={<MatchScreen />} />
                     <Route path="/tops" element={<TopsScreen />} />
                     <Route path="/brand/:slug" element={<BrandScreen />} />
+                    <Route path="/product/:id" element={<ProductScreen />} />
                     <Route path="/spirit" element={<Navigate to="/match" replace />} />
                     <Route path="/progress" element={<Navigate to="/match" replace />} />
                     <Route path="/profile" element={<ProfileScreen />} />
