@@ -21,6 +21,7 @@ export type MatchCategoryId =
   | 'toner'
   | 'cleanser'
   | 'pads'
+  | 'exfoliant'
   | 'hair';
 
 /** 0 = budget, 1 = mid, 2 = premium, 3 = luxury */
@@ -154,7 +155,7 @@ export function isFragranceProduct(p: {
  * защиты цвета» остаются в подборе.
  */
 const HAIR_DYE_RE =
-  /hair ?dye|dye cream|koleston|colorsilk|color silk|tinta per capelli|tinta capelli|saç boyası|sac boyasi|coloration|haarfärb|haarfarb|farba do włosów|permanent colo[u]?r|color kit|окрашива/i;
+  /hair ?dye|dye cream|koleston|colorsilk|color silk|tinta per capelli|tinta capelli|saç boyası|sac boyasi|coloration|haarfärb|haarfarb|haarentfärb|haarentfarb|farba do włosów|permanent colo[u]?r|color kit|окрашива/i;
 
 export function isHairDyeProduct(p: {
   b?: string;
@@ -308,6 +309,8 @@ export interface CompactProduct {
   img: string; // remote image URL (never bundled)
   /** Optional additional studio angles (front, box, texture) for product gallery. */
   imgs?: string[];
+  /** Optional short editorial/catalog description (plain string or localized RU/EN). */
+  description?: string | { ru?: string; en?: string };
   spf?: number; // parsed SPF value when present in name
   p?: 1; // contains >=1 knowledge-overlay ingredient with pregnancySafe=false
   cf?: string[]; // concern-fit tags: union of knowledge `bestFor` across INCI
@@ -561,10 +564,19 @@ const OBF_CAT_MAP: Array<[string, MatchCategoryId]> = [
 // слова такая умывалка для волос попадала в лицевую `cleanser` (найдено
 // 16.10.2026 при сверке карточек с двойной полкой).
 const HAIR_RE =
-  /\b(shampoo\w*|conditioner|hair mask|hairmask|scalp|hair serum|hair oil)\b|hair|saç|şampuan|sampuan|cabello|capelli|haar\b|шампун|для волос|роста волос|кожи головы|кондиционер для волос/iu;
+  /\b(shampoo\w*|conditioner|hair mask|hairmask|scalp|kopfhaut\w*|hair serum|hair oil|haar\w*)\b|hair|saç|şampuan|sampuan|cabello|capelli|шампун|для волос|роста волос|кожи головы|кондиционер для волос/iu;
 
-/** Face pads (peeling/toner pads) — own category (plan Step 7). */
-const PADS_RE = /\b(pads?|peeling pad|toner pads?|cotton pads?)\b|пэд|пэды/i;
+/** Face pads (peeling/toner pads) and eye/spot patches — own category (plan Step 7). */
+const PADS_RE =
+  /\b(toner\s?pads?|peeling\s?pads?|cotton\s?pads?|pads?|eye\s?patch(?:es)?|lifting[- ]?patches|wrinkle\s?patches|patch(?:es)?)\b|пэд|пэды|патчи/iu;
+
+/** Dedicated exfoliants (peeling gels, gommages, enzyme powders, acid peeling solutions). */
+const EXFOLIANT_RE =
+  /\b(peeling\s+gel|peeling\s+solution|peeling\s+creme|peeling\s+serum|gommage|exfoliant|exfoliating\s+(?:gel|liquid|fluid|solution|powder|serum))\b|enzyme\s+powder(?:\s+peeling)?|powder\s+exfoliator|face\s+peeling|peeling\s+gruboziarnisty|creme\s+öl\s+peeling|пилинг[- ]?скатк|пилинг[- ]?гел|гель[- ]?пилинг|пилинг[- ]?сыворотк|гоммаж|эксфолиант/iu;
+
+/** Step formats that keep their primary category instead of being hijacked into `exfoliant`. */
+const EXFOLIANT_EXCLUDE_RE =
+  /\b(peel[- ]?off|peelingmaske|peeling\s+tuchmaske|masque\s+peel|mask\s+micro-peeling|peel\s+mask|masque\s+exfoliant|peeling\s+pads?|exfoliating\s+(?:toner|pads?|cleanser|wash|facial\s+wash|face\s+wash|cleansing)|peeling\s+(?:toner|cleanser|cleansing)|wasch-?peeling|cleansing\s+gel|gel\s+nettoyant|face\s+wash|facial\s+wash|toner\s?pads?|scalp|kopfhaut|hair)\b|маска\s+энзимная|энзимная\s+маска/iu;
 
 /** Non-face, non-hair products are out of scope for «Мэтч».
  *  Includes Turkish/Spanish/Italian/German body & hair words — OBF is
@@ -584,10 +596,14 @@ const CATEGORY_RULES: Array<{ cat: MatchCategoryId; re: RegExp }> = [
     re: /\b(spf\s*:?\s*\d+|lsf\s*:?\s*\d+|sunscreen|sunblock|sun\s?(cream|milk|spray|lotion|gel|essence|serum)|solaire|sun protection|sun protect|uv protect)\b|güneş|protector solar|sonnen(creme|milch|schutz)|солнцезащит/iu,
   },
   {
+    cat: 'exfoliant',
+    re: EXFOLIANT_RE,
+  },
+  {
     cat: 'mask',
     // `maske` as substring catches compounds (Gesichtsmaske) and Turkish
     // inflections (maskesi); maseczka is Polish for face mask.
-    re: /\b(mask|masque|peel[- ]off|peeling|clay mask|sheet mask|sleeping pack|overnight mask|mascarilla|maschera|maseczka)\b|maske|маска|пилинг/iu,
+    re: /\b(mask|masque|peel[- ]off|clay mask|sheet mask|sleeping pack|overnight mask|mascarilla|maschera|maseczka)\b|maske|маска/iu,
   },
   {
     cat: 'serum',
@@ -600,7 +616,7 @@ const CATEGORY_RULES: Array<{ cat: MatchCategoryId; re: RegExp }> = [
   {
     cat: 'cleanser',
     // `reinigung` as substring catches German compounds (Reinigungsgel)
-    re: /\b(cleanser|cleansing|face wash|facial wash|micellar|micellaire|nettoyant|foaming|limpiador|limpiadora|detergente)\b|reinigung|temizleyici|temizleme|yüz yıkama|пенка|умыван|очищающ|мицелляр|гидрофильн/iu,
+    re: /\b(cleanser|cleansing|face wash|facial wash|wasch-?peeling|micellar|micellaire|nettoyant|foaming|limpiador|limpiadora|detergente)\b|reinigung|temizleyici|temizleme|yüz yıkama|пенка|умыван|очищающ|мицелляр|гидрофильн/iu,
   },
   {
     cat: 'cream',
@@ -651,7 +667,7 @@ const COMBO_RE =
  * и в поиске по названию/составу.
  */
 const NON_SERUM_FORMAT_RE =
-  /\b(cream(?!\s+serum)|creme|crème|crema|krem|kremi|lotion|losyon|moisturizer|moisturiser|sunscreen|sunblock|sun\s?(?:cream|milk|spray|lotion)|cleanser|cleansing|face\s?wash|facial\s?wash|sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|sleeping\s?pack|overnight\s?mask|bb\s?cream)\b|yüz kremi|güneş kremi|крем(?!-?\s*сыворотк)|лосьон|маск/iu;
+  /\b(cream(?!\s+serum)|creme|crème|crema|krem|kremi|lotion|losyon|moisturizer|moisturiser|sunscreen|sunblock|sun\s?(?:cream|milk|spray|lotion)|cleanser|cleansing|face\s?wash|facial\s?wash|sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|sleeping\s?pack|overnight\s?mask|bb\s?cream|peeling\s+gel|peeling\s+solution|peeling\s+creme|gommage)\b|yüz kremi|güneş kremi|крем(?!-?\s*сыворотк)|лосьон|маск/iu;
 
 /** Genuine leave-on cream+serum hybrids ("Serum-cream", "Cream serum", "Retinal Shot Booster krem"). */
 const SERUM_CREAM_HYBRID_RE =
@@ -682,7 +698,13 @@ export function resolveCategoryCollisions(
     out.includes('cream') &&
     out.includes('serum') &&
     !out.some(
-      (c) => c === 'cleanser' || c === 'mask' || c === 'spf' || c === 'toner' || c === 'pads',
+      (c) =>
+        c === 'cleanser' ||
+        c === 'mask' ||
+        c === 'spf' ||
+        c === 'toner' ||
+        c === 'pads' ||
+        c === 'exfoliant',
     ) &&
     SERUM_CREAM_HYBRID_RE.test(productName);
   if (out.includes('serum') && !isSerumCreamHybrid && NON_SERUM_FORMAT_RE.test(productName)) {
@@ -691,6 +713,8 @@ export function resolveCategoryCollisions(
       if (/\b(sunscreen|sunblock|spf|lsf)\b|güneş/i.test(productName)) out = ['spf'];
       else if (/\b(cleanser|cleansing|face\s?wash|facial\s?wash)\b/i.test(productName))
         out = ['cleanser'];
+      else if (EXFOLIANT_RE.test(productName) && !EXFOLIANT_EXCLUDE_RE.test(productName))
+        out = ['exfoliant'];
       else if (
         /\b(sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|mask|masque)\b|маск/iu.test(
           productName,
@@ -701,6 +725,60 @@ export function resolveCategoryCollisions(
     }
   }
 
+  // Dedicated exfoliant guard: exclude peel-off/sheet/clay masks, pads, cleansers, toners, and scalp items.
+  if (out.includes('exfoliant') && EXFOLIANT_EXCLUDE_RE.test(productName)) {
+    out = out.filter((c) => c !== 'exfoliant');
+  }
+  // If `exfoliant` was paired with `mask` only because `peeling` matched the mask rule (no actual mask word),
+  // strip `mask` regardless of combo tokens (e.g., "Peeling Gel 3in1", "Enzyme Powder Exfoliator & Peeling").
+  if (
+    out.includes('exfoliant') &&
+    out.includes('mask') &&
+    !/\b(mask|masque|peel[- ]?off|mascarilla|maschera|maseczka)\b|maske|маск/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'mask');
+  }
+  // If `exfoliant` was paired with `cleanser` (e.g. from OBF tag) without any wash/cleanser word in the name,
+  // strip `cleanser` regardless of combo punctuation (e.g. "Enzyme Powder Exfoliator & Peeling").
+  if (
+    out.includes('exfoliant') &&
+    out.includes('cleanser') &&
+    !/\b(cleanser|cleansing|wash|foaming|gel\s+nettoyant|wasch)\b|умыв|пенк/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'cleanser');
+  }
+  // Legacy `mask` tag on `Peeling Cleanser` / `Peeling Toner` / `Peeling Pads` without any mask word
+  // is an artifact of old `peeling -> mask` mapping; strip `mask`.
+  if (
+    out.includes('mask') &&
+    (out.includes('cleanser') || out.includes('toner') || out.includes('pads')) &&
+    /\bpeeling\b|пилинг/iu.test(productName) &&
+    !/\b(mask|masque|peel[- ]?off|mascarilla|maschera|maseczka)\b|maske|маск/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'mask');
+  }
+  // German `Wasch-Peeling` without a mask word is a wash-off cleanser, not a mask.
+  if (
+    out.includes('cleanser') &&
+    out.includes('mask') &&
+    /\bwasch-?peeling\b/i.test(productName) &&
+    !/\b(mask|masque|mascarilla|maschera|maseczka)\b|maske|маск/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'mask');
+  }
+  // Toner pads / eye patches / spot patches without cleansing/remover words are `pads`, not `cleanser`
+  // (even when the title contains descriptive commas like "Balea Tonerpads Pore Refining, korean skincare").
+  if (
+    out.includes('pads') &&
+    out.includes('cleanser') &&
+    /\b(toner\s?pads?|peeling\s?pads?|eye\s?patch(?:es)?|spot\s?patch(?:es)?|lifting[- ]?patches|wrinkle\s?patches|patch\s+anti-boutons)\b|пэд|пэды|патчи/iu.test(
+      productName,
+    ) &&
+    !/\b(make\s?up\s+remover|micellar|cleansing|cleanser|wash)\b|сняти|демакияж/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'cleanser');
+  }
+
   if (out.length < 2) return out;
   // Основание снять категорию есть только рядом со смываемым шагом, тоником или
   // маской: cream+serum остаются как есть — это два равноправных leave-on слоя.
@@ -709,11 +787,70 @@ export function resolveCategoryCollisions(
     if (combo || !out.includes(step)) return;
     out = out.filter((c) => !losers.includes(c) || c === step);
   };
+  // Выделенные эксфолианты (пилинг-гели, пилинг-скатки, гоммажи, энзимные пудры, кислотные пилинги)
+  // без слов умывания/тоника/пэдов/листовой маски занимают собственную полку `exfoliant`.
+  if (
+    !combo &&
+    out.includes('exfoliant') &&
+    !/\b(cleanser|cleansing|wash|foaming|gel\s+nettoyant|toner|tonic|tonique|pads?|peel[- ]?off|tuchmaske|sheet\s?mask|clay\s?mask)\b|умыв|пенк|тоник|тонер|пэд|маск/iu.test(
+      productName,
+    )
+  ) {
+    out = out.filter((c) => c !== 'mask' && c !== 'cleanser');
+  }
+  // Пилинг-скатки / пилинг-гели / гоммажи без слова cleanser/wash — это эксфолиант, а не ежедневная умывалка.
+  if (
+    !combo &&
+    (out.includes('mask') || out.includes('exfoliant')) &&
+    out.includes('cleanser') &&
+    /\b(peeling\s+gel|gommage)\b|пилинг[- ]?скатк|пилинг[- ]?гел/iu.test(productName) &&
+    !/\b(cleanser|cleansing|wash|foaming)\b|умыв|пенк/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'cleanser');
+  }
+  // Тканевые/глиняные/ночные маски без формулы 2-in-1 / mask-to-foam не должны попадать в `cleanser`.
+  if (
+    !combo &&
+    out.includes('mask') &&
+    out.includes('cleanser') &&
+    /\b(sheet\s?mask|clay\s?mask|tuchmaske|sleeping\s?pack|overnight\s?mask|mask of purity|masque de puret[eé])\b/iu.test(
+      productName,
+    ) &&
+    !/\b(mask[- ]?to[- ]?foam|mask\s+cleanser|wash\s*&\s*mask|2[- ]?in[- ]?1|3[- ]?in[- ]?1)\b/iu.test(
+      productName,
+    )
+  ) {
+    out = out.filter((c) => c !== 'cleanser');
+  }
+  // Тонер-пэды, пилинг-пэды и патчи (без слов снятия макияжа/очищения) остаются в `pads`.
+  if (
+    !combo &&
+    out.includes('pads') &&
+    out.includes('cleanser') &&
+    /\b(toner\s?pads?|peeling\s?pads?|eye\s?patch(?:es)?|spot\s?patch(?:es)?|lifting[- ]?patches|wrinkle\s?patches|patch\s+anti-boutons)\b|пэд|пэды|патчи/iu.test(
+      productName,
+    ) &&
+    !/\b(make\s?up\s+remover|micellar|cleansing)\b|сняти|демакияж/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'cleanser');
+  }
   // Смываемое средство задаёт шаг против любого leave-on слова в названии.
   stepWins('cleanser', LEAVE_ON_CATS);
-  // Пэды (в т.ч. peeling pad) — шаг `pads`, не маска и не крем.
-  stepWins('pads', ['mask', 'cream']);
+  // Пэды (в т.ч. peeling pad) — шаг `pads`, не эксфолиант, не маска и не крем.
+  stepWins('pads', ['exfoliant', 'mask', 'cream']);
+  // Эксфолиант — шаг (если без слов крема в гибридах), убирает случайный `mask`/`cream`,
+  // но оставляет `serum` для пилинг-сывороток (Geltek, Haruharu).
+  stepWins('exfoliant', ['mask', 'cream']);
   // Тоник и маска — шаг; «увлажняющий/кремовый» в их названии — характеристика.
+  // Эксфолиант снимается рядом с тонером только если в названии явно указан формат тоника/тонера.
+  if (
+    !combo &&
+    out.includes('toner') &&
+    out.includes('exfoliant') &&
+    /\b(toner|tonic|tonique)\b|тоник|тонер/iu.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'exfoliant');
+  }
   stepWins('toner', ['cream']);
   stepWins('mask', ['cream']);
   return out;
@@ -741,6 +878,7 @@ export function categorizeProduct(
 
   const result: MatchCategoryId[] = [];
   for (const { cat, re } of CATEGORY_RULES) {
+    if (cat === 'exfoliant' && EXFOLIANT_EXCLUDE_RE.test(text)) continue;
     if (re.test(text)) result.push(cat);
   }
   for (const [obfCat, cat] of OBF_CAT_MAP) {
@@ -857,14 +995,14 @@ const HAIR_SUBTYPE_RULES: Array<[HairSubCategory, RegExp]> = [
     'hair_mask',
     // `maska\b`, а не `maska`: «Saç Maskarası» — это тушь для волос (стайлинг),
     // а не маска. Голый `\bkur\b` убран: по-турецки «kur» — сухой.
-    /hair ?mask|masque|\bmask\b|маска|deep condition|intense treatment|repair pack|maschera|mascarilla|maska\b|maskesi|haarkur|bakım kürü|bakim kuru|kürü/i,
+    /hair ?mask|masque|\bmask\b|маска|deep condition|intense treatment|repair pack|maschera|mascarilla|maska\b|maskesi|haarmaske|haarkur|bakım kürü|bakim kuru|kürü/i,
   ],
   [
     'leave_in',
     // «Durulanmayan» — по-турецки «не смываемый», обязано читаться раньше
     // кондиционера: иначе «Durulanmayan Bakım Kremi» попадёт в смываемый шаг.
     // «crema para peinar» — испанский «крем для расчёсывания», то есть несмывашка.
-    /leave[- ]?in|несмываем|несмываемый|detangl|\bspray\b|термозащит|heat protect|heat defense|liquid crystal|styling cream|daily hair (mist|water)|durulanmayan|durulmayan|crema para peinar/i,
+    /leave[- ]?in|несмываем|несмываемый|detangl|\bspray\b|термозащит|heat protect|heat defense|liquid crystal|styling cream|daily hair (mist|water)|durulanmayan|durulmayan|crema para peinar|haarmilch/i,
   ],
   [
     'conditioner',
@@ -872,7 +1010,7 @@ const HAIR_SUBTYPE_RULES: Array<[HairSubCategory, RegExp]> = [
     // словами «bakım»: прежнее `saç kremi` требовало смежности и не видело
     // половину полок. `conditionner` — французское написание (Redken, Shea
     // Moisture записаны именно так).
-    /conditioner|conditioning|conditionner|co-?wash|бальзам|кондиционер|rinse[- ]out|\bcreme rinse|odżywka|odzywka|acondicionador|balsamo|après[- ]shampooing|apres[- ]shampooing|spülung|spulung|saç kremi|sac kremi|bakım kremi|bakim kremi/i,
+    /conditioner|conditioning|conditionner|co-?wash|бальзам|кондиционер|rinse[- ]out|\bcreme rinse|odżywka|odzywka|acondicionador|balsamo|haarbalsam|après[- ]shampooing|apres[- ]shampooing|spülung|spulung|saç kremi|sac kremi|bakım kremi|bakim kremi/i,
   ],
   [
     'hair_oil',
@@ -892,7 +1030,7 @@ const HAIR_SUBTYPE_RULES: Array<[HairSubCategory, RegExp]> = [
   ],
   [
     'scalp',
-    /scalp|кожи головы|头皮|peeling|\bscrub\b|\blotion\b|tonic|сыворотка для кожи головы|anti[- ]?dandruff.*(scalp|treatment)/i,
+    /scalp|kopfhaut|haarwasser|кожи головы|头皮|peeling|\bscrub\b|\blotion\b|tonic|сыворотка для кожи головы|anti[- ]?dandruff.*(scalp|treatment)/i,
   ],
 ];
 
@@ -911,6 +1049,7 @@ export const FACE_SHELF_CATS: MatchCategoryId[] = [
   'toner',
   'mask',
   'pads',
+  'exfoliant',
   'cleanser',
   'spf',
 ];

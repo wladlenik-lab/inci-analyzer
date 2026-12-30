@@ -77,6 +77,13 @@ export const CATEGORY_STEMS: Array<[string, MatchCategoryId]> = [
   ['curly', 'hair'],
   ['волос', 'hair'],
   ['hair', 'hair'],
+  ['пилинг', 'exfoliant'],
+  ['эксфолиант', 'exfoliant'],
+  ['скатк', 'exfoliant'],
+  ['гоммаж', 'exfoliant'],
+  ['peeling', 'exfoliant'],
+  ['exfoliat', 'exfoliant'],
+  ['gommage', 'exfoliant'],
 ];
 
 /**
@@ -86,7 +93,18 @@ export const CATEGORY_STEMS: Array<[string, MatchCategoryId]> = [
  * за кудрями» ранжировался бы как голое «для волос» (замер 15.10.2026: в топ-5
  * не было ни одной curl-карточки, хотя их в каталоге семь).
  */
-export const DESCRIPTIVE_CATEGORY_STEMS = ['кудр', 'локон', 'букле', 'curl', 'curly'];
+export const DESCRIPTIVE_CATEGORY_STEMS = [
+  'кудр',
+  'локон',
+  'букле',
+  'curl',
+  'curly',
+  'пилинг',
+  'peeling',
+  'скатк',
+  'гоммаж',
+  'exfoliat',
+];
 
 /**
  * Двухсловные категории: проверяются по соседним токенам, потому что одно слово
@@ -105,6 +123,30 @@ export const CATEGORY_PHRASES: Array<[string, MatchCategoryId]> = [
   ['бальзам для волос', 'hair'],
   ['маска для волос', 'hair'],
   ['oil cleansing', 'cleanser'],
+  ['пилинг пэды', 'pads'],
+  ['пилинг пэд', 'pads'],
+  ['пилинг диски', 'pads'],
+  ['peeling pad', 'pads'],
+  ['peeling pads', 'pads'],
+  ['exfoliating pad', 'pads'],
+  ['exfoliating pads', 'pads'],
+  ['пилинг тоник', 'toner'],
+  ['пилинг тонер', 'toner'],
+  ['peeling toner', 'toner'],
+  ['exfoliating toner', 'toner'],
+  ['peeling cleanser', 'cleanser'],
+  ['exfoliating cleanser', 'cleanser'],
+  ['exfoliating wash', 'cleanser'],
+  ['exfoliating face wash', 'cleanser'],
+  ['пилинг маска', 'mask'],
+  ['peel off', 'mask'],
+  ['peeling mask', 'mask'],
+  ['exfoliating mask', 'mask'],
+  ['пилинг скатка', 'exfoliant'],
+  ['пилинг гель', 'exfoliant'],
+  ['гель пилинг', 'exfoliant'],
+  ['peeling gel', 'exfoliant'],
+  ['peeling solution', 'exfoliant'],
 ];
 
 /** Основа → цель (FaceGoal). Приоритет — порядок списка. */

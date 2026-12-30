@@ -156,6 +156,7 @@ const HARSH_SULFATE_PATTERNS: readonly RegExp[] = [
   /\btea-lauryl sulfate\b/i,
   /\bsodium myreth sulfate\b/i,
   /\bsodium trideceth sulfate\b/i,
+  /\bsodium coceth sulfate\b/i,
   /\bsodium coco[- ]sulfate\b/i,
   /\bmagnesium laureth sulfate\b/i,
   /\bsodium dodecylbenzenesulfonate\b/i,
@@ -192,7 +193,10 @@ const MILD_SYNDET_PATTERNS: readonly RegExp[] = [
   /\bsodium cocoyl apple amino acids\b/i,
   /\bsodium cocoyl rice amino acids\b/i,
   /\bsodium cocoyl hydrolyzed\b/i,
-  /\bcoco-glucoside\b/i,
+  /\bsodium cocoyl\s+(?:amino acids|\()/i,
+  /\bpotassium cocoyl\s+amino acids\b/i,
+  /\bsodium peg-7 olive oil carboxylate\b/i,
+  /\bcoco[- ]glucoside\b/i,
   /\bdecyl glucoside\b/i,
   /\blauryl glucoside\b/i,
   /\bcaprylyl\/capryl glucoside\b/i,
@@ -212,7 +216,10 @@ const MILD_SYNDET_PATTERNS: readonly RegExp[] = [
   /\bsodium olivamphoacetate\b/i,
   /\bsodium olivamidopropyl betaine\b/i,
   /\bcocamide (?:mea|dea|mipa)\b/i,
+  /\bppg-2 hydroxyethyl cocamide\b/i,
   /\blauramide dea\b/i,
+  /\bsapindus mukorossi\b/i,
+  /\bquillaja saponaria\b/i,
 ];
 
 const ALKALINE_SOAP_PATTERNS: readonly RegExp[] = [
@@ -240,14 +247,13 @@ const ALKALINE_SOAP_PATTERNS: readonly RegExp[] = [
 const DEDICATED_MICELLAR_OR_OIL_CLEANSER_PATTERNS: readonly RegExp[] = [
   /\bpoloxamer\s*\d+\b/i,
   /\bpeg-6 caprylic\/capric glycerides\b/i,
-  /\bpeg-7 glyceryl cocoate\b/i,
-  /\bpeg-20 glyceryl (?:tri)?isostearate\b/i,
-  /\bpeg-10 isostearate\b/i,
-  /\bpeg-8 isostearate\b/i,
-  /\bpeg-6 isostearate\b/i,
+  /\bpeg-(?:7|30|40|80) glyceryl cocoate\b/i,
+  /\bpeg-(?:8|10|12|20|25|30) glyceryl (?:tri)?(?:iso)?(?:stearate|oleate)\b/i,
+  /\bpeg-(?:6|8|10|12) (?:di)?isostearate\b/i,
   /\bpeg-10 oleate\b/i,
-  /\bpeg-30 glyceryl cocoate\b/i,
-  /\bsorbeth-30 tetraoleate\b/i,
+  /\bsorbeth-(?:20|30|40|60)\s+(?:tetraoleate|tetraisostearate)\b/i,
+  /\bolive oil peg-7 esters\b/i,
+  /\bsucrose cocoate\b/i,
   /\bpolyglyceryl-4 oleate\b/i,
   /\bpolyglyceryl-10 dioleate\b/i,
   /\bpolyglyceryl-2 sesquioleate\b/i,
@@ -255,9 +261,15 @@ const DEDICATED_MICELLAR_OR_OIL_CLEANSER_PATTERNS: readonly RegExp[] = [
 
 const CONTEXTUAL_POLYSORBATE_PATTERNS: readonly RegExp[] = [
   /\bpolysorbate\s*(?:20|60|80|85)\b/i,
+  /\bpeg-4 (?:di)?laurate\b/i,
+];
+
+const CONTEXTUAL_MICELLAR_OR_GEL_TO_MILK_PATTERNS: readonly RegExp[] = [
   /\bpolyglyceryl-10 laurate\b/i,
   /\bpolyglyceryl-4 caprate\b/i,
   /\bpolyglyceryl-6 caprylate\b/i,
+  /\bpolyglyceryl-2 caprate\b/i,
+  /\bsucrose (?:laurate|dilaurate|trilaurate)\b/i,
 ];
 
 const CLEANSING_ENZYME_PATTERNS: readonly RegExp[] = [
@@ -375,10 +387,22 @@ export function detectCleansingSystem(
       return;
     }
 
-    // 7. Contextual polysorbates / polyglyceryls — ONLY in micellar or oil-cleanser context
+    // 7. Contextual polysorbates — ONLY in anhydrous cleansing-oil or top-3 aqueous micellar context
     if (matchesAnyPattern(norm, CONTEXTUAL_POLYSORBATE_PATTERNS)) {
       const isMicellarTop3 = top3HasWater && index < 3 && !hasCreamStructure;
       if (isAnhydrousOilContext || isMicellarTop3) {
+        micellarOrOilEmulsifiers.push(ing.name);
+      }
+      return;
+    }
+
+    // 8. Contextual polyglyceryl / sucrose laurate — oil-to-milk, gel-to-milk, aqueous micellar (top 6),
+    //    or primary surfactant in top 4 of a gentle milky cleanser (e.g. Polyglyceryl-10 Laurate at pos 3)
+    if (matchesAnyPattern(norm, CONTEXTUAL_MICELLAR_OR_GEL_TO_MILK_PATTERNS)) {
+      const isMicellarOrGelToMilk = top3HasWater && index < 6 && !hasCreamStructure;
+      const isTopMilkySurfactant =
+        top3HasWater && index < 4 && /\bpolyglyceryl-10 laurate\b/i.test(norm);
+      if (isAnhydrousOilContext || isMicellarOrGelToMilk || isTopMilkySurfactant) {
         micellarOrOilEmulsifiers.push(ing.name);
       }
     }

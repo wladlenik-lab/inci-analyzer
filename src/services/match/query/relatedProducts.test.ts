@@ -143,6 +143,25 @@ describe('relatedProducts — пара к средству', () => {
     expect(protect?.result.product.i, 'SPF обязан быть в паре к кислотам').toBe('spf');
   });
 
+  it('для эксфолианта с кислотами предлагает следующий шаг и защиту SPF', () => {
+    const exfol = card(
+      'exfol',
+      'LabA',
+      'AHA 30% Peeling Solution',
+      ['exfoliant'],
+      ['aqua', 'glycolic acid', 'salicylic acid'],
+    );
+    const toner = card('toner', 'LabT', 'Soothing Toner', ['toner'], ['aqua', 'panthenol']);
+    const spf = card('spf', 'LabF', 'Daily Sunscreen', ['spf'], ['aqua', 'ethylhexyl triazone']);
+    const { pairs } = relatedProducts([exfol, toner, spf], exfol, profile);
+    expect(pairs.find((p) => p.reasonKey === 'match.search.pair.nextStep')?.result.product.i).toBe(
+      'toner',
+    );
+    expect(pairs.find((p) => p.reasonKey === 'match.search.pair.protect')?.result.product.i).toBe(
+      'spf',
+    );
+  });
+
   it('пара не дублирует карточку из «аналогов»', () => {
     const rival = card(
       'rival',

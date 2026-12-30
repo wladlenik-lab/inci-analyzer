@@ -320,7 +320,7 @@ export function InputScreen() {
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
       {/* Header */}
-      <div className="relative mx-auto flex h-14 w-full max-w-5xl shrink-0 items-center px-2 pt-4 lg:px-6">
+      <div className="pt-safe-2 relative mx-auto flex min-h-14 w-full max-w-5xl shrink-0 items-center px-2 pb-2 lg:px-6">
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}

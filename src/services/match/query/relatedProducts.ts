@@ -37,6 +37,7 @@ export interface RelatedOutcome {
 /** Лицевые шаги: что логично идёт дальше. */
 const NEXT_FACE_STEPS: Partial<Record<MatchCategoryId, MatchCategoryId[]>> = {
   cleanser: ['toner', 'serum', 'cream'],
+  exfoliant: ['toner', 'serum', 'cream', 'spf'],
   toner: ['serum', 'cream'],
   serum: ['cream', 'spf'],
   cream: ['spf'],

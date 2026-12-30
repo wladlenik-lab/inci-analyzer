@@ -70,10 +70,11 @@ export function IngredientDetailScreen() {
   if (!enriched) {
     return (
       <div className="bg-background flex flex-1 flex-col">
-        <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 border-b px-4 pt-4 pb-3 backdrop-blur-sm">
+        <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 border-b px-4 pb-3 backdrop-blur-sm">
           <button
             onClick={() => navigate(-1)}
-            className="bg-surface-secondary text-text-secondary flex h-9 w-9 items-center justify-center rounded-xl"
+            aria-label={tt('common.back', 'Назад', 'Back')}
+            className="bg-surface-secondary text-text-secondary flex h-10 w-10 items-center justify-center rounded-xl"
           >
             <ArrowLeft size={18} />
           </button>
@@ -366,13 +367,13 @@ export function IngredientDetailScreen() {
   const synergies = enriched.synergies ?? [];
 
   return (
-    <div className="bg-background flex flex-1 flex-col overflow-y-auto pb-6">
+    <div className="bg-background pb-safe-10 flex flex-1 flex-col overflow-y-auto">
       {/* Header */}
-      <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 flex items-center gap-3 border-b px-4 pt-4 pb-3 backdrop-blur-sm">
+      <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 flex items-center gap-3 border-b px-4 pb-3 backdrop-blur-sm">
         <button
           onClick={() => navigate(-1)}
-          className="bg-surface-secondary text-text-secondary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl active:opacity-70"
-          aria-label="Back"
+          className="bg-surface-secondary text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl active:opacity-70"
+          aria-label={tt('common.back', 'Назад', 'Back')}
         >
           <ArrowLeft size={18} />
         </button>
@@ -558,7 +559,7 @@ export function IngredientDetailScreen() {
                     <span className="text-text-secondary shrink-0 font-sans text-[13px]">
                       {item.label}
                     </span>
-                    <span className="text-text-primary text-right font-sans text-[13px]">
+                    <span className="text-text-primary min-w-0 text-right font-sans text-[13px] break-words">
                       {item.value}
                     </span>
                   </div>

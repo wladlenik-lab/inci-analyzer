@@ -285,8 +285,8 @@ Deno.serve(async (req) => {
     const isYear = tier === 'premium_year';
     const title = isYear ? 'INCI Premium — 12 месяцев' : 'INCI Premium — 1 месяц';
     const description = isYear
-      ? 'Безлимитные анализы, AI-эксперт и «Мэтч» на 12 месяцев.'
-      : 'Безлимитные анализы, AI-эксперт и «Мэтч» на 1 месяц.';
+      ? 'Поддержка проекта, значок Premium и ранний доступ к новым функциям на 12 месяцев.'
+      : 'Поддержка проекта, значок Premium и ранний доступ к новым функциям на 1 месяц.';
 
     const result = await callTelegram(botToken, 'createInvoiceLink', {
       title,

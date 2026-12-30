@@ -89,6 +89,7 @@ describe('analyzeCatalogProduct — тот же движок, что и у ру�
     expect(built!.analysis.ingredients.length).toBeGreaterThan(3);
     expect(Number.isFinite(built!.analysis.overallScore)).toBe(true);
     expect(built!.analysis.productTypeRu).toContain(target!.b);
+    expect(built!.analysis.productName).toBe(catalogTitle(target!));
     // Разбор детерминирован: тот же состав даёт те же ингредиенты.
     const again = await analyzeCatalogProduct(target!.i, {
       skinType: 'normal',

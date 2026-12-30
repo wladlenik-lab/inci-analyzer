@@ -57,15 +57,42 @@ import { getProductTypeLabel } from '../../utils/translationUtils';
 import { useDialogA11y } from '../../hooks';
 
 const GOAL_META: Record<CosmeticGoal, { icon: React.ReactNode; color: string }> = {
-  antiaging: { icon: <RefreshCw size={20} />, color: 'bg-rose-50 text-rose-600' },
-  hydration: { icon: <Droplets size={20} />, color: 'bg-blue-50 text-blue-600' },
-  acne: { icon: <Target size={20} />, color: 'bg-teal-50 text-teal-600' },
-  brightening: { icon: <SunDim size={20} />, color: 'bg-amber-50 text-amber-600' },
-  pore_minimizing: { icon: <Sparkles size={20} />, color: 'bg-purple-50 text-purple-600' },
-  barrier_repair: { icon: <Shield size={20} />, color: 'bg-green-50 text-green-600' },
-  even_tone: { icon: <CheckCircle size={20} />, color: 'bg-indigo-50 text-indigo-600' },
-  soothing: { icon: <Heart size={20} />, color: 'bg-pink-50 text-pink-600' },
-  firming: { icon: <Zap size={20} />, color: 'bg-orange-50 text-orange-600' },
+  antiaging: {
+    icon: <RefreshCw size={20} />,
+    color: 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300',
+  },
+  hydration: {
+    icon: <Droplets size={20} />,
+    color: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300',
+  },
+  acne: {
+    icon: <Target size={20} />,
+    color: 'bg-teal-50 text-teal-600 dark:bg-teal-950/40 dark:text-teal-300',
+  },
+  brightening: {
+    icon: <SunDim size={20} />,
+    color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300',
+  },
+  pore_minimizing: {
+    icon: <Sparkles size={20} />,
+    color: 'bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-300',
+  },
+  barrier_repair: {
+    icon: <Shield size={20} />,
+    color: 'bg-green-50 text-green-600 dark:bg-green-950/40 dark:text-green-300',
+  },
+  even_tone: {
+    icon: <CheckCircle size={20} />,
+    color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-300',
+  },
+  soothing: {
+    icon: <Heart size={20} />,
+    color: 'bg-pink-50 text-pink-600 dark:bg-pink-950/40 dark:text-pink-300',
+  },
+  firming: {
+    icon: <Zap size={20} />,
+    color: 'bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300',
+  },
 };
 
 /* Секции списка готовых схем: база → анти-эйдж градация → профи-схемы. */
@@ -358,12 +385,12 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             : t('cosmeticBag.cards.editCardTitle'),
         )}
         tabIndex={-1}
-        className="bg-surface flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+        className="bg-surface flex max-h-[90dvh] w-full max-w-lg flex-col overflow-x-hidden overflow-y-hidden rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
         data-testid="routine-wizard-dialog"
       >
         {/* Header */}
         <div className="border-border-main bg-surface flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-text-primary font-serif text-[20px] font-bold">
               {mode === 'create'
                 ? t('cosmeticBag.cards.newCardTitle')
@@ -374,7 +401,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
           <button
             data-testid="routine-wizard-close"
             onClick={onClose}
-            className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+            className="text-text-tertiary hover:text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
             aria-label={String(t('cosmeticBag.wizardClose'))}
           >
             <X size={20} />
@@ -546,10 +573,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                   data-testid="routine-wizard-combo-status"
                   className={`flex items-start gap-2 rounded-xl border p-3 text-[12px] leading-relaxed ${
                     validation.level === 'caution'
-                      ? 'border-amber-100 bg-amber-50 text-amber-700'
+                      ? 'border-amber-100 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
                       : validation.valid
-                        ? 'border-green-100 bg-green-50 text-green-700'
-                        : 'border-red-100 bg-red-50 text-red-700'
+                        ? 'border-green-100 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200'
+                        : 'border-red-100 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200'
                   }`}
                 >
                   {validation.level === 'caution' ? (
@@ -581,7 +608,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             </div>
 
             {/* Actions */}
-            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
+            <div className="border-border-main bg-surface pb-safe-3 flex shrink-0 gap-3 border-t px-4 pt-3">
               <button
                 onClick={onClose}
                 className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
@@ -759,7 +786,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             </div>
 
             {/* Actions */}
-            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
+            <div className="border-border-main bg-surface pb-safe-3 flex shrink-0 gap-3 border-t px-4 pt-3">
               <button
                 data-testid="routine-wizard-back"
                 onClick={() => setStep(1)}
@@ -843,7 +870,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               />
             )}
             {/* Действия шага: назад к экскурсу и вперёд — к сборке. */}
-            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
+            <div className="border-border-main bg-surface pb-safe-3 flex shrink-0 gap-3 border-t px-4 pt-3">
               <button
                 data-testid="routine-wizard-back"
                 onClick={() => setStep(2)}
@@ -876,9 +903,12 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               </div>
 
               {previewItems.length === 0 && (
-                <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3">
-                  <Sparkles size={14} className="mt-0.5 shrink-0 text-blue-500" />
-                  <p className="text-[12px] leading-relaxed text-blue-700">
+                <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/40">
+                  <Sparkles
+                    size={14}
+                    className="mt-0.5 shrink-0 text-blue-500 dark:text-blue-300"
+                  />
+                  <p className="text-[12px] leading-relaxed text-blue-700 dark:text-blue-200">
                     {t('cosmeticBag.cards.previewEmptyBag')}
                   </p>
                 </div>
@@ -914,7 +944,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
             </div>
 
             {/* Actions */}
-            <div className="border-border-main bg-surface pb-safe flex shrink-0 gap-3 border-t px-4 py-3">
+            <div className="border-border-main bg-surface pb-safe-3 flex shrink-0 gap-3 border-t px-4 pt-3">
               <button
                 data-testid="routine-wizard-back"
                 onClick={() => setStep(3)}

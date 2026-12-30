@@ -171,16 +171,16 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         aria-modal="true"
         aria-label={String(t('cosmeticBag.slotFill.title', { slot: slotLabel }))}
         tabIndex={-1}
-        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+        className="bg-surface max-h-[90dvh] w-full max-w-lg overflow-x-hidden overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
       >
-        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
+        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between gap-2 border-b px-5 py-4">
           <h2 className="text-text-primary font-serif text-[18px] font-bold">
             {String(t('cosmeticBag.slotFill.title', { slot: slotLabel }))}
           </h2>
           <button
             data-testid="slot-fill-close"
             onClick={onClose}
-            className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+            className="text-text-tertiary hover:text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
             aria-label={String(t('cosmeticBag.addProduct.closeAria'))}
           >
             ✕
@@ -259,10 +259,13 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
               {detectedDiffers && (
                 <div
                   data-testid="slot-fill-retyped-note"
-                  className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3"
+                  className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/40"
                 >
-                  <ArrowRightLeft size={15} className="mt-0.5 shrink-0 text-blue-600" />
-                  <p className="text-[12px] leading-relaxed text-blue-700">
+                  <ArrowRightLeft
+                    size={15}
+                    className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-300"
+                  />
+                  <p className="text-[12px] leading-relaxed text-blue-700 dark:text-blue-200">
                     {String(
                       t('cosmeticBag.slotFill.detectedDiff', {
                         type: getProductTypeLabel(t, detected),
@@ -277,8 +280,8 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
                     onClick={() => setAcceptDetected((prev) => !prev)}
                     className={`ml-auto shrink-0 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-colors ${
                       acceptDetected
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-blue-300 text-blue-700'
+                        ? 'border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500'
+                        : 'border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-200'
                     }`}
                   >
                     {String(
@@ -294,7 +297,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
               )}
             </div>
 
-            <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+            <div className="border-border-main bg-surface pb-safe-4 sticky bottom-0 flex gap-3 border-t px-5 pt-4">
               <button
                 onClick={onClose}
                 className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"
@@ -324,7 +327,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         )}
 
         {tab === 'catalog' && (
-          <div className="flex flex-col gap-2 p-5">
+          <div className="pb-safe-5 flex flex-col gap-2 px-5 pt-5">
             {recs === null ? (
               <p className="text-text-tertiary py-6 text-center text-sm">{t('match.loading')}</p>
             ) : recs.length === 0 ? (

@@ -36,7 +36,7 @@ export const GOALS: GoalDef[] = [
   {
     id: 'blackheads',
     palette: 'acids',
-    categories: ['serum', 'cleanser', 'mask', 'toner', 'cream'],
+    categories: ['serum', 'cleanser', 'mask', 'toner', 'cream', 'exfoliant'],
     markers: [
       'salicylic acid',
       'niacinamide',
@@ -89,7 +89,7 @@ export const GOALS: GoalDef[] = [
   {
     id: 'postacne',
     palette: 'radiance',
-    categories: ['serum', 'toner', 'cream'],
+    categories: ['serum', 'toner', 'cream', 'exfoliant'],
     markers: [
       'niacinamide',
       'ascorbic acid',
@@ -126,7 +126,7 @@ export const GOALS: GoalDef[] = [
   {
     id: 'glow',
     palette: 'radiance',
-    categories: ['mask', 'serum', 'toner'],
+    categories: ['mask', 'serum', 'toner', 'exfoliant'],
     markers: [
       'galactomyces ferment filtrate',
       'ascorbic acid',
@@ -303,13 +303,13 @@ export const QUESTIONS: QuestionDef[] = [
   },
   {
     id: 'q-react',
-    categories: ['serum', 'cream', 'toner', 'mask', 'cleanser', 'spf', 'pads'],
+    categories: ['serum', 'cream', 'toner', 'mask', 'cleanser', 'spf', 'pads', 'exfoliant'],
     yes: { boostTraits: ['no-fragrance', 'no-essential-oils', 'no-alcohol'] },
     no: {},
   },
   {
     id: 'q-pores',
-    categories: ['serum', 'cream', 'toner', 'cleanser', 'pads'],
+    categories: ['serum', 'cream', 'toner', 'cleanser', 'pads', 'exfoliant'],
     yes: { boostMarkers: ['niacinamide', 'kaolin', 'witch hazel', 'salicylic acid'] },
     no: {},
   },
@@ -365,7 +365,7 @@ export const QUESTIONS: QuestionDef[] = [
   },
   {
     id: 'q-pigment',
-    categories: ['serum', 'cream', 'toner', 'pads'],
+    categories: ['serum', 'cream', 'toner', 'pads', 'exfoliant'],
     yes: { boostMarkers: ['niacinamide', 'ascorbic acid', 'alpha-arbutin', 'azelaic acid'] },
     no: {},
   },
@@ -389,13 +389,13 @@ export const QUESTIONS: QuestionDef[] = [
   },
   {
     id: 'q-soothe',
-    categories: ['serum', 'cream', 'toner', 'mask', 'pads'],
+    categories: ['serum', 'cream', 'toner', 'mask', 'pads', 'exfoliant'],
     yes: { boostMarkers: ['centella asiatica extract', 'panthenol', 'allantoin', 'madecassoside'] },
     no: {},
   },
   {
     id: 'q-exfol',
-    categories: ['serum', 'toner', 'mask', 'pads', 'cleanser'],
+    categories: ['serum', 'toner', 'mask', 'pads', 'cleanser', 'exfoliant'],
     yes: { boostMarkers: ['glycolic acid', 'lactic acid', 'salicylic acid'] },
     no: {},
   },

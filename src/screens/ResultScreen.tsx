@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Share2, Scale, Plus } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronDown,
+  ChevronUp,
+  FlaskConical,
+  Share2,
+  Scale,
+  Plus,
+} from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
@@ -11,10 +19,15 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { encodeSharePreview } from '../utils/sharePreview';
 import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
-import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
+import {
+  analyzeCatalogProduct,
+  catalogTitle,
+  type CatalogAnalysis,
+} from '../services/match/catalogAnalysis';
 import { toBagItem } from '../services/match/routineBuilder';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { ReadingDensityProvider } from '../components/common/ReadingDensity';
+import { MetricPill } from '../components/common';
 import { ReportIssueButton } from '../components/common/ReportIssueButton';
 import { ShelfCompatibilityCard } from '../components/result/ShelfCompatibilityCard';
 import { QuickContextChips } from '../components/result/QuickContextChips';
@@ -34,7 +47,7 @@ import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { toMatchProfileContext } from '../services/match/profileContext';
 import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
 import { encodeSearchState } from '../services/match/query/queryCodec';
-import type { CosmeticBagItem, Subcategory } from '../types';
+import type { CosmeticBagItem, ProductType, Subcategory } from '../types';
 
 import {
   IngredientsList,
@@ -201,6 +214,13 @@ export function ResultScreen() {
    * соответствует хотя бы одна полка: тянуть 1.2 МБ ради заведомо пустого блока
    * — значит замедлить каждый разбор впустую.
    */
+  const locationState = location.state as {
+    brand?: { name: string; slug: string };
+    catalogProductId?: string;
+  } | null;
+  const stateBrand = locationState?.brand;
+  const stateCatalogId = locationState?.catalogProductId;
+
   const [db, setDb] = useState<MatchDb | null>(null);
   // Полку считает одна функция на двоих (здесь и в якоре): если экран возьмёт
   // её из productType, а якорь — из детектора, «посмотреть ещё» уйдёт на одну
@@ -210,7 +230,7 @@ export function ResultScreen() {
     [currentAnalysis],
   );
   useEffect(() => {
-    if (!shelf || db) return;
+    if ((!shelf && !stateCatalogId) || db) return;
     let alive = true;
     loadProductDb()
       .then((loaded) => {
@@ -222,7 +242,15 @@ export function ResultScreen() {
     return () => {
       alive = false;
     };
-  }, [shelf, db]);
+  }, [shelf, stateCatalogId, db]);
+
+  const demandProduct = useMemo(() => {
+    if (catalog?.product) return catalog.product;
+    if (stateCatalogId && db) {
+      return db.products.find((p) => p.i === stateCatalogId) ?? null;
+    }
+    return null;
+  }, [catalog, stateCatalogId, db]);
 
   // Разбор карточки каталога — та же карточка и есть якорь (с настоящими cf и
   // ролью); ручной ввод получает синтетический якорь из analysisAnchor.
@@ -258,8 +286,6 @@ export function ResultScreen() {
     const params = new URLSearchParams(encodeSearchState(facets, 'relevance')).toString();
     navigate(`/match?${params}`);
   };
-
-  const stateBrand = (location.state as { brand?: { name: string; slug: string } } | null)?.brand;
 
   const matchedBrand = useMemo(() => {
     if (stateBrand?.slug && stateBrand?.name) {
@@ -323,21 +349,32 @@ export function ResultScreen() {
     setReclassifying(true);
     try {
       let analysis;
+      const localizedTypeTitle = getCategoryTypeLabel(t, sub.id);
+      const localizedSub: Subcategory = { ...sub, title: localizedTypeTitle };
       // Название переносим в повторный разбор: без него заявленный брендом
       // процент («Niacinamide 10%») терялся, и доза снова считалась по позиции.
-      const declaredName = currentAnalysis.productName?.trim() || undefined;
+      const declaredName =
+        currentAnalysis.productName?.trim() ||
+        (catalog ? catalogTitle(catalog.product) : undefined);
       try {
-        analysis = await analyzeTextThroughAPI(raw, sub, profile, declaredName);
+        analysis = await analyzeTextThroughAPI(raw, localizedSub, profile, declaredName);
       } catch {
-        analysis = await analyzeProductLocally(raw, sub.id, sub.title, profile, declaredName);
+        analysis = await analyzeProductLocally(
+          raw,
+          sub.id,
+          localizedTypeTitle,
+          profile,
+          declaredName,
+        );
         addToast(String(t('input.offlineFallback')), 'warning');
       }
-      if (currentAnalysis.productName) analysis.productName = currentAnalysis.productName;
+      if (declaredName) analysis.productName = declaredName;
+      if (catalogId) {
+        analysis.id = currentAnalysis.id;
+        catalogDocIdRef.current = analysis.id;
+      }
       setCurrentAnalysis(analysis);
-      addToast(
-        String(t('result.reclassified', { type: getCategoryTypeLabel(t, sub.id) })),
-        'success',
-      );
+      addToast(String(t('result.reclassified', { type: localizedTypeTitle })), 'success');
     } catch {
       addToast(String(t('input.analysisError')), 'error');
     } finally {
@@ -359,6 +396,9 @@ export function ResultScreen() {
   };
 
   const handleAddToBag = (timeOfDay: 'am' | 'pm') => {
+    const effectiveType: ProductType = productTypeById(currentAnalysis.productType)
+      ? (currentAnalysis.productType as ProductType)
+      : normalizeBagProductType(currentAnalysis.productType);
     // Карточка каталога уходит в косметичку со своим провенансом (isFromCatalog,
     // catalogProductId, compositionComplete) — наставник должен отличать её от
     // состава, который человек ввёл сам.
@@ -373,7 +413,7 @@ export function ResultScreen() {
         addToast(t('match.detail.inBag'), 'info');
         return;
       }
-      addToCosmeticBag(toBagItem(catalog.product, catalog.productType, timeOfDay));
+      addToCosmeticBag(toBagItem(catalog.product, effectiveType, timeOfDay));
       addToast(timeOfDay === 'am' ? t('result.addedToAM') : t('result.addedToPM'), 'success');
       return;
     }
@@ -385,7 +425,7 @@ export function ResultScreen() {
       name:
         currentAnalysis.productName ??
         (t(`categories.${currentAnalysis.productType}.title`) as string),
-      productType: normalizeBagProductType(currentAnalysis.productType),
+      productType: effectiveType,
       ingredients: currentAnalysis.ingredients,
       rawComposition: currentAnalysis.rawComposition,
       addedAt: new Date().toISOString(),
@@ -472,7 +512,7 @@ export function ResultScreen() {
     <ReadingDensityProvider>
       <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
         {/* Sticky header: back / title+date / compare+share+save */}
-        <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-1 border-b px-2 pt-4 backdrop-blur-sm">
+        <div className="bg-background/95 border-border-main/50 pt-safe sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-1 border-b px-2 py-2 backdrop-blur-sm">
           <button
             onClick={handleBack}
             className="flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
@@ -551,11 +591,10 @@ export function ResultScreen() {
               </div>
             )}
 
-            {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава,
-              и угадать несложно (санскрин выглядит как сыворотка). Оценку считает
-              анализатор конкретного типа, поэтому даём исправить без возвращения
-              назад. Каталогную карточку не пересчитываем: это чужой разбор. ===== */}
-            {!catalogId && (
+            {/* ===== Section 1.5: тип разбора ===== — его выбирают ДО вставки состава
+              или берут из эвристики каталога, поэтому в обоих потоках даём исправить
+              тип без возвращения назад (при наличии сырого состава). ===== */}
+            {Boolean(currentAnalysis.rawComposition) && (
               <details
                 className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-3 lg:mx-0"
                 data-testid="result-type-details"
@@ -598,7 +637,7 @@ export function ResultScreen() {
               <NarrativeHeroCard
                 narrative={narrative}
                 onReclassify={
-                  !catalogId
+                  currentAnalysis.rawComposition
                     ? (typeId) => {
                         const sub = productTypeById(typeId);
                         if (sub) void reclassify(sub);
@@ -681,99 +720,139 @@ export function ResultScreen() {
           </div>
 
           <div className="lg:col-span-7">
-            <details
-              className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border lg:mx-0 lg:mt-0"
-              data-testid="result-effect-details"
-            >
-              <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
-                {t('result.detailsEffect')}
-              </summary>
-              <div className="pb-4">
-                {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
-                {narrative && <ClaimRealityCard narrative={narrative} />}
+            <div className="mx-4 mt-4 space-y-3 lg:mx-0 lg:mt-0" data-testid="result-accordions">
+              <details
+                className="border-border-main bg-surface rounded-2xl border"
+                data-testid="result-effect-details"
+              >
+                <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+                  {t('result.detailsEffect')}
+                </summary>
+                <div className="pb-4">
+                  {/* ===== Section 3.5: claimed purpose vs what the formula actually does ===== */}
+                  {narrative && <ClaimRealityCard narrative={narrative} />}
 
-                {/* ===== Section 4: what it will do for skin/hair ===== */}
-                {narrative && <SkinPromisesSection narrative={narrative} />}
+                  {/* ===== Section 4: what it will do for skin/hair ===== */}
+                  {narrative && <SkinPromisesSection narrative={narrative} />}
 
-                {/* ===== Section 5: actives and their doses ===== */}
-                {narrative && <ActivesDosesSection narrative={narrative} />}
+                  {/* ===== Section 5: actives and their doses ===== */}
+                  {narrative && <ActivesDosesSection narrative={narrative} />}
 
-                {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
-              а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
-              молчит). ===== */}
-                {currentAnalysis.uvProtection && (
-                  <UVProtectionSection uv={currentAnalysis.uvProtection} />
-                )}
-              </div>
-            </details>
+                  {/* ===== Section 5.5: UV-фильтры — показываем, когда они есть в составе,
+                а не только когда человек сам выбрал тип «SPF» (без фильтров компонент
+                молчит). ===== */}
+                  {currentAnalysis.uvProtection && (
+                    <UVProtectionSection uv={currentAnalysis.uvProtection} />
+                  )}
+                </div>
+              </details>
 
-            <details
-              className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border lg:mx-0"
-              data-testid="result-safety-details"
-            >
-              <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
-                {t('result.detailsSafety')}
-              </summary>
-              <div className="pb-4">
-                {/* ===== Section 6: what to watch for ===== */}
-                {narrative && <AttentionSection narrative={narrative} />}
+              <details
+                className="border-border-main bg-surface rounded-2xl border"
+                data-testid="result-safety-details"
+              >
+                <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+                  {t('result.detailsSafety')}
+                </summary>
+                <div className="pb-4">
+                  {/* ===== Section 6: what to watch for ===== */}
+                  {narrative && <AttentionSection narrative={narrative} />}
 
-                {/* ===== Section 7: routine placement ===== */}
-                {narrative && <RoutinePlacementSection narrative={narrative} />}
-              </div>
-            </details>
+                  {/* ===== Section 7: routine placement ===== */}
+                  {narrative && <RoutinePlacementSection narrative={narrative} />}
+                </div>
+              </details>
+
+              {/* ===== Section 8.5: также вам может подойти ===== */}
+              {similar.length >= 2 && (
+                <details
+                  className="border-border-main bg-surface rounded-2xl border"
+                  data-testid="result-similar-details"
+                >
+                  <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
+                    {t('result.detailsSimilar')}
+                  </summary>
+                  <div className="pb-4">
+                    <SimilarProductsSection
+                      items={similar}
+                      onOpenProduct={(productId) =>
+                        navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
+                      }
+                      onSeeMore={openAllSimilar}
+                    />
+                  </div>
+                </details>
+              )}
+            </div>
 
             {/* ===== Section 8: Full INCI ===== */}
-            <div className="mt-4 px-4 lg:px-0" data-testid="result-full-inci">
-              <button
-                onClick={() => setShowFullInci(!showFullInci)}
-                className="bg-surface border-border-main text-text-primary flex w-full items-center justify-center gap-2 rounded-2xl border py-4 text-[14px] font-semibold"
-              >
-                {showFullInci
-                  ? t('result.hideIngredients')
-                  : (() => {
-                      const count = currentAnalysis.ingredients.length;
-                      const forms = t('narrative.componentForms') as unknown as
-                        | [string, string, string]
-                        | string;
-                      const unit =
-                        Array.isArray(forms) && forms.length === 3
-                          ? lang === 'en'
-                            ? Math.abs(Math.trunc(count)) === 1
-                              ? forms[0]
-                              : forms[2]
-                            : ruCountForm(count, forms)
-                          : '';
-                      return t('narrative.fullInci', { count, unit });
-                    })()}
-              </button>
+            <div className="mt-4" data-testid="result-full-inci">
+              <div className="mx-4 lg:mx-0">
+                <button
+                  type="button"
+                  aria-expanded={showFullInci}
+                  onClick={() => setShowFullInci(!showFullInci)}
+                  className="border-primary/25 bg-primary-soft text-primary hover:bg-primary/15 inline-flex items-center gap-2 rounded-full border px-4 py-2 font-sans text-[13px] font-semibold transition-colors"
+                >
+                  <FlaskConical size={15} aria-hidden />
+                  <span>
+                    {showFullInci
+                      ? t('result.hideIngredients')
+                      : (() => {
+                          const count = currentAnalysis.ingredients.length;
+                          const forms = t('narrative.componentForms') as unknown as
+                            | [string, string, string]
+                            | string;
+                          const unit =
+                            Array.isArray(forms) && forms.length === 3
+                              ? lang === 'en'
+                                ? Math.abs(Math.trunc(count)) === 1
+                                  ? forms[0]
+                                  : forms[2]
+                                : ruCountForm(count, forms)
+                              : '';
+                          return t('narrative.fullInci', { count, unit });
+                        })()}
+                  </span>
+                  {showFullInci ? (
+                    <ChevronUp size={15} aria-hidden />
+                  ) : (
+                    <ChevronDown size={15} aria-hidden />
+                  )}
+                </button>
+              </div>
 
               {showFullInci && (
-                <div className="animate-in fade-in slide-in-from-top-2 mt-4 duration-300">
+                <div className="animate-in fade-in slide-in-from-top-2 mt-3 duration-300 lg:-mx-4">
                   <IngredientsList defaultExpanded hideHeaderToggle />
                 </div>
               )}
             </div>
 
-            {/* ===== Section 8.5: также вам может подойти ===== */}
-            {similar.length >= 2 && (
-              <details
-                className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border lg:mx-0"
-                data-testid="result-similar-details"
+            {demandProduct?.dem != null && (
+              <div
+                className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-4 lg:mx-0"
+                data-testid="result-catalog-demand"
               >
-                <summary className="text-text-primary cursor-pointer p-4 text-[13px] font-semibold">
-                  {t('result.detailsSimilar')}
-                </summary>
-                <div className="pb-4">
-                  <SimilarProductsSection
-                    items={similar}
-                    onOpenProduct={(productId) =>
-                      navigate(`/result?src=match&id=${encodeURIComponent(productId)}`)
-                    }
-                    onSeeMore={openAllSimilar}
-                  />
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-text-primary font-sans text-[13px] font-semibold">
+                    {t('match.results.demandTitle')}
+                  </h2>
+                  <MetricPill value={`${demandProduct.dem}/100`} tone="neutral" />
                 </div>
-              </details>
+                {(demandProduct.demSrc ?? []).length > 0 && (
+                  <p
+                    className="text-text-tertiary mt-1.5 font-sans text-[12px] leading-relaxed"
+                    data-testid="result-catalog-demand-why"
+                  >
+                    {t('match.results.demandWhy', {
+                      factors: (demandProduct.demSrc ?? [])
+                        .map((factor) => String(t(`match.results.demandFactors.${factor}`)))
+                        .join(', '),
+                    })}
+                  </p>
+                )}
+              </div>
             )}
 
             <div className="mt-4 flex justify-center">

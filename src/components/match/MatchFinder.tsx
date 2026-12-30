@@ -24,6 +24,7 @@ import {
   Droplets,
   FlaskConical,
   Layers,
+  RefreshCw,
   Sparkles,
   Umbrella,
   Waves,
@@ -48,6 +49,7 @@ const ICONS: Record<MatchCategoryId, ElementType> = {
   toner: Waves,
   cleanser: FlaskConical,
   pads: Layers,
+  exfoliant: RefreshCw,
   hair: Brush,
 };
 
@@ -134,7 +136,7 @@ export function MatchFinder({
                 disabled={locked}
                 onClick={() => onCategory(id)}
                 className={clsx(
-                  'relative flex flex-col items-center gap-2 rounded-2xl border p-4 text-center transition-all',
+                  'relative flex flex-col items-center gap-2 rounded-2xl border px-2.5 py-3.5 text-center transition-all sm:p-4',
                   locked
                     ? 'border-border-light bg-surface-secondary text-text-tertiary opacity-60'
                     : active
@@ -143,7 +145,7 @@ export function MatchFinder({
                 )}
               >
                 <Icon size={22} />
-                <span className="font-sans text-[13px] font-medium">
+                <span className="font-sans text-[12px] leading-tight font-medium sm:text-[13px]">
                   {t(`match.picker.categories.${id}`)}
                 </span>
                 <span className="text-text-tertiary font-sans text-[10px]">

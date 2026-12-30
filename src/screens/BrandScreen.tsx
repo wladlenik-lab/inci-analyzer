@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ExternalLink,
   FlaskConical,
   Heart,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import * as Select from '@radix-ui/react-select';
 import { useNavigate, useParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
@@ -250,7 +252,10 @@ export function BrandScreen() {
       setCurrentAnalysis(result);
       recordEngagement(product.i, 'card_view');
       navigate('/result', {
-        state: brand ? { brand: { name: brand.name, slug: brand.slug } } : undefined,
+        state: {
+          ...(brand ? { brand: { name: brand.name, slug: brand.slug } } : {}),
+          catalogProductId: product.i,
+        },
       });
     } catch {
       addToast(String(t('common.error')), 'error');
@@ -278,7 +283,7 @@ export function BrandScreen() {
       data-testid="brand-screen"
     >
       {/* Minimal sticky top bar */}
-      <header className="bg-surface border-border-light pt-safe sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b px-4">
+      <header className="bg-surface border-border-light pt-safe-2 sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-3 border-b px-4 pb-2">
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
@@ -314,7 +319,7 @@ export function BrandScreen() {
         )}
       </header>
 
-      <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 sm:px-6">
+      <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5 lg:px-6">
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 size={24} className="text-primary animate-spin" />
@@ -380,7 +385,7 @@ export function BrandScreen() {
                 </div>
 
                 {/* Honest formula stats row — flat inset cells + CLICKABLE Top Actives */}
-                <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3">
                   <div className="surface-inset px-3 py-2.5">
                     <div className="text-text-tertiary font-sans text-[11px] font-medium">
                       {t('brand.avgInci')}
@@ -401,7 +406,7 @@ export function BrandScreen() {
                     </div>
                   </div>
                   {brand.topActives.length > 0 && (
-                    <div className="surface-inset col-span-2 px-3 py-2.5 sm:col-span-1">
+                    <div className="surface-inset col-span-2 px-3 py-2.5 lg:col-span-1">
                       <div className="text-text-tertiary flex items-center justify-between font-sans text-[11px] font-medium">
                         <span>{t('brand.topActives')}</span>
                       </div>
@@ -483,61 +488,79 @@ export function BrandScreen() {
                     return (
                       <div
                         key={product.i}
-                        className="hover:bg-surface-subtle/60 flex items-center gap-3 px-3.5 py-3 sm:px-4"
+                        data-testid="brand-top-hit-row"
+                        className="hover:bg-surface-subtle/60 flex flex-col gap-2.5 px-3.5 py-3 lg:flex-row lg:items-center lg:gap-3 lg:px-4"
                       >
-                        <span className="metric-value text-text-tertiary w-4 shrink-0 text-center font-sans text-[13px] font-bold">
-                          {idx + 1}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewProduct(product)}
-                          className="border-border-light h-18 w-16 shrink-0 overflow-hidden rounded-xl border bg-white"
-                          aria-label={product.n}
-                        >
-                          <ProductImage
-                            src={product.img}
-                            alt={product.n}
-                            brand={brand.name}
-                            photoCount={product.imgs?.length}
-                          />
-                        </button>
-                        <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 flex-1 items-start gap-3 lg:items-center">
+                          <span className="metric-value text-text-tertiary mt-1.5 w-4 shrink-0 text-center font-sans text-[13px] font-bold lg:mt-0">
+                            {idx + 1}
+                          </span>
                           <button
                             type="button"
                             onClick={() => setPreviewProduct(product)}
-                            className="text-text-primary hover:text-primary line-clamp-2 w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
+                            className="border-border-light h-18 w-16 shrink-0 overflow-hidden rounded-xl border bg-white"
+                            aria-label={product.n}
                           >
-                            {product.n}
+                            <ProductImage
+                              src={product.img}
+                              alt={product.n}
+                              brand={brand.name}
+                              photoCount={product.imgs?.length}
+                            />
                           </button>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            {typeof product.q === 'number' && product.q > 0 && (
-                              <MetricPill
-                                label="INCI"
-                                value={product.q}
-                                tone={scoreTone(product.q)}
-                              />
-                            )}
-                            {product.spf != null && (
-                              <SemanticBadge tone="warning">SPF {product.spf}</SemanticBadge>
-                            )}
-                            {(product.ci ?? [])
-                              .filter((ing) => isNotableActive(ing))
-                              .slice(0, 2)
-                              .map((ing) => (
-                                <SemanticBadge key={ing} tone="neutral">
-                                  {ing}
-                                </SemanticBadge>
-                              ))}
+                          <div className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewProduct(product)}
+                              className="text-text-primary hover:text-primary line-clamp-2 w-full text-left font-sans text-[14px] leading-snug font-semibold"
+                            >
+                              {product.n}
+                            </button>
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {typeof product.q === 'number' && product.q > 0 && (
+                                <MetricPill
+                                  label="INCI"
+                                  value={product.q}
+                                  tone={scoreTone(product.q)}
+                                />
+                              )}
+                              {product.spf != null && (
+                                <SemanticBadge tone="warning">SPF {product.spf}</SemanticBadge>
+                              )}
+                              {(product.ci ?? [])
+                                .filter((ing) => isNotableActive(ing))
+                                .slice(0, 2)
+                                .map((ing) => (
+                                  <SemanticBadge key={ing} tone="neutral">
+                                    {ing}
+                                  </SemanticBadge>
+                                ))}
+                            </div>
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 pl-[104px] lg:shrink-0 lg:pl-0">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleAnalyzeProduct(product)}
+                            className="bg-primary-soft text-primary hover:bg-primary hover:text-text-on-primary flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 font-sans text-[12px] font-semibold lg:order-last lg:flex-initial"
+                          >
+                            {isBusy ? (
+                              <Loader2 size={14} className="animate-spin" />
+                            ) : (
+                              <>
+                                <FlaskConical size={15} />
+                                <span>{t('brand.analyze')}</span>
+                              </>
+                            )}
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleToggleWishlist(product)}
                             aria-label={String(saved ? t('brand.inWishlist') : t('brand.wishlist'))}
                             aria-pressed={saved}
                             className={clsx(
-                              'flex h-9 w-9 items-center justify-center rounded-xl border',
+                              'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
                               saved
                                 ? 'border-primary/30 bg-primary-soft text-primary'
                                 : 'border-border-light bg-surface text-text-tertiary hover:text-text-primary',
@@ -547,18 +570,15 @@ export function BrandScreen() {
                           </button>
                           <button
                             type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleAnalyzeProduct(product)}
-                            className="bg-primary-soft text-primary hover:bg-primary hover:text-text-on-primary flex h-9 items-center gap-1 rounded-xl px-3 font-sans text-[12px] font-semibold"
+                            onClick={() =>
+                              navigate('/compare', {
+                                state: { seedProduct: product },
+                              })
+                            }
+                            aria-label={String(t('brand.compare'))}
+                            className="border-border-light bg-surface text-text-tertiary hover:text-text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
                           >
-                            {isBusy ? (
-                              <Loader2 size={14} className="animate-spin" />
-                            ) : (
-                              <>
-                                <FlaskConical size={15} />
-                                <span className="hidden sm:inline">{t('brand.analyze')}</span>
-                              </>
-                            )}
+                            <Scale size={15} />
                           </button>
                         </div>
                       </div>
@@ -585,7 +605,7 @@ export function BrandScreen() {
                     ) : undefined
                   }
                 />
-                <div className="scrollbar-hide -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:gap-4">
                   {brandLines.map((line) => {
                     const selected = activeLineId === line.id;
                     return (
@@ -597,22 +617,22 @@ export function BrandScreen() {
                           setActiveLineId((prev) => (prev === line.id ? null : line.id))
                         }
                         className={clsx(
-                          'flex w-38 shrink-0 flex-col overflow-hidden rounded-2xl border text-left sm:w-auto',
+                          'flex w-full flex-col overflow-hidden rounded-2xl border text-left',
                           selected
                             ? 'border-primary bg-primary-soft ring-primary/30 ring-2'
                             : 'border-border-light bg-surface hover:border-primary/40',
                         )}
                       >
-                        <div className="border-border-light flex h-28 w-full items-center justify-center border-b bg-white">
+                        <div className="border-border-light flex h-36 w-full items-center justify-center border-b bg-white lg:h-44">
                           <ProductImage src={line.coverImg} alt={line.title} brand={brand.name} />
                         </div>
-                        <div className="p-2.5">
-                          <div className="text-text-primary line-clamp-1 font-sans text-[13px] font-semibold">
+                        <div className="p-3.5 lg:p-4">
+                          <div className="text-text-primary line-clamp-2 font-sans text-[14px] leading-snug font-semibold lg:text-[15px]">
                             {line.title}
                           </div>
-                          <div className="text-text-tertiary mt-0.5 flex items-center justify-between font-sans text-[11px]">
+                          <div className="text-text-tertiary mt-1 flex items-center justify-between font-sans text-[12px]">
                             <span className="inline-flex items-center gap-1">
-                              <Layers size={10} />
+                              <Layers size={11} />
                               {line.products.length}
                             </span>
                             {line.avgScore > 0 && (
@@ -630,72 +650,118 @@ export function BrandScreen() {
             )}
 
             {/* Category Filter Chips + Sort dropdown */}
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              {brand.categories.length > 1 ? (
-                <div
-                  className="chip-row"
-                  role="tablist"
-                  aria-label={String(t('brand.allCategories'))}
-                  data-testid="brand-category-filters"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeCategory === 'all'}
-                    onClick={() => setActiveCategory('all')}
-                    className={clsx(
-                      'min-h-9 rounded-full border px-3.5 py-1.5 font-sans text-[12px] font-semibold',
-                      activeCategory === 'all'
-                        ? 'border-primary bg-primary text-text-on-primary'
-                        : 'border-border-light bg-surface text-text-secondary hover:text-text-primary',
-                    )}
+            {(brand.categories.length > 1 || brand.productCount > 2) && (
+              <div className="flex flex-col gap-2.5">
+                {brand.categories.length > 1 && (
+                  <div
+                    className="scrollbar-hide -mx-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:px-0"
+                    role="tablist"
+                    aria-label={String(t('brand.allCategories'))}
+                    data-testid="brand-category-filters"
                   >
-                    {t('brand.allCategories')}{' '}
-                    <span className="metric-value opacity-80">({brand.productCount})</span>
-                  </button>
-                  {brand.categories.map((group) => {
-                    const selected = activeCategory === group.category;
-                    return (
-                      <button
-                        key={group.category}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        data-testid={`brand-cat-${group.category}`}
-                        onClick={() => setActiveCategory(group.category)}
-                        className={clsx(
-                          'min-h-9 rounded-full border px-3.5 py-1.5 font-sans text-[12px] font-semibold',
-                          selected
-                            ? 'border-primary bg-primary text-text-on-primary'
-                            : 'border-border-light bg-surface text-text-secondary hover:text-text-primary',
-                        )}
-                      >
-                        {t(`brand.categories.${group.category}`)}{' '}
-                        <span className="metric-value opacity-80">({group.products.length})</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div />
-              )}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeCategory === 'all'}
+                      onClick={(e) => {
+                        setActiveCategory('all');
+                        e.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+                      }}
+                      className={clsx(
+                        'min-h-9 shrink-0 rounded-full border px-3.5 py-1.5 font-sans text-[12px] font-semibold whitespace-nowrap',
+                        activeCategory === 'all'
+                          ? 'border-primary bg-primary text-text-on-primary'
+                          : 'border-border-light bg-surface text-text-secondary hover:text-text-primary',
+                      )}
+                    >
+                      {t('brand.allCategories')}{' '}
+                      <span className="metric-value opacity-80">({brand.productCount})</span>
+                    </button>
+                    {brand.categories.map((group) => {
+                      const selected = activeCategory === group.category;
+                      return (
+                        <button
+                          key={group.category}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          data-testid={`brand-cat-${group.category}`}
+                          onClick={(e) => {
+                            setActiveCategory(group.category);
+                            e.currentTarget.scrollIntoView?.({
+                              block: 'nearest',
+                              inline: 'nearest',
+                            });
+                          }}
+                          className={clsx(
+                            'min-h-9 shrink-0 rounded-full border px-3.5 py-1.5 font-sans text-[12px] font-semibold whitespace-nowrap',
+                            selected
+                              ? 'border-primary bg-primary text-text-on-primary'
+                              : 'border-border-light bg-surface text-text-secondary hover:text-text-primary',
+                          )}
+                        >
+                          {t(`brand.categories.${group.category}`)}{' '}
+                          <span className="metric-value opacity-80">({group.products.length})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-              {brand.productCount > 2 && (
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <SlidersHorizontal size={13} className="text-text-tertiary" />
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as BrandSort)}
-                    aria-label={String(t('brand.sortLabel'))}
-                    className="border-border-light bg-surface text-text-primary focus:border-primary rounded-xl border px-2.5 py-1.5 font-sans text-[12px] font-semibold outline-none"
-                  >
-                    <option value="score">{t('brand.sortScore')}</option>
-                    <option value="fragranceFree">{t('brand.sortFragranceFree')}</option>
-                    <option value="name">{t('brand.sortName')}</option>
-                  </select>
-                </div>
-              )}
-            </div>
+                {brand.productCount > 2 && (
+                  <div className="flex items-center justify-start">
+                    <Select.Root
+                      value={sortBy}
+                      onValueChange={(value) => setSortBy(value as BrandSort)}
+                    >
+                      <Select.Trigger
+                        data-testid="brand-sort-trigger"
+                        aria-label={String(t('brand.sortLabel'))}
+                        className="border-border-light bg-surface text-text-primary hover:border-primary/40 focus:ring-primary/20 inline-flex min-h-9 max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl border px-3 py-1.5 font-sans text-[12px] font-semibold outline-none focus:ring-2"
+                      >
+                        <SlidersHorizontal size={13} className="text-text-tertiary shrink-0" />
+                        <Select.Value className="truncate" />
+                        <Select.Icon className="text-text-tertiary shrink-0">
+                          <ChevronDown size={14} />
+                        </Select.Icon>
+                      </Select.Trigger>
+                      <Select.Portal>
+                        <Select.Content
+                          position="popper"
+                          sideOffset={6}
+                          align="start"
+                          className="bg-surface border-border-main z-50 max-w-[calc(100vw-2rem)] min-w-52 overflow-hidden rounded-2xl border shadow-lg"
+                        >
+                          <Select.Viewport className="p-1.5">
+                            {(
+                              [
+                                { value: 'score', label: String(t('brand.sortScore')) },
+                                {
+                                  value: 'fragranceFree',
+                                  label: String(t('brand.sortFragranceFree')),
+                                },
+                                { value: 'name', label: String(t('brand.sortName')) },
+                              ] as const
+                            ).map((opt) => (
+                              <Select.Item
+                                key={opt.value}
+                                value={opt.value}
+                                className="text-text-primary data-[highlighted]:bg-primary-soft data-[highlighted]:text-primary relative flex min-h-9 cursor-pointer items-center rounded-xl pr-8 pl-3 font-sans text-[13px] font-medium select-none data-[highlighted]:outline-none"
+                              >
+                                <Select.ItemText>{opt.label}</Select.ItemText>
+                                <Select.ItemIndicator className="text-primary absolute right-2.5 inline-flex items-center justify-center">
+                                  <Check size={14} />
+                                </Select.ItemIndicator>
+                              </Select.Item>
+                            ))}
+                          </Select.Viewport>
+                        </Select.Content>
+                      </Select.Portal>
+                    </Select.Root>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Grouped Product Lists with large studio white-bg tiles */}
             <div className="space-y-5">
@@ -726,60 +792,77 @@ export function BrandScreen() {
                           <div
                             key={product.i}
                             data-testid="brand-product-row"
-                            className="hover:bg-surface-subtle/60 flex items-center gap-3.5 px-3.5 py-3.5 sm:px-4"
+                            className="hover:bg-surface-subtle/60 flex flex-col gap-2.5 px-3.5 py-3.5 lg:flex-row lg:items-center lg:gap-3.5 lg:px-4"
                           >
-                            <button
-                              type="button"
-                              onClick={() => setPreviewProduct(product)}
-                              aria-label={product.n}
-                              className="border-border-light h-20 w-18 shrink-0 overflow-hidden rounded-2xl border bg-white sm:h-22 sm:w-20"
-                            >
-                              <ProductImage
-                                src={product.img}
-                                alt={product.n}
-                                brand={brand.name}
-                                photoCount={product.imgs?.length}
-                              />
-                            </button>
-
-                            <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 flex-1 items-start gap-3.5 lg:items-center">
                               <button
                                 type="button"
                                 onClick={() => setPreviewProduct(product)}
-                                className="text-text-primary hover:text-primary line-clamp-2 w-full text-left font-sans text-[14px] leading-snug font-semibold break-words"
+                                aria-label={product.n}
+                                className="border-border-light h-20 w-18 shrink-0 overflow-hidden rounded-2xl border bg-white lg:h-22 lg:w-20"
                               >
-                                {product.n}
+                                <ProductImage
+                                  src={product.img}
+                                  alt={product.n}
+                                  brand={brand.name}
+                                  photoCount={product.imgs?.length}
+                                />
                               </button>
-                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                {typeof product.q === 'number' && product.q > 0 && (
-                                  <MetricPill
-                                    label="INCI"
-                                    value={product.q}
-                                    tone={scoreTone(product.q)}
-                                  />
-                                )}
-                                {product.spf != null && (
-                                  <SemanticBadge tone="warning">SPF {product.spf}</SemanticBadge>
-                                )}
-                                {(product.ci ?? [])
-                                  .filter((ing) => isNotableActive(ing))
-                                  .slice(0, 2)
-                                  .map((ing) => (
-                                    <button
-                                      key={ing}
-                                      type="button"
-                                      onClick={() =>
-                                        setSelectedActive((prev) => (prev === ing ? null : ing))
-                                      }
-                                      className="bg-badge-neutral-bg text-badge-neutral-text border-badge-neutral-border hover:border-primary/40 rounded-full border px-2 py-0.5 font-sans text-[11px] font-medium"
-                                    >
-                                      {ing}
-                                    </button>
-                                  ))}
+
+                              <div className="min-w-0 flex-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewProduct(product)}
+                                  className="text-text-primary hover:text-primary line-clamp-2 w-full text-left font-sans text-[14px] leading-snug font-semibold"
+                                >
+                                  {product.n}
+                                </button>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                  {typeof product.q === 'number' && product.q > 0 && (
+                                    <MetricPill
+                                      label="INCI"
+                                      value={product.q}
+                                      tone={scoreTone(product.q)}
+                                    />
+                                  )}
+                                  {product.spf != null && (
+                                    <SemanticBadge tone="warning">SPF {product.spf}</SemanticBadge>
+                                  )}
+                                  {(product.ci ?? [])
+                                    .filter((ing) => isNotableActive(ing))
+                                    .slice(0, 2)
+                                    .map((ing) => (
+                                      <button
+                                        key={ing}
+                                        type="button"
+                                        onClick={() =>
+                                          setSelectedActive((prev) => (prev === ing ? null : ing))
+                                        }
+                                        className="bg-badge-neutral-bg text-badge-neutral-text border-badge-neutral-border hover:border-primary/40 rounded-full border px-2 py-0.5 font-sans text-[11px] font-medium"
+                                      >
+                                        {ing}
+                                      </button>
+                                    ))}
+                                </div>
                               </div>
                             </div>
 
-                            <div className="flex shrink-0 items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 pl-[86px] lg:shrink-0 lg:pl-0">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleAnalyzeProduct(product)}
+                                className="bg-primary-soft text-primary hover:bg-primary hover:text-text-on-primary flex h-9 min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 font-sans text-[12px] font-semibold lg:order-last lg:flex-initial"
+                              >
+                                {isBusy ? (
+                                  <Loader2 size={14} className="animate-spin" />
+                                ) : (
+                                  <>
+                                    <FlaskConical size={15} />
+                                    <span>{t('brand.analyze')}</span>
+                                  </>
+                                )}
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleWishlist(product)}
@@ -788,7 +871,7 @@ export function BrandScreen() {
                                 )}
                                 aria-pressed={saved}
                                 className={clsx(
-                                  'flex h-9 w-9 items-center justify-center rounded-xl border',
+                                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border',
                                   saved
                                     ? 'border-primary/30 bg-primary-soft text-primary'
                                     : 'border-border-light bg-surface text-text-tertiary hover:text-text-primary',
@@ -804,24 +887,9 @@ export function BrandScreen() {
                                   })
                                 }
                                 aria-label={String(t('brand.compare'))}
-                                className="border-border-light bg-surface text-text-tertiary hover:text-text-primary hidden h-9 w-9 items-center justify-center rounded-xl border sm:flex"
+                                className="border-border-light bg-surface text-text-tertiary hover:text-text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
                               >
                                 <Scale size={15} />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleAnalyzeProduct(product)}
-                                className="bg-primary-soft text-primary hover:bg-primary hover:text-text-on-primary flex h-9 items-center gap-1 rounded-xl px-3 font-sans text-[12px] font-semibold"
-                              >
-                                {isBusy ? (
-                                  <Loader2 size={14} className="animate-spin" />
-                                ) : (
-                                  <>
-                                    <FlaskConical size={15} />
-                                    <span className="hidden sm:inline">{t('brand.analyze')}</span>
-                                  </>
-                                )}
                               </button>
                             </div>
                           </div>
@@ -849,13 +917,13 @@ export function BrandScreen() {
             {similarBrands.length > 0 && (
               <section className="space-y-2.5 pt-2" data-testid="brand-similar-brands">
                 <SectionHeader title={t('brand.similarBrands')} />
-                <div className="scrollbar-hide -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+                <div className="scrollbar-hide -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
                   {similarBrands.map((sim) => (
                     <button
                       key={sim.slug}
                       type="button"
                       onClick={() => navigate(`/brand/${sim.slug}`)}
-                      className="border-border-light bg-surface hover:border-primary/40 flex w-32 shrink-0 flex-col items-center rounded-2xl border p-3.5 text-center sm:w-auto"
+                      className="border-border-light bg-surface hover:border-primary/40 flex w-32 shrink-0 flex-col items-center rounded-2xl border p-3.5 text-center lg:w-auto"
                     >
                       <div className="relative mb-2">
                         <div className="bg-primary-soft text-primary flex h-14 w-14 items-center justify-center rounded-full font-sans text-[17px] font-bold">

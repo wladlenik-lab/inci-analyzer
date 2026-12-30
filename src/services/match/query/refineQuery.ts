@@ -50,6 +50,7 @@ export interface RefineOption {
 /** Категории лица для уточнения: то, что реально умеет фильтровать каталог. */
 export const REFINE_CATEGORIES: MatchCategoryId[] = [
   'cleanser',
+  'exfoliant',
   'toner',
   'serum',
   'cream',

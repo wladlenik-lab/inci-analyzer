@@ -122,7 +122,7 @@ function MetricRow({
           <div
             key={side}
             className={clsx(
-              'min-w-0 rounded-xl px-3 py-2 text-center text-[12px] leading-relaxed',
+              'min-w-0 rounded-xl px-3 py-2 text-center text-[12px] leading-relaxed break-words',
               winner === side
                 ? 'bg-primary/10 text-primary font-semibold'
                 : 'bg-surface-secondary/60 text-text-secondary',
@@ -338,8 +338,8 @@ export function ComparisonScreen() {
   };
 
   return (
-    <div className="bg-background flex flex-1 flex-col overflow-y-auto pb-24">
-      <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 flex h-14 shrink-0 items-center border-b px-2 pt-4 backdrop-blur-sm">
+    <div className="bg-background pb-safe-24 flex flex-1 flex-col overflow-y-auto">
+      <div className="bg-background/95 border-border-main/50 pt-safe-2 sticky top-0 z-20 flex min-h-14 shrink-0 items-center border-b px-2 pb-2 backdrop-blur-sm">
         <button
           onClick={() => navigate(-1)}
           className="absolute left-2 flex h-11 w-11 items-center justify-center active:opacity-50"

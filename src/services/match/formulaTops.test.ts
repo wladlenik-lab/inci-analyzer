@@ -108,4 +108,18 @@ describe('buildFormulaTops (9.7)', () => {
     expect(tops[1].hygieneQ).toBe(96);
     expect(tops[2].hygieneQ).toBe(95);
   });
+
+  it('supports filtering formula tops by exfoliant category', () => {
+    const exfolPool: MatchProduct[] = [
+      ...pool,
+      make('seed:torriden-peel', 'Torriden', 'DIVE IN Peeling Gel', ['exfoliant'], { q: 92 }),
+      make('obf:mask-item', 'SomeBrand', 'Clay Mask', ['mask'], { q: 95 }),
+    ];
+    const tops = buildFormulaTops(
+      exfolPool,
+      { category: 'exfoliant', properties: [], active: 'any' },
+      profile,
+    );
+    expect(tops.map((t) => t.product.i)).toEqual(['seed:torriden-peel']);
+  });
 });

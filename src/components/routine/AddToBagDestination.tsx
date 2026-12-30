@@ -18,7 +18,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useEscapeDismiss } from '../../hooks';
+import { useDialogA11y } from '../../hooks';
 import { Check, FolderPlus, Moon, Sun } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
@@ -92,12 +92,7 @@ export function AddToBagDestination({
 
   const isNew = selectedId === NEW_CARD;
 
-  /* Выбор адресата отменяем по своей природе — ничего не записано, пока не
-     нажали «Добавить», поэтому Escape здесь безопасен и обязан работать:
-     диалог закрыт подложкой, а без этой клавиши из него был один выход —
-     кнопка в углу. У мастера карточки правила другие: там Escape стирал бы
-     незавершённую настройку, поэтому он закрывается только явно. */
-  useEscapeDismiss(true, onClose);
+  const dialogRef = useDialogA11y<HTMLDivElement>(true, onClose);
 
   const submit = () => {
     onConfirm({
@@ -120,8 +115,18 @@ export function AddToBagDestination({
     <div
       className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 sm:items-center"
       data-testid="bag-destination"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="bg-surface max-h-[90vh] w-full max-w-107 overflow-y-auto rounded-t-2xl shadow-xl sm:rounded-2xl">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={String(t('match.bag.pick.title'))}
+        tabIndex={-1}
+        className="bg-surface max-h-[90dvh] w-full max-w-107 overflow-x-hidden overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+      >
         <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-text-primary font-serif text-[18px] leading-tight font-bold">
@@ -134,7 +139,7 @@ export function AddToBagDestination({
             data-testid="bag-destination-close"
             onClick={onClose}
             aria-label={String(t('cosmeticBag.addProduct.closeAria'))}
-            className="text-text-tertiary hover:text-text-secondary shrink-0 p-2 transition-colors"
+            className="text-text-tertiary hover:text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
           >
             ✕
           </button>
@@ -246,7 +251,7 @@ export function AddToBagDestination({
           )}
         </div>
 
-        <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+        <div className="border-border-main bg-surface pb-safe-4 sticky bottom-0 flex gap-3 border-t px-5 pt-4">
           <button
             type="button"
             data-testid="bag-dest-cancel"

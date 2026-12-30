@@ -25,10 +25,11 @@ export const ALL_CATEGORIES: MatchCategoryId[] = [
   'toner',
   'cleanser',
   'pads',
+  'exfoliant',
   'hair',
 ];
 
-/** Per-category launch gate (plan Step 7): pads/hair/toner have thinner OBF coverage. */
+/** Per-category launch gate (plan Step 7): pads/hair/toner/exfoliant have thinner OBF coverage. */
 export const LAUNCH_GATES: Record<MatchCategoryId, number> = {
   serum: CATEGORY_LAUNCH_GATE,
   cream: CATEGORY_LAUNCH_GATE,
@@ -38,6 +39,7 @@ export const LAUNCH_GATES: Record<MatchCategoryId, number> = {
   toner: 40,
   cleanser: CATEGORY_LAUNCH_GATE,
   pads: 10,
+  exfoliant: 12,
   hair: 40,
 };
 

@@ -52,6 +52,7 @@ interface SteamWishlistViewProps {
   onOpenAnalysis: (
     analysis: import('../../types').AnalysisResult,
     brand?: { name: string; slug: string },
+    catalogProductId?: string,
   ) => void;
   onToast: (msg: string, type: 'success' | 'info' | 'warning' | 'error') => void;
 }
@@ -191,7 +192,11 @@ export function SteamWishlistView({
         profile,
         displayName,
       );
-      onOpenAnalysis(result, brandSlug ? { name: brandName, slug: brandSlug } : undefined);
+      onOpenAnalysis(
+        result,
+        brandSlug ? { name: brandName, slug: brandSlug } : undefined,
+        product.i,
+      );
     } catch {
       onToast(String(t('common.error')), 'error');
     } finally {
@@ -541,7 +546,7 @@ export function SteamWishlistView({
                     </button>
                   )}
 
-                  <div className="ml-auto flex items-center gap-1.5">
+                  <div className="flex w-full items-center gap-1.5 sm:ml-auto sm:w-auto">
                     <button
                       type="button"
                       data-testid={`wishlist-move-to-shelf-${product.i}`}
@@ -555,7 +560,7 @@ export function SteamWishlistView({
                           'success',
                         );
                       }}
-                      className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-9 items-center justify-center gap-1.5 rounded-xl px-3.5 font-sans text-[12px] font-semibold"
+                      className="bg-primary text-text-on-primary hover:bg-primary-dark flex h-9 min-w-[140px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3.5 font-sans text-[12px] font-semibold sm:flex-initial"
                     >
                       <span>{t('shelf.boughtMoveToShelf')}</span>
                       <ArrowRight size={13} />

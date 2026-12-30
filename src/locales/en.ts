@@ -1095,8 +1095,8 @@ export const en = {
     expertAnalysis: 'Expert Analysis',
     basicAnalysis: 'Basic Analysis',
     metrics: 'Metrics',
-    hideIngredients: '▲ Hide ingredients',
-    showIngredients: '▼ Show all ingredients ({{count}})',
+    hideIngredients: 'Hide ingredients',
+    showIngredients: 'Show all ingredients ({{count}})',
     alsoLike: {
       title: 'You may also like',
       note: 'Same product type and shared actives, other brands — picked from our formula database, not from shop prices.',
@@ -3030,6 +3030,7 @@ export const en = {
         toner: 'Toner',
         cleanser: 'Cleanser',
         pads: 'Face pads',
+        exfoliant: 'Exfoliants',
         hair: 'Hair care',
       },
       tiers: {
@@ -3121,6 +3122,7 @@ export const en = {
         spf: 'SPF',
         cleanser: 'Cleansers',
         toner: 'Toners',
+        exfoliant: 'Exfoliants',
         hair: 'Hair',
       },
       properties: {
@@ -3204,6 +3206,12 @@ export const en = {
       fullAnalysis: 'Analyse the full formula',
       compositionNote:
         'These are the ingredients matched from the catalog. The list may be incomplete — verify it against your product label before analysis.',
+      ingredientsRecognized: 'Recognized ingredients: {{count}}',
+      showAllIngredients: 'Show all ingredients ({{count}})',
+      hideAllIngredients: 'Collapse list',
+      keyActivesLabel: 'Key actives',
+      formulaHighlightsLabel: 'Formula profile',
+      aboutProduct: 'About this product',
     },
     compare: {
       title: 'Compare',
@@ -3681,6 +3689,7 @@ export const en = {
     showMoreCount: 'Show more ({{count}})',
     categories: {
       cleanser: 'Cleansers',
+      exfoliant: 'Peels & Exfoliants',
       toner: 'Toners & Essences',
       pads: 'Toner Pads',
       serum: 'Serums',

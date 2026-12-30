@@ -193,19 +193,19 @@ export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
         aria-modal="true"
         aria-label={String(t('cosmeticBag.audit.title'))}
         tabIndex={-1}
-        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+        className="bg-surface max-h-[90dvh] w-full max-w-lg overflow-x-hidden overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="bg-primary/10 flex h-9 w-9 items-center justify-center rounded-xl">
+        <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between gap-2 border-b px-5 py-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="bg-primary/10 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
               <ClipboardCheck size={18} className="text-primary" />
             </div>
-            <div>
-              <h2 className="text-text-primary font-serif text-[18px] font-bold">
+            <div className="min-w-0">
+              <h2 className="text-text-primary truncate font-serif text-[18px] font-bold">
                 {t('cosmeticBag.audit.title')}
               </h2>
-              <p className="text-text-tertiary text-[11px]">
+              <p className="text-text-tertiary truncate text-[11px]">
                 {counts.critical > 0 || counts.warning > 0 || counts.info > 0
                   ? `${counts.critical > 0 ? `${counts.critical} × ${t('cosmeticBag.audit.severityCritical')}` : ''}${counts.critical > 0 && counts.warning > 0 ? ' · ' : ''}${counts.warning > 0 ? `${counts.warning} × ${t('cosmeticBag.audit.severityWarning')}` : ''}${(counts.critical > 0 || counts.warning > 0) && counts.info > 0 ? ' · ' : ''}${counts.info > 0 ? `${counts.info} × ${t('cosmeticBag.audit.severityInfo')}` : ''}`
                   : t('cosmeticBag.audit.subtitle')}
@@ -215,14 +215,14 @@ export function BagAuditModal({ onClose, onAddProduct }: BagAuditModalProps) {
           <button
             data-testid="bag-audit-close"
             onClick={onClose}
-            className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+            className="text-text-tertiary hover:text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
             aria-label={String(t('cosmeticBag.wizardClose'))}
           >
             ✕
           </button>
         </div>
 
-        <div className="space-y-3 p-5">
+        <div className="pb-safe-5 space-y-3 px-5 pt-5">
           {findings.length === 0 ? (
             <div
               data-testid="bag-audit-all-good"

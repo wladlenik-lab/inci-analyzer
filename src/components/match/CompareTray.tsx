@@ -75,7 +75,7 @@ export function CompareTray({
             className="fixed inset-0 z-[130] bg-black/60"
             onClick={onClose}
           />
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[140] flex max-h-[85vh] justify-center">
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[140] flex max-h-[88dvh] justify-center">
             <motion.div
               ref={dialogRef}
               role="dialog"
@@ -86,10 +86,10 @@ export function CompareTray({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-              className="bg-surface pointer-events-auto w-full max-w-107 overflow-y-auto rounded-t-3xl shadow-xl outline-none"
+              className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-hidden rounded-t-3xl shadow-xl outline-none"
               data-testid="match-compare-tray"
             >
-              <div className="border-border-light flex items-center justify-between border-b px-5 py-4">
+              <div className="border-border-light flex shrink-0 items-center justify-between border-b px-5 py-4">
                 <h2 className="text-text-primary font-serif text-[18px] font-bold">
                   {t('match.compare.title')}
                 </h2>
@@ -97,13 +97,13 @@ export function CompareTray({
                   type="button"
                   onClick={onClose}
                   aria-label={t('common.close')}
-                  className="text-text-tertiary -mr-1 p-2"
+                  className="text-text-tertiary hover:text-text-primary -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="px-5 py-4">
+              <div className="pb-safe-4 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-4">
                 <Row label={t('match.compare.product')}>
                   <div className="flex gap-2">
                     {items.map((r) => (

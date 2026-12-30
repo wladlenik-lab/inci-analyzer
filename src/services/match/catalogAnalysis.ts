@@ -82,11 +82,13 @@ export async function analyzeCatalogProduct(
   const product = await findCatalogProduct(id);
   if (!product) return null;
   const productType = matchProductType(product);
+  const title = catalogTitle(product);
   const analysis = await analyzeProductLocally(
     catalogComposition(product),
     productType,
-    catalogTitle(product),
+    title,
     profile,
+    title,
   );
   // Нарратив выбирает формулировки по хешу `analysis.id` (см.
   // narrative/context.ts: «выбор вариантов детерминирован hash analysis.id»),
@@ -97,7 +99,7 @@ export async function analyzeCatalogProduct(
   // привязываем к карточке: вариант нарратива становится стабильным.
   return {
     product,
-    analysis: { ...analysis, id: `catalog-${product.i}` },
+    analysis: { ...analysis, id: `catalog-${product.i}`, productName: title },
     productType,
     completeness: catalogCompleteness(product),
   };

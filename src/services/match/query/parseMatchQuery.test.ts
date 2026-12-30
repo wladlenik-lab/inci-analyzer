@@ -484,4 +484,15 @@ describe('parseMatchQuery — падежные формы цели (регрес
   it.each(['солнцезащитный крем 50', 'крем с spf'])('«%s» — это полка SPF', (query) => {
     expect(parseMatchQuery(query, products).category).toBe('spf');
   });
+
+  it('различает эксфолианты и составные категории с пилингом', () => {
+    expect(parseMatchQuery('пилинг-скатка', products).category).toBe('exfoliant');
+    expect(parseMatchQuery('peeling gel', products).category).toBe('exfoliant');
+    expect(parseMatchQuery('эксфолиант', products).category).toBe('exfoliant');
+    expect(parseMatchQuery('пилинг пэды', products).category).toBe('pads');
+    expect(parseMatchQuery('peeling pad', products).category).toBe('pads');
+    expect(parseMatchQuery('exfoliating toner', products).category).toBe('toner');
+    expect(parseMatchQuery('peeling cleanser', products).category).toBe('cleanser');
+    expect(parseMatchQuery('пилинг маска', products).category).toBe('mask');
+  });
 });

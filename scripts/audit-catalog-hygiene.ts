@@ -44,7 +44,16 @@ interface Row {
 }
 
 const rows = JSON.parse(readFileSync('src/data/products-compiled.json', 'utf8')) as Row[];
-const FACE_SHELVES: MatchCategoryId[] = ['serum', 'cream', 'toner', 'mask', 'pads', 'cleanser', 'spf'];
+const FACE_SHELVES: MatchCategoryId[] = [
+  'serum',
+  'cream',
+  'toner',
+  'mask',
+  'pads',
+  'exfoliant',
+  'cleanser',
+  'spf',
+];
 
 /** Предметы, которые обязаны быть исключены (проверено по составу, не по слуху). */
 const MUST_BE_EXCLUDED: Array<[string, string, string]> = [

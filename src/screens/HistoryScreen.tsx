@@ -182,7 +182,7 @@ export function HistoryScreen() {
   return (
     <div className="bg-background flex flex-1 flex-col overflow-hidden">
       {/* Header */}
-      <div className="bg-surface border-border-main/50 border-b px-5 pt-6 pb-4 shadow-sm">
+      <div className="bg-surface border-border-main/50 pt-safe-4 border-b px-4 pb-4 shadow-sm sm:px-5">
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <button
@@ -338,11 +338,11 @@ export function HistoryScreen() {
                 </div>
               </div>
 
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => handleViewDetails(item.id)}
                   data-testid={`history-open-${item.id}`}
-                  className="bg-primary text-text-on-primary flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-3 text-[12px] font-bold transition-all active:scale-95"
+                  className="bg-primary text-text-on-primary flex min-h-11 min-w-[110px] flex-1 items-center justify-center gap-1 rounded-xl px-3 text-[12px] font-bold whitespace-nowrap transition-all active:scale-95"
                 >
                   {t('history.open')}
                   <ChevronRight size={14} />
@@ -439,22 +439,24 @@ export function HistoryScreen() {
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}
-            className="bg-primary text-text-on-primary fixed right-4 bottom-20 left-4 z-50 flex items-center justify-between rounded-2xl p-4 shadow-xl"
+            className="bg-primary text-text-on-primary pb-safe-4 fixed right-4 bottom-22 left-4 z-50 flex items-center justify-between gap-3 rounded-2xl px-4 pt-4 shadow-xl"
           >
-            <div className="flex items-center gap-3">
-              <div className="bg-text-on-primary/15 flex h-10 w-10 items-center justify-center rounded-xl">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="bg-text-on-primary/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                 <Scale size={20} />
               </div>
-              <div>
-                <p className="text-[14px] font-bold">{t('history.compareActive')}</p>
-                <p className="text-text-on-primary/80 text-[11px]">{t('history.comparePrompt')}</p>
+              <div className="min-w-0">
+                <p className="truncate text-[14px] font-bold">{t('history.compareActive')}</p>
+                <p className="text-text-on-primary/80 truncate text-[11px]">
+                  {t('history.comparePrompt')}
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => navigate('/history')}
               aria-label={String(t('common.close'))}
-              className="hover:bg-text-on-primary/10 rounded-lg p-2 transition-colors"
+              className="hover:bg-text-on-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
             >
               <X size={20} />
             </button>
@@ -470,7 +472,7 @@ export function HistoryScreen() {
             animate={{ y: 0 }}
             exit={{ y: 100 }}
             data-testid="history-undo-bar"
-            className="bg-surface border-border-main fixed right-4 bottom-20 left-4 z-50 flex items-center justify-between rounded-2xl border p-3 shadow-xl"
+            className="bg-surface border-border-main pb-safe-3 fixed right-4 bottom-22 left-4 z-50 flex items-center justify-between gap-2 rounded-2xl border px-3 pt-3 shadow-xl"
           >
             <p className="text-text-secondary text-[13px]">{t('history.deletedToast')}</p>
             <button

@@ -3,10 +3,10 @@
  * (goal actives, concern fit, calm-formula traits), INCI chips linking to the
  * ingredient screen, add-to-bag and wishlist actions.
  */
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
-import { FlaskConical, Copy, Heart, ShoppingBag, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, FlaskConical, Heart, ShoppingBag, X } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { GoalResult } from '../../services/match/goalEngine';
 import { useDialogA11y } from '../../hooks';
@@ -15,6 +15,7 @@ import { brandSlugForProduct, canonicalBrandOf } from '../../services/match/bran
 import { ProductGallery } from './ProductGallery';
 import { FaceEvidence } from './FaceEvidence';
 import { matchedTokenLabels, matchTokenLabels } from './matchTokenLabel';
+import { buildCatalogFormulaSummary, buildCatalogShortDescription } from './catalogFormulaSummary';
 import { ReportIssueButton } from '../common/ReportIssueButton';
 
 const POSITIVE_TRAITS = [
@@ -54,7 +55,26 @@ export function ProductDetailSheet({
 }: ProductDetailSheetProps) {
   const navigate = useNavigate();
   const product = result?.product ?? null;
-  const matched = new Set(result?.matched ?? []);
+  const matched = useMemo(() => new Set(result?.matched ?? []), [result?.matched]);
+  const [showAllIngredients, setShowAllIngredients] = useState(false);
+
+  useEffect(() => {
+    setShowAllIngredients(false);
+  }, [product?.i]);
+
+  const summary = useMemo(
+    () => (product ? buildCatalogFormulaSummary(product, matched, language) : null),
+    [product, matched, language],
+  );
+  const shortDescription = useMemo(
+    () =>
+      product && summary
+        ? buildCatalogShortDescription(product, summary, language, {
+            includeFaceReason: !result?.face,
+          })
+        : '',
+    [product, summary, language, result?.face],
+  );
   // Шторка наброшена на выдачу и держит клики: Escape обязан из неё вести.
   const dialogRef = useDialogA11y<HTMLDivElement>(!!product, onClose);
 
@@ -81,7 +101,7 @@ export function ProductDetailSheet({
             className="fixed inset-0 z-[110] bg-black/60"
             onClick={onClose}
           />
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[80vh] justify-center">
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[88dvh] justify-center">
             <motion.div
               ref={dialogRef}
               role="dialog"
@@ -92,7 +112,7 @@ export function ProductDetailSheet({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-              className="bg-surface pointer-events-auto w-full max-w-107 overflow-y-auto rounded-t-3xl shadow-xl outline-none"
+              className="bg-surface pointer-events-auto w-full max-w-107 overflow-x-hidden overflow-y-auto rounded-t-3xl shadow-xl outline-none"
               data-testid="match-product-sheet"
             >
               <div className="border-border-light border-b px-5 pt-4 pb-4">
@@ -183,38 +203,33 @@ export function ProductDetailSheet({
                 </div>
               )}
 
-              {/* Востребованность и её состав: балл без объяснения источников
-                          был бы новой «популярностью» из ниоткуда — ровно тем, на что
-                          жаловался пользователь. */}
-              {product.dem != null && (
-                <div className="mt-3 px-5">
-                  <p
-                    className="text-text-secondary font-sans text-[12px] font-semibold"
-                    data-testid="match-sheet-demand"
-                  >
-                    {t('match.results.demandTitle')} — {product.dem}/100
+              {shortDescription && (
+                <div className="px-5 pt-4" data-testid="match-sheet-description">
+                  <h4 className="text-text-secondary mb-1 font-sans text-[12px] font-semibold tracking-wide uppercase">
+                    {t('match.detail.aboutProduct')}
+                  </h4>
+                  <p className="text-text-secondary font-sans text-[13px] leading-relaxed">
+                    {shortDescription}
                   </p>
-                  {(product.demSrc ?? []).length > 0 && (
-                    <p
-                      className="text-text-tertiary mt-0.5 font-sans text-[11px] leading-snug"
-                      data-testid="match-sheet-demand-why"
-                    >
-                      {t('match.results.demandWhy', {
-                        factors: (product.demSrc ?? [])
-                          .map((factor) => String(t(`match.results.demandFactors.${factor}`)))
-                          .join(', '),
-                      })}
-                    </p>
-                  )}
                 </div>
               )}
 
-              <div className="px-5 py-4">
-                <h4 className="text-text-secondary mb-2 font-sans text-[12px] font-semibold tracking-wide uppercase">
-                  {t('match.results.ingredients')}
-                </h4>
+              <div className="pb-safe px-5 py-4">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h4 className="text-text-secondary font-sans text-[12px] font-semibold tracking-wide uppercase">
+                    {t('match.results.ingredients')}
+                  </h4>
+                  <span
+                    className="bg-surface-secondary text-text-secondary rounded-full px-2.5 py-0.5 font-sans text-[11px] font-medium"
+                    data-testid="match-sheet-ingredient-count"
+                  >
+                    {t('match.detail.ingredientsRecognized', {
+                      count: summary?.totalCount ?? product.ci.length,
+                    })}
+                  </span>
+                </div>
                 <p
-                  className="text-text-tertiary mb-2.5 font-sans text-[11px] leading-snug"
+                  className="text-text-tertiary mb-3 font-sans text-[11px] leading-snug"
                   data-testid="match-composition-note"
                 >
                   {t(
@@ -223,31 +238,107 @@ export function ProductDetailSheet({
                       : 'match.detail.compositionNote',
                   )}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {product.ci.map((inci, index) => {
-                    const isMatched = matched.has(inci);
-                    return (
-                      <button
-                        key={`${index}:${inci}`}
-                        onClick={() => navigate(`/ingredient/${encodeURIComponent(inci)}`)}
-                        className={clsx(
-                          'rounded-full border px-2.5 py-1 font-sans text-[12px] transition-transform active:scale-95',
-                          isMatched
-                            ? 'border-primary bg-primary-soft text-primary font-semibold'
-                            : 'border-border-light bg-surface-secondary text-text-secondary',
-                        )}
-                        data-testid={`match-inci-${inci}`}
-                        title={inci}
-                      >
-                        {display(inci)}
-                      </button>
-                    );
-                  })}
-                </div>
+
+                {summary && summary.keyActives.length > 0 && (
+                  <div className="mb-3" data-testid="match-sheet-key-actives">
+                    <p className="text-text-secondary mb-1.5 font-sans text-[11px] font-semibold">
+                      {t('match.detail.keyActivesLabel')}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {summary.keyActives.map((inci) => {
+                        const isMatched = matched.has(inci);
+                        return (
+                          <button
+                            key={inci}
+                            type="button"
+                            onClick={() => navigate(`/ingredient/${encodeURIComponent(inci)}`)}
+                            className={clsx(
+                              'rounded-full border px-2.5 py-1 font-sans text-[12px] transition-transform active:scale-95',
+                              isMatched
+                                ? 'border-primary bg-primary-soft text-primary font-semibold'
+                                : 'border-border-light bg-surface-secondary text-text-primary font-medium',
+                            )}
+                            title={inci}
+                          >
+                            {display(inci)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {summary && summary.highlights.length > 0 && (
+                  <div className="mb-3" data-testid="match-sheet-highlights">
+                    <p className="text-text-secondary mb-1.5 font-sans text-[11px] font-semibold">
+                      {t('match.detail.formulaHighlightsLabel')}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {summary.highlights.map((item) => (
+                        <span
+                          key={item.id}
+                          className={clsx(
+                            'rounded-full px-2.5 py-1 font-sans text-[11px] font-medium',
+                            item.tone === 'good'
+                              ? 'bg-status-good-light text-status-good'
+                              : item.tone === 'warning'
+                                ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
+                                : 'bg-primary-soft text-primary',
+                          )}
+                        >
+                          {item.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {product.ci.length > 0 && (
+                  <button
+                    type="button"
+                    aria-expanded={showAllIngredients}
+                    onClick={() => setShowAllIngredients((prev) => !prev)}
+                    data-testid="match-sheet-toggle-ingredients"
+                    className="border-border-light bg-surface-secondary text-text-primary flex min-h-11 w-full items-center justify-between rounded-2xl border px-3.5 py-2.5 font-sans text-[12px] font-semibold transition-transform active:scale-[0.99]"
+                  >
+                    <span>
+                      {showAllIngredients
+                        ? t('match.detail.hideAllIngredients')
+                        : t('match.detail.showAllIngredients', { count: product.ci.length })}
+                    </span>
+                    {showAllIngredients ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  </button>
+                )}
+
+                {showAllIngredients && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {product.ci.map((inci, index) => {
+                      const isMatched = matched.has(inci);
+                      return (
+                        <button
+                          key={`${index}:${inci}`}
+                          type="button"
+                          onClick={() => navigate(`/ingredient/${encodeURIComponent(inci)}`)}
+                          className={clsx(
+                            'rounded-full border px-2.5 py-1 font-sans text-[12px] transition-transform active:scale-95',
+                            isMatched
+                              ? 'border-primary bg-primary-soft text-primary font-semibold'
+                              : 'border-border-light bg-surface-secondary text-text-secondary',
+                          )}
+                          data-testid={`match-inci-${inci}`}
+                          title={inci}
+                        >
+                          {display(inci)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <button
+                  type="button"
                   onClick={() => navigate(`/result?src=match&id=${encodeURIComponent(product.i)}`)}
-                  className="text-primary mt-5 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--primary-soft,#eef2ff)] py-3 font-sans text-[13px] font-semibold active:scale-95"
+                  className="bg-primary-soft text-primary mt-4 flex min-h-12 w-full items-center justify-center gap-1.5 rounded-2xl py-3 font-sans text-[13px] font-semibold active:scale-95"
                   data-testid="match-sheet-full-analysis"
                 >
                   <FlaskConical size={15} aria-hidden />

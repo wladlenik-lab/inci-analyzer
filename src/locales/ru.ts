@@ -934,8 +934,8 @@ export const ru = {
     expertAnalysis: 'Экспертный анализ',
     basicAnalysis: 'Базовый анализ',
     metrics: 'Показатели',
-    hideIngredients: '▲ Скрыть состав',
-    showIngredients: '▼ Показать полный состав ({{count}})',
+    hideIngredients: 'Скрыть состав',
+    showIngredients: 'Показать полный состав ({{count}})',
     alsoLike: {
       title: 'Также вам может подойти',
       note: 'Тот же тип средства и общие активы, другие марки — подборка по составу из нашей базы, а не по ценам магазина.',
@@ -2881,6 +2881,7 @@ export const ru = {
         toner: 'Тонер',
         cleanser: 'Очищение',
         pads: 'Пэды для лица',
+        exfoliant: 'Эксфолианты',
         hair: 'Уход за волосами',
       },
       tiers: {
@@ -2980,6 +2981,7 @@ export const ru = {
         spf: 'SPF',
         cleanser: 'Очищение',
         toner: 'Тонеры',
+        exfoliant: 'Эксфолианты',
         hair: 'Волосы',
       },
       properties: {
@@ -3063,6 +3065,12 @@ export const ru = {
       fullAnalysis: 'Разобрать состав целиком',
       compositionNote:
         'Показаны ингредиенты, распознанные каталогом. Список может быть неполным — перед анализом сверьте его с этикеткой вашего средства.',
+      ingredientsRecognized: 'Распознано ингредиентов: {{count}}',
+      showAllIngredients: 'Показать все ингредиенты ({{count}})',
+      hideAllIngredients: 'Свернуть список',
+      keyActivesLabel: 'Ключевые активы',
+      formulaHighlightsLabel: 'Свойства формулы',
+      aboutProduct: 'О средстве',
     },
     compare: {
       title: 'Сравнение',
@@ -3736,6 +3744,7 @@ export const ru = {
     showMoreCount: 'Показать ещё ({{count}})',
     categories: {
       cleanser: 'Очищение',
+      exfoliant: 'Пилинги и эксфолианты',
       toner: 'Тонеры и эссенции',
       pads: 'Пэды',
       serum: 'Сыворотки',

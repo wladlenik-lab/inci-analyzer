@@ -14,7 +14,15 @@ import { allergyBlocked } from './faceRanking';
 import { brandOriginOf, originMatchesRegion } from './query/brandOrigin';
 import { cheapestOffer, demandOf } from './query/searchProducts';
 
-export type TopCategoryFilter = 'all' | 'serum' | 'cream' | 'spf' | 'cleanser' | 'toner' | 'hair';
+export type TopCategoryFilter =
+  | 'all'
+  | 'serum'
+  | 'cream'
+  | 'spf'
+  | 'cleanser'
+  | 'toner'
+  | 'exfoliant'
+  | 'hair';
 
 export type TopPropertyFilter =
   | 'fragrance_free'
@@ -58,6 +66,7 @@ export const TOP_CATEGORIES: readonly TopCategoryFilter[] = [
   'spf',
   'cleanser',
   'toner',
+  'exfoliant',
   'hair',
 ];
 

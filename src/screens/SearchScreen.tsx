@@ -192,12 +192,12 @@ export function SearchScreen() {
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col">
       {/* Header */}
-      <div className="bg-background/95 border-border-main/50 sticky top-0 z-20 border-b px-4 pt-4 pb-3 backdrop-blur-sm">
+      <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 border-b px-4 pb-3 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate(-1)}
-            className="bg-surface-secondary text-text-secondary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl active:opacity-70"
-            aria-label="Back"
+            className="bg-surface-secondary text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl active:opacity-70"
+            aria-label={tt('common.back', 'Назад', 'Back')}
           >
             <ArrowLeft size={18} />
           </button>

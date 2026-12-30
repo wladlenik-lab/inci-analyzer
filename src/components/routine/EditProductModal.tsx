@@ -100,16 +100,16 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
         aria-modal="true"
         aria-label={t('cosmeticBag.editProduct.title')}
         tabIndex={-1}
-        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl outline-none"
+        className="bg-surface max-h-[90dvh] w-full max-w-lg overflow-x-hidden overflow-y-auto rounded-2xl outline-none"
       >
         {/* Header */}
         <div className="border-border-main border-b px-6 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-primary text-xl font-bold">{t('cosmeticBag.editProduct.title')}</h2>
             <button
               onClick={onClose}
               aria-label={t('common.close')}
-              className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+              className="text-text-tertiary hover:text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
             >
               ✕
             </button>
@@ -181,7 +181,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
         </div>
 
         {/* Actions */}
-        <div className="border-border-main flex space-x-3 border-t px-6 py-4">
+        <div className="border-border-main pb-safe-4 flex space-x-3 border-t px-6 pt-4">
           <button
             onClick={onClose}
             className="border-border-main text-text-secondary flex-1 rounded-xl border py-3 font-medium"

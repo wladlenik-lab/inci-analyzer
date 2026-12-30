@@ -85,7 +85,7 @@ export function FilterSheet({
         onClick={onClose}
         data-testid="filter-sheet-backdrop"
       />
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[135] flex max-h-[80vh] justify-center">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[135] flex max-h-[88dvh] justify-center">
         <motion.div
           ref={dialogRef}
           role="dialog"
@@ -96,7 +96,7 @@ export function FilterSheet({
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-          className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-hidden rounded-t-3xl shadow-xl outline-none"
+          className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-x-hidden overflow-y-hidden rounded-t-3xl shadow-xl outline-none"
           data-testid="filter-sheet"
         >
           <div className="border-border-light flex items-start justify-between gap-3 border-b px-5 py-4">
@@ -113,7 +113,7 @@ export function FilterSheet({
               onClick={onClose}
               aria-label={t('match.search.closeFilters')}
               data-testid="filter-sheet-close"
-              className="text-text-tertiary -mt-1 -mr-1 p-2"
+              className="text-text-tertiary hover:text-text-primary -mt-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
             >
               <X size={20} />
             </button>
@@ -225,7 +225,7 @@ export function FilterSheet({
             </p>
           </div>
 
-          <div className="border-border-light flex shrink-0 gap-2 border-t px-5 py-3">
+          <div className="border-border-light pb-safe-3 flex shrink-0 gap-2 border-t px-5 pt-3">
             <button
               type="button"
               data-testid="filter-sheet-reset"

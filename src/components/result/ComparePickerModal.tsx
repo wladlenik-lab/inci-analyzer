@@ -140,9 +140,9 @@ export function ComparePickerModal({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         data-testid="compare-picker-modal"
-        className="bg-surface border-border-light flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl outline-none sm:rounded-3xl"
+        className="bg-surface border-border-light flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl outline-none sm:rounded-3xl"
       >
-        <div className="border-border-light flex items-center justify-between gap-2 border-b px-5 py-4">
+        <div className="border-border-light flex shrink-0 items-center justify-between gap-2 border-b px-5 py-4">
           <h2 id="compare-picker-title" className="heading-ui text-text-primary text-[17px]">
             {t('resultV2.comparePickTitle')}
           </h2>
@@ -150,7 +150,7 @@ export function ComparePickerModal({
             type="button"
             onClick={onClose}
             aria-label={String(t('common.close'))}
-            className="text-text-tertiary hover:text-text-primary flex h-9 w-9 items-center justify-center rounded-xl"
+            className="text-text-tertiary hover:text-text-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
           >
             <X size={18} />
           </button>
@@ -173,7 +173,7 @@ export function ComparePickerModal({
           </div>
         </div>
 
-        <div className="scroll-stable flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="scroll-stable pb-safe-4 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-5 pt-4">
           {recentMatches.length > 0 && (
             <div>
               <p className="text-text-tertiary mb-2 font-sans text-[11px] font-semibold tracking-[0.06em] uppercase">

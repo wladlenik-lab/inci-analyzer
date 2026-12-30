@@ -130,6 +130,58 @@ describe('functionalGroups — detectCleansingSystem', () => {
     expect(oilCleanser.micellarOrOilEmulsifiers).toEqual(['Polysorbate 80']);
     expect(oilCleanser.hasCleansingSurfactants).toBe(true);
   });
+
+  it('detects hydrophilic cleansing oils, gel-to-milk, and gentle milky cleansers without false positives on creams', () => {
+    const shiseidoOil = detectCleansingSystem(
+      makeIngredients(['PEG-8 Glyceryl Isostearate', 'Cetyl Ethylhexanoate', 'Isododecane']),
+    );
+    expect(shiseidoOil.hasCleansingSystem).toBe(true);
+    expect(shiseidoOil.isHarshWashOffDominant).toBe(false);
+
+    const sorbethOil = detectCleansingSystem(
+      makeIngredients([
+        'Carthamus Tinctorius Seed Oil',
+        'C9-12 Alkane',
+        'Sorbeth-30 Tetraisostearate',
+      ]),
+    );
+    expect(sorbethOil.hasCleansingSystem).toBe(true);
+
+    const gelToMilk = detectCleansingSystem(
+      makeIngredients(['Caprylic/Capric Triglyceride', 'Glycerin', 'Water', 'Sucrose Laurate']),
+    );
+    expect(gelToMilk.hasCleansingSystem).toBe(true);
+
+    const milkyCleanser = detectCleansingSystem(
+      makeIngredients([
+        'Water',
+        'Cetearyl Alcohol',
+        'Polyglyceryl-10 Laurate',
+        'Ethylhexylglycerin',
+      ]),
+    );
+    expect(milkyCleanser.hasCleansingSystem).toBe(true);
+    expect(milkyCleanser.isHarshWashOffDominant).toBe(false);
+
+    const enzymeGel = detectCleansingSystem(
+      makeIngredients(['Aqua', 'Glycerin', 'PPG-2 Hydroxyethyl Cocamide', 'Carbomer']),
+    );
+    expect(enzymeGel.hasCleansingSystem).toBe(true);
+
+    const plainCreamWithTailSucrose = detectCleansingSystem(
+      makeIngredients([
+        'Aqua',
+        'Glycerin',
+        'Cetearyl Alcohol',
+        'Glyceryl Stearate',
+        'Caprylic/Capric Triglyceride',
+        'Butyrospermum Parkii Butter',
+        'Sucrose Laurate',
+        'Tocopherol',
+      ]),
+    );
+    expect(plainCreamWithTailSucrose.hasCleansingSystem).toBe(false);
+  });
 });
 
 describe('functionalGroups — detectUvSystem', () => {

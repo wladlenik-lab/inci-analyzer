@@ -49,9 +49,7 @@ const TYPE_TO_MATCH: Record<
   spf: { cat: 'spf' },
   mask: { cat: 'mask' },
   pads: { cat: 'pads' },
-  // Кислоты живут на полке тоников (и пэдов), ретиноид и точечное средство —
-  // на полке сывороток, масло для лица — эмолентная полка крема.
-  exfoliant: { cat: 'toner' },
+  exfoliant: { cat: 'exfoliant' },
   retinol: { cat: 'serum' },
   spot_treatment: { cat: 'serum' },
   face_oil: { cat: 'cream' },
@@ -93,14 +91,28 @@ const HAIR_SUB_TO_TYPE: Record<HairSubCategory, ProductType> = {
   styling: 'styling',
 };
 
+const DEDICATED_EXFOLIANT_RE =
+  /\b(peeling\s+gel|peeling\s+solution|enzyme\s+powder(?:\s+peeling)?|powder\s+exfoliator|gommage|exfoliant|exfoliating\s+(?:gel|liquid|fluid|solution|powder))\b|пилинг[- ]?скатк|пилинг[- ]?гел|гоммаж|эксфолиант/iu;
+const NON_EXFOLIANT_STEP_RE =
+  /\b(cleanser|cleansing|wash|foaming|toner|tonic|pads?|sheet\s?mask|tuchmaske|spf|sunscreen)\b|умыв|пенк|тоник|тонер|пэд|тканев/iu;
+
 /** Best-effort ProductType for a catalog product (used when adding to the bag
  *  directly from discovery results, where there is no authoritative slot). */
 export function matchProductType(p: MatchProduct): ProductType {
   if (p.c.includes('hair')) {
     return p.hc ? HAIR_SUB_TO_TYPE[p.hc] : 'other';
   }
+  if (
+    !p.c.includes('spf') &&
+    !p.c.includes('pads') &&
+    DEDICATED_EXFOLIANT_RE.test(p.n) &&
+    !NON_EXFOLIANT_STEP_RE.test(p.n)
+  ) {
+    return 'exfoliant';
+  }
   const order: Array<[MatchCategoryId, ProductType]> = [
     ['spf', 'spf'],
+    ['exfoliant', 'exfoliant'],
     ['serum', 'serum'],
     ['toner', 'toner'],
     ['cleanser', 'cleanser'],

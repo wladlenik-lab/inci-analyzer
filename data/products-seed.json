@@ -126,7 +126,7 @@
       "brand": "The Ordinary",
       "name": "AHA 30% + BHA 2% Peeling Solution",
       "categories": [
-        "mask"
+        "exfoliant"
       ],
       "inci": [
         "Glycolic Acid",
@@ -3375,7 +3375,7 @@
       "brand": "Geltek",
       "name": "Пилинг-скатка Renew glow skin peeling THE U",
       "categories": [
-        "mask"
+        "exfoliant"
       ],
       "inci": [
         "Aqua",
@@ -3735,7 +3735,7 @@
       "brand": "Geltek",
       "name": "Всесезонный гель-пилинг",
       "categories": [
-        "mask"
+        "exfoliant"
       ],
       "inci": [
         "PEG-400",
@@ -4511,7 +4511,7 @@
       "brand": "Geltek",
       "name": "Омолаживающая пилинг-сыворотка Peptide Renewal",
       "categories": [
-        "mask",
+        "exfoliant",
         "serum"
       ],
       "inci": [
@@ -10682,7 +10682,7 @@
       "brand": "Torriden",
       "name": "DIVE IN Hydra-Glow Eye Patch",
       "categories": [
-        "cream"
+        "pads"
       ],
       "inci": [
         "Water",
@@ -10725,7 +10725,7 @@
       "brand": "Torriden",
       "name": "BALANCEFUL Azelaic Acid Micropoint Spot Patch",
       "categories": [
-        "mask"
+        "pads"
       ],
       "inci": [
         "Centella Asiatica Extract",
@@ -10804,8 +10804,7 @@
       "brand": "Torriden",
       "name": "DIVE IN Peeling Gel",
       "categories": [
-        "mask",
-        "cleanser"
+        "exfoliant"
       ],
       "inci": [
         "Water",
@@ -10855,7 +10854,7 @@
       "brand": "Torriden",
       "name": "CELLMAZING Brightening Capsule Patch",
       "categories": [
-        "mask"
+        "pads"
       ],
       "inci": [
         "Water",
@@ -10914,7 +10913,7 @@
       "brand": "Torriden",
       "name": "CELLMAZING Firming Patch",
       "categories": [
-        "mask"
+        "pads"
       ],
       "inci": [
         "Water",
@@ -12017,6 +12016,7 @@
       "brand": "Haruharu Wonder",
       "name": "3% PHA Gentle Liquid Exfoliating Serum",
       "categories": [
+        "exfoliant",
         "serum",
         "toner"
       ],
@@ -12756,7 +12756,7 @@
       "brand": "COSRX",
       "name": "Low pH Goodnight Soft Peeling Gel",
       "categories": [
-        "mask"
+        "exfoliant"
       ],
       "inci": [
         "Water",
@@ -13487,7 +13487,7 @@
       "brand": "Beauty of Joseon",
       "name": "Revive Under Eye Patch: Ginseng + Retinal",
       "categories": [
-        "serum"
+        "pads"
       ],
       "inci": [
         "Water",
@@ -13981,7 +13981,7 @@
       "brand": "SKIN1004",
       "name": "Tea-Trica Mild Peeling Gel",
       "categories": [
-        "mask"
+        "exfoliant"
       ],
       "inci": [
         "Melaleuca Alternifolia (Tea Tree) Leaf Powder",
@@ -15616,7 +15616,6 @@
       "brand": "Round Lab",
       "name": "Birch Juice Moisturizing Peeling Cleansing Oil",
       "categories": [
-        "mask",
         "cleanser"
       ],
       "inci": [

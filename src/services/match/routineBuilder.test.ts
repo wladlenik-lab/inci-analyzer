@@ -10,6 +10,7 @@ import { buildIndexes } from './productDb';
 import {
   buildRoutinePicks,
   matchProductType,
+  matchShelfForProductType,
   phaseToTimeOfDay,
   recommendForSlot,
   toBagItem,
@@ -91,6 +92,47 @@ describe('matchProductType', () => {
       'eye_cream',
     );
     expect(matchProductType(prod({ c: ['cream'], n: 'Daily Moisturizer' }))).toBe('cream');
+  });
+  it('types dedicated peeling gels, gommages, peeling solutions and enzyme powders as exfoliant without hijacking cleansers, toners, pads or sheet masks', () => {
+    expect(matchProductType(prod({ c: ['mask', 'cleanser'], n: 'DIVE IN Peeling Gel' }))).toBe(
+      'exfoliant',
+    );
+    expect(matchProductType(prod({ c: ['mask'], n: 'Low pH Goodnight Soft Peeling Gel' }))).toBe(
+      'exfoliant',
+    );
+    expect(
+      matchProductType(prod({ c: ['mask'], n: 'Пилинг-скатка Renew glow skin peeling THE U' })),
+    ).toBe('exfoliant');
+    expect(matchProductType(prod({ c: ['mask'], n: 'AHA 30% + BHA 2% Peeling Solution' }))).toBe(
+      'exfoliant',
+    );
+    expect(matchProductType(prod({ c: ['mask'], n: 'Purifying Enzyme Powder Peeling' }))).toBe(
+      'exfoliant',
+    );
+    expect(matchProductType(prod({ c: ['serum'], n: "Gommage visage Booster d'éclat" }))).toBe(
+      'exfoliant',
+    );
+    // Negative guards: combined or non-exfoliant formats keep their primary step
+    expect(
+      matchProductType(prod({ c: ['mask', 'cleanser'], n: 'Anti Pickel Peeling Cleanser' })),
+    ).toBe('cleanser');
+    expect(
+      matchProductType(
+        prod({ c: ['mask', 'cleanser'], n: 'Birch Juice Moisturizing Peeling Cleansing Oil' }),
+      ),
+    ).toBe('cleanser');
+    expect(
+      matchProductType(prod({ c: ['mask', 'toner'], n: '5% Pure Glycolic Acid Peeling Toner' })),
+    ).toBe('toner');
+    expect(matchProductType(prod({ c: ['pads'], n: 'Heartleaf BHA Peeling Pad' }))).toBe('pads');
+    expect(matchProductType(prod({ c: ['mask'], n: 'AHA Peeling Tuchmaske' }))).toBe('mask');
+    expect(matchProductType(prod({ c: ['exfoliant'], n: 'Peeling gruboziarnisty' }))).toBe(
+      'exfoliant',
+    );
+    expect(matchProductType(prod({ c: ['exfoliant', 'serum'], n: 'Пилинг-сыворотка' }))).toBe(
+      'exfoliant',
+    );
+    expect(matchShelfForProductType('exfoliant')).toEqual({ cat: 'exfoliant' });
   });
 });
 

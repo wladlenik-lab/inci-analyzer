@@ -450,7 +450,7 @@ export function CosmeticBagScreen() {
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
       {/* Compact single-surface header: title + 2-segment My Shelf / Want to buy switcher */}
-      <div className="bg-surface border-border-light border-b px-4 pt-4 pb-3 sm:px-5">
+      <div className="bg-surface border-border-light pt-safe-4 border-b px-4 pb-3 sm:px-5">
         <div className="flex items-center justify-between gap-2">
           <h1 className="heading-ui text-text-primary truncate text-[21px]">{t('shelf.title')}</h1>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -555,7 +555,7 @@ export function CosmeticBagScreen() {
                       onClick={() => setActiveTab(tabId)}
                       aria-current={isActive ? 'page' : undefined}
                       className={clsx(
-                        'relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center font-sans text-[10px] leading-[1.15] font-semibold transition-colors sm:min-h-9 sm:flex-row sm:gap-1 sm:text-[11px]',
+                        'relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1.5 text-center font-sans text-[10px] leading-[1.15] font-semibold transition-colors lg:min-h-9 lg:flex-row lg:gap-1 lg:text-[11px]',
                         isActive
                           ? 'border-primary/30 bg-primary-soft text-primary'
                           : 'border-border-light bg-surface-subtle text-text-secondary hover:text-text-primary',
@@ -567,7 +567,7 @@ export function CosmeticBagScreen() {
                           <span className="metric-value text-[10px] opacity-80">{count}</span>
                         )}
                       </span>
-                      <span className="w-full sm:w-auto">
+                      <span className="w-full break-words lg:w-auto">
                         {t(`cosmeticBag.today.tab.${tabId}`)}
                       </span>
                     </button>
@@ -593,9 +593,14 @@ export function CosmeticBagScreen() {
           onRemove={removeFromWishlist}
           onSetNote={setWishlistNote}
           onMoveItem={moveWishlistItem}
-          onOpenAnalysis={(analysis, brand) => {
+          onOpenAnalysis={(analysis, brand, catalogProductId?: string) => {
             setCurrentAnalysis(analysis);
-            navigate('/result', { state: brand ? { brand } : undefined });
+            navigate('/result', {
+              state: {
+                ...(brand ? { brand } : {}),
+                ...(catalogProductId ? { catalogProductId } : {}),
+              },
+            });
           }}
           onToast={addToast}
         />

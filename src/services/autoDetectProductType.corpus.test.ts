@@ -57,6 +57,7 @@ const ACCEPTS: Record<string, ProductType[]> = {
   cleanser: ['cleanser'],
   mask: ['mask'],
   pads: ['pads'],
+  exfoliant: ['exfoliant'],
   hair: HAIR_TYPES,
 };
 
@@ -64,7 +65,8 @@ const ACCEPTS: Record<string, ProductType[]> = {
  * Карточки расширенного seed-каталога, где `categories[0]` в `MatchCategoryId`
  * расходится с честной формой по этикетке/составу (не дефект детектора):
  * - кремы с 2–5 химическими UV-фильтрами → `spf`;
- * - наборы/покрытия для волос без слова формы в названии → честный `other`.
+ * - наборы/покрытия для волос без слова формы в названии → честный `other`;
+ * - патчи под глаза (`Eye Patch`), где `eye_cream` проверяется раньше `pads`.
  */
 const KNOWN_SEED_OUTLIERS = new Set<string>([
   'geltek-cc-krem-smartcolor-01-02',
@@ -73,6 +75,8 @@ const KNOWN_SEED_OUTLIERS = new Set<string>([
   'color-wow-dream-coat-curly-hair',
   'bondiboost-lock-in-thicker-6-month-supply',
   'bondiboost-abbode-x-bondiboost-limited-edition-locked-in-hair-essentials',
+  'torriden-dive-in-hydra-glow-eye-patch',
+  'beauty-of-joseon-revive-under-eye-patch-global-eu',
 ]);
 
 const declared = seed.products.map((p) => p.categories[0]);

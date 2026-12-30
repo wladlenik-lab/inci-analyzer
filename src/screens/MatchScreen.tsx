@@ -16,10 +16,11 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, Heart, Layers, Trophy, Wand2 } from 'lucide-react';
+import { ChevronLeft, Heart, Layers, Trophy, Wand2, X } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
+import { useDialogA11y } from '../hooks';
 import { useTranslation } from '../i18n';
 import { loadProductDb, ALL_CATEGORIES, type MatchDb } from '../services/match/productDb';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
@@ -150,6 +151,9 @@ export function MatchScreen() {
   const [compared, setCompared] = useState<GoalResult[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [showWishlist, setShowWishlist] = useState(false);
+  const wishlistDialogRef = useDialogA11y<HTMLDivElement>(showWishlist, () =>
+    setShowWishlist(false),
+  );
 
   const [routineGoals, setRoutineGoals] = useState<CosmeticGoal[]>([]);
   const [routineBuild, setRoutineBuild] = useState<RoutineBuildResult | null>(null);
@@ -621,7 +625,7 @@ export function MatchScreen() {
       {/* Header: выход из раздела обязана быть на каждой стадии, а не только на первой.
           Отступы узкие (pt-3 pb-2) намеренно: это одна строка высотой 60-70 px, и
           44 px кнопки в ней и так больше, чем подписи вокруг. */}
-      <div className="border-border-light bg-surface flex items-center gap-2 border-b px-3 pt-3 pb-2">
+      <div className="border-border-light bg-surface pt-safe-3 flex items-center gap-2 border-b px-3 pb-2">
         <button
           type="button"
           data-testid="match-back"
@@ -890,27 +894,34 @@ export function MatchScreen() {
               className="fixed inset-0 z-[110] bg-black/60"
               onClick={() => setShowWishlist(false)}
             />
-            <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[70vh] justify-center">
+            <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[120] flex max-h-[80dvh] justify-center">
               <motion.div
+                ref={wishlistDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={String(t('match.wishlist.title'))}
+                tabIndex={-1}
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 exit={{ y: '100%' }}
                 transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-                className="bg-surface pointer-events-auto w-full max-w-107 overflow-y-auto rounded-t-3xl shadow-xl"
+                className="bg-surface pointer-events-auto flex w-full max-w-107 flex-col overflow-hidden rounded-t-3xl shadow-xl outline-none"
                 data-testid="match-wishlist-sheet"
               >
-                <div className="border-border-light flex items-center justify-between border-b px-5 py-4">
+                <div className="border-border-light flex shrink-0 items-center justify-between border-b px-5 py-4">
                   <h2 className="text-text-primary font-serif text-[18px] font-bold">
                     {t('match.wishlist.title')}
                   </h2>
                   <button
+                    type="button"
                     onClick={() => setShowWishlist(false)}
-                    className="text-text-tertiary font-sans text-[13px]"
+                    aria-label={String(t('common.close'))}
+                    className="text-text-tertiary hover:text-text-primary -mr-1 flex h-10 w-10 items-center justify-center rounded-xl"
                   >
-                    ✕
+                    <X size={20} />
                   </button>
                 </div>
-                <div className="flex flex-col gap-2 px-5 py-4">
+                <div className="pb-safe-4 flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-5 pt-4">
                   {wishlist.items.length === 0 ? (
                     <p className="text-text-secondary py-6 text-center font-sans text-[14px]">
                       {t('match.wishlist.empty')}

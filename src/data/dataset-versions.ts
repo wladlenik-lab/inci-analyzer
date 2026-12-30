@@ -2,6 +2,6 @@
 export const DATASET_VERSIONS = {
   'cosing-compiled.json.gz': 'fa0475559963',
   'ingredient-knowledge.json.gz': '2792c30d7570',
-  'products-packed.json.gz': '284e0527890f',
+  'products-packed.json.gz': '085a34898b2c',
   'match-curated-compiled.json.gz': '4131f654b5b9',
 } as const;

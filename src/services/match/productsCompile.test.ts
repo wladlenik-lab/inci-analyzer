@@ -793,4 +793,58 @@ describe('resolveCategoryCollisions', () => {
   it('categorizeProduct применяет то же правило на выходе', () => {
     expect(categorizeProduct('Hydrating Cream to Foam Cleanser', '', [])).toEqual(['cleanser']);
   });
+
+  it('выделяет эксфолианты в отдельную категорию exfoliant без захвата масок, пэдов, тоников и умывалок', () => {
+    expect(categorizeProduct('DIVE IN Peeling Gel', '', ['face-masks'])).toEqual(['exfoliant']);
+    expect(categorizeProduct('Low pH Goodnight Soft Peeling Gel', '', [])).toEqual(['exfoliant']);
+    expect(categorizeProduct('AHA 30% + BHA 2% Peeling Solution', '', [])).toEqual(['exfoliant']);
+    expect(categorizeProduct('Пилинг-скатка Renew glow skin peeling THE U', '', [])).toEqual([
+      'exfoliant',
+    ]);
+    expect(categorizeProduct('Purifying Enzyme Powder Peeling', '', [])).toEqual(['exfoliant']);
+    expect(
+      categorizeProduct(
+        '0.6% Azelaic Acid + 0.6% Malic Acid Fruit Enzyme Powder Exfoliator & Peeling',
+        '',
+        ['face-cleansers'],
+      ),
+    ).toEqual(['exfoliant']);
+    expect(categorizeProduct("Gommage visage Booster d'éclat", '', [])).toEqual(['exfoliant']);
+
+    // Негативные защиты: смежные форматы не попадают в exfoliant
+    expect(categorizeProduct('Blackhead Peel-Off Nose Mask', '', [])).toEqual(['mask']);
+    expect(categorizeProduct('AHA Peeling Tuchmaske', '', [])).toEqual(['mask']);
+    expect(categorizeProduct('Mask micro-peeling', '', [])).toEqual(['mask']);
+    expect(categorizeProduct('Anti Pickel Peeling Cleanser AHA/PHA/BHA', '', [])).toEqual([
+      'cleanser',
+    ]);
+    expect(categorizeProduct('Revitalift 5% Pure Glycolic Acid Peeling Toner', '', [])).toEqual([
+      'toner',
+    ]);
+    expect(categorizeProduct('Heartleaf BHA Peeling Pad', '', [])).toEqual(['pads']);
+    expect(categorizeProduct('Tägliches Wasch-Peeling', '', [])).toEqual(['cleanser']);
+    expect(categorizeProduct('Kopfhautpflege Peeling Tiefenreinigung', '', [])).toEqual(['hair']);
+  });
+
+  it('ловит немецкие составные слова Haar*, однословные Tonerpads/патчи и не пускает листовые/глиняные маски в cleanser', () => {
+    expect(categorizeProduct('Sun Repair Haarmaske', '', [])).toEqual(['hair']);
+    expect(categorizeProduct('Haarkur Feuchtigkeit', '', [])).toEqual(['hair']);
+    expect(categorizeProduct('Haarserum Anti-Frizz Glatt & Glossy', '', [])).toEqual(['hair']);
+    expect(categorizeProduct('Haarbalsam Winter Protect', '', [])).toEqual(['hair']);
+    expect(categorizeProduct('Haarentfärbungscreme', '', [])).toEqual(['hair']);
+    expect(isNonCareProduct({ b: 'Balea', n: 'Haarentfärbungscreme' })).toBe(true);
+
+    expect(
+      categorizeProduct('Balea Tonerpads Pore Refining, korean skincare', '', ['face-cleansers']),
+    ).toEqual(['pads']);
+    expect(categorizeProduct('DIVE IN Hydra-Glow Eye Patch', '', [])).toEqual(['pads']);
+    expect(categorizeProduct('Lifting-Patches Face Stripes Elastic', '', [])).toEqual(['pads']);
+
+    expect(resolveCategoryCollisions(['mask', 'cleanser'], 'Deep cleansing sheet mask')).toEqual([
+      'mask',
+    ]);
+    expect(resolveCategoryCollisions(['mask', 'cleanser'], 'The Clean Beauty Clay Mask')).toEqual([
+      'mask',
+    ]);
+  });
 });

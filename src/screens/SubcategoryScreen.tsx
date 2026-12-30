@@ -62,7 +62,7 @@ export function SubcategoryScreen() {
   return (
     <div className="bg-background flex min-h-0 flex-1 flex-col">
       {/* Header */}
-      <div className="relative flex h-14 shrink-0 items-center px-2 pt-4">
+      <div className="pt-safe-2 relative flex min-h-14 shrink-0 items-center px-2 pb-2">
         <button
           onClick={() => navigate('/')}
           aria-label={t('common.back')}
@@ -77,7 +77,7 @@ export function SubcategoryScreen() {
       </div>
 
       {/* Grid */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-12">
+      <div className="pb-safe-24 min-h-0 flex-1 overflow-y-auto px-4 pt-4">
         <div className="grid grid-cols-2 gap-3">
           {categories.map((cat) => {
             const Icon = ICON_MAP[cat.icon] || HelpCircle;

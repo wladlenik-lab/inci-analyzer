@@ -16,17 +16,19 @@ import type { BrandCountryCode } from '../../data/brand-origins';
 
 export type BrandCategoryKey =
   | 'cleanser'
+  | 'exfoliant'
   | 'toner'
+  | 'pads'
   | 'serum'
   | 'cream'
   | 'spf'
   | 'mask'
-  | 'pads'
   | 'hair'
   | 'other';
 
 export const BRAND_CATEGORY_ORDER: readonly BrandCategoryKey[] = [
   'cleanser',
+  'exfoliant',
   'toner',
   'pads',
   'serum',
@@ -41,6 +43,7 @@ export const BRAND_CATEGORY_ORDER: readonly BrandCategoryKey[] = [
 const PRIMARY_CATEGORY_PRIORITY: readonly BrandCategoryKey[] = [
   'spf',
   'pads',
+  'exfoliant',
   'cleanser',
   'toner',
   'serum',

@@ -158,6 +158,10 @@
   padding-top: calc(var(--spacing) * --value(integer) + var(--safe-top));
 }
 
+@utility pb-safe-* {
+  padding-bottom: calc(var(--spacing) * --value(integer) + env(safe-area-inset-bottom, 0px));
+}
+
 @layer base {
   html {
     height: 100%;

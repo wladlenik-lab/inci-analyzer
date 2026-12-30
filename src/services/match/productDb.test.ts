@@ -59,12 +59,14 @@ describe('constants', () => {
       'toner',
       'cleanser',
       'pads',
+      'exfoliant',
       'hair',
     ]);
   });
 
-  it('LAUNCH_GATES uses thinner gates for pads/hair', () => {
+  it('LAUNCH_GATES uses thinner gates for pads/exfoliant/hair', () => {
     expect(LAUNCH_GATES.pads).toBe(10);
+    expect(LAUNCH_GATES.exfoliant).toBe(12);
     expect(LAUNCH_GATES.hair).toBe(40);
     expect(LAUNCH_GATES.serum).toBe(CATEGORY_LAUNCH_GATE);
   });

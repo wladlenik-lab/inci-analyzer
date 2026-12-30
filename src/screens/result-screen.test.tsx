@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   analyzeCatalogProduct: vi.fn(),
   analyzeTextThroughAPI: vi.fn(),
   analyzeProductLocally: vi.fn(),
+  loadProductDb: vi.fn(),
+  tSpy: vi.fn(),
   state: { current: null as unknown },
   initialAnalysis: null as unknown,
 }));
@@ -90,7 +92,10 @@ vi.mock('../store', () => {
 
 vi.mock('../i18n', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, unknown>) => {
+      mocks.tSpy(key, params);
+      return key;
+    },
     tt: (key: string) => key,
   }),
 }));
@@ -131,7 +136,16 @@ vi.mock('../services/analysisDb', () => ({
 
 vi.mock('../services/match/catalogAnalysis', () => ({
   analyzeCatalogProduct: mocks.analyzeCatalogProduct,
+  catalogTitle: (p: { b: string; n: string }) => `${p.b} · ${p.n}`.trim(),
 }));
+
+vi.mock('../services/match/productDb', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/match/productDb')>();
+  return {
+    ...actual,
+    loadProductDb: mocks.loadProductDb,
+  };
+});
 
 beforeEach(() => {
   // Стор — синглтон на весь файл: после тестов каталожного режима в нём может
@@ -142,6 +156,14 @@ beforeEach(() => {
   state.cosmeticBag = [];
   mocks.analyzeTextThroughAPI.mockReset();
   mocks.analyzeProductLocally.mockReset();
+  mocks.tSpy.mockClear();
+  mocks.loadProductDb.mockReset();
+  mocks.loadProductDb.mockResolvedValue({
+    products: [],
+    byCategory: new Map(),
+    byIngredient: new Map(),
+    byTrait: new Map(),
+  });
 });
 
 describe('ResultScreen (narrative redesign)', () => {
@@ -617,17 +639,40 @@ describe('ResultScreen — блок защиты и исправление ти�
     expect(mocks.setCurrentAnalysis).toHaveBeenCalled();
   });
 
-  it('не предлагает менять тип на каталожной карточке', async () => {
+  it('показывает переключатель «Разбираем как» на каталожной карточке, пересчитывает без записи в историю и обновляет тип для косметички', async () => {
+    const catalogProduct = {
+      i: 'obf:9',
+      b: 'Torriden',
+      n: 'DIVE IN Peeling Gel',
+      c: ['mask'],
+      ci: ['aqua', 'gluconolactone'],
+    };
     mocks.analyzeCatalogProduct.mockResolvedValue({
-      product: { i: 'obf:9', b: 'Mamonde', n: 'Сыворотка', c: ['serum'], ci: ['aqua'] },
+      product: catalogProduct,
       analysis: {
         ...(mocks.initialAnalysis as object),
-        id: 'catalog-analysis',
-        productType: 'serum',
+        id: 'catalog-obf:9',
+        productType: 'mask',
+        productName: undefined,
+        categoryFit: {
+          status: 'mismatch',
+          titleRu: 'Несоответствие категории',
+          titleEn: 'Category mismatch',
+          explanationRu: 'Формула больше похожа на эксфолиант.',
+          explanationEn: 'Formula resembles an exfoliant.',
+          suggestedTypeId: 'exfoliant',
+        },
       },
-      productType: 'serum',
+      productType: 'mask',
       completeness: 'verified',
     });
+    mocks.analyzeTextThroughAPI.mockResolvedValue({
+      ...(mocks.initialAnalysis as object),
+      id: 'api-random-id',
+      productType: 'exfoliant',
+      productName: undefined,
+    });
+
     render(
       <MemoryRouter initialEntries={['/result?src=match&id=obf%3A9']}>
         <ResultScreen />
@@ -635,6 +680,197 @@ describe('ResultScreen — блок защиты и исправление ти�
     );
 
     await screen.findByTestId('result-catalog-note');
-    expect(screen.queryByTestId('result-type-details')).toBeNull();
+    expect(screen.getByTestId('result-type-details')).toBeTruthy();
+    expect(screen.getByTestId('result-type-details')).toHaveTextContent('result.typeSummary');
+    // NarrativeHeroCard receives onReclassify on catalog cards as well
+    expect(screen.getByTestId('category-mismatch-switch')).toBeTruthy();
+
+    mocks.saveAnalysis.mockClear();
+    fireEvent.click(screen.getByTestId('result-type-exfoliant'));
+
+    await waitFor(() => expect(mocks.analyzeTextThroughAPI).toHaveBeenCalled());
+    const updated = mocks.setCurrentAnalysis.mock.lastCall?.[0] as {
+      id: string;
+      productType: string;
+      productName?: string;
+    };
+    expect(updated.productType).toBe('exfoliant');
+    expect(updated.id).toBe('catalog-obf:9');
+    expect(updated.productName).toBe('Torriden · DIVE IN Peeling Gel');
+    expect(mocks.saveAnalysis).not.toHaveBeenCalled();
+
+    // Adding to bag after reclassifying saves the updated type, not stale catalog.productType ('mask')
+    fireEvent.click(screen.getByText('result.addToRoutine'));
+    fireEvent.click(screen.getByText('result.addToPM'));
+    const bagCall = mocks.addToCosmeticBag.mock.lastCall?.[0] as { productType: string };
+    expect(bagCall.productType).toBe('exfoliant');
+  });
+
+  it('сохраняет тип exfoliant при добавлении в уход из некаталожного разбора (карточка бренда / ручной ввод)', () => {
+    mocks.addToCosmeticBag.mockClear();
+    (mocks.state.current as Record<string, unknown>).currentAnalysis = {
+      ...(mocks.initialAnalysis as object),
+      id: 'brand-exfoliant-analysis',
+      productType: 'exfoliant',
+      productName: 'Torriden — DIVE IN Peeling Gel',
+    };
+
+    renderResult();
+
+    fireEvent.click(screen.getByText('result.addToRoutine'));
+    fireEvent.click(screen.getByText('result.addToPM'));
+
+    const bagCall = mocks.addToCosmeticBag.mock.lastCall?.[0] as {
+      productType: string;
+      name: string;
+    };
+    expect(bagCall).toBeTruthy();
+    expect(bagCall.productType).toBe('exfoliant');
+    expect(bagCall.name).toBe('Torriden — DIVE IN Peeling Gel');
+  });
+});
+
+describe('ResultScreen — Полный состав (R5) и востребованность в каталоге (R4b)', () => {
+  beforeEach(() => {
+    mocks.analyzeCatalogProduct.mockReset();
+  });
+
+  it('places result-full-inci outside result-accordions and toggles ingredients-list', () => {
+    render(
+      <MemoryRouter initialEntries={['/result']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    const accordions = screen.getByTestId('result-accordions');
+    const fullInci = screen.getByTestId('result-full-inci');
+    const effectDetails = screen.getByTestId('result-effect-details');
+    const safetyDetails = screen.getByTestId('result-safety-details');
+
+    expect(accordions).toContainElement(effectDetails);
+    expect(accordions).toContainElement(safetyDetails);
+    expect(accordions).not.toContainElement(fullInci);
+    expect(
+      fullInci.compareDocumentPosition(accordions) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
+
+    const fullInciBtn = screen.getByRole('button', { name: 'narrative.fullInci' });
+    expect(fullInci).toContainElement(fullInciBtn);
+    expect(fullInciBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('ingredients-list')).toBeNull();
+
+    fireEvent.click(fullInciBtn);
+    expect(screen.getByTestId('ingredients-list')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'result.hideIngredients' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  it('omits result-catalog-demand for manual pasted analyses without catalog linkage', () => {
+    render(
+      <MemoryRouter initialEntries={['/result']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByTestId('result-catalog-demand')).toBeNull();
+  });
+
+  it('renders result-catalog-demand with dem/100 and factors for catalog.product', async () => {
+    mocks.analyzeCatalogProduct.mockResolvedValue({
+      product: {
+        i: 'obf:42',
+        b: 'SKIN1004',
+        n: 'Centella Ampoule',
+        c: ['serum'],
+        ci: ['aqua', 'centella asiatica extract'],
+        tr: [],
+        t: [],
+        img: '',
+        src: 'curated',
+        dem: 84,
+        demSrc: ['retailBreadth', 'bestseller'],
+      },
+      analysis: {
+        ...(mocks.initialAnalysis as object),
+        id: 'catalog-obf:42',
+        productType: 'serum',
+      },
+      productType: 'serum',
+      completeness: 'verified',
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/result?src=match&id=obf%3A42']}>
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    const demandCard = await screen.findByTestId('result-catalog-demand');
+    expect(demandCard).toHaveTextContent('match.results.demandTitle');
+    expect(demandCard).toHaveTextContent('84/100');
+    expect(screen.getByTestId('result-catalog-demand-why')).toHaveTextContent(
+      'match.results.demandWhy',
+    );
+    expect(mocks.tSpy).toHaveBeenCalledWith('match.results.demandWhy', {
+      factors: 'match.results.demandFactors.retailBreadth, match.results.demandFactors.bestseller',
+    });
+  });
+
+  it('renders result-catalog-demand when opened from brand/wishlist via location.state.catalogProductId', async () => {
+    mocks.loadProductDb.mockResolvedValue({
+      products: [
+        {
+          i: 'skin1004-ampoule',
+          b: 'SKIN1004',
+          n: 'Hyalu-Cica Blue Serum',
+          c: ['serum'],
+          ci: ['aqua', 'hyaluronic acid'],
+          tr: [],
+          t: [],
+          img: '',
+          src: 'curated',
+          dem: 76,
+          demSrc: ['brandDepth', 'formulaEvidence'],
+        },
+      ],
+      byCategory: new Map(),
+      byIngredient: new Map(),
+      byTrait: new Map(),
+    });
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/result',
+            state: {
+              brand: { name: 'SKIN1004', slug: 'skin1004' },
+              catalogProductId: 'skin1004-ampoule',
+            },
+          },
+        ]}
+      >
+        <ResultScreen />
+      </MemoryRouter>,
+    );
+
+    const demandCard = await screen.findByTestId('result-catalog-demand');
+    expect(demandCard).toHaveTextContent('match.results.demandTitle');
+    expect(demandCard).toHaveTextContent('76/100');
+    expect(screen.getByTestId('result-catalog-demand-why')).toHaveTextContent(
+      'match.results.demandWhy',
+    );
+    expect(mocks.tSpy).toHaveBeenCalledWith('match.results.demandWhy', {
+      factors:
+        'match.results.demandFactors.brandDepth, match.results.demandFactors.formulaEvidence',
+    });
+  });
+
+  it('does not include a redundant ▲ arrow glyph in result.hideIngredients alongside ResultScreen ChevronUp icon', async () => {
+    const [{ ru }, { en }] = await Promise.all([import('../locales/ru'), import('../locales/en')]);
+    expect(ru.result.hideIngredients).not.toMatch(/[▲▼]/);
+    expect(en.result.hideIngredients).not.toMatch(/[▲▼]/);
   });
 });

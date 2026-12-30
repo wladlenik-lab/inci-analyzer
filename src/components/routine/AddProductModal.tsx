@@ -172,7 +172,7 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
         aria-modal="true"
         aria-label={tk('title')}
         tabIndex={-1}
-        className="bg-surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
+        className="bg-surface max-h-[90dvh] w-full max-w-lg overflow-x-hidden overflow-y-auto rounded-t-2xl shadow-xl outline-none sm:rounded-2xl"
       >
         {/* Header */}
         <div className="border-border-main bg-surface sticky top-0 z-10 flex items-center justify-between border-b px-5 py-4">
@@ -180,7 +180,7 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
           <button
             data-testid="add-product-close"
             onClick={onClose}
-            className="text-text-tertiary hover:text-text-secondary p-2 transition-colors"
+            className="text-text-tertiary hover:text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
             aria-label={tk('closeAria')}
           >
             ✕
@@ -332,7 +332,7 @@ export function AddProductModal({ onClose, initialTimeOfDay = 'shelf' }: AddProd
         </div>
 
         {/* Actions */}
-        <div className="border-border-main bg-surface pb-safe sticky bottom-0 flex gap-3 border-t px-5 py-4">
+        <div className="border-border-main bg-surface pb-safe-4 sticky bottom-0 flex gap-3 border-t px-5 pt-4">
           <button
             onClick={onClose}
             className="border-border-main text-text-secondary hover:bg-surface-secondary flex-1 rounded-xl border py-3 font-medium transition-colors"

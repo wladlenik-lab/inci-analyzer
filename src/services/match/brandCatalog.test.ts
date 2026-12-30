@@ -96,6 +96,17 @@ describe('brandCatalog', () => {
     expect(cerave!.categories.map((g) => g.category)).toEqual(['cleanser', 'cream', 'spf']);
     expect(cerave!.avgInciScore).toBe(87);
     expect(cerave!.fragranceFreePct).toBe(100);
+
+    const mixed = findBrandBySlug(
+      [
+        mk({ i: 'e1', b: 'Torriden', n: 'DIVE IN Peeling Gel', c: ['exfoliant'], q: 92 }),
+        mk({ i: 'm1', b: 'Torriden', n: 'DIVE IN Modeling Pack', c: ['mask'], q: 88 }),
+        mk({ i: 'c1', b: 'Torriden', n: 'DIVE IN Cleansing Foam', c: ['cleanser'], q: 86 }),
+      ],
+      'torriden',
+    );
+    expect(mixed!.categories.map((g) => g.category)).toEqual(['cleanser', 'exfoliant', 'mask']);
+    expect(mixed!.categories.find((g) => g.category === 'exfoliant')?.products[0]?.i).toBe('e1');
   });
 
   it('supports Spotify-style brand search with RU aliases, translit, typos, and layout swap', () => {
