@@ -87,10 +87,12 @@ function hasPhrase(name: string, phrase: string): boolean {
 
 interface AllergyRule {
   matches: (ingredient: string) => boolean;
-  /** Сделано из этого сырья: повод предупредить, а не запретить. */
+  /** Родственное вещество или то же сырьё: повод предупредить, а не запретить. */
   derived: (ingredient: string) => boolean;
   /** false — поняли не всё, и «в составе нет» утверждать нельзя. */
   recognized: boolean;
+  /** Поняли хотя бы часть. */
+  partly: boolean;
 }
 
 /** «Shea (Butyrospermum Parkii) Butter»: важно и то, что в скобках, и то, что вокруг. */
@@ -100,81 +102,166 @@ const forms = (name: string): string[] => [plain(name), plain(name.replace(/\([^
 const FILLER =
   /^(?:масл\S*|экстракт\S*|вода|сок|порош\S*|сем\S*|лист\S*|цвет\S*|аллерг\S*|на|в|от|к|все|любы\S*|разны\S*|натуральн\S*|эфирн\S*|кислот\S*|косточ\S*|зародыш\S*|плод\S*|кор[аыне]\S*|стебл\S*|аптечн\S*|лекарствен\S*|китайск\S*|азиатск\S*|группа|oils?|extracts?|butter|water|juice|powder|seeds?|leaf|flower|acids?|allergy|allergic|to|all|any|of|the|mix|products?)$/;
 
-/** Вещество по точному имени: как напечатано, из словаря или из справочника. */
-function exactRule(text: string): AllergyRule | null {
+interface ExactName {
+  /** Как это стоит на этикетке, по словарю или по самой записи. */
+  printed: string[];
+  canonical: string | null;
+  /**
+   * Имя официальное. Бытовое («witch hazel») справочник тоже находит, но на упаковке
+   * стоит другое, и «не нашли» тогда ничего не значит.
+   */
+  official: boolean;
+}
+
+function exactName(text: string): ExactName | null {
   const colour = /^ci \d{5}$/.test(plain(text)) ? plain(text) : null;
   const latin =
     colour ??
     translateExactRuIngredient(text) ??
-    (/[а-яё]/i.test(text) ? null : text.toLowerCase().trim()) ??
-    (/ /.test(text.trim()) ? null : translateRuIngredientQuery(text));
+    (/[а-яё]/i.test(text) ? null : text.toLowerCase().trim());
   if (!latin) return null;
   const known = ALLERGEN_SYNONYMS[latin] ?? latin;
   const canonical = canonicalIngredientName(known);
-  // Короткое незнакомое слово («tea», «mel») ловило бы чужие имена.
-  const usable = canonical !== null || plain(known).length >= 5;
+  const translated = /[а-яё]/i.test(text);
+  if (!canonical && !translated) return null;
   return {
-    // Бытовое имя («witch hazel») справочник тоже знает, но на этикетке стоит другое.
-    // Понятым считаем только то, что входит в официальное название.
-    recognized: canonical !== null && hasPhrase(canonical, known),
-    matches: (name) =>
-      usable &&
-      (hasPhrase(name, known) ||
-        hasPhrase(name, latin) ||
-        (canonical !== null &&
-          (hasPhrase(name, canonical) || canonicalIngredientName(name) === canonical))),
-    derived: () => false,
+    printed: [...new Set([known, latin])],
+    canonical,
+    official: canonical !== null && hasPhrase(canonical, known),
   };
 }
 
-/** Один аллерген. Точное имя проверяется всегда, группа только добавляет к нему. */
-function ruleFor(allergen: string): AllergyRule {
-  const said = plain(allergen);
-  const isAcid = /(?:^| )(?:кислот\S*|acids?)(?= |$)/.test(said);
-  // Название могли переписать прямо с упаковки: «Cucumis Sativus Extract».
-  const isPrinted = (group: AllergyGroup) =>
-    group.printed instanceof RegExp && group.printed.test(said);
-  let groups = ALLERGY_GROUPS.filter(
-    (group) => (group.said.test(said) || isPrinted(group)) && (!isAcid || group.acid === true),
-  );
-  if (groups.some((group) => !group.yieldsToPlant && group.printed instanceof RegExp))
-    groups = groups.filter((group) => !group.yieldsToPlant);
+/** Эти имена стоят внутри чужих: cetyl alcohol — не спирт, diazolidinyl urea — не мочевина. */
+const INSIDE_OTHERS = /^(?:alcohol|urea)$/;
 
-  const whole = exactRule(allergen);
-  const parts: AllergyRule[] = whole && !groups.some((group) => group.wholeName) ? [whole] : [];
-  let recognized = whole?.recognized === true;
+const matchesExact = (name: string, exact: ExactName): boolean =>
+  exact.printed.some((printed) =>
+    INSIDE_OTHERS.test(printed) ? plain(name) === printed : hasPhrase(name, printed),
+  ) ||
+  (exact.canonical !== null &&
+    ((!INSIDE_OTHERS.test(exact.canonical) && hasPhrase(name, exact.canonical)) ||
+      canonicalIngredientName(name) === exact.canonical));
 
-  if (groups.length > 0) {
-    parts.push({
-      recognized: true,
-      matches: (name) =>
-        groups.some((group) => forms(name).some((form) => group.printed.test(form))),
-      derived: (name) =>
-        groups.some((group) => forms(name).some((form) => group.derived?.test(form) === true)),
-    });
-    // «Орехи клубника», «ланолин никель»: каждое слово должно быть чьим-то.
-    const covered = new Set<string>();
-    for (const group of groups) {
-      if (isPrinted(group)) said.split(' ').forEach((token) => covered.add(token));
-      const hit = group.said.exec(said);
-      if (!hit) continue;
-      const end = said.indexOf(' ', hit.index + hit[0].length);
-      for (const token of said.slice(hit.index, end < 0 ? undefined : end).split(' '))
-        covered.add(token);
+/** «Гераниола» → geraniol: словарная форма с другим окончанием. */
+function baseForm(word: string): string | null {
+  if (!/^[а-я]{5,}$/.test(word)) return null;
+  for (let cut = 1; cut <= 2; cut++)
+    for (const ending of ['', 'а', 'я', 'о', 'е', 'ь', 'й']) {
+      const found = translateExactRuIngredient(word.slice(0, -cut) + ending);
+      if (found) return found;
     }
-    // Вся запись целиком — известное вещество («сульфат цинка»): разбирать нечего.
-    const rest = (recognized ? '' : said)
-      .split(' ')
-      .filter((token) => token.length > 1 && !covered.has(token) && !FILLER.test(token))
-      .map((token) => (token === said ? null : ruleFor(token)));
-    for (const rule of rest) if (rule) parts.push(rule);
-    recognized = recognized || rest.every((rule) => rule?.recognized === true);
+  return null;
+}
+
+/** Сколько слов с начала фразы занимает название группы; 0 — это не она. */
+function groupSpan(group: AllergyGroup, words: string[]): number {
+  let span = 0;
+  for (let count = 1; count <= Math.min(4, words.length); count++) {
+    const hit = group.said.exec(plain(words.slice(0, count).join(' ')));
+    if (!hit || hit.index !== 0) continue;
+    const before = plain(words.slice(0, count - 1).join(' ')).length;
+    if (count === 1 || hit[0].trimEnd().length > before) span = count;
+  }
+  return span;
+}
+
+/**
+ * Запись читается слово за словом: самое длинное известное название, затем
+ * следующее. Люди пишут «витамин с ниацинамид» и «орехи ланолин» без запятых, и
+ * каждое слово обязано быть чьим-то, иначе запись понята не вся.
+ */
+function ruleFor(allergen: string): AllergyRule {
+  const words = allergen.trim().split(/\s+/);
+  const exact: ExactName[] = [];
+  const main = new Set<AllergyGroup>();
+  const related = new Set<AllergyGroup>();
+  const guesses: string[] = [];
+  let understood = 0;
+  let missed = 0;
+
+  for (let at = 0; at < words.length; ) {
+    let name: ExactName | null = null;
+    let length = 0;
+    for (let count = Math.min(6, words.length - at); count > 0 && !name; count--) {
+      const phrase = words.slice(at, at + count).join(' ');
+      if (count === 1 && words.length > 1 && FILLER.test(plain(phrase))) break;
+      name = exactName(phrase);
+      if (name) length = count;
+    }
+    const spans = ALLERGY_GROUPS.map((group) => ({
+      group,
+      span: groupSpan(group, words.slice(at)),
+    })).filter(
+      ({ group, span }) =>
+        // «Яблочной кислоты» — это не яблоко.
+        span > 0 && (group.acid || !/^(?:кислот|acids?$)/i.test(words[at + span] ?? '')),
+    );
+    const widest = Math.max(0, ...spans.map(({ span }) => span));
+
+    if (name && length >= widest) {
+      const phrase = plain(words.slice(at, at + length).join(' '));
+      const latin = !/[а-я]/.test(phrase);
+      exact.push(name);
+      let covered = false;
+      for (const group of ALLERGY_GROUPS) {
+        const onLabel = group.printed instanceof RegExp && group.printed.test(phrase);
+        // Имя с этикетки говорит само за себя: «benzyl benzoate» — не соль бензойной кислоты.
+        const family = groupSpan(group, words.slice(at)) === length;
+        const bySaid =
+          group.said.test(phrase) &&
+          (family || !(latin && name.official && group.printed instanceof RegExp));
+        if (!onLabel && !bySaid) continue;
+        if (/(?:^| )(?:кислот\S*|acids?)(?= |$)/.test(phrase) && !group.acid) continue;
+        const precise = length > groupSpan(group, words.slice(at)) || (onLabel && !bySaid);
+        if (group.family && precise) related.add(group);
+        else {
+          main.add(group);
+          covered = true;
+        }
+      }
+      if (name.official || covered) understood++;
+      else missed++;
+      at += length;
+    } else if (widest > 0) {
+      for (const { group } of spans) main.add(group);
+      understood++;
+      at += widest;
+    } else {
+      const word = words[at];
+      const nominative = baseForm(plain(word));
+      const inflected = nominative ?? translateRuIngredientQuery(plain(word));
+      const guess = inflected ? exactName(inflected) : null;
+      if (guess) {
+        exact.push(guess);
+        // По одной основе «диметиконола» похож на диметикон: ищем, но понятым не считаем.
+        if (guess.official && nominative) understood++;
+        else missed++;
+      } else if (!FILLER.test(plain(word)) && plain(word).length > 1) {
+        missed++;
+        // Незнакомое слово всё равно ищем как есть, но короткое ловило бы чужие имена.
+        if (plain(word).length >= 5) guesses.push(word);
+      }
+      at++;
+    }
   }
 
+  // «Эфирное масло лаванды» — это лаванда, а не все эфирные масла.
+  const plants = [...main].filter((group) => group.scented);
+  const oneOil = /эфирно\S* масл|essential oil(?!s)/.test(plain(allergen));
+  if (oneOil && plants.length === 1 && main.size === 2 && understood === 2)
+    for (const group of main) if (group.yieldsToPlant) main.delete(group);
+
+  const inGroups = (groups: Set<AllergyGroup>, name: string, pattern: 'printed' | 'derived') =>
+    [...groups].some((group) => forms(name).some((form) => group[pattern]?.test(form) === true));
   return {
-    recognized,
-    matches: (name) => parts.some((part) => part.matches(name)),
-    derived: (name) => parts.some((part) => part.derived(name)),
+    recognized: understood > 0 && missed === 0,
+    partly: understood > 0,
+    matches: (name) =>
+      exact.some((entry) => matchesExact(name, entry)) ||
+      guesses.some((guess) => hasPhrase(name, guess)) ||
+      (words.length > 1 && hasPhrase(name, allergen)) ||
+      inGroups(main, name, 'printed'),
+    derived: (name) => inGroups(main, name, 'derived') || inGroups(related, name, 'printed'),
   };
 }
 
@@ -213,6 +300,7 @@ function allergyRule(allergy: string): AllergyRule {
   };
   const rule: AllergyRule = {
     recognized: parts.length > 0 && parts.every((part) => part.recognized),
+    partly: parts.some((part) => part.partly),
     matches: memo((name) => parts.some((part) => part.matches(name))),
     derived: memo((name) => parts.some((part) => part.derived(name))),
   };
@@ -289,11 +377,11 @@ export function evaluateAllergySafety(
   const match = findAllergyMatch(ingredients, allergies);
   if (match) return { status: 'match', match };
 
-  // Подбор отсеивает «неизвестно» целиком, поэтому здесь причина — только имя,
-  // которое совсем не прочитать. Строже отвечает «Подходит мне?».
+  // Подбор отсеивает «неизвестно» целиком, поэтому здесь это только запись, в которой
+  // не понято ни слова. Строже отвечает «Подходит мне?».
   const unrecognizedAllergy = allergies.find((allergy) => {
     const normalized = normalizeAllergenName(allergy);
-    return !isRecognizedAllergy(allergy) && (normalized.length < 3 || /[а-яё]/i.test(normalized));
+    return !allergyRule(allergy).partly && (normalized.length < 3 || /[а-яё]/i.test(normalized));
   });
   if (unrecognizedAllergy) {
     return { status: 'unknown', reason: 'unrecognized-allergy', allergy: unrecognizedAllergy };

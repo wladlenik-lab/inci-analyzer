@@ -12,13 +12,15 @@ import { isAromatic, isAromaticOil } from './aromaticNames';
 export interface AllergyGroup {
   said: RegExp;
   printed: { test: (name: string) => boolean };
-  /** Сделано из этого сырья, но самого аллергена почти не несёт: предупредить, не запрещать. */
+  /** То же сырьё, но самого аллергена почти нет: предупредить, не запрещать. */
   derived?: RegExp;
   /** Название кислоты. Остальные группы слово «кислота» отменяет: молочная — это не молоко. */
   acid?: true;
-  /** Имя встречается внутри чужих: alcohol в cetyl alcohol, urea в diazolidinyl urea. */
-  wholeName?: true;
-  /** Уступает названному растению: «эфирное масло лаванды» — это лаванда. */
+  /** Семейство разных веществ: названо одно — остальные лишь родственные. */
+  family?: true;
+  /** Растение с эфирным маслом. */
+  scented?: true;
+  /** «Эфирное масло лаванды» — это лаванда, а не все эфирные масла. */
   yieldsToPlant?: true;
 }
 
@@ -30,18 +32,23 @@ const words = (source: string): RegExp => new RegExp(`(?:^| )(?:${source})(?= |$
 const only = (source: string): RegExp => new RegExp(`^(?:${source})$`);
 
 export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
-  { yieldsToPlant: true, said: starts('эфирн|essential oil'), printed: { test: isAromaticOil } },
+  {
+    yieldsToPlant: true,
+    said: starts('эфирн\\S* масл\\S*|эфирн|essential oils?'),
+    printed: { test: isAromaticOil },
+  },
   {
     said: starts('отдуш|парфюм|аромат|запах|fragranc|parfum|perfum|aroma|scent'),
     printed: { test: isAromatic },
   },
 
   // Консерванты и ПАВ
-  { said: starts('парабен|paraben'), printed: /paraben/ },
+  { family: true, said: starts('парабен|paraben'), printed: /paraben/ },
   { said: words('sls|слс'), printed: /\bsodium (?:lauryl|coco) sulfate/ },
   { said: words('sles|слэс|слес'), printed: /\blaureth sulfate/ },
   {
-    said: starts('сульфаты?$|sulfates?$|sulphates?$|лаурилсульф|лауретсульф'),
+    family: true,
+    said: starts('сульфаты?(?: |$)|sulfates?(?: |$)|sulphates?(?: |$)|лаурилсульф|лауретсульф'),
     printed: /\b(?:lauryl|laureth|myreth|pareth|cetearyl|coco|cetyl|alkyl) sulfate/,
   },
   {
@@ -61,18 +68,18 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
 
   // Основа
   {
+    family: true,
     said: starts('силикон|silicone'),
     printed: /methicon|polysilicone|siloxane|siloxy|silsesquioxane/,
   },
   {
-    wholeName: true,
     said: only(
       'спирт|спирты|алкоголь|этанол|этиловый спирт|alcohols?|ethanol|alcohol denat|sd alcohol',
     ),
     printed:
       /^(?:alcohol|ethanol|ethyl alcohol|isopropyl alcohol|denatured alcohol)$|\balcohol denat|\bsd alcohol/,
   },
-  { wholeName: true, said: only('мочевина|urea'), printed: /^(?:hydroxyethyl )?urea$/ },
+  { said: only('мочевина|urea'), printed: /^(?:hydroxyethyl )?urea$/ },
   { said: starts('пропиленгликол|propylene glycol'), printed: /(?:^| )propylene glycol/ },
   {
     said: starts('ланолин|шерст|lanolin|wool'),
@@ -87,7 +94,7 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
     said: starts(
       'ретино|ретинал|изотретино|третино|адапален|тазарот|isotretino|tretino|adapalene|витамин a(?: |$)|retino|retinal|витамин а(?: |$)|vitamin a(?: |$)',
     ),
-    printed: /\bretin|tretinoin|adapalene|\bretinoate/,
+    printed: /\bretin|tretinoin|adapalene|tazarotene|\bretinoate/,
   },
   {
     said: starts('витамин е(?: |$)|витамин e(?: |$)|токофер|vitamin e(?: |$)|tocopher'),
@@ -124,9 +131,11 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
 
   // Орехи, семена, злаки
   {
-    said: starts('орех|nut(?: |$)|nuts(?: |$)|tree nut'),
+    said: starts(
+      '(?:грецк|бразильск|лесн|американск|австралийск)\\S* орех|орех|nut(?: |$)|nuts(?: |$)|tree nut',
+    ),
     printed:
-      /\bprunus (?:amygdalus|dulcis)\b|almond|\bcorylus\b|hazelnut|\bjuglans\b|walnut|macadamia|\bcarya\b|pecan|\bpistacia vera\b|pistachio|\banacardium\b|cashew|\bbertholletia\b|brazil nut|\bargania\b|\barachis\b|peanut/,
+      /\bprunus (?:amygdalus|dulcis)\b|almond|\bcorylus\b|hazelnut|\bjuglans\b|walnut|macadamia|\bcarya\b|pecan|\bpistacia vera\b|pistachio|\banacardium\b|cashew|\bbertholletia\b|brazil nut|\bargania\b|\barachis\b|peanut|\bpinus (?:sibirica|cembra|koraiensis|pinea)\b|pine nut/,
   },
   { said: starts('миндал|almond'), printed: /\bprunus (?:amygdalus|dulcis)\b|almond/ },
   { said: starts('арахис|peanut'), printed: /\barachis\b|peanut/ },
@@ -134,7 +143,7 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   { said: starts('макадам|macadamia'), printed: /macadamia/ },
   { said: words('ши|карите|shea|karite'), printed: /butyrospermum|vitellaria|\bshea\b/ },
   {
-    said: starts('кокос|coconut'),
+    said: starts('кокосов\\S* орех|кокос|coconut'),
     printed: /\bcocos\b|coconut/,
     derived: /\bcoco\b|\bcocoate\b|\bcocoyl\b|\bcocam|\bcocoamph/,
   },
@@ -153,16 +162,24 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
     said: starts('пшениц|глютен|клейковин|wheat|gluten'),
     printed: /\btriticum\b|\bwheat\b|gluten|\bhordeum\b|\bbarley\b|\bsecale\b/,
   },
-  { said: starts('овес|овса|овсян|oat(?: |$)|oats'), printed: /\bavena\b|\boat\b/ },
+  { said: starts('овес|овса|овсян|oat(?: |$)|oats'), printed: /\bavena\b|\boat(?:meal)?\b/ },
   { said: starts('рис(?: |$)|риса(?: |$)|рисов|rice'), printed: /\boryza\b|\brice\b/ },
 
   // Растения
-  { said: starts('ромашк|chamomil|camomil'), printed: /chamomil|\banthemis\b|\bmatricaria\b/ },
-  { said: starts('лаванд|lavand|lavend'), printed: /\blavandula\b|lavender/ },
+  {
+    scented: true,
+    said: starts('ромашк|chamomil|camomil'),
+    printed: /chamomil|\banthemis\b|\bmatricaria\b/,
+  },
+  { scented: true, said: starts('лаванд|lavand|lavend'), printed: /\blavandula\b|lavender/ },
   { said: starts('календул|ноготк|calendula|marigold'), printed: /calendula/ },
   { said: starts('арник|arnica'), printed: /arnica/ },
   { said: starts('алоэ вера|алоэ барбаденсис|алоэ|aloe vera|aloe'), printed: /\baloe\b/ },
-  { said: starts('чайн\\S* дерев|tea tree|melaleuca'), printed: /\bmelaleuca\b|tea tree/ },
+  {
+    scented: true,
+    said: starts('чайн\\S* дерев|tea tree|melaleuca'),
+    printed: /\bmelaleuca\b|tea tree/,
+  },
   {
     said: words(
       '(?:зелен|черн|бел)\\S* ча[йя]|чай|чая|чаю|green tea|black tea|white tea|camellia|camellia sinensis',
@@ -170,24 +187,28 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
     printed: /\bcamellia\b/,
   },
   {
+    scented: true,
     said: words('роза|розы|розовое масло|rose|rosa|шиповник|rosehip'),
     printed: /\brosa\b|\brose\b|rosehip/,
   },
-  { said: starts('цитрус|citrus'), printed: /\bcitrus\b/ },
+  { scented: true, said: starts('цитрус|citrus'), printed: /\bcitrus\b/ },
   {
+    scented: true,
     said: words('лимон|лимона|лимонное масло|lemon'),
     printed: /\bcitrus (?:limon|medica)|\blemon\b/,
   },
   {
+    scented: true,
     said: starts('апельсин|orange(?: |$)'),
     printed: /\bcitrus (?:aurantium|sinensis)\b|\borange\b/,
   },
   {
+    scented: true,
     said: starts('мят|mint(?: |$)|peppermint|ментол|menthol'),
     printed: /\bmentha\b|menthol|peppermint|\bmenthyl/,
   },
-  { said: starts('розмарин|rosemary'), printed: /\brosmarinus\b|rosemary/ },
-  { said: starts('эвкалипт|eucalypt'), printed: /eucalypt/ },
+  { scented: true, said: starts('розмарин|rosemary'), printed: /\brosmarinus\b|rosemary/ },
+  { scented: true, said: starts('эвкалипт|eucalypt'), printed: /eucalypt/ },
   {
     said: starts('центелл|цика(?: |$)|centella|cica(?: |$)'),
     printed: /centella|asiatic|madecass/,
@@ -212,9 +233,13 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   { said: starts('клубник|земляник|strawberr|fragaria'), printed: /\bfragaria\b|strawberr/ },
   { said: starts('малин|raspberr'), printed: /\brubus idaeus\b|raspberr/ },
   { said: starts('авокадо|avocado'), printed: /\bpersea\b|avocado/ },
-  { said: starts('кориц|cinnamon|cinnamomum'), printed: /cinnam/ },
-  { said: starts('имбир|ginger'), printed: /\bzingiber\b|\bginger\b/ },
-  { said: starts('ванил|vanilla'), printed: /vanill/ },
+  {
+    scented: true,
+    said: starts('кориц|cinnamon|cinnamomum'),
+    printed: /\bcinnamomum\b|\bcinnamon\b|(?:^| )cinnamal\b|\bcinnamyl\b/,
+  },
+  { scented: true, said: starts('имбир|ginger'), printed: /\bzingiber\b|\bginger\b/ },
+  { scented: true, said: starts('ванил|vanilla'), printed: /vanill/ },
   { said: starts('виноград|grape(?: |$)|grapes'), printed: /\bvitis\b|\bgrape\b/ },
   { said: starts('яблок|яблоч|apple(?: |$)|apples'), printed: /\bmalus\b|\bapple\b/ },
   { said: starts('банан|banana'), printed: /\bmusa\b|banana/ },
@@ -235,16 +260,28 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   { said: starts('киви(?: |$)|kiwi'), printed: /\bactinidia\b|\bkiwi\b/ },
   { said: starts('берез|birch'), printed: /\bbetula\b|\bbirch\b/ },
   { said: starts('крапив|nettle'), printed: /\burtica\b|nettle/ },
-  { said: starts('шалфе|sage(?: |$)'), printed: /\bsalvia (?!hispanica)|\bsage\b/ },
+  { scented: true, said: starts('шалфе|sage(?: |$)'), printed: /\bsalvia (?!hispanica)|\bsage\b/ },
   { said: starts('эхинаце|echinacea'), printed: /echinacea/ },
   { said: starts('тысячелист|yarrow|achillea'), printed: /\bachillea\b|yarrow/ },
   { said: starts('облепих|sea buckthorn'), printed: /\bhippophae\b|buckthorn/ },
-  { said: starts('иланг|ylang'), printed: /\bcananga\b|ylang/ },
-  { said: starts('кедр|cedar'), printed: /\bcedrus\b|\bcedar/ },
-  { said: starts('сосн|pine(?: |$)'), printed: /\bpinus\b|\bpine\b/ },
-  { said: starts('жасмин|jasmin'), printed: /jasmin/ },
-  { said: starts('герань|герани|пеларгон|geranium|pelargonium'), printed: /geranium|pelargonium/ },
-  { said: starts('бергамот|bergamot'), printed: /bergam/ },
+  { scented: true, said: starts('иланг|ylang'), printed: /\bcananga\b|ylang/ },
+  {
+    said: starts('кедров\\S* (?:орех|масл)\\S*|pine nuts?|cedar nuts?'),
+    printed: /\bpinus (?:sibirica|cembra|koraiensis|pinea)\b|pine nut|\bcedrus\b/,
+  },
+  {
+    scented: true,
+    said: starts('кедр|cedar|cedrus'),
+    printed: /\bcedrus\b|\bcedar|\bpinus (?:sibirica|cembra)\b/,
+  },
+  { scented: true, said: starts('сосн|pine(?: |$)'), printed: /\bpinus\b|\bpine\b/ },
+  { scented: true, said: starts('жасмин|jasmin'), printed: /jasmin/ },
+  {
+    scented: true,
+    said: starts('(?:герань|герани|геранью)(?: |$)|пеларгон|geranium|pelargonium'),
+    printed: /geranium|pelargonium/,
+  },
+  { scented: true, said: starts('бергамот|bergamot'), printed: /bergam/ },
   { said: starts('рыб|fish(?: |$)'), printed: /\bfish\b|\bpiscum\b|\bcaviar\b|\bsalmon\b/ },
   {
     said: starts('ракообраз|моллюск|креветк|морепродукт|shellfish|seafood'),
@@ -257,6 +294,8 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   },
 
   // Семейства веществ
+  { said: starts('полоксамер|poloxamer'), printed: /\bpoloxamer\b/ },
+  { said: starts('лактобактер|лактобацил|lactobacill'), printed: /\blactobacillus\b/ },
   {
     said: starts(
       'пдрн|pdrn|днк|dna(?: |$)|полидезоксирибонуклеотид|polydeoxyribonucleotide|salmon dna|лососев',
@@ -266,10 +305,10 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   { said: starts('медь(?: |$)|меди(?: |$)|медн|copper'), printed: /\bcopper\b/ },
   { acid: true, said: starts('гиалурон|hyaluron'), printed: /hyaluron/ },
   { said: starts('эдта(?: |$)|трилон|edta(?: |$)'), printed: /\bh?edta\b/ },
-  { said: starts('цинк|zinc(?: |$)'), printed: /\bzinc\b|\bci 77947/ },
+  { family: true, said: starts('цинк|zinc(?: |$)'), printed: /\bzinc\b|\bci 77947/ },
   { said: starts('диоксид\\S* титана|титан|titanium'), printed: /titanium|\bci 77891/ },
-  { said: starts('пептид|peptide'), printed: /peptide/ },
-  { said: starts('церамид|керамид|ceramide'), printed: /ceramide/ },
+  { family: true, said: starts('пептид|peptide'), printed: /peptide/ },
+  { family: true, said: starts('церамид|керамид|ceramide'), printed: /ceramide/ },
   {
     said: starts(
       'минеральн\\S* масл|mineral oil|парафин|paraffin|вазелин|petrolatum|vaseline|petroleum',
@@ -285,8 +324,16 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   { said: starts('кератин|keratin'), printed: /keratin/ },
   { said: starts('хлоргексидин|chlorhexidine'), printed: /chlorhexidine/ },
   { said: starts('феноксиэтанол|phenoxyethanol'), printed: /phenoxyethanol/ },
-  { said: starts('бензоат|benzoate(?: |$)'), printed: /benzoate|\bbenzoic acid\b/ },
-  { said: starts('сорбат|sorbate(?: |$)'), printed: /sorbate|\bsorbic acid\b/ },
+  {
+    acid: true,
+    said: starts('бензоат|бензойн|benzoic|benzoates?(?: |$)'),
+    printed: /\b(?:sodium|potassium|calcium|magnesium|ammonium) benzoate\b|\bbenzoic acid\b/,
+  },
+  {
+    acid: true,
+    said: starts('сорбат|сорбинов|sorbic|sorbates?(?: |$)'),
+    printed: /\b(?:potassium|sodium|calcium) sorbate\b|\bsorbic acid\b/,
+  },
 
   // Красители и УФ-фильтры
   { said: starts('оксид\\S* желез|iron oxide'), printed: /iron oxide|\bci 7749[129]/ },

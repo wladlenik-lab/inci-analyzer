@@ -374,10 +374,10 @@ export function evaluatePersonalFit(
     add(
       'allergy-derived',
       'caution',
-      ru ? 'Сырьё вашего аллергена' : 'Made from your allergen',
+      ru ? 'Родственное вашему аллергену' : 'Related to your allergen',
       ru
-        ? `${listNames(derived, 'ru').replace(/^./, (letter) => letter.toUpperCase())}: делают из того же сырья. Реагируют на них редко, но начните с небольшого участка.`
-        : `${listNames(derived, 'en')}: made from the same source. Reactions are rare, but patch-test first.`,
+        ? `${listNames(derived, 'ru').replace(/^./, (letter) => letter.toUpperCase())}. Это не сам аллерген, но реакция возможна. Начните с небольшого участка.`
+        : `${listNames(derived, 'en')}. Not the allergen itself, but a reaction is possible. Patch-test first.`,
       derived,
     );
 

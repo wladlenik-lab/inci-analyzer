@@ -98,6 +98,97 @@ describe('аллергены из профиля', () => {
     for (const name of printed) expect(found(allergy, [name]).size, name).toBe(1);
   });
 
+  it('два аллергена через пробел: найдены оба либо запись не понята', () => {
+    // Перебор всех пар: по одному такие случаи не угадать.
+    const list: Array<[string, string]> = [
+      ['парабены', 'methylparaben'],
+      ['орехи', 'prunus amygdalus dulcis oil'],
+      ['ланолин', 'lanolin'],
+      ['отдушки', 'parfum'],
+      ['эфирные масла', 'lavandula angustifolia oil'],
+      ['масло ши', 'butyrospermum parkii butter'],
+      ['ромашка', 'chamomilla recutita flower extract'],
+      ['лаванда', 'lavandula angustifolia oil'],
+      ['витамин с', 'ascorbic acid'],
+      ['витамин е', 'tocopherol'],
+      ['соя', 'glycine soja oil'],
+      ['цинк', 'zinc oxide'],
+      ['рис', 'oryza sativa bran oil'],
+      ['эдта', 'disodium edta'],
+      ['силиконы', 'dimethicone'],
+      ['спирт', 'alcohol denat.'],
+      ['ниацинамид', 'niacinamide'],
+      ['пантенол', 'panthenol'],
+      ['линалоол', 'linalool'],
+      ['гераниол', 'geraniol'],
+      ['молочная кислота', 'lactic acid'],
+      ['бензойная кислота', 'sodium benzoate'],
+      ['сорбат калия', 'potassium sorbate'],
+      ['глицерин', 'glycerin'],
+      ['nuts', 'prunus amygdalus dulcis oil'],
+      ['fragrance', 'parfum'],
+      ['lanolin', 'lanolin'],
+      ['benzyl alcohol', 'benzyl alcohol'],
+      ['limonene', 'limonene'],
+      ['carbomer', 'carbomer'],
+      ['parabens', 'methylparaben'],
+      ['zinc oxide', 'zinc oxide'],
+      ['никель', 'никель'],
+      ['хлорка', 'хлорка'],
+    ];
+    const lost: string[] = [];
+    for (const [a, printedA] of list)
+      for (const [b, printedB] of list)
+        for (const entry of [`${a} ${b}`, `аллергия на ${a} и ${b}`]) {
+          if (!isRecognizedAllergy(entry)) continue;
+          if (found(entry, [printedA]).size === 0 || found(entry, [printedB]).size === 0)
+            lost.push(entry);
+        }
+    expect(lost).toEqual([]);
+    expect(isRecognizedAllergy('витамин с ниацинамид')).toBe(true);
+    expect(found('яблочной кислоты', ['pyrus malus fruit extract']).size).toBe(0);
+    expect(found('диметиконола', ['dimethiconol']).size).toBe(1);
+  });
+
+  it('обёртка и падеж не меняют смысл', () => {
+    const lost = Object.entries(RU_TO_EN_INGREDIENT)
+      .filter(([said]) => /^[а-яё -]+$/i.test(said))
+      .flatMap(([said, printed]) =>
+        // Падеж — только там, где «-а» даёт настоящее слово: «ланолин» → «ланолина».
+        [`аллергия на ${said}`, ...(/^[а-я]+[бвгдзклмнпрст]$/.test(said) ? [`${said}а`] : [])].map(
+          (entry) => [entry, printed] as const,
+        ),
+      )
+      .filter(
+        ([entry, printed]) => isRecognizedAllergy(entry) && found(entry, [printed]).size === 0,
+      );
+    expect(lost).toEqual([]);
+  });
+
+  it('кедровые орехи — это сосна, а соли кислоты — та же аллергия', () => {
+    for (const said of ['кедровые орехи', 'кедровое масло', 'орехи'])
+      expect(found(said, ['pinus sibirica seed oil']).size, said).toBe(1);
+    for (const said of ['бензойная кислота', 'benzoic acid'])
+      expect(found(said, ['sodium benzoate']).size, said).toBe(1);
+    expect(found('sorbic acid', ['potassium sorbate']).size).toBe(1);
+  });
+
+  it('названо одно вещество семейства — остальные лишь родственные', () => {
+    const zinc = ['zinc pyrithione', 'zinc oxide'];
+    expect([...found('пиритион цинка', zinc)]).toEqual(['zinc pyrithione']);
+    expect(findAllergyDerivatives(zinc, ['пиритион цинка'])).toEqual(['zinc oxide']);
+    expect(found('цинк', zinc).size).toBe(2);
+    expect(found('сорбат калия', ['polysorbate 80']).size).toBe(0);
+    expect(found('бензоат натрия', ['c12-15 alkyl benzoate']).size).toBe(0);
+    expect(found('ethylhexyl methoxycinnamate', ['hexyl cinnamal']).size).toBe(0);
+  });
+
+  it('наполовину понятая запись не опустошает подбор', () => {
+    expect(evaluateAllergySafety(['aqua'], ['грецкий орех'])).toEqual({ status: 'clear' });
+    expect(evaluateAllergySafety(['aqua'], ['орехи хлорка'])).toEqual({ status: 'clear' });
+    expect(evaluateAllergySafety(['aqua'], ['хлорка']).status).toBe('unknown');
+  });
+
   it('понятой считается только запись, где понятно каждое слово', () => {
     for (const name of ['ланолин никель', 'орехи хлорка', 'ланолин. никель. отдушки'])
       expect(isRecognizedAllergy(name), name).toBe(false);
