@@ -91,8 +91,6 @@ interface AllergyRule {
   derived: (ingredient: string) => boolean;
   /** false — поняли не всё, и «в составе нет» утверждать нельзя. */
   recognized: boolean;
-  /** Поняли хотя бы часть. */
-  partly: boolean;
 }
 
 /** «Shea (Butyrospermum Parkii) Butter»: важно и то, что в скобках, и то, что вокруг. */
@@ -285,7 +283,6 @@ function ruleFor(allergen: string): AllergyRule {
     [...groups].some((group) => forms(name).some((form) => group[pattern]?.test(form) === true));
   return {
     recognized: understood > 0 && missed === 0,
-    partly: understood > 0,
     matches: (name) =>
       exact.some((entry) => matchesExact(name, entry)) ||
       guesses.some((guess) => hasPhrase(name, guess)) ||
@@ -298,10 +295,10 @@ function ruleFor(allergen: string): AllergyRule {
 /** «Витамины А, Е и С» → «витамин А, витамин Е, витамин С»: одна буква ничего не называет. */
 const nameEachVitamin = (text: string): string =>
   text.replace(
-    /(витамин|vitamin)[а-яs]*[\s-]+((?:[a-hkpа-екнр]\d{0,2}(?![a-zа-яё0-9])(?:\s*[,+&/-]\s*|\s+(?:и|and)\s+|\s+|$))+)/gi,
+    /(витамин|vitamin)[а-яs]*[\s-]+((?:[a-hkpа-екнрс]\d{0,2}(?![a-zа-яё0-9])(?:(?:\s*[,+&/-])*\s*(?:(?:и|and)\s+)?))+)/gi,
     (_, head: string, letters: string) => {
-      const tail = /(?:[,+&/-]|\s(?:и|and)|\s)\s*$/i.exec(letters)?.[0] ?? '';
-      const names = letters.match(/[a-hkpа-екнр]\d{0,2}(?![a-zа-яё0-9])/gi) ?? [];
+      const tail = /[\s,+&/-]*(?:(?:и|and)\s+)?$/i.exec(letters)?.[0] ?? '';
+      const names = letters.split(/[\s,+&/-]+/).filter((part) => !/^(?:и|and|)$/i.test(part));
       return names.map((letter) => `${head} ${letter}`).join(', ') + tail;
     },
   );
@@ -341,7 +338,6 @@ function allergyRule(allergy: string): AllergyRule {
   };
   const rule: AllergyRule = {
     recognized: parts.length > 0 && parts.every((part) => part.recognized),
-    partly: parts.some((part) => part.partly),
     matches: memo((name) => parts.some((part) => part.matches(name))),
     derived: memo((name) => parts.some((part) => part.derived(name))),
   };
@@ -418,11 +414,10 @@ export function evaluateAllergySafety(
   const match = findAllergyMatch(ingredients, allergies);
   if (match) return { status: 'match', match };
 
-  // Подбор отсеивает «неизвестно» целиком, поэтому здесь это только запись, в которой
-  // не понято ни слова. Строже отвечает «Подходит мне?».
+  // Поняли запись не всю — подбор такое средство не предлагает.
   const unrecognizedAllergy = allergies.find((allergy) => {
     const normalized = normalizeAllergenName(allergy);
-    return !allergyRule(allergy).partly && (normalized.length < 3 || /[а-яё]/i.test(normalized));
+    return !isRecognizedAllergy(allergy) && (normalized.length < 3 || /[а-яё]/i.test(normalized));
   });
   if (unrecognizedAllergy) {
     return { status: 'unknown', reason: 'unrecognized-allergy', allergy: unrecognizedAllergy };

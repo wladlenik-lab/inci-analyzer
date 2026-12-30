@@ -181,6 +181,19 @@ describe('аллергены из профиля', () => {
       'аллергия на витамин а/е и орехи',
     ])
       expect(found(said, ['retinol', 'tocopherol']).size, said).toBe(2);
+    for (const said of [
+      'витамин с е',
+      'витамин с, е',
+      'витамин е и с',
+      'витамины а, е, с',
+      'витамины А, Е и С',
+      'vitamins A, C and E',
+      'vitamin c e',
+    ]) {
+      expect(isRecognizedAllergy(said), said).toBe(true);
+      for (const printed of ['ascorbic acid', 'tocopherol'])
+        expect(evaluateAllergySafety([printed], [said]).status, said).toBe('match');
+    }
     expect(found('витамин с и ниацинамид', ['ascorbic acid', 'niacinamide']).size).toBe(2);
     expect(isRecognizedAllergy('витамин с и ниацинамид')).toBe(true);
     expect(isRecognizedAllergy('орехи е')).toBe(false);
@@ -233,9 +246,9 @@ describe('аллергены из профиля', () => {
     expect(found('ethylhexyl methoxycinnamate', ['hexyl cinnamal']).size).toBe(0);
   });
 
-  it('наполовину понятая запись не опустошает подбор', () => {
+  it('подбор не предлагает средства, пока запись понята не вся', () => {
     expect(evaluateAllergySafety(['aqua'], ['грецкий орех'])).toEqual({ status: 'clear' });
-    expect(evaluateAllergySafety(['aqua'], ['орехи хлорка'])).toEqual({ status: 'clear' });
+    expect(evaluateAllergySafety(['aqua'], ['орехи хлорка']).status).toBe('unknown');
     expect(evaluateAllergySafety(['aqua'], ['хлорка']).status).toBe('unknown');
   });
 
