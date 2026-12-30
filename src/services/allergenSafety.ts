@@ -11,9 +11,13 @@
  * детектор один, а дальше факт едет как структурированное поле результата.
  */
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
-import { ALLERGY_GROUPS } from '../data/allergyGroups';
+import { ALLERGY_GROUPS, type AllergyGroup } from '../data/allergyGroups';
 import { canonicalIngredientName, isIngredientIndexReady } from './cosingResolver';
-import { RU_TO_EN_INGREDIENT, translateRuIngredientQuery } from './ruIngredientNames';
+import {
+  RU_TO_EN_INGREDIENT,
+  translateExactRuIngredient,
+  translateRuIngredientQuery,
+} from './ruIngredientNames';
 
 export function collectAllergenNames(entries: (IngredientDBEntry | null | undefined)[]): string[] {
   const out: string[] = [];
@@ -83,80 +87,145 @@ function hasPhrase(name: string, phrase: string): boolean {
 
 interface AllergyRule {
   matches: (ingredient: string) => boolean;
-  /** false — такого аллергена мы не знаем, и «в составе нет» утверждать нельзя. */
+  /** Сделано из этого сырья: повод предупредить, а не запретить. */
+  derived: (ingredient: string) => boolean;
+  /** false — поняли не всё, и «в составе нет» утверждать нельзя. */
   recognized: boolean;
 }
 
-/** Один аллерген: группа из справочника либо точное имя вещества. */
-function ruleFor(allergen: string): AllergyRule {
-  const said = plain(allergen);
-  const found = ALLERGY_GROUPS.filter((group) => group.said.test(said));
-  const exact = found.filter((group) => !group.broad);
-  const groups = exact.length > 0 ? exact : found;
-  if (groups.length > 0)
-    return {
-      recognized: true,
-      // «Shea (Butyrospermum Parkii) Butter»: важно и то, что в скобках, и то, что вокруг.
-      matches: (name) => {
-        const forms = [plain(name), plain(name.replace(/\([^)]*\)/g, ' '))];
-        return groups.some((group) => forms.some((form) => group.printed.test(form)));
-      },
-    };
+/** «Shea (Butyrospermum Parkii) Butter»: важно и то, что в скобках, и то, что вокруг. */
+const forms = (name: string): string[] => [plain(name), plain(name.replace(/\([^)]*\)/g, ' '))];
 
-  const translated = /^ci \d{5}$/.test(said) ? said : normalizeAllergenName(allergen);
-  const inflected = said.includes(' ') ? null : translateRuIngredientQuery(said);
-  const known = /[а-я]/.test(translated) && inflected ? inflected : translated;
+/** Слова, которые сами по себе аллергена не называют. */
+const FILLER =
+  /^(?:масл\S*|экстракт\S*|вода|сок|порош\S*|сем\S*|лист\S*|цвет\S*|аллерг\S*|на|в|от|к|все|любы\S*|разны\S*|натуральн\S*|эфирн\S*|кислот\S*|косточ\S*|зародыш\S*|плод\S*|кор[аыне]\S*|стебл\S*|аптечн\S*|лекарствен\S*|китайск\S*|азиатск\S*|группа|oils?|extracts?|butter|water|juice|powder|seeds?|leaf|flower|acids?|allergy|allergic|to|all|any|of|the|mix|products?)$/;
+
+/** Вещество по точному имени: как напечатано, из словаря или из справочника. */
+function exactRule(text: string): AllergyRule | null {
+  const colour = /^ci \d{5}$/.test(plain(text)) ? plain(text) : null;
+  const latin =
+    colour ??
+    translateExactRuIngredient(text) ??
+    (/[а-яё]/i.test(text) ? null : text.toLowerCase().trim()) ??
+    (/ /.test(text.trim()) ? null : translateRuIngredientQuery(text));
+  if (!latin) return null;
+  const known = ALLERGEN_SYNONYMS[latin] ?? latin;
   const canonical = canonicalIngredientName(known);
-  const readable = known.length >= 3 && !/[а-я]/i.test(known);
   // Короткое незнакомое слово («tea», «mel») ловило бы чужие имена.
-  const usable = readable && (canonical !== null || known.length >= 5);
+  const usable = canonical !== null || plain(known).length >= 5;
   return {
-    recognized: readable && (canonical !== null || !isIngredientIndexReady()),
+    // Бытовое имя («witch hazel») справочник тоже знает, но на этикетке стоит другое.
+    // Понятым считаем только то, что входит в официальное название.
+    recognized: canonical !== null && hasPhrase(canonical, known),
     matches: (name) =>
       usable &&
       (hasPhrase(name, known) ||
+        hasPhrase(name, latin) ||
         (canonical !== null &&
           (hasPhrase(name, canonical) || canonicalIngredientName(name) === canonical))),
+    derived: () => false,
   };
+}
+
+/** Один аллерген. Точное имя проверяется всегда, группа только добавляет к нему. */
+function ruleFor(allergen: string): AllergyRule {
+  const said = plain(allergen);
+  const isAcid = /(?:^| )(?:кислот\S*|acids?)(?= |$)/.test(said);
+  // Название могли переписать прямо с упаковки: «Cucumis Sativus Extract».
+  const isPrinted = (group: AllergyGroup) =>
+    group.printed instanceof RegExp && group.printed.test(said);
+  let groups = ALLERGY_GROUPS.filter(
+    (group) => (group.said.test(said) || isPrinted(group)) && (!isAcid || group.acid === true),
+  );
+  if (groups.some((group) => !group.yieldsToPlant && group.printed instanceof RegExp))
+    groups = groups.filter((group) => !group.yieldsToPlant);
+
+  const whole = exactRule(allergen);
+  const parts: AllergyRule[] = whole && !groups.some((group) => group.wholeName) ? [whole] : [];
+  let recognized = whole?.recognized === true;
+
+  if (groups.length > 0) {
+    parts.push({
+      recognized: true,
+      matches: (name) =>
+        groups.some((group) => forms(name).some((form) => group.printed.test(form))),
+      derived: (name) =>
+        groups.some((group) => forms(name).some((form) => group.derived?.test(form) === true)),
+    });
+    // «Орехи клубника», «ланолин никель»: каждое слово должно быть чьим-то.
+    const covered = new Set<string>();
+    for (const group of groups) {
+      if (isPrinted(group)) said.split(' ').forEach((token) => covered.add(token));
+      const hit = group.said.exec(said);
+      if (!hit) continue;
+      const end = said.indexOf(' ', hit.index + hit[0].length);
+      for (const token of said.slice(hit.index, end < 0 ? undefined : end).split(' '))
+        covered.add(token);
+    }
+    // Вся запись целиком — известное вещество («сульфат цинка»): разбирать нечего.
+    const rest = (recognized ? '' : said)
+      .split(' ')
+      .filter((token) => token.length > 1 && !covered.has(token) && !FILLER.test(token))
+      .map((token) => (token === said ? null : ruleFor(token)));
+    for (const rule of rest) if (rule) parts.push(rule);
+    recognized = recognized || rest.every((rule) => rule?.recognized === true);
+  }
+
+  return {
+    recognized,
+    matches: (name) => parts.some((part) => part.matches(name)),
+    derived: (name) => parts.some((part) => part.derived(name)),
+  };
+}
+
+/**
+ * «Орехи, мёд», «ланолин. никель», «отдушки и орехи» — разные аллергены.
+ * Запятая в «1,2-гександиол» и дробь в «каприлик/каприк» — часть имени.
+ */
+export function splitAllergies(text: string): string[] {
+  const whole = text.trim().replace(/\bC\.?\s*I\.?\s*(?=\d{5})/gi, 'CI ');
+  if (translateExactRuIngredient(whole) || canonicalIngredientName(whole)) return [whole];
+  return whole
+    .replace(/(\d),\s?(?=\d)/g, '$1\uE000')
+    .split(/[,;/+&\n]|\.\s| и | and /i)
+    .map((part) => part.replace(/\uE000/g, ',').trim())
+    .filter((part) => plain(part) !== '');
 }
 
 const rules = new Map<string, AllergyRule>();
 
-/**
- * Правило для записи из профиля. В одну строку пишут и несколько аллергенов
- * («орехи, мёд»): совпасть может любой, а «узнано» — только если узнаны все.
- * Подбор спрашивает об этом тысячи карточек, поэтому ответы запоминаются.
- */
+/** Подбор спрашивает об одной аллергии тысячи карточек, поэтому ответы запоминаются. */
 function allergyRule(allergy: string): AllergyRule {
   const key = `${isIngredientIndexReady()}:${allergy}`;
   const cached = rules.get(key);
   if (cached) return cached;
-  const parts = allergy
-    .split(/[,;/+&\n]| и | and /i)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map(ruleFor);
-  const answers = new Map<string, boolean>();
-  const rule: AllergyRule = {
-    recognized: parts.length > 0 && parts.every((part) => part.recognized),
-    matches: (name) => {
+  const parts = splitAllergies(allergy).map(ruleFor);
+  const memo = (ask: (name: string) => boolean) => {
+    const answers = new Map<string, boolean>();
+    return (name: string): boolean => {
       let answer = answers.get(name);
       if (answer === undefined) {
-        answer = parts.some((part) => part.matches(name));
+        answer = ask(name);
         answers.set(name, answer);
       }
       return answer;
-    },
+    };
+  };
+  const rule: AllergyRule = {
+    recognized: parts.length > 0 && parts.every((part) => part.recognized),
+    matches: memo((name) => parts.some((part) => part.matches(name))),
+    derived: memo((name) => parts.some((part) => part.derived(name))),
   };
   rules.set(key, rule);
   return rule;
 }
 
-/** «Нет», «—», «не знаю» в поле аллергий — это не аллерген. */
+const NO_ALLERGY =
+  /^(?:(?:у меня )?(?:нет|нету|не было|без|никаких)(?: аллерг\S*)?|аллерг\S* (?:нет|нету|не было)|не знаю|отсутству\S*|no|none|nothing|n a|no allerg\S*|)$/;
+
+/** «Нет», «—», «аллергии нет» в поле аллергий — это не аллерген. */
 export const namedAllergies = (allergies: string[] | undefined): string[] =>
-  (allergies ?? []).filter(
-    (name) => !/^(?:нет|нету|нет аллергии|не знаю|отсутству\S*|no|none|n a|)$/.test(plain(name)),
-  );
+  (allergies ?? []).filter((name) => !NO_ALLERGY.test(plain(name)));
 
 /** Все пары «аллергия из профиля – ингредиент этикетки». */
 export function findAllergyMatches(
@@ -171,13 +240,34 @@ export function findAllergyMatches(
   });
 }
 
+/** Ингредиенты из того же сырья, что и аллерген. */
+export function findAllergyDerivatives(
+  ingredients: string[],
+  allergies: string[] | undefined,
+): string[] {
+  const list = (allergies ?? []).map(allergyRule);
+  return ingredients.filter((name) =>
+    list.some((rule) => rule.derived(name) && !rule.matches(name)),
+  );
+}
+
 export const isRecognizedAllergy = (allergy: string): boolean => allergyRule(allergy).recognized;
 
-/** Та же аллергия, названная иначе: «Отдушки» и «Fragrance». */
+/** Та же аллергия, названная иначе: «Отдушки» и «Fragrance». Сомневаемся — значит, разные. */
 export function isSameAllergy(a: string, b: string): boolean {
-  const groupOf = (name: string) => ALLERGY_GROUPS.find(({ said }) => said.test(plain(name)));
-  const group = groupOf(a);
-  return group ? group === groupOf(b) : normalizeAllergenName(a) === normalizeAllergenName(b);
+  if (plain(a) === plain(b)) return true;
+  if (splitAllergies(a).length > 1 || splitAllergies(b).length > 1) return false;
+  const single = (name: string) => plain(name).split(' ').length === 1;
+  const groupsOf = (name: string) => ALLERGY_GROUPS.filter(({ said }) => said.test(plain(name)));
+  const [left, right] = [groupsOf(a), groupsOf(b)];
+  if (left.length > 0 || right.length > 0)
+    return (
+      single(a) &&
+      single(b) &&
+      left.length === right.length &&
+      left.every((group) => right.includes(group))
+    );
+  return normalizeAllergenName(a) === normalizeAllergenName(b);
 }
 
 export function findAllergyMatch(

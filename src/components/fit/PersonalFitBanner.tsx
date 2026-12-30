@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { clsx } from 'clsx';
 import type { AnalysisResult } from '../../types';
 import { useAppStore } from '../../store';
+import { ensureCosingLoaded, isCosingLoaded } from '../../services/cosingLoader';
 import { evaluatePersonalFit } from '../../services/scoring/personalFit';
 import { isHairProductType } from '../../services/hair/curlAnalysisService';
 import type { Translate } from './AssessmentTiles';
@@ -30,16 +31,48 @@ export function PersonalFitBanner({
 }) {
   const { profile, updateProfile } = useAppStore();
   const [open, setOpen] = useState(false);
+  // Сохранённый разбор открывается раньше, чем загрузится справочник, а без него
+  // незнакомый аллерген не отличить от отсутствующего. Ждём, а не угадываем.
+  const [ready, setReady] = useState(isCosingLoaded);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    let alive = true;
+    ensureCosingLoaded().then(
+      () => alive && setReady(true),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
+
   const fit = useMemo(
     () =>
+      ready &&
       evaluatePersonalFit(
         analysis,
         profile,
         profile.language === 'en' ? 'en' : 'ru',
         compositionComplete,
       ),
-    [analysis, profile, compositionComplete],
+    [ready, analysis, profile, compositionComplete],
   );
+
+  if (!fit)
+    return (
+      <div
+        className="border-border-main bg-surface mx-4 mt-4 rounded-2xl border p-4 font-sans lg:mx-0"
+        aria-busy={!failed}
+        data-testid="result-fit-pending"
+      >
+        <p className="text-text-primary text-[14px] font-semibold">{t('fit.title')}</p>
+        <p className="text-text-secondary mt-1 text-[14px]">
+          {t(failed ? 'fit.failed' : 'fit.calculating')}
+        </p>
+      </div>
+    );
+
   const { icon: Icon, soft, border, text } = FIT_LOOK[fit.status];
   const noProfile = fit.unknownBecause === 'profile';
 

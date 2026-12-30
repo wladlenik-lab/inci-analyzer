@@ -150,7 +150,12 @@ describe('evaluatePersonalFit', () => {
         evaluatePersonalFit({ ...cream, productName }, pregnant, 'ru').status;
       expect(named('COSRX · The Retinol 0.3 Cream')).toBe('avoid');
       expect(named('Крем с ретинолом')).toBe('avoid');
+      expect(named('Nano Retinol Cream')).toBe('avoid');
+      expect(named('Retinol Bakuchiol Ampoule')).toBe('avoid');
+      expect(named('Retin-A')).toBe('avoid');
+      expect(named('Крем с витамином А')).toBe('avoid');
       expect(named('Bakuchiol Retinol Alternative Serum')).toBe('good');
+      expect(named('Bio-Retinol Cream')).toBe('good');
       expect(named('Retinol-free Night Cream')).toBe('good');
     });
 
@@ -177,6 +182,13 @@ describe('evaluatePersonalFit', () => {
     const answered = { scalpType: 'normal', colorTreated: false } as const;
     expect(evaluatePersonalFit(shampoo, profile(answered), 'ru').status).toBe('good');
     expect(ids({ ...answered, scalpType: 'dry' }, shampoo)[0]).toMatch(/^dry:/);
+    const gel = await analyze('Aqua, PVP, Glycerin, Carbomer, Phenoxyethanol', 'styling');
+    for (const { text } of evaluatePersonalFit(
+      gel,
+      profile({ ...answered, scalpType: 'dry' }),
+      'ru',
+    ).reasons)
+      expect(text).not.toContain('крем');
   });
 
   it('на живом каталоге тексты целые, а аллерген никогда не проходит', async () => {

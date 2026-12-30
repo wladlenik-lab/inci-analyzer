@@ -10,6 +10,7 @@
  */
 import type { AnalysisResult, UserProfile } from '../../types';
 import {
+  findAllergyDerivatives,
   findAllergyMatches,
   isRecognizedAllergy,
   namedAllergies,
@@ -31,6 +32,7 @@ export interface FitReason {
     | 'category'
     | 'allergy'
     | 'allergy-unclear'
+    | 'allergy-derived'
     | 'incomplete'
     | 'retinoid-name'
     | 'normal';
@@ -125,6 +127,10 @@ function lensText(id: ContextLensId, facts: LensFacts, language: Lang): string {
             ? 'Подсушивающих веществ в составе нет.'
             : 'No drying ingredients found.';
       const cream = NEEDS_CREAM_ON_TOP.has(productType);
+      if (!bad && isHairProductType(productType))
+        return ru
+          ? 'Увлажняющих и смягчающих компонентов почти нет.'
+          : 'Very few moisturising or softening ingredients.';
       if (!bad)
         return ru
           ? 'Сама по себе влагу не удержит, сверху нужен крем.'
@@ -282,10 +288,15 @@ function conditionsOf(profile: FitProfile, hair: boolean): Condition[] {
   return out;
 }
 
+/** «Retinol Alternative», «Bio-Retinol», «без ретинола»: слово есть, ретиноида нет. */
+const RETINOID_CLAIM =
+  /(?:retin\w*|ретино\S*)[\s-]*(?:free|alternative|like)|(?:^|[^a-zа-яё])(?:non|no|phyto|plant|bio|без|био|фито)[\s-]*(?:retin\w*|ретино\S*)/gi;
+const RETINOID_NAME =
+  /retin(?:ol|al|oid|oate)|tretinoin|adapalene|\bretin-?a\b|\bvitamin a\b|ретино[лид]|ретинал|витамин\S* а(?![а-яё])/i;
+
 /** «The Retinol 0.3 Cream», у которого в списке каталога ретинола нет. */
-const RETINOID_NAME = /retin(?:ol|al|oid|oate)|tretinoin|adapalene|ретино[лид]|ретинал/i;
-const NOT_RETINOID_NAME =
-  /(?:retin\w*|ретино\S*)[\s-]*(?:free|alternative|like)|(?:non|no|phyto|без|bio)[\s-]*(?:retin|ретино)|bakuchiol/i;
+const namesRetinoid = (title: string): boolean =>
+  RETINOID_NAME.test(title.replace(RETINOID_CLAIM, ' '));
 
 export function evaluatePersonalFit(
   analysis: AnalysisResult,
@@ -358,6 +369,18 @@ export function evaluatePersonalFit(
         : `We do not know how "${unclear.join('", "')}" appears on labels. Check it yourself.`,
     );
 
+  const derived = findAllergyDerivatives(names, allergies);
+  if (derived.length > 0)
+    add(
+      'allergy-derived',
+      'caution',
+      ru ? 'Сырьё вашего аллергена' : 'Made from your allergen',
+      ru
+        ? `${listNames(derived, 'ru').replace(/^./, (letter) => letter.toUpperCase())}: делают из того же сырья. Реагируют на них редко, но начните с небольшого участка.`
+        : `${listNames(derived, 'en')}: made from the same source. Reactions are rare, but patch-test first.`,
+      derived,
+    );
+
   const mismatch = analysis.categoryFit?.status === 'mismatch';
   if (mismatch)
     add(
@@ -407,12 +430,7 @@ export function evaluatePersonalFit(
   }
 
   const title = analysis.productName ?? '';
-  if (
-    profile.pregnancy &&
-    RETINOID_NAME.test(title) &&
-    !NOT_RETINOID_NAME.test(title) &&
-    !names.some((name) => /retin/i.test(name))
-  )
+  if (profile.pregnancy && namesRetinoid(title) && !names.some((name) => /retin/i.test(name)))
     add(
       'retinoid-name',
       'avoid',

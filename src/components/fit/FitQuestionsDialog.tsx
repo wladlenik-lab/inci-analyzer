@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import type { ScalpType, SkinType, UserProfile } from '../../types';
-import { isSameAllergy } from '../../services/allergenSafety';
+import { isSameAllergy, splitAllergies } from '../../services/allergenSafety';
 import type { Translate } from './AssessmentTiles';
 import { FullScreenDialog } from './FullScreenDialog';
 
@@ -53,21 +53,27 @@ export function FitQuestionsDialog({
   onClose: () => void;
   t: Translate;
 }) {
-  const answered = profile.personalized === true;
-  const [skin, setSkin] = useState<SkinType | null>(answered ? profile.skinType : null);
-  const [scalp, setScalp] = useState<ScalpType | null>(profile.scalpType ?? null);
-  const [reactive, setReactive] = useState<boolean | null>(
-    answered ? profile.sensitivity === 'high' : null,
-  );
-  const [coloured, setColoured] = useState<boolean | null>(profile.colorTreated ?? null);
-  const [pregnancy, setPregnancy] = useState<boolean | null>(
-    answered || profile.pregnancy ? profile.pregnancy : null,
-  );
-  // Храним правки, а не весь список: пока диалог открыт, из облака может приехать
-  // профиль с аллергиями другого телефона, и снимок списка стёр бы их.
+  /**
+   * Храним только то, что человек нажал здесь. Пока диалог открыт, из облака может
+   * приехать профиль другого телефона, и снимок старых ответов затёр бы его.
+   */
+  const [tapped, setTapped] = useState<{
+    skin?: SkinType;
+    scalp?: ScalpType;
+    reactive?: boolean;
+    coloured?: boolean;
+    pregnancy?: boolean;
+  }>({});
   const [added, setAdded] = useState<string[]>([]);
   const [removed, setRemoved] = useState<string[]>([]);
   const [other, setOther] = useState('');
+
+  const answered = profile.personalized === true;
+  const skin = tapped.skin ?? (answered ? profile.skinType : null);
+  const scalp = tapped.scalp ?? profile.scalpType ?? null;
+  const reactive = tapped.reactive ?? (answered ? profile.sensitivity === 'high' : null);
+  const coloured = tapped.coloured ?? profile.colorTreated ?? null;
+  const pregnancy = tapped.pregnancy ?? (answered || profile.pregnancy ? profile.pregnancy : null);
 
   const allergies = [
     ...(profile.allergies ?? []).filter((name) => !removed.includes(name)),
@@ -88,30 +94,31 @@ export function FitQuestionsDialog({
     pregnancy !== null &&
     (hair ? scalp !== null && coloured !== null : skin !== null && reactive !== null);
   const save = () => {
-    const typed = other
-      .split(/[,;\n]/)
-      .map((name) => name.trim())
-      .filter((name) => name && !known(name));
-    const common = { allergies: [...allergies, ...typed], pregnancy: pregnancy === true };
-    onSave(
-      hair
-        ? { ...common, scalpType: scalp ?? undefined, colorTreated: coloured === true }
-        : {
-            ...common,
-            skinType: skin ?? 'normal',
-            // «Нет» снимает только высокую чувствительность, среднюю не трогаем.
-            sensitivity: reactive
-              ? 'high'
-              : profile.sensitivity === 'high'
-                ? 'low'
-                : profile.sensitivity,
-          },
+    // Сомнительный повтор оставляем: лишняя запись безвредна, потерянная — нет.
+    const typed = splitAllergies(other).filter(
+      (name) => !allergies.some((saved) => saved.toLowerCase() === name.toLowerCase()),
     );
+    const patch: Partial<UserProfile> = {};
+    if (added.length > 0 || removed.length > 0 || typed.length > 0)
+      patch.allergies = [...allergies, ...typed];
+    if (tapped.pregnancy !== undefined) patch.pregnancy = tapped.pregnancy;
+    if (hair) {
+      if (tapped.scalp) patch.scalpType = tapped.scalp;
+      if (tapped.coloured !== undefined) patch.colorTreated = tapped.coloured;
+    } else {
+      if (tapped.skin) patch.skinType = tapped.skin;
+      // «Нет» снимает только высокую чувствительность, среднюю не трогаем.
+      if (tapped.reactive === true) patch.sensitivity = 'high';
+      else if (tapped.reactive === false && profile.sensitivity === 'high')
+        patch.sensitivity = 'low';
+    }
+    onSave(patch);
   };
 
   const labels = t(hair ? 'fit.scalpTypes' : 'fit.skinTypes') as unknown as Record<string, string>;
   const yesNo = hair ? coloured : reactive;
-  const setYesNo = hair ? setColoured : setReactive;
+  const setYesNo = (value: boolean) =>
+    setTapped((prev) => ({ ...prev, [hair ? 'coloured' : 'reactive']: value }));
 
   return (
     <FullScreenDialog
@@ -140,7 +147,7 @@ export function FitQuestionsDialog({
             <Choice
               key={id}
               active={hair ? scalp === id : skin === id}
-              onClick={() => (hair ? setScalp(id as ScalpType) : setSkin(id as SkinType))}
+              onClick={() => setTapped((prev) => ({ ...prev, [hair ? 'scalp' : 'skin']: id }))}
             >
               {labels[id]}
             </Choice>
@@ -165,10 +172,16 @@ export function FitQuestionsDialog({
           {t('fit.askPregnancy')}
         </legend>
         <div className="flex gap-2" data-testid="fit-ask-pregnancy">
-          <Choice active={pregnancy === true} onClick={() => setPregnancy(true)}>
+          <Choice
+            active={pregnancy === true}
+            onClick={() => setTapped((prev) => ({ ...prev, pregnancy: true }))}
+          >
             {t('fit.yes')}
           </Choice>
-          <Choice active={pregnancy === false} onClick={() => setPregnancy(false)}>
+          <Choice
+            active={pregnancy === false}
+            onClick={() => setTapped((prev) => ({ ...prev, pregnancy: false }))}
+          >
             {t('fit.no')}
           </Choice>
         </div>

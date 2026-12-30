@@ -7,8 +7,10 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { MatchProduct } from './match/types';
 import { ensureCosingLoaded } from './cosingLoader';
+import { RU_TO_EN_INGREDIENT } from './ruIngredientNames';
 import {
   evaluateAllergySafety,
+  findAllergyDerivatives,
   findAllergyMatches,
   isRecognizedAllergy,
   isSameAllergy,
@@ -71,6 +73,50 @@ describe('аллергены из профиля', () => {
     },
   );
 
+  it('каждое имя каталога и словаря находит само себя', () => {
+    // Группа не должна подменять названное вещество: «молочная кислота» — не молоко.
+    const lost = names.filter((name) => found(name, [name]).size === 0);
+    expect(lost).toEqual([]);
+    const silent = Object.entries(RU_TO_EN_INGREDIENT).filter(
+      ([said, printed]) => isRecognizedAllergy(said) && found(said, [printed]).size === 0,
+    );
+    expect(silent).toEqual([]);
+  });
+
+  it.each([
+    ['отдушки орехи', ['parfum', 'prunus amygdalus dulcis oil']],
+    ['лавандовая отдушка', ['parfum', 'lavandula angustifolia oil']],
+    ['ланолин. никель. отдушки', ['lanolin', 'parfum']],
+    ['молочная кислота', ['lactic acid']],
+    ['миндальная кислота', ['mandelic acid']],
+    ['сульфат цинка', ['zinc sulfate']],
+    ['1,2-гександиол', ['1,2-hexanediol']],
+    ['каприлик/каприк триглицерид', ['caprylic/capric triglyceride']],
+    ['бета-глюкан', ['beta-glucan']],
+    ['Disodium Cocoamphodiacetate', ['disodium cocoamphodiacetate']],
+  ])('запись «%s» находит всё названное в ней', (allergy, printed) => {
+    for (const name of printed) expect(found(allergy, [name]).size, name).toBe(1);
+  });
+
+  it('понятой считается только запись, где понятно каждое слово', () => {
+    for (const name of ['ланолин никель', 'орехи хлорка', 'ланолин. никель. отдушки'])
+      expect(isRecognizedAllergy(name), name).toBe(false);
+    for (const name of ['аллергия на орехи', 'масло ши', 'эфирное масло лимона'])
+      expect(isRecognizedAllergy(name), name).toBe(true);
+  });
+
+  it('кислота не путается с сырьём, а сырьё — с кислотой', () => {
+    expect(found('молочная кислота', ['hydrolyzed milk protein']).size).toBe(0);
+    expect(found('молоко', ['lactic acid']).size).toBe(0);
+    expect(found('сульфат цинка', ['sodium laureth sulfate']).size).toBe(0);
+  });
+
+  it('производные кокоса — повод предупредить, а не запретить', () => {
+    const list = ['cocamidopropyl betaine', 'cocos nucifera oil', 'aqua'];
+    expect([...found('кокос', list)]).toEqual(['cocos nucifera oil']);
+    expect(findAllergyDerivatives(list, ['кокос'])).toEqual(['cocamidopropyl betaine']);
+  });
+
   it.each([
     ['чайное дерево', 'mel'],
     ['глицерин', 'ethylhexylglycerin'],
@@ -110,9 +156,8 @@ describe('аллергены из профиля', () => {
   });
 
   it('«нет» в поле аллергий — это не аллерген', () => {
-    expect(namedAllergies(['нет', 'Нет аллергии', '-', ' ', 'none', 'ланолин'])).toEqual([
-      'ланолин',
-    ]);
+    const empty = ['нет', 'Нет аллергий', 'аллергии нет', 'у меня нет аллергии', '-', ' ', 'none'];
+    expect(namedAllergies([...empty, 'ланолин'])).toEqual(['ланолин']);
     expect(evaluateAllergySafety(['aqua'], ['нет'])).toEqual({ status: 'clear' });
   });
 
@@ -120,5 +165,8 @@ describe('аллергены из профиля', () => {
     expect(isSameAllergy('Отдушки', 'parfum')).toBe(true);
     expect(isSameAllergy('Линалоол', 'linalool')).toBe(true);
     expect(isSameAllergy('Ланолин', 'parfum')).toBe(false);
+    // Одинаковая первая группа — ещё не одинаковая аллергия.
+    expect(isSameAllergy('орехи и шерсть', 'Ланолин')).toBe(false);
+    expect(isSameAllergy('отдушки и орехи', 'Отдушка')).toBe(false);
   });
 });

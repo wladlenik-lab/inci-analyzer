@@ -114,11 +114,15 @@ describe('карточка средства', () => {
     fireEvent.click(within(questions).getByRole('button', { name: 'Линалоол' }));
     // Пока диалог открыт, из облака приехал профиль с другого телефона.
     act(() => useAppStore.getState().updateProfile({ allergies: ['Ланолин'] }));
+    fireEvent.change(within(questions).getByRole('textbox'), {
+      target: { value: 'орехи и шерсть' },
+    });
     fireEvent.click(save);
 
     expect(useAppStore.getState().profile).toMatchObject({
       skinType: 'oily',
-      allergies: ['Ланолин', 'Линалоол'],
+      // «Шерсть» — это тоже ланолин, но сомнительный повтор лучше потери орехов.
+      allergies: ['Ланолин', 'Линалоол', 'орехи', 'шерсть'],
       pregnancy: false,
       personalized: true,
     });
