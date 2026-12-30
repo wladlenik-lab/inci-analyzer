@@ -236,7 +236,7 @@ export const ALLERGY_GROUPS: readonly AllergyGroup[] = [
   {
     scented: true,
     said: starts('кориц|cinnamon|cinnamomum'),
-    printed: /\bcinnamomum\b|\bcinnamon\b|(?:^| )cinnamal\b|\bcinnamyl\b/,
+    printed: /\bcinnamomum\b|\bcinnamon\b|^cinnamal$|\bcinnamyl\b/,
   },
   { scented: true, said: starts('имбир|ginger'), printed: /\bzingiber\b|\bginger\b/ },
   { scented: true, said: starts('ванил|vanilla'), printed: /vanill/ },

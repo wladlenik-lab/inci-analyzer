@@ -224,6 +224,7 @@ describe('аллергены из профиля', () => {
     ['соя', 'magnesium sulfate'],
     ['сульфаты', 'magnesium sulfate'],
     ['пропиленгликоль', 'dipropylene glycol'],
+    ['корица', 'hexyl cinnamal'],
   ])('«%s» не ловит %s', (allergy, ingredient) => {
     expect(found(allergy, [ingredient]).size).toBe(0);
   });
