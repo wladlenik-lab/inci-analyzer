@@ -103,6 +103,23 @@ const SPELLING_ALIASES: Record<string, string> = {
   'alpha arbutin': 'alpha-arbutin',
 };
 
+/** Справочник загружен: иначе «такого имени нет» ничего не значит. */
+export const isIngredientIndexReady = (): boolean => ingredientsByNameIndex.size > 0;
+
+/**
+ * Имя записи, если строка целиком — известное имя ингредиента. Без догадок по
+ * основам и похожести: по ответу решают, узнан ли аллерген.
+ */
+export function canonicalIngredientName(name: string): string | null {
+  const lower = name.trim().toLowerCase();
+  const latin = translateExactRuIngredient(lower) ?? lower;
+  const entry =
+    ingredientsByNameIndex.get(latin) ??
+    ingredientsByNameIndex.get(normalizeIngredientName(latin)) ??
+    ingredientsByNameIndex.get(SPELLING_ALIASES[latin] ?? '');
+  return entry ? entry.name.toLowerCase() : null;
+}
+
 function stripGradeSuffix(name: string): string {
   return name.replace(/\s+(?:se|nf|usp|bp)$/i, '').trim();
 }

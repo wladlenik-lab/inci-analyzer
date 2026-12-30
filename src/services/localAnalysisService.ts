@@ -21,7 +21,7 @@ import {
   isHardHealthBanned,
 } from '../data/regulatoryClassification';
 import { evaluateCategoryFit } from './scoring/categoryFit';
-import { collectAllergenNames } from './allergenSafety';
+import { collectAllergenNames, findAllergyMatches, namedAllergies } from './allergenSafety';
 import { buildUVAnalysis } from './uvAnalysis';
 import { resolveIngredientsByNamesSync } from './ingredientDbService';
 import {
@@ -405,19 +405,12 @@ function buildWarnings(
       warnings.push(`Беременность: нет данных по ${pregnancy.unknown.slice(0, 5).join(', ')}`);
     }
   }
-  if (profile.allergies && profile.allergies.length > 0) {
-    const allergyTerms = profile.allergies
-      .map((allergy) => allergy.trim().toLowerCase())
-      .filter((allergy) => allergy.length > 1);
-    if (allergyTerms.length > 0) {
-      for (const ingredient of ingredients) {
-        const lowered = ingredient.name.toLowerCase();
-        if (allergyTerms.some((allergy) => lowered.includes(allergy))) {
-          warnings.push(`Возможный аллерген из вашего профиля в составе: ${ingredient.name}`);
-        }
-      }
-    }
-  }
+  const allergens = findAllergyMatches(
+    ingredients.map((item) => item.name),
+    namedAllergies(profile.allergies),
+  );
+  for (const name of new Set(allergens.map((match) => match.ingredient)))
+    warnings.push(`Возможный аллерген из вашего профиля в составе: ${name}`);
   // Раздражители — факт формулы: предупреждение видно всем, а не только тем,
   // кто отметил высокую чувствительность в профиле.
   if (dbMatches.some((d) => d.rating === 'bad' || d.category === 'surfactant')) {
