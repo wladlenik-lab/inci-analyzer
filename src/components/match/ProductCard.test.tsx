@@ -1,6 +1,6 @@
 /** Карточка целиком на настоящем каталоге и настоящем движке. */
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTranslator } from '../../i18n';
@@ -94,7 +94,7 @@ describe('карточка средства', () => {
     for (const product of names) expect(product.ci).not.toContain('parfum');
   }, 40_000);
 
-  it('пустой профиль: три вопроса, и ответ появляется на месте', async () => {
+  it('пустой профиль: четыре вопроса, и ответ появляется на месте', async () => {
     openPage(`/product/${encodeURIComponent(PEACH)}`);
     const fit = await screen.findByTestId('assessment-fit', {}, WAIT);
     expect(fit).toHaveTextContent('Пока не знаем');
@@ -103,19 +103,29 @@ describe('карточка средства', () => {
     const save = within(questions).getByTestId('fit-questions-save');
     expect(save).toBeDisabled();
     fireEvent.click(within(questions).getByRole('button', { name: 'Жирная' }));
-    fireEvent.click(within(questions).getByRole('button', { name: 'Нет' }));
+    const no = (group: string) =>
+      fireEvent.click(
+        within(within(questions).getByTestId(group)).getByRole('button', { name: 'Нет' }),
+      );
+    no('fit-ask-second');
+    // Без ответа о беременности «да» на ретинол было бы ложным.
+    expect(save).toBeDisabled();
+    no('fit-ask-pregnancy');
     fireEvent.click(within(questions).getByRole('button', { name: 'Линалоол' }));
+    // Пока диалог открыт, из облака приехал профиль с другого телефона.
+    act(() => useAppStore.getState().updateProfile({ allergies: ['Ланолин'] }));
     fireEvent.click(save);
 
     expect(useAppStore.getState().profile).toMatchObject({
       skinType: 'oily',
-      allergies: ['Линалоол'],
+      allergies: ['Ланолин', 'Линалоол'],
+      pregnancy: false,
       personalized: true,
     });
     expect(screen.queryByTestId('fit-questions')).toBeNull();
     // Каталог распознал не всю этикетку, и твёрдого «да» аллергику не обещаем.
     expect(screen.getByTestId('assessment-fit')).toHaveAttribute('data-status', 'caution');
-    expect(screen.getByTestId('fit-reasons')).toHaveTextContent('сверьте этикетку');
+    expect(screen.getByTestId('fit-reasons')).toHaveTextContent('Состав неполный');
   }, 40_000);
 
   it('каждый предложенный аллерген движок узнаёт по имени', async () => {

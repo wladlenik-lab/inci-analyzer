@@ -3799,11 +3799,12 @@ export const en = {
       'This is based on the ingredient list and is not a diagnosis. Patch-test a new product first.',
     askTitle: 'Is this product right for you',
     askTextSkin:
-      'Tell us your skin type, sensitivity and allergies. We will compare them with the formula and show why.',
+      'Tell us your skin type, sensitivity, pregnancy and allergies. We will compare them with the formula and show why.',
     askTextHair:
-      'Tell us about your scalp, hair colour treatment and allergies. We will compare them with the formula and show why.',
-    askButton: 'Answer 3 questions',
-    questionsTitle: 'Three questions',
+      'Tell us about your scalp, hair colour treatment, pregnancy and allergies. We will compare them with the formula and show why.',
+    askButton: 'Answer 4 questions',
+    questionsTitle: 'Four questions',
+    askPregnancy: 'Are you pregnant or nursing',
     questionsSave: 'Show the answer',
     askSkin: 'What is your skin like',
     askReactive: 'Does your skin sting or turn red easily',

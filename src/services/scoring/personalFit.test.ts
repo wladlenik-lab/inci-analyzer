@@ -44,6 +44,7 @@ describe('evaluatePersonalFit', () => {
     const fit = evaluatePersonalFit(peach, profile({ allergies: ['отдушка'] }), 'ru');
     expect(fit.status).toBe('avoid');
     expect(fit.reasons[0]).toMatchObject({ id: 'allergy', title: 'Отдушка: ваш аллерген' });
+    expect(fit.reasons[0].text).toContain('На этикетке: Parfum.');
     expect(ingredientMarks(fit).get('parfum')).toBe('allergen');
   });
 
@@ -98,7 +99,7 @@ describe('evaluatePersonalFit', () => {
     expect(evaluatePersonalFit(mild, allergic, 'ru', true).status).toBe('good');
     expect(evaluatePersonalFit(mild, allergic, 'ru', false)).toMatchObject({
       status: 'caution',
-      reasons: [{ id: 'incomplete' }],
+      reasons: [{ id: 'incomplete', title: 'Состав неполный' }],
     });
   });
 
@@ -121,11 +122,72 @@ describe('evaluatePersonalFit', () => {
     expect(ids({ hairType: 'curly' }, shampoo)).toEqual(['cgm:caution']);
   });
 
+  it('душистые масла и линалоол — тоже отдушка, даже если слова Parfum нет', async () => {
+    const scented = await analyze(
+      'Aqua, Glycerin, Citrus Limon Peel Oil, Lavandula Angustifolia Oil, Limonene, Xanthan Gum',
+    );
+    const fit = evaluatePersonalFit(scented, profile({ allergies: ['Отдушка'] }), 'ru');
+    expect(fit.status).toBe('avoid');
+    expect(fit.reasons[0].flagged).toHaveLength(3);
+  });
+
+  describe('беременность', () => {
+    const pregnant = profile({ pregnancy: true });
+
+    it('неполный список и нераспознанные имена не дают «да»', async () => {
+      const mild = await analyze('Aqua, Glycerin, Panthenol, Sodium Hyaluronate, Xanthan Gum');
+      expect(evaluatePersonalFit(mild, pregnant, 'ru', true).status).toBe('good');
+      expect(evaluatePersonalFit(mild, pregnant, 'ru', false).status).toBe('caution');
+      const misread = await analyze('Aqua, Glycerin, Squalane, Panthenol, Retino1, Xanthan Gum');
+      const fit = evaluatePersonalFit(misread, pregnant, 'ru');
+      expect(fit.status).toBe('caution');
+      expect(fit.reasons.find(({ id }) => id === 'incomplete')?.text).toMatch(/Retino1/i);
+    });
+
+    it('ретинол в названии виден, даже если в списке каталога его нет', async () => {
+      const cream = await analyze('Aqua, Glycerin, Panthenol, Squalane, Xanthan Gum');
+      const named = (productName: string) =>
+        evaluatePersonalFit({ ...cream, productName }, pregnant, 'ru').status;
+      expect(named('COSRX · The Retinol 0.3 Cream')).toBe('avoid');
+      expect(named('Крем с ретинолом')).toBe('avoid');
+      expect(named('Bakuchiol Retinol Alternative Serum')).toBe('good');
+      expect(named('Retinol-free Night Cream')).toBe('good');
+    });
+
+    it('нельзя и с осторожностью — разные списки', async () => {
+      const both = await analyze('Aqua, Glycerin, Retinol, Lactic Acid, Parfum, Xanthan Gum');
+      const { text } = evaluatePersonalFit(both, pregnant, 'ru').reasons.find(
+        ({ id }) => id === 'pregnancy',
+      )!;
+      const [never, careful] = text.split('С осторожностью:');
+      expect(never).toMatch(/ретинол/i);
+      expect(never).not.toMatch(/молочная|отдушка/i);
+      expect(careful).toMatch(/молочная/i);
+    });
+  });
+
+  it('средняя чувствительность предупреждает, но не запрещает', () => {
+    expect(ids({ sensitivity: 'medium' })).toEqual(['rosacea:caution']);
+    expect(ids({ concerns: ['perioral'] })).toEqual(['rosacea:avoid']);
+    expect(ids({ concerns: ['barrier'] })).toEqual(['rosacea:avoid']);
+  });
+
+  it('ответы про волосы без особенностей — это заполненный профиль', async () => {
+    const shampoo = await analyze('Aqua, Decyl Glucoside, Glycerin, Panthenol', 'shampoo');
+    const answered = { scalpType: 'normal', colorTreated: false } as const;
+    expect(evaluatePersonalFit(shampoo, profile(answered), 'ru').status).toBe('good');
+    expect(ids({ ...answered, scalpType: 'dry' }, shampoo)[0]).toMatch(/^dry:/);
+  });
+
   it('на живом каталоге тексты целые, а аллерген никогда не проходит', async () => {
     const catalog = JSON.parse(
       readFileSync('src/data/products-compiled.json', 'utf8'),
     ) as MatchProduct[];
-    const sample = catalog.filter((_, index) => index % 40 === 0);
+    const sample = catalog.filter(
+      (product, index) =>
+        index % 40 === 0 ||
+        (index % 3 === 0 && product.ci.some((name) => name.startsWith('retin'))),
+    );
     const people = [
       profile({ skinType: 'dry', sensitivity: 'high', concerns: ['acne'], allergies: ['parfum'] }),
       profile({
@@ -146,6 +208,9 @@ describe('evaluatePersonalFit', () => {
             if (language === 'en') expect(`${title} ${text}`).not.toMatch(/[а-я]/i);
           }
           if (person === people[0] && product.ci.includes('parfum'))
+            expect(fit.status, product.n).toBe('avoid');
+          // Независимый образец: ретиноид в составе — и беременной уже не «да».
+          if (person === people[1] && product.ci.some((name) => /^retin(?:ol|al|yl)/.test(name)))
             expect(fit.status, product.n).toBe('avoid');
         }
     }

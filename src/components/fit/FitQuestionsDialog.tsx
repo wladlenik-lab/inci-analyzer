@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import type { ScalpType, SkinType, UserProfile } from '../../types';
-import { normalizeAllergenName } from '../../services/allergenSafety';
+import { isSameAllergy } from '../../services/allergenSafety';
 import type { Translate } from './AssessmentTiles';
 import { FullScreenDialog } from './FullScreenDialog';
 
@@ -37,7 +37,7 @@ function Choice({
 }
 
 /**
- * Три вопроса, без которых «Подходит мне?» отвечать нечем. Полная анкета остаётся
+ * Вопросы, без которых «Подходит мне?» отвечать нечем. Полная анкета остаётся
  * в профиле; здесь только то, что меняет ответ по этому средству.
  */
 export function FitQuestionsDialog({
@@ -60,29 +60,44 @@ export function FitQuestionsDialog({
     answered ? profile.sensitivity === 'high' : null,
   );
   const [coloured, setColoured] = useState<boolean | null>(profile.colorTreated ?? null);
-  const [allergies, setAllergies] = useState<string[]>(profile.allergies ?? []);
+  const [pregnancy, setPregnancy] = useState<boolean | null>(
+    answered || profile.pregnancy ? profile.pregnancy : null,
+  );
+  // Храним правки, а не весь список: пока диалог открыт, из облака может приехать
+  // профиль с аллергиями другого телефона, и снимок списка стёр бы их.
+  const [added, setAdded] = useState<string[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
   const [other, setOther] = useState('');
 
-  const known = (id: string) =>
-    allergies.find((name) => normalizeAllergenName(name) === normalizeAllergenName(id));
+  const allergies = [
+    ...(profile.allergies ?? []).filter((name) => !removed.includes(name)),
+    ...added,
+  ];
+  const known = (id: string) => allergies.find((name) => isSameAllergy(name, id));
   const toggle = (id: string) => {
     const existing = known(id);
-    setAllergies((prev) =>
-      existing ? prev.filter((name) => name !== existing) : [...prev, t(`fit.allergen.${id}`)],
-    );
+    if (!existing) {
+      setAdded((prev) => [...prev, t(`fit.allergen.${id}`)]);
+      return;
+    }
+    setAdded((prev) => prev.filter((name) => name !== existing));
+    setRemoved((prev) => [...prev, existing]);
   };
 
-  const ready = hair ? scalp !== null && coloured !== null : skin !== null && reactive !== null;
+  const ready =
+    pregnancy !== null &&
+    (hair ? scalp !== null && coloured !== null : skin !== null && reactive !== null);
   const save = () => {
     const typed = other
       .split(/[,;\n]/)
       .map((name) => name.trim())
       .filter((name) => name && !known(name));
-    const list = [...allergies, ...typed];
+    const common = { allergies: [...allergies, ...typed], pregnancy: pregnancy === true };
     onSave(
       hair
-        ? { scalpType: scalp ?? undefined, colorTreated: coloured === true, allergies: list }
+        ? { ...common, scalpType: scalp ?? undefined, colorTreated: coloured === true }
         : {
+            ...common,
             skinType: skin ?? 'normal',
             // «Нет» снимает только высокую чувствительность, среднюю не трогаем.
             sensitivity: reactive
@@ -90,7 +105,6 @@ export function FitQuestionsDialog({
               : profile.sensitivity === 'high'
                 ? 'low'
                 : profile.sensitivity,
-            allergies: list,
           },
     );
   };
@@ -137,11 +151,24 @@ export function FitQuestionsDialog({
         <legend className="text-text-primary pt-7 pb-3 text-[17px] font-bold">
           {t(hair ? 'fit.askColoured' : 'fit.askReactive')}
         </legend>
-        <div className="flex gap-2">
+        <div className="flex gap-2" data-testid="fit-ask-second">
           <Choice active={yesNo === true} onClick={() => setYesNo(true)}>
             {t('fit.yes')}
           </Choice>
           <Choice active={yesNo === false} onClick={() => setYesNo(false)}>
+            {t('fit.no')}
+          </Choice>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="text-text-primary pt-7 pb-3 text-[17px] font-bold">
+          {t('fit.askPregnancy')}
+        </legend>
+        <div className="flex gap-2" data-testid="fit-ask-pregnancy">
+          <Choice active={pregnancy === true} onClick={() => setPregnancy(true)}>
+            {t('fit.yes')}
+          </Choice>
+          <Choice active={pregnancy === false} onClick={() => setPregnancy(false)}>
             {t('fit.no')}
           </Choice>
         </div>

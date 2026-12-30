@@ -36,15 +36,16 @@ test.describe('Critical Path 13: product card and personal fit', () => {
     await expect(page.getByText('Итог для вас')).toHaveCount(0);
   });
 
-  test('three questions give an answer in place', async ({ page }) => {
+  test('four questions give an answer in place', async ({ page }) => {
     await seedAppState(page, baseSeedState());
     await page.goto(PEACH);
     await expect(page.getByTestId('assessment-fit')).toContainText('Пока не знаем', {
       timeout: 45000,
     });
-    await page.getByRole('button', { name: 'Ответить на 3 вопроса' }).click();
+    await page.getByRole('button', { name: 'Ответить на 4 вопроса' }).click();
     await page.getByRole('button', { name: 'Жирная' }).click();
-    await page.getByRole('button', { name: 'Нет', exact: true }).click();
+    for (const question of ['fit-ask-second', 'fit-ask-pregnancy'])
+      await page.getByTestId(question).getByRole('button', { name: 'Нет' }).click();
     await page.getByTestId('fit-questions-save').click();
     await expect(page.getByTestId('assessment-fit')).toHaveAttribute('data-status', 'good');
   });

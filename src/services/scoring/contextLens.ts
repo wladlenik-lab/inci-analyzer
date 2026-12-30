@@ -15,6 +15,11 @@ import { resolveIngredientsByNamesSync } from '../ingredientDbService';
 import { isHairProductType } from '../hair/curlAnalysisService';
 import { isPregnancyCautionIngredient, isPregnancyUnsafeIngredient } from '../retinoids';
 import {
+  EU_FRAGRANCE_ALLERGEN_PATTERNS,
+  FRAGRANCE_PATTERNS,
+  isEssentialOil,
+} from '../../data/aromaticNames';
+import {
   detectCleansingSystem,
   detectEmollientOrBarrierSystem,
   detectExfoliantSystem,
@@ -56,6 +61,8 @@ export interface ContextLensItemResult {
   verdict: ContextLensVerdict;
   summary: string;
   flaggedIngredients: string[];
+  /** Только при беременности: что нельзя, в отличие от того, с чем осторожно. */
+  unsafeIngredients?: string[];
   helpfulIngredients: string[];
 }
 
@@ -342,38 +349,6 @@ const CLAY_DRYING_PATTERNS: readonly RegExp[] = [
   /\bactivated charcoal\b/i,
 ];
 
-const FRAGRANCE_PATTERNS: readonly RegExp[] = [
-  /\bparfum\b/i,
-  /\bfragrance\b/i,
-  /\bperfume\b/i,
-  /\baroma\b/i,
-];
-
-const EU_FRAGRANCE_ALLERGEN_PATTERNS: readonly RegExp[] = [
-  /\blimonene\b/i,
-  /\blinalool\b/i,
-  /\bcitronellol\b/i,
-  /\bgeraniol\b/i,
-  /\bcitral\b/i,
-  /\beugenol\b/i,
-  /\bisoeugenol\b/i,
-  /\bcoumarin\b/i,
-  /\bfarnesol\b/i,
-  /\bcinnamal\b/i,
-  /\bcinnamyl alcohol\b/i,
-  /\bhexyl cinnamal\b/i,
-  /\bhydroxycitronellal\b/i,
-  /\bbenzyl salicylate\b/i,
-  /\bbenzyl benzoate\b/i,
-  /\bbenzyl cinnamate\b/i,
-  /\balpha-isomethyl ionone\b/i,
-  /\bamyl cinnamal\b/i,
-  /\banise alcohol\b/i,
-  /\bbutylphenyl methylpropional\b/i,
-  /\blilial\b/i,
-  /\blyral\b/i,
-];
-
 const PURE_VASODILATOR_PATTERNS: readonly RegExp[] = [
   /\bmenthol\b/i,
   /\bcamphor\b/i,
@@ -383,37 +358,6 @@ const PURE_VASODILATOR_PATTERNS: readonly RegExp[] = [
   /\bcinnamomum\b/i,
   /\bcinnamon\b/i,
 ];
-
-const ESSENTIAL_OIL_PATTERNS: readonly RegExp[] = [
-  /\bessential oil\b/i,
-  /\bmentha (?:piperita|arvensis|viridis)\b.*\boil\b/i,
-  /\bpeppermint oil\b/i,
-  /\beucalyptus\b.*\boil\b/i,
-  /\bzingiber officinale\b.*\boil\b/i,
-  /\bginger\b.*\boil\b/i,
-  /\blavandula\b.*\boil\b/i,
-  /\blavender oil\b/i,
-  /\bcitrus (?:limon|aurantium|paradisi|sinensis|bergamia|nobilis|reticulata)\b.*\boil\b/i,
-  /\brosmarinus officinalis\b.*\boil\b/i,
-  /\bpelargonium\b.*\boil\b/i,
-  /\bcymbopogon\b.*\boil\b/i,
-  /\bcananga odorata\b.*\boil\b/i,
-  /\bmelaleuca alternifolia\b.*\boil\b/i,
-  /\btea tree oil\b/i,
-  /\banthemis nobilis\b.*\boil\b/i,
-  /\bsalvia\b.*\boil\b/i,
-  /\bthymus\b.*\boil\b/i,
-  /\bcedrus\b.*\boil\b/i,
-  /\bjasminum\b.*\boil\b/i,
-  /\brosa damascena\b.*\boil\b/i,
-];
-
-/**
- * Эфирное масло, а не жирное из семян того же рода: масло чиа (Salvia hispanica
- * seed oil) попадало сюда из-за шалфея и зря пугало чувствительную кожу.
- */
-const isEssentialOil = (name: string): boolean =>
-  matchesAny(name, ESSENTIAL_OIL_PATTERNS) && !/\bseed oil\b/i.test(name);
 
 const BOTANICAL_VASODILATOR_EXTRACT_PATTERNS: readonly RegExp[] = [
   /\bmentha (?:piperita|arvensis|viridis)\b/i,
@@ -1280,6 +1224,7 @@ function evaluatePregnancy(ctx: EvaluationContext): ContextLensItemResult {
       verdict: 'avoid',
       summary,
       flaggedIngredients: dedupeNames([...unsafeList, ...cautionList]),
+      unsafeIngredients: unsafeList,
       helpfulIngredients,
     };
   }
