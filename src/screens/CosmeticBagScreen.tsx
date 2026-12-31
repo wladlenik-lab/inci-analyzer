@@ -32,6 +32,7 @@ import { ConfirmModal } from '../components/common';
 import { CareArt } from '../components/care/CareArt';
 import { CareShelf } from '../components/care/CareShelf';
 import { CareToday } from '../components/care/CareToday';
+import { heldIds } from '../services/care/careDay';
 import { translateGoal } from '../components/routine/planUtils';
 import {
   IconButton,
@@ -184,11 +185,12 @@ export function CosmeticBagScreen() {
     [dismissSlot, navigate],
   );
 
-  /* Средства «на полке» без назначенного времени — подсказываем их в недостающих слотах. */
-  const shelfItems = useMemo(
-    () => cosmeticBag.filter((i) => i.timeOfDay === 'shelf' && !i.archived),
-    [cosmeticBag],
-  );
+  /* Средства «на полке» без назначенного времени — подсказываем их в недостающих слотах,
+     кроме тех, что движок отложил из-за аллергии или беременности. */
+  const shelfItems = useMemo(() => {
+    const held = heldIds(plan);
+    return cosmeticBag.filter((i) => i.timeOfDay === 'shelf' && !i.archived && !held.has(i.id));
+  }, [cosmeticBag, plan]);
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [addDest, setAddDest] = useState<RoutineType>('shelf');

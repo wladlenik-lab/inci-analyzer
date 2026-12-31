@@ -2,12 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import type { CosmeticGoal } from '../../types';
-import { buildRoutinePlan, tagForActiveName } from '../../services/routine';
+import { buildRoutinePlan, tagForActiveName, unwantedTags } from '../../services/routine';
 import type { RoutinePlan, ActiveTag } from '../../services/routine';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
 import { toMatchProfileContext } from '../../services/match/profileContext';
 import { phaseToTimeOfDay, toBagItem } from '../../services/match/routineBuilder';
-import { needsFitCheck, suitableRoutine } from '../../services/match/fitFirst';
 import {
   applySwap,
   buildRoutineDraft,
@@ -53,9 +52,10 @@ import {
   SunMoon,
 } from 'lucide-react';
 import { PlanMessages, PlanSlotList } from './RoutineBoard';
-import { translateActiveTag, GOAL_LABEL_KEYS } from './planUtils';
+import { translateActiveTag, resolveCardDisplayName, GOAL_LABEL_KEYS } from './planUtils';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 import { useDialogA11y } from '../../hooks';
+import { useSuitableSteps } from '../../hooks/useSuitableSteps';
 
 const GOAL_META: Record<CosmeticGoal, { icon: React.ReactNode; color: string }> = {
   antiaging: {
@@ -102,6 +102,9 @@ const COMBO_GROUPS: { id: 'base' | 'antiage' | 'pro'; labelKey: string }[] = [
   { id: 'antiage', labelKey: 'cosmeticBag.cards.groupAntiage' },
   { id: 'pro', labelKey: 'cosmeticBag.cards.groupPro' },
 ];
+
+/** Сколько ждём подбор, прежде чем разрешить продолжить без него. */
+const STUCK_MS = 10_000;
 
 interface RoutineWizardProps {
   onClose: () => void;
@@ -196,12 +199,24 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
       ) ?? null
     );
   }, [comboId, goals]);
-  const guideBase = matchedCombo ? matchedCombo.titleKey.slice(0, -'.title'.length) : null;
-  /* Fallback-экскурс для произвольных целей: слоты утро/вечер из GOAL_PLANS. */
-  const guideSlots = useMemo(
-    () => (matchedCombo ? null : getGoalSlots(goals)),
-    [matchedCombo, goals],
+  /* Что этому человеку искать нельзя, экскурс не называет. Готовый текст схемы («ретинол
+     два раза в неделю») о профиле не знает, поэтому тогда показываем список активов. */
+  const unwanted = useMemo(
+    () => unwantedTags(profile.pregnancy, profile.allergies),
+    [profile.pregnancy, profile.allergies],
   );
+  const fits = (goal: CosmeticGoal) => !goalActiveTags(goal).some((tag) => unwanted.has(tag));
+  const comboFits = goals.every(fits);
+  /** Тексты целей называют активы поимённо: с запретным для человека их не показываем. */
+  const aboutGoal = (goal: CosmeticGoal) =>
+    t(fits(goal) ? GOAL_INFO[goal].descriptionKey : 'cosmeticBag.cards.goalAdjusted');
+  const guideBase =
+    matchedCombo && comboFits ? matchedCombo.titleKey.slice(0, -'.title'.length) : null;
+  /* Fallback-экскурс для произвольных целей: слоты утро/вечер из GOAL_PLANS. */
+  const guideSlots = useMemo(() => (guideBase ? null : getGoalSlots(goals)), [guideBase, goals]);
+
+  const allowedTags = (goal: CosmeticGoal) =>
+    goalActiveTags(goal).filter((tag) => !unwanted.has(tag));
 
   const isSensitive = profile.sensitivity === 'high' || profile.skinType === 'sensitive';
   const isPregnant = profile.pregnancy;
@@ -248,28 +263,32 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     if (!db || step < 3) return;
     if (draft && draft.goalsKey === goalsKey) return;
     const build = buildRoutineDraft(db, goals, matchProfile, { includeOptional: true });
-    const show = (ready: typeof build) => {
-      primeStepCache(ready);
-      setDraft({ goalsKey, build: ready });
-      setSelection(emptySelection());
-    };
-    if (!needsFitCheck(profile)) return show(build);
-    let alive = true;
-    void suitableRoutine(build, db, profile).then(
-      (ready) => alive && show(ready),
-      () => alive && setDbFailed(true),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [db, step, draft, goalsKey, goals, matchProfile, profile]);
+    primeStepCache(build);
+    setDraft({ goalsKey, build });
+    setSelection(emptySelection());
+  }, [db, step, draft, goalsKey, goals, matchProfile]);
 
-  const steps: ResolvedStep[] = useMemo(() => {
-    if (!draft || !db) return [];
+  const draftSteps: ResolvedStep[] = useMemo(() => {
+    if (!draft || !db || draft.goalsKey !== goalsKey) return [];
     return resolveSteps(draft.build, selection, db, goals, matchProfile, {
       includeOptional: true,
     });
-  }, [draft, selection, db, goals, matchProfile]);
+  }, [draft, selection, db, goals, goalsKey, matchProfile]);
+  const {
+    steps,
+    state: fitState,
+    retry: retryFit,
+  } = useSuitableSteps(draftSteps, selection, db, profile);
+  const failed = dbFailed || fitState === 'failed';
+  /** Средства ещё подбираются: «Далее» сейчас унёс бы в карточку пустой список. */
+  const picking = !failed && (!db || !draft || fitState === 'checking');
+  /** Загрузка зависла: дальше можно и без средств, запирать человека на шаге нельзя. */
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (step !== 3 || !picking) return setStuck(false);
+    const timer = setTimeout(() => setStuck(true), STUCK_MS);
+    return () => clearTimeout(timer);
+  }, [step, picking]);
 
   const selectedSteps = useMemo(() => steps.filter((s) => s.included && s.product), [steps]);
 
@@ -362,7 +381,12 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
         recordEngagement(product.i, 'routine_pick', product.b);
       }
       if (stepsToAdd.length) {
-        addToast(String(t('match.builder.addedToBag', { count: stepsToAdd.length })), 'success');
+        const saved = useAppStore.getState().scenarios.find(({ id }) => id === targetId)?.name;
+        const cardName = saved || name.trim() || String(t('cosmeticBag.scenarios.untitledCard'));
+        addToast(
+          t('match.builder.addedToBag', { card: resolveCardDisplayName(t, cardName) }),
+          'success',
+        );
       }
     }
     if (targetId) markBagAnalyzed();
@@ -479,7 +503,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 <div className="space-y-4">
                   {COMBO_GROUPS.map((group) => {
                     const groupCombos = RECOMMENDED_COMBOS.filter(
-                      (c) => (c.group ?? 'base') === group.id,
+                      (c) => (c.group ?? 'base') === group.id && c.goals.every(fits),
                     );
                     if (groupCombos.length === 0) return null;
                     return (
@@ -557,7 +581,6 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 {goals.length > 0 && (
                   <div className="mt-3 space-y-2">
                     {goals.map((goal) => {
-                      const info = GOAL_INFO[goal];
                       return (
                         <div
                           key={goal}
@@ -567,11 +590,13 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                             {String(t(GOAL_LABEL_KEYS[goal]))}
                           </p>
                           <p className="text-text-secondary mt-1 text-[12px] leading-relaxed">
-                            {String(t(info.descriptionKey))}
+                            {aboutGoal(goal)}
                           </p>
-                          <p className="text-text-tertiary mt-1 text-[11px]">
-                            {String(t(info.benefitsKey))}
-                          </p>
+                          {fits(goal) && (
+                            <p className="text-text-tertiary mt-1 text-[11px]">
+                              {String(t(GOAL_INFO[goal].benefitsKey))}
+                            </p>
+                          )}
                         </div>
                       );
                     })}
@@ -602,7 +627,13 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                     <p className="font-medium">
                       {String(t(`cosmeticBag.goalCombos.levels.${validation.level}`))}
                     </p>
-                    <p className="mt-0.5">{String(t(validation.reasonKey))}</p>
+                    <p className="mt-0.5">
+                      {t(
+                        validation.valid && !comboFits
+                          ? 'cosmeticBag.cards.goalAdjusted'
+                          : validation.reasonKey,
+                      )}
+                    </p>
                     {validation.level === 'caution' && validation.valid && (
                       <p className="mt-0.5">{String(t('cosmeticBag.cards.cautionAllowed'))}</p>
                     )}
@@ -655,7 +686,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 <p className="text-primary mb-1.5 text-[11px] font-bold tracking-widest uppercase">
                   {t('cosmeticBag.cards.guideAboutTitle')}
                 </p>
-                {matchedCombo && guideBase ? (
+                {guideBase ? (
                   <p className="text-text-primary text-[13px] leading-relaxed">
                     {String(t(`${guideBase}.guide.about`))}
                   </p>
@@ -667,7 +698,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                           {String(t(GOAL_LABEL_KEYS[goal]))}
                         </p>
                         <p className="text-text-secondary mt-0.5 text-[12px] leading-relaxed">
-                          {String(t(GOAL_INFO[goal].descriptionKey))}
+                          {aboutGoal(goal)}
                         </p>
                       </div>
                     ))}
@@ -683,7 +714,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                   </span>
                   {t('cosmeticBag.cards.guideBuyTitle')}
                 </p>
-                {matchedCombo && guideBase ? (
+                {guideBase ? (
                   <p className="text-text-secondary text-[12px] leading-relaxed">
                     {String(t(`${guideBase}.guide.buy`))}
                   </p>
@@ -695,7 +726,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                           {String(t(GOAL_LABEL_KEYS[goal]))}
                         </p>
                         <div className="flex flex-wrap gap-1">
-                          {goalActiveTags(goal).map((tag) => (
+                          {allowedTags(goal).map((tag) => (
                             <span
                               key={tag}
                               className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[10px]"
@@ -718,11 +749,11 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                   </span>
                   {t('cosmeticBag.cards.guideCombineTitle')}
                 </p>
-                {matchedCombo && guideBase ? (
+                {guideBase ? (
                   <p className="text-text-secondary text-[12px] leading-relaxed">
                     {String(t(`${guideBase}.guide.combine`))}
                   </p>
-                ) : goals.length === 2 ? (
+                ) : goals.length === 2 && comboFits ? (
                   <p className="text-text-secondary text-[12px] leading-relaxed">
                     {String(t(getGoalCompatibility(goals[0], goals[1]).reasonKey))}
                   </p>
@@ -731,9 +762,11 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                     {String(t('cosmeticBag.goalCombos.reasonOk'))}
                   </p>
                 )}
-                <p className="text-text-tertiary mt-2 text-[11px] leading-relaxed">
-                  {t('cosmeticBag.cards.guideCombineNote')}
-                </p>
+                {comboFits && (
+                  <p className="text-text-tertiary mt-2 text-[11px] leading-relaxed">
+                    {t('cosmeticBag.cards.guideCombineNote')}
+                  </p>
+                )}
               </div>
 
               {/* Утро и вечер */}
@@ -744,7 +777,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                   </span>
                   {t('cosmeticBag.cards.guideAmPmTitle')}
                 </p>
-                {matchedCombo && guideBase ? (
+                {guideBase ? (
                   <p className="text-text-secondary text-[12px] leading-relaxed">
                     {String(t(`${guideBase}.guide.amPm`))}
                   </p>
@@ -770,7 +803,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                                 new Set(
                                   slot.actives
                                     .map((a) => tagForActiveName(a))
-                                    .filter((x): x is ActiveTag => Boolean(x)),
+                                    .filter((x): x is ActiveTag => Boolean(x) && !unwanted.has(x!)),
                                 ),
                               ).map((tag) => translateActiveTag(t, tag));
                               return (
@@ -823,20 +856,35 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 черновика сборок: `db` появляется на кадр раньше, чем `draft`, и
                 за этот кадр человек видел бы пустой список, а «Далее» унёс бы в
                 карточку ноль средств. */}
-            {!dbFailed && (!db || !draft) && (
+            {picking && (
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
                 <p className="text-text-secondary font-sans text-[13px]">
                   {t('match.builder.title')}
                 </p>
-                <p className="text-text-tertiary font-sans text-[12px]">{t('match.loading')}</p>
+                <p className="text-text-tertiary font-sans text-[13px] leading-snug">
+                  {t('match.loading')} {stuck && t('match.builder.failedNote')}
+                </p>
               </div>
             )}
-            {dbFailed && (
+            {failed && (
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-                <p className="text-text-secondary font-sans text-[13px]">{t('match.error')}</p>
+                <p className="text-text-secondary font-sans text-[14px] leading-snug">
+                  {t('match.error')} {t('match.builder.failedNote')}
+                </p>
+                <button
+                  type="button"
+                  data-testid="routine-check-retry"
+                  onClick={() => {
+                    setDbFailed(false);
+                    retryFit();
+                  }}
+                  className="bg-primary-soft text-primary min-h-11 rounded-full px-5 text-[14px] font-semibold"
+                >
+                  {t('fit.retry')}
+                </button>
               </div>
             )}
-            {db && draft && !dbFailed && (
+            {db && draft && !failed && !picking && (
               <RoutineStage
                 steps={steps}
                 goals={goals}
@@ -874,6 +922,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                     draft.build,
                     selection,
                     keys,
+                    steps,
                   );
                   setDraft({ goalsKey, build: next.build });
                   setSelection(next.selection);
@@ -893,7 +942,8 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               <button
                 data-testid="routine-wizard-next"
                 onClick={() => setStep(4)}
-                className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors"
+                disabled={picking && !stuck}
+                className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors disabled:opacity-50"
               >
                 {t('cosmeticBag.cards.nextStep')} <ArrowRight size={16} />
               </button>

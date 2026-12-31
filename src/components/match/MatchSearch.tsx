@@ -64,6 +64,7 @@ import {
   rememberSearch,
 } from '../../services/match/query/searchHistory';
 import { relatedProducts } from '../../services/match/query/relatedProducts';
+import { useAdvisable } from '../../hooks/useAdvisable';
 import { reportUnmatchedSearch } from '../../services/productQueueService';
 import { FilterSheet } from './FilterSheet';
 import { ResultsList } from './ResultsList';
@@ -75,6 +76,8 @@ type ListProps = Omit<ComponentProps<typeof ResultsList>, 'results' | 'onNewSear
 /** Ten evidence-rich cards first; additional matches remain available on demand. */
 const NOTHING: GoalResult[] = [];
 const NO_PRODUCTS: MatchProduct[] = [];
+/** Размер рейки: «посмотреть что ещё» не должно съедать больше одной полосы. */
+const SIMILAR_SHOWN = 4;
 const RESULTS_PAGE = 10;
 
 export function MatchSearch({
@@ -183,12 +186,21 @@ export function MatchSearch({
   const page = useMemo(() => visible.slice(0, shownCount), [visible, shownCount]);
   /** Рейка «аналоги/в пару» строим вокруг первой карточки текущего вида. */
   const anchor = visible[0]?.product;
-  const related = useMemo(
-    // 4 — размер рейки по плану E: «посмотреть что ещё» не имеет права съедать
-    // больше одной полосы, а четвёртый кандидат почти никогда не дочитывают.
-    () => (anchor && !checking ? relatedProducts(products, anchor, matchProfile, 4) : null),
+  // Считаем с запасом: «похожие» и «в пару» показывают только то, что человеку подходит.
+  const relatedPool = useMemo(
+    () =>
+      anchor && !checking
+        ? relatedProducts(products, anchor, matchProfile, SIMILAR_SHOWN * 3)
+        : null,
     [products, anchor, matchProfile, checking],
   );
+  const pairPool = useMemo(
+    () => relatedPool?.pairs.map(({ result }) => result) ?? NOTHING,
+    [relatedPool],
+  );
+  const similar = useAdvisable(relatedPool?.similar ?? NOTHING, SIMILAR_SHOWN);
+  const suitablePairs = useAdvisable(pairPool, pairPool.length);
+  const pairs = (relatedPool?.pairs ?? []).filter(({ result }) => suitablePairs.includes(result));
   const chips = useMemo(
     () => (facets ? chipsFor(facets, t, listProps.language) : []),
     [facets, t, listProps.language],
@@ -710,14 +722,14 @@ export function MatchSearch({
                   {t('match.search.share')}
                 </button>
               </div>
-              {related && (related.similar.length > 0 || related.pairs.length > 0) && (
+              {(similar.length > 0 || pairs.length > 0) && (
                 <div className="px-5 pb-2">
                   {/* План E, спейс-инжиниринг: две ГОРИЗОНТАЛЬНЫЕ рейки по 4
                       карточки вместо двух вертикальных списков. Прежний вид
                       добавлял после списка до пяти строк (~280 px) с заголовками
                       и пояснениями — между «показать ещё» и концом экрана
                       вырастал второй каталог, не имеющий отношения к запросу. */}
-                  {anchor && related.similar.length > 0 && (
+                  {anchor && similar.length > 0 && (
                     <section className="mb-3" data-testid="match-search-similar">
                       <p className="text-text-primary mb-1 font-sans text-[14px] font-semibold">
                         {t('match.search.similarTitle')}
@@ -726,7 +738,7 @@ export function MatchSearch({
                         {t('match.search.similarNote')}
                       </p>
                       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-                        {related.similar.map((r) => (
+                        {similar.map((r) => (
                           <div
                             key={r.product.i}
                             data-testid={`match-search-similar-${r.product.i}`}
@@ -756,13 +768,13 @@ export function MatchSearch({
                       </div>
                     </section>
                   )}
-                  {related.pairs.length > 0 && (
+                  {pairs.length > 0 && (
                     <section data-testid="match-search-pairs">
                       <p className="text-text-primary mb-2 font-sans text-[14px] font-semibold">
                         {t('match.search.pairsTitle')}
                       </p>
                       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-                        {related.pairs.map(({ result, reasonKey }) => (
+                        {pairs.map(({ result, reasonKey }) => (
                           <div
                             key={result.product.i}
                             data-testid={`match-search-pair-${result.product.i}`}

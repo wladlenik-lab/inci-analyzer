@@ -84,7 +84,11 @@ vi.mock('../i18n', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock('../services/routine', () => ({ buildRoutinePlan: h.buildRoutinePlan }));
+vi.mock('../services/routine', () => ({
+  buildRoutinePlan: h.buildRoutinePlan,
+  unwantedTags: () => new Set(),
+  tagForActiveName: () => undefined,
+}));
 vi.mock('../services/hair/weatherService', () => ({ getUvIndex: h.getUvIndex }));
 
 const makePlan = (overrides: Partial<RoutinePlan> = {}): RoutinePlan => ({

@@ -1,16 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CosmeticBagItem, CosmeticGoal, ProductType } from '../../types';
-import { buildRoutinePlan } from '../routine';
+import { buildRoutinePlan, PREGNANCY_UNSAFE_TAGS } from '../routine';
 import {
   careDay,
   careGaps,
   dateKey,
   heldBack,
+  heldIds,
   otherNotes,
   uvLevel,
   weekDates,
   weekIndex,
 } from './careDay';
+import { loadCosingData } from '../cosingLoader';
 import { labelChecks, useCareLog, withCheckedLabels } from './careLog';
 
 const item = (
@@ -183,6 +185,69 @@ describe('опасное не становится шагом', () => {
       seen: ['чистый'],
       held: ['с отдушкой:allergen', 'тоже с отдушкой:allergen'],
     });
+  });
+
+  it('вне плана всё, что карточка не советует беременным, а не только ретиноиды', async () => {
+    await loadCosingData();
+    const names = ['Aqua', 'Glycerin', 'Butylphenyl Methylpropional', 'Diazolidinyl Urea'];
+    const bag = [
+      item('крем', 'cream', names),
+      item('гель', 'cleanser', names),
+      // Неполный состав, но опасное уже видно: сверка этикетки его не снимает.
+      item('сыворотка', 'serum', names, { compositionComplete: false }),
+      item('хороший крем', 'cream', ['Aqua', 'Glycerin']),
+    ];
+    const checked = withCheckedLabels(
+      bag,
+      { сыворотка: labelChecks([], true) },
+      labelChecks([], true),
+    );
+    for (const goals of [[], ['hydration']] as CosmeticGoal[][])
+      expect(shown(checked, goals, [], true)).toEqual({
+        seen: ['хороший крем'],
+        held: ['гель:pregnancy', 'крем:pregnancy', 'сыворотка:pregnancy'],
+      });
+    expect(shown(bag.slice(0, 2), [], [], false).held).toEqual([]);
+    const [{ params }] = planFor([bag[0]], [], [], true).warnings;
+    expect(params!.actives).toMatch(/Butylphenyl Methylpropional, Diazolidinyl Urea/i);
+    expect([...heldIds(planFor([{ ...bag[0], timeOfDay: 'shelf' }], [], [], true))]).toEqual([
+      'крем',
+    ]);
+  });
+
+  it('не советует докупить то, что человеку нельзя', () => {
+    const asked = (goals: CosmeticGoal[], allergies: string[], pregnancy: boolean) => {
+      const plan = planFor([], goals, allergies, pregnancy);
+      return (['am', 'pm'] as const)
+        .flatMap((phase) => careGaps(plan, phase, []))
+        .flatMap(({ missingSlot }) => missingSlot!.wantedActives);
+    };
+    const goals: CosmeticGoal[] = ['antiaging', 'firming', 'acne', 'pore_minimizing'];
+    expect(goals.flatMap((goal) => asked([goal], [], false))).toEqual(
+      expect.arrayContaining(['retinoid', 'bha']),
+    );
+    for (const goal of goals)
+      for (const tag of PREGNANCY_UNSAFE_TAGS) expect(asked([goal], [], true)).not.toContain(tag);
+    expect(asked(['brightening'], [], false)).toContain('niacinamide');
+    expect(asked(['brightening'], ['ниацинамид', 'витамин с'], false)).not.toContain('niacinamide');
+    expect(asked(['brightening'], ['ниацинамид', 'витамин с'], false)).not.toContain('vitamin_c');
+    // Базовые шаги остаются: крем и умывание нужны и беременной.
+    const types = careGaps(planFor([], ['antiaging'], [], true), 'pm', []).map(
+      ({ missingSlot }) => missingSlot!.type,
+    );
+    expect(types).toEqual(expect.arrayContaining(['cleanser', 'cream']));
+    expect(types).not.toContain('serum');
+    // Утреннее умывание от акне просило только салициловую кислоту: само умывание остаётся.
+    const morning = careGaps(planFor([], ['acne'], [], true), 'am', []);
+    expect(morning.find(({ missingSlot }) => missingSlot!.type === 'cleanser')).toBeTruthy();
+  });
+
+  it('обычная сыворотка на месте ретинола не получает его расписания', () => {
+    const own = item('сыворотка', 'serum', ['Aqua', 'Sodium Hyaluronate'], { timeOfDay: 'pm' });
+    const plan = planFor([own], ['antiaging'], [], true);
+    const slot = plan.pm.find((entry) => entry.item?.id === own.id)!;
+    expect(slot).toBeTruthy();
+    expect(slot.reasons.filter(({ key }) => key.endsWith('reasonFrequency'))).toEqual([]);
   });
 
   it('ретинол в названии и неполный состав при беременности', () => {

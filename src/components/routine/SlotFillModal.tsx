@@ -4,6 +4,7 @@ import { CosmeticBagItem, ProductType } from '../../types';
 import { parseRawCompositionLocally, autoDetectProductType } from '../../services';
 import type { PlanSlot } from '../../services/routine';
 import { loadProductDb } from '../../services/match/productDb';
+import { advisableOnly, CHECKED_TOP } from '../../services/match/fitFirst';
 import { recommendForSlot, toBagItem } from '../../services/match/routineBuilder';
 import { faceIntentFromProfile } from '../../services/match/faceRanking';
 import { readShoppingPreferences } from '../../services/match/shoppingPreferences';
@@ -13,6 +14,9 @@ import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 import { useDialogA11y } from '../../hooks';
 import { AlertCircle, Sparkles, ArrowRightLeft, Search } from 'lucide-react';
+
+/** Сколько средств каталога предлагаем на шаг. */
+const SHOWN = 6;
 
 interface SlotFillModalProps {
   slot: PlanSlot;
@@ -54,6 +58,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
   // «Match catalog» tab: recommend real products for this slot (plan B6).
   const [tab, setTab] = useState<'manual' | 'catalog'>('manual');
   const [recs, setRecs] = useState<MatchProduct[] | null>(null);
+  const [recsFailed, setRecsFailed] = useState(false);
   const appProfile = useAppStore((s) => s.profile);
   useEffect(() => {
     if (tab !== 'catalog' || recs !== null) return;
@@ -73,12 +78,15 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         wantedActives,
         ctx,
         { faceIntent: { ...faceIntentFromProfile(appProfile), ...readShoppingPreferences() } },
-        6,
+        CHECKED_TOP,
         activeMode,
       );
-      if (alive) setRecs(list);
+      const suitable = await advisableOnly(list, (product) => product, appProfile, SHOWN);
+      if (alive) setRecs(suitable);
     })().catch(() => {
-      if (alive) setRecs([]);
+      if (!alive) return;
+      setRecsFailed(true);
+      setRecs([]);
     });
     return () => {
       alive = false;
@@ -332,7 +340,7 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
               <p className="text-text-tertiary py-6 text-center text-sm">{t('match.loading')}</p>
             ) : recs.length === 0 ? (
               <p className="text-text-tertiary py-6 text-center text-sm">
-                {t('match.routine.nothing')}
+                {t(recsFailed ? 'match.error' : 'match.routine.nothing')}
               </p>
             ) : (
               recs.map((p) => (

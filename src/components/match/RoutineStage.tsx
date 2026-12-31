@@ -399,9 +399,11 @@ function StepCard({
                       }),
                     )}`
                   : '')
-              : step.query
-                ? String(t('match.builder.queryEmpty'))
-                : String(t('match.builder.swapEmpty'))}
+              : step.noneFits
+                ? String(t('match.builder.noneFits'))
+                : step.query
+                  ? String(t('match.builder.queryEmpty'))
+                  : String(t('match.builder.swapEmpty'))}
           </p>
           {step.overridden && (
             <button

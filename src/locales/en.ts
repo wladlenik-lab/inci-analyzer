@@ -2036,7 +2036,7 @@ export const en = {
               'An even tone without irritation: brightening actives work noticeably better on well-hydrated skin with an intact barrier.',
             buy: 'Vitamin C, azelaic or tranexamic acid, arbutin, niacinamide. The key purchase is SPF 50: without sun protection pigmentation returns.',
             combine:
-              'Vitamin C in the morning + tranexamic or azelaic acid in the evening is a strong scheme. Do not stack many acids in one day; introduce retinol carefully.',
+              'Vitamin C in the morning + tranexamic or azelaic acid in the evening is a strong scheme. Do not stack many acids in one day; introduce retinol carefully and skip it during pregnancy.',
             amPm: 'Morning: vitamin C and SPF 50. Evening: tranexamic or azelaic acid + a moisturizer.',
           },
         },
@@ -2395,6 +2395,8 @@ export const en = {
       guideBuyTitle: 'What to look for when buying',
       guideCombineTitle: 'How to combine',
       guideAmPmTitle: 'Morning and evening',
+      goalAdjusted:
+        'Some actives for this goal do not suit you. We will build the routine without them.',
       guideCombineNote:
         'This is a common pattern, not a law: acids and retinol are usually split across different evenings, vitamin C is convenient in the morning. The real rule is that strong actives should not meet in one application. SPF is the only step you truly need every day.',
       recommendedTitle: 'Recommended for a start',

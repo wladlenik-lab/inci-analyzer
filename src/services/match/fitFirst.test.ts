@@ -1,8 +1,24 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CosmeticGoal, UserProfile } from '../../types';
-import { buildRoutineDraft } from './routineProducts';
+import * as local from '../localAnalysisService';
+import { heldBack } from '../care/careDay';
+import { buildRoutinePlan } from '../routine';
+import { matchProductType, toBagItem, type RoutineBuildResult } from './routineBuilder';
+import type { MatchProduct } from './types';
+import {
+  applySwap,
+  buildRoutineDraft,
+  emptySelection,
+  rebuildSteps,
+  resolveSteps,
+  setStepQuery,
+  stepKeyOf,
+  toggleExcluded,
+  type ResolvedStep,
+  type RoutineSelection,
+} from './routineProducts';
 import { faceIntentFromProfile } from './faceRanking';
-import { CHECKED_TOP, isAdvisable, isUnsuitable, suitableFirst, suitableRoutine } from './fitFirst';
+import { CHECKED_TOP, isAdvisable, isUnsuitable, suitableFirst, suitableSteps } from './fitFirst';
 import { loadProductDb, type MatchDb } from './productDb';
 import { profilePicks } from './profilePicks';
 import { toMatchProfileContext } from './profileContext';
@@ -42,27 +58,136 @@ describe.each(people)('приложение не советует неподхо
       { category: 'cream', properties: [], active: 'any', limit: 8 },
       profile,
     );
-    for (const product of [...picks, ...top!.entries.map((entry) => entry.product)])
+    const advised = [...picks, ...top!.entries.map((entry) => entry.product)];
+    for (const product of advised)
       expect(await isUnsuitable(product, profile), product.n).toBe(false);
+    expectAccepted(advised);
   });
 
-  it.each([['hydration'], ['antiaging'], ['acne']] as CosmeticGoal[][])(
-    'в сборке ухода: %s',
+  /** План дня не должен отложить как опасное то, что приложение само посоветовало. */
+  const expectAccepted = (products: MatchProduct[]) => {
+    const bag = products.map((product) => toBagItem(product, matchProductType(product), 'both'));
+    const { pregnancy, sensitivity, skinType, allergies } = profile;
+    const plan = buildRoutinePlan({
+      goals: [],
+      bag,
+      profile: { pregnancy, sensitivity, skinType, allergies },
+      uv: null,
+    });
+    const refused = heldBack(plan, bag).filter(({ why }) => why === 'pregnancy');
+    expect(refused.map(({ item, message }) => `${item.name}: ${message.params?.actives}`)).toEqual(
+      [],
+    );
+  };
+
+  /** Всё, что человек увидит и сможет положить в уход на этом шаге. */
+  const expectSuitable = async (steps: ResolvedStep[]) => {
+    for (const { product, candidates, key } of steps)
+      for (const item of [product, ...candidates])
+        if (item) expect(await isAdvisable(item, profile), `${key}: ${item.n}`).toBe(true);
+    expectAccepted(steps.flatMap(({ product, candidates }) => (product ? candidates : [])));
+    const ids = steps.flatMap(({ product, query }) => (product && !query ? product.i : []));
+    expect(new Set(ids).size, 'одно средство на двух шагах').toBe(ids.length);
+  };
+
+  it.each([
+    ['hydration'],
+    ['antiaging'],
+    ['acne'],
+    ['pore_minimizing'],
+    ['brightening'],
+  ] as CosmeticGoal[][])(
+    'в сборке ухода, после «Пересобрать» и по просьбе к шагу: %s',
     async (goal) => {
-      const build = buildRoutineDraft(db, [goal], toMatchProfileContext(profile), {
-        faceIntent: faceIntentFromProfile(profile),
-        includeOptional: false,
-      });
-      const { picks, unmet } = await suitableRoutine(build, db, profile);
-      expect(picks.some(({ product }) => product)).toBe(true);
-      for (const { product, alternates, required, productType } of picks) {
-        if (!product && required) expect(unmet).toContain(productType);
-        for (const item of [product, ...alternates])
-          if (item)
-            expect(await isAdvisable(item, profile), `${productType}: ${item.n}`).toBe(true);
+      const context = toMatchProfileContext(profile);
+      const opts = { faceIntent: faceIntentFromProfile(profile), includeOptional: false };
+      const show = (build: RoutineBuildResult, sel: RoutineSelection) =>
+        suitableSteps(resolveSteps(build, sel, db, [goal], context, opts), sel, db, profile);
+
+      const build = buildRoutineDraft(db, [goal], context, opts);
+      const first = await show(build, emptySelection());
+      expect(first.some(({ product }) => product)).toBe(true);
+      await expectSuitable(first);
+
+      const keys = first.map(({ key }) => key);
+      for (const again of [keys, ...keys.map((key) => [key])]) {
+        const next = rebuildSteps(db, [goal], context, opts, build, emptySelection(), again);
+        await expectSuitable(await show(next.build, next.selection));
       }
+      for (const key of keys)
+        for (const words of ["от L'Oreal", 'от The Ordinary'])
+          await expectSuitable(await show(build, setStepQuery(emptySelection(), key, words)));
     },
   );
+});
+
+describe('шаг, на который ничего не подошло', () => {
+  const profile = { ...base, personalized: false, pregnancy: true, concerns: [] } as UserProfile;
+  const goal: CosmeticGoal[] = ['antiaging'];
+  const context = toMatchProfileContext(profile);
+  const opts = { includeOptional: false };
+  const show = async (sel: RoutineSelection) =>
+    suitableSteps(
+      resolveSteps(buildRoutineDraft(db, goal, context, opts), sel, db, goal, context, opts),
+      sel,
+      db,
+      profile,
+    );
+
+  it('запасное средство можно заменить на соседнее, и замена не теряется', async () => {
+    const step = (await show(emptySelection())).find(
+      ({ pick, candidates }) => pick.actives.length === 0 && candidates.length > 1,
+    )!;
+    const other = step.candidates.find(({ i }) => i !== step.product!.i)!;
+    const swapped = await show(applySwap(emptySelection(), step.key, other.i));
+    expect(swapped.find(({ key }) => key === step.key)!.product!.i).toBe(other.i);
+  });
+
+  it('снятая с запасного средства галочка переживает пересборку соседнего шага', async () => {
+    const build = buildRoutineDraft(db, goal, context, opts);
+    const steps = await show(emptySelection());
+    const spare = steps.find(
+      ({ key, product }) =>
+        product &&
+        !build.picks.some(
+          (pick) => stepKeyOf(pick) === key && [pick.product, ...pick.alternates].includes(product),
+        ),
+    )!;
+    const other = steps.find(({ key }) => key !== spare.key)!;
+    const off = toggleExcluded(emptySelection(), spare.product!.i);
+    const { selection } = rebuildSteps(db, goal, context, opts, build, off, [other.key], steps);
+    expect(selection.excluded).toEqual([spare.product!.i]);
+  });
+
+  it('по просьбе нашлось только неподходящее: шаг пустой и говорит почему', async () => {
+    const steps = resolveSteps(
+      buildRoutineDraft(db, goal, context, opts),
+      emptySelection(),
+      db,
+      goal,
+      context,
+      opts,
+    );
+    const bad = db.products.find(({ n }) => /retinol/i.test(n))!;
+    const asked = { ...steps[0], product: bad, candidates: [bad], query: 'ретинол' };
+    const [step] = await suitableSteps([asked], emptySelection(), db, profile);
+    expect(step).toMatchObject({ product: null, candidates: [], noneFits: true });
+  });
+
+  it('сбой проверки не выдаёт себя за «ничего не подошло»', async () => {
+    const broken = vi.spyOn(local, 'analyzeProductLocally').mockRejectedValue(new Error('сеть'));
+    const nobody = { ...profile, allergies: ['Ланолин'] } as UserProfile;
+    const steps = resolveSteps(
+      buildRoutineDraft(db, goal, context, opts),
+      emptySelection(),
+      db,
+      goal,
+      context,
+      opts,
+    );
+    await expect(suitableSteps(steps, emptySelection(), db, nobody)).rejects.toThrow();
+    broken.mockRestore();
+  });
 });
 
 describe('порядок списка', () => {

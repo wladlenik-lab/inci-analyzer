@@ -64,6 +64,10 @@ import {
   SimilarProductsSection,
 } from '../components/analysis';
 import { formulaView } from '../services/scoring/formulaView';
+import { useAdvisable } from '../hooks/useAdvisable';
+
+/** Сколько средств в блоке «Также вам может подойти». */
+const SIMILAR_SHOWN = 3;
 
 export function ResultScreen() {
   const {
@@ -266,14 +270,17 @@ export function ResultScreen() {
     );
   }, [db, currentAnalysis, catalog, shelf]);
 
-  const similar = useMemo(() => {
+  // Берём с запасом: блок обещает «может подойти», поэтому неподходящие человеку отпадут.
+  const similarPool = useMemo(() => {
     if (!db || !currentAnalysis || !anchor) return [];
     return similarForAnalysis(db.products, {
       analysis: currentAnalysis,
       catalogAnchor: anchor,
       profile: toMatchProfileContext(profile),
+      limit: SIMILAR_SHOWN * 4,
     });
   }, [db, currentAnalysis, anchor, profile]);
+  const similar = useAdvisable(similarPool, SIMILAR_SHOWN);
 
   /**
    * «Посмотреть ещё» ведёт в тот же «Мэтч» с той же полкой, а не на отдельный

@@ -14,6 +14,7 @@ import { useAppStore } from '../store';
 import { buildRoutinePlan } from '../services/routine';
 import type { RoutinePlan, SlotEdit, UvInput } from '../services/routine';
 import { labelChecks, useCareLog, withCheckedLabels } from '../services/care/careLog';
+import { ensureCosingLoaded, isCosingLoaded } from '../services/cosingLoader';
 import { getUvIndex } from '../services/hair/weatherService';
 import type { CosmeticBagItem, CosmeticGoal, UserProfile } from '../types';
 
@@ -132,8 +133,13 @@ function putPlanIntoCache(key: string, plan: RoutinePlan): RoutinePlan {
 }
 
 /** Сборка плана с кэшем по контент-хэшу (используется хуком и доступна тестам). */
-export function getRoutinePlanCached(keyInput: PlanCacheKeyInput, uv: UvInput | null): RoutinePlan {
-  const key = computePlanCacheKey(keyInput);
+export function getRoutinePlanCached(
+  keyInput: PlanCacheKeyInput,
+  uv: UvInput | null,
+  baseReady = isCosingLoaded(),
+): RoutinePlan {
+  // План, собранный до загрузки справочника, знает не все запреты: в кэше он отдельный.
+  const key = `${computePlanCacheKey(keyInput)}#${baseReady ? 'db' : 'no-db'}`;
   const hit = routinePlanCache.get(key);
   if (hit) {
     // Поднимаем в конец MRU-очереди.
@@ -194,6 +200,19 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
 
   const [uv, setUv] = useState<UvInput | null>(null);
   const [uvLoading, setUvLoading] = useState(true);
+  const [baseReady, setBaseReady] = useState(isCosingLoaded);
+
+  useEffect(() => {
+    if (baseReady) return;
+    let alive = true;
+    ensureCosingLoaded().then(
+      () => alive && setBaseReady(true),
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [baseReady]);
 
   useEffect(() => {
     let isMounted = true;
@@ -265,6 +284,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
         uvEstimated: uv ? uv.estimated : false,
       },
       uv,
+      baseReady,
     );
   }, [
     items,
@@ -278,6 +298,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
     skinType,
     safeAllergies,
     uv,
+    baseReady,
   ]);
 
   return { plan, uvLoading, uv };

@@ -5,6 +5,7 @@
  */
 import type { UserProfile } from '../../types';
 import { requestGlance } from '../productGlance';
+import { rejectedByPlan } from './fitFirst';
 import { buildFormulaTops, type FormulaTopsQuery, type TopFormulaEntry } from './formulaTops';
 import { toMatchProfileContext } from './profileContext';
 import type { MatchProduct } from './types';
@@ -37,7 +38,7 @@ export async function rankedTop(
     if (!isWanted()) return null;
     // Без балла в топе делать нечего: состав распознан слишком плохо.
     if (!glance || glance.score === null) continue;
-    if (glance.fit === 'avoid') hidden++;
+    if (glance.fit === 'avoid' || rejectedByPlan(entry.product, profile)) hidden++;
     else scored.push({ entry, score: glance.score });
   }
   const photo = ({ product }: TopFormulaEntry) => (product.img ? 1 : 0);

@@ -36,7 +36,7 @@ import {
   type ResolvedStep,
   type RoutineSelection,
 } from '../services/match/routineProducts';
-import { needsFitCheck, suitableRoutine } from '../services/match/fitFirst';
+import { useSuitableSteps } from '../hooks/useSuitableSteps';
 import { recommendable } from '../services/match/query/searchProducts';
 import { decodeSearchState } from '../services/match/query/queryCodec';
 import { mergeTypedQuery } from '../services/match/query/refineQuery';
@@ -434,22 +434,15 @@ export function MatchScreen() {
     // подставлять средний класс — значит снова получать пустые шаги вместо
     // ответа на тот вопрос, который его не касался.
     const build = buildRoutineDraft(dbRef.current, routineGoals, profileRef.current, routineOpts);
-    const show = (ready: RoutineBuildResult) => {
-      primeStepCache(ready);
-      setRoutineBuild(ready);
-      // Новый подбор — пустой выбор: чужие галочки и замены из прошлого набора
-      // не должны переезжать на другие средства.
-      setRoutineSelection(emptySelection());
-    };
-    const db = dbRef.current;
-    if (!needsFitCheck(profile)) return show(build);
-    void suitableRoutine(build, db, profile).then(show, () =>
-      addToast(String(t('match.error')), 'error'),
-    );
-  }, [routineGoals, routineOpts, profile, addToast, t]);
+    primeStepCache(build);
+    setRoutineBuild(build);
+    // Новый подбор — пустой выбор: чужие галочки и замены из прошлого набора
+    // не должны переезжать на другие средства.
+    setRoutineSelection(emptySelection());
+  }, [routineGoals, routineOpts]);
 
   /** Шаги, которые видит экран и которые поедут в косметичку: черновик + выбор. */
-  const routineSteps = useMemo<ResolvedStep[]>(() => {
+  const draftSteps = useMemo<ResolvedStep[]>(() => {
     if (!routineBuild || !db) return [];
     return resolveSteps(
       routineBuild,
@@ -460,6 +453,11 @@ export function MatchScreen() {
       routineOpts,
     );
   }, [routineBuild, routineSelection, db, routineGoals, matchProfile, routineOpts]);
+  const {
+    steps: routineSteps,
+    state: routineState,
+    retry: retryRoutine,
+  } = useSuitableSteps(draftSteps, routineSelection, db, profile);
 
   const selectedRoutineSteps = useMemo(
     () => routineSteps.filter((s) => s.included && s.product),
@@ -477,11 +475,12 @@ export function MatchScreen() {
         routineBuild,
         routineSelection,
         keys,
+        routineSteps,
       );
       setRoutineBuild(next.build);
       setRoutineSelection(next.selection);
     },
-    [routineBuild, routineSelection, db, routineGoals, matchProfile, routineOpts],
+    [routineBuild, routineSelection, routineSteps, db, routineGoals, matchProfile, routineOpts],
   );
 
   /** Весь черновик пересобирается по одному клику «пересобрать всё». */
@@ -671,6 +670,23 @@ export function MatchScreen() {
           </p>
         ) : !db ? (
           <p className="text-text-tertiary m-auto text-[15px]">{t('match.loading')}</p>
+        ) : mode === 'routine' && routineBuild && routineState !== 'ready' ? (
+          <div
+            className="text-text-tertiary m-auto flex flex-col items-center gap-3 px-6 text-center text-[15px]"
+            data-testid="routine-checking"
+          >
+            <p>{t(routineState === 'failed' ? 'match.error' : 'match.loading')}</p>
+            {routineState === 'failed' && (
+              <button
+                type="button"
+                data-testid="routine-check-retry"
+                onClick={retryRoutine}
+                className="bg-primary-soft text-primary min-h-11 rounded-full px-5 text-[14px] font-semibold"
+              >
+                {t('fit.retry')}
+              </button>
+            )}
+          </div>
         ) : mode === 'routine' && routineBuild ? (
           <RoutineStage
             steps={routineSteps}

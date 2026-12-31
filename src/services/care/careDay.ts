@@ -66,6 +66,14 @@ export function heldBack(plan: RoutinePlan, items: CosmeticBagItem[]): HeldBack[
   });
 }
 
+/** id всего, что движок отложил, в том числе лежащего «на полке» без времени. */
+export const heldIds = (plan: RoutinePlan): Set<string> =>
+  new Set(
+    plan.warnings.flatMap((message) =>
+      heldReason(message) && message.params?.itemId ? [String(message.params.itemId)] : [],
+    ),
+  );
+
 /** Замечания движка, кроме отложенных средств: о них экран говорит отдельно. */
 export const otherNotes = (plan: RoutinePlan): PlanMessage[] =>
   plan.warnings.filter((message) => !heldReason(message));

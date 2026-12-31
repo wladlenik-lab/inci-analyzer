@@ -5,30 +5,42 @@
  */
 import type { ProductType, UserProfile } from '../../types';
 import { requestGlance } from '../productGlance';
+import { classifyItem, PREGNANCY_UNSAFE_TAGS } from '../routine/ingredientTags';
 import type { FitStatus } from '../scoring/personalFit';
 import type { MatchDb } from './productDb';
 import { profileGoalForCategory, toMatchProfileContext } from './profileContext';
 import { parseMatchQuery } from './query/parseMatchQuery';
 import { searchProducts } from './query/searchProducts';
-import {
-  matchProductType,
-  matchShelfForProductType,
-  type RoutineBuildResult,
-} from './routineBuilder';
+import { matchProductType, matchShelfForProductType, toBagItem } from './routineBuilder';
+import type { ResolvedStep, RoutineSelection } from './routineProducts';
 import type { MatchProduct } from './types';
 
 /** Столько мест сверху проверяем: дальше человек видит метку на самой карточке. */
 export const CHECKED_TOP = 20;
 
 async function fitOf(product: MatchProduct, profile: UserProfile): Promise<FitStatus | null> {
-  return (await requestGlance({ catalogId: product.i }, profile))?.fit ?? null;
+  const glance = await requestGlance({ catalogId: product.i }, profile);
+  // База не загрузилась — это не «ничего не подошло»: экран обязан сказать про сбой.
+  if (glance === undefined) throw new Error('fit check failed');
+  return glance?.fit ?? null;
 }
 
 export const isUnsuitable = async (product: MatchProduct, profile: UserProfile): Promise<boolean> =>
   (await fitOf(product, profile)) === 'avoid';
 
+/**
+ * План дня строже карточки: салициловую кислоту беременной он откладывает, хотя карточка
+ * говорит «с оговорками». Советовать средство, чтобы тут же его отложить, нельзя.
+ */
+export const rejectedByPlan = (product: MatchProduct, profile: UserProfile): boolean =>
+  Boolean(profile.pregnancy) &&
+  classifyItem(toBagItem(product, matchProductType(product), 'both')).some((tag) =>
+    PREGNANCY_UNSAFE_TAGS.includes(tag),
+  );
+
 /** Советовать можно только проверенное: не посчитали — значит, не советуем. */
 export async function isAdvisable(product: MatchProduct, profile: UserProfile): Promise<boolean> {
+  if (rejectedByPlan(product, profile)) return false;
   const fit = await fitOf(product, profile);
   return fit !== null && fit !== 'avoid';
 }
@@ -51,10 +63,26 @@ export async function suitableFirst<T>(
 export const needsFitCheck = (profile: UserProfile): boolean =>
   Boolean(profile.personalized || profile.pregnancy || profile.allergies?.length);
 
-const SPARE = 3;
+/** Из предложенного оставляет только то, что человеку можно советовать, в том же порядке. */
+export async function advisableOnly<T>(
+  list: T[],
+  productOf: (entry: T) => MatchProduct,
+  profile: UserProfile,
+  limit = list.length,
+): Promise<T[]> {
+  if (!needsFitCheck(profile)) return list.slice(0, limit);
+  const good: T[] = [];
+  for (const entry of list) {
+    if (good.length === limit) break;
+    if (await isAdvisable(productOf(entry), profile)) good.push(entry);
+  }
+  return good;
+}
+
+const SPARES = 4;
 
 /** Замена с той же полки, если все кандидаты шага человеку не подошли. */
-async function spareFor(
+async function sparesFor(
   type: ProductType,
   db: MatchDb,
   profile: UserProfile,
@@ -72,35 +100,69 @@ async function spareFor(
     toMatchProfileContext(profile),
     CHECKED_TOP,
   );
-  const found: MatchProduct[] = [];
-  for (const { product } of results) {
-    if (await isAdvisable(product, profile)) found.push(product);
-    if (found.length === SPARE) break;
-  }
-  return found;
+  const products = results.map(({ product }) => product);
+  return advisableOnly(products, (product) => product, profile, SPARES);
 }
 
 /**
- * В шагах ухода остаются только подходящие средства. Нет ни одного — шаг пустой:
- * беременной лучше не увидеть сыворотки вовсе, чем увидеть сыворотку с ретиноидом.
+ * Единственная дверь, через которую средство попадает в шаг ухода. Первая сборка,
+ * «Пересобрать», замена и просьба «от такой-то марки» приходят сюда уже готовыми шагами,
+ * поэтому ни одна кнопка не может вернуть беременной сыворотку с ретиноидом.
+ * Нет ни одного подходящего — шаг пустой: это честнее, чем предложить неподходящее.
  */
-export async function suitableRoutine(
-  build: RoutineBuildResult,
+export async function suitableSteps(
+  steps: ResolvedStep[],
+  selection: RoutineSelection,
   db: MatchDb,
   profile: UserProfile,
-): Promise<RoutineBuildResult> {
-  if (!needsFitCheck(profile)) return build;
-  const picks = [];
-  const unmet = new Set(build.unmet);
-  for (const pick of build.picks) {
-    const good: MatchProduct[] = [];
-    for (const candidate of [pick.product, ...pick.alternates])
-      if (candidate && (await isAdvisable(candidate, profile))) good.push(candidate);
-    const spare = good.length > 0 ? null : await spareFor(pick.productType, db, profile);
-    const [product = null, ...alternates] = spare ?? good;
-    if (!product && pick.required) unmet.add(pick.productType);
-    // Запасное средство подобрано по коже, а не под активы цели: не приписываем их ему.
-    picks.push({ ...pick, product, alternates, actives: spare ? [] : pick.actives });
+): Promise<ResolvedStep[]> {
+  if (!needsFitCheck(profile)) return steps;
+  const checked = [];
+  for (const step of steps) {
+    const candidates = step.candidates.slice(0, CHECKED_TOP);
+    if (step.product && !candidates.includes(step.product)) candidates.push(step.product);
+    checked.push({
+      step,
+      good: await advisableOnly(candidates, (product) => product, profile),
+    });
   }
-  return { ...build, picks, unmet: [...unmet] };
+  // Сначала места занимают средства, которые остались на своих шагах, и первым — выбор
+  // самого человека: иначе в уход дважды встала бы одна и та же сыворотка.
+  const used = new Set<string>();
+  const kept = new Set<string>();
+  const isChosen = (step: ResolvedStep) => step.product?.i === selection.replaced[step.key];
+  for (const byHand of [true, false])
+    for (const { step, good } of checked) {
+      const { product, key } = step;
+      if (!product || isChosen(step) !== byHand || !good.includes(product)) continue;
+      if (!byHand && used.has(product.i)) continue;
+      used.add(product.i);
+      kept.add(key);
+    }
+  const ready: ResolvedStep[] = [];
+  for (const { step, good } of checked) {
+    if (kept.has(step.key)) {
+      ready.push({ ...step, candidates: good });
+      continue;
+    }
+    // По просьбе человека ищем только то, что он назвал: чужая марка — не ответ.
+    const spare = good.length === 0 && !step.query && Boolean(step.product);
+    const candidates = spare ? await sparesFor(step.pick.productType, db, profile) : good;
+    const product =
+      candidates.find(({ i }) => i === selection.replaced[step.key]) ??
+      candidates.find(({ i }) => !used.has(i)) ??
+      // Человек сам назвал марку, а у неё одно такое средство: пусть будет и утром, и вечером.
+      (step.query ? candidates[0] : undefined) ??
+      null;
+    if (product) used.add(product.i);
+    ready.push({
+      ...step,
+      // Запасное средство подобрано по коже, а не под активы цели: не приписываем их ему.
+      pick: spare ? { ...step.pick, actives: [] } : step.pick,
+      product,
+      candidates: product ? candidates : [],
+      noneFits: !product && step.candidates.length > 0,
+    });
+  }
+  return ready;
 }
