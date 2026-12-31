@@ -7,7 +7,7 @@
  * любого состояния раздела есть выход.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { configure, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { MatchScreen } from './MatchScreen';
 import { buildIndexes } from '../services/match/productDb';
@@ -110,6 +110,9 @@ const startFind = async (category: 'serum' | 'cream', priceClass = 1) => {
   fireEvent.click(screen.getByTestId(`match-price-class-${priceClass}`));
   fireEvent.click(screen.getByTestId('match-start'));
 };
+
+// В полном прогоне экран под дележкой CPU рисуется дольше стандартной секунды.
+configure({ asyncUtilTimeout: 5000 });
 
 describe('MatchScreen', () => {
   beforeEach(() => {

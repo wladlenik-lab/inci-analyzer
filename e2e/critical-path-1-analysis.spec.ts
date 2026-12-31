@@ -36,8 +36,8 @@ test.describe('Critical Path 1: Text Analysis', () => {
       page.getByTestId('result-full-inci').getByText('NIACINAMIDE', { exact: true }).first(),
     ).toBeVisible();
 
-    // Check that the hero verdict block is displayed («Итог для вас» label).
-    await expect(page.getByText('Итог для вас')).toBeVisible();
+    // Check that the hero verdict block is displayed («Оценка состава» label).
+    await expect(page.getByText('Оценка состава').first()).toBeVisible();
   });
 
   /**

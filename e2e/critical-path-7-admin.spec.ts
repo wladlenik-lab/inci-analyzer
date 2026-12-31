@@ -303,7 +303,7 @@ test.describe('Critical Path 7: Admin Panel', () => {
    */
   test('hard navigation to /admin keeps the admin in the panel', async ({ page }) => {
     await loginAs(page, true);
-    await page.goto('http://localhost:5173/admin');
+    await page.goto('/admin');
 
     await expect(page.getByTestId('admin-tab-users')).toBeVisible({ timeout: 20000 });
     expect(page.url()).toContain('/admin');

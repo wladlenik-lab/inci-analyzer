@@ -484,6 +484,14 @@ export interface AnalysisResult {
   rawComposition: string;
   overallScore: number;
   /**
+   * Балл самой формулы, без поправок на беременность и чувствительность. Есть, только
+   * если они сработали. Нужен там, где рядом стоит ответ «Подходит мне?».
+   */
+  formula?: Pick<
+    AnalysisResult,
+    'overallScore' | 'scoreParts' | 'algorithmVerdict' | 'scoreExplanation'
+  >;
+  /**
    * ENG-03: доля распознанных ингредиентов (0..1). При < 0.5 числовой балл
    * не показывается пользователю (scoreWithheld) — оценка была бы гаданием.
    */

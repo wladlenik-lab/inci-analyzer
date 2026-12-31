@@ -12,6 +12,9 @@
 // ─── Russian → English ingredient name mapping ─────────────────────────────────
 // Values are canonical overlay keys whenever possible.
 export const RU_TO_EN_INGREDIENT: Record<string, string> = {
+  кокамидопропилбетаин: 'cocamidopropyl betaine',
+  'кокамидопропил бетаин': 'cocamidopropyl betaine',
+  'бензойная кислота': 'benzoic acid',
   // Vitamins & actives
   ниацинамид: 'niacinamide',
   никотинамид: 'niacinamide',
@@ -207,7 +210,6 @@ export const RU_TO_EN_INGREDIENT: Record<string, string> = {
   // Surfactants
   'лаурилсульфат натрия': 'sodium lauryl sulfate',
   'лауретсульфат натрия': 'sodium laureth sulfate',
-  кокамидопропилбетаин: 'cocamidopropyl betaine',
 
   // Тренды 2020–2026 (калибровка 14-5)
   эктоин: 'ectoin',
@@ -716,7 +718,11 @@ export function translateExactRuIngredient(rawName: string): string | null {
   const q = normalizeRu(rawName);
   if (!/[а-я]/.test(q)) return null;
   const spaced = q.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
-  return RU_TO_EN_INGREDIENT[q] ?? RU_TO_EN_INGREDIENT[spaced] ?? null;
+  // Часть ключей словаря записана через «ё», а запрос приведён к «е».
+  const typed = rawName.toLowerCase().trim();
+  return (
+    RU_TO_EN_INGREDIENT[q] ?? RU_TO_EN_INGREDIENT[spaced] ?? RU_TO_EN_INGREDIENT[typed] ?? null
+  );
 }
 
 /**
@@ -752,7 +758,10 @@ export function getRuIngredientDisplayName(inciName: string): string | null {
     for (const [ru, en] of Object.entries(RU_TO_EN_INGREDIENT)) {
       if (!/[а-яё]/i.test(ru)) continue;
       const key = en.toLowerCase().replace(/ё/g, 'е').trim();
-      if (!enToRuCache.has(key)) enToRuCache.set(key, ru);
+      // «Пантенол», а не «витамин в5»: на этикетке ищут первое.
+      const known = enToRuCache.get(key);
+      if (!known || (known.startsWith('витамин') && !ru.startsWith('витамин')))
+        enToRuCache.set(key, ru);
     }
   }
   const q = inciName.toLowerCase().replace(/ё/g, 'е').trim();

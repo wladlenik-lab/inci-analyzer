@@ -24,6 +24,7 @@ import type { ActiveEvidenceSignal, Ingredient, ScoreAdjustment, UserProfile } f
 import type { DetailedProductAnalysis } from '../types/productAnalysis';
 import type { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { normalizeCategory, normalizeIngredientName } from '../data/ingestRegistry';
+import { findAllergyMatches, namedAllergies } from './allergenSafety';
 import { classifyProductPregnancySafety } from './pregnancySafety';
 import { isPregnancySafeOverride } from './retinoids';
 import { getCategoryConfig } from './narrative/categoryConfig';
@@ -313,32 +314,23 @@ export function applyProfileContextToAnalysis(
   // ═══════════════════════════════════════════════════════════════
   //  2. Аллергии — предупреждения без штрафов (паритет с legacy warnings)
   // ═══════════════════════════════════════════════════════════════
-  if (context.allergies && context.allergies.length > 0) {
-    const allergyTerms = context.allergies
-      .map((allergy) => allergy.trim().toLowerCase())
-      .filter((allergy) => allergy.length > 1);
-
-    if (allergyTerms.length > 0) {
-      const matched = options.ingredients.filter((ingredient) => {
-        const lowered = ingredient.name.toLowerCase();
-        return allergyTerms.some((allergy) => lowered.includes(allergy));
-      });
-
-      for (const ingredient of matched) {
-        const alreadyFlagged = detailed.redFlags.some(
-          (flag) => flag.id === 'allergen_match' && flag.ingredient === ingredient.name,
-        );
-        if (alreadyFlagged) continue;
-        detailed.redFlags.push({
-          id: 'allergen_match',
-          type: 'warning',
-          severity: 'warning',
-          ingredient: ingredient.name,
-          message: t('analysis.context.allergenMatch', { ingredient: ingredient.name }),
-          recommendation: t('analysis.context.allergenRecommendation'),
-        });
-      }
-    }
+  const allergens = findAllergyMatches(
+    options.ingredients.map((ingredient) => ingredient.name),
+    namedAllergies(context.allergies),
+  );
+  for (const name of new Set(allergens.map((match) => match.ingredient))) {
+    const alreadyFlagged = detailed.redFlags.some(
+      (flag) => flag.id === 'allergen_match' && flag.ingredient === name,
+    );
+    if (alreadyFlagged) continue;
+    detailed.redFlags.push({
+      id: 'allergen_match',
+      type: 'warning',
+      severity: 'warning',
+      ingredient: name,
+      message: t('analysis.context.allergenMatch', { ingredient: name }),
+      recommendation: t('analysis.context.allergenRecommendation'),
+    });
   }
 
   // ═══════════════════════════════════════════════════════════════

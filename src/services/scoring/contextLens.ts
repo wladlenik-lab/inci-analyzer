@@ -15,6 +15,11 @@ import { resolveIngredientsByNamesSync } from '../ingredientDbService';
 import { isHairProductType } from '../hair/curlAnalysisService';
 import { isPregnancyCautionIngredient, isPregnancyUnsafeIngredient } from '../retinoids';
 import {
+  EU_FRAGRANCE_ALLERGEN_PATTERNS,
+  FRAGRANCE_PATTERNS,
+  isEssentialOil,
+} from '../../data/aromaticNames';
+import {
   detectCleansingSystem,
   detectEmollientOrBarrierSystem,
   detectExfoliantSystem,
@@ -56,6 +61,8 @@ export interface ContextLensItemResult {
   verdict: ContextLensVerdict;
   summary: string;
   flaggedIngredients: string[];
+  /** Только при беременности: что нельзя, в отличие от того, с чем осторожно. */
+  unsafeIngredients?: string[];
   helpfulIngredients: string[];
 }
 
@@ -342,38 +349,6 @@ const CLAY_DRYING_PATTERNS: readonly RegExp[] = [
   /\bactivated charcoal\b/i,
 ];
 
-const FRAGRANCE_PATTERNS: readonly RegExp[] = [
-  /\bparfum\b/i,
-  /\bfragrance\b/i,
-  /\bperfume\b/i,
-  /\baroma\b/i,
-];
-
-const EU_FRAGRANCE_ALLERGEN_PATTERNS: readonly RegExp[] = [
-  /\blimonene\b/i,
-  /\blinalool\b/i,
-  /\bcitronellol\b/i,
-  /\bgeraniol\b/i,
-  /\bcitral\b/i,
-  /\beugenol\b/i,
-  /\bisoeugenol\b/i,
-  /\bcoumarin\b/i,
-  /\bfarnesol\b/i,
-  /\bcinnamal\b/i,
-  /\bcinnamyl alcohol\b/i,
-  /\bhexyl cinnamal\b/i,
-  /\bhydroxycitronellal\b/i,
-  /\bbenzyl salicylate\b/i,
-  /\bbenzyl benzoate\b/i,
-  /\bbenzyl cinnamate\b/i,
-  /\balpha-isomethyl ionone\b/i,
-  /\bamyl cinnamal\b/i,
-  /\banise alcohol\b/i,
-  /\bbutylphenyl methylpropional\b/i,
-  /\blilial\b/i,
-  /\blyral\b/i,
-];
-
 const PURE_VASODILATOR_PATTERNS: readonly RegExp[] = [
   /\bmenthol\b/i,
   /\bcamphor\b/i,
@@ -382,30 +357,6 @@ const PURE_VASODILATOR_PATTERNS: readonly RegExp[] = [
   /\bcapsaicin\b/i,
   /\bcinnamomum\b/i,
   /\bcinnamon\b/i,
-];
-
-const ESSENTIAL_OIL_PATTERNS: readonly RegExp[] = [
-  /\bessential oil\b/i,
-  /\bmentha (?:piperita|arvensis|viridis)\b.*\boil\b/i,
-  /\bpeppermint oil\b/i,
-  /\beucalyptus\b.*\boil\b/i,
-  /\bzingiber officinale\b.*\boil\b/i,
-  /\bginger\b.*\boil\b/i,
-  /\blavandula\b.*\boil\b/i,
-  /\blavender oil\b/i,
-  /\bcitrus (?:limon|aurantium|paradisi|sinensis|bergamia|nobilis|reticulata)\b.*\boil\b/i,
-  /\brosmarinus officinalis\b.*\boil\b/i,
-  /\bpelargonium\b.*\boil\b/i,
-  /\bcymbopogon\b.*\boil\b/i,
-  /\bcananga odorata\b.*\boil\b/i,
-  /\bmelaleuca alternifolia\b.*\boil\b/i,
-  /\btea tree oil\b/i,
-  /\banthemis nobilis\b.*\boil\b/i,
-  /\bsalvia\b.*\boil\b/i,
-  /\bthymus\b.*\boil\b/i,
-  /\bcedrus\b.*\boil\b/i,
-  /\bjasminum\b.*\boil\b/i,
-  /\brosa damascena\b.*\boil\b/i,
 ];
 
 const BOTANICAL_VASODILATOR_EXTRACT_PATTERNS: readonly RegExp[] = [
@@ -1065,7 +1016,7 @@ function evaluateRosacea(ctx: EvaluationContext): ContextLensItemResult {
     }
 
     // 7. Essential oils
-    if (matchesAny(norm, ESSENTIAL_OIL_PATTERNS)) {
+    if (isEssentialOil(norm)) {
       if (!rinseOff && !isTail) {
         majorTriggers.push(ing.name);
       } else {
@@ -1215,7 +1166,7 @@ function evaluatePregnancy(ctx: EvaluationContext): ContextLensItemResult {
     if (
       isPregnancyCautionIngredient(ing.name, dbEntry) ||
       /\b(?:alpha-|beta-)?arbutin\b/i.test(norm) ||
-      matchesAny(norm, ESSENTIAL_OIL_PATTERNS)
+      isEssentialOil(norm)
     ) {
       cautionRaw.push(ing.name);
     }
@@ -1273,6 +1224,7 @@ function evaluatePregnancy(ctx: EvaluationContext): ContextLensItemResult {
       verdict: 'avoid',
       summary,
       flaggedIngredients: dedupeNames([...unsafeList, ...cautionList]),
+      unsafeIngredients: unsafeList,
       helpfulIngredients,
     };
   }
@@ -1330,7 +1282,7 @@ function evaluatePregnancy(ctx: EvaluationContext): ContextLensItemResult {
           'benzoyl peroxide is best limited to spot use after checking with your doctor',
         );
       }
-      if (cautionList.some((n) => matchesAny(cleanName(n), ESSENTIAL_OIL_PATTERNS))) {
+      if (cautionList.some((n) => isEssentialOil(cleanName(n)))) {
         notesRu.push('эфирные масла при беременности чаще ограничивают из-за риска реактивности');
         notesEn.push('essential oils are often limited during pregnancy due to sensitization risk');
       }

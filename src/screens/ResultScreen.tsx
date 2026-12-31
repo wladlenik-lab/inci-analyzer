@@ -31,6 +31,7 @@ import { MetricPill } from '../components/common';
 import { ReportIssueButton } from '../components/common/ReportIssueButton';
 import { ShelfCompatibilityCard } from '../components/result/ShelfCompatibilityCard';
 import { QuickContextChips } from '../components/result/QuickContextChips';
+import { PersonalFitBanner } from '../components/fit/PersonalFitBanner';
 import type { ContextLensId } from '../services/scoring/contextLens';
 import { ComparePickerModal } from '../components/result/ComparePickerModal';
 import {
@@ -62,6 +63,7 @@ import {
   RoutinePlacementSection,
   SimilarProductsSection,
 } from '../components/analysis';
+import { formulaView } from '../services/scoring/formulaView';
 
 export function ResultScreen() {
   const {
@@ -200,7 +202,7 @@ export function ResultScreen() {
   const narrative = useMemo(() => {
     if (!currentAnalysis) return null;
     try {
-      return buildNarrative(currentAnalysis, profile, cosmeticBag);
+      return buildNarrative(formulaView(currentAnalysis), profile, cosmeticBag);
     } catch (error) {
       if (import.meta.env.DEV) {
         console.error('Failed to build narrative:', error);
@@ -453,13 +455,14 @@ export function ResultScreen() {
       id: currentAnalysis.id,
       title: t(`categories.${currentAnalysis.productType}.title`) as string,
       // ENG-03: получатель ссылки не должен видеть балл-гадание.
-      score: currentAnalysis.scoreWithheld ? null : currentAnalysis.overallScore,
+      // По ссылке уходит балл формулы: сниженный выдал бы беременность отправителя.
+      score: currentAnalysis.scoreWithheld ? null : formulaView(currentAnalysis).overallScore,
       withheld: currentAnalysis.scoreWithheld === true,
       date: currentAnalysis.date,
     };
 
     const previewParam = encodeSharePreview(previewPayload);
-    const sharedSaved = await saveSharedAnalysis(currentAnalysis.id, currentAnalysis);
+    const sharedSaved = await saveSharedAnalysis(currentAnalysis.id, formulaView(currentAnalysis));
     const shareUrl = sharedSaved
       ? `${window.location.origin}/analysis/${currentAnalysis.id}`
       : `${window.location.origin}/analysis/${currentAnalysis.id}?p=${previewParam}`;
@@ -630,6 +633,21 @@ export function ResultScreen() {
                   })}
                 </div>
               </details>
+            )}
+
+            {/* Ответ для этого человека — отдельно от оценки формулы под ним. */}
+            {currentAnalysis.ingredients.length > 0 && (
+              <PersonalFitBanner
+                analysis={currentAnalysis}
+                productName={
+                  currentAnalysis.productName ||
+                  getCategoryTypeLabel(t, currentAnalysis.productType)
+                }
+                // Свой состав человек вставил сам; у каталога список бывает неполным.
+                compositionComplete={!catalog || catalog.completeness === 'verified'}
+                onEditProfile={() => navigate('/profile')}
+                t={t}
+              />
             )}
 
             {/* ===== Section 2–3: hero verdict + personal strip + rationale ===== */}

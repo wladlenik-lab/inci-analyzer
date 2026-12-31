@@ -7,6 +7,7 @@ import type { NarrativeModel, NarrativeRationaleRow } from '../../services/narra
 import type { ScorePart } from '../../types';
 import { collectFormulaCitations } from '../../data/regulatoryCitations';
 import { summarizeFormulaComposition } from './resultFacts';
+import { formulaView } from '../../services/scoring/formulaView';
 
 /**
  * Разбор итогового числа: каждая строка — слагаемое из универсального скорера
@@ -100,7 +101,8 @@ function RationaleRowItem({ row }: { row: NarrativeRationaleRow }) {
 }
 
 export function ScoreRationaleSection({ narrative }: { narrative: NarrativeModel }) {
-  const { profile, currentAnalysis } = useAppStore();
+  const { profile, currentAnalysis: stored } = useAppStore();
+  const currentAnalysis = useMemo(() => formulaView(stored), [stored]);
   const { t } = useTranslation(profile.language);
   const lang = profile.language === 'en' ? 'en' : 'ru';
   // Низкое распознавание делает и итог, и его арифметическую разбивку
