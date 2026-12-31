@@ -34,7 +34,11 @@ describe('мастер не советует словами то, что чел�
       expect(screen.queryByTestId('routine-wizard-combo-antiage-start')).toBeNull();
       expect(screen.getByTestId('routine-wizard-combo-pregnancy')).toBeTruthy();
       fireEvent.click(screen.getByTestId('routine-wizard-next'));
-      expect(screen.getByTestId('routine-wizard-guide').textContent).not.toMatch(NAMES);
+      // Предупреждение называет ретинол, чтобы его избегали: оно и должно остаться.
+      const warning = t('cosmeticBag.wizardPregnancyWarning');
+      const guide = screen.getByTestId('routine-wizard-guide').textContent!;
+      expect(guide).toContain(warning);
+      expect(guide.replace(warning, '')).not.toMatch(NAMES);
       expect(text()).toContain(t('cosmeticBag.cards.goalAdjusted'));
     },
   );
@@ -43,6 +47,23 @@ describe('мастер не советует словами то, что чел�
     open({ allergies: ['витамин с'] }, ['brightening']);
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
     expect(screen.getByTestId('routine-wizard-guide').textContent).not.toMatch(/витамин\s*[CС]/i);
+  });
+
+  it.each([
+    ['ниацинамид', 'pregnancy', /ниацинамид/i],
+    ['центелла', 'first-care', /центелл/i],
+  ])('готовая схема не советует аллерген: %s, схема %s', (allergy, combo, name) => {
+    const { profile } = useAppStore.getState();
+    useAppStore.setState({ profile: { ...profile, language: 'ru', allergies: [allergy] } });
+    render(<RoutineWizard onClose={vi.fn()} />);
+    const card = screen.queryByTestId(`routine-wizard-combo-${combo}`);
+    if (card) {
+      expect(card.textContent).not.toMatch(name);
+      fireEvent.click(card);
+      fireEvent.click(screen.getByTestId('routine-wizard-next'));
+      expect(screen.getByTestId('routine-wizard-guide').textContent).not.toMatch(name);
+    }
+    expect(text()).not.toMatch(name);
   });
 
   it('остальные видят экскурс целиком', () => {

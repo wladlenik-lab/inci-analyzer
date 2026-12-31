@@ -25,6 +25,7 @@ import { recordEngagement } from '../../services/productEngagementService';
 import { RoutineStage } from '../match/RoutineStage';
 import {
   validateGoalCombo,
+  COMBO_GUIDE_SECTIONS,
   RECOMMENDED_COMBOS,
   GOAL_INFO,
   ALL_GOALS,
@@ -52,7 +53,12 @@ import {
   SunMoon,
 } from 'lucide-react';
 import { PlanMessages, PlanSlotList } from './RoutineBoard';
-import { translateActiveTag, resolveCardDisplayName, GOAL_LABEL_KEYS } from './planUtils';
+import {
+  translateActiveTag,
+  resolveCardDisplayName,
+  GOAL_LABEL_KEYS,
+  namesAnyActive,
+} from './planUtils';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 import { useDialogA11y } from '../../hooks';
 import { useSuitableSteps } from '../../hooks/useSuitableSteps';
@@ -205,13 +211,24 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     () => unwantedTags(profile.pregnancy, profile.allergies),
     [profile.pregnancy, profile.allergies],
   );
-  const fits = (goal: CosmeticGoal) => !goalActiveTags(goal).some((tag) => unwanted.has(tag));
+  /* Готовые тексты перечисляют и то, чего нет в активах цели: своего аллергена человек
+     не должен увидеть в списке «ищите». */
+  const allergens = useMemo(() => unwantedTags(false, profile.allergies), [profile.allergies]);
+  const isSafeText = (...keys: string[]) => keys.every((key) => !namesAnyActive(t(key), allergens));
+  const fits = (goal: CosmeticGoal) =>
+    !goalActiveTags(goal).some((tag) => unwanted.has(tag)) &&
+    isSafeText(GOAL_INFO[goal].descriptionKey, GOAL_INFO[goal].benefitsKey);
   const comboFits = goals.every(fits);
   /** Тексты целей называют активы поимённо: с запретным для человека их не показываем. */
   const aboutGoal = (goal: CosmeticGoal) =>
     t(fits(goal) ? GOAL_INFO[goal].descriptionKey : 'cosmeticBag.cards.goalAdjusted');
+  const comboBase = matchedCombo && matchedCombo.titleKey.slice(0, -'.title'.length);
   const guideBase =
-    matchedCombo && comboFits ? matchedCombo.titleKey.slice(0, -'.title'.length) : null;
+    comboBase &&
+    comboFits &&
+    isSafeText(...COMBO_GUIDE_SECTIONS.map((part) => `${comboBase}.guide.${part}`))
+      ? comboBase
+      : null;
   /* Fallback-экскурс для произвольных целей: слоты утро/вечер из GOAL_PLANS. */
   const guideSlots = useMemo(() => (guideBase ? null : getGoalSlots(goals)), [guideBase, goals]);
 
@@ -219,7 +236,14 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     goalActiveTags(goal).filter((tag) => !unwanted.has(tag));
 
   const isSensitive = profile.sensitivity === 'high' || profile.skinType === 'sensitive';
-  const isPregnant = profile.pregnancy;
+  const pregnancyWarning = profile.pregnancy && (
+    <div className="border-status-danger-border bg-status-danger-light flex items-start gap-2 rounded-xl border p-3">
+      <AlertTriangle size={16} className="text-status-danger mt-0.5 shrink-0" />
+      <p className="text-status-danger text-[12px] leading-relaxed">
+        {String(t('cosmeticBag.wizardPregnancyWarning'))}
+      </p>
+    </div>
+  );
 
   const toggleGoal = (goal: CosmeticGoal) => {
     setComboId(null); // ручная правка целей уводит от готовой схемы
@@ -462,14 +486,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               </label>
 
               {/* Profile-aware banners */}
-              {isPregnant && (
-                <div className="border-status-danger-border bg-status-danger-light flex items-start gap-2 rounded-xl border p-3">
-                  <AlertTriangle size={16} className="text-status-danger mt-0.5 shrink-0" />
-                  <p className="text-status-danger text-[12px] leading-relaxed">
-                    {String(t('cosmeticBag.wizardPregnancyWarning'))}
-                  </p>
-                </div>
-              )}
+              {pregnancyWarning}
               {isSensitive && (
                 <div className="border-status-warning-border bg-status-warning-light flex items-start gap-2 rounded-xl border p-3">
                   <AlertTriangle size={16} className="text-status-warning mt-0.5 shrink-0" />
@@ -503,7 +520,10 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
                 <div className="space-y-4">
                   {COMBO_GROUPS.map((group) => {
                     const groupCombos = RECOMMENDED_COMBOS.filter(
-                      (c) => (c.group ?? 'base') === group.id && c.goals.every(fits),
+                      (c) =>
+                        (c.group ?? 'base') === group.id &&
+                        c.goals.every(fits) &&
+                        isSafeText(c.titleKey, c.descriptionKey),
                     );
                     if (groupCombos.length === 0) return null;
                     return (
@@ -678,6 +698,7 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5"
               data-testid="routine-wizard-guide"
             >
+              {pregnancyWarning}
               {/* О вашем выборе */}
               <div
                 className="bg-primary/5 border-primary/20 rounded-2xl border p-4"

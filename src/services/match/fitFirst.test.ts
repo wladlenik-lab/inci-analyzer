@@ -126,38 +126,56 @@ describe('шаг, на который ничего не подошло', () => {
   const goal: CosmeticGoal[] = ['antiaging'];
   const context = toMatchProfileContext(profile);
   const opts = { includeOptional: false };
-  const show = async (sel: RoutineSelection) =>
-    suitableSteps(
-      resolveSteps(buildRoutineDraft(db, goal, context, opts), sel, db, goal, context, opts),
-      sel,
-      db,
-      profile,
+  /** Черновик, в котором на вечернюю сыворотку нашлось только средство с ретинолом. */
+  const onlyRetinol = () => {
+    const build = buildRoutineDraft(db, goal, context, opts);
+    const bad = db.products.find(({ n, c }) => c.includes('serum') && /retinol/i.test(n))!;
+    const at = build.picks.findIndex(
+      ({ productType, phases }) => productType === 'serum' && phases.includes('pm'),
     );
+    const picks = build.picks.map((pick, i) =>
+      i === at ? { ...pick, product: bad, alternates: [] } : pick,
+    );
+    return { build: { ...build, picks }, key: stepKeyOf(picks[at]) };
+  };
+  const show = (build: RoutineBuildResult, sel: RoutineSelection) =>
+    suitableSteps(resolveSteps(build, sel, db, goal, context, opts), sel, db, profile);
 
-  it('запасное средство можно заменить на соседнее, и замена не теряется', async () => {
-    const step = (await show(emptySelection())).find(
-      ({ pick, candidates }) => pick.actives.length === 0 && candidates.length > 1,
-    )!;
+  it('встаёт запасное; замену на соседнее человек не теряет', async () => {
+    const { build, key } = onlyRetinol();
+    const step = (await show(build, emptySelection())).find((entry) => entry.key === key)!;
+    expect(await isAdvisable(step.product!, profile)).toBe(true);
     const other = step.candidates.find(({ i }) => i !== step.product!.i)!;
-    const swapped = await show(applySwap(emptySelection(), step.key, other.i));
-    expect(swapped.find(({ key }) => key === step.key)!.product!.i).toBe(other.i);
+    const swapped = await show(build, applySwap(emptySelection(), key, other.i));
+    expect(swapped.find((entry) => entry.key === key)!.product!.i).toBe(other.i);
   });
 
   it('снятая с запасного средства галочка переживает пересборку соседнего шага', async () => {
-    const build = buildRoutineDraft(db, goal, context, opts);
-    const steps = await show(emptySelection());
-    const spare = steps.find(
-      ({ key, product }) =>
-        product &&
-        !build.picks.some(
-          (pick) => stepKeyOf(pick) === key && [pick.product, ...pick.alternates].includes(product),
-        ),
-    )!;
-    const other = steps.find(({ key }) => key !== spare.key)!;
-    const off = toggleExcluded(emptySelection(), spare.product!.i);
+    const { build, key } = onlyRetinol();
+    const steps = await show(build, emptySelection());
+    const spare = steps.find((entry) => entry.key === key)!.product!;
+    const other = steps.find((entry) => entry.key !== key)!;
+    const off = toggleExcluded(emptySelection(), spare.i);
     const { selection } = rebuildSteps(db, goal, context, opts, build, off, [other.key], steps);
-    expect(selection.excluded).toEqual([spare.product!.i]);
+    expect(selection.excluded).toEqual([spare.i]);
   });
+
+  it.each([
+    ['acne', 'cleanser', 'от COSRX', /cosrx/i],
+    ['antiaging', 'serum', 'от CeraVe', /cerave/i],
+  ] as Array<[CosmeticGoal, string, string, RegExp]>)(
+    'просьба назвать марку находит подходящее: %s, %s, %s',
+    async (wanted, type, words, brand) => {
+      const build = buildRoutineDraft(db, [wanted], context, opts);
+      const pick = build.picks.filter(({ productType }) => productType === type).at(-1)!;
+      const sel = setStepQuery(emptySelection(), stepKeyOf(pick), words);
+      const raw = resolveSteps(build, sel, db, [wanted], context, opts);
+      const step = (await suitableSteps(raw, sel, db, profile)).find(
+        ({ key }) => key === stepKeyOf(pick),
+      )!;
+      expect(step.product?.b).toMatch(brand);
+    },
+  );
 
   it('по просьбе нашлось только неподходящее: шаг пустой и говорит почему', async () => {
     const steps = resolveSteps(
