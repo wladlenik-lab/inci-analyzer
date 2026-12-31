@@ -5,6 +5,8 @@
  */
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { analyzeProductLocally } from './localAnalysisService';
+import { glanceProfileKey } from './productGlance';
+import { formulaView } from './scoring/formulaView';
 import {
   SEED_EDITORIAL_SPOTLIGHTS,
   type EditorialSpotlight,
@@ -64,13 +66,16 @@ function rowToSpotlight(row: SpotlightRow): EditorialSpotlight {
   };
 }
 
+/** Встроенные разборы: показываются сразу, пока сервер не ответил. */
+export const offlineSpotlights = (): EditorialSpotlight[] => [...SEED_EDITORIAL_SPOTLIGHTS];
+
 /**
  * Load published spotlights from Supabase, falling back to the verified offline
  * seed digest if offline, unconfigured, or before the table is populated.
  */
 export async function loadEditorialSpotlights(): Promise<EditorialSpotlight[]> {
   if (!isSupabaseConfigured) {
-    return [...SEED_EDITORIAL_SPOTLIGHTS];
+    return offlineSpotlights();
   }
   try {
     const { data, error } = await supabase
@@ -101,7 +106,8 @@ export async function evaluateSpotlight(
   spotlight: EditorialSpotlight,
   profile: UserProfile,
 ): Promise<EvaluatedSpotlight> {
-  const cacheKey = `${spotlight.id}:${spotlight.rawInci.length}:${profile.language}`;
+  // Разбор зависит от профиля (предупреждения), поэтому и помним его вместе с ним.
+  const cacheKey = `${spotlight.id}:${spotlight.rawInci.length}:${glanceProfileKey(profile)}`;
   const cached = evalCache.get(cacheKey);
   if (cached) return cached;
 
@@ -120,7 +126,8 @@ export async function evaluateSpotlight(
   const warningCount = analysis.ingredients.filter(
     (i) => i.rating === 'bad' || i.rating === 'warning',
   ).length;
-  const score = analysis.overallScore;
+  // Вердикт хайпу — про формулу: беременность читателя его менять не должна.
+  const score = formulaView(analysis).overallScore;
   const verdictTier: SpotlightVerdictTier =
     prohibitedCount > 0 || score < 6
       ? 'overhyped'

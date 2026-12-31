@@ -1,12 +1,32 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { ChevronDown, ChevronLeft, Globe, Link2, Send } from 'lucide-react';
+import { clsx } from 'clsx';
+import {
+  ArrowRight,
+  Baby,
+  ChevronLeft,
+  Droplet,
+  Droplets,
+  Feather,
+  Globe,
+  Heart,
+  History,
+  Link2,
+  Palette,
+  ShieldAlert,
+  Spline,
+  Target,
+  Tornado,
+  Waves,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { useEscapeDismiss } from '../hooks';
 import { deleteMyAccount, exportMyData } from '../services';
 import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
+import { useCareLog } from '../services/care/careLog';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { clearVerificationQueue } from '../services/verificationQueueService';
 import { clearProductQueue } from '../services/productQueueService';
@@ -14,25 +34,25 @@ import { clearEngagement } from '../services/productEngagementService';
 import { clearCosingCache } from '../services/cosingLoader';
 import { clearSupabaseApiCache, clearRuntimeCaches } from '../lib/cacheCleanup';
 import {
-  AccountSection,
-  ProfileProgress,
-  ProfileSyncSection,
-  SkinProfileSection,
-  HairProfileSection,
-  AnalysisSettingsSection,
-  AppearanceSection,
   AboutSection,
-  PrivacySection,
-  SubscriptionSection,
-  VersionFooter,
-  LegalModal,
-  ProblemsModal,
+  AccountSection,
+  AdviceDialog,
   ClearCacheModal,
   DeleteAccountModal,
+  LegalModal,
   LogoutModal,
+  PrivacySection,
+  ProfileProgress,
+  ProfileQuestion,
+  ProfileSyncSection,
+  SettingsSection,
+  SubscriptionSection,
+  VersionFooter,
 } from './profile';
+import { answerLabel, curlsFor, currentAnswer, type QuestionId } from './profile/questions';
+import { Row, RowGroup, ScreenHeader, SectionTitle } from '../components/ui';
+import { TILE } from '../components/ui/tiles';
 import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans';
-import { WishlistSection } from '../components/match/WishlistSection';
 import {
   isTelegramMiniApp,
   openLink,
@@ -56,6 +76,7 @@ async function wipeLocalPrivateData() {
   try {
     await deleteAllAnalysesForAllOwners();
     useWishlistStore.getState().clearAllWishlists();
+    useCareLog.getState().clear();
     clearVerificationQueue();
     // SEC-06: очередь поиска и сетевой кэш Supabase тоже переживают аккаунт.
     clearProductQueue();
@@ -69,6 +90,8 @@ async function wipeLocalPrivateData() {
   }
 }
 
+const STEP_QUESTION = { skin: 'skinType', goals: 'concerns', hair: 'hairType' } as const;
+
 /**
  * Экран профиля. Порядок — по частоте: кто я, чего не хватает разбору, кожа и
  * волосы, настройки, и только в конце выгрузка, выход и удаление. Здесь живут
@@ -77,30 +100,34 @@ async function wipeLocalPrivateData() {
 export function ProfileScreen() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, account, updateProfile, addToast, onLogout, selectedCategory } = useAppStore(
+  const { profile, account, updateProfile, addToast, onLogout } = useAppStore(
     useShallow((s) => ({
       profile: s.profile,
       account: s.account,
       updateProfile: s.updateProfile,
       addToast: s.addToast,
       onLogout: s.onLogout,
-      selectedCategory: s.selectedCategory,
     })),
   );
   const { t } = useTranslation(profile.language);
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
-  const [problemsModalOpen, setProblemsModalOpen] = useState(false);
+  const [question, setQuestion] = useState<QuestionId | null>(null);
+  const [adviceOpen, setAdviceOpen] = useState(false);
+  const wishlistCount = useWishlistStore((s) => s.items.length);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [clearCacheOpen, setClearCacheOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
-  const [hairOpen, setHairOpen] = useState(false);
   useEscapeDismiss(plansOpen, () => setPlansOpen(false));
 
   // Open plans automatically if navigated with state { openPlans: true }
   useEffect(() => {
-    const state = location.state as { openPlans?: boolean } | null;
+    const state = location.state as { openPlans?: boolean; edit?: QuestionId } | null;
+    if (state?.edit) {
+      setQuestion(state.edit);
+      window.history.replaceState({}, '');
+    }
     if (state?.openPlans) {
       setPlansOpen(true);
       // Clear the state so a re-visit doesn't re-open
@@ -182,6 +209,7 @@ export function ProfileScreen() {
       await clearRuntimeCaches();
       await clearSupabaseApiCache();
       useWishlistStore.getState().clearAllWishlists();
+      useCareLog.getState().clear();
       clearVerificationQueue();
       clearProductQueue();
       clearEngagement();
@@ -193,100 +221,129 @@ export function ProfileScreen() {
     }
   };
 
-  /** Подсказка ведёт прямо к полю, а не «куда-то ниже». */
-  const openStep = (step: 'skin' | 'goals' | 'hair') => {
-    if (step === 'goals') return setProblemsModalOpen(true);
-    if (step === 'hair') setHairOpen(true);
-    requestAnimationFrame(() =>
-      document
-        .getElementById(`profile-${step}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-    );
+  const answered = (id: QuestionId): string => {
+    const values = currentAnswer(id, profile);
+    if (values.length > 0) {
+      const first = answerLabel(id, values[0], t);
+      return values.length > 1 ? t('profile.andMore', { first, count: values.length - 1 }) : first;
+    }
+    return t(id === 'allergies' ? 'profile.none' : 'profile.notSet');
   };
+  const questionRow = (id: QuestionId, icon: LucideIcon) => (
+    <Row
+      key={id}
+      icon={icon}
+      title={t(`profile.ask.${id}.name`)}
+      value={answered(id)}
+      testId={`profile-row-${id}`}
+      onClick={() => setQuestion(id)}
+    />
+  );
 
   return (
-    <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
-      <div className="pt-safe mx-auto w-full max-w-6xl shrink-0 lg:px-2">
-        <h1 className="text-text-primary px-4 pt-5 font-serif text-[28px] font-bold">
-          {t('profile.title')}
-        </h1>
-      </div>
+    <div className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10">
+      <ScreenHeader title={t('profile.title')} />
 
-      <div className="mx-auto w-full max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-2 lg:px-2">
-        <div>
-          <AccountSection account={account} profile={profile} t={t} onLogin={handleLogin} />
-          <ProfileSyncSection t={t} />
-          <ProfileProgress profile={profile} onStep={openStep} t={t} />
-
-          <div id="profile-skin" className="scroll-mt-2">
-            <SkinProfileSection
+      <div className="mx-auto w-full max-w-5xl gap-6 px-5 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className="space-y-6">
+          <div className="space-y-3">
+            <AccountSection account={account} profile={profile} t={t} onLogin={handleLogin} />
+            <ProfileSyncSection t={t} />
+            <ProfileProgress
               profile={profile}
-              updateProfile={updateProfile}
+              onStep={(step) => setQuestion(STEP_QUESTION[step])}
               t={t}
-              onAddProblems={() => setProblemsModalOpen(true)}
             />
           </div>
 
-          <HairProfileSection
-            profile={profile}
-            updateProfile={updateProfile}
-            t={t}
-            defaultOpen={hairOpen || selectedCategory === 'hair'}
-          />
+          <button
+            type="button"
+            data-testid="profile-advice"
+            onClick={() => setAdviceOpen(true)}
+            className={clsx('flex w-full items-center gap-4 rounded-3xl p-5 text-left', TILE.peach)}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="text-text-primary block font-serif text-[20px] leading-tight font-bold">
+                {t('profile.adviceTitle')}
+              </span>
+              <span className="text-text-secondary mt-1 block text-[14px] leading-snug">
+                {t('profile.adviceHint')}
+              </span>
+            </span>
+            <ArrowRight size={20} aria-hidden className="text-text-secondary shrink-0" />
+          </button>
+
+          <section className="space-y-3">
+            <SectionTitle>{t('profile.skinGroup')}</SectionTitle>
+            <RowGroup testId="skin-profile-section">
+              {questionRow('skinType', Droplet)}
+              {questionRow('sensitivity', Feather)}
+              {questionRow('concerns', Target)}
+              {questionRow('allergies', ShieldAlert)}
+              {questionRow('pregnancy', Baby)}
+            </RowGroup>
+          </section>
+
+          <section className="space-y-3">
+            <SectionTitle>{t('profile.hairGroup')}</SectionTitle>
+            <RowGroup testId="hair-profile-section">
+              {questionRow('hairType', Waves)}
+              {curlsFor(profile.hairType).length > 0 && questionRow('curlType', Tornado)}
+              {questionRow('hairThickness', Spline)}
+              {questionRow('scalpType', Droplets)}
+              {questionRow('colorTreated', Palette)}
+              {questionRow('hairConcerns', Target)}
+            </RowGroup>
+          </section>
         </div>
 
-        <div>
-          <WishlistSection t={t} />
-
-          <details className="group mx-4 mt-3" data-testid="profile-preferences">
-            <summary className="bg-surface border-border-main flex min-h-13 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl border px-4 py-3">
-              <span className="text-text-primary font-sans text-[15px] font-semibold">
-                {t('profile.preferences')}
-              </span>
-              <span className="text-text-tertiary min-w-0 flex-1 truncate text-right font-sans text-[12px]">
-                {t('profile.preferencesSub')}
-              </span>
-              <ChevronDown
-                size={16}
-                className="text-text-tertiary shrink-0 transition-transform group-open:rotate-180"
+        <div className="mt-6 space-y-6 lg:mt-0">
+          <section className="space-y-3">
+            <SectionTitle>{t('profile.mineGroup')}</SectionTitle>
+            <RowGroup>
+              <Row
+                icon={Droplets}
+                title={t('profile.routine')}
+                onClick={() => navigate('/cosmeticbag')}
               />
-            </summary>
-            <div className="-mx-4 pt-1">
-              <AnalysisSettingsSection profile={profile} updateProfile={updateProfile} t={t} />
-              <AppearanceSection profile={profile} updateProfile={updateProfile} t={t} />
-            </div>
-          </details>
+              <Row
+                icon={Heart}
+                title={t('profile.wishlist')}
+                value={wishlistCount > 0 ? String(wishlistCount) : undefined}
+                testId="profile-wishlist-entry"
+                onClick={() => navigate('/cosmeticbag?tab=wishlist')}
+              />
+              <Row
+                icon={History}
+                title={t('profile.history')}
+                onClick={() => navigate('/history')}
+              />
+            </RowGroup>
+          </section>
+
+          <section className="space-y-3">
+            <SectionTitle>{t('profile.appGroup')}</SectionTitle>
+            <SettingsSection profile={profile} updateProfile={updateProfile} t={t} />
+          </section>
 
           <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
 
           {isTelegram && (
-            <div className="border-border-main bg-surface mx-4 mt-3 rounded-2xl border p-4">
-              <p className="text-text-primary mb-1 flex items-center gap-2 font-sans text-[14px] font-semibold">
-                <Send size={15} className="text-primary" />
-                {t('telegram.title')}
-              </p>
-              <p className="text-text-secondary mb-3 font-sans text-[12px]">
-                {t('telegram.subtitle')}
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
+            <section className="space-y-3">
+              <SectionTitle hint={t('telegram.subtitle')}>{t('telegram.title')}</SectionTitle>
+              <RowGroup>
+                <Row
+                  icon={Globe}
+                  title={t('telegram.openInBrowser')}
                   onClick={handleOpenInBrowser}
-                  className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
-                >
-                  <Globe size={15} />
-                  {t('telegram.openInBrowser')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="border-border-main bg-surface-secondary text-text-primary flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-sans text-[13px] font-medium transition-transform active:scale-[0.98]"
-                >
-                  <Link2 size={15} />
-                  {t('telegram.copyLink')}
-                </button>
-              </div>
-            </div>
+                />
+                <Row
+                  icon={Link2}
+                  title={t('telegram.copyLink')}
+                  onClick={() => void handleCopyLink()}
+                />
+              </RowGroup>
+            </section>
           )}
 
           <PrivacySection
@@ -335,16 +392,17 @@ export function ProfileScreen() {
         language={profile.language}
       />
 
-      <ProblemsModal
-        open={problemsModalOpen}
-        onClose={() => setProblemsModalOpen(false)}
-        initialConcerns={profile.concerns}
-        onSave={(concerns) => {
-          updateProfile({ concerns });
-          setProblemsModalOpen(false);
-        }}
-        t={t}
-      />
+      {question && (
+        <ProfileQuestion
+          key={question}
+          id={question}
+          profile={profile}
+          onSave={updateProfile}
+          onClose={() => setQuestion(null)}
+          t={t}
+        />
+      )}
+      {adviceOpen && <AdviceDialog profile={profile} onClose={() => setAdviceOpen(false)} t={t} />}
 
       <ClearCacheModal
         open={clearCacheOpen}

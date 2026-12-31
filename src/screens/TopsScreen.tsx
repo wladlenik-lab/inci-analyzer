@@ -1,18 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Trophy } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
-import { toMatchProfileContext } from '../services/match/profileContext';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match/routineBuilder';
-import { copyProductTitle } from '../services/match/clipboard';
 import { recordEngagement } from '../services/productEngagementService';
-import type { GoalResult } from '../services/match/goalEngine';
 import type { MatchProduct } from '../services/match/types';
-import { TopsAndHypeStage } from '../components/match/TopsAndHypeStage';
+import { FormulaTops } from '../components/tops/FormulaTops';
+import { HypeTops } from '../components/tops/HypeTops';
+import { ScreenHeader, Segmented } from '../components/ui';
+
+const NOTHING: MatchProduct[] = [];
 
 /**
  * First-level `/tops` screen — hosts honest INCI Formula Leaderboards
@@ -28,9 +29,9 @@ export function TopsScreen() {
     })),
   );
   const { t } = useTranslation(profile.language);
-  const lang = profile.language === 'en' ? 'en' : 'ru';
-  const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'hype' ? 'hype' : 'formula';
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'hype' ? 'hype' : 'formula';
 
   const [db, setDb] = useState<MatchDb | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +55,6 @@ export function TopsScreen() {
     };
   }, []);
 
-  const matchProfile = useMemo(() => toMatchProfileContext(profile), [profile]);
   const wishlistIds = useMemo(() => new Set(wishlistItems.map((p) => p.i)), [wishlistItems]);
   const bagIds = useMemo(
     () =>
@@ -64,8 +64,7 @@ export function TopsScreen() {
     [cosmeticBag],
   );
 
-  const handleToggleWishlist = (result: GoalResult) => {
-    const p = result.product;
+  const handleToggleWishlist = (p: MatchProduct) => {
     if (wishlistIds.has(p.i)) {
       removeFromWishlist(p.i);
     } else {
@@ -75,8 +74,7 @@ export function TopsScreen() {
     }
   };
 
-  const handleAddToBag = (result: GoalResult) => {
-    const p = result.product;
+  const handleAddToBag = (p: MatchProduct) => {
     const type = matchProductType(p);
     const timeOfDay = phaseToTimeOfDay(type === 'spf' ? ['am'] : ['am', 'pm']);
     addToCosmeticBag(toBagItem(p, type, timeOfDay));
@@ -84,55 +82,46 @@ export function TopsScreen() {
     addToast(String(t('shelf.movedToShelfToast', { name: p.n })), 'success');
   };
 
-  const handleCopyProduct = (product: MatchProduct) => {
-    void copyProductTitle(product, lang);
-    recordEngagement(product.i, 'copy_name');
-    addToast(String(t('common.copied')), 'info');
-  };
-
-  const handleViewProduct = (product: MatchProduct) => {
-    recordEngagement(product.i, 'card_view');
-  };
-
   return (
     <div
       className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10"
       data-testid="tops-screen"
     >
-      <header className="bg-surface border-border-light pt-safe-4 sticky top-0 z-20 border-b px-5 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="bg-primary-soft text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-            <Trophy size={18} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="heading-ui text-text-primary truncate text-[20px] leading-tight">
-              {t('match.tops.title')}
-            </h1>
-            <p className="text-text-secondary line-clamp-2 font-sans text-[12px] leading-snug">
-              {t('match.tops.subtitle')}
-            </p>
-          </div>
-        </div>
-      </header>
+      <ScreenHeader title={t('match.tops.title')} subtitle={t('match.tops.subtitle')}>
+        <Segmented
+          className="mt-4"
+          label={t('match.tops.tabLabel')}
+          value={tab}
+          onChange={(next) =>
+            setSearchParams(next === 'hype' ? { tab: next } : {}, { replace: true })
+          }
+          options={[
+            {
+              id: 'formula',
+              label: t('match.tops.formulaTab'),
+              testId: 'match-tops-subtab-formula',
+            },
+            { id: 'hype', label: t('match.tops.hypeTab'), testId: 'match-tops-subtab-hype' },
+          ]}
+        />
+      </ScreenHeader>
 
-      <div className="mx-auto w-full max-w-5xl px-4 py-4 sm:px-5">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-16">
-            <Loader2 size={24} className="text-primary animate-spin" />
-          </div>
+      <div className="mx-auto w-full max-w-5xl px-5 pt-2" data-testid="match-tops-stage">
+        {tab === 'hype' ? (
+          <HypeTops />
+        ) : loading ? (
+          <Loader2 size={24} className="text-primary mx-auto my-16 animate-spin" />
         ) : (
-          <TopsAndHypeStage
-            products={db?.products ?? []}
-            matchProfile={matchProfile}
+          <FormulaTops
+            products={db?.products ?? NOTHING}
             wishlistIds={wishlistIds}
             bagIds={bagIds}
+            onOpen={(product) => {
+              recordEngagement(product.i, 'card_view', product.b);
+              navigate(`/product/${encodeURIComponent(product.i)}`);
+            }}
             onToggleWishlist={handleToggleWishlist}
             onAddToBag={handleAddToBag}
-            onCopyProduct={handleCopyProduct}
-            onViewProduct={handleViewProduct}
-            language={lang}
-            t={t}
-            initialTab={initialTab}
           />
         )}
       </div>

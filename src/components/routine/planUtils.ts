@@ -8,7 +8,7 @@
  */
 
 import type { CosmeticGoal, ProductType } from '../../types';
-import type { PlanMessage, SlotReason } from '../../services/routine';
+import type { ActiveTag, PlanMessage, SlotReason } from '../../services/routine';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 
 export type TranslateFn = (key: string, params?: Record<string, unknown>) => unknown;
@@ -122,3 +122,25 @@ export function resolveCardDisplayName(t: TranslateFn, name: string): string {
   }
   return name;
 }
+
+/** Как активы названы в готовых текстах схем, с любыми окончаниями. */
+const ACTIVE_WORDS: Partial<Record<ActiveTag, RegExp>> = {
+  retinoid: /ретин|адапален|retin|adapalene/i,
+  bha: /салицил|\bBHA\b|salicyl/i,
+  vitamin_c: /витамин\S*\s*[CС]|аскорбин|vitamin c|ascorb/i,
+  niacinamide: /ниацинамид|niacinamide/i,
+  azelaic: /азелаин|azelaic/i,
+  centella: /центелл|мадекассосид|centella|madecassoside/i,
+  peptide: /пептид|peptide/i,
+  ceramide: /церамид|ceramide/i,
+  hyaluronic: /гиалурон|hyaluron/i,
+  panthenol: /пантенол|panthenol/i,
+  arbutin: /арбутин|arbutin/i,
+  tranexamic: /транексам|tranexam/i,
+  zinc: /цинк|zinc/i,
+  cholesterol: /холестерин|cholesterol/i,
+};
+
+/** Называет ли текст хотя бы один из этих активов. */
+export const namesAnyActive = (text: string, tags: ReadonlySet<ActiveTag>): boolean =>
+  [...tags].some((tag) => ACTIVE_WORDS[tag]?.test(text));

@@ -4,7 +4,6 @@ export { AddProductModal } from './AddProductModal';
 export { EditProductModal } from './EditProductModal';
 export { EditSlotModal } from './EditSlotModal';
 export { RoutineWizard } from './RoutineWizard';
-export { WeeklyPlan } from './WeeklyPlan';
 export { ScenarioSwitcher } from './ScenarioSwitcher';
 export { BagAuditModal } from './BagAuditModal';
 export { SlotFillModal } from './SlotFillModal';

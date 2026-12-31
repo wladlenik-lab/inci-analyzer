@@ -13,31 +13,31 @@
 
 /* stylelint-disable-next-line at-rule-no-unknown */
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+  --font-sans: 'Golos Text', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', ui-serif, Georgia, serif;
 
   /* Primary brand color - teal/turquoise (WCAG AA >= 4.5:1 on white, cream, and primary-light) */
-  --color-primary: #1d7a70;
-  --color-primary-dark: #155b54;
-  --color-primary-light: #e8f4f0;
+  --color-primary: #1f6b55;
+  --color-primary-dark: #17523f;
+  --color-primary-light: #e4f0e9;
 
   /* Background colors - warm cream (3-level surface system: background → surface → surface-subtle) */
-  --color-background: #f5f5f0;
+  --color-background: #f7f9f5;
   --color-surface: #ffffff;
-  --color-surface-secondary: #f5f5f0;
-  --color-surface-subtle: #f9f9f6;
+  --color-surface-secondary: #eef2ec;
+  --color-surface-subtle: #f9fbf8;
   /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
   --color-surface-elevated: #ffffff;
 
   /* Neutral metadata badges (keeps semantic green/amber/red reserved for real verdicts) */
-  --color-badge-neutral-bg: #f0f1ec;
-  --color-badge-neutral-text: #4a5560;
-  --color-badge-neutral-border: #e2e4dd;
+  --color-badge-neutral-bg: #eef2ec;
+  --color-badge-neutral-text: #46534c;
+  --color-badge-neutral-border: #dfe6dc;
 
   /* Text colors - dark blue/graphite (WCAG AA >= 4.5:1 on #FFFFFF and #F5F5F0) */
-  --color-text-primary: #2c3e50;
-  --color-text-secondary: #52606d;
-  --color-text-tertiary: #5e6b75;
+  --color-text-primary: #1a2420;
+  --color-text-secondary: #4a5750;
+  --color-text-tertiary: #5b6861;
   --color-text-on-primary: #ffffff;
 
   /* Status colors (WCAG AA >= 4.5:1 on both white and *-light pills) */
@@ -60,13 +60,24 @@
   --color-status-unknown-light: #f5f5f5;
 
   /* Border colors */
-  --color-border-main: #e0e0da;
-  --color-border-light: #ecece8;
+  --color-border-main: #dbe3d8;
+  --color-border-light: #e7ede4;
 
   /* Category card colors */
-  --color-surface-mint: #e8f4f0;
-  --color-surface-peach: #fdf6e3;
-  --color-surface-blue: #e3edf4;
+  --color-surface-mint: #e0ede4;
+  --color-surface-peach: #fbeade;
+  --color-surface-blue: #e1edf4;
+
+  /* Плитки разделов: спокойный фон под рисунок или короткий текст. */
+  --color-tile-sage: #dfece2;
+  --color-tile-lilac: #e8e7f6;
+  --color-tile-peach: #fbe8dd;
+  --color-tile-sand: #f7efd8;
+  --color-tile-sky: #e0edf5;
+  --color-tile-rose: #f8e4e7;
+  /* Вечер: свой цвет, чтобы утро и вечер различались сразу. */
+  --color-evening: #52559f;
+  --color-morning: #a05a1c;
 
   /* Accent colors */
   --color-accent-green: #2e7d32;
@@ -87,17 +98,17 @@
 .dark {
   color-scheme: dark;
   /* Primary brand color - lighter for dark mode */
-  --color-primary: #3bc4b3;
-  --color-primary-dark: #2a9d8f;
-  --color-primary-light: #1a3d38;
+  --color-primary: #74c7a5;
+  --color-primary-dark: #5aad8b;
+  --color-primary-light: #1c332a;
 
   /* Background colors - dark (3-level surface system) */
-  --color-background: #121212;
-  --color-surface: #1e1e1e;
-  --color-surface-secondary: #2a2a2a;
-  --color-surface-subtle: #242424;
+  --color-background: #101412;
+  --color-surface: #1a201d;
+  --color-surface-secondary: #262d29;
+  --color-surface-subtle: #1f2622;
   /* Непрозрачная «приподнятая» поверхность (нижняя навигация и сайдбар) */
-  --color-surface-elevated: #242424;
+  --color-surface-elevated: #1f2622;
 
   /* Neutral metadata badges - dark */
   --color-badge-neutral-bg: #292b2d;
@@ -105,10 +116,10 @@
   --color-badge-neutral-border: #383b3e;
 
   /* Text colors (WCAG AA >= 4.5:1 on #1E1E1E and #2A2A2A) */
-  --color-text-primary: #f0f0f0;
-  --color-text-secondary: #b8b8b8;
-  --color-text-tertiary: #9e9e9e;
-  --color-text-on-primary: #121212;
+  --color-text-primary: #edf2ee;
+  --color-text-secondary: #b7c1bb;
+  --color-text-tertiary: #9aa59f;
+  --color-text-on-primary: #0c1712;
 
   /* Status colors - bright on dark surfaces */
   --color-status-good: #8bc34a;
@@ -130,13 +141,22 @@
   --color-status-unknown-light: #2a2a2a;
 
   /* Border colors */
-  --color-border-main: #333333;
-  --color-border-light: #2a2a2a;
+  --color-border-main: #343d38;
+  --color-border-light: #29312d;
 
   /* Category card colors - dark variants */
-  --color-surface-mint: #1a3d38;
-  --color-surface-peach: #3d352a;
-  --color-surface-blue: #2a353d;
+  --color-surface-mint: #1f2f27;
+  --color-surface-peach: #38291f;
+  --color-surface-blue: #1d2c35;
+
+  --color-tile-sage: #1f2f27;
+  --color-tile-lilac: #27273f;
+  --color-tile-peach: #38291f;
+  --color-tile-sand: #332d1c;
+  --color-tile-sky: #1d2c35;
+  --color-tile-rose: #38242a;
+  --color-evening: #a9adf0;
+  --color-morning: #f0b27a;
 
   /* Accent colors */
   --color-accent-green: #8bc34a;
@@ -366,8 +386,8 @@
   }
   .heading-ui {
     font-family: var(--font-sans);
-    font-weight: 700;
-    letter-spacing: -0.015em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
   .heading-editorial {
     font-family: var(--font-serif);

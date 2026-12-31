@@ -48,13 +48,13 @@ describe('BottomTabs', () => {
     expect(screen.getByText('Анализ')).toBeTruthy();
     expect(screen.getByText('Подбор')).toBeTruthy();
     expect(screen.getByText('Топы')).toBeTruthy();
-    expect(screen.getByText('Полка')).toBeTruthy();
+    expect(screen.getByText('Уход')).toBeTruthy();
     expect(screen.getByText('Профиль')).toBeTruthy();
   });
 
   it('navigates on click', () => {
     render(<BottomTabs />);
-    fireEvent.click(screen.getByText('Полка'));
+    fireEvent.click(screen.getByText('Уход'));
     expect(mockNavigate).toHaveBeenCalledWith('/cosmeticbag');
   });
 });

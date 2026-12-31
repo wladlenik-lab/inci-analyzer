@@ -6,11 +6,12 @@
  */
 export const MATCH_SEARCH_EN = {
   label: 'Describe it in one line',
-  placeholder: 'a Korean cleansing gel, or an anti-age serum up to 3000 ₽',
+  placeholder: 'Ceramide cream, no fragrance',
   submit: 'Search',
   clear: 'Clear',
   /** Назад к выбору типа и класса цены: без этого экрана-выхода выдача — ловушка. */
   exit: 'Change type',
+  checking: 'Checking against your profile',
   hint: 'Category, brand, country, price class, “fragrance-free” — anything you want to say.',
   understood: 'What we understood',
   // Экран ответа обязан быть про средства, а не про отчёт движка: пояснения
@@ -188,10 +189,11 @@ export const MATCH_SEARCH_EN = {
 
 export const MATCH_SEARCH_RU: typeof MATCH_SEARCH_EN = {
   label: 'Опишите одной строкой',
-  placeholder: 'корейский гель для умывания или антиэйдж-сыворотка до 3000 ₽',
+  placeholder: 'Крем с церамидами без отдушек',
   submit: 'Найти',
   clear: 'Сбросить',
-  exit: 'Сменить тип',
+  exit: 'Назад к выбору',
+  checking: 'Сверяем с вашим профилем',
   hint: 'Категория, бренд, страна, класс цены, «без отдушки» — что хотите, то и пишите.',
   understood: 'Что мы поняли',
   diagnosticsTitle: 'Что учли и что сняли ({{count}})',

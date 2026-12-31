@@ -185,18 +185,22 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await setup(page);
   });
 
-  test('should load cosmetic bag with Today and secondary management tabs', async ({ page }) => {
-    await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
+  test('«Уход» открывается на сегодня, рядом полка, желания и настройка', async ({ page }) => {
+    await expect(
+      page.getByTestId('bag-today-tab').or(page.getByTestId('bag-empty-today')),
+    ).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('cosmetic-bag-wizard')).toBeVisible();
-    // Редизайн 13.12.2026: 4 вкладки ленты, архив — сегмент внутри «Моих средств».
-    for (const tab of ['today', 'products', 'week', 'customize']) {
-      await expect(page.getByTestId(`bag-tab-${tab}`)).toBeVisible();
-    }
-    await expect(page.getByTestId('bag-today-tab')).toBeVisible();
     await page.getByTestId('bag-tab-products').click();
     await expect(page.getByTestId('bag-products-seg')).toBeVisible();
     await expect(page.getByTestId('bag-seg-active')).toBeVisible();
     await expect(page.getByTestId('bag-tab-archive')).toBeVisible();
+    await page.getByTestId('shelf-tab-wishlist').click();
+    await expect(page.getByTestId('shelf-wishlist-tab')).toBeVisible();
+    // Вкладка живёт в адресе: перезагрузка возвращает туда же.
+    await page.reload();
+    await expect(page.getByTestId('shelf-wishlist-tab')).toBeVisible({ timeout: 15000 });
+    await page.getByTestId('bag-tab-customize').click();
+    await expect(page.getByTestId('scenario-switcher')).toBeVisible();
   });
 
   test('should open card wizard with name and goals, gate Next and close it', async ({ page }) => {
@@ -223,6 +227,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       const parsed = raw ? JSON.parse(raw) : null;
       return (parsed?.state?.scenarios ?? []).length;
     });
+    await page.getByTestId('bag-tab-customize').click();
     await page.getByTestId('scenario-create').click();
     // A new card pill appears in the switcher
     await expect(page.getByText('Новая карточка')).toBeVisible();
@@ -279,6 +284,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByTestId('routine-wizard-dialog')).toHaveCount(0, { timeout: 5000 });
 
     // The new card appears in the scenario switcher with its name
+    await page.getByTestId('bag-tab-customize').click();
     await expect(page.getByText('Утро E2E')).toBeVisible();
   });
 
@@ -302,6 +308,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await runCardWizard(page, 'С настройками v2');
     await page.waitForTimeout(800);
     expect(await readTotalItems(page)).toBe(afterFirst);
+    await page.getByTestId('bag-tab-customize').click();
     await expect(page.getByText('С настройками v2')).toBeVisible();
 
     // Creating empty cards via the «Новая» pill also does not duplicate
@@ -327,7 +334,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByTestId('item-row').getByText('Вечер', { exact: true })).toBeVisible();
   });
 
-  test('weekly calendar: compact strip, day click and week paging work', async ({ page }) => {
+  test('неделя: выбор дня, отметки шагов и ручной вечер', async ({ page }) => {
     // Календарь разблокируется только у РАЗОБРАННОЙ карточки (analyzedAt) со
     // средствами в полке; на пустой полке — дисклеймер «сначала соберите средства».
     // Сидим готовую разобранную карточку, чтобы проверить сам календарь.
@@ -338,7 +345,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
         id: 'w-serum',
         name: 'Hydra Serum',
         productType: 'serum',
-        ingredients: [{ name: 'Hyaluronic Acid' }],
+        ingredients: [{ name: 'Hyaluronic Acid' }, { name: 'Panthenol' }],
         timeOfDay: 'both',
       },
       { ...BAG_ITEM, id: 'w-cream', name: 'Cream', productType: 'cream', timeOfDay: 'both' },
@@ -347,25 +354,36 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
       cosmeticBag: items,
       scenarios: [{ ...DEFAULT_SCENARIO, goals: ['hydration'], items, analyzedAt: NOW }],
     });
-    await page.getByTestId('bag-tab-week').click();
-    await expect(page.getByTestId('weekly-plan')).toBeVisible();
+    // Неделя видна сразу, выбран сегодняшний день.
+    const week = page.getByTestId('care-week');
+    await expect(week.getByRole('button')).toHaveCount(7);
+    const today = (new Date().getDay() + 6) % 7;
+    await expect(page.getByTestId(`weekly-day-${today}`)).toHaveAttribute('aria-pressed', 'true');
 
-    // Compact day strip is visible without expanding — day labels show.
-    await expect(page.getByTestId('weekly-plan').getByText('Пн', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('weekly-plan').getByText('Вс', { exact: true })).toBeVisible();
+    // Отметка «сделано» переживает перезагрузку.
+    await page.getByTestId('care-phase-am').click();
+    await expect(page.getByTestId('care-step')).toHaveCount(3);
+    await page.getByTestId('care-step-check').first().click();
+    await expect(page.getByText('Готово: 1 из 3')).toBeVisible();
+    await page.reload();
+    await page.getByTestId('care-phase-am').click();
+    await expect(page.getByText('Готово: 1 из 3')).toBeVisible({ timeout: 15000 });
 
-    // Выбор дня в компактной полосе → заголовок показывает выбранный день.
-    await page.getByTestId('weekly-plan').getByText('Пн', { exact: true }).click();
-    await expect(page.getByText('Выбранный день: Пн')).toBeVisible();
+    // Чужой день можно посмотреть, но отметить нельзя.
+    await page.getByTestId(`weekly-day-${(today + 1) % 7}`).click();
+    await expect(page.getByTestId('care-step').first()).toBeVisible();
+    await expect(page.getByTestId('care-step-check')).toHaveCount(0);
 
-    // Раскрываем календарь (клик по заголовку) → появляется недельная сетка с
-    // ячейками дней. (Недельный пейджинг weekly-next/prev из UI удалён.)
-    await page.getByTestId('weekly-plan').getByRole('button').first().click();
-    await expect(page.getByTestId('weekly-day-0')).toBeVisible();
+    // Вечер меняется вручную и называется по выбранному.
+    await page.getByTestId('care-phase-pm').click();
+    await page.getByTestId('care-evening-change').click();
+    await page.getByTestId('weekly-edit-rest').click();
+    await expect(page.getByTestId('bag-today-progress')).toContainText('День восстановления');
   });
 
   test('should rename the active card via the wizard', async ({ page }) => {
     await runCardWizard(page, 'Летняя');
+    await page.getByTestId('bag-tab-customize').click();
     await expect(page.getByText('Летняя')).toBeVisible();
   });
 
@@ -382,7 +400,6 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
   }) => {
     // Start with a free-tier user so the upsell card is visible on the bag screen.
     await setup(page, { subscriptionTier: 'free', subscriptionExpiry: null });
-    await expect(page.getByTestId('scenario-switcher')).toBeVisible({ timeout: 8000 });
     await page.getByTestId('bag-tab-customize').click();
     await expect(page.getByTestId('bag-premium-upsell')).toBeVisible();
 
@@ -426,7 +443,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     });
 
     // Full editing lives in Customize; Today intentionally hides these controls.
-    await expect(page.getByTestId('routine-board-am')).toBeVisible({ timeout: 8000 });
+    await expect(page.getByTestId('bag-today-tab')).toBeVisible({ timeout: 8000 });
     await expect(page.getByTestId('plan-slot-edit')).toHaveCount(0);
     await page.getByTestId('bag-tab-customize').click();
     // RoutineBoard renders 3 item-slots in ladder order (cleanser → serum → cream),
@@ -490,7 +507,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await page.getByTestId('bag-tab-products').click({ timeout: 5000 });
     await page.getByTestId('bag-tab-archive').click({ timeout: 5000 });
     await expect(page.getByTestId('item-row')).toHaveCount(1, { timeout: 5000 });
-    await page.getByTestId('item-row').getByRole('button').click();
+    await page.getByTestId('item-row').getByRole('button').last().click();
 
     const unarchiveBtn = page.getByText('Вернуть из архива');
     await expect(unarchiveBtn).toBeVisible({ timeout: 3000 });
@@ -501,8 +518,8 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await unarchiveBtn.click();
 
     // The restored item leaves Archive and reappears in Products without its badge.
-    await expect(page.getByText('Архив пуст')).toBeVisible({ timeout: 3000 });
-    await page.getByTestId('bag-tab-products').click();
+    await expect(page.getByText('Здесь пока пусто')).toBeVisible({ timeout: 3000 });
+    await page.getByTestId('bag-seg-active').click();
     const itemRow = page.getByTestId('item-row').filter({ hasText: 'Archived Cream' });
     await expect(itemRow).toBeVisible();
     await expect(itemRow.locator('span:has-text("Архив")')).not.toBeVisible({ timeout: 3000 });

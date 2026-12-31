@@ -162,10 +162,10 @@ describe('GuestPrompt', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Синхронизируйте косметичку')).toBeTruthy();
+    expect(screen.getByText('Сохраните уход в облаке')).toBeTruthy();
     expect(
       screen.getByText(
-        'Ваша косметичка сохраняется здесь. Авторизуйтесь для доступа с любого устройства.',
+        'Сейчас он хранится только на этом устройстве. Авторизуйтесь для доступа с любого устройства.',
       ),
     ).toBeTruthy();
   });

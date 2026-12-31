@@ -87,6 +87,8 @@ test.describe('Critical Path 12: routine picks from the Cosmetic Bag wizard', ()
     await expect(page.getByTestId('routine-preview-title')).toBeVisible();
     await page.getByTestId('routine-wizard-add').click();
     await expect(page.getByTestId('routine-wizard-dialog')).toBeHidden();
+    // Тост называет карточку, а не показывает незаполненный шаблон.
+    await expect(page.getByText(/^Добавлено в «[^{}]+»$/)).toBeVisible();
 
     // Вкладка «Все средства» — единственный список, где видны все записанные
     // карточки (на «Утре» вечерний шаг не показался бы, и проверка «снятое не
@@ -155,5 +157,47 @@ test.describe('Critical Path 12: routine picks from the Cosmetic Bag wizard', ()
     // Общее дно: кнопки переноса в косметичку и в избранное есть на обоих входах.
     await expect(page.getByTestId('match-routine-add-all')).toBeVisible();
     await expect(page.getByTestId('match-routine-wishlist-all')).toBeVisible();
+  });
+});
+
+/**
+ * Приложение не советует то, что само же называет «Не подходит», какой бы кнопкой
+ * средство ни попало в шаг: первой сборкой, «Пересобрать» или просьбой назвать марку.
+ */
+test.describe('Critical Path 12: подбор для беременной', () => {
+  const noUnsuitable = async (page: Page) => {
+    const stage = page.getByTestId('routine-stage');
+    await expect(stage.locator('[data-testid^="routine-toggle-"]').first()).toBeVisible();
+    // Ждём ответа на каждой карточке: пока он считается, метки ещё нет.
+    await expect(stage.locator('.animate-pulse')).toHaveCount(0, { timeout: 20000 });
+    await expect(stage.getByText('Не подходит', { exact: true })).toHaveCount(0);
+  };
+
+  test('сборка, «пересобрать всё» и просьба к шагу', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedAppState(
+      page,
+      baseSeedState({
+        profile: { language: 'ru', skinType: 'normal', pregnancy: true, concerns: ['aging'] },
+      }),
+    );
+    await page.goto('/match');
+    await page.getByTestId('match-mode-routine').click();
+    await page.getByTestId('match-rgoal-antiaging').click();
+    await page.getByTestId('match-routine-start').click();
+    await expect(page.getByTestId('routine-stage')).toBeVisible({ timeout: 20000 });
+    await noUnsuitable(page);
+
+    await page.getByTestId('match-routine-rebuild').click();
+    await page.getByTestId('routine-rebuild-all-input').check();
+    await page.getByTestId('routine-rebuild-confirm').click();
+    await expect(page.getByTestId('routine-rebuild-sheet')).toBeHidden();
+    await noUnsuitable(page);
+
+    const serum = page.locator('[data-testid^="routine-step-serum:"]').last();
+    await serum.locator('[data-testid^="routine-swap-"]').first().click();
+    await serum.locator('[data-testid^="routine-query-serum"]').fill("от L'Oreal");
+    await serum.locator('[data-testid^="routine-query-go-"]').click();
+    await noUnsuitable(page);
   });
 });

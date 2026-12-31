@@ -20,9 +20,13 @@ import type {
 } from '../../types';
 import { getGoalSlots, validateGoalCombo, type GoalSlot } from '../../data/goalSynergy';
 import { classifyBag, EXFOLIANT_TAGS, PREGNANCY_UNSAFE_TAGS } from './ingredientTags';
-import { RETINOID_PATTERNS } from '../retinoids';
+import { classifyProductPregnancySafety } from '../pregnancySafety';
+import { resolveIngredientsByNamesSync } from '../ingredientDbService';
+import { normalizeIngredientName } from '../../data/ingestRegistry';
+import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { RETINOID_PATTERNS, namesRetinoid } from '../retinoids';
 import { checkSpfGuard } from './spfGuard';
-import { evaluateAllergySafety } from '../allergenSafety';
+import { evaluateAllergySafety, findAllergyMatches } from '../allergenSafety';
 import type {
   ActiveTag,
   PlanMessage,
@@ -89,6 +93,22 @@ const ACTIVE_NAME_TO_TAG: Record<string, ActiveTag> = {
   madecassoside: 'centella',
   centella: 'centella',
 };
+
+/**
+ * Активы, которые этому человеку искать не советуем: нежелательные при беременности и
+ * те, на которые у него аллергия. Цель карточки о них не знает.
+ */
+export function unwantedTags(
+  pregnancy: boolean,
+  allergies: readonly string[] | undefined,
+): ReadonlySet<ActiveTag> {
+  const tags = new Set<ActiveTag>(pregnancy ? PREGNANCY_UNSAFE_TAGS : []);
+  for (const { ingredient } of findAllergyMatches(Object.keys(ACTIVE_NAME_TO_TAG), [
+    ...(allergies ?? []),
+  ]))
+    tags.add(ACTIVE_NAME_TO_TAG[ingredient]);
+  return tags;
+}
 
 /** Активы, допустимые ежедневно (в неконтрольные дни). */
 const DAILY_SAFE_TAGS: ReadonlySet<ActiveTag> = new Set<ActiveTag>(['niacinamide', 'tea_tree']);
@@ -199,9 +219,19 @@ function timeOfDayFits(item: CosmeticBagItem, phase: 'am' | 'pm'): boolean {
   return item.timeOfDay === phase || item.timeOfDay === 'both';
 }
 
+/** Смываемое контактирует с кожей минуты: неполный состав беременной здесь не помеха. */
+const RINSE_OFF = new Set<ProductType>([
+  'cleanser',
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'scalp_scrub',
+]);
+
 function prepareCandidates(
   input: RoutinePlanInput,
   tagsByItem: Map<string, ActiveTag[]>,
+  ingredientDb: Map<string, IngredientDBEntry>,
 ): InternalContext {
   const ctx: InternalContext = {
     warnings: [],
@@ -217,19 +247,40 @@ function prepareCandidates(
 
   for (const item of input.bag) {
     if (item.archived || item.isPlaceholder) continue;
-    if (!FACE_TYPES.has(item.productType)) continue;
-
+    // Проверяем всё, что лежит на полке, и волосы тоже: шампунь с аллергеном не безопаснее
+    // крема. В лицевые слоты волосы не попадают, это решается ниже.
     const tags = tagsByItem.get(item.id) ?? [];
 
-    // Беременность: unsafe-теги (ретиноиды, гидрохинон, высокие BHA, BPO) вне плана.
+    // Беременность: вне плана всё, что карточка средства называет нежелательным. Теги
+    // активов знают ретиноиды, гидрохинон, BHA и BPO, остальное (лилиал, формальдегид-
+    // доноры) находит тот же справочник, по которому отвечает карточка.
     if (input.profile.pregnancy) {
-      const unsafe = tags.filter((t) => PREGNANCY_UNSAFE_TAGS.includes(t));
+      const unsafe: string[] = tags.filter((t) => PREGNANCY_UNSAFE_TAGS.includes(t));
+      if (unsafe.length === 0 && namesRetinoid(item.name)) unsafe.push('retinoid');
+      if (unsafe.length === 0)
+        unsafe.push(
+          ...classifyProductPregnancySafety(
+            item.ingredients ?? [],
+            ingredientDb,
+            normalizeIngredientName,
+          ).unsafe,
+        );
       if (unsafe.length > 0) {
         ctx.excluded.set(item.id, `${MENTOR_I18N}.pregnancyExcluded`);
         ctx.warnings.push({
           key: `${MENTOR_I18N}.pregnancyExcluded`,
-          params: { product: item.name, actives: unsafe.join(', ') },
+          params: { product: item.name, itemId: item.id, actives: unsafe.join(', ') },
           severity: 'critical',
+        });
+        continue;
+      }
+      if (item.compositionComplete === false && !RINSE_OFF.has(item.productType)) {
+        const key = `${MENTOR_I18N}.pregnancyIncompleteExcluded`;
+        ctx.excluded.set(item.id, key);
+        ctx.warnings.push({
+          key,
+          params: { product: item.name, itemId: item.id },
+          severity: 'warning',
         });
         continue;
       }
@@ -247,6 +298,7 @@ function prepareCandidates(
         key: `${MENTOR_I18N}.allergyExcluded`,
         params: {
           product: item.name,
+          itemId: item.id,
           ingredient: allergySafety.match.ingredient,
           allergy: allergySafety.match.allergy,
         },
@@ -262,13 +314,13 @@ function prepareCandidates(
       ctx.excluded.set(item.id, key);
       ctx.warnings.push({
         key,
-        params: { product: item.name, allergy: allergySafety.allergy ?? '' },
+        params: { product: item.name, itemId: item.id, allergy: allergySafety.allergy ?? '' },
         severity: 'warning',
       });
       continue;
     }
 
-    ctx.candidates.push(item);
+    if (FACE_TYPES.has(item.productType)) ctx.candidates.push(item);
   }
 
   return ctx;
@@ -311,6 +363,25 @@ function expandGoalSlots(goals: CosmeticGoal[]): EngineSlot[] {
   }
 
   return slots;
+}
+
+/** Без них ухода нет: умывание нужно и тому, кому нельзя салициловую кислоту. */
+const BASIC_TYPES = new Set<ProductType>(['cleanser', 'cream', 'spf']);
+
+/**
+ * Беременной с целью «от морщин» план не советует докупить ретинол. Шаг, которому кроме
+ * запретного просить нечего, больше не обязателен: своё средство на нём стоять может,
+ * а покупать «просто сыворотку» незачем.
+ */
+function dropUnwantedActives(slots: EngineSlot[], profile: RoutinePlanInput['profile']): void {
+  const unwanted = unwantedTags(profile.pregnancy, profile.allergies);
+  if (unwanted.size === 0) return;
+  for (const slot of slots) {
+    const allowed = slot.wantedTags.filter((tag) => !unwanted.has(tag));
+    if (allowed.length === slot.wantedTags.length) continue;
+    slot.wantedTags = allowed;
+    if (allowed.length === 0 && !BASIC_TYPES.has(slot.productType)) slot.required = false;
+  }
 }
 
 /** Применяет пользовательские правки слотов (тип продукта / желаемые активы). */
@@ -650,13 +721,15 @@ function toPlanSlot(
         params: { product: item.name, active: matchedTag },
       });
     }
-    const freqKey = slot.slotKey.includes(':retinoid')
-      ? 'retinoid'
-      : slot.slotKey === 'pm:exfoliant' || slot.wantedTags.some((t) => EXFOLIANT_TAGS.includes(t))
-        ? 'exfoliant'
-        : DAILY_SAFE_TAGS.has(slot.wantedTags[0] ?? '')
-          ? 'support'
-          : null;
+    // Ключ слота хранит исходный актив цели, а стоять на нём может и обычная сыворотка.
+    const freqKey =
+      slot.slotKey.includes(':retinoid') && tags.includes('retinoid')
+        ? 'retinoid'
+        : slot.slotKey === 'pm:exfoliant' || slot.wantedTags.some((t) => EXFOLIANT_TAGS.includes(t))
+          ? 'exfoliant'
+          : DAILY_SAFE_TAGS.has(slot.wantedTags[0] ?? '')
+            ? 'support'
+            : null;
     if (freqKey) {
       reasons.push({
         key: `${MENTOR_I18N}.reasonFrequency`,
@@ -756,10 +829,14 @@ const NIGHT_NOTE_KEY: Record<EveningKind, string> = {
 };
 
 /** Категории вечеров, которые реально присутствуют в косметичке (по тегам). */
-function ownedNightCategories(ctx: InternalContext): Set<NightCategory> {
+/**
+ * Чем вечера действительно заняты. Ретинол, который человек держит на утро или которого
+ * нет в плане цели, вечер не называет: «Вечер ретинола» без ретинола — обман.
+ */
+function ownedNightCategories(pmSlots: PlanSlot[], ctx: InternalContext): Set<NightCategory> {
   const owned = new Set<NightCategory>();
-  for (const item of ctx.candidates) {
-    owned.add(categorizePmItem(ctx.tagsByItem.get(item.id) ?? []));
+  for (const { item } of pmSlots) {
+    if (item) owned.add(categorizePmItem(ctx.tagsByItem.get(item.id) ?? []));
   }
   return owned;
 }
@@ -770,7 +847,7 @@ function buildWeekly(
   ctx: InternalContext,
   dayEdits?: RoutinePlanInput['dayEdits'],
 ): WeeklyDayPlan[] {
-  const kinds = getWeekNightKinds(ctx.sensitivity, ownedNightCategories(ctx));
+  const kinds = getWeekNightKinds(ctx.sensitivity, ownedNightCategories(pmSlots, ctx));
 
   // AM-база: каждый день одинаковая (витамин C предпочтительно утром).
   const amIds = amSlots.filter((s) => s.item).map((s) => s.item!.id);
@@ -933,8 +1010,11 @@ export function tagForActiveName(name: string): ActiveTag | undefined {
 // ---------------------------------------------------------------------------
 
 export function buildRoutinePlan(input: RoutinePlanInput): RoutinePlan {
-  const tagsByItem = classifyBag(input.bag);
-  const ctx = prepareCandidates(input, tagsByItem);
+  const ingredientDb = resolveIngredientsByNamesSync(
+    input.bag.flatMap((item) => (item.ingredients ?? []).map(({ name }) => name)),
+  );
+  const tagsByItem = classifyBag(input.bag, ingredientDb);
+  const ctx = prepareCandidates(input, tagsByItem, ingredientDb);
 
   // Валидация комбинации целей (не блокирует сборку — UI решает раньше).
   // Пустой набор целей — карточка ещё не настроена, валидировать нечего:
@@ -956,6 +1036,7 @@ export function buildRoutinePlan(input: RoutinePlanInput): RoutinePlan {
   if (input.slotEdits && Object.keys(input.slotEdits).length > 0) {
     applySlotEdits(slots, input.slotEdits);
   }
+  dropUnwantedActives(slots, input.profile);
   if (input.dismissedSlotKeys && input.dismissedSlotKeys.length > 0) {
     const dismissed = new Set(input.dismissedSlotKeys);
     slots = slots.filter((s) => !dismissed.has(s.slotKey));

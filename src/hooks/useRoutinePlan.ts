@@ -13,6 +13,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { buildRoutinePlan } from '../services/routine';
 import type { RoutinePlan, SlotEdit, UvInput } from '../services/routine';
+import { labelChecks, useCareLog, withCheckedLabels } from '../services/care/careLog';
+import { ensureCosingLoaded, isCosingLoaded } from '../services/cosingLoader';
 import { getUvIndex } from '../services/hair/weatherService';
 import type { CosmeticBagItem, CosmeticGoal, UserProfile } from '../types';
 
@@ -71,6 +73,7 @@ export function computePlanCacheKey(input: PlanCacheKeyInput): string {
         i.timeOfDay,
         i.archived ? 1 : 0,
         i.isPlaceholder ? 1 : 0,
+        i.compositionComplete === false ? 'partial' : '',
         i.position ?? '',
         i.expiryDate ?? '',
         i.rawComposition ?? '',
@@ -130,8 +133,13 @@ function putPlanIntoCache(key: string, plan: RoutinePlan): RoutinePlan {
 }
 
 /** Сборка плана с кэшем по контент-хэшу (используется хуком и доступна тестам). */
-export function getRoutinePlanCached(keyInput: PlanCacheKeyInput, uv: UvInput | null): RoutinePlan {
-  const key = computePlanCacheKey(keyInput);
+export function getRoutinePlanCached(
+  keyInput: PlanCacheKeyInput,
+  uv: UvInput | null,
+  baseReady = isCosingLoaded(),
+): RoutinePlan {
+  // План, собранный до загрузки справочника, знает не все запреты: в кэше он отдельный.
+  const key = `${computePlanCacheKey(keyInput)}#${baseReady ? 'db' : 'no-db'}`;
   const hit = routinePlanCache.get(key);
   if (hit) {
     // Поднимаем в конец MRU-очереди.
@@ -192,6 +200,19 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
 
   const [uv, setUv] = useState<UvInput | null>(null);
   const [uvLoading, setUvLoading] = useState(true);
+  const [baseReady, setBaseReady] = useState(isCosingLoaded);
+
+  useEffect(() => {
+    if (baseReady) return;
+    let alive = true;
+    ensureCosingLoaded().then(
+      () => alive && setBaseReady(true),
+      () => {},
+    );
+    return () => {
+      alive = false;
+    };
+  }, [baseReady]);
 
   useEffect(() => {
     let isMounted = true;
@@ -229,13 +250,22 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
     return scenarios.find((s) => s.id === id) ?? null;
   }, [scenarios, cardId, activeScenarioId]);
 
-  const items = card ? card.items : cosmeticBag;
   const goals = card?.goals ?? EMPTY_GOALS;
   const overrides = card?.manualOverrides ?? EMPTY_OVERRIDES;
   const dismissedSlotKeys = card?.dismissedSlotKeys;
   const slotEdits = card?.slotEdits;
   const dayEdits = card?.dayEdits;
   const safeAllergies = allergies ?? EMPTY_ALLERGIES;
+  const checkedLabels = useCareLog((s) => s.checkedLabels);
+  const items = useMemo(
+    () =>
+      withCheckedLabels(
+        card ? card.items : cosmeticBag,
+        checkedLabels,
+        labelChecks(safeAllergies, pregnancy),
+      ),
+    [card, cosmeticBag, checkedLabels, safeAllergies, pregnancy],
+  );
 
   const plan = useMemo(() => {
     return getRoutinePlanCached(
@@ -254,6 +284,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
         uvEstimated: uv ? uv.estimated : false,
       },
       uv,
+      baseReady,
     );
   }, [
     items,
@@ -267,6 +298,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
     skinType,
     safeAllergies,
     uv,
+    baseReady,
   ]);
 
   return { plan, uvLoading, uv };

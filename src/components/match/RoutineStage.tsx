@@ -21,16 +21,17 @@
  * (`RoutineSelection` в routineProducts), здесь только отображение и запросы на
  * изменения.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { clsx } from 'clsx';
-import { ArrowLeftRight, Check, RefreshCw, Search, Sparkles, X } from 'lucide-react';
+import { ArrowLeftRight, RefreshCw, Search, X } from 'lucide-react';
 import type { CosmeticGoal, ProductType } from '../../types';
 import type { ResolvedStep } from '../../services/match/routineProducts';
-import { demandOf } from '../../services/match/query/searchProducts';
+import type { MatchProduct } from '../../services/match/types';
 import { isHairType, isOccasionalType, ladderRank } from '../../data/goalSynergy';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
-import { ProductImage } from './ProductImage';
+import { CheckMark, GlancePills, Thumb } from '../ui';
+import { useProductGlance } from '../../hooks/useProductGlance';
 
 type Phase = 'am' | 'pm' | 'weekly' | 'hair';
 
@@ -112,13 +113,13 @@ export function RoutineStage({
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="routine-stage">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        <p className="text-text-secondary mb-3 font-sans text-[13px] leading-snug">
+        <p className="text-text-secondary mb-3 font-sans text-[14px] leading-snug">
           {String(t('match.builder.subtitle'))}
         </p>
 
         {steps.some((s) => s.pick.required && !s.product) && (
           <p
-            className="border-border-light bg-surface-secondary text-text-secondary mb-3 rounded-xl border px-3 py-2 font-sans text-[12px] leading-snug"
+            className="border-border-light bg-surface-secondary text-text-secondary mb-3 rounded-2xl border px-3 py-2 font-sans text-[14px] leading-snug"
             data-testid="routine-unmet"
           >
             {t('match.builder.unmet', {
@@ -133,7 +134,7 @@ export function RoutineStage({
 
         {grouped.map((group) => (
           <section key={group.phase} className="mb-5">
-            <h3 className="text-text-tertiary mb-2 font-sans text-[11px] font-bold tracking-widest uppercase">
+            <h3 className="text-text-primary mb-3 font-serif text-[21px] font-bold">
               {t(PHASE_KEYS[group.phase])}
             </h3>
             <div className="flex flex-col gap-3">
@@ -162,14 +163,14 @@ export function RoutineStage({
       <div className="border-border-light bg-surface shrink-0 border-t px-5 py-3">
         {openRebuild ? (
           <div data-testid="routine-rebuild-sheet">
-            <p className="text-text-primary font-sans text-[13px] font-semibold">
+            <p className="text-text-primary font-sans text-[14px] font-semibold">
               {t('match.builder.rebuildSheetTitle')}
             </p>
-            <p className="text-text-tertiary mt-0.5 font-sans text-[11px] leading-snug">
+            <p className="text-text-tertiary mt-0.5 font-sans text-[13px] leading-snug">
               {t('match.builder.rebuildSheetNote')}
             </p>
             <div className="mt-2 max-h-40 overflow-y-auto">
-              <label className="text-text-secondary flex items-center gap-2 font-sans text-[12px]">
+              <label className="text-text-secondary flex items-center gap-2 font-sans text-[14px]">
                 <input
                   type="checkbox"
                   data-testid="routine-rebuild-all-input"
@@ -181,7 +182,7 @@ export function RoutineStage({
               {steps.map((s) => (
                 <label
                   key={s.key}
-                  className="text-text-secondary flex items-center gap-2 py-1 font-sans text-[12px]"
+                  className="text-text-secondary flex items-center gap-2 py-1 font-sans text-[14px]"
                 >
                   <input
                     type="checkbox"
@@ -205,7 +206,7 @@ export function RoutineStage({
                   setOpenRebuild(false);
                   setRebuildKeys([]);
                 }}
-                className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center rounded-xl border font-sans text-[13px]"
+                className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center rounded-2xl border font-sans text-[14px]"
               >
                 {t('profile.cancel')}
               </button>
@@ -215,7 +216,7 @@ export function RoutineStage({
                 disabled={rebuildKeys.length === 0}
                 onClick={confirmRebuild}
                 className={clsx(
-                  'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl font-sans text-[13px] font-semibold transition-transform active:scale-95',
+                  'flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl font-sans text-[14px] font-semibold',
                   rebuildKeys.length
                     ? 'bg-primary text-text-on-primary'
                     : 'bg-border-light text-text-tertiary',
@@ -236,7 +237,7 @@ export function RoutineStage({
                   disabled={selected.length === 0}
                   onClick={onAddAll}
                   className={clsx(
-                    'flex h-13 w-full items-center justify-center gap-2 rounded-2xl font-sans text-[15px] font-semibold transition-transform active:scale-95',
+                    'flex h-13 w-full items-center justify-center gap-2 rounded-full font-sans text-[15px] font-semibold',
                     selected.length
                       ? 'bg-primary text-text-on-primary'
                       : 'bg-border-light text-text-tertiary',
@@ -250,7 +251,7 @@ export function RoutineStage({
                     data-testid="match-routine-wishlist-all"
                     disabled={selected.length === 0}
                     onClick={onWishlistAll}
-                    className="bg-surface-secondary text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl font-sans text-[13px] font-medium disabled:opacity-50"
+                    className="bg-surface-secondary text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl font-sans text-[14px] font-medium disabled:opacity-50"
                   >
                     {t('match.builder.toWishlist', { count: selected.length })}
                   </button>
@@ -258,7 +259,7 @@ export function RoutineStage({
                     type="button"
                     data-testid="match-routine-rebuild"
                     onClick={() => setOpenRebuild(true)}
-                    className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border font-sans text-[13px] font-medium"
+                    className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl border font-sans text-[14px] font-medium"
                   >
                     <RefreshCw size={15} aria-hidden />
                     {t('match.builder.rebuild')}
@@ -269,7 +270,7 @@ export function RoutineStage({
                     type="button"
                     data-testid="match-routine-new"
                     onClick={onBack}
-                    className="text-text-tertiary flex h-9 items-center justify-center gap-1.5 font-sans text-[12px]"
+                    className="text-text-tertiary flex h-9 items-center justify-center gap-1.5 font-sans text-[14px]"
                   >
                     <ArrowLeftRight size={14} aria-hidden />
                     {t('match.builder.backToGoals')}
@@ -282,7 +283,7 @@ export function RoutineStage({
                   type="button"
                   data-testid="match-routine-rebuild"
                   onClick={() => setOpenRebuild(true)}
-                  className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border font-sans text-[13px] font-medium"
+                  className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl border font-sans text-[14px] font-medium"
                 >
                   <RefreshCw size={15} aria-hidden />
                   {t('match.builder.rebuild')}
@@ -292,13 +293,13 @@ export function RoutineStage({
                   data-testid="match-routine-wishlist-all"
                   disabled={selected.length === 0}
                   onClick={onWishlistAll}
-                  className="bg-surface-secondary text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl font-sans text-[13px] font-medium disabled:opacity-50"
+                  className="bg-surface-secondary text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-2xl font-sans text-[14px] font-medium disabled:opacity-50"
                 >
                   {t('match.builder.toWishlist', { count: selected.length })}
                 </button>
               </div>
             )}
-            <p className="text-text-tertiary text-center font-sans text-[11px] leading-snug">
+            <p className="text-text-tertiary text-center font-sans text-[13px] leading-snug">
               {t('match.builder.selectedCount', {
                 count: selected.length,
                 total: picked.length,
@@ -347,41 +348,33 @@ function StepCard({
 
   return (
     <div
-      className="bg-surface border-border-light rounded-2xl border p-3 shadow-sm"
+      className="bg-surface border-border-main rounded-3xl border p-3.5"
       data-testid={`routine-step-${step.key}`}
     >
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h4 className="text-text-primary font-sans text-[13px] font-semibold">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h4 className="text-text-primary text-[16px] font-semibold">
           {getProductTypeLabel(t, type)}
+          {!step.pick.required && (
+            <span className="text-text-tertiary text-[14px] font-normal">
+              {' '}
+              {t('match.builder.optionalBadge')}
+            </span>
+          )}
         </h4>
-        {step.pick.required && (
-          <span className="bg-primary-soft text-primary rounded-full px-2 py-0.5 font-sans text-[10px] font-semibold">
-            {t('match.builder.requiredBadge')}
-          </span>
-        )}
-        {type === 'spf' && (
-          <span className="bg-surface-secondary text-text-tertiary rounded-full px-2 py-0.5 font-sans text-[10px]">
-            {t('match.builder.optionalBadge')}
-          </span>
-        )}
-        {/* Балл востребованности рядом с предложенным средством: человек
-            выбирает не вслепую («почему именно это?» уже объяснен активами),
-            но обязан видеть и валюту ранжирования — ту же шкалу, что и в
-            выдаче поиска. Слово «популярность» здесь не звучит намеренно:
-            шкала собрана из сверяемых фактов, а не из спроса покупателей. */}
+        {/* Галочка «добавлять или нет»: средство снимают с записи, не удаляя шаг. */}
         {p && (
-          <span
-            className="bg-surface-secondary text-text-tertiary rounded-full px-2 py-0.5 font-sans text-[10px]"
-            data-testid={`routine-demand-${p.i}`}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={step.included}
+            aria-label={p.n}
+            data-testid={`routine-toggle-${p.i}`}
+            onClick={() => onToggleInclusion(p.i)}
+            className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center"
           >
-            {t('match.results.demand', { score: demandOf(p) })}
-          </span>
+            <CheckMark on={step.included} />
+          </button>
         )}
-        {/* Явного чекбокса «пересобрать этот шаг» на карточке больше нет:
-            на 390 px он не влезал в строку и уезжал одинокой галочкой на
-            вторую линию над средством (скриншот 14.10.2026). Выбор «что
-            пересобирать» целиком делает шторка под списком — там есть и
-            «всё», и пошаговый список. */}
       </div>
 
       {!p ? (
@@ -393,7 +386,7 @@ function StepCard({
            человека гадать, виноват ли каталог или его запрос. */
         <div className="space-y-1.5">
           <p
-            className="text-text-tertiary font-sans text-[12px] leading-snug"
+            className="text-text-tertiary font-sans text-[14px] leading-snug"
             data-testid={`routine-step-empty-${step.key}`}
           >
             {step.unknownBrand
@@ -406,16 +399,18 @@ function StepCard({
                       }),
                     )}`
                   : '')
-              : step.query
-                ? String(t('match.builder.queryEmpty'))
-                : String(t('match.builder.swapEmpty'))}
+              : step.noneFits
+                ? String(t('match.builder.noneFits'))
+                : step.query
+                  ? String(t('match.builder.queryEmpty'))
+                  : String(t('match.builder.swapEmpty'))}
           </p>
           {step.overridden && (
             <button
               type="button"
               data-testid={`routine-query-clear-${step.key}`}
               onClick={() => onClearOverride(step.key)}
-              className="text-text-tertiary flex items-center gap-1 font-sans text-[11px]"
+              className="text-text-tertiary flex items-center gap-1 font-sans text-[13px]"
             >
               <X size={12} aria-hidden />
               {t('match.builder.queryClear')}
@@ -424,78 +419,49 @@ function StepCard({
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-3">
-            {/* Галочка «добавлять или нет» — первое, что видно: пользователь
-                просил именно снять средство с записи, не удаляя шаг. */}
+          <StepProduct
+            product={p}
+            faded={!step.included}
+            nameTestId={`routine-pick-name-${step.key}`}
+          >
+            <p
+              className="text-text-secondary mt-1 text-[13px] leading-snug"
+              data-testid={`routine-reason-${p.i}`}
+            >
+              {actives.length
+                ? t('match.builder.reasonActives', { names: actives.map(String).join(', ') })
+                : t('match.builder.reasons.cleanFormula', { score: p.q ?? '—' })}
+            </p>
+          </StepProduct>
+          <div className="mt-3 flex items-center gap-2">
             <button
               type="button"
-              role="checkbox"
-              aria-checked={step.included}
-              data-testid={`routine-toggle-${p.i}`}
-              onClick={() => onToggleInclusion(p.i)}
-              className={clsx(
-                'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors',
-                step.included
-                  ? 'bg-primary border-primary text-text-on-primary'
-                  : 'border-border-main text-transparent',
-              )}
+              data-testid={`routine-swap-${p.i}`}
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="border-border-main text-text-primary flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border px-4 text-[14px] font-medium"
             >
-              <Check size={14} />
+              <ArrowLeftRight size={16} aria-hidden />
+              {t('match.builder.swapShort')}
             </button>
-            <div className="border-border-light flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white">
-              <ProductImage src={p.img} alt={p.n} brand={p.b} photoCount={p.imgs?.length} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">{p.b}</p>
-              {/* Название — главная строка: две линии читаемого названия лучше
-                  одной, обрезанной до «Niacinamid…». */}
-              <p
-                className="text-text-primary line-clamp-2 font-sans text-[13px] font-medium"
-                data-testid={`routine-pick-name-${step.key}`}
-              >
-                {p.n}
-              </p>
-              <p
-                className="text-text-tertiary truncate font-sans text-[11px]"
-                data-testid={`routine-reason-${p.i}`}
-              >
-                {actives.length
-                  ? t('match.builder.reasonActives', { names: actives.map(String).join(' · ') })
-                  : t('match.builder.reasons.cleanFormula', { score: p.q ?? '—' })}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col gap-1">
+            {/* Отдельное «в уход» имеет смысл только на странице подбора: в мастере
+                карточки запись делает шаг подтверждения. */}
+            {variant === 'page' && !inBag && (
               <button
                 type="button"
-                data-testid={`routine-swap-${p.i}`}
-                onClick={() => setOpen((v) => !v)}
-                aria-expanded={open}
-                className="border-border-light text-primary flex h-9 items-center gap-1 rounded-full border px-2.5 font-sans text-[11px] font-semibold active:scale-95"
+                data-testid={`routine-add-${p.i}`}
+                onClick={() => onAddOne(step)}
+                disabled={!step.included}
+                className="bg-primary-soft text-primary min-h-11 flex-1 rounded-full px-4 text-[14px] font-semibold disabled:opacity-45"
               >
-                <ArrowLeftRight size={13} aria-hidden />
-                {t('match.builder.swapShort')}
+                {t('match.builder.toBagOne')}
               </button>
-              {/* Отдельное «в косметичку» имеет смысл только на странице «Мэтча»:
-                  в мастере карточки запись делает шаг подтверждения, и две кнопки
-                  одного действия спорили бы о том, что именно уже сохранено. */}
-              {variant === 'page' && !inBag && (
-                <button
-                  type="button"
-                  data-testid={`routine-add-${p.i}`}
-                  onClick={() => onAddOne(step)}
-                  disabled={!step.included}
-                  className="bg-surface-secondary text-text-secondary flex h-9 items-center gap-1 rounded-full px-2.5 font-sans text-[11px] font-medium disabled:opacity-50"
-                >
-                  <Sparkles size={13} aria-hidden />
-                  {t('match.builder.toBagOne')}
-                </button>
-              )}
-              {inBag && (
-                <p className="text-status-good text-center font-sans text-[10px]">
-                  {t('match.builder.ownedAlready')}
-                </p>
-              )}
-            </div>
+            )}
+            {inBag && (
+              <p className="text-status-good flex-1 text-center text-[14px]">
+                {t('match.builder.ownedAlready')}
+              </p>
+            )}
           </div>
 
           {open && (
@@ -503,20 +469,18 @@ function StepCard({
               className="border-border-light mt-2 border-t pt-2"
               data-testid={`routine-swap-list-${step.key}`}
             >
-              <p className="text-text-tertiary mb-1.5 font-sans text-[11px] leading-snug">
+              <p className="text-text-tertiary mb-1.5 font-sans text-[13px] leading-snug">
                 {t('match.builder.swapNote')}
               </p>
               <div className="flex flex-col gap-1.5">
                 {others.slice(0, 5).map((alt) => (
                   <div
                     key={alt.i}
-                    className="bg-surface-secondary flex items-center gap-2 rounded-xl p-2"
+                    className="bg-surface-secondary flex items-center gap-2 rounded-2xl p-2"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-text-tertiary truncate font-sans text-[10px] uppercase">
-                        {alt.b}
-                      </p>
-                      <p className="text-text-primary truncate font-sans text-[12px]">{alt.n}</p>
+                      <p className="text-text-tertiary truncate font-sans text-[13px]">{alt.b}</p>
+                      <p className="text-text-primary truncate font-sans text-[14px]">{alt.n}</p>
                     </div>
                     <button
                       type="button"
@@ -525,7 +489,7 @@ function StepCard({
                         onSwap(step.key, alt.i);
                         setOpen(false);
                       }}
-                      className="border-border-primary text-primary shrink-0 rounded-full border px-2.5 py-1 font-sans text-[11px] font-semibold active:scale-95"
+                      className="border-primary text-primary shrink-0 rounded-full border px-2.5 py-1 font-sans text-[13px] font-semibold"
                     >
                       {t('match.builder.swap')}
                     </button>
@@ -549,12 +513,12 @@ function StepCard({
                   placeholder={t('match.builder.queryPlaceholder')}
                   aria-label={t('match.builder.queryLabel')}
                   onChange={(e) => setDraft(e.target.value)}
-                  className="border-border-light bg-surface text-text-primary placeholder:text-text-tertiary min-h-11 min-w-0 flex-1 rounded-xl border px-3 font-sans text-[13px] outline-none"
+                  className="border-border-light bg-surface text-text-primary placeholder:text-text-tertiary min-h-11 min-w-0 flex-1 rounded-2xl border px-3 font-sans text-[14px] outline-none"
                 />
                 <button
                   type="submit"
                   data-testid={`routine-query-go-${step.key}`}
-                  className="bg-primary text-text-on-primary flex h-11 shrink-0 items-center gap-1 rounded-xl px-3 font-sans text-[12px] font-semibold active:scale-95"
+                  className="bg-primary text-text-on-primary flex h-11 shrink-0 items-center gap-1 rounded-2xl px-3 font-sans text-[14px] font-semibold"
                 >
                   <Search size={14} aria-hidden />
                   {t('match.builder.queryApply')}
@@ -568,14 +532,14 @@ function StepCard({
                     setDraft('');
                     onClearOverride(step.key);
                   }}
-                  className="text-text-tertiary mt-1.5 flex items-center gap-1 font-sans text-[11px]"
+                  className="text-text-tertiary mt-1.5 flex items-center gap-1 font-sans text-[13px]"
                 >
                   <X size={12} aria-hidden />
                   {t('match.builder.queryClear')}
                 </button>
               )}
               {others.length === 0 && !step.query && (
-                <p className="text-text-tertiary mt-1.5 font-sans text-[11px]">
+                <p className="text-text-tertiary mt-1.5 font-sans text-[13px]">
                   {t('match.builder.swapEmpty')}
                 </p>
               )}
@@ -583,6 +547,39 @@ function StepCard({
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Средство шага: фото, название, балл и «Подходит мне?». */
+function StepProduct({
+  product,
+  faded,
+  nameTestId,
+  children,
+}: {
+  product: MatchProduct;
+  faded: boolean;
+  nameTestId: string;
+  children: ReactNode;
+}) {
+  const { ref, glance } = useProductGlance<HTMLDivElement>({ catalogId: product.i });
+  return (
+    <div ref={ref} className={clsx('flex items-start gap-3', faded && 'opacity-55')}>
+      <Thumb src={product.img} name={product.n} brand={product.b} />
+      <div className="min-w-0 flex-1">
+        <p className="text-text-tertiary truncate text-[13px]">{product.b}</p>
+        <p
+          data-testid={nameTestId}
+          className="text-text-primary line-clamp-2 text-[15px] leading-snug font-semibold"
+        >
+          {product.n}
+        </p>
+        <span className="mt-1.5 flex min-h-6 items-center">
+          <GlancePills glance={glance} />
+        </span>
+        {children}
+      </div>
     </div>
   );
 }

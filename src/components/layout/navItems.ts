@@ -1,4 +1,4 @@
-import { Compass, FlaskConical, Package, Trophy, User } from 'lucide-react';
+import { Compass, Droplets, FlaskConical, Trophy, User } from 'lucide-react';
 
 export interface MainNavItem {
   id: string;
@@ -15,7 +15,7 @@ export const MAIN_NAV_ITEMS: readonly MainNavItem[] = [
   { id: '/', labelKey: 'tabs.analysis', icon: FlaskConical, testId: 'nav-tab-analysis' },
   { id: '/match', labelKey: 'tabs.match', icon: Compass, testId: 'nav-tab-match' },
   { id: '/tops', labelKey: 'tabs.tops', icon: Trophy, testId: 'nav-tab-tops' },
-  { id: '/cosmeticbag', labelKey: 'tabs.shelf', icon: Package, testId: 'nav-tab-shelf' },
+  { id: '/cosmeticbag', labelKey: 'tabs.shelf', icon: Droplets, testId: 'nav-tab-shelf' },
   { id: '/profile', labelKey: 'tabs.profile', icon: User, testId: 'nav-tab-profile' },
 ] as const;
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { UserProfile } from '../types';
 import type { MatchProduct } from '../services/match/types';
 import { analyzeCatalogProduct, type CatalogAnalysis } from '../services/match/catalogAnalysis';
+import { rejectedByPlan } from '../services/match/fitFirst';
 import { loadProductDb } from '../services/match/productDb';
 import { relatedProducts } from '../services/match/query/relatedProducts';
 import { toMatchProfileContext } from '../services/match/profileContext';
@@ -90,6 +91,7 @@ export function useFitAlternatives(
         if (!candidate || candidate.analysis.scoreWithheld) continue;
         const candidateFit = fitOf(candidate, profile);
         if (status !== 'unknown' && !isSafeSwap(candidateFit)) continue;
+        if (rejectedByPlan(product, profile)) continue;
         found.push({
           product,
           score: formulaView(candidate.analysis).overallScore,

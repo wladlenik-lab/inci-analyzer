@@ -11,10 +11,12 @@ import {
 } from 'lucide-react';
 import type { CosmeticBagItem } from '../../types';
 import { useTranslation, type Language } from '../../i18n';
+import { CareProduct } from '../care/CareProduct';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 
 export interface ProductRowProps {
   item: CosmeticBagItem;
+  onOpen: (i: CosmeticBagItem) => void;
   onEdit: (i: CosmeticBagItem) => void;
   onArchive: (id: string) => void;
   onUnarchive: (id: string) => void;
@@ -26,6 +28,7 @@ export interface ProductRowProps {
 /** Single product row for CosmeticBagScreen ("All products" / "Today" list). */
 export function ProductRow({
   item,
+  onOpen,
   onEdit,
   onArchive,
   onUnarchive,
@@ -75,30 +78,24 @@ export function ProductRow({
   const badge = {
     am: {
       label: t('cosmeticBag.badgeAm'),
-      cls: 'bg-status-warning-light text-status-warning',
+      cls: 'bg-tile-peach text-morning',
     },
     pm: {
       label: t('cosmeticBag.badgePm'),
-      cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
+      cls: 'bg-tile-lilac text-evening',
     },
     both: {
       label: t('cosmeticBag.badgeBoth'),
-      cls: 'bg-status-good-light text-status-good',
+      cls: 'bg-tile-sage text-primary',
     },
     shelf: {
       label: t('cosmeticBag.badgeShelf'),
       cls: 'bg-surface-secondary text-text-secondary',
     },
-  }[item.timeOfDay];
-
-  const dotColor =
-    item.timeOfDay === 'am'
-      ? 'bg-amber-400'
-      : item.timeOfDay === 'pm'
-        ? 'bg-indigo-400'
-        : item.timeOfDay === 'both'
-          ? 'bg-green-400'
-          : 'bg-gray-300';
+  }[item.timeOfDay] ?? {
+    label: t('cosmeticBag.badgeShelf'),
+    cls: 'bg-surface-secondary text-text-secondary',
+  };
 
   const expiryDateFormatted = item.expiryDate
     ? new Date(item.expiryDate).toLocaleDateString(locale, {
@@ -114,57 +111,39 @@ export function ProductRow({
 
   return (
     <div className="relative" data-testid="item-row" ref={rowRef}>
-      <div
-        className={`bg-surface hover:border-primary/40 flex items-center gap-3 rounded-xl border p-3 transition-colors ${item.archived ? 'border-border-light opacity-60' : 'border-border-main'}`}
-      >
-        <div className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} />
-        <div className="min-w-0 flex-1">
-          <p className="text-text-primary truncate text-[14px] font-medium">{item.name}</p>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2">
-            <span className="text-text-tertiary text-[11px]">
-              {getProductTypeLabel(t, item.productType)}
-            </span>
-            <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-medium ${badge.cls}`}>
+      <CareProduct
+        item={item}
+        onOpen={onOpen}
+        faded={item.archived}
+        caption={
+          <span className="flex flex-wrap items-center gap-1.5 text-[13px]">
+            <span className="text-text-secondary">{getProductTypeLabel(t, item.productType)}</span>
+            <span className={`rounded-full px-2 py-0.5 font-medium ${badge.cls}`}>
               {badge.label}
             </span>
             {item.isPlaceholder && (
-              <span className="text-text-tertiary text-[11px] italic">
-                {t('cosmeticBag.badgePlaceholder')}
-              </span>
-            )}
-            {item.archived && (
-              <span className="bg-surface-secondary text-text-secondary rounded-full px-1.5 py-0.5 text-[11px] font-medium">
-                {t('cosmeticBag.badgeArchive')}
-              </span>
+              <span className="text-text-tertiary">{t('cosmeticBag.badgePlaceholder')}</span>
             )}
             {isExpired && (
-              <span className="text-status-danger bg-status-danger-light rounded-full px-1.5 py-0.5 text-[11px] font-medium">
+              <span className="text-status-danger bg-status-danger-light rounded-full px-2 py-0.5 font-medium">
                 {t('cosmeticBag.badgeExpired')}
               </span>
             )}
-          </div>
-          {expiryText && (
-            <div className="mt-1 flex items-center gap-2">
-              <span
-                className={`text-[10px] ${isExpired ? 'text-status-danger' : 'text-text-tertiary'}`}
-              >
-                {expiryText}
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+            {expiryText && !isExpired && <span className="text-text-tertiary">{expiryText}</span>}
+          </span>
+        }
+        corner={
           <button
             type="button"
             onClick={toggleMenu}
             aria-label={String(t('cosmeticBag.menuAria'))}
             aria-expanded={menuOpen}
-            className="text-text-tertiary hover:text-text-secondary hover:bg-surface-secondary rounded-full p-2"
+            className="text-text-tertiary flex h-11 w-10 items-center justify-center"
           >
-            <MoreHorizontal size={18} />
+            <MoreHorizontal size={20} aria-hidden />
           </button>
-        </div>
-      </div>
+        }
+      />
       {menuOpen && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setMenuOpen(false)} />

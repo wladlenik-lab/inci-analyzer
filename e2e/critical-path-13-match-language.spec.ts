@@ -68,12 +68,11 @@ test('названный актив и названная сумма показ�
   await expect(chips).toContainText('3000');
 });
 
-test('личная причина и уверенность видны вместо бейджа востребованности', async ({ page }) => {
+test('личная причина и балл состава видны вместо бейджа востребованности', async ({ page }) => {
   await search(page, 'сыворотка с ниацинамидом');
   const card = page.locator('[data-testid^="match-result-"]').first();
   await expect(card.locator('[data-testid^="match-reason-"]')).toBeVisible();
-  await expect(card.locator('[data-testid^="match-confidence-"]')).toBeVisible();
-  await expect(card.locator('[data-testid^="match-completeness-"]')).toBeVisible();
+  await expect(card.getByTestId('glance-score')).toBeVisible();
   await expect(page.locator('[data-testid^="match-demand-"]')).toHaveCount(0);
 });
 

@@ -21,6 +21,7 @@ import {
 import type { ProfileSaveResult, SupabaseProfile } from '../services/profileSyncService';
 import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
 import { useWishlistStore } from '../services/match/wishlistStore';
+import { useCareLog } from '../services/care/careLog';
 import { parseMissingIngredients, withIngredients } from '../services/bagSlimFormat';
 import { clearSignOutMarker, isSignedOutByUser, signOutByUser } from '../services/signOut';
 import { flushVerificationQueue } from '../services/verificationQueueService';
@@ -762,6 +763,7 @@ export const useAppStore = create<AppState>()(
         // shared-device wipe does that separately).
         setAnalysisOwner(null);
         useWishlistStore.getState().setOwner(null);
+        useCareLog.getState().setOwner(null);
         let guestMeta: HistoryMeta[] = [];
         try {
           guestMeta = await idbGetAllMeta();
@@ -806,6 +808,7 @@ export const useAppStore = create<AppState>()(
         // не просил, а localOwnerId не даст им попасть в чужой аккаунт.
         setAnalysisOwner(null);
         useWishlistStore.getState().setOwner(null);
+        useCareLog.getState().setOwner(null);
         const guestMeta = await idbGetAllMeta().catch(() => [] as HistoryMeta[]);
         set({
           isAuthenticated: false,
@@ -946,6 +949,7 @@ export const useAppStore = create<AppState>()(
             // stay in the guest bucket.
             setAnalysisOwner(user.id);
             useWishlistStore.getState().setOwner(user.id);
+            useCareLog.getState().setOwner(user.id);
             await adoptUnownedAnalyses();
 
             // Email берём из auth до merge: серверная строка может родиться без

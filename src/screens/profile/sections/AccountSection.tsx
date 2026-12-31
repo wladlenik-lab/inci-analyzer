@@ -1,6 +1,7 @@
 import { ChevronRight, LogIn, Shield, Star, User } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { AccountInfo, UserProfile } from '../../../types';
+import { PrimaryButton } from '../../../components/ui';
 import { isTelegramServiceEmail } from '../../../services/telegram';
 
 type Translator = (key: string) => string;
@@ -29,22 +30,18 @@ export function AccountSection({ account, profile, t, onLogin }: Props) {
 
   if (!account) {
     return (
-      <div className="bg-surface border-border-main mx-4 mt-4 flex items-center gap-3 rounded-2xl border p-4">
-        <Avatar />
-        <div className="min-w-0 flex-1">
-          <p className="text-text-primary text-[16px] font-semibold">{t('profile.accountGuest')}</p>
-          <p className="text-text-tertiary text-[13px] leading-snug">
-            {t('profile.accountGuestHint')}
-          </p>
+      <div className="bg-surface border-border-main rounded-3xl border p-4">
+        <div className="flex items-center gap-3">
+          <Avatar />
+          <div className="min-w-0 flex-1">
+            <p className="text-text-primary text-[17px] font-semibold">{t('profile.guestTitle')}</p>
+            <p className="text-text-secondary text-[14px] leading-snug">{t('profile.guestHint')}</p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onLogin}
-          className="bg-primary text-text-on-primary flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold transition-opacity active:opacity-90"
-        >
-          <LogIn size={15} />
+        <PrimaryButton onClick={onLogin} className="mt-3.5">
+          <LogIn size={18} aria-hidden />
           {t('profile.accountLogin')}
-        </button>
+        </PrimaryButton>
       </div>
     );
   }
@@ -64,12 +61,14 @@ export function AccountSection({ account, profile, t, onLogin }: Props) {
       : null;
 
   return (
-    <div className="bg-surface border-border-main mx-4 mt-4 overflow-hidden rounded-2xl border">
+    <div className="bg-surface border-border-main overflow-hidden rounded-3xl border">
       <div className="flex items-center gap-3 p-4">
         <Avatar letter={name.charAt(0).toUpperCase()} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2">
-            <span className="text-text-primary truncate text-[17px] font-semibold">{name}</span>
+            <span className="text-text-primary truncate font-serif text-[21px] font-bold">
+              {name}
+            </span>
             {account.isPremium && (
               <span className="bg-status-warning-light text-status-warning inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold">
                 <Star size={10} className="fill-current" />
@@ -105,7 +104,7 @@ export function AccountSection({ account, profile, t, onLogin }: Props) {
 
 function Avatar({ letter }: { letter?: string }) {
   return (
-    <span className="bg-primary-light text-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[18px] font-bold">
+    <span className="bg-tile-sage text-primary flex h-14 w-14 shrink-0 items-center justify-center rounded-full font-serif text-[22px] font-bold">
       {letter ?? <User size={22} />}
     </span>
   );

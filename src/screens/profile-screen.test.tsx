@@ -1,226 +1,125 @@
-/**
- * ProfileScreen Tests
- * Tests for profile screen functionality with all sections and modals
- */
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { describe, it, expect, vi } from 'vitest';
-import { ProfileScreen } from './ProfileScreen';
+/** Экран профиля целиком: строки с ответами, вопросы, выход и удаление. */
 import '@testing-library/jest-dom';
-
-// Mock dependencies
-vi.mock('../store', () => ({
-  useAppStore: () => ({
-    profile: {
-      language: 'ru',
-      name: 'Test User',
-      email: 'test@example.com',
-      skinType: 'normal',
-      hairType: 'normal',
-      theme: 'light',
-    },
-    account: {
-      id: 'test-account-id',
-      email: 'test@example.com',
-      provider: 'email',
-    },
-    updateProfile: vi.fn(),
-    addToast: vi.fn(),
-    onLogout: vi.fn(),
-    setScreen: vi.fn(),
-  }),
-}));
-
-vi.mock('../i18n', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
-}));
-
-vi.mock('../services', () => ({
-  deleteMyAccount: vi.fn(),
-  exportMyData: vi.fn(),
-}));
-
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
-// Mock all profile sections and modals
-vi.mock('./profile', () => ({
-  AccountSection: () => <div data-testid="account-section">Account Section</div>,
-  ProfileProgress: () => null,
-  SkinProfileSection: () => <div data-testid="skin-profile-section">Skin Profile Section</div>,
-  ProfileSyncSection: () => <div data-testid="profile-sync-section">Profile Sync Section</div>,
-  HairProfileSection: () => <div data-testid="hair-profile-section">Hair Profile Section</div>,
-  AnalysisSettingsSection: () => (
-    <div data-testid="analysis-settings-section">Analysis Settings Section</div>
-  ),
-  AppearanceSection: () => <div data-testid="appearance-section">Appearance Section</div>,
-  AboutSection: () => <div data-testid="about-section">About Section</div>,
-  // Макет отдаёт наружу onLogout кнопкой: иначе нельзя доказать, что
-  // ProfileScreen вообще привязал выход к секции (а ровно этого в продукте
-  // и не было до 18.10.2026).
-  PrivacySection: ({ onLogout }: { onLogout: () => void }) => (
-    <div data-testid="privacy-section">
-      <button type="button" data-testid="account-logout-trigger" onClick={onLogout}>
-        logout
-      </button>
-    </div>
-  ),
-  SubscriptionSection: () => <div data-testid="subscription-section">Subscription Section</div>,
-  VersionFooter: () => <div data-testid="version-footer">Version Footer</div>,
-  LegalModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? <div data-testid="legal-modal">Legal Modal</div> : null,
-  ProblemsModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? <div data-testid="problems-modal">Problems Modal</div> : null,
-  ClearCacheModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? <div data-testid="clear-cache-modal">Clear Cache Modal</div> : null,
-  DeleteAccountModal: ({ isOpen, onClose: _onClose }: { isOpen: boolean; onClose: () => void }) =>
-    isOpen ? <div data-testid="delete-account-modal">Delete Account Modal</div> : null,
-  LogoutModal: ({ open }: { open: boolean }) =>
-    open ? <div data-testid="logout-modal">Logout Modal</div> : null,
-}));
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAppStore } from '../store';
+import type { AccountInfo, UserProfile } from '../types';
+import { ProfileScreen } from './ProfileScreen';
 
 vi.mock('../components/subscription/SubscriptionPlans', () => ({
-  SubscriptionPlans: () => <div data-testid="subscription-plans">Subscription Plans</div>,
+  SubscriptionPlans: () => <div data-testid="subscription-plans" />,
 }));
 
+const initial = useAppStore.getState();
+const account = {
+  id: 1,
+  email: 'test@example.com',
+  authProvider: 'email',
+  isPremium: false,
+  createdAt: null,
+} as AccountInfo;
+
+function Where() {
+  const { pathname, search } = useLocation();
+  return <div data-testid="where">{pathname + search}</div>;
+}
+
+function open(profile: Partial<UserProfile> = {}, state?: Record<string, unknown>) {
+  useAppStore.setState({ profile: { ...initial.profile, language: 'ru', ...profile } });
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/profile', state }]}>
+      <Routes>
+        <Route path="/profile" element={<ProfileScreen />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+const row = (id: string) => screen.getByTestId(`profile-row-${id}`);
+
 describe('ProfileScreen', () => {
-  const renderProfileScreen = () => {
-    return render(
-      <MemoryRouter>
-        <ProfileScreen />
-      </MemoryRouter>,
-    );
-  };
-
-  it('renders all profile sections', () => {
-    renderProfileScreen();
-
-    expect(screen.getByTestId('account-section')).toBeTruthy();
-    expect(screen.getByTestId('skin-profile-section')).toBeTruthy();
-    expect(screen.getByTestId('hair-profile-section')).toBeTruthy();
-    expect(screen.getByTestId('analysis-settings-section')).toBeTruthy();
-    expect(screen.getByTestId('appearance-section')).toBeTruthy();
-    expect(screen.getByTestId('about-section')).toBeTruthy();
-    expect(screen.getByTestId('privacy-section')).toBeTruthy();
-    expect(screen.getByTestId('subscription-section')).toBeTruthy();
-    expect(screen.getByTestId('version-footer')).toBeTruthy();
+  beforeEach(() => {
+    useAppStore.setState(initial, true);
+    window.history.replaceState({}, '');
   });
 
-  it('groups secondary settings behind a collapsed progressive disclosure', () => {
-    renderProfileScreen();
-    const preferences = screen.getByTestId('profile-preferences');
-    expect(preferences).toBeTruthy();
-    expect(preferences).not.toHaveAttribute('open');
-    // Children are still mounted (accessible to search/tests) but hidden by default.
-    expect(screen.getByTestId('analysis-settings-section')).toBeTruthy();
+  it('показывает ответы человека, а незаполненное зовёт указать', () => {
+    open({
+      personalized: true,
+      skinType: 'oily',
+      concerns: ['acne', 'pores'],
+      allergies: ['Отдушка'],
+      hairType: undefined,
+    });
+    expect(row('skinType')).toHaveTextContent('Жирная');
+    expect(row('concerns')).toHaveTextContent('Акне / Прыщи и ещё 1');
+    expect(row('allergies')).toHaveTextContent('Отдушка');
+    expect(row('pregnancy')).toHaveTextContent('Нет');
+    expect(row('hairType')).toHaveTextContent('Указать');
+    expect(screen.queryByTestId('profile-row-curlType')).toBeNull();
   });
 
-  /**
-   * Выход — не удаление: клик по «Выйти» в секции аккаунта обязан открыть
-   * модалку выхода, а не модалку удаления и не вызвать выход молча.
-   */
-  it('кнопка выхода открывает модалку logout, а не delete-account', () => {
-    renderProfileScreen();
-    expect(screen.queryByTestId('logout-modal')).toBeNull();
-
-    fireEvent.click(screen.getByTestId('account-logout-trigger'));
-
-    expect(screen.getByTestId('logout-modal')).toBeTruthy();
-    expect(screen.queryByTestId('delete-account-modal')).toBeNull();
+  it('не падает на профиле без новых полей', () => {
+    open({ concerns: undefined, allergies: undefined, hairConcerns: undefined } as never);
+    expect(row('concerns')).toHaveTextContent('Указать');
+    expect(row('allergies')).toHaveTextContent('Нет');
   });
 
-  it('renders profile header with user info', () => {
-    renderProfileScreen();
-
-    // Profile screen should have user information
-    expect(screen.getByTestId('account-section')).toBeTruthy();
+  it('ответ сохраняется и сразу виден в строке', () => {
+    open({ personalized: false });
+    fireEvent.click(row('skinType'));
+    fireEvent.click(screen.getByTestId('profile-answer-dry'));
+    fireEvent.click(screen.getByTestId('profile-question-save'));
+    expect(screen.queryByTestId('profile-question')).toBeNull();
+    expect(row('skinType')).toHaveTextContent('Сухая');
+    expect(useAppStore.getState().profile).toMatchObject({ skinType: 'dry', personalized: true });
   });
 
-  it('handles theme switching', () => {
-    renderProfileScreen();
-
-    const appearanceSection = screen.getByTestId('appearance-section');
-    expect(appearanceSection).toBeTruthy();
+  it('открывает нужный вопрос по ссылке из ухода', () => {
+    open({ allergies: ['хлорка'] }, { edit: 'allergies' });
+    expect(within(screen.getByTestId('profile-question')).getByText('хлорка')).toBeTruthy();
   });
 
-  it('handles skin profile configuration', () => {
-    renderProfileScreen();
-
-    const skinProfileSection = screen.getByTestId('skin-profile-section');
-    expect(skinProfileSection).toBeTruthy();
+  it('советы открываются и ведут на страницу ингредиента', () => {
+    open({ skinType: 'oily' });
+    fireEvent.click(screen.getByTestId('profile-advice'));
+    const dialog = screen.getByTestId('profile-advice-dialog');
+    expect(within(dialog).getByText('Жирная кожа')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: /ниацинамид/i }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/ingredient/Niacinamide');
   });
 
-  it('handles hair profile configuration', () => {
-    renderProfileScreen();
-
-    const hairProfileSection = screen.getByTestId('hair-profile-section');
-    expect(hairProfileSection).toBeTruthy();
+  it('строгий режим и тема меняются на месте', () => {
+    open({ strictMode: false, theme: 'light' });
+    fireEvent.click(screen.getByRole('switch', { name: 'Строгий режим' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Тёмная' }));
+    expect(useAppStore.getState().profile).toMatchObject({ strictMode: true, theme: 'dark' });
   });
 
-  it('handles analysis settings', () => {
-    renderProfileScreen();
-
-    const analysisSettingsSection = screen.getByTestId('analysis-settings-section');
-    expect(analysisSettingsSection).toBeTruthy();
+  it('гостю не предлагает выйти и удалить то, чего у него нет', () => {
+    open();
+    expect(screen.getByText('Вы не вошли')).toBeTruthy();
+    expect(screen.queryByText('Выйти из аккаунта')).toBeNull();
+    expect(screen.queryByText('Удалить аккаунт')).toBeNull();
   });
 
-  it('handles privacy settings and data management', () => {
-    renderProfileScreen();
-
-    const privacySection = screen.getByTestId('privacy-section');
-    expect(privacySection).toBeTruthy();
+  it('выход открывает подтверждение выхода, а не удаления', () => {
+    useAppStore.setState({ account });
+    const onLogout = vi.fn();
+    useAppStore.setState({ onLogout });
+    open();
+    fireEvent.click(screen.getByText('Выйти из аккаунта'));
+    expect(screen.getByText('Выйти из аккаунта?')).toBeTruthy();
+    expect(screen.queryByText('Удалить аккаунт?')).toBeNull();
+    expect(onLogout).not.toHaveBeenCalled();
   });
 
-  it('displays app information and version', () => {
-    renderProfileScreen();
-
-    const aboutSection = screen.getByTestId('about-section');
-    const versionFooter = screen.getByTestId('version-footer');
-
-    expect(aboutSection).toBeTruthy();
-    expect(versionFooter).toBeTruthy();
-  });
-
-  it('handles subscription management', () => {
-    renderProfileScreen();
-
-    const subscriptionSection = screen.getByTestId('subscription-section');
-    expect(subscriptionSection).toBeTruthy();
-  });
-
-  it('has proper layout structure', () => {
-    renderProfileScreen();
-
-    // All major sections should be present
-    const sections = screen.getAllByTestId(/-section$/);
-    expect(sections.length).toBeGreaterThan(5);
-  });
-
-  it('handles user profile interactions', () => {
-    renderProfileScreen();
-
-    // Account section should be interactive
-    const accountSection = screen.getByTestId('account-section');
-    expect(accountSection).toBeTruthy();
-  });
-
-  it('displays subscription section correctly', () => {
-    renderProfileScreen();
-
-    const subscriptionSection = screen.getByTestId('subscription-section');
-    expect(subscriptionSection).toBeTruthy();
-  });
-
-  it('has responsive layout', () => {
-    renderProfileScreen();
-
-    // Should render all sections without layout issues
-    const allSections = screen.getAllByTestId(/-section$/);
-    expect(allSections.length).toBeGreaterThan(0);
+  it('«Хочу купить» ведёт в раздел ухода, подписка открывает тарифы', () => {
+    open();
+    fireEvent.click(screen.getByText('Базовый'));
+    expect(screen.getByTestId('subscription-plans')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('profile-wishlist-entry'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/cosmeticbag?tab=wishlist');
   });
 });

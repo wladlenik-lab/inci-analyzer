@@ -88,7 +88,9 @@ test.describe('Onboarding & First Analysis', () => {
     await page.getByText('Я прочитал(а) и принимаю').click();
     await page.getByText('Я понимаю, что анализ носит информационный характер').click();
     await page
-      .getByText('Я согласен(на) на обработку и (при входе в аккаунт) трансграничную передачу данных')
+      .getByText(
+        'Я согласен(на) на обработку и (при входе в аккаунт) трансграничную передачу данных',
+      )
       .click();
 
     // Final CTA is «Начать» (onboarding.start), not «Готово» anymore.
@@ -197,7 +199,11 @@ test.describe('Onboarding & First Analysis', () => {
     await expect(page).toHaveURL('/');
 
     // Go to history via visible navigation (DesktopSidebar / Home header link)
-    await page.locator('button:visible').filter({ hasText: /История|Вся история/ }).first().click();
+    await page
+      .locator('button:visible')
+      .filter({ hasText: /История|Вся история/ })
+      .first()
+      .click();
     await expect(page).toHaveURL(/.*history/);
     await expect(page.getByText(/Крем/).first()).toBeVisible();
   });
@@ -206,7 +212,7 @@ test.describe('Onboarding & First Analysis', () => {
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
     const tabs = [
-      { label: 'Полка', url: '/cosmeticbag' },
+      { label: 'Уход', url: '/cosmeticbag' },
       { label: 'Подбор', url: '/match' },
       { label: 'Топы', url: '/tops' },
       { label: 'Профиль', url: '/profile' },

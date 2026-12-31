@@ -224,6 +224,8 @@ export interface ResolvedStep {
   unknownBrand?: string;
   /** Сколько карточек этой марки в каталоге вообще (для фразы «но не этого шага»). */
   brandElsewhere?: number;
+  /** Кандидаты были, но ни один не подошёл человеку (см. `suitableSteps`). */
+  noneFits?: boolean;
 }
 
 /**
@@ -325,6 +327,8 @@ export function rebuildSteps(
   previous: RoutineBuildResult,
   sel: RoutineSelection,
   keys: string[],
+  /** Шаги на экране: среди них бывают замены, которых в черновике нет. */
+  shown: ResolvedStep[] = [],
 ): { build: RoutineBuildResult; selection: RoutineSelection } {
   if (keys.length === previous.picks.length) {
     const fresh = buildRoutineDraft(db, goals, profile, opts);
@@ -348,13 +352,14 @@ export function rebuildSteps(
     unmet: rebuiltPicks.filter((p) => p.required && !p.product).map((p) => p.productType),
   };
   primeStepCache(build);
-  return { build, selection: cleanSelection(sel, build, targets) };
+  return { build, selection: cleanSelection(sel, build, targets, shown) };
 }
 
 function cleanSelection(
   sel: RoutineSelection,
   build: RoutineBuildResult,
   rebuilt: Set<string>,
+  shown: ResolvedStep[],
 ): RoutineSelection {
   const replaced: Record<string, string> = {};
   const queries: Record<string, string> = {};
@@ -369,6 +374,8 @@ function cleanSelection(
       (p) => [p.product?.i, ...p.alternates.map((a) => a.i)].filter(Boolean) as string[],
     ),
   );
+  for (const step of shown)
+    if (!rebuilt.has(step.key)) for (const { i } of step.candidates) alive.add(i);
   return {
     // Снятая галочка с пропавшего средства не должна молча переехать на другую
     // карточку с тем же id: чистим то, чего в новом черновике нет.

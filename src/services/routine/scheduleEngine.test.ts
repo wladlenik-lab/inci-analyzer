@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import type { CosmeticBagItem, Ingredient } from '../../types';
 import { buildRoutinePlan, getWeekNightKinds } from './scheduleEngine';
-import { EXFOLIANT_TAGS } from './ingredientTags';
+import { EXFOLIANT_TAGS, PREGNANCY_UNSAFE_TAGS } from './ingredientTags';
 import type { MentorProfile, RoutinePlan, UvInput } from './types';
 
 // ---------------------------------------------------------------------------
@@ -335,7 +335,10 @@ describe('беременность исключает ретинол', () => {
   it('слот ретиноида становится missingSlot («что докупить» — безопасную альтернативу)', () => {
     const retSlot = plan.pm.find((s) => s.slotKey === 'pm:serum:retinoid');
     expect(retSlot?.item).toBeUndefined();
-    expect(retSlot?.missingSlot?.wantedActives).toContain('retinoid');
+    // Раньше здесь просили сам ретиноид: «докупите» то, что движок тут же исключил бы.
+    const wanted = retSlot!.missingSlot!.wantedActives;
+    expect(wanted.length).toBeGreaterThan(0);
+    for (const tag of PREGNANCY_UNSAFE_TAGS) expect(wanted).not.toContain(tag);
   });
 });
 

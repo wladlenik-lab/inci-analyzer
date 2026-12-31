@@ -140,18 +140,6 @@ describe('RoutineStage', () => {
     expect(serum).toBeTruthy();
   });
 
-  /**
-   * Шаг показывает ту же валюту ранжирования, что и выдача поиска, — иначе
-   * «популярное средство» в мастере и в списке были бы разными обещаниями.
-   */
-  it('шаг подписывает востребованность предложенного средства тем же словом, что и выдача', () => {
-    renderStage([serum]);
-    const chip = screen.getByTestId('routine-demand-t:primary');
-    expect(chip.textContent).toContain('64/100');
-    expect(chip.textContent).toContain('востребованность');
-    expect(chip.textContent, '«популярность» была бы неправдой').not.toMatch(/популярн/i);
-  });
-
   it('галочка средства вызывается снятием, а шаг остаётся на месте', () => {
     const h = renderStage([serum]);
     fireEvent.click(screen.getByTestId('routine-toggle-t:primary'));

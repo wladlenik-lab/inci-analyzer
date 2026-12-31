@@ -1,6 +1,7 @@
 import type { GoalResult } from '../../services/match/goalEngine';
+import { GOALS } from '../../data/match-goals';
 import { fresh } from '../../services/match/curatedCatalog';
-import { matchTokenLabel, matchedTokenLabel } from './matchTokenLabel';
+import { matchTokenLabel, matchedTokenLabel, matchedTokenLabels } from './matchTokenLabel';
 
 export interface MatchCardInsight {
   reason: string | null;
@@ -26,11 +27,26 @@ export function buildMatchCardInsight(
   const goal = matchTokenLabel(t, language, result.matchedConcerns[0] ?? '');
   const activeToken = result.matched.find((token) => !token.startsWith('hc:'));
   const active = activeToken ? matchedTokenLabel(t, language, activeToken, displayInci) : null;
+  const actives = matchedTokenLabels(
+    t,
+    language,
+    [
+      ...result.matched.filter((token) => !token.startsWith('hc:')),
+      // Поиск по цели сами вещества не перечисляет: берём те её маркеры, что есть в составе.
+      ...(GOALS.find(({ id }) => id === result.matchedConcerns[0])?.markers ?? []).filter(
+        (marker) => product.ci.includes(marker),
+      ),
+    ],
+    displayInci,
+  );
   const supportReason = result.face?.support.reason[language]?.trim() || '';
   const trait = matchTokenLabel(t, language, result.matchedTraits[0] ?? '');
 
+  // Называем вещества: «цель подтверждена» на каждой карточке ничего не объясняет.
   const reason = goal
-    ? t('match.insight.reasonGoal', { goal })
+    ? actives.length > 0
+      ? t('match.insight.reasonGoalActives', { goal, actives: actives.join(', ') })
+      : t('match.insight.reasonGoal', { goal })
     : active
       ? t('match.insight.reasonActive', { active })
       : supportReason || (trait ? t('match.insight.reasonTrait', { trait }) : null);

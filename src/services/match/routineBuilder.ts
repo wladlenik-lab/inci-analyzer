@@ -19,6 +19,7 @@ import type {
 } from '../../types';
 import { getGoalSlots, ladderRank, type GoalSlot } from '../../data/goalSynergy';
 import type { MatchDb } from './productDb';
+import { tagForActiveName, unwantedTags } from '../routine/scheduleEngine';
 import { allergyExcludes, QUALITY_GATE } from './goalEngine';
 import type { MatchProduct, MatchProfileContext } from './types';
 import type { BudgetTier, HairSubCategory, MatchCategoryId } from './productsCompile';
@@ -509,7 +510,16 @@ export function buildRoutinePicks(
 ): RoutineBuildResult {
   const alternateLimit = opts.alternateLimit ?? 3;
   const { required, optional } = getGoalSlots(goals);
-  const allSlots: GoalSlot[] = [...required, ...(opts.includeOptional ? optional : [])];
+  // Запретное для человека не просим и здесь: иначе «умывалка от COSRX» у беременной
+  // искалась бы только среди средств с салициловой кислотой, и ответом был бы отказ.
+  const unwanted = unwantedTags(Boolean(profile.pregnancy), profile.allergies);
+  const allowed = (active: string) => {
+    const tag = tagForActiveName(active);
+    return !tag || !unwanted.has(tag);
+  };
+  const allSlots: GoalSlot[] = [...required, ...(opts.includeOptional ? optional : [])].map(
+    (slot) => ({ ...slot, actives: slot.actives.filter(allowed) }),
+  );
 
   interface Req {
     productType: ProductType;

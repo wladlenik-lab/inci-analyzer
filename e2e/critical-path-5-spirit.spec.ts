@@ -47,8 +47,8 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await expect(page.getByTestId('match-mode-discovery')).toHaveCount(0);
     await expect(page.getByTestId('match-search-entry')).toHaveCount(0);
     await expect(page.getByTestId('match-mode-routine')).toHaveCount(1);
-    // Старт закрыт, пока тип не выбран.
-    await expect(page.getByTestId('match-start')).toBeDisabled();
+    // Пока тип не выбран и ничего не написано, кнопки показа нет.
+    await expect(page.getByTestId('match-start')).toHaveCount(0);
   });
 
   test('тип + класс цены дают подборку без анкеты', async ({ page }) => {
@@ -108,8 +108,8 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await page.getByTestId('bag-dest-submit').click();
     await expect(page.getByTestId(/^match-owned-/)).toBeVisible();
     await page.getByTestId('match-wishlist-entry').click();
-    await expect(page.getByTestId('match-wishlist-sheet')).toBeVisible();
-    await expect(page.getByText(/Убрать|Remove/).first()).toBeVisible();
+    await expect(page).toHaveURL(/cosmeticbag\?tab=wishlist/);
+    await expect(page.getByTestId('shelf-wishlist-row')).toHaveCount(1);
   });
 
   test('свободная фраза уточняет подборку, а не является отдельным режимом', async ({ page }) => {
@@ -165,13 +165,14 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await page.getByTestId('match-compare-tray').locator('button').first().click();
 
     // Осталось то, чем человек распорядится сам: скопировать «бренд + название».
-    await page.getByTestId('match-copy-curated:ordinary-nmf-769915190731').click();
+    await curated.click();
+    await page.getByTestId('match-sheet-copy').click();
     const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
     expect(copied).toContain('The Ordinary');
     expect(copied).toContain('Natural Moisturizing Factors');
   });
 
-  test('из выдачи есть выход: «сменить тип» и назад из раздела', async ({ page }) => {
+  test('из выдачи есть выход: к уточнению и к выбору типа', async ({ page }) => {
     await page.goto('/match');
     await page.getByTestId('match-cat-serum').click();
     await page.getByTestId('match-start').click();
@@ -180,10 +181,11 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     });
 
     await page.getByTestId('match-search-exit').click();
-    await expect(page.getByTestId('match-finder')).toBeVisible();
-
-    await page.getByTestId('match-back').click();
-    await expect(page).toHaveURL(/\/$/, { timeout: 10000 });
+    const settings = page.getByTestId('match-entry-settings');
+    await expect(settings).toBeVisible();
+    await settings.getByRole('button', { name: 'Назад' }).click();
+    await expect(settings).toHaveCount(0);
+    await expect(page.getByTestId('match-cat-cream')).toBeVisible();
   });
 
   test('рутина: цель → шаги со средствами, карточка уходит в косметичку', async ({ page }) => {
@@ -194,6 +196,6 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
 
     await expect(page.getByTestId('match-routine-add-all')).toBeVisible({ timeout: 15000 });
     // Средства на шаги находятся — раньше пустой была и рутина (тот же гейт цен).
-    await expect(page.locator('button[data-testid^="match-routine-add-"]').first()).toBeVisible();
+    await expect(page.locator('[data-testid^="routine-pick-name-"]').first()).toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { RoutineWizard } from './RoutineWizard';
 import type { RoutinePlan } from '../../services/routine';
 import type { MatchProduct } from '../../services/match/types';
@@ -57,6 +57,7 @@ vi.mock('../../services/routine', () => ({
   buildRoutinePlan: h.buildRoutinePlan,
   // В тестах i18n возвращает ключ как есть — достаточно identity-маппинга
   tagForActiveName: (name: string) => name,
+  unwantedTags: () => new Set(),
 }));
 vi.mock('../../services/match/wishlistStore', () => ({
   useWishlistStore: () => ({
@@ -436,8 +437,28 @@ describe('RoutineWizard (card wizard)', () => {
     fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    await waitFor(() => expect(screen.getByText('match.error')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/match\.error/)).toBeTruthy());
     // Шаг подбора недоступен — но мастер не захлопнут: «Дальше» живой.
     expect((screen.getByTestId('routine-wizard-next') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('зависшая загрузка не запирает на шаге подбора', async () => {
+    vi.useFakeTimers();
+    try {
+      h.loadProductDb.mockReturnValue(new Promise(() => {}));
+      render(<RoutineWizard onClose={onClose} />);
+      fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
+      fireEvent.click(screen.getByTestId('routine-wizard-next'));
+      fireEvent.click(screen.getByTestId('routine-wizard-next'));
+      const next = () => screen.getByTestId('routine-wizard-next') as HTMLButtonElement;
+      expect(next().disabled).toBe(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+      expect(next().disabled).toBe(false);
+      expect(screen.getByText(/match\.builder\.failedNote/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

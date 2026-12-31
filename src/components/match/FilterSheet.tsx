@@ -104,7 +104,7 @@ export function FilterSheet({
               <h2 className="text-text-primary font-serif text-[18px] font-bold">
                 {t('match.search.sheetTitle')}
               </h2>
-              <p className="text-text-tertiary mt-0.5 font-sans text-[11px]">
+              <p className="text-text-tertiary mt-0.5 font-sans text-[13px]">
                 {t('match.search.filter.summary', { filters: active, total })}
               </p>
             </div>
@@ -128,7 +128,7 @@ export function FilterSheet({
               role="group"
               aria-label={t('match.search.sortLabel')}
             >
-              <p className="text-text-tertiary mb-2 font-sans text-[10px] font-semibold tracking-wide uppercase">
+              <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium">
                 {t('match.search.sortSheetTitle')}
               </p>
               <div className="flex flex-col gap-1">
@@ -140,7 +140,7 @@ export function FilterSheet({
                     aria-pressed={sort === mode}
                     onClick={() => onSort(mode)}
                     className={clsx(
-                      'flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left font-sans text-[12px] active:scale-[0.99]',
+                      'flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left font-sans text-[14px] active:scale-[0.99]',
                       sort === mode
                         ? 'border-primary bg-primary-soft text-primary border font-semibold'
                         : 'bg-surface-secondary text-text-secondary',
@@ -151,14 +151,14 @@ export function FilterSheet({
                   </button>
                 ))}
               </div>
-              <p className="text-text-tertiary mt-2 font-sans text-[11px] leading-snug">
+              <p className="text-text-tertiary mt-2 font-sans text-[13px] leading-snug">
                 {t('match.search.sortSheetNote')}
               </p>
             </section>
 
             {chips.length > 0 && (
               <section className="mb-4" data-testid="filter-sheet-chips">
-                <p className="text-text-tertiary mb-2 font-sans text-[10px] font-semibold tracking-wide uppercase">
+                <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium">
                   {t('match.search.understood')}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -169,7 +169,7 @@ export function FilterSheet({
                       data-testid={`filter-sheet-chip-${chip.key}`}
                       aria-label={t('match.search.chipRemove')}
                       onClick={() => onRemoveChip(chip.key)}
-                      className="bg-surface-secondary text-text-secondary flex items-center gap-1 rounded-full px-3 py-1.5 font-sans text-[11px] active:scale-95"
+                      className="bg-surface-secondary text-text-secondary flex items-center gap-1 rounded-full px-3 py-1.5 font-sans text-[13px]"
                     >
                       {chip.label}
                       <X size={12} aria-hidden />
@@ -185,7 +185,7 @@ export function FilterSheet({
                 className="mb-4"
                 data-testid={`filter-sheet-group-${group.kind}`}
               >
-                <p className="text-text-tertiary mb-2 font-sans text-[10px] font-semibold tracking-wide uppercase">
+                <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium">
                   {t(group.labelKey)}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -203,7 +203,7 @@ export function FilterSheet({
                       data-mode={option.mode}
                       onClick={() => onToggle(group.kind, option.value)}
                       className={clsx(
-                        'flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[11px] active:scale-95',
+                        'flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[13px]',
                         option.active
                           ? 'border-primary bg-primary-soft text-primary border font-semibold'
                           : 'bg-surface-secondary text-text-secondary',
@@ -211,7 +211,7 @@ export function FilterSheet({
                     >
                       {t(option.labelKey)}
                       {option.mode === 'swap' ? '→' : ''}
-                      <span className="text-text-tertiary font-sans text-[10px]">
+                      <span className="text-text-tertiary font-sans text-[12px]">
                         {option.count}
                       </span>
                     </button>
@@ -220,7 +220,7 @@ export function FilterSheet({
               </section>
             ))}
 
-            <p className="text-text-tertiary font-sans text-[11px] leading-snug">
+            <p className="text-text-tertiary font-sans text-[13px] leading-snug">
               {t('match.search.refineNote')}
             </p>
           </div>
@@ -231,7 +231,7 @@ export function FilterSheet({
               data-testid="filter-sheet-reset"
               onClick={onReset}
               disabled={chips.length === 0 && !hasActiveOptions(groups)}
-              className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border font-sans text-[13px] font-medium disabled:opacity-50"
+              className="border-border-light text-text-secondary flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border font-sans text-[14px] font-medium disabled:opacity-50"
             >
               <RotateCcw size={14} aria-hidden />
               {t('match.search.filter.reset')}
@@ -240,7 +240,7 @@ export function FilterSheet({
               type="button"
               data-testid="filter-sheet-done"
               onClick={onClose}
-              className="bg-primary text-text-on-primary flex h-11 flex-1 items-center justify-center rounded-xl font-sans text-[13px] font-semibold"
+              className="bg-primary text-text-on-primary flex h-11 flex-1 items-center justify-center rounded-xl font-sans text-[14px] font-semibold"
             >
               {t('match.search.filter.done')}
             </button>
