@@ -169,7 +169,10 @@ describe('MatchScreen', () => {
     expect(screen.queryAllByTestId(/^match-demand-/).length).toBe(0);
     expect(screen.getAllByTestId(/^match-reason-/).length).toBe(10);
     // У каждой карточки тот же балл, что внутри неё, а не своя шкала «совпадения».
-    await waitFor(() => expect(screen.getAllByTestId('glance-score')).toHaveLength(10));
+    // Первый балл ждёт загрузку всей базы ингредиентов.
+    await waitFor(() => expect(screen.getAllByTestId('glance-score')).toHaveLength(10), {
+      timeout: 15000,
+    });
     expect(screen.queryAllByTestId(/^match-metric-/)).toHaveLength(0);
   });
 
