@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { ClipboardPaste, Droplets, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { HomeSearch } from '../components/home/HomeSearch';
+import { NoticeBanner } from '../components/home/NoticeBanner';
 import { ToolTiles } from '../components/home/ToolTiles';
 import { ForYou } from '../components/match/ForYou';
 import { IconButton } from '../components/ui';
@@ -88,6 +89,7 @@ export function HomeScreen() {
         </div>
 
         <div className="mt-5 space-y-7">
+          <NoticeBanner />
           {showCare && (
             <Suspense
               fallback={

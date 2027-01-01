@@ -24,12 +24,13 @@ import {
   type SourceState,
   type UnknownIngredient,
 } from './admin/adminTypes';
+import { AdminArticlesTab } from './admin/AdminArticlesTab';
 import { AdminCurationTab } from './admin/AdminCurationTab';
 import { AdminErrorsTab } from './admin/AdminErrorsTab';
+import { AdminNoticeTab } from './admin/AdminNoticeTab';
 import { AdminOverviewTab } from './admin/AdminOverviewTab';
 import { AdminProductsTab } from './admin/AdminProductsTab';
 import { AdminQueueTab } from './admin/AdminQueueTab';
-import { AdminSpotlightsTab } from './admin/AdminSpotlightsTab';
 import { AdminUsersTab } from './admin/AdminUsersTab';
 
 /**
@@ -224,11 +225,12 @@ export function AdminScreen() {
 
   const tabs: Array<{ id: AdminTab; label: string; badge?: number }> = [
     { id: 'overview', label: t('admin.tabOverview') },
-    { id: 'users', label: t('admin.users') },
+    { id: 'articles', label: t('admin.tabArticles') },
     { id: 'products', label: t('admin.tabProducts'), badge: productQueue.length },
+    { id: 'users', label: t('admin.users') },
     { id: 'ingredients', label: t('admin.verification'), badge: queuePending },
     { id: 'curation', label: t('admin.curation') },
-    { id: 'spotlights', label: t('admin.tabSpotlights') },
+    { id: 'notice', label: t('admin.tabNotice') },
     { id: 'errors', label: t('admin.tabErrors'), badge: errorGroups.length },
   ];
 
@@ -334,10 +336,14 @@ export function AdminScreen() {
               productQueue={productQueue}
               visibleProductQueue={visibleProductQueue}
               onRemoveProductEntry={removeProductEntry}
+              addToast={addToast}
               t={t}
             />
           )}
-          {activeTab === 'spotlights' && <AdminSpotlightsTab t={t} addToast={addToast} />}
+          {activeTab === 'articles' && (
+            <AdminArticlesTab refreshKey={refreshKey} t={t} addToast={addToast} />
+          )}
+          {activeTab === 'notice' && <AdminNoticeTab t={t} addToast={addToast} />}
           {activeTab === 'errors' && (
             <AdminErrorsTab
               sources={sources}

@@ -84,6 +84,8 @@ vi.mock('../services/cosingLoader', () => ({ loadCosingData: () => mockLoadCosin
 vi.mock('../services/ingredientDbService', () => ({
   resolveIngredientsByNamesSync: (names: string[]) => mockResolve(names),
 }));
+// Счётчики содержимого проверены отдельно, в admin-content-tabs.test.tsx.
+vi.mock('./admin/AdminContent', () => ({ AdminContent: () => null }));
 vi.mock('../lib/supabase', () => ({
   supabase: {
     rpc: (...args: any[]) => rpc(...args),
@@ -435,10 +437,8 @@ describe('AdminScreen', () => {
     fireEvent.change(input, { target: { value: 'cerave' } });
     await waitFor(() => expect(screen.getByText('CeraVe moisturising cream')).toBeTruthy());
     expect(screen.queryByText('Kerastase shampoo')).toBeNull();
-    // Заголовок честен: видно 1 из 2.
-    expect(screen.getByText('admin.productQueueTitle').parentElement?.textContent).toContain(
-      '(1 / 2)',
-    );
+    // Видно одну строку из двух.
+    expect(screen.getAllByTestId(/^admin-product-entry-/)).toHaveLength(1);
     // …а вкладка всё ещё помнит про обе строки.
     expect(screen.getByTestId('admin-tab-products').textContent).toContain('2');
 

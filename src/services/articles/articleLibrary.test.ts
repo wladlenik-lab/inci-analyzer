@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ArticleMeta } from './types';
 
-const remote = vi.hoisted(() => ({ rows: [] as object[], error: null as object | null }));
+const remote = vi.hoisted(() => ({
+  rows: [] as object[],
+  spots: [] as object[],
+  error: null as object | null,
+}));
 vi.mock('../../lib/supabase', () => {
   const query = {
     select: () => query,
@@ -10,9 +14,13 @@ vi.mock('../../lib/supabase', () => {
     order: () => query,
     limit: async () => ({ data: remote.error ? null : remote.rows, error: remote.error }),
   };
-  return { isSupabaseConfigured: true, supabase: { from: () => query } };
+  const spots = { ...query, select: () => spots, eq: () => spots, order: () => spots };
+  spots.limit = async () => ({ data: remote.error ? null : remote.spots, error: remote.error });
+  return {
+    isSupabaseConfigured: true,
+    supabase: { from: (table: string) => (table === 'articles' ? query : spots) },
+  };
 });
-vi.mock('../editorialSpotlightService', () => ({ loadEditorialSpotlights: async () => [] }));
 
 const bundled: ArticleMeta[] = ['a', 'b', 'c'].map((key) => ({
   id: `story:${key}`,
@@ -41,6 +49,7 @@ describe('articleLibrary', () => {
   beforeEach(async () => {
     vi.resetModules();
     remote.rows = [];
+    remote.spots = [];
     remote.error = null;
     vi.stubGlobal(
       'fetch',

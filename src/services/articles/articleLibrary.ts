@@ -5,8 +5,6 @@
  */
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { datasetUrl, fetchJsonWithGzipFallback } from '../cosingDataFetch';
-import { loadEditorialSpotlights } from '../editorialSpotlightService';
-import type { EditorialSpotlight } from '../../data/editorialSpotlights';
 import { readingMinutes } from './articleText';
 import { ARTICLE_KINDS, type ArticleKind, type ArticleMeta, type CoverId } from './types';
 
@@ -14,7 +12,7 @@ type DatasetName = Parameters<typeof datasetUrl>[0];
 const partFile = (part: number) =>
   `articles-${String(part).padStart(2, '0')}.json.gz` as DatasetName;
 
-interface ArticleRow {
+export interface ArticleRow {
   id: string;
   kind: string;
   title: string;
@@ -29,20 +27,34 @@ interface ArticleRow {
 const isKind = (value: string): value is ArticleKind =>
   (ARTICLE_KINDS as readonly string[]).includes(value);
 
-const once = <T>(load: () => Promise<T>): (() => Promise<T>) => {
+const once = <T>(load: () => Promise<T>) => {
   let pending: Promise<T> | null = null;
-  return () => {
+  const read = (): Promise<T> => {
     pending ??= load().catch((error: unknown) => {
       pending = null; // сеть вернётся — попробуем снова
       throw error;
     });
     return pending;
   };
+  read.forget = () => void (pending = null);
+  return read;
 };
 
-const loadBundled = once(() =>
+export const loadBundled = once(() =>
   fetchJsonWithGzipFallback<ArticleMeta[]>(datasetUrl('articles-index.json.gz' as DatasetName)),
 );
+
+export const toMeta = (row: ArticleRow): ArticleMeta => ({
+  id: row.id,
+  kind: row.kind as ArticleKind,
+  title: row.title,
+  lead: row.lead,
+  cover: row.cover as CoverId,
+  product: row.product_id ?? undefined,
+  tags: row.tags ?? [],
+  min: readingMinutes(row.body ?? []),
+  body: row.body ?? [],
+});
 
 /** Строки сервера и id, которые администратор скрыл. */
 async function loadRemote(): Promise<{ articles: ArticleMeta[]; hidden: Set<string> }> {
@@ -61,44 +73,51 @@ async function loadRemote(): Promise<{ articles: ArticleMeta[]; hidden: Set<stri
     hidden: new Set(rows.filter((row) => row.status === 'hidden').map((row) => row.id)),
     articles: rows
       .filter((row) => row.status === 'published' && row.title && row.body?.length)
-      .map((row) => ({
-        id: row.id,
-        kind: row.kind as ArticleKind,
-        title: row.title,
-        lead: row.lead,
-        cover: row.cover as CoverId,
-        product: row.product_id ?? undefined,
-        tags: row.tags ?? [],
-        min: readingMinutes(row.body ?? []),
-        body: row.body ?? [],
-      })),
+      .map(toMeta),
   };
 }
 
-/** Разборы редакции из прежнего раздела живут в той же ленте. */
-const fromSpotlight = (spot: EditorialSpotlight): ArticleMeta => ({
-  id: `product:spot-${spot.slug}`,
-  kind: 'product',
-  title: spot.productName,
-  lead: spot.hypeContextRu,
-  cover: 'lab',
-  product: spot.catalogProductId,
-  brand: spot.brand,
-  tags: [],
-  min: 1,
-  body: [spot.editorNoteRu],
-});
+interface SpotlightRow {
+  slug: string;
+  brand: string;
+  product_name: string;
+  catalog_product_id: string | null;
+  hype_context_ru: string;
+  editor_note_ru: string;
+}
 
-type Remote = Awaited<ReturnType<typeof loadRemote>> & { spotlights: EditorialSpotlight[] };
+/** Разборы редакции из прежнего раздела: что уже записано в базу, живёт в той же ленте. */
+async function loadSpotlights(): Promise<ArticleMeta[]> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await supabase
+    .from('editorial_spotlights')
+    .select('slug, brand, product_name, catalog_product_id, hype_context_ru, editor_note_ru')
+    .eq('published', true)
+    .order('published_at', { ascending: false })
+    .limit(20);
+  if (error || !Array.isArray(data)) return [];
+  return (data as SpotlightRow[]).map((row) => ({
+    id: `product:spot-${row.slug}`,
+    kind: 'product',
+    title: row.product_name,
+    lead: row.hype_context_ru,
+    cover: 'lab',
+    product: row.catalog_product_id ?? undefined,
+    brand: row.brand,
+    tags: [],
+    min: 1,
+    body: [row.editor_note_ru],
+  }));
+}
+
+type Remote = Awaited<ReturnType<typeof loadRemote>> & { spotlights: ArticleMeta[] };
 
 function merge(bundled: ArticleMeta[], remote: Remote): ArticleMeta[] {
   const byId = new Map(bundled.map((article) => [article.id, article]));
   const about = new Set(bundled.flatMap((article) => article.product ?? []));
-  for (const spot of remote.spotlights) {
+  for (const article of remote.spotlights) {
     // О том же средстве уже есть статья подробнее.
-    if (spot.catalogProductId && about.has(spot.catalogProductId)) continue;
-    const article = fromSpotlight(spot);
-    byId.set(article.id, article);
+    if (!article.product || !about.has(article.product)) byId.set(article.id, article);
   }
   for (const article of remote.articles)
     byId.set(article.id, { brand: byId.get(article.id)?.brand, ...article });
@@ -107,7 +126,7 @@ function merge(bundled: ArticleMeta[], remote: Remote): ArticleMeta[] {
 }
 
 const loadUpdates = once(async (): Promise<Remote> => {
-  const [remote, spotlights] = await Promise.all([loadRemote(), loadEditorialSpotlights()]);
+  const [remote, spotlights] = await Promise.all([loadRemote(), loadSpotlights().catch(() => [])]);
   return { ...remote, spotlights };
 });
 
@@ -131,6 +150,12 @@ export async function loadArticles(
     () => {},
   );
   return bundled;
+}
+
+/** Администратор что-то поменял: в следующий раз спросим сервер заново. */
+export function forgetArticles(): void {
+  merged = null;
+  loadUpdates.forget();
 }
 
 const parts = new Map<number, Promise<Record<string, string[]>>>();

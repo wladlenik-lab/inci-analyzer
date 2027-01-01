@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { loadProductDb } from '../../services/match/productDb';
 import { fetchDaily, fetchTopProducts } from './adminApi';
+import { AdminContent } from './AdminContent';
 import { SourceBanner, StatCard } from './AdminSharedUi';
 import { DailyBars } from './DailyBars';
 import type { AdminTab, AdminTranslate, DailyPoint, ServerStats, SourceState } from './adminTypes';
@@ -140,6 +141,8 @@ export function AdminOverviewTab({
           value={value('admins')}
         />
       </section>
+
+      <AdminContent refreshKey={refreshKey} onOpen={onOpen} t={t} />
 
       <section className="grid items-start gap-2.5 lg:grid-cols-2">
         {daily.length > 0 && (

@@ -182,6 +182,42 @@ async function loginAs(page: Page, isAdmin: boolean): Promise<void> {
   await waitForAppBoot(page);
 }
 
+/** Таблицы, которыми управляет панель: запись видна следующему чтению, как в базе. */
+async function mockContentTables(page: Page) {
+  const tables: Record<string, Map<string, Record<string, unknown>>> = {
+    articles: new Map(),
+    catalog_overrides: new Map(),
+    app_notice: new Map(),
+  };
+  const key = { articles: 'id', catalog_overrides: 'product_id', app_notice: 'id' } as const;
+  for (const [name, rows] of Object.entries(tables)) {
+    await page.route(`${SUPABASE_URL}/rest/v1/${name}**`, async (route) => {
+      const request = route.request();
+      const reply = (status: number, body: unknown) =>
+        route.fulfill({
+          status,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+          body: JSON.stringify(body),
+        });
+      if (request.method() === 'GET') return reply(200, [...rows.values()]);
+      const id = new URL(request.url()).searchParams.get(key[name as keyof typeof key])?.slice(3);
+      if (request.method() === 'DELETE') {
+        rows.delete(id ?? '');
+        return reply(200, []);
+      }
+      if (request.method() === 'POST' || request.method() === 'PATCH') {
+        const row = request.postDataJSON() as Record<string, unknown>;
+        const rowId = id ?? String(row[key[name as keyof typeof key]]);
+        rows.set(rowId, { ...rows.get(rowId), ...row, updated_at: new Date().toISOString() });
+        return reply(201, []);
+      }
+      return route.fallback();
+    });
+  }
+  return tables;
+}
+
 /**
  * Navigates to /admin INSIDE the SPA (history API + popstate), without a full
  * page load. A hard navigation would race App.tsx restoreSession: RequireAuth
@@ -203,10 +239,17 @@ test.describe('Critical Path 7: Admin Panel', () => {
     // Check admin panel loads
     await expect(page.locator('text=Админ-панель')).toBeVisible({ timeout: 10000 });
 
-    // Вкладки — пять: панель обязана показывать и очередь средств, и журнал
-    // падений клиента (с 15.10.2026 ошибки из error_logs читаются, а не копятся
-    // в пустоту). Проверяем по data-testid, а не по тексту: подписи переводятся.
-    for (const tab of ['overview', 'users', 'ingredients', 'curation', 'products', 'errors']) {
+    // Проверяем по data-testid, а не по тексту: подписи переводятся.
+    for (const tab of [
+      'overview',
+      'articles',
+      'products',
+      'users',
+      'ingredients',
+      'curation',
+      'notice',
+      'errors',
+    ]) {
       await expect(page.getByTestId(`admin-tab-${tab}`)).toBeVisible();
     }
 
@@ -294,6 +337,58 @@ test.describe('Critical Path 7: Admin Panel', () => {
     await expect(page.getByRole('checkbox', { name: 'zzz-not-real' })).toBeVisible();
     // Покрытых строк больше нет — маркер исчез вместе с ними.
     await expect(page.getByText('покрыто базой')).toHaveCount(0);
+  });
+
+  /** Правка в панели должна дойти до экранов, которые видит человек. */
+  test('админ пишет статью, скрывает средство и включает объявление', async ({ page }) => {
+    const tables = await mockContentTables(page);
+    await loginAs(page, true);
+    await gotoAdminSpa(page, '/admin?tab=articles');
+
+    await page.getByTestId('admin-article-new').click();
+    await expect(page.getByTestId('admin-article-problems')).toBeVisible();
+    await page.getByTestId('admin-article-title').fill('Статья из панели');
+    await page.getByLabel('Вступление').fill('Её написал администратор, без релиза.');
+    await page.getByTestId('admin-article-text').fill('Первый абзац.\n\nВторой абзац.');
+    await page.getByRole('button', { name: 'Опубликовать' }).click();
+    await expect(page.getByTestId('admin-article-row').first()).toContainText('Статья из панели');
+    expect([...tables.articles.values()][0]).toMatchObject({
+      status: 'published',
+      body: ['Первый абзац.', 'Второй абзац.'],
+    });
+
+    await page.getByTestId('admin-tab-products').click();
+    await page.getByTestId('admin-products-catalog').click();
+    await page.getByTestId('admin-catalog-search').fill('snail 96');
+    const row = page.getByTestId('admin-catalog-row').first();
+    await expect(row).toContainText(/snail/i);
+    await row.getByRole('button', { name: 'Скрыть из каталога' }).click();
+    await expect.poll(() => tables.catalog_overrides.size).toBe(1);
+    const [hiddenId] = [...tables.catalog_overrides.keys()];
+
+    await page.getByTestId('admin-tab-notice').click();
+    await page.getByTestId('admin-notice-textRu').fill('Добавили 500 фото в каталог');
+    await page.getByRole('button', { name: 'Показать всем' }).click();
+    await expect.poll(() => tables.app_notice.size).toBe(1);
+
+    await page.goto('/');
+    const notice = page.getByTestId('app-notice');
+    await expect(notice).toContainText('Добавили 500 фото');
+    await notice.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(notice).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('home-universal-cta')).toBeVisible();
+    await expect(notice).toHaveCount(0);
+
+    // Скрытого средства больше нет ни в поиске, ни по прямой ссылке.
+    await page.goto(`/product/${encodeURIComponent(hiddenId)}`);
+    await expect(page.getByTestId('product-card-scroll')).toHaveCount(0);
+
+    await page.goto('/tops?view=hype');
+    const article = [...tables.articles.keys()][0];
+    await page.goto(`/article/${encodeURIComponent(article)}`);
+    await expect(page.getByRole('heading', { name: 'Статья из панели' })).toBeVisible();
+    await expect(page.getByText('Второй абзац.')).toBeVisible();
   });
 
   /**

@@ -72,7 +72,8 @@ export function StatCard({
       {note && <span className="text-text-tertiary mt-1.5 block text-[12px]">{note}</span>}
     </>
   );
-  const box = 'bg-surface border-border-light rounded-2xl border p-3.5 text-left';
+  const box =
+    'bg-surface border-border-light flex flex-col justify-start rounded-2xl border p-3.5 text-left';
   return onClick ? (
     <button
       type="button"
