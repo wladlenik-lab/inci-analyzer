@@ -4,6 +4,9 @@ import { withRetry } from '../utils/retry';
 import { analyzeProductWithRouter } from './ProductAnalyzerRouter';
 import { buildProfileAnalysisContext } from './profileContextAnalysis';
 import { getAllMeta, getAnalysis } from './analysisDb';
+import { useArticleShelf } from './articles/articleShelf';
+import { useCareLog } from './care/careLog';
+import { useInterest } from './interest/interestStore';
 import { useWishlistStore } from './match/wishlistStore';
 
 export const compressImage = async (file: File, maxWidth = 1024): Promise<string> => {
@@ -197,11 +200,17 @@ export async function exportMyData(): Promise<void> {
     }
   }
 
+  const { saved, notes } = useArticleShelf.getState();
+  const { products, articles } = useInterest.getState();
+  const { days, checkedLabels } = useCareLog.getState();
   const exportPayload = {
     exportedAt: new Date().toISOString(),
     localState,
     analyses,
     wishlist,
+    savedArticles: { saved, notes },
+    interests: { products, articles },
+    careLog: { days, checkedLabels },
     userProfiles,
     sharedAnalyses,
     payments,
