@@ -50,7 +50,6 @@ describe('RegistrationScreen', () => {
 
     type('auth.emailPlaceholder', 'USER@EXAMPLE.COM ');
     type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
 
     fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
 
@@ -60,16 +59,26 @@ describe('RegistrationScreen', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
-  it('shows mismatch error', async () => {
+  it('пароль вводят один раз, а проверить его можно «глазком»', () => {
+    render(<RegistrationScreen />);
+
+    const field = screen.getByLabelText('auth.password') as HTMLInputElement;
+    expect(document.querySelectorAll('input')).toHaveLength(2);
+    expect(field.type).toBe('password');
+    fireEvent.click(screen.getByRole('button', { name: 'auth.showPassword' }));
+    expect(field.type).toBe('text');
+  });
+
+  it('слабый пароль не отправляется', () => {
     render(<RegistrationScreen />);
 
     type('auth.emailPlaceholder', 'test@example.com');
-    type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaab');
+    type('auth.passwordPlaceholder', 'aaaaaaaa');
 
-    fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
-
-    expect(addToast).toHaveBeenCalledWith('auth.passwordMismatch', 'error');
+    const submit = screen.getByText('auth.registerButton').closest('button')!;
+    expect(submit).toBeDisabled();
+    fireEvent.submit(submit);
+    expect(signUp).not.toHaveBeenCalled();
   });
 
   it('подтверждение email — НЕ ошибка: показываем карточку «проверьте почту»', async () => {
@@ -80,7 +89,6 @@ describe('RegistrationScreen', () => {
     render(<RegistrationScreen />);
     type('auth.emailPlaceholder', 'new@example.com');
     type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
     fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
 
     await waitFor(() => expect(screen.getByText('auth.confirmSentTitle')).toBeTruthy());
@@ -101,7 +109,6 @@ describe('RegistrationScreen', () => {
     render(<RegistrationScreen />);
     type('auth.emailPlaceholder', 'new@example.com');
     type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
     fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
 
     await waitFor(() =>
@@ -119,7 +126,6 @@ describe('RegistrationScreen', () => {
     render(<RegistrationScreen />);
     type('auth.emailPlaceholder', 'taken@example.com');
     type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
     fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
 
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
@@ -139,7 +145,6 @@ describe('RegistrationScreen', () => {
     render(<RegistrationScreen />);
     type('auth.emailPlaceholder', 'new@example.com');
     type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
     fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
 
     await waitFor(() => expect(screen.getByText('auth.confirmResend')).toBeTruthy());
@@ -160,7 +165,6 @@ describe('RegistrationScreen', () => {
     render(<RegistrationScreen />);
     type('auth.emailPlaceholder', 'new@example.com');
     type('auth.passwordPlaceholder', 'Aa1!aaaa');
-    type('auth.confirmPasswordPlaceholder', 'Aa1!aaaa');
     fireEvent.submit(screen.getByText('auth.registerButton').closest('button')!);
 
     await waitFor(() => expect(screen.getByText('auth.confirmResend')).toBeTruthy());

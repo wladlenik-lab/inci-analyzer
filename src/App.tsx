@@ -311,7 +311,9 @@ export default function App() {
     // Ждём проверки сохранённой сессии: иначе каждый запуск заводил бы новую, а
     // выход из чужого аккаунта мог закрыть только что открытую.
     // Кто вышел или удалил аккаунт сам, входит обратно только своей кнопкой.
+    // До согласий на приветствии аккаунт не заводим: там для этого есть кнопка.
     if (
+      onboardingCompleted &&
       authChecked &&
       !isAuthenticated &&
       !telegramLoginAttempted.current &&
@@ -322,7 +324,14 @@ export default function App() {
         if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);
       });
     }
-  }, [isHydrated, authChecked, isAuthenticated, profile.theme, telegramSdkReady]);
+  }, [
+    isHydrated,
+    onboardingCompleted,
+    authChecked,
+    isAuthenticated,
+    profile.theme,
+    telegramSdkReady,
+  ]);
 
   // ---- Telegram Mini App: native BackButton <-> router --------------------
   useEffect(() => {

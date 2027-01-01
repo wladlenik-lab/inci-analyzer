@@ -75,6 +75,23 @@ describe('вход внутри Telegram', () => {
     await waitFor(() => expect(telegramLogin).toHaveBeenCalledTimes(1));
   });
 
+  it('до согласий на приветствии аккаунт не заводит', async () => {
+    useAppStore.setState({ onboardingCompleted: false, privacyAccepted: false });
+    await open(null);
+    await waitFor(() => expect(useAppStore.getState().authChecked).toBe(true));
+    expect(telegramLogin).not.toHaveBeenCalled();
+  });
+
+  it('вход закрывает приветствие, только если согласия приняты', async () => {
+    useAppStore.setState({ onboardingCompleted: false, privacyAccepted: false });
+    await act(() => useAppStore.getState().onLogin('t', { id: 'u1' }));
+    expect(useAppStore.getState().onboardingCompleted).toBe(false);
+
+    useAppStore.setState({ privacyAccepted: true });
+    await act(() => useAppStore.getState().onLogin('t', { id: 'u1' }));
+    expect(useAppStore.getState().onboardingCompleted).toBe(true);
+  });
+
   it('вышедшего обратно не впускает — ни сразу, ни при следующем запуске', async () => {
     await open(session);
     expect(useAppStore.getState().isAuthenticated).toBe(true);

@@ -726,6 +726,10 @@ export const useAppStore = create<AppState>()(
       onLogin: async (_accessToken, _user) => {
         // Session managed by Supabase client (persistSession: true)
         clearSignOutMarker();
+        // Согласия даны на приветствии, вход состоялся: больше там делать нечего.
+        // Здесь, а не на экранах входа: письмо с подтверждением и Telegram
+        // приводят сюда мимо них.
+        if (get().privacyAccepted && !get().onboardingCompleted) get().completeOnboarding();
         set({ isAuthenticated: true });
         await get().hydrateFromBackend();
         /**

@@ -77,24 +77,23 @@ test.describe('Onboarding & First Analysis', () => {
   test('completes onboarding and lands on home', async ({ page }) => {
     await page.goto('/');
 
-    // The deck was reworked: slide-progress dots carry aria-labels like
-    // «Далее 1»…«Далее 8», so the old click-by-text loop matched the dots
-    // instead of the CTA. Skip straight to the consent slide instead — the
-    // journey under test is consent + finish, not the slide count.
-    await page.getByRole('button', { name: 'Пропустить' }).click();
+    // Приветствие, согласия и регистрация стоят на одном экране: до трёх
+    // отметок дальше не пускает ни одна кнопка.
+    const register = page.getByRole('button', { name: 'Зарегистрироваться' });
+    await expect(register).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Без аккаунта' })).toBeHidden();
+    await page.getByText('Принимаю').click({ position: { x: 4, y: 8 } });
+    await page.getByText('Согласен(на) на обработку данных').click();
+    await page.getByText('Понимаю, что разбор состава').click();
+    await expect(register).toBeEnabled();
 
-    // Three consent checkboxes on the final slide (legal.acceptText /
-    // legal.acceptMedical / legal.acceptDataTransfer).
-    await page.getByText('Я прочитал(а) и принимаю').click();
-    await page.getByText('Я понимаю, что анализ носит информационный характер').click();
-    await page
-      .getByText(
-        'Я согласен(на) на обработку и (при входе в аккаунт) трансграничную передачу данных',
-      )
-      .click();
+    // На форму и обратно: согласия второй раз не спрашиваем.
+    await register.click();
+    await expect(page).toHaveURL(/.*register/);
+    await page.getByRole('button', { name: 'Назад' }).click();
+    await expect(register).toBeEnabled();
 
-    // Final CTA is «Начать» (onboarding.start), not «Готово» anymore.
-    await page.getByRole('button', { name: 'Начать' }).click();
+    await page.getByRole('button', { name: 'Без аккаунта' }).click();
 
     // Home is the root route '/' (there is no /home path) — onboarding done
     // means the router renders the home screen at the bare base URL.

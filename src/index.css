@@ -273,6 +273,11 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Edge рисует свой «глазок» рядом с нашим */
+  input::-ms-reveal {
+    display: none;
+  }
+
   /* Prevent iOS zoom on input focus */
   input,
   select,

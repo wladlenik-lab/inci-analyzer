@@ -3,6 +3,7 @@ export { useIOSKeyboard, useSafeArea } from './useIOSKeyboard';
 export { useSubscriptionFeatures } from './useSubscriptionFeatures';
 export { useEscapeDismiss } from './useEscapeDismiss';
 export { useDialogA11y } from './useDialogA11y';
+export { useGoBack } from './useGoBack';
 export {
   useRoutinePlan,
   clearRoutinePlanCache,
