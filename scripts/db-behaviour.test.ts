@@ -211,6 +211,31 @@ describe('общие правила схемы', () => {
     expect(await h.as('anon', null, 'SELECT slug FROM editorial_spotlights')).toEqual([{ slug: 'pub' }]);
   });
 
+  it('статьи: гость видит всё, кроме черновиков, а менять может только админ', async () => {
+    const values = `'story','Заголовок','Вступление статьи','leaf',ARRAY['Абзац.']`;
+    await h.db.exec(`INSERT INTO articles (id, status, kind, title, lead, cover, body) VALUES
+      ('story:pub','published',${values}), ('story:draft','draft',${values});
+      INSERT INTO articles (id, kind, status) VALUES ('story:gone','story','hidden')`);
+    const visible = await h.as('anon', null, 'SELECT id FROM articles ORDER BY id');
+    expect(visible).toEqual([{ id: 'story:gone' }, { id: 'story:pub' }]);
+
+    const insert = `INSERT INTO articles (id, status, kind, title, lead, cover, body)
+      VALUES ('story:x','published',${values})`;
+    await expect(h.as('anon', null, insert)).rejects.toThrow();
+    await expect(h.as('authenticated', await h.createUser(), insert)).rejects.toThrow();
+    await h.as('authenticated', admin, insert);
+    expect(await h.as('authenticated', admin, 'SELECT id FROM articles')).toHaveLength(4);
+  });
+
+  it('статьи: опубликовать пустую или чужого вида нельзя', async () => {
+    await expect(
+      h.db.exec(`INSERT INTO articles (id, kind, status) VALUES ('story:a1','story','published')`),
+    ).rejects.toThrow(/articles_published_complete/);
+    await expect(
+      h.db.exec(`INSERT INTO articles (id, kind) VALUES ('story:a2','myth')`),
+    ).rejects.toThrow(/articles_kind_matches_id/);
+  });
+
   it('гостю доступны только явно разрешённые функции', async () => {
     const { rows } = await h.db.query<{ proname: string }>(
       `SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef

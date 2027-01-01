@@ -23,6 +23,7 @@ import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { useCareLog } from '../services/care/careLog';
 import { useInterest } from '../services/interest/interestStore';
+import { useArticleShelf } from '../services/articles/articleShelf';
 import { parseMissingIngredients, withIngredients } from '../services/bagSlimFormat';
 import { clearSignOutMarker, isSignedOutByUser, signOutByUser } from '../services/signOut';
 import { flushVerificationQueue } from '../services/verificationQueueService';
@@ -770,6 +771,7 @@ export const useAppStore = create<AppState>()(
         useWishlistStore.getState().setOwner(null);
         useCareLog.getState().setOwner(null);
         useInterest.getState().setOwner(null);
+        useArticleShelf.getState().setOwner(null);
         let guestMeta: HistoryMeta[] = [];
         try {
           guestMeta = await idbGetAllMeta();
@@ -816,6 +818,7 @@ export const useAppStore = create<AppState>()(
         useWishlistStore.getState().setOwner(null);
         useCareLog.getState().setOwner(null);
         useInterest.getState().setOwner(null);
+        useArticleShelf.getState().setOwner(null);
         const guestMeta = await idbGetAllMeta().catch(() => [] as HistoryMeta[]);
         set({
           isAuthenticated: false,
@@ -958,6 +961,7 @@ export const useAppStore = create<AppState>()(
             useWishlistStore.getState().setOwner(user.id);
             useCareLog.getState().setOwner(user.id);
             useInterest.getState().setOwner(user.id);
+            useArticleShelf.getState().setOwner(user.id);
             await adoptUnownedAnalyses();
 
             // Email берём из auth до merge: серверная строка может родиться без

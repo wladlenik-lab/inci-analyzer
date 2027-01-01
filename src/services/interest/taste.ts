@@ -46,9 +46,18 @@ export function learnTaste(
   return new Map([...sums].map(([feature, sum]) => [feature, Math.tanh(sum / 4)]));
 }
 
+/**
+ * Насколько признак говорит о вкусе. Компонент (a) и марка (b) — о многом, вид
+ * статьи (k), обложка (v) и категория (c) есть у сотен карточек сразу.
+ */
+const TELLING: Record<string, number> = { a: 1, b: 0.8, c: 0.5, v: 0.4, k: 0.3 };
+
 /** Симпатия к карточке: самый сильный признак ведёт, остальные поддерживают. */
 export function affinity(features: readonly string[], taste: Taste): number {
-  const values = features.flatMap((feature) => taste.get(feature) ?? []);
+  const values = features.flatMap((feature) => {
+    const value = taste.get(feature);
+    return value === undefined ? [] : value * (TELLING[feature[0]] ?? 1);
+  });
   if (values.length === 0) return 0;
   const strongest = values.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
   const mean = values.reduce((sum, value) => sum + value, 0) / values.length;

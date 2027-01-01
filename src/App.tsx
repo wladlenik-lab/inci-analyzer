@@ -61,6 +61,7 @@ const IngredientDetailScreen = lazyNamed(
   () => import('./screens/IngredientDetailScreen'),
   'IngredientDetailScreen',
 );
+const ArticleScreen = lazyNamed(() => import('./screens/ArticleScreen'), 'ArticleScreen');
 const ProductScreen = lazyNamed(() => import('./screens/ProductScreen'), 'ProductScreen');
 const ComparisonScreen = lazyNamed(() => import('./screens/ComparisonScreen'), 'ComparisonScreen');
 
@@ -469,6 +470,7 @@ export default function App() {
         location.pathname.startsWith('/analysis/') ||
         location.pathname.startsWith('/match') ||
         location.pathname.startsWith('/tops') ||
+        location.pathname.startsWith('/article/') ||
         location.pathname.startsWith('/brand/') ||
         location.pathname.startsWith('/cosmeticbag') ||
         location.pathname.startsWith('/compare') ||
@@ -560,6 +562,7 @@ export default function App() {
                     <Route path="/tops" element={<TopsScreen />} />
                     <Route path="/brand/:slug" element={<BrandScreen />} />
                     <Route path="/product/:id" element={<ProductScreen />} />
+                    <Route path="/article/:id" element={<ArticleScreen />} />
                     <Route path="/spirit" element={<Navigate to="/match" replace />} />
                     <Route path="/progress" element={<Navigate to="/match" replace />} />
                     <Route path="/profile" element={<ProfileScreen />} />

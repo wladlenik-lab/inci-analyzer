@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -10,10 +10,13 @@ import { matchProductType, phaseToTimeOfDay, toBagItem } from '../services/match
 import { recordEngagement } from '../services/productEngagementService';
 import type { MatchProduct } from '../services/match/types';
 import { FormulaTops } from '../components/tops/FormulaTops';
-import { HypeTops } from '../components/tops/HypeTops';
+import { ArticleFeed } from '../components/articles/ArticleFeed';
+import { articleSession, type FeedFilter } from '../hooks/useArticles';
+import { ARTICLE_KINDS } from '../services/articles/types';
 import { ScreenHeader, Segmented } from '../components/ui';
 
 const NOTHING: MatchProduct[] = [];
+const TOPICS: FeedFilter[] = ['all', ...ARTICLE_KINDS, 'saved'];
 
 /**
  * First-level `/tops` screen — hosts honest INCI Formula Leaderboards
@@ -32,6 +35,14 @@ export function TopsScreen() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') === 'hype' ? 'hype' : 'formula';
+  const filter =
+    TOPICS.find((topic) => topic === searchParams.get('topic')) ?? ('all' satisfies FeedFilter);
+
+  // Вернулись из статьи — лента стоит там же, где её оставили.
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (tab === 'hype' && scroller.current) scroller.current.scrollTop = articleSession.scroll;
+  }, [tab]);
 
   const [db, setDb] = useState<MatchDb | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,6 +97,10 @@ export function TopsScreen() {
     <div
       className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10"
       data-testid="tops-screen"
+      ref={scroller}
+      onScroll={(event) => {
+        if (tab === 'hype') articleSession.scroll = event.currentTarget.scrollTop;
+      }}
     >
       <ScreenHeader title={t('match.tops.title')} subtitle={t('match.tops.subtitle')}>
         <Segmented
@@ -108,7 +123,14 @@ export function TopsScreen() {
 
       <div className="mx-auto w-full max-w-5xl px-5 pt-2" data-testid="match-tops-stage">
         {tab === 'hype' ? (
-          <HypeTops />
+          <ArticleFeed
+            filter={filter}
+            onFilter={(next) =>
+              setSearchParams(next === 'all' ? { tab: 'hype' } : { tab: 'hype', topic: next }, {
+                replace: true,
+              })
+            }
+          />
         ) : loading ? (
           <Loader2 size={24} className="text-primary mx-auto my-16 animate-spin" />
         ) : (

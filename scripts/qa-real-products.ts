@@ -27,7 +27,7 @@ const profile: UserProfile = {
   scalpType: undefined, colorTreated: undefined,
   hairConcerns: [],
   showUnknownIngredients: true, concentrationUnit: 'percent',
-  showConflicts: true, language: 'ru', theme: 'system', haptics: true,
+  showConflicts: true, language: 'ru', theme: 'system',
 };
 
 const products = QA_PRODUCTS;

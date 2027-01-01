@@ -1,0 +1,150 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Trace, Traces } from '../interest/interestStore';
+import { isRead, orderFeed, relatedArticles } from './articleFeed';
+import { useArticleShelf } from './articleShelf';
+import { parseArticles } from './articleSource';
+import { findClaims } from './claims';
+import type { ArticleMeta } from './types';
+
+const DAY = 86_400;
+const NOW = 1_800_000_000;
+const article = (i: number, patch: Partial<ArticleMeta> = {}): ArticleMeta => ({
+  id: `story:${i}`,
+  kind: 'story',
+  title: `t${i}`,
+  lead: '',
+  cover: 'leaf',
+  tags: [],
+  min: 1,
+  ...patch,
+});
+const trace = (patch: Partial<Trace>): Trace => ({
+  shown: 1,
+  opened: 0,
+  liked: 0,
+  at: NOW - 60,
+  shownAt: NOW - 60,
+  ...patch,
+});
+const feed = (articles: ArticleMeta[], traces: Traces = {}, seed = 's', concerns: string[] = []) =>
+  orderFeed({ articles, traces, profile: { concerns }, seed, now: NOW }).map(({ id }) => id);
+
+describe('порядок ленты', () => {
+  const many = Array.from({ length: 60 }, (_, i) => article(i));
+
+  it('все статьи на месте, заход держит порядок, новый заход меняет', () => {
+    const first = feed(many);
+    expect(new Set(first).size).toBe(60);
+    expect(feed(many)).toEqual(first);
+    expect(feed(many, {}, 'другой')).not.toEqual(first);
+  });
+
+  it('новое впереди, пролистанное за ним, прочитанное в конце', () => {
+    const traces: Traces = {
+      'story:0': trace({ opened: 1, read: 1 }),
+      'story:1': trace({}),
+      'story:2': trace({ opened: 1, read: 0.1 }),
+    };
+    const order = feed(many, traces);
+    expect(order.at(-1)).toBe('story:0');
+    for (const id of ['story:1', 'story:2']) expect(order.indexOf(id)).toBeGreaterThan(45);
+  });
+
+  it('через несколько дней пролистанное возвращается, прочитанное ещё ждёт', () => {
+    const old = { at: NOW - 9 * DAY, shownAt: NOW - 9 * DAY };
+    const traces: Traces = Object.fromEntries(
+      many.map(({ id }, i) => [
+        id,
+        i < 30 ? trace({ ...old }) : trace({ ...old, opened: 1, read: 1 }),
+      ]),
+    );
+    const top = feed(many, traces).slice(0, 30);
+    expect(top.every((id) => !isRead(traces[id]))).toBe(true);
+  });
+
+  it('то, что читают, подтягивает похожее', () => {
+    const mixed = Array.from({ length: 80 }, (_, i) =>
+      article(i, { tags: [i % 2 ? 'retinol' : 'kaolin'], cover: i % 2 ? 'moon' : 'grain' }),
+    );
+    const traces: Traces = Object.fromEntries(
+      [1, 3, 5, 7].map((i) => [`story:${i}`, trace({ opened: 2, read: 1, liked: 1 })]),
+    );
+    const share = (ids: string[]) =>
+      ids.slice(0, 20).filter((id) => Number(id.split(':')[1]) % 2 === 1).length;
+    expect(share(feed(mixed, traces))).toBeGreaterThan(share(feed(mixed)));
+  });
+
+  it('соседние статьи не об одной марке, скрытое не показывается', () => {
+    const brands = many.map((item, i) => ({ ...item, brand: `b${i % 8}` }));
+    const order = feed(brands, { 'story:5': trace({ hidden: true }) });
+    expect(order).not.toContain('story:5');
+    const brandOf = new Map(brands.map((item) => [item.id, item.brand]));
+    const repeats = order
+      .slice(0, 30)
+      .filter((id, i) => i > 0 && brandOf.get(id) === brandOf.get(order[i - 1]));
+    expect(repeats).toHaveLength(0);
+  });
+
+  it('«Читать дальше» предлагает близкое и непрочитанное', () => {
+    const [main, close, read, far] = [
+      article(1, { tags: ['retinol'] }),
+      article(2, { tags: ['retinol'], kind: 'myth' }),
+      article(3, { tags: ['retinol'] }),
+      article(4, { cover: 'sea' }),
+    ];
+    const next = relatedArticles(main, [main, close, read, far], {
+      'story:3': trace({ opened: 1, read: 1 }),
+    });
+    expect(next[0].id).toBe('story:2');
+    expect(next.map(({ id }) => id)).not.toContain('story:1');
+  });
+});
+
+describe('исходники статей', () => {
+  it('разбирает заголовок, теги, вступление и абзацы', () => {
+    const [draft] = parseArticles(
+      '=== myth:toothpaste cleanser\nтеги: menthol\n# Зубная паста\nВступление.\n\nРаз,\nдва.\n\nТри.\n',
+      'x.md',
+    );
+    expect(draft).toMatchObject({
+      kind: 'myth',
+      key: 'toothpaste',
+      cover: 'cleanser',
+      tags: ['menthol'],
+      title: 'Зубная паста',
+      lead: 'Вступление.',
+      body: ['Раз, два.', 'Три.'],
+    });
+  });
+
+  it('ловит компонент, которого нет в составе, и понимает отрицание', () => {
+    const ci = new Set(['aqua', 'glycerin', 'sodium hyaluronate']);
+    expect(findClaims('Глицерин и гиалуроновая кислота.', ci)).toEqual([]);
+    expect(findClaims('Пантенол успокаивает.', ci).map(({ word }) => word)).toEqual(['Пантенол']);
+    expect(findClaims('Здесь нет ретинола. Крем без отдушки.', ci)).toEqual([]);
+    expect(findClaims('Мягче, чем ~ретинол.', ci)).toEqual([]);
+  });
+});
+
+describe('сохранённое и заметки', () => {
+  beforeEach(() => useArticleShelf.getState().clear());
+
+  it('заметка сохраняет статью, пустая — стирается', () => {
+    const { setNote } = useArticleShelf.getState();
+    setNote('a', '  попробовать осенью ');
+    expect(useArticleShelf.getState()).toMatchObject({ notes: { a: 'попробовать осенью' } });
+    expect(useArticleShelf.getState().saved).toHaveProperty('a');
+    setNote('a', '  ');
+    expect(useArticleShelf.getState().notes).toEqual({});
+  });
+
+  it('у каждого аккаунта свои закладки', () => {
+    const { setOwner, toggle } = useArticleShelf.getState();
+    setOwner('u1');
+    expect(toggle('a')).toBe(true);
+    setOwner(null);
+    expect(useArticleShelf.getState().saved).toEqual({});
+    setOwner('u1');
+    expect(useArticleShelf.getState().saved).toHaveProperty('a');
+  });
+});
