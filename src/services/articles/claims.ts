@@ -73,7 +73,7 @@ export const GLOSSARY: Record<string, Term> = {
   snail: term('улит\\p{L}*|муцин', ['snail secretion filtrate'], /snail/),
   ginseng: term('женьшен', ['panax ginseng root extract'], /ginseng/),
   rice: term(
-    '(?<!\\p{L})рис(?:а|ом|у|ов\\p{L}*)?(?!\\p{L})',
+    '(?<!\\p{L})рис(?:а|ом|у|ов(?:ый|ая|ое|ые|ой|ого|ому|ым|ых|ую))?(?!\\p{L})',
     ['oryza sativa extract'],
     /oryza|rice/,
   ),

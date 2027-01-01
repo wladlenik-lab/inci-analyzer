@@ -4,6 +4,9 @@ export const DATASET_VERSIONS = {
   'ingredient-knowledge.json.gz': '2792c30d7570',
   'products-packed.json.gz': 'e43ec7e3f494',
   'match-curated-compiled.json.gz': '4131f654b5b9',
-  'articles-00.json.gz': '8d6d0308d0b8',
-  'articles-index.json.gz': '5d4845414d57',
+  'articles-00.json.gz': '54c69aff68ac',
+  'articles-01.json.gz': 'e72456525c7a',
+  'articles-02.json.gz': 'fd6002fca46c',
+  'articles-03.json.gz': '59b3387a7919',
+  'articles-index.json.gz': '0d19032a0f44',
 } as const;
