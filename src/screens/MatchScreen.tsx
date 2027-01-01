@@ -38,7 +38,7 @@ import {
   type RoutineSelection,
 } from '../services/match/routineProducts';
 import { useSuitableSteps } from '../hooks/useSuitableSteps';
-import { recommendable } from '../services/match/query/searchProducts';
+import { countMatches, recommendable } from '../services/match/query/searchProducts';
 import { decodeSearchState } from '../services/match/query/queryCodec';
 import { mergeTypedQuery } from '../services/match/query/refineQuery';
 import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
@@ -46,16 +46,19 @@ import type { ExplicitFacet, MatchQueryFacets } from '../services/match/query/pa
 import { faceIntentFromProfile } from '../services/match/faceRanking';
 import {
   readShoppingPreferences,
+  readExplicitBudget,
   readExplicitPriceClass,
   saveShoppingPreferences,
 } from '../services/match/shoppingPreferences';
 import { copyProductTitle } from '../services/match/clipboard';
-import { budgetCeilingForClass, priceClassLabelKey } from '../services/match/productsCompile';
+import { priceClassFromBudget } from '../services/match/productsCompile';
+import { formatRub } from '../services/match/priceGuide';
+import { SHELF_KINDS, type ExfoliantKind, type ShelfKind } from '../services/match/shelves';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { ALL_GOALS, MAX_GOALS_PER_CARD, validateGoalCombo } from '../data/goalSynergy';
 import type { CosmeticGoal, ProductType } from '../types';
 import type { BudgetTier } from '../services/match/productsCompile';
-import type { MatchCategoryId } from '../services/match/productsCompile';
+import type { HairSubCategory, MatchCategoryId } from '../services/match/productsCompile';
 import type { MatchProduct, MatchProfileContext } from '../services/match/types';
 import { profileGoalForCategory, toMatchProfileContext } from '../services/match/profileContext';
 import type { GoalResult } from '../services/match/goalEngine';
@@ -141,10 +144,10 @@ export function MatchScreen() {
   const [searchNonce, setSearchNonce] = useState(0);
 
   const [category, setCategory] = useState<MatchCategoryId | null>(null);
-  /** Класс цены вместо рубля: `undefined` — не выбирали, `null` — «любой». */
-  const [priceClass, setPriceClass] = useState<BudgetTier | null | undefined>(
-    () => readShoppingPreferences().priceClass,
-  );
+  /** Шаг ухода за волосами или вид отшелушивания внутри категории. */
+  const [kind, setKind] = useState<ShelfKind | null>(null);
+  /** Сколько рублей готовы потратить; `null` — не важно. */
+  const [budget, setBudget] = useState<number | null>(() => readExplicitBudget() ?? null);
   const [goals, setGoals] = useState<MatchGoalId[]>([]);
   /** Фаза «опишите словами» на шаге выбора: необязательная, но равноправная. */
   const [phrase, setPhrase] = useState('');
@@ -180,7 +183,7 @@ export function MatchScreen() {
     () => ({
       ...faceIntentFromProfile(profile),
       retailers: readShoppingPreferences().retailers,
-      budget: budgetCeilingForClass(readShoppingPreferences().priceClass),
+      budget: readExplicitBudget() ?? null,
     }),
     [profile],
   );
@@ -245,8 +248,9 @@ export function MatchScreen() {
   }, [db, matchProfile]);
 
   const selectCategory = useCallback(
-    (next: MatchCategoryId) => {
+    (next: MatchCategoryId, nextKind: ShelfKind | null = null) => {
       setCategory(next);
+      setKind(nextKind);
       setGoals(profileGoalForCategory(profile, next));
     },
     [profile],
@@ -257,44 +261,70 @@ export function MatchScreen() {
   }, []);
 
   /**
-   * Шаг подбора → фасеты поиска. Явно выбранные фильтры помечаются `explicit`,
-   * чтобы лестница ослабления не снимала молча то, что человек выбрал руками
-   *(«бюджет 1500» не превращается в «вот вам люкс, просто дешевле»).
+   * Выбор на первом экране → фасеты поиска. Явно выбранное помечается `explicit`,
+   * чтобы лестница ослабления не снимала молча то, что человек выбрал руками.
    */
+  const facetsFor = useCallback(
+    (chosenKind: ShelfKind | null): MatchQueryFacets => {
+      const explicit: ExplicitFacet[] = [];
+      if (category) explicit.push('category');
+      // «Не важно» (null) — не фильтр: помечать его явным нельзя, иначе лестница
+      // ослабления обязана была бы отрапортовать о снятии того, что снимали не мы.
+      if (budget !== null) explicit.push('priceClass');
+      if (goals.length) explicit.push('goals');
+      if (chosenKind) explicit.push(category === 'hair' ? 'hairSub' : 'exfoliant');
+      return {
+        raw: '',
+        lang: profile.language === 'en' ? 'en' : 'ru',
+        category: category ?? undefined,
+        makeupRemover: false,
+        eyeOnly: false,
+        goals,
+        traits: [],
+        ingredients: [],
+        textTerms: [],
+        pregnancySafe: false,
+        explicit,
+        ...(chosenKind && category === 'hair' ? { hairSub: chosenKind as HairSubCategory } : {}),
+        ...(chosenKind && category === 'exfoliant'
+          ? { exfoliant: chosenKind as ExfoliantKind }
+          : {}),
+        ...(budget !== null
+          ? { priceClass: priceClassFromBudget(budget), statedBudget: budget }
+          : {}),
+      };
+    },
+    [category, budget, goals, profile.language],
+  );
+
+  /** Числа на кнопке и подразделах считает тот же поиск, что и выдача. */
+  const entryCounts = useMemo(() => {
+    const kindCounts: Partial<Record<ShelfKind, number>> = {};
+    if (!db || !category) return { found: 0, kindCounts };
+    const shelf = db.byCategory.get(category) ?? [];
+    const count = (id: ShelfKind | null) => countMatches(shelf, facetsFor(id), matchProfile);
+    for (const id of SHELF_KINDS[category] ?? []) kindCounts[id] = count(id);
+    return { found: count(kind), kindCounts };
+  }, [db, category, kind, facetsFor, matchProfile]);
+
   const startFind = useCallback(() => {
     const typed = phrase.trim();
     if (!category && !typed) return;
-    const explicit: ExplicitFacet[] = [];
-    if (category) explicit.push('category');
-    // «Любой класс» (null) — не фильтр: помечать его явным нельзя, иначе лестница
-    // ослабления обязана была бы отрапортовать о снятии того, что снимали не мы.
-    if (priceClass != null) explicit.push('priceClass');
-    if (goals.length) explicit.push('goals');
-    const chosen: MatchQueryFacets = {
-      raw: typed,
-      lang: profile.language === 'en' ? 'en' : 'ru',
-      category: category ?? undefined,
-      makeupRemover: false,
-      eyeOnly: false,
-      goals,
-      traits: [],
-      ingredients: [],
-      textTerms: [],
-      pregnancySafe: false,
-      explicit,
-      ...(priceClass != null ? { priceClass } : {}),
-    };
+    const chosen = { ...facetsFor(kind), raw: typed };
     // Фраза разбирается тем же движком, что и уточнение в выдаче, и только
     // потом дополняет то, что выбрано руками: «с ниацинамидом» не должно
     // превращать подборку кремов в список шампуней.
     setInitialFacets(
       typed && db ? mergeTypedQuery(parseMatchQuery(typed, db.products), chosen) : chosen,
     );
-    if (priceClass != null)
-      saveShoppingPreferences(priceClass, readShoppingPreferences().retailers);
+    saveShoppingPreferences(
+      budget === null ? null : priceClassFromBudget(budget),
+      readShoppingPreferences().retailers,
+      budget,
+    );
     setSearchNonce((n) => n + 1);
     setStarted(true);
-  }, [category, priceClass, goals, phrase, db, profile.language]);
+  }, [category, kind, budget, phrase, db, facetsFor]);
 
   /** Выдача → шаг выбора. Адрес чистим, иначе перезагрузка вернёт в выдачу. */
   const exitFind = useCallback(() => {
@@ -424,6 +454,7 @@ export function MatchScreen() {
       faceIntent,
       includeOptional,
       priceClass: readExplicitPriceClass() ?? undefined,
+      budget: readExplicitBudget() ?? undefined,
     }),
     [faceIntent, includeOptional],
   );
@@ -715,7 +746,7 @@ export function MatchScreen() {
             goals={routineGoals}
             onToggle={toggleRoutineGoal}
             onStart={startRoutine}
-            priceClass={readExplicitPriceClass() ?? null}
+            budget={readExplicitBudget() ?? null}
             includeOptional={includeOptional}
             onIncludeOptional={setIncludeOptional}
             t={t}
@@ -742,15 +773,21 @@ export function MatchScreen() {
             <MatchFinder
               counts={counts}
               category={category}
-              onCategory={(next) => (next ? selectCategory(next) : setCategory(null))}
-              priceClass={priceClass}
-              onPriceClass={setPriceClass}
+              onCategory={(next, nextKind) =>
+                next ? selectCategory(next, nextKind) : setCategory(null)
+              }
+              kind={kind}
+              onKind={setKind}
+              kindCounts={entryCounts.kindCounts}
+              budget={budget}
+              onBudget={setBudget}
+              found={entryCounts.found}
               goals={goals}
               onToggleGoal={toggleGoal}
               phrase={phrase}
               onPhrase={setPhrase}
               onStart={startFind}
-              onRoutine={() => switchMode('routine')}
+              language={profile.language}
               t={t}
             >
               <ProfilePicks db={db} />
@@ -809,7 +846,7 @@ function RoutineGoalsPicker({
   goals,
   onToggle,
   onStart,
-  priceClass,
+  budget,
   includeOptional,
   onIncludeOptional,
   t,
@@ -817,8 +854,8 @@ function RoutineGoalsPicker({
   goals: CosmeticGoal[];
   onToggle: (g: CosmeticGoal) => void;
   onStart: () => void;
-  /** Класс цены из профиля покупателя: показывается, но шагом не навязывается. */
-  priceClass: BudgetTier | null;
+  /** Сумма, названная в подборе: показываем, что учтём и её. */
+  budget: number | null;
   includeOptional: boolean;
   onIncludeOptional: (v: boolean) => void;
   t: (key: string, params?: Record<string, unknown>) => string;
@@ -859,9 +896,9 @@ function RoutineGoalsPicker({
         />
         {t('match.quick.optional')}
       </label>
-      {priceClass !== null && (
+      {budget !== null && (
         <p className="text-text-secondary text-[14px]">
-          {t('match.finder.priceClassTitle')}: {String(t(priceClassLabelKey(priceClass)))}
+          {t('match.budget.perStep', { sum: formatRub(budget) })}
         </p>
       )}
       <div className="bg-background sticky bottom-0 -mx-5 px-5 py-3">

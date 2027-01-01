@@ -1,6 +1,6 @@
 import { RETAILER_HOSTS, type RetailerId } from './faceTypes';
 import type { BudgetTier } from './productsCompile';
-import { priceClassFromBudget, PRICE_CLASSES } from './productsCompile';
+import { budgetCeilingForClass, priceClassFromBudget, PRICE_CLASSES } from './productsCompile';
 
 const KEY = 'inci-match-shopping-v1';
 
@@ -51,9 +51,11 @@ export function readShoppingPreferences(): ShoppingPreferences {
 export function saveShoppingPreferences(
   priceClass: BudgetTier | null,
   retailers: RetailerId[],
+  /** Названная сумма. Класс остаётся рядом для тех, кто рублей не понимает. */
+  rub: number | null = budgetCeilingForClass(priceClass),
 ): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ priceClass, retailers }));
+    localStorage.setItem(KEY, JSON.stringify({ priceClass, retailers, rub }));
   } catch {
     /* Preferences are optional. */
   }
@@ -86,4 +88,20 @@ export function readExplicitPriceClass(): BudgetTier | null | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Сумма, которую человек назвал сам. `undefined` — не спрашивали, `null` — цена
+ * не важна. Старые записи знали только класс: берём его верхнюю границу.
+ */
+export function readExplicitBudget(): number | null | undefined {
+  const priceClass = readExplicitPriceClass();
+  if (priceClass === undefined || priceClass === null) return priceClass;
+  try {
+    const rub = JSON.parse(localStorage.getItem(KEY) ?? 'null')?.rub;
+    if (Number.isFinite(rub) && rub > 0) return rub as number;
+  } catch {
+    /* Storage can be unavailable in private browsing. */
+  }
+  return budgetCeilingForClass(priceClass);
 }

@@ -14,6 +14,7 @@
  */
 import type { BudgetTier, HairSubCategory, MatchCategoryId } from '../productsCompile';
 import { deriveEyeUse, priceClassFromBudget } from '../productsCompile';
+import type { ExfoliantKind } from '../shelves';
 import type { MatchProduct } from '../types';
 import type { SkinComfort, MatchGoalId } from '../faceTypes';
 import { RU_TO_EN_INGREDIENT, translateRuIngredientQuery } from '../../ruIngredientNames';
@@ -50,6 +51,13 @@ import {
   TRAIT_STEMS,
 } from './lexicon';
 
+/** Каким отшелушиванием назвали: «скраб» и «кислоты» — разные просьбы. */
+const EXFOLIANT_WORDS: [RegExp, ExfoliantKind][] = [
+  [/скраб|scrub/, 'scrub'],
+  [/кислот|acid|\b[abp]ha\b/, 'acid'],
+  [/энзим|enzym|скатк/, 'enzyme'],
+];
+
 /**
  * Фильтр, включённый явным действием пользователя (нажатая пилюля уточнения,
  * названная в шаге рутины марка), а не прочитанный между делом. Такие фильтры:
@@ -71,13 +79,16 @@ export type ExplicitFacet =
   | 'priceClass'
   | 'eyeOnly'
   | 'brand'
-  | 'hairSub';
+  | 'hairSub'
+  | 'exfoliant';
 
 export interface MatchQueryFacets {
   raw: string;
   lang: 'ru' | 'en';
   category?: MatchCategoryId;
   hairSub?: HairSubCategory;
+  /** Подраздел «Скрабов и кислот» (см. shelves.ts). */
+  exfoliant?: ExfoliantKind;
   /** «для снятия макияжа» — признак в названии/составе, а не категория каталога. */
   makeupRemover: boolean;
   /**
@@ -711,6 +722,9 @@ export function parseMatchQuery(raw: string, products: MatchProduct[]): MatchQue
     hairSub = eatFirst(tokens, consumed, HAIR_SUB_CONTEXT_STEMS);
   }
   if (facets.category === 'hair' && hairSub) facets.hairSub = hairSub;
+  if (facets.category === 'exfoliant') {
+    facets.exfoliant = EXFOLIANT_WORDS.find(([re]) => re.test(normalized))?.[1];
+  }
   // «шампунь для волос», «умывалка-гель для умывания»: второе и третье упоминание
   // той же категории — не новый фильтр и не текст, а дубль.
   for (let guard = 0; guard < 4; guard++) {

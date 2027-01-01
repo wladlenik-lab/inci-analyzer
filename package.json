@@ -22,6 +22,7 @@
     "lint": "tsc --noEmit && eslint src --max-warnings 0",
     "validate:data": "tsx scripts/validate-knowledge.ts --strict-provenance",
     "verify:ingredient": "tsx scripts/verify-ingredient.ts",
+    "brand:tiers": "tsx scripts/apply-brand-tiers.ts && npm run cache:version",
     "match:compile": "tsx scripts/match-catalog.ts --compile",
     "validate:match": "tsx scripts/match-catalog.ts",
     "build:prohibited": "tsx scripts/build-prohibited-set.ts",

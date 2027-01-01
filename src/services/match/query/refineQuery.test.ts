@@ -16,7 +16,7 @@ import {
   refineGroupLabelKey,
   refineOptionLabelKey,
   sortSearchResults,
-  REFINE_PRICE_CLASSES,
+  REFINE_BUDGETS,
   REFINE_CATEGORIES,
   REFINE_TRAITS,
   type RefineGroup,
@@ -275,8 +275,7 @@ describe('refinement labels', () => {
     for (const trait of REFINE_TRAITS) keys.add(refineOptionLabelKey('trait', trait));
     for (const [, region] of [...ORIGIN_STEMS, ...ORIGIN_EXACT])
       keys.add(refineOptionLabelKey('origin', region));
-    for (const cls of REFINE_PRICE_CLASSES)
-      keys.add(refineOptionLabelKey('priceClass', String(cls)));
+    for (const sum of REFINE_BUDGETS) keys.add(refineOptionLabelKey('priceClass', sum));
     // Глазная зона — свой вариант, и он тоже обязан быть подписан на двух языках.
     keys.add(refineGroupLabelKey('eye'));
     keys.add(refineOptionLabelKey('eye', '1'));

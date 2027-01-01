@@ -80,6 +80,8 @@ export const CATEGORY_STEMS: Array<[string, MatchCategoryId]> = [
   ['пилинг', 'exfoliant'],
   ['эксфолиант', 'exfoliant'],
   ['скатк', 'exfoliant'],
+  ['скраб', 'exfoliant'],
+  ['scrub', 'exfoliant'],
   ['гоммаж', 'exfoliant'],
   ['peeling', 'exfoliant'],
   ['exfoliat', 'exfoliant'],
@@ -104,6 +106,8 @@ export const DESCRIPTIVE_CATEGORY_STEMS = [
   'скатк',
   'гоммаж',
   'exfoliat',
+  'скраб',
+  'scrub',
 ];
 
 /**

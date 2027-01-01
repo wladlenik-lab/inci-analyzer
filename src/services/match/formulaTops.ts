@@ -7,6 +7,7 @@
  * INCI completeness, calm-formula traits, and active presence — while ALWAYS
  * enforcing the user's profile safety constraints (allergies & pregnancy).
  */
+import { onShelf } from './shelves';
 import type { GoalResult } from './goalEngine';
 import type { MatchProduct, MatchProfileContext } from './types';
 import { isNonCareProduct, type MatchCategoryId } from './productsCompile';
@@ -195,7 +196,7 @@ export function buildFormulaTops(
     if (allergyBlocked(product, profile.allergies)) continue;
     if (profile.pregnancy && (product.p === 1 || product.face?.pregnancy === 'avoid')) continue;
 
-    if (query.category !== 'all' && !product.c.includes(query.category as MatchCategoryId)) {
+    if (query.category !== 'all' && !onShelf(product, query.category as MatchCategoryId)) {
       continue;
     }
 

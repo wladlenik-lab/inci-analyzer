@@ -14,7 +14,8 @@
  */
 import type { MatchGoalId, SkinComfort } from '../faceTypes';
 import type { BudgetTier, HairSubCategory, MatchCategoryId } from '../productsCompile';
-import { priceClassFromBudget, PRICE_CLASSES } from '../productsCompile';
+import { budgetCeilingForClass, priceClassFromBudget, PRICE_CLASSES } from '../productsCompile';
+import { EXFOLIANT_KINDS, type ExfoliantKind } from '../shelves';
 import { FACE_GOALS, HAIR_GOALS } from '../faceTypes';
 import { ALL_CATEGORIES } from '../productDb';
 import { ORIGIN_EXACT, ORIGIN_STEMS, TRAIT_STEMS } from './lexicon';
@@ -42,6 +43,8 @@ const EXPLICIT: ExplicitFacet[] = [
   'traits',
   'ingredients',
   'priceClass',
+  'hairSub',
+  'exfoliant',
 ];
 
 const CATEGORY_SET = new Set<string>(ALL_CATEGORIES);
@@ -54,6 +57,7 @@ const GOAL_SET = new Set<string>([...FACE_GOALS, ...HAIR_GOALS] as readonly stri
 const TRAIT_SET = new Set<string>([...TRAIT_STEMS.map(([, trait]) => trait), ...REFINE_TRAITS]);
 const REGION_SET = new Set<string>([...ORIGIN_STEMS, ...ORIGIN_EXACT].map(([, region]) => region));
 const HAIR_SUB_SET = new Set<string>(HAIR_SUBS);
+const EXFOLIANT_SET = new Set<string>(EXFOLIANT_KINDS);
 const COMFORT_SET = new Set<string>(COMFORTS);
 const EXPLICIT_SET = new Set<string>(EXPLICIT);
 const PRICE_CLASS_SET = new Set<string>(PRICE_CLASSES.map(String));
@@ -132,19 +136,19 @@ export const SEARCH_PARAM_KEYS = [
   'mk',
   'preg',
   'eye',
+  'exf',
 ] as const;
 
 /**
  * Класс цены и названная в рублях граница. `budget` из старых ссылок читается
- * через `legacyBudgetClass`: расшаренная неделю назад ссылка обязана открыть
+ * наравне с новым `sb`: расшаренная неделю назад ссылка обязана открыть
  * тот же ответ, а не молча потерять фильтр человека.
  */
 const LEGACY_BUDGET_PARAM = 'budget';
 
-function legacyBudgetClass(raw: string | null): BudgetTier | undefined {
+function rublesParam(raw: string | null): number | undefined {
   const value = Number(trimTo(raw, 10));
-  if (!Number.isInteger(value) || value < MIN_BUDGET || value > MAX_BUDGET) return undefined;
-  return priceClassFromBudget(value);
+  return Number.isInteger(value) && value >= MIN_BUDGET && value <= MAX_BUDGET ? value : undefined;
 }
 
 /** Фасеты → параметры. Пишем только то, что отличается от «ничего не выбрано». */
@@ -163,6 +167,7 @@ export function encodeSearchState(
   put('q', facets.raw || undefined);
   put('cat', facets.category);
   put('sub', facets.hairSub);
+  put('exf', facets.exfoliant);
   put('brand', facets.brandCompact);
   put('origin', facets.origin);
   put('goal', facets.goals.join(','));
@@ -208,6 +213,10 @@ export function decodeSearchState(
   const explicit = knownList(params.get('expl'), EXPLICIT_SET) as ExplicitFacet[];
   const category = knownOne(params.get('cat'), CATEGORY_SET) as MatchCategoryId | undefined;
   const hairSub = knownOne(params.get('sub'), HAIR_SUB_SET) as HairSubCategory | undefined;
+  const exfoliant =
+    category === 'exfoliant'
+      ? (knownOne(params.get('exf'), EXFOLIANT_SET) as ExfoliantKind | undefined)
+      : undefined;
   const origin = knownOne(params.get('origin'), REGION_SET);
   const tierHint = knownOne(params.get('tier'), TIER_SET) as 'low' | 'high' | undefined;
   const comfort = knownOne(params.get('comfort'), COMFORT_SET) as SkinComfort | undefined;
@@ -215,15 +224,15 @@ export function decodeSearchState(
   const sort =
     (knownOne(params.get('sort'), SORT_SET) as SearchSortMode | undefined) ?? 'relevance';
   const classParam = knownOne(params.get('cls'), PRICE_CLASS_SET);
+  const rubles = rublesParam(params.get('sb')) ?? rublesParam(params.get(LEGACY_BUDGET_PARAM));
   const priceClass =
     classParam !== undefined
       ? (Number(classParam) as BudgetTier)
-      : legacyBudgetClass(params.get(LEGACY_BUDGET_PARAM));
-  const statedRaw = Number(trimTo(params.get('sb'), 10));
-  const statedBudget =
-    Number.isInteger(statedRaw) && statedRaw >= MIN_BUDGET && statedRaw <= MAX_BUDGET
-      ? statedRaw
-      : undefined;
+      : rubles !== undefined
+        ? priceClassFromBudget(rubles)
+        : undefined;
+  // Ссылка только с классом: его верхняя граница и есть сумма.
+  const statedBudget = rubles ?? budgetCeilingForClass(priceClass) ?? undefined;
 
   const brandParam = trimTo(params.get('brand'), MAX_TOKEN).toLowerCase();
   const compact = BRAND_RE.test(brandParam) ? brandParam : undefined;
@@ -246,6 +255,7 @@ export function decodeSearchState(
     textTerms: raw ? textTerms : [],
     category,
     hairSub,
+    exfoliant,
     origin,
     tierHint,
     comfort,
@@ -266,6 +276,7 @@ export function decodeSearchState(
     raw.length > 0 ||
     !!category ||
     !!hairSub ||
+    !!exfoliant ||
     !!brand ||
     !!compact ||
     !!origin ||

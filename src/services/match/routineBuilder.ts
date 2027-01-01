@@ -280,6 +280,8 @@ export interface RoutinePickOptions {
    * Рублёвого лимита больше нет: цену мы видели у 14 карточек из 1427.
    */
   priceClass?: BudgetTier | null;
+  /** Названная сумма, ₽. Точнее класса, поэтому важнее его. */
+  budget?: number | null;
 }
 
 export interface TypePick {
@@ -425,6 +427,7 @@ function rankForType(
       goals: stepGoals(type, actives, wantedTags, routineGoals),
       ingredients: actives.map((a) => a.toLowerCase()),
       ...(opts.priceClass != null ? { priceClass: opts.priceClass } : {}),
+      ...(opts.budget != null ? { statedBudget: opts.budget } : {}),
     };
     // Порог качества здесь включён: шаг рутины — это «подбери», а не «найди
     // конкретную марку», поэтому политика `searchEligible` для него верна.

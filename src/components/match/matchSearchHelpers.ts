@@ -1,5 +1,6 @@
 import type { MatchQueryFacets, ExplicitFacet } from '../../services/match/query/parseMatchQuery';
 import { priceClassLabelKey } from '../../services/match/productsCompile';
+import { formatRub } from '../../services/match/priceGuide';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { goalLabelKey } from '../../services/match/query/refineQuery';
 
@@ -45,6 +46,7 @@ export function chipsFor(facets: MatchQueryFacets, t: TranslateFn, language: 'ru
         ...f,
         category: undefined,
         hairSub: undefined,
+        exfoliant: undefined,
         makeupRemover: false,
         explicit: dropExplicit(f, 'category'),
       }),
@@ -54,7 +56,14 @@ export function chipsFor(facets: MatchQueryFacets, t: TranslateFn, language: 'ru
     out.push({
       key: 'hairSub',
       label: t(`match.hairSub.${facets.hairSub}`),
-      remove: (f) => ({ ...f, hairSub: undefined }),
+      remove: (f) => ({ ...f, hairSub: undefined, explicit: dropExplicit(f, 'hairSub') }),
+    });
+  }
+  if (facets.exfoliant) {
+    out.push({
+      key: 'exfoliant',
+      label: t(`match.exfoliant.${facets.exfoliant}`),
+      remove: (f) => ({ ...f, exfoliant: undefined, explicit: dropExplicit(f, 'exfoliant') }),
     });
   }
   if (facets.eyeOnly) {
@@ -103,8 +112,8 @@ export function chipsFor(facets: MatchQueryFacets, t: TranslateFn, language: 'ru
       key: 'priceClass',
       label:
         facets.statedBudget != null
-          ? `≤ ${facets.statedBudget} ₽ · ${String(t(priceClassLabelKey(facets.priceClass)))}`
-          : `≤ ${String(t(priceClassLabelKey(facets.priceClass)))}`,
+          ? t('match.budget.upTo', { sum: formatRub(facets.statedBudget) })
+          : t(priceClassLabelKey(facets.priceClass)),
       remove: (f) => ({
         ...f,
         priceClass: undefined,

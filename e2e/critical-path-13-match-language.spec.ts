@@ -64,8 +64,8 @@ test('названный актив и названная сумма показ�
   // нечего (тот же словарь, что в строке «Активы под цель»).
   await expect(chips).toContainText(/ниацинамид/i);
   await expect(chips).not.toContainText('niacinamide');
-  // Рубли человек назвал — рублями и обязаны вернуть, но как границу класса.
-  await expect(chips).toContainText('3000');
+  // Рубли человек назвал — рублями и обязаны вернуть.
+  await expect(chips).toContainText(/до 3.000 ₽/);
 });
 
 test('личная причина и балл состава видны вместо бейджа востребованности', async ({ page }) => {

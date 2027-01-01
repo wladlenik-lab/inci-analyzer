@@ -18,8 +18,9 @@
  */
 import type { FaceGoal } from '../faceTypes';
 import { HAIR_GOALS, isHairGoal } from '../faceTypes';
-import type { BudgetTier, MatchCategoryId } from '../productsCompile';
-import { PRICE_CLASSES } from '../productsCompile';
+import type { MatchCategoryId } from '../productsCompile';
+import { priceClassFromBudget } from '../productsCompile';
+import { BUDGET_PRESETS, typicalPrice } from '../priceGuide';
 import type { MatchProduct } from '../types';
 import type { GoalResult } from '../goalEngine';
 import { FACE_GOALS } from '../faceTypes';
@@ -68,11 +69,8 @@ export const REFINE_TRAITS = [
   'vegan-friendly',
 ];
 
-/**
- * Классы цены вместо рублей: наблюдённая цена есть у 14 карточек из 1427, а
- * класс `t` знает каждая. Значение — верхняя граница («не дороже выбранного»).
- */
-export const REFINE_PRICE_CLASSES = PRICE_CLASSES.map(String);
+/** Готовые суммы в шторке фильтров. Свою человек вписывает рядом. */
+export const REFINE_BUDGETS = BUDGET_PRESETS.map(String);
 
 /**
  * Какие цели предлагать в уточнениях: волосный запрос получает волосные цели,
@@ -85,6 +83,7 @@ export function goalCandidates(facets: MatchQueryFacets): string[] {
   const hairContext =
     facets.category === 'hair' ||
     facets.hairSub !== undefined ||
+    facets.exfoliant !== undefined ||
     facets.goals.some((goal) => isHairGoal(goal));
   return hairContext ? [...HAIR_GOALS] : [...FACE_GOALS];
 }
@@ -127,7 +126,7 @@ export function refineOptionLabelKey(kind: RefineKind, value: string): string {
       return `match.search.origins.${value}`;
     case 'priceClass':
       // Подпись класса — тот же словарь, что печатает карточка результата.
-      return `match.picker.tiers.${['budget', 'mid', 'premium', 'luxury'][Number(value)]}`;
+      return `match.budget.preset${value}`;
     case 'eye':
       // Один возможный вариант («только для кожи вокруг глаз»), подпись — в том
       // же словаре фильтров, что и «без отдушек»/«веган».
@@ -158,6 +157,7 @@ export function mergeTypedQuery(
     // Подтип волоса живёт вместе с категорией: «уход за волосами» без шага
     // — это другой вопрос, чем «маска для волос».
     if (!next.hairSub && prev.hairSub) merged.hairSub = prev.hairSub;
+    if (!next.exfoliant && prev.exfoliant) merged.exfoliant = prev.exfoliant;
   }
   if (next.priceClass == null && prev.priceClass != null) {
     merged.priceClass = prev.priceClass;
@@ -198,10 +198,20 @@ export function applyRefinement(facets: MatchQueryFacets, option: RefineOption):
       return { ...facets, goals: [goal, ...rest], explicit: [...explicit] };
     }
     case 'category': {
-      if (!on) return { ...facets, category: undefined, hairSub: undefined, makeupRemover: false };
+      if (!on)
+        return {
+          ...facets,
+          category: undefined,
+          hairSub: undefined,
+          exfoliant: undefined,
+          makeupRemover: false,
+        };
       return {
         ...facets,
         category: option.value as MatchCategoryId,
+        // Подраздел принадлежит своей полке: у кремов нет ни «шампуня», ни «скраба».
+        hairSub: option.value === 'hair' ? facets.hairSub : undefined,
+        exfoliant: option.value === 'exfoliant' ? facets.exfoliant : undefined,
         explicit: explicit.has('category') ? facets.explicit : [...facets.explicit, 'category'],
       };
     }
@@ -247,10 +257,8 @@ export function applyRefinement(facets: MatchQueryFacets, option: RefineOption):
         };
       return {
         ...facets,
-        priceClass: Number(option.value) as BudgetTier,
-        // Рубль, названный текстом, остаётся только пока стоит его класс: сняв
-        // пилюлю, человек снимает и «до 2000 ₽».
-        statedBudget: facets.statedBudget,
+        priceClass: priceClassFromBudget(Number(option.value)),
+        statedBudget: Number(option.value),
         explicit: explicit.has('priceClass') ? facets.explicit : [...facets.explicit, 'priceClass'],
       };
     }
@@ -409,8 +417,8 @@ export function refineOptions(eligible: MatchProduct[], facets: MatchQueryFacets
     ['trait', REFINE_TRAITS, (v) => facets.traits.includes(v), facets.traits.length > 0],
     [
       'priceClass',
-      REFINE_PRICE_CLASSES,
-      (v) => facets.priceClass === Number(v),
+      REFINE_BUDGETS,
+      (v) => facets.statedBudget === Number(v),
       facets.priceClass != null,
     ],
     // Зона вокруг глаз: одна пилюя, и она предлагается только когда что-то
@@ -478,9 +486,13 @@ export function sortSearchResults(results: GoalResult[], mode: SearchSortMode): 
     case 'demand':
       return out.sort((a, b) => demandOf(b.product) - demandOf(a.product) || byScoreThenId(a, b));
     case 'price-asc':
-      return out.sort((a, b) => a.product.t - b.product.t || byScoreThenId(a, b));
+      return out.sort(
+        (a, b) => typicalPrice(a.product) - typicalPrice(b.product) || byScoreThenId(a, b),
+      );
     case 'price-desc':
-      return out.sort((a, b) => b.product.t - a.product.t || byScoreThenId(a, b));
+      return out.sort(
+        (a, b) => typicalPrice(b.product) - typicalPrice(a.product) || byScoreThenId(a, b),
+      );
     case 'newest':
       return out.sort(
         (a, b) =>

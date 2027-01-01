@@ -11,6 +11,7 @@ import { normalizeIngredientList, normalizeProductCategories } from './productsC
 import type { MatchProduct } from './types';
 import { mergeCuratedProducts } from './curatedCatalog';
 import { datasetUrl, fetchJsonWithGzipFallback, isNodeOrVitest } from '../cosingDataFetch';
+import { onShelf } from './shelves';
 import { unpackCatalog, type PackedCatalog } from './catalogPack';
 
 /** Plan Step 0 acceptance: a category launches at >= 80 products. */
@@ -70,7 +71,7 @@ export function buildIndexes(products: MatchProduct[]): MatchDb {
   };
 
   for (const p of products) {
-    for (const c of p.c) push(byCategory, c, p);
+    for (const c of ALL_CATEGORIES) if (onShelf(p, c)) push(byCategory, c, p);
     for (const inci of p.ci) push(byIngredient, inci, p);
     for (const t of p.tr) push(byTrait, t, p);
   }
