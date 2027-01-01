@@ -498,6 +498,8 @@ export interface AnalysisResult {
   recognitionRate?: number;
   /** Числовой балл скрыт из-за низкого распознавания состава. */
   scoreWithheld?: boolean;
+  /** Почему балл скрыт, если дело не в распознавании. */
+  withheldBecause?: 'uv-filters';
   algorithmVerdict: string;
   ingredients: Ingredient[];
   scales: AnalysisScale[];

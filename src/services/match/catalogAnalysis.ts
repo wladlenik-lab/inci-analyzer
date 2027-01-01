@@ -15,6 +15,7 @@
  * показывать ли кнопку «сохранить».
  */
 import { analyzeProductLocally } from '../localAnalysisService';
+import { filtersMissing, withoutScore } from '../scoring/hiddenFilters';
 import { loadProductDb } from './productDb';
 import { matchProductType } from './routineBuilder';
 import type { AnalysisResult, ProductType, UserProfile } from '../../types';
@@ -55,6 +56,7 @@ export type CatalogCompleteness =
 
 export function catalogCompleteness(p: MatchProduct): CatalogCompleteness {
   if (p.face) return 'verified';
+  if (filtersMissing(p)) return 'partial';
   if (typeof p.cmp === 'number') return p.cmp < 1 ? 'partial' : 'verified';
   return 'unknown';
 }
@@ -97,9 +99,10 @@ export async function analyzeCatalogProduct(
   // карточка пересчитывается на каждый заход — и одна и та же ссылка начала бы
   // рассказывать разную историю («Заслуженная покупка» / «Рабочий состав»). id
   // привязываем к карточке: вариант нарратива становится стабильным.
+  const named = { ...analysis, id: `catalog-${product.i}`, productName: title };
   return {
     product,
-    analysis: { ...analysis, id: `catalog-${product.i}`, productName: title },
+    analysis: filtersMissing(product) ? withoutScore(named) : named,
     productType,
     completeness: catalogCompleteness(product),
   };

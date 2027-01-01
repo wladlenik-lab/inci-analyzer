@@ -12,6 +12,7 @@
  */
 import type { AnalysisResult } from '../../types';
 import type { NarrativeModel } from '../../services/narrative';
+import { hiddenFiltersText } from '../../services/scoring/hiddenFilters';
 import { ruCountForm } from '../../utils/ruCount';
 
 export interface FormulaFact {
@@ -256,10 +257,12 @@ export function buildFormulaFacts(
     facts.push({
       id: 'score-withheld',
       tone: 'warning',
-      title: en ? 'Too few ingredients recognized' : 'Мало опознанных компонентов',
-      body: en
-        ? `Only ${summary.recognized} of ${summary.total} found in the database — score is hidden.`
-        : `Найдено только ${summary.recognized} из ${summary.total} — точную оценку дать нельзя.`,
+      ...(hiddenFiltersText(analysis, en) ?? {
+        title: en ? 'Too few ingredients recognized' : 'Мало опознанных компонентов',
+        body: en
+          ? `Only ${summary.recognized} of ${summary.total} found in the database — score is hidden.`
+          : `Найдено только ${summary.recognized} из ${summary.total} — точную оценку дать нельзя.`,
+      }),
     });
   } else if (isPartialFit && analysis.categoryFit) {
     facts.push({

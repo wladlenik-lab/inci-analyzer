@@ -669,6 +669,15 @@ const COMBO_RE =
 const NON_SERUM_FORMAT_RE =
   /\b(cream(?!\s+serum)|creme|crème|crema|krem|kremi|lotion|losyon|moisturizer|moisturiser|sunscreen|sunblock|sun\s?(?:cream|milk|spray|lotion)|cleanser|cleansing|face\s?wash|facial\s?wash|sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|sleeping\s?pack|overnight\s?mask|bb\s?cream|peeling\s+gel|peeling\s+solution|peeling\s+creme|gommage)\b|yüz kremi|güneş kremi|крем(?!-?\s*сыворотк)|лосьон|маск/iu;
 
+/**
+ * Средства после загара, автозагар и масла для загара OBF кладёт к «sunscreens».
+ * Защиты в них нет, и на полке SPF их быть не должно: человек, который ищет
+ * защиту, получил бы лосьон без единого фильтра.
+ */
+const NOT_SUN_PROTECTION_RE =
+  /after[- ]?sun|apr?[eèé]s?[- ]?(?:sol|sun|lotion)|doposole|after bronz|r[ée]parateur apr|self[- ]?tan|auto[- ]?bronz|h[âa]le progressif|tanning (?:sun )?oil|mono[iï] de tahiti|после (?:загара|солнца)|автозагар/iu;
+const CLAIMS_PROTECTION_RE = /\b(?:spf|lsf|fps|ip)\s?\d|sun ?(?:screen|block)|солнцезащит/iu;
+
 /** Genuine leave-on cream+serum hybrids ("Serum-cream", "Cream serum", "Retinal Shot Booster krem"). */
 const SERUM_CREAM_HYBRID_RE =
   /\b(?:serum[- ]?crea?m|crea?m[- ]?serum|serum[- ]?krem|krem[- ]?serum|booster[- ]?(?:cream|krem))\b|сыворотк[а-я]*[- ]?крем|крем[- ]?сыворотк/iu;
@@ -691,6 +700,14 @@ export function resolveCategoryCollisions(
   }
 
   let out = cats;
+  if (
+    out.includes('spf') &&
+    NOT_SUN_PROTECTION_RE.test(productName) &&
+    !CLAIMS_PROTECTION_RE.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'spf');
+    if (out.length === 0) out = ['cream'];
+  }
   // Кремы, лосьоны, санскрины, умывалки и листовые/глиняные/эссенс-маски
   // не должны попадать на полку `serum` даже при словах `concentrate`/`essence`/`serum in cream`.
   // Исключение — настоящие гибриды cream+serum («Serum-cream», «Booster krem»).
