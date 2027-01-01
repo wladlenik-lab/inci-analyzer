@@ -365,11 +365,13 @@ export function Thumb({
   src,
   name,
   brand,
+  category,
   size = 'md',
 }: {
   src?: string;
   name: string;
   brand?: string;
+  category?: string;
   size?: 'sm' | 'md' | 'lg';
 }) {
   return (
@@ -379,7 +381,7 @@ export function Thumb({
         { sm: 'h-12 w-12', md: 'h-16 w-16', lg: 'h-28 w-full' }[size],
       )}
     >
-      <ProductImage src={src ?? ''} alt={name} brand={brand} />
+      <ProductImage src={src ?? ''} alt={name} brand={brand} category={category} />
     </span>
   );
 }

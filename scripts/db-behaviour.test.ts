@@ -220,7 +220,7 @@ describe('общие правила схемы', () => {
     expect(visible).toEqual([{ id: 'story:gone' }, { id: 'story:pub' }]);
 
     const insert = `INSERT INTO articles (id, status, kind, title, lead, cover, body)
-      VALUES ('story:x','published',${values})`;
+      VALUES ('story:new','published',${values})`;
     await expect(h.as('anon', null, insert)).rejects.toThrow();
     await expect(h.as('authenticated', await h.createUser(), insert)).rejects.toThrow();
     await h.as('authenticated', admin, insert);

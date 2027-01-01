@@ -60,7 +60,12 @@ export function SimilarProductsSection({
               {/* Размер задаёт обёртка: ProductImage рендерит img с h-full w-full
                   и растягивается по родителю, а не по своим классам. */}
               <span className="bg-surface-secondary h-11 w-11 shrink-0 overflow-hidden rounded-xl">
-                <ProductImage src={r.product.img} alt={r.product.n} brand={r.product.b} />
+                <ProductImage
+                  src={r.product.img}
+                  alt={r.product.n}
+                  brand={r.product.b}
+                  category={r.product.c[0]}
+                />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="text-text-tertiary block truncate font-sans text-[10px] font-semibold tracking-wide uppercase">

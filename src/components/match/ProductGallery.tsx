@@ -8,6 +8,7 @@ interface ProductGalleryProps {
   imgs?: string[];
   alt: string;
   brand?: string;
+  category?: string;
   className?: string;
   /** Лента миниатюр под фото. В карточке средства её место занимают оценки. */
   thumbnails?: boolean;
@@ -22,6 +23,7 @@ export function ProductGallery({
   imgs,
   alt,
   brand,
+  category,
   className,
   thumbnails = true,
 }: ProductGalleryProps) {
@@ -49,7 +51,7 @@ export function ProductGallery({
           className,
         )}
       >
-        <ProductImage src="" alt={alt} brand={brand} />
+        <ProductImage src="" alt={alt} brand={brand} category={category} />
       </div>
     );
   }

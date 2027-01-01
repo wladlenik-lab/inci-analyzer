@@ -96,7 +96,7 @@ export function CatalogLine({
           className="flex min-w-0 flex-1 items-start gap-3 text-left after:absolute after:inset-0 after:rounded-3xl"
         >
           <span className="relative">
-            <Thumb src={product.img} name={product.n} brand={product.b} />
+            <Thumb src={product.img} name={product.n} brand={product.b} category={product.c[0]} />
             {lead}
           </span>
           <span className="min-w-0 flex-1">
@@ -161,7 +161,13 @@ export function CatalogTile({
         onClick={onOpen}
         className="flex h-full w-full flex-col text-left"
       >
-        <Thumb src={product.img} name={product.n} brand={product.b} size="lg" />
+        <Thumb
+          src={product.img}
+          name={product.n}
+          brand={product.b}
+          category={product.c[0]}
+          size="lg"
+        />
         <span className="text-text-tertiary mt-2 block w-full truncate text-[13px]">
           {canonicalBrandOf(product)}
         </span>

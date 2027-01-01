@@ -9,7 +9,15 @@ import { GlancePills, Thumb } from '../ui';
 
 export function ItemPhoto({ item }: { item: CosmeticBagItem }) {
   const catalog = useCatalogPhoto(item.catalogProductId);
-  return <Thumb src={catalog?.img} name={item.name} brand={catalog?.b} size="sm" />;
+  return (
+    <Thumb
+      src={catalog?.img}
+      name={item.name}
+      brand={catalog?.b}
+      category={catalog?.c[0]}
+      size="sm"
+    />
+  );
 }
 
 /** Средство с полки: фото, название, балл и ответ «Подходит мне?». */
@@ -51,7 +59,7 @@ export function CareProduct({
             faded && 'opacity-55',
           )}
         >
-          <Thumb src={catalog?.img} name={item.name} brand={catalog?.b} />
+          <Thumb src={catalog?.img} name={item.name} brand={catalog?.b} category={catalog?.c[0]} />
           <span className="min-w-0 flex-1">
             {catalog?.b && (
               <span className="text-text-tertiary block truncate text-[13px]">{catalog.b}</span>

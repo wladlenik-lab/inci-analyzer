@@ -566,7 +566,7 @@ function StepProduct({
   const { ref, glance } = useProductGlance<HTMLDivElement>({ catalogId: product.i });
   return (
     <div ref={ref} className={clsx('flex items-start gap-3', faded && 'opacity-55')}>
-      <Thumb src={product.img} name={product.n} brand={product.b} />
+      <Thumb src={product.img} name={product.n} brand={product.b} category={product.c[0]} />
       <div className="min-w-0 flex-1">
         <p className="text-text-tertiary truncate text-[13px]">{product.b}</p>
         <p

@@ -500,6 +500,7 @@ export function BrandScreen() {
                               src={product.img}
                               alt={product.n}
                               brand={brand.name}
+                              category={product.c[0]}
                               photoCount={product.imgs?.length}
                             />
                           </button>
@@ -619,7 +620,12 @@ export function BrandScreen() {
                         )}
                       >
                         <div className="border-border-light flex h-36 w-full items-center justify-center border-b bg-white lg:h-44">
-                          <ProductImage src={line.coverImg} alt={line.title} brand={brand.name} />
+                          <ProductImage
+                            src={line.coverImg}
+                            alt={line.title}
+                            brand={brand.name}
+                            category={line.products[0]?.c[0]}
+                          />
                         </div>
                         <div className="p-3.5 lg:p-4">
                           <div className="text-text-primary line-clamp-2 font-sans text-[14px] leading-snug font-semibold lg:text-[15px]">
@@ -800,6 +806,7 @@ export function BrandScreen() {
                                   src={product.img}
                                   alt={product.n}
                                   brand={brand.name}
+                                  category={product.c[0]}
                                   photoCount={product.imgs?.length}
                                 />
                               </button>

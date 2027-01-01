@@ -181,6 +181,7 @@ export function ProductCard({
             imgs={product.imgs}
             alt={product.n}
             brand={product.b}
+            category={product.c[0]}
             thumbnails={false}
           />
         </div>
@@ -281,7 +282,13 @@ export function ProductCard({
                   className="border-border-main bg-surface w-37 shrink-0 rounded-2xl border p-2.5 text-left"
                 >
                   <span className="block h-29 overflow-hidden rounded-xl bg-white">
-                    <ProductImage src={item.product.img} alt="" brand={item.product.b} />
+                    <ProductImage
+                      src={item.product.img}
+                      alt=""
+                      name={item.product.n}
+                      brand={item.product.b}
+                      category={item.product.c[0]}
+                    />
                   </span>
                   <span className="text-primary mt-2.5 block truncate text-[13px] font-semibold">
                     {canonicalBrandOf(item.product)}

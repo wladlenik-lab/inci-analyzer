@@ -2,7 +2,7 @@
 export const DATASET_VERSIONS = {
   'cosing-compiled.json.gz': 'fa0475559963',
   'ingredient-knowledge.json.gz': '2792c30d7570',
-  'products-packed.json.gz': 'e43ec7e3f494',
+  'products-packed.json.gz': 'c01a04598dad',
   'match-curated-compiled.json.gz': '4131f654b5b9',
   'articles-00.json.gz': '22ea6c229955',
   'articles-01.json.gz': 'c99a9b302535',

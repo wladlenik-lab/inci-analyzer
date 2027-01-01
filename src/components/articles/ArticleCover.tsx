@@ -5,6 +5,7 @@ import { chance } from '../../services/interest/taste';
 import { COVER_SCENES, type ArticleMeta, type CoverScene } from '../../services/articles/types';
 import type { MatchCategoryId } from '../../services/match/productsCompile';
 import { CategoryArt } from '../match/CategoryArt';
+import { PackArt } from '../match/PackArt';
 import { CATEGORY_TILE, TILE, type Tile } from '../ui/tiles';
 
 /** Рисунки обложек: предметы без марок, теми же красками, что и категории. */
@@ -193,7 +194,7 @@ const isScene = (cover: string): cover is CoverScene =>
   (COVER_SCENES as readonly string[]).includes(cover);
 
 /** Цвет обложки держится за статью: она узнаётся и в ленте, и внутри. */
-export function coverTile(article: Pick<ArticleMeta, 'id' | 'cover' | 'product'>): Tile {
+function coverTile(article: Pick<ArticleMeta, 'id' | 'cover' | 'product'>): Tile {
   const own = CATEGORY_TILE[article.cover as MatchCategoryId];
   if (own && !article.product) return own;
   return TILES[Math.floor(chance('tile', article.id) * TILES.length)];
@@ -225,6 +226,8 @@ export function ArticleCover({ article, className }: { article: ArticleMeta; cla
         <svg viewBox="0 0 112 108" className="h-[72%] w-[72%]" role="presentation">
           {SCENE[article.cover]}
         </svg>
+      ) : photo ? (
+        <PackArt name={photo.n} brand={photo.b} category={photo.c[0]} className="h-[78%] w-[78%]" />
       ) : (
         <CategoryArt id={article.cover as MatchCategoryId} className="h-[78%] w-[78%]" />
       )}

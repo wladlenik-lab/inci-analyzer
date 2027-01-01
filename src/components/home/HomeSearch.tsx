@@ -251,7 +251,14 @@ export function HomeSearch() {
                 <Hit
                   key={product.i}
                   testId="home-product-hit"
-                  lead={<ProductImage src={product.img ?? ''} alt={product.n} brand={product.b} />}
+                  lead={
+                    <ProductImage
+                      src={product.img ?? ''}
+                      alt={product.n}
+                      brand={product.b}
+                      category={product.c[0]}
+                    />
+                  }
                   title={product.n}
                   note={helpers?.canonicalBrandOf(product) ?? product.b}
                   onClick={() => {

@@ -107,7 +107,12 @@ export function CompareTray({
                     {items.map((r) => (
                       <div key={r.product.i} className="min-w-0 flex-1 text-center">
                         <div className="bg-surface-secondary mx-auto mb-1 flex h-14 w-14 items-center justify-center overflow-hidden rounded-lg">
-                          <ProductImage src={r.product.img} alt={r.product.n} brand={r.product.b} />
+                          <ProductImage
+                            src={r.product.img}
+                            alt={r.product.n}
+                            brand={r.product.b}
+                            category={r.product.c[0]}
+                          />
                         </div>
                         <p className="text-text-primary line-clamp-2 font-sans text-[14px] font-semibold">
                           {r.product.n}
