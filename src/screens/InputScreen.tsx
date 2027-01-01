@@ -4,7 +4,12 @@ import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
 import { detectExplicitLabel } from '../services/autoDetectProductType';
-import { FACE_CATEGORIES, HAIR_CATEGORIES, productTypeById } from '../constants/categories';
+import {
+  FACE_CATEGORIES,
+  HAIR_CATEGORIES,
+  productTypeById,
+  universalSubcategory,
+} from '../constants/categories';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
 import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
 import { suggestBrands } from '../services/match/brandCatalog';
@@ -15,17 +20,17 @@ import { MAX_INCI_LENGTH } from '../utils/inciParser';
 import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { BackButton } from '../components/ui';
 import { useGoBack } from '../hooks/useGoBack';
 import { useIOSKeyboard } from '../hooks';
 import type { ProductType } from '../types';
 
 export function InputScreen() {
-  const { selectedSubcategory, setCurrentAnalysis, selectSubcategory, profile, addToast } =
+  const { chosenSubcategory, setCurrentAnalysis, selectSubcategory, profile, addToast } =
     useAppStore(
       useShallow((s) => ({
-        selectedSubcategory: s.selectedSubcategory,
+        chosenSubcategory: s.selectedSubcategory,
         setCurrentAnalysis: s.setCurrentAnalysis,
         selectSubcategory: s.selectSubcategory,
         profile: s.profile,
@@ -35,8 +40,12 @@ export function InputScreen() {
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const goBack = useGoBack();
+  const autorun = (useLocation().state as { autorun?: boolean } | null)?.autorun === true;
   const { isIOS } = useIOSKeyboard();
-  const draftKey = `inci-input-draft:${selectedSubcategory?.id ?? 'universal'}`;
+  // Тип не выбран (прямая ссылка, обновление страницы): определяем его по составу.
+  const universal = useMemo(() => universalSubcategory(String(t('home.universalAnalysis'))), [t]);
+  const selectedSubcategory = chosenSubcategory ?? universal;
+  const draftKey = `inci-input-draft:${selectedSubcategory.id}`;
   const [text, setText] = useState(() => localStorage.getItem(draftKey) ?? '');
   const [productName, setProductName] = useState('');
   const [showBanner, setShowBanner] = useState(true);
@@ -98,7 +107,7 @@ export function InputScreen() {
     const demoInci =
       'Aqua, Glycerin, Niacinamide, Panthenol, Sodium Hyaluronate, Ceramide NP, Centella Asiatica Extract, Allantoin, Tocopherol';
     const sub = productTypeById('serum');
-    if (sub && sub.id !== selectedSubcategory?.id) {
+    if (sub && sub.id !== selectedSubcategory.id) {
       localStorage.setItem(`inci-input-draft:${sub.id}`, demoInci);
       selectSubcategory(sub);
     }
@@ -119,7 +128,7 @@ export function InputScreen() {
     setCatalogOpen(false);
     setActiveSuggestionIdx(-1);
 
-    if (sub && sub.id !== selectedSubcategory?.id) {
+    if (sub && sub.id !== selectedSubcategory.id) {
       localStorage.setItem(`inci-input-draft:${sub.id}`, rawInci);
       selectSubcategory(sub);
     } else {
@@ -163,13 +172,13 @@ export function InputScreen() {
     [text, productName],
   );
   const typeMismatch = useMemo(() => {
-    if (!detectedType || detectedType === 'other' || detectedType === selectedSubcategory?.id) {
+    if (!detectedType || detectedType === 'other' || detectedType === selectedSubcategory.id) {
       return false;
     }
     // Если пользователь явно выбрал категорию (лицо или волосы, не universal),
     // не предлагаем кросс-доменный переход face <-> hair (например, «Шампунь»
     // поверх «Очищения») без явной этикетки в названии или шапке текста.
-    if (selectedSubcategory && selectedSubcategory.id !== 'universal') {
+    if (selectedSubcategory.id !== 'universal') {
       const detectedSub = productTypeById(detectedType);
       const currentSubType =
         selectedSubcategory.type ?? productTypeById(selectedSubcategory.id)?.type;
@@ -262,9 +271,7 @@ export function InputScreen() {
   };
 
   const handleAnalyze = async () => {
-    // Гвард остаётся, но из интерфейса он недостижим: без типа средств кнопка
-    // ведёт на выбор типа, а не молчит (см. ниже — раньше это была мёртвая кнопка).
-    if (!text.trim() || !selectedSubcategory) return;
+    if (!text.trim()) return;
 
     setIsAnalyzing(true);
 
@@ -308,7 +315,8 @@ export function InputScreen() {
       if (productName.trim()) analysis.productName = productName.trim();
       setCurrentAnalysis(analysis);
       localStorage.removeItem(draftKey);
-      navigate('/result');
+      // После «Вставить» с главной возвращаться в это поле незачем.
+      navigate('/result', { replace: autorun });
     } catch (err) {
       if (import.meta.env.DEV) {
         console.error('Analysis Error:', err);
@@ -319,6 +327,14 @@ export function InputScreen() {
       setIsAnalyzing(false);
     }
   };
+
+  // Состав пришёл с главной уже готовым: разбор начинается сам, один раз.
+  const autorunDone = useRef(false);
+  useEffect(() => {
+    if (!autorun || autorunDone.current) return;
+    autorunDone.current = true;
+    void handleAnalyze();
+  }, [autorun]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
@@ -331,9 +347,7 @@ export function InputScreen() {
         />
         <div className="flex-1 text-center">
           <h1 className="text-text-primary font-sans text-[18px] font-semibold">
-            {/* При прямой ссылке на /input (или после F5) тип не выбран: раньше
-                заголовок был пустым, а кнопка — мёртвой. */}
-            {selectedSubcategory?.title ?? t('input.pickTypeTitle')}
+            {selectedSubcategory.title}
           </h1>
           <p className="text-text-secondary font-sans text-[12px]">{t('input.title')}</p>
         </div>
@@ -353,19 +367,12 @@ export function InputScreen() {
               <select
                 id="input-type-picker"
                 data-testid="input-type-picker"
-                value={selectedSubcategory?.id ?? ''}
+                value={selectedSubcategory.id}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (!val) return;
                   if (val === 'universal') {
                     if (text.trim()) localStorage.setItem('inci-input-draft:universal', text);
-                    selectSubcategory({
-                      id: 'universal',
-                      title: String(t('home.universalAnalysis')),
-                      description: '',
-                      icon: '',
-                      type: 'face',
-                    });
+                    selectSubcategory(universal);
                     return;
                   }
                   const next = productTypeById(val as ProductType);
@@ -376,9 +383,6 @@ export function InputScreen() {
                 }}
                 className="border-border-light bg-surface text-text-primary focus:border-primary max-w-[230px] truncate rounded-xl border px-3 py-1.5 font-sans text-[12px] font-semibold outline-none"
               >
-                <option value="" disabled>
-                  {t('input.typePlaceholder')}
-                </option>
                 <option value="universal">
                   {t('home.universalAnalysis')} ({t('input.typeAutoBadge')})
                 </option>
@@ -631,9 +635,9 @@ export function InputScreen() {
                 <p className="text-text-secondary text-[12px] leading-snug">
                   {t('input.detectedType', {
                     current:
-                      selectedSubcategory?.id === 'universal'
+                      selectedSubcategory.id === 'universal'
                         ? String(t('subcategory.universalAnalysis'))
-                        : getCategoryTypeLabel(t, selectedSubcategory?.id ?? 'other'),
+                        : getCategoryTypeLabel(t, selectedSubcategory.id),
                     detected: getCategoryTypeLabel(t, detectedType),
                   })}
                 </p>
@@ -739,29 +743,21 @@ export function InputScreen() {
 
             {/* Analyze Button */}
             <div className="mx-4 mt-5 lg:mx-0">
-              {/* FE-04: без выбранного типа кнопка ведёт на выбор типа и НЕ должна
-                  блокироваться пустым полем состава — текст нужен только для разбора. */}
               <button
                 type="button"
-                onClick={() =>
-                  selectedSubcategory ? void handleAnalyze() : navigate('/subcategory')
-                }
-                disabled={(!selectedSubcategory ? false : !text.trim()) || isAnalyzing}
+                onClick={() => void handleAnalyze()}
+                disabled={!text.trim() || isAnalyzing}
                 data-testid="input-analyze"
                 className={clsx(
                   'flex h-14 w-full items-center justify-center space-x-2 rounded-2xl transition-all',
-                  !isAnalyzing && (!selectedSubcategory || text.trim())
+                  !isAnalyzing && text.trim()
                     ? 'bg-primary text-text-on-primary shadow-md'
                     : 'bg-border-main text-[#AAAAAA]',
                 )}
               >
                 {!isAnalyzing && <Search size={18} />}
                 <span className="font-sans text-[16px] font-semibold">
-                  {isAnalyzing
-                    ? progressText
-                    : selectedSubcategory
-                      ? t('input.analyze')
-                      : t('input.pickTypeAction')}
+                  {isAnalyzing ? progressText : t('input.analyze')}
                 </span>
               </button>
             </div>
@@ -801,20 +797,18 @@ export function InputScreen() {
                   {t('input.typePickerLabel')}
                 </span>
                 <span className="bg-primary-soft text-primary rounded-full px-2.5 py-0.5 font-sans text-[11px] font-semibold">
-                  {selectedSubcategory
-                    ? selectedSubcategory.id === 'universal'
-                      ? `${t('home.universalAnalysis')} (${t('input.typeAutoBadge')})`
-                      : getCategoryTypeLabel(t, selectedSubcategory.id)
-                    : t('input.typePlaceholder')}
+                  {selectedSubcategory.id === 'universal'
+                    ? `${t('home.universalAnalysis')} (${t('input.typeAutoBadge')})`
+                    : getCategoryTypeLabel(t, selectedSubcategory.id)}
                 </span>
               </div>
               <p className="text-text-secondary font-sans text-[12.5px] leading-relaxed">
                 {detectedType && detectedType !== 'other'
                   ? t('input.detectedType', {
                       current:
-                        selectedSubcategory?.id === 'universal'
+                        selectedSubcategory.id === 'universal'
                           ? String(t('home.universalAnalysis'))
-                          : getCategoryTypeLabel(t, selectedSubcategory?.id ?? 'other'),
+                          : getCategoryTypeLabel(t, selectedSubcategory.id),
                       detected: getCategoryTypeLabel(t, detectedType),
                     })
                   : t('input.placeholder')}

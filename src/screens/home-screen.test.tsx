@@ -1,169 +1,122 @@
-/**
- * HomeScreen Tests
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-
-const mockNavigate = vi.fn();
-const mockSelectCategory = vi.fn();
-const mockSelectSubcategory = vi.fn();
-
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
-}));
-
-const mockUseAppStore = vi.fn();
-vi.mock('../store', () => ({
-  useAppStore: (...args: unknown[]) => mockUseAppStore(...args),
-}));
-
-// 14 general tips so the seeded daily rotation (limit 10) kicks in.
-const { GENERAL_TIPS } = vi.hoisted(() => ({
-  GENERAL_TIPS: Array.from({ length: 14 }, (_, i) => `Tip ${i + 1}`),
-}));
-
-vi.mock('../i18n', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../i18n')>()),
-  useTranslation: () => ({
-    t: (key: string) => {
-      const map: Record<string, any> = {
-        'home.welcome': 'Welcome',
-        'home.faceCare': 'Face Care',
-        'home.faceCareSub': 'Cleanser, Toner, Serum',
-        'home.hairCare': 'Hair Care',
-        'home.hairCareSub': 'Shampoo, Conditioner',
-        'home.quickStart': 'Quick Start',
-        'home.universalAnalysis': 'Universal Analysis',
-        'home.tipOfDay': 'Tip of the Day',
-        'home.tipToday': 'Today',
-        'home.tipSwipe': 'Swipe',
-        'common.search': 'Search',
-        tips: GENERAL_TIPS,
-        'tipsContext.byGoal.acne': [
-          'Acne context tip A',
-          'Acne context tip B',
-          'Acne context tip C',
-        ],
-        'tipsContext.bySkinType.oily': [
-          'Oily context tip A',
-          'Oily context tip B',
-          'Oily context tip C',
-        ],
-      };
-      return map[key] ?? key;
-    },
-  }),
-}));
-
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router';
+import { useAppStore } from '../store';
+import { dateKey } from '../services/care/careDay';
+import { useCareLog } from '../services/care/careLog';
+import type { CosmeticBagItem, ProductType } from '../types';
 import { HomeScreen } from './HomeScreen';
 
-const defaultStore = {
-  profile: { language: 'ru' },
-  selectCategory: mockSelectCategory,
-  selectSubcategory: mockSelectSubcategory,
+const Where = () => {
+  const { pathname, search, state } = useLocation();
+  return <output data-testid="where">{`${pathname}${search} ${JSON.stringify(state)}`}</output>;
 };
+const open = () =>
+  render(
+    <MemoryRouter>
+      <HomeScreen />
+      <Where />
+    </MemoryRouter>,
+  );
+const where = () => screen.getByTestId('where').textContent;
+
+const item = (id: string, productType: ProductType, timeOfDay: CosmeticBagItem['timeOfDay']) =>
+  ({ id, name: id, productType, timeOfDay, ingredients: [], addedAt: '' }) as CosmeticBagItem;
+
+const clipboard = (readText: unknown) =>
+  Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
 
 describe('HomeScreen', () => {
   beforeEach(() => {
-    mockNavigate.mockClear();
-    mockSelectCategory.mockClear();
-    mockSelectSubcategory.mockClear();
-    mockUseAppStore.mockReturnValue(defaultStore);
+    localStorage.clear();
+    useCareLog.getState().clear();
+    useAppStore.setState({ cosmeticBag: [], scenarios: [], activeScenarioId: null, toasts: [] });
+    useAppStore.getState().updateProfile({ language: 'ru', homeCare: undefined });
   });
 
-  it('renders header and categories', () => {
-    render(<HomeScreen />);
-    expect(screen.getByText('INCI Analyzer')).toBeTruthy();
-    expect(screen.getByText((content) => content.includes('Face'))).toBeTruthy();
-    expect(screen.getByText((content) => content.includes('Hair'))).toBeTruthy();
+  it('сверху поиск и разбор, прежних блоков и второй лупы нет', () => {
+    open();
+    expect(screen.getByTestId('home-universal-search')).toBeInTheDocument();
+    for (const gone of ['Пример разбора', 'Совет дня', 'Хайп vs Состав', 'Недавние разборы'])
+      expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Поиск' })).toBeNull();
+
+    fireEvent.click(screen.getByText('Универсальный анализ'));
+    expect(where()).toContain('/input');
+    expect(useAppStore.getState().selectedSubcategory?.id).toBe('universal');
   });
 
-  it('navigates to subcategory on face care click', () => {
-    const { container } = render(<HomeScreen />);
-    const buttons = container.querySelectorAll('button');
-    const faceBtn = Array.from(buttons).find((b) => b.textContent?.includes('Face'));
-    expect(faceBtn).toBeTruthy();
-    fireEvent.click(faceBtn!);
-    expect(mockSelectCategory).toHaveBeenCalledWith('face');
-    expect(mockNavigate).toHaveBeenCalledWith('/subcategory');
+  it('«Вставить» сразу отправляет скопированный состав в разбор', async () => {
+    clipboard(vi.fn().mockResolvedValue(' Aqua, Glycerin, Niacinamide, Panthenol '));
+    open();
+    await act(async () => fireEvent.click(screen.getByTestId('home-paste')));
+    expect(where()).toBe('/input {"autorun":true}');
+    expect(localStorage.getItem('inci-input-draft:universal')).toBe(
+      'Aqua, Glycerin, Niacinamide, Panthenol',
+    );
   });
 
-  it('navigates to input on universal analysis click', () => {
-    render(<HomeScreen />);
-    fireEvent.click(screen.getByText('Universal Analysis'));
-    expect(mockSelectSubcategory).toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalledWith('/input');
+  it('чужой текст из буфера в разбор не попадает', async () => {
+    clipboard(vi.fn().mockResolvedValue('Привет, как дела, увидимся завтра'));
+    open();
+    await act(async () => fireEvent.click(screen.getByTestId('home-paste')));
+    expect(where()).toBe('/input null');
+    expect(localStorage.getItem('inci-input-draft:universal')).toBeNull();
+    expect(useAppStore.getState().toasts.at(-1)?.message).toContain('В буфере нет состава');
   });
 
-  it('renders tips carousel with a daily selection of 10', () => {
-    const { container } = render(<HomeScreen />);
-    expect(screen.getByText('Tip of the Day')).toBeTruthy();
-    expect(screen.getByText('Today')).toBeTruthy();
-    // Only 10 of the 14 general tips are shown per day.
-    const shown = GENERAL_TIPS.filter((tip) => screen.queryByText(tip));
-    expect(shown).toHaveLength(10);
-    // Pagination dots match the visible tips count.
-    const dots = container.querySelectorAll('.justify-center button');
-    expect(dots).toHaveLength(10);
+  it('буфер закрыт — открывает поле и объясняет, что делать', async () => {
+    clipboard(vi.fn().mockRejectedValue(new Error('denied')));
+    open();
+    await act(async () => fireEvent.click(screen.getByTestId('home-paste')));
+    expect(where()).toBe('/input null');
+    expect(useAppStore.getState().toasts.at(-1)?.message).toContain('вручную');
   });
 
-  it('mixes contextual tips in only when the profile was filled on purpose', () => {
-    mockUseAppStore.mockReturnValue({
-      ...defaultStore,
-      profile: {
-        language: 'ru',
-        personalized: true,
-        skinType: 'oily',
-        concerns: ['acne'],
-      },
+  it('островок показывает шаги дня и сделанное, нажатие открывает нужное время', async () => {
+    useAppStore.setState({
+      cosmeticBag: [item('gel', 'cleanser', 'both'), item('spf', 'spf', 'am')],
     });
-    render(<HomeScreen />);
-    const contextTips = [
-      'Acne context tip A',
-      'Acne context tip B',
-      'Acne context tip C',
-      'Oily context tip A',
-      'Oily context tip B',
-      'Oily context tip C',
-    ];
-    const shownContext = contextTips.filter((tip) => screen.queryByText(tip));
-    expect(shownContext.length).toBeGreaterThanOrEqual(2);
-    expect(shownContext.length).toBeLessThanOrEqual(3);
-    // Total carousel size stays at 10.
-    const shownGeneral = GENERAL_TIPS.filter((tip) => screen.queryByText(tip));
-    expect(shownGeneral.length + shownContext.length).toBe(10);
+    useCareLog.getState().toggleStep(dateKey(new Date()), 'am', 'gel');
+    open();
+    const am = await screen.findByTestId('care-island-am');
+    expect(am).toHaveTextContent('1 из 2 сделано');
+    expect(screen.getByTestId('care-island-pm')).toHaveTextContent('1 шаг');
+    fireEvent.click(am);
+    expect(where()).toContain('/cosmeticbag?time=am');
   });
 
-  // Пользователь мог пропустить онбординг: skinType тогда просто дефолт
-  // 'normal', и подсказывать «для нормальной кожи» — выдуманная персонализация.
-  it('keeps tips general when the profile was never filled in', () => {
-    mockUseAppStore.mockReturnValue({
-      ...defaultStore,
-      profile: { language: 'ru', skinType: 'oily', concerns: ['acne'] },
-    });
-    render(<HomeScreen />);
-    const contextTips = [
-      'Acne context tip A',
-      'Acne context tip B',
-      'Acne context tip C',
-      'Oily context tip A',
-      'Oily context tip B',
-      'Oily context tip C',
-    ];
-    expect(contextTips.filter((tip) => screen.queryByText(tip))).toHaveLength(0);
-    expect(GENERAL_TIPS.filter((tip) => screen.queryByText(tip))).toHaveLength(10);
+  it('пустая косметичка зовёт собрать уход', async () => {
+    open();
+    fireEvent.click(await screen.findByTestId('care-island-empty'));
+    expect(where()).toContain('/cosmeticbag');
   });
 
-  // Отдельного блока «Персональные подсказки» на экране нет (фидбек 07.10.2026):
-  // домашний экран не должен быть пересказом анкеты.
-  it('does not render the personalized tips block even for a filled profile', () => {
-    mockUseAppStore.mockReturnValue({
-      ...defaultStore,
-      profile: { language: 'ru', skinType: 'oily', concerns: ['acne'], sensitivity: 'high' },
-    });
-    render(<HomeScreen />);
-    expect(screen.queryByText('Personalized Tips')).toBeNull();
-    expect(screen.queryByText('Oily skin note')).toBeNull();
-    expect(screen.queryByText(/We consider your goals/)).toBeNull();
+  it('убранный островок сворачивается в значок, и его можно вернуть', async () => {
+    open();
+    expect(screen.queryByTestId('home-care-shortcut')).toBeNull();
+    fireEvent.click(await screen.findByTestId('care-island-hide'));
+    expect(screen.queryByTestId('care-island')).toBeNull();
+    expect(useAppStore.getState().profile.homeCare).toBe(false);
+
+    act(() => useAppStore.getState().toasts.at(-1)?.action?.onClick());
+    expect(await screen.findByTestId('care-island')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('care-island-hide'));
+    fireEvent.click(screen.getByTestId('home-care-shortcut'));
+    expect(where()).toContain('/cosmeticbag');
+  });
+
+  it('плитки ведут в сравнение, компоненты, советы и отложенное', () => {
+    open();
+    const tools = within(screen.getByRole('region', { name: 'Под рукой' }));
+    fireEvent.click(tools.getByTestId('home-tool-compare'));
+    expect(where()).toContain('/compare');
+    fireEvent.click(tools.getByTestId('home-tool-glossary'));
+    expect(where()).toContain('/search');
+    fireEvent.click(tools.getByTestId('home-tool-advice'));
+    expect(where()).toBe('/profile {"advice":true}');
+    fireEvent.click(tools.getByTestId('home-tool-wishlist'));
+    expect(where()).toContain('/cosmeticbag?tab=wishlist');
   });
 });

@@ -26,6 +26,7 @@ import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
 import { getScoreStatus, SCORE_STATUS_CLASS } from '../services/narrative/bands';
 import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { ConfirmModal } from '../components/common/ConfirmModal';
+import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
 import { CareArt } from '../components/care/CareArt';
 import { IconButton, PrimaryButton, ScreenHeader } from '../components/ui';
 
@@ -110,6 +111,7 @@ export function HistoryScreen() {
   );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const { openAnalyzer } = useAnalyzeEntry();
   const [searchParams] = useSearchParams();
 
   const mode = searchParams.get('mode');
@@ -334,7 +336,7 @@ export function HistoryScreen() {
               {historyMeta.length > 0 ? t('history.notFound') : t('history.empty')}
             </p>
             {historyMeta.length === 0 && (
-              <PrimaryButton className="mt-5 max-w-64" onClick={() => navigate('/input')}>
+              <PrimaryButton className="mt-5 max-w-64" onClick={openAnalyzer}>
                 {t('history.startAnalysis')}
               </PrimaryButton>
             )}

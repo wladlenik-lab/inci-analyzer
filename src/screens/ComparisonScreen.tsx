@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Check, Scale, Sparkles, XCircle } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useLocation } from 'react-router';
-import { BackButton } from '../components/ui';
+import { useLocation, useNavigate } from 'react-router';
+import { BackButton, ScreenHeader } from '../components/ui';
+import { ComparePicker } from '../components/result/ComparePicker';
 import { useGoBack } from '../hooks/useGoBack';
 import { getAnalysis } from '../services/analysisDb';
 import { compareTwoProducts, type ComparisonResult } from '../services/comparisonService';
@@ -157,7 +158,8 @@ function IngredientList({ analysis, testId }: { analysis: AnalysisResult; testId
 }
 
 export function ComparisonScreen() {
-  const goBack = useGoBack('/history');
+  const goBack = useGoBack();
+  const navigate = useNavigate();
   const location = useLocation();
   const profile = useAppStore((s) => s.profile);
   const lang = profile.language === 'en' ? ('en' as const) : ('ru' as const);
@@ -238,7 +240,7 @@ export function ComparisonScreen() {
       cancelled = true;
     };
     // Catalog analysis is intentionally re-run for a new pair, skin type, or language switch.
-  }, [idA, idB, source, profile.skinType, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.key, idA, idB, source, profile.skinType, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
@@ -250,11 +252,13 @@ export function ComparisonScreen() {
 
   if (!productA || !productB || !comparison) {
     return (
-      <div className="bg-background flex flex-1 flex-col items-center justify-center p-6">
-        <p className="text-text-secondary mb-4">{t('comparison.selectTwo')}</p>
-        <button onClick={goBack} className="bg-primary text-text-on-primary rounded-lg px-4 py-2">
-          {t('comparison.back')}
-        </button>
+      <div className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+        <ScreenHeader title={t('comparison.title')} onBack={goBack} />
+        <ComparePicker
+          onCompare={(analysisA, analysisB) =>
+            navigate('/compare', { state: { analysisA, analysisB } })
+          }
+        />
       </div>
     );
   }

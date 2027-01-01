@@ -691,8 +691,8 @@ export interface UserProfile {
   // backend also accepts it after the users.py patch in Block 7.
   concentrationUnit: 'percent' | 'percentage' | 'ratio' | 'ppm';
   showConflicts: boolean;
-  /** Vibration feedback for swipes («Мэтч»). Defaults to true when absent. */
-  haptics?: boolean;
+  /** Островок ухода на главной: развёрнут (по умолчанию) или убран в значок сверху. */
+  homeCare?: boolean;
   // Only ru/en translations are currently available
   language: 'ru' | 'en';
   theme: 'light' | 'dark' | 'system';

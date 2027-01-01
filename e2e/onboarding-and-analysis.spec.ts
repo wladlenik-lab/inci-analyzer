@@ -29,27 +29,11 @@ const FULL_PROFILE = {
   haptics: true,
 };
 
-/**
- * Click a product-type card on the subcategory screen and assert that the
- * app navigated to /input. Firefox intermittently swallows the card click
- * (the click lands on the button but the route does not change), so verify
- * the navigation explicitly and re-click once as a fallback.
- */
-async function clickCategoryCard(page: Page, name: string): Promise<void> {
-  // Scope by the card's exact heading text — a regex on the full accessible
-  // name is ambiguous (e.g. /Крем/ also matches «Крем для глаз»). Note:
-  // getByRole('button', { has }) does not apply the filter here, but
-  // locator('button').filter({ has }) does (verified empirically).
-  const card = page.locator('button').filter({
-    has: page.getByRole('heading', { name, exact: true }),
-  });
-  await card.click();
-  try {
-    await expect(page).toHaveURL(/.*input/, { timeout: 5000 });
-  } catch {
-    await card.click();
-    await expect(page).toHaveURL(/.*input/);
-  }
+/** С главной в разбор, тип средства выбран вручную. */
+async function openAnalyzer(page: Page, type: string): Promise<void> {
+  await page.getByTestId('home-universal-cta').click();
+  await expect(page).toHaveURL(/.*input/);
+  await page.getByTestId('input-type-picker').selectOption({ label: type });
 }
 
 /**
@@ -105,12 +89,7 @@ test.describe('Onboarding & First Analysis', () => {
     // Skip onboarding via a versioned, race-proof store seed.
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
-    // Tap Face category
-    await page.locator('text=Лицо').first().click();
-    await expect(page).toHaveURL(/.*subcategory/);
-
-    // Tap Serum
-    await clickCategoryCard(page, 'Сыворотка');
+    await openAnalyzer(page, 'Сыворотка');
 
     // Type composition
     const textarea = page.locator('textarea').first();
@@ -143,9 +122,7 @@ test.describe('Onboarding & First Analysis', () => {
 
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
-    await page.locator('text=Лицо').first().click();
-    await expect(page).toHaveURL(/.*subcategory/);
-    await clickCategoryCard(page, 'Сыворотка');
+    await openAnalyzer(page, 'Сыворотка');
     await page.locator('textarea').first().fill('Water, Retinol, Glycerin');
     await page.locator('button:has-text("Анализировать")').click();
 
@@ -167,9 +144,7 @@ test.describe('Onboarding & First Analysis', () => {
   test('saves analysis and persists in history', async ({ page }) => {
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
-    await page.locator('text=Лицо').first().click();
-    await expect(page).toHaveURL(/.*subcategory/);
-    await clickCategoryCard(page, 'Крем');
+    await openAnalyzer(page, 'Крем');
     await page.locator('textarea').first().fill('Water, Shea Butter, Dimethicone');
     await page.locator('button:has-text("Анализировать")').click();
 
@@ -211,7 +186,7 @@ test.describe('Onboarding & First Analysis', () => {
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
     const tabs = [
-      { label: 'Уход', url: '/cosmeticbag' },
+      { label: 'История', url: '/history' },
       { label: 'Подбор', url: '/match' },
       { label: 'Топы', url: '/tops' },
       { label: 'Профиль', url: '/profile' },
@@ -237,16 +212,10 @@ test.describe('InputScreen edge cases', () => {
   test.beforeEach(async ({ page }) => {
     await seedAppState(page, baseSeedState({ profile: FULL_PROFILE }));
 
-    await page.locator('text=Лицо').first().click();
-    await expect(page).toHaveURL(/.*subcategory/);
-
-    // Firefox intermittently swallows the Тонер card click (the click lands
-    // but the route does not change — observed as the page staying on the
-    // subcategory grid). clickCategoryCard asserts navigation and retries.
-    await clickCategoryCard(page, 'Тонер');
+    await openAnalyzer(page, 'Тонер');
 
     // Wait until the input screen actually rendered — otherwise slow boots
-    // leave the tests clicking on the subcategory screen (seen on Firefox).
+    // leave the tests clicking on the home screen (seen on Firefox).
     await expect(page.locator('textarea').first()).toBeVisible({ timeout: 10000 });
   });
 

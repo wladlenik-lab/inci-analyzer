@@ -40,10 +40,6 @@ const RegistrationScreen = lazyNamed(
   () => import('./screens/RegistrationScreen'),
   'RegistrationScreen',
 );
-const SubcategoryScreen = lazyNamed(
-  () => import('./screens/SubcategoryScreen'),
-  'SubcategoryScreen',
-);
 const InputScreen = lazyNamed(() => import('./screens/InputScreen'), 'InputScreen');
 const ResultScreen = lazyNamed(() => import('./screens/ResultScreen'), 'ResultScreen');
 const HistoryScreen = lazyNamed(() => import('./screens/HistoryScreen'), 'HistoryScreen');
@@ -552,7 +548,8 @@ export default function App() {
                 {onboardingCompleted && (
                   <>
                     <Route path="/" element={<HomeScreen />} />
-                    <Route path="/subcategory" element={<SubcategoryScreen />} />
+                    {/* Тип средства теперь определяется по составу или выбирается там же. */}
+                    <Route path="/subcategory" element={<Navigate to="/input" replace />} />
                     <Route path="/input" element={<InputScreen />} />
                     <Route path="/result" element={<ResultScreen />} />
                     <Route path="/result/:id" element={<ResultScreen />} />

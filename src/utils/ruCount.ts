@@ -15,3 +15,13 @@ export function ruCountForm(n: number, forms: readonly [string, string, string])
   if (mod10 >= 2 && mod10 <= 4) return forms[1]; // 2–4, 22–24, … → родительный ед.
   return forms[2]; // 0, 5–9, … → родительный мн.
 }
+
+/** То же с оглядкой на язык: в английском две формы, вторая русская не нужна. */
+export function countForm(
+  n: number,
+  forms: readonly [string, string, string],
+  lang: 'ru' | 'en',
+): string {
+  if (lang === 'en') return Math.abs(Math.trunc(n)) === 1 ? forms[0] : forms[2];
+  return ruCountForm(n, forms);
+}

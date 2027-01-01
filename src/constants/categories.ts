@@ -18,3 +18,12 @@ export const ALL_PRODUCT_TYPES: Subcategory[] = ALL_REGISTERED_SUBCATEGORIES;
 export function productTypeById(id: string): Subcategory | undefined {
   return ALL_PRODUCT_TYPES.find((c) => c.id === id);
 }
+
+/** «Определить тип по составу»: не раздел каталога, а режим разбора. */
+export const universalSubcategory = (title: string): Subcategory => ({
+  id: 'universal',
+  title,
+  description: '',
+  icon: '',
+  type: 'face',
+});

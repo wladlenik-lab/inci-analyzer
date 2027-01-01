@@ -47,6 +47,8 @@ export interface CareTodayProps {
   onReplace: (item: CosmeticBagItem) => void;
   onFixAllergy: () => void;
   onEditDay: (dayIdx: number, kind: WeeklyDayPlan['eveningKind']) => void;
+  /** Открыть сразу утро или вечер: так приходят с островка на главной. */
+  initialPhase?: Phase;
   /** Место для строки о сочетаниях: её считает экран. */
   children?: ReactNode;
 }
@@ -62,6 +64,7 @@ export function CareToday({
   onReplace,
   onFixAllergy,
   onEditDay,
+  initialPhase,
   children,
 }: CareTodayProps) {
   const language = useAppStore((s) => s.profile.language);
@@ -77,7 +80,9 @@ export function CareToday({
   const todayIdx = weekIndex(now);
   const [dayIdx, setDayIdx] = useState(todayIdx);
   // После пяти вечера человек открывает раздел ради вечерних шагов.
-  const [phase, setPhase] = useState<Phase>(() => (now.getHours() >= 17 ? 'pm' : 'am'));
+  const [phase, setPhase] = useState<Phase>(
+    () => initialPhase ?? (now.getHours() >= 17 ? 'pm' : 'am'),
+  );
   const [notesOpen, setNotesOpen] = useState(false);
   const [eveningOpen, setEveningOpen] = useState(false);
 

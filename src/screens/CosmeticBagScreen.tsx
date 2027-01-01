@@ -101,6 +101,7 @@ export function CosmeticBagScreen() {
 
   // Вкладка живёт в адресе: «назад» из карточки средства возвращает туда же.
   const [searchParams, setSearchParams] = useSearchParams();
+  const time = searchParams.get('time');
   const view = VIEWS.find((id) => id === searchParams.get('tab')) ?? 'today';
   const setView = (next: View) =>
     setSearchParams(next === 'today' ? {} : { tab: next }, { replace: true });
@@ -381,6 +382,7 @@ export function CosmeticBagScreen() {
               onReplace={(item) => findByType(item.productType)}
               onFixAllergy={() => navigate('/profile', { state: { edit: 'allergies' } })}
               onEditDay={(idx, kind) => setDayEdit(idx, { eveningKind: kind })}
+              initialPhase={time === 'am' || time === 'pm' ? time : undefined}
             >
               {pairing}
             </CareToday>
