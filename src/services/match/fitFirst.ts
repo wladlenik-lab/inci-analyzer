@@ -38,12 +38,19 @@ export const rejectedByPlan = (product: MatchProduct, profile: UserProfile): boo
     PREGNANCY_UNSAFE_TAGS.includes(tag),
   );
 
-/** Советовать можно только проверенное: не посчитали — значит, не советуем. */
-export async function isAdvisable(product: MatchProduct, profile: UserProfile): Promise<boolean> {
-  if (rejectedByPlan(product, profile)) return false;
+/** Ответ «Подходит мне?» для совета. null — советовать нельзя: не посчитали или не подходит. */
+export async function adviceFit(
+  product: MatchProduct,
+  profile: UserProfile,
+): Promise<Exclude<FitStatus, 'avoid'> | null> {
+  if (rejectedByPlan(product, profile)) return null;
   const fit = await fitOf(product, profile);
-  return fit !== null && fit !== 'avoid';
+  return fit === 'avoid' ? null : fit;
 }
+
+/** Советовать можно только проверенное: не посчитали — значит, не советуем. */
+export const isAdvisable = async (product: MatchProduct, profile: UserProfile): Promise<boolean> =>
+  (await adviceFit(product, profile)) !== null;
 
 /** Неподходящие из верха списка уходят вниз этого же верха, остальной порядок прежний. */
 export async function suitableFirst<T>(

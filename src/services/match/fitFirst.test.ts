@@ -20,9 +20,9 @@ import {
 import { faceIntentFromProfile } from './faceRanking';
 import { CHECKED_TOP, isAdvisable, isUnsuitable, suitableFirst, suitableSteps } from './fitFirst';
 import { loadProductDb, type MatchDb } from './productDb';
-import { profilePicks } from './profilePicks';
 import { toMatchProfileContext } from './profileContext';
 import { rankedTop } from './rankedTops';
+import { recommend } from './recommend';
 import { requestGlance } from '../productGlance';
 
 const base = {
@@ -50,8 +50,10 @@ beforeAll(async () => {
 });
 
 describe.each(people)('приложение не советует неподходящее: %s', (_, profile) => {
-  it('в ленте «Для вашей кожи» и в топах', async () => {
-    const picks = (await profilePicks(db, profile)).map(({ product }) => product);
+  it('в ленте «Для вас» и в топах', async () => {
+    const picks = (
+      await recommend({ db, profile, traces: {}, bag: [], seed: 'x', now: new Date(), limit: 12 })
+    ).map(({ product }) => product);
     expect(picks.length).toBeGreaterThan(0);
     const top = await rankedTop(
       db.products,

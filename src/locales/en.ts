@@ -2559,10 +2559,23 @@ export const en = {
   },
   match: {
     picks: {
-      title: 'For your skin',
-      hint: 'Based on your profile: cleanser, serum, cream and SPF',
+      title: 'For you',
+      refresh: 'Refresh',
+      hide: 'Do not show',
+      hidden: 'We will not show this product again',
+      undo: 'Undo',
       askTitle: 'What is your skin like?',
-      askText: 'Answer a couple of questions and we will show products for you.',
+      askText: 'Two answers make these picks yours',
+      gap: {
+        cleanser: 'Your routine has no cleanser',
+        cream: 'Your routine has no cream',
+        spf: 'Your routine has no SPF',
+      },
+      taste: 'You like this ingredient: {{active}}',
+      brand: 'You looked at {{brand}}',
+      goal: 'For your goal: {{goal}}',
+      sun: 'The sun is strong now',
+      formula: 'A strong formula',
     },
     entry: {
       settingsTitle: 'Goal and budget',

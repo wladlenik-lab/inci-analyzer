@@ -92,6 +92,9 @@ export const SEARCH_DISPLAY_CAP = 240;
  */
 const DIVERSIFY_HEAD = 60;
 
+/** Сколько баллов «годности» весит личная поправка: шкала самой годности около 11. */
+const PERSONAL_WEIGHT = 3;
+
 export interface SearchOutcome {
   facets: MatchQueryFacets;
   /** Полное совпадение со всеми применёнными фильтрами. */
@@ -121,6 +124,8 @@ export interface Scored {
   relevance: number;
   /** Насколько карточка годная как средство: гигиена формулы, востребованность, кураст. */
   bonus: number;
+  /** Поправка под человека: что ему близко и что он уже видел. */
+  personal?: number;
   matched: string[];
   /** В поиске — подтверждённые цели (MatchGoalId), в «похожих» — теги bestFor. */
   matchedConcerns: string[];
@@ -535,7 +540,7 @@ export function toGoalResult(s: Scored, requestedGoals: MatchGoalId[] = []): Goa
  */
 export const byScore = (a: Scored, b: Scored): number =>
   b.relevance - a.relevance ||
-  b.bonus - a.bonus ||
+  b.bonus + (b.personal ?? 0) - (a.bonus + (a.personal ?? 0)) ||
   b.score - a.score ||
   (b.product.q ?? 0) - (a.product.q ?? 0) ||
   demandOf(b.product) - demandOf(a.product) ||
@@ -619,7 +624,10 @@ export function diversify(
 ): Scored[] {
   const window = opts.window ?? 12;
   const lambda = opts.lambda ?? 14;
-  const pool = scored.map((s) => ({ s, pct: computeMatchPercent(s) }));
+  const pool = scored.map((s) => ({
+    s,
+    pct: computeMatchPercent({ ...s, bonus: s.bonus + (s.personal ?? 0) }),
+  }));
   const out: Scored[] = [];
   while (pool.length > 0) {
     let maxPct = -1;
@@ -634,7 +642,7 @@ export function diversify(
       if (candidate.pct < maxPct) continue;
       let penalty = 0;
       for (const placed of recent) penalty += similarity(candidate.s.product, placed.product);
-      const rank = candidate.s.score - lambda * penalty;
+      const rank = candidate.s.score + (candidate.s.personal ?? 0) - lambda * penalty;
       if (rank > bestRank + 1e-9) {
         bestRank = rank;
         pick = i;
@@ -782,6 +790,7 @@ export function searchEligible(
 export function rankWithin(
   eligible: MatchProduct[],
   facets: MatchQueryFacets,
+  personal?: MatchProfileContext['personal'],
 ): { scored: Scored[]; relaxed: RelaxableFacet[] } {
   // Лестница снятия не трогает то, что человек включил сам: иначе чип,
   // нажатый секунду назад, молча исчезал бы из запроса. `explicit` перечисляет
@@ -794,13 +803,16 @@ export function rankWithin(
   // же запрос обязан давать одну и ту же выдачу (ссылка — обещание того же
   // экрана), а разные запросы — разные, иначе человек годами видит одних и тех
   // же десять карточек.
-  const rotation = querySignature(facets);
+  const rotation = `${querySignature(facets)}${personal ? `|${personal.seed}` : ''}`;
   const run = (dropped: RelaxableFacet[]) => {
     const out: Scored[] = [];
     for (const p of eligible) {
       const hard = hardMatch(p, facets, dropped);
       if (!hard.pass) continue;
-      out.push(scoreOne(p, facets, hard));
+      const scored = scoreOne(p, facets, hard);
+      // Вкус и новизна решают только среди одинаково подошедших запросу.
+      if (personal) scored.personal = PERSONAL_WEIGHT * personal.weight(p);
+      out.push(scored);
     }
     out.sort(
       (a, b) =>
@@ -833,7 +845,7 @@ export function searchProducts(
   limit = SEARCH_DISPLAY_CAP,
 ): SearchOutcome {
   const { eligible, safetyExcluded } = searchEligible(products, profile, facets);
-  const { scored, relaxed } = rankWithin(eligible, facets);
+  const { scored, relaxed } = rankWithin(eligible, facets, profile.personal);
 
   const verified = scored.filter((s) => s.originVerified);
   const results = verified.slice(0, limit);

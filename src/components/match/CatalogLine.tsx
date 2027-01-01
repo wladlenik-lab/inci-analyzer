@@ -3,6 +3,8 @@ import { clsx } from 'clsx';
 import { Heart } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
+import { useSeen } from '../../hooks/useSeen';
+import { useInterest } from '../../services/interest/interestStore';
 import { useProductGlance } from '../../hooks/useProductGlance';
 import { canonicalBrandOf } from '../../services/match/brandCatalog';
 import type { MatchProduct } from '../../services/match/types';
@@ -46,6 +48,13 @@ export function WishButton({
   );
 }
 
+/** Невидимая метка поверх карточки: посмотрел — в следующий раз покажем другое. */
+function SeenProbe({ id }: { id: string }) {
+  const note = useInterest((s) => s.note);
+  const ref = useSeen<HTMLSpanElement>(id, (seen) => note('products', seen, 'shown'));
+  return <span ref={ref} className="pointer-events-none absolute inset-0" aria-hidden />;
+}
+
 /** Средство каталога строкой: фото, бренд, название, балл и «Подходит мне?». */
 export function CatalogLine({
   product,
@@ -75,6 +84,7 @@ export function CatalogLine({
       data-testid={testId}
       className="bg-surface border-border-main relative rounded-3xl border p-3"
     >
+      <SeenProbe id={product.i} />
       <div className="flex items-start gap-3">
         <button
           type="button"

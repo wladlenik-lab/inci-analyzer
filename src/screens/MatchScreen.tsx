@@ -67,7 +67,9 @@ import { MatchFinder } from '../components/match/MatchFinder';
 import { MatchSearch } from '../components/match/MatchSearch';
 import { CompareTray } from '../components/match/CompareTray';
 import { RoutineStage } from '../components/match/RoutineStage';
-import { ProfilePicks } from '../components/match/ProfilePicks';
+import { ForYou } from '../components/match/ForYou';
+import { useInterest } from '../services/interest/interestStore';
+import { personalOrder } from '../services/match/recommend';
 import { IconButton, PrimaryButton, ScreenHeader, Segmented } from '../components/ui';
 import { AnswerCard } from '../components/ui/AnswerCard';
 import { AddToBagDestination, type BagDestination } from '../components/routine';
@@ -163,9 +165,14 @@ export function MatchScreen() {
   /** Открытая шторка «Куда добавить?» — запрос человека, ещё не записанный. */
   const [bagRequest, setBagRequest] = useState<BagRequest | null>(null);
 
+  // Снимок памяти на один заход: порядок не должен меняться, пока человек листает.
+  const personal = useMemo(
+    () => (db ? personalOrder(db, useInterest.getState().products, new Date()) : undefined),
+    [db, searchNonce], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const matchProfile = useMemo<MatchProfileContext>(
-    () => toMatchProfileContext(profile),
-    [profile],
+    () => ({ ...toMatchProfileContext(profile), personal }),
+    [profile, personal],
   );
   const profileRef = useRef(matchProfile);
   profileRef.current = matchProfile;
@@ -790,7 +797,7 @@ export function MatchScreen() {
               language={profile.language}
               t={t}
             >
-              <ProfilePicks db={db} />
+              <ForYou place="match" />
             </MatchFinder>
           </div>
         )}

@@ -28,6 +28,7 @@ import { useEscapeDismiss } from '../hooks';
 import { deleteMyAccount, exportMyData } from '../services';
 import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useCareLog } from '../services/care/careLog';
+import { useInterest } from '../services/interest/interestStore';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { clearVerificationQueue } from '../services/verificationQueueService';
 import { clearProductQueue } from '../services/productQueueService';
@@ -78,6 +79,7 @@ async function wipeLocalPrivateData() {
     await deleteAllAnalysesForAllOwners();
     useWishlistStore.getState().clearAllWishlists();
     useCareLog.getState().clear();
+    useInterest.getState().clear();
     clearVerificationQueue();
     // SEC-06: очередь поиска и сетевой кэш Supabase тоже переживают аккаунт.
     clearProductQueue();
@@ -217,6 +219,7 @@ export function ProfileScreen() {
       await clearSupabaseApiCache();
       useWishlistStore.getState().clearAllWishlists();
       useCareLog.getState().clear();
+      useInterest.getState().clear();
       clearVerificationQueue();
       clearProductQueue();
       clearEngagement();

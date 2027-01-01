@@ -17,6 +17,7 @@
  */
 
 import { supabase } from '../lib/supabase';
+import { useInterest, type InterestEvent } from './interest/interestStore';
 
 const STORAGE_KEY = 'inci-product-engagement-v1';
 /** Верх записей на устройстве: топ по частоте, остальное отсекается. */
@@ -40,6 +41,16 @@ interface Entry {
 }
 
 type Map_ = Record<string, Entry>;
+
+/** Чему то же действие учит личную подборку. Это остаётся на устройстве. */
+const TASTE_OF: Record<EngagementEvent, InterestEvent> = {
+  card_view: 'opened',
+  compare: 'opened',
+  copy_name: 'liked',
+  wishlist: 'liked',
+  add_bag: 'added',
+  routine_pick: 'added',
+};
 
 const keyOf = (productKey: string, event: EngagementEvent): string => `${event}|${productKey}`;
 
@@ -78,6 +89,7 @@ function writeEngagement(map: Map_): void {
 export function recordEngagement(productKey: string, event: EngagementEvent, brand?: string): void {
   const id = (productKey ?? '').trim();
   if (id.length < 3) return;
+  useInterest.getState().note('products', id, TASTE_OF[event]);
   const map = readEngagement();
   const key = keyOf(id, event);
   const day = engagementDay();

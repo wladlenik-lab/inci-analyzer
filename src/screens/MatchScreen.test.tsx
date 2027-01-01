@@ -13,6 +13,7 @@ import { MatchScreen } from './MatchScreen';
 import { buildIndexes } from '../services/match/productDb';
 import { faceFixture, MATCH_NOW } from '../test/matchFixtures';
 import type { MatchProduct } from '../services/match/types';
+import { useInterest } from '../services/interest/interestStore';
 
 /** Каталог из 90 сывороток: подбор обязан идти по всему каталогу, а не по 12 курастным. */
 const fixture: MatchProduct[] = Array.from({ length: 90 }, (_, i) => ({
@@ -117,6 +118,8 @@ configure({ asyncUtilTimeout: 5000 });
 describe('MatchScreen', () => {
   beforeEach(() => {
     localStorage.clear();
+    // Увиденное в прошлом тесте иначе уходило бы вниз выдачи.
+    useInterest.getState().clear();
     mockProfile.concerns = [];
     mockProfile.hairConcerns = [];
     mockProfile.skinType = 'normal';

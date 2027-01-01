@@ -3,6 +3,7 @@ import { ClipboardPaste, Droplets, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { HomeSearch } from '../components/home/HomeSearch';
 import { ToolTiles } from '../components/home/ToolTiles';
+import { ForYou } from '../components/match/ForYou';
 import { IconButton } from '../components/ui';
 import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
 import { useTranslation } from '../i18n';
@@ -61,7 +62,7 @@ export function HomeScreen() {
               type="button"
               onClick={openAnalyzer}
               data-testid="home-universal-cta"
-              className="bg-primary text-text-on-primary flex h-12 flex-[1_0_auto] items-center justify-center rounded-2xl px-3 text-[14.5px] font-semibold"
+              className="bg-primary text-text-on-primary flex h-12 flex-[1_0_auto] items-center justify-center rounded-2xl px-2.5 text-[14px] font-semibold"
             >
               {t('home.universalAnalysis')}
             </button>
@@ -74,7 +75,7 @@ export function HomeScreen() {
                 void pasteAndAnalyze().finally(() => setPasting(false));
               }}
               aria-label={String(t('home.pasteLabel'))}
-              className="bg-primary-soft text-primary flex h-12 flex-[1_0_auto] items-center justify-center gap-1.5 rounded-2xl px-3 text-[14.5px] font-semibold"
+              className="bg-primary-soft text-primary flex h-12 flex-[1_0_auto] items-center justify-center gap-1.5 rounded-2xl px-2.5 text-[14px] font-semibold"
             >
               {pasting ? (
                 <Loader2 size={18} className="animate-spin" aria-hidden />
@@ -99,6 +100,7 @@ export function HomeScreen() {
               <CareIsland onHide={hideCare} />
             </Suspense>
           )}
+          <ForYou place="home" />
           <ToolTiles />
         </div>
       </div>

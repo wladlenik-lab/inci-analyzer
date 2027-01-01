@@ -25,4 +25,9 @@ export interface MatchProfileContext {
   /** Hair concern keys (UserProfile.hairConcerns) for hair goal seeding. */
   hairConcerns?: string[];
   colorTreated?: boolean;
+  /**
+   * Порядок равных по запросу средств под этого человека: что ему близко и что он
+   * уже видел. Состав выдачи и совпадение с запросом это не меняет.
+   */
+  personal?: { weight: (product: MatchProduct) => number; seed: string };
 }
