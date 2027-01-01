@@ -211,12 +211,13 @@ describe('App', () => {
     });
   });
 
-  it('hides bottom tabs on input screen', async () => {
-    renderApp(['/input']);
+  it('меню видно и на вложенных экранах, а на входе его нет', async () => {
+    const inner = renderApp(['/input']);
+    await waitFor(() => expect(screen.getByTestId('bottom-tabs')).toBeTruthy());
+    inner?.unmount();
 
-    await waitFor(() => {
-      expect(screen.queryByTestId('bottom-tabs')).toBeFalsy();
-    });
+    renderApp(['/login']);
+    await waitFor(() => expect(screen.queryByTestId('bottom-tabs')).toBeFalsy());
   });
 
   it('renders all required components', async () => {

@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ChevronLeft,
   HelpCircle,
   Droplets,
   Pipette,
@@ -24,6 +23,8 @@ import { useAppStore } from '../store';
 import { getCategoryDomain } from '../constants/categoryRegistry';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
 
 // PERF FIX: previously this file did `import * as Icons from 'lucide-react'`
 // which pulled the ENTIRE lucide library (~800KB minified) into the chunk
@@ -53,6 +54,7 @@ export function SubcategoryScreen() {
   const { selectedCategory, selectSubcategory, profile } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const goBack = useGoBack();
 
   // FE-04 + 9.6b: домен берётся из единого реестра (дефолт — первый активный).
   const domain = getCategoryDomain(selectedCategory);
@@ -63,13 +65,7 @@ export function SubcategoryScreen() {
     <div className="bg-background flex min-h-0 flex-1 flex-col">
       {/* Header */}
       <div className="pt-safe-2 relative flex min-h-14 shrink-0 items-center px-2 pb-2">
-        <button
-          onClick={() => navigate('/')}
-          aria-label={t('common.back')}
-          className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center active:opacity-50"
-        >
-          <ChevronLeft size={24} className="text-text-primary" />
-        </button>
+        <BackButton onClick={goBack} className="absolute left-2 z-10" />
         <div className="flex-1 text-center">
           <h1 className="text-text-primary font-sans text-[18px] font-semibold">{title}</h1>
           <p className="text-text-secondary font-sans text-[13px]">{t('subcategory.selectType')}</p>
@@ -77,7 +73,7 @@ export function SubcategoryScreen() {
       </div>
 
       {/* Grid */}
-      <div className="pb-safe-24 min-h-0 flex-1 overflow-y-auto px-4 pt-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6">
         <div className="grid grid-cols-2 gap-3">
           {categories.map((cat) => {
             const Icon = ICON_MAP[cat.icon] || HelpCircle;

@@ -241,7 +241,7 @@ export function ProfileScreen() {
   );
 
   return (
-    <div className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10">
+    <div className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10">
       <ScreenHeader title={t('profile.title')} />
 
       <div className="mx-auto w-full max-w-5xl gap-6 px-5 lg:grid lg:grid-cols-2 lg:items-start">
@@ -364,7 +364,7 @@ export function ProfileScreen() {
           role="dialog"
           aria-modal="true"
           aria-label={t('plans.title')}
-          className="fixed inset-0 z-[70] flex justify-center bg-black/50"
+          className="fixed inset-x-0 top-0 bottom-(--tabbar-h) z-[70] flex justify-center bg-black/50"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPlansOpen(false);
           }}

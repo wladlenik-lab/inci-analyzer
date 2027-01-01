@@ -36,7 +36,7 @@ export function ProductDetailSheet({ result, onClose, ...card }: ProductDetailSh
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[120] flex justify-center bg-black/60"
+          className="fixed inset-x-0 top-0 bottom-(--tabbar-h) z-[120] flex justify-center bg-black/60"
           onClick={(event: React.MouseEvent) => {
             if (event.target === event.currentTarget) onClose();
           }}

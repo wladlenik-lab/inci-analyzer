@@ -15,8 +15,9 @@
  * пустой раздел — это больше не цена, которую мы не успели перепроверить.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Heart, Scale } from 'lucide-react';
+import { Heart, Scale } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { useTabReselect } from '../hooks/useTabReselect';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
@@ -617,10 +618,14 @@ export function MatchScreen() {
 
   // Готовая выдача и собранный уход занимают экран целиком: сверху только «назад».
   const inside = (mode === 'find' && started) || (mode === 'routine' && routineBuild);
+  const leaveInside = () => (mode === 'find' ? exitFind() : setRoutineBuild(null));
+  useTabReselect('/match', () => {
+    if (inside) leaveInside();
+  });
   const openWishlist = () => navigate('/cosmeticbag?tab=wishlist');
 
   return (
-    <div className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10">
+    <div className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10">
       <ScreenHeader
         title={t(
           mode === 'routine'
@@ -629,16 +634,10 @@ export function MatchScreen() {
               ? 'match.results.title'
               : 'match.title',
         )}
+        onBack={inside ? leaveInside : undefined}
+        backTestId="match-search-exit"
         actions={
           <>
-            {inside && (
-              <IconButton
-                icon={ChevronLeft}
-                label={t('match.search.exit')}
-                data-testid="match-search-exit"
-                onClick={() => (mode === 'find' ? exitFind() : setRoutineBuild(null))}
-              />
-            )}
             <IconButton
               icon={Heart}
               label={t('match.wishlist.title')}
@@ -765,7 +764,7 @@ export function MatchScreen() {
         <button
           data-testid="match-open-compare"
           onClick={() => setCompareOpen(true)}
-          className="bg-primary text-text-on-primary fixed bottom-26 left-1/2 z-[45] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap shadow-lg"
+          className="bg-primary text-text-on-primary fixed bottom-[calc(var(--tabbar-h)+12px)] left-1/2 z-[45] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap shadow-lg"
         >
           <Scale size={17} aria-hidden />
           {t('match.compare.open', { count: compared.length })}

@@ -103,7 +103,7 @@ export function SubscriptionPlans({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="momentum-scroll bg-background min-h-0 flex-1 overflow-y-auto pb-24">
+    <div className="momentum-scroll bg-background min-h-0 flex-1 overflow-y-auto pb-8">
       <div className="px-5 pt-6">
         <h2 className="text-text-primary font-serif text-[24px] font-bold">{t('plans.title')}</h2>
         <p className="text-text-secondary mt-1 font-sans text-[14px]">{t('plans.subtitle')}</p>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Info, X, ClipboardPaste, Trash2, Search, FlaskConical } from 'lucide-react';
+import { Info, X, ClipboardPaste, Trash2, Search, FlaskConical } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { analyzeTextThroughAPI, analyzeProductLocally, autoDetectProductType } from '../services';
@@ -16,6 +16,8 @@ import { clsx } from 'clsx';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from '../i18n';
 import { useNavigate } from 'react-router';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
 import { useIOSKeyboard } from '../hooks';
 import type { ProductType } from '../types';
 
@@ -32,6 +34,7 @@ export function InputScreen() {
     );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const { isIOS } = useIOSKeyboard();
   const draftKey = `inci-input-draft:${selectedSubcategory?.id ?? 'universal'}`;
   const [text, setText] = useState(() => localStorage.getItem(draftKey) ?? '');
@@ -321,15 +324,11 @@ export function InputScreen() {
     <div className="bg-background relative flex min-h-0 flex-1 flex-col">
       {/* Header */}
       <div className="pt-safe-2 relative mx-auto flex min-h-14 w-full max-w-5xl shrink-0 items-center px-2 pb-2 lg:px-6">
-        <button
-          type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-          aria-label={t('common.back')}
+        <BackButton
+          onClick={goBack}
           data-testid="input-back-btn"
-          className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl lg:left-6"
-        >
-          <ChevronLeft size={24} className="text-text-primary" />
-        </button>
+          className="absolute left-2 z-10 lg:left-6"
+        />
         <div className="flex-1 text-center">
           <h1 className="text-text-primary font-sans text-[18px] font-semibold">
             {/* При прямой ссылке на /input (или после F5) тип не выбран: раньше
@@ -340,7 +339,7 @@ export function InputScreen() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto pb-6">
         <div className="mx-auto w-full max-w-5xl lg:grid lg:grid-cols-12 lg:items-start lg:gap-6 lg:px-6 lg:pt-4">
           <div className="lg:col-span-7">
             {/* Inline compact Product Type selector — eliminates forced /subcategory detour */}

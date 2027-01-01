@@ -5,7 +5,7 @@ import { useAppStore } from './store';
 import { useShallow } from 'zustand/react/shallow';
 import { supabase } from './lib/supabase';
 import { buildErrorLogRow, consumeErrorReportQuota } from './lib/errorReport';
-import { MobileContainer, BottomTabs, DesktopSidebar, MAIN_NAV_PATHS } from './components/layout';
+import { MobileContainer, BottomTabs, DesktopSidebar } from './components/layout';
 import { ToastContainer, OfflineBanner } from './components/common';
 import { usePWA, useIOSKeyboard } from './hooks';
 import { ensureLocaleLoaded, getLocaleVersion, subscribeLocaleChange } from './i18n';
@@ -22,6 +22,7 @@ import {
   loadTelegramSdk,
 } from './services/telegram';
 import { isTelegramLoginDeclined } from './services/signOut';
+import { hasBackHandler, runBackHandler, subscribeBackStack } from './services/backStack';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -333,27 +334,17 @@ export default function App() {
     telegramSdkReady,
   ]);
 
-  // ---- Telegram Mini App: native BackButton <-> router --------------------
+  // ---- Telegram Mini App: native BackButton --------------------------------
+  const canGoBack = useSyncExternalStore(subscribeBackStack, hasBackHandler, hasBackHandler);
   useEffect(() => {
     if (!isTelegramMiniApp()) return;
-    const rootPaths = [
-      '/',
-      '/history',
-      '/profile',
-      '/cosmeticbag',
-      '/match',
-      '/onboarding',
-      '/login',
-      '/register',
-    ];
-    const onBack = () => navigate(-1);
-    if (rootPaths.includes(location.pathname)) {
-      hideBackButton(onBack);
-    } else {
-      showBackButton(onBack);
-    }
+    // Кнопка делает то же, что стрелка на экране: закрывает верхнее окно или
+    // возвращает на шаг. Закрывать нечего — кнопки нет.
+    const onBack = () => void runBackHandler();
+    if (canGoBack) showBackButton(onBack);
+    else hideBackButton(onBack);
     return () => hideBackButton(onBack);
-  }, [location.pathname, navigate, telegramSdkReady]);
+  }, [canGoBack, telegramSdkReady]);
 
   // ---- Telegram Mini App: "Купить Premium" deep link ----------------------
   // web_app buttons open ?screen=premium (or t.me ?startapp=premium). Apply it
@@ -454,12 +445,13 @@ export default function App() {
     resetKeyboard();
   }, [location.pathname, resetKeyboard]);
 
-  // Navigation chrome (mobile BottomTabs / desktop Sidebar) on primary routes
+  // Меню видно на каждом экране: из любого разбора или карточки можно уйти в
+  // другой раздел, не возвращаясь по шагам.
   const showTabs =
     isHydrated &&
     onboardingCompleted &&
     !isKeyboardVisible && // Hide tabs when keyboard is open
-    MAIN_NAV_PATHS.has(location.pathname);
+    !['/login', '/register'].includes(location.pathname);
 
   const showDesktopSidebar =
     isHydrated &&

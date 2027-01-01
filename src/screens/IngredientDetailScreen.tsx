@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
 import {
-  ArrowLeft,
   Loader2,
   FlaskConical,
   AlertTriangle,
@@ -32,6 +33,7 @@ import { EmptyState } from '../components/common';
 export function IngredientDetailScreen() {
   const { name } = useParams<{ name: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/search');
   const { profile } = useAppStore();
   const lang = profile.language === 'en' ? 'en' : 'ru';
   const { tt } = useTranslation(profile.language);
@@ -71,13 +73,7 @@ export function IngredientDetailScreen() {
     return (
       <div className="bg-background flex flex-1 flex-col">
         <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 border-b px-4 pb-3 backdrop-blur-sm">
-          <button
-            onClick={() => navigate(-1)}
-            aria-label={tt('common.back', 'Назад', 'Back')}
-            className="bg-surface-secondary text-text-secondary flex h-10 w-10 items-center justify-center rounded-xl"
-          >
-            <ArrowLeft size={18} />
-          </button>
+          <BackButton onClick={goBack} className="-ml-2" />
         </div>
         <div className="flex flex-1 items-center justify-center px-4">
           <EmptyState
@@ -370,13 +366,7 @@ export function IngredientDetailScreen() {
     <div className="bg-background pb-safe-10 flex flex-1 flex-col overflow-y-auto">
       {/* Header */}
       <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 flex items-center gap-3 border-b px-4 pb-3 backdrop-blur-sm">
-        <button
-          onClick={() => navigate(-1)}
-          className="bg-surface-secondary text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl active:opacity-70"
-          aria-label={tt('common.back', 'Назад', 'Back')}
-        >
-          <ArrowLeft size={18} />
-        </button>
+        <BackButton onClick={goBack} className="-ml-2" />
         <div className="min-w-0 flex-1">
           <h1 className="text-text-primary truncate font-sans text-[16px] font-semibold">
             {displayName}

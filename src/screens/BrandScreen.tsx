@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   ChevronDown,
   ExternalLink,
@@ -17,6 +16,8 @@ import {
 import { clsx } from 'clsx';
 import * as Select from '@radix-ui/react-select';
 import { useNavigate, useParams } from 'react-router';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
@@ -113,6 +114,7 @@ function toGoalResult(product: MatchProduct): GoalResult {
 export function BrandScreen() {
   const { slug = '' } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const goBack = useGoBack('/match');
   const { profile, setCurrentAnalysis, addToCosmeticBag, addToast } = useAppStore(
     useShallow((s) => ({
       profile: s.profile,
@@ -279,19 +281,12 @@ export function BrandScreen() {
   return (
     <div
       ref={scrollContainerRef}
-      className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10"
+      className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10"
       data-testid="brand-screen"
     >
       {/* Minimal sticky top bar */}
       <header className="bg-surface border-border-light pt-safe-2 sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-3 border-b px-4 pb-2">
-        <button
-          type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-          aria-label={String(t('brand.back'))}
-          className="text-text-primary hover:bg-surface-secondary flex h-10 w-10 items-center justify-center rounded-xl"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        <BackButton onClick={goBack} className="-ml-2" />
         <div className="min-w-0 flex-1">
           <p className="text-text-tertiary font-sans text-[10px] font-semibold tracking-[0.08em] uppercase">
             {t('brand.title')}
@@ -329,7 +324,7 @@ export function BrandScreen() {
             icon={Search}
             title={String(t('brand.notFound'))}
             actionLabel={String(t('brand.back'))}
-            onAction={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            onAction={goBack}
           />
         ) : (
           <>

@@ -679,7 +679,8 @@ export const en = {
     passwordRuleSpecial: 'A symbol such as ! or #',
   },
   history: {
-    title: 'Analysis History',
+    title: 'History',
+    notFound: 'Nothing found',
     count: '{{count}} analyses',
     clearConfirm: 'Delete all history?',
     clearConfirmTitle: 'Clear history?',

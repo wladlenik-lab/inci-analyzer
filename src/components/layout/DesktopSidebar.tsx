@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
-import { MAIN_NAV_ITEMS } from './navItems';
+import { MAIN_NAV_ITEMS, useMainNav } from './navItems';
 
 /**
  * Clean desktop sidebar (>= 1024px) that replaces the mobile bottom tab bar.
@@ -23,6 +23,7 @@ export function DesktopSidebar() {
   const { t } = useTranslation(profile.language);
   const location = useLocation();
   const navigate = useNavigate();
+  const { activeTab, openTab } = useMainNav();
 
   const openQuickAnalysis = () => {
     selectSubcategory({
@@ -76,10 +77,7 @@ export function DesktopSidebar() {
       {/* 5 Primary destinations */}
       <nav aria-label={profile.language === 'en' ? 'Primary' : 'Разделы'} className="space-y-1">
         {MAIN_NAV_ITEMS.map((tab) => {
-          const isActive =
-            tab.id === '/'
-              ? location.pathname === '/'
-              : location.pathname === tab.id || location.pathname.startsWith(`${tab.id}/`);
+          const isActive = activeTab === tab.id;
           const Icon = tab.icon;
 
           return (
@@ -87,7 +85,7 @@ export function DesktopSidebar() {
               key={tab.id}
               type="button"
               data-testid={`sidebar-${tab.testId}`}
-              onClick={() => navigate(tab.id)}
+              onClick={() => openTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
               className={clsx(
                 'relative flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 font-sans text-[13px] transition-colors',

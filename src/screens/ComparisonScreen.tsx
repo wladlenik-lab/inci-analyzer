@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Check, ChevronLeft, Scale, Sparkles, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Scale, Sparkles, XCircle } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useNavigate, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
 import { getAnalysis } from '../services/analysisDb';
 import { compareTwoProducts, type ComparisonResult } from '../services/comparisonService';
 import type { AnalysisResult, CosmeticBagItem, ProductType, UserProfile } from '../types';
@@ -155,7 +157,7 @@ function IngredientList({ analysis, testId }: { analysis: AnalysisResult; testId
 }
 
 export function ComparisonScreen() {
-  const navigate = useNavigate();
+  const goBack = useGoBack('/history');
   const location = useLocation();
   const profile = useAppStore((s) => s.profile);
   const lang = profile.language === 'en' ? ('en' as const) : ('ru' as const);
@@ -250,10 +252,7 @@ export function ComparisonScreen() {
     return (
       <div className="bg-background flex flex-1 flex-col items-center justify-center p-6">
         <p className="text-text-secondary mb-4">{t('comparison.selectTwo')}</p>
-        <button
-          onClick={() => navigate(-1)}
-          className="bg-primary text-text-on-primary rounded-lg px-4 py-2"
-        >
+        <button onClick={goBack} className="bg-primary text-text-on-primary rounded-lg px-4 py-2">
           {t('comparison.back')}
         </button>
       </div>
@@ -338,15 +337,9 @@ export function ComparisonScreen() {
   };
 
   return (
-    <div className="bg-background pb-safe-24 flex flex-1 flex-col overflow-y-auto">
+    <div className="bg-background flex flex-1 flex-col overflow-y-auto pb-8">
       <div className="bg-background/95 border-border-main/50 pt-safe-2 sticky top-0 z-20 flex min-h-14 shrink-0 items-center border-b px-2 pb-2 backdrop-blur-sm">
-        <button
-          onClick={() => navigate(-1)}
-          className="absolute left-2 flex h-11 w-11 items-center justify-center active:opacity-50"
-          aria-label={t('comparison.back')}
-        >
-          <ChevronLeft size={24} className="text-text-primary" />
-        </button>
+        <BackButton onClick={goBack} className="absolute left-2" />
         <h1 className="text-text-primary flex-1 text-center font-sans text-[16px] font-semibold">
           {t('comparison.title')}
         </h1>
@@ -681,7 +674,7 @@ export function ComparisonScreen() {
         </details>
 
         <button
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           className="bg-surface-secondary text-text-secondary border-border-main w-full rounded-2xl border py-3.5 text-[13px] font-medium"
         >
           {t('comparison.back')}

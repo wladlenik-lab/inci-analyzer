@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useBackHandler } from './useBackHandler';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -14,7 +15,7 @@ const openDialogs: symbol[] = [];
 
 /**
  * Shared accessibility hook for modal dialogs and bottom sheets:
- * - Closes on Escape
+ * - Closes on Escape and on the system "back" (Telegram, Android gesture)
  * - Moves focus into the dialog on open
  * - Traps Tab / Shift+Tab within focusable descendants
  * - Restores focus to the triggering element on close
@@ -26,6 +27,7 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>(
   const containerRef = useRef<T | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  useBackHandler(active, onClose);
 
   useEffect(() => {
     if (!active) return;

@@ -3,7 +3,7 @@ import { ArrowRight, ChevronLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { useNavigate, useLocation } from 'react-router';
-import { useGoBack } from '../hooks';
+import { useGoBack } from '../hooks/useGoBack';
 import { supabase } from '../lib/supabase';
 import {
   AUTH_ERROR_KEYS,

@@ -84,7 +84,7 @@ export function TopsScreen() {
 
   return (
     <div
-      className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10"
+      className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10"
       data-testid="tops-screen"
     >
       <ScreenHeader title={t('match.tops.title')} subtitle={t('match.tops.subtitle')}>

@@ -1,13 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronDown,
-  ChevronUp,
-  FlaskConical,
-  Share2,
-  Scale,
-  Plus,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, FlaskConical, Share2, Scale, Plus } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
@@ -16,6 +8,8 @@ import { ruCountForm } from '../utils/ruCount';
 import { getDomainForProductType } from '../constants/categoryRegistry';
 import { productTypeById } from '../constants/categories';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
 import { encodeSharePreview } from '../utils/sharePreview';
 import { saveSharedAnalysis, analyzeTextThroughAPI, analyzeProductLocally } from '../services';
 import { buildNarrative } from '../services/narrative';
@@ -104,6 +98,8 @@ export function ResultScreen() {
    */
   const catalogRequested = searchParams.get('src') === 'match';
   const catalogId = catalogRequested ? (searchParams.get('id') ?? '') : '';
+  // По прямой ссылке возвращаться некуда: открываем раздел, откуда такие разборы.
+  const goBack = useGoBack(catalogId ? '/match' : routeId ? '/history' : '/');
   const [catalog, setCatalog] = useState<CatalogAnalysis | null>(null);
   const [catalogMissing, setCatalogMissing] = useState(false);
   // Первая отрисовка по каталожной ссылке: разбор ещё не посчитан, и показать
@@ -391,19 +387,6 @@ export function ResultScreen() {
     }
   };
 
-  /**
-   * Каталогный разбор открыт из шторки «Мэтча», где ответ живёт в URL: возврат
-   * должен вести назад к выдаче, а не на главный экран (иначе поиск потерян).
-   */
-  const handleBack = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx;
-    if (typeof idx === 'number' && idx > 0) {
-      navigate(-1);
-      return;
-    }
-    navigate(catalogId ? '/match' : routeId ? '/history' : '/');
-  };
-
   const handleAddToBag = (timeOfDay: 'am' | 'pm') => {
     const effectiveType: ProductType = productTypeById(currentAnalysis.productType)
       ? (currentAnalysis.productType as ProductType)
@@ -520,17 +503,10 @@ export function ResultScreen() {
 
   return (
     <ReadingDensityProvider>
-      <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-24">
+      <div className="bg-background relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
         {/* Sticky header: back / title+date / compare+share+save */}
         <div className="bg-background/95 border-border-main/50 pt-safe sticky top-0 z-20 flex min-h-14 shrink-0 items-center gap-1 border-b px-2 py-2 backdrop-blur-sm">
-          <button
-            onClick={handleBack}
-            className="flex h-11 w-11 shrink-0 items-center justify-center active:opacity-50"
-            aria-label={t('result.back')}
-            data-testid="result-back"
-          >
-            <ChevronLeft size={24} className="text-text-primary" />
-          </button>
+          <BackButton onClick={goBack} data-testid="result-back" />
           <div className="min-w-0 flex-1 text-center">
             <h1 className="text-text-primary truncate font-sans text-[16px] font-semibold">
               {t('result.analysis')}

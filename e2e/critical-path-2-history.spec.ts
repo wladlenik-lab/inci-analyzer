@@ -50,7 +50,11 @@ test.describe('Critical Path 2: History', () => {
     await page.goto('/');
     await expect(page).toHaveURL('/');
 
-    await page.locator('button:has-text("История")').first().click();
+    await page
+      .locator('button:visible')
+      .filter({ hasText: /^История$/ })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/history/);
 
     // Wait for history screen

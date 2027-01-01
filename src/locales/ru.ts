@@ -506,7 +506,8 @@ export const ru = {
     passwordRuleSpecial: 'Символ, например ! или #',
   },
   history: {
-    title: 'История анализов',
+    title: 'История',
+    notFound: 'Ничего не нашлось',
     count: '{{count}} анализов',
     clearConfirm: 'Удалить всю историю?',
     clearConfirmTitle: 'Очистить историю?',

@@ -3,30 +3,90 @@
  * один переключатель, одна строка со стрелкой: разделы отличаются содержанием, а не видом.
  */
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { ArrowRight, Check, Heart, TriangleAlert, X, type LucideIcon } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  Heart,
+  TriangleAlert,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
+import { useBackHandler } from '../../hooks/useBackHandler';
 import type { ProductGlance } from '../../services/productGlance';
 import { getNarrativeBand } from '../../services/narrative/bands';
 import { ProductImage } from '../match/ProductImage';
+
+/**
+ * Единственная кнопка «назад»: всегда слева вверху, всегда одного вида. Пока она
+ * на экране, то же самое делает и системная «назад» в Telegram.
+ */
+export function BackButton({
+  onClick,
+  label,
+  className,
+  ...rest
+}: { onClick: () => void; label?: string } & Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'onClick'
+>) {
+  const { t } = useTranslation(useAppStore((s) => s.profile?.language));
+  useBackHandler(true, onClick);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label ?? String(t('common.back'))}
+      className={clsx(
+        'text-text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
+        className,
+      )}
+      {...rest}
+    >
+      <ChevronLeft size={24} aria-hidden />
+    </button>
+  );
+}
 
 export function ScreenHeader({
   title,
   subtitle,
   actions,
   children,
+  onBack,
+  backLabel,
+  backTestId,
 }: {
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
+  /** Вложенный экран: слева появляется «назад», заголовок становится меньше. */
+  onBack?: () => void;
+  backLabel?: string;
+  backTestId?: string;
 }) {
   return (
     <header className="pt-safe-5 mx-auto w-full max-w-5xl shrink-0 px-5 pb-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-text-primary font-serif text-[30px] leading-[1.15] font-bold">
+        {onBack && (
+          <BackButton
+            onClick={onBack}
+            label={backLabel}
+            data-testid={backTestId}
+            className="-mr-2 -ml-3"
+          />
+        )}
+        <div className={clsx('min-w-0 flex-1', onBack && 'self-center')}>
+          <h1
+            className={clsx(
+              'text-text-primary font-serif leading-[1.15] font-bold',
+              onBack ? 'text-[24px]' : 'text-[30px]',
+            )}
+          >
             {title}
           </h1>
           {subtitle && <div className="text-text-secondary mt-1 text-[14px]">{subtitle}</div>}
