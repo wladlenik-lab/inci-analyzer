@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { getLegalDocument } from '../../../constants/legal';
-import { useDialogA11y } from '../../../hooks';
+import { useDialogA11y } from '../../../hooks/useDialogA11y';
 
 type Translator = (key: string) => string;
 

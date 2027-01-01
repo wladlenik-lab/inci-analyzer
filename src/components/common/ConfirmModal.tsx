@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AlertTriangle, X } from 'lucide-react';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface ConfirmModalProps {
   isOpen: boolean;

@@ -1,18 +1,24 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { ClipboardPaste, Droplets, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
+import { lazyPart } from '../components/common/lazyPart';
 import { HomeSearch } from '../components/home/HomeSearch';
 import { NoticeBanner } from '../components/home/NoticeBanner';
 import { ToolTiles } from '../components/home/ToolTiles';
-import { ForYou } from '../components/match/ForYou';
 import { IconButton } from '../components/ui';
 import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 
-// Островок тянет за собой движок ухода: первый показ экрана его не ждёт.
-const CareIsland = lazy(() =>
-  import('../components/care/CareIsland').then((m) => ({ default: m.CareIsland })),
+// Островок и подборка тянут за собой движок ухода и разбор составов: первый показ
+// экрана их не ждёт.
+const CareIsland = lazyPart(
+  () => import('../components/care/CareIsland').then((m) => m.CareIsland),
+  'h-36 rounded-[28px]',
+);
+const ForYou = lazyPart(
+  () => import('../components/match/ForYou').then((m) => m.ForYou),
+  'h-80 rounded-[28px]',
 );
 
 export function HomeScreen() {
@@ -90,18 +96,7 @@ export function HomeScreen() {
 
         <div className="mt-5 space-y-7">
           <NoticeBanner />
-          {showCare && (
-            <Suspense
-              fallback={
-                <div
-                  className="bg-surface-secondary h-36 animate-pulse rounded-[28px]"
-                  aria-hidden
-                />
-              }
-            >
-              <CareIsland onHide={hideCare} />
-            </Suspense>
-          )}
+          {showCare && <CareIsland onHide={hideCare} />}
           <ForYou place="home" />
           <ToolTiles />
         </div>

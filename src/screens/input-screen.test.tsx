@@ -49,7 +49,7 @@ vi.mock('../utils/inciParser', async (importOriginal) => ({
   MAX_INCI_LENGTH: 10_000,
 }));
 
-vi.mock('../hooks', () => ({
+vi.mock('../hooks/useIOSKeyboard', () => ({
   useIOSKeyboard: () => ({
     isIOS: false,
     isKeyboardVisible: false,

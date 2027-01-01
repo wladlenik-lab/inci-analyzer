@@ -125,8 +125,16 @@ function merge(bundled: ArticleMeta[], remote: Remote): ArticleMeta[] {
   return [...byId.values()];
 }
 
+const SPOTLIGHTS_MS = 2500;
 const loadUpdates = once(async (): Promise<Remote> => {
-  const [remote, spotlights] = await Promise.all([loadRemote(), loadSpotlights().catch(() => [])]);
+  const [remote, spotlights] = await Promise.all([
+    loadRemote(),
+    // Старый раздел — мелочь рядом со статьями: долго его не ждём.
+    Promise.race([
+      loadSpotlights().catch(() => []),
+      new Promise<ArticleMeta[]>((resolve) => setTimeout(resolve, SPOTLIGHTS_MS, [])),
+    ]),
+  ]);
   return { ...remote, spotlights };
 });
 

@@ -6,7 +6,7 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Copy, X } from 'lucide-react';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import type { GoalResult } from '../../services/match/goalEngine';
 import type { MatchProduct } from '../../services/match/types';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';

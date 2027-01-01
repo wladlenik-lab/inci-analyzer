@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 /** Экран поверх карточки: «назад» и Escape возвращают в неё. */
 export function FullScreenDialog({

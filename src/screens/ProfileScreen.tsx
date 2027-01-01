@@ -24,7 +24,7 @@ import {
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
-import { useEscapeDismiss } from '../hooks';
+import { useEscapeDismiss } from '../hooks/useEscapeDismiss';
 import { deleteMyAccount, exportMyData } from '../services';
 import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useCareLog } from '../services/care/careLog';

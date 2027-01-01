@@ -23,7 +23,7 @@
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import type { RefineGroup } from '../../services/match/query/refineQuery';
 import { BudgetField } from './BudgetField';
 import { SEARCH_SORT_MODES, type SearchSortMode } from '../../services/match/query/refineQuery';

@@ -23,7 +23,7 @@ import { useTranslation } from '../i18n';
 import { useLocation, useNavigate } from 'react-router';
 import { BackButton } from '../components/ui';
 import { useGoBack } from '../hooks/useGoBack';
-import { useIOSKeyboard } from '../hooks';
+import { useIOSKeyboard } from '../hooks/useIOSKeyboard';
 import type { ProductType } from '../types';
 
 export function InputScreen() {

@@ -1,4 +1,4 @@
-import { useOnlineStatus } from '../../hooks';
+import { useOnlineStatus } from '../../hooks/usePWA';
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../i18n';

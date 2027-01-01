@@ -60,7 +60,7 @@ import {
   namesAnyActive,
 } from './planUtils';
 import { getProductTypeLabel } from '../../utils/translationUtils';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { useSuitableSteps } from '../../hooks/useSuitableSteps';
 
 const GOAL_META: Record<CosmeticGoal, { icon: React.ReactNode; color: string }> = {

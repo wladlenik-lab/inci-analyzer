@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import type { AccountInfo } from '../../../types';
-import { useDialogA11y } from '../../../hooks';
+import { useDialogA11y } from '../../../hooks/useDialogA11y';
 import { isTelegramServiceEmail } from '../../../services/telegram';
 
 type Translator = (key: string) => string;

@@ -18,11 +18,17 @@ export function useArticles() {
     const show = (list: ArticleMeta[]) => {
       if (alive.current) setArticles(list);
     };
+    // Правки сервера могли прийти раньше, чем отрисовался встроенный список.
+    let updated = false;
     loadArticles((fresh) => {
+      updated = true;
       // Ещё не листали — новые статьи сразу занимают своё место в ленте.
       if (session.scroll === 0) session.orders = {};
       show(fresh);
-    }).then(show, () => alive.current && setFailed(true));
+    }).then(
+      (list) => void (updated || show(list)),
+      () => alive.current && setFailed(true),
+    );
   }, []);
   useEffect(() => {
     alive.current = true;

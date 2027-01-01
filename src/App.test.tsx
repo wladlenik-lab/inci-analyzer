@@ -96,11 +96,14 @@ vi.mock('./store', () => {
 });
 
 // Mock hooks
-vi.mock('./hooks', () => ({
+vi.mock('./hooks/usePWA', () => ({
   usePWA: () => ({
     isStandalone: false,
     isIOS: false,
   }),
+  useOnlineStatus: () => ({ isOnline: true, wasOffline: false }),
+}));
+vi.mock('./hooks/useIOSKeyboard', () => ({
   useIOSKeyboard: () => ({
     keyboardHeight: 0,
     isKeyboardVisible: false,

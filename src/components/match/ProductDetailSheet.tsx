@@ -8,7 +8,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
 import type { GoalResult } from '../../services/match/goalEngine';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { ProductCard, type ProductCardProps } from './ProductCard';
 
 interface ProductDetailSheetProps extends Omit<ProductCardProps, 'result' | 'onBack' | 'onOpen'> {

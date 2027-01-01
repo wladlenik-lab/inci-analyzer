@@ -5,7 +5,6 @@ import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
 import { recordEngagement } from '../../services/productEngagementService';
-import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
 import { countForm } from '../../utils/ruCount';
 import { ProductImage } from '../match/ProductImage';
 import { brandInitials } from '../match/brandInitials';
@@ -13,6 +12,12 @@ import { brandInitials } from '../match/brandInitials';
 const MIN_QUERY = 2;
 /** База компонентов тяжёлая: ради двух букв её не поднимаем. */
 const MIN_INGREDIENT_QUERY = 3;
+
+/** Компонент из базы: INCI-имя и, если есть, привычное русское. */
+interface Component {
+  name: string;
+  ru: string | null;
+}
 
 interface Helpers {
   suggestBrands: typeof import('../../services/match/brandCatalog').suggestBrands;
@@ -70,9 +75,9 @@ export function HomeSearch() {
   const [open, setOpen] = useState(false);
   const [db, setDb] = useState<MatchDb | null>(null);
   const [helpers, setHelpers] = useState<Helpers | null>(null);
-  const [ingredients, setIngredients] = useState<{ query: string; names: string[] }>({
+  const [ingredients, setIngredients] = useState<{ query: string; found: Component[] }>({
     query: '',
-    names: [],
+    found: [],
   });
   const loading = useRef(false);
   const box = useRef<HTMLDivElement>(null);
@@ -115,9 +120,21 @@ export function HomeSearch() {
   useEffect(() => {
     if (settled.length < MIN_INGREDIENT_QUERY) return;
     let alive = true;
-    import('../../services/ingredientDbService')
-      .then((service) => service.searchIngredientFuzzy(settled, 3))
-      .then((found) => alive && setIngredients({ query: settled, names: found.map((e) => e.name) }))
+    // Словарь имён тяжёлый, поэтому приходит вместе с базой, а не с первым экраном.
+    Promise.all([
+      import('../../services/ingredientDbService').then((service) =>
+        service.searchIngredientFuzzy(settled, 3),
+      ),
+      import('../../services/ruIngredientNames'),
+    ])
+      .then(([entries, names]) => {
+        if (!alive) return;
+        const found = entries.map(({ name }) => ({
+          name,
+          ru: names.getRuIngredientDisplayName(name) ?? null,
+        }));
+        setIngredients({ query: settled, found });
+      })
       .catch(() => {});
     return () => {
       alive = false;
@@ -133,7 +150,9 @@ export function HomeSearch() {
     () => (ready && db && helpers ? helpers.suggestCatalogProducts(db.products, settled, 5) : []),
     [ready, db, helpers, settled],
   );
-  const components = ingredients.query === settled ? ingredients.names : [];
+  const components = (ingredients.query === settled ? ingredients.found : []).map(
+    ({ name, ru }) => ({ name, ru: lang === 'ru' ? ru : null }),
+  );
 
   const go = (path: string) => {
     setOpen(false);
@@ -142,15 +161,13 @@ export function HomeSearch() {
 
   const showDropdown = open && ready && brands.length + products.length + components.length > 0;
 
-  const ruName = (name: string) => (lang === 'ru' ? getRuIngredientDisplayName(name) : null);
   // Ищут сам компонент («ниацинамид») — он и стоит первым, а не средства с ним.
-  const componentFirst = components.some((name) =>
-    [name, ruName(name)].some((text) => text?.toLowerCase().startsWith(settled.toLowerCase())),
+  const componentFirst = components.some(({ name, ru }) =>
+    [name, ru].some((text) => text?.toLowerCase().startsWith(settled.toLowerCase())),
   );
   const componentGroup = components.length > 0 && (
     <Group title={t('home.ingredientsGroup')}>
-      {components.map((name) => {
-        const ru = ruName(name);
+      {components.map(({ name, ru }) => {
         return (
           <Hit
             key={name}

@@ -12,7 +12,7 @@ vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock('../../hooks', () => ({
+vi.mock('../hooks/usePWA', () => ({
   useOnlineStatus: vi.fn().mockReturnValue({ isOnline: true, wasOffline: false }),
 }));
 

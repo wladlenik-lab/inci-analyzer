@@ -3,7 +3,7 @@ import { Loader2, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
 import { suggestCatalogProducts } from '../../services/match/catalogAutocomplete';
 import { canonicalBrandOf } from '../../services/match/brandCatalog';
