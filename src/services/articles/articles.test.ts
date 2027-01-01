@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Trace, Traces } from '../interest/interestStore';
-import { isRead, orderFeed, relatedArticles } from './articleFeed';
+import { PROBLEMS_LIST } from '../../screens/profile/data';
+import {
+  CONCERN_FEATURES,
+  articleFeatures,
+  isRead,
+  orderFeed,
+  relatedArticles,
+} from './articleFeed';
 import { useArticleShelf } from './articleShelf';
 import { parseArticles } from './articleSource';
 import { findClaims } from './claims';
@@ -146,5 +153,17 @@ describe('сохранённое и заметки', () => {
     expect(useArticleShelf.getState().saved).toEqual({});
     setOwner('u1');
     expect(useArticleShelf.getState().saved).toHaveProperty('a');
+  });
+});
+
+describe('подсказки из анкеты', () => {
+  it('у каждой цели профиля они есть, и такие статьи существуют', async () => {
+    const index = (await import('../../data/articles/index.json')).default as ArticleMeta[];
+    const known = new Set(index.flatMap(articleFeatures));
+    for (const { id } of PROBLEMS_LIST) {
+      const features = CONCERN_FEATURES[id] ?? [];
+      expect(features.length, id).toBeGreaterThan(1);
+      for (const feature of features) expect(known, `${id}: ${feature}`).toContain(feature);
+    }
   });
 });

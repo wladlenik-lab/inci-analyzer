@@ -226,9 +226,8 @@ export async function recommend({
     .sort((a, b) => b.score - a.score || a.product.i.localeCompare(b.product.i));
 
   // Одно средство лежит на двух полках (тоник-эксфолиант): оставляем лучшее место.
-  const unique = [...new Map(scored.toReversed().map((c) => [c.product.i, c])).values()].sort(
-    (a, b) => b.score - a.score || a.product.i.localeCompare(b.product.i),
-  );
+  const taken = new Set<string>();
+  const unique = scored.filter(({ product }) => !taken.has(product.i) && taken.add(product.i));
   // С запасом: часть отсеет проверка безопасности.
   const shortlist = pickVaried(
     unique,

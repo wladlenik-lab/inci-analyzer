@@ -33,22 +33,37 @@ function novelty(trace: Trace | undefined, now: number): number {
   return back(Math.min(8, 1 + trace.shown), 0.9);
 }
 
-const CONCERN_TAGS: Record<string, string[]> = {
-  acne: ['salicylic acid', 'azelaic acid', 'niacinamide', 'zinc pca', 'sulfur'],
-  pores: ['salicylic acid', 'niacinamide', 'kaolin', 'retinol'],
-  hydration: ['hyaluronic acid', 'sodium hyaluronate', 'glycerin', 'ceramide np', 'urea'],
-  dryness: ['ceramide np', 'squalane', 'urea', 'glycerin'],
-  anti_aging: ['retinol', 'retinal', 'ascorbic acid', 'adenosine', 'bakuchiol'],
-  brightening: ['ascorbic acid', 'niacinamide', 'tranexamic acid', 'alpha-arbutin'],
-  sensitive: ['panthenol', 'centella asiatica extract', 'allantoin', 'beta-glucan'],
-  barrier: ['ceramide np', 'cholesterol', 'panthenol', 'squalane'],
+/** Цель из анкеты → о чём показать первым: компоненты (a) и обложки разделов (v). */
+export const CONCERN_FEATURES: Record<string, string[]> = {
+  acne: ['a:salicylic acid', 'a:azelaic acid', 'a:benzoyl peroxide', 'a:niacinamide'],
+  postacne: ['a:azelaic acid', 'a:niacinamide', 'a:tranexamic acid', 'a:ascorbic acid'],
+  pigmentation: ['a:tranexamic acid', 'a:ascorbic acid', 'a:alpha-arbutin', 'v:spf', 'v:sun'],
+  pores: ['a:salicylic acid', 'a:niacinamide', 'a:kaolin', 'a:retinol'],
+  blackheads: ['a:salicylic acid', 'a:retinol', 'v:cleanser'],
+  oiliness: ['a:niacinamide', 'a:zinc pca', 'a:kaolin', 'a:silica'],
+  dryness: ['a:ceramide np', 'a:glycerin', 'a:urea', 'a:squalane', 'a:sodium hyaluronate'],
+  aging: ['a:retinol', 'a:retinal', 'a:ascorbic acid', 'a:adenosine', 'v:sun'],
+  dullness: ['a:ascorbic acid', 'a:lactic acid', 'a:glycolic acid', 'a:niacinamide'],
+  redness: ['a:centella asiatica extract', 'a:panthenol', 'a:azelaic acid', 'a:allantoin'],
+  rosacea: ['a:azelaic acid', 'a:panthenol', 'a:zinc oxide', 'a:ectoin'],
+  couperose: ['a:azelaic acid', 'a:panthenol', 'a:centella asiatica extract'],
+  atopic: ['a:ceramide np', 'a:petrolatum', 'a:urea', 'a:beta-glucan'],
+  perioral: ['a:azelaic acid', 'a:panthenol', 'a:allantoin'],
+  dark_circles: ['a:caffeine', 'a:niacinamide', 'a:retinol'],
+  puffiness: ['a:caffeine', 'v:mirror'],
+  hair_loss: ['v:hair', 'a:minoxidil', 'a:caffeine'],
+  dandruff: ['v:hair', 'a:ketoconazole', 'a:piroctone olamine'],
+  oily_hair: ['v:hair', 'a:salicylic acid'],
+  dry_hair: ['v:hair', 'a:hydrolyzed keratin', 'a:amodimethicone'],
+  split_ends: ['v:hair', 'a:hydrolyzed keratin', 'a:amodimethicone'],
+  seborrheic: ['v:hair', 'a:ketoconazole', 'a:zinc pca'],
 };
 
 /** Анкета — самая слабая подсказка: что человек читает на деле, важнее. */
 function profileTaste(profile: Pick<UserProfile, 'concerns'>): Map<string, number> {
   return new Map(
     profile.concerns.flatMap((concern) =>
-      (CONCERN_TAGS[concern] ?? []).map((tag) => [`a:${tag}`, 0.4] as const),
+      (CONCERN_FEATURES[concern] ?? []).map((feature) => [feature, 0.4] as const),
     ),
   );
 }

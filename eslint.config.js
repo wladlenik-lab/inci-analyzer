@@ -27,6 +27,13 @@ export default tseslint.config(
           message:
             't() возвращает сам ключ при промахе, поэтому `t(k) || fallback` никогда не срабатывает. Используйте tt(k, fallback) из useTranslation.',
         },
+        {
+          // Сборщик переписывает синтаксис, но не дописывает методы: в Telegram на
+          // старых Android и iOS 15 их нет, и экран падает.
+          selector:
+            'CallExpression[callee.property.name=/^(toReversed|toSorted|toSpliced|findLast|findLastIndex)$/]',
+          message: 'Этого метода нет в старых WebView. Скопируйте массив: [...list].reverse().',
+        },
       ],
     },
   },

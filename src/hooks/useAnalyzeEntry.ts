@@ -21,12 +21,20 @@ export function useAnalyzeEntry() {
   const pasteAndAnalyze = useCallback(async () => {
     const text = await readClipboard();
     if (text && looksLikeComposition(text)) {
-      localStorage.setItem('inci-input-draft:universal', text);
-      selectSubcategory(universalSubcategory(String(t('home.universalAnalysis'))));
-      navigate('/input', { state: { autorun: true } });
-      return;
+      try {
+        localStorage.setItem('inci-input-draft:universal', text);
+        selectSubcategory(universalSubcategory(String(t('home.universalAnalysis'))));
+        navigate('/input', { state: { autorun: true } });
+        return;
+      } catch {
+        /* хранилище закрыто: откроем пустое поле, вставить можно там */
+      }
     }
-    addToast(String(t(text ? 'home.pasteNotInci' : 'home.pasteBlocked')), 'info', 5000);
+    addToast(
+      String(t(text && !looksLikeComposition(text) ? 'home.pasteNotInci' : 'home.pasteBlocked')),
+      'info',
+      5000,
+    );
     openAnalyzer();
   }, [selectSubcategory, navigate, t, addToast, openAnalyzer]);
 
