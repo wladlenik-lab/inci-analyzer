@@ -760,6 +760,13 @@ export const en = {
   history: {
     title: 'History',
     notFound: 'Nothing found',
+    summary: '{{count}} {{unit}} this month',
+    summaryForms: ['analysis', 'analyses', 'analyses'],
+    summaryPart: {
+      good: '{{count}} with a good formula',
+      warning: '{{count}} average',
+      danger: '{{count}} weak',
+    },
     count: '{{count}} analyses',
     clearConfirm: 'Delete all history?',
     clearConfirmTitle: 'Clear history?',

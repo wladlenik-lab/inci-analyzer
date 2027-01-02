@@ -57,15 +57,6 @@ function russianPluralForm(count: number, one: string, few: string, many: string
   return many;
 }
 
-/** Formats analysis count with correct plural forms (ru/en). */
-export function formatAnalysesCount(count: number, language: 'ru' | 'en'): string {
-  if (language === 'en') {
-    return count === 1 ? `${count} analysis` : `${count} analyses`;
-  }
-  const word = russianPluralForm(count, 'анализ', 'анализа', 'анализов');
-  return `${count} ${word}`;
-}
-
 /** Strips wizard placeholder suffix for compact weekly-plan labels. */
 export function formatWeeklyPlanProductName(name: string, placeholderSuffix: string): string {
   const trimmedSuffix = placeholderSuffix.trim();
