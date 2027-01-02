@@ -18,7 +18,7 @@ import type { UserProfile } from '../src/types';
 import { normalizeIngredientName } from '../src/data/ingestRegistry';
 import { loadCosingData } from '../src/services/cosingLoader';
 import { resolveIngredientsByNamesSync } from '../src/services/ingredientDbService';
-import { getEnrichedIngredient } from '../src/services/knowledgeOverlay';
+import { getIngredientCard } from '../src/services/ingredients/ingredientCards';
 import { ingredientFunctionLabel, ingredientCategoryLabel } from '../src/i18n';
 import { analyzeProductLocally } from '../src/services/localAnalysisService';
 import { classifyIngredient } from './lib/ingredientClass';
@@ -82,20 +82,17 @@ async function checkOne(rawName: string): Promise<boolean> {
   );
   console.log(`   описание: ${(entry.description || '—').slice(0, 120)}`);
 
-  // Что реально видит интерфейс: карточка ингредиента строится через
-  // getEnrichedIngredient (оверлей + семейное досье), а не через поля реестра.
-  const enriched = await getEnrichedIngredient(key, 'ru');
-  const enrichedEn = await getEnrichedIngredient(key, 'en');
-  console.log(
-    `   карточка: описание=${enriched?.description ? `«${enriched.description.slice(0, 60)}…»` : 'НЕТ'}  источник=${enriched?.overlay?.source ?? '—'}  доказательность=${enriched?.overlay?.evidenceGrade ?? '—'}`,
-  );
+  // Что реально видит интерфейс: карточка из data/ingredients или справка по назначению.
+  const source = overlay[key] ?? {};
+  const card = await getIngredientCard(key, entry, 'ru', (role) => `[${role}]`);
+  const cardEn = await getIngredientCard(key, entry, 'en', (role) => `[${role}]`);
+  console.log(`   карточка: «${card.name}», роль=${card.role}, ${card.written ? card.what.slice(0, 60) : 'короткая справка'}`);
 
   if (entry.evidenceTier !== 'expert') problems.push('evidenceTier не expert → останется thin');
-  if (!enriched?.description) problems.push('карточка без описания (пустой текст для пользователя)');
-  if (!enrichedEn?.description) problems.push('EN-карточка без описания');
-  if (!enriched?.overlay?.source) problems.push('у карточки нет источника (бейдж «проверено» будет ложью)');
-  if (!enriched?.overlay?.evidenceGrade) problems.push('у карточки нет evidenceGrade');
-  if (!enriched?.overlay?.lastReviewed) problems.push('у карточки нет lastReviewed');
+  if (card.written && !cardEn.what) problems.push('EN-карточка без текста');
+  if (!source.source) problems.push('нет источника');
+  if (!source.evidenceGrade) problems.push('нет evidenceGrade');
+  if (!source.lastReviewed) problems.push('нет lastReviewed');
   if (catLabel === entry.category && entry.category !== 'other') problems.push('категория без перевода');
   if (rawFn.length) problems.push(`функция рендерится сырым ключом: ${rawFn.join(', ')}`);
 

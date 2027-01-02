@@ -24,6 +24,8 @@
     "verify:ingredient": "tsx scripts/verify-ingredient.ts",
     "articles": "tsx scripts/build-articles.ts && npm run cache:version",
     "articles:check": "tsx scripts/build-articles.ts --check",
+    "ingredients": "tsx scripts/build-ingredients.ts && npm run cache:version",
+    "ingredients:check": "tsx scripts/build-ingredients.ts --check",
     "brand:tiers": "tsx scripts/apply-brand-tiers.ts && npm run cache:version",
     "match:compile": "tsx scripts/match-catalog.ts --compile",
     "validate:match": "tsx scripts/match-catalog.ts",

@@ -15,13 +15,11 @@ import {
   resolveIngredientsByNames as cosingResolveByNames,
   searchIngredientFuzzy as cosingSearchFuzzy,
   findIngredientByName as cosingFindByName,
-  advancedSearchIngredients as cosingAdvancedSearch,
   clearCache as clearCosingCache,
 } from './cosingResolver';
 import { loadCosingData } from './cosingLoader';
 import {
   IngredientDBEntry,
-  IngredientCategory,
   IngredientInteractions,
   IngredientRating,
 } from '../data/ingredientsDatabase';
@@ -43,33 +41,20 @@ import {
 /**
  * Запись журнала знаний (`ingredient_knowledge_custom.data`).
  *
- * Тип обязан перечислять ВСЕ поля, которые форма публикации умеет писать.
- * Прежняя версия объявляла 7 полей из ~13 и молча не читала mechanismRu,
- * funFactRu, alternatives, bestFor, avoidIf, usageTiming, foundIn и action:
- * админ заполнял их, видел «Опубликовано», и в интерфейсе не менялось ничего.
- * Конфликты/синергии также хранились как `{ with }`, то есть причина и тяжесть
- * терялись на пути в анализ.
+ * Тип перечисляет все поля, которые пишет форма публикации. Тексты читает карточка
+ * компонента (services/ingredients), остальное влияет на разбор.
  */
 interface CustomOverlayRow {
   descriptionRu?: string;
   descriptionEn?: string;
   mechanismRu?: string;
   mechanismEn?: string;
-  funFactRu?: string;
-  funFactEn?: string;
-  usageTiming?: string;
-  usageTimingEn?: string;
-  foundInRu?: string;
-  foundInEn?: string;
-  actionRu?: string;
-  actionEn?: string;
   rating?: IngredientRating;
   pregnancySafe?: boolean;
   comedogenic?: number;
   functions?: string[];
   bestFor?: string[];
   avoidIf?: string[];
-  alternatives?: string[];
   conflicts?: Array<{
     with: string;
     reason?: string;
@@ -254,26 +239,6 @@ export async function resolveIngredientsByNames(
     .map((n) => normalizeIngredientName(n))
     .filter((n) => n.length > 0);
   return cosingResolveByNames(normalizedNames);
-}
-
-// ---------------------------------------------------------------------------
-// Advanced Search: filter by safety flags, categories, and concerns
-// ---------------------------------------------------------------------------
-export interface SearchFilters {
-  category?: IngredientCategory;
-  pregnancySafe?: boolean;
-  fungalAcneSafe?: boolean;
-  comedogenicMax?: number;
-  rating?: 'good' | 'warning' | 'bad' | 'unknown' | 'neutral';
-}
-
-export async function advancedSearchIngredients(
-  query: string,
-  filters: SearchFilters,
-  limit = 20,
-): Promise<IngredientDBEntry[]> {
-  await loadCosingData();
-  return cosingAdvancedSearch(query, filters, limit);
 }
 
 // ---------------------------------------------------------------------------

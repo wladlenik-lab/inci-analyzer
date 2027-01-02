@@ -847,7 +847,6 @@ vi.mock('../ingredientDbService', () => ({
   }),
   searchIngredientFuzzy: vi.fn(async () => []),
   findIngredientByName: vi.fn(async () => null),
-  advancedSearchIngredients: vi.fn(async () => []),
   clearCache: vi.fn(),
 }));
 

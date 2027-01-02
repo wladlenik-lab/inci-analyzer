@@ -3,6 +3,7 @@
  * рисунка, поэтому совпасть должно название целиком или почти весь состав.
  */
 import type { MatchDb } from './productDb';
+import { productIngredientNames } from './recommend';
 import type { MatchProduct } from './types';
 
 const SAME_SHARE = 0.85;
@@ -26,8 +27,6 @@ interface Lookup {
 }
 const lookups = new WeakMap<MatchDb, Lookup>();
 
-const inciOf = (product: MatchProduct): string[] => product.face?.rawInci ?? product.ci;
-
 function lookupOf(db: MatchDb): Lookup {
   const known = lookups.get(db);
   if (known) return known;
@@ -36,7 +35,7 @@ function lookupOf(db: MatchDb): Lookup {
     const title = titleOf(`${product.b}${product.n}`);
     // Из одинаковых названий берём то, у которого есть фото.
     if (!lookup.byTitle.get(title)?.img) lookup.byTitle.set(title, product);
-    const head = inciOf(product).slice(0, HEAD).join().toLowerCase();
+    const head = productIngredientNames(product).slice(0, HEAD).join();
     lookup.byHead.set(head, [...(lookup.byHead.get(head) ?? []), product]);
   }
   lookups.set(db, lookup);
@@ -57,7 +56,7 @@ export function findSameProduct(
   let best: MatchProduct | null = null;
   let bestShare = SAME_SHARE;
   for (const product of byHead.get(list.slice(0, HEAD).join()) ?? []) {
-    const theirs = new Set(inciOf(product).map((inci) => inci.toLowerCase()));
+    const theirs = new Set(productIngredientNames(product));
     const common = [...theirs].filter((inci) => mine.has(inci)).length;
     const share = common / (mine.size + theirs.size - common);
     if (share > bestShare || (share === bestShare && !best)) [best, bestShare] = [product, share];

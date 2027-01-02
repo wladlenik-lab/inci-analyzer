@@ -16,7 +16,6 @@ vi.mock('./cosingResolver', () => ({
   resolveIngredientsByNames: vi.fn(async () => new Map()),
   searchIngredientFuzzy: vi.fn(async () => []),
   findIngredientByName: vi.fn(async () => null),
-  advancedSearchIngredients: vi.fn(async () => []),
   clearCache: vi.fn(),
   initializeIngredientsCache: vi.fn(),
   adoptIngredientsCache: vi.fn(),

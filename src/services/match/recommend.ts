@@ -85,6 +85,10 @@ export const productFeatures = (product: MatchProduct): string[] => [
   ...(product.hero ?? []).slice(0, 4).map((inci) => `a:${inci}`),
 ];
 
+/** Состав строчными буквами: сверенная этикетка, если есть, иначе распознанное. */
+export const productIngredientNames = (product: MatchProduct): string[] =>
+  product.face ? product.face.rawInci.map((name) => name.toLowerCase()) : product.ci;
+
 const activeNames = new WeakMap<MatchDb, Set<string>>();
 /** Компоненты, по которым каталог узнаёт средство: вода и глицерин о вкусе не говорят. */
 export function catalogActives(db: MatchDb): Set<string> {

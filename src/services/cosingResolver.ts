@@ -5,10 +5,9 @@
  * Provides fast, client-side ingredient lookup and search without network requests.
  */
 
-import { IngredientDBEntry, SearchFilters } from '../data/ingredientsDatabase';
+import { IngredientDBEntry } from '../data/ingredientsDatabase';
 import { normalizeIngredientName } from '../data/ingestRegistry';
 import { translateExactRuIngredient, translateRuIngredientQuery } from './ruIngredientNames';
-import { resolveSafetyTier } from './safetyTier';
 import { isProhibitedName } from '../data/prohibitedSubstances';
 import { registerInciNameLookup } from '../utils/inciParser';
 
@@ -367,62 +366,6 @@ export async function findIngredientByName(name: string): Promise<IngredientDBEn
   // Ступень 7: Левенштейн-фолбэк для опечаток (только карточка/поиск, не анализ).
   const suggestion = suggestIngredient(name, 1);
   return suggestion.length > 0 ? suggestion[0].entry : null;
-}
-
-/**
- * Advanced search with filters (category, safety flags, etc.).
- */
-export async function advancedSearchIngredients(
-  query: string,
-  filters: SearchFilters,
-  limit = 20,
-): Promise<IngredientDBEntry[]> {
-  const normalized = query.toLowerCase();
-  const translated = translateRuIngredientQuery(normalized);
-  const terms = translated && translated !== normalized ? [translated, normalized] : [normalized];
-  const results: IngredientDBEntry[] = [];
-
-  for (const entry of ingredientsCache.values()) {
-    // Text match (precomputed lowercase; no per-query allocation)
-    const nameLower = entry.nameLower ?? entry.name.toLowerCase();
-    const descLower = entry.descLower ?? '';
-    if (!terms.some((term) => nameLower.includes(term) || descLower.includes(term))) {
-      continue;
-    }
-
-    // Apply filters
-    if (filters.category && entry.category !== filters.category) continue;
-    if (filters.pregnancySafe !== undefined && entry.pregnancySafe !== filters.pregnancySafe)
-      continue;
-    if (filters.fungalAcneSafe !== undefined && entry.fungalAcneSafe !== filters.fungalAcneSafe)
-      continue;
-    if (
-      filters.comedogenicMax !== undefined &&
-      // Волна 3: записи с неизвестной комедогенностью (null) НЕ должны молча проходить
-      // фильтр «некомедогенно» — иначе пользователь получает 90% непроверенных как «безопасные».
-      (entry.comedogenic === null || entry.comedogenic > filters.comedogenicMax)
-    )
-      continue;
-    // A1: чипы фильтра «Безопасен/Осторожно/Опасен» — про безопасность, а не про
-    // регуляторный rating COSING (Active→good). Сравниваем с честным safety-tier —
-    // тем же, что драйвит бейдж результата, иначе фильтр и бейдж разъезжаются.
-    if (filters.rating) {
-      const wantedTier =
-        filters.rating === 'good'
-          ? 'safe'
-          : filters.rating === 'warning'
-            ? 'caution'
-            : filters.rating === 'bad'
-              ? 'danger'
-              : 'unknown';
-      if (resolveSafetyTier(entry) !== wantedTier) continue;
-    }
-
-    results.push(entry);
-    if (results.length >= limit) break;
-  }
-
-  return results;
 }
 
 /**

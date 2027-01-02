@@ -200,11 +200,3 @@ export interface LegacyIngredientDBEntry {
   notes: string;
   aliases?: string[];
 }
-
-export interface SearchFilters {
-  category?: IngredientCategory;
-  pregnancySafe?: boolean;
-  fungalAcneSafe?: boolean;
-  comedogenicMax?: number;
-  rating?: IngredientRating;
-}

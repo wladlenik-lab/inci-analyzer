@@ -1,210 +1,103 @@
-/**
- * SearchScreen Tests
- */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-
-const mockNavigate = vi.fn();
-
-let mockSearchParams = new URLSearchParams();
-
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
-  useLocation: () => ({ state: null }),
-  useSearchParams: () => [mockSearchParams, vi.fn()],
-}));
-
-vi.mock('../store', () => ({
-  useAppStore: vi.fn(() => ({
-    profile: { language: 'ru' },
-  })),
-}));
-
-vi.mock('../i18n', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../i18n')>()),
-  useTranslation: (language = 'ru') => {
-    const isEn = language === 'en';
-    const map: Record<string, unknown> = {
-      'common.search': isEn ? 'Search' : 'Поиск',
-      'input.searching': isEn ? 'Searching...' : 'Поиск...',
-      'common.nothingFound': isEn ? 'Nothing found' : 'Ничего не найдено',
-      'search.emptyDesc': isEn ? 'Try another query' : 'Попробуйте другое название',
-      'ingredient.ratingGood': isEn ? 'Safe' : 'Безопасен',
-      'ingredient.ratingWarning': isEn ? 'Caution' : 'Осторожно',
-      'ingredient.ratingBad': isEn ? 'Unsafe' : 'Опасен',
-      'ingredient.ratingUnknown': isEn ? 'Unknown' : 'Неизвестно',
-      'home.brandsGroup': isEn ? 'Brands' : 'Бренды',
-      'home.productsGroup': isEn ? 'Products' : 'Средства',
-      'brand.productsCountForms': isEn
-        ? ['product in catalog', 'products in catalog', 'products in catalog']
-        : ['средство в каталоге', 'средства в каталоге', 'средств в каталоге'],
-    };
-    return {
-      lang: isEn ? 'en' : 'ru',
-      t: (key: string, params?: Record<string, unknown>) => {
-        if (key === 'brand.productsCount' && params) {
-          return `${params.count ?? ''} ${params.unit ?? ''}`.trim();
-        }
-        return (map[key] as string) || key;
-      },
-      // tt зеркалит t (map → иначе ключ), сохраняя прежний рендер в тестах.
-      tt: (key: string) => (map[key] as string) || key,
-    };
-  },
-}));
-
-vi.mock('../services/ingredientDbService', () => ({
-  searchIngredientFuzzy: vi.fn(),
-}));
-
-vi.mock('../services/match/productDb', () => ({
-  loadProductDb: vi.fn(),
-}));
-
-import { SearchScreen } from './SearchScreen';
-import { useAppStore } from '../store';
-import { searchIngredientFuzzy } from '../services/ingredientDbService';
-import { loadProductDb } from '../services/match/productDb';
+/** «Компоненты»: справочник по целям и группам плюс поиск по всему. */
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import '@testing-library/jest-dom';
 import type { MatchProduct } from '../services/match/types';
 
-function makeProduct(i: string, b: string, n: string): MatchProduct {
-  return {
-    i,
-    b,
-    n,
-    c: ['cleanser'],
-    ci: ['aqua', 'glycerin'],
-    tr: ['no-fragrance'],
-    t: 1,
-    img: '',
-    q: 84,
-    pop: 50,
-    src: 'obf',
-  };
-}
+const h = vi.hoisted(() => ({ fuzzy: vi.fn(), db: vi.fn() }));
+vi.mock('../services/ingredientDbService', () => ({ searchIngredientFuzzy: h.fuzzy }));
+vi.mock('../services/match/productDb', () => ({ loadProductDb: h.db }));
+
+import { useAppStore } from '../store';
+import { SearchScreen } from './SearchScreen';
+
+const product = (i: string, b: string, n: string): MatchProduct => ({
+  i,
+  b,
+  n,
+  c: ['cleanser'],
+  ci: ['aqua'],
+  tr: [],
+  t: 1,
+  img: '',
+  q: 90,
+  pop: 50,
+  src: 'obf',
+});
+
+const Where = () => (
+  <output data-testid="where">{decodeURIComponent(useLocation().pathname)}</output>
+);
+const open = (path = '/search', state?: object) =>
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/search', search: path.split('?')[1], state }]}>
+      <Where />
+      <Routes>
+        <Route path="/search" element={<SearchScreen />} />
+        <Route path="*" element={null} />
+      </Routes>
+    </MemoryRouter>,
+  );
 
 describe('SearchScreen', () => {
   beforeEach(() => {
-    mockNavigate.mockClear();
-    mockSearchParams = new URLSearchParams();
-    vi.mocked(useAppStore).mockReturnValue({
-      profile: { language: 'ru' },
-    } as any);
-    vi.mocked(searchIngredientFuzzy).mockClear();
-    vi.mocked(loadProductDb).mockResolvedValue({
-      products: [],
-      byCategory: new Map(),
-      byIngredient: new Map(),
-      byTrait: new Map(),
-    });
-  });
-
-  it('renders search input', () => {
-    render(<SearchScreen />);
-    expect(screen.getByPlaceholderText('Поиск')).toBeTruthy();
-  });
-
-  it('shows empty state on no results', async () => {
-    vi.mocked(searchIngredientFuzzy).mockResolvedValue([]);
-    render(<SearchScreen />);
-    const input = screen.getByPlaceholderText('Поиск');
-    fireEvent.change(input, { target: { value: 'xyz123' } });
-    await waitFor(() => {
-      expect(screen.getByText('Ничего не найдено')).toBeTruthy();
-    });
-  });
-
-  it('shows results and navigates on click', async () => {
-    vi.mocked(searchIngredientFuzzy).mockResolvedValue([
-      {
-        name: 'Niacinamide',
-        rating: 'good',
-        aliases: ['Vitamin B3'],
-        functions: ['Brightening'],
-      } as any,
-    ]);
-    render(<SearchScreen />);
-    const input = screen.getByPlaceholderText('Поиск');
-    fireEvent.change(input, { target: { value: 'niac' } });
-    await waitFor(() => {
-      expect(screen.getByText('Niacinamide')).toBeTruthy();
-    });
-    fireEvent.click(screen.getByText('Niacinamide'));
-    expect(mockNavigate).toHaveBeenCalledWith('/ingredient/Niacinamide');
-  });
-
-  it('shows both brand card with pluralized count and catalog products for ?q=cerave without EmptyState', async () => {
-    const ceraveProducts = Array.from({ length: 21 }, (_, idx) => ({
-      ...makeProduct(
-        `obf:cerave-${idx}`,
-        'CeraVe',
-        idx === 0 ? 'CeraVe Hydrating Cleanser' : `CeraVe Formula ${idx}`,
-      ),
-      q: idx === 0 ? 98 : 80,
+    h.fuzzy.mockReset().mockResolvedValue([]);
+    h.db.mockReset().mockResolvedValue({ products: [] });
+    useAppStore.setState((s) => ({
+      profile: { ...s.profile, language: 'ru', concerns: ['pigmentation'] },
     }));
-    mockSearchParams = new URLSearchParams('q=cerave');
-    vi.mocked(searchIngredientFuzzy).mockResolvedValue([]);
-    vi.mocked(loadProductDb).mockResolvedValue({
-      products: ceraveProducts,
-      byCategory: new Map(),
-      byIngredient: new Map(),
-      byTrait: new Map(),
-    });
-
-    render(<SearchScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('search-brands-section')).toBeTruthy();
-      expect(screen.getByTestId('search-products-section')).toBeTruthy();
-    });
-    expect(screen.getByText('21 средство в каталоге')).toBeTruthy();
-    expect(screen.getByText('CeraVe Hydrating Cleanser')).toBeTruthy();
-    expect(screen.queryByText('Ничего не найдено')).toBeNull();
-
-    fireEvent.click(screen.getByText('CeraVe Hydrating Cleanser'));
-    expect(mockNavigate).toHaveBeenCalledWith('/result?src=match&id=obf%3Acerave-0');
   });
 
-  it('does not show EmptyState when only catalog productHits match', async () => {
-    mockSearchParams = new URLSearchParams('q=hydrating+cleanser');
-    vi.mocked(searchIngredientFuzzy).mockResolvedValue([]);
-    vi.mocked(loadProductDb).mockResolvedValue({
-      products: [makeProduct('obf:cerave-hc', 'CeraVe', 'Hydrating Cleanser')],
-      byCategory: new Map(),
-      byIngredient: new Map(),
-      byTrait: new Map(),
-    });
-
-    render(<SearchScreen />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('search-products-section')).toBeTruthy();
-    });
-    expect(screen.queryByTestId('search-brands-section')).toBeNull();
-    expect(screen.queryByText('Ничего не найдено')).toBeNull();
+  it('без запроса: компонент дня, цели и группы; своя цель первая', async () => {
+    open();
+    expect(await screen.findByTestId('component-of-day')).toBeInTheDocument();
+    const goals = screen.getAllByTestId(/^components-goal-/);
+    expect(goals[0]).toHaveAttribute('data-testid', 'components-goal-pigment');
+    expect(goals[0]).toHaveTextContent('Ваша цель');
+    expect(goals).toHaveLength(6);
+    fireEvent.click(screen.getByTestId('components-more-goals'));
+    expect(screen.getAllByTestId(/^components-goal-/)).toHaveLength(18);
+    expect(screen.getByTestId('components-rail-acid')).toBeInTheDocument();
   });
 
-  it('uses English plural form (not Russian mod-10 rule) for 21 products in English mode', async () => {
-    const ceraveProducts = Array.from({ length: 21 }, (_, idx) =>
-      makeProduct(`obf:cerave-${idx}`, 'CeraVe', `CeraVe Formula ${idx}`),
-    );
-    mockSearchParams = new URLSearchParams('q=cerave');
-    vi.mocked(useAppStore).mockReturnValue({
-      profile: { language: 'en' },
-    } as any);
-    vi.mocked(searchIngredientFuzzy).mockResolvedValue([]);
-    vi.mocked(loadProductDb).mockResolvedValue({
-      products: ceraveProducts,
-      byCategory: new Map(),
-      byIngredient: new Map(),
-      byTrait: new Map(),
-    });
+  it('цель открывает список, крестик возвращает обратно', async () => {
+    open();
+    fireEvent.click(await screen.findByTestId('components-goal-pigment'));
+    const list = await screen.findByTestId('components-list');
+    expect(within(list).getByText('Альфа-арбутин')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('components-reset'));
+    expect(await screen.findByTestId('component-of-day')).toBeInTheDocument();
+  });
 
-    render(<SearchScreen />);
+  it('поиск: сначала наши карточки, за ними реестр без повторов', async () => {
+    h.fuzzy.mockResolvedValue([
+      { name: 'NIACINAMIDE', aliases: [], category: 'other' },
+      { name: 'Niacinamide Ascorbate', aliases: [], category: 'other' },
+    ]);
+    open();
+    fireEvent.change(screen.getByTestId('components-search'), { target: { value: 'niacinam' } });
+    await screen.findByText('Niacinamide Ascorbate');
+    const lines = screen.getAllByTestId('ingredient-line');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toHaveTextContent('Ниацинамид');
+    fireEvent.click(lines[0]);
+    expect(screen.getByTestId('where')).toHaveTextContent('/ingredient/niacinamide');
+  });
 
-    await waitFor(() => {
-      expect(screen.getByTestId('search-brands-section')).toBeTruthy();
+  it('марка из адреса находит и марку, и средства', async () => {
+    h.db.mockResolvedValue({
+      products: [product('a', 'CeraVe', 'Hydrating Cleanser'), product('b', 'CeraVe', 'Foam')],
     });
-    expect(screen.getByText('21 products in catalog')).toBeTruthy();
+    open('/search?q=cerave');
+    expect(await screen.findByTestId('search-brands-section')).toHaveTextContent('CeraVe');
+    fireEvent.click(within(screen.getByTestId('search-products-section')).getByText('Foam'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/product/b');
+  });
+
+  it('запрос из проверки косметички ищется сразу, пустой ответ говорит об этом', async () => {
+    open('/search', { query: 'экскаватор' });
+    expect(await screen.findByTestId('search-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('components-search')).toHaveValue('экскаватор');
   });
 });
