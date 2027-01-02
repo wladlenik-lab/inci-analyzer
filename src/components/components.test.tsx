@@ -12,7 +12,7 @@ vi.mock('react-router', () => ({
   useNavigate: () => mockNavigate,
 }));
 
-vi.mock('../../hooks', () => ({
+vi.mock('../hooks/usePWA', () => ({
   useOnlineStatus: vi.fn().mockReturnValue({ isOnline: true, wasOffline: false }),
 }));
 
@@ -48,14 +48,14 @@ describe('BottomTabs', () => {
     expect(screen.getByText('Анализ')).toBeTruthy();
     expect(screen.getByText('Подбор')).toBeTruthy();
     expect(screen.getByText('Топы')).toBeTruthy();
-    expect(screen.getByText('Уход')).toBeTruthy();
+    expect(screen.getByText('История')).toBeTruthy();
     expect(screen.getByText('Профиль')).toBeTruthy();
   });
 
   it('navigates on click', () => {
     render(<BottomTabs />);
-    fireEvent.click(screen.getByText('Уход'));
-    expect(mockNavigate).toHaveBeenCalledWith('/cosmeticbag');
+    fireEvent.click(screen.getByText('История'));
+    expect(mockNavigate).toHaveBeenCalledWith('/history');
   });
 });
 

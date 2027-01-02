@@ -24,7 +24,7 @@ import { EvidenceTierBadge, IngredientInteractions } from './ingredientCardParts
 import { IngredientDBEntry } from '../../data/ingredientsDatabase';
 import { relevantDisplayFunctions } from '../../services/productTypeRelevance';
 import { pickIngredientDisplay } from '../../utils/inciParser';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 // Per-row derived-value memo: inferRole runs several regexes for every
 // ingredient on every render of the results list. Caching by a stable key

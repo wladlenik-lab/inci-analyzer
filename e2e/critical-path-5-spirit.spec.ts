@@ -55,7 +55,7 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await page.goto('/match');
     await page.getByTestId('match-cat-cream').click();
     // Редизайн 13.12.2026: класс цены виден сразу, без раскрытия настроек.
-    await page.getByTestId('match-price-class-1').click();
+    await page.getByTestId('match-budget-2000').click();
     await page.getByTestId('match-start').click();
 
     await expect(page.locator('[data-testid^="match-result-"]').first()).toBeVisible({

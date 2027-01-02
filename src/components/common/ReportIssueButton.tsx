@@ -4,7 +4,7 @@ import { clsx } from 'clsx';
 import { useAppStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../i18n';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { reportProductIssue, type IssueReason } from '../../services/productQueueService';
 
 const REASONS: IssueReason[] = [

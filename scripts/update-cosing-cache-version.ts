@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { packCatalog } from '../src/services/match/catalogPack';
@@ -51,7 +51,16 @@ const datasets: Array<{ src: string; dest: string; pack?: boolean }> = [
   // прочтут. Старый файл можно удалить, когда все обновятся.
   { src: 'src/data/products-compiled.json', dest: 'products-packed.json.gz', pack: true },
   { src: 'src/data/match-curated-compiled.json', dest: 'match-curated-compiled.json.gz' },
+  // Статьи ленты: список и части с текстами (собирает scripts/build-articles.ts).
+  ...readdirSync(path.resolve(root, 'src/data/articles'))
+    .filter((file) => file.endsWith('.json'))
+    .sort()
+    .map((file) => ({ src: `src/data/articles/${file}`, dest: `articles-${file}.gz` })),
 ];
+// Частей стало меньше — лишние файлы не должны остаться в выпуске.
+for (const file of readdirSync(publicDataDir))
+  if (file.startsWith('articles-') && !datasets.some(({ dest }) => dest === file))
+    rmSync(path.resolve(publicDataDir, file));
 
 /** Версия — от содержимого: не изменились данные — не меняется и адрес. */
 const versions: Record<string, string> = {};

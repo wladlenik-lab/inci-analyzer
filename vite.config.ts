@@ -98,6 +98,18 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/ollama\//],
           runtimeCaching: [
             {
+              // Статьи — в своём хранилище: частей много, и в общем они вытесняли
+              // бы код приложения. Прочитанное открывается и без сети.
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin && /^\/data\/articles-/.test(url.pathname),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'articles',
+                expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
               // Same-origin JS/CSS/JSON/GZ — including the big runtime datasets in
               // /data/*.json.gz — cached on first use for offline + repeat speed.
               urlPattern: ({ url, sameOrigin }) =>

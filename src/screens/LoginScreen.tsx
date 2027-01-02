@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Mail, Lock, ArrowRight, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { useNavigate, useLocation } from 'react-router';
+import { useGoBack } from '../hooks/useGoBack';
 import { supabase } from '../lib/supabase';
 import {
   AUTH_ERROR_KEYS,
@@ -15,6 +16,7 @@ export function LoginScreen() {
   const { profile, addToast, onLogin } = useAppStore();
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const location = useLocation();
   // FE-04: RequireAuth кладёт исходный маршрут в state.from — после входа
   // возвращаем человека туда, откуда его увели, а не всегда на главную.
@@ -23,6 +25,7 @@ export function LoginScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
@@ -122,27 +125,25 @@ export function LoginScreen() {
   return (
     <div className="bg-background min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-md">
-        <div className="pt-safe-6 px-5">
-          <div className="flex items-center justify-between">
-            <h1 className="text-text-primary font-serif text-[28px] leading-tight font-bold">
-              {forgotMode ? t('auth.resetTitle') : t('auth.loginTitle')}
-            </h1>
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="text-text-secondary flex h-10 w-10 items-center justify-center rounded-full transition-colors active:bg-black/5"
-              aria-label="Close"
-            >
-              <X size={24} />
-            </button>
-          </div>
-          <p className="text-text-secondary mt-2 font-sans text-[15px]">
+        <div className="pt-safe-3 px-5">
+          <button
+            type="button"
+            onClick={goBack}
+            className="text-text-primary -ml-3 flex h-11 w-11 items-center justify-center rounded-xl"
+            aria-label={t('common.back')}
+          >
+            <ChevronLeft size={24} aria-hidden />
+          </button>
+          <h1 className="heading-editorial text-text-primary mt-2 text-[28px] leading-tight">
+            {forgotMode ? t('auth.resetTitle') : t('auth.loginTitle')}
+          </h1>
+          <p className="text-text-secondary mt-1 font-sans text-[15px]">
             {forgotMode ? t('auth.resetSubtitle') : t('auth.loginSubtitle')}
           </p>
         </div>
 
         {!forgotMode ? (
-          <form onSubmit={handleLogin} noValidate className="mt-8 space-y-4 px-5">
+          <form onSubmit={handleLogin} noValidate className="mt-6 space-y-4 px-5">
             <div>
               <label
                 htmlFor="login-email"
@@ -199,7 +200,7 @@ export function LoginScreen() {
                 />
                 <input
                   id="login-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -210,7 +211,7 @@ export function LoginScreen() {
                     }
                   }}
                   aria-invalid={!!passwordError}
-                  className={`bg-surface text-text-primary h-14 w-full rounded-2xl border pr-4 pl-12 font-sans text-[16px] focus:outline-none ${
+                  className={`bg-surface text-text-primary h-14 w-full rounded-2xl border pr-13 pl-12 font-sans text-[16px] focus:outline-none ${
                     passwordError
                       ? 'border-status-danger focus:border-status-danger'
                       : 'border-border-main focus:border-primary'
@@ -219,6 +220,14 @@ export function LoginScreen() {
                   required
                   autoComplete="current-password"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((shown) => !shown)}
+                  aria-label={t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')}
+                  className="text-text-tertiary absolute top-1/2 right-1.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl"
+                >
+                  {showPassword ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+                </button>
               </div>
               {passwordError && (
                 <p role="alert" className="text-status-danger mt-1.5 px-1 font-sans text-[12px]">
@@ -291,7 +300,7 @@ export function LoginScreen() {
             )}
           </form>
         ) : (
-          <form onSubmit={handleForgotPassword} noValidate className="mt-8 space-y-4 px-5">
+          <form onSubmit={handleForgotPassword} noValidate className="mt-6 space-y-4 px-5">
             <div>
               <label
                 htmlFor="reset-email"
@@ -383,7 +392,11 @@ export function LoginScreen() {
         <div className="mt-6 px-5 pb-10 text-center">
           <p className="text-text-secondary font-sans text-[14px]">
             {t('auth.noAccount')}{' '}
-            <button onClick={() => navigate('/register')} className="text-primary font-semibold">
+            <button
+              type="button"
+              onClick={() => navigate('/register', { replace: true })}
+              className="text-primary min-h-11 px-1 font-semibold"
+            >
               {t('auth.registerButton')}
             </button>
           </p>

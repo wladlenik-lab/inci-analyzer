@@ -8,7 +8,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useNavigate } from 'react-router';
 import type { GoalResult } from '../../services/match/goalEngine';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { ProductCard, type ProductCardProps } from './ProductCard';
 
 interface ProductDetailSheetProps extends Omit<ProductCardProps, 'result' | 'onBack' | 'onOpen'> {
@@ -36,7 +36,7 @@ export function ProductDetailSheet({ result, onClose, ...card }: ProductDetailSh
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-[120] flex justify-center bg-black/60"
+          className="fixed inset-x-0 top-0 bottom-(--tabbar-h) z-[120] flex justify-center bg-black/60"
           onClick={(event: React.MouseEvent) => {
             if (event.target === event.currentTarget) onClose();
           }}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 /** Экран поверх карточки: «назад» и Escape возвращают в неё. */
 export function FullScreenDialog({
@@ -20,7 +20,7 @@ export function FullScreenDialog({
 }) {
   const ref = useDialogA11y<HTMLDivElement>(true, onClose);
   return (
-    <div className="fixed inset-0 z-[130] flex justify-center bg-black/60">
+    <div className="fixed inset-x-0 top-0 bottom-(--tabbar-h) z-[130] flex justify-center bg-black/60">
       <div
         ref={ref}
         role="dialog"

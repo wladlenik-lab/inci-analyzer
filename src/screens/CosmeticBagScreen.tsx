@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { useGoBack } from '../hooks/useGoBack';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
@@ -11,7 +12,6 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Target,
-  X,
 } from 'lucide-react';
 import type { CosmeticBagItem, ProductType, RoutineType } from '../types';
 import {
@@ -97,9 +97,11 @@ export function CosmeticBagScreen() {
   const { t } = useTranslation(language);
   const { plan, uv } = useRoutinePlan();
   const navigate = useNavigate();
+  const goBack = useGoBack();
 
   // Вкладка живёт в адресе: «назад» из карточки средства возвращает туда же.
   const [searchParams, setSearchParams] = useSearchParams();
+  const time = searchParams.get('time');
   const view = VIEWS.find((id) => id === searchParams.get('tab')) ?? 'today';
   const setView = (next: View) =>
     setSearchParams(next === 'today' ? {} : { tab: next }, { replace: true });
@@ -284,24 +286,19 @@ export function CosmeticBagScreen() {
 
   return (
     <div
-      className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10"
+      className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10"
       data-testid="care-screen"
     >
       {view === 'tune' ? (
         <ScreenHeader
           title={t('care.tune')}
-          actions={
-            <IconButton
-              icon={X}
-              label={t('care.back')}
-              data-testid="care-tune-close"
-              onClick={() => setView('today')}
-            />
-          }
+          onBack={() => setView('today')}
+          backTestId="care-tune-close"
         />
       ) : (
         <ScreenHeader
           title={t('care.title')}
+          onBack={goBack}
           actions={
             <>
               <IconButton
@@ -385,6 +382,7 @@ export function CosmeticBagScreen() {
               onReplace={(item) => findByType(item.productType)}
               onFixAllergy={() => navigate('/profile', { state: { edit: 'allergies' } })}
               onEditDay={(idx, kind) => setDayEdit(idx, { eveningKind: kind })}
+              initialPhase={time === 'am' || time === 'pm' ? time : undefined}
             >
               {pairing}
             </CareToday>

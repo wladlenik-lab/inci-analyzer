@@ -194,18 +194,53 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await expect(page.getByText(/Annex II/i)).toHaveCount(0);
   });
 
-  /**
-   * Тип средства не персистится: прямая ссылка на /input или F5 оставляли пустой
-   * заголовок и кнопку, которая молча ничего не делала.
-   */
-  test('прямой заход на /input без типа не оставляет мёртвую кнопку', async ({ page }) => {
+  /** Тип средства после F5 не сохраняется: он определяется по самому составу. */
+  test('прямой заход на /input сразу разбирает состав', async ({ page }) => {
     await page.goto('/input');
     await expect(page.locator('textarea')).toBeVisible();
+    await expect(page.getByTestId('input-type-picker')).toHaveValue('universal');
     await page.fill('textarea', 'Aqua, Glycerin, Niacinamide, Panthenol');
+    await page.getByTestId('input-analyze').click();
+    await expect(page).toHaveURL(/\/result/, { timeout: 30000 });
+  });
 
-    const button = page.getByTestId('input-analyze');
-    await expect(button).toContainText('Сначала выберите тип средства');
-    await button.click();
-    await expect(page).toHaveURL(/\/subcategory/);
+  test('«Вставить» на главной разбирает состав из буфера, «назад» ведёт на главную', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'буфер обмена в Playwright есть только у Chromium');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/');
+    await page.evaluate(() =>
+      navigator.clipboard.writeText('Aqua, Glycerin, Niacinamide, Panthenol, Phenoxyethanol'),
+    );
+    await page.getByTestId('home-paste').click();
+    await expect(page).toHaveURL(/\/result/, { timeout: 30000 });
+    await page.getByTestId('result-back').click();
+    await expect(page.getByTestId('home-universal-search')).toBeVisible();
+  });
+
+  test('сравнение открывается с главной и собирается из двух средств каталога', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByTestId('home-tool-compare').click();
+    await expect(page.getByTestId('compare-start')).toBeDisabled();
+    for (const [side, query] of [
+      ['a', 'CeraVe'],
+      ['b', 'Beauty of Joseon'],
+    ]) {
+      await page.getByTestId(`compare-slot-${side}`).click();
+      await page.getByTestId('compare-picker-input').fill(query);
+      await page
+        .getByTestId('compare-picker-modal')
+        .locator('button:has-text("' + query + '")')
+        .first()
+        .click();
+      await expect(page.getByTestId('compare-picker-modal')).toBeHidden({ timeout: 30000 });
+    }
+    await page.getByTestId('compare-start').click();
+    await expect(page.getByTestId('comparison-inci-a')).toBeAttached({ timeout: 30000 });
   });
 });

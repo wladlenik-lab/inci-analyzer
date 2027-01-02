@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 import { supabase } from '../lib/supabase';
-import { useDialogA11y } from '../hooks';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { invalidateCustomOverlayCache } from '../services/knowledgeOverlay';
 import { invalidateCustomKnowledgeCache } from '../services/ingredientDbService';
 import { getIngredientFamilyDossier } from '../services/ingredientFamilyDossiers';

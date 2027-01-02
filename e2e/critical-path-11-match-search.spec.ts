@@ -190,7 +190,27 @@ test.describe('Critical Path 11: Match free-text search', () => {
     const preview = page.getByTestId('match-search-preview');
     await expect(preview).toContainText('корейский');
     await expect(preview).toContainText('Очищение');
-    await expect(preview).toContainText('≤ 2000 ₽');
+    await expect(preview).toContainText(/до 2.000 ₽/);
+  });
+
+  test('число на кнопке меняется с целью и суммой и совпадает с выдачей', async ({ page }) => {
+    await openFinder(page);
+    await page.getByTestId('match-cat-exfoliant').click();
+    const start = page.getByTestId('match-start');
+    const amount = async () => Number((await start.innerText()).replace(/\D/g, ''));
+
+    const all = await amount();
+    await page.getByTestId('match-kind-acid').click();
+    const acids = await amount();
+    expect(acids).toBeLessThan(all);
+    await page.getByTestId('match-budget-input').fill('900');
+    const cheap = await amount();
+    expect(cheap).toBeLessThan(acids);
+    expect(cheap).toBeGreaterThan(0);
+
+    await start.click();
+    await expect(page.getByTestId('match-search-count')).toContainText(String(cheap));
+    await expect(page.getByTestId('match-search-chip-exfoliant')).toBeVisible();
   });
 
   test('a tapped refinement narrows the answer without retyping', async ({ page }) => {
@@ -367,7 +387,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
   test('the chosen type and price class survive a typed refinement', async ({ page }) => {
     await openFinder(page);
     await page.getByTestId('match-cat-cream').click();
-    await page.getByTestId('match-price-class-1').click();
+    await page.getByTestId('match-budget-2000').click();
     await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-chip-category')).toBeVisible();
     await expect(page.getByTestId('match-search-chip-priceClass')).toBeVisible();
@@ -438,7 +458,7 @@ test.describe('Critical Path 11: Match free-text search', () => {
   test('выдача дозируется по 10 и раскрывается по кнопке', async ({ page }) => {
     await openFinder(page);
     await page.getByTestId('match-cat-serum').click();
-    await page.getByTestId('match-price-class-1').click();
+    await page.getByTestId('match-budget-2000').click();
     await page.getByTestId('match-start').click();
     await expect(page.getByTestId('match-search-results')).toBeVisible({ timeout: 15000 });
 

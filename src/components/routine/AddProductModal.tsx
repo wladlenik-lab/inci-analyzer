@@ -5,7 +5,7 @@ import { parseRawCompositionLocally, autoDetectProductType } from '../../service
 import { MAX_INCI_LENGTH } from '../../utils/inciParser';
 import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { Sparkles, AlertCircle, Sun, Moon, Package, Search } from 'lucide-react';
 
 /* Порядок чипов: лицевая «лестница ухода», затем «другое» и волосяные группы. */

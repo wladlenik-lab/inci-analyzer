@@ -38,6 +38,7 @@ import {
   exportMyData,
 } from './apiClient';
 import { supabase } from '../lib/supabase';
+import { useArticleShelf } from './articles/articleShelf';
 
 const mockSubcategory = {
   id: 'serum',
@@ -248,6 +249,12 @@ describe('exportMyData', () => {
     (supabase.from as any).mockImplementation(() => {
       throw new Error('should not query user_profiles for a guest');
     });
+    useArticleShelf.getState().setNote('story:nivea-snow', 'Дочитать вечером');
     await expect(exportMyData()).resolves.toBeUndefined();
+    // Заметки живут в своём ключе: без них выгрузка была бы неполной.
+    const file = JSON.parse(await (createObjectURL.mock.calls[0][0] as Blob).text());
+    expect(file.savedArticles.notes).toEqual({ 'story:nivea-snow': 'Дочитать вечером' });
+    expect(file).toHaveProperty('interests.products');
+    expect(file).toHaveProperty('careLog.days');
   });
 });

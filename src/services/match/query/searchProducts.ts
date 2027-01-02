@@ -22,6 +22,8 @@
 import type { GoalResult } from '../goalEngine';
 import { QUALITY_GATE } from '../goalEngine';
 import { allergyBlocked } from '../faceRanking';
+import { typicalPrice } from '../priceGuide';
+import { exfoliantKind, onShelf } from '../shelves';
 import type { MatchProduct, MatchProfileContext } from '../types';
 import type { FaceGoal, MatchGoalId, RetailOffer } from '../faceTypes';
 import { isHairGoal } from '../faceTypes';
@@ -60,6 +62,8 @@ export type RelaxableFacet =
   | 'category'
   /** Шаг для волос (`hc`): «маска» и «шампунь» — разные ответы, а не «hair». */
   | 'hairSub'
+  /** Подраздел «Скрабов и кислот». */
+  | 'exfoliant'
   /** Назначение «для кожи вокруг глаз» (`eye`): обычный крем для лица не
    *  отвечает запросу про глаза, даже если категория совпадает. */
   | 'eyeOnly'
@@ -88,6 +92,9 @@ export const SEARCH_DISPLAY_CAP = 240;
  */
 const DIVERSIFY_HEAD = 60;
 
+/** Сколько баллов «годности» весит личная поправка: шкала самой годности около 11. */
+const PERSONAL_WEIGHT = 3;
+
 export interface SearchOutcome {
   facets: MatchQueryFacets;
   /** Полное совпадение со всеми применёнными фильтрами. */
@@ -101,6 +108,8 @@ export interface SearchOutcome {
   /** Сколько карточек отсеяно безопасностью (а не отсутствием совпадений). */
   safetyExcluded: number;
   scanned: number;
+  /** Сколько средств подошло всего: список показывает не больше `limit`. */
+  total: number;
 }
 
 /** Карточка со скором — общий формат поиска и «похожих/в пару». */
@@ -115,6 +124,8 @@ export interface Scored {
   relevance: number;
   /** Насколько карточка годная как средство: гигиена формулы, востребованность, кураст. */
   bonus: number;
+  /** Поправка под человека: что ему близко и что он уже видел. */
+  personal?: number;
   matched: string[];
   /** В поиске — подтверждённые цели (MatchGoalId), в «похожих» — теги bestFor. */
   matchedConcerns: string[];
@@ -134,10 +145,8 @@ export interface HardMatch {
   originVerified: boolean;
 }
 
-function matchesCategory(p: MatchProduct, cat: MatchCategoryId | undefined): boolean {
-  if (!cat) return true;
-  return p.c.includes(cat);
-}
+const matchesCategory = (p: MatchProduct, cat: MatchCategoryId | undefined): boolean =>
+  cat === undefined || onShelf(p, cat);
 
 /**
  * Бытовое имя актива → формы, которыми он записан в составе. «Витамин С» — это
@@ -287,6 +296,11 @@ function pickSupport(face: NonNullable<MatchProduct['face']>, goal?: MatchGoalId
  * вариантов уточнения (refineQuery), поэтому «пилюля обещает N» и «выдача покажет
  * N» не могут разойтись.
  */
+const withinPrice = (p: MatchProduct, facets: MatchQueryFacets): boolean => {
+  if (facets.statedBudget != null) return typicalPrice(p) <= facets.statedBudget;
+  return facets.priceClass === undefined || p.t <= facets.priceClass;
+};
+
 export function hardMatch(
   p: MatchProduct,
   facets: MatchQueryFacets,
@@ -312,17 +326,17 @@ export function hardMatch(
   // Каталог уже фильтрует так же в анкетном подборе (goalEngine: `p.hc !==
   // filters.hairSub`), поэтому две поверхности не разойдутся.
   if (facets.hairSub && !off.has('hairSub') && p.hc !== facets.hairSub) pass = false;
+  if (facets.exfoliant && !off.has('exfoliant') && exfoliantKind(p) !== facets.exfoliant)
+    pass = false;
   // Зона вокруг глаз — требование к формату, а не пожелание. Без этой проверки
   // «крем для кожи вокруг глаз» выдавал 3 глазных средства из 30 обычных кремов.
   if (facets.eyeOnly && !off.has('eyeOnly') && p.eye !== 1) pass = false;
   if (!off.has('ingredients') && facets.ingredients.length && actives.length === 0) pass = false;
   if (!off.has('traits') && facets.traits.length && traits.length !== facets.traits.length)
     pass = false;
-  // Класс цены, а не рубль: рублёвое наблюдение есть у 14 карточек, и резать по
-  // нему остальные 1413 — значит прятать то, что человек не просил прятать.
-  // Класс `t` знает каждая карточка (сверенная таблица брендов).
-  if (!off.has('priceClass') && facets.priceClass !== undefined && p.t > facets.priceClass)
-    pass = false;
+  // Названа сумма — сравниваем с обычной ценой такого средства (см. priceGuide):
+  // магазинной цены каталог не знает. Без суммы остаётся класс марки.
+  if (!off.has('priceClass') && !withinPrice(p, facets)) pass = false;
   if (!off.has('origin') && facets.origin && origin && !originMatchesRegion(origin, facets.origin))
     pass = false;
   if (facets.makeupRemover && !MAKEUP_REMOVER_RE.test(`${p.n} ${p.ci.join(' ')}`)) pass = false;
@@ -526,7 +540,7 @@ export function toGoalResult(s: Scored, requestedGoals: MatchGoalId[] = []): Goa
  */
 export const byScore = (a: Scored, b: Scored): number =>
   b.relevance - a.relevance ||
-  b.bonus - a.bonus ||
+  b.bonus + (b.personal ?? 0) - (a.bonus + (a.personal ?? 0)) ||
   b.score - a.score ||
   (b.product.q ?? 0) - (a.product.q ?? 0) ||
   demandOf(b.product) - demandOf(a.product) ||
@@ -563,12 +577,14 @@ export function querySignature(f: MatchQueryFacets): string {
     f.raw.trim().toLowerCase(),
     f.category ?? '',
     f.hairSub ?? '',
+    f.exfoliant ?? '',
     f.brand ?? '',
     f.origin ?? '',
     [...f.goals].sort().join(','),
     [...f.traits].sort().join(','),
     [...f.ingredients].sort().join(','),
     f.priceClass ?? '',
+    f.statedBudget ?? '',
     f.eyeOnly ? 'eye' : '',
     f.makeupRemover ? 'mk' : '',
   ].join('|');
@@ -608,7 +624,10 @@ export function diversify(
 ): Scored[] {
   const window = opts.window ?? 12;
   const lambda = opts.lambda ?? 14;
-  const pool = scored.map((s) => ({ s, pct: computeMatchPercent(s) }));
+  const pool = scored.map((s) => ({
+    s,
+    pct: computeMatchPercent({ ...s, bonus: s.bonus + (s.personal ?? 0) }),
+  }));
   const out: Scored[] = [];
   while (pool.length > 0) {
     let maxPct = -1;
@@ -623,7 +642,7 @@ export function diversify(
       if (candidate.pct < maxPct) continue;
       let penalty = 0;
       for (const placed of recent) penalty += similarity(candidate.s.product, placed.product);
-      const rank = candidate.s.score - lambda * penalty;
+      const rank = candidate.s.score + (candidate.s.personal ?? 0) - lambda * penalty;
       if (rank > bestRank + 1e-9) {
         bestRank = rank;
         pick = i;
@@ -651,8 +670,28 @@ export function ladderFor(facets: MatchQueryFacets): RelaxableFacet[] {
   // «мы не нашли, вот похожее». Пожелания («без …»), активы и класс цены уходят
   // раньше.
   return facets.brand
-    ? ['hairSub', 'category', 'eyeOnly', 'origin', 'priceClass', 'ingredients', 'traits', 'brand']
-    : ['traits', 'ingredients', 'priceClass', 'origin', 'hairSub', 'category', 'eyeOnly', 'brand'];
+    ? [
+        'hairSub',
+        'exfoliant',
+        'category',
+        'eyeOnly',
+        'origin',
+        'priceClass',
+        'ingredients',
+        'traits',
+        'brand',
+      ]
+    : [
+        'traits',
+        'ingredients',
+        'priceClass',
+        'origin',
+        'hairSub',
+        'exfoliant',
+        'category',
+        'eyeOnly',
+        'brand',
+      ];
 }
 
 /** Явно выбранный пользователем фильтр не снимаем молча: он и есть запрос. */
@@ -665,6 +704,7 @@ const userChosen = (facets: MatchQueryFacets): Set<RelaxableFacet> =>
     ...(facets.origin ? ['origin' as const] : []),
     ...(facets.category ? ['category' as const] : []),
     ...(facets.hairSub ? ['hairSub' as const] : []),
+    ...(facets.exfoliant ? ['exfoliant' as const] : []),
     ...(facets.eyeOnly ? ['eyeOnly' as const] : []),
   ]);
 
@@ -750,6 +790,7 @@ export function searchEligible(
 export function rankWithin(
   eligible: MatchProduct[],
   facets: MatchQueryFacets,
+  personal?: MatchProfileContext['personal'],
 ): { scored: Scored[]; relaxed: RelaxableFacet[] } {
   // Лестница снятия не трогает то, что человек включил сам: иначе чип,
   // нажатый секунду назад, молча исчезал бы из запроса. `explicit` перечисляет
@@ -762,13 +803,16 @@ export function rankWithin(
   // же запрос обязан давать одну и ту же выдачу (ссылка — обещание того же
   // экрана), а разные запросы — разные, иначе человек годами видит одних и тех
   // же десять карточек.
-  const rotation = querySignature(facets);
+  const rotation = `${querySignature(facets)}${personal ? `|${personal.seed}` : ''}`;
   const run = (dropped: RelaxableFacet[]) => {
     const out: Scored[] = [];
     for (const p of eligible) {
       const hard = hardMatch(p, facets, dropped);
       if (!hard.pass) continue;
-      out.push(scoreOne(p, facets, hard));
+      const scored = scoreOne(p, facets, hard);
+      // Вкус и новизна решают только среди одинаково подошедших запросу.
+      if (personal) scored.personal = PERSONAL_WEIGHT * personal.weight(p);
+      out.push(scored);
     }
     out.sort(
       (a, b) =>
@@ -801,9 +845,10 @@ export function searchProducts(
   limit = SEARCH_DISPLAY_CAP,
 ): SearchOutcome {
   const { eligible, safetyExcluded } = searchEligible(products, profile, facets);
-  const { scored, relaxed } = rankWithin(eligible, facets);
+  const { scored, relaxed } = rankWithin(eligible, facets, profile.personal);
 
-  const results = scored.filter((s) => s.originVerified).slice(0, limit);
+  const verified = scored.filter((s) => s.originVerified);
+  const results = verified.slice(0, limit);
   const unverified = facets.origin ? scored.filter((s) => !s.originVerified).slice(0, limit) : [];
   const unmatchedTerms = facets.textTerms.filter((term) => !eligible.some((p) => textHit(p, term)));
 
@@ -815,6 +860,7 @@ export function searchProducts(
     Boolean(facets.brand) ||
     Boolean(facets.category) ||
     Boolean(facets.hairSub) ||
+    Boolean(facets.exfoliant) ||
     Boolean(facets.origin) ||
     facets.priceClass !== undefined ||
     facets.goals.length > 0 ||
@@ -848,5 +894,22 @@ export function searchProducts(
     unmatchedTerms,
     safetyExcluded,
     scanned: eligible.length,
+    total: nothingFound ? 0 : verified.length,
   };
+}
+
+/**
+ * Сколько средств покажет поиск при таком выборе — число для кнопки до запуска.
+ * Те же проверки, что у выдачи, но без сортировки и без смягчения фильтров: ноль
+ * здесь значит «по этим условиям ничего нет», а не «покажем похожее».
+ */
+export function countMatches(
+  products: MatchProduct[],
+  facets: MatchQueryFacets,
+  profile: MatchProfileContext,
+): number {
+  return searchEligible(products, profile, facets).eligible.filter((p) => {
+    const hard = hardMatch(p, facets);
+    return hard.pass && hard.originVerified;
+  }).length;
 }

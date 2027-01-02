@@ -669,6 +669,15 @@ const COMBO_RE =
 const NON_SERUM_FORMAT_RE =
   /\b(cream(?!\s+serum)|creme|crème|crema|krem|kremi|lotion|losyon|moisturizer|moisturiser|sunscreen|sunblock|sun\s?(?:cream|milk|spray|lotion)|cleanser|cleansing|face\s?wash|facial\s?wash|sheet\s?mask|clay\s?mask|essence\s?mask|ampoule[- ]?mask|serum[- ]?mask|gel[- ]?mask|peel[- ]?off[- ]?mask|hydrogel[- ]?mask|sleeping\s?pack|overnight\s?mask|bb\s?cream|peeling\s+gel|peeling\s+solution|peeling\s+creme|gommage)\b|yüz kremi|güneş kremi|крем(?!-?\s*сыворотк)|лосьон|маск/iu;
 
+/**
+ * Средства после загара, автозагар и масла для загара OBF кладёт к «sunscreens».
+ * Защиты в них нет, и на полке SPF их быть не должно: человек, который ищет
+ * защиту, получил бы лосьон без единого фильтра.
+ */
+const NOT_SUN_PROTECTION_RE =
+  /after[- ]?sun|apr?[eèé]s?[- ]?(?:sol|sun|lotion)|doposole|after bronz|r[ée]parateur apr|self[- ]?tan|auto[- ]?bronz|h[âa]le progressif|tanning (?:sun )?oil|mono[iï] de tahiti|после (?:загара|солнца)|автозагар/iu;
+const CLAIMS_PROTECTION_RE = /\b(?:spf|lsf|fps|ip)\s?\d|sun ?(?:screen|block)|солнцезащит/iu;
+
 /** Genuine leave-on cream+serum hybrids ("Serum-cream", "Cream serum", "Retinal Shot Booster krem"). */
 const SERUM_CREAM_HYBRID_RE =
   /\b(?:serum[- ]?crea?m|crea?m[- ]?serum|serum[- ]?krem|krem[- ]?serum|booster[- ]?(?:cream|krem))\b|сыворотк[а-я]*[- ]?крем|крем[- ]?сыворотк/iu;
@@ -691,6 +700,14 @@ export function resolveCategoryCollisions(
   }
 
   let out = cats;
+  if (
+    out.includes('spf') &&
+    NOT_SUN_PROTECTION_RE.test(productName) &&
+    !CLAIMS_PROTECTION_RE.test(productName)
+  ) {
+    out = out.filter((c) => c !== 'spf');
+    if (out.length === 0) out = ['cream'];
+  }
   // Кремы, лосьоны, санскрины, умывалки и листовые/глиняные/эссенс-маски
   // не должны попадать на полку `serum` даже при словах `concentrate`/`essence`/`serum in cream`.
   // Исключение — настоящие гибриды cream+serum («Serum-cream», «Booster krem»).
@@ -1414,9 +1431,15 @@ export function extractTraits(canonicalInci: string[], ctx: TraitContext): strin
 
 // ─── Budget tiers ────────────────────────────────────────────────────────────
 
+const escapeRe = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
- * Map a brand string (possibly multi-brand "Nivea, Nivea Sun") to a curated
- * budget tier. Unknown brands default to 1 (mid) — the honest middle.
+ * Марка → класс цены по сверенной таблице (`data/brand-tiers.json`).
+ *
+ * Ключ обязан совпасть целыми словами, а из подошедших берётся самый длинный:
+ * раньше хватало любого куска строки, и короткая марка забирала себе все имена,
+ * где встречались её буквы. Ключ с «=» требует точного имени: так записаны
+ * марки из обычных слов («Simple», «Clear»). Незнакомая марка получает середину.
  */
 export function tierForBrand(brand: string, tiers: Record<string, BudgetTier>): BudgetTier {
   const variants = brand
@@ -1424,12 +1447,19 @@ export function tierForBrand(brand: string, tiers: Record<string, BudgetTier>): 
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  let best: { length: number; tier: BudgetTier } | null = null;
   for (const v of variants) {
     for (const [key, tier] of Object.entries(tiers)) {
-      if (v === key || v.includes(key)) return tier;
+      if (key.startsWith('_')) continue;
+      const name = key.startsWith('=') ? key.slice(1) : key;
+      if (v === name) return tier;
+      if (key.startsWith('=') || !v.includes(name)) continue;
+      if (best && best.length >= name.length) continue;
+      const whole = new RegExp(`(?<![\\p{L}\\d])${escapeRe(name)}(?![\\p{L}\\d])`, 'u');
+      if (whole.test(v)) best = { length: name.length, tier };
     }
   }
-  return 1;
+  return best?.tier ?? 1;
 }
 
 /** Retailer ids where the brand is sold (substring match, plan Step 6). */

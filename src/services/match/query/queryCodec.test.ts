@@ -122,12 +122,13 @@ describe('queryCodec round-trip', () => {
     expect(decoded.facets.raw).toBe('сыворотка');
   });
 
-  it('старая ссылка с рублёвым бюджетом открывает тот же ответ классом', () => {
+  it('старая ссылка с рублёвым бюджетом сохраняет сумму', () => {
     // Ссылки, расшаренные до отказа от цен, живы у людей в переписке: потерять
     // их фильтр — значит молча изменить ответ, который человеку обещали.
     const decoded = decodeSearchState(new URLSearchParams('budget=2000'), resolve)!;
-    expect(decoded.facets.priceClass).toBe(1);
-    expect(decoded.facets.statedBudget).toBeUndefined();
+    expect(decoded.facets).toMatchObject({ priceClass: 1, statedBudget: 2000 });
+    const classOnly = decodeSearchState(new URLSearchParams('cls=0'), resolve)!;
+    expect(classOnly.facets).toMatchObject({ priceClass: 0, statedBudget: 1500 });
   });
 
   it('каждый параметр энкодера возвращает своё значение', () => {

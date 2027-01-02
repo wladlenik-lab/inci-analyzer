@@ -211,6 +211,61 @@ describe('общие правила схемы', () => {
     expect(await h.as('anon', null, 'SELECT slug FROM editorial_spotlights')).toEqual([{ slug: 'pub' }]);
   });
 
+  it('статьи: гость видит всё, кроме черновиков, а менять может только админ', async () => {
+    const values = `'story','Заголовок','Вступление статьи','leaf',ARRAY['Абзац.']`;
+    await h.db.exec(`INSERT INTO articles (id, status, kind, title, lead, cover, body) VALUES
+      ('story:pub','published',${values}), ('story:draft','draft',${values});
+      INSERT INTO articles (id, kind, status) VALUES ('story:gone','story','hidden')`);
+    const visible = await h.as('anon', null, 'SELECT id FROM articles ORDER BY id');
+    expect(visible).toEqual([{ id: 'story:gone' }, { id: 'story:pub' }]);
+
+    const insert = `INSERT INTO articles (id, status, kind, title, lead, cover, body)
+      VALUES ('story:new','published',${values})`;
+    await expect(h.as('anon', null, insert)).rejects.toThrow();
+    await expect(h.as('authenticated', await h.createUser(), insert)).rejects.toThrow();
+    await h.as('authenticated', admin, insert);
+    expect(await h.as('authenticated', admin, 'SELECT id FROM articles')).toHaveLength(4);
+  });
+
+  it('статьи: опубликовать пустую или чужого вида нельзя', async () => {
+    await expect(
+      h.db.exec(`INSERT INTO articles (id, kind, status) VALUES ('story:a1','story','published')`),
+    ).rejects.toThrow(/articles_published_complete/);
+    await expect(
+      h.db.exec(`INSERT INTO articles (id, kind) VALUES ('story:a2','myth')`),
+    ).rejects.toThrow(/articles_kind_matches_id/);
+  });
+
+  it('правки каталога и объявление: читают все, меняет только админ', async () => {
+    const user = await h.createUser();
+    const hide = `INSERT INTO catalog_overrides (product_id, hidden) VALUES ('seed:x1', true)`;
+    await expect(h.as('anon', null, hide)).rejects.toThrow();
+    await expect(h.as('authenticated', user, hide)).rejects.toThrow();
+    await h.as('authenticated', admin, hide);
+    expect(await h.as('anon', null, 'SELECT product_id FROM catalog_overrides')).toHaveLength(1);
+    // Чужая попытка снять правку ничего не удаляет.
+    await h.as('authenticated', user, 'DELETE FROM catalog_overrides').catch(() => {});
+    expect(await h.as('anon', null, 'SELECT product_id FROM catalog_overrides')).toHaveLength(1);
+
+    const notice = (active: boolean, link = '') =>
+      `INSERT INTO app_notice (id, text_ru, link, active) VALUES (1, 'Привет всем', '${link}', ${active})
+        ON CONFLICT (id) DO UPDATE SET active = excluded.active, link = excluded.link`;
+    await expect(h.as('authenticated', user, notice(true))).rejects.toThrow();
+    await h.as('authenticated', admin, notice(false));
+    expect(await h.as('anon', null, 'SELECT id FROM app_notice')).toHaveLength(0);
+    expect(await h.as('authenticated', admin, 'SELECT id FROM app_notice')).toHaveLength(1);
+    await h.as('authenticated', admin, notice(true, '/tops'));
+    expect(await h.as('anon', null, 'SELECT id FROM app_notice')).toHaveLength(1);
+    for (const link of ['javascript:alert(1)', '//evil.example', 'http://a.b'])
+      await expect(h.as('authenticated', admin, notice(true, link))).rejects.toThrow();
+  });
+
+  it('пустую правку каталога хранить нельзя', async () => {
+    await expect(
+      h.db.exec(`INSERT INTO catalog_overrides (product_id) VALUES ('seed:x2')`),
+    ).rejects.toThrow(/catalog_overrides_not_empty/);
+  });
+
   it('гостю доступны только явно разрешённые функции', async () => {
     const { rows } = await h.db.query<{ proname: string }>(
       `SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef

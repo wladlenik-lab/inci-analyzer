@@ -5,7 +5,6 @@ import { MotionConfig } from 'motion/react';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/common';
 import './index.css';
-import { loadCosingData } from './services/cosingLoader';
 import { initAnalysisDB } from './services/analysisDb';
 import { useAppStore } from './store';
 
@@ -24,7 +23,7 @@ Promise.resolve(useAppStore.persist.rehydrate()).catch((err: unknown) => {
 // keep it off the first-paint critical path. Analysis/search entry points
 // await ensureCosingLoaded() so results are never read before it's ready.
 const startCosing = () => {
-  void loadCosingData();
+  void import('./services/cosingLoader').then((m) => m.loadCosingData()).catch(() => {});
   // Правки ингредиентов из админки — заранее, чтобы первый разбор их не ждал.
   void import('./services/ingredientDbService')
     .then((m) => m.loadCustomKnowledge())

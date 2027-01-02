@@ -69,6 +69,7 @@ import { reportUnmatchedSearch } from '../../services/productQueueService';
 import { FilterSheet } from './FilterSheet';
 import { ResultsList } from './ResultsList';
 import { useSuitableFirst } from '../../hooks/useSuitableFirst';
+import { priceClassFromBudget } from '../../services/match/productsCompile';
 import { chipsFor, compactCounter } from './matchSearchHelpers';
 
 type ListProps = Omit<ComponentProps<typeof ResultsList>, 'results' | 'onNewSearch' | 'hideFooter'>;
@@ -174,6 +175,7 @@ export function MatchSearch({
     [outcome, sort],
   );
   const { list: visible, checking } = useSuitableFirst(sorted);
+  const total = outcome?.total ?? 0;
   const [shownCount, setShownCount] = useState(RESULTS_PAGE);
   /**
    * Новый запрос или новая сортировка — новая выдача. Оставлять раскрытые
@@ -290,6 +292,20 @@ export function MatchSearch({
     if (option) toggle(option);
   };
 
+  const setBudget = (budget: number | null) =>
+    setFacets(
+      (prev) =>
+        prev && {
+          ...prev,
+          statedBudget: budget ?? undefined,
+          priceClass: budget === null ? undefined : priceClassFromBudget(budget),
+          explicit: [
+            ...prev.explicit.filter((facet) => facet !== 'priceClass'),
+            ...(budget === null ? [] : ['priceClass' as const]),
+          ],
+        },
+    );
+
   const removeChipByKey = (key: string) => {
     const chip = chips.find((c) => c.key === key);
     if (chip) setFacets((prev) => (prev ? chip.remove(prev) : prev));
@@ -303,6 +319,7 @@ export function MatchSearch({
             ...prev,
             category: undefined,
             hairSub: undefined,
+            exfoliant: undefined,
             brand: undefined,
             brandCompact: undefined,
             origin: undefined,
@@ -645,7 +662,7 @@ export function MatchSearch({
                     className="text-text-secondary shrink-0 font-sans text-[14px]"
                     data-testid="match-search-count"
                   >
-                    {compactCounter(t, page.length, visible.length)}
+                    {compactCounter(t, page.length, total)}
                   </span>
                   <button
                     type="button"
@@ -846,7 +863,9 @@ export function MatchSearch({
           open={filtersOpen}
           chips={chips.map((c) => ({ key: c.key, label: c.label }))}
           groups={groups}
-          total={visible.length}
+          total={total}
+          budget={facets?.statedBudget ?? null}
+          onBudget={setBudget}
           sort={sort}
           // Смена порядка закрывает шторку: человек обязан сразу увидеть новый
           // список, а не доказывать себе, что сортировка применилась.

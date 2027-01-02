@@ -3,41 +3,57 @@
  * как в Золотом Яблоке).
  *
  * Два честных состояния:
- *   1) фото нет (или отсеяно как нестудийное «на ладони») → аккуратная
- *      минималистичная монограмма бренда;
+ *   1) фото нет (или отсеяно как нестудийное «на ладони») → рисунок упаковки
+ *      подходящей формы с инициалами бренда на этикетке;
  *   2) фото есть, но сеть/сервер не ответили → иконка сбоя загрузки.
  */
 import React, { useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { clsx } from 'clsx';
-import { brandInitials } from './brandInitials';
+import { PackArt } from './PackArt';
 
 interface ProductImageProps {
   src: string;
   alt: string;
-  /** Бренд карточки — нужен для монограммы, когда фото нет в данных. */
+  /** Бренд карточки — его инициалы стоят на рисунке, когда фото нет в данных. */
   brand?: string;
+  /** Название средства, если `alt` пуст: по нему и по категории выбирается форма упаковки. */
+  name?: string;
+  category?: string;
   /** Если у товара несколько студийных ракурсов — показываем счётчик. */
   photoCount?: number;
   className?: string;
 }
 
-export function ProductImage({ src, alt, brand, photoCount, className }: ProductImageProps) {
+export function ProductImage({
+  src,
+  alt,
+  brand,
+  name,
+  category,
+  photoCount,
+  className,
+}: ProductImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src) {
     return (
       <span
         role="img"
-        aria-label={alt}
+        aria-label={alt || undefined}
+        aria-hidden={alt ? undefined : true}
         data-testid="product-image-missing"
         className={clsx(
-          'bg-surface-subtle text-text-tertiary flex h-full w-full flex-col items-center',
-          'justify-center font-sans text-[14px] font-bold tracking-wide select-none',
+          'bg-surface-subtle flex h-full w-full items-center justify-center font-sans select-none',
           className,
         )}
       >
-        <span>{brandInitials(brand ?? alt)}</span>
+        <PackArt
+          name={name ?? alt}
+          brand={brand || alt || name || ''}
+          category={category}
+          className="h-full w-full p-[5%]"
+        />
       </span>
     );
   }

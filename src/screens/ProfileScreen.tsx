@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
+import { useGoBack } from '../hooks/useGoBack';
 import { clsx } from 'clsx';
 import {
   ArrowRight,
@@ -23,10 +24,12 @@ import {
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
-import { useEscapeDismiss } from '../hooks';
+import { useEscapeDismiss } from '../hooks/useEscapeDismiss';
 import { deleteMyAccount, exportMyData } from '../services';
 import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useCareLog } from '../services/care/careLog';
+import { useInterest } from '../services/interest/interestStore';
+import { useArticleShelf } from '../services/articles/articleShelf';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { clearVerificationQueue } from '../services/verificationQueueService';
 import { clearProductQueue } from '../services/productQueueService';
@@ -77,6 +80,8 @@ async function wipeLocalPrivateData() {
     await deleteAllAnalysesForAllOwners();
     useWishlistStore.getState().clearAllWishlists();
     useCareLog.getState().clear();
+    useInterest.getState().clear();
+    useArticleShelf.getState().clear();
     clearVerificationQueue();
     // SEC-06: очередь поиска и сетевой кэш Supabase тоже переживают аккаунт.
     clearProductQueue();
@@ -99,6 +104,7 @@ const STEP_QUESTION = { skin: 'skinType', goals: 'concerns', hair: 'hairType' } 
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const location = useLocation();
   const { profile, account, updateProfile, addToast, onLogout } = useAppStore(
     useShallow((s) => ({
@@ -123,17 +129,22 @@ export function ProfileScreen() {
 
   // Open plans automatically if navigated with state { openPlans: true }
   useEffect(() => {
-    const state = location.state as { openPlans?: boolean; edit?: QuestionId } | null;
+    const state = location.state as {
+      openPlans?: boolean;
+      edit?: QuestionId;
+      advice?: boolean;
+    } | null;
+    if (state?.advice) setAdviceOpen(true);
     if (state?.edit) {
       setQuestion(state.edit);
-      window.history.replaceState({}, '');
     }
-    if (state?.openPlans) {
-      setPlansOpen(true);
-      // Clear the state so a re-visit doesn't re-open
-      window.history.replaceState({}, '');
+    if (state?.openPlans) setPlansOpen(true);
+    // Просьбу выполнили: «назад» с другого экрана не должно открывать её снова.
+    // Через роутер, а не replaceState: тот стирал счёт шагов для «назад».
+    if (state?.edit || state?.openPlans) {
+      void navigate(location.pathname, { replace: true, state: null });
     }
-  }, [location.state]);
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Theme application moved to App.tsx (root): the ``.dark`` class must be
   // synced on every screen, not only while Profile is mounted.
@@ -210,6 +221,8 @@ export function ProfileScreen() {
       await clearSupabaseApiCache();
       useWishlistStore.getState().clearAllWishlists();
       useCareLog.getState().clear();
+      useInterest.getState().clear();
+      useArticleShelf.getState().clear();
       clearVerificationQueue();
       clearProductQueue();
       clearEngagement();
@@ -241,7 +254,7 @@ export function ProfileScreen() {
   );
 
   return (
-    <div className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-28 lg:pb-10">
+    <div className="bg-background scroll-stable relative flex min-h-0 flex-1 flex-col overflow-y-auto pb-8 lg:pb-10">
       <ScreenHeader title={t('profile.title')} />
 
       <div className="mx-auto w-full max-w-5xl gap-6 px-5 lg:grid lg:grid-cols-2 lg:items-start">
@@ -364,7 +377,7 @@ export function ProfileScreen() {
           role="dialog"
           aria-modal="true"
           aria-label={t('plans.title')}
-          className="fixed inset-0 z-[70] flex justify-center bg-black/50"
+          className="fixed inset-x-0 top-0 bottom-(--tabbar-h) z-[70] flex justify-center bg-black/50"
           onClick={(e) => {
             if (e.target === e.currentTarget) setPlansOpen(false);
           }}
@@ -402,7 +415,17 @@ export function ProfileScreen() {
           t={t}
         />
       )}
-      {adviceOpen && <AdviceDialog profile={profile} onClose={() => setAdviceOpen(false)} t={t} />}
+      {adviceOpen && (
+        <AdviceDialog
+          profile={profile}
+          t={t}
+          onClose={() => {
+            setAdviceOpen(false);
+            // Открыли плиткой с главной — туда и возвращаемся.
+            if ((location.state as { advice?: boolean } | null)?.advice) goBack();
+          }}
+        />
+      )}
 
       <ClearCacheModal
         open={clearCacheOpen}

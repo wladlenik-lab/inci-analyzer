@@ -1,7 +1,7 @@
 /**
  * InputScreen Tests - Simplified Version
  */
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { InputScreen } from './InputScreen';
@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   autoDetectProductType: vi.fn(() => 'spf'),
   navigate: vi.fn(),
+  setCurrentAnalysis: vi.fn(),
+  profile: { language: 'ru' },
   // Тип средства меняют отдельные тесты: с типом кнопка анализирует, без типа
   // — обязана вести на выбор типа, а не молчать.
   state: { selectedSubcategory: { id: 'cleanser', title: 'Очищающее средство' } as unknown },
@@ -25,13 +27,14 @@ vi.mock('react-router', async (orig) => {
 });
 
 vi.mock('../store', () => ({
-  useAppStore: () => ({
-    selectedSubcategory: mocks.state.selectedSubcategory,
-    setCurrentAnalysis: vi.fn(),
-    selectSubcategory: mocks.selectSubcategory,
-    profile: { language: 'ru' },
-    addToast: mocks.addToast,
-  }),
+  useAppStore: (pick: (state: unknown) => unknown) =>
+    pick({
+      selectedSubcategory: mocks.state.selectedSubcategory,
+      setCurrentAnalysis: mocks.setCurrentAnalysis,
+      selectSubcategory: mocks.selectSubcategory,
+      profile: mocks.profile,
+      addToast: mocks.addToast,
+    }),
 }));
 
 vi.mock('../services', () => ({
@@ -46,7 +49,7 @@ vi.mock('../utils/inciParser', async (importOriginal) => ({
   MAX_INCI_LENGTH: 10_000,
 }));
 
-vi.mock('../hooks', () => ({
+vi.mock('../hooks/useIOSKeyboard', () => ({
   useIOSKeyboard: () => ({
     isIOS: false,
     isKeyboardVisible: false,
@@ -219,51 +222,7 @@ describe('InputScreen - Simple', () => {
         'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
       ) as HTMLTextAreaElement;
 
-    it('заголовок говорит, что тип не выбран', () => {
-      mocks.state.selectedSubcategory = null;
-      render(
-        <MemoryRouter>
-          <InputScreen />
-        </MemoryRouter>,
-      );
-
-      expect(screen.getByText('Выберите тип средства')).toBeTruthy();
-    });
-
-    it('кнопка ведёт на выбор типа, а не молчит', () => {
-      mocks.state.selectedSubcategory = null;
-      render(
-        <MemoryRouter>
-          <InputScreen />
-        </MemoryRouter>,
-      );
-      fireEvent.change(area(), { target: { value: 'Aqua, Glycerin, Niacinamide' } });
-
-      const button = screen.getByTestId('input-analyze');
-      expect(button.textContent).toContain('Сначала выберите тип средства');
-      expect(button).not.toBeDisabled();
-      fireEvent.click(button);
-
-      expect(mocks.navigate).toHaveBeenCalledWith('/subcategory');
-    });
-
-    it('FE-04: без текста кнопка выбора типа АКТИВНА — пустое поле не блокирует шаг', () => {
-      // Прежний баг: disabled={!text.trim()} глушил кнопку «Сначала выберите
-      // тип средства», и человек с пустым полем не мог даже дойти до выбора.
-      mocks.state.selectedSubcategory = null;
-      render(
-        <MemoryRouter>
-          <InputScreen />
-        </MemoryRouter>,
-      );
-
-      const button = screen.getByTestId('input-analyze');
-      expect(button).not.toBeDisabled();
-      fireEvent.click(button);
-      expect(mocks.navigate).toHaveBeenCalledWith('/subcategory');
-    });
-
-    it('селектор типа показывает пустой плейсхолдер при selectedSubcategory === null, а не universal', () => {
+    it('тип определяется по составу, выбирать его заранее не нужно', () => {
       mocks.state.selectedSubcategory = null;
       render(
         <MemoryRouter>
@@ -272,8 +231,31 @@ describe('InputScreen - Simple', () => {
       );
 
       const picker = screen.getByTestId('input-type-picker') as HTMLSelectElement;
-      expect(picker.value).toBe('');
-      expect(within(picker).getByText('— Не выбран —')).toBeTruthy();
+      expect(picker.value).toBe('universal');
+      const button = screen.getByTestId('input-analyze');
+      expect(button).toBeDisabled();
+      fireEvent.change(area(), { target: { value: 'Aqua, Glycerin, Niacinamide' } });
+      expect(button).not.toBeDisabled();
+    });
+
+    it('состав, вставленный с главной, разбирается сам и один раз', async () => {
+      mocks.state.selectedSubcategory = null;
+      localStorageMock.getItem.mockImplementation((key: string) =>
+        key === 'inci-input-draft:universal' ? 'Aqua, Glycerin, Niacinamide' : null,
+      );
+      vi.mocked(analyzeTextThroughAPI).mockClear();
+      vi.mocked(analyzeTextThroughAPI).mockResolvedValueOnce({ id: 'x' } as never);
+      render(
+        <MemoryRouter initialEntries={[{ pathname: '/input', state: { autorun: true } }]}>
+          <InputScreen />
+        </MemoryRouter>,
+      );
+
+      // Поверх поля: «назад» из разбора ведёт на главную, а не запускает его снова.
+      await waitFor(() =>
+        expect(mocks.navigate).toHaveBeenCalledWith('/result', { replace: true }),
+      );
+      expect(analyzeTextThroughAPI).toHaveBeenCalledTimes(1);
     });
   });
 

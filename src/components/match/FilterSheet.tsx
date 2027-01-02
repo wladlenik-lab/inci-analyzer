@@ -23,8 +23,9 @@
 import { motion } from 'motion/react';
 import { clsx } from 'clsx';
 import { Check, RotateCcw, X } from 'lucide-react';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import type { RefineGroup } from '../../services/match/query/refineQuery';
+import { BudgetField } from './BudgetField';
 import { SEARCH_SORT_MODES, type SearchSortMode } from '../../services/match/query/refineQuery';
 
 interface Chip {
@@ -44,6 +45,9 @@ interface FilterSheetProps {
   onToggle: (kind: RefineGroup['kind'], value: string) => void;
   onRemoveChip: (key: string) => void;
   onReset: () => void;
+  /** Сумма, ₽; `null` — не важна. Свою можно вписать и отсюда. */
+  budget: number | null;
+  onBudget: (budget: number | null) => void;
   onClose: () => void;
   t: (key: string, params?: Record<string, unknown>) => string;
 }
@@ -58,6 +62,8 @@ export function FilterSheet({
   onToggle,
   onRemoveChip,
   onReset,
+  budget,
+  onBudget,
   onClose,
   t,
 }: FilterSheetProps) {
@@ -179,46 +185,55 @@ export function FilterSheet({
               </section>
             )}
 
-            {groups.map((group) => (
-              <section
-                key={group.kind}
-                className="mb-4"
-                data-testid={`filter-sheet-group-${group.kind}`}
-              >
-                <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium">
-                  {t(group.labelKey)}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {group.options.map((option) => (
-                    <button
-                      key={option.key}
-                      type="button"
-                      aria-pressed={option.active}
-                      aria-label={
-                        option.mode === 'swap'
-                          ? `${t('match.search.refineSwapAria')} ${t(option.labelKey)}`
-                          : t(option.labelKey)
-                      }
-                      data-testid={`match-search-pill-${option.key}`}
-                      data-mode={option.mode}
-                      onClick={() => onToggle(group.kind, option.value)}
-                      className={clsx(
-                        'flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[13px]',
-                        option.active
-                          ? 'border-primary bg-primary-soft text-primary border font-semibold'
-                          : 'bg-surface-secondary text-text-secondary',
-                      )}
-                    >
-                      {t(option.labelKey)}
-                      {option.mode === 'swap' ? '→' : ''}
-                      <span className="text-text-tertiary font-sans text-[12px]">
-                        {option.count}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            ))}
+            <section className="mb-5" data-testid="filter-sheet-budget">
+              <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium">
+                {t('match.budget.title')}
+              </p>
+              <BudgetField value={budget} onChange={onBudget} />
+            </section>
+
+            {groups
+              .filter((group) => group.kind !== 'priceClass')
+              .map((group) => (
+                <section
+                  key={group.kind}
+                  className="mb-4"
+                  data-testid={`filter-sheet-group-${group.kind}`}
+                >
+                  <p className="text-text-tertiary mb-2 font-sans text-[12px] font-medium">
+                    {t(group.labelKey)}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.options.map((option) => (
+                      <button
+                        key={option.key}
+                        type="button"
+                        aria-pressed={option.active}
+                        aria-label={
+                          option.mode === 'swap'
+                            ? `${t('match.search.refineSwapAria')} ${t(option.labelKey)}`
+                            : t(option.labelKey)
+                        }
+                        data-testid={`match-search-pill-${option.key}`}
+                        data-mode={option.mode}
+                        onClick={() => onToggle(group.kind, option.value)}
+                        className={clsx(
+                          'flex min-h-11 items-center gap-1 rounded-full px-3 py-1 font-sans text-[13px]',
+                          option.active
+                            ? 'border-primary bg-primary-soft text-primary border font-semibold'
+                            : 'bg-surface-secondary text-text-secondary',
+                        )}
+                      >
+                        {t(option.labelKey)}
+                        {option.mode === 'swap' ? '→' : ''}
+                        <span className="text-text-tertiary font-sans text-[12px]">
+                          {option.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ))}
 
             <p className="text-text-tertiary font-sans text-[13px] leading-snug">
               {t('match.search.refineNote')}

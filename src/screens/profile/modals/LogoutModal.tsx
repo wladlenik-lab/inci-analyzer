@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { useDialogA11y } from '../../../hooks';
+import { useDialogA11y } from '../../../hooks/useDialogA11y';
 
 type Translator = (key: string) => string;
 

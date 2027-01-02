@@ -22,6 +22,8 @@ import type { ProfileSaveResult, SupabaseProfile } from '../services/profileSync
 import { mergeCosmeticBags, orphanBagItems } from '../services/bagMerge';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { useCareLog } from '../services/care/careLog';
+import { useInterest } from '../services/interest/interestStore';
+import { useArticleShelf } from '../services/articles/articleShelf';
 import { parseMissingIngredients, withIngredients } from '../services/bagSlimFormat';
 import { clearSignOutMarker, isSignedOutByUser, signOutByUser } from '../services/signOut';
 import { flushVerificationQueue } from '../services/verificationQueueService';
@@ -726,6 +728,10 @@ export const useAppStore = create<AppState>()(
       onLogin: async (_accessToken, _user) => {
         // Session managed by Supabase client (persistSession: true)
         clearSignOutMarker();
+        // Согласия даны на приветствии, вход состоялся: больше там делать нечего.
+        // Здесь, а не на экранах входа: письмо с подтверждением и Telegram
+        // приводят сюда мимо них.
+        if (get().privacyAccepted && !get().onboardingCompleted) get().completeOnboarding();
         set({ isAuthenticated: true });
         await get().hydrateFromBackend();
         /**
@@ -764,6 +770,8 @@ export const useAppStore = create<AppState>()(
         setAnalysisOwner(null);
         useWishlistStore.getState().setOwner(null);
         useCareLog.getState().setOwner(null);
+        useInterest.getState().setOwner(null);
+        useArticleShelf.getState().setOwner(null);
         let guestMeta: HistoryMeta[] = [];
         try {
           guestMeta = await idbGetAllMeta();
@@ -809,6 +817,8 @@ export const useAppStore = create<AppState>()(
         setAnalysisOwner(null);
         useWishlistStore.getState().setOwner(null);
         useCareLog.getState().setOwner(null);
+        useInterest.getState().setOwner(null);
+        useArticleShelf.getState().setOwner(null);
         const guestMeta = await idbGetAllMeta().catch(() => [] as HistoryMeta[]);
         set({
           isAuthenticated: false,
@@ -950,6 +960,8 @@ export const useAppStore = create<AppState>()(
             setAnalysisOwner(user.id);
             useWishlistStore.getState().setOwner(user.id);
             useCareLog.getState().setOwner(user.id);
+            useInterest.getState().setOwner(user.id);
+            useArticleShelf.getState().setOwner(user.id);
             await adoptUnownedAnalyses();
 
             // Email берём из auth до merge: серверная строка может родиться без

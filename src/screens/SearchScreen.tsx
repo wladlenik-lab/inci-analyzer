@@ -1,6 +1,8 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router';
-import { Search, X, ArrowLeft, Loader2, FlaskConical, Filter, ChevronRight } from 'lucide-react';
+import { BackButton } from '../components/ui';
+import { useGoBack } from '../hooks/useGoBack';
+import { Search, X, Loader2, FlaskConical, Filter, ChevronRight } from 'lucide-react';
 import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
 import { useAppStore } from '../store';
 import {
@@ -40,6 +42,7 @@ export function SearchScreen() {
   const { profile } = useAppStore();
   const { t, tt, lang } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const goBack = useGoBack();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   /* Аудит косметички шлёт «Подобрать в поиске» с предустановленным запросом;
@@ -194,13 +197,7 @@ export function SearchScreen() {
       {/* Header */}
       <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 border-b px-4 pb-3 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="bg-surface-secondary text-text-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl active:opacity-70"
-            aria-label={tt('common.back', 'Назад', 'Back')}
-          >
-            <ArrowLeft size={18} />
-          </button>
+          <BackButton onClick={goBack} className="-ml-2" />
 
           <div className="relative flex-1">
             <Search
@@ -344,7 +341,7 @@ export function SearchScreen() {
       </div>
 
       {/* Results */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-24">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-6">
         {brandHits.length > 0 && (
           <section data-testid="search-brands-section" className="space-y-2">
             <SectionHeader title={t('home.brandsGroup')} />

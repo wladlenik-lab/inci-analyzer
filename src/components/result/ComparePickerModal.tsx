@@ -3,7 +3,7 @@ import { Loader2, Search, X } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
 import { suggestCatalogProducts } from '../../services/match/catalogAutocomplete';
 import { canonicalBrandOf } from '../../services/match/brandCatalog';
@@ -17,7 +17,13 @@ import { MetricPill } from '../common';
 
 interface ComparePickerModalProps {
   isOpen: boolean;
-  currentAnalysis: AnalysisResult;
+  /** С чем сравниваем. Задан — выбранное сразу открывает сравнение. */
+  currentAnalysis?: AnalysisResult;
+  /** Вместо перехода отдать выбранное средство наружу. */
+  onPick?: (analysis: AnalysisResult) => void;
+  /** Уже выбранный разбор: сравнивать его с самим собой незачем. */
+  excludeId?: string;
+  title?: string;
   onClose: () => void;
   t: (key: string, params?: Record<string, unknown>) => string;
 }
@@ -30,6 +36,9 @@ interface ComparePickerModalProps {
 export function ComparePickerModal({
   isOpen,
   currentAnalysis,
+  onPick,
+  excludeId = currentAnalysis?.id,
+  title,
   onClose,
   t,
 }: ComparePickerModalProps) {
@@ -64,7 +73,7 @@ export function ComparePickerModal({
     const list = Array.isArray(historyMeta) ? historyMeta : [];
     const q = query.trim().toLowerCase();
     return list
-      .filter((h) => h.id !== currentAnalysis.id)
+      .filter((h) => h.id !== excludeId)
       .filter(
         (h) =>
           !q ||
@@ -72,7 +81,7 @@ export function ComparePickerModal({
           (h.productTypeRu ?? '').toLowerCase().includes(q),
       )
       .slice(0, 5);
-  }, [historyMeta, currentAnalysis.id, query]);
+  }, [historyMeta, excludeId, query]);
 
   const catalogMatches = useMemo(() => {
     if (!db || query.trim().length < 2) return [];
@@ -80,6 +89,12 @@ export function ComparePickerModal({
   }, [db, query]);
 
   if (!isOpen) return null;
+
+  const finish = (other: AnalysisResult) => {
+    onClose();
+    if (onPick) onPick(other);
+    else navigate('/compare', { state: { analysisA: currentAnalysis, analysisB: other } });
+  };
 
   const pickHistory = async (id: string) => {
     setBusyId(id);
@@ -89,10 +104,7 @@ export function ComparePickerModal({
         addToast(String(t('common.error')), 'error');
         return;
       }
-      onClose();
-      navigate('/compare', {
-        state: { analysisA: currentAnalysis, analysisB: other },
-      });
+      finish(other);
     } finally {
       setBusyId(null);
     }
@@ -115,10 +127,7 @@ export function ComparePickerModal({
         profile,
         displayName,
       );
-      onClose();
-      navigate('/compare', {
-        state: { analysisA: currentAnalysis, analysisB: other },
-      });
+      finish(other);
     } catch {
       addToast(String(t('common.error')), 'error');
     } finally {
@@ -144,7 +153,7 @@ export function ComparePickerModal({
       >
         <div className="border-border-light flex shrink-0 items-center justify-between gap-2 border-b px-5 py-4">
           <h2 id="compare-picker-title" className="heading-ui text-text-primary text-[17px]">
-            {t('resultV2.comparePickTitle')}
+            {title ?? t('resultV2.comparePickTitle')}
           </h2>
           <button
             type="button"

@@ -8,6 +8,7 @@
  * sensitivity favors calm formulas. A retail-availability boost makes top results
  * buyable at the target stores.
  */
+import { onShelf } from './shelves';
 import type { FaceAssessment } from './faceTypes';
 import type { MatchDb } from './productDb';
 import type { MatchProduct, MatchProfileContext } from './types';
@@ -143,7 +144,7 @@ export function rankByGoal(
 
   const results: GoalResult[] = [];
   for (const p of db.products) {
-    if (!p.c.includes(filters.category)) continue;
+    if (!onShelf(p, filters.category)) continue;
     // Декоративная косметика и ароматы попадают в уходовые категории каталога;
     // поиск «Мэтча» их уже отсеивает — анкета обязана давать тот же ответ
     // (`isNonCareProduct` общий для обеих поверхностей).

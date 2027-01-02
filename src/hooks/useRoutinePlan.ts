@@ -183,8 +183,13 @@ export interface UseRoutinePlanResult {
 
 /**
  * План рутины для карточки. cardId = null/undefined → активная карточка.
+ * `withUv: false` — без погоды: островок на главной не должен при каждом запуске
+ * спрашивать разрешение на геопозицию.
  */
-export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
+export function useRoutinePlan(
+  cardId?: string | null,
+  { withUv = true }: { withUv?: boolean } = {},
+): UseRoutinePlanResult {
   const { scenarios, activeScenarioId, cosmeticBag, pregnancy, sensitivity, skinType, allergies } =
     useAppStore(
       useShallow((s) => ({
@@ -199,7 +204,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
     );
 
   const [uv, setUv] = useState<UvInput | null>(null);
-  const [uvLoading, setUvLoading] = useState(true);
+  const [uvLoading, setUvLoading] = useState(withUv);
   const [baseReady, setBaseReady] = useState(isCosingLoaded);
 
   useEffect(() => {
@@ -215,6 +220,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
   }, [baseReady]);
 
   useEffect(() => {
+    if (!withUv) return;
     let isMounted = true;
     // Жёсткий потолок ожидания. Геолокация (до 8 с) и погодный запрос (до 6 с)
     // идут последовательно, поэтому без потолка подсказка «Уточняем UV-индекс…»
@@ -243,7 +249,7 @@ export function useRoutinePlan(cardId?: string | null): UseRoutinePlanResult {
       isMounted = false;
       clearTimeout(deadline);
     };
-  }, []);
+  }, [withUv]);
 
   const card = useMemo(() => {
     const id = cardId ?? activeScenarioId;

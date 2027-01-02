@@ -1,8 +1,10 @@
-import React from 'react';
-import { ArrowRight, Database, Search, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Trash2 } from 'lucide-react';
+import { Segmented } from '../../components/ui';
 import { openLink } from '../../services/telegram';
+import { AdminCatalog } from './AdminCatalog';
 import type { AdminTranslate, ProductQueueItem, Sources } from './adminTypes';
-import { SourceBanner } from './AdminSharedUi';
+import { SearchField, SourceBanner } from './AdminSharedUi';
 
 interface AdminProductsTabProps {
   sources: Sources;
@@ -11,10 +13,40 @@ interface AdminProductsTabProps {
   productQueue: ProductQueueItem[];
   visibleProductQueue: ProductQueueItem[];
   onRemoveProductEntry: (query: string) => void;
+  addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   t: AdminTranslate;
 }
 
-export function AdminProductsTab({
+/** Две стороны каталога: чего в нём нет и что в нём поправить. */
+export function AdminProductsTab(props: AdminProductsTabProps) {
+  const { t, addToast, productQueue } = props;
+  const [view, setView] = useState<'missing' | 'catalog'>('missing');
+  return (
+    <div className="space-y-4">
+      <Segmented
+        label={t('admin.tabProducts')}
+        value={view}
+        onChange={setView}
+        options={[
+          {
+            id: 'missing',
+            label: t('admin.productsMissing'),
+            count: productQueue.length,
+            testId: 'admin-products-missing',
+          },
+          { id: 'catalog', label: t('admin.productsCatalog'), testId: 'admin-products-catalog' },
+        ]}
+      />
+      {view === 'catalog' ? (
+        <AdminCatalog t={t} addToast={addToast} />
+      ) : (
+        <MissingProducts {...props} />
+      )}
+    </div>
+  );
+}
+
+function MissingProducts({
   sources,
   productSearch,
   onProductSearchChange,
@@ -24,41 +56,20 @@ export function AdminProductsTab({
   t,
 }: AdminProductsTabProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <SourceBanner source="products" rpc="admin_list_product_queue" sources={sources} t={t} />
-      <div className="bg-primary/5 border-primary/10 flex gap-3 rounded-2xl border p-4">
-        <Search size={20} className="text-primary shrink-0" />
-        <p className="text-text-secondary text-[13px] leading-relaxed">
-          {t('admin.productQueueNote')}
-        </p>
-      </div>
-
-      <div className="relative">
-        <Search size={16} className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2" />
-        <input
-          type="text"
-          value={productSearch}
-          onChange={(e) => onProductSearchChange(e.target.value)}
-          placeholder={t('admin.productQueueSearch')}
-          aria-label={t('admin.productQueueSearch')}
-          className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary/50 w-full rounded-xl border py-2.5 pr-4 pl-9 text-[13px] focus:outline-none"
-        />
-      </div>
-
-      <div className="bg-surface border-border-light overflow-hidden rounded-2xl border shadow-xs">
-        <div className="border-border-light bg-surface-secondary/50 flex items-center gap-2 border-b px-4 py-3">
-          <Database size={16} className="text-primary" />
-          <span className="text-text-primary text-[13px] font-bold">
-            {t('admin.productQueueTitle')}
-          </span>
-          <span className="text-text-tertiary text-[11px]">
-            ({visibleProductQueue.length}
-            {productSearch.trim() && productQueue.length !== visibleProductQueue.length
-              ? ` / ${productQueue.length}`
-              : ''}
-            )
-          </span>
-        </div>
+      <p className="text-text-secondary text-[14px] leading-relaxed">
+        {t('admin.productQueueNote')}
+      </p>
+      <SearchField
+        value={productSearch}
+        onChange={onProductSearchChange}
+        label={t('admin.productQueueSearch')}
+      />
+      <p className="text-text-tertiary px-1 text-[12px]" aria-live="polite">
+        {t('admin.shownOf', { shown: visibleProductQueue.length, total: productQueue.length })}
+      </p>
+      <div className="bg-surface border-border-light overflow-hidden rounded-2xl border">
         <div className="divide-border-light divide-y">
           {visibleProductQueue.length === 0 ? (
             <div className="text-text-tertiary px-4 py-8 text-center text-[13px]">

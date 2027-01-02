@@ -1,39 +1,24 @@
 import React from 'react';
-import { History, Plus, Search } from 'lucide-react';
+import { Droplets, Plus, Search } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useLocation, useNavigate } from 'react-router';
-import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
-import { MAIN_NAV_ITEMS } from './navItems';
+import { useAnalyzeEntry } from '../../hooks/useAnalyzeEntry';
+import { MAIN_NAV_ITEMS, useMainNav } from './navItems';
 
 /**
  * Clean desktop sidebar (>= 1024px) that replaces the mobile bottom tab bar.
  * Keeps a single semantic navigation tree for the 5 primary destinations plus
- * quick access to Universal Analysis, Ingredient Search, and History.
+ * quick access to Universal Analysis, the routine and ingredient search.
  */
 export function DesktopSidebar() {
-  const { profile, selectSubcategory, historyCount } = useAppStore(
-    useShallow((s) => ({
-      profile: s.profile,
-      selectSubcategory: s.selectSubcategory,
-      historyCount: s.historyMeta?.length ?? 0,
-    })),
-  );
+  const profile = useAppStore((s) => s.profile);
   const { t } = useTranslation(profile.language);
   const location = useLocation();
   const navigate = useNavigate();
-
-  const openQuickAnalysis = () => {
-    selectSubcategory({
-      id: 'universal',
-      title: String(t('home.universalAnalysis')),
-      description: '',
-      icon: '',
-      type: 'face',
-    });
-    navigate('/input');
-  };
+  const { activeTab, openTab } = useMainNav();
+  const { openAnalyzer } = useAnalyzeEntry();
 
   return (
     <aside
@@ -65,7 +50,7 @@ export function DesktopSidebar() {
       {/* Primary action CTA */}
       <button
         type="button"
-        onClick={openQuickAnalysis}
+        onClick={openAnalyzer}
         data-testid="sidebar-quick-analyze"
         className="bg-primary hover:bg-primary-dark text-text-on-primary mb-5 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 font-sans text-[13px] font-semibold transition-colors active:scale-[0.98]"
       >
@@ -76,10 +61,7 @@ export function DesktopSidebar() {
       {/* 5 Primary destinations */}
       <nav aria-label={profile.language === 'en' ? 'Primary' : 'Разделы'} className="space-y-1">
         {MAIN_NAV_ITEMS.map((tab) => {
-          const isActive =
-            tab.id === '/'
-              ? location.pathname === '/'
-              : location.pathname === tab.id || location.pathname.startsWith(`${tab.id}/`);
+          const isActive = activeTab === tab.id;
           const Icon = tab.icon;
 
           return (
@@ -87,7 +69,7 @@ export function DesktopSidebar() {
               key={tab.id}
               type="button"
               data-testid={`sidebar-${tab.testId}`}
-              onClick={() => navigate(tab.id)}
+              onClick={() => openTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
               className={clsx(
                 'relative flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 font-sans text-[13px] transition-colors',
@@ -111,39 +93,28 @@ export function DesktopSidebar() {
 
       {/* Utility shortcuts at bottom */}
       <div className="border-border-light mt-auto space-y-1 border-t pt-3">
-        <button
-          type="button"
-          onClick={() => navigate('/search')}
-          aria-current={location.pathname === '/search' ? 'page' : undefined}
-          className={clsx(
-            'flex min-h-9 w-full items-center gap-2.5 rounded-xl px-3 py-1.5 font-sans text-[12px] font-medium transition-colors',
-            location.pathname === '/search'
-              ? 'bg-primary-soft text-primary font-semibold'
-              : 'text-text-tertiary hover:bg-surface-secondary hover:text-text-primary',
-          )}
-        >
-          <Search size={15} className="shrink-0" />
-          <span className="truncate">{t('common.search')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate('/history')}
-          aria-current={location.pathname === '/history' ? 'page' : undefined}
-          className={clsx(
-            'flex min-h-9 w-full items-center justify-between gap-2 rounded-xl px-3 py-1.5 font-sans text-[12px] font-medium transition-colors',
-            location.pathname === '/history'
-              ? 'bg-primary-soft text-primary font-semibold'
-              : 'text-text-tertiary hover:bg-surface-secondary hover:text-text-primary',
-          )}
-        >
-          <span className="flex min-w-0 items-center gap-2.5">
-            <History size={15} className="shrink-0" />
-            <span className="truncate">{t('tabs.history')}</span>
-          </span>
-          {historyCount > 0 && (
-            <span className="metric-value text-text-tertiary text-[11px]">{historyCount}</span>
-          )}
-        </button>
+        {(
+          [
+            { path: '/cosmeticbag', icon: Droplets, label: t('care.title') },
+            { path: '/search', icon: Search, label: t('home.ingredientsGroup') },
+          ] as const
+        ).map(({ path, icon: Icon, label }) => (
+          <button
+            key={path}
+            type="button"
+            onClick={() => navigate(path)}
+            aria-current={location.pathname === path ? 'page' : undefined}
+            className={clsx(
+              'flex min-h-9 w-full items-center gap-2.5 rounded-xl px-3 py-1.5 font-sans text-[13px] font-medium transition-colors',
+              location.pathname === path
+                ? 'bg-primary-soft text-primary font-semibold'
+                : 'text-text-tertiary hover:bg-surface-secondary hover:text-text-primary',
+            )}
+          >
+            <Icon size={16} className="shrink-0" aria-hidden />
+            <span className="truncate">{label}</span>
+          </button>
+        ))}
       </div>
     </aside>
   );

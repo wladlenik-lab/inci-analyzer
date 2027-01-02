@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { BackButton } from '../components/ui';
 import { useShallow } from 'zustand/react/shallow';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { supabase } from '../lib/supabase';
@@ -23,12 +24,13 @@ import {
   type SourceState,
   type UnknownIngredient,
 } from './admin/adminTypes';
+import { AdminArticlesTab } from './admin/AdminArticlesTab';
 import { AdminCurationTab } from './admin/AdminCurationTab';
 import { AdminErrorsTab } from './admin/AdminErrorsTab';
+import { AdminNoticeTab } from './admin/AdminNoticeTab';
 import { AdminOverviewTab } from './admin/AdminOverviewTab';
 import { AdminProductsTab } from './admin/AdminProductsTab';
 import { AdminQueueTab } from './admin/AdminQueueTab';
-import { AdminSpotlightsTab } from './admin/AdminSpotlightsTab';
 import { AdminUsersTab } from './admin/AdminUsersTab';
 
 /**
@@ -223,11 +225,12 @@ export function AdminScreen() {
 
   const tabs: Array<{ id: AdminTab; label: string; badge?: number }> = [
     { id: 'overview', label: t('admin.tabOverview') },
-    { id: 'users', label: t('admin.users') },
+    { id: 'articles', label: t('admin.tabArticles') },
     { id: 'products', label: t('admin.tabProducts'), badge: productQueue.length },
+    { id: 'users', label: t('admin.users') },
     { id: 'ingredients', label: t('admin.verification'), badge: queuePending },
     { id: 'curation', label: t('admin.curation') },
-    { id: 'spotlights', label: t('admin.tabSpotlights') },
+    { id: 'notice', label: t('admin.tabNotice') },
     { id: 'errors', label: t('admin.tabErrors'), badge: errorGroups.length },
   ];
 
@@ -235,14 +238,7 @@ export function AdminScreen() {
     <div className="bg-background flex min-h-0 flex-1 flex-col lg:flex-row">
       <header className="bg-surface pt-safe border-border-light shrink-0 border-b lg:w-64 lg:border-r lg:border-b-0">
         <div className="flex items-center gap-2 px-3 py-2.5">
-          <button
-            type="button"
-            onClick={() => navigate('/profile')}
-            aria-label={t('admin.back')}
-            className="text-text-secondary hover:bg-surface-secondary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors"
-          >
-            <ArrowLeft size={20} />
-          </button>
+          <BackButton onClick={() => navigate('/profile')} label={t('admin.back')} />
           <h1 className="text-text-primary min-w-0 flex-1 truncate text-[18px] font-bold lg:text-[16px]">
             {t('admin.title')}
           </h1>
@@ -340,10 +336,14 @@ export function AdminScreen() {
               productQueue={productQueue}
               visibleProductQueue={visibleProductQueue}
               onRemoveProductEntry={removeProductEntry}
+              addToast={addToast}
               t={t}
             />
           )}
-          {activeTab === 'spotlights' && <AdminSpotlightsTab t={t} addToast={addToast} />}
+          {activeTab === 'articles' && (
+            <AdminArticlesTab refreshKey={refreshKey} t={t} addToast={addToast} />
+          )}
+          {activeTab === 'notice' && <AdminNoticeTab t={t} addToast={addToast} />}
           {activeTab === 'errors' && (
             <AdminErrorsTab
               sources={sources}

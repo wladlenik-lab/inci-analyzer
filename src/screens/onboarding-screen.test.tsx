@@ -1,109 +1,128 @@
-import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { CURRENT_PRIVACY_VERSION } from '../constants/legalVersion';
+import { useAppStore } from '../store';
 import { OnboardingScreen } from './OnboardingScreen';
 
-// Mocks
-const completeOnboarding = vi.fn();
-const updateProfile = vi.fn();
-const addToast = vi.fn();
-
-vi.mock('../store', () => ({
-  useAppStore: vi.fn(() => ({
-    completeOnboarding,
-    updateProfile,
-    addToast,
-    profile: { language: 'ru', skinType: 'normal', pregnancy: false },
-  })),
+const navigate = vi.fn();
+vi.mock('react-router', async (orig) => ({
+  ...(await orig<typeof import('react-router')>()),
+  useNavigate: () => navigate,
 }));
-vi.mock('../i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
-// motion/react mock
-const MotionTag: any =
-  (tag: string) =>
-  ({ children, ...rest }: any) =>
-    React.createElement(tag, rest, children);
-vi.mock('motion/react', () => ({
-  motion: new Proxy({} as any, { get: (_t, prop: string) => MotionTag(prop) }),
-  AnimatePresence: ({ children }: any) => <>{children}</>,
+const telegram = vi.hoisted(() => ({ inside: false, login: vi.fn() }));
+vi.mock('../services/telegram', async (orig) => ({
+  ...(await orig<typeof import('../services/telegram')>()),
+  isTelegramMiniApp: () => telegram.inside,
+  telegramLogin: telegram.login,
 }));
+
+const renderScreen = () =>
+  render(
+    <MemoryRouter>
+      <OnboardingScreen />
+    </MemoryRouter>,
+  );
+
+const primary = () => screen.getByTestId('welcome-register');
+const agreeWithAll = () => screen.getAllByRole('checkbox').forEach((box) => fireEvent.click(box));
 
 describe('OnboardingScreen', () => {
   beforeEach(() => {
-    completeOnboarding.mockClear();
-    updateProfile.mockClear();
-    addToast.mockClear();
+    navigate.mockClear();
+    telegram.inside = false;
+    telegram.login.mockReset();
+    useAppStore.setState({
+      onboardingCompleted: false,
+      privacyAccepted: false,
+      privacyVersion: null,
+      isAuthenticated: false,
+    });
+    useAppStore.getState().updateProfile({ language: 'ru' });
   });
 
-  it('last slide requires all three explicit consents before finishing', () => {
-    render(<OnboardingScreen />);
-
-    // Skip to last slide
-    fireEvent.click(screen.getByText('onboarding.skip'));
-
-    // Без галочек «start» не завершает онбординг.
-    fireEvent.click(screen.getByText('onboarding.start'));
-    expect(completeOnboarding).not.toHaveBeenCalled();
-    expect(addToast).toHaveBeenCalledWith('legal.acceptTermsAlert', 'warning');
-
-    // Отмечаем все три согласия.
+  it('до трёх согласий дальше не пускает ни одна кнопка', () => {
+    renderScreen();
     const boxes = screen.getAllByRole('checkbox');
-    expect(boxes.length).toBe(3);
-    boxes.forEach((box) => fireEvent.click(box));
+    expect(boxes).toHaveLength(3);
+    expect(primary()).toBeDisabled();
+    expect(screen.queryByText('Без аккаунта')).toBeNull();
 
-    fireEvent.click(screen.getByText('onboarding.start'));
-    expect(completeOnboarding).toHaveBeenCalled();
+    fireEvent.click(boxes[0]);
+    fireEvent.click(boxes[1]);
+    expect(primary()).toBeDisabled();
+    fireEvent.click(boxes[2]);
+    expect(primary()).toBeEnabled();
+    expect(screen.getByText('Без аккаунта')).toBeInTheDocument();
   });
 
-  it('saves personalization on slide 2', () => {
-    render(<OnboardingScreen />);
+  it('регистрация запоминает согласия, но приветствие ещё не закрывает', () => {
+    renderScreen();
+    agreeWithAll();
+    fireEvent.click(primary());
 
-    // Go to slide 2 (index starts at 0): click next twice
-    fireEvent.click(screen.getByText('onboarding.next'));
-    fireEvent.click(screen.getByText('onboarding.next'));
-
-    // Select skin type and goals
-    const goalHydration = screen.getByText('onboarding.goalHydration');
-    fireEvent.click(goalHydration);
-
-    // Add allergens text
-    const allergens = screen.getByPlaceholderText('onboarding.personalizationAllergenPlaceholder');
-    fireEvent.change(allergens, { target: { value: 'nuts, milk' } });
-
-    // Next triggers savePersonalization
-    fireEvent.click(screen.getByText('onboarding.next'));
-
-    expect(updateProfile).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/register');
+    expect(useAppStore.getState()).toMatchObject({
+      privacyAccepted: true,
+      privacyVersion: CURRENT_PRIVACY_VERSION,
+      onboardingCompleted: false,
+    });
   });
 
-  it('UI-02: «Пропустить» на первом слайде не пишет дефолты волос в профиль', () => {
-    render(<OnboardingScreen />);
-    fireEvent.click(screen.getByText('onboarding.skip'));
-    expect(updateProfile).toHaveBeenCalled();
-    const payload = updateProfile.mock.calls[0][0];
-    expect(payload).not.toHaveProperty('hairType');
-    expect(payload).not.toHaveProperty('hairThickness');
-    expect(payload).not.toHaveProperty('scalpType');
-    expect(payload).not.toHaveProperty('curlType');
+  it('после возврата с формы согласия отмечены', () => {
+    useAppStore.setState({ privacyAccepted: true, privacyVersion: CURRENT_PRIVACY_VERSION });
+    renderScreen();
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeChecked());
   });
 
-  it('UI-02: тип завитков сохраняется в каноническом нижнем регистре (2a, не 2A)', () => {
-    render(<OnboardingScreen />);
-    // Слайд волос — индекс 3: next ×3.
-    fireEvent.click(screen.getByText('onboarding.next'));
-    fireEvent.click(screen.getByText('onboarding.next'));
-    fireEvent.click(screen.getByText('onboarding.next'));
+  it('согласие со старой редакцией документов не считается', () => {
+    useAppStore.setState({ privacyAccepted: true, privacyVersion: '0.9' });
+    renderScreen();
+    expect(primary()).toBeDisabled();
+  });
 
-    // Волнистые волосы открывают выбор завитков; подписи кнопок — '2A'..'2C'.
-    fireEvent.click(screen.getByText('wavy'));
-    fireEvent.click(screen.getByText('2A'));
+  it('гостевой вход открывает приложение без аккаунта', () => {
+    renderScreen();
+    agreeWithAll();
+    fireEvent.click(screen.getByText('Без аккаунта'));
+    expect(useAppStore.getState()).toMatchObject({
+      onboardingCompleted: true,
+      privacyAccepted: true,
+      isAuthenticated: false,
+    });
+  });
 
-    updateProfile.mockClear();
-    fireEvent.click(screen.getByText('onboarding.next'));
+  it('документ открывается по ссылке и не ставит галочку', async () => {
+    renderScreen();
+    fireEvent.click(screen.getByRole('button', { name: 'политику конфиденциальности' }));
+    expect(
+      await screen.findByRole('dialog', { name: 'Политика конфиденциальности' }),
+    ).toBeVisible();
+    expect(screen.getAllByRole('checkbox', { hidden: true })[0]).not.toBeChecked();
+  });
 
-    expect(updateProfile).toHaveBeenCalled();
-    const payload = updateProfile.mock.calls.at(-1)![0];
-    expect(payload.curlType).toBe('2a');
-    expect(payload.hairType).toBe('wavy');
+  it('внутри Telegram вход в одно касание, а сбой не запирает человека', async () => {
+    telegram.inside = true;
+    telegram.login.mockResolvedValue({ ok: false, error: 'invoke_failed' });
+    renderScreen();
+    expect(telegram.login).not.toHaveBeenCalled();
+
+    agreeWithAll();
+    await act(async () => fireEvent.click(primary()));
+
+    expect(telegram.login).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(primary()).toBeEnabled();
+    expect(screen.getByText('Войти по почте')).toBeInTheDocument();
+  });
+
+  it('вошедшему после очистки данных нужны только согласия', () => {
+    useAppStore.setState({ isAuthenticated: true });
+    renderScreen();
+    agreeWithAll();
+    expect(screen.queryByText('Без аккаунта')).toBeNull();
+    fireEvent.click(primary());
+    expect(useAppStore.getState().onboardingCompleted).toBe(true);
   });
 });

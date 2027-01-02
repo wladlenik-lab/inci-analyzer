@@ -3,6 +3,8 @@ import { clsx } from 'clsx';
 import { Heart } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
+import { useSeen } from '../../hooks/useSeen';
+import { useInterest } from '../../services/interest/interestStore';
 import { useProductGlance } from '../../hooks/useProductGlance';
 import { canonicalBrandOf } from '../../services/match/brandCatalog';
 import type { MatchProduct } from '../../services/match/types';
@@ -46,6 +48,13 @@ export function WishButton({
   );
 }
 
+/** Невидимая метка поверх карточки: посмотрел — в следующий раз покажем другое. */
+function SeenProbe({ id }: { id: string }) {
+  const note = useInterest((s) => s.note);
+  const ref = useSeen<HTMLSpanElement>(id, (seen) => note('products', seen, 'shown'));
+  return <span ref={ref} className="pointer-events-none absolute inset-0" aria-hidden />;
+}
+
 /** Средство каталога строкой: фото, бренд, название, балл и «Подходит мне?». */
 export function CatalogLine({
   product,
@@ -75,6 +84,7 @@ export function CatalogLine({
       data-testid={testId}
       className="bg-surface border-border-main relative rounded-3xl border p-3"
     >
+      <SeenProbe id={product.i} />
       <div className="flex items-start gap-3">
         <button
           type="button"
@@ -86,7 +96,7 @@ export function CatalogLine({
           className="flex min-w-0 flex-1 items-start gap-3 text-left after:absolute after:inset-0 after:rounded-3xl"
         >
           <span className="relative">
-            <Thumb src={product.img} name={product.n} brand={product.b} />
+            <Thumb src={product.img} name={product.n} brand={product.b} category={product.c[0]} />
             {lead}
           </span>
           <span className="min-w-0 flex-1">
@@ -151,7 +161,13 @@ export function CatalogTile({
         onClick={onOpen}
         className="flex h-full w-full flex-col text-left"
       >
-        <Thumb src={product.img} name={product.n} brand={product.b} size="lg" />
+        <Thumb
+          src={product.img}
+          name={product.n}
+          brand={product.b}
+          category={product.c[0]}
+          size="lg"
+        />
         <span className="text-text-tertiary mt-2 block w-full truncate text-[13px]">
           {canonicalBrandOf(product)}
         </span>

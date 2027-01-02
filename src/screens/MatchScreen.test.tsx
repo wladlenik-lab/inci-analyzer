@@ -13,6 +13,7 @@ import { MatchScreen } from './MatchScreen';
 import { buildIndexes } from '../services/match/productDb';
 import { faceFixture, MATCH_NOW } from '../test/matchFixtures';
 import type { MatchProduct } from '../services/match/types';
+import { useInterest } from '../services/interest/interestStore';
 
 /** Каталог из 90 сывороток: подбор обязан идти по всему каталогу, а не по 12 курастным. */
 const fixture: MatchProduct[] = Array.from({ length: 90 }, (_, i) => ({
@@ -103,11 +104,11 @@ const open = async () => {
   await screen.findByTestId('match-finder');
 };
 
-/** Тип → класс цены → «Показать подборку». */
-const startFind = async (category: 'serum' | 'cream', priceClass = 1) => {
+/** Тип → сумма → «Показать». */
+const startFind = async (category: 'serum' | 'cream', budget = 2000) => {
   await open();
   fireEvent.click(screen.getByTestId(`match-cat-${category}`));
-  fireEvent.click(screen.getByTestId(`match-price-class-${priceClass}`));
+  fireEvent.click(screen.getByTestId(`match-budget-${budget}`));
   fireEvent.click(screen.getByTestId('match-start'));
 };
 
@@ -117,6 +118,8 @@ configure({ asyncUtilTimeout: 5000 });
 describe('MatchScreen', () => {
   beforeEach(() => {
     localStorage.clear();
+    // Увиденное в прошлом тесте иначе уходило бы вниз выдачи.
+    useInterest.getState().clear();
     mockProfile.concerns = [];
     mockProfile.hairConcerns = [];
     mockProfile.skinType = 'normal';
@@ -176,16 +179,21 @@ describe('MatchScreen', () => {
     expect(screen.queryAllByTestId(/^match-metric-/)).toHaveLength(0);
   });
 
-  it('класс цены — закрытый выбор, «любой» не становится фильтром', async () => {
+  it('сумму можно вписать, а «не важно» не становится фильтром', async () => {
     await open();
     fireEvent.click(screen.getByTestId('match-cat-serum'));
-    // Рублёвого ввода больше нет: цену мы видели у 14 карточек из 1427, и
-    // «своя сумма» резала бы каталог молча. Остаются классы и «любой».
-    expect(screen.queryByTestId('match-budget-input')).toBeNull();
-    expect(screen.getByTestId('match-price-class-0')).toBeTruthy();
-    expect(screen.getByTestId('match-price-class-3')).toBeTruthy();
+    const start = screen.getByTestId('match-start');
+    const everything = start.textContent;
 
-    // «Любой класс» — отсутствие фильтра: он не имеет права появиться чипом
+    // Число на кнопке меняется вместе с суммой; «1» ещё не сумма и не фильтр.
+    const input = screen.getByTestId('match-budget-input');
+    fireEvent.change(input, { target: { value: '1' } });
+    expect(start.textContent).toBe(everything);
+    fireEvent.change(input, { target: { value: '150' } });
+    expect(start).toBeDisabled();
+    expect(start.textContent).toContain('ничего нет');
+
+    // «Не важно» — отсутствие фильтра: он не имеет права появиться чипом
     // в выдаче, иначе лестница отчитается о снятии того, что не включали.
     fireEvent.click(screen.getByTestId('match-price-any'));
     fireEvent.click(screen.getByTestId('match-start'));
@@ -193,10 +201,10 @@ describe('MatchScreen', () => {
     expect(screen.queryByTestId('match-search-chip-priceClass')).toBeNull();
   });
 
-  it('базовый выбор «сыворотка + средний класс» выдаёт средства, а не пустой экран', async () => {
+  it('базовый выбор «сыворотка + до 2000 ₽» выдаёт средства, а не пустой экран', async () => {
     await startFind('serum');
 
-    // Тот самый сценарий пользователя: ничего, кроме типа и класса, не выбрано.
+    // Тот самый сценарий пользователя: ничего, кроме типа и суммы, не выбрано.
     await screen.findByTestId('match-result-t:0');
     expect(screen.getAllByTestId(/^match-result-t:/).length).toBeGreaterThan(0);
     // Понятые фильтры показаны съёмными чипами.
@@ -220,7 +228,7 @@ describe('MatchScreen', () => {
   it('набранная фраза уточняет выбранный тип, а не стирает его', async () => {
     await open();
     fireEvent.click(screen.getByTestId('match-cat-serum'));
-    fireEvent.click(screen.getByTestId('match-price-class-0'));
+    fireEvent.click(screen.getByTestId('match-budget-2000'));
     fireEvent.change(screen.getByTestId('match-phrase-input'), {
       target: { value: 'с ниацинамидом' },
     });
@@ -321,13 +329,13 @@ describe('MatchScreen', () => {
     expect(screen.getByTestId('match-cat-cream')).toBeTruthy();
   });
 
-  it('класс цены с шага подбора сохраняется как покупательское намерение — и только он', async () => {
-    await startFind('serum', 2);
+  it('сумма с шага подбора сохраняется как покупательское намерение', async () => {
+    await startFind('serum', 4000);
     await screen.findByTestId('match-result-t:0');
 
     const saved = JSON.parse(localStorage.getItem('inci-match-shopping-v1')!);
-    expect(saved.priceClass).toBe(2);
-    expect(Object.keys(saved).sort()).toEqual(['priceClass', 'retailers']);
+    expect(saved).toMatchObject({ rub: 4000, priceClass: 2 });
+    expect(Object.keys(saved).sort()).toEqual(['priceClass', 'retailers', 'rub']);
   });
 
   it('рутина: цель подписана по-русски, а не сырым ключом i18n', async () => {

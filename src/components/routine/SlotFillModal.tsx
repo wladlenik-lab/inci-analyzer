@@ -12,7 +12,7 @@ import type { MatchProduct, MatchProfileContext } from '../../services/match/typ
 import { MAX_INCI_LENGTH } from '../../utils/inciParser';
 import { useTranslation } from '../../i18n';
 import { getProductTypeLabel } from '../../utils/translationUtils';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { AlertCircle, Sparkles, ArrowRightLeft, Search } from 'lucide-react';
 
 /** Сколько средств каталога предлагаем на шаг. */

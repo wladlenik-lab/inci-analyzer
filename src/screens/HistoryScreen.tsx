@@ -1,18 +1,15 @@
 import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
-  ArrowLeft,
   Search,
   Trash2,
-  ChevronRight,
-  Calendar,
   Scale,
-  History,
   Package,
   X,
   Undo2,
   Sun,
   Moon,
   MoreHorizontal,
+  type LucideIcon,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
@@ -29,11 +26,66 @@ import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
 import { getScoreStatus, SCORE_STATUS_CLASS } from '../services/narrative/bands';
 import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { ConfirmModal } from '../components/common/ConfirmModal';
+import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
+import { CareArt } from '../components/care/CareArt';
+import { IconButton, PrimaryButton, ScreenHeader } from '../components/ui';
 
 const FACE_PRODUCT_TYPE_IDS = new Set(FACE_CATEGORIES.map((c) => c.id));
 const HAIR_PRODUCT_TYPE_IDS = new Set(HAIR_CATEGORIES.map((c) => c.id));
 
 type SortMode = 'newest' | 'oldest' | 'scoreDesc' | 'scoreAsc';
+
+type DayGroup = 'groupToday' | 'groupYesterday' | 'groupThisWeek' | 'groupOlder';
+
+const DAY_MS = 86_400_000;
+
+/** Соседние записи одного периода собираются вместе, порядок списка не меняется. */
+function groupByDay<T extends { date: string }>(items: T[]): { key: DayGroup; items: T[] }[] {
+  const today = new Date().setHours(0, 0, 0, 0);
+  const groups: { key: DayGroup; items: T[] }[] = [];
+  for (const item of items) {
+    const age = Math.round((today - new Date(item.date).setHours(0, 0, 0, 0)) / DAY_MS);
+    const key: DayGroup =
+      age <= 0
+        ? 'groupToday'
+        : age === 1
+          ? 'groupYesterday'
+          : age < 7
+            ? 'groupThisWeek'
+            : 'groupOlder';
+    const last = groups.at(-1);
+    if (last?.key === key) last.items.push(item);
+    else groups.push({ key, items: [item] });
+  }
+  return groups;
+}
+
+function MenuRow({
+  icon: Icon,
+  danger = false,
+  onClick,
+  children,
+}: {
+  icon: LucideIcon;
+  danger?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-no-press
+      onClick={onClick}
+      className={clsx(
+        'hover:bg-surface-secondary flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-[14px]',
+        danger ? 'text-status-danger' : 'text-text-primary',
+      )}
+    >
+      <Icon size={16} className="shrink-0" aria-hidden />
+      <span>{children}</span>
+    </button>
+  );
+}
 
 export function HistoryScreen() {
   const {
@@ -59,6 +111,7 @@ export function HistoryScreen() {
   );
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
+  const { openAnalyzer } = useAnalyzeEntry();
   const [searchParams] = useSearchParams();
 
   const mode = searchParams.get('mode');
@@ -179,257 +232,245 @@ export function HistoryScreen() {
     [loadAnalysis, addToCosmeticBag, addToast, t],
   );
 
+  const comparing = mode === 'compare' && sourceId;
+  const locale = profile.language === 'ru' ? 'ru-RU' : 'en-US';
+  // По дате — с заголовками дней; при сортировке по оценке дни только мешали бы.
+  const byDate = sortMode === 'newest' || sortMode === 'oldest';
+  const groups = byDate
+    ? groupByDay(filteredHistory)
+    : filteredHistory.length > 0
+      ? [{ key: null, items: filteredHistory }]
+      : [];
+
+  const openItem = (id: string) => {
+    if (!comparing) void handleViewDetails(id);
+    else if (sourceId === id) navigate('/history');
+    else navigate(`/compare?a=${sourceId}&b=${id}`);
+  };
+
+  const menuAction = (action: () => void) => () => {
+    setMenuOpenId(null);
+    action();
+  };
+
   return (
-    <div className="bg-background flex flex-1 flex-col overflow-hidden">
-      {/* Header */}
-      <div className="bg-surface border-border-main/50 pt-safe-4 border-b px-4 pb-4 shadow-sm sm:px-5">
-        <div className="mb-5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-              aria-label={String(t('common.back'))}
-              data-testid="history-back-btn"
-              className="text-text-primary hover:bg-surface-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div className="bg-primary/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-              <History size={20} className="text-primary" />
-            </div>
-            <div>
-              <h1 className="heading-ui text-text-primary text-[20px] leading-tight">
-                {t('history.title')}
-              </h1>
-              <p className="text-text-tertiary text-[12px]">
-                {formatAnalysesCount(historyMeta.length, profile.language)}
-              </p>
-            </div>
-          </div>
-          {historyMeta.length > 0 && (
-            <button
-              type="button"
+    <div className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+      <ScreenHeader
+        title={t('history.title')}
+        subtitle={
+          historyMeta.length > 0
+            ? formatAnalysesCount(historyMeta.length, profile.language)
+            : undefined
+        }
+        actions={
+          historyMeta.length > 0 && (
+            <IconButton
+              icon={Trash2}
+              label={t('history.clearConfirm')}
               onClick={() => setConfirmClearOpen(true)}
-              aria-label={t('history.clearConfirm')}
-              className="text-text-tertiary hover:text-status-danger p-2 transition-colors"
-            >
-              <Trash2 size={20} />
-            </button>
-          )}
-        </div>
-
-        {/* Search & Filter Bar */}
-        <div className="flex flex-col gap-2 min-[420px]:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
-              size={16}
             />
-            <input
-              type="text"
-              placeholder={t('history.searchPlaceholder')}
-              aria-label={t('history.searchPlaceholder')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-surface-secondary text-text-primary placeholder:text-text-tertiary focus:border-primary/30 w-full rounded-xl border border-transparent py-2.5 pr-4 pl-9 text-[14px] transition-all outline-none"
-            />
-          </div>
-          <div className="bg-surface-secondary flex shrink-0 rounded-xl p-1">
-            {(['all', 'face', 'hair'] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={clsx(
-                  'min-h-9 flex-1 rounded-lg px-3 py-1.5 text-[11px] font-bold transition-all min-[420px]:flex-initial',
-                  filter === f ? 'bg-surface text-primary shadow-sm' : 'text-text-tertiary',
-                )}
-              >
-                {f === 'all'
-                  ? t('history.filterAll')
-                  : f === 'face'
-                    ? t('history.filterFace')
-                    : t('history.filterHair')}
-              </button>
-            ))}
-          </div>
-        </div>
+          )
+        }
+      />
 
-        {historyMeta.length > 1 && (
-          <div className="mt-3 flex items-center gap-2">
-            <span className="text-text-tertiary text-[11px]">{t('history.sortLabel')}:</span>
-            <select
-              value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as SortMode)}
-              aria-label={t('history.sortLabel')}
-              className="text-text-secondary bg-surface-secondary focus:ring-primary/30 rounded-lg px-2 py-1.5 text-[12px] font-semibold outline-none focus:ring-1"
-            >
-              <option value="newest">{t('history.sortNewest')}</option>
-              <option value="oldest">{t('history.sortOldest')}</option>
-              <option value="scoreDesc">{t('history.sortScoreDesc')}</option>
-              <option value="scoreAsc">{t('history.sortScoreAsc')}</option>
-            </select>
-          </div>
+      <div className="mx-auto w-full max-w-5xl px-5">
+        {historyMeta.length > 0 && (
+          <>
+            <div className="relative">
+              <Search
+                className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
+                size={18}
+                aria-hidden
+              />
+              <input
+                type="text"
+                placeholder={t('history.searchPlaceholder')}
+                aria-label={t('history.searchPlaceholder')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary h-12 w-full rounded-2xl border pr-4 pl-11 text-[16px] outline-none"
+              />
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              {(['all', 'face', 'hair'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                  className={clsx(
+                    'min-h-10 rounded-full border px-4 text-[14px] font-medium',
+                    filter === f
+                      ? 'bg-primary border-primary text-text-on-primary'
+                      : 'bg-surface border-border-main text-text-primary',
+                  )}
+                >
+                  {f === 'all'
+                    ? t('history.filterAll')
+                    : f === 'face'
+                      ? t('history.filterFace')
+                      : t('history.filterHair')}
+                </button>
+              ))}
+              {historyMeta.length > 1 && (
+                <select
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                  aria-label={t('history.sortLabel')}
+                  className="text-text-secondary ml-auto min-h-10 min-w-0 bg-transparent text-right text-[13px] font-medium outline-none"
+                >
+                  <option value="newest">{t('history.sortNewest')}</option>
+                  <option value="oldest">{t('history.sortOldest')}</option>
+                  <option value="scoreDesc">{t('history.sortScoreDesc')}</option>
+                  <option value="scoreAsc">{t('history.sortScoreAsc')}</option>
+                </select>
+              )}
+            </div>
+          </>
         )}
-      </div>
 
-      <div className="px-4 pt-3">
+        {filteredHistory.length === 0 ? (
+          <div className="flex flex-col items-center px-4 pt-8 pb-6 text-center">
+            <CareArt className="w-60" />
+            <p className="text-text-primary mt-5 text-[17px] font-semibold">
+              {historyMeta.length > 0 ? t('history.notFound') : t('history.empty')}
+            </p>
+            {historyMeta.length === 0 && (
+              <PrimaryButton className="mt-5 max-w-64" onClick={openAnalyzer}>
+                {t('history.startAnalysis')}
+              </PrimaryButton>
+            )}
+          </div>
+        ) : (
+          groups.map((group) => (
+            <section key={group.key ?? 'all'} className="mt-5">
+              {group.key && (
+                <h2 className="text-text-secondary mb-2 text-[13px] font-semibold">
+                  {t(`history.${group.key}`)}
+                </h2>
+              )}
+              <ul className="space-y-2.5">
+                {group.items.map((item) => {
+                  const selected = comparing && sourceId === item.id;
+                  return (
+                    <li
+                      key={item.id}
+                      className={clsx(
+                        'bg-surface relative flex items-center rounded-3xl border',
+                        selected ? 'border-primary ring-primary/20 ring-2' : 'border-border-main',
+                      )}
+                    >
+                      <button
+                        type="button"
+                        data-no-press
+                        onClick={() => openItem(item.id)}
+                        data-testid={`history-open-${item.id}`}
+                        className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-4 text-left"
+                      >
+                        <span
+                          data-testid={`history-score-${item.id}`}
+                          className={clsx(
+                            'metric-value flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[17px] font-bold',
+                            item.scoreWithheld
+                              ? 'bg-surface-secondary text-text-tertiary'
+                              : SCORE_STATUS_CLASS[getScoreStatus(item.overallScore)],
+                          )}
+                          aria-label={
+                            item.scoreWithheld ? t('narrative.verdictWithheld') : undefined
+                          }
+                        >
+                          {item.scoreWithheld ? '—' : item.overallScore}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="text-text-primary line-clamp-2 text-[15px] leading-snug font-semibold">
+                            {item.name || String(t(`categories.${item.productType}.title`))}
+                          </span>
+                          <span className="text-text-secondary mt-0.5 block truncate text-[13px]">
+                            {getProductTypeLabel(t, item.productType)}
+                            {' · '}
+                            {new Date(item.date).toLocaleDateString(locale, {
+                              day: 'numeric',
+                              month: 'short',
+                            })}
+                          </span>
+                          {item.algorithmVerdict && (
+                            <span className="text-text-tertiary mt-0.5 line-clamp-1 text-[12px]">
+                              {item.algorithmVerdict}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMenuOpenId(menuOpenId === item.id ? null : item.id)}
+                        aria-label={t('history.more')}
+                        aria-expanded={menuOpenId === item.id}
+                        data-testid={`history-more-${item.id}`}
+                        className="text-text-tertiary mr-1 flex h-12 w-11 shrink-0 items-center justify-center rounded-full"
+                      >
+                        <MoreHorizontal size={20} aria-hidden />
+                      </button>
+                      {menuOpenId === item.id && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-10"
+                            onClick={() => setMenuOpenId(null)}
+                            aria-hidden
+                          />
+                          <div className="bg-surface border-border-main absolute top-14 right-2 z-20 w-60 overflow-hidden rounded-2xl border py-1 shadow-xl">
+                            {historyMeta.length >= 2 && (
+                              <MenuRow
+                                icon={Scale}
+                                onClick={menuAction(() => {
+                                  navigate(`/history?mode=compare&source=${item.id}`);
+                                  addToast(t('history.compareSelectSecond'), 'info');
+                                })}
+                              >
+                                {t('history.compare')}
+                              </MenuRow>
+                            )}
+                            <MenuRow
+                              icon={Sun}
+                              onClick={menuAction(() => void handleAddToBag(item.id, 'am'))}
+                            >
+                              {t('history.addToBag')} · {t('cosmeticBag.tabAm')}
+                            </MenuRow>
+                            <MenuRow
+                              icon={Moon}
+                              onClick={menuAction(() => void handleAddToBag(item.id, 'pm'))}
+                            >
+                              {t('history.addToBag')} · {t('cosmeticBag.tabPm')}
+                            </MenuRow>
+                            <MenuRow
+                              icon={Package}
+                              onClick={menuAction(() => void handleAddToBag(item.id, 'shelf'))}
+                            >
+                              {t('cosmeticBag.addProduct.destShelf')}
+                            </MenuRow>
+                            <MenuRow
+                              icon={Trash2}
+                              danger
+                              onClick={menuAction(() => void handleDelete(item.id))}
+                            >
+                              {t('history.delete')}
+                            </MenuRow>
+                          </div>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
+        )}
+
         <p
-          className="bg-surface-secondary text-text-secondary rounded-xl px-3 py-2 text-[11px] leading-relaxed"
+          className="text-text-tertiary mt-6 text-[12px] leading-relaxed"
           data-testid="history-retention-policy"
         >
           {t('history.storagePolicy')}
         </p>
-      </div>
-
-      {/* List */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 pb-28">
-        {filteredHistory.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center opacity-60">
-            <Package size={48} className="text-text-tertiary mb-4" />
-            <p className="text-text-secondary text-[14px] font-medium">{t('history.empty')}</p>
-          </div>
-        ) : (
-          filteredHistory.map((item) => (
-            <motion.div
-              layout
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              key={item.id}
-              className={clsx(
-                'bg-surface rounded-2xl border p-4 transition-all active:scale-[0.99]',
-                mode === 'compare' && sourceId === item.id
-                  ? 'border-primary ring-primary/20 shadow-md ring-1'
-                  : 'border-border-main hover:border-primary/20 shadow-xs',
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-text-primary truncate font-sans text-[16px] font-bold">
-                    {item.name || String(t(`categories.${item.productType}.title`))}
-                  </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <span className="text-text-tertiary bg-surface-secondary rounded px-1.5 py-0.5 text-[11px] font-bold">
-                      {getProductTypeLabel(t, item.productType)}
-                    </span>
-                    <span className="text-text-tertiary flex items-center gap-1 text-[11px]">
-                      <Calendar size={10} />
-                      {new Date(item.date).toLocaleDateString(
-                        profile.language === 'ru' ? 'ru-RU' : 'en-US',
-                        { day: 'numeric', month: 'short' },
-                      )}
-                    </span>
-                  </div>
-                  <p className="text-text-secondary mt-2 line-clamp-1 text-[12px]">
-                    {item.algorithmVerdict || t('history.noVerdict')}
-                  </p>
-                </div>
-                <div
-                  data-testid={`history-score-${item.id}`}
-                  className={clsx(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-black',
-                    item.scoreWithheld
-                      ? 'bg-surface-secondary text-text-tertiary'
-                      : SCORE_STATUS_CLASS[getScoreStatus(item.overallScore)],
-                  )}
-                  aria-label={item.scoreWithheld ? t('narrative.verdictWithheld') : undefined}
-                >
-                  {item.scoreWithheld ? '—' : item.overallScore}
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => handleViewDetails(item.id)}
-                  data-testid={`history-open-${item.id}`}
-                  className="bg-primary text-text-on-primary flex min-h-11 min-w-[110px] flex-1 items-center justify-center gap-1 rounded-xl px-3 text-[12px] font-bold whitespace-nowrap transition-all active:scale-95"
-                >
-                  {t('history.open')}
-                  <ChevronRight size={14} />
-                </button>
-                {historyMeta.length >= 2 && (
-                  <button
-                    onClick={() => {
-                      if (mode === 'compare' && sourceId) {
-                        if (sourceId === item.id) navigate('/history');
-                        else navigate(`/compare?a=${sourceId}&b=${item.id}`);
-                      } else {
-                        navigate(`/history?mode=compare&source=${item.id}`);
-                        addToast(t('history.compareSelectSecond'), 'info');
-                      }
-                    }}
-                    className={clsx(
-                      'flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-[11px] font-bold transition-all',
-                      mode === 'compare' && sourceId === item.id
-                        ? 'bg-primary border-primary text-text-on-primary'
-                        : 'bg-surface border-border-main text-text-primary hover:bg-surface-secondary',
-                    )}
-                  >
-                    <Scale size={12} />
-                    {mode === 'compare' && sourceId === item.id
-                      ? t('history.comparing')
-                      : t('history.compare')}
-                  </button>
-                )}
-                <div className="relative">
-                  <button
-                    onClick={() => setMenuOpenId(menuOpenId === item.id ? null : item.id)}
-                    aria-label={t('history.more')}
-                    aria-expanded={menuOpenId === item.id}
-                    data-testid={`history-more-${item.id}`}
-                    className="border-border-main text-text-secondary flex h-11 w-11 items-center justify-center rounded-xl border"
-                  >
-                    <MoreHorizontal size={17} />
-                  </button>
-                  {menuOpenId === item.id && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
-                      <div className="bg-surface border-border-main absolute top-12 right-0 z-20 w-52 rounded-xl border py-1 shadow-xl">
-                        <button
-                          onClick={() => {
-                            setMenuOpenId(null);
-                            void handleAddToBag(item.id, 'am');
-                          }}
-                          className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
-                        >
-                          <Sun size={14} /> {t('history.addToBag')} · {t('cosmeticBag.tabAm')}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setMenuOpenId(null);
-                            void handleAddToBag(item.id, 'pm');
-                          }}
-                          className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
-                        >
-                          <Moon size={14} /> {t('history.addToBag')} · {t('cosmeticBag.tabPm')}
-                        </button>
-                        <button
-                          onClick={() => {
-                            setMenuOpenId(null);
-                            void handleAddToBag(item.id, 'shelf');
-                          }}
-                          className="text-text-secondary hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
-                        >
-                          <Package size={14} /> {t('cosmeticBag.addProduct.destShelf')}
-                        </button>
-                        <div className="border-border-light my-1 border-t" />
-                        <button
-                          onClick={() => {
-                            setMenuOpenId(null);
-                            void handleDelete(item.id);
-                          }}
-                          className="text-status-danger hover:bg-surface-secondary flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px]"
-                        >
-                          <Trash2 size={14} /> {t('history.delete')}
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          ))
-        )}
       </div>
 
       {/* Compare Mode Indicator */}
@@ -439,7 +480,7 @@ export function HistoryScreen() {
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}
-            className="bg-primary text-text-on-primary pb-safe-4 fixed right-4 bottom-22 left-4 z-50 flex items-center justify-between gap-3 rounded-2xl px-4 pt-4 shadow-xl"
+            className="bg-primary text-text-on-primary pb-safe-4 fixed right-4 bottom-[calc(var(--tabbar-h)+10px)] left-4 z-50 flex items-center justify-between gap-3 rounded-2xl px-4 pt-4 shadow-xl"
           >
             <div className="flex min-w-0 items-center gap-3">
               <div className="bg-text-on-primary/15 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -472,7 +513,7 @@ export function HistoryScreen() {
             animate={{ y: 0 }}
             exit={{ y: 100 }}
             data-testid="history-undo-bar"
-            className="bg-surface border-border-main pb-safe-3 fixed right-4 bottom-22 left-4 z-50 flex items-center justify-between gap-2 rounded-2xl border px-3 pt-3 shadow-xl"
+            className="bg-surface border-border-main pb-safe-3 fixed right-4 bottom-[calc(var(--tabbar-h)+10px)] left-4 z-50 flex items-center justify-between gap-2 rounded-2xl border px-3 pt-3 shadow-xl"
           >
             <p className="text-text-secondary text-[13px]">{t('history.deletedToast')}</p>
             <button

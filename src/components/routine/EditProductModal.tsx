@@ -3,7 +3,7 @@ import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import { CosmeticBagItem, ProductType } from '../../types';
 import { parseRawCompositionLocally } from '../../services';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   cleanser: 'Очищение',

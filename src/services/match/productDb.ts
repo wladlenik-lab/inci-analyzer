@@ -11,7 +11,9 @@ import { normalizeIngredientList, normalizeProductCategories } from './productsC
 import type { MatchProduct } from './types';
 import { mergeCuratedProducts } from './curatedCatalog';
 import { datasetUrl, fetchJsonWithGzipFallback, isNodeOrVitest } from '../cosingDataFetch';
+import { onShelf } from './shelves';
 import { unpackCatalog, type PackedCatalog } from './catalogPack';
+import { applyOverrides, refreshOverrides, savedOverrides } from './catalogOverrides';
 
 /** Plan Step 0 acceptance: a category launches at >= 80 products. */
 export const CATEGORY_LAUNCH_GATE = 80;
@@ -70,7 +72,7 @@ export function buildIndexes(products: MatchProduct[]): MatchDb {
   };
 
   for (const p of products) {
-    for (const c of p.c) push(byCategory, c, p);
+    for (const c of ALL_CATEGORIES) if (onShelf(p, c)) push(byCategory, c, p);
     for (const inci of p.ci) push(byIngredient, inci, p);
     for (const t of p.tr) push(byTrait, t, p);
   }
@@ -117,13 +119,14 @@ export async function loadProductDb(): Promise<MatchDb> {
     // разойтись, а генерированный JSON с ручными правками пересобирать не
     // нужно.
     dbCache = buildIndexes(
-      mergeCuratedProducts(products, curatedList).map((p) =>
+      applyOverrides(mergeCuratedProducts(products, curatedList), savedOverrides()).map((p) =>
         // Порядок важен: полки, затем список ингредиентов. Оба прогоняются
         // теми же чистыми функциями, что и сборщик, поэтому собранный каталог
         // и загруженный не расходятся (подробности — в productsCompile).
         normalizeIngredientList(normalizeProductCategories(p)),
       ),
     );
+    void refreshOverrides();
     return dbCache;
   })();
 
@@ -140,8 +143,10 @@ export function getProductDbSync(): MatchDb | null {
   return dbCache;
 }
 
-/** Test helper: reset module caches. */
-export function _resetProductDbForTests(): void {
+/** Забыть собранный каталог: после правок администратора он соберётся заново. */
+export function resetProductDb(): void {
   dbCache = null;
   loadingPromise = null;
 }
+
+export const _resetProductDbForTests = resetProductDb;

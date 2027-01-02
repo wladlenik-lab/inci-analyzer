@@ -1,60 +1,54 @@
-import React from 'react';
-import { useAppStore } from '../../store';
-import { useShallow } from 'zustand/react/shallow';
+import { useLayoutEffect } from 'react';
 import { clsx } from 'clsx';
+import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
-import { useLocation, useNavigate } from 'react-router';
-import { MAIN_NAV_ITEMS } from './navItems';
+import { MAIN_NAV_ITEMS, useMainNav } from './navItems';
 
+/**
+ * Нижнее меню. Стоит в потоке под содержимым, а не поверх него: ни одна кнопка
+ * экрана под ним не прячется. Полноэкранные окна узнают его высоту из
+ * `--tabbar-h` и останавливаются над ним.
+ */
 export function BottomTabs() {
-  const { profile } = useAppStore(useShallow((s) => ({ profile: s.profile })));
-  const { t } = useTranslation(profile.language);
-  const location = useLocation();
-  const navigate = useNavigate();
+  const language = useAppStore((s) => s.profile.language);
+  const { t } = useTranslation(language);
+  const { activeTab, openTab } = useMainNav();
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('has-tabbar');
+    return () => document.documentElement.classList.remove('has-tabbar');
+  }, []);
 
   return (
     <nav
-      aria-label={profile.language === 'en' ? 'Main' : 'Основная'}
-      className="pointer-events-none absolute bottom-0 z-50 flex w-full justify-center select-none lg:hidden"
+      aria-label={language === 'en' ? 'Main' : 'Основная'}
+      data-testid="bottom-tabs"
+      className="bg-surface-elevated border-border-light relative z-50 flex h-(--tabbar-h) w-full shrink-0 justify-center border-t pb-[env(safe-area-inset-bottom)] select-none lg:hidden"
     >
-      {/* Elevated opaque bar: prevents underlying red/accent rows from bleeding through. */}
-      <div className="bg-surface-elevated border-border-light pb-safe pointer-events-auto mx-3 mb-3 flex h-[68px] w-full max-w-md items-center justify-around overflow-hidden rounded-2xl border shadow-[0_-2px_16px_rgba(0,0,0,0.06),0_4px_12px_rgba(0,0,0,0.04)]">
+      <div className="flex w-full max-w-md items-stretch justify-around px-1">
         {MAIN_NAV_ITEMS.map((tab) => {
-          const isActive =
-            tab.id === '/'
-              ? location.pathname === '/'
-              : location.pathname === tab.id || location.pathname.startsWith(`${tab.id}/`);
+          const isActive = activeTab === tab.id;
           const Icon = tab.icon;
-
           return (
             <button
               key={tab.id}
               type="button"
               data-testid={tab.testId}
-              onClick={() => navigate(tab.id)}
+              onClick={() => openTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
-              className="relative flex h-full flex-1 flex-col items-center justify-center transition-colors duration-150"
+              className="flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5"
             >
-              {/* Non-color-only active indicator bar (WCAG 1.4.1) */}
-              {isActive && (
-                <span
-                  aria-hidden
-                  className="bg-primary absolute top-0 h-[2.5px] w-7 rounded-b-full"
-                />
-              )}
-
-              <div
+              <span
                 className={clsx(
-                  'flex h-8 w-10 items-center justify-center rounded-xl transition-colors duration-150',
+                  'flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-150',
                   isActive ? 'bg-primary-soft text-primary' : 'text-text-tertiary',
                 )}
               >
-                <Icon size={19} className="shrink-0" strokeWidth={isActive ? 2.25 : 1.9} />
-              </div>
-
+                <Icon size={20} className="shrink-0" strokeWidth={isActive ? 2.25 : 1.9} />
+              </span>
               <span
                 className={clsx(
-                  'mt-0.5 font-sans text-[10px] tracking-[0.01em] transition-colors duration-150',
+                  'font-sans text-[10.5px] leading-tight',
                   isActive ? 'text-text-primary font-semibold' : 'text-text-tertiary font-medium',
                 )}
               >

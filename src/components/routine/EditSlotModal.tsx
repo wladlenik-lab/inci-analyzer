@@ -6,7 +6,7 @@ import type { ActiveTag, PlanSlot } from '../../services/routine';
 import { ALL_ACTIVE_TAGS } from '../../services/routine';
 import { translateActiveTag } from './planUtils';
 import { getProductTypeLabel } from '../../utils/translationUtils';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 const PRODUCT_TYPES: ProductType[] = [
   'cleanser',

@@ -5,9 +5,10 @@ import { useAppStore } from './store';
 import { useShallow } from 'zustand/react/shallow';
 import { supabase } from './lib/supabase';
 import { buildErrorLogRow, consumeErrorReportQuota } from './lib/errorReport';
-import { MobileContainer, BottomTabs, DesktopSidebar, MAIN_NAV_PATHS } from './components/layout';
+import { MobileContainer, BottomTabs, DesktopSidebar } from './components/layout';
 import { ToastContainer, OfflineBanner } from './components/common';
-import { usePWA, useIOSKeyboard } from './hooks';
+import { useIOSKeyboard } from './hooks/useIOSKeyboard';
+import { usePWA } from './hooks/usePWA';
 import { ensureLocaleLoaded, getLocaleVersion, subscribeLocaleChange } from './i18n';
 import { RequireAuth } from './components/auth/RequireAuth';
 import { UpdateBanner } from './components/pwa/UpdateBanner';
@@ -22,6 +23,7 @@ import {
   loadTelegramSdk,
 } from './services/telegram';
 import { isTelegramLoginDeclined } from './services/signOut';
+import { hasBackHandler, runBackHandler, subscribeBackStack } from './services/backStack';
 
 // Code-splitting: every screen is its own chunk. HomeScreen is eager so the
 // first paint after login is instant; everything else streams in on demand.
@@ -38,10 +40,6 @@ const LoginScreen = lazyNamed(() => import('./screens/LoginScreen'), 'LoginScree
 const RegistrationScreen = lazyNamed(
   () => import('./screens/RegistrationScreen'),
   'RegistrationScreen',
-);
-const SubcategoryScreen = lazyNamed(
-  () => import('./screens/SubcategoryScreen'),
-  'SubcategoryScreen',
 );
 const InputScreen = lazyNamed(() => import('./screens/InputScreen'), 'InputScreen');
 const ResultScreen = lazyNamed(() => import('./screens/ResultScreen'), 'ResultScreen');
@@ -64,6 +62,7 @@ const IngredientDetailScreen = lazyNamed(
   () => import('./screens/IngredientDetailScreen'),
   'IngredientDetailScreen',
 );
+const ArticleScreen = lazyNamed(() => import('./screens/ArticleScreen'), 'ArticleScreen');
 const ProductScreen = lazyNamed(() => import('./screens/ProductScreen'), 'ProductScreen');
 const ComparisonScreen = lazyNamed(() => import('./screens/ComparisonScreen'), 'ComparisonScreen');
 
@@ -311,7 +310,9 @@ export default function App() {
     // Ждём проверки сохранённой сессии: иначе каждый запуск заводил бы новую, а
     // выход из чужого аккаунта мог закрыть только что открытую.
     // Кто вышел или удалил аккаунт сам, входит обратно только своей кнопкой.
+    // До согласий на приветствии аккаунт не заводим: там для этого есть кнопка.
     if (
+      onboardingCompleted &&
       authChecked &&
       !isAuthenticated &&
       !telegramLoginAttempted.current &&
@@ -322,29 +323,26 @@ export default function App() {
         if (import.meta.env.DEV) console.error('Telegram silent login failed:', err);
       });
     }
-  }, [isHydrated, authChecked, isAuthenticated, profile.theme, telegramSdkReady]);
+  }, [
+    isHydrated,
+    onboardingCompleted,
+    authChecked,
+    isAuthenticated,
+    profile.theme,
+    telegramSdkReady,
+  ]);
 
-  // ---- Telegram Mini App: native BackButton <-> router --------------------
+  // ---- Telegram Mini App: native BackButton --------------------------------
+  const canGoBack = useSyncExternalStore(subscribeBackStack, hasBackHandler, hasBackHandler);
   useEffect(() => {
     if (!isTelegramMiniApp()) return;
-    const rootPaths = [
-      '/',
-      '/history',
-      '/profile',
-      '/cosmeticbag',
-      '/match',
-      '/onboarding',
-      '/login',
-      '/register',
-    ];
-    const onBack = () => navigate(-1);
-    if (rootPaths.includes(location.pathname)) {
-      hideBackButton(onBack);
-    } else {
-      showBackButton(onBack);
-    }
+    // Кнопка делает то же, что стрелка на экране: закрывает верхнее окно или
+    // возвращает на шаг. Закрывать нечего — кнопки нет.
+    const onBack = () => void runBackHandler();
+    if (canGoBack) showBackButton(onBack);
+    else hideBackButton(onBack);
     return () => hideBackButton(onBack);
-  }, [location.pathname, navigate, telegramSdkReady]);
+  }, [canGoBack, telegramSdkReady]);
 
   // ---- Telegram Mini App: "Купить Premium" deep link ----------------------
   // web_app buttons open ?screen=premium (or t.me ?startapp=premium). Apply it
@@ -445,12 +443,13 @@ export default function App() {
     resetKeyboard();
   }, [location.pathname, resetKeyboard]);
 
-  // Navigation chrome (mobile BottomTabs / desktop Sidebar) on primary routes
+  // Меню видно на каждом экране: из любого разбора или карточки можно уйти в
+  // другой раздел, не возвращаясь по шагам.
   const showTabs =
     isHydrated &&
     onboardingCompleted &&
     !isKeyboardVisible && // Hide tabs when keyboard is open
-    MAIN_NAV_PATHS.has(location.pathname);
+    !['/login', '/register'].includes(location.pathname);
 
   const showDesktopSidebar =
     isHydrated &&
@@ -472,6 +471,7 @@ export default function App() {
         location.pathname.startsWith('/analysis/') ||
         location.pathname.startsWith('/match') ||
         location.pathname.startsWith('/tops') ||
+        location.pathname.startsWith('/article/') ||
         location.pathname.startsWith('/brand/') ||
         location.pathname.startsWith('/cosmeticbag') ||
         location.pathname.startsWith('/compare') ||
@@ -551,7 +551,8 @@ export default function App() {
                 {onboardingCompleted && (
                   <>
                     <Route path="/" element={<HomeScreen />} />
-                    <Route path="/subcategory" element={<SubcategoryScreen />} />
+                    {/* Тип средства теперь определяется по составу или выбирается там же. */}
+                    <Route path="/subcategory" element={<Navigate to="/input" replace />} />
                     <Route path="/input" element={<InputScreen />} />
                     <Route path="/result" element={<ResultScreen />} />
                     <Route path="/result/:id" element={<ResultScreen />} />
@@ -562,6 +563,7 @@ export default function App() {
                     <Route path="/tops" element={<TopsScreen />} />
                     <Route path="/brand/:slug" element={<BrandScreen />} />
                     <Route path="/product/:id" element={<ProductScreen />} />
+                    <Route path="/article/:id" element={<ArticleScreen />} />
                     <Route path="/spirit" element={<Navigate to="/match" replace />} />
                     <Route path="/progress" element={<Navigate to="/match" replace />} />
                     <Route path="/profile" element={<ProfileScreen />} />

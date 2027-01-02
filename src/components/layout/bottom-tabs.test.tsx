@@ -1,17 +1,15 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
+import { useTabReselect } from '../../hooks/useTabReselect';
 import { BottomTabs } from './BottomTabs';
 
 vi.mock('../../store', () => ({
-  useAppStore: () => ({ profile: { language: 'ru' } }),
+  useAppStore: (pick: (state: unknown) => unknown) => pick({ profile: { language: 'ru' } }),
 }));
 vi.mock('../../i18n', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
-}));
-vi.mock('../match/SpiritIcon', () => ({
-  SpiritIcon: ({ state }: { state: string }) => <div data-testid={`match-${state}`}>Match</div>,
 }));
 
 describe('BottomTabs', () => {
@@ -24,7 +22,7 @@ describe('BottomTabs', () => {
     expect(screen.getByText('tabs.analysis')).toBeTruthy();
     expect(screen.getByText('tabs.match')).toBeTruthy();
     expect(screen.getByText('tabs.tops')).toBeTruthy();
-    expect(screen.getByText('tabs.shelf')).toBeTruthy();
+    expect(screen.getByText('tabs.history')).toBeTruthy();
     expect(screen.getByText('tabs.profile')).toBeTruthy();
   });
 
@@ -37,14 +35,41 @@ describe('BottomTabs', () => {
     expect(screen.getByTestId('nav-tab-match').getAttribute('aria-current')).toBe('page');
   });
 
-  it('navigates on tab click', () => {
+  it('вложенный экран относится к вкладке, откуда пришли', () => {
+    const Jump = () => {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate('/product/x')}>product</button>;
+    };
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/match']}>
+        <Jump />
         <BottomTabs />
       </MemoryRouter>,
     );
-    const shelfTab = screen.getByText('tabs.shelf');
-    fireEvent.click(shelfTab);
-    expect(shelfTab).toBeTruthy();
+    const current = (id: string) => screen.getByTestId(id).getAttribute('aria-current');
+
+    fireEvent.click(screen.getByText('tabs.tops'));
+    expect(current('nav-tab-tops')).toBe('page');
+    fireEvent.click(screen.getByText('product'));
+    expect(current('nav-tab-tops')).toBe('page');
+    expect(current('nav-tab-match')).toBeNull();
+  });
+
+  it('повторное нажатие на вкладку возвращает раздел в начало', () => {
+    const onReselect = vi.fn();
+    const Section = () => {
+      useTabReselect('/match', onReselect);
+      return null;
+    };
+    render(
+      <MemoryRouter initialEntries={['/match']}>
+        <Section />
+        <BottomTabs />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('tabs.match'));
+    expect(onReselect).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('tabs.tops'));
+    expect(onReselect).toHaveBeenCalledTimes(1);
   });
 });

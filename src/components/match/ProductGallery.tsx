@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { clsx } from 'clsx';
+import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store';
 import { ProductImage } from './ProductImage';
 
 interface ProductGalleryProps {
@@ -8,6 +10,7 @@ interface ProductGalleryProps {
   imgs?: string[];
   alt: string;
   brand?: string;
+  category?: string;
   className?: string;
   /** Лента миниатюр под фото. В карточке средства её место занимают оценки. */
   thumbnails?: boolean;
@@ -22,9 +25,11 @@ export function ProductGallery({
   imgs,
   alt,
   brand,
+  category,
   className,
   thumbnails = true,
 }: ProductGalleryProps) {
+  const { t } = useTranslation(useAppStore((s) => s.profile.language));
   const photos = useMemo(() => {
     const list = [img, ...(imgs ?? [])].filter((u): u is string => Boolean(u && u.trim()));
     return Array.from(new Set(list));
@@ -49,7 +54,7 @@ export function ProductGallery({
           className,
         )}
       >
-        <ProductImage src="" alt={alt} brand={brand} />
+        <ProductImage src="" alt={alt} brand={brand} category={category} />
       </div>
     );
   }
@@ -90,7 +95,7 @@ export function ProductGallery({
         <button
           type="button"
           onClick={() => setZoomOpen(true)}
-          aria-label="Zoom"
+          aria-label={String(t('gallery.zoom'))}
           className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#2c3e50] shadow-xs backdrop-blur-xs"
         >
           <Expand size={14} />
@@ -101,7 +106,7 @@ export function ProductGallery({
             <button
               type="button"
               onClick={prev}
-              aria-label="Previous photo"
+              aria-label={String(t('gallery.previous'))}
               className="absolute top-1/2 left-2.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#2c3e50] shadow-sm"
             >
               <ChevronLeft size={18} />
@@ -109,7 +114,7 @@ export function ProductGallery({
             <button
               type="button"
               onClick={next}
-              aria-label="Next photo"
+              aria-label={String(t('gallery.next'))}
               className="absolute top-1/2 right-2.5 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white/90 text-[#2c3e50] shadow-sm"
             >
               <ChevronRight size={18} />
@@ -120,7 +125,7 @@ export function ProductGallery({
                   key={idx}
                   type="button"
                   data-no-press
-                  aria-label={`Photo ${idx + 1}`}
+                  aria-label={String(t('gallery.photo', { n: idx + 1 }))}
                   onClick={() => setIndex(idx)}
                   className={clsx(
                     'h-1.5 rounded-full transition-all',
@@ -170,7 +175,7 @@ export function ProductGallery({
           <button
             type="button"
             onClick={() => setZoomOpen(false)}
-            aria-label="Close"
+            aria-label={String(t('common.close'))}
             className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white"
           >
             <X size={22} />
@@ -190,7 +195,7 @@ export function ProductGallery({
                 <button
                   type="button"
                   onClick={prev}
-                  aria-label="Previous photo"
+                  aria-label={String(t('gallery.previous'))}
                   className="text-text-primary absolute top-1/2 left-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white shadow-md"
                 >
                   <ChevronLeft size={20} />
@@ -198,7 +203,7 @@ export function ProductGallery({
                 <button
                   type="button"
                   onClick={next}
-                  aria-label="Next photo"
+                  aria-label={String(t('gallery.next'))}
                   className="text-text-primary absolute top-1/2 right-3 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-black/10 bg-white shadow-md"
                 >
                   <ChevronRight size={20} />

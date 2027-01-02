@@ -6,7 +6,7 @@ import { useTranslation } from '../../i18n';
 import { resolveTranslationKey } from '../../utils/translationUtils';
 import { auditCosmeticBag } from '../../services/routine';
 import type { AuditAction, AuditFinding, AuditSeverity } from '../../services/routine';
-import { useDialogA11y } from '../../hooks';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import {
   AlertTriangle,
   AlertCircle,

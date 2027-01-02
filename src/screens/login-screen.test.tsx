@@ -60,7 +60,7 @@ describe('LoginScreen', () => {
   it('renders close button to navigate back', () => {
     renderLoginScreen();
 
-    const closeButton = screen.getByLabelText('Close');
+    const closeButton = screen.getByLabelText('common.back');
     expect(closeButton).toBeTruthy();
   });
 
@@ -151,7 +151,7 @@ describe('LoginScreen', () => {
     expect(screen.getByPlaceholderText('auth.passwordPlaceholder')).toBeTruthy();
     expect(screen.getByText('auth.loginButton')).toBeTruthy();
     expect(screen.getByText('auth.forgotPassword')).toBeTruthy();
-    expect(screen.getByLabelText('Close')).toBeTruthy();
+    expect(screen.getByLabelText('common.back')).toBeTruthy();
     expect(screen.getByText('auth.noAccount')).toBeTruthy();
     expect(screen.getByText('auth.registerButton')).toBeTruthy();
   });
