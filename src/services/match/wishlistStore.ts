@@ -8,6 +8,7 @@
  */
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { currentId } from './productAlias';
 import type { MatchProduct } from './types';
 
 const GUEST_OWNER = 'guest';
@@ -135,7 +136,7 @@ export const useWishlistStore = create<WishlistState>()(
           const bucket = state.buckets[state.ownerKey] ?? [];
           let changed = false;
           const next = bucket.map((entry) => {
-            const live = byId.get(entry.productId);
+            const live = byId.get(currentId(entry.productId));
             if (!live) {
               if (entry.stale) return entry;
               changed = true;
@@ -146,13 +147,17 @@ export const useWishlistStore = create<WishlistState>()(
             changed = true;
             return {
               ...entry,
+              productId: live.i,
               catalogVersion: version,
               snapshot: live,
               stale: false,
             };
           });
           if (!changed) return state;
-          const buckets = { ...state.buckets, [state.ownerKey]: next };
+          const unique = next.filter(
+            ({ productId }, i) => next.findIndex((e) => e.productId === productId) === i,
+          );
+          const buckets = { ...state.buckets, [state.ownerKey]: unique };
           return { buckets, ...derive(buckets, state.ownerKey) };
         }),
     }),

@@ -89,7 +89,6 @@ import {
 import { resolveActiveGloss } from './gloss';
 import { normalizeIngredientName } from '../../data/ingestRegistry';
 import { resolveIngredientsByNamesSync } from '../ingredientDbService';
-import { hiddenFiltersText } from '../scoring/hiddenFilters';
 import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 
 // ─── Вспомогательные словари ────────────────────────────────────────────────
@@ -761,9 +760,7 @@ export function buildNarrative(
     analysis.ingredients.length > 0 ? recognizedCount / analysis.ingredients.length : 0;
   // ENG-03: при распознавании < 50% числовой балл — гадание; hero обязан
   // сказать «оценить нельзя», а не хвалить формулу.
-  const noFilters = hiddenFiltersText(analysis, L);
-  const lowRecognition =
-    noFilters !== null || (analysis.ingredients.length > 0 && recognitionRate < 0.5);
+  const lowRecognition = analysis.ingredients.length > 0 && recognitionRate < 0.5;
 
   // Волосы/скальп: цель продукта берём из доминирующей размерности
   // специализированного анализатора (рост/ремонт/фиксация/UV…), а не из общей
@@ -976,10 +973,9 @@ export function buildNarrative(
       ? 'Contains an EU-banned substance'
       : 'В составе запрещённое в ЕС вещество'
     : lowRecognition
-      ? (noFilters?.title ??
-        (L
-          ? 'Too few recognized ingredients to score'
-          : 'Слишком мало распознанных ингредиентов для оценки'))
+      ? L
+        ? 'Too few recognized ingredients to score'
+        : 'Слишком мало распознанных ингредиентов для оценки'
       : categoryMismatch && categoryFit
         ? L
           ? categoryFit.titleEn
@@ -1011,8 +1007,6 @@ export function buildNarrative(
     paragraph = L
       ? `This formula contains ${prohibitedList.join(', ')} — banned in EU cosmetics (COSING Annex II). Do not use this product; check where it was purchased.`
       : `В составе есть ${prohibitedList.join(', ')} — вещества, запрещённые в косметике ЕС (COSING Annex II). Не используйте средство и проверьте, где оно куплено.`;
-  } else if (noFilters) {
-    paragraph = noFilters.body;
   } else if (lowRecognition) {
     paragraph = L
       ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized, so a numeric score would be guesswork and we withhold it. Check the spelling of the names or the source of this ingredient list.`
@@ -1138,10 +1132,9 @@ export function buildNarrative(
       ? `The formula contains EU-banned ingredients: ${prohibitedList.join(', ')}. Do not use it.`
       : `В составе есть вещества, запрещённые в ЕС: ${prohibitedList.join(', ')}. Не используйте средство.`
     : lowRecognition
-      ? (noFilters?.body ??
-        (L
-          ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized. Their effects cannot represent the whole formula.`
-          : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов. Их эффекты не описывают формулу целиком.`))
+      ? L
+        ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized. Their effects cannot represent the whole formula.`
+        : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов. Их эффекты не описывают формулу целиком.`
       : generatedEffectSummary;
 
   // ── Активы и дозы ──
@@ -1248,10 +1241,9 @@ export function buildNarrative(
       ? 'This product contains an EU-banned ingredient. Do not use it.'
       : 'В составе есть вещество, запрещённое в ЕС. Не используйте средство.'
     : lowRecognition
-      ? (noFilters?.body ??
-        (L
-          ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized. An active summary would be incomplete.`
-          : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов. Сводка активов была бы неполной.`))
+      ? L
+        ? `Only ${recognizedCount} of ${analysis.ingredients.length} ingredients were recognized. An active summary would be incomplete.`
+        : `Распознано только ${recognizedCount} из ${analysis.ingredients.length} компонентов. Сводка активов была бы неполной.`
       : supportedActivesSummary;
 
   // ── Attention ──

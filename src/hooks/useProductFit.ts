@@ -16,12 +16,7 @@ export interface FitAlternative {
 }
 
 const fitOf = (catalog: CatalogAnalysis, profile: UserProfile): PersonalFit =>
-  evaluatePersonalFit(
-    catalog.analysis,
-    profile,
-    profile.language === 'en' ? 'en' : 'ru',
-    catalog.completeness === 'verified',
-  );
+  evaluatePersonalFit(catalog.analysis, profile, profile.language === 'en' ? 'en' : 'ru');
 
 /** Разбор карточки каталога и ответ «Подходит мне?» для текущего профиля. */
 export function useProductFit(productId: string | null, profile: UserProfile) {

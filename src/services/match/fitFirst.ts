@@ -46,17 +46,27 @@ export async function adviceFit(
 /** Из десяти. Ниже состав слабоват, чтобы предлагать его самим. */
 export const GOOD_SCORE = 7;
 
+export type PickFit = { level: 'good' } | { level: 'caution'; why: string } | null;
+
 /**
  * Для подборок «вам» мерка строже совета: без оговорок и с хорошим составом. Анкеты
- * нет — сверять не с чем, тогда решает один балл.
+ * нет — сверять не с чем, тогда решает один балл. Оговорка названа вслух, поэтому такие
+ * средства идут вторым эшелоном, когда строгих не хватило.
  */
-export async function isGoodPick(product: MatchProduct, profile: UserProfile): Promise<boolean> {
-  if (rejectedByPlan(product, profile)) return false;
+export async function pickFit(product: MatchProduct, profile: UserProfile): Promise<PickFit> {
+  if (rejectedByPlan(product, profile)) return null;
   const glance = await requestGlance({ catalogId: product.i }, profile);
   if (glance === undefined) throw new Error('fit check failed');
-  if (!glance || (glance.score ?? 0) < GOOD_SCORE) return false;
-  return glance.fit === 'good' || (glance.fit === 'unknown' && !needsFitCheck(profile));
+  if (!glance || (glance.score ?? 0) < GOOD_SCORE) return null;
+  if (glance.fit === 'good' || (glance.fit === 'unknown' && !needsFitCheck(profile)))
+    return { level: 'good' };
+  return glance.fit === 'caution' && glance.because
+    ? { level: 'caution', why: glance.because }
+    : null;
 }
+
+export const isGoodPick = async (product: MatchProduct, profile: UserProfile): Promise<boolean> =>
+  (await pickFit(product, profile))?.level === 'good';
 
 /** Советовать можно только проверенное: не посчитали — значит, не советуем. */
 export const isAdvisable = async (product: MatchProduct, profile: UserProfile): Promise<boolean> =>

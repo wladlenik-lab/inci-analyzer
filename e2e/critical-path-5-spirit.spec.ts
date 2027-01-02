@@ -78,12 +78,9 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await cards.nth(0).locator('button[data-testid^="match-compare-"]').click();
     await cards.nth(1).locator('button[data-testid^="match-compare-"]').click();
     await page.getByTestId('match-open-compare').click();
-    await expect(page.getByTestId('match-compare-tray')).toBeVisible();
-    // Escape закрывает модальные поверхности. Это не вежливость: шторка держит
-    // выдачу под подложкой, и без выхода с клавиатуры следующий тап по списку
-    // упирался в затемнение (проверено реальным прогоном 14.10.2026).
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('match-compare-tray')).toHaveCount(0);
+    await expect(page.getByTestId('comparison-verdict')).toBeVisible({ timeout: 30000 });
+    await page.getByRole('button', { name: 'Назад' }).click();
+    await expect(cards.first()).toBeVisible({ timeout: 15000 });
     await cards.first().click();
     await expect(page.getByTestId('match-product-sheet')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -156,13 +153,12 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await page.locator('[data-testid^="match-compare-"]').first().click();
     await page.locator('[data-testid^="match-compare-"]').nth(1).click();
     await page.getByTestId('match-open-compare').click();
-    const tray = page.getByTestId('match-compare-tray');
-    await expect(tray).toBeVisible();
-    await expect(tray).not.toContainText('₽');
-    await expect(tray.locator('a[href^="http"]')).toHaveCount(0);
-    await expect(page.locator('[data-testid^="match-compare-buy-"]')).toHaveCount(0);
-    await expect(page.locator('[data-testid^="match-compare-copy-"]').first()).toBeVisible();
-    await page.getByTestId('match-compare-tray').locator('button').first().click();
+    const duel = page.getByTestId('comparison-screen');
+    await expect(duel.getByTestId('comparison-verdict')).toBeVisible({ timeout: 30000 });
+    await expect(duel).not.toContainText('₽');
+    await expect(duel.locator('a[href^="http"]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Назад' }).click();
+    await expect(curated).toBeVisible({ timeout: 15000 });
 
     // Осталось то, чем человек распорядится сам: скопировать «бренд + название».
     await curated.click();

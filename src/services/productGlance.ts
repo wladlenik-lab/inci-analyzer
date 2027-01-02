@@ -47,7 +47,7 @@ export const glanceProfileKey = (p: UserProfile): string =>
 export const subjectKey = (s: GlanceSubject): string =>
   'catalogId' in s
     ? s.catalogId
-    : `own:${s.item.productType}:${s.item.compositionComplete !== false}:${s.item.rawComposition}`;
+    : `own:${s.item.productType}:${s.item.compositionComplete}:${s.item.rawComposition}`;
 
 let cacheProfile = '';
 const cache = new Map<string, ProductGlance | null>();
@@ -71,12 +71,10 @@ async function compute(
 ): Promise<ProductGlance | null> {
   const lang = profile.language === 'en' ? 'en' : 'ru';
   let analysis;
-  let listedFully = true;
   if ('catalogId' in subject) {
     const found = await analyzeCatalogProduct(subject.catalogId, profile);
     if (!found) return null;
     analysis = found.analysis;
-    listedFully = found.completeness === 'verified';
   } else {
     const { item } = subject;
     if (!item.rawComposition?.trim()) return null;
@@ -87,9 +85,11 @@ async function compute(
       profile,
       item.name,
     );
-    listedFully = item.compositionComplete !== false;
   }
-  const fit = evaluatePersonalFit(analysis, profile, lang, listedFully);
+  const fit = evaluatePersonalFit(analysis, profile, lang);
+  // Неполный список ушедшего средства: «подходит» по нему не скажешь.
+  if ('item' in subject && subject.item.compositionComplete === false && fit.status === 'good')
+    return { score: null, fit: 'unknown', because: null };
   return {
     score: analysis.scoreWithheld ? null : formulaView(analysis).overallScore,
     fit: fit.status,

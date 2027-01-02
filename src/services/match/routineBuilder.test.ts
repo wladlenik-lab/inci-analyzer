@@ -146,11 +146,6 @@ describe('toBagItem', () => {
     expect(item.rawComposition).toBe('Aqua, Ascorbic acid');
     expect(item.ingredients.map((i) => i.position)).toEqual([0, 1]);
   });
-
-  it('flags catalog composition as NOT a verified full label', () => {
-    const item = toBagItem(prod({ i: 't:vitc', ci: ['aqua', 'ascorbic acid'] }), 'serum', 'pm');
-    expect(item.compositionComplete).toBe(false);
-  });
 });
 
 describe('rankForStep — шаг закрывает только то, что ему подходит', () => {

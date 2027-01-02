@@ -22,7 +22,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await page.fill('textarea', testText);
 
     // Click analyze button
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
 
     // Wait for result screen
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
@@ -54,7 +54,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
       'textarea',
       'Aqua, Niacinamide, Zinc PCA, Panthenol, Glycerin, Xanthan Gum, Phenoxyethanol',
     );
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
     // Similar products live behind a progressive disclosure summary (Stage 2).
     await page.getByTestId('result-similar-details').locator('summary').click();
     await expect(page.getByTestId('also-like')).toBeVisible({ timeout: 30000 });
@@ -94,7 +94,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await page.click('text=Универсальный анализ');
     await expect(page.locator('textarea')).toBeVisible();
     await page.fill('textarea', 'Aqua, Glycerin, Niacinamide 5%, Panthenol, Phenoxyethanol');
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
 
     // Вода fall-back'ится в legacy-ветку, где тоже считается разбор.
@@ -139,7 +139,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
       'textarea',
       'Aqua, Glycerin, Niacinamide, Salicylic Acid, Panthenol, Phenoxyethanol, Chlorphenesin',
     );
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });
 
     await page.click('button:has-text("Профиль средства")');
@@ -168,7 +168,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await page.click('text=Универсальный анализ');
     await expect(page.locator('textarea')).toBeVisible();
     await page.fill('textarea', 'Aqua, Hydroquinone, Glycerin, Niacinamide, Panthenol');
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
     await expect(page.getByText('Анализ состава')).toBeVisible({ timeout: 30000 });
 
     // На первом экране, без раскрытия блоков: вердикт и причина.
@@ -188,7 +188,7 @@ test.describe('Critical Path 1: Text Analysis', () => {
     await page.click('text=Универсальный анализ');
     await expect(page.locator('textarea')).toBeVisible();
     await page.fill('textarea', 'Aqua, Glycerin, Niacinamide, Panthenol, Sodium Hyaluronate');
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
     await expect(page.getByText('Анализ состава')).toBeVisible({ timeout: 30000 });
 
     await expect(page.getByText(/Annex II/i)).toHaveCount(0);
@@ -226,21 +226,22 @@ test.describe('Critical Path 1: Text Analysis', () => {
   }) => {
     await page.goto('/');
     await page.getByTestId('home-tool-compare').click();
-    await expect(page.getByTestId('compare-start')).toBeDisabled();
+    await expect(page.getByTestId('comparison-verdict')).toHaveCount(0);
     for (const [side, query] of [
       ['a', 'CeraVe'],
       ['b', 'Beauty of Joseon'],
     ]) {
       await page.getByTestId(`compare-slot-${side}`).click();
-      await page.getByTestId('compare-picker-input').fill(query);
+      await page.getByTestId('compare-search').fill(query);
       await page
-        .getByTestId('compare-picker-modal')
-        .locator('button:has-text("' + query + '")')
+        .getByTestId('compare-group-catalog')
+        .getByTestId('compare-option')
         .first()
-        .click();
-      await expect(page.getByTestId('compare-picker-modal')).toBeHidden({ timeout: 30000 });
+        .click({ timeout: 30000 });
+      await expect(page.getByTestId('compare-picker')).toHaveCount(0);
     }
-    await page.getByTestId('compare-start').click();
-    await expect(page.getByTestId('comparison-inci-a')).toBeAttached({ timeout: 30000 });
+    // Оба выбраны: вывод появляется сам, отдельной кнопки «Сравнить» нет.
+    await expect(page.getByTestId('comparison-verdict')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('comparison-rows')).toBeVisible();
   });
 });

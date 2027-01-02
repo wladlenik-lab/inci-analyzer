@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Info, CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -25,14 +25,18 @@ export function Toast({
   type = 'info',
   action,
 }: ToastProps) {
+  // Кнопка «Вернуть» — не повод висеть вечно: прежде такая плашка не закрывалась
+  // сама и ездила за человеком по всем экранам. Время идёт и без нажатия.
+  const close = useRef(onClose);
   useEffect(() => {
-    if (isVisible && !action) {
-      const timer = setTimeout(() => {
-        onClose();
-      }, duration);
-      return () => clearTimeout(timer);
-    }
-  }, [isVisible, duration, onClose, action]);
+    close.current = onClose;
+  }, [onClose]);
+  const shownFor = action ? Math.max(duration, 5000) : duration;
+  useEffect(() => {
+    if (!isVisible) return;
+    const timer = setTimeout(() => close.current(), shownFor);
+    return () => clearTimeout(timer);
+  }, [isVisible, shownFor]);
 
   const getIcon = () => {
     switch (type) {

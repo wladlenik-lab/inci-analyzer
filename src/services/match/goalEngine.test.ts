@@ -109,12 +109,10 @@ describe('goalEngine', () => {
     expect(allergyExcludes(clean, ['Fragrance'])).toBe(false);
   });
 
-  it('shares cautious unknown-allergy and incomplete-formula policy with face ranking', () => {
-    const complete = faceFixture({ ci: ['aqua', 'glycerin'] }, { complete: true });
-    const incomplete = faceFixture({ ci: ['aqua', 'glycerin'] }, { complete: false });
-    expect(allergyExcludes(complete, ['Fragrance'])).toBe(false);
-    expect(allergyExcludes(incomplete, ['Fragrance'])).toBe(true);
-    expect(allergyExcludes(complete, ['непонятный аллерген'])).toBe(true);
+  it('shares cautious unknown-allergy policy with face ranking', () => {
+    const clean = faceFixture({ ci: ['aqua', 'glycerin'] });
+    expect(allergyExcludes(clean, ['Fragrance'])).toBe(false);
+    expect(allergyExcludes(clean, ['непонятный аллерген'])).toBe(true);
   });
 
   it('rewards products whose concern-fit tags match the user concerns', () => {

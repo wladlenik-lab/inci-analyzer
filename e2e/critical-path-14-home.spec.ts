@@ -74,24 +74,28 @@ test.describe('Critical Path 14: For you and home', () => {
     await expect(page.getByTestId('match-picks')).toHaveCount(0);
   });
 
-  test('островок ухода убирается в значок и возвращается из профиля', async ({ page }) => {
-    await page.getByTestId('care-island-hide').click();
-    await expect(page.getByTestId('care-island')).toHaveCount(0);
-    await page.getByTestId('home-care-shortcut').click();
-    await expect(page).toHaveURL(/cosmeticbag/);
-    await page.getByRole('button', { name: 'Назад' }).click();
+  test('островок ухода сворачивается в полоску на том же месте и помнит это', async ({ page }) => {
+    const island = page.getByTestId('care-island');
+    await expect(island).toHaveAttribute('data-open', 'true');
+    const top = (await island.boundingBox())!.y;
+    await page.getByTestId('care-island-toggle').click();
+    await expect(island).toHaveAttribute('data-open', 'false');
+    const strip = (await island.boundingBox())!;
+    expect(Math.abs(strip.y - top)).toBeLessThan(2);
+    expect(strip.height).toBeLessThan(64);
 
     await page
       .locator('button:visible')
       .filter({ hasText: /^Профиль$/ })
       .first()
       .click();
-    await page.getByRole('switch', { name: 'Уход на главной' }).click();
     await page
       .locator('button:visible')
       .filter({ hasText: /^Анализ$/ })
       .first()
       .click();
-    await expect(page.getByTestId('care-island')).toBeVisible();
+    await expect(island).toHaveAttribute('data-open', 'false');
+    await page.getByTestId('care-island-toggle').click();
+    await expect(island).toHaveAttribute('data-open', 'true');
   });
 });

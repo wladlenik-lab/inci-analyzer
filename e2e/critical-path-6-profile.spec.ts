@@ -124,8 +124,7 @@ test.describe('Critical Path 6: Profile Screen', () => {
   test('should open subscription plans modal', async ({ page }) => {
     await page.goto('/profile');
 
-    // Click the subscription section card button (shows the tier label «Базовый»)
-    await page.getByRole('button', { name: /Базовый/ }).click();
+    await page.getByTestId('profile-premium').click();
 
     // Plans modal shows the subscriptions title
     await expect(page.getByText('Подписки', { exact: true })).toBeVisible();

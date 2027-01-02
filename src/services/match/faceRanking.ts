@@ -80,11 +80,8 @@ function retailerPrior(
 /** Allergy safety uses the same decision policy as goal ranking and scheduling. */
 export function allergyBlocked(product: MatchProduct, allergies: string[] = []): boolean {
   return (
-    evaluateAllergySafety(
-      [...product.ci, ...(product.face?.rawInci ?? [])],
-      allergies,
-      product.face?.complete !== false,
-    ).status !== 'clear'
+    evaluateAllergySafety([...product.ci, ...(product.face?.rawInci ?? [])], allergies).status !==
+    'clear'
   );
 }
 

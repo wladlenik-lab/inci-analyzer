@@ -19,13 +19,11 @@ import { FIT_LOOK } from './fitStyle';
 export function PersonalFitBanner({
   analysis,
   productName,
-  compositionComplete,
   onEditProfile,
   t,
 }: {
   analysis: AnalysisResult;
   productName: string;
-  compositionComplete: boolean;
   onEditProfile: () => void;
   t: Translate;
 }) {
@@ -48,15 +46,8 @@ export function PersonalFitBanner({
   }, [ready]);
 
   const fit = useMemo(
-    () =>
-      ready &&
-      evaluatePersonalFit(
-        analysis,
-        profile,
-        profile.language === 'en' ? 'en' : 'ru',
-        compositionComplete,
-      ),
-    [ready, analysis, profile, compositionComplete],
+    () => ready && evaluatePersonalFit(analysis, profile, profile.language === 'en' ? 'en' : 'ru'),
+    [ready, analysis, profile],
   );
 
   if (!fit)

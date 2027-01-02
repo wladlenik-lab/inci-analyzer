@@ -124,15 +124,7 @@ export function matchProductType(p: MatchProduct): ProductType {
   return 'other';
 }
 
-/** Build a CosmeticBagItem from a catalog product.
- *
- *  ВАЖНО про честность данных: `p.ci` — это ТОЛЬКО совпавшее подмножество INCI,
- *  распознанное каталогом (нераспознанные токены этикетки отсутствуют, позиции
- *  идут подряд без учёта пропусков). Это НЕ гарантия полной формулы, поэтому
- *  `compositionComplete: false` — downstream/UI обязаны трактовать такой состав
- *  как «из каталога, сверьте с этикеткой», а не как введённый пользователем полный
- *  список. Имена канонические и в порядке этикетки, так что mentor/classifier
- *  может тегировать активы как обычно (по имени, а не по позиции). */
+/** Средство каталога → запись косметички. Состав в каталоге всегда целиком с этикетки. */
 export function toBagItem(
   p: MatchProduct,
   productType: ProductType,
@@ -164,9 +156,6 @@ export function toBagItem(
           },
         }
       : {}),
-    // Состав из каталога — совпавшее подмножество, а не сверенная с этикеткой
-    // полная формула. Флаг честно помечает неполноту для downstream/UI.
-    compositionComplete: p.face?.complete === true,
     addedAt: new Date().toISOString(),
     timeOfDay,
   };

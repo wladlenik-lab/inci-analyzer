@@ -35,7 +35,7 @@ const COVERED_CHECK = ({ root, headings }: { root: string | null; headings: stri
   const covered: string[] = [];
   const nodes = Array.from(
     scope.querySelectorAll<HTMLElement>(
-      `${headings}, [data-testid="cosmetic-bag-audit"], [data-testid="cosmetic-bag-wizard"], [data-testid^="scenario-tab-"]`,
+      `${headings}, [data-testid="cosmetic-bag-wizard"], [data-testid^="scenario-tab-"]`,
     ),
   );
   for (const el of nodes) {
@@ -73,11 +73,7 @@ const OVERLAP_CHECK = () => {
   if (!menu) return [];
   const mr = menu.getBoundingClientRect();
   const hits: string[] = [];
-  for (const sel of [
-    '[data-testid="cosmetic-bag-audit"]',
-    '[data-testid="cosmetic-bag-wizard"]',
-    'h1',
-  ]) {
+  for (const sel of ['[data-testid="cosmetic-bag-wizard"]', 'h1']) {
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
       if (inter(mr, el.getBoundingClientRect()) > 0) hits.push(sel);
     }
@@ -216,11 +212,6 @@ for (const width of WIDTHS) {
     expect(wizardBox!.x, 'wizard left edge').toBeGreaterThanOrEqual(0);
 
     await page.getByTestId('bag-tab-customize').click();
-    const auditBox = await page.getByTestId('cosmetic-bag-audit').boundingBox();
-    expect(auditBox, 'audit button box').not.toBeNull();
-    expect(auditBox!.x + auditBox!.width, 'audit right edge').toBeLessThanOrEqual(width);
-    expect(auditBox!.x, 'audit left edge').toBeGreaterThanOrEqual(0);
-
     const covered = await page.evaluate(COVERED_CHECK, { root: null, headings: 'h1, h2' });
     expect(covered, 'elements covered by another control').toEqual([]);
     const overlaps = await page.evaluate(OVERLAP_CHECK);
@@ -230,7 +221,7 @@ for (const width of WIDTHS) {
     // скриншот: заголовок обязан влезать в обе кнопки рядом при любой ширине.
     const clipped = await page.evaluate(CLIP_CHECK, {
       headings: 'h1, h2',
-      controls: '[data-testid="cosmetic-bag-audit"], [data-testid="cosmetic-bag-wizard"]',
+      controls: '[data-testid="cosmetic-bag-wizard"]',
     });
     expect(clipped, `clipped headings or header controls at ${width}px`).toEqual([]);
     expect(

@@ -93,16 +93,6 @@ describe('evaluatePersonalFit', () => {
     });
   });
 
-  it('неполный список состава не даёт аллергику твёрдого «да»', async () => {
-    const mild = await analyze('Aqua, Glycerin, Panthenol, Sodium Hyaluronate, Xanthan Gum');
-    const allergic = profile({ allergies: ['linalool'] });
-    expect(evaluatePersonalFit(mild, allergic, 'ru', true).status).toBe('good');
-    expect(evaluatePersonalFit(mild, allergic, 'ru', false)).toMatchObject({
-      status: 'caution',
-      reasons: [{ id: 'incomplete', title: 'Состав неполный' }],
-    });
-  });
-
   it('незнакомый аллерген просит проверить этикетку, а не молчит', () => {
     const fit = evaluatePersonalFit(peach, profile({ allergies: ['бабушкина мазь'] }), 'ru');
     expect(fit).toMatchObject({ status: 'caution', reasons: [{ id: 'allergy-unclear' }] });
@@ -134,14 +124,13 @@ describe('evaluatePersonalFit', () => {
   describe('беременность', () => {
     const pregnant = profile({ pregnancy: true });
 
-    it('неполный список и нераспознанные имена не дают «да»', async () => {
+    it('нераспознанные имена не дают «да»', async () => {
       const mild = await analyze('Aqua, Glycerin, Panthenol, Sodium Hyaluronate, Xanthan Gum');
-      expect(evaluatePersonalFit(mild, pregnant, 'ru', true).status).toBe('good');
-      expect(evaluatePersonalFit(mild, pregnant, 'ru', false).status).toBe('caution');
+      expect(evaluatePersonalFit(mild, pregnant, 'ru').status).toBe('good');
       const misread = await analyze('Aqua, Glycerin, Squalane, Panthenol, Retino1, Xanthan Gum');
       const fit = evaluatePersonalFit(misread, pregnant, 'ru');
       expect(fit.status).toBe('caution');
-      expect(fit.reasons.find(({ id }) => id === 'incomplete')?.text).toMatch(/Retino1/i);
+      expect(fit.reasons.find(({ id }) => id === 'unread')?.text).toMatch(/Retino1/i);
     });
 
     it('ретинол в названии виден, даже если в списке каталога его нет', async () => {

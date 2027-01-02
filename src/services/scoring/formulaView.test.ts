@@ -36,7 +36,7 @@ describe('балл состава не зависит от того, кто см
       expect(shown.scoreParts, id).toEqual(plain!.analysis.scoreParts);
       if (own!.analysis.formula) {
         lowered++;
-        const fit = evaluatePersonalFit(own!.analysis, profile, 'ru', true);
+        const fit = evaluatePersonalFit(own!.analysis, profile, 'ru');
         expect(fit.status, id).not.toBe('good');
       }
     }

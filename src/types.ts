@@ -498,8 +498,6 @@ export interface AnalysisResult {
   recognitionRate?: number;
   /** Числовой балл скрыт из-за низкого распознавания состава. */
   scoreWithheld?: boolean;
-  /** Почему балл скрыт, если дело не в распознавании. */
-  withheldBecause?: 'uv-filters';
   algorithmVerdict: string;
   ingredients: Ingredient[];
   scales: AnalysisScale[];
@@ -777,12 +775,7 @@ export interface CosmeticBagItem {
   catalogProductId?: string;
   /** Immutable provenance of a source-checked catalog formula at the time of saving. */
   catalogFormula?: { sourceUrl: string; checkedAt: string; version: string };
-  /**
-   * Является ли состав ПОЛНОЙ, сверенной с этикеткой формулой. `true` — ввёл/отсканировал
-   * сам пользователь; `false` — состав взят из каталога (только совпавшее подмножество
-   * INCI, может быть неполным, позиции не гарантируют полную формулу). Отсутствие —
-   * полнота неизвестна. Не даёт выдавать частичный каталожный состав за полную формулу.
-   */
+  /** `false` осталось у средств, сохранённых из прежнего каталога: см. bagCatalog.ts. */
   compositionComplete?: boolean;
   addedAt: string;
   timeOfDay: 'am' | 'pm' | 'both' | 'shelf'; // когда использовать

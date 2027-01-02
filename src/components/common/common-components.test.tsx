@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EmptyState } from './EmptyState';
 import { Toast } from './Toast';
 import { ConfirmModal } from './ConfirmModal';
@@ -53,19 +53,26 @@ describe('Toast', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 300 });
   });
 
-  it('does not auto-close when action is present', async () => {
+  it('с кнопкой держится дольше, но всё равно закрывается сам', () => {
+    vi.useFakeTimers();
     const onClose = vi.fn();
-    render(
+    const toast = (close: () => void) => (
       <Toast
-        message="Action toast"
+        message="Больше не покажем"
         isVisible={true}
-        onClose={onClose}
+        onClose={close}
         duration={100}
-        action={{ label: 'Undo', onClick: () => {} }}
-      />,
+        action={{ label: 'Вернуть', onClick: () => {} }}
+      />
     );
-    await new Promise((r) => setTimeout(r, 200));
+    const { rerender } = render(toast(onClose));
+    act(() => void vi.advanceTimersByTime(4000));
+    // Экран перерисовался: отсчёт не начинается заново.
+    rerender(toast(() => onClose()));
     expect(onClose).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1100));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('renders action button and triggers click', () => {

@@ -186,7 +186,6 @@ describe('face ranking invariants', () => {
     const p = faceFixture({}, { rawInci: ['Water', 'Unknown Extract', 'Water'] });
     const bag = toBagItem(p, 'cream', 'pm');
     expect(bag.ingredients.map((i) => i.name)).toEqual(['Water', 'Unknown Extract', 'Water']);
-    expect(bag.compositionComplete).toBe(true);
     expect(bag.catalogFormula?.version).toBe('test-v1');
   });
   it('uses the same purchase gates for routine slots — and a stale price is not one', () => {

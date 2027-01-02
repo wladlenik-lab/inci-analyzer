@@ -96,7 +96,7 @@ test.describe('Onboarding & First Analysis', () => {
     await textarea.fill('Water, Niacinamide, Hyaluronic Acid, Glycerin');
 
     // Click Analyze
-    await page.locator('button:has-text("Анализировать")').click();
+    await page.locator('button:has-text("Разобрать состав")').click();
 
     // Result screen should appear
     await expect(page).toHaveURL(/.*result/, { timeout: 15000 });
@@ -124,7 +124,7 @@ test.describe('Onboarding & First Analysis', () => {
 
     await openAnalyzer(page, 'Сыворотка');
     await page.locator('textarea').first().fill('Water, Retinol, Glycerin');
-    await page.locator('button:has-text("Анализировать")').click();
+    await page.locator('button:has-text("Разобрать состав")').click();
 
     await expect(page).toHaveURL(/.*result/, { timeout: 15000 });
 
@@ -146,7 +146,7 @@ test.describe('Onboarding & First Analysis', () => {
 
     await openAnalyzer(page, 'Крем');
     await page.locator('textarea').first().fill('Water, Shea Butter, Dimethicone');
-    await page.locator('button:has-text("Анализировать")').click();
+    await page.locator('button:has-text("Разобрать состав")').click();
 
     await expect(page).toHaveURL(/.*result/, { timeout: 15000 });
 
@@ -239,7 +239,7 @@ test.describe('InputScreen edge cases', () => {
   });
 
   test('analyze button disabled when textarea empty', async ({ page }) => {
-    const btn = page.locator('button:has-text("Анализировать")').first();
+    const btn = page.locator('button:has-text("Разобрать состав")').first();
     await expect(btn).toBeDisabled();
   });
 

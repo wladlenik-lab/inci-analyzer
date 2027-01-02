@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyzeCatalogProduct,
-  catalogCompleteness,
   catalogComposition,
   catalogTitle,
   findCatalogProduct,
-  weakestCompleteness,
 } from './catalogAnalysis';
 import { loadProductDb } from './productDb';
 import type { MatchProduct } from './types';
@@ -36,25 +34,6 @@ describe('catalogComposition — из чего строится разбор', (
     ).toBe('Aqua, Butylene glycol, Propanediol');
   });
 
-  /**
-   * Полнота — три состояния, а не два. Раньше `cmp === undefined` (а таких в
-   * дампе 1411 карточка из 1423) означало «полный состав», и плашка о
-   * неполноте не могла появиться ни на одном средстве.
-   */
-  it('различает подтверждённый, неполный и неизвестный состав', () => {
-    expect(catalogCompleteness(card({}))).toBe('unknown');
-    expect(catalogCompleteness(card({ cmp: 0.62 }))).toBe('partial');
-    expect(catalogCompleteness(card({ cmp: 1 }))).toBe('verified');
-    expect(catalogCompleteness(card({ cmp: 0.62, face: {} as never }))).toBe('verified');
-  });
-
-  it('сравнение берёт самый слабый из двух составов', () => {
-    expect(weakestCompleteness('verified', 'partial')).toBe('partial');
-    expect(weakestCompleteness('unknown', 'partial')).toBe('partial');
-    expect(weakestCompleteness('verified', 'unknown')).toBe('unknown');
-    expect(weakestCompleteness('verified', 'verified')).toBe('verified');
-  });
-
   it('заголовок содержит бренд и название', () => {
     expect(catalogTitle(card({ b: 'Bobbi Brown', n: 'Long-wear shadow' }))).toBe(
       'Bobbi Brown · Long-wear shadow',
@@ -83,9 +62,6 @@ describe('analyzeCatalogProduct — тот же движок, что и у ру�
 
     expect(built).not.toBeNull();
     expect(built!.product.i).toBe(target!.i);
-    // Живой каталог сегодня не несёт `cmp` ни у одной нераспознанной карточки,
-    // поэтому «подтверждённый состав» — только про кура-позиции.
-    expect(built!.completeness).not.toBe('verified');
     expect(built!.analysis.ingredients.length).toBeGreaterThan(3);
     expect(Number.isFinite(built!.analysis.overallScore)).toBe(true);
     expect(built!.analysis.productTypeRu).toContain(target!.b);

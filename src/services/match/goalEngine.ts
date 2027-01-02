@@ -45,13 +45,7 @@ export const QUALITY_GATE = 55;
 
 /** Hard exclusion for confirmed matches and unresolved allergy safety. */
 export function allergyExcludes(p: MatchProduct, allergies: string[] | undefined): boolean {
-  return (
-    evaluateAllergySafety(
-      [...p.ci, ...(p.face?.rawInci ?? [])],
-      allergies,
-      p.face?.complete !== false,
-    ).status !== 'clear'
-  );
+  return evaluateAllergySafety([...p.ci, ...(p.face?.rawInci ?? [])], allergies).status !== 'clear';
 }
 
 /**

@@ -34,7 +34,7 @@ export interface FitReason {
     | 'allergy'
     | 'allergy-unclear'
     | 'allergy-derived'
-    | 'incomplete'
+    | 'unread'
     | 'retinoid-name'
     | 'normal';
   verdict: ContextLensVerdict;
@@ -293,15 +293,13 @@ export function evaluatePersonalFit(
   analysis: AnalysisResult,
   profile: FitProfile,
   language: Lang,
-  /** false — в каталоге не вся этикетка, и «нет в составе» утверждать нельзя. */
-  listedFully = true,
 ): PersonalFit {
   const ru = language === 'ru';
   const names = analysis.ingredients.map((ingredient) => ingredient.name);
   const unread = analysis.ingredients
     .filter((ingredient) => ingredient.rating === 'unknown')
     .map((ingredient) => ingredient.name);
-  const complete = listedFully && unread.length === 0;
+  const complete = unread.length === 0;
   const hair = isHairProductType(analysis.productType);
   const reasons: FitReason[] = [];
   const add = (
@@ -431,19 +429,16 @@ export function evaluatePersonalFit(
         : 'It is missing from our list but stated in the name. Retinol is not recommended during pregnancy.',
     );
 
-  // Там, где цена ошибки — реакция или вред ребёнку, «да» по неполному списку не говорим.
+  // Бывает только в составе, который человек ввёл сам: в каталоге этикетки прочитаны
+  // целиком. Там, где цена ошибки — реакция или вред ребёнку, опечатку показываем.
   if (!complete && (allergies.length > 0 || profile.pregnancy))
     add(
-      'incomplete',
+      'unread',
       'caution',
-      ru ? 'Состав неполный' : 'Incomplete ingredient list',
-      unread.length > 0
-        ? ru
-          ? `Не распознали: ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ` и ещё ${unread.length - 3}` : ''}. Сверьте с этикеткой.`
-          : `Not recognised: ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ` and ${unread.length - 3} more` : ''}. Check the label.`
-        : ru
-          ? 'В каталоге не вся этикетка. Прочитайте её, прежде чем пользоваться.'
-          : 'The catalog lists only part of the label. Read it before use.',
+      ru ? 'Проверьте написание' : 'Check the spelling',
+      ru
+        ? `Не узнали: ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ` и ещё ${unread.length - 3}` : ''}.`
+        : `Not recognised: ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ` and ${unread.length - 3} more` : ''}.`,
     );
 
   reasons.sort((a, b) => RANK[a.verdict] - RANK[b.verdict]);
@@ -471,13 +466,9 @@ export function evaluatePersonalFit(
   return { status: reasons[0].verdict, reasons };
 }
 
-/**
- * Годится ли на замену: помех нет, либо единственная — состав в каталоге неполный.
- * Такую замену показываем с просьбой сверить этикетку.
- */
+/** Годится ли на замену: ответ есть и помех нет. */
 export const isSafeSwap = (fit: PersonalFit): boolean =>
-  fit.status !== 'unknown' &&
-  fit.reasons.every((reason) => reason.verdict === 'good' || reason.id === 'incomplete');
+  fit.status !== 'unknown' && fit.reasons.every((reason) => reason.verdict === 'good');
 
 export type IngredientMark = 'allergen' | 'caution';
 

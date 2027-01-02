@@ -21,7 +21,6 @@ import { detectSensitiveSkinIrritantConflict } from '../profileContextAnalysis';
 import { isPregnancyUnsafeIngredient } from '../retinoids';
 import { getRuIngredientDisplayName } from '../ruIngredientNames';
 import { isKnownUvFilter } from '../uvAnalysis';
-import { hiddenFiltersText } from './hiddenFilters';
 import {
   detectCleansingSystem,
   detectEmollientOrBarrierSystem,
@@ -2061,11 +2060,9 @@ export function buildProductTheses(
     (ingredients.length > 0 && ingredients.every((i) => i.rating === 'unknown'));
   if (isWithheld) {
     return {
-      tldr:
-        hiddenFiltersText(analysis, en)?.title ??
-        (en
-          ? 'Not enough known cosmetic ingredients in the list to describe this formula.'
-          : 'Недостаточно известных косметических компонентов в списке, чтобы описать средство.'),
+      tldr: en
+        ? 'Not enough known cosmetic ingredients in the list to describe this formula.'
+        : 'Недостаточно известных косметических компонентов в списке, чтобы описать средство.',
       pros: [],
       cons: [],
       usage: {

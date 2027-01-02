@@ -59,7 +59,7 @@ export type AllergySafety =
   | { status: 'match'; match: AllergyMatch }
   | {
       status: 'unknown';
-      reason: 'incomplete-formula' | 'unrecognized-allergy';
+      reason: 'unrecognized-allergy';
       allergy?: string;
     };
 
@@ -406,7 +406,6 @@ export function findAllergyMatch(
 export function evaluateAllergySafety(
   ingredients: string[],
   allergies: string[] | undefined,
-  compositionComplete = true,
 ): AllergySafety {
   allergies = namedAllergies(allergies);
   if (allergies.length === 0) return { status: 'clear' };
@@ -423,6 +422,5 @@ export function evaluateAllergySafety(
     return { status: 'unknown', reason: 'unrecognized-allergy', allergy: unrecognizedAllergy };
   }
 
-  if (!compositionComplete) return { status: 'unknown', reason: 'incomplete-formula' };
   return { status: 'clear' };
 }

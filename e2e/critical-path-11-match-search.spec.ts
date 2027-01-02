@@ -107,12 +107,9 @@ test.describe('Critical Path 11: Match free-text search', () => {
 
     await expect(page.getByTestId('match-search-similar')).toBeVisible({ timeout: 15000 });
     await page.locator('[data-testid^="match-search-compare-"]').first().click();
-    await expect(page.getByTestId('match-compare-tray')).toBeVisible();
-    await page.getByTestId('match-deep-compare').click();
 
     await expect(page).toHaveURL(/src=match/, { timeout: 15000 });
-    // То же подробное сравнение, что и в Истории, плюс честная пометка о каталоге.
-    await expect(page.getByTestId('comparison-catalog-note')).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('comparison-verdict')).toBeVisible({ timeout: 30000 });
     await expect(page.locator('h1')).toContainText(/равнен|Compar/i);
   });
 

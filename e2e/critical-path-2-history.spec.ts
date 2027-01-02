@@ -19,7 +19,7 @@ test.describe('Critical Path 2: History', () => {
     await page.fill('textarea', testText);
 
     // Click analyze button
-    await page.click('text=АНАЛИЗИРОВАТЬ СОСТАВ');
+    await page.click('text=Разобрать состав');
 
     // Wait for result screen
     await expect(page.locator('text=Анализ состава')).toBeVisible({ timeout: 30000 });

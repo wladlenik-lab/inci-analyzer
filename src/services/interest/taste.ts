@@ -28,7 +28,7 @@ export function attitude(trace: Trace): number {
 export type Taste = Map<string, number>;
 
 /** Откуда узнали об интересе: этим же словом объясняем совет человеку. */
-export type Source = 'seen' | 'liked' | 'search' | 'page' | 'article' | 'analysis';
+export type Source = 'favorite' | 'seen' | 'liked' | 'search' | 'page' | 'article' | 'analysis';
 
 /** Одно наблюдение: о чём оно, насколько сильное и когда было. */
 export interface Signal {
@@ -136,17 +136,23 @@ export function pickVaried<T>(
 ): T[] {
   const used = new Map<string, number>();
   const picked: T[] = [];
-  const rest: T[] = [];
-  for (const item of ranked) {
-    if (picked.length >= limit) break;
-    const groups = groupsOf(item);
-    const full = groups.some((group, i) => (used.get(`${i}:${group}`) ?? 0) >= (caps[i] ?? limit));
-    if (full) {
-      rest.push(item);
-      continue;
+  let rest = [...ranked];
+  // Мест больше, чем разного: отпускаем ограничения с последнего, первое держится дольше всех.
+  for (let strict = caps.length; strict >= 0 && picked.length < limit; strict--) {
+    const skipped: T[] = [];
+    for (const item of rest) {
+      const groups = groupsOf(item);
+      const full = groups.some(
+        (group, i) => i < strict && (used.get(`${i}:${group}`) ?? 0) >= (caps[i] ?? limit),
+      );
+      if (full || picked.length >= limit) {
+        skipped.push(item);
+        continue;
+      }
+      groups.forEach((group, i) => used.set(`${i}:${group}`, (used.get(`${i}:${group}`) ?? 0) + 1));
+      picked.push(item);
     }
-    groups.forEach((group, i) => used.set(`${i}:${group}`, (used.get(`${i}:${group}`) ?? 0) + 1));
-    picked.push(item);
+    rest = skipped;
   }
-  return [...picked, ...rest.slice(0, limit - picked.length)];
+  return picked;
 }

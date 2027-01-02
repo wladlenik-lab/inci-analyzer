@@ -4,7 +4,8 @@
  * Базу даёт тот же поиск, что и выдача: цель из профиля, качество состава. Поверх
  * ложатся вкус (что открывали, откладывали, искали, разбирали и читали), свежесть
  * (показанное отдыхает), пробелы в уходе и время года. Последней идёт проверка
- * `isGoodPick`: в подборку попадает только то, что подходит без оговорок.
+ * `pickFit`: сначала то, что подходит без оговорок. Если такого мало, места занимают
+ * средства с названной оговоркой, и лента не обрывается на одной карточке.
  */
 import type { CosmeticBagItem, UserProfile } from '../../types';
 import type { Traces } from '../interest/interestStore';
@@ -18,7 +19,7 @@ import {
   type Signal,
   type Source,
 } from '../interest/taste';
-import { isGoodPick } from './fitFirst';
+import { pickFit } from './fitFirst';
 import type { MatchGoalId } from './faceTypes';
 import type { MatchDb } from './productDb';
 import type { MatchCategoryId } from './productsCompile';
@@ -38,6 +39,8 @@ const FACE: MatchCategoryId[] = [
 ];
 /** Сколько лучших с каждой полки участвует. Шире — разнообразнее, но слабее. */
 const PER_SHELF = 90;
+/** Сколько ещё средств проверить, если с первого захода подборка не набралась. */
+const SECOND_WAVE = 300;
 /** Без этих шагов уход неполный: о них и напоминаем. */
 const ESSENTIAL: MatchCategoryId[] = ['cleanser', 'cream', 'spf'];
 /** С какой симпатии о ней можно сказать вслух. */
@@ -51,6 +54,7 @@ export type PickReason =
   | { kind: 'brand'; brand: string; source: Source }
   | { kind: 'goal'; goal: MatchGoalId }
   | { kind: 'sun' }
+  | { kind: 'caution'; why: string }
   | { kind: 'formula' };
 
 export interface ProductPick {
@@ -274,23 +278,42 @@ export async function recommend({
     [3, Math.ceil((wanted * 8) / 5)],
   );
   const good: typeof shortlist = [];
-  for (const candidate of shortlist) {
-    if (good.length >= wanted * 1.5) break;
-    if (await isGoodPick(candidate.product, profile)) good.push(candidate);
+  const brands = new Set<string>();
+  const caveats = new Map<string, string>();
+  const almost: typeof shortlist = [];
+  const first = new Set(shortlist);
+  // Строгой анкете запаса может не хватить, тогда идём по остальным полкам.
+  const second = unique.filter((item) => !first.has(item)).slice(0, SECOND_WAVE);
+  for (const [i, candidate] of [...shortlist, ...second].entries()) {
+    const enough = i < shortlist.length ? wanted : limit;
+    if (good.length >= enough * 1.5 && brands.size >= enough) break;
+    const fit = await pickFit(candidate.product, profile);
+    if (fit?.level === 'good') {
+      good.push(candidate);
+      brands.add(brandOf(candidate.product));
+    } else if (fit && almost.length < wanted) {
+      almost.push(candidate);
+      caveats.set(candidate.product.i, fit.why);
+    }
   }
   // Один любимый компонент — повод для трети подборки, а не для всей.
-  const picked = pickVaried(
-    good,
-    wanted,
-    ({ product, category }) => [
-      brandOf(product),
-      category,
-      reasonsFor(product, category).find(({ kind }) => kind === 'taste') ? 'taste' : product.i,
-    ],
-    [1, Math.max(1, Math.ceil(wanted / 4)), Math.ceil(wanted / 2)],
-  );
+  const pick = (from: typeof shortlist, count: number) =>
+    pickVaried(
+      from,
+      count,
+      ({ product, category }) => [
+        brandOf(product),
+        category,
+        reasonsFor(product, category).find(({ kind }) => kind === 'taste') ? 'taste' : product.i,
+      ],
+      [1, Math.max(1, Math.ceil(wanted / 4)), Math.ceil(wanted / 2)],
+    );
+  const picked = pick(good, wanted);
+  if (picked.length < wanted) picked.push(...pick(almost, wanted - picked.length));
   const told = new Map<string, number>();
   return picked.map(({ product, category, goal }) => {
+    const why = caveats.get(product.i);
+    if (why) return { product, category, reason: { kind: 'caution', why } };
     const reasons = reasonsFor(product, category, goal);
     // Десять раз «вы искали пантенол» ничего не объясняют: берём причину пореже.
     const reason =
