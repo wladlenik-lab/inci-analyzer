@@ -50,6 +50,7 @@ import {
 } from '../components/common';
 import type { MatchProduct } from '../services/match/types';
 import type { GoalResult } from '../services/match/goalEngine';
+import { brandTopic, noteTopics } from '../services/interest/topics';
 import { recordEngagement } from '../services/productEngagementService';
 
 type BrandSort = 'score' | 'fragranceFree' | 'name';
@@ -173,6 +174,10 @@ export function BrandScreen() {
 
   const allBrands = useMemo(() => (db ? buildBrandCatalog(db.products) : []), [db]);
   const brand = useMemo(() => (db ? findBrandBySlug(db.products, slug) : null), [db, slug]);
+  const brandName = brand?.name;
+  useEffect(() => {
+    if (brandName) noteTopics('page', [brandTopic(brandName)]);
+  }, [brandName]);
   const brandLines = useMemo(() => (brand ? extractBrandLines(brand) : []), [brand]);
   const similarBrands = useMemo(
     () => (brand ? findSimilarBrands(allBrands, brand, 6) : []),

@@ -4,6 +4,7 @@ import { loadArticles } from '../services/articles/articleLibrary';
 import { useArticleShelf } from '../services/articles/articleShelf';
 import type { ArticleKind, ArticleMeta } from '../services/articles/types';
 import { useInterest } from '../services/interest/interestStore';
+import { topicSignals } from '../services/interest/topics';
 import { useAppStore } from '../store';
 
 export type FeedFilter = ArticleKind | 'all' | 'saved';
@@ -92,6 +93,10 @@ export function useArticleFeed(filter: FeedFilter) {
     const ids = orderFeed({
       articles: pool,
       traces: snapshot.current,
+      // Чтение лента учитывает сама, отсюда берём поиски и страницы компонентов.
+      signals: topicSignals(useInterest.getState().topics).filter(
+        ({ source }) => source !== 'article',
+      ),
       profile: { concerns: concerns ?? [] },
       seed: session.seed,
       now: Math.floor(Date.now() / 1000),

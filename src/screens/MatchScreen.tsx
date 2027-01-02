@@ -69,7 +69,9 @@ import { CompareTray } from '../components/match/CompareTray';
 import { RoutineStage } from '../components/match/RoutineStage';
 import { ForYou } from '../components/match/ForYou';
 import { useInterest } from '../services/interest/interestStore';
-import { personalOrder } from '../services/match/recommend';
+import { noteTopics, queryTopics } from '../services/interest/topics';
+import { catalogActives, personalOrder } from '../services/match/recommend';
+import { interestSignals } from '../services/match/interestSignals';
 import { IconButton, PrimaryButton, ScreenHeader, Segmented } from '../components/ui';
 import { AnswerCard } from '../components/ui/AnswerCard';
 import { AddToBagDestination, type BagDestination } from '../components/routine';
@@ -167,7 +169,15 @@ export function MatchScreen() {
 
   // Снимок памяти на один заход: порядок не должен меняться, пока человек листает.
   const personal = useMemo(
-    () => (db ? personalOrder(db, useInterest.getState().products, new Date()) : undefined),
+    () =>
+      db
+        ? personalOrder(
+            db,
+            useInterest.getState().products,
+            new Date(),
+            interestSignals(catalogActives(db)),
+          )
+        : undefined,
     [db, searchNonce], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const matchProfile = useMemo<MatchProfileContext>(
@@ -321,9 +331,10 @@ export function MatchScreen() {
     // Фраза разбирается тем же движком, что и уточнение в выдаче, и только
     // потом дополняет то, что выбрано руками: «с ниацинамидом» не должно
     // превращать подборку кремов в список шампуней.
-    setInitialFacets(
-      typed && db ? mergeTypedQuery(parseMatchQuery(typed, db.products), chosen) : chosen,
-    );
+    const facets =
+      typed && db ? mergeTypedQuery(parseMatchQuery(typed, db.products), chosen) : chosen;
+    setInitialFacets(facets);
+    noteTopics('search', queryTopics(facets));
     saveShoppingPreferences(
       budget === null ? null : priceClassFromBudget(budget),
       readShoppingPreferences().retailers,
@@ -797,7 +808,7 @@ export function MatchScreen() {
               language={profile.language}
               t={t}
             >
-              <ForYou place="match" />
+              <ForYou />
             </MatchFinder>
           </div>
         )}

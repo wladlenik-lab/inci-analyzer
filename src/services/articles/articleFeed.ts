@@ -5,21 +5,26 @@
  */
 import type { UserProfile } from '../../types';
 import type { Trace, Traces } from '../interest/interestStore';
-import { affinity, chance, learnTaste } from '../interest/taste';
+import { affinity, chance, learn, traceSignals, type Signal } from '../interest/taste';
 import type { ArticleMeta } from './types';
 
 const DAY = 86_400;
 /** Дочитал до этой доли — прочитано, заглянул меньше чем на треть — не зацепило. */
 export const READ_PART = 0.7;
-const GLANCED_PART = 0.35;
+export const GLANCED_PART = 0.35;
 
 export const isRead = (trace: Trace | undefined): boolean => (trace?.read ?? 0) >= READ_PART;
+
+/** О чём статья: те же признаки, что у средств, поэтому чтение учит и подбор. */
+export const articleTopics = (article: Pick<ArticleMeta, 'tags' | 'brand'>): string[] => [
+  ...article.tags.map((tag) => `a:${tag}`),
+  ...(article.brand ? [`b:${article.brand.toLowerCase()}`] : []),
+];
 
 export const articleFeatures = (article: ArticleMeta): string[] => [
   `k:${article.kind}`,
   `v:${article.cover}`,
-  ...article.tags.map((tag) => `a:${tag}`),
-  ...(article.brand ? [`b:${article.brand.toLowerCase()}`] : []),
+  ...articleTopics(article),
 ];
 
 /** Сколько ждать, прежде чем показать снова, и насколько охотно. */
@@ -71,6 +76,8 @@ function profileTaste(profile: Pick<UserProfile, 'concerns'>): Map<string, numbe
 export interface FeedInput {
   articles: readonly ArticleMeta[];
   traces: Traces;
+  /** Что ищут и разбирают вне ленты. */
+  signals?: readonly Signal[];
   profile: Pick<UserProfile, 'concerns'>;
   /** Один заход — один порядок: лента не перестраивается под пальцем. */
   seed: string;
@@ -85,16 +92,25 @@ const similarity = (a: ArticleMeta, b: ArticleMeta): number =>
   (a.cover === b.cover ? 0.08 : 0) +
   (a.tags[0] && a.tags[0] === b.tags[0] ? 0.15 : 0);
 
-export function orderFeed({ articles, traces, profile, seed, now }: FeedInput): ArticleMeta[] {
+export function orderFeed({
+  articles,
+  traces,
+  signals = [],
+  profile,
+  seed,
+  now,
+}: FeedInput): ArticleMeta[] {
   const byId = new Map(articles.map((article) => [article.id, article]));
-  const learned = learnTaste(
-    traces,
-    (id) => {
-      const article = byId.get(id);
-      return article && articleFeatures(article);
-    },
+  const learned = learn(
+    [
+      ...traceSignals(traces, (id) => {
+        const article = byId.get(id);
+        return article && articleFeatures(article);
+      }),
+      ...signals,
+    ],
     now,
-  );
+  ).taste;
   const taste = new Map([...profileTaste(profile), ...learned]);
 
   const pool = articles

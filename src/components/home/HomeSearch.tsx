@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
+import { brandTopic, ingredientTopic, noteTopics } from '../../services/interest/topics';
 import { recordEngagement } from '../../services/productEngagementService';
 import { countForm } from '../../utils/ruCount';
 import { ProductImage } from '../match/ProductImage';
@@ -179,7 +180,10 @@ export function HomeSearch() {
             }
             title={ru ?? name}
             note={ru ? name : undefined}
-            onClick={() => go(`/ingredient/${encodeURIComponent(name)}`)}
+            onClick={() => {
+              noteTopics('search', [ingredientTopic(name)]);
+              go(`/ingredient/${encodeURIComponent(name)}`);
+            }}
           />
         );
       })}
@@ -257,7 +261,10 @@ export function HomeSearch() {
                       ),
                     }),
                   )}
-                  onClick={() => go(`/brand/${brand.slug}`)}
+                  onClick={() => {
+                    noteTopics('search', [brandTopic(brand.name)]);
+                    go(`/brand/${brand.slug}`);
+                  }}
                 />
               ))}
             </Group>

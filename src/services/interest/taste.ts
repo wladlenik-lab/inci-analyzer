@@ -16,8 +16,8 @@ const KNOWN_HALF_LIFE = 14 * DAY;
 const decay = (age: number, halfLife: number): number => 0.5 ** (Math.max(0, age) / halfLife);
 
 /** Отношение к одному показанному: от «скрыл» до «положил в уход». */
-function attitude(trace: Trace): number {
-  if (trace.hidden) return -5;
+export function attitude(trace: Trace): number {
+  if (trace.hidden) return -2.6;
   const engaged =
     Math.min(3, trace.opened) + 2 * Math.min(3, trace.liked) + 1.5 * (trace.read ?? 0);
   if (engaged > 0) return engaged;
@@ -27,24 +27,60 @@ function attitude(trace: Trace): number {
 
 export type Taste = Map<string, number>;
 
+/** Откуда узнали об интересе: этим же словом объясняем совет человеку. */
+export type Source = 'seen' | 'liked' | 'search' | 'page' | 'article' | 'analysis';
+
+/** Одно наблюдение: о чём оно, насколько сильное и когда было. */
+export interface Signal {
+  features: readonly string[];
+  weight: number;
+  at: number;
+  source: Source;
+}
+
 /**
- * Признак (марка, актив, тема) → симпатия от −1 до 1.
- * `featuresOf` возвращает undefined, если такого средства или статьи больше нет.
+ * Признак (марка, актив, тема) → симпатия от −1 до 1 и откуда она взялась.
+ * Нелюбовь к одной сыворотке — не нелюбовь ко всем: категорию минус почти не трогает.
  */
-export function learnTaste(
+export function learn(
+  signals: readonly Signal[],
+  now: number,
+): { taste: Taste; sources: Map<string, Source> } {
+  const sums = new Map<string, number>();
+  const bySource = new Map<string, Map<Source, number>>();
+  for (const { features, weight, at, source } of signals) {
+    const value = weight * decay(now - at, TASTE_HALF_LIFE);
+    if (value === 0) continue;
+    for (const feature of new Set(features)) {
+      const part = value < 0 && feature.startsWith('c:') ? value * 0.2 : value;
+      sums.set(feature, (sums.get(feature) ?? 0) + part);
+      const parts = bySource.get(feature) ?? new Map<Source, number>();
+      parts.set(source, (parts.get(source) ?? 0) + part);
+      bySource.set(feature, parts);
+    }
+  }
+  return {
+    taste: new Map([...sums].map(([feature, sum]) => [feature, Math.tanh(sum / 4)])),
+    sources: new Map(
+      [...bySource].map(([feature, parts]) => [
+        feature,
+        [...parts].reduce((best, part) => (part[1] > best[1] ? part : best))[0],
+      ]),
+    ),
+  };
+}
+
+/** `featuresOf` возвращает undefined, если такого средства или статьи больше нет. */
+export const traceSignals = (
   traces: Traces,
   featuresOf: (id: string) => readonly string[] | undefined,
-  now: number,
-): Taste {
-  const sums = new Map<string, number>();
-  for (const [id, trace] of Object.entries(traces)) {
-    const weight = attitude(trace) * decay(now - trace.at, TASTE_HALF_LIFE);
-    if (weight === 0) continue;
-    for (const feature of new Set(featuresOf(id)))
-      sums.set(feature, (sums.get(feature) ?? 0) + weight);
-  }
-  return new Map([...sums].map(([feature, sum]) => [feature, Math.tanh(sum / 4)]));
-}
+): Signal[] =>
+  Object.entries(traces).map(([id, trace]) => ({
+    features: featuresOf(id) ?? [],
+    weight: attitude(trace),
+    at: trace.at,
+    source: trace.liked > 0 ? 'liked' : 'seen',
+  }));
 
 /**
  * Насколько признак говорит о вкусе. Компонент (a) и марка (b) — о многом, вид

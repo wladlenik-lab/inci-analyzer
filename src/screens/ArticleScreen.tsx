@@ -9,11 +9,12 @@ import { useArticles } from '../hooks/useArticles';
 import { useCatalogPhoto } from '../hooks/useCatalogPhoto';
 import { useGoBack } from '../hooks/useGoBack';
 import { useTranslation } from '../i18n';
-import { relatedArticles } from '../services/articles/articleFeed';
+import { articleTopics, GLANCED_PART, relatedArticles } from '../services/articles/articleFeed';
 import { loadArticleBody } from '../services/articles/articleLibrary';
 import { NOTE_LIMIT, useArticleShelf } from '../services/articles/articleShelf';
 import type { ArticleMeta } from '../services/articles/types';
 import { useInterest } from '../services/interest/interestStore';
+import { noteTopics } from '../services/interest/topics';
 import { recordEngagement } from '../services/productEngagementService';
 import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
 import { useAppStore } from '../store';
@@ -31,6 +32,7 @@ function useReadingProgress(article: ArticleMeta | undefined, ready: boolean) {
     const content = text.current;
     if (!article || !ready || !box || !content) return;
     const started = Date.now();
+    let counted = false;
     const need = article.min * 60_000 * SKIM;
     const measure = () => {
       const bottom = box.getBoundingClientRect().bottom;
@@ -38,6 +40,10 @@ function useReadingProgress(article: ArticleMeta | undefined, ready: boolean) {
       const seen = height > 0 ? (bottom - top) / height : 0;
       const part = Math.min(1, seen, (Date.now() - started) / need);
       if (part > 0.05) noteRead(article.id, Math.round(part * 100) / 100);
+      if (part >= GLANCED_PART && !counted) {
+        counted = true;
+        noteTopics('article', articleTopics(article));
+      }
     };
     const timer = setInterval(measure, 1500);
     return () => {

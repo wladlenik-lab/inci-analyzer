@@ -1,82 +1,83 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MatchDb } from '../services/match/productDb';
-import { loadProductDb } from '../services/match/productDb';
-import { recommend, type ProductPick } from '../services/match/recommend';
+import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import { catalogActives, recommend, type ProductPick } from '../services/match/recommend';
+import { interestSignals } from '../services/match/interestSignals';
+import { glanceProfileKey } from '../services/productGlance';
 import { useInterest } from '../services/interest/interestStore';
 import { useAppStore } from '../store';
+import { keepFilled } from '../utils/keepFilled';
 
 /**
  * Сколько подборка держится. Открыл средство и вернулся — список тот же; зашёл
  * через четверть часа — уже другой.
  */
 const KEEP_MS = 10 * 60_000;
+/** Запас под дизлайки; меньше порога — догружаем, пока человек листает. */
+const SPARE = 8;
+const LOW = 3;
 
 interface Batch {
-  picks: ProductPick[];
+  slots: ProductPick[];
+  spare: ProductPick[];
+  given: Map<string, ProductPick>;
   at: number;
   key: string;
 }
 
-/** По месту показа: на главной и в «Подборе» ленты разные и не повторяют друг друга. */
-const batches = new Map<string, Batch>();
+const idOf = ({ product }: ProductPick): string => product.i;
+
+let batch: Batch | null = null;
 let round = 0;
 
 export function resetRecommendations(): void {
-  batches.clear();
+  batch = null;
 }
 
-export function useRecommendations(place: string, limit: number) {
+export function useRecommendations(limit: number) {
   const profile = useAppStore((s) => s.profile);
   const bag = useAppStore((s) => s.cosmeticBag);
-  const hidden = useInterest((s) => s.products);
-  const key = useMemo(
-    () =>
-      JSON.stringify([
-        profile.skinType,
-        profile.sensitivity,
-        profile.concerns,
-        profile.hairConcerns,
-        profile.scalpType,
-        profile.allergies,
-        profile.pregnancy,
-        profile.personalized,
-      ]),
-    [profile],
-  );
-  const fresh = (batch: Batch | undefined): batch is Batch =>
-    !!batch && batch.key === key && Date.now() - batch.at < KEEP_MS;
+  const traces = useInterest((s) => s.products);
+  const key = useMemo(() => glanceProfileKey(profile), [profile]);
+  const isFresh = () => batch !== null && batch.key === key && Date.now() - batch.at < KEEP_MS;
 
-  const [picks, setPicks] = useState<ProductPick[] | null>(() => {
-    const known = batches.get(place);
-    return fresh(known) ? known.picks : null;
-  });
+  const [shown, setShown] = useState<Batch | null>(() => (isFresh() ? batch : null));
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const db = useRef<MatchDb | null>(null);
   const latest = useRef({ profile, bag });
   latest.current = { profile, bag };
 
-  const load = useCallback(async () => {
+  const ask = useCallback(async (count: number, spare: number, exclude: readonly ProductPick[]) => {
     db.current ??= await loadProductDb();
-    const shown = new Set(
-      [...batches.values()].flatMap((batch) => batch.picks.map((p) => p.product.i)),
-    );
-    const next = await recommend({
+    return recommend({
       db: db.current,
       ...latest.current,
       traces: useInterest.getState().products,
+      signals: interestSignals(catalogActives(db.current)),
       seed: `${Date.now()}:${round++}`,
       now: new Date(),
-      limit,
-      exclude: shown,
+      limit: count,
+      spare,
+      exclude: new Set(exclude.map(idOf)),
     });
-    batches.set(place, { picks: next, at: Date.now(), key });
-    return next;
-  }, [place, limit, key]);
+  }, []);
+
+  const load = useCallback(async () => {
+    const before = batch ? [...batch.slots, ...batch.given.values()] : [];
+    const picks = await ask(limit, SPARE, before);
+    batch = {
+      slots: picks.slice(0, limit),
+      spare: picks.slice(limit),
+      given: new Map(),
+      at: Date.now(),
+      key,
+    };
+    return batch;
+  }, [ask, limit, key]);
 
   useEffect(() => {
-    const known = batches.get(place);
-    if (fresh(known)) {
-      setPicks(known.picks);
+    if (isFresh()) {
+      setShown(batch);
       return;
     }
     let alive = true;
@@ -84,31 +85,53 @@ export function useRecommendations(place: string, limit: number) {
     // Сначала экран, потом подсчёт: лента не задерживает первый показ.
     const timer = setTimeout(() => {
       load()
-        .then((next) => alive && setPicks(next))
+        .then((next) => alive && setShown(next))
         .catch(() => alive && setFailed(true));
     }, 0);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
-  }, [place, key, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(() => {
     setRefreshing(true);
     setFailed(false);
     load()
-      .then(setPicks)
+      .then(setShown)
       .catch(() => setFailed(true))
       .finally(() => setRefreshing(false));
   }, [load]);
 
-  // «Не моё» и «уже в уходе» исчезают сразу, не дожидаясь новой подборки.
-  const visible = useMemo(() => {
-    if (!picks) return null;
+  const picks = useMemo(() => {
+    if (!shown) return null;
     const owned = new Set(bag.map((item) => item.catalogProductId));
-    return picks.filter(({ product }) => !hidden[product.i]?.hidden && !owned.has(product.i));
-  }, [picks, hidden, bag]);
+    return keepFilled(
+      shown.slots,
+      shown.spare,
+      idOf,
+      ({ product }) => Boolean(traces[product.i]?.hidden) || owned.has(product.i),
+      shown.given,
+    );
+  }, [shown, traces, bag]);
 
-  return { picks: visible, failed, refreshing, refresh };
+  const left = shown ? shown.spare.length - shown.given.size : SPARE;
+  const topUp = useRef<Batch | null>(null);
+  useEffect(() => {
+    if (!shown || left >= LOW || topUp.current === shown) return;
+    topUp.current = shown;
+    ask(SPARE, 0, [...shown.slots, ...shown.spare])
+      .then((more) => {
+        // Каталог кончился: повторять тот же вопрос незачем, `topUp` так и останется.
+        if (more.length === 0) return;
+        const next = { ...shown, spare: [...shown.spare, ...more] };
+        if (batch === shown) batch = next;
+        setShown((current) => (current === shown ? next : current));
+      })
+      .catch(() => {
+        topUp.current = null;
+      });
+  }, [shown, left, ask]);
+
+  return { picks, failed, refreshing, refresh };
 }

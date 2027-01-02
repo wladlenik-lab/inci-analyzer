@@ -48,6 +48,21 @@ export async function adviceFit(
   return fit === 'avoid' ? null : fit;
 }
 
+/** Из десяти. Ниже состав слабоват, чтобы предлагать его самим. */
+export const GOOD_SCORE = 7;
+
+/**
+ * Для подборок «вам» мерка строже совета: без оговорок и с хорошим составом. Анкеты
+ * нет — сверять не с чем, тогда решает один балл.
+ */
+export async function isGoodPick(product: MatchProduct, profile: UserProfile): Promise<boolean> {
+  if (rejectedByPlan(product, profile)) return false;
+  const glance = await requestGlance({ catalogId: product.i }, profile);
+  if (glance === undefined) throw new Error('fit check failed');
+  if (!glance || (glance.score ?? 0) < GOOD_SCORE) return false;
+  return glance.fit === 'good' || (glance.fit === 'unknown' && !needsFitCheck(profile));
+}
+
 /** Советовать можно только проверенное: не посчитали — значит, не советуем. */
 export const isAdvisable = async (product: MatchProduct, profile: UserProfile): Promise<boolean> =>
   (await adviceFit(product, profile)) !== null;

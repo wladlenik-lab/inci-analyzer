@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CosmeticBagItem, UserProfile } from '../../types';
 import type { Trace, Traces } from '../interest/interestStore';
+import { requestGlance } from '../productGlance';
+import { GOOD_SCORE } from './fitFirst';
 import { loadProductDb, type MatchDb } from './productDb';
 import { personalOrder, recommend, type ProductPick, type RecommendInput } from './recommend';
 
@@ -86,6 +88,39 @@ describe('recommend', () => {
     }
     expect(after).toBeGreaterThan(before);
     expect(reasons).toContain('taste');
+  });
+
+  it('поиск поднимает средства с компонентом и называется причиной', async () => {
+    const signals = [
+      {
+        features: ['a:panthenol'],
+        weight: 2.4,
+        at: seconds - 60,
+        source: 'search' as const,
+      },
+    ];
+    const share = (picks: ProductPick[]) =>
+      picks.filter(({ product }) => product.hero?.includes('panthenol')).length;
+    const [before, after] = [await run(), await run({ signals })];
+    expect(share(after)).toBeGreaterThan(share(before));
+    expect(after.map(({ reason }) => reason)).toContainEqual({
+      kind: 'taste',
+      active: 'panthenol',
+      source: 'search',
+    });
+  });
+
+  it('советует только то, что подходит без оговорок и с хорошим баллом', async () => {
+    for (const patch of [{}, { skinType: 'oily', concerns: ['acne'] }, { pregnancy: true }]) {
+      const person = { ...profile, ...patch } as UserProfile;
+      const picks = await run({ profile: person, spare: 4 });
+      expect(picks.length).toBeGreaterThanOrEqual(8);
+      for (const { product } of picks) {
+        const glance = await requestGlance({ catalogId: product.i }, person);
+        expect(glance?.fit).toBe('good');
+        expect(glance!.score).toBeGreaterThanOrEqual(GOOD_SCORE);
+      }
+    }
   });
 
   it('скрытое и уже купленное не возвращается', async () => {
