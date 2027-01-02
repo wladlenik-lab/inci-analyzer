@@ -11,6 +11,7 @@ import {
   isDecorativeCosmetic,
   isFragranceProduct,
   isNonCareProduct,
+  isHairDyeFormula,
   isHairDyeProduct,
 } from './productsCompile';
 import { loadProductDb } from './productDb';
@@ -102,24 +103,9 @@ describe('isFragranceProduct — аромат не должен притворя
     expect(isNonCareProduct({ b: 'CeraVe', n: 'Hydrating Cleanser' })).toBe(false);
   });
 
-  it('на живом каталоге отсеивает ровно ароматы и не съедает уход', async () => {
+  it('в каталоге ароматов не осталось', async () => {
     const db = await loadProductDb();
-    const flagged = db.products.filter((p) => isFragranceProduct(p));
-    expect(flagged.length).toBeGreaterThan(0);
-
-    // Духи в категории сыворотки — тот баг, из-за которого правило появилось.
-    const perfumeInSerum = flagged.filter((p) => p.c.includes('serum'));
-    expect(perfumeInSerum.length).toBeGreaterThan(0);
-
-    // Ни одно средство с распознанным волосным шагом не отсечено ароматным
-    // словом: у него другое назначение. Единственное исключение — парфюм для
-    // тела, который каталог записал на полку волос (см. тест выше).
-    const hairTreatments = flagged.filter((p) => p.c.includes('hair') && p.hc);
-    expect(hairTreatments.map((p) => p.n)).toEqual([]);
-    expect(flagged.filter((p) => p.c.includes('hair')).map((p) => `${p.b} ${p.n}`)).toEqual([
-      'Calvin Klein Cotton Musk Hair & Body Perfume Mist',
-    ]);
-    expect(flagged.filter((p) => /spf|solare/i.test(p.n)).map((p) => p.n)).toEqual([]);
+    expect(db.products.filter((p) => isFragranceProduct(p)).map((p) => p.n)).toEqual([]);
   });
 });
 
@@ -148,16 +134,14 @@ describe('isHairDyeProduct — краска не уход', () => {
     );
   });
 
-  it('на живом каталоге отсекает только краски и не задевает шампуни', async () => {
+  it('красок в каталоге нет ни по названию, ни по составу', async () => {
     const db = await loadProductDb();
-    const flagged = db.products.filter((p) => isHairDyeProduct(p));
-    expect(flagged.length).toBeGreaterThan(0);
-    // Все они волосные и без определённого шага (формат «краска» в шаги не входит).
-    expect(flagged.every((p) => p.c.includes('hair'))).toBe(true);
-    expect(flagged.every((p) => !p.hc)).toBe(true);
-    // Ни один шампунь/кондиционер/маска не принят за краску.
-    expect(
-      flagged.filter((p) => /shampoo|şampuan|champú|szampon|conditioner|mask/i.test(p.n)),
-    ).toEqual([]);
+    const dyes = db.products.filter((p) => isHairDyeProduct(p) || isHairDyeFormula(p.ci));
+    expect(dyes.map((p) => `${p.b} ${p.n}`)).toEqual([]);
+  });
+
+  it('окислительный краситель в составе выдаёт краску под любым названием', () => {
+    expect(isHairDyeFormula(['aqua', 'glycerin', 'p-phenylenediamine'])).toBe(true);
+    expect(isHairDyeFormula(['aqua', 'panthenol', 'hydrogen peroxide'])).toBe(false);
   });
 });

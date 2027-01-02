@@ -116,10 +116,6 @@ for (const p of products) for (const c of p.c) byCat.set(c, (byCat.get(c) ?? 0) 
 console.log(`карточек: ${products.length}; категории: ${JSON.stringify(Object.fromEntries(byCat))}`);
 const hair = products.filter((p) => p.c.includes('hair'));
 console.log(`волосы: ${hair.length}, с подтипом hc: ${hair.filter((p) => p.hc).length} (${pct(hair.filter((p) => p.hc).length, hair.length)})`);
-const cmpPresent = products.filter((p) => p.cmp !== undefined).length;
-console.log(
-  `полнота состава: поле cmp есть у ${cmpPresent} из ${products.length} — при отсутствии cmp честная плашка «распознано не полностью» не может сработать ни для одной карточки`,
-);
 const hcTally = new Map<string, number>();
 for (const p of hair) hcTally.set(p.hc ?? '—', (hcTally.get(p.hc ?? '—') ?? 0) + 1);
 console.log(`подтипы волос: ${JSON.stringify(Object.fromEntries(hcTally))}`);

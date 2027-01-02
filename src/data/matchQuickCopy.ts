@@ -58,8 +58,7 @@ export const MATCH_QUICK_EN = {
   rating: '{{rating}}/{{scale}} · {{count}} reviews',
   pooled: 'Reviews may include other sizes or earlier formulas.',
   source: 'View evidence',
-  formulaNote:
-    'Full INCI as published by the source. Compare with your package: formulas can change.',
+  formulaNote: 'Full INCI as published by the source.',
   legacyNote: 'Legacy catalog entry—not verified for purchase recommendations.',
   limitation:
     'Based on published formula and retailer data, not a guarantee of results. Severe or persistent symptoms need professional assessment.',
@@ -135,8 +134,7 @@ export const MATCH_QUICK_RU = {
   rating: '{{rating}}/{{scale}} · отзывов: {{count}}',
   pooled: 'Отзывы могут включать другие объёмы или прежние формулы.',
   source: 'Открыть источник',
-  formulaNote:
-    'Полный INCI из указанного источника. Сверьте с упаковкой: формула могла измениться.',
+  formulaNote: 'Полный INCI из указанного источника.',
   legacyNote: 'Запись старого каталога — не проверена для рекомендаций к покупке.',
   limitation:
     'Подборка основана на опубликованном составе и данных магазинов, а не на гарантии результата. При выраженных или стойких симптомах нужна консультация специалиста.',

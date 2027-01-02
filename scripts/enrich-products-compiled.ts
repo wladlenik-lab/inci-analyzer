@@ -34,6 +34,7 @@ import {
   type CompactProduct,
   type TraitContext,
 } from '../src/services/match/productsCompile';
+import { cleanProductTitle, realBrand } from '../src/services/match/productTitle';
 import { findUvFilter } from '../src/data/uvRegistry';
 import { analyzeProductLocally } from '../src/services/localAnalysisService';
 import { matchProductType } from '../src/services/match/routineBuilder';
@@ -112,6 +113,7 @@ const MIXED_TITLE_TOKEN_RULES: Array<[RegExp, string]> = [
 function normalizeProductTitle(
   id: string,
   name: string,
+  brand: string,
   titleFixes?: Record<string, string>,
 ): string {
   const override = titleFixes?.[id];
@@ -122,7 +124,7 @@ function normalizeProductTitle(
     }
     out = out.replace(/\s+/g, ' ').trim();
   }
-  return out;
+  return cleanProductTitle(out, brand);
 }
 
 /** Те же алиасы, что в build-products-db.ts: расхождение дало бы разный результат
@@ -189,9 +191,6 @@ function repairBrokenObfTokens(names: string[], index: Map<string, string>): str
 async function main() {
   const target = join('src', 'data', 'products-compiled.json');
   const products = JSON.parse(readFileSync(target, 'utf-8')) as CompactProduct[];
-  const imgBefore = products.filter((p) => Boolean(p.img)).length;
-  const imgsBefore = products.filter((p) => Boolean(p.imgs && p.imgs.length > 0)).length;
-  const totalImgsBefore = products.reduce((sum, p) => sum + (p.imgs?.length ?? 0), 0);
   const photoSnapshot = new Map(
     products.map((p) => [p.i, { img: p.img, imgs: p.imgs ? [...p.imgs] : undefined }]),
   );
@@ -251,9 +250,9 @@ async function main() {
   let brandsFixed = 0;
   let titlesFixed = 0;
   const withBrands = enriched.map((p) => {
-    const nextName = normalizeProductTitle(p.i, p.n, brandFixes.titleFixes);
     const fix = fixById.get(p.i);
-    const nextBrand = fix && p.b !== fix.brand ? fix.brand : p.b;
+    const nextBrand = fix ? fix.brand : realBrand(p.b, p.n);
+    const nextName = normalizeProductTitle(p.i, p.n, nextBrand, brandFixes.titleFixes);
     if (nextBrand !== p.b) brandsFixed++;
     if (nextName !== p.n) titlesFixed++;
     if (nextBrand === p.b && nextName === p.n) return p;
@@ -332,6 +331,19 @@ async function main() {
   const dominant = [...demHist.entries()].sort((a, b) => b[1] - a[1])[0];
   const share = dominant ? dominant[1] / final.length : 0;
 
+  // Фото дубля уходит вместе с дублем, только если у оставшейся карточки есть своё.
+  const gone = new Set(dedup.collapsed.map(({ dropped }) => dropped));
+  const survivors = new Map(final.map((p) => [p.i, p]));
+  for (const { kept, dropped } of dedup.collapsed) {
+    if (photoSnapshot.get(dropped)?.img && !survivors.get(kept)?.img) {
+      throw new Error(`Дубль ${dropped} с фото уступил карточке ${kept} без фото`);
+    }
+  }
+  const expected = products.filter((p) => !gone.has(p.i));
+  const imgBefore = expected.filter((p) => Boolean(p.img)).length;
+  const imgsBefore = expected.filter((p) => Boolean(p.imgs && p.imgs.length > 0)).length;
+  const totalImgsBefore = expected.reduce((sum, p) => sum + (p.imgs?.length ?? 0), 0);
+
   const imgAfter = final.filter((p) => Boolean(p.img)).length;
   const imgsAfter = final.filter((p) => Boolean(p.imgs && p.imgs.length > 0)).length;
   const totalImgsAfter = final.reduce((sum, p) => sum + (p.imgs?.length ?? 0), 0);
@@ -353,6 +365,16 @@ async function main() {
       join('data', 'match-dedup-report.json'),
       `${JSON.stringify({ generatedBy: 'scripts/enrich-products-compiled.ts', collapsed: dedup.collapsed }, null, 2)}\n`,
     );
+    // Ссылки и сохранённые средства со старым кодом продолжают открываться.
+    const aliasPath = join('src', 'data', 'product-aliases.json');
+    const aliases: Record<string, string> = existsSync(aliasPath)
+      ? JSON.parse(readFileSync(aliasPath, 'utf-8'))
+      : {};
+    for (const { kept, dropped } of dedup.collapsed) {
+      aliases[dropped] = kept;
+      for (const old of Object.keys(aliases)) if (aliases[old] === dropped) aliases[old] = kept;
+    }
+    writeFileSync(aliasPath, `${JSON.stringify(aliases, null, 1)}\n`);
   }
 
   const sizeKb = Math.round(JSON.stringify(final).length / 1024);

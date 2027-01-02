@@ -327,7 +327,8 @@ async function main() {
       continue;
     }
     const { matched, total, resolvedRaw } = resolveInci(p.ingredients_tags ?? [], index);
-    if (matched.length < 8) {
+    // Этикетка целиком или карточки нет: правило то же, что в complete-labels.ts.
+    if (matched.length < 8 || resolvedRaw < total) {
       stats.fewInci++;
       continue;
     }
@@ -359,9 +360,6 @@ async function main() {
     const tier = tierForBrand(brand, tiers);
     entry.q = computeQuality(entry.tr, entry.ci);
     entry.pop = computePopularity(entry.rt, tier, false);
-    // Полнота состава: доля распознанных тегов этикетки (провенанс для честного
-    // «состав может быть неполным» при переводе каталог → косметичка).
-    if (total > 0) entry.cmp = Math.round((resolvedRaw / total) * 100) / 100;
     if (cats.includes('spf')) {
       const spf = parseSpf(`${p.product_name ?? ''} ${p.generic_name ?? ''}`);
       if (spf) entry.spf = spf;
@@ -382,7 +380,7 @@ async function main() {
   // ── Compile seed products ──────────────────────────────────────────────────
   for (const s of seedFile.products) {
     const tags = s.inci.map((name) => `en:${name.toLowerCase().replace(/\s+/g, '-')}`);
-    const { matched, total, resolvedRaw } = resolveInci(tags, index);
+    const { matched } = resolveInci(tags, index);
     // Fall back to raw lowercase for names the index doesn't know (curated anyway).
     const ci = matched.length > 0 ? matched : s.inci.map(inciKey);
     if (ci.length === 0) continue;
@@ -404,7 +402,6 @@ async function main() {
     const stier = s.tier ?? tierForBrand(s.brand, tiers);
     entry.q = computeQuality(entry.tr, entry.ci);
     entry.pop = computePopularity(entry.rt, stier, true);
-    if (total > 0) entry.cmp = Math.round((resolvedRaw / total) * 100) / 100;
     if (s.categories.includes('spf')) {
       entry.spf = s.spf ?? parseSpf(s.name);
     }

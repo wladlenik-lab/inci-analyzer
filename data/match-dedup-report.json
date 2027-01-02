@@ -2,9 +2,164 @@
   "generatedBy": "scripts/enrich-products-compiled.ts",
   "collapsed": [
     {
-      "kept": "obf:3600522263685",
-      "dropped": "obf:3600523763986",
-      "name": "L'Oréal Paris L'Oréal Paris Elvive Extraordinary Oil Hair Oil"
+      "kept": "obf:4010355505347",
+      "dropped": "obf:4010355505903",
+      "name": "Sundance Sonnenmilch 30 (hoch)"
+    },
+    {
+      "kept": "seed:supergoop-everyday-sunscreen",
+      "dropped": "seed:supergoop-play-everyday-lotion-spf-50-pump-refill-pouch",
+      "name": "Supergoop! PLAY Everyday Lotion SPF 50"
+    },
+    {
+      "kept": "seed:cosrx-6-peptide-booster",
+      "dropped": "seed:cosrx-the-6-peptide-skin-booster-serum-mini-50ml",
+      "name": "COSRX The 6 Peptide Skin Booster Serum"
+    },
+    {
+      "kept": "seed:the-inkey-list-supersize-hyaluronic-acid-serum",
+      "dropped": "seed:the-inkey-list-hyaluronic-acid-serum-60ml",
+      "name": "The INKEY List Hyaluronic Acid Serum"
+    },
+    {
+      "kept": "obf:3610340670978",
+      "dropped": "obf:8901526652013",
+      "name": "L'Oréal Paris Elvive Hyaluron Pure Shampoo"
+    },
+    {
+      "kept": "obf:3600542221061",
+      "dropped": "obf:3600542221139",
+      "name": "Garnier Fructis Aloe Vera+ Hair Food"
+    },
+    {
+      "kept": "seed:anua-pdrn-100-hyaluronic-acid-hydrating-capsule-mist-100ml-1",
+      "dropped": "seed:anua-pdrn-collagen-glow-facial-serum-spray-mini",
+      "name": "Anua PDRN Collagen Glow Facial Serum Spray"
+    },
+    {
+      "kept": "obf:3574661411545",
+      "dropped": "obf:3574661625669",
+      "name": "Aveeno Dermexa Daily Emollient Cream"
+    },
+    {
+      "kept": "obf:0062600650870",
+      "dropped": "obf:0381372024529",
+      "name": "Aveeno Daily Moisturizing Cream"
+    },
+    {
+      "kept": "obf:0720212570626",
+      "dropped": "obf:8002110043832",
+      "name": "Johnson's Baby shampoo"
+    },
+    {
+      "kept": "obf:9327693006937",
+      "dropped": "obf:9327693006975",
+      "name": "Sukin Natural Balance Conditioner"
+    },
+    {
+      "kept": "seed:cocokind-jumbo-ceramide-barrier-serum",
+      "dropped": "seed:cocokind-travel-size-ceramide-barrier-serum",
+      "name": "Cocokind Ceramide Barrier Serum"
+    },
+    {
+      "kept": "obf:3522930004349",
+      "dropped": "seed:caudalie-instant-detox",
+      "name": "Caudalie Instant Detox Mask"
+    },
+    {
+      "kept": "obf:8809732912214",
+      "dropped": "seed:mixsoon-mixsoon-1-1-centella-cleansing-foam-150ml",
+      "name": "Mixsoon Centella Cleansing Foam"
+    },
+    {
+      "kept": "obf:3337875743563",
+      "dropped": "seed:cerave-hydrating-cream-to-foam-cleanser-refill",
+      "name": "CeraVe Hydrating Cream-to-Foam Cleanser"
+    },
+    {
+      "kept": "obf:3606000537576",
+      "dropped": "seed:cerave-hydrating-facial-cleanser-refill",
+      "name": "CeraVe Hydrating Facial Cleanser"
+    },
+    {
+      "kept": "obf:0301871373324",
+      "dropped": "seed:cerave-moisturizing-cream-refill",
+      "name": "CeraVe Moisturizing Cream"
+    },
+    {
+      "kept": "obf:3499320011884",
+      "dropped": "obf:0302993917564",
+      "name": "Cetaphil Moisturizing Cream"
+    },
+    {
+      "kept": "obf:0666151010093",
+      "dropped": "obf:0885204332900",
+      "name": "Dermalogica Special Cleansing Gel"
+    },
+    {
+      "kept": "obf:0736032631508",
+      "dropped": "obf:0020714236274",
+      "name": "Clinique For Men Face Wash"
+    },
+    {
+      "kept": "seed:cocokind-deluxe-ewc",
+      "dropped": "seed:cocokind-electrolyte-water-cream",
+      "name": "Cocokind Electrolyte Water Cream"
+    },
+    {
+      "kept": "seed:cocokind-deluxe-ewc",
+      "dropped": "seed:cocokind-jumbo-electrolyte-water-cream",
+      "name": "Cocokind Electrolyte Water Cream"
+    },
+    {
+      "kept": "seed:cosrx-ultimate-nourishing-rice-overnight-spa-mask-global",
+      "dropped": "seed:cosrx-rice-overnight-mask",
+      "name": "COSRX Ultimate Nourishing Rice Overnight Spa Mask"
+    },
+    {
+      "kept": "seed:the-inkey-list-omega-water-cream",
+      "dropped": "seed:the-inkey-list-omega-water-cream-100ml",
+      "name": "The INKEY List Omega Water Cream"
+    },
+    {
+      "kept": "seed:kravebeauty-mini-oat-so-simple-water-cream",
+      "dropped": "seed:kravebeauty-oat-so-simple-water-cream",
+      "name": "KraveBeauty Oat So Simple Water Cream"
+    },
+    {
+      "kept": "obf:7501054526490",
+      "dropped": "obf:4005900107305",
+      "name": "Nivea Men Creme"
+    },
+    {
+      "kept": "obf:4005808758968",
+      "dropped": "obf:4005900009135",
+      "name": "Nivea Soft Moisturizing Cream"
+    },
+    {
+      "kept": "obf:8809784603016",
+      "dropped": "seed:torriden-divein-pad",
+      "name": "Torriden Dive-In Multi Pad"
+    },
+    {
+      "kept": "obf:3610340634185",
+      "dropped": "obf:3600542461870",
+      "name": "Garnier Ultra Doux Shampoo"
+    },
+    {
+      "kept": "obf:0182289000046",
+      "dropped": "obf:0182289000985",
+      "name": "Skyn Iceland Glacial Face Wash"
+    },
+    {
+      "kept": "seed:ouai-fine-hair-shampoo-jumbo",
+      "dropped": "obf:0815402027810",
+      "name": "OUAI Fine Hair Shampoo"
+    },
+    {
+      "kept": "obf:3600541660465",
+      "dropped": "obf:3600541904460",
+      "name": "Garnier Fructis Force Ultime"
     }
   ]
 }

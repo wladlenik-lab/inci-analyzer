@@ -9,8 +9,8 @@
  * тысячи позиций на запрос, а здесь вся база одним файлом.
  *
  * Скрипт только ДОБАВЛЯЕТ: существующие карточки, их фото и правки не трогает.
- * Составы не дописываются и не угадываются. Карточка берётся, если этикетка
- * распознана справочником хотя бы на 80 % и в ней не меньше 8 ингредиентов.
+ * Составы не дописываются и не угадываются. Карточка берётся, только если этикетка
+ * прочитана целиком (scripts/lib/labelResolver.ts) и в ней не меньше 8 ингредиентов.
  */
 import { createReadStream, readFileSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
@@ -20,6 +20,7 @@ import {
   categorizeProduct,
   dedupKeyOf,
   extractTraits,
+  isHairDyeFormula,
   isNonCareProduct,
   parseSpf,
   repairSplitNames,
@@ -29,14 +30,15 @@ import {
   type CompactProduct,
   type TraitContext,
 } from '../src/services/match/productsCompile';
-import { normalizeIngredientName } from '../src/data/ingestRegistry';
 import { findUvFilter } from '../src/data/uvRegistry';
-import { splitInci, stripInciHeader } from '../src/utils/inciParser';
+import { cleanProductTitle, isBundleTitle, realBrand } from '../src/services/match/productTitle';
+import { filtersMissing } from '../src/services/scoring/hiddenFilters';
+import { missingClaim } from './lib/labelClaims';
+import { LabelResolver } from './lib/labelResolver';
 
 const CATALOG = 'src/data/products-compiled.json';
 const MIN_INGREDIENTS = 8;
 const MAX_INGREDIENTS = 90;
-const MIN_RECOGNIZED = 0.8;
 
 /** Юрлица, которые OBF ставит на место марки: настоящая идёт следом. */
 const COMPANIES = new Set(
@@ -133,23 +135,6 @@ function resolveBrand(field: string, known: Map<string, string>): string | null 
   return readable === readable.toLowerCase() ? titleCase(readable) : readable;
 }
 
-function cleanTitle(raw: string, brand: string): string {
-  let name = raw
-    .replace(/&quot;|["«»“”]/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&#39;|&apos;/g, "'")
-    // Объём и цена — не часть названия: «Shampoo 250 ml» и «Shampoo» — одно средство.
-    .replace(/[,(–-]?\s*\b\d+(?:[.,]\d+)?\s?(?:ml|cl|l|g|gr|oz|fl\.?\s?oz|мл|г)\b\.?\)?/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s,.;:–-]+|[\s,;:–-]+$/g, '')
-    .trim();
-  const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  name = name.replace(new RegExp(`^${escaped}\\s*[-–:|]?\\s+`, 'i'), '');
-  return /\p{Lu}{4,}/u.test(name) && name === name.toUpperCase()
-    ? titleCase(name.toLowerCase())
-    : name.charAt(0).toUpperCase() + name.slice(1);
-}
-
 /** Мусорные названия: штрихкод, одно слово-категория, чужая письменность. */
 function isUsableTitle(name: string, brand: string): boolean {
   if (name.length < 6 || name.length > 110) return false;
@@ -180,6 +165,13 @@ async function main() {
     ['fragrance', 'parfum'],
     ['vitamin e', 'tocopherol'],
   ]);
+  const seen = new Map<string, number>();
+  for (const name of catalog.flatMap((p) => p.ci)) seen.set(name, (seen.get(name) ?? 0) + 1);
+  const resolver = new LabelResolver(
+    index,
+    [...seen].filter(([, n]) => n >= 3).map(([name]) => name),
+    load('data/label-fixes.json'),
+  );
   const byName = new Map(Object.entries(knowledge).map(([k, v]) => [k.toLowerCase(), v]));
   const traitCtx: TraitContext = {
     comedogenicOf: (name) => byName.get(name)?.comedogenic ?? null,
@@ -223,13 +215,14 @@ async function main() {
       skip('уже в каталоге');
       continue;
     }
-    const brand = resolveBrand(get('brands_en') || get('brands_tags'), knownBrands);
-    if (!brand) {
+    const maker = resolveBrand(get('brands_en') || get('brands_tags'), knownBrands);
+    if (!maker || /^null$/i.test(maker)) {
       skip('нет марки');
       continue;
     }
-    const name = cleanTitle(get('product_name'), brand);
-    if (!isUsableTitle(name, brand)) {
+    const brand = realBrand(maker, get('product_name'));
+    const name = cleanProductTitle(get('product_name'), brand);
+    if (!isUsableTitle(name, brand) || isBundleTitle(name)) {
       skip('негодное название');
       continue;
     }
@@ -250,21 +243,23 @@ async function main() {
       continue;
     }
 
-    const tokens = splitInci(stripInciHeader(rawInci))
-      .map(normalizeIngredientName)
-      .filter((t) => t.length > 2);
-    const matched: string[] = [];
-    let recognized = 0;
-    for (const token of tokens) {
-      const canonical = index.get(token) ?? index.get(token.replace(/-/g, ' '));
-      if (!canonical) continue;
-      recognized++;
-      if (!matched.includes(canonical)) matched.push(canonical);
+    // Правило каталога: этикетка прочитана целиком или карточки нет.
+    const label = resolver.resolve(rawInci);
+    const ci = repairSplitNames(label.names, index);
+    if (label.unresolved.length > 0) {
+      skip('состав прочитан не целиком');
+      continue;
     }
-    const ci = repairSplitNames(matched, index);
-    const share = tokens.length ? recognized / tokens.length : 0;
-    if (ci.length < MIN_INGREDIENTS || ci.length > MAX_INGREDIENTS || share < MIN_RECOGNIZED) {
-      skip('состав распознан плохо');
+    if (ci.length < MIN_INGREDIENTS || ci.length > MAX_INGREDIENTS) {
+      skip('слишком короткий или длинный состав');
+      continue;
+    }
+    if (isHairDyeFormula(ci)) {
+      skip('не уход за лицом и волосами');
+      continue;
+    }
+    if (missingClaim(name, ci) || filtersMissing({ c: categories, ci })) {
+      skip('название не сходится с этикеткой');
       continue;
     }
 
@@ -297,7 +292,6 @@ async function main() {
       src: 'obf',
       ...(stores.length > 0 && { rt: stores }),
       ...(spf && { spf }),
-      cmp: Math.round(share * 100) / 100,
       firstSeen: today,
     });
     skip('ДОБАВЛЕНО');

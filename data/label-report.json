@@ -1,0 +1,2096 @@
+{
+ "kept": 6073,
+ "dropped": 416,
+ "reasons": {
+  "не читается": 248,
+  "не уход": 103,
+  "в названии актив, а в тексте этикетки его нет": 13,
+  "солнцезащитное без фильтров в списке": 24,
+  "набор из нескольких средств": 10,
+  "на этикетке меньше трёх ингредиентов": 1,
+  "в источнике нет текста этикетки": 1,
+  "нет исходного состава в data/products-seed.json": 16
+ },
+ "cards": [
+  {
+   "id": "obf:0014926182023",
+   "title": "Kenra Platinum Texturizing Taffy Sculpting Fiber Creme",
+   "why": "не читается: OLET-PHOSPHATE"
+  },
+  {
+   "id": "obf:0021718500095",
+   "title": "Herbatint Permanent Haircolour Gel 9N Very Light Blonde",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:0022796901200",
+   "title": "Ogx Coconut Miracle Oil Shampoo",
+   "why": "не читается: sodium hydrolyzed potato starch dodecenylsuccinate undeamidopropyl pg-dimonium chloride phosphate"
+  },
+  {
+   "id": "obf:0030772106341",
+   "title": "Always Pocket Flexfoam Full Size Pads Regular Unscented",
+   "why": "не читается: POLYACRYLATE FOAM"
+  },
+  {
+   "id": "obf:0030772235638",
+   "title": "Native Mineral Suncare Zinc Oxide Sunscreen Spray",
+   "why": "в названии цинк, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:0036000195705",
+   "title": "Poise Fresh Protection Pads",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0041100005069",
+   "title": "Coppertone Sport Sunscreen Spray",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0052800482685",
+   "title": "Lubriderm Lubriderm Intense Skin Repair",
+   "why": "не читается: Emulsifying Wax"
+  },
+  {
+   "id": "obf:0067545065888",
+   "title": "dippity-do Curl Shampoo",
+   "why": "не читается: peg-160 distearate"
+  },
+  {
+   "id": "obf:0070018105868",
+   "title": "Wella ColorCharm Permanent Liquid Hair Color 9NG Sand Blonde",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:0071249158289",
+   "title": "L'Oréal Paris Paris Superior Preference 5CB Medium Chestnut Brown Warmer Haircolor",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:0071249317891",
+   "title": "L'Oréal Paris Total Repair 5 Repairing Shampoo",
+   "why": "не читается: Trideceth-1"
+  },
+  {
+   "id": "obf:0072785138155",
+   "title": "Studio Selection Sport Sunscreen Spray",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0074170410952",
+   "title": "New York Color BB Cream 01 Light",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0074469513937",
+   "title": "Shisheido Moisture Recovery Moisturizing Shampoo",
+   "why": "не читается: Hydroxypropyl Dimonium Hydroxypropyl Hydrolyzed Keratin"
+  },
+  {
+   "id": "obf:0075486091125",
+   "title": "Hawaiian Tropic Sunscreen Clear Spray Weightless Hydration SPF 30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0075486112110",
+   "title": "Hawaiian Tropic Mineral Skin Nourishing Milk SPF 30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0079656024326",
+   "title": "Banana Boat Baby Mineral",
+   "why": "не читается: C30-38"
+  },
+  {
+   "id": "obf:0079656045123",
+   "title": "Banana Boat Sport Ultra Sunscreen Lotion Broad Spectrum SPF 30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0096619042326",
+   "title": "Kirkland Signature Kirkland Moisture Shampoo",
+   "why": "не читается: Sodium Lauroy Glucoside | Glycol Methionate | Decy Distearate"
+  },
+  {
+   "id": "obf:00992282",
+   "title": "Trader Joe's Enrich moisturizing face lotion",
+   "why": "не читается: hydroxyethyl acrylate | sodium acrylate"
+  },
+  {
+   "id": "obf:0190679010810",
+   "title": "Herbal Essences Full + Thick Sulfate Free Shampoo and Conditioner Set",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "obf:0302994111008",
+   "title": "Cetaphil Sun 30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0303162012059",
+   "title": "Blue Lizard Sunscreen",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0303162046450",
+   "title": "Blue Lizard Sensitive Mineral Sunscreen",
+   "why": "не читается: PEG/PPG-10/1 Dimethicone"
+  },
+  {
+   "id": "obf:0309978695448",
+   "title": "Revlon ColorSilk Beautiful Color Hair Dye 44 Medium Auburn",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0309978695516",
+   "title": "Revlon ColorSilk Beautiful Color Hair Dye 51 Light Brown",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0309978695554",
+   "title": "Revlon Colorsilk",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0309978695738",
+   "title": "Revlon ColorSilk Beautiful Color Hair Dye 73 Champagne Blonde",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0312547202503",
+   "title": "Rogaine Men's 2% Salicylic Acid Anti-Dandruff Shampoo + Conditioner",
+   "why": "в названии салициловая кислота, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:0371661829478",
+   "title": "Up&Up Kids' Sunscreen Lotion",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0381371164509",
+   "title": "sensitive skin Aveeno",
+   "why": "не читается: Glyceryl Ethyl Methicone"
+  },
+  {
+   "id": "obf:0381519195150",
+   "title": "Aussie Curls for the Holidays Miracle Curls Shampoo, Treatment & Curl-Defining Brush Set",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "obf:0603084560707",
+   "title": "Garnier Whole Blends Honey Treasures Repairing Conditioner",
+   "why": "не читается: Potassium Hexylate"
+  },
+  {
+   "id": "obf:0628110305053",
+   "title": "Earthtones Naturals Detangling Co-Cleanser",
+   "why": "не читается: Stearamidopropyl Hydroxyethylcellulose"
+  },
+  {
+   "id": "obf:0632169110223",
+   "title": "ORS HAIRestore Hair Mayonnaise with Nettle Leaf & Horsetail Extract",
+   "why": "не читается: Phenylhexylglycerin"
+  },
+  {
+   "id": "obf:0650240081767",
+   "title": "Tio Nacho Shampoo Anti-caída Efecto Anti-Canas, jalea real y henna, fórmula avanzada",
+   "why": "не читается: CI 56059 (Basic Yellow 99)"
+  },
+  {
+   "id": "obf:0651473710691",
+   "title": "Perricone MD Hypoallergenic CBD Sensitive Skin Therapy Gentle Cleanser",
+   "why": "не читается: Polyquaternium"
+  },
+  {
+   "id": "obf:0673914115674",
+   "title": "Avène Lait Famille - Face & Body",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0680569529688",
+   "title": "Sven's Island Miracle Manuka Flare Relief Balm for Dry, Itchy Skin - 55g",
+   "why": "не читается: Copernicia cerifera (carnauba wax) cera alba (beeswax) | calendula o cinalis (calendula oil*) | althaea o cinalis"
+  },
+  {
+   "id": "obf:0681131002493",
+   "title": "equate Baby Sunscreen SPF 50",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0687735302793",
+   "title": "Pacifica Rose Kombucha Flower Powered Face Wash",
+   "why": "не читается: Cocamidopropyl Oxide"
+  },
+  {
+   "id": "obf:0708002400612",
+   "title": "Faith in nature Smoothing Shampoo for dry hair",
+   "why": "не читается: Rosmarinus Officinalis (Rosemary) Leaf Extract Uni La Sal (Sea Salt)"
+  },
+  {
+   "id": "obf:0708002405716",
+   "title": "Faith in nature Revitalising Shampoo Oily Hair & Scalp",
+   "why": "не читается: Pitaya Extract"
+  },
+  {
+   "id": "obf:0716170109510",
+   "title": "Bobbi Brown Long-wear cream shadow stick",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0724742003890",
+   "title": "Alba Botanica Sheer Mineral Broad Spectrum SPF 30 Sunscreen Lotion",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:07266593",
+   "title": "Bioderma Sunscreen",
+   "why": "не читается: ALEURITES FORDII OIL COPOLYMER"
+  },
+  {
+   "id": "obf:0744109218965",
+   "title": "Angel Consulting HismileTeeth Brightening V34 Colour Corrector Serum",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0747930175353",
+   "title": "La mer The treatment lotion",
+   "why": "не читается: Marine Balancing Bio-algae | Lime Tea Water/Aqua Eau | Sea Salt Maris Sal/Sel Marin Caprylyl Glycol"
+  },
+  {
+   "id": "obf:0755003504009",
+   "title": "Pursonic Anti-Aging Serum Set",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "obf:0764302231059",
+   "title": "Shea Moisture Manuka Honey & Mafura Oil Conditioner",
+   "why": "не читается: Diisopropyl Ether"
+  },
+  {
+   "id": "obf:0792692000085",
+   "title": "California Baby Calendula Hair Conditioner",
+   "why": "не читается: brassicyl valinate esylate4,5 (and) brassica alcohol4 | jojoba) seed oil | salvia sclarea (clary sage)"
+  },
+  {
+   "id": "obf:0794628317960",
+   "title": "Ursa Major Fantastic Face Wash",
+   "why": "не читается: Artemisia Ludoviciana (Owyhee) Leaf Oil"
+  },
+  {
+   "id": "obf:0810009378044",
+   "title": "Thinksport Clear Zinc Oxide Sunscreen SPF 50",
+   "why": "не читается: Caprylhydroxysilane"
+  },
+  {
+   "id": "obf:0810012236768",
+   "title": "Swype Wipes Face & Body Wet Wipes Pore Cleansing Detoxifying",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0810022915011",
+   "title": "Honest Comfort Conditioner Sweet Cream",
+   "why": "не читается: Ansaldehyde"
+  },
+  {
+   "id": "obf:0810102030139",
+   "title": "Westman Atelier Westman Atelier Blush Cream Petal",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0810102034595",
+   "title": "Westman Atelier Westman Atelier Blush Cream Dou Dou",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0810102035745",
+   "title": "Westman Atelier Westman Atelier Blush Cream Coquette",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:0810119063304",
+   "title": "L3VEL3 Hair Wax Stick",
+   "why": "не читается: PEG-10 Esters"
+  },
+  {
+   "id": "obf:0810137686707",
+   "title": "Face Shake Milky Toner Mist",
+   "why": "не читается: CI 20105"
+  },
+  {
+   "id": "obf:0810184482376",
+   "title": "Bling Bubbles Bubbling Face Mask",
+   "why": "не читается: FluoroisoButyl Ether"
+  },
+  {
+   "id": "obf:0810184482406",
+   "title": "Revive Rx Ceramides Mask Copper Peptides",
+   "why": "в названии церамиды, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:0810400037267",
+   "title": "ADVANCED CLINICALS CREEPY SKIN - WRINKLE SMOOTHENING CREAM",
+   "why": "не читается: SORBITAN CYAMOPSIS TETRAGONOLOBA (GUAR) GUM SODIUM CITRATE | HEXYLENE ISOSTEARATE | CITRIC ACID GLYCOL"
+  },
+  {
+   "id": "obf:0811346020313",
+   "title": "Dollar Shave Club Mint & Cedar Daily Face Wash",
+   "why": "не читается: Acetylododecamethyltetrasiloxane"
+  },
+  {
+   "id": "obf:0811847037421",
+   "title": "Cremo Texture Paste",
+   "why": "не читается: Stearoyl Palmitate"
+  },
+  {
+   "id": "obf:0813277012108",
+   "title": "babyganics SPF 50 Mineral Sunscreen",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0813277019916",
+   "title": "babyganics Kids SPF 50 Mineral Sunscreen",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0817777007152",
+   "title": "Strivectin TL Advanced Tightening Neck Cream PLUS",
+   "why": "не читается: Poloxamer"
+  },
+  {
+   "id": "obf:0818046000003",
+   "title": "Sun Vital Sun Protection",
+   "why": "не читается: Ferrous Phosphate"
+  },
+  {
+   "id": "obf:0818938025749",
+   "title": "Amika The kure Strength Repair Conditioner",
+   "why": "не читается: Bis-PEG Dimethicone | Edetronic Acid"
+  },
+  {
+   "id": "obf:0830668008601",
+   "title": "Dead Sea Collection Retinol Night Cream",
+   "why": "в названии ретинол, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:0840035228082",
+   "title": "Oribe Supershine Moisturizing Crème",
+   "why": "не читается: C12-16 Pareth-3"
+  },
+  {
+   "id": "obf:0840103217703",
+   "title": "RoC 3 in 1 Age-Defying Eye Cream",
+   "why": "не читается: Menthyl Glucamate"
+  },
+  {
+   "id": "obf:0840117807082",
+   "title": "Amika The Kure Strength Repair Shampoo",
+   "why": "не читается: Bis-PCA Dimethicone | Disodium PEG-12 Dimethicone"
+  },
+  {
+   "id": "obf:0840117812086",
+   "title": "Amika Big hit Volumizing Conditioner",
+   "why": "не читается: PG-16-18 Dimethicone | Butylacetyl"
+  },
+  {
+   "id": "obf:0840191619304",
+   "title": "Being Curl Power Duo Curl Defining Shampoo + Curl Defining Conditioner",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "obf:0840193100718",
+   "title": "Biophil Makeup Remover Super Soft Cleansing Towelettes Original",
+   "why": "не читается: Sodium Panthenol"
+  },
+  {
+   "id": "obf:0849607086822",
+   "title": "Spa Luxury Curl Sculpting Cream",
+   "why": "не читается: BEHENYLAMIDE"
+  },
+  {
+   "id": "obf:0850014698355",
+   "title": "Tula 24-7 Moisture Hydrating Day & Night Cream",
+   "why": "не читается: ine du lait | g&eacute"
+  },
+  {
+   "id": "obf:0850018119870",
+   "title": "ANDALOU Glycolic Cleansing Gel",
+   "why": "не читается: Ananas Bromide (Pineapple Enzyme)"
+  },
+  {
+   "id": "obf:0850020056958",
+   "title": "Bubble Soft Launch Hydrating Cream Cleanser",
+   "why": "не читается: Sphingosine"
+  },
+  {
+   "id": "obf:0850051560400",
+   "title": "Remedy Copper Peptide Serum",
+   "why": "не читается: Polysorbate | Crosspolymer-5"
+  },
+  {
+   "id": "obf:0850077439759",
+   "title": "&Honey Melty Moist Repair Shampoo & Treatment",
+   "why": "не читается: PPG-6-CETETH-20"
+  },
+  {
+   "id": "obf:0850090359126",
+   "title": "Sweet Chemistry Elasticity Reinforcing Lipid Cream",
+   "why": "не читается: SH-Hexapeptide-13 | SH-Hexapeptide-11 | SH-Heptapeptide-19"
+  },
+  {
+   "id": "obf:0851061006070",
+   "title": "Stream2Sea Water Sport Sunscreen",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0858795007038",
+   "title": "Beyou. Retinol Night Serum",
+   "why": "не читается: Poliquate Nisma Extract"
+  },
+  {
+   "id": "obf:0859220010357",
+   "title": "Earth Mama Mineral Sunscreen Lotion",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:0860121000408",
+   "title": "Black Girl Sunscreen Moisturizing Sunscreen Lotion For Face and Body 30",
+   "why": "не читается: Myristoyl Methylalanine"
+  },
+  {
+   "id": "obf:0884486546388",
+   "title": "Redken Acidic Bonding Concentrate Conditioner",
+   "why": "не читается: Steareth-0"
+  },
+  {
+   "id": "obf:0899681002041",
+   "title": "Agadir Argan Oil Daily Moisturizing Shampoo",
+   "why": "не читается: Sodium Hydroxypropyltrimonium Gluconate"
+  },
+  {
+   "id": "obf:12237623",
+   "title": "Yves Rocher Solaire Peau Parfaite",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:2000000002057",
+   "title": "Clairol Nice 'n Easy Root Touch-Up Permanent Hair Color, 4R Dark Auburn",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:2000000152357",
+   "title": "Origins GinZing Glow-Boosting Gel Moisturizer",
+   "why": "не читается: spearmint) leaf oil"
+  },
+  {
+   "id": "obf:3031449447153",
+   "title": "Miss Den Dissolvant Extra-Doux",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3140100047875",
+   "title": "Eugene Perma Gel crème colorant n°30 châtain foncé",
+   "why": "не читается: Linoleamidopropyl Betaine PG-Dimonium Chloride Phosphate"
+  },
+  {
+   "id": "obf:3140100251197",
+   "title": "Petrole Hahn Shampooing Nutrition Kéragène Huile de Macadamia",
+   "why": "не читается: PEG-8 ESTERS"
+  },
+  {
+   "id": "obf:3178040567207",
+   "title": "Palette Intensive crème soin 6-0 600 Chatain Clair",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:3178040695160",
+   "title": "Diadermine Lift + Lissage immédiat Gel-Crème Sublime Regard",
+   "why": "не читается: Spillanthes Acmella Flower Extract | Euphrasia Officinalis Ex tract | Methylsylanol Hydroxyproline Aspartate"
+  },
+  {
+   "id": "obf:3178041308793",
+   "title": "Teraxyl 2-in-1 Toothpaste + Mouthwash Non-Stop Fresh Mint",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3178041315494",
+   "title": "Diadermine Lift + Super Correcteur Soin de Jour SPF 15 anti-Rides Correcteur",
+   "why": "не читается: Indica Flower Extract"
+  },
+  {
+   "id": "obf:3224055816479",
+   "title": "Molygan Dissolvant express",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3250392472986",
+   "title": "Labell Crème décolorante",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3251241035130",
+   "title": "Le Petit Marseillais Shampooing Purifiant Douceur",
+   "why": "не читается: Diisostearate"
+  },
+  {
+   "id": "obf:3264680005343",
+   "title": "Nuxe Crème Fraîche de Beauté Moisturizing Cream",
+   "why": "не читается: Aminopropanediol Esters | Clerotium Gum | Robinia Pseudacacia Flower Extract"
+  },
+  {
+   "id": "obf:3267822213132",
+   "title": "Shop Line Shampooing douceur amande",
+   "why": "не читается: CI 27270"
+  },
+  {
+   "id": "obf:3282770204698",
+   "title": "Avène Cicalfate+ Repairing Protective Cream",
+   "why": "не читается: LENE GLYCOL. POLYGLYCERYL-2 SESQUIISOSTEARATE. PEG-22/DODE | CYL GLYCOL COPOLYMER. ALUMI | NUM STEARATE. AQUAPHILUS DOLO"
+  },
+  {
+   "id": "obf:3282770396331",
+   "title": "Avène Spray Solare Protezione alta SPF 50 - Corpo",
+   "why": "не читается: STEARATE CITRATE"
+  },
+  {
+   "id": "obf:3331300040838",
+   "title": "Email Diamant Sérum Blancheur Nuit",
+   "why": "не читается: PEG/PPG 116-66 Copolymer"
+  },
+  {
+   "id": "obf:3337875874410",
+   "title": "Vichy Liftactiv Collagen Specialist 16 Eye Care",
+   "why": "не читается: SODIUM GLYCOL PHOSPHATE"
+  },
+  {
+   "id": "obf:3337875917872",
+   "title": "La Roche-Posay Anthelios UVMUNE 400, Face & Body hydrating milk",
+   "why": "не читается: Tout ce qu'il faut savol HOYETHYLCYANOACETATE PENTYLENE GLYCOL C12-22 ALKYL All you need to know TEHYDROXYETHYLACRYLATE COPOLYMER ACRYLATES COPOLYMER ATES/C10-30 ALKYL ACRYLATE CROSSPOLYMER BUTYROSPERMUM BUTTER/SHEA BUTTER CAPRYLYL GLYCOL CITRIC ACID MERIZOLE TRISILOXANE HYDROXYETHYLCELLULOSE : ALDENE DICAMPHOR SULFONIC ACID TOCOPHEROL TRISODIUM ENE DISUCCINATE XANTHAN GUM"
+  },
+  {
+   "id": "obf:3350031684722",
+   "title": "Monoprix Dissolvant Soin sans acétone",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3350033139954",
+   "title": "Monoprix Shampooing doux camomille mirabelle",
+   "why": "не читается: PANTHENUL RYLHEXYL METHOXYCINNAMATE | DIETHYLAMINO HYDROXYBENU HEXYL BENZOATE | PRUNS ESTICA FRUIT EXTRACT TRIDECETH-9"
+  },
+  {
+   "id": "obf:3401381381691",
+   "title": "SVR Topialyse - Crème Émolliente",
+   "why": "не читается: Aminopropanediol Esters"
+  },
+  {
+   "id": "obf:3450601028878",
+   "title": "L Arbre Vert Shampooing nutrition",
+   "why": "не читается: glycereth-8 esters"
+  },
+  {
+   "id": "obf:3468080798212",
+   "title": "Pharmactiv Le Gel douche corps & cheveux",
+   "why": "не читается: SODIUM IONONE | METHYL HYDROXIDE | ALPHA-ISOMETHYL SALICYLATE"
+  },
+  {
+   "id": "obf:3499320015875",
+   "title": "Cetaphil Cetaphil Daily Facial Cleanser",
+   "why": "не читается: pantoctine"
+  },
+  {
+   "id": "obf:3506770501008",
+   "title": "Laboratoires Biocos Crème visage protectrice SPF 50 anti-rides au Monoï de Tahiti",
+   "why": "не читается: nano] ZINC OXIDE | nano] TITANIUM DIOXIDE | GARDENIA TAHITENSIS (TIARE FLOWER)"
+  },
+  {
+   "id": "obf:3522930004028",
+   "title": "Caudalie Vinosun Protect Sun Protection Water SPF50+",
+   "why": "не читается: HEXYL"
+  },
+  {
+   "id": "obf:3549620007619",
+   "title": "Le Petit Olivier Shea Milk Nourishing Shower Cream",
+   "why": "не читается: C NL Extra zachte Douchecrème met Karitémelk COCAMIDOPROPYL BETAINE | BUTYROSPERM COPOLYMER"
+  },
+  {
+   "id": "obf:3549620008319",
+   "title": "Le Petit Olivier Shampooing soin aux huiles d'Olive Karité Argan",
+   "why": "не читается: OLIVE OIL POLYGLYCERYL-8 ESTERS"
+  },
+  {
+   "id": "obf:3560070965977",
+   "title": "Nectar Of Beauty Huile capillaire gainante à l'huile d'avocat et au beurre de karité",
+   "why": "не читается: CI 75210"
+  },
+  {
+   "id": "obf:3564700193358",
+   "title": "Marque Repère Petit Manava Fruit du dragon",
+   "why": "не читается: polysorbate 50"
+  },
+  {
+   "id": "obf:3564700718490",
+   "title": "Marque Repère Shampooing extra-doux Nateïs au Beurre de Karité & Huile d'Avocat",
+   "why": "не читается: Triamino Acetyl Hydroxypropyl Hexyl Dimethicone"
+  },
+  {
+   "id": "obf:3567730300437",
+   "title": "Dermaclay Junior Shampooing 2 en 1 démêlant Fraise Grenade Lait de coton",
+   "why": "не читается: BETA VULGARIS"
+  },
+  {
+   "id": "obf:3574661239279",
+   "title": "Neutrogena Visibly Clear Correct & Perfect CC Crème Claire",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3574661575209",
+   "title": "Le Petit Marseillais Masque Hydratation légèreté 4 en 1",
+   "why": "не читается: Hydroxypropyl Starch Nucifera Fruit Juice"
+  },
+  {
+   "id": "obf:3596206289112",
+   "title": "Weleda Crème à raser",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600522862390",
+   "title": "L'Oréal Paris L Oréal Paris True Match 2.N Vanilla Foundation",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600522992455",
+   "title": "L'Oréal Paris Elseve Nutri-gloss Luminizer Shampooing haute brillance",
+   "why": "не читается: CARBOXYLIC ACID"
+  },
+  {
+   "id": "obf:3600523128174",
+   "title": "L'Oréal Paris Elseve Liss-Intense Shampooing disciplinant (Maxi format)",
+   "why": "не читается: CARBOXYLIC ACID"
+  },
+  {
+   "id": "obf:3600523302901",
+   "title": "L'Oréal Paris Casting Crème Gloss 400 Chestnut Hair Dye",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600523386215",
+   "title": "L'Oréal Paris Colorista Washout #purplehair",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600523386314",
+   "title": "L'Oréal Paris Colorista Washout #turquoisehair",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600523586868",
+   "title": "L'Oréal Paris Elvital Dream Length Anti-Split Ends Conditioner",
+   "why": "не читается: METHYLPENTENYL METHYLCYCLOPENTENE | ISOMETHYL IONONE | CAPRYNE"
+  },
+  {
+   "id": "obf:3600523996933",
+   "title": "L'Oréal Paris Age Specialist 50+ Anti-Wrinkle Regenerating Day Cream",
+   "why": "не читается: Calcium Disuccinate"
+  },
+  {
+   "id": "obf:3600524142377",
+   "title": "L'Oréal Paris Elvive Hydra Hyaluronic Moisture Locking Conditioner",
+   "why": "не читается: Acetyl Octyldecyl Dimethylammonium Chloride"
+  },
+  {
+   "id": "obf:3600524143909",
+   "title": "L'Oréal Paris Elseve Ultimate Glycolic Gloss Leave-In Serum",
+   "why": "не читается: METHYL CINNAMAL"
+  },
+  {
+   "id": "obf:3600524193799",
+   "title": "L'Oréal Paris Фарба для волосся L'Oreal Paris Preference 5.0",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:3600524194345",
+   "title": "L'Oréal Paris Elvive Anti-Dandruff Shampoo",
+   "why": "не читается: Acetyl Octyldodecanol"
+  },
+  {
+   "id": "obf:3600524251017",
+   "title": "L'Oréal Paris Elvive Collagen + Lifter Volumising Shampoo",
+   "why": "не читается: DIMETHYL TRIETHYL CITRATE"
+  },
+  {
+   "id": "obf:3600524259259",
+   "title": "L'Oréal Paris Studioline Mad Matte 8 Hair Styling Paste",
+   "why": "не читается: TRIMETHICONE | EOLKANE"
+  },
+  {
+   "id": "obf:3600541744516",
+   "title": "L'Oréal Paris Micellar Cleansing Oil in Water All-in-1 Makeup Remover",
+   "why": "не читается: PHENYL"
+  },
+  {
+   "id": "obf:3600542143585",
+   "title": "Garnier Fructis Hair Food Banana Mask",
+   "why": "не читается: OCDE 301 or SODIUM BENZOATE"
+  },
+  {
+   "id": "obf:3600542159784",
+   "title": "Garnier Shampoo nutrizione profonda",
+   "why": "не читается: PPG-5 - LINALOOL"
+  },
+  {
+   "id": "obf:3600542326452",
+   "title": "Garnier Micellar Cleansing Water Solution",
+   "why": "не читается: MYRTRIMONIUM HYDROGENATED CASTOR OIL"
+  },
+  {
+   "id": "obf:3600542534314",
+   "title": "Garnier BB Cream Classique Claire",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600542563888",
+   "title": "Garnier Color Sensation Root Retouch Hair Dye Dark Brown",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3600542578585",
+   "title": "Garnier 50* Super UV Acide Hyaluronique",
+   "why": "не читается: ZONBESCH NIEU SU HY HYD ZEER I BESCHE SPF 50 ONZI HYDROXYACETOPHENONE"
+  },
+  {
+   "id": "obf:3600542601092",
+   "title": "L'Oréal Paris Banana Hair Food Multi-Use Mask",
+   "why": "не читается: MUSA SAPIENTUM FRUIT JUICE"
+  },
+  {
+   "id": "obf:3600542617734",
+   "title": "Loving Blends Argan & cameliaolie shampoo refill",
+   "why": "не читается: CAMELLIA OLER CITRADE GUAR HYDROXYPROPYLTRIMONIUM CHLORIDE | LINALOOL GERANIONELL BENZA FUN FRAGRANCE"
+  },
+  {
+   "id": "obf:3600542617741",
+   "title": "Loving Loving Blends Honing goud shampoo refill",
+   "why": "не читается: GLYCERT LEATE GLYCOL DISTEARATE | H HYPROPYLTRIMONIUM CHLORIDE"
+  },
+  {
+   "id": "obf:3600542638784",
+   "title": "Garnier LISCI CHERATINA Shampoo",
+   "why": "не читается: INCO-BETAINE | W--CETETH-20 | OLEYL ALCOHOL WUATERNIUM-7"
+  },
+  {
+   "id": "obf:3605972264602",
+   "title": "It Cosmetics Bye Bye Foundation Oil-Free Matte Full Coverage Moisturizer with SPF 50+",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3606000607019",
+   "title": "CeraVe CeraVe Gentle Hydrating Shampoo",
+   "why": "на этикетке меньше трёх ингредиентов"
+  },
+  {
+   "id": "obf:3610340673825",
+   "title": "Elvive Colour Vive Conditioner",
+   "why": "не читается: SPORONE"
+  },
+  {
+   "id": "obf:3614228302418",
+   "title": "Clairol Natural Instincts Hair Colour 4 Dark Brown Semi Permanent each",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:3614228302470",
+   "title": "Clairol Natural Instincts Hair Colour 5 Medium Brown Semi Permanent each",
+   "why": "не читается: Dicaprylyl Phosphate"
+  },
+  {
+   "id": "obf:3614229714166",
+   "title": "Wella Koleston Naturals Hair Dye 11/7 Vanilla Blonde",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3616305488633",
+   "title": "Calvin Klein Eternity Amber Essence for Women Parfum Intense",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3616306700772",
+   "title": "Calvin Klein Cotton Musk Hair & Body Perfume Mist",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3660005178011",
+   "title": "Yves Rocher Shampooing démélage douceur et discipline",
+   "why": "не читается: PPG-3 MYRISTYL"
+  },
+  {
+   "id": "obf:3660005795300",
+   "title": "Yves Rocher Solaire peau parfaite 50+",
+   "why": "не читается: Extrait D'Etoile Des Dunes"
+  },
+  {
+   "id": "obf:3661434003424",
+   "title": "Uriage Roséliane",
+   "why": "не читается: CERIN-HYDROGENATED POLYISOBUTENE | PANAX GINSENG ROOT EXTRACT-SORBITOL | TOSPHINGOSINE"
+  },
+  {
+   "id": "obf:3661434008511",
+   "title": "Uriage Uriage CC Cream SPF50+",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3760293232164",
+   "title": "Dr Herma Patch Anti-boutons Format Petit",
+   "why": "не читается: Thiodipropionate Ester"
+  },
+  {
+   "id": "obf:3760368742574",
+   "title": "Respire Masque Stick Booster Éclat",
+   "why": "не читается: lite"
+  },
+  {
+   "id": "obf:3760378510408",
+   "title": "Les Secrets De Loly Kurl Nectar, hair primer sans rinçage - embellisseur capillaire - 10 actifs survitaminés",
+   "why": "не читается: GLYCERIN JUICE POWDER"
+  },
+  {
+   "id": "obf:3760378510453",
+   "title": "Les Secrets De Loly Cream conditioner, Après-shampooing conditionner, huile d'amande douce, protéine d'amande et olive",
+   "why": "не читается: HYDROGENATED ETHYLEXYL"
+  },
+  {
+   "id": "obf:3760420014069",
+   "title": "Note Note 3in1 Serum Concealer 10 Medium",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:3770000717587",
+   "title": "La Rosée Sunscreen Milk spf 50+",
+   "why": "не читается: DIETHYLAMINO HYDROXYBENZOYL BIS ETHYLHEXYLOXYPHENOL METHOXYPHENYL TRIAZINE | PHENYLBENZIMIDAZOLE SULFONIC HEXYL BENZOATE | CITRIC OD HYDROGENATED VEGETABLE GLYCERIDES CITRATE"
+  },
+  {
+   "id": "obf:3800042801248",
+   "title": "Solido Cosmetics Permanent Hair Color Milk Chocolate (24)",
+   "why": "не читается: POLYMERIC ALKYL/ALLYL QUATERNARY AMMONIUM ACRYLATE (AND) HYDROLYZED WHEAT PROTEIN"
+  },
+  {
+   "id": "obf:4005800287510",
+   "title": "Eucerin Anti-Age Anti-Pigment Spot Hand Cream",
+   "why": "не читается: Ethylhe alicylate | henylbenzimidazole Sulfonic Acid | Isobutylamido Thiazolyl Resorci dium Hyaluronate"
+  },
+  {
+   "id": "obf:4005808373734",
+   "title": "Labello Med Protection - FPS 15 - SPF 15",
+   "why": "не читается: Zea Mays"
+  },
+  {
+   "id": "obf:4005808824830",
+   "title": "Nivea Extra White Pore Minimiser Mud Foam",
+   "why": "не читается: 4-Butytresorcinol | Potassium Arachidate | CI 77Ž66"
+  },
+  {
+   "id": "obf:4005900008442",
+   "title": "Soft Refreshingly Soft Moisturizing Cream",
+   "why": "не читается: Dent | Cetearyl Sulfosuccinate"
+  },
+  {
+   "id": "obf:4005900613516",
+   "title": "Nivea Protect & Care Rasiercreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4005900917706",
+   "title": "Nivea Anti Schuppen Shampoo",
+   "why": "не читается: 40849190 11:40 4 Propylene Glycol"
+  },
+  {
+   "id": "obf:4006000133805",
+   "title": "Nivea Sun Sun Protect & Moisture Citracell-Protect with Vitamin C & Hyaluron SPF 50+",
+   "why": "в названии витамин C, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:4008890009512",
+   "title": "Murnauer Markenvertrieb Up White Advanced Whitening Zahncreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4009903011119",
+   "title": "Ajona Medizinisches Zahncreme-Konzentrat",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4011609012673",
+   "title": "MAXIM Markenprodukte Herbal Toothpaste",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4015100336689",
+   "title": "Syoss Repair Shampoo",
+   "why": "не читается: Cocamidopropyl Betaine-PEG-7 | Cocamide HEA | Laureth-4-Glycerin"
+  },
+  {
+   "id": "obf:4015100738124",
+   "title": "Schwarzkopf Brilliance Hair Gloss Cacao Brown",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:4021457652297",
+   "title": "Lavera Zahncreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4021457652303",
+   "title": "Lavera Zahncreme Sensitive & Repair",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4053776011592",
+   "title": "Terra Naturi Sensitive Deocreme Bio-Baumwolle",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4056489036265",
+   "title": "Cien Bb crème",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4056489368366",
+   "title": "Cien Sun Kids Sunscreen Spray",
+   "why": "не читается: Buy Mhoxydibenzoylmethane | Iscoyl Palmitate | Phenylbenzimidazole Sulfonic Acid crystalline Cellulose"
+  },
+  {
+   "id": "obf:4056489602194",
+   "title": "Cien Sun Cien sun kid sensitive sun cream 50SPF",
+   "why": "не читается: Ethylheryl Salicy Methoxydibenzoylmethane | Phenaye Xanthan Gum"
+  },
+  {
+   "id": "obf:4056800251964",
+   "title": "Clairol Root Touch Up Permanent 4 Dark Brown Hair Colour each",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:4056800252008",
+   "title": "Clairol Root Touch Up Permanent 5 Medium Brown Hair Colour each",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:4061461257200",
+   "title": "Lacura Spa Pflegende Cremeölseife - Fruity Hugs",
+   "why": "не читается: CITRIC CHLORIDE | GLYCERYL ACID"
+  },
+  {
+   "id": "obf:4064666064574",
+   "title": "Clairol Blonde It Up Toner Luminous Pearl 1 pack",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:4064666234335",
+   "title": "Clairol Nice 'N Easy Permanent 6R Light Auburn Hair Colour each",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:4064666339924",
+   "title": "Wella Koleston 7 Kit Radiant Ash Blonde Hair Dye 7/18 Pearl Ash Blonde",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4064666576879",
+   "title": "Wella Koleston Intense Hair Dye 7/17 Iced Chocolate",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4064666582931",
+   "title": "Wella Professionals Professionals Fusion Shampoo",
+   "why": "не читается: Sodium Lauroyl Hydroxypropyltrimonium Chloride"
+  },
+  {
+   "id": "obf:4066447079272",
+   "title": "dm Rough Nature Deocreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447097795",
+   "title": "dm Hydrostay Silky Serum Foundation",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447241198",
+   "title": "Balea Professional Lock Hair Oil",
+   "why": "не читается: ISOSTEAROYL WHEAT"
+  },
+  {
+   "id": "obf:4066447276749",
+   "title": "Dontodent Dontodent Zahncreme Antibakteriell",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447332308",
+   "title": "Alverde Shampoo Nutri-Care",
+   "why": "не читается: Parfum4 | Argania Spinosa Kernel Oil3 | Benzyl Alcohol4"
+  },
+  {
+   "id": "obf:4066447341942",
+   "title": "Balea Deocreme mit Natron und Zink",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447384055",
+   "title": "Alverde Fresh Nature Deocreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447855258",
+   "title": "Balea MEN Gesichtscreme Q10 Intensivcreme",
+   "why": "не читается: 6 STEARATE | CAPRYLIC | ETHYLHEXYLOXYPHENOL METHOXYPHENYL TRIAZINE"
+  },
+  {
+   "id": "obf:4066447953008",
+   "title": "Balea med Intensivcreme Ultra Sensitive 7% Urea + Panthenol",
+   "why": "не читается: SODIUM CARBOXYMETHYL BETA50 ml PAP GLUCAN"
+  },
+  {
+   "id": "obf:4066447965261",
+   "title": "Balea Haarentfärbungscreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447973228",
+   "title": "Balea Wrinkle Patches Multi-Zone",
+   "why": "не читается: SODIUM ACRYLATE"
+  },
+  {
+   "id": "obf:4066447979749",
+   "title": "Balea Deocreme Sensitive",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4066447982657",
+   "title": "Balea Intensiv Pflege Shampoo",
+   "why": "не читается: OXIDIZED STARCH | PG-TRIMONIUM CHLORIDE"
+  },
+  {
+   "id": "obf:4066447983739",
+   "title": "Balea Haarserum Anti-Frizz Glatt & Glossy",
+   "why": "не читается: Cashmere Wool Extract"
+  },
+  {
+   "id": "obf:4066447986372",
+   "title": "Balea Tagescreme BB Creme Heller Hautton LSF 15",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4067796081978",
+   "title": "Alverde Deocreme pure & strong",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4067796157932",
+   "title": "dm Dontodent Sensitive Zahncreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4067796256239",
+   "title": "dm Sun dance",
+   "why": "не читается: Diethylamino Hydraybe Hexyl Benzoate | Tributyl Citrate p Sativa Bran Cera | Disodium Phosp hexyl Triazone"
+  },
+  {
+   "id": "obf:4069365888728",
+   "title": "Dentitex Zahncreme Expert Sensitive",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4070765006605",
+   "title": "Dontodent Clear Fresh Zahncreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:42236498",
+   "title": "Nivea Gel lavant douceur corps & cheveux baby",
+   "why": "не читается: Sodium Glycerin"
+  },
+  {
+   "id": "obf:42402152",
+   "title": "Isana Deocreme",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:42419976",
+   "title": "Nivea Nivea Soft Cream",
+   "why": "не читается: Alcohol De Myristyl Myristate | Hydrogenated C Deic Acid"
+  },
+  {
+   "id": "obf:42429104",
+   "title": "Nivea Sun Protect & Moisture To Go",
+   "why": "не читается: C18-36 Alkyl Benzoate"
+  },
+  {
+   "id": "obf:4250338487516",
+   "title": "Essence Essence I Love Extreme 01 Black Volume Mascara",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4250587772173",
+   "title": "Essence Essence 01 Deep Black Waterproof Eyeliner Pen",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4305615865072",
+   "title": "Alterra Naturkosmetik Deocreme Bio-Sheabutter",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4305615914329",
+   "title": "Prokudent Med Toothpaste",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4305615971179",
+   "title": "Prokudent Herbal Toothpaste",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:4335619106338",
+   "title": "Cien Vitamin E & Hyaluronic Acid Body Cream",
+   "why": "не читается: POLYGLYCERYL HYDROXIDE"
+  },
+  {
+   "id": "obf:4335619112827",
+   "title": "Cien Cremeseife Sensitive mit Aloe Vera",
+   "why": "не читается: Cocamidopropyl cereth-2 Cocoate"
+  },
+  {
+   "id": "obf:4335619267176",
+   "title": "Nestlé Health Science Soothing Care Cream",
+   "why": "не читается: Paraffin Butyl | Tetracycline"
+  },
+  {
+   "id": "obf:4515061089414",
+   "title": "BCL momo puri cleansing wash",
+   "why": "не читается: list Water | Bergamot Fruit Extract | Peach Juice"
+  },
+  {
+   "id": "obf:4580632114703",
+   "title": "Diane Perfect Beauty Extra Hair Fall Control Shampoo",
+   "why": "не читается: Sodium Cocoyl Acetate"
+  },
+  {
+   "id": "obf:4743318143293",
+   "title": "Organic shop Sunscreen peach + antioxidant day face cream SPF 30 for oily skin",
+   "why": "не читается: Bis-Ethylhexyloxyphenol Glucoside | Cetearyl Methoxyphenyl Triazine"
+  },
+  {
+   "id": "obf:4800888156365",
+   "title": "Cream Silk Hair Fall Defense Vitamin Boost Conditioner",
+   "why": "не читается: Ethoxybenzene Sulfonate"
+  },
+  {
+   "id": "obf:4897133830712",
+   "title": "Youthology Fluffy Fragrance Hair Shampoo",
+   "why": "не читается: Dimethylamine Lactate"
+  },
+  {
+   "id": "obf:4901301405340",
+   "title": "Curèl Curèl Intensive Moisturizer",
+   "why": "не читается: Liquid P araffin | Hexadecyloxy PG Hydroxyethylhexadecanamide | N-Dimethylaminoe thyl Diethyl Methacrylate Sulfate/N"
+  },
+  {
+   "id": "obf:4909978700690",
+   "title": "Ma Cherie Moisture Conditioner",
+   "why": "не читается: Propyltrioniumchloride Acrylamide/Dimethylacrylamide Copolimer"
+  },
+  {
+   "id": "obf:4987176162168",
+   "title": "Herbal Essences Moisture-Balancing Shampoo",
+   "why": "не читается: SOBET SULFATE"
+  },
+  {
+   "id": "obf:50077786",
+   "title": "Dove Original Pflegecreme Anti-transpirant",
+   "why": "не читается: chlorohydrate"
+  },
+  {
+   "id": "obf:5010724527375",
+   "title": "Batiste Dry Shampoo blush",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:5010934004628",
+   "title": "Control Gx Shampooing atténuateur de gris",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:5010934004765",
+   "title": "Just For Men Control Gx Grey Reducing Shampoo",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:5028197868918",
+   "title": "The Body Shop ginger scalp serum",
+   "why": "не читается: Hydroxyethylcellulo MADE IN Polysorbate 20 | Pentyl PRODUC Glycol | Trisodium Ethylenediamine Disuccinate 182 LV Hydroxyphenyl Propamidobenzoic Acid"
+  },
+  {
+   "id": "obf:5033102850858",
+   "title": "ion Bright White Cream Toner Icy White",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:5037156210330",
+   "title": "John Frieda Frizz Ease Miraculous Recovery Shampoo",
+   "why": "не читается: PPG-8"
+  },
+  {
+   "id": "obf:5060303950049",
+   "title": "Delia Cameleo Blond Moyen 7.0",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:5060373524133",
+   "title": "The Organic Pharmacy Antioxidant Duo (Antioxidant Face Gel + Antioxidant Face Serum)",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "obf:5060565104761",
+   "title": "Revuele Oh My Gorg' Emerald Hair",
+   "why": "не читается: HC Blue 16"
+  },
+  {
+   "id": "obf:5061087560738",
+   "title": "The Inkey List Starter retinol serum",
+   "why": "не читается: 0,2% SYMRELIEF 100"
+  },
+  {
+   "id": "obf:5203216793499",
+   "title": "Fiorevita Hair Clay Gentle Man Matt Action",
+   "why": "не читается: SODIUM SULFOLLONUM"
+  },
+  {
+   "id": "obf:5410091775421",
+   "title": "Syoss Intense Keratin Deep Caring Shampoo",
+   "why": "не читается: Tetrasodium Acetylaminopropylphosphonate"
+  },
+  {
+   "id": "obf:5748996062828",
+   "title": "Pure & Care Niacinamide Hydrogel Eye Mask",
+   "why": "не читается: Eugenia Gracilis Polysaccharide"
+  },
+  {
+   "id": "obf:5900017071756",
+   "title": "Nivea Kids 3in1 shower, Shampoo & conditioner",
+   "why": "не читается: Sodium Acid | Hydrogenated Denatonium Coconut Benzoate"
+  },
+  {
+   "id": "obf:5900017071787",
+   "title": "Nivea 3in1 Shower, Shampoo & Comditioner",
+   "why": "не читается: Hydrogenated Denatonium Acid | Coconut Benzoate"
+  },
+  {
+   "id": "obf:5900116053578",
+   "title": "AA Krem Balsam do rąk Help+",
+   "why": "не читается: PEG-100 Ste Cetearyl Alcohol | Omithine Can Microcristallina | Glyceryl Histidine"
+  },
+  {
+   "id": "obf:5900249201549",
+   "title": "Chantal Crème colorante permanente Color Variété Brun Noix",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:5901887019367",
+   "title": "Ziaja Sensitiv Antiperspirant Cream",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:5901887039877",
+   "title": "Ziaja Biosulfo - siarka olejek z werbeny",
+   "why": "не читается: PEG-40 Sulfurized Castor Oil"
+  },
+  {
+   "id": "obf:5902101711876",
+   "title": "Venita Perfect Intensive Color Creme 180 Cyclamen",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:5902596416997",
+   "title": "Orientana Thickening Hair Oil - Amla - Bhringraj",
+   "why": "не читается: Eclipta Alba Oil"
+  },
+  {
+   "id": "obf:5902751459630",
+   "title": "semilac Nail conditioner",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:5902853066996",
+   "title": "Marion Szampon do włosów dla mężczyzn przeciw siwieniu",
+   "why": "не читается: HC Blue 16"
+  },
+  {
+   "id": "obf:5904879006819",
+   "title": "Bielenda Hair Removal Cream",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:6001067089827",
+   "title": "Palmolive Apple shampoo",
+   "why": "не читается: stions"
+  },
+  {
+   "id": "obf:6009523601811",
+   "title": "Purity Special Baby Shampoo",
+   "why": "не читается: CI 77200"
+  },
+  {
+   "id": "obf:6009802260111",
+   "title": "Zinplex Zinplex Facial Wash",
+   "why": "не читается: Butylphenyl Methylpro Linalool. nal"
+  },
+  {
+   "id": "obf:6192481602898",
+   "title": "ARVEA Care & Repair Sulfate-Free Shampoo",
+   "why": "не читается: Polyglyceryl-4 Esters | Polyglyceryl-6 Esters"
+  },
+  {
+   "id": "obf:6223012632647",
+   "title": "Bobai Sunscreen Cream SPF 50",
+   "why": "не читается: C14-13 Isoparaffin | C11-9 alketh-6 | C22-20 Alkyl Phosphate"
+  },
+  {
+   "id": "obf:6261963201031",
+   "title": "Eviderm Evisebonorm G Moisturizing & Hydrating Cream",
+   "why": "не читается: Hydroxyethyl Acrylate"
+  },
+  {
+   "id": "obf:6291069651058",
+   "title": "Vatika Coconut Enriched Hair Oil Volume & Thickness",
+   "why": "не читается: Parfumum Album (White Henna) Extract"
+  },
+  {
+   "id": "obf:6412600875638",
+   "title": "Lumene Nordic Volume Volume & Lift Conditioner",
+   "why": "не читается: PORPHYRA PALMATA EXTRACT"
+  },
+  {
+   "id": "obf:6903072454471",
+   "title": "Kiss Beauty Sun Serum Sunscreen",
+   "why": "не читается: ALOE YOHJYU MATSU EKISU"
+  },
+  {
+   "id": "obf:6924339210777",
+   "title": "Schwarzkopf Professional Spa Essence Nourishing Conditioner",
+   "why": "не читается: Stearamidopropyl Hydroxyethylmonium Methosulfate"
+  },
+  {
+   "id": "obf:6931583605884",
+   "title": "Miniso Vitamin A Hydrating Facial Sheet Mask",
+   "why": "не читается: ACETATE BUTYRATE"
+  },
+  {
+   "id": "obf:6957148434126",
+   "title": "Bioaqua 7x Ceramide Skin Barrier Repair Moisturize Cream",
+   "why": "не читается: hamamelis ceramide eos | sodium acrylate/sodium acryloyldimethyl laurate copolymer virginiana extract"
+  },
+  {
+   "id": "obf:6972038403181",
+   "title": "Million Pauline Honey sheet mask",
+   "why": "не читается: Sodium Isohexadecane"
+  },
+  {
+   "id": "obf:6973665940834",
+   "title": "BREYLEE Rose Eye Mask",
+   "why": "не читается: CC6315R"
+  },
+  {
+   "id": "obf:6975061506256",
+   "title": "Ceson & Cesun Hair Growth Serum",
+   "why": "не читается: PIRROLIDINYL DIAMINOPYRIMIDINE OXIDE | CAMMELL"
+  },
+  {
+   "id": "obf:6976002962384",
+   "title": "Wnp Hyaluronic Acid Moisturizing & Firming Cream",
+   "why": "не читается: PEG-20 ESTERS"
+  },
+  {
+   "id": "obf:6976218860948",
+   "title": "CNMOFAXIN Anti Hair Loss Shampoo",
+   "why": "не читается: Anti Hair Loss Shampoo"
+  },
+  {
+   "id": "obf:7290014496002",
+   "title": "Mon Platin Black Caviar Total Blonde Shampoo",
+   "why": "не читается: Cupric nitrate"
+  },
+  {
+   "id": "obf:7310810082084",
+   "title": "Wella Hairspray Extra Strong Hold",
+   "why": "не читается: Acrylates/Acrylamide | Acrylates/Butylaminoethyl Methacrylate Copolymer"
+  },
+  {
+   "id": "obf:7350104249656",
+   "title": "Celenes Herbal Tanning Sun Oil",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:7501056330347",
+   "title": "Pond's Bio-Hydratante",
+   "why": "не читается: GLYCERIN-OXYBUTYLENE COPOLYMER STEARYL ETHER"
+  },
+  {
+   "id": "obf:7506267921445",
+   "title": "MARTHA DEBAYLE Intensive Repair Hair Serum",
+   "why": "не читается: PROPANEDIOL PROPOXITETRAMETIL PIPERIDINIL DIMETICONA | TRIDECETH-6 SEDA | SUCCININAMIDA DE QUITOSANO"
+  },
+  {
+   "id": "obf:7506306248144",
+   "title": "Pond's manchas serum",
+   "why": "не читается: CAPRYLIC/CAPRIC 20 | POLYSORBATE PHENOXYETHANOL | LINALOOL. LOTE Y USAR ANTES DE: VER EN ENVASE"
+  },
+  {
+   "id": "obf:7509552908527",
+   "title": "L'Oréal Paris Elvive oleo extraordinario shampoo",
+   "why": "не читается: ADUA / WATER SOOUM LAURETH SULFATE | UNALOOL LNUM USITATISSIMUM FLOWER EXTRACT/LINSEED FLOWER EXTRACT | BHT CTRIC ACD"
+  },
+  {
+   "id": "obf:7509552911800",
+   "title": "L'Oréal Paris L’Oréal Paris Excellence Crème 8 Rubio Miel",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:7629999091795",
+   "title": "Kalysta The Peptide Mask",
+   "why": "не читается: Sodium Alginate"
+  },
+  {
+   "id": "obf:7640183490637",
+   "title": "Swiss Toniq Geneva Advanced Repair 11-in-1 Serum Without Essential Oil",
+   "why": "не читается: Stearoyl Lactylate"
+  },
+  {
+   "id": "obf:7702006405980",
+   "title": "SAVITAL Shampoo",
+   "why": "не читается: Hydroxyethyl Methylcellulose"
+  },
+  {
+   "id": "obf:7702045167559",
+   "title": "Schwarzkopf Igora Vital 8-00 Rubio Claro",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:77275271",
+   "title": "Aveeno Continuous Protection Sensitive Skin Zinc Oxide Sunscreen SPF 50",
+   "why": "в названии цинк, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:7791274198564",
+   "title": "Algabo Toallitas Micelares / micellar wipes algabo",
+   "why": "не читается: ALPHA-DAMASCONE CIS-ROSE KETONE 1 TRANS-ROSE KETONE 1 ROSE KETONE 4 (DAMASCONE) ROSE KETONE 3 (DELTA-DAMASCONE) TRANS-ROSE KETONE 3 CIS-ROSE KETONE 2 (CIS-BETA-DAMASCONE) TRANS-ROSE KETONE 2 (TRANS-BETA-DAMASCONE)"
+  },
+  {
+   "id": "obf:7792640000320",
+   "title": "Capilatis Ortiga",
+   "why": "не читается: CI 77299"
+  },
+  {
+   "id": "obf:7798140256762",
+   "title": "Tio Nacho Shampoo Herbolaria Milenaria",
+   "why": "не читается: PEG-4SM"
+  },
+  {
+   "id": "obf:7896014184514",
+   "title": "L'Oréal Paris L’Oréal Paris Casting Crème Gloss 600 Rubio Oscuro (no ammonia)",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:8001841208701",
+   "title": "Aussie Spray Après-Shampooing",
+   "why": "не читается: Ben Salicylate | Citronela Amyl Cinnamal | Alpha-Isometh lonone"
+  },
+  {
+   "id": "obf:8001841896144",
+   "title": "Pantene Pro-V Miracles Lift & Volume Thickening Shampoo",
+   "why": "не читается: Hexamethylineguar"
+  },
+  {
+   "id": "obf:8002295084132",
+   "title": "Winni S Naturel Winni's naturel shampoo uso frequente melograno e mirtillo nero",
+   "why": "не читается: 2-sulfolaurate | Disodium C3E0444R174RO1"
+  },
+  {
+   "id": "obf:8002330033439",
+   "title": "Esselunga Chamomile Intimate Wash",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8004283158122",
+   "title": "lactacyd Lactacyd Intimate Wash",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8006530119917",
+   "title": "Head & Shoulders Apple Fresh Shampoo",
+   "why": "не читается: Hexylaminopropanediol"
+  },
+  {
+   "id": "obf:8008277089836",
+   "title": "Alter Ego Italy Repair Shampoo",
+   "why": "не читается: Glucoside Citrate"
+  },
+  {
+   "id": "obf:8015700166897",
+   "title": "Neutromed Men's Intimate Wash",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8022297141428",
+   "title": "Alfaparf Milano Keratin Therapy Lisse Design Maintenance Shampoo",
+   "why": "не читается: PG-Propyl Methylsilanediol"
+  },
+  {
+   "id": "obf:8025796011193",
+   "title": "I provenzali Cream mani erboristica",
+   "why": "не читается: Squalano e Ceramidi. Altamente idratante | non unge e lascia la pelle morbida | Extracts of Fruit and Leaf from upcycling"
+  },
+  {
+   "id": "obf:8030243021144",
+   "title": "biokap Herbal Hair Dye",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8032274143888",
+   "title": "milk_shake Cold Brunette Conditioner",
+   "why": "не читается: Cetyl Cocoate"
+  },
+  {
+   "id": "obf:8033256043011",
+   "title": "Decò Intimate Wash",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8053288573249",
+   "title": "360 Hair Professional Be Curl Conditioner",
+   "why": "не читается: Ceteareth-?"
+  },
+  {
+   "id": "obf:8053288573577",
+   "title": "360 Professional Be Curl Shampoo",
+   "why": "не читается: Myo Lauryl Sulfate"
+  },
+  {
+   "id": "obf:8056300621782",
+   "title": "Clymia Miasense Intimate Wash",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8057190170695",
+   "title": "Trico Retinol Complex Keratin Hair Therapy Shampoo",
+   "why": "в названии ретинол, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:8410407002002",
+   "title": "GENESSE LEMONOIL",
+   "why": "не читается: PARABEN"
+  },
+  {
+   "id": "obf:8410436236270",
+   "title": "Schwarzkopf Gliss Ultimate Repair Conditioner ultra reparador",
+   "why": "не читается: Stearoylethyl Hydroxyethylmonium Methosulfate"
+  },
+  {
+   "id": "obf:8428749914105",
+   "title": "Sensilis Sensilis Gel Cream",
+   "why": "не читается: Potassium Triazine | Bis-Ethylhexyloxyphenol Methoxypheny Phenylbenzimidazole Sulfonic Acid | Tetramethy Acetyloctahydronaphthalenes"
+  },
+  {
+   "id": "obf:8429979417312",
+   "title": "Sesderma Retiage Anti-aging Cream (Crema antienvejecimiento)",
+   "why": "не читается: PEPTIDE-76"
+  },
+  {
+   "id": "obf:8429979486219",
+   "title": "Sesderma Hidraderm Hyal Facial Moisturizing Cream",
+   "why": "не читается: unreadable] PHENETHYL ACETATE"
+  },
+  {
+   "id": "obf:8436540959553",
+   "title": "Glossco Color beat mask",
+   "why": "не читается: Stearalkonium Amodimethicone"
+  },
+  {
+   "id": "obf:8436616952310",
+   "title": "Freshly Cosmetics Hair Growth & Density Shampoo",
+   "why": "не читается: Dimyristoyl Phosphatidylcholine"
+  },
+  {
+   "id": "obf:8437014389524",
+   "title": "Babe Extra Mild Shampoo",
+   "why": "не читается: Pantaox"
+  },
+  {
+   "id": "obf:8470001780263",
+   "title": "Ducrem Emulsion reparadora y refrescante",
+   "why": "не читается: Phenoxyethanol Juice | Tetramethylene Allantoin"
+  },
+  {
+   "id": "obf:8480000232434",
+   "title": "Deliplus Liss frizz control mask",
+   "why": "не читается: GUAR HYDROXYPROPYLTRIMONIUM 43550 Ulldecona ( CHLORIDE) | CETRIMONIUM CETYL España/Espanha CHLORIDE | CAPRYLYL GLYCOL antes del final de me DISODIUM PHOSPHATE"
+  },
+  {
+   "id": "obf:8480000424778",
+   "title": "Deliplus Face Cream noche aclarante",
+   "why": "не читается: BUALENE GIYCOL | ARBUTDY | BELLIS PERENNIS IRACT"
+  },
+  {
+   "id": "obf:8500033101092",
+   "title": "Tula Moisturiser +spf30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:8682276605350",
+   "title": "Cire Aseptine Cocoa Bronzing Sunscreen Cream",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:8682536043731",
+   "title": "Flormar Mood Booster Intense Color Natural Radiant Blush 004 Feel the Red",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8683130082973",
+   "title": "Elidor Summer Rescue S.O.S. Hibiscus, Silk Protein & Vitamin C Shampoo",
+   "why": "в названии витамин C, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:8684252202652",
+   "title": "Hyp Me Hyaluron Moisturizing Hair Mask",
+   "why": "в названии гиалуроновая кислота, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:8684252209637",
+   "title": "Hyp Me Baby Hair Mascara",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8690131774097",
+   "title": "Farmasi CC Cream 02 Light to Medium SPF 25",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8690570554731",
+   "title": "Veet Hair Removal Cream Spray 150 ml for Sensitive Skin",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8690644008146",
+   "title": "Pastel Pastel Daylight Cream Highlighter 14 MilkyWay",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8690644353642",
+   "title": "Pastel Makeup To Skincare Eye Cream + Hydrating Satin Concealer 64 Medium Light",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8690937010993",
+   "title": "Hobby Curly Shampoo",
+   "why": "не читается: Caprylyl Glycol. Benzyl Salicylate. lates Copolymer"
+  },
+  {
+   "id": "obf:8697853217857",
+   "title": "Dr. EA Salicylic Pore-Tightening Cleansing Soap",
+   "why": "в названии салициловая кислота, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:8699367127851",
+   "title": "Green Therapy Green Therapy Hair Dye Cream 6.3 Hazelnut Shell",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8699449100246",
+   "title": "Dexpantonne Dexpantonne Aloe Vera Gel + Vitamin E",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "obf:8700216322690",
+   "title": "Head & Shoulders Volume Anti-Dandruff Shampoo",
+   "why": "не читается: Dead Sciateum"
+  },
+  {
+   "id": "obf:8710522495858",
+   "title": "E Beauty Planet Love Beauty And Planet Coffret Shampooing, Gel douche, Masque en Tissu Beurre de Muru Muru et Rose x1",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "obf:8710908352188",
+   "title": "Dove Men+Care Fortifying Shampoo Conditioner",
+   "why": "не читается: PPG-6Sodium Hydroxide"
+  },
+  {
+   "id": "obf:8719179414533",
+   "title": "Kruidvat Volume Hairspray Ultra Strong",
+   "why": "не читается: POLYACRYLATE 80 | ACRYLATES-BASED | BUTYLCONAMIDE COPOLYMER"
+  },
+  {
+   "id": "obf:8720618678362",
+   "title": "Skin Republic AHA & BHA 10% Charcoal Complex Serum",
+   "why": "не читается: Caprylo/Capryl Methl Glucoside | Caprylo/Capryl Anhydro Methyl Glucoside"
+  },
+  {
+   "id": "obf:8720674513089",
+   "title": "Kruidvat Korean Skincare Cream-to-Foam Cleanser",
+   "why": "не читается: UNDECASSOSIDE"
+  },
+  {
+   "id": "obf:8720726135733",
+   "title": "Revital Trax BHA Exfoliating Cleanser",
+   "why": "не читается: Glyceryl"
+  },
+  {
+   "id": "obf:8721382700853",
+   "title": "GlowFactory Face Sheet Mask Pistachio Chocolate Bar",
+   "why": "не читается: FERULA ASAFOETIDA LEAF EXTRACT"
+  },
+  {
+   "id": "obf:8806164179727",
+   "title": "the SAEM Pure Natural Snail Brightening Mask Sheet",
+   "why": "не читается: Lactococcus/Linum Alpinum Extract"
+  },
+  {
+   "id": "obf:8809153100634",
+   "title": "Skin Food Black sugar mask wash off",
+   "why": "не читается: PARABEN"
+  },
+  {
+   "id": "obf:8809416470511",
+   "title": "COSRX Low PH good morning gel cleanser",
+   "why": "не читается: Sodium Lauroyl nicus Branch/Fruit/Leaf Extract | Saccharomyces Methyl Isethionate | Styrax Japo - Ferment"
+  },
+  {
+   "id": "obf:8809427864293",
+   "title": "Skin Food Black Sugar Perfect Cleansing Oil",
+   "why": "не читается: Black Sugar Extract"
+  },
+  {
+   "id": "obf:8809500817970",
+   "title": "JPPROFESSIONAL CO. Ltd. Perfect Hair Fill-Up",
+   "why": "не читается: Glycer"
+  },
+  {
+   "id": "obf:8809647392668",
+   "title": "Some By Mi Retinol Intense Reactivating Serum 50ml",
+   "why": "в источнике нет текста этикетки"
+  },
+  {
+   "id": "obf:8809854130503",
+   "title": "Dearboo Vita C Serum",
+   "why": "не читается: Acrylates/Acetate Copolymer | Hydrolyzed Rye Flour"
+  },
+  {
+   "id": "obf:8809925134911",
+   "title": "Illiyoon Ceramide ato concentrate cream",
+   "why": "не читается: aclarar con abundante agua. En caso de irritación"
+  },
+  {
+   "id": "obf:8901030970030",
+   "title": "Clinic Plus+ Health Shampoo",
+   "why": "не читается: Hydroxydodecane"
+  },
+  {
+   "id": "obf:8901207037528",
+   "title": "Dabur Vatika Health Shampoo",
+   "why": "не читается: Almond | Amla | Hibiscus and Reetha Extract in Aqua"
+  },
+  {
+   "id": "obf:8901526104253",
+   "title": "L'Oréal Paris Excellence Crème Dark Brown",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:8901526105786",
+   "title": "L'Oréal Paris Casting Crème Gloss Hair Color 200 Ebony Black",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:8901526211722",
+   "title": "L'Oréal Paris Black Naturals Oil Enriched Crème Color Natural Brown",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:8901526603442",
+   "title": "L'Oréal Paris Hyaluron Moisture Filling Shampoo",
+   "why": "не читается: Trideceth-1"
+  },
+  {
+   "id": "obf:8901526712250",
+   "title": "L'Oréal Paris Collagen Lifter Volumizing Shampoo",
+   "why": "не читается: TRISETH-10"
+  },
+  {
+   "id": "obf:8902979015349",
+   "title": "Meera Shampoo Smooth & Shine with Rice Kanji & Aloe Vera",
+   "why": "не читается: Fattyamide MEA"
+  },
+  {
+   "id": "obf:8904417314526",
+   "title": "Aqualogica Glow+ Dewy Gel Sunscreen",
+   "why": "не читается: Ethyl Bis-Tetrabenzoyl Tetramethylbutylphenol | Acrylatehydroxyethylcellulose | PG Hydroxyethyl Palmitamide"
+  },
+  {
+   "id": "obf:8904417314755",
+   "title": "The derma co Niacinamide Face Wash",
+   "why": "в названии ниацинамид, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:8904417315073",
+   "title": "Mamaearth Rosemary Anti-Hair Fall Shampoo",
+   "why": "не читается: Emulsifying Wax"
+  },
+  {
+   "id": "obf:8904417325225",
+   "title": "The derma co Mattifying Moisturizer",
+   "why": "не читается: 2% Ceramide Complex"
+  },
+  {
+   "id": "obf:8906045488112",
+   "title": "Coloressence Coloressence True Tone BB Cream (Papaya Extract)",
+   "why": "не уход: декоративное, краска, зубная паста или гигиена"
+  },
+  {
+   "id": "obf:8906058335892",
+   "title": "Fix My Curls Hydrating Deep Conditioner",
+   "why": "не читается: Tartarogenous Kurzii Seed Oil"
+  },
+  {
+   "id": "obf:8906087778462",
+   "title": "Aqualogica Aqualogica Glow+ Dewy Gel Sunscreen",
+   "why": "не читается: Propylene Glyco Methoxydibenzoylmethane | Methy Bs-Benzotriazolyl Tetramethylbutylphenol | Decyl Gl nybenzimidazole Sulfonic Acid"
+  },
+  {
+   "id": "obf:8906090575706",
+   "title": "Naturali Dandruff Defence Shampoo",
+   "why": "не читается: Methyl Gluceth"
+  },
+  {
+   "id": "obf:8906120582421",
+   "title": "Pilgrim Secrets of Jeju Island Salicylic & Glycolic Acid Foaming Face Wash",
+   "why": "не читается: Sodium Olivoyl/Cocoyl Aminoacids"
+  },
+  {
+   "id": "obf:8906120589581",
+   "title": "Pilgrim Hairfall Control Conditioner",
+   "why": "не читается: Amino Acid Complex"
+  },
+  {
+   "id": "obf:8906157900779",
+   "title": "Bare Anatomy Anti-Hair Fall Shampoo",
+   "why": "не читается: Alginon"
+  },
+  {
+   "id": "obf:8906171510039",
+   "title": "Hyphen sunscreen",
+   "why": "не читается: Hydrogenate | polydecerie"
+  },
+  {
+   "id": "obf:8908020836123",
+   "title": "Oliva Oliva Sunscreen",
+   "why": "не читается: Phosph 1,3-Butylene Glycol | C13-14 Isoparaffin 19-11 Pareth-6 | Fruc Urea"
+  },
+  {
+   "id": "obf:8908022836299",
+   "title": "Re'equil Damage Repair Hair Conditioner",
+   "why": "не читается: Linoleyl Alcohol"
+  },
+  {
+   "id": "obf:8908026710007",
+   "title": "Yeoul Goheung Yuja C Vita Brightening Serum",
+   "why": "не читается: Polysorbate-15"
+  },
+  {
+   "id": "obf:8909106019744",
+   "title": "Dove Damage Therapy Intense Repair Bio-Protein Care 1 Minute Conditioner",
+   "why": "не читается: DIMETHICONE AND AMODIMETHICONE AND PROPYLHEPTYL ETHER AND CETRIMONIUM CHLORIDE | DISODIUM CITRATE | XANTHAN"
+  },
+  {
+   "id": "obf:8909106036895",
+   "title": "Lakmé Skin Perfect Collection Peach Milk Sunscreen Moisturiser 2% Pro Ceramide SPF 30",
+   "why": "в названии церамиды, а в тексте этикетки его нет"
+  },
+  {
+   "id": "obf:8934681907568",
+   "title": "Bioré Aqua Rich Watery Essence SPF50+ PA++++",
+   "why": "не читается: bahexadecane | Polysilicone - Steary Beha Glutamic Acid"
+  },
+  {
+   "id": "obf:8934681907650",
+   "title": "Bioré Aqua Rich Mild Watery Essence SPF50+ PA++++",
+   "why": "не читается: Diethylamino Hydrarybenzoyl Hexyl Glycerin | Potassium Hyche Cetyl Alcohol"
+  },
+  {
+   "id": "obf:8935212810869",
+   "title": "Romano Classic Deluxe Shampoo",
+   "why": "не читается: Lauryl Methicone Copolyol"
+  },
+  {
+   "id": "obf:9062835153826",
+   "title": "Lacura Sun Sunscreen Cream SPF 30",
+   "why": "не читается: DIETHYLAMINO HYDROXYBENZOYL HEXYL BENZO - METHOXYPHENYL TRIAZINE | PROPYLHEPTYL CULOSE | PHENYLBENZIMIDA CELULOSE GUM"
+  },
+  {
+   "id": "obf:9310692872634",
+   "title": "People Deep Cleanse Shampoo",
+   "why": "не читается: PEG-2 Dimenthicone"
+  },
+  {
+   "id": "obf:9310714226025",
+   "title": "Schwarzkopf Brilliance Permanent Hair Colour Dark Amethyst each",
+   "why": "не уход: краска для волос"
+  },
+  {
+   "id": "obf:9327693006920",
+   "title": "Sukin Haircare",
+   "why": "не читается: sodium seed oil (baobab) | lauroyl methyl isethionate"
+  },
+  {
+   "id": "obf:9421027313637",
+   "title": "Glow Lab Hydra gel moisturiser",
+   "why": "не читается: Sodiu"
+  },
+  {
+   "id": "obf:9556589010875",
+   "title": "Bioessence Bio-Cleanse Vitamin C Cloud Foam Cleanser",
+   "why": "не читается: POTASSIUM GLYCERYL PHOSPHATE | SODIUM TRIPHOSPHATE"
+  },
+  {
+   "id": "obf:99941208",
+   "title": "Istituto Elvetico Sanders Zincodermil shampoo",
+   "why": "не читается: Sodium Lauryl Carboxylate"
+  },
+  {
+   "id": "seed:anua-heartleaf-pad",
+   "title": "Anua Heartleaf Calming Pad",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:apieu-madecassoside-pad",
+   "title": "A'pieu Madecassoside Cica Pad",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:aveeno-baby-daily-moisture-face-lotion-amp-mineral-sunscreen-spf-30",
+   "title": "Aveeno Baby Daily Moisture Face Lotion & Mineral Sunscreen, SPF 30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "seed:bondiboost-bond-builder-leave-in-mask-finishing-oil",
+   "title": "BondiBoost BOND BUILDER + LEAVE-IN MASK & FINISHING OIL",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "seed:bondiboost-bond-builder-system",
+   "title": "BondiBoost BOND BUILDER+ SYSTEM",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "seed:bondiboost-lock-in-thicker-6-month-supply",
+   "title": "BondiBoost LOCK-IN THICKER HAIR: 6-MONTH SUPPLY",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "seed:cerave-hair-cream",
+   "title": "CeraVe Skin Renewing Hair Cream",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:glow-recipe-watermelon-glow-dew-shield-spf-30",
+   "title": "Glow Recipe Watermelon Glow Dew Shield SPF 30",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "seed:haruharu-wonder-haruharuwonder-black-rice-pure-mineral-relief-daily-sunscreen-un",
+   "title": "Haruharu Wonder Moisture Pure Mineral Relief Sunscreen SPF50+/PA++++ /Unscented",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:isntree-green-tea-pad",
+   "title": "Isntree Green Tea Fresh Pad",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:mediheal-vita-pad",
+   "title": "Mediheal Vita Lightbeam Pad",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:mixsoon-mixsoon-bean-essence-1-5ml-bean-cream-1ml-sachet-7-8",
+   "title": "Mixsoon mixsoon Bean Essence + Bean Cream Sachet (7,8)",
+   "why": "набор из нескольких средств"
+  },
+  {
+   "id": "seed:neutrogena-neutrogena-evenly-clear-acne-cleansing-mask-4-2-fl-oz",
+   "title": "Neutrogena Neutrogena® Evenly Clear™ Acne Cleansing Mask, 4.2 Fl oz",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:neutrogena-neutrogena-oil-free-acne-fighting-stress-control-triple-action-t",
+   "title": "Neutrogena Neutrogena® Oil-Free Acne-Fighting Stress Control Triple-Action Toner, 8 Fl. Oz",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:neutrogena-neutrogena-rapid-clear-2-in-1-fight-amp-fade-toner-8-oz",
+   "title": "Neutrogena Neutrogena® RAPID CLEAR 2-in-1 Fight & Fade Toner, 8 Oz",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:neutrogena-neutrogena-t-sal-3-salicylic-acid-anti-dandruff-shampoo-8fl-oz",
+   "title": "Neutrogena Neutrogena® T/Sal+ 3% Salicylic Acid Anti-Dandruff Shampoo, 8fl oz",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:roundlab-camellia-deep-collagen-peptide-eye-cream",
+   "title": "Round Lab Camellia Deep Collagen Peptide Eye Cream",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:skin1004-poremizing-glow-wrapping-mask-1",
+   "title": "SKIN1004 Poremizing Glow Wrapping Mask",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:skin1004-vitamin-c-96-powder",
+   "title": "SKIN1004 Vitamin C 96 Powder",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:supergoop-glowscreen-spf-50",
+   "title": "Supergoop! Glowscreen+ SPF 50",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "seed:supergoop-play-2-pack",
+   "title": "Supergoop! PLAY Everyday Lotion SPF 50 - 2 pack",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "seed:supergoop-play-everyday-face-lotion-spf-50",
+   "title": "Supergoop! PLAY Everyday Face Lotion SPF 50 Fragrance-Free",
+   "why": "солнцезащитное без фильтров в списке"
+  },
+  {
+   "id": "seed:supergoop-play-lip-shield-spf-30",
+   "title": "Supergoop! PLAY Lip Shield SPF 30 Strawberry",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:supergoop-play-lip-shield-spf-30-coconut-1",
+   "title": "Supergoop! PLAY Lip Shield SPF 30 Coconut",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:supergoop-play-lip-shield-spf-30-mint",
+   "title": "Supergoop! PLAY Lip Shield SPF 30 Mint",
+   "why": "нет исходного состава в data/products-seed.json"
+  },
+  {
+   "id": "seed:torriden-balanceful-azelaic-acid-micropoint-spot-patch",
+   "title": "Torriden BALANCEFUL Azelaic Acid Micropoint Spot Patch",
+   "why": "в названии азелаиновая кислота, а в тексте этикетки его нет"
+  }
+ ]
+}

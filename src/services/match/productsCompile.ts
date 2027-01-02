@@ -157,6 +157,13 @@ export function isFragranceProduct(p: {
 const HAIR_DYE_RE =
   /hair ?dye|dye cream|koleston|colorsilk|color silk|tinta per capelli|tinta capelli|saç boyası|sac boyasi|coloration|haarfärb|haarfarb|haarentfärb|haarentfarb|farba do włosów|permanent colo[u]?r|color kit|окрашива/i;
 
+/**
+ * Краска для волос по составу: окислительные красители в уходе не встречаются.
+ * По названию её не узнать: «Excellence Crème Dark Brown» стояла на полке кремов.
+ */
+export const isHairDyeFormula = (ci: readonly string[]): boolean =>
+  ci.some((name) => /p-phenylenediamine|toluene-2,5-diamine|[mop]-aminophenol/i.test(name));
+
 export function isHairDyeProduct(p: {
   b?: string;
   n?: string;
@@ -240,6 +247,17 @@ export function isHygieneProduct(p: {
 }
 
 /**
+ * Бритвы, дезодоранты, жидкость для снятия лака, мелки для волос, средство
+ * для посуды, рецептурный третиноин. В базе они лежат рядом с уходом, но
+ * подбирать и хвалить их приложению нельзя.
+ */
+const NOT_CARE_RE =
+  /rasier(?!wasser)|\brazors?\b|shaving (?:foam|gel|cream|soap)|(?:mousse|gel|crème|savon) (?:à|de) raser|\bdei? ?cr[eè]me|\bdeo ?cr[eè]me|deodor|d[ée]odorant|antiperspir|dissolvant|nagell|dish (?:spray|soap)|sp[üu]lmittel|hair ?chalk|glitter guest|hair (?:mascara|make ?up)|colorista|nutrisse|tretinoin|perfume mist|tanning (?:sun )?oil|\bepil\b|trend it up|d[ée]colorant|activador en crema|wet wipes|fixierungsb|cream powder|\bbb[- ](?:cr[eè]m|kr)|\bcc[- ](?:cr[eè]m|kr)/iu;
+
+export const isOtherGoods = (p: { b?: string; n?: string; face?: object }): boolean =>
+  !p.face && NOT_CARE_RE.test(`${p.b ?? ''} ${p.n ?? ''}`);
+
+/**
  * Один вопрос на две поверхности (поиск «Мэтча» и анкеты подбора): показывать ли
  * эту карточку в подборе ухода. Две отдельные проверки в двух местах рано или
  * поздно разошлись бы ответами, поэтому они собраны здесь.
@@ -255,7 +273,8 @@ export function isNonCareProduct(p: {
     isHairDyeProduct(p) ||
     isDepilatoryProduct(p) ||
     isOralCareProduct(p) ||
-    isHygieneProduct(p)
+    isHygieneProduct(p) ||
+    isOtherGoods(p)
   );
 }
 
@@ -332,14 +351,6 @@ export interface CompactProduct {
   hc?: HairSubCategory;
   /** Top-positioned actives (subset of `ci`) for result-card chips. Derived offline. */
   hero?: string[];
-  /**
-   * Полнота состава 0..1 = распознанные теги / все теги этикетки (resolvedRaw/total).
-   * Заполняется билдером из сырых данных; `ci` — это ТОЛЬКО совпавшее подмножество,
-   * поэтому `cmp < 1` (или отсутствует) означает, что часть строки этикетки не
-   * распознана и позиции в `ci` не гарантируют полную формулу. Отсутствует, когда
-   * полнота неизвестна (напр. собранный каталог без сырых данных).
-   */
-  cmp?: number;
   /**
    * Флаг intended-use «для кожи вокруг глаз» (1 = да). Выводится из названия офлайн.
    * Не даёт рутине выдавать обычный крем за крем для глаз: отсутствие флага —

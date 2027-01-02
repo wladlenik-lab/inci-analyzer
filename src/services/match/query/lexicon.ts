@@ -1168,7 +1168,6 @@ export const BRAND_QUERY_ALIASES: Record<string, string> = {
   дермокил: 'Dermokil',
   синоз: 'Sinoz',
   отаси: 'Otacı',
-  пастел: 'Pastel',
   талия: 'Thalia',
   'бонди сандс': 'Bondi Sands',
   сукин: 'Sukin',
