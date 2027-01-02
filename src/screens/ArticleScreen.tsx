@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, NotebookPen } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { ArticleCard, SaveButton } from '../components/articles/ArticleCard';
 import { ArticleCover } from '../components/articles/ArticleCover';
 import { CatalogLine } from '../components/match/CatalogLine';
 import { BackButton, PrimaryButton } from '../components/ui';
-import { useArticles } from '../hooks/useArticles';
+import { JOURNAL_PATH, useArticles } from '../hooks/useArticles';
 import { useCatalogPhoto } from '../hooks/useCatalogPhoto';
 import { useGoBack } from '../hooks/useGoBack';
 import { useTranslation } from '../i18n';
 import { articleTopics, GLANCED_PART, relatedArticles } from '../services/articles/articleFeed';
 import { loadArticleBody } from '../services/articles/articleLibrary';
-import { NOTE_LIMIT, useArticleShelf } from '../services/articles/articleShelf';
 import type { ArticleMeta } from '../services/articles/types';
 import { useInterest } from '../services/interest/interestStore';
 import { noteTopics } from '../services/interest/topics';
@@ -54,54 +53,11 @@ function useReadingProgress(article: ArticleMeta | undefined, ready: boolean) {
   return { scroller, text };
 }
 
-function Note({ id }: { id: string }) {
-  const { t } = useTranslation(useAppStore((s) => s.profile.language));
-  const saved = useArticleShelf((s) => s.notes[id] ?? '');
-  const setNote = useArticleShelf((s) => s.setNote);
-  const [open, setOpen] = useState(Boolean(saved));
-  const [draft, setDraft] = useState(saved);
-  const latest = useRef(draft);
-  latest.current = draft;
-  // Ушли со страницы, не убрав курсор из поля: написанное не должно пропасть.
-  useEffect(() => () => void setNote(id, latest.current), [id, setNote]);
-
-  if (!open)
-    return (
-      <button
-        type="button"
-        data-testid="article-note-open"
-        onClick={() => setOpen(true)}
-        className="border-border-main text-text-primary flex min-h-12 w-full items-center gap-2.5 rounded-2xl border border-dashed px-4 text-[15px]"
-      >
-        <NotebookPen size={18} className="text-primary" aria-hidden />
-        {t('articles.noteAdd')}
-      </button>
-    );
-  return (
-    <label className="block">
-      <span className="text-text-secondary mb-2 block text-[13px] font-medium">
-        {t('articles.note')}
-      </span>
-      <textarea
-        data-testid="article-note"
-        value={draft}
-        maxLength={NOTE_LIMIT}
-        rows={3}
-        autoFocus={!saved}
-        placeholder={String(t('articles.notePlaceholder'))}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => setNote(id, draft)}
-        className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary w-full resize-none rounded-2xl border p-4 text-[16px] leading-relaxed outline-none"
-      />
-    </label>
-  );
-}
-
 export function ArticleScreen() {
   const { id = '' } = useParams();
   const { t, lang } = useTranslation(useAppStore((s) => s.profile.language));
   const navigate = useNavigate();
-  const goBack = useGoBack('/tops?tab=hype');
+  const goBack = useGoBack(JOURNAL_PATH);
   const { articles, failed, reload } = useArticles();
   const article = articles?.find((item) => item.id === id);
   const [body, setBody] = useState<{ id: string; text: string[] } | null>(null);
@@ -156,7 +112,7 @@ export function ArticleScreen() {
               <PrimaryButton
                 tone="soft"
                 className="mx-auto mt-5 max-w-60"
-                onClick={trouble ? reload : () => navigate('/tops?tab=hype', { replace: true })}
+                onClick={trouble ? reload : () => navigate(JOURNAL_PATH, { replace: true })}
               >
                 {t(trouble ? 'articles.retry' : 'articles.toFeed')}
               </PrimaryButton>
@@ -232,10 +188,6 @@ export function ArticleScreen() {
               </div>
             </section>
           )}
-
-          <section className="mt-7">
-            <Note key={article.id} id={article.id} />
-          </section>
 
           {next.length > 0 && (
             <section className="mt-9">

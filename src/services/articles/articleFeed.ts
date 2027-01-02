@@ -12,6 +12,8 @@ const DAY = 86_400;
 /** Дочитал до этой доли — прочитано, заглянул меньше чем на треть — не зацепило. */
 export const READ_PART = 0.7;
 export const GLANCED_PART = 0.35;
+/** Меньше — открыли и сразу ушли: дочитывать нечего. */
+const STARTED_PART = 0.15;
 
 export const isRead = (trace: Trace | undefined): boolean => (trace?.read ?? 0) >= READ_PART;
 
@@ -63,6 +65,25 @@ export const CONCERN_FEATURES: Record<string, string[]> = {
   split_ends: ['v:hair', 'a:hydrolyzed keratin', 'a:amodimethicone'],
   seborrheic: ['v:hair', 'a:ketoconazole', 'a:zinc pca'],
 };
+
+/** Начали и не дочитали на этой неделе: предлагаем закончить. */
+export function unfinishedArticle(
+  articles: readonly ArticleMeta[],
+  traces: Traces,
+  now: number,
+): ArticleMeta | undefined {
+  const byId = new Map(articles.map((article) => [article.id, article]));
+  return Object.entries(traces)
+    .filter(
+      ([, trace]) =>
+        !trace.hidden &&
+        !isRead(trace) &&
+        (trace.read ?? 0) >= STARTED_PART &&
+        now - trace.at < 7 * DAY,
+    )
+    .sort(([, a], [, b]) => b.at - a.at)
+    .flatMap(([id]) => byId.get(id) ?? [])[0];
+}
 
 /** Анкета — самая слабая подсказка: что человек читает на деле, важнее. */
 function profileTaste(profile: Pick<UserProfile, 'concerns'>): Map<string, number> {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { orderFeed } from '../services/articles/articleFeed';
+import { orderFeed, unfinishedArticle } from '../services/articles/articleFeed';
 import { loadArticles } from '../services/articles/articleLibrary';
+import { searchArticles } from '../services/articles/articleSearch';
 import { useArticleShelf } from '../services/articles/articleShelf';
 import type { ArticleKind, ArticleMeta } from '../services/articles/types';
 import { useInterest } from '../services/interest/interestStore';
@@ -8,6 +9,8 @@ import { topicSignals } from '../services/interest/topics';
 import { useAppStore } from '../store';
 
 export type FeedFilter = ArticleKind | 'all' | 'saved';
+
+export const JOURNAL_PATH = '/tops?tab=journal';
 
 /** Список статей: общий для ленты и экрана статьи. */
 export function useArticles() {
@@ -48,7 +51,7 @@ interface Session {
   at: number;
   orders: Partial<Record<FeedFilter, string[]>>;
   /** Сколько карточек раскрыто и куда прокручено — по каждой вкладке. */
-  shown: Partial<Record<FeedFilter, number>>;
+  shown: Record<string, number>;
   scroll: number;
 }
 const startSession = (): Session => ({
@@ -74,7 +77,7 @@ export const articleSession = {
 
 const PAGE = 12;
 
-export function useArticleFeed(filter: FeedFilter) {
+export function useArticleFeed(filter: FeedFilter, query = '') {
   const { articles, failed, reload } = useArticles();
   const concerns = useAppStore((s) => s.profile.concerns);
   const traces = useInterest((s) => s.articles);
@@ -115,15 +118,22 @@ export function useArticleFeed(filter: FeedFilter) {
     return order.flatMap((id) => (traces[id]?.hidden ? [] : (byId.get(id) ?? [])));
   }, [articles, order, filter, saved, traces]);
 
-  const [shown, setShown] = useState(session.shown[filter] ?? PAGE);
-  useEffect(() => setShown(session.shown[filter] ?? PAGE), [filter, round]);
+  const found = useMemo(
+    () => (articles && query ? searchArticles(articles, query) : null),
+    [articles, query],
+  );
+
+  // У поиска и у каждой вкладки своя глубина прокрутки.
+  const view = query ? `?${query}` : filter;
+  const [shown, setShown] = useState(session.shown[view] ?? PAGE);
+  useEffect(() => setShown(session.shown[view] ?? PAGE), [view, round]);
   const more = useCallback(
     () =>
       setShown((count) => {
-        session.shown[filter] = count + PAGE;
+        session.shown[view] = count + PAGE;
         return count + PAGE;
       }),
-    [filter],
+    [view],
   );
 
   const refresh = useCallback(() => {
@@ -136,10 +146,25 @@ export function useArticleFeed(filter: FeedFilter) {
     [articles, traces],
   );
 
+  // Снимок на заход: карточка не должна исчезнуть, пока человек смотрит на ленту.
+  const unfinished = useMemo(
+    () =>
+      articles
+        ? unfinishedArticle(
+            articles,
+            useInterest.getState().articles,
+            Math.floor(Date.now() / 1000),
+          )
+        : undefined,
+    [articles, round],
+  );
+
+  const visible = query ? found : list;
   return {
-    list,
-    page: list?.slice(0, shown) ?? null,
-    hasMore: (list?.length ?? 0) > shown,
+    page: visible?.slice(0, shown) ?? null,
+    count: visible?.length ?? 0,
+    unfinished,
+    hasMore: (visible?.length ?? 0) > shown,
     more,
     failed,
     reload,

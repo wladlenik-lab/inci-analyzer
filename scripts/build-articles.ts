@@ -107,7 +107,7 @@ for (const draft of drafts) {
     cover: (product
       ? (COVER_ORDER.find((category) => product.c.includes(category as never)) ?? 'cream')
       : draft.cover) as CoverId,
-    ...(product ? { product: product.i, brand: product.b } : {}),
+    ...(product ? { product: product.i, brand: product.b, name: product.n } : {}),
     tags: [...new Set([...draft.tags, ...mentioned])].slice(0, 6),
     min: readingMinutes(draft.body),
     part,

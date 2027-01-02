@@ -7,7 +7,9 @@ import {
   isRead,
   orderFeed,
   relatedArticles,
+  unfinishedArticle,
 } from './articleFeed';
+import { searchArticles } from './articleSearch';
 import { useArticleShelf } from './articleShelf';
 import { parseArticles } from './articleSource';
 import { findClaims } from './claims';
@@ -133,16 +135,72 @@ describe('исходники статей', () => {
   });
 });
 
-describe('сохранённое и заметки', () => {
+describe('поиск по статьям', () => {
+  const list = [
+    article(1, { title: 'Кислоты зимой', tags: ['glycolic acid'] }),
+    article(2, { title: 'Чем занят пантенол', tags: ['panthenol'] }),
+    article(3, { title: 'Тонер на каждый день', brand: 'COSRX', name: 'AHA/BHA Toner' }),
+    article(4, { title: 'Крем и солнце', lead: 'Сколько SPF хватит на лицо' }),
+    article(5, { title: 'Что делает витамин C' }),
+    article(6, { title: 'Пять мифов о прыщах', tags: ['salicylic acid'] }),
+  ];
+  const find = (query: string) => searchArticles(list, query).map(({ id }) => id.slice(6));
+
+  it.each([
+    ['кислота', '1'],
+    ['с пантенолом', '2'],
+    ['cosrx', '3'],
+    ['косркс', '3'],
+    ['санскрин', '4'],
+    ['витамин с', '5'],
+    ['акне', '6'],
+  ])('«%s» находит нужное первым', (query, id) => {
+    expect(find(query)[0]).toBe(id);
+  });
+
+  it('пустой запрос и незнакомое слово ничего не находят', () => {
+    expect(find('  ')).toEqual([]);
+    expect(find('экскаватор')).toEqual([]);
+  });
+});
+
+describe('недочитанное', () => {
+  it('последнее начатое, но не прочитанное и не случайно открытое', () => {
+    const list = [1, 2, 3, 4].map((i) => article(i));
+    const traces: Traces = {
+      'story:1': trace({ opened: 1, read: 0.4, at: NOW - 100 }),
+      'story:2': trace({ opened: 1, read: 0.9, at: NOW - 10 }),
+      'story:3': trace({ opened: 1, read: 0.06, at: NOW - 5 }),
+      'story:4': trace({ opened: 1, read: 0.5, at: NOW - 9 * DAY }),
+    };
+    expect(unfinishedArticle(list, traces, NOW)?.id).toBe('story:1');
+    expect(unfinishedArticle(list, {}, NOW)).toBeUndefined();
+  });
+});
+
+describe('сохранённое', () => {
   beforeEach(() => useArticleShelf.getState().clear());
 
-  it('заметка сохраняет статью, пустая — стирается', () => {
-    const { setNote } = useArticleShelf.getState();
-    setNote('a', '  попробовать осенью ');
-    expect(useArticleShelf.getState()).toMatchObject({ notes: { a: 'попробовать осенью' } });
-    expect(useArticleShelf.getState().saved).toHaveProperty('a');
-    setNote('a', '  ');
-    expect(useArticleShelf.getState().notes).toEqual({});
+  it('закладки прежней версии остаются, заметки при ней уходят', async () => {
+    localStorage.setItem(
+      'inci-articles-v1',
+      JSON.stringify({
+        version: 1,
+        state: {
+          owner: 'u1',
+          saved: { a: 5 },
+          notes: { a: 'осенью' },
+          byOwner: { u1: { saved: { a: 5 }, notes: { a: 'осенью' } } },
+        },
+      }),
+    );
+    await useArticleShelf.persist.rehydrate();
+    expect(useArticleShelf.getState()).toMatchObject({
+      saved: { a: 5 },
+      byOwner: { u1: { saved: { a: 5 } } },
+    });
+    useArticleShelf.getState().toggle('b');
+    expect(localStorage.getItem('inci-articles-v1')).not.toContain('осенью');
   });
 
   it('у каждого аккаунта свои закладки', () => {

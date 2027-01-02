@@ -108,6 +108,9 @@ describe('recommend', () => {
       active: 'panthenol',
       source: 'search',
     });
+    // Одна и та же причина не повторяется на всех карточках подряд.
+    const told = after.map(({ reason }) => JSON.stringify(reason));
+    expect(told.filter((reason) => reason === told[0]).length).toBeLessThan(after.length);
   });
 
   it('советует только то, что подходит без оговорок и с хорошим баллом', async () => {

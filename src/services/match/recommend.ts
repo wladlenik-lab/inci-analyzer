@@ -40,6 +40,8 @@ const FACE: MatchCategoryId[] = [
 const PER_SHELF = 90;
 /** Без этих шагов уход неполный: о них и напоминаем. */
 const ESSENTIAL: MatchCategoryId[] = ['cleanser', 'cream', 'spf'];
+/** С какой симпатии о ней можно сказать вслух. */
+const TOLD_TASTE = 0.25;
 /** Октябрь–март: солнце слабое, месяцы считаются с нуля. */
 const DARK_MONTHS = new Set([9, 10, 11, 0, 1, 2]);
 
@@ -271,35 +273,48 @@ export async function recommend({
     if (good.length >= wanted * 1.5) break;
     if (await isGoodPick(candidate.product, profile)) good.push(candidate);
   }
-  return pickVaried(good, wanted, ({ product, category }) => [brandOf(product), category], [
-    1,
-    Math.max(1, Math.ceil(wanted / 4)),
-  ]).map(({ product, category, goal }) => ({
-    product,
-    category,
-    reason: reasonFor(product, category, goal),
-  }));
+  // Один любимый компонент — повод для трети подборки, а не для всей.
+  const picked = pickVaried(
+    good,
+    wanted,
+    ({ product, category }) => [
+      brandOf(product),
+      category,
+      reasonsFor(product, category).find(({ kind }) => kind === 'taste') ? 'taste' : product.i,
+    ],
+    [1, Math.max(1, Math.ceil(wanted / 4)), Math.ceil(wanted / 2)],
+  );
+  const told = new Map<string, number>();
+  return picked.map(({ product, category, goal }) => {
+    const reasons = reasonsFor(product, category, goal);
+    // Десять раз «вы искали пантенол» ничего не объясняют: берём причину пореже.
+    const reason =
+      reasons.find((option) => (told.get(JSON.stringify(option)) ?? 0) < 2) ?? reasons[0];
+    const key = JSON.stringify(reason);
+    told.set(key, (told.get(key) ?? 0) + 1);
+    return { product, category, reason };
+  });
 
-  function reasonFor(
+  /** Все правдивые причины, от самой важной. Последняя есть всегда. */
+  function reasonsFor(
     product: MatchProduct,
     category: MatchCategoryId,
     goal?: MatchGoalId,
-  ): PickReason {
-    if (gaps.has(category)) return { kind: 'gap', category };
+  ): PickReason[] {
+    const reasons: PickReason[] = [];
+    if (gaps.has(category)) reasons.push({ kind: 'gap', category });
     const liked = (product.hero ?? [])
-      .map((inci) => ({ inci, value: taste.get(`a:${inci}`) ?? 0 }))
-      .sort((a, b) => b.value - a.value)[0];
-    if (liked && liked.value > 0.25)
-      return {
-        kind: 'taste',
-        active: liked.inci,
-        source: sources.get(`a:${liked.inci}`) ?? 'seen',
-      };
+      .map((active) => ({ active, value: taste.get(`a:${active}`) ?? 0 }))
+      .filter(({ value }) => value > TOLD_TASTE)
+      .sort((a, b) => b.value - a.value);
+    for (const { active } of liked)
+      reasons.push({ kind: 'taste', active, source: sources.get(`a:${active}`) ?? 'seen' });
     const brand = `b:${brandOf(product)}`;
-    if ((taste.get(brand) ?? 0) > 0.25)
-      return { kind: 'brand', brand: product.b, source: sources.get(brand) ?? 'seen' };
-    if (goal) return { kind: 'goal', goal };
-    if (sunny && category === 'spf') return { kind: 'sun' };
-    return { kind: 'formula' };
+    if ((taste.get(brand) ?? 0) > TOLD_TASTE)
+      reasons.push({ kind: 'brand', brand: product.b, source: sources.get(brand) ?? 'seen' });
+    if (goal) reasons.push({ kind: 'goal', goal });
+    if (sunny && category === 'spf') reasons.push({ kind: 'sun' });
+    reasons.push({ kind: 'formula' });
+    return reasons;
   }
 }

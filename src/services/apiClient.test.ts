@@ -38,6 +38,7 @@ import {
   exportMyData,
 } from './apiClient';
 import { supabase } from '../lib/supabase';
+import { noteTopics } from './interest/topics';
 import { useArticleShelf } from './articles/articleShelf';
 
 const mockSubcategory = {
@@ -249,12 +250,14 @@ describe('exportMyData', () => {
     (supabase.from as any).mockImplementation(() => {
       throw new Error('should not query user_profiles for a guest');
     });
-    useArticleShelf.getState().setNote('story:nivea-snow', 'Дочитать вечером');
+    useArticleShelf.getState().toggle('story:nivea-snow');
+    noteTopics('search', ['a:panthenol']);
     await expect(exportMyData()).resolves.toBeUndefined();
-    // Заметки живут в своём ключе: без них выгрузка была бы неполной.
+    // Закладки и интересы живут в своих ключах: без них выгрузка была бы неполной.
     const file = JSON.parse(await (createObjectURL.mock.calls[0][0] as Blob).text());
-    expect(file.savedArticles.notes).toEqual({ 'story:nivea-snow': 'Дочитать вечером' });
+    expect(file.savedArticles).toHaveProperty('story:nivea-snow');
     expect(file).toHaveProperty('interests.products');
+    expect(Object.keys(file.interests.topics)).toEqual(['search|a:panthenol']);
     expect(file).toHaveProperty('careLog.days');
   });
 });

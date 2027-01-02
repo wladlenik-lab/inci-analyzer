@@ -21,5 +21,5 @@ export const DATASET_VERSIONS = {
   'articles-14.json.gz': 'c42a61ca03e9',
   'articles-15.json.gz': '43a74c3b5b11',
   'articles-16.json.gz': '3ee0d0922f6d',
-  'articles-index.json.gz': '06643646222c',
+  'articles-index.json.gz': 'ac6a6f1af01e',
 } as const;
