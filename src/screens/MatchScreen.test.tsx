@@ -313,18 +313,22 @@ describe('MatchScreen', () => {
    * Решение «либо на всё, либо нигде» (фидбек 13.10.2026) обязан держать каждый
    * экран, иначе на 14 курастных средствах раздел снова врал бы про остальные.
    */
-  it('сравнение не показывает цен и ссылок в магазин — вместо них копирование названия', async () => {
+  it('два отмеченных средства уходят в раздел сравнения, третье встаёт на место первого', async () => {
     await startFind('serum');
     await screen.findByTestId('match-result-t:0');
     fireEvent.click(screen.getByTestId('match-compare-t:0'));
+    expect(screen.queryByTestId('match-open-compare')).toBeNull();
     fireEvent.click(screen.getByTestId('match-compare-t:1'));
-    fireEvent.click(screen.getByTestId('match-open-compare'));
+    const bar = screen.getByTestId('compare-bar');
+    expect(bar.textContent, 'цен в сравнении нет').not.toContain('₽');
+    expect(screen.getByTestId('match-open-compare')).toBeEnabled();
 
-    const tray = await screen.findByTestId('match-compare-tray');
-    expect(tray.textContent, 'в сравнении цены нет ни у кого').not.toContain('₽');
-    expect(screen.queryByTestId(/^match-compare-buy-/)).toBeNull();
-    expect(screen.queryByTestId(/^match-retailer-/)).toBeNull();
-    expect(screen.getByTestId('match-compare-copy-t:0')).toBeTruthy();
+    const third = screen
+      .getAllByTestId(/^match-compare-t:/)
+      .find((button) => button.getAttribute('aria-pressed') === 'false')!;
+    fireEvent.click(third);
+    expect(screen.getByTestId('match-compare-t:0')).toHaveAttribute('aria-pressed', 'false');
+    expect(third).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('из выдачи возвращаемся к уточнению, а оттуда к выбору типа', async () => {

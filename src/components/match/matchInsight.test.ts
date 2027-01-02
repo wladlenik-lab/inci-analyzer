@@ -42,7 +42,7 @@ function result(overrides: Partial<GoalResult> = {}): GoalResult {
 }
 
 describe('buildMatchCardInsight', () => {
-  it('uses a confirmed goal but keeps confidence low when completeness is unknown', () => {
+  it('uses a confirmed goal and never shows its raw id', () => {
     const value = buildMatchCardInsight(
       result({ matchedConcerns: ['dryness'], matchedMarkers: 1, totalSignals: 1 }),
       'ru',
@@ -50,7 +50,7 @@ describe('buildMatchCardInsight', () => {
     );
     expect(value.reason).toContain('Цель');
     expect(value.reason).not.toContain('dryness');
-    expect(value.confidence).toBe('low');
+    expect(value.confidence).toBe('high');
   });
 
   it('uses an actual matched active when no goal label is available', () => {
@@ -61,16 +61,10 @@ describe('buildMatchCardInsight', () => {
       (inci) => inci,
     );
     expect(value.reason).toContain('niacinamide');
-    expect(value.completeness).toBe('unknown');
-    expect(value.confidence).toBe('low');
-    expect(value.nuance).toBe(t('match.insight.unknownFormula'));
   });
 
-  it('raises confidence for goal evidence on a complete curated formula and exposes fresh price', () => {
-    const product = faceFixture(
-      { ...result().product },
-      { complete: true, caveat: { ru: 'Нюанс', en: 'Caveat' } },
-    );
+  it('raises confidence for goal evidence on a curated formula and exposes fresh price', () => {
+    const product = faceFixture({ ...result().product }, { caveat: { ru: 'Нюанс', en: 'Caveat' } });
     product.face!.offers[0].price = {
       value: 1490,
       source: { ...MATCH_SOURCE, checkedAt: new Date().toISOString() },
@@ -92,7 +86,6 @@ describe('buildMatchCardInsight', () => {
     );
     const value = buildMatchCardInsight(curatedResult, 'ru', t);
     expect(value.confidence).toBe('high');
-    expect(value.completeness).toBe('verified');
     expect(value.nuance).toBe('Нюанс');
     expect(value.price).toBe(1490);
   });

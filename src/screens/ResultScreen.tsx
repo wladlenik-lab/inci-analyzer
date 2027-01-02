@@ -27,7 +27,7 @@ import { ShelfCompatibilityCard } from '../components/result/ShelfCompatibilityC
 import { QuickContextChips } from '../components/result/QuickContextChips';
 import { PersonalFitBanner } from '../components/fit/PersonalFitBanner';
 import type { ContextLensId } from '../services/scoring/contextLens';
-import { ComparePickerModal } from '../components/result/ComparePickerModal';
+import { ProductPickerSheet } from '../components/match/ProductPickerSheet';
 import {
   brandSlugForProduct,
   canonicalBrandOf,
@@ -552,8 +552,6 @@ export function ResultScreen() {
             data-testid="result-catalog-note"
           >
             {t('result.catalogNote')}
-            {catalog?.completeness === 'partial' ? ` ${t('result.catalogPartial')}` : ''}
-            {catalog?.completeness === 'unknown' ? ` ${t('result.catalogUnknown')}` : ''}
           </p>
         )}
 
@@ -626,8 +624,6 @@ export function ResultScreen() {
                   currentAnalysis.productName ||
                   getCategoryTypeLabel(t, currentAnalysis.productType)
                 }
-                // Свой состав человек вставил сам; у каталога список бывает неполным.
-                compositionComplete={!catalog || catalog.completeness === 'verified'}
                 onEditProfile={() => navigate('/profile')}
                 t={t}
               />
@@ -879,12 +875,21 @@ export function ResultScreen() {
           </div>
         </div>
 
-        <ComparePickerModal
-          isOpen={compareOpen}
-          currentAnalysis={currentAnalysis}
-          onClose={() => setCompareOpen(false)}
-          t={t}
-        />
+        {compareOpen && (
+          <ProductPickerSheet
+            title={String(t('comparison.pickSecond'))}
+            excludeId={catalogId || currentAnalysis.id}
+            near={catalog?.product}
+            onClose={() => setCompareOpen(false)}
+            onPick={(other) => {
+              setCompareOpen(false);
+              const b = encodeURIComponent(other);
+              if (catalogId)
+                navigate(`/compare?src=match&a=${encodeURIComponent(catalogId)}&b=${b}`);
+              else navigate(`/compare?b=${b}`, { state: { analysisA: currentAnalysis } });
+            }}
+          />
+        )}
       </div>
     </ReadingDensityProvider>
   );

@@ -25,6 +25,7 @@ import { clsx } from 'clsx';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 import type { RefineGroup } from '../../services/match/query/refineQuery';
+import { FavoriteActivesFilter } from '../ingredients/FavoriteActivesFilter';
 import { BudgetField } from './BudgetField';
 import { SEARCH_SORT_MODES, type SearchSortMode } from '../../services/match/query/refineQuery';
 
@@ -48,6 +49,10 @@ interface FilterSheetProps {
   /** Сумма, ₽; `null` — не важна. Свою можно вписать и отсюда. */
   budget: number | null;
   onBudget: (budget: number | null) => void;
+  /** Какие из избранных активов включены и сколько средств с каждым. */
+  actives: readonly string[];
+  activeCounts: Readonly<Record<string, number>>;
+  onActives: (ids: string[]) => void;
   onClose: () => void;
   t: (key: string, params?: Record<string, unknown>) => string;
 }
@@ -64,6 +69,9 @@ export function FilterSheet({
   onReset,
   budget,
   onBudget,
+  actives,
+  activeCounts,
+  onActives,
   onClose,
   t,
 }: FilterSheetProps) {
@@ -191,6 +199,10 @@ export function FilterSheet({
               </p>
               <BudgetField value={budget} onChange={onBudget} />
             </section>
+
+            <div className="mb-5">
+              <FavoriteActivesFilter chosen={actives} counts={activeCounts} onChange={onActives} />
+            </div>
 
             {groups
               .filter((group) => group.kind !== 'priceClass')

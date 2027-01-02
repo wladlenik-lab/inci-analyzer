@@ -7,7 +7,6 @@ export interface MatchCardInsight {
   reason: string | null;
   nuance: string | null;
   confidence: 'high' | 'medium' | 'low';
-  completeness: 'verified' | 'partial' | 'unknown';
   price: number | null;
 }
 
@@ -21,8 +20,6 @@ export function buildMatchCardInsight(
   displayInci: (inci: string) => string = (inci) => inci,
 ): MatchCardInsight {
   const product = result.product;
-  const completeness =
-    product.face?.complete === true ? 'verified' : product.face ? 'partial' : 'unknown';
 
   const goal = matchTokenLabel(t, language, result.matchedConcerns[0] ?? '');
   const activeToken = result.matched.find((token) => !token.startsWith('hc:'));
@@ -54,28 +51,15 @@ export function buildMatchCardInsight(
   const caveat = product.face?.caveat[language]?.trim() || '';
   const nuance =
     caveat ||
-    (completeness === 'partial'
-      ? t('match.insight.partialFormula')
-      : completeness === 'unknown'
-        ? t('match.insight.unknownFormula')
-        : result.totalSignals > result.matchedMarkers
-          ? t('match.insight.partialMatches')
-          : null);
+    (result.totalSignals > result.matchedMarkers ? t('match.insight.partialMatches') : null);
 
-  const confidence = !reason
-    ? 'low'
-    : completeness === 'unknown'
-      ? 'low'
-      : completeness === 'verified' && goal
-        ? 'high'
-        : 'medium';
+  const confidence = !reason ? 'low' : goal ? 'high' : 'medium';
 
   const observedPrice = result.face?.offer?.price;
   return {
     reason,
     nuance,
     confidence,
-    completeness,
     price: observedPrice && fresh(observedPrice.source, 7, Date.now()) ? observedPrice.value : null,
   };
 }

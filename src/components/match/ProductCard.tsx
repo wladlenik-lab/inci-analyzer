@@ -303,7 +303,7 @@ export function ProductCard({
                         FIT_LOOK[item.fit.status].text,
                       )}
                     >
-                      {t(item.fit.status === 'good' ? 'fit.reason.good' : 'fit.checkLabel')}
+                      {t(`fit.reason.${item.fit.status === 'good' ? 'good' : 'caution'}`)}
                     </span>
                   )}
                   <span className="text-text-secondary mt-0.5 block text-[13px]">

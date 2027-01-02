@@ -2,11 +2,13 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { clsx } from 'clsx';
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   CirclePlus,
   Eye,
   FlaskConical,
   Heart,
+  Info,
   RefreshCw,
   Search,
   Sparkles,
@@ -34,8 +36,9 @@ import { TILE, type Tile } from '../ui/tiles';
 import { CatalogTile } from './CatalogLine';
 
 const SOURCE_LOOK: Record<Source, [LucideIcon, Tile]> = {
+  favorite: [Heart, 'rose'],
   seen: [Eye, 'sky'],
-  liked: [Heart, 'rose'],
+  liked: [Bookmark, 'peach'],
   search: [Search, 'sky'],
   page: [FlaskConical, 'lilac'],
   article: [BookOpen, 'lilac'],
@@ -53,6 +56,8 @@ const lookOf = (reason: PickReason): [LucideIcon, Tile] => {
       return [Target, 'sage'];
     case 'sun':
       return [Sun, 'sand'];
+    case 'caution':
+      return [Info, 'sand'];
     case 'formula':
       return [Sparkles, 'sand'];
   }
@@ -136,6 +141,13 @@ export function ForYou({ limit = 10 }: { limit?: number }) {
   const { t, lang } = useTranslation(profile.language);
   const navigate = useNavigate();
   const { picks, failed, refreshing, refresh } = useRecommendations(limit);
+  const traces = useInterest((s) => s.products);
+  const note = useInterest((s) => s.note);
+  const hidden = Object.keys(traces).filter((id) => traces[id].hidden);
+  const restore = () => {
+    hidden.forEach((id) => note('products', id, 'back'));
+    refresh();
+  };
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!refreshing) strip.current?.scrollTo?.({ left: 0 });
@@ -155,6 +167,12 @@ export function ForYou({ limit = 10 }: { limit?: number }) {
       }
       case 'goal':
         return String(t('match.picks.goal', { goal: String(t(goalLabelKey(reason.goal))) }));
+      case 'caution':
+        return String(
+          t('match.picks.caution', {
+            why: reason.why.charAt(0).toLowerCase() + reason.why.slice(1),
+          }),
+        );
       case 'sun':
       case 'formula':
         return String(t(`match.picks.${reason.kind}`));
@@ -211,10 +229,31 @@ export function ForYou({ limit = 10 }: { limit?: number }) {
           <p className="text-text-secondary text-[15px] leading-snug">
             {t(failed ? 'match.picks.failed' : 'match.picks.empty')}
           </p>
-          {failed && (
+          {failed ? (
             <PrimaryButton tone="soft" className="mx-auto mt-4 max-w-48" onClick={refresh}>
               {t('match.picks.retry')}
             </PrimaryButton>
+          ) : (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {hidden.length > 0 && (
+                <PrimaryButton
+                  tone="soft"
+                  className="max-w-48"
+                  data-testid="picks-restore"
+                  onClick={restore}
+                >
+                  {t('match.picks.restore')}
+                </PrimaryButton>
+              )}
+              <PrimaryButton
+                tone="soft"
+                className="max-w-48"
+                data-testid="picks-edit"
+                onClick={() => navigate('/profile', { state: { edit: 'skinType' } })}
+              >
+                {t('match.picks.edit')}
+              </PrimaryButton>
+            </div>
           )}
         </div>
       ) : (

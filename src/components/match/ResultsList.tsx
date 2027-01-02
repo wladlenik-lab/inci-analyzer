@@ -4,6 +4,7 @@ import { Check, Heart, Plus, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { GoalResult } from '../../services/match/goalEngine';
 import type { MatchProduct } from '../../services/match/types';
 import { getRuIngredientDisplayName } from '../../services/ruIngredientNames';
+import { useAppStore } from '../../store';
 import { PrimaryButton } from '../ui';
 import { CatalogLine, WishButton } from './CatalogLine';
 import { ProductDetailSheet } from './ProductDetailSheet';
@@ -49,6 +50,7 @@ export function ResultsList({
   language,
   t,
 }: ResultsListProps) {
+  const personalized = useAppStore((s) => s.profile.personalized === true);
   const [openResult, setOpenResult] = useState<GoalResult | null>(null);
   const [shownCount, setShownCount] = useState(RESULTS_BATCH_SIZE);
 
@@ -126,11 +128,13 @@ export function ResultsList({
                             {t('match.results.topPick')}
                           </span>
                         )}
-                        <span className="line-clamp-2" data-testid={`match-reason-${product.i}`}>
-                          {insight.reason ?? t('match.insight.noReason')}
-                        </span>
-                        {/* Что состав неполный, говорит строка под списком: на каждой карточке это шум. */}
-                        {insight.nuance && insight.completeness !== 'unknown' && (
+                        {/* Анкета заполнена, а причины нет: совет заполнить её был бы неправдой. */}
+                        {(insight.reason || !personalized) && (
+                          <span className="line-clamp-2" data-testid={`match-reason-${product.i}`}>
+                            {insight.reason ?? t('match.insight.noReason')}
+                          </span>
+                        )}
+                        {insight.nuance && (
                           <span
                             className="mt-1 flex gap-1.5"
                             data-testid={`match-nuance-${product.i}`}

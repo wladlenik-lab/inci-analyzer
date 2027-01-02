@@ -15,7 +15,7 @@
  * пустой раздел — это больше не цена, которую мы не успели перепроверить.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Heart, Scale } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTabReselect } from '../hooks/useTabReselect';
 import { useAppStore } from '../store';
@@ -49,7 +49,6 @@ import type { GoalResult } from '../services/match/goalEngine';
 import type { MatchGoalId } from '../services/match/faceTypes';
 import { MatchFinder } from '../components/match/MatchFinder';
 import { MatchSearch } from '../components/match/MatchSearch';
-import { CompareTray } from '../components/match/CompareTray';
 import { RoutinePicks } from '../components/match/RoutinePicks';
 import { ForYou } from '../components/match/ForYou';
 import { useInterest } from '../services/interest/interestStore';
@@ -62,6 +61,7 @@ import { AddToBagDestination, type BagDestination } from '../components/routine'
 import { resolveCardDisplayName } from '../components/routine/planUtils';
 import { reportUnmatchedSearch } from '../services/productQueueService';
 import { flushEngagement, recordEngagement } from '../services/productEngagementService';
+import { CompareBar } from '../components/compare/CompareBar';
 import { copyToClipboard } from '../services/telegram/miniApp';
 
 type Mode = 'find' | 'routine';
@@ -83,7 +83,6 @@ type BagRequest =
   /** Уход переносится целиком: время суток каждому шагу известно. */
   | { kind: 'routine'; picked: RoutinePicked[]; done: () => void };
 
-const MAX_COMPARE = 3;
 const MAX_ROUTINE_GOALS = MAX_GOALS_PER_CARD;
 
 /** Цели из адреса: вернулись из карточки средства — ленты ухода на месте. */
@@ -151,7 +150,6 @@ export function MatchScreen() {
   const [initialFacets, setInitialFacets] = useState<MatchQueryFacets | null>(null);
 
   const [compared, setCompared] = useState<GoalResult[]>([]);
-  const [compareOpen, setCompareOpen] = useState(false);
   const [routineGoals, setRoutineGoals] = useState<CosmeticGoal[]>(() => {
     const asked = goalsFromUrl(searchParams);
     if (asked.length > 0) return asked;
@@ -357,27 +355,19 @@ export function MatchScreen() {
     setCompared((prev) => {
       if (prev.some((x) => x.product.i === r.product.i))
         return prev.filter((x) => x.product.i !== r.product.i);
-      if (prev.length >= MAX_COMPARE) return prev;
       recordEngagement(r.product.i, 'compare', r.product.b);
-      return [...prev, r];
+      // Сравниваем два средства: третье занимает место первого.
+      return [...prev.slice(-1), r];
     });
   }, []);
 
-  const comparePair = useCallback((anchor: GoalResult, other: GoalResult) => {
-    setCompared([anchor, other]);
-    setCompareOpen(true);
-  }, []);
-
-  /** Подробное сравнение — тот же экран и движок, что у Истории. */
-  const openDeepCompare = useCallback(() => {
-    if (compared.length !== 2) return;
-    const q = new URLSearchParams({
-      src: 'match',
-      a: compared[0].product.i,
-      b: compared[1].product.i,
-    });
-    navigate(`/compare?${q.toString()}`);
-  }, [compared, navigate]);
+  const comparePair = useCallback(
+    (a: GoalResult, b: GoalResult) => {
+      const pair = new URLSearchParams({ src: 'match', a: a.product.i, b: b.product.i });
+      navigate(`/compare?${pair.toString()}`);
+    },
+    [navigate],
+  );
 
   const handleShare = useCallback(
     async (url: string) => {
@@ -657,28 +647,13 @@ export function MatchScreen() {
         )}
       </div>
 
-      {/* Compare floating button */}
-      {compared.length >= 2 && mode === 'find' && (
-        <button
-          data-testid="match-open-compare"
-          onClick={() => setCompareOpen(true)}
-          className="bg-primary text-text-on-primary fixed bottom-[calc(var(--tabbar-h)+12px)] left-1/2 z-[45] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-5 text-[15px] font-semibold whitespace-nowrap shadow-lg"
-        >
-          <Scale size={17} aria-hidden />
-          {t('match.compare.open', { count: compared.length })}
-        </button>
+      {compared.length > 0 && mode === 'find' && (
+        <CompareBar
+          products={compared.map(({ product }) => product)}
+          onRemove={(id) => setCompared((prev) => prev.filter((x) => x.product.i !== id))}
+          onOpen={() => compared.length === 2 && comparePair(compared[0], compared[1])}
+        />
       )}
-
-      <CompareTray
-        open={compareOpen}
-        items={compared}
-        language={profile.language}
-        onRemove={(id) => setCompared((prev) => prev.filter((x) => x.product.i !== id))}
-        onClose={() => setCompareOpen(false)}
-        onCopyProduct={handleCopyProduct}
-        onDeepCompare={openDeepCompare}
-        t={t}
-      />
 
       {/* «Куда добавить?»: карточка-адресат и время суток. Пока шторка открыта,
           ничего в косметичке не меняется — отмена обязана быть безопасной. */}

@@ -127,9 +127,8 @@ describe('карточка средства', () => {
       personalized: true,
     });
     expect(screen.queryByTestId('fit-questions')).toBeNull();
-    // Каталог распознал не всю этикетку, и твёрдого «да» аллергику не обещаем.
-    expect(screen.getByTestId('assessment-fit')).toHaveAttribute('data-status', 'caution');
-    expect(screen.getByTestId('fit-reasons')).toHaveTextContent('Состав неполный');
+    // Этикетка в каталоге целиком, названных аллергенов в ней нет: можно ответить «да».
+    expect(screen.getByTestId('assessment-fit')).toHaveAttribute('data-status', 'good');
   }, 40_000);
 
   it('каждый предложенный аллерген движок узнаёт по имени', async () => {

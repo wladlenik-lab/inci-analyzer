@@ -406,7 +406,6 @@ describe('ResultScreen (каталожная карточка)', () => {
     q: 60,
     o: 10,
     p: {},
-    cmp: 0.5,
   };
 
   const renderCatalog = (built: unknown) => {
@@ -419,43 +418,22 @@ describe('ResultScreen (каталожная карточка)', () => {
   };
 
   it('говорит происхождение и не пишет в историю', async () => {
-    renderCatalog({ product, analysis, productType: 'cleanser', completeness: 'partial' });
+    renderCatalog({ product, analysis, productType: 'cleanser' });
 
     expect(await screen.findByTestId('result-catalog-note')).toHaveTextContent(
       'result.catalogNote',
-    );
-    // Нераспознанный целиком состав обязан быть назван прямо на экране.
-    expect(screen.getByTestId('result-catalog-note')).toHaveTextContent('result.catalogPartial');
-    expect(screen.getByTestId('result-catalog-note')).not.toHaveTextContent(
-      'result.catalogUnknown',
     );
     // Ребёнок рисует анализ из стора, но сохранение в IndexedDB — закрыто.
     expect(mocks.setCurrentAnalysis).toHaveBeenCalledWith(analysis);
     expect(mocks.saveAnalysis).not.toHaveBeenCalled();
   });
 
-  it('неизвестную полноту списка называет отдельно от неполного распознавания', async () => {
-    // Так сегодня выглядит 1411 карточка из 1423: `cmp` в дампе нет.
-    renderCatalog({ product, analysis, productType: 'cleanser', completeness: 'unknown' });
-
-    const note = await screen.findByTestId('result-catalog-note');
-    expect(note).toHaveTextContent('result.catalogUnknown');
-    expect(note).not.toHaveTextContent('result.catalogPartial');
-  });
-
   it('прячет сравнение, расшарку и «сохранить» у каталожного разбора', async () => {
-    renderCatalog({ product, analysis, productType: 'cleanser', completeness: 'verified' });
+    renderCatalog({ product, analysis, productType: 'cleanser' });
 
     await screen.findByTestId('result-catalog-note');
     expect(screen.queryByLabelText('result.shareAriaLabel')).toBeNull();
     expect(screen.queryByText('result.save')).toBeNull();
-    // Пояснение про состав — только когда полнота не подтверждена.
-    expect(screen.getByTestId('result-catalog-note')).not.toHaveTextContent(
-      'result.catalogPartial',
-    );
-    expect(screen.getByTestId('result-catalog-note')).not.toHaveTextContent(
-      'result.catalogUnknown',
-    );
   });
 
   it('ушедшую из каталога карточку объясняет и ведёт обратно в «Мэтч»', async () => {
@@ -467,7 +445,7 @@ describe('ResultScreen (каталожная карточка)', () => {
   });
 
   it('в косметичку карточка уходит с каталожным провенансом', async () => {
-    renderCatalog({ product, analysis, productType: 'cleanser', partial: true });
+    renderCatalog({ product, analysis, productType: 'cleanser' });
 
     await screen.findByTestId('result-catalog-note');
     fireEvent.click(screen.getByText('result.addToRoutine'));
@@ -478,7 +456,6 @@ describe('ResultScreen (каталожная карточка)', () => {
     const item = call![0];
     expect(item.isFromCatalog).toBe(true);
     expect(item.catalogProductId).toBe('obf:9');
-    expect(item.compositionComplete).toBe(false);
     expect(item.timeOfDay).toBe('am');
   });
 

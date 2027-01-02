@@ -5,12 +5,13 @@ import { useNavigate } from 'react-router';
 import type { CosmeticBagItem } from '../../types';
 import type { WishlistEntry } from '../../services/match/wishlistStore';
 import { evaluateShelfCompatibility } from '../../services/shelfCompatibility';
+import { favoritesIn, useFavoriteActives } from '../../services/ingredients/favoriteActives';
 import { canonicalBrandOf } from '../../services/match/brandCatalog';
 import { matchProductType, phaseToTimeOfDay, toBagItem } from '../../services/match/routineBuilder';
 import { EmptyState } from '../common';
 import { CatalogLine, WishButton } from './CatalogLine';
 
-type WishlistFilter = 'all' | 'compatible' | 'fragranceFree';
+type WishlistFilter = 'all' | 'compatible' | 'fragranceFree' | 'myActives';
 type WishlistSort = 'rank' | 'score' | 'date' | 'compatible';
 
 interface SteamWishlistViewProps {
@@ -37,6 +38,7 @@ export function SteamWishlistView({
   onToast,
 }: SteamWishlistViewProps) {
   const navigate = useNavigate();
+  const favorites = useFavoriteActives((s) => s.list);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<WishlistFilter>('all');
   const [sortBy, setSortBy] = useState<WishlistSort>('rank');
@@ -71,6 +73,7 @@ export function SteamWishlistView({
     const list = enriched.filter((row) => {
       if (filter === 'compatible' && row.compat.status === 'conflict') return false;
       if (filter === 'fragranceFree' && !row.isFragranceFree) return false;
+      if (filter === 'myActives' && favoritesIn(row.product, favorites).length === 0) return false;
       if (!q) return true;
       return (
         row.product.n.toLowerCase().includes(q) ||
@@ -103,7 +106,7 @@ export function SteamWishlistView({
       );
     }
     return sorted;
-  }, [enriched, query, filter, sortBy]);
+  }, [enriched, query, filter, sortBy, favorites]);
 
   if (entries.length === 0) {
     return (
@@ -123,6 +126,9 @@ export function SteamWishlistView({
     ['all', 'shelf.wishlistFilterAll'],
     ['compatible', 'shelf.wishlistFilterCompat'],
     ['fragranceFree', 'shelf.wishlistFilterFragranceFree'],
+    ...(favorites.length > 0
+      ? ([['myActives', 'favoriteActives.filter']] as Array<[WishlistFilter, string]>)
+      : []),
   ];
   const saveNote = (id: string) => {
     onSetNote(id, noteDraft.trim());

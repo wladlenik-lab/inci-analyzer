@@ -45,6 +45,8 @@ import {
   noticeSignature,
 } from '../../services/match/query/noticeDismissals';
 import {
+  passesHardFilters,
+  rememberActiveForms,
   searchEligible,
   searchProducts,
   type RelaxableFacet,
@@ -66,6 +68,7 @@ import {
 import { relatedProducts } from '../../services/match/query/relatedProducts';
 import { useAdvisable } from '../../hooks/useAdvisable';
 import { reportUnmatchedSearch } from '../../services/productQueueService';
+import { useFavoriteActives } from '../../services/ingredients/favoriteActives';
 import { FilterSheet } from './FilterSheet';
 import { ResultsList } from './ResultsList';
 import { useSuitableFirst } from '../../hooks/useSuitableFirst';
@@ -154,6 +157,10 @@ export function MatchSearch({
     setSearchParams(next, { replace: true });
   }, [facets, sort, searchParams, setSearchParams]);
 
+  // Написания избранных нужны раньше первого поиска: ссылка могла прийти уже с фильтром.
+  const favorites = useFavoriteActives((s) => s.list);
+  useMemo(() => favorites.forEach(({ id, names }) => rememberActiveForms(id, names)), [favorites]);
+
   const outcome = useMemo(
     () => (facets ? searchProducts(products, facets, matchProfile) : null),
     [products, facets, matchProfile],
@@ -169,6 +176,18 @@ export function MatchSearch({
   const groups = useMemo(
     () => (facets && filtersOpen ? refineOptions(eligible, facets) : []),
     [facets, eligible, filtersOpen],
+  );
+  const activeCounts = useMemo(
+    () =>
+      Object.fromEntries(
+        facets && filtersOpen
+          ? favorites.map(({ id }) => [
+              id,
+              eligible.filter((p) => passesHardFilters(p, { ...facets, ingredients: [id] })).length,
+            ])
+          : [],
+      ),
+    [favorites, facets, eligible, filtersOpen],
   );
   const sorted = useMemo(
     () => (outcome ? sortSearchResults(outcome.results, sort) : []),
@@ -866,6 +885,21 @@ export function MatchSearch({
           total={total}
           budget={facets?.statedBudget ?? null}
           onBudget={setBudget}
+          actives={facets.ingredients}
+          activeCounts={activeCounts}
+          onActives={(ingredients) =>
+            setFacets(
+              (prev) =>
+                prev && {
+                  ...prev,
+                  ingredients,
+                  explicit: [
+                    ...prev.explicit.filter((facet) => facet !== 'ingredients'),
+                    ...(ingredients.length > 0 ? ['ingredients' as const] : []),
+                  ],
+                },
+            )
+          }
           sort={sort}
           // Смена порядка закрывает шторку: человек обязан сразу увидеть новый
           // список, а не доказывать себе, что сортировка применилась.
