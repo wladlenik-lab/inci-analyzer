@@ -2767,8 +2767,13 @@ export const ru = {
       journalTab: 'Журнал',
       honestyNote:
         'Место зависит только от состава. При равном балле выше средства с фото. Аллергии и беременность из профиля учтены.',
+      filterAll: 'Все средства',
+      filterTitle: 'Что показать',
+      filterReset: 'Сбросить',
+      filterDone: 'Показать',
       categoryLabel: 'Категория',
-      filtersLabel: 'Фильтры состава',
+      filtersLabel: 'Что важно',
+      activeLabel: 'С каким активом',
       categories: {
         all: 'Все',
         serum: 'Сыворотки',

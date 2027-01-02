@@ -156,7 +156,7 @@ export function useArticleFeed(filter: FeedFilter, query = '') {
             Math.floor(Date.now() / 1000),
           )
         : undefined,
-    [articles, round],
+    [articles, round], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const visible = query ? found : list;

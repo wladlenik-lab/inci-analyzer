@@ -2994,8 +2994,13 @@ export const en = {
       journalTab: 'Journal',
       honestyNote:
         'Ranked by ingredients only. With equal scores, products with a photo come first. Allergies and pregnancy from your profile are respected.',
+      filterAll: 'All products',
+      filterTitle: 'What to show',
+      filterReset: 'Reset',
+      filterDone: 'Show',
       categoryLabel: 'Category',
-      filtersLabel: 'Formula filters',
+      filtersLabel: 'What matters',
+      activeLabel: 'With this active',
       categories: {
         all: 'All',
         serum: 'Serums',
