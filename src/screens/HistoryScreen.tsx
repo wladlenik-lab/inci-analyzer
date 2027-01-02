@@ -211,7 +211,6 @@ export function HistoryScreen() {
         ingredients: analysis.ingredients,
         rawComposition: analysis.rawComposition,
         isFromCatalog: false,
-        compositionComplete: true,
         addedAt: new Date().toISOString(),
         timeOfDay: dest,
       });
@@ -326,7 +325,13 @@ export function HistoryScreen() {
         )}
 
         {filteredHistory.length === 0 ? (
-          <div className="flex flex-col items-center px-4 pt-8 pb-6 text-center">
+          <div
+            className={clsx(
+              'flex flex-col items-center px-4 pb-6 text-center',
+              // Журнал пуст: кроме этого блока на экране ничего нет, держим его ближе к середине.
+              historyMeta.length > 0 ? 'pt-8' : 'pt-[15dvh]',
+            )}
+          >
             <CareArt className="w-60" />
             <p className="text-text-primary mt-5 text-[17px] font-semibold">
               {historyMeta.length > 0 ? t('history.notFound') : t('history.empty')}

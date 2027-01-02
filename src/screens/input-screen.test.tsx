@@ -34,6 +34,8 @@ vi.mock('../store', () => ({
       selectSubcategory: mocks.selectSubcategory,
       profile: mocks.profile,
       addToast: mocks.addToast,
+      cosmeticBag: [],
+      historyMeta: [],
     }),
 }));
 
@@ -88,9 +90,11 @@ describe('InputScreen - Simple', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Очищающее средство')).toBeTruthy();
+    expect(screen.getByText('Разбор состава')).toBeTruthy();
     expect(screen.getByText('Вставить')).toBeTruthy();
-    expect(screen.getByText('Очистить')).toBeTruthy();
+    // Очищать пустое поле незачем, а «Пример состава» никому не помогал.
+    expect(screen.queryByText('Очистить')).toBeNull();
+    expect(screen.queryByText('Пример состава')).toBeNull();
   });
 
   it('preserves existing localStorage draft on initial mount (F5 reload)', () => {
@@ -113,26 +117,41 @@ describe('InputScreen - Simple', () => {
     );
 
     const textarea = screen.getByPlaceholderText(
-      'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+      'Aqua, Glycerin, Niacinamide, Panthenol…',
     ) as HTMLTextAreaElement;
     expect(textarea.value).toBe(savedInci);
     expect(localStorageMock.removeItem).not.toHaveBeenCalledWith('inci-input-draft:universal');
     expect(localStorageMock.setItem).toHaveBeenCalledWith('inci-input-draft:universal', savedInci);
   });
 
-  it('shows character count', () => {
+  it('сразу показывает, что прочитано, и чинит опечатку одним нажатием', async () => {
     render(
       <MemoryRouter>
         <InputScreen />
       </MemoryRouter>,
     );
-
     const textarea = screen.getByPlaceholderText(
-      'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+      'Aqua, Glycerin, Niacinamide, Panthenol…',
     ) as HTMLTextAreaElement;
-    fireEvent.change(textarea, { target: { value: 'Aqua' } });
+    fireEvent.change(textarea, { target: { value: 'Aqua, Glycerin, Niacinamde' } });
 
-    expect(screen.getByText('4 символов')).toBeTruthy();
+    const reading = await screen.findByTestId('input-reading', {}, { timeout: 20_000 });
+    expect(reading).toHaveTextContent('Прочли 2 из 3');
+    fireEvent.click(screen.getByTestId('input-fix'));
+    expect(textarea.value).toBe('Aqua, Glycerin, Niacinamide');
+    await waitFor(() => expect(reading).toHaveTextContent('Прочли все: 3'));
+    fireEvent.click(screen.getByTestId('input-clear'));
+    expect(textarea.value).toBe('');
+  }, 30_000);
+
+  it('списка под рукой нет: средство выбирается из каталога', async () => {
+    render(
+      <MemoryRouter>
+        <InputScreen />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByTestId('input-from-catalog'));
+    expect(await screen.findByTestId('compare-picker')).toBeTruthy();
   });
 
   it('enables analyze button when text is present', () => {
@@ -143,9 +162,9 @@ describe('InputScreen - Simple', () => {
     );
 
     const textarea = screen.getByPlaceholderText(
-      'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
+      'Aqua, Glycerin, Niacinamide, Panthenol…',
     ) as HTMLTextAreaElement;
-    const analyzeButton = screen.getByRole('button', { name: 'Анализировать состав' });
+    const analyzeButton = screen.getByRole('button', { name: 'Разобрать состав' });
 
     expect(analyzeButton).toBeDisabled();
 
@@ -164,9 +183,7 @@ describe('InputScreen - Simple', () => {
       'Water, Dibutyl Adipate, Diethylamino Hydroxybenzoyl Hexyl Benzoate, Ethylhexyl Triazone, Niacinamide';
 
     const typeArea = () =>
-      screen.getByPlaceholderText(
-        'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
-      ) as HTMLTextAreaElement;
+      screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol…') as HTMLTextAreaElement;
 
     it('появляется, когда состав читается другим типом', () => {
       render(
@@ -211,16 +228,14 @@ describe('InputScreen - Simple', () => {
 
   /**
    * Живая проверка 19.10.2026: при прямой ссылке на /input (или после F5, тип
-   * не персистится) кнопка «Анализировать состав» выглядела активной, но клик
+   * не персистится) кнопка «Разобрать состав» выглядела активной, но клик
    * молча ничего не делал — `handleAnalyze` выходил по `!selectedSubcategory`,
    * а заголовок экрана был пустым. Экран обязан сказать, чего не хватает, и
    * отвести человека туда, где это выбирается.
    */
   describe('без выбранного типа средства', () => {
     const area = () =>
-      screen.getByPlaceholderText(
-        'Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...',
-      ) as HTMLTextAreaElement;
+      screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol…') as HTMLTextAreaElement;
 
     it('тип определяется по составу, выбирать его заранее не нужно', () => {
       mocks.state.selectedSubcategory = null;
@@ -289,10 +304,9 @@ describe('InputScreen - Simple', () => {
           <InputScreen />
         </MemoryRouter>,
       );
-      fireEvent.change(
-        screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...'),
-        { target: { value: SPF_INCI } },
-      );
+      fireEvent.change(screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol…'), {
+        target: { value: SPF_INCI },
+      });
       fireEvent.click(screen.getByTestId('input-analyze'));
 
       await waitFor(() => expect(analyzeTextThroughAPI).toHaveBeenCalled());
@@ -328,10 +342,9 @@ describe('InputScreen - Simple', () => {
           <InputScreen />
         </MemoryRouter>,
       );
-      fireEvent.change(
-        screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol, Hyaluronic Acid...'),
-        { target: { value: SPF_INCI } },
-      );
+      fireEvent.change(screen.getByPlaceholderText('Aqua, Glycerin, Niacinamide, Panthenol…'), {
+        target: { value: SPF_INCI },
+      });
       fireEvent.click(screen.getByTestId('input-analyze'));
 
       await waitFor(() => expect(analyzeProductLocally).toHaveBeenCalled());
