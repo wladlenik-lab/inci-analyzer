@@ -1,16 +1,13 @@
 /**
- * formulaTops.ts (9.7) — honest, deterministic INCI Formula Leaderboards
- * ("Топы по составу INCI") over the local Match product catalog.
- *
- * Unlike retail bestseller lists (which reflect ad spend, not chemistry),
- * every ranking here is computed purely from formula hygiene (`q`), verified
- * INCI completeness, calm-formula traits, and active presence — while ALWAYS
- * enforcing the user's profile safety constraints (allergies & pregnancy).
+ * Топы по составу: быстрый отбор по каталогу. Сначала балл формулы, среди равных порядок
+ * считает `chartScore` на сегодняшний день. Аллергии и беременность из профиля учтены всегда.
  */
 import { onShelf } from './shelves';
 import type { GoalResult } from './goalEngine';
 import type { MatchProduct, MatchProfileContext } from './types';
 import { isNonCareProduct, type MatchCategoryId } from './productsCompile';
+import { favoritesIn, type FavoriteActive } from '../ingredients/favoriteActives';
+import { chartScore } from './chartScore';
 import { allergyBlocked } from './faceRanking';
 import { brandOriginOf, originMatchesRegion } from './query/brandOrigin';
 import { cheapestOffer, demandOf } from './query/searchProducts';
@@ -30,8 +27,7 @@ export type TopPropertyFilter =
   | 'sensitive'
   | 'pregnancy_safe'
   | 'budget'
-  | 'korean'
-  | 'verified';
+  | 'korean';
 
 export type TopActiveFilter =
   | 'any'
@@ -47,6 +43,12 @@ export interface FormulaTopsQuery {
   properties: TopPropertyFilter[];
   active: TopActiveFilter;
   limit?: number;
+  /** Только с этими активами: избранные, выбранные в шторке. */
+  mine?: readonly FavoriteActive[];
+  /** Подборка: своё правило отбора. */
+  only?: (product: MatchProduct) => boolean;
+  /** На какой день считать порядок. */
+  now?: Date;
 }
 
 /** Что выбрано в шторке рейтинга. */
@@ -54,16 +56,17 @@ export interface TopsChoice {
   category: TopCategoryFilter;
   properties: TopPropertyFilter[];
   active: TopActiveFilter;
+  /** Ключи избранных активов. */
+  mine: string[];
 }
 
-export const NO_CHOICE: TopsChoice = { category: 'all', properties: [], active: 'any' };
+export const NO_CHOICE: TopsChoice = { category: 'all', properties: [], active: 'any', mine: [] };
 
 export interface TopFormulaEntry {
   rank: number;
   product: MatchProduct;
   formulaScore: number;
   hygieneQ: number;
-  verified: boolean;
   calmTraits: string[];
   matchedActive: string | null;
   result: GoalResult;
@@ -86,7 +89,6 @@ export const TOP_PROPERTIES: readonly TopPropertyFilter[] = [
   'pregnancy_safe',
   'budget',
   'korean',
-  'verified',
 ];
 
 export const TOP_ACTIVES: readonly TopActiveFilter[] = [
@@ -176,8 +178,6 @@ function matchesProperty(product: MatchProduct, prop: TopPropertyFilter): boolea
       return product.t <= 1;
     case 'korean':
       return originMatchesRegion(brandOriginOf(product.b), 'korean');
-    case 'verified':
-      return product.face?.complete === true;
   }
 }
 
@@ -191,11 +191,11 @@ export function buildFormulaTops(
   profile: MatchProfileContext,
 ): TopFormulaEntry[] {
   const limit = query.limit ?? 25;
+  const now = query.now ?? new Date();
   const scored: Array<{
     product: MatchProduct;
     formulaScore: number;
     hygieneQ: number;
-    verified: boolean;
     calmTraits: string[];
     matchedActive: string | null;
   }> = [];
@@ -210,8 +210,9 @@ export function buildFormulaTops(
     }
 
     const hygieneQ = product.q ?? 0;
-    const verified = product.face?.complete === true;
-    if (!verified && hygieneQ < MIN_TOP_QUALITY) continue;
+    if (hygieneQ < MIN_TOP_QUALITY) continue;
+    if (query.only && !query.only(product)) continue;
+    if (query.mine?.length && favoritesIn(product, query.mine).length === 0) continue;
 
     if (query.properties.some((prop) => !matchesProperty(product, prop))) continue;
 
@@ -219,29 +220,21 @@ export function buildFormulaTops(
     if (query.active !== 'any' && !activeHit) continue;
 
     const calmTraits = CALM_TRAITS.filter((tr) => product.tr.includes(tr));
-    const earlyActiveBonus = activeHit ? (activeHit.position <= 7 ? 5 : 2) : 0;
-    const verifiedBonus = verified ? 8 : 0;
-    const calmBonus = calmTraits.length * 2;
-    const demandTie = Math.min(3, demandOf(product) / 35);
-    const formulaScore =
-      Math.round((hygieneQ + verifiedBonus + calmBonus + earlyActiveBonus + demandTie) * 10) / 10;
-
     scored.push({
       product,
-      formulaScore,
+      formulaScore: chartScore(product, now, demandOf(product)),
       hygieneQ,
-      verified,
       calmTraits,
       matchedActive: activeHit?.name ?? null,
     });
   }
 
+  // Балл на карточке стоит из десяти: у 96 и 98 он одинаковый, и разница человеку не видна.
+  const shown = (q: number) => Math.round(q / 10);
   scored.sort(
     (a, b) =>
-      b.hygieneQ - a.hygieneQ ||
+      shown(b.hygieneQ) - shown(a.hygieneQ) ||
       b.formulaScore - a.formulaScore ||
-      Number(b.verified) - Number(a.verified) ||
-      demandOf(b.product) - demandOf(a.product) ||
       a.product.i.localeCompare(b.product.i),
   );
 
@@ -257,10 +250,7 @@ export function buildFormulaTops(
 
     const percent = Math.max(
       70,
-      Math.min(
-        99,
-        Math.round((item.hygieneQ / 100) * 84 + (item.verified ? 12 : 0) + item.calmTraits.length),
-      ),
+      Math.min(99, Math.round((item.hygieneQ / 100) * 92 + item.calmTraits.length)),
     );
 
     const matched: string[] = [
@@ -282,7 +272,7 @@ export function buildFormulaTops(
             offer: cheapestOffer(item.product),
             status: 'eligible',
             components: {
-              fit: Math.round(item.formulaScore),
+              fit: Math.round(item.formulaScore * 100),
               tolerance: 0,
               value: 0,
               popularity: 0,
@@ -304,7 +294,6 @@ export function buildFormulaTops(
       product: item.product,
       formulaScore: item.formulaScore,
       hygieneQ: item.hygieneQ,
-      verified: item.verified,
       calmTraits: item.calmTraits,
       matchedActive: item.matchedActive,
       result,

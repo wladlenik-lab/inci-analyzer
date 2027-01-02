@@ -55,14 +55,13 @@ const pool: MatchProduct[] = [
 ];
 
 describe('buildFormulaTops (9.7)', () => {
-  it('filters out sub-threshold quality (<72), enforces brand diversity, and puts verified top', () => {
+  it('слабые составы не проходят, одна марка занимает не больше двух мест', () => {
     const tops = buildFormulaTops(
       pool,
       { category: 'serum', properties: [], active: 'any' },
       profile,
     );
-    expect(tops[0].product.i).toBe('curated:top-serum');
-    expect(tops[0].rank).toBe(1);
+    expect(tops.map((t) => t.rank)).toEqual(tops.map((_, i) => i + 1));
     expect(tops.map((t) => t.product.i)).not.toContain('obf:low-q-serum');
     expect(tops.filter((t) => t.product.b === 'RepeatCo').length).toBeLessThanOrEqual(2);
   });
@@ -84,29 +83,38 @@ describe('buildFormulaTops (9.7)', () => {
     expect(uvTops[0].matchedActive).toContain('diethylamino');
   });
 
-  it('supports verified-only and budget property combinations', () => {
-    const verified = buildFormulaTops(
-      pool,
-      { category: 'all', properties: ['verified', 'budget'], active: 'niacinamide' },
-      profile,
+  it('балл на карточке важнее всего, среди равных баллов порядок меняется по неделям', () => {
+    const query = { category: 'serum', properties: [], active: 'any' } as const;
+    const equal = Array.from({ length: 12 }, (_, i) =>
+      make(`obf:s${i}`, `Brand ${i}`, `Niacinamide Serum ${i}`, ['serum'], { q: 90 + (i % 4) }),
     );
-    expect(verified.map((t) => t.product.i)).toEqual(['curated:top-serum']);
+    const weaker = make('obf:weak', 'Loved', 'Niacinamide Serum', ['serum'], { q: 80, dem: 100 });
+    const on = (day: string) =>
+      buildFormulaTops(
+        [...equal, weaker],
+        { ...query, properties: [], limit: 20, now: new Date(day) },
+        profile,
+      ).map((t) => t.product.i);
+    const today = on('2027-01-02');
+    expect(today.at(-1)).toBe('obf:weak');
+    expect(on('2027-01-02')).toEqual(today);
+    expect(on('2027-02-20')).not.toEqual(today);
+    expect([...on('2027-02-20')].sort()).toEqual([...today].sort());
   });
 
-  it('ranks higher hygieneQ strictly above lower hygieneQ even when the lower entry is verified', () => {
-    const rankPool: MatchProduct[] = [
-      faceFixture(make('curated:q95', 'VerifiedBrand', 'Verified 95 Serum', ['serum'], { q: 95 })),
-      make('obf:q96', 'Maruderm', 'Azelaic 96 Serum', ['serum'], { q: 96, pop: 10 }),
-      faceFixture(make('curated:q96', 'Verified96', 'Verified 96 Serum', ['serum'], { q: 96 })),
-    ];
-    const tops = buildFormulaTops(
-      rankPool,
-      { category: 'serum', properties: [], active: 'any' },
-      profile,
-    );
-    expect(tops.map((t) => t.product.i)).toEqual(['curated:q96', 'obf:q96', 'curated:q95']);
-    expect(tops[1].hygieneQ).toBe(96);
-    expect(tops[2].hygieneQ).toBe(95);
+  it('«Избранные активы» и подборка сужают рейтинг', () => {
+    const query = { category: 'all', properties: [], active: 'any' } as const;
+    const mine = [{ id: 'retinol', names: ['retinol'], addedAt: 1 }];
+    expect(
+      buildFormulaTops(pool, { ...query, properties: [], mine }, profile).map((t) => t.product.i),
+    ).toEqual(['obf:retinol-serum']);
+    expect(
+      buildFormulaTops(
+        pool,
+        { ...query, properties: [], only: (p) => p.c.includes('spf') },
+        profile,
+      ).map((t) => t.product.i),
+    ).toEqual(['obf:modern-spf']);
   });
 
   it('supports filtering formula tops by exfoliant category', () => {

@@ -10,7 +10,9 @@ import {
   type TopsChoice,
 } from '../../services/match/formulaTops';
 import { useAppStore } from '../../store';
+import { FavoriteActivesFilter } from '../ingredients/FavoriteActivesFilter';
 import { CategoryArt } from '../match/CategoryArt';
+import { ingredientChipLabel } from '../match/matchSearchHelpers';
 import { PrimaryButton } from '../ui';
 import { BottomSheet } from '../ui/BottomSheet';
 import { CATEGORY_TILE, TILE } from '../ui/tiles';
@@ -27,14 +29,16 @@ export function TopsFilter({
   value: TopsChoice;
   onChange: (choice: TopsChoice) => void;
 }) {
-  const { t } = useTranslation(useAppStore((s) => s.profile.language));
+  const language = useAppStore((s) => s.profile.language);
+  const { t } = useTranslation(language);
   const [open, setOpen] = useState(false);
-  const { category, properties, active } = value;
+  const { category, properties, active, mine } = value;
 
   const picked = [
     ...(category === 'all' ? [] : [t(`match.tops.categories.${category}`)]),
     ...properties.map((id) => t(`match.tops.properties.${id}`)),
     ...(active === 'any' ? [] : [t(`match.tops.actives.${active}`)]),
+    ...mine.map((id) => ingredientChipLabel(language, id)),
   ].map((label, index) => (index === 0 ? String(label) : midSentence(String(label))));
 
   const chip = (on: boolean) =>
@@ -154,6 +158,11 @@ export function TopsFilter({
                 ))}
               </div>
             </section>
+
+            <FavoriteActivesFilter
+              chosen={mine}
+              onChange={(ids) => onChange({ ...value, mine: ids })}
+            />
 
             <section role="group" aria-label={String(t('match.tops.activeLabel'))}>
               <h3 className="text-text-secondary mb-2.5 text-[14px] font-medium">
