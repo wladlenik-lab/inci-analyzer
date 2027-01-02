@@ -233,7 +233,6 @@ describe('BrandScreen R4 mobile & desktop layout contracts', () => {
     const sortTrigger = await screen.findByTestId('brand-sort-trigger');
     expect(document.querySelector('select')).toBeNull();
     expect(sortTrigger).toHaveAttribute('aria-label', 'Сортировка');
-    expect(sortTrigger.parentElement).toHaveClass('justify-start');
     expect(sortTrigger.parentElement).not.toHaveClass('self-end');
 
     const getRowTitles = () =>

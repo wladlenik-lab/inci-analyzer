@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ArticleCard } from '../components/articles/ArticleCard';
+import { FavoriteActiveButton } from '../components/ingredients/FavoriteActiveButton';
 import { IngredientSummary } from '../components/ingredients/IngredientSummary';
 import { PickTile } from '../components/match/ForYou';
 import { BackButton, PrimaryButton, SectionTitle } from '../components/ui';
@@ -65,8 +66,9 @@ export function IngredientDetailScreen() {
       className="bg-background scroll-stable min-h-0 flex-1 overflow-y-auto pb-10"
       data-testid="ingredient-screen"
     >
-      <header className="bg-background/95 pt-safe-1 sticky top-0 z-20 px-2 pb-1 backdrop-blur-sm">
+      <header className="bg-background/95 pt-safe-1 sticky top-0 z-20 flex justify-between px-2 pb-1 backdrop-blur-sm">
         <BackButton onClick={goBack} />
+        {view && <FavoriteActiveButton card={view.card} />}
       </header>
       <div className="mx-auto max-w-2xl px-5 pt-1">
         {loading ? (

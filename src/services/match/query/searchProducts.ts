@@ -161,12 +161,21 @@ const ACTIVE_FAMILIES: Record<string, RegExp> = {
   ceramides: /\bceramide\b/,
 };
 
+/** Все написания компонента с его карточки: «sodium hyaluronate» — это ещё девять имён. */
+const KNOWN_FORMS = new Map<string, ReadonlySet<string>>();
+export const rememberActiveForms = (id: string, names: readonly string[]): void => {
+  KNOWN_FORMS.set(id, new Set(names));
+};
+
 function hasActives(p: MatchProduct, ingredients: string[]): string[] {
   if (ingredients.length === 0) return [];
   const ci = p.ci;
   return ingredients.filter((want) => {
     const family = ACTIVE_FAMILIES[want];
-    return ci.some((name) => (family ? family.test(name) : name.includes(want)));
+    const forms = KNOWN_FORMS.get(want);
+    return ci.some((name) =>
+      family ? family.test(name) : forms?.has(name) || name.includes(want),
+    );
   });
 }
 

@@ -177,6 +177,24 @@ export function findCards(cards: readonly IngredientCard[], query: string): Ingr
 /** Описанные подробно: о них интересно читать, в отличие от загустителей. */
 export const isActiveCard = (card: IngredientCard): boolean => card.goals.length > 0;
 
+/** Описаны подробно, но выбирать средство ради них незачем: основа и технические вещества. */
+const BACKGROUND = new Set([
+  'propanediol',
+  'petrolatum',
+  'mannitol',
+  'sodium lactate',
+  'hydroxyacetophenone',
+  'polysilicone-15',
+  'nicotinyl alcohol',
+  'dihydroxyacetone',
+  'thioglycolic acid',
+  'pumice',
+]);
+
+/** Настоящий актив: его сравнивают, проверяют на пару и добавляют в избранное. */
+export const isKeyActive = (card: IngredientCard): boolean =>
+  isActiveCard(card) && !BACKGROUND.has(card.id);
+
 /** Роли раздела «Компоненты» в порядке показа. */
 export const ACTIVE_ROLES: readonly Role[] = [
   'vitamin',

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type ToolId = 'compare' | 'glossary' | 'wishlist' | 'advice';
+export type ToolId = 'compare' | 'glossary' | 'wishlist' | 'pairs';
 
 const DRAWING: Record<ToolId, ReactNode> = {
   // Два флакона рядом: что выбрать
@@ -77,33 +77,43 @@ const DRAWING: Record<ToolId, ReactNode> = {
       />
     </>
   ),
-  // Капля и солнце: что любит кожа
-  advice: (
+  // Две капли встретились: подружатся или нет
+  pairs: (
     <>
-      <circle cx="84" cy="34" r="15" fill="#f6c667" />
+      <ellipse cx="60" cy="86" rx="40" ry="4.500" fill="#000" opacity=".08" />
+      <path d="M43 16c12 16 24 27 24 42a24 24 0 0 1-48 0c0-15 12-26 24-42Z" fill="#f0b04f" />
       <path
-        d="M84 11v-5M84 62v-5M107 34h5M56 34h5M100 18l4-4M100 50l4 4"
-        stroke="#f6c667"
-        strokeWidth="3.4"
-        strokeLinecap="round"
-      />
-      <path d="M50 20c14 17 24 29 24 42a24 24 0 0 1-48 0c0-13 10-25 24-42Z" fill="#8cc4e6" />
-      <path
-        d="M36 62c0 9 5 15 13 17"
+        d="M30 58c0 8 5 14 12 16"
         stroke="#fff"
-        strokeWidth="4"
+        strokeWidth="3.600"
         fill="none"
         strokeLinecap="round"
-        opacity=".7"
+        opacity=".75"
       />
-      <path d="M44 58h.1M58 58h.1" stroke="#1f4f6b" strokeWidth="4.5" strokeLinecap="round" />
       <path
-        d="M45 67c4 4 8 4 12 0"
-        stroke="#1f4f6b"
-        strokeWidth="2.6"
+        d="M79 24c11 14 21 24 21 37a21 21 0 0 1-42 0c0-13 10-23 21-37Z"
+        fill="#7f9fe0"
+        opacity=".92"
+      />
+      <path
+        d="M58.500 56c4-9 11-17 20.500-32-3 6-7 12-12 18 1 5 .5 10-1.500 15-2 6-4 9-7 12-.8-4-.8-9 0-13Z"
+        fill="#7d7fb4"
+        opacity=".35"
+      />
+      <path
+        d="M36 56h.1M48 56h.1M74 62h.1M85 62h.1"
+        stroke="#3c3152"
+        strokeWidth="4.500"
+        strokeLinecap="round"
+      />
+      <path
+        d="M38 63c3 3 6 3 9 0M76 69c2.500 2.500 5 2.500 7.500 0"
+        stroke="#3c3152"
+        strokeWidth="2.400"
         fill="none"
         strokeLinecap="round"
       />
+      <path d="M60 14c-4-3-6-5-6-7a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 2-2 4-6 7Z" fill="#d9596b" />
     </>
   ),
 };

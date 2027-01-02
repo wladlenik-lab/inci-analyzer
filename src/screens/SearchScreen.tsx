@@ -10,6 +10,7 @@ import {
 import { clsx } from 'clsx';
 import { ArrowRight, ChevronRight, Loader2, Search, X } from 'lucide-react';
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router';
+import { FavoriteActiveButton } from '../components/ingredients/FavoriteActiveButton';
 import { RoleArt } from '../components/ingredients/RoleArt';
 import { ProductImage } from '../components/match/ProductImage';
 import { brandInitials } from '../components/match/brandInitials';
@@ -18,11 +19,13 @@ import { TILE, type Tile } from '../components/ui/tiles';
 import { useGoBack } from '../hooks/useGoBack';
 import { useTranslation } from '../i18n';
 import { searchIngredientFuzzy } from '../services/ingredientDbService';
+import { useFavoriteActives } from '../services/ingredients/favoriteActives';
 import {
   ACTIVE_ROLES,
   CONCERN_GOALS,
   findCards,
   isActiveCard,
+  isKeyActive,
   listIngredientCards,
 } from '../services/ingredients/ingredientCards';
 import { plainRole } from '../services/ingredients/plainRole';
@@ -38,6 +41,8 @@ import { brandTopic, ingredientTopic, noteTopics } from '../services/interest/to
 import { canonicalBrandOf, suggestBrands } from '../services/match/brandCatalog';
 import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
+import { encodeSearchState } from '../services/match/query/queryCodec';
 import { recordEngagement } from '../services/productEngagementService';
 import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
 import { useAppStore } from '../store';
@@ -51,43 +56,59 @@ const FOUND = 24;
 /** Вернулись из карточки — раздел стоит там же. Зашли заново — с начала. */
 let seen: { top: Record<string, number>; allGoals: boolean } = { top: {}, allGoals: false };
 
-/** Строка списка: рисунок роли, имя и одна фраза. */
+/** Строка списка: рисунок роли, имя и одна фраза; у активов ещё сердечко. */
 function Line({
   art,
   title,
   text,
   onClick,
   testId,
+  card,
 }: {
   art: ReactNode;
   title: string;
   text?: string;
   onClick: () => void;
   testId?: string;
+  card?: IngredientCard;
 }) {
+  const heart = card && isKeyActive(card);
   return (
-    <button
-      type="button"
-      data-no-press
-      data-testid={testId}
-      onClick={onClick}
-      className="bg-surface border-border-main flex w-full items-center gap-3.5 rounded-3xl border p-2.5 text-left"
-    >
-      {art}
-      <span className="min-w-0 flex-1">
-        <span className="text-text-primary line-clamp-2 text-[16px] leading-tight font-semibold [overflow-wrap:anywhere]">
-          {title}
-        </span>
-        {text && (
-          <span className="text-text-secondary mt-0.5 line-clamp-2 text-[14px] leading-snug">
-            {text}
+    <div className="bg-surface border-border-main flex items-center rounded-3xl border">
+      <button
+        type="button"
+        data-no-press
+        data-testid={testId}
+        onClick={onClick}
+        className="flex min-w-0 flex-1 items-center gap-3.5 p-2.5 text-left"
+      >
+        {art}
+        <span className="min-w-0 flex-1">
+          <span className="text-text-primary line-clamp-2 text-[16px] leading-tight font-semibold [overflow-wrap:anywhere]">
+            {title}
           </span>
-        )}
-      </span>
-      <ChevronRight size={18} className="text-text-tertiary shrink-0" aria-hidden />
-    </button>
+          {text && (
+            <span className="text-text-secondary mt-0.5 line-clamp-2 text-[14px] leading-snug">
+              {text}
+            </span>
+          )}
+        </span>
+        {!heart && <ChevronRight size={18} className="text-text-tertiary shrink-0" aria-hidden />}
+      </button>
+      {heart && <FavoriteActiveButton card={card} className="mr-1.5" />}
+    </div>
   );
 }
+
+/** Подбор, в котором уже включены избранные активы. */
+const favoritesSearch = (cards: readonly IngredientCard[]): string => {
+  const facets = {
+    ...parseMatchQuery('', []),
+    ingredients: cards.map(({ id }) => id),
+    explicit: ['ingredients' as const],
+  };
+  return `/match?${new URLSearchParams(encodeSearchState(facets, 'relevance')).toString()}`;
+};
 
 const Art = ({ role }: { role: Role }) => <RoleArt role={role} className="h-16 w-16 rounded-2xl" />;
 
@@ -163,6 +184,7 @@ function Found({ cards, query }: { cards: IngredientCard[]; query: string }) {
               art={<Art role={card.role} />}
               title={card.name}
               text={card.what}
+              card={card}
               onClick={() => open(card.id)}
             />
           ))}
@@ -294,6 +316,11 @@ export function SearchScreen() {
   };
 
   const actives = useMemo(() => (cards ?? []).filter(isActiveCard), [cards]);
+  const chosenActives = useFavoriteActives((s) => s.list);
+  const favorites = useMemo(
+    () => chosenActives.flatMap(({ id }) => actives.find((card) => card.id === id) ?? []),
+    [chosenActives, actives],
+  );
   const mine = useMemo(
     () => new Set((profile.concerns ?? []).flatMap((concern) => CONCERN_GOALS[concern] ?? [])),
     [profile.concerns],
@@ -418,6 +445,7 @@ export function SearchScreen() {
                   art={<Art role={card.role} />}
                   title={card.name}
                   text={card.what}
+                  card={card}
                   onClick={() => open(card)}
                 />
               ))}
@@ -443,6 +471,32 @@ export function SearchScreen() {
                   </span>
                 </span>
               </button>
+            )}
+
+            {favorites.length > 0 && (
+              <section className="space-y-3" data-testid="components-favorites">
+                <SectionTitle
+                  action={t('favoriteActives.products')}
+                  onAction={() => navigate(favoritesSearch(favorites))}
+                  testId="components-favorites-products"
+                >
+                  {t('favoriteActives.title')}
+                </SectionTitle>
+                <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1">
+                  {favorites.map((card) => (
+                    <button
+                      key={card.id}
+                      type="button"
+                      data-testid="component-favorite"
+                      onClick={() => open(card)}
+                      className="bg-tile-rose text-text-primary flex min-h-12 shrink-0 items-center gap-2 rounded-full pr-5 pl-1.5 text-[15px] font-semibold"
+                    >
+                      <RoleArt role={card.role} className="h-9 w-9 rounded-full" />
+                      {card.name}
+                    </button>
+                  ))}
+                </div>
+              </section>
             )}
 
             <section className="space-y-3">

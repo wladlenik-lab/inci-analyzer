@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { chance } from '../services/interest/taste';
 import { useInterest } from '../services/interest/interestStore';
-import { isGoodPick } from '../services/match/fitFirst';
+import { pickFit } from '../services/match/fitFirst';
 import { loadProductDb } from '../services/match/productDb';
 import { productIngredientNames } from '../services/match/recommend';
 import type { MatchProduct } from '../services/match/types';
@@ -14,9 +14,13 @@ const NOTICEABLE = 10;
 const TRIED = 60;
 
 /** Средства, где компонента заметно много и которые подходят этому человеку. */
-export function useProductsWith(names: readonly string[] | null): MatchProduct[] | null {
+export function useProductsWith(
+  names: readonly string[] | null,
+  /** Второй компонент: нужны средства, где есть оба. */
+  also?: readonly string[],
+): MatchProduct[] | null {
   const profile = useAppStore((s) => s.profile);
-  const key = names && `${names.join()}|${glanceProfileKey(profile)}`;
+  const key = names && `${names.join()}|${also?.join() ?? ''}|${glanceProfileKey(profile)}`;
   const [found, setFound] = useState<{ key: string; products: MatchProduct[] } | null>(null);
 
   useEffect(() => {
@@ -29,8 +33,10 @@ export function useProductsWith(names: readonly string[] | null): MatchProduct[]
       const hidden = useInterest.getState().products;
       const candidates = db.products
         .flatMap((product) => {
-          const place = productIngredientNames(product).findIndex((inci) => wanted.has(inci));
+          const inside = productIngredientNames(product);
+          const place = inside.findIndex((inci) => wanted.has(inci));
           if (place < 0 || hidden[product.i]?.hidden) return [];
+          if (also && !inside.some((inci) => also.includes(inci))) return [];
           const score =
             (place < NOTICEABLE ? 1 - place / 20 : 0) +
             (product.img ? 0.25 : 0) +
@@ -44,7 +50,10 @@ export function useProductsWith(names: readonly string[] | null): MatchProduct[]
       for (const { product } of candidates) {
         if (good.length === SHOWN || !alive) break;
         const brand = product.b.toLowerCase();
-        if ((brands.get(brand) ?? 0) >= 2 || !(await isGoodPick(product, profile))) continue;
+        if ((brands.get(brand) ?? 0) >= 2) continue;
+        const fit = await pickFit(product, profile);
+        // Два актива сразу встречаются редко: берём и с оговоркой, она написана на карточке.
+        if (!fit || (fit.level === 'caution' && !also)) continue;
         brands.set(brand, (brands.get(brand) ?? 0) + 1);
         good.push(product);
       }

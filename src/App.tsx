@@ -64,6 +64,7 @@ const IngredientDetailScreen = lazyNamed(
 );
 const ArticleScreen = lazyNamed(() => import('./screens/ArticleScreen'), 'ArticleScreen');
 const ProductScreen = lazyNamed(() => import('./screens/ProductScreen'), 'ProductScreen');
+const PairsScreen = lazyNamed(() => import('./screens/PairsScreen'), 'PairsScreen');
 const ComparisonScreen = lazyNamed(() => import('./screens/ComparisonScreen'), 'ComparisonScreen');
 
 const ScreenFallback = () => {
@@ -475,6 +476,7 @@ export default function App() {
         location.pathname.startsWith('/brand/') ||
         location.pathname.startsWith('/cosmeticbag') ||
         location.pathname.startsWith('/compare') ||
+        location.pathname.startsWith('/pairs') ||
         location.pathname.startsWith('/history') ||
         location.pathname.startsWith('/search') ||
         location.pathname.startsWith('/ingredient/')
@@ -557,6 +559,7 @@ export default function App() {
                     <Route path="/result" element={<ResultScreen />} />
                     <Route path="/result/:id" element={<ResultScreen />} />
                     <Route path="/compare" element={<ComparisonScreen />} />
+                    <Route path="/pairs" element={<PairsScreen />} />
                     <Route path="/history" element={<HistoryScreen />} />
                     {/* «Мэтч» replaces Spirit/Progress (plan Step 3); legacy links redirect. */}
                     <Route path="/match" element={<MatchScreen />} />

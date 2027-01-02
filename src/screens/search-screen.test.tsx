@@ -7,7 +7,10 @@ import type { MatchProduct } from '../services/match/types';
 
 const h = vi.hoisted(() => ({ fuzzy: vi.fn(), db: vi.fn() }));
 vi.mock('../services/ingredientDbService', () => ({ searchIngredientFuzzy: h.fuzzy }));
-vi.mock('../services/match/productDb', () => ({ loadProductDb: h.db }));
+vi.mock('../services/match/productDb', async (original) => ({
+  ...(await original<typeof import('../services/match/productDb')>()),
+  loadProductDb: h.db,
+}));
 
 import { useAppStore } from '../store';
 import { SearchScreen } from './SearchScreen';

@@ -5,10 +5,10 @@ import { useAppStore } from '../../store';
 import { TILE, type Tile } from '../ui/tiles';
 import { ToolArt, type ToolId } from './ToolArt';
 
-const TOOLS: { id: ToolId; tile: Tile; to: string; state?: object }[] = [
+const TOOLS: { id: ToolId; tile: Tile; to: string }[] = [
   { id: 'compare', tile: 'sage', to: '/compare' },
   { id: 'glossary', tile: 'sky', to: '/search' },
-  { id: 'advice', tile: 'sand', to: '/profile', state: { advice: true } },
+  { id: 'pairs', tile: 'sand', to: '/pairs' },
   { id: 'wishlist', tile: 'rose', to: '/cosmeticbag?tab=wishlist' },
 ];
 
@@ -22,12 +22,12 @@ export function ToolTiles() {
         {t('home.tools.title')}
       </h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {TOOLS.map(({ id, tile, to, state }) => (
+        {TOOLS.map(({ id, tile, to }) => (
           <button
             key={id}
             type="button"
             data-testid={`home-tool-${id}`}
-            onClick={() => navigate(to, { state })}
+            onClick={() => navigate(to)}
             className={clsx(
               'flex flex-col overflow-hidden rounded-3xl p-4 pt-3 text-left',
               TILE[tile],

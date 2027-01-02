@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n';
 import type { Warning } from '../../services/ingredients/ingredientCards';
 import type { IngredientCard } from '../../services/ingredients/types';
 import { useAppStore } from '../../store';
+import { FavoriteActiveButton } from './FavoriteActiveButton';
 import { RoleArt } from './RoleArt';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -54,6 +55,8 @@ export function IngredientSummary({
             </p>
           )}
         </div>
+        {/* На своём экране сердечко стоит в шапке, рядом с «назад». */}
+        {short && <FavoriteActiveButton card={card} className="-mr-2 self-start" />}
       </div>
 
       <p className={text} data-testid="ingredient-what">

@@ -19,6 +19,7 @@ import { useNavigate, useParams } from 'react-router';
 import { BackButton } from '../components/ui';
 import { useGoBack } from '../hooks/useGoBack';
 import { useShallow } from 'zustand/react/shallow';
+import { favoritesIn, useFavoriteActives } from '../services/ingredients/favoriteActives';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
 import { loadProductDb, type MatchDb } from '../services/match/productDb';
@@ -203,6 +204,15 @@ export function BrandScreen() {
     return line ? new Set(line.products.map((p) => p.i)) : null;
   }, [activeLineId, brandLines]);
 
+  const favorites = useFavoriteActives((s) => s.list);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const mineCount = useMemo(
+    () =>
+      brand?.categories
+        .flatMap((group) => group.products)
+        .filter((product) => favoritesIn(product, favorites).length > 0).length ?? 0,
+    [brand, favorites],
+  );
   const visibleGroups = useMemo(() => {
     if (!brand) return [];
     const baseGroups =
@@ -218,12 +228,13 @@ export function BrandScreen() {
             const target = selectedActive.toLowerCase();
             if (!(p.ci ?? []).some((i) => i.toLowerCase().includes(target))) return false;
           }
+          if (onlyMine && favoritesIn(p, favorites).length === 0) return false;
           return true;
         });
         return { category: g.category, products: sortBrandProducts(filtered, sortBy) };
       })
       .filter((g) => g.products.length > 0);
-  }, [brand, activeCategory, activeLineIds, selectedActive, sortBy]);
+  }, [brand, activeCategory, activeLineIds, selectedActive, sortBy, onlyMine, favorites]);
 
   const visibleCount = useMemo(
     () => visibleGroups.reduce((s, g) => s + g.products.length, 0),
@@ -281,7 +292,9 @@ export function BrandScreen() {
     }
   };
 
-  const hasActiveFilters = Boolean(selectedActive || activeLineId || activeCategory !== 'all');
+  const hasActiveFilters = Boolean(
+    selectedActive || activeLineId || activeCategory !== 'all' || onlyMine,
+  );
 
   return (
     <div
@@ -572,9 +585,7 @@ export function BrandScreen() {
                           <button
                             type="button"
                             onClick={() =>
-                              navigate('/compare', {
-                                state: { seedProduct: product },
-                              })
+                              navigate(`/compare?src=match&a=${encodeURIComponent(product.i)}`)
                             }
                             aria-label={String(t('brand.compare'))}
                             className="border-border-light bg-surface text-text-tertiary hover:text-text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
@@ -715,7 +726,24 @@ export function BrandScreen() {
                 )}
 
                 {brand.productCount > 2 && (
-                  <div className="flex items-center justify-start">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(mineCount > 0 || onlyMine) && (
+                      <button
+                        type="button"
+                        data-testid="brand-my-actives"
+                        aria-pressed={onlyMine}
+                        onClick={() => setOnlyMine((on) => !on)}
+                        className={clsx(
+                          'flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-[14px] font-medium',
+                          onlyMine
+                            ? 'bg-primary border-primary text-text-on-primary'
+                            : 'bg-surface border-border-main text-text-primary',
+                        )}
+                      >
+                        {t('favoriteActives.filter')}
+                        <span className="metric-value opacity-70">{mineCount}</span>
+                      </button>
+                    )}
                     <Select.Root
                       value={sortBy}
                       onValueChange={(value) => setSortBy(value as BrandSort)}
@@ -889,9 +917,7 @@ export function BrandScreen() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  navigate('/compare', {
-                                    state: { seedProduct: product },
-                                  })
+                                  navigate(`/compare?src=match&a=${encodeURIComponent(product.i)}`)
                                 }
                                 aria-label={String(t('brand.compare'))}
                                 className="border-border-light bg-surface text-text-tertiary hover:text-text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
