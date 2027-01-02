@@ -19,22 +19,25 @@ const h = vi.hoisted(() => ({
   addToast: vi.fn(),
 }));
 
-vi.mock('../store', () => ({
-  useAppStore: Object.assign(
-    () => ({
-      profile: { language: 'ru' },
-      historyMeta: h.historyMeta,
-      currentAnalysis: h.currentAnalysis,
-      loadAnalysis: h.loadAnalysis,
-      deleteAnalysis: h.deleteAnalysis,
-      saveAnalysis: h.saveAnalysis,
-      clearHistory: h.clearHistory,
-      addToCosmeticBag: h.addToCosmeticBag,
-      addToast: h.addToast,
-    }),
-    { getState: () => ({ currentAnalysis: h.currentAnalysis }) },
-  ),
-}));
+vi.mock('../store', () => {
+  const state = () => ({
+    profile: { language: 'ru' },
+    historyMeta: h.historyMeta,
+    currentAnalysis: h.currentAnalysis,
+    loadAnalysis: h.loadAnalysis,
+    deleteAnalysis: h.deleteAnalysis,
+    saveAnalysis: h.saveAnalysis,
+    clearHistory: h.clearHistory,
+    addToCosmeticBag: h.addToCosmeticBag,
+    addToast: h.addToast,
+  });
+  return {
+    useAppStore: Object.assign(
+      (select: (s: ReturnType<typeof state>) => unknown) => select(state()),
+      { getState: state },
+    ),
+  };
+});
 
 vi.mock('../i18n', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -100,8 +103,7 @@ describe('HistoryScreen', () => {
   it('shows a simplified card: identity, verdict, score and primary actions', () => {
     renderHistory();
     expect(screen.getByText('Serum a')).toBeInTheDocument();
-    expect(screen.getAllByText('good').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('8').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('history-score-a')).toHaveTextContent('8/10');
     expect(screen.getByTestId('history-open-a')).toBeInTheDocument();
     expect(screen.getByTestId('history-more-a')).toBeInTheDocument();
     // Raw INCI is no longer dumped on the card (search still uses it).
@@ -162,5 +164,22 @@ describe('HistoryScreen', () => {
     });
     expect(screen.getByText('Serum a')).toBeInTheDocument();
     expect(screen.getByText('Cream B')).toBeInTheDocument();
+  });
+
+  it('итог появляется с трёх разборов и считает только те, где есть балл', () => {
+    const { unmount } = renderHistory();
+    expect(screen.queryByTestId('history-summary')).not.toBeInTheDocument();
+    unmount();
+    h.historyMeta = [
+      record('a'),
+      record('b'),
+      record('c', { overallScore: 3 }),
+      record('d', { scoreWithheld: true }),
+    ];
+    renderHistory();
+    const summary = screen.getByTestId('history-summary');
+    expect(summary).toHaveTextContent('history.summaryPart.good');
+    expect(summary).toHaveTextContent('history.summaryPart.danger');
+    expect(summary).not.toHaveTextContent('history.summaryPart.warning');
   });
 });

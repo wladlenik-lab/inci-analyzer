@@ -8,8 +8,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { IngredientsList } from './IngredientsList';
 import { useAppStore } from '../../store';
-import { findIngredientByName } from '../../services/ingredientDbService';
-import type { IngredientDBEntry } from '../../data/ingredientsDatabase';
 
 // Mock dependencies
 vi.mock('../../store', () => ({
@@ -24,12 +22,13 @@ vi.mock('../../i18n', async (importOriginal) => ({
   }),
 }));
 
-vi.mock('react-router', () => ({
-  useNavigate: () => vi.fn(),
-}));
-
-vi.mock('../../services/ingredientDbService', () => ({
-  findIngredientByName: vi.fn(),
+vi.mock('../ingredients/IngredientSheet', () => ({
+  IngredientSheet: ({ name, onClose }: { name: string; onClose: () => void }) => (
+    <div data-testid="ingredient-sheet">
+      {name}
+      <button onClick={onClose}>close</button>
+    </div>
+  ),
 }));
 
 const MotionDiv = ({ children, ...props }: any) => <div {...props}>{children}</div>;
@@ -66,7 +65,6 @@ vi.mock('@radix-ui/react-select', () => ({
 }));
 
 const mockUseAppStore = vi.mocked(useAppStore);
-const mockFindIngredientByName = vi.mocked(findIngredientByName);
 
 const mockProfile = {
   language: 'ru',
@@ -91,23 +89,12 @@ const mockCurrentAnalysis = {
   ],
 };
 
-const mockIngredientDetail = {
-  name: 'Glycerin',
-  aliases: ['Glycerol'],
-  category: 'humectant',
-  rating: 'good',
-  pregnancySafe: true,
-  comedogenic: 0,
-} as IngredientDBEntry;
-
 describe('IngredientsList', () => {
   beforeEach(() => {
     mockUseAppStore.mockReturnValue({
       currentAnalysis: mockCurrentAnalysis,
       profile: mockProfile,
     });
-    mockFindIngredientByName.mockClear();
-    mockFindIngredientByName.mockResolvedValue(mockIngredientDetail);
   });
 
   it('returns null when no currentAnalysis', () => {
@@ -250,67 +237,13 @@ describe('IngredientsList', () => {
     });
   });
 
-  it('loads ingredient details when ingredient is clicked', async () => {
+  it('opens the ingredient card on click and closes it', async () => {
     render(<IngredientsList />);
-
-    const button = screen.getByText(/result.showIngredients/);
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(screen.getByText('Glycerin')).toBeTruthy();
-    });
-
-    // Click on ingredient
-    fireEvent.click(screen.getByText('Glycerin'));
-
-    await waitFor(() => {
-      expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
-    });
-  });
-
-  it('shows pregnancy unknown with neutral styling in ingredient details', async () => {
-    mockFindIngredientByName.mockResolvedValue({
-      ...mockIngredientDetail,
-      pregnancySafe: null,
-    } as IngredientDBEntry);
-
-    render(<IngredientsList />);
-
-    const button = screen.getByText(/result.showIngredients/);
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(screen.getByText('Glycerin')).toBeTruthy();
-    });
-
-    fireEvent.click(screen.getByText('Glycerin'));
-
-    const badge = await screen.findByText((content) =>
-      content.includes('cosmeticBag.ingredientDetail.pregnancyUnknown'),
-    );
-    expect(badge).toBeTruthy();
-    expect(badge.closest('span')?.className).toContain('text-text-secondary');
-  });
-
-  it('handles ingredient detail loading state', async () => {
-    mockFindIngredientByName.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(mockIngredientDetail), 100)),
-    );
-
-    render(<IngredientsList />);
-
-    const button = screen.getByText(/result.showIngredients/);
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(screen.getByText('Glycerin')).toBeTruthy();
-    });
-
-    // Click on ingredient
-    fireEvent.click(screen.getByText('Glycerin'));
-
-    // Should show loading state (implementation dependent)
-    expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
+    fireEvent.click(screen.getByText(/result.showIngredients/));
+    fireEvent.click(await screen.findByText('Glycerin'));
+    expect(await screen.findByTestId('ingredient-sheet')).toHaveTextContent('Glycerin');
+    fireEvent.click(screen.getByText('close'));
+    expect(screen.queryByTestId('ingredient-sheet')).toBeNull();
   });
 
   it('applies correct styling based on ingredient rating', async () => {
@@ -349,44 +282,6 @@ describe('IngredientsList', () => {
     });
   });
 
-  it('handles ingredient detail fetch returning null', async () => {
-    mockFindIngredientByName.mockResolvedValue(null);
-
-    render(<IngredientsList />);
-
-    const button = screen.getByText(/result.showIngredients/);
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(screen.getByText('Glycerin')).toBeTruthy();
-    });
-
-    // Click on ingredient
-    fireEvent.click(screen.getByText('Glycerin'));
-
-    await waitFor(() => {
-      expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
-    });
-  });
-
-  it('resets selected ingredient when name is null', async () => {
-    render(<IngredientsList />);
-
-    const button = screen.getByText(/result.showIngredients/);
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(screen.getByText('Glycerin')).toBeTruthy();
-    });
-
-    // Click on ingredient
-    fireEvent.click(screen.getByText('Glycerin'));
-
-    await waitFor(() => {
-      expect(mockFindIngredientByName).toHaveBeenCalledWith('Glycerin');
-    });
-  });
-
   it('has proper component structure', async () => {
     const { container } = render(<IngredientsList />);
 
@@ -414,10 +309,6 @@ describe('IngredientsList', () => {
     // Click warning filter item
     const warningFilter = screen.getByTestId('select-item-warning');
     fireEvent.click(warningFilter);
-
-    await waitFor(() => {
-      expect(mockFindIngredientByName).toHaveBeenCalledTimes(0); // No ingredient clicked yet
-    });
   });
 
   it('filters ingredients by functional role and risk chips', async () => {

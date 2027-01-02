@@ -49,6 +49,15 @@ export interface FormulaTopsQuery {
   limit?: number;
 }
 
+/** Что выбрано в шторке рейтинга. */
+export interface TopsChoice {
+  category: TopCategoryFilter;
+  properties: TopPropertyFilter[];
+  active: TopActiveFilter;
+}
+
+export const NO_CHOICE: TopsChoice = { category: 'all', properties: [], active: 'any' };
+
 export interface TopFormulaEntry {
   rank: number;
   product: MatchProduct;

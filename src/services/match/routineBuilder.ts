@@ -1,14 +1,9 @@
 /**
- * routineBuilder.ts — «Мэтч» full-routine mode (plan Part B, Step B6).
+ * routineBuilder.ts — что из каталога закрывает шаг ухода.
  *
- * Turns a set of CosmeticGoals into concrete catalog product picks, one per
- * needed step, reusing the SAME slot knowledge as the Cosmetic Bag wizard
- * (`getGoalSlots`) so Match and the mentor never disagree about what a routine
- * requires. Safety (pregnancy, declared allergies) and our quality gate are
- * enforced per pick, and picks are de-duplicated so one product is not counted
- * twice across steps. This layer is pure + deterministic (no store/React); the
- * only side-effecting helper is `toBagItem`, which produces a CosmeticBagItem the
- * store's `addToCosmeticBag` can accept directly.
+ * Здесь соответствие «тип средства ↔ полка каталога», ранжирование кандидатов одного
+ * шага и перевод карточки каталога в запись косметички. Какие шаги нужны и что из
+ * кандидатов показать, решает `routineShelves`. Слой чистый: без стора и React.
  */
 import type {
   ActiveRequirementMode,
@@ -17,9 +12,7 @@ import type {
   Ingredient,
   ProductType,
 } from '../../types';
-import { getGoalSlots, ladderRank, type GoalSlot } from '../../data/goalSynergy';
 import type { MatchDb } from './productDb';
-import { tagForActiveName, unwantedTags } from '../routine/scheduleEngine';
 import { allergyExcludes, QUALITY_GATE } from './goalEngine';
 import type { MatchProduct, MatchProfileContext } from './types';
 import type { BudgetTier, HairSubCategory, MatchCategoryId } from './productsCompile';
@@ -269,9 +262,6 @@ export interface RoutinePickOptions {
   tier?: BudgetTier;
   faceIntent?: FaceIntent;
   now?: number;
-  includeOptional?: boolean;
-  /** How many alternates to keep per step. */
-  alternateLimit?: number;
   /**
    * Класс цены «не дороже выбранного» (`undefined` — не выбирали). По умолчанию
    * шаг цену не ограничивает: подставить туда молча средний класс — тот же вид
@@ -282,23 +272,6 @@ export interface RoutinePickOptions {
   priceClass?: BudgetTier | null;
   /** Названная сумма, ₽. Точнее класса, поэтому важнее его. */
   budget?: number | null;
-}
-
-export interface TypePick {
-  productType: ProductType;
-  phases: Array<'am' | 'pm'>;
-  required: boolean;
-  actives: string[];
-  /** Present on newly built picks; optional for legacy/custom fixtures. */
-  activeMode?: ActiveRequirementMode;
-  product: MatchProduct | null;
-  alternates: MatchProduct[];
-}
-
-export interface RoutineBuildResult {
-  picks: TypePick[];
-  /** Required step types for which the catalog had no acceptable product. */
-  unmet: ProductType[];
 }
 
 /**
@@ -460,10 +433,8 @@ function rankForType(
 /**
  * Публичный доступ к ранжированию одного шага.
  *
- * Нужен слоем выше (`routineProducts`), где шаг переранжировается по строке
- * человека и при «пересобрать». Держать второй ранжировщик шага нельзя: один
- * шаг, посчитанный в двух местах по-разному, — это экран, где «предложено А,
- * а при пересборке появилось Б без причины».
+ * Один ранжировщик на ленты ухода и на подсказку к пустому шагу косметички: иначе
+ * один и тот же шаг отвечал бы в двух местах по-разному.
  */
 export function rankForStep(
   db: MatchDb,
@@ -472,8 +443,10 @@ export function rankForStep(
   profile: MatchProfileContext,
   opts: RoutinePickOptions,
   routineGoals: CosmeticGoal[] = [],
+  activeMode: ActiveRequirementMode = 'anyOf',
 ): MatchProduct[] {
-  return rankForType(db, type, actives, activeStringsToTags(actives), profile, opts, routineGoals);
+  const tags = activeStringsToTags(actives);
+  return rankForType(db, type, actives, tags, profile, opts, routineGoals, activeMode);
 }
 
 /** Recommend catalog products for a single routine step (used by the Cosmetic Bag
@@ -492,118 +465,4 @@ export function recommendForSlot(
   activeMode: ActiveRequirementMode = 'anyOf',
 ): MatchProduct[] {
   return rankForType(db, type, [], wantedTags, profile, opts, [], activeMode).slice(0, limit);
-}
-
-/**
- * Assemble routine picks for the given goals.
- *
- * Требования по фазам НЕ схлопываются: getGoalSlots уже разделил am:serum и
- * pm:serum, а здесь мы сохраняем это разделение, чтобы утренний витамин C и
- * вечерний ретиноид были РАЗНЫМИ шагами с разными продуктами. Схлопываются
- * только базовые шаги без активов (один и тот же cleanser утром и вечером —
- * один пик на обе фазы). Обязательный шаг с активами, который каталог не может
- * закрыть подходящим средством, честно попадает в `unmet`, а не заполняется
- * «чем попало».
- */
-export function buildRoutinePicks(
-  db: MatchDb,
-  goals: CosmeticGoal[],
-  profile: MatchProfileContext,
-  opts: RoutinePickOptions = {},
-): RoutineBuildResult {
-  const alternateLimit = opts.alternateLimit ?? 3;
-  const { required, optional } = getGoalSlots(goals);
-  // Запретное для человека не просим и здесь: иначе «умывалка от COSRX» у беременной
-  // искалась бы только среди средств с салициловой кислотой, и ответом был бы отказ.
-  const unwanted = unwantedTags(Boolean(profile.pregnancy), profile.allergies);
-  const allowed = (active: string) => {
-    const tag = tagForActiveName(active);
-    return !tag || !unwanted.has(tag);
-  };
-  const allSlots: GoalSlot[] = [...required, ...(opts.includeOptional ? optional : [])].map(
-    (slot) => ({ ...slot, actives: slot.actives.filter(allowed) }),
-  );
-
-  interface Req {
-    productType: ProductType;
-    phases: Set<'am' | 'pm'>;
-    actives: string[];
-    activeMode: ActiveRequirementMode;
-    required: boolean;
-  }
-  const reqs: Req[] = [];
-  // Базовые шаги (без активов) одного типа схлопываются в один req на обе фазы.
-  const baseByType = new Map<ProductType, Req>();
-
-  for (const s of allSlots) {
-    if (s.actives.length === 0) {
-      const existing = baseByType.get(s.productType);
-      if (existing) {
-        existing.phases.add(s.timeOfDay);
-        existing.required = existing.required || s.required;
-      } else {
-        const req: Req = {
-          productType: s.productType,
-          phases: new Set([s.timeOfDay]),
-          actives: [],
-          activeMode: 'anyOf',
-          required: s.required,
-        };
-        baseByType.set(s.productType, req);
-        reqs.push(req);
-      }
-    } else {
-      // Шаг с активами — отдельное требование на свою фазу (не объединяем с другой).
-      reqs.push({
-        productType: s.productType,
-        phases: new Set([s.timeOfDay]),
-        actives: [...s.actives],
-        activeMode: s.activeMode,
-        required: s.required,
-      });
-    }
-  }
-
-  const used = new Set<string>();
-  const picks: TypePick[] = [];
-  const unmet: ProductType[] = [];
-
-  // Обязательные шаги первыми — им лучшие (и уникальные) продукты.
-  const ordered = [...reqs].sort((a, b) => Number(b.required) - Number(a.required));
-
-  for (const req of ordered) {
-    const ranked = rankForType(
-      db,
-      req.productType,
-      req.actives,
-      activeStringsToTags(req.actives),
-      profile,
-      opts,
-      goals,
-      req.activeMode,
-    );
-    const product = ranked.find((p) => !used.has(p.i)) ?? null;
-    if (product) used.add(product.i);
-    const alternates = ranked.filter((p) => p.i !== product?.i).slice(0, alternateLimit);
-    if (!product && req.required && !unmet.includes(req.productType)) unmet.push(req.productType);
-    picks.push({
-      productType: req.productType,
-      phases: [...req.phases],
-      required: req.required,
-      actives: req.actives,
-      activeMode: req.activeMode,
-      product,
-      alternates,
-    });
-  }
-
-  // Порядок отображения: по лестнице ухода, затем утро раньше вечера.
-  // (Порядок ВЫБОРА выше — по required; здесь только порядок показа.)
-  picks.sort((a, b) => {
-    const byLadder = ladderRank(a.productType) - ladderRank(b.productType);
-    if (byLadder !== 0) return byLadder;
-    return (a.phases[0] === 'pm' ? 1 : 0) - (b.phases[0] === 'pm' ? 1 : 0);
-  });
-
-  return { picks, unmet };
 }

@@ -137,7 +137,8 @@ function readTotalItems(page: Page) {
     «Новая» now just creates an empty card without opening the wizard.
     Clears any pre-selected goals first so the flow is idempotent for both
     edit-mode (card with existing goals) and create-mode runs. */
-async function runCardWizard(page: Page, cardName: string) {
+/** `pick` — взять из лент по одному средству на первые два шага. */
+async function runCardWizard(page: Page, cardName: string, pick = true) {
   await page.getByTestId('cosmetic-bag-wizard').click();
   await expect(page.getByTestId('routine-wizard-dialog')).toBeVisible();
   await page.getByTestId('routine-wizard-name').fill(cardName);
@@ -166,12 +167,12 @@ async function runCardWizard(page: Page, cardName: string) {
   // Step 2 is the mini-guide excursion — pass through it
   await expect(page.getByTestId('routine-wizard-guide')).toBeVisible();
   await page.getByTestId('routine-wizard-next').click();
-  // Step 3 offers catalog picks and loads the product DB lazily: the wait is on
-  // an actual step card, not on the container — clicking «Далее» over an empty
-  // draft would save zero products and the idempotence check below would be
-  // comparing nothing.
-  await expect(page.getByTestId('routine-stage')).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('[data-testid^="routine-step-"]').first()).toBeVisible();
+  // Step 3: ленты средств, каталог грузится лениво.
+  for (const id of ['am:cleanser', 'am:toner']) {
+    const tile = page.getByTestId(`shelf-${id}`).getByTestId('shelf-choose').first();
+    await expect(tile).toBeVisible({ timeout: 20000 });
+    if (pick) await tile.click();
+  }
   await page.getByTestId('routine-wizard-next').click();
   await expect(page.getByTestId('routine-wizard-add')).toBeVisible();
   await page.getByTestId('routine-wizard-add').click();
@@ -267,10 +268,10 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect(page.getByTestId('routine-wizard-guide')).toBeVisible();
     await page.getByTestId('routine-wizard-next').click();
 
-    // Step 3 — подбор реальных средств: ровно то, ради чего кнопку переделывали
-    // (пользователь ждал списка от умывания до крема, а не рассказа о целях).
-    await expect(page.getByTestId('routine-stage')).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('[data-testid^="routine-step-"]').first()).toBeVisible();
+    // Step 3 — ленты реальных средств, выбирает человек.
+    const choose = page.getByTestId('shelf-am:cleanser').getByTestId('shelf-choose').first();
+    await expect(choose).toBeVisible({ timeout: 20000 });
+    await choose.click();
     await page.getByTestId('routine-wizard-next').click();
 
     // Step 4 shows the engine assembly preview instead of placeholder stubs
@@ -293,8 +294,7 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await setup(page, { cosmeticBag: [{ ...BAG_ITEM }] });
     expect(await readTotalItems(page)).toBe(1);
 
-    // First wizard run configures the active card with goals AND writes the
-    // offered catalog picks — that is what «Подобрать рутину» means now.
+    // First wizard run configures the active card with goals AND writes the chosen picks.
     // Персист дебаунсится (~300 мс), поэтому ждём роста счётчика опросом:
     // мгновенное чтение вернуло бы прошлый снимок и «удвоения нет» было бы
     // верно даже тогда, когда мастер реально продублировал средства.
@@ -302,10 +302,8 @@ test.describe('Critical Path 4: Smart Cosmetic Bag', () => {
     await expect.poll(() => readTotalItems(page), { timeout: 8000 }).toBeGreaterThan(1);
     const afterFirst = await readTotalItems(page);
 
-    // Second wizard run re-saves the same card: the same picks must not be
-    // written twice (`toBagItem` gives each copy a fresh id, so the guard is
-    // `catalogProductId`, not the item id).
-    await runCardWizard(page, 'С настройками v2');
+    // Second run re-saves the same card without new picks: nothing is duplicated.
+    await runCardWizard(page, 'С настройками v2', false);
     await page.waitForTimeout(800);
     expect(await readTotalItems(page)).toBe(afterFirst);
     await page.getByTestId('bag-tab-customize').click();

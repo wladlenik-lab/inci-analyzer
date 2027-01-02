@@ -14,6 +14,7 @@ import { buildIndexes } from '../services/match/productDb';
 import { faceFixture, MATCH_NOW } from '../test/matchFixtures';
 import type { MatchProduct } from '../services/match/types';
 import { useInterest } from '../services/interest/interestStore';
+import { routineSession } from '../hooks/useRoutineShelves';
 
 /** Каталог из 90 сывороток: подбор обязан идти по всему каталогу, а не по 12 курастным. */
 const fixture: MatchProduct[] = Array.from({ length: 90 }, (_, i) => ({
@@ -71,29 +72,40 @@ const { mockAddItemToCard, mockCreateScenario, mockSetCardGoals } = vi.hoisted((
   mockSetCardGoals: vi.fn(),
 }));
 
-vi.mock('../store', () => ({
-  useAppStore: () => ({
+const storeState = vi.hoisted(() => ({
+  cosmeticBag: [] as unknown[],
+  scenarios: [
+    {
+      id: 'card-main',
+      name: 'Основная',
+      items: [],
+      createdAt: '2026-01-01',
+      goals: ['barrier_repair'],
+    },
+    { id: 'card-hair', name: 'Волосы', items: [], createdAt: '2026-01-01', goals: [] },
+  ],
+  activeScenarioId: 'card-main',
+  historyMeta: [],
+  addToCosmeticBag: vi.fn(),
+  addToast: vi.fn(),
+  ensureDefaultScenario: vi.fn(),
+}));
+
+vi.mock('../store', () => {
+  const state = {
+    ...storeState,
     profile: mockProfile,
-    cosmeticBag: [],
-    scenarios: [
-      {
-        id: 'card-main',
-        name: 'Основная',
-        items: [],
-        createdAt: '2026-01-01',
-        goals: ['barrier_repair'],
-      },
-      { id: 'card-hair', name: 'Волосы', items: [], createdAt: '2026-01-01', goals: [] },
-    ],
-    activeScenarioId: 'card-main',
-    addToCosmeticBag: vi.fn(),
     addItemToCard: mockAddItemToCard,
-    addToast: vi.fn(),
     createScenario: mockCreateScenario,
     setCardGoals: mockSetCardGoals,
-    ensureDefaultScenario: vi.fn(),
-  }),
-}));
+  };
+  return {
+    useAppStore: Object.assign(
+      (select?: (s: typeof state) => unknown) => (select ? select(state) : state),
+      { getState: () => state },
+    ),
+  };
+});
 
 const open = async () => {
   render(
@@ -117,6 +129,7 @@ configure({ asyncUtilTimeout: 5000 });
 
 describe('MatchScreen', () => {
   beforeEach(() => {
+    routineSession.reset();
     localStorage.clear();
     // Увиденное в прошлом тесте иначе уходило бы вниз выдачи.
     useInterest.getState().clear();
@@ -349,20 +362,28 @@ describe('MatchScreen', () => {
     expect(document.body.textContent).not.toMatch(/goalCombos\.goals\./);
   });
 
-  it('рутина: цель → шаги со средствами, карточка уходит в косметичку', async () => {
+  const openRoutine = async () => {
     await open();
     fireEvent.click(screen.getByTestId('match-mode-routine'));
-    await screen.findByTestId('match-rgoal-hydration');
-    expect((screen.getByTestId('match-routine-optional') as HTMLInputElement).checked).toBe(false);
-    fireEvent.click(screen.getByTestId('match-rgoal-hydration'));
+    fireEvent.click(await screen.findByTestId('match-rgoal-hydration'));
     fireEvent.click(screen.getByTestId('match-routine-start'));
-    await screen.findByTestId('match-routine-add-all');
-    // Ключ шага — тип + фаза: утренняя и вечерняя сыворотки это разные шаги,
-    // и каждый со своим средством (иначе «витамин C днём, ретиноид ночью»
-    // схлопывался в одну строку).
-    expect(screen.getByTestId('routine-step-serum:am')).toBeTruthy();
-    expect(screen.getByTestId('routine-step-serum:pm')).toBeTruthy();
-    expect(screen.getByTestId('routine-stage').textContent).not.toMatch(/\{\{|match\./);
+    const shelf = await screen.findByTestId('shelf-am:serum');
+    await within(shelf).findAllByTestId('shelf-product');
+    return shelf;
+  };
+
+  it('уход целиком: утро и вечер лентами, одно средство не стоит на двух шагах', async () => {
+    const morning = await openRoutine();
+    const evening = await screen.findByTestId('shelf-pm:serum');
+    const names = (shelf: HTMLElement) =>
+      within(shelf)
+        .queryAllByTestId('shelf-product')
+        .map((tile) => tile.textContent);
+    await waitFor(() => expect(evening.querySelector('.animate-pulse')).toBeNull());
+    expect(names(evening).filter((name) => names(morning).includes(name))).toEqual([]);
+    // Базовые шаги вечера не повторяют ленту, а отсылают к утру.
+    expect(screen.queryByTestId('shelf-pm:cleanser')).toBeNull();
+    expect(screen.getByTestId('routine-shelves').textContent).not.toMatch(/\{\{|match\./);
   });
 
   it('из рутины тоже видно переключатель режимов (раздел не ловушка)', async () => {
@@ -428,52 +449,34 @@ describe('MatchScreen', () => {
     expect(mockAddItemToCard.mock.calls[0][1].timeOfDay).toBe('am');
   });
 
-  it('рутина уходит в шторку адреса, а не молча в открытую карточку', async () => {
-    await open();
-    fireEvent.click(screen.getByTestId('match-mode-routine'));
-    await screen.findByTestId('match-rgoal-hydration');
-    fireEvent.click(screen.getByTestId('match-rgoal-hydration'));
-    fireEvent.click(screen.getByTestId('match-routine-start'));
-    await screen.findByTestId('match-routine-add-all');
-
-    // Каталог закрывает шаги по-разному на разных фикстурах; проверяем контракт
-    // переноса, а не толщину тестовой полки.
-    const addable = screen.queryAllByTestId(/^match-routine-add-/).length > 0;
+  it('выбранное уходит в шторку адреса, новому набору достаются цели', async () => {
+    const shelf = await openRoutine();
+    expect(screen.queryByTestId('match-routine-add-all')).toBeNull();
+    fireEvent.click(within(shelf).getAllByTestId('shelf-choose')[0]);
+    expect(screen.getByTestId('routine-count').textContent).toContain('1');
     fireEvent.click(screen.getByTestId('match-routine-add-all'));
-    if (!addable) {
-      // Ни одного средства — спрашивать «куда положить» не про что.
-      expect(screen.queryByTestId('bag-destination')).toBeNull();
-      expect(mockAddItemToCard).not.toHaveBeenCalled();
-      return;
-    }
 
     await screen.findByTestId('bag-destination');
-    // Время суток каждому шагу даёт движок — второго вопроса не будет.
+    // Время суток у шага уже известно — второго вопроса не будет.
     expect(screen.queryByTestId('bag-dest-tod-pm')).toBeNull();
     fireEvent.click(screen.getByTestId('bag-dest-new'));
     fireEvent.click(screen.getByTestId('bag-dest-submit'));
-    // У новой карточки рутины — её цели, а средства получают свои фазы.
-    expect(mockCreateScenario).toHaveBeenCalledWith('Рутина из подбора', ['hydration']);
-    expect(mockAddItemToCard.mock.calls.length).toBeGreaterThan(0);
-    expect(mockAddItemToCard.mock.calls.every(([id]) => id === 'card-new')).toBe(true);
+    expect(mockCreateScenario).toHaveBeenCalledWith('Уход из подбора', ['hydration']);
+    expect(mockAddItemToCard).toHaveBeenCalledTimes(1);
+    expect(mockAddItemToCard.mock.calls[0][0]).toBe('card-new');
+    expect(mockAddItemToCard.mock.calls[0][1].timeOfDay).toBe('am');
+    // Записали — выбор больше не висит внизу.
+    await waitFor(() => expect(screen.queryByTestId('match-routine-add-all')).toBeNull());
   });
 
-  it('рутина в существующую карточку объединяет цели, не затирая текущие', async () => {
-    await open();
-    fireEvent.click(screen.getByTestId('match-mode-routine'));
-    await screen.findByTestId('match-rgoal-hydration');
-    fireEvent.click(screen.getByTestId('match-rgoal-hydration'));
-    fireEvent.click(screen.getByTestId('match-routine-start'));
-    await screen.findByTestId('match-routine-add-all');
-    if (screen.queryAllByTestId(/^match-routine-add-/).length === 0) return;
-
+  it('уход в существующий набор объединяет цели, не затирая текущие', async () => {
+    const shelf = await openRoutine();
+    fireEvent.click(within(shelf).getAllByTestId('shelf-choose')[0]);
     fireEvent.click(screen.getByTestId('match-routine-add-all'));
     await screen.findByTestId('bag-destination');
     fireEvent.click(screen.getByTestId('bag-dest-submit'));
-
     expect(mockSetCardGoals).toHaveBeenCalledWith('card-main', ['barrier_repair', 'hydration']);
     expect(mockCreateScenario).not.toHaveBeenCalled();
-    expect(mockAddItemToCard.mock.calls.length).toBeGreaterThan(0);
     expect(mockAddItemToCard.mock.calls.every(([id]) => id === 'card-main')).toBe(true);
   });
 });

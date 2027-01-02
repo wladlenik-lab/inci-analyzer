@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import React, { useState, useMemo } from 'react';
 import { clsx } from 'clsx';
 import {
   CheckCircle2,
@@ -7,8 +6,6 @@ import {
   XCircle,
   ChevronDown,
   Check,
-  X,
-  ExternalLink,
   Beaker,
   Droplets,
   FlaskConical,
@@ -16,15 +13,12 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as Select from '@radix-ui/react-select';
-import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../../i18n';
+import { useTranslation, ingredientFunctionLabel } from '../../i18n';
 import { useAppStore } from '../../store';
-import { findIngredientByName } from '../../services/ingredientDbService';
 import { resolvePregnancyUiState } from '../../services/pregnancySafety';
-import { EvidenceTierBadge, IngredientInteractions } from './ingredientCardParts';
-import { IngredientDBEntry } from '../../data/ingredientsDatabase';
+import { IngredientSheet } from '../ingredients/IngredientSheet';
 import { relevantDisplayFunctions } from '../../services/productTypeRelevance';
 import { pickIngredientDisplay } from '../../utils/inciParser';
-import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 // Per-row derived-value memo: inferRole runs several regexes for every
 // ingredient on every render of the results list. Caching by a stable key
@@ -117,7 +111,6 @@ export function IngredientsList({
 }) {
   const { currentAnalysis, profile } = useAppStore();
   const { t, tt } = useTranslation(profile.language);
-  const navigate = useNavigate();
 
   const pregnancyUnsafeSet = useMemo(
     () => new Set((currentAnalysis?.pregnancyUnsafeIngredients ?? []).map((s) => s.toLowerCase())),
@@ -140,33 +133,6 @@ export function IngredientsList({
     'all' | 'active' | 'base' | 'supporting' | 'preservative' | 'risk'
   >('all');
   const [selectedIngredientName, setSelectedIngredientName] = useState<string | null>(null);
-  const sheetRef = useDialogA11y<HTMLDivElement>(!!selectedIngredientName, () =>
-    setSelectedIngredientName(null),
-  );
-  const [selectedIngredient, setSelectedIngredient] = useState<IngredientDBEntry | null>(null);
-  const [, setLoadingDetail] = useState(false);
-
-  useEffect(() => {
-    if (!selectedIngredientName) {
-      setSelectedIngredient(null);
-      return;
-    }
-    let cancelled = false;
-    setLoadingDetail(true);
-    findIngredientByName(selectedIngredientName)
-      .then((entry) => {
-        if (!cancelled) setSelectedIngredient(entry);
-      })
-      .catch(() => {
-        if (!cancelled) setSelectedIngredient(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDetail(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedIngredientName]);
 
   // Build contributor set from product profile actions for highlighting
   const contributorNames = useMemo(() => {
@@ -593,191 +559,12 @@ export function IngredientsList({
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {selectedIngredientName ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-70 flex items-end justify-center bg-black/40 lg:items-center"
-            onClick={() => setSelectedIngredientName(null)}
-          >
-            <motion.div
-              ref={sheetRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label={selectedIngredientName}
-              tabIndex={-1}
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 26, stiffness: 240 }}
-              className="bg-surface pb-safe max-h-[75vh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-4 outline-none lg:rounded-3xl lg:shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-text-primary font-sans text-[18px] font-semibold">
-                    {selectedIngredientName}
-                  </h3>
-                  <p className="text-text-tertiary mt-1 font-sans text-[12px]">
-                    {selectedIngredient?.category
-                      ? ingredientCategoryLabel(profile.language, selectedIngredient.category)
-                      : tt('ingredient.categoryUnknown', 'Ингредиент')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedIngredientName(null)}
-                  aria-label={String(t('common.close'))}
-                  className="bg-surface-secondary flex h-9 w-9 items-center justify-center rounded-xl"
-                >
-                  <X size={16} className="text-text-secondary" />
-                </button>
-              </div>
-
-              {selectedIngredient ? (
-                <>
-                  <div className="mt-1">
-                    <EvidenceTierBadge
-                      tier={selectedIngredient.evidenceTier}
-                      language={profile.language}
-                    />
-                  </div>
-                  {selectedIngredient.description && (
-                    <p className="text-text-secondary mt-3 font-sans text-[14px] leading-relaxed">
-                      {selectedIngredient.description}
-                    </p>
-                  )}
-
-                  {/* Flags row: allergen / endocrine / fungal */}
-                  {(selectedIngredient.allergenFlag ||
-                    selectedIngredient.endocrineDisruptor ||
-                    selectedIngredient.fungalAcneSafe !== undefined) && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {selectedIngredient.allergenFlag && (
-                        <span className="bg-status-danger-light text-status-danger rounded-md px-2 py-1 font-sans text-[11px] font-medium">
-                          ⚠ {t('cosmeticBag.ingredientDetail.allergen')}
-                        </span>
-                      )}
-                      {selectedIngredient.endocrineDisruptor && (
-                        <span className="rounded-md bg-orange-50 px-2 py-1 font-sans text-[11px] font-medium text-orange-800 dark:bg-orange-950/60 dark:text-orange-300">
-                          ⚠ {t('cosmeticBag.ingredientDetail.endocrine')}
-                        </span>
-                      )}
-                      {selectedIngredient.fungalAcneSafe === true && (
-                        <span className="bg-status-good-light text-status-good rounded-md px-2 py-1 font-sans text-[11px] font-medium">
-                          ✓ {t('cosmeticBag.ingredientDetail.fungalSafe')}
-                        </span>
-                      )}
-                      {selectedIngredient.fungalAcneSafe === false && (
-                        <span className="bg-status-warning-light text-status-warning rounded-md px-2 py-1 font-sans text-[11px] font-medium">
-                          ✗ {t('cosmeticBag.ingredientDetail.fungalUnsafe')}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {selectedIngredient.typicalConcentration && (
-                      <span className="bg-primary-light text-primary rounded-md px-2 py-1 font-sans text-[12px]">
-                        {t('cosmeticBag.ingredientDetail.typical')}:{' '}
-                        {selectedIngredient.typicalConcentration}
-                      </span>
-                    )}
-                    <span className="bg-surface-secondary text-text-secondary rounded-md px-2 py-1 font-sans text-[12px]">
-                      {t('cosmeticBag.ingredientDetail.comedogenic')}:{' '}
-                      {selectedIngredient.comedogenic != null &&
-                      selectedIngredient.evidenceTier === 'expert'
-                        ? String(t('cosmeticBag.ingredientDetail.comedogenicValue')).replace(
-                            '{{value}}',
-                            String(selectedIngredient.comedogenic),
-                          )
-                        : t('cosmeticBag.ingredientDetail.comedogenicUnknown')}
-                    </span>
-                    {(() => {
-                      const st = resolvePregnancyUiState(
-                        selectedIngredient.name,
-                        selectedIngredient,
-                      );
-                      const cls =
-                        st === 'unsafe'
-                          ? 'bg-status-danger-light text-status-danger'
-                          : st === 'caution'
-                            ? 'bg-status-warning-light text-status-warning'
-                            : st === 'safe'
-                              ? 'bg-status-good-light text-status-good'
-                              : 'bg-surface-secondary text-text-secondary';
-                      const label =
-                        st === 'unsafe'
-                          ? t('cosmeticBag.ingredientDetail.pregnancyUnsafe')
-                          : st === 'caution'
-                            ? t('cosmeticBag.ingredientDetail.pregnancyCaution')
-                            : st === 'safe'
-                              ? t('cosmeticBag.ingredientDetail.pregnancySafe')
-                              : t('cosmeticBag.ingredientDetail.pregnancyUnknown');
-                      return (
-                        <span className={`rounded-md px-2 py-1 font-sans text-[12px] ${cls}`}>
-                          {t('cosmeticBag.ingredientDetail.pregnancy')}: {label}
-                        </span>
-                      );
-                    })()}
-                  </div>
-
-                  {selectedIngredient.functions?.length > 0 && (
-                    <div className="mt-3">
-                      <p className="text-text-tertiary mb-1 font-sans text-[12px]">
-                        {t('cosmeticBag.ingredientDetail.functions')}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {relevantDisplayFunctions(
-                          selectedIngredient.functions,
-                          currentAnalysis.productType,
-                        ).map((f) => (
-                          <span
-                            key={f}
-                            className="bg-primary/10 text-primary rounded-md px-2 py-0.5 font-sans text-[11px]"
-                          >
-                            {ingredientFunctionLabel(profile.language, f)}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <IngredientInteractions
-                    conflicts={selectedIngredient.interactions?.conflicts ?? []}
-                    synergies={selectedIngredient.interactions?.synergies ?? []}
-                    language={profile.language}
-                  />
-
-                  {selectedIngredient.notes ? (
-                    <p className="text-text-secondary mt-3 font-sans text-[13px] leading-relaxed">
-                      {selectedIngredient.notes}
-                    </p>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedIngredientName(null);
-                      navigate(`/ingredient/${encodeURIComponent(selectedIngredientName!)}`);
-                    }}
-                    className="bg-primary text-text-on-primary mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl font-sans text-[13px] font-medium active:opacity-90"
-                  >
-                    <ExternalLink size={14} />
-                    {tt('ingredient.moreDetails', 'Подробнее об ингредиенте')}
-                  </button>
-                </>
-              ) : (
-                <p className="text-text-secondary mt-3 font-sans text-[13px]">
-                  {t('cosmeticBag.ingredientDetail.notInDb')}
-                </p>
-              )}
-            </motion.div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {selectedIngredientName && (
+        <IngredientSheet
+          name={selectedIngredientName}
+          onClose={() => setSelectedIngredientName(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,29 +1,17 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react';
-import {
-  Search,
-  Trash2,
-  Scale,
-  Package,
-  X,
-  Undo2,
-  Sun,
-  Moon,
-  MoreHorizontal,
-  type LucideIcon,
-} from 'lucide-react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { Search, Trash2, Scale, Package, X, Undo2, Sun, Moon, type LucideIcon } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAppStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../i18n';
 import { clsx } from 'clsx';
-import {
-  formatAnalysesCount,
-  getProductTypeLabel,
-  normalizeBagProductType,
-} from '../utils/translationUtils';
+import { normalizeBagProductType } from '../utils/translationUtils';
 import { motion, AnimatePresence } from 'motion/react';
 import { FACE_CATEGORIES, HAIR_CATEGORIES } from '../constants/categories';
-import { getScoreStatus, SCORE_STATUS_CLASS } from '../services/narrative/bands';
+import { getProductDbSync, loadProductDb, type MatchDb } from '../services/match/productDb';
+import { findSameProduct } from '../services/match/sameProduct';
+import { HistoryCard } from '../components/history/HistoryCard';
+import { HistorySummary } from '../components/history/HistorySummary';
 import { allBagItems, findBagDuplicate } from '../services/bagIdentity';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
@@ -233,7 +221,19 @@ export function HistoryScreen() {
   );
 
   const comparing = mode === 'compare' && sourceId;
-  const locale = profile.language === 'ru' ? 'ru-RU' : 'en-US';
+  // Каталог нужен только ради фото: список показываем сразу, картинки подъедут.
+  const [db, setDb] = useState<MatchDb | null>(getProductDbSync);
+  const hasHistory = historyMeta.length > 0;
+  useEffect(() => {
+    if (!hasHistory) return;
+    let alive = true;
+    loadProductDb()
+      .then((loaded) => alive && setDb(loaded))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [hasHistory]);
   // По дате — с заголовками дней; при сортировке по оценке дни только мешали бы.
   const byDate = sortMode === 'newest' || sortMode === 'oldest';
   const groups = byDate
@@ -257,11 +257,6 @@ export function HistoryScreen() {
     <div className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
       <ScreenHeader
         title={t('history.title')}
-        subtitle={
-          historyMeta.length > 0
-            ? formatAnalysesCount(historyMeta.length, profile.language)
-            : undefined
-        }
         actions={
           historyMeta.length > 0 && (
             <IconButton
@@ -276,6 +271,7 @@ export function HistoryScreen() {
       <div className="mx-auto w-full max-w-5xl px-5">
         {historyMeta.length > 0 && (
           <>
+            <HistorySummary history={historyMeta} />
             <div className="relative">
               <Search
                 className="text-text-tertiary absolute top-1/2 left-4 -translate-y-1/2"
@@ -343,123 +339,72 @@ export function HistoryScreen() {
           </div>
         ) : (
           groups.map((group) => (
-            <section key={group.key ?? 'all'} className="mt-5">
+            <section key={group.key ?? 'all'} className="mt-6">
               {group.key && (
-                <h2 className="text-text-secondary mb-2 text-[13px] font-semibold">
+                <h2 className="text-text-primary mb-2.5 font-serif text-[19px] font-bold">
                   {t(`history.${group.key}`)}
                 </h2>
               )}
               <ul className="space-y-2.5">
-                {group.items.map((item) => {
-                  const selected = comparing && sourceId === item.id;
-                  return (
-                    <li
-                      key={item.id}
-                      className={clsx(
-                        'bg-surface relative flex items-center rounded-3xl border',
-                        selected ? 'border-primary ring-primary/20 ring-2' : 'border-border-main',
-                      )}
-                    >
-                      <button
-                        type="button"
-                        data-no-press
-                        onClick={() => openItem(item.id)}
-                        data-testid={`history-open-${item.id}`}
-                        className="flex min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-4 text-left"
-                      >
-                        <span
-                          data-testid={`history-score-${item.id}`}
-                          className={clsx(
-                            'metric-value flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[17px] font-bold',
-                            item.scoreWithheld
-                              ? 'bg-surface-secondary text-text-tertiary'
-                              : SCORE_STATUS_CLASS[getScoreStatus(item.overallScore)],
+                {group.items.map((item) => (
+                  <HistoryCard
+                    key={item.id}
+                    item={item}
+                    product={db ? findSameProduct(db, item) : null}
+                    selected={Boolean(comparing) && sourceId === item.id}
+                    menuOpen={menuOpenId === item.id}
+                    onOpen={() => openItem(item.id)}
+                    onMenu={() => setMenuOpenId(menuOpenId === item.id ? null : item.id)}
+                  >
+                    {menuOpenId === item.id && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-10"
+                          onClick={() => setMenuOpenId(null)}
+                          aria-hidden
+                        />
+                        <div className="bg-surface border-border-main absolute top-14 right-2 z-20 w-60 overflow-hidden rounded-2xl border py-1 shadow-xl">
+                          {historyMeta.length >= 2 && (
+                            <MenuRow
+                              icon={Scale}
+                              onClick={menuAction(() => {
+                                navigate(`/history?mode=compare&source=${item.id}`);
+                                addToast(t('history.compareSelectSecond'), 'info');
+                              })}
+                            >
+                              {t('history.compare')}
+                            </MenuRow>
                           )}
-                          aria-label={
-                            item.scoreWithheld ? t('narrative.verdictWithheld') : undefined
-                          }
-                        >
-                          {item.scoreWithheld ? '—' : item.overallScore}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="text-text-primary line-clamp-2 text-[15px] leading-snug font-semibold">
-                            {item.name || String(t(`categories.${item.productType}.title`))}
-                          </span>
-                          <span className="text-text-secondary mt-0.5 block truncate text-[13px]">
-                            {getProductTypeLabel(t, item.productType)}
-                            {' · '}
-                            {new Date(item.date).toLocaleDateString(locale, {
-                              day: 'numeric',
-                              month: 'short',
-                            })}
-                          </span>
-                          {item.algorithmVerdict && (
-                            <span className="text-text-tertiary mt-0.5 line-clamp-1 text-[12px]">
-                              {item.algorithmVerdict}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setMenuOpenId(menuOpenId === item.id ? null : item.id)}
-                        aria-label={t('history.more')}
-                        aria-expanded={menuOpenId === item.id}
-                        data-testid={`history-more-${item.id}`}
-                        className="text-text-tertiary mr-1 flex h-12 w-11 shrink-0 items-center justify-center rounded-full"
-                      >
-                        <MoreHorizontal size={20} aria-hidden />
-                      </button>
-                      {menuOpenId === item.id && (
-                        <>
-                          <div
-                            className="fixed inset-0 z-10"
-                            onClick={() => setMenuOpenId(null)}
-                            aria-hidden
-                          />
-                          <div className="bg-surface border-border-main absolute top-14 right-2 z-20 w-60 overflow-hidden rounded-2xl border py-1 shadow-xl">
-                            {historyMeta.length >= 2 && (
-                              <MenuRow
-                                icon={Scale}
-                                onClick={menuAction(() => {
-                                  navigate(`/history?mode=compare&source=${item.id}`);
-                                  addToast(t('history.compareSelectSecond'), 'info');
-                                })}
-                              >
-                                {t('history.compare')}
-                              </MenuRow>
-                            )}
-                            <MenuRow
-                              icon={Sun}
-                              onClick={menuAction(() => void handleAddToBag(item.id, 'am'))}
-                            >
-                              {t('history.addToBag')} · {t('cosmeticBag.tabAm')}
-                            </MenuRow>
-                            <MenuRow
-                              icon={Moon}
-                              onClick={menuAction(() => void handleAddToBag(item.id, 'pm'))}
-                            >
-                              {t('history.addToBag')} · {t('cosmeticBag.tabPm')}
-                            </MenuRow>
-                            <MenuRow
-                              icon={Package}
-                              onClick={menuAction(() => void handleAddToBag(item.id, 'shelf'))}
-                            >
-                              {t('cosmeticBag.addProduct.destShelf')}
-                            </MenuRow>
-                            <MenuRow
-                              icon={Trash2}
-                              danger
-                              onClick={menuAction(() => void handleDelete(item.id))}
-                            >
-                              {t('history.delete')}
-                            </MenuRow>
-                          </div>
-                        </>
-                      )}
-                    </li>
-                  );
-                })}
+                          <MenuRow
+                            icon={Sun}
+                            onClick={menuAction(() => void handleAddToBag(item.id, 'am'))}
+                          >
+                            {t('history.addToBag')} · {t('cosmeticBag.tabAm')}
+                          </MenuRow>
+                          <MenuRow
+                            icon={Moon}
+                            onClick={menuAction(() => void handleAddToBag(item.id, 'pm'))}
+                          >
+                            {t('history.addToBag')} · {t('cosmeticBag.tabPm')}
+                          </MenuRow>
+                          <MenuRow
+                            icon={Package}
+                            onClick={menuAction(() => void handleAddToBag(item.id, 'shelf'))}
+                          >
+                            {t('cosmeticBag.addProduct.destShelf')}
+                          </MenuRow>
+                          <MenuRow
+                            icon={Trash2}
+                            danger
+                            onClick={menuAction(() => void handleDelete(item.id))}
+                          >
+                            {t('history.delete')}
+                          </MenuRow>
+                        </div>
+                      </>
+                    )}
+                  </HistoryCard>
+                ))}
               </ul>
             </section>
           ))

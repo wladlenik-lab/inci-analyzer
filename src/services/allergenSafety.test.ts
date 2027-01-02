@@ -98,59 +98,66 @@ describe('аллергены из профиля', () => {
     for (const name of printed) expect(found(allergy, [name]).size, name).toBe(1);
   });
 
-  it('два аллергена через пробел: найдены оба либо запись не понята', () => {
-    // Перебор всех пар: по одному такие случаи не угадать.
-    const list: Array<[string, string]> = [
-      ['парабены', 'methylparaben'],
-      ['орехи', 'prunus amygdalus dulcis oil'],
-      ['ланолин', 'lanolin'],
-      ['отдушки', 'parfum'],
-      ['эфирные масла', 'lavandula angustifolia oil'],
-      ['масло ши', 'butyrospermum parkii butter'],
-      ['ромашка', 'chamomilla recutita flower extract'],
-      ['лаванда', 'lavandula angustifolia oil'],
-      ['витамин с', 'ascorbic acid'],
-      ['витамин е', 'tocopherol'],
-      ['соя', 'glycine soja oil'],
-      ['цинк', 'zinc oxide'],
-      ['рис', 'oryza sativa bran oil'],
-      ['эдта', 'disodium edta'],
-      ['силиконы', 'dimethicone'],
-      ['спирт', 'alcohol denat.'],
-      ['ниацинамид', 'niacinamide'],
-      ['пантенол', 'panthenol'],
-      ['линалоол', 'linalool'],
-      ['гераниол', 'geraniol'],
-      ['молочная кислота', 'lactic acid'],
-      ['бензойная кислота', 'sodium benzoate'],
-      ['сорбат калия', 'potassium sorbate'],
-      ['глицерин', 'glycerin'],
-      ['nuts', 'prunus amygdalus dulcis oil'],
-      ['fragrance', 'parfum'],
-      ['lanolin', 'lanolin'],
-      ['benzyl alcohol', 'benzyl alcohol'],
-      ['limonene', 'limonene'],
-      ['carbomer', 'carbomer'],
-      ['parabens', 'methylparaben'],
-      ['zinc oxide', 'zinc oxide'],
-      ['никель', 'никель'],
-      ['хлорка', 'хлорка'],
-    ];
-    const lost: string[] = [];
-    for (const [a, printedA] of list)
-      for (const [b, printedB] of list)
-        for (const entry of [
-          `${a} ${b}`,
-          `аллергия на ${a} и ${b}`,
-          ...['-', '.', '_', '|', ':', '\\', '*'].map((mark) => a + mark + b),
-          `${a}(${b})`,
-          `${a} (${b})`,
-        ]) {
-          if (!isRecognizedAllergy(entry)) continue;
-          if (found(entry, [printedA]).size === 0 || found(entry, [printedB]).size === 0)
-            lost.push(entry);
-        }
-    expect(lost).toEqual([]);
+  // Перебор всех пар: по одному такие случаи не угадать. Частями, чтобы каждая
+  // укладывалась в свой срок и на занятой машине.
+  it.each([0, 1, 2, 3])(
+    'два аллергена через пробел, часть %i: найдены оба либо запись не понята',
+    (part) => {
+      const list: Array<[string, string]> = [
+        ['парабены', 'methylparaben'],
+        ['орехи', 'prunus amygdalus dulcis oil'],
+        ['ланолин', 'lanolin'],
+        ['отдушки', 'parfum'],
+        ['эфирные масла', 'lavandula angustifolia oil'],
+        ['масло ши', 'butyrospermum parkii butter'],
+        ['ромашка', 'chamomilla recutita flower extract'],
+        ['лаванда', 'lavandula angustifolia oil'],
+        ['витамин с', 'ascorbic acid'],
+        ['витамин е', 'tocopherol'],
+        ['соя', 'glycine soja oil'],
+        ['цинк', 'zinc oxide'],
+        ['рис', 'oryza sativa bran oil'],
+        ['эдта', 'disodium edta'],
+        ['силиконы', 'dimethicone'],
+        ['спирт', 'alcohol denat.'],
+        ['ниацинамид', 'niacinamide'],
+        ['пантенол', 'panthenol'],
+        ['линалоол', 'linalool'],
+        ['гераниол', 'geraniol'],
+        ['молочная кислота', 'lactic acid'],
+        ['бензойная кислота', 'sodium benzoate'],
+        ['сорбат калия', 'potassium sorbate'],
+        ['глицерин', 'glycerin'],
+        ['nuts', 'prunus amygdalus dulcis oil'],
+        ['fragrance', 'parfum'],
+        ['lanolin', 'lanolin'],
+        ['benzyl alcohol', 'benzyl alcohol'],
+        ['limonene', 'limonene'],
+        ['carbomer', 'carbomer'],
+        ['parabens', 'methylparaben'],
+        ['zinc oxide', 'zinc oxide'],
+        ['никель', 'никель'],
+        ['хлорка', 'хлорка'],
+      ];
+      const lost: string[] = [];
+      for (const [a, printedA] of list.filter((_, i) => i % 4 === part))
+        for (const [b, printedB] of list)
+          for (const entry of [
+            `${a} ${b}`,
+            `аллергия на ${a} и ${b}`,
+            ...['-', '.', '_', '|', ':', '\\', '*'].map((mark) => a + mark + b),
+            `${a}(${b})`,
+            `${a} (${b})`,
+          ]) {
+            if (!isRecognizedAllergy(entry)) continue;
+            if (found(entry, [printedA]).size === 0 || found(entry, [printedB]).size === 0)
+              lost.push(entry);
+          }
+      expect(lost).toEqual([]);
+    },
+  );
+
+  it('запись с лишним словом и склонение читаются верно', () => {
     expect(isRecognizedAllergy('витамин с ниацинамид')).toBe(true);
     expect(found('яблочной кислоты', ['pyrus malus fruit extract']).size).toBe(0);
     expect(found('диметиконола', ['dimethiconol']).size).toBe(1);

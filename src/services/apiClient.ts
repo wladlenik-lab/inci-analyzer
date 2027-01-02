@@ -200,16 +200,16 @@ export async function exportMyData(): Promise<void> {
     }
   }
 
-  const { saved, notes } = useArticleShelf.getState();
-  const { products, articles } = useInterest.getState();
+  const { saved } = useArticleShelf.getState();
+  const { products, articles, topics } = useInterest.getState();
   const { days, checkedLabels } = useCareLog.getState();
   const exportPayload = {
     exportedAt: new Date().toISOString(),
     localState,
     analyses,
     wishlist,
-    savedArticles: { saved, notes },
-    interests: { products, articles },
+    savedArticles: saved,
+    interests: { products, articles, topics },
     careLog: { days, checkedLabels },
     userProfiles,
     sharedAnalyses,

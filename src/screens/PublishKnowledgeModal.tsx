@@ -3,7 +3,6 @@ import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 import { supabase } from '../lib/supabase';
 import { useDialogA11y } from '../hooks/useDialogA11y';
-import { invalidateCustomOverlayCache } from '../services/knowledgeOverlay';
 import { invalidateCustomKnowledgeCache } from '../services/ingredientDbService';
 import { getIngredientFamilyDossier } from '../services/ingredientFamilyDossiers';
 import type { IngredientRating } from '../data/ingredientsDatabase';
@@ -29,21 +28,9 @@ const RATINGS: Array<{ value: '' | IngredientRating; labelKey: string }> = [
  * Замыкает цикл: очередь → запись в ingredient_knowledge_custom →
  * runtime-оверлей у всех клиентов → запись уходит из очереди.
  *
- * Что изменилось 07.10.2026 и почему. Форма писала 13 полей, а читатель
- * (`mergeCustomInto`) знал только 7 — mechanismRu, funFactRu, alternatives,
- * bestFor, avoidIf уезжали в БД мёртвым грузом, и админ, нажав «Опубликовать»,
- * не видел никаких изменений. Плюс:
- *  • не было главного критерия — `rating` (полезен/осторожно/нежелателен),
- *    не было источника, тайминга, «где встречается» и «что делать»;
- *  • любой тап «Сохранить», даже с пустой формой, ставил запись в
- *    `evidenceTier:'expert'` — то есть незапроверенное значение получало бейдж
- *    «подтверждено экспертом» у всех клиентов. Теперь бейдж только при источнике;
- *  • конфликты/синергии молча копировались из семейного досье в индивидуальную
- *    запись. Наследование осталось (это полезное предложение), но оно
- *    объявлено в интерфейсе, а не спрятано;
- *  • частичный мерж на сервере (`data = old || new`) не даёт СНЯТЬ поле —
- *    поэтому рядом появилась кнопка удаления записи (RPC
- *    `admin_delete_knowledge` существовал в SQL, но не был подключён к UI).
+ * Описание и механизм заменяют «Что это» и «Как работает» на карточке компонента,
+ * остальное меняет разбор состава. Бейдж «проверено» получает только запись с источником.
+ * Сервер дополняет запись, а не заменяет, поэтому снять поле можно лишь удалив её.
  */
 export function PublishKnowledgeModal({ name, example, language, onClose, onPublished }: Props) {
   const { t } = useTranslation(language);
@@ -55,9 +42,7 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   const ov = dossier?.overlay;
 
   const [descriptionRu, setDescriptionRu] = useState(ov?.descriptionRu ?? '');
-  // Семейное досье знает RU-тексты и безопасность, но НЕ знает EN-пар, механизма,
-  // «где встречается», «что делать», функции и источник — эти поля начинаются
-  // пустыми и заполняются человеком (прежняя форма их вовсе не имела).
+  // Семейное досье не знает английских пар, механизма, функций и источника: их пишет человек.
   const [descriptionEn, setDescriptionEn] = useState('');
   const [rating, setRating] = useState<'' | IngredientRating>('');
   const [pregnancy, setPregnancy] = useState<'unknown' | 'safe' | 'unsafe'>(
@@ -66,7 +51,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   const [comedogenic, setComedogenic] = useState<string>(
     ov?.comedogenic !== undefined ? String(ov.comedogenic) : '',
   );
-  const [alternatives, setAlternatives] = useState('');
   const [bestFor, setBestFor] = useState((ov?.bestFor ?? []).join(', '));
   const [avoidIf, setAvoidIf] = useState((ov?.avoidIf ?? []).join(', '));
   const [typical, setTypical] = useState(ov?.workingConcentrations?.typical ?? '');
@@ -78,11 +62,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
   );
   const [mechanismRu, setMechanismRu] = useState('');
   const [mechanismEn, setMechanismEn] = useState('');
-  const [funFactRu, setFunFactRu] = useState('');
-  const [funFactEn, setFunFactEn] = useState('');
-  const [usageTiming, setUsageTiming] = useState(ov?.usageTiming ?? '');
-  const [foundInRu, setFoundInRu] = useState('');
-  const [actionRu, setActionRu] = useState('');
   const [functions, setFunctions] = useState('');
   const [source, setSource] = useState('');
   const [evidenceGrade, setEvidenceGrade] = useState<'' | 'A' | 'B' | 'C'>('');
@@ -116,8 +95,7 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       descriptionRu.trim() !== '' ||
       descriptionEn.trim() !== '' ||
       rating !== '' ||
-      mechanismRu.trim() !== '' ||
-      actionRu.trim() !== '';
+      mechanismRu.trim() !== '';
     if (!hasContent) {
       setValidateError(true);
       return;
@@ -140,8 +118,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
         // диапазон, загруженный админом, стирался при каждом сохранении.
         data.workingConcentrations = { min, max, typical: typicalValue };
       }
-      const alts = commaList(alternatives);
-      if (alts.length > 0) data.alternatives = alts;
       const best = commaList(bestFor);
       if (best.length > 0) data.bestFor = best;
       const avoid = commaList(avoidIf);
@@ -160,11 +136,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
       }
       if (mechanismRu.trim()) data.mechanismRu = mechanismRu.trim();
       if (mechanismEn.trim()) data.mechanismEn = mechanismEn.trim();
-      if (funFactRu.trim()) data.funFactRu = funFactRu.trim();
-      if (funFactEn.trim()) data.funFactEn = funFactEn.trim();
-      if (usageTiming.trim()) data.usageTiming = usageTiming.trim();
-      if (foundInRu.trim()) data.foundInRu = foundInRu.trim();
-      if (actionRu.trim()) data.actionRu = actionRu.trim();
       const fns = commaList(functions).map((s) => s.replace(/\s+/g, '_'));
       if (fns.length > 0) data.functions = fns;
       // Источник — единственное, что даёт записи статус «проверено экспертом».
@@ -182,7 +153,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
 
       // Запись опубликована — убираем из очереди и сбрасываем кэши слоёв.
       await supabase.rpc('admin_remove_verification_entry', { p_name: name });
-      invalidateCustomOverlayCache();
       invalidateCustomKnowledgeCache();
       addToast(t('admin.publishSaved'), 'success');
       // FE-04: НЕ закрываем модалку сами — onPublished продвигает пакетную
@@ -203,7 +173,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
     try {
       const { error } = await supabase.rpc('admin_delete_knowledge', { p_name: name });
       if (error) throw error;
-      invalidateCustomOverlayCache();
       invalidateCustomKnowledgeCache();
       addToast(t('admin.publishDeleted'), 'info');
       // FE-04: пакетный проход продолжается (см. handlePublish).
@@ -431,48 +400,11 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
           </div>
 
           <div>
-            <label className={label}>{t('admin.publishAlternatives')}</label>
-            <input
-              value={alternatives}
-              onChange={(e) => setAlternatives(e.target.value)}
-              placeholder="Bakuchiol, Peptides"
-              className={inputCls}
-            />
-          </div>
-
-          <div>
             <label className={label}>{t('admin.publishFunctions')}</label>
             <input
               value={functions}
               onChange={(e) => setFunctions(e.target.value)}
               placeholder="anti_aging, soothing"
-              className={inputCls}
-            />
-          </div>
-
-          <div>
-            <label className={label}>{t('admin.publishUsage')}</label>
-            <input
-              value={usageTiming}
-              onChange={(e) => setUsageTiming(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-
-          <div>
-            <label className={label}>{t('admin.publishFoundIn')}</label>
-            <input
-              value={foundInRu}
-              onChange={(e) => setFoundInRu(e.target.value)}
-              className={inputCls}
-            />
-          </div>
-
-          <div>
-            <label className={label}>{t('admin.publishAction')}</label>
-            <input
-              value={actionRu}
-              onChange={(e) => setActionRu(e.target.value)}
               className={inputCls}
             />
           </div>
@@ -492,22 +424,6 @@ export function PublishKnowledgeModal({ name, example, language, onClose, onPubl
               aria-label={t('admin.publishMechanismEn')}
               placeholder={t('admin.publishMechanismEn')}
               className={`${inputCls} mt-2 resize-none`}
-            />
-          </div>
-
-          <div>
-            <label className={label}>{t('admin.publishFunFact')}</label>
-            <input
-              value={funFactRu}
-              onChange={(e) => setFunFactRu(e.target.value)}
-              className={inputCls}
-            />
-            <input
-              value={funFactEn}
-              onChange={(e) => setFunFactEn(e.target.value)}
-              aria-label={t('admin.publishFunFactEn')}
-              placeholder={t('admin.publishFunFactEn')}
-              className={`${inputCls} mt-2`}
             />
           </div>
         </div>

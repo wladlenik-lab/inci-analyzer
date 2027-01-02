@@ -10,15 +10,10 @@ import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
 
-// Островок и подборка тянут за собой движок ухода и разбор составов: первый показ
-// экрана их не ждёт.
+// Островок тянет за собой движок ухода: первый показ экрана его не ждёт.
 const CareIsland = lazyPart(
   () => import('../components/care/CareIsland').then((m) => m.CareIsland),
   'h-36 rounded-[28px]',
-);
-const ForYou = lazyPart(
-  () => import('../components/match/ForYou').then((m) => m.ForYou),
-  'h-80 rounded-[28px]',
 );
 
 export function HomeScreen() {
@@ -97,7 +92,6 @@ export function HomeScreen() {
         <div className="mt-5 space-y-7">
           <NoticeBanner />
           {showCare && <CareIsland onHide={hideCare} />}
-          <ForYou place="home" />
           <ToolTiles />
         </div>
       </div>

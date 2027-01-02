@@ -16,6 +16,7 @@ import { ARTICLE_KINDS, COVER_SCENES, type ArticleMeta, type CoverId } from '../
 import { findClaims, GLOSSARY } from '../src/services/articles/claims';
 import { ALL_CATEGORIES } from '../src/services/match/productDb';
 import type { MatchProduct } from '../src/services/match/types';
+import { styleProblems } from './lib/textStyle';
 
 const root = resolve(import.meta.dirname, '..');
 const sourceDir = resolve(root, 'data/articles');
@@ -32,6 +33,8 @@ const products = new Map(
   ].map((product) => [product.i, product]),
 );
 
+/** `--only=p-anua` показывает замечания одного файла: так правят по частям. */
+const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice(7);
 const problems: string[] = [];
 const drafts = readdirSync(sourceDir)
   .filter((file) => file.endsWith('.md'))
@@ -55,8 +58,8 @@ function check(draft: ArticleDraft, product: MatchProduct | undefined): void {
   size('body', body);
   if (draft.body.length < 2) fail('текст одним куском');
   const text = [draft.title, draft.lead, body].join('\n');
-  if (/[ёЁ—]/.test(text)) fail('буква «ё» или длинное тире');
-  if (/\*\*|^[-•]/m.test(text)) fail('разметка внутри текста');
+  for (const problem of styleProblems(`${draft.lead} ${body.replaceAll('\n', ' ')}`)) fail(problem);
+  for (const problem of styleProblems(draft.title, { rhythm: false })) fail(problem);
   if (draft.kind === 'product') {
     if (!product) return fail('такого средства нет в каталоге');
     for (const claim of findClaims(text, new Set(product.ci)))
@@ -107,16 +110,17 @@ for (const draft of drafts) {
     cover: (product
       ? (COVER_ORDER.find((category) => product.c.includes(category as never)) ?? 'cream')
       : draft.cover) as CoverId,
-    ...(product ? { product: product.i, brand: product.b } : {}),
+    ...(product ? { product: product.i, brand: product.b, name: product.n } : {}),
     tags: [...new Set([...draft.tags, ...mentioned])].slice(0, 6),
     min: readingMinutes(draft.body),
     part,
   });
 }
 
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  console.error(`\nСтатей ${drafts.length}, замечаний ${problems.length}`);
+const shown = only ? problems.filter((line) => line.startsWith(only)) : problems;
+if (shown.length > 0) {
+  console.error(shown.join('\n'));
+  console.error(`\nСтатей ${drafts.length}, замечаний ${shown.length}`);
   process.exit(1);
 }
 const kinds = ARTICLE_KINDS.map(

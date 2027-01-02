@@ -48,24 +48,6 @@ export function normalizeBagProductType(value: string): ProductType {
   }
 }
 
-function russianPluralForm(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod100 >= 11 && mod100 <= 14) return many;
-  if (mod10 === 1) return one;
-  if (mod10 >= 2 && mod10 <= 4) return few;
-  return many;
-}
-
-/** Formats analysis count with correct plural forms (ru/en). */
-export function formatAnalysesCount(count: number, language: 'ru' | 'en'): string {
-  if (language === 'en') {
-    return count === 1 ? `${count} analysis` : `${count} analyses`;
-  }
-  const word = russianPluralForm(count, 'анализ', 'анализа', 'анализов');
-  return `${count} ${word}`;
-}
-
 /** Strips wizard placeholder suffix for compact weekly-plan labels. */
 export function formatWeeklyPlanProductName(name: string, placeholderSuffix: string): string {
   const trimmedSuffix = placeholderSuffix.trim();

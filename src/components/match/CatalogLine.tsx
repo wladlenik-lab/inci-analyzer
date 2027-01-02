@@ -137,6 +137,8 @@ export function CatalogTile({
   wished,
   onToggleWish,
   lead,
+  footer,
+  selected = false,
   testId,
 }: {
   product: MatchProduct;
@@ -144,6 +146,9 @@ export function CatalogTile({
   wished: boolean;
   onToggleWish: () => void;
   lead?: ReactNode;
+  /** Подошва карточки: почему средство здесь или кнопка выбора. */
+  footer?: ReactNode;
+  selected?: boolean;
   testId?: string;
 }) {
   const { t } = useTranslation(useAppStore((s) => s.profile.language));
@@ -152,14 +157,18 @@ export function CatalogTile({
     <article
       ref={ref}
       data-testid={testId}
-      className="bg-surface border-border-main relative w-40 shrink-0 rounded-3xl border p-2.5"
+      className={clsx(
+        'bg-surface relative flex shrink-0 flex-col overflow-hidden rounded-3xl border',
+        selected ? 'border-primary ring-primary ring-1' : 'border-border-main',
+        footer ? 'w-44' : 'w-40',
+      )}
     >
       <button
         type="button"
         data-no-press
         aria-label={t('care.open', { name: `${product.b} ${product.n}` })}
         onClick={onOpen}
-        className="flex h-full w-full flex-col text-left"
+        className="flex w-full flex-1 flex-col p-2.5 text-left"
       >
         <Thumb
           src={product.img}
@@ -178,6 +187,7 @@ export function CatalogTile({
           <GlancePills glance={glance} />
         </span>
       </button>
+      {footer}
       {lead}
       <WishButton
         product={product}

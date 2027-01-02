@@ -187,15 +187,4 @@ test.describe('Critical Path 5: «Мэтч» — подбор средства',
     await expect(settings).toHaveCount(0);
     await expect(page.getByTestId('match-cat-cream')).toBeVisible();
   });
-
-  test('рутина: цель → шаги со средствами, карточка уходит в косметичку', async ({ page }) => {
-    await page.goto('/match');
-    await page.getByTestId('match-mode-routine').click();
-    await page.getByTestId('match-rgoal-hydration').click();
-    await page.getByTestId('match-routine-start').click();
-
-    await expect(page.getByTestId('match-routine-add-all')).toBeVisible({ timeout: 15000 });
-    // Средства на шаги находятся — раньше пустой была и рутина (тот же гейт цен).
-    await expect(page.locator('[data-testid^="routine-pick-name-"]').first()).toBeVisible();
-  });
 });

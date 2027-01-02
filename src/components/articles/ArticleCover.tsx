@@ -28,6 +28,7 @@ const SCENE: Record<CoverScene, ReactNode> = {
     <>
       <path
         d="M30 62 50 44l26 8M50 44l4-24M76 52l14 22M30 62l6 24"
+        fill="none"
         stroke="#8f8cc6"
         strokeWidth="5"
         strokeLinecap="round"
@@ -189,6 +190,13 @@ const SCENE: Record<CoverScene, ReactNode> = {
   ),
 };
 
+/** Рисунок сцены отдельно от статьи: им же подписаны карточки компонентов. */
+export const SceneArt = ({ id, className }: { id: CoverScene; className?: string }) => (
+  <svg viewBox="0 0 112 108" className={className} role="presentation" aria-hidden>
+    {SCENE[id]}
+  </svg>
+);
+
 const TILES: Tile[] = ['sage', 'lilac', 'peach', 'sand', 'sky', 'rose'];
 const isScene = (cover: string): cover is CoverScene =>
   (COVER_SCENES as readonly string[]).includes(cover);
@@ -223,9 +231,7 @@ export function ArticleCover({ article, className }: { article: ArticleMeta; cla
           />
         </span>
       ) : isScene(article.cover) ? (
-        <svg viewBox="0 0 112 108" className="h-[72%] w-[72%]" role="presentation">
-          {SCENE[article.cover]}
-        </svg>
+        <SceneArt id={article.cover} className="h-[72%] w-[72%]" />
       ) : photo ? (
         <PackArt name={photo.n} brand={photo.b} category={photo.c[0]} className="h-[78%] w-[78%]" />
       ) : (

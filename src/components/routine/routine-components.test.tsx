@@ -85,13 +85,3 @@ describe('ScenarioSwitcher (card switcher)', () => {
     expect(ensureDefaultScenario).toHaveBeenCalled();
   });
 });
-
-describe('formatAnalysesCount', () => {
-  it('uses correct Russian plural forms', async () => {
-    const { formatAnalysesCount } = await import('../../utils/translationUtils');
-    expect(formatAnalysesCount(1, 'ru')).toBe('1 анализ');
-    expect(formatAnalysesCount(2, 'ru')).toBe('2 анализа');
-    expect(formatAnalysesCount(5, 'ru')).toBe('5 анализов');
-    expect(formatAnalysesCount(21, 'ru')).toBe('21 анализ');
-  });
-});

@@ -795,7 +795,7 @@ export function rankWithin(
   // Лестница снятия не трогает то, что человек включил сам: иначе чип,
   // нажатый секунду назад, молча исчезал бы из запроса. `explicit` перечисляет
   // такие фасеты — пилюли выдачи и требования шага рутины (полка шага и
-  // названная в его строке марка, см. routineProducts.rebuildStep).
+  // названная в его строке марка).
   const explicit = new Set<string>(facets.explicit);
   const ladder = ladderFor(facets).filter((f) => !explicit.has(f));
   const present = userChosen(facets);

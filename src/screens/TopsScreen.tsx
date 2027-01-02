@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
@@ -18,10 +18,7 @@ import { ScreenHeader, Segmented } from '../components/ui';
 const NOTHING: MatchProduct[] = [];
 const TOPICS: FeedFilter[] = ['all', ...ARTICLE_KINDS, 'saved'];
 
-/**
- * First-level `/tops` screen — hosts honest INCI Formula Leaderboards
- * and curated "Hype vs Formula" live editorial evaluations.
- */
+/** «Топы»: рейтинг по составу и журнал со статьями. */
 export function TopsScreen() {
   const { profile, cosmeticBag, addToCosmeticBag, addToast } = useAppStore(
     useShallow((s) => ({
@@ -34,14 +31,27 @@ export function TopsScreen() {
   const { t } = useTranslation(profile.language);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get('tab') === 'hype' ? 'hype' : 'formula';
+  // `hype` — прежнее имя раздела, такие ссылки уже разослали.
+  const tab = ['journal', 'hype'].includes(searchParams.get('tab') ?? '') ? 'journal' : 'formula';
   const filter =
     TOPICS.find((topic) => topic === searchParams.get('topic')) ?? ('all' satisfies FeedFilter);
+
+  const query = searchParams.get('q') ?? '';
+  const openJournal = useCallback(
+    (topic: FeedFilter, q: string) =>
+      setSearchParams(
+        { tab: 'journal', ...(topic === 'all' ? {} : { topic }), ...(q ? { q } : {}) },
+        { replace: true },
+      ),
+    [setSearchParams],
+  );
+  const openTops = () => setSearchParams({}, { replace: true });
+  const onQuery = useCallback((q: string) => openJournal(filter, q), [openJournal, filter]);
 
   // Вернулись из статьи — лента стоит там же, где её оставили.
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (tab === 'hype' && scroller.current) scroller.current.scrollTop = articleSession.scroll;
+    if (tab === 'journal' && scroller.current) scroller.current.scrollTop = articleSession.scroll;
   }, [tab]);
 
   const [db, setDb] = useState<MatchDb | null>(null);
@@ -99,7 +109,7 @@ export function TopsScreen() {
       data-testid="tops-screen"
       ref={scroller}
       onScroll={(event) => {
-        if (tab === 'hype') articleSession.scroll = event.currentTarget.scrollTop;
+        if (tab === 'journal') articleSession.scroll = event.currentTarget.scrollTop;
       }}
     >
       <ScreenHeader title={t('match.tops.title')} subtitle={t('match.tops.subtitle')}>
@@ -107,29 +117,29 @@ export function TopsScreen() {
           className="mt-4"
           label={t('match.tops.tabLabel')}
           value={tab}
-          onChange={(next) =>
-            setSearchParams(next === 'hype' ? { tab: next } : {}, { replace: true })
-          }
+          onChange={(next) => (next === 'journal' ? openJournal('all', '') : openTops())}
           options={[
             {
               id: 'formula',
               label: t('match.tops.formulaTab'),
               testId: 'match-tops-subtab-formula',
             },
-            { id: 'hype', label: t('match.tops.hypeTab'), testId: 'match-tops-subtab-hype' },
+            {
+              id: 'journal',
+              label: t('match.tops.journalTab'),
+              testId: 'match-tops-subtab-journal',
+            },
           ]}
         />
       </ScreenHeader>
 
       <div className="mx-auto w-full max-w-5xl px-5 pt-2" data-testid="match-tops-stage">
-        {tab === 'hype' ? (
+        {tab === 'journal' ? (
           <ArticleFeed
             filter={filter}
-            onFilter={(next) =>
-              setSearchParams(next === 'all' ? { tab: 'hype' } : { tab: 'hype', topic: next }, {
-                replace: true,
-              })
-            }
+            onFilter={(next) => openJournal(next, '')}
+            query={query}
+            onQuery={onQuery}
           />
         ) : loading ? (
           <Loader2 size={24} className="text-primary mx-auto my-16 animate-spin" />

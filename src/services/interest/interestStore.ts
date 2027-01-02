@@ -8,7 +8,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-export type InterestKind = 'products' | 'articles';
+/** topics — компоненты и марки, которые искали или о которых читали: `search|a:panthenol`. */
+export type InterestKind = 'products' | 'articles' | 'topics';
 export type InterestEvent = 'shown' | 'opened' | 'liked' | 'unliked' | 'added' | 'hidden' | 'back';
 
 export interface Trace {
@@ -38,7 +39,7 @@ interface InterestState extends Memory {
 
 const GUEST = 'guest';
 const KEPT = 1500;
-const empty = (): Memory => ({ products: {}, articles: {} });
+const empty = (): Memory => ({ products: {}, articles: {}, topics: {} });
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 
 const NEW_TRACE: Trace = { shown: 0, opened: 0, liked: 0, at: 0 };
@@ -79,6 +80,7 @@ const write = (state: InterestState, kind: InterestKind, traces: Traces) => {
   const memory: Memory = {
     products: state.products,
     articles: state.articles,
+    topics: state.topics,
     [kind]: trim(traces),
   };
   return { ...memory, byOwner: { ...state.byOwner, [state.owner]: memory } };
@@ -120,10 +122,11 @@ export const useInterest = create<InterestState>()(
       name: 'inci-interest-v1',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ owner, products, articles, byOwner }) => ({
+      partialize: ({ owner, products, articles, topics, byOwner }) => ({
         owner,
         products,
         articles,
+        topics,
         byOwner,
       }),
     },

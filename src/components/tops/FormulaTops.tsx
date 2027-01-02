@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import { Check, Plus } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import {
+  NO_CHOICE,
   TOP_ACTIVES,
   TOP_CATEGORIES,
   TOP_PROPERTIES,
   type FormulaTopsQuery,
-  type TopActiveFilter,
-  type TopCategoryFilter,
   type TopFormulaEntry,
-  type TopPropertyFilter,
+  type TopsChoice,
 } from '../../services/match/formulaTops';
 import { rankedTop, type RankedTop } from '../../services/match/rankedTops';
 import { glanceProfileKey } from '../../services/productGlance';
 import type { MatchProduct } from '../../services/match/types';
+import { scrollParent } from '../../utils/scrollParent';
 import { CatalogLine, CatalogTile, WishButton } from '../match/CatalogLine';
 import { SectionTitle } from '../ui';
+import { TopsFilter } from './TopsFilter';
 
 export interface TopsActions {
   wishlistIds: Set<string>;
@@ -56,7 +58,7 @@ function useRankedTop(products: MatchProduct[], query: FormulaTopsQuery) {
         watcher.disconnect();
         run();
       },
-      { rootMargin: '300px' },
+      { root: scrollParent(node), rootMargin: '300px' },
     );
     watcher.observe(node);
     return () => {
@@ -82,71 +84,35 @@ const Rank = ({ value, tile = false }: { value: number; tile?: boolean }) => (
   </span>
 );
 
+/** Выбор живёт в адресе: вернулись из карточки — рейтинг тот же. */
+function useTopsChoice(): [TopsChoice, (choice: TopsChoice) => void] {
+  const [params, setParams] = useSearchParams();
+  const asked = (params.get('only') ?? '').split(',');
+  const choice: TopsChoice = {
+    category: TOP_CATEGORIES.find((id) => id === params.get('cat')) ?? NO_CHOICE.category,
+    properties: TOP_PROPERTIES.filter((id) => asked.includes(id)),
+    active: TOP_ACTIVES.find((id) => id === params.get('active')) ?? NO_CHOICE.active,
+  };
+  const choose = ({ category, properties, active }: TopsChoice) =>
+    setParams(
+      {
+        ...(category === 'all' ? {} : { cat: category }),
+        ...(properties.length > 0 ? { only: properties.join(',') } : {}),
+        ...(active === 'any' ? {} : { active }),
+      },
+      { replace: true },
+    );
+  return [choice, choose];
+}
+
 export function FormulaTops({ products, ...actions }: { products: MatchProduct[] } & TopsActions) {
   const { t } = useTranslation(useAppStore((s) => s.profile.language));
-  const [category, setCategory] = useState<TopCategoryFilter>('all');
-  const [properties, setProperties] = useState<TopPropertyFilter[]>([]);
-  const [active, setActive] = useState<TopActiveFilter>('any');
-
-  const chip = (on: boolean, strong = false) =>
-    clsx(
-      'min-h-10 shrink-0 rounded-full border px-4 text-[14px] font-medium',
-      on
-        ? strong
-          ? 'bg-primary border-primary text-text-on-primary'
-          : 'bg-primary-soft border-primary text-primary'
-        : 'bg-surface border-border-main text-text-primary',
-    );
+  const [choice, choose] = useTopsChoice();
+  const { category, properties, active } = choice;
 
   return (
     <div className="space-y-5" data-testid="match-tops-formula-panel">
-      <div className="space-y-2">
-        <div className="chip-scroll" role="group" aria-label={t('match.tops.categoryLabel')}>
-          {TOP_CATEGORIES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={category === id}
-              data-testid={`match-tops-cat-${id}`}
-              onClick={() => setCategory(id)}
-              className={chip(category === id, true)}
-            >
-              {t(`match.tops.categories.${id}`)}
-            </button>
-          ))}
-        </div>
-        <div className="chip-scroll" role="group" aria-label={t('match.tops.filtersLabel')}>
-          {TOP_PROPERTIES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={properties.includes(id)}
-              data-testid={`match-tops-prop-${id}`}
-              onClick={() =>
-                setProperties((prev) =>
-                  prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-                )
-              }
-              className={chip(properties.includes(id))}
-            >
-              {t(`match.tops.properties.${id}`)}
-            </button>
-          ))}
-          {/* Актив один: второй раз по нему — снять. */}
-          {TOP_ACTIVES.filter((id) => id !== 'any').map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={active === id}
-              data-testid={`match-tops-active-${id}`}
-              onClick={() => setActive((prev) => (prev === id ? 'any' : id))}
-              className={chip(active === id)}
-            >
-              {t(`match.tops.actives.${id}`)}
-            </button>
-          ))}
-        </div>
-      </div>
+      <TopsFilter value={choice} onChange={choose} />
 
       {category === 'all' ? (
         <div className="space-y-8">
@@ -155,7 +121,7 @@ export function FormulaTops({ products, ...actions }: { products: MatchProduct[]
               key={id}
               products={products}
               query={{ category: id, properties, active, limit: RAIL }}
-              onAll={() => setCategory(id)}
+              onAll={() => choose({ ...choice, category: id })}
               {...actions}
             />
           ))}

@@ -15,6 +15,7 @@
  */
 
 import { DATASET_VERSIONS } from '../data/dataset-versions';
+import type { CardsFile } from './ingredients/types';
 import type { CompactEntry, KnowledgeOverlayEntry } from './cosingDecode';
 
 const GZIP_MAGIC_0 = 0x1f;
@@ -87,4 +88,20 @@ export async function fetchIngredientKnowledge(): Promise<Record<string, Knowled
     knowledgePromise = null;
   });
   return knowledgePromise;
+}
+
+let cardsPromise: Promise<CardsFile> | null = null;
+/** Карточки компонентов: тексты об активах и короткие справки об основе. */
+export function fetchIngredientCards(): Promise<CardsFile> {
+  cardsPromise ??= (
+    !import.meta.env?.PROD && isNodeOrVitest()
+      ? import('../data/ingredient-cards.json').then(
+          (mod) => (mod.default ?? mod) as unknown as CardsFile,
+        )
+      : fetchJsonWithGzipFallback<CardsFile>(datasetUrl('ingredient-cards.json.gz'))
+  ).catch((error: unknown) => {
+    cardsPromise = null; // сеть вернётся — попробуем снова
+    throw error;
+  });
+  return cardsPromise;
 }

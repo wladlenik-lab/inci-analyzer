@@ -8,7 +8,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   normalizeBagProductType,
-  formatAnalysesCount,
   formatWeeklyPlanProductName,
   getProductTypeLabel,
   resolveTranslationKey,
@@ -59,28 +58,6 @@ describe('normalizeBagProductType', () => {
   it('falls back to "other" for unknown or empty values', () => {
     expect(normalizeBagProductType('')).toBe('other');
     expect(normalizeBagProductType('zzz-unknown')).toBe('other');
-  });
-});
-
-describe('formatAnalysesCount', () => {
-  it('uses English singular/plural', () => {
-    expect(formatAnalysesCount(1, 'en')).toBe('1 analysis');
-    expect(formatAnalysesCount(2, 'en')).toBe('2 analyses');
-    expect(formatAnalysesCount(0, 'en')).toBe('0 analyses');
-  });
-
-  it('uses the correct Russian plural form (one/few/many)', () => {
-    expect(formatAnalysesCount(1, 'ru')).toBe('1 анализ'); // mod10 = 1
-    expect(formatAnalysesCount(2, 'ru')).toBe('2 анализа'); // mod10 = 2..4
-    expect(formatAnalysesCount(5, 'ru')).toBe('5 анализов'); // mod10 = 5..9/0
-    expect(formatAnalysesCount(11, 'ru')).toBe('11 анализов'); // mod100 = 11..14 → many
-    expect(formatAnalysesCount(14, 'ru')).toBe('14 анализов');
-    expect(formatAnalysesCount(21, 'ru')).toBe('21 анализ');
-    expect(formatAnalysesCount(22, 'ru')).toBe('22 анализа');
-    expect(formatAnalysesCount(25, 'ru')).toBe('25 анализов');
-    expect(formatAnalysesCount(100, 'ru')).toBe('100 анализов');
-    expect(formatAnalysesCount(101, 'ru')).toBe('101 анализ');
-    expect(formatAnalysesCount(111, 'ru')).toBe('111 анализов'); // mod100 = 11 → many
   });
 });
 

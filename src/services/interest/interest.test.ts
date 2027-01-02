@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useInterest, type Trace } from './interestStore';
-import { affinity, chance, freshness, learnTaste, pickVaried } from './taste';
+import { analysisSignals, noteTopics, queryTopics, topicSignals } from './topics';
+import { affinity, chance, freshness, learn, pickVaried, traceSignals } from './taste';
 
 const DAY = 86_400;
 const trace = (patch: Partial<Trace>): Trace => ({
@@ -10,6 +11,12 @@ const trace = (patch: Partial<Trace>): Trace => ({
   at: 0,
   ...patch,
 });
+
+const learnTaste = (
+  traces: Parameters<typeof traceSignals>[0],
+  featuresOf: (id: string) => string[] | undefined,
+  now: number,
+) => learn(traceSignals(traces, featuresOf), now).taste;
 
 describe('вкус и свежесть', () => {
   it('открытое учит любить признак, скрытое — избегать, время стирает', () => {
@@ -28,6 +35,12 @@ describe('вкус и свежесть', () => {
     const later = learnTaste({ good: trace({ opened: 2, liked: 1 }) }, features, 90 * DAY);
     expect(later.get('f:good')!).toBeLessThan(taste.get('f:good')! / 3);
     expect(affinity(['f:unknown'], taste)).toBe(0);
+  });
+
+  it('дизлайк одной сыворотки не отучает от всех сывороток', () => {
+    const taste = learnTaste({ p: trace({ hidden: true }) }, () => ['b:cosrx', 'c:serum'], 0);
+    expect(taste.get('b:cosrx')).toBeLessThan(-0.5);
+    expect(taste.get('c:serum')).toBeGreaterThan(-0.2);
   });
 
   it('показанное отдыхает и со временем возвращается', () => {
@@ -71,6 +84,30 @@ describe('память интересов', () => {
     expect(useInterest.getState().products.p.hidden).toBe(true);
     note('products', 'p', 'back');
     expect(useInterest.getState().products.p.hidden).toBeUndefined();
+  });
+
+  it('поиск, страница и статья об одном складываются, а причиной называем главное', () => {
+    noteTopics('article', ['a:panthenol']);
+    noteTopics('search', queryTopics({ ingredients: ['Panthenol'], brand: 'COSRX' }));
+    const now = Math.floor(Date.now() / 1000);
+    const { taste, sources } = learn(topicSignals(useInterest.getState().topics), now);
+    expect(taste.get('a:panthenol')).toBeGreaterThan(taste.get('b:cosrx')!);
+    expect(sources.get('a:panthenol')).toBe('search');
+  });
+
+  it('из разобранных составов запоминаются только активы', () => {
+    const [signal] = analysisSignals(
+      [
+        {
+          rawComposition: 'Aqua, Niacinamide, Glycerin.',
+          productType: 'serum',
+          date: '2027-01-01T00:00:00Z',
+        },
+      ],
+      (inci) => inci === 'niacinamide',
+      () => 'serum',
+    );
+    expect(signal.features).toEqual(['a:niacinamide', 'c:serum']);
   });
 
   it('прочитанная доля не уменьшается', () => {

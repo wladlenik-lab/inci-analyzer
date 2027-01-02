@@ -1,4 +1,4 @@
-import { Bookmark, Clock, NotebookPen } from 'lucide-react';
+import { Bookmark, Clock } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useNavigate } from 'react-router';
 import { useSeen } from '../../hooks/useSeen';
@@ -40,7 +40,6 @@ export function ArticleCard({ article, large = false }: { article: ArticleMeta; 
   const navigate = useNavigate();
   const note = useInterest((s) => s.note);
   const trace = useInterest((s) => s.articles[article.id]);
-  const hasNote = useArticleShelf((s) => Boolean(s.notes[article.id]));
   const ref = useSeen<HTMLElement>(article.id, (id) => {
     note('articles', id, 'shown');
     warmArticle(article);
@@ -92,13 +91,6 @@ export function ArticleCard({ article, large = false }: { article: ArticleMeta; 
             <Clock size={13} aria-hidden />
             {done ? t('articles.done') : t('articles.minutes', { count: article.min })}
           </span>
-          {hasNote && (
-            <NotebookPen
-              size={14}
-              className="text-primary"
-              aria-label={String(t('articles.hasNote'))}
-            />
-          )}
           <SaveButton article={article} className="relative z-10 -mr-2 ml-auto" />
         </div>
       </div>

@@ -1,523 +1,533 @@
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation, useSearchParams } from 'react-router';
-import { BackButton } from '../components/ui';
-import { useGoBack } from '../hooks/useGoBack';
-import { Search, X, Loader2, FlaskConical, Filter, ChevronRight } from 'lucide-react';
-import { useTranslation, ingredientCategoryLabel, ingredientFunctionLabel } from '../i18n';
-import { useAppStore } from '../store';
 import {
-  searchIngredientFuzzy,
-  advancedSearchIngredients,
-  SearchFilters,
-} from '../services/ingredientDbService';
-import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
-import { IngredientDBEntry } from '../data/ingredientsDatabase';
-import { resolveSafetyTier } from '../services/safetyTier';
-import { loadProductDb, type MatchDb } from '../services/match/productDb';
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { clsx } from 'clsx';
+import { ArrowRight, ChevronRight, Loader2, Search, X } from 'lucide-react';
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router';
+import { RoleArt } from '../components/ingredients/RoleArt';
+import { ProductImage } from '../components/match/ProductImage';
+import { brandInitials } from '../components/match/brandInitials';
+import { ScreenHeader, SectionTitle } from '../components/ui';
+import { TILE, type Tile } from '../components/ui/tiles';
+import { useGoBack } from '../hooks/useGoBack';
+import { useTranslation } from '../i18n';
+import { searchIngredientFuzzy } from '../services/ingredientDbService';
+import {
+  ACTIVE_ROLES,
+  CONCERN_GOALS,
+  findCards,
+  isActiveCard,
+  listIngredientCards,
+} from '../services/ingredients/ingredientCards';
+import { plainRole } from '../services/ingredients/plainRole';
+import {
+  CARE_GOALS,
+  ROLES,
+  type CareGoal,
+  type IngredientCard,
+  type Role,
+} from '../services/ingredients/types';
+import { chance } from '../services/interest/taste';
+import { brandTopic, ingredientTopic, noteTopics } from '../services/interest/topics';
 import { canonicalBrandOf, suggestBrands } from '../services/match/brandCatalog';
 import { suggestCatalogProducts } from '../services/match/catalogAutocomplete';
-import { brandInitials } from '../components/match/brandInitials';
-import { EmptyState, SectionHeader, SurfaceCard } from '../components/common';
-import { ruCountForm } from '../utils/ruCount';
-import { clsx } from 'clsx';
+import { loadProductDb, type MatchDb } from '../services/match/productDb';
+import { recordEngagement } from '../services/productEngagementService';
+import { getRuIngredientDisplayName } from '../services/ruIngredientNames';
+import { useAppStore } from '../store';
+import { countForm } from '../utils/ruCount';
 
-const DEBOUNCE_MS = 300;
-const RESULTS_BATCH_SIZE = 24;
+const GOAL_TILE: Tile[] = ['sky', 'sage', 'peach', 'lilac', 'sand', 'rose'];
+const GOALS_FIRST = 6;
+const RAIL = 12;
+const FOUND = 24;
 
-// Стартовые подсказки пустого экрана: без них диплинк /search?q=… и просто
-// открытый поиск показывали абсолютно пустой экран (бета-аудит 11.12.2026).
-const POPULAR_QUERIES = [
-  'niacinamide',
-  'retinol',
-  'hyaluronic acid',
-  'panthenol',
-  'salicylic acid',
-];
+/** Вернулись из карточки — раздел стоит там же. Зашли заново — с начала. */
+let seen: { top: Record<string, number>; allGoals: boolean } = { top: {}, allGoals: false };
 
-// Волна 3/Ступень 4: фильтр «Fungal Acne Safe» включён — safetyFlagRegistry
-// заполняет fungalAcneSafe для курируемого набора (Malassezia-триггеры и безопасные).
-const HAS_FUNGAL_ACNE_DATA = true;
+/** Строка списка: рисунок роли, имя и одна фраза. */
+function Line({
+  art,
+  title,
+  text,
+  onClick,
+  testId,
+}: {
+  art: ReactNode;
+  title: string;
+  text?: string;
+  onClick: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      data-no-press
+      data-testid={testId}
+      onClick={onClick}
+      className="bg-surface border-border-main flex w-full items-center gap-3.5 rounded-3xl border p-2.5 text-left"
+    >
+      {art}
+      <span className="min-w-0 flex-1">
+        <span className="text-text-primary line-clamp-2 text-[16px] leading-tight font-semibold [overflow-wrap:anywhere]">
+          {title}
+        </span>
+        {text && (
+          <span className="text-text-secondary mt-0.5 line-clamp-2 text-[14px] leading-snug">
+            {text}
+          </span>
+        )}
+      </span>
+      <ChevronRight size={18} className="text-text-tertiary shrink-0" aria-hidden />
+    </button>
+  );
+}
 
+const Art = ({ role }: { role: Role }) => <RoleArt role={role} className="h-16 w-16 rounded-2xl" />;
+
+/** Ответ на запрос: наши карточки, реестр, марки и средства. */
+function Found({ cards, query }: { cards: IngredientCard[]; query: string }) {
+  const { t, lang } = useTranslation(useAppStore((s) => s.profile.language));
+  const navigate = useNavigate();
+  const [db, setDb] = useState<MatchDb | null>(null);
+  const [dbFailed, setDbFailed] = useState(false);
+  const [registry, setRegistry] = useState<{
+    query: string;
+    found: { name: string; role: Role }[];
+  } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadProductDb()
+      .then((loaded) => alive && setDb(loaded))
+      .catch(() => alive && setDbFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const done = (found: { name: string; role: Role }[]) => alive && setRegistry({ query, found });
+    searchIngredientFuzzy(query, FOUND).then(
+      (hits) => done(hits.map((hit) => ({ name: hit.name, role: plainRole(hit.name, hit) }))),
+      () => done([]),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [query]);
+
+  const own = useMemo(() => findCards(cards, query).slice(0, FOUND), [cards, query]);
+  const rest = useMemo(() => {
+    const known = new Set(own.flatMap(({ names }) => names));
+    return (registry?.query === query ? registry.found : [])
+      .filter(({ name }) => !known.has(name.toLowerCase()))
+      .slice(0, FOUND - own.length);
+  }, [own, registry, query]);
+  const brands = useMemo(() => (db ? suggestBrands(db.products, query, 3) : []), [db, query]);
+  const products = useMemo(
+    () => (db ? suggestCatalogProducts(db.products, query, 4) : []),
+    [db, query],
+  );
+
+  const open = (name: string) => {
+    noteTopics('search', [ingredientTopic(name)]);
+    navigate(`/ingredient/${encodeURIComponent(name)}`);
+  };
+  // Каталог грузится дольше реестра: до него «ничего не найдено» говорить рано.
+  const searching = registry?.query !== query || (!db && !dbFailed);
+  const nothing = !searching && own.length + rest.length + brands.length + products.length === 0;
+
+  if (nothing)
+    return (
+      <div className="px-4 pt-12 text-center" data-testid="search-empty">
+        <p className="text-text-primary text-[18px] font-bold">{t('common.nothingFound')}</p>
+        <p className="text-text-secondary mt-1.5 text-[15px]">{t('search.emptyDesc')}</p>
+      </div>
+    );
+  return (
+    <div className="space-y-8">
+      {own.length + rest.length > 0 && (
+        <section className="space-y-2.5" data-testid="search-results">
+          {own.map((card) => (
+            <Line
+              key={card.id}
+              testId="ingredient-line"
+              art={<Art role={card.role} />}
+              title={card.name}
+              text={card.what}
+              onClick={() => open(card.id)}
+            />
+          ))}
+          {rest.map(({ name, role }) => (
+            <Line
+              key={name}
+              testId="ingredient-line"
+              art={<Art role={role} />}
+              title={(lang === 'ru' && getRuIngredientDisplayName(name.toLowerCase())) || name}
+              text={String(t(`ingredientCard.role.${role}`))}
+              onClick={() => open(name)}
+            />
+          ))}
+        </section>
+      )}
+      {searching && own.length + rest.length === 0 && (
+        <Loader2 size={24} className="text-primary mx-auto my-10 animate-spin" aria-hidden />
+      )}
+      {brands.length > 0 && (
+        <section className="space-y-2.5" data-testid="search-brands-section">
+          <SectionTitle>{t('home.brandsGroup')}</SectionTitle>
+          {brands.map(({ brand }) => (
+            <Line
+              key={brand.slug}
+              art={
+                <span className="bg-primary-soft text-primary flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-[15px] font-bold">
+                  {brandInitials(brand.name)}
+                </span>
+              }
+              title={brand.name}
+              onClick={() => {
+                noteTopics('search', [brandTopic(brand.name)]);
+                navigate(`/brand/${brand.slug}`);
+              }}
+            />
+          ))}
+        </section>
+      )}
+      {products.length > 0 && (
+        <section className="space-y-2.5" data-testid="search-products-section">
+          <SectionTitle>{t('home.productsGroup')}</SectionTitle>
+          {products.map(({ product }) => (
+            <Line
+              key={product.i}
+              art={
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
+                  <ProductImage
+                    src={product.img ?? ''}
+                    alt=""
+                    name={product.n}
+                    brand={product.b}
+                    category={product.c[0]}
+                  />
+                </span>
+              }
+              title={product.n}
+              text={canonicalBrandOf(product)}
+              onClick={() => {
+                recordEngagement(product.i, 'card_view', product.b);
+                navigate(`/product/${encodeURIComponent(product.i)}`);
+              }}
+            />
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** «Компоненты»: справочник, который можно листать, а не только искать по слову. */
 export function SearchScreen() {
-  const { profile } = useAppStore();
-  const { t, tt, lang } = useTranslation(profile.language);
+  const profile = useAppStore((s) => s.profile);
+  const { t, lang } = useTranslation(profile.language);
   const navigate = useNavigate();
   const goBack = useGoBack();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
-  /* Аудит косметички шлёт «Подобрать в поиске» с предустановленным запросом;
-     диплинки и пересланные ссылки приходят через ?q=. */
-  const initialQuery = (
-    (location.state as { query?: string } | null)?.query ??
-    searchParams.get('q') ??
-    ''
-  ).trim();
-
-  const [query, setQuery] = useState(initialQuery);
-  const [results, setResults] = useState<IngredientDBEntry[]>([]);
-  const [shownCount, setShownCount] = useState(RESULTS_BATCH_SIZE);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
-  const [catalogDb, setCatalogDb] = useState<MatchDb | null>(null);
-
-  useEffect(() => {
-    if (query.trim().length < 2 || catalogDb) return;
-    let active = true;
-    loadProductDb()
-      .then((loaded) => {
-        if (active) setCatalogDb(loaded);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [query, catalogDb]);
-
-  const brandHits = useMemo(() => {
-    if (!catalogDb || query.trim().length < 2) return [];
-    return suggestBrands(catalogDb.products, query, 4);
-  }, [catalogDb, query]);
-
-  const productHits = useMemo(() => {
-    if (!catalogDb || query.trim().length < 2) return [];
-    return suggestCatalogProducts(catalogDb.products, query, 5);
-  }, [catalogDb, query]);
-
-  const [filters, setFilters] = useState<SearchFilters>({
-    pregnancySafe: false,
-    fungalAcneSafe: false,
-    rating: undefined,
-    category: undefined,
+  const [params, setParams] = useSearchParams();
+  // Проверка косметички присылает запрос в состоянии, пересланные ссылки — в адресе.
+  const given = (location.state as { query?: string } | null)?.query;
+  const query = (params.get('q') ?? given ?? '').trim();
+  const goal = CARE_GOALS.find((id) => id === params.get('goal'));
+  const role = ROLES.find((id) => id === params.get('role'));
+  const [text, setText] = useState(query);
+  const screen = useRef<HTMLDivElement>(null);
+  const navigationType = useNavigationType();
+  useState(() => {
+    if (navigationType !== 'POP') seen = { top: {}, allGoals: false };
   });
+  const [allGoals, setAllGoals] = useState(seen.allGoals);
 
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Monotonic request id so a slow in-flight search can never overwrite the
-  // results of a newer query (stale-response guard).
-  const requestIdRef = useRef(0);
-
-  const performSearch = useCallback(async (q: string, currentFilters: SearchFilters) => {
-    const hasFilters =
-      currentFilters.pregnancySafe ||
-      currentFilters.fungalAcneSafe ||
-      currentFilters.rating ||
-      currentFilters.category;
-
-    if (!q.trim() && !hasFilters) {
-      setResults([]);
-      setSearched(false);
-      setLoading(false);
-      return;
-    }
-    const id = ++requestIdRef.current;
-    setLoading(true);
-    setSearched(true);
-    setShownCount(RESULTS_BATCH_SIZE);
-    try {
-      let hits: IngredientDBEntry[] = [];
-      if (hasFilters) {
-        hits = await advancedSearchIngredients(q.trim(), currentFilters, 48);
-      } else {
-        hits = await searchIngredientFuzzy(q.trim(), 48);
-      }
-      if (id !== requestIdRef.current) return;
-      setResults(hits);
-    } catch {
-      if (id === requestIdRef.current) setResults([]);
-    } finally {
-      if (id === requestIdRef.current) setLoading(false);
-    }
-  }, []);
-
-  // Pre-filled query (from the bag audit) searches immediately on open.
+  const show = useCallback(
+    (next: { q?: string; goal?: CareGoal; role?: Role }) =>
+      setParams(
+        Object.fromEntries(Object.entries(next).filter((entry) => entry[1])) as Record<
+          string,
+          string
+        >,
+        { replace: true, state: null },
+      ),
+    [setParams],
+  );
   useEffect(() => {
-    if (initialQuery) void performSearch(initialQuery, filters);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (text.trim() === query) return;
+    const timer = setTimeout(() => show({ q: text.trim() }), 200);
+    return () => clearTimeout(timer);
+  }, [text, query, show]);
 
-  const handleChange = (value: string) => {
-    setQuery(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      performSearch(value, filters);
-    }, DEBOUNCE_MS);
+  const [cards, setCards] = useState<IngredientCard[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    listIngredientCards(lang).then(
+      (list) => alive && setCards(list),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
+
+  const list = goal ?? role ?? '';
+  const ready = Boolean(cards);
+  useLayoutEffect(() => {
+    if (ready && screen.current) screen.current.scrollTop = seen.top[list] ?? 0;
+  }, [list, ready]);
+  const openList = (next: { goal?: CareGoal; role?: Role }) => {
+    delete seen.top[next.goal ?? next.role ?? ''];
+    show(next);
   };
 
-  const toggleFilter = (key: keyof SearchFilters) => {
-    const newFilters = { ...filters, [key]: !filters[key] };
-    setFilters(newFilters);
-    performSearch(query, newFilters);
-  };
+  const actives = useMemo(() => (cards ?? []).filter(isActiveCard), [cards]);
+  const mine = useMemo(
+    () => new Set((profile.concerns ?? []).flatMap((concern) => CONCERN_GOALS[concern] ?? [])),
+    [profile.concerns],
+  );
+  const goals = useMemo(
+    () =>
+      CARE_GOALS.map((id) => ({
+        id,
+        mine: mine.has(id),
+        count: actives.filter((card) => card.goals.includes(id)).length,
+      }))
+        .filter(({ count }) => count > 0)
+        .sort((a, b) => Number(b.mine) - Number(a.mine)),
+    [actives, mine],
+  );
+  /** Каждый день другой, чаще из того, что нужно этой коже. */
+  const ofDay = useMemo(() => {
+    const day = new Date().toDateString();
+    const rank = (card: IngredientCard) =>
+      chance(day, card.id) + (card.goals.some((id) => mine.has(id)) ? 0.15 : 0);
+    return [...actives].sort((a, b) => rank(b) - rank(a))[0];
+  }, [actives, mine]);
 
-  const setFilterValue = (key: keyof SearchFilters, value: SearchFilters[keyof SearchFilters]) => {
-    const newFilters = { ...filters, [key]: filters[key] === value ? undefined : value };
-    setFilters(newFilters);
-    performSearch(query, newFilters);
-  };
+  const open = (card: IngredientCard) => navigate(`/ingredient/${encodeURIComponent(card.id)}`);
+  const unit = (count: number) =>
+    `${count} ${countForm(count, t('search.countForms') as unknown as [string, string, string], lang)}`;
 
-  const handleClear = () => {
-    setQuery('');
-    setResults([]);
-    setShownCount(RESULTS_BATCH_SIZE);
-    setSearched(false);
-  };
-
-  const visibleResults = useMemo(() => results.slice(0, shownCount), [results, shownCount]);
-
-  const getSafetyColor = (ing: IngredientDBEntry) => {
-    switch (resolveSafetyTier(ing)) {
-      case 'safe':
-        return 'text-status-good bg-status-good-light border-status-good-border';
-      case 'caution':
-        return 'text-status-warning bg-status-warning-light border-status-warning-border';
-      case 'danger':
-        return 'text-status-danger bg-status-danger-light border-status-danger-border';
-      default:
-        return 'text-text-tertiary bg-surface-secondary border-border-light';
-    }
-  };
-
-  // Честная safety-метка (Ступень 3): регуляторный rating COSING не выдаём за
-  // безопасность — не-экспертные записи дают «Неизвестно», а не зелёный «Безопасен».
-  const getSafetyLabel = (ing: IngredientDBEntry) => {
-    switch (resolveSafetyTier(ing)) {
-      case 'safe':
-        return tt('ingredient.ratingGood', 'Безопасен');
-      case 'caution':
-        return tt('ingredient.ratingWarning', 'Осторожно');
-      case 'danger':
-        return tt('ingredient.ratingBad', 'Опасен');
-      default:
-        return tt('ingredient.ratingUnknown', 'Неизвестно');
-    }
-  };
+  const chosen = goal
+    ? {
+        title: t(`ingredientCard.goal.${goal}`),
+        fits: (card: IngredientCard) => card.goals.includes(goal),
+      }
+    : role
+      ? {
+          title: t(`ingredientCard.group.${role}`),
+          fits: (card: IngredientCard) => card.role === role,
+        }
+      : null;
 
   return (
-    <div className="bg-background flex min-h-0 flex-1 flex-col">
-      {/* Header */}
-      <div className="bg-background/95 border-border-main/50 pt-safe-4 sticky top-0 z-20 border-b px-4 pb-3 backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <BackButton onClick={goBack} className="-ml-2" />
-
-          <div className="relative flex-1">
-            <Search
-              size={16}
-              className="text-text-tertiary absolute top-1/2 left-3 -translate-y-1/2"
-            />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => handleChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  if (debounceRef.current) clearTimeout(debounceRef.current);
-                  void performSearch(query, filters);
-                }
+    <div
+      ref={screen}
+      onScroll={(event) => {
+        if (ready && query.length < 2) seen.top[list] = event.currentTarget.scrollTop;
+      }}
+      className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-10"
+      data-testid="components-screen"
+    >
+      <ScreenHeader
+        title={t('search.title')}
+        subtitle={t('search.subtitle')}
+        onBack={chosen ? () => show({}) : goBack}
+      >
+        <div className="relative mt-4">
+          <Search
+            size={18}
+            className="text-text-tertiary pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <input
+            type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            data-testid="components-search"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder={String(t('search.placeholder'))}
+            aria-label={String(t('search.placeholder'))}
+            className="bg-surface border-border-main text-text-primary placeholder:text-text-tertiary focus:border-primary h-12 w-full rounded-2xl border pr-11 pl-11 text-[16px] outline-none"
+          />
+          {text && (
+            <button
+              type="button"
+              aria-label={String(t('common.clear'))}
+              onClick={() => {
+                setText('');
+                show({});
               }}
-              placeholder={tt('common.search', 'Поиск ингредиентов...')}
-              aria-label={tt('common.search', 'Поиск ингредиентов...')}
-              className="bg-surface-secondary border-border-main text-text-primary placeholder:text-text-tertiary focus:ring-primary/20 h-10 w-full rounded-xl border pr-9 pl-9 font-sans text-[14px] focus:ring-2 focus:outline-none"
-              autoFocus
-            />
-            {query && (
+              className="text-text-tertiary absolute top-1/2 right-0.5 flex h-11 w-11 -translate-y-1/2 items-center justify-center"
+            >
+              <X size={17} aria-hidden />
+            </button>
+          )}
+        </div>
+      </ScreenHeader>
+
+      <div className="mx-auto w-full max-w-5xl px-5 pt-3">
+        {query.length > 1 ? (
+          <Found cards={cards ?? []} query={query} />
+        ) : failed ? (
+          <p className="text-text-secondary py-16 text-center text-[15px]">{t('match.error')}</p>
+        ) : !cards ? (
+          <div className="space-y-4" aria-busy>
+            <div className="bg-surface-secondary h-32 animate-pulse rounded-3xl" />
+            <div className="bg-surface-secondary h-56 animate-pulse rounded-3xl" />
+          </div>
+        ) : chosen ? (
+          <section className="space-y-2.5" data-testid="components-list">
+            <div className="bg-primary-soft border-primary mb-4 flex h-13 items-center rounded-2xl border pl-4">
+              <p className="text-text-primary min-w-0 flex-1 truncate text-[15px] font-semibold">
+                {chosen.title}
+                <span className="text-text-secondary font-normal">
+                  {' · '}
+                  {unit(actives.filter(chosen.fits).length)}
+                </span>
+              </p>
               <button
                 type="button"
-                onClick={handleClear}
-                aria-label={tt('common.clear', 'Очистить', 'Clear')}
-                className="bg-text-tertiary/20 text-text-tertiary absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full"
+                data-testid="components-reset"
+                aria-label={String(t('search.reset'))}
+                onClick={() => show({})}
+                className="text-primary flex h-12 w-12 items-center justify-center"
               >
-                <X size={13} />
+                <X size={18} aria-hidden />
               </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowFilters(!showFilters)}
-            aria-label={tt('search.filters', 'Фильтры', 'Filters')}
-            aria-expanded={showFilters}
-            className={clsx(
-              'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors',
-              showFilters || Object.values(filters).some((v) => v === true || v !== undefined)
-                ? 'bg-primary text-text-on-primary'
-                : 'bg-surface-secondary text-text-secondary',
-            )}
-          >
-            <Filter size={18} />
-          </button>
-        </div>
-
-        {/* Advanced Filters Panel */}
-        {showFilters && (
-          <div className="bg-surface-secondary animate-in fade-in slide-in-from-top-2 mt-3 space-y-4 rounded-xl p-3 duration-200">
-            {/* Boolean Toggles */}
-            <div className="flex flex-wrap gap-2">
+            </div>
+            <div className="grid gap-2.5 lg:grid-cols-2">
+              {actives.filter(chosen.fits).map((card) => (
+                <Line
+                  key={card.id}
+                  testId="ingredient-line"
+                  art={<Art role={card.role} />}
+                  title={card.name}
+                  text={card.what}
+                  onClick={() => open(card)}
+                />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-9">
+            {ofDay && (
               <button
-                onClick={() => toggleFilter('pregnancySafe')}
-                className={clsx(
-                  'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
-                  filters.pregnancySafe
-                    ? 'bg-primary border-primary text-text-on-primary'
-                    : 'bg-surface border-border-main text-text-secondary',
-                )}
+                type="button"
+                data-testid="component-of-day"
+                onClick={() => open(ofDay)}
+                className="bg-surface border-border-light flex w-full items-stretch overflow-hidden rounded-[28px] border text-left"
               >
-                {tt('search.filterPregnancySafe', 'Для беременных')}
-              </button>
-              {HAS_FUNGAL_ACNE_DATA && (
-                <button
-                  onClick={() => toggleFilter('fungalAcneSafe')}
-                  className={clsx(
-                    'rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-all',
-                    filters.fungalAcneSafe
-                      ? 'bg-primary border-primary text-text-on-primary'
-                      : 'bg-surface border-border-main text-text-secondary',
-                  )}
-                >
-                  {tt('search.filterFungalSafe', 'Fungal Acne Safe')}
-                </button>
-              )}
-            </div>
-
-            {/* Rating Filter */}
-            <div className="space-y-2">
-              <p className="text-text-tertiary text-[11px] font-bold tracking-wider uppercase">
-                {tt('search.filterRating', 'Рейтинг')}
-              </p>
-              <div className="flex gap-2">
-                {(['good', 'warning', 'bad'] as const).map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setFilterValue('rating', r)}
-                    className={clsx(
-                      'flex-1 rounded-lg border py-1.5 text-[11px] font-bold capitalize transition-all',
-                      filters.rating === r
-                        ? 'bg-primary border-primary text-text-on-primary'
-                        : 'bg-surface border-border-main text-text-secondary',
-                    )}
-                  >
-                    {r === 'good'
-                      ? t('ingredient.ratingGood')
-                      : r === 'warning'
-                        ? t('ingredient.ratingWarning')
-                        : t('ingredient.ratingBad')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Category Filter (Horizontal Scroll) */}
-            <div className="space-y-2">
-              <p className="text-text-tertiary text-[11px] font-bold tracking-wider uppercase">
-                {tt('search.filterCategory', 'Категория')}
-              </p>
-              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-                {(
-                  [
-                    'active',
-                    'surfactant',
-                    'humectant',
-                    'emollient',
-                    'preservative',
-                    'soothing',
-                  ] as const
-                ).map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setFilterValue('category', cat)}
-                    className={clsx(
-                      'rounded-lg border px-3 py-1.5 text-[11px] font-medium whitespace-nowrap transition-all',
-                      filters.category === cat
-                        ? 'bg-primary border-primary text-text-on-primary'
-                        : 'bg-surface border-border-main text-text-secondary',
-                    )}
-                  >
-                    {ingredientCategoryLabel(profile.language, cat)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Results */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 pb-6">
-        {brandHits.length > 0 && (
-          <section data-testid="search-brands-section" className="space-y-2">
-            <SectionHeader title={t('home.brandsGroup')} />
-            <SurfaceCard padded={false} className="divide-border-light divide-y overflow-hidden">
-              {brandHits.map(({ brand }) => (
-                <button
-                  key={brand.slug}
-                  type="button"
-                  onClick={() => navigate(`/brand/${brand.slug}`)}
-                  className="hover:bg-surface-subtle flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
-                >
-                  <span className="bg-primary-soft text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-sans text-[12px] font-bold">
-                    {brandInitials(brand.name)}
+                <RoleArt role={ofDay.role} className="w-32" />
+                <span className="min-w-0 flex-1 p-4">
+                  <span className="text-text-secondary block text-[13px]">{t('search.day')}</span>
+                  <span className="text-text-primary mt-0.5 line-clamp-2 font-serif text-[21px] leading-tight font-bold">
+                    {ofDay.name}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-text-primary truncate font-sans text-[14px] font-semibold">
-                      {brand.name}
-                    </div>
-                    <div className="text-text-tertiary font-sans text-[11px]">
-                      {(() => {
-                        const forms = t('brand.productsCountForms') as unknown as
-                          | [string, string, string]
-                          | string;
-                        const unit =
-                          Array.isArray(forms) && forms.length === 3
-                            ? lang === 'en'
-                              ? Math.abs(Math.trunc(brand.productCount)) === 1
-                                ? forms[0]
-                                : forms[2]
-                              : ruCountForm(brand.productCount, forms)
-                            : '';
-                        return t('brand.productsCount', {
-                          count: brand.productCount,
-                          unit,
-                        });
-                      })()}
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-text-tertiary shrink-0" />
-                </button>
-              ))}
-            </SurfaceCard>
-          </section>
-        )}
-
-        {productHits.length > 0 && (
-          <section data-testid="search-products-section" className="space-y-2">
-            <SectionHeader title={t('home.productsGroup')} />
-            <SurfaceCard padded={false} className="divide-border-light divide-y overflow-hidden">
-              {productHits.map(({ product }) => (
-                <button
-                  key={product.i}
-                  type="button"
-                  onClick={() => navigate(`/result?src=match&id=${encodeURIComponent(product.i)}`)}
-                  className="hover:bg-surface-subtle flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-text-primary truncate font-sans text-[14px] font-semibold">
-                      {product.n}
-                    </div>
-                    <div className="text-text-tertiary truncate font-sans text-[11px]">
-                      {canonicalBrandOf(product)}
-                    </div>
-                  </div>
-                  <ChevronRight size={16} className="text-text-tertiary shrink-0" />
-                </button>
-              ))}
-            </SurfaceCard>
-          </section>
-        )}
-
-        {loading && (
-          <div className="text-text-tertiary flex items-center justify-center gap-2 py-12">
-            <Loader2 size={18} className="animate-spin" />
-            <span className="font-sans text-[13px]">{t('input.searching')}</span>
-          </div>
-        )}
-
-        {!loading &&
-          searched &&
-          results.length === 0 &&
-          brandHits.length === 0 &&
-          productHits.length === 0 && (
-            <EmptyState
-              icon={FlaskConical}
-              title={tt('common.nothingFound', 'Ничего не найдено')}
-              description={tt(
-                'search.emptyDesc',
-                'Попробуйте ввести название на английском или русском',
-              )}
-            />
-          )}
-
-        {!loading && !searched && (
-          <div className="px-1 py-6">
-            <p className="text-text-secondary font-sans text-[13px] leading-snug">
-              {t('search.startDesc')}
-            </p>
-            <p className="text-text-tertiary mt-4 mb-2 font-sans text-[11px] font-bold tracking-widest uppercase">
-              {t('search.popularTitle')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {POPULAR_QUERIES.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => {
-                    setQuery(q);
-                    void performSearch(q, filters);
-                  }}
-                  className="bg-surface border-border-main text-text-secondary hover:border-primary hover:text-primary min-h-11 rounded-full border px-3 py-2 font-sans text-[13px] transition-colors active:scale-95"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!loading &&
-          visibleResults.map((ing) => (
-            <button
-              key={ing.name}
-              onClick={() => navigate(`/ingredient/${encodeURIComponent(ing.name)}`)}
-              className="bg-surface border-border-main hover:bg-surface-secondary w-full rounded-xl border p-3 text-left transition-colors [contain-intrinsic-size:auto_120px] [content-visibility:auto] active:opacity-80"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-text-primary truncate font-sans text-[14px] font-medium">
-                    {profile.language === 'ru'
-                      ? (getRuIngredientDisplayName(ing.name) ?? ing.name)
-                      : ing.name}
-                  </p>
-                  <p className="text-text-tertiary mt-0.5 truncate font-sans text-[11px]">
-                    {profile.language === 'ru' && getRuIngredientDisplayName(ing.name)
-                      ? ing.name
-                      : ing.aliases.slice(0, 3).join(', ')}
-                  </p>
-                  {ing.functions.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {ing.functions.slice(0, 3).map((f) => (
-                        <span
-                          key={f}
-                          className="bg-primary/10 text-primary rounded-md px-1.5 py-0.5 font-sans text-[10px]"
-                        >
-                          {ingredientFunctionLabel(profile.language, f)}
-                        </span>
-                      ))}
-                      {ing.functions.length > 3 && (
-                        <span className="bg-primary/10 text-primary rounded-md px-1.5 py-0.5 font-sans text-[10px]">
-                          +{ing.functions.length - 3}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <span
-                  className={`shrink-0 rounded-md border px-2 py-0.5 font-sans text-[10px] font-medium ${getSafetyColor(
-                    ing,
-                  )}`}
-                >
-                  {getSafetyLabel(ing)}
+                  <span className="text-text-secondary mt-1.5 line-clamp-3 text-[14px] leading-snug">
+                    {ofDay.what}
+                  </span>
                 </span>
-              </div>
-            </button>
-          ))}
+              </button>
+            )}
 
-        {!loading && visibleResults.length < results.length && (
-          <button
-            type="button"
-            data-testid="search-show-more"
-            onClick={() => setShownCount((n) => n + RESULTS_BATCH_SIZE)}
-            className="bg-surface border-border-main text-text-primary flex min-h-11 w-full items-center justify-center rounded-2xl border py-3 font-sans text-[13px] font-semibold active:scale-95"
-          >
-            {t('brand.showMoreCount', { count: results.length - visibleResults.length })}
-          </button>
+            <section className="space-y-3">
+              <SectionTitle>{t('search.byGoal')}</SectionTitle>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {(allGoals ? goals : goals.slice(0, GOALS_FIRST)).map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`components-goal-${item.id}`}
+                    onClick={() => openList({ goal: item.id })}
+                    className={clsx(
+                      'flex min-h-21 flex-col justify-between rounded-3xl p-4 text-left',
+                      TILE[GOAL_TILE[index % GOAL_TILE.length]],
+                    )}
+                  >
+                    <span className="text-text-primary text-[16px] leading-tight font-semibold">
+                      {t(`ingredientCard.goal.${item.id}`)}
+                    </span>
+                    <span className="text-text-secondary mt-2 text-[13px]">
+                      {item.mine ? t('search.yourGoal') : unit(item.count)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {!allGoals && goals.length > GOALS_FIRST && (
+                <button
+                  type="button"
+                  data-testid="components-more-goals"
+                  onClick={() => {
+                    seen.allGoals = true;
+                    setAllGoals(true);
+                  }}
+                  className="text-primary flex min-h-11 items-center gap-1.5 text-[15px] font-semibold"
+                >
+                  {t('search.moreGoals')}
+                  <ArrowRight size={16} aria-hidden />
+                </button>
+              )}
+            </section>
+
+            {ACTIVE_ROLES.map((id) => {
+              const list = actives.filter((card) => card.role === id);
+              if (list.length === 0) return null;
+              const day = new Date().toDateString();
+              const shown = [...list]
+                .sort((a, b) => chance(day, a.id) - chance(day, b.id))
+                .slice(0, RAIL);
+              return (
+                <section key={id} className="space-y-3" data-testid={`components-rail-${id}`}>
+                  <SectionTitle
+                    action={list.length > 3 ? t('search.all') : undefined}
+                    onAction={() => openList({ role: id })}
+                    testId={`components-all-${id}`}
+                  >
+                    {t(`ingredientCard.group.${id}`)}
+                  </SectionTitle>
+                  <div className="no-scrollbar -mx-5 flex items-stretch gap-3 overflow-x-auto px-5 pb-1">
+                    {shown.map((card) => (
+                      <button
+                        key={card.id}
+                        type="button"
+                        data-testid="component-tile"
+                        onClick={() => open(card)}
+                        className="bg-surface border-border-main flex w-38 shrink-0 flex-col overflow-hidden rounded-3xl border text-left"
+                      >
+                        <RoleArt role={card.role} className="h-24 w-full" />
+                        <span className="flex flex-1 flex-col p-3">
+                          <span className="text-text-primary line-clamp-2 text-[15px] leading-tight font-semibold [overflow-wrap:anywhere] hyphens-auto">
+                            {card.name}
+                          </span>
+                          <span className="text-text-secondary mt-1 line-clamp-2 text-[13px] leading-snug">
+                            {card.goals
+                              .slice(0, 2)
+                              .map((item) => t(`ingredientCard.goal.${item}`))
+                              .join(', ')}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
