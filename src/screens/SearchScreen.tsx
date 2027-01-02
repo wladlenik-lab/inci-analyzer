@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { clsx } from 'clsx';
 import { ArrowRight, ChevronRight, Loader2, Search, X } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router';
 import { RoleArt } from '../components/ingredients/RoleArt';
 import { ProductImage } from '../components/match/ProductImage';
 import { brandInitials } from '../components/match/brandInitials';
@@ -39,6 +47,9 @@ const GOAL_TILE: Tile[] = ['sky', 'sage', 'peach', 'lilac', 'sand', 'rose'];
 const GOALS_FIRST = 6;
 const RAIL = 12;
 const FOUND = 24;
+
+/** Вернулись из карточки — раздел стоит там же. Зашли заново — с начала. */
+let seen: { top: Record<string, number>; allGoals: boolean } = { top: {}, allGoals: false };
 
 /** Строка списка: рисунок роли, имя и одна фраза. */
 function Line({
@@ -85,6 +96,7 @@ function Found({ cards, query }: { cards: IngredientCard[]; query: string }) {
   const { t, lang } = useTranslation(useAppStore((s) => s.profile.language));
   const navigate = useNavigate();
   const [db, setDb] = useState<MatchDb | null>(null);
+  const [dbFailed, setDbFailed] = useState(false);
   const [registry, setRegistry] = useState<{
     query: string;
     found: { name: string; role: Role }[];
@@ -94,7 +106,7 @@ function Found({ cards, query }: { cards: IngredientCard[]; query: string }) {
     let alive = true;
     loadProductDb()
       .then((loaded) => alive && setDb(loaded))
-      .catch(() => {});
+      .catch(() => alive && setDbFailed(true));
     return () => {
       alive = false;
     };
@@ -129,7 +141,8 @@ function Found({ cards, query }: { cards: IngredientCard[]; query: string }) {
     noteTopics('search', [ingredientTopic(name)]);
     navigate(`/ingredient/${encodeURIComponent(name)}`);
   };
-  const searching = registry?.query !== query;
+  // Каталог грузится дольше реестра: до него «ничего не найдено» говорить рано.
+  const searching = registry?.query !== query || (!db && !dbFailed);
   const nothing = !searching && own.length + rest.length + brands.length + products.length === 0;
 
   if (nothing)
@@ -165,7 +178,7 @@ function Found({ cards, query }: { cards: IngredientCard[]; query: string }) {
           ))}
         </section>
       )}
-      {searching && own.length === 0 && (
+      {searching && own.length + rest.length === 0 && (
         <Loader2 size={24} className="text-primary mx-auto my-10 animate-spin" aria-hidden />
       )}
       {brands.length > 0 && (
@@ -233,7 +246,12 @@ export function SearchScreen() {
   const goal = CARE_GOALS.find((id) => id === params.get('goal'));
   const role = ROLES.find((id) => id === params.get('role'));
   const [text, setText] = useState(query);
-  const [allGoals, setAllGoals] = useState(false);
+  const screen = useRef<HTMLDivElement>(null);
+  const navigationType = useNavigationType();
+  useState(() => {
+    if (navigationType !== 'POP') seen = { top: {}, allGoals: false };
+  });
+  const [allGoals, setAllGoals] = useState(seen.allGoals);
 
   const show = useCallback(
     (next: { q?: string; goal?: CareGoal; role?: Role }) =>
@@ -264,6 +282,16 @@ export function SearchScreen() {
       alive = false;
     };
   }, [lang]);
+
+  const list = goal ?? role ?? '';
+  const ready = Boolean(cards);
+  useLayoutEffect(() => {
+    if (ready && screen.current) screen.current.scrollTop = seen.top[list] ?? 0;
+  }, [list, ready]);
+  const openList = (next: { goal?: CareGoal; role?: Role }) => {
+    delete seen.top[next.goal ?? next.role ?? ''];
+    show(next);
+  };
 
   const actives = useMemo(() => (cards ?? []).filter(isActiveCard), [cards]);
   const mine = useMemo(
@@ -307,10 +335,18 @@ export function SearchScreen() {
 
   return (
     <div
+      ref={screen}
+      onScroll={(event) => {
+        if (ready && query.length < 2) seen.top[list] = event.currentTarget.scrollTop;
+      }}
       className="bg-background scroll-stable flex min-h-0 flex-1 flex-col overflow-y-auto pb-10"
       data-testid="components-screen"
     >
-      <ScreenHeader title={t('search.title')} subtitle={t('search.subtitle')} onBack={goBack}>
+      <ScreenHeader
+        title={t('search.title')}
+        subtitle={t('search.subtitle')}
+        onBack={chosen ? () => show({}) : goBack}
+      >
         <div className="relative mt-4">
           <Search
             size={18}
@@ -417,7 +453,7 @@ export function SearchScreen() {
                     key={item.id}
                     type="button"
                     data-testid={`components-goal-${item.id}`}
-                    onClick={() => show({ goal: item.id })}
+                    onClick={() => openList({ goal: item.id })}
                     className={clsx(
                       'flex min-h-21 flex-col justify-between rounded-3xl p-4 text-left',
                       TILE[GOAL_TILE[index % GOAL_TILE.length]],
@@ -436,7 +472,10 @@ export function SearchScreen() {
                 <button
                   type="button"
                   data-testid="components-more-goals"
-                  onClick={() => setAllGoals(true)}
+                  onClick={() => {
+                    seen.allGoals = true;
+                    setAllGoals(true);
+                  }}
                   className="text-primary flex min-h-11 items-center gap-1.5 text-[15px] font-semibold"
                 >
                   {t('search.moreGoals')}
@@ -456,7 +495,7 @@ export function SearchScreen() {
                 <section key={id} className="space-y-3" data-testid={`components-rail-${id}`}>
                   <SectionTitle
                     action={list.length > 3 ? t('search.all') : undefined}
-                    onAction={() => show({ role: id })}
+                    onAction={() => openList({ role: id })}
                     testId={`components-all-${id}`}
                   >
                     {t(`ingredientCard.group.${id}`)}

@@ -1,5 +1,5 @@
 /** «Компоненты»: справочник по целям и группам плюс поиск по всему. */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
@@ -93,6 +93,37 @@ describe('SearchScreen', () => {
     expect(await screen.findByTestId('search-brands-section')).toHaveTextContent('CeraVe');
     fireEvent.click(within(screen.getByTestId('search-products-section')).getByText('Foam'));
     expect(screen.getByTestId('where')).toHaveTextContent('/product/b');
+  });
+
+  it('пока каталог грузится, «ничего не найдено» не говорим', async () => {
+    let loaded: (db: object) => void = () => {};
+    h.db.mockReturnValue(new Promise((resolve) => (loaded = resolve)));
+    open('/search?q=cerave');
+    await waitFor(() => expect(h.fuzzy).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByTestId('search-empty')).not.toBeInTheDocument();
+    await act(async () => loaded({ products: [product('a', 'CeraVe', 'Foam')] }));
+    expect(screen.getByTestId('search-products-section')).toHaveTextContent('Foam');
+  });
+
+  it('каталог не загрузился — ответ всё равно есть', async () => {
+    h.db.mockRejectedValue(new Error('offline'));
+    open('/search?q=экскаватор');
+    expect(await screen.findByTestId('search-empty')).toBeInTheDocument();
+  });
+
+  it('список открывается с начала, «назад» возвращает в раздел на то же место', async () => {
+    open();
+    await screen.findByTestId('component-of-day');
+    const scroller = screen.getByTestId('components-screen');
+    scroller.scrollTop = 900;
+    fireEvent.scroll(scroller);
+    fireEvent.click(screen.getByTestId('components-all-acid'));
+    expect(await screen.findByTestId('components-list')).toBeInTheDocument();
+    expect(scroller.scrollTop).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(await screen.findByTestId('component-of-day')).toBeInTheDocument();
+    expect(scroller.scrollTop).toBe(900);
   });
 
   it('запрос из проверки косметички ищется сразу, пустой ответ говорит об этом', async () => {

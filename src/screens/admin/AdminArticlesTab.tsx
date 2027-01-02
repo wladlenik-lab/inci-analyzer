@@ -35,7 +35,7 @@ type Toast = (message: string, type?: 'success' | 'error' | 'info') => void;
 const inFilter = ({ state }: AdminArticle, filter: Filter): boolean =>
   filter === 'all' || (filter === 'edited' ? state === 'published' : state === filter);
 
-/** Статьи ленты «Хайп и состав»: найти, поправить, скрыть, написать свою. */
+/** Статьи «Журнала»: найти, поправить, скрыть, написать свою. */
 export function AdminArticlesTab({
   refreshKey,
   t,

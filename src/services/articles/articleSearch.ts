@@ -7,12 +7,12 @@ import { latinToCyrillic } from '../match/query/transliterate';
 import { getRuIngredientDisplayName } from '../ruIngredientNames';
 import type { ArticleMeta } from './types';
 
-/** Одно и то же разными словами. Записаны началами слов. */
+/** Одно и то же разными словами. Записаны началами слов, с пробелом — слово целиком. */
 const SAME: string[][] = [
   ['spf', 'спф', 'санскрин', 'солнц', 'загар'],
   ['акне', 'прыщ', 'высыпан', 'угр'],
   ['волос', 'шампун', 'кондиционер'],
-  ['беременн', 'гв'],
+  ['беременн', 'гв '],
   ['умыв', 'очищен', 'пенк', 'умывал'],
   ['морщин', 'старен', 'возраст'],
   ['пигмент', 'пятн', 'постакне'],
@@ -33,6 +33,8 @@ const normalize = (text: string): string =>
     .replace(/(витамин\S*) [сc](?=\s|$|[.,:;!?)])/g, 'витаминc');
 
 const words = (text: string): string[] => normalize(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+
+const begins = (word: string, start: string): boolean => `${word} `.startsWith(start);
 
 /** Без окончания: чем длиннее слово, тем больше можно отрезать. */
 const stem = (word: string): string => {
@@ -72,7 +74,7 @@ export function searchArticles(articles: readonly ArticleMeta[], query: string):
   const asked = words(query);
   const telling = asked.filter((word) => !FILLER.has(word));
   const terms = (telling.length > 0 ? telling : asked).map((word) => {
-    const same = SAME.find((group) => group.some((start) => word.startsWith(start)));
+    const same = SAME.find((group) => group.some((start) => begins(word, start)));
     return same ?? [stem(word)];
   });
   if (terms.length === 0) return [];
@@ -81,7 +83,7 @@ export function searchArticles(articles: readonly ArticleMeta[], query: string):
     const values = terms.map((starts) =>
       entry.words.reduce(
         (best, [word, weight]) =>
-          weight > best && starts.some((start) => word.startsWith(start)) ? weight : best,
+          weight > best && starts.some((start) => begins(word, start)) ? weight : best,
         0,
       ),
     );

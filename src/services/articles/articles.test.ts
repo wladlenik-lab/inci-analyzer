@@ -143,6 +143,7 @@ describe('поиск по статьям', () => {
     article(4, { title: 'Крем и солнце', lead: 'Сколько SPF хватит на лицо' }),
     article(5, { title: 'Что делает витамин C' }),
     article(6, { title: 'Пять мифов о прыщах', tags: ['salicylic acid'] }),
+    article(7, { title: 'Уход при беременности' }),
   ];
   const find = (query: string) => searchArticles(list, query).map(({ id }) => id.slice(6));
 
@@ -154,6 +155,7 @@ describe('поиск по статьям', () => {
     ['санскрин', '4'],
     ['витамин с', '5'],
     ['акне', '6'],
+    ['гв', '7'],
   ])('«%s» находит нужное первым', (query, id) => {
     expect(find(query)[0]).toBe(id);
   });
@@ -161,6 +163,7 @@ describe('поиск по статьям', () => {
   it('пустой запрос и незнакомое слово ничего не находят', () => {
     expect(find('  ')).toEqual([]);
     expect(find('экскаватор')).toEqual([]);
+    expect(find('гвоздика')).toEqual([]);
   });
 });
 
