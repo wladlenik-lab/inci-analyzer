@@ -8,22 +8,20 @@
 import { describe, expect, it } from 'vitest';
 import { buildIndexes } from './productDb';
 import {
-  buildRoutinePicks,
+  rankForStep,
   matchProductType,
   matchShelfForProductType,
   phaseToTimeOfDay,
   recommendForSlot,
   toBagItem,
-  type RoutineBuildResult,
 } from './routineBuilder';
 import type { MatchDb } from './productDb';
 import type { MatchProduct, MatchProfileContext } from './types';
-import type { CosmeticGoal } from '../../types';
+import type { ProductType } from '../../types';
 import { faceFixture, MATCH_NOW } from '../../test/matchFixtures';
 import { DEFAULT_FACE_INTENT, FACE_GOALS } from './faceTypes';
 const options = {
   now: MATCH_NOW,
-  includeOptional: true,
   faceIntent: { ...DEFAULT_FACE_INTENT, reactive: 'no' as const, activeConfirmed: true },
 };
 
@@ -71,12 +69,6 @@ const db: MatchDb = buildIndexes(
     }),
   ].map((p) => (p.c.includes('hair') ? p : faceFixture(p, {}, [...FACE_GOALS]))),
 );
-
-function pickFor(res: RoutineBuildResult, type: string, phase?: 'am' | 'pm') {
-  return res.picks.find(
-    (p) => p.productType === type && (phase === undefined || p.phases.includes(phase)),
-  );
-}
 
 describe('matchProductType', () => {
   it('maps hair products by sub-type, falling back to other', () => {
@@ -161,95 +153,40 @@ describe('toBagItem', () => {
   });
 });
 
-describe('buildRoutinePicks — per-phase active requirements are preserved', () => {
-  const antiaging: CosmeticGoal[] = ['antiaging'];
+describe('rankForStep — шаг закрывает только то, что ему подходит', () => {
+  const rank = (
+    from: MatchDb,
+    type: ProductType,
+    actives: string[] = [],
+    person = profile,
+    mode: 'anyOf' | 'allOf' = 'anyOf',
+  ) => rankForStep(from, type, actives, person, options, [], mode).map(({ i }) => i);
 
-  it('keeps AM vitamin-C and PM retinoid serums as distinct picks', () => {
-    const res = buildRoutinePicks(db, antiaging, profile, options);
-    const am = pickFor(res, 'serum', 'am');
-    const pm = pickFor(res, 'serum', 'pm');
-    expect(am).toBeTruthy();
-    expect(pm).toBeTruthy();
-    expect(am!.product?.i).toBe('t:vitc');
-    expect(pm!.product?.i).toBe('t:retinol');
-    // Разные продукты — вечерний ретиноид не «проглатывается» утренним витамином C.
-    expect(am!.product?.i).not.toBe(pm!.product?.i);
+  it('крем для глаз — только средство для глаз, обычный крем им не становится', () => {
+    expect(rank(db, 'eye_cream')).toEqual(['t:eye']);
+    expect(rank(buildIndexes(db.products.filter((p) => p.i !== 't:eye')), 'eye_cream')).toEqual([]);
   });
 
-  it('does not reuse the same product across two steps', () => {
-    const res = buildRoutinePicks(db, antiaging, profile, options);
-    const ids = res.picks.map((p) => p.product?.i).filter(Boolean) as string[];
-    expect(new Set(ids).size).toBe(ids.length);
+  it('нет средства с нужным активом — ответ пустой, а не что попало', () => {
+    expect(rank(db, 'serum', ['retinol', 'tretinoin'])).toEqual(['t:retinol']);
+    const without = buildIndexes(db.products.filter((p) => p.i !== 't:retinol'));
+    expect(rank(without, 'serum', ['retinol', 'tretinoin'])).toEqual([]);
   });
 
-  it('collapses base steps (no actives) into one pick spanning AM+PM', () => {
-    const res = buildRoutinePicks(db, ['hydration'], profile, options);
-    const cleansers = res.picks.filter((p) => p.productType === 'cleanser');
-    expect(cleansers).toHaveLength(1);
-    expect(cleansers[0].phases.sort()).toEqual(['am', 'pm']);
+  it('аллерген не проходит', () => {
+    const allergic = { ...profile, allergies: ['Niacinamide'] };
+    expect(rank(db, 'serum', ['niacinamide'], allergic)).toEqual([]);
   });
 
-  it('fills eye_cream only with an eye-flagged product, never a general cream', () => {
-    const res = buildRoutinePicks(db, antiaging, profile, options);
-    const eye = pickFor(res, 'eye_cream');
-    expect(eye).toBeTruthy();
-    expect(eye!.product?.i).toBe('t:eye');
-    expect(eye!.product?.i).not.toBe('t:cream');
-  });
-
-  it('leaves eye_cream unfilled when no eye-area product exists (no relabeling)', () => {
-    const noEye = buildIndexes(db.products.filter((p) => p.i !== 't:eye'));
-    const res = buildRoutinePicks(noEye, antiaging, profile, options);
-    const eye = pickFor(res, 'eye_cream');
-    expect(eye).toBeTruthy();
-    expect(eye!.product).toBeNull();
-  });
-
-  it('reports a required active step as unmet when nothing matches (no wrong fill)', () => {
-    // Убираем ретиноидную сыворотку → вечерний anti-aging serum нечем закрыть.
-    const noRetinoid = buildIndexes(db.products.filter((p) => p.i !== 't:retinol'));
-    const res = buildRoutinePicks(noRetinoid, antiaging, profile, options);
-    const pm = pickFor(res, 'serum', 'pm');
-    expect(pm!.product).toBeNull();
-    expect(res.unmet).toContain('serum');
-    // Утренний витамин C при этом остаётся закрытым своим продуктом.
-    expect(pickFor(res, 'serum', 'am')!.product?.i).toBe('t:vitc');
-  });
-
-  it('hard-excludes an allergen and surfaces the step as unmet', () => {
-    const only = buildIndexes([prod({ i: 't:niac2', c: ['serum'], ci: ['aqua', 'niacinamide'] })]);
-    const res = buildRoutinePicks(only, ['acne'], { ...profile, allergies: ['Niacinamide'] });
-    const serum = res.picks.find((p) => p.productType === 'serum');
-    expect(serum?.product).toBeNull();
-    expect(res.unmet).toContain('serum');
-  });
-
-  it('accepts one anyOf alternative without requiring every listed active', () => {
-    const onlyNiacinamide = buildIndexes([
-      faceFixture(prod({ i: 't:only-nia', c: ['serum'], ci: ['aqua', 'niacinamide'] })),
+  it('«любой из» хватает одного актива, «все» требуют всех', () => {
+    expect(rank(db, 'serum', ['niacinamide', 'arbutin'])).toEqual(['t:niac']);
+    const two = buildIndexes([
+      faceFixture(prod({ i: 't:only-ha', ci: ['aqua', 'hyaluronic acid'] })),
+      faceFixture(prod({ i: 't:ha-b5', ci: ['aqua', 'hyaluronic acid', 'panthenol'] })),
     ]);
-    const res = buildRoutinePicks(onlyNiacinamide, ['brightening'], profile, options);
-    expect(pickFor(res, 'serum', 'pm')?.product?.i).toBe('t:only-nia');
-  });
-
-  it('does not fill an allOf combination with only one required active', () => {
-    const onlyHyaluronic = buildIndexes([
-      faceFixture(prod({ i: 't:only-ha', c: ['serum'], ci: ['aqua', 'hyaluronic acid'] })),
+    expect(rank(two, 'serum', ['hyaluronic acid', 'panthenol'], profile, 'allOf')).toEqual([
+      't:ha-b5',
     ]);
-    const incomplete = buildRoutinePicks(onlyHyaluronic, ['hydration'], profile, options);
-    expect(pickFor(incomplete, 'serum', 'am')?.product).toBeNull();
-
-    const completeDb = buildIndexes([
-      faceFixture(
-        prod({
-          i: 't:ha-b5',
-          c: ['serum'],
-          ci: ['aqua', 'hyaluronic acid', 'panthenol'],
-        }),
-      ),
-    ]);
-    const complete = buildRoutinePicks(completeDb, ['hydration'], profile, options);
-    expect(pickFor(complete, 'serum', 'am')?.product?.i).toBe('t:ha-b5');
   });
 });
 
@@ -279,82 +216,5 @@ describe('recommendForSlot — shares the mentor active semantics', () => {
   it('only recommends eye-area products for an eye_cream slot', () => {
     const recs = recommendForSlot(db, 'eye_cream', [], profile, options);
     expect(recs.map((p) => p.i)).toEqual(['t:eye']);
-  });
-});
-
-/**
- * Живой каталог, а не фикстуры: именно на нём рутина молчала.
- *
- * До 07.10.2026 лицевой шаг искал средства только среди курастных карточек
- * (`p.face`) и требовал точного совпадения цели с `face.support`. Замер:
- * при любой из 9 целей закрывалось 3 шага из 5–6, шаг «сыворотка» не
- * закрывался НИ ПРИ ОДНОЙ цели, «крем для глаз» — никогда. Человек видел
- * «не найдено» при 1423 карточках в базе.
- */
-import { readFileSync } from 'node:fs';
-import { normalizeProductCategories } from './productsCompile';
-import { mergeCuratedProducts } from './curatedCatalog';
-
-const live = JSON.parse(readFileSync('src/data/products-compiled.json', 'utf8')) as MatchProduct[];
-const liveCurated = JSON.parse(
-  readFileSync('src/data/match-curated-compiled.json', 'utf8'),
-) as MatchProduct[];
-const liveDb = buildIndexes(
-  mergeCuratedProducts(live, liveCurated).map(normalizeProductCategories),
-);
-
-const ALL_GOALS: CosmeticGoal[] = [
-  'hydration',
-  'acne',
-  'brightening',
-  'antiaging',
-  'barrier_repair',
-  'soothing',
-  'even_tone',
-  'pore_minimizing',
-  'firming',
-];
-
-describe('buildRoutinePicks — живой каталог (регрессия пустой рутины)', () => {
-  it('каталог достаточно большой, чтобы тест что-то значил', () => {
-    expect(liveDb.products.length).toBeGreaterThan(1000);
-    // Пул курастных карточек заведомо меньше числа шагов — иначе тест ниже
-    // не доказывал бы, что поиск идёт по всему каталогу.
-    expect(liveDb.products.filter((p) => p.face).length).toBeLessThan(20);
-  });
-
-  it('шаг «сыворотка» закрывается при каждой цели', () => {
-    const emptySerum: string[] = [];
-    for (const goal of ALL_GOALS) {
-      const res = buildRoutinePicks(liveDb, [goal], profile);
-      const serumSteps = res.picks.filter((p) => p.productType === 'serum');
-      expect(serumSteps.length, `цель ${goal}: шагов сыворотки нет вовсе`).toBeGreaterThan(0);
-      if (!serumSteps.some((s) => s.product)) emptySerum.push(goal);
-    }
-    expect(emptySerum, `цели без сыворотки: ${emptySerum.join(', ')}`).toEqual([]);
-  });
-
-  it('ни одна цель не оставляет обязательный шаг пустым при полном каталоге', () => {
-    const unmetByGoal = new Map<string, string[]>();
-    for (const goal of ALL_GOALS) {
-      const res = buildRoutinePicks(liveDb, [goal], profile);
-      const filled = res.picks.filter((p) => p.product).length;
-      // Раньше было ровно 3 на каждой цели; теперь — весь список шагов.
-      if (res.unmet.length > 0) unmetByGoal.set(goal, res.unmet);
-      expect(filled, `цель ${goal}: закрыто ${filled} из ${res.picks.length}`).toBe(
-        res.picks.length,
-      );
-    }
-    expect([...unmetByGoal.entries()], 'unmet-шаги').toEqual([]);
-  });
-
-  it('подбор косметички предлагает альтернативы, а не единственную карточку', () => {
-    // Смысл whole-catalog поиска: у шага есть чем заменить первый ответ.
-    const res = buildRoutinePicks(liveDb, ['hydration'], profile, {
-      ...options,
-      alternateLimit: 5,
-    });
-    const serum = res.picks.find((p) => p.productType === 'serum');
-    expect(serum?.alternates.length).toBeGreaterThan(0);
   });
 });

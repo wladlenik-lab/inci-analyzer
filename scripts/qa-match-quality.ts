@@ -22,7 +22,8 @@ import { join } from 'node:path';
 import { buildIndexes } from '../src/services/match/productDb';
 import { parseMatchQuery } from '../src/services/match/query/parseMatchQuery';
 import { searchProducts, demandOf } from '../src/services/match/query/searchProducts';
-import { buildRoutinePicks } from '../src/services/match/routineBuilder';
+import { rankForStep } from '../src/services/match/routineBuilder';
+import { planRoutine } from '../src/services/match/routineShelves';
 import type { MatchProduct, MatchProfileContext } from '../src/services/match/types';
 import type { CosmeticGoal } from '../src/types';
 
@@ -140,21 +141,28 @@ function main(): void {
   const dominant = [...demCounts.entries()].sort((a, b) => b[1] - a[1])[0];
 
   const routines = ROUTINE_GOAL_SETS.map((goals) => {
-    const build = buildRoutinePicks(db, goals, profile, { includeOptional: false });
-    const steps = build.picks;
+    const plan = planRoutine(goals, { pregnancy: false, allergies: [] });
+    const steps = [...plan.am, ...plan.pm, ...plan.weekly]
+      .filter(({ kind }) => kind === 'shelf')
+      .map(({ spec }) => ({
+        ...spec,
+        found: rankForStep(db, spec.type, spec.actives, profile, {}, goals, spec.activeMode),
+      }));
     return {
       goals,
       steps: steps.length,
-      closed: steps.filter((s) => s.product).length,
-      unmet: build.unmet,
-      // Одна марка на всех шагах = рутина из одного магазина, а не уход.
-      brands: new Set(steps.filter((s) => s.product).map((s) => s.product!.b.toLowerCase())).size,
+      closed: steps.filter(({ found }) => found.length > 0).length,
+      unmet: steps.filter(({ found }) => found.length === 0).map(({ id }) => id),
+      // Лента из одной марки — витрина магазина, а не выбор.
+      brands: Math.min(
+        ...steps.map(({ found }) => new Set(found.slice(0, 12).map(({ b }) => b.toLowerCase())).size),
+      ),
       // Санскрин в шаге «крем» — тот класс поломки, из-за которого порядок
       // шагов теряет смысл.
       spfLeakInCreamStep: steps.some(
-        (s) =>
-          ['cream', 'face_oil', 'eye_cream'].includes(s.productType) &&
-          (s.product?.c.includes('spf') || s.product?.spf != null),
+        ({ type, found }) =>
+          ['cream', 'face_oil', 'eye_cream'].includes(type) &&
+          found.some(({ c, spf }) => c.includes('spf') || spf != null),
       ),
     };
   });

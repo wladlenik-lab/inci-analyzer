@@ -1,6 +1,5 @@
 import { MATCH_QUICK_EN } from '../data/matchQuickCopy';
 import { MATCH_SEARCH_EN } from '../data/matchSearchCopy';
-import { ROUTINE_BUILDER_EN } from '../data/routineBuilderCopy';
 
 export const en = {
   expertTips: {
@@ -2435,6 +2434,40 @@ export const en = {
     analyzeFirst: 'Analyze product',
   },
   match: {
+    shelves: {
+      phase: { am: 'Morning', pm: 'Evening', weekly: 'Once a week' },
+      step: {
+        remover: 'Take off SPF and makeup',
+        cleanser: 'Cleanser',
+        toner: 'Toner',
+        essence: 'Essence',
+        exfoliant: 'Exfoliation',
+        serum: 'Serum',
+        ampoule: 'Ampoule',
+        retinol: 'Retinol',
+        spot_treatment: 'Spot treatment',
+        eye_cream: 'Eye area',
+        cream: 'Cream',
+        face_oil: 'Face oil',
+        spf: 'SPF',
+        mask: 'Mask',
+        pads: 'Pads',
+      },
+      both: 'One product for morning and evening',
+      same: 'Same as in the morning',
+      removerText: 'Oil, balm or micellar water',
+      actives: 'Looking for: {{actives}}',
+      noActive: 'Nothing suited you without caveats ({{actives}}), here is a gentler swap',
+      owned: 'You already have: {{names}}',
+      more: 'and {{count}} more',
+      empty: 'Nothing suits you for this step yet, you can skip it.',
+      refresh: 'Show others',
+      choose: 'Choose',
+      chosen: 'Chosen',
+      bar: 'Chosen: {{count}}',
+      add: 'Add to care',
+      hint: 'Swipe and choose. You do not have to fill every step.',
+    },
     picks: {
       title: 'For you',
       refresh: 'Refresh',
@@ -2490,7 +2523,10 @@ export const en = {
     },
     quick: MATCH_QUICK_EN,
     search: MATCH_SEARCH_EN,
-    builder: ROUTINE_BUILDER_EN,
+    builder: {
+      failedNote: 'You can go on: the routine will be created without products.',
+      addedToBag: 'Added to “{{card}}”',
+    },
     finder: {
       kindTitle: 'What exactly?',
       kindAny: 'Everything',
@@ -3121,24 +3157,14 @@ export const en = {
       },
     },
     routine: {
-      title: 'Routine builder',
+      title: 'Full routine',
       chooseGoals: 'Which goals to address?',
-      goalsHint: 'Pick up to {{max}} goals — we will assemble a full routine.',
-      start: 'Build routine',
-      required: 'Essential',
+      goalsHint: 'Pick up to {{max}} goals, we will build your morning and evening.',
+      start: 'Find products',
       nothing: 'No suitable product in the database',
-      alternativesTitle: '{{count}} more for this step',
-      alternativesNote: 'Same step requirements, other catalog cards.',
       add: 'Add',
-      added: 'Added',
-      addAll: 'Add all to my bag',
-      allAdded: 'All products are in your bag',
-      replan: 'Replan',
-      handoff: 'Open the Cosmetic Bag for AM/PM, frequency and conflicts.',
-      unmet: 'Could not fill: {{steps}}',
-      phase: { am: 'Morning', pm: 'Evening' },
-      cardName: 'Match routine',
-      addedTo: 'Routine added to the “{{card}}” card. Open the Cosmetic Bag.',
+      cardName: 'Routine from Match',
+      addedTo: 'Added to “{{card}}”',
     },
   },
   claimCheck: {

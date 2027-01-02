@@ -76,7 +76,7 @@ export interface RecommendInput {
   exclude?: ReadonlySet<string>;
 }
 
-const brandOf = (product: MatchProduct): string => product.b.toLowerCase();
+export const brandOf = (product: MatchProduct): string => product.b.toLowerCase();
 
 /** По каким признакам запоминаем вкус. */
 export const productFeatures = (product: MatchProduct): string[] => [
@@ -106,7 +106,8 @@ export function productIndex(db: MatchDb): Map<string, MatchProduct> {
   return index;
 }
 
-const learnProducts = (
+/** Вкус по всему, что известно о человеке: средства плюс поиски, разборы и чтение. */
+export const learnProducts = (
   index: Map<string, MatchProduct>,
   traces: Traces,
   signals: readonly Signal[],

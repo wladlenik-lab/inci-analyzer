@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { RoutineWizard } from './RoutineWizard';
 import type { RoutinePlan } from '../../services/routine';
 import type { MatchProduct } from '../../services/match/types';
@@ -15,9 +15,10 @@ const h = vi.hoisted(() => ({
   markBagAnalyzed: vi.fn(),
   buildRoutinePlan: vi.fn(),
   loadProductDb: vi.fn(),
-  addToWishlist: vi.fn(),
-  hasInWishlist: vi.fn(() => false),
   recordEngagement: vi.fn(),
+  picked: [] as unknown[],
+  owned: [] as unknown[],
+  clearChosen: vi.fn(),
 }));
 
 const state = {
@@ -59,12 +60,18 @@ vi.mock('../../services/routine', () => ({
   tagForActiveName: (name: string) => name,
   unwantedTags: () => new Set(),
 }));
-vi.mock('../../services/match/wishlistStore', () => ({
-  useWishlistStore: () => ({
-    items: [],
-    addToWishlist: h.addToWishlist,
-    hasInWishlist: h.hasInWishlist,
-  }),
+/* Ленты проверяют свои тесты (routineShelves, routine-shelves). Здесь — что мастер делает
+   с выбранным. */
+vi.mock('../../hooks/useRoutineShelves', () => ({
+  useRoutineShelves: (_db: unknown, _goals: unknown, owned: unknown[]) => {
+    h.owned = owned;
+    return {
+      plan: { am: [], pm: [], weekly: [] },
+      picked: h.picked,
+      clearChosen: h.clearChosen,
+      failed: false,
+    };
+  },
 }));
 /* Каталог подбора — отдельный тяжёлый модуль (1400 карточек). По умолчанию
  «не загрузился»: шаг обязан это пережить и пропустить дальше. */
@@ -125,23 +132,6 @@ const fake = (i: string, n: string, over: Partial<MatchProduct> = {}): MatchProd
   ...over,
 });
 
-/** Мини-каталог: умывалка + крем, чтобы шаг подбора было на что собрать. */
-function fakeDb() {
-  const products: MatchProduct[] = [
-    fake('t:clean', 'Gentle Cleanser', { hero: ['glycerin'] }),
-    fake('t:cream', 'Barrier Cream', { c: ['cream'], hero: ['ceramide'] }),
-  ];
-  const byCategory = new Map<string, MatchProduct[]>();
-  for (const p of products)
-    for (const c of p.c) byCategory.set(c, [...(byCategory.get(c) ?? []), p]);
-  return {
-    products,
-    byCategory,
-    byIngredient: new Map<string, MatchProduct[]>(),
-    byTrait: new Map<string, MatchProduct[]>(),
-  };
-}
-
 /** Цели → (экскурс) → подбор → предпросмотр, из любого текущего шага. */
 const toPreview = async () => {
   for (let guard = 0; guard < 4; guard++) {
@@ -168,6 +158,7 @@ describe('RoutineWizard (card wizard)', () => {
     state.cosmeticBag = [];
     state.scenarios[0].goals = [];
     state.activeScenarioId = 'new-card-id';
+    h.picked = [];
   });
 
   it('renders create mode step 1 with name and goals', () => {
@@ -332,133 +323,41 @@ describe('RoutineWizard (card wizard)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  /**
-   * Шаг подбора — то, ради чего «Подобрать рутину» и переделывали: мастер обязан
-   * предложить реальные средства каталога, а не только расписать, что искать.
-   */
-  it('step 3 offers catalog products per step and writes the marked ones into the card', async () => {
-    h.loadProductDb.mockResolvedValue(fakeDb());
+  it('выбранное в лентах едет в набор со своим временем суток и считается сигналом', async () => {
+    h.loadProductDb.mockResolvedValue({ products: [] });
+    h.picked = [
+      { product: fake('t:clean', 'Gentle Cleanser'), type: 'cleanser', phases: ['am', 'pm'] },
+      { product: fake('t:night', 'Night Serum'), type: 'serum', phases: ['pm'] },
+    ];
     render(<RoutineWizard onClose={onClose} />);
     fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
+    await toPreview();
+    const preview = (h.buildRoutinePlan.mock.calls.at(-1)?.[0]?.bag ?? []) as { name: string }[];
+    expect(preview.map(({ name }) => name)).toEqual(['Gentle Cleanser', 'Night Serum']);
 
-    await waitFor(() => expect(screen.getByTestId('routine-stage')).toBeTruthy());
-    // Каталог и черновик приходят асинхронно: ждать надо именно карточку, а не
-    // контейнер этапа, иначе тест зависал бы на «загружается».
-    await waitFor(() => expect(screen.getByText('Gentle Cleanser')).toBeTruthy());
-
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    await waitFor(() => expect(screen.getByText('cosmeticBag.cards.previewTitle')).toBeTruthy());
     fireEvent.click(screen.getByTestId('routine-wizard-add'));
-
-    // Отмеченное по умолчанию уезжает в карточку без дополнительного клика.
-    const written = h.addItemToCard.mock.calls.map(([, item]) => (item as { name: string }).name);
-    expect(written).toContain('Gentle Cleanser');
-    // …и то же самое считается наблюдаемым сигналом: «взяли в рутину» — самый
-    // сильный из них, и мастер не имел права его не писать.
-    expect(h.recordEngagement).toHaveBeenCalledWith('t:clean', 'routine_pick', 'TestLab');
-  });
-
-  it('un-ticking an offered product keeps it out of the card', async () => {
-    h.loadProductDb.mockResolvedValue(fakeDb());
-    render(<RoutineWizard onClose={onClose} />);
-    fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    await waitFor(() => expect(screen.getByTestId('routine-stage')).toBeTruthy());
-    await waitFor(() => expect(screen.getByText('Gentle Cleanser')).toBeTruthy());
-
-    fireEvent.click(screen.getByTestId('routine-toggle-t:clean'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    await waitFor(() => expect(screen.getByText('cosmeticBag.cards.previewTitle')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('routine-wizard-add'));
-
-    const written = h.addItemToCard.mock.calls.map(([, item]) => (item as { name: string }).name);
-    expect(written).not.toContain('Gentle Cleanser');
-    // Снятая галочка не должна оставляться и в откликах: иначе шкала
-    // востребованности считала бы «взяли» то, от чего человек отказался. Остальное
-    // (крем) отмечается — он и вправду уехал в карточку.
     expect(
-      h.recordEngagement.mock.calls.filter(
-        ([id, event]) => event === 'routine_pick' && id === 't:clean',
-      ),
-    ).toEqual([]);
-    expect(h.recordEngagement).toHaveBeenCalledWith('t:cream', 'routine_pick', 'TestLab');
+      h.addItemToCard.mock.calls.map(([card, item]) => [card, item.name, item.timeOfDay]),
+    ).toEqual([
+      ['new-card-id', 'Gentle Cleanser', 'both'],
+      ['new-card-id', 'Night Serum', 'pm'],
+    ]);
+    expect(h.recordEngagement).toHaveBeenCalledWith('t:clean', 'routine_pick', 'TestLab');
+    expect(h.clearChosen).toHaveBeenCalled();
   });
 
-  /**
-   * Повторный проход мастера — тот же самый запрос, поэтому средство, которое
-   * первый проход уже записал, не имеет права лечь вторым экземпляром: у
-   * `toBagItem` каждый раз новый id, и отличить их можно только по
-   * `catalogProductId` (e2e-гейт «wizard runs are idempotent» проверяет это на
-   * живом каталоге, здесь — тот же закон на мини-каталоге).
-   */
-  it('a product already in the card is not written twice on a re-run', async () => {
-    h.loadProductDb.mockResolvedValue(fakeDb());
-    state.cosmeticBag = [
-      {
-        id: 'bag-1',
-        name: 'Gentle Cleanser',
-        productType: 'cleanser',
-        ingredients: [],
-        addedAt: '2024-01-01',
-        timeOfDay: 'am',
-        isFromCatalog: true,
-        catalogProductId: 't:clean',
-      },
-    ] as any;
+  it('ленты знают обо всём, что уже есть, в любом наборе', () => {
+    state.cosmeticBag = [{ id: 'bag-1', catalogProductId: 't:clean' }];
     render(<RoutineWizard onClose={onClose} />);
-    fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    await waitFor(() => expect(screen.getByTestId('routine-stage')).toBeTruthy());
-    await waitFor(() => expect(screen.getByText('Gentle Cleanser')).toBeTruthy());
-
-    // Шаг честно говорит, что это средство уже есть в косметичке.
-    expect(screen.getByText('match.builder.ownedAlready')).toBeTruthy();
-
-    fireEvent.click(screen.getByTestId('routine-wizard-next'));
-    await waitFor(() => expect(screen.getByText('cosmeticBag.cards.previewTitle')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('routine-wizard-add'));
-
-    const written = h.addItemToCard.mock.calls.map(([, item]) => (item as { name: string }).name);
-    expect(written).not.toContain('Gentle Cleanser');
-    // Предпросмотр не показывает его дважды: один раз как своё, ещё раз как
-    // пик — это была бы та же банка в двух слотах.
-    const previewBag = (h.buildRoutinePlan.mock.calls.at(-1)?.[0]?.bag ?? []) as {
-      name: string;
-    }[];
-    expect(previewBag.filter((i) => i.name === 'Gentle Cleanser')).toHaveLength(1);
+    expect(h.owned).toContainEqual({ id: 'bag-1', catalogProductId: 't:clean' });
   });
 
-  it('catalog failure does not trap the wizard', async () => {
+  it('каталог не загрузился: мастер не заперт, подбор можно пропустить', async () => {
     render(<RoutineWizard onClose={onClose} />);
     fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
     fireEvent.click(screen.getByTestId('routine-wizard-next'));
     await waitFor(() => expect(screen.getByText(/match\.error/)).toBeTruthy());
-    // Шаг подбора недоступен — но мастер не захлопнут: «Дальше» живой.
     expect((screen.getByTestId('routine-wizard-next') as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it('зависшая загрузка не запирает на шаге подбора', async () => {
-    vi.useFakeTimers();
-    try {
-      h.loadProductDb.mockReturnValue(new Promise(() => {}));
-      render(<RoutineWizard onClose={onClose} />);
-      fireEvent.click(screen.getByTestId('routine-wizard-goal-hydration'));
-      fireEvent.click(screen.getByTestId('routine-wizard-next'));
-      fireEvent.click(screen.getByTestId('routine-wizard-next'));
-      const next = () => screen.getByTestId('routine-wizard-next') as HTMLButtonElement;
-      expect(next().disabled).toBe(true);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(10_000);
-      });
-      expect(next().disabled).toBe(false);
-      expect(screen.getByText(/match\.builder\.failedNote/)).toBeTruthy();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

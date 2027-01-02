@@ -1,6 +1,5 @@
 import { MATCH_QUICK_RU } from '../data/matchQuickCopy';
 import { MATCH_SEARCH_RU } from '../data/matchSearchCopy';
-import { ROUTINE_BUILDER_RU } from '../data/routineBuilderCopy';
 
 export const ru = {
   expertTips: {
@@ -2189,6 +2188,40 @@ export const ru = {
     analyzeFirst: 'Анализировать средство',
   },
   match: {
+    shelves: {
+      phase: { am: 'Утро', pm: 'Вечер', weekly: 'Раз в неделю' },
+      step: {
+        remover: 'Смыть SPF и макияж',
+        cleanser: 'Очищение',
+        toner: 'Тонер',
+        essence: 'Эссенция',
+        exfoliant: 'Отшелушивание',
+        serum: 'Сыворотка',
+        ampoule: 'Ампула',
+        retinol: 'Ретинол',
+        spot_treatment: 'Точечное средство',
+        eye_cream: 'Кожа вокруг глаз',
+        cream: 'Крем',
+        face_oil: 'Масло для лица',
+        spf: 'SPF',
+        mask: 'Маска',
+        pads: 'Пэды',
+      },
+      both: 'Одно средство на утро и вечер',
+      same: 'То же, что утром',
+      removerText: 'Масло, бальзам или мицеллярная вода',
+      actives: 'Ищем с: {{actives}}',
+      noActive: 'Без оговорок вам ничего не подошло ({{actives}}), здесь мягкая замена',
+      owned: 'Уже есть: {{names}}',
+      more: 'и ещё {{count}}',
+      empty: 'Для этого шага вам пока ничего не подошло, его можно пропустить.',
+      refresh: 'Показать другие',
+      choose: 'Выбрать',
+      chosen: 'Выбрано',
+      bar: 'Выбрано: {{count}}',
+      add: 'В уход',
+      hint: 'Листайте и выбирайте. Можно взять средства не на все шаги.',
+    },
     picks: {
       title: 'Для вас',
       refresh: 'Обновить',
@@ -2248,7 +2281,10 @@ export const ru = {
     search: MATCH_SEARCH_RU,
     // Общий этап «средства по шагам рутины»: один словарь на мастер косметички
     // и на режим «Собрать рутину» в «Подборе», иначе два входа разъедутся.
-    builder: ROUTINE_BUILDER_RU,
+    builder: {
+      failedNote: 'Можно и продолжить: уход создастся без средств.',
+      addedToBag: 'Добавлено в «{{card}}»',
+    },
     finder: {
       kindTitle: 'Что именно?',
       kindAny: 'Всё подряд',
@@ -2899,24 +2935,12 @@ export const ru = {
     routine: {
       title: 'Уход целиком',
       chooseGoals: 'Какие задачи решить?',
-      goalsHint: 'Выберите до {{max}} целей — соберём полный уход.',
-      start: 'Собрать рутину',
-      required: 'Обязательно',
+      goalsHint: 'Выберите до {{max}} целей, под них соберём утро и вечер.',
+      start: 'Подобрать средства',
       nothing: 'Нет подходящего средства в базе',
-      // Движок считает альтернативы на каждый шаг, но раньше их не рисовал
-      // никто: не подошло первое средство — человеку некуда деться.
-      alternativesTitle: 'Ещё {{count}} вариант(ов) на этот шаг',
-      alternativesNote: 'Те же требования шага, другие карточки каталога.',
       add: 'Добавить',
-      added: 'Добавлено',
-      addAll: 'Добавить всё в уход',
-      allAdded: 'Все средства уже в уходе',
-      replan: 'Пересобрать',
-      handoff: 'Откройте «Косметичку» — там утро/вечер, частота и конфликты.',
-      unmet: 'Не смогли подобрать: {{steps}}',
-      phase: { am: 'Утро', pm: 'Вечер' },
-      cardName: 'Рутина из подбора',
-      addedTo: 'Рутина добавлена в карточку «{{card}}». Откройте «Косметичку».',
+      cardName: 'Уход из подбора',
+      addedTo: 'Добавили в набор «{{card}}»',
     },
   },
   claimCheck: {

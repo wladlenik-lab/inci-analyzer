@@ -87,10 +87,14 @@ export function DislikeButton({ product }: { product: MatchProduct }) {
 export function PickTile({
   product,
   footer,
+  selected,
+  onOpen,
   testId,
 }: {
   product: MatchProduct;
   footer?: ReactNode;
+  selected?: boolean;
+  onOpen?: (product: MatchProduct) => void;
   testId: string;
 }) {
   const navigate = useNavigate();
@@ -105,6 +109,7 @@ export function PickTile({
         testId={testId}
         wished={wished}
         onOpen={() => {
+          if (onOpen) return onOpen(product);
           recordEngagement(product.i, 'card_view', product.b);
           navigate(`/product/${encodeURIComponent(product.i)}`);
         }}
@@ -119,6 +124,7 @@ export function PickTile({
         }}
         lead={<DislikeButton product={product} />}
         footer={footer}
+        selected={selected}
       />
     </div>
   );

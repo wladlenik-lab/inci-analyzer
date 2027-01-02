@@ -138,6 +138,7 @@ export function CatalogTile({
   onToggleWish,
   lead,
   footer,
+  selected = false,
   testId,
 }: {
   product: MatchProduct;
@@ -145,8 +146,9 @@ export function CatalogTile({
   wished: boolean;
   onToggleWish: () => void;
   lead?: ReactNode;
-  /** Цветная подошва карточки: почему средство здесь. */
+  /** Подошва карточки: почему средство здесь или кнопка выбора. */
   footer?: ReactNode;
+  selected?: boolean;
   testId?: string;
 }) {
   const { t } = useTranslation(useAppStore((s) => s.profile.language));
@@ -156,7 +158,8 @@ export function CatalogTile({
       ref={ref}
       data-testid={testId}
       className={clsx(
-        'bg-surface border-border-main relative flex shrink-0 flex-col overflow-hidden rounded-3xl border',
+        'bg-surface relative flex shrink-0 flex-col overflow-hidden rounded-3xl border',
+        selected ? 'border-primary ring-primary ring-1' : 'border-border-main',
         footer ? 'w-44' : 'w-40',
       )}
     >

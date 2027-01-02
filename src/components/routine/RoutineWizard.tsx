@@ -5,24 +5,9 @@ import type { CosmeticGoal } from '../../types';
 import { buildRoutinePlan, tagForActiveName, unwantedTags } from '../../services/routine';
 import type { RoutinePlan, ActiveTag } from '../../services/routine';
 import { loadProductDb, type MatchDb } from '../../services/match/productDb';
-import { toMatchProfileContext } from '../../services/match/profileContext';
 import { phaseToTimeOfDay, toBagItem } from '../../services/match/routineBuilder';
-import {
-  applySwap,
-  buildRoutineDraft,
-  clearStepOverride,
-  emptySelection,
-  primeStepCache,
-  rebuildSteps,
-  resolveSteps,
-  setStepQuery,
-  toggleExcluded,
-  type ResolvedStep,
-  type RoutineSelection,
-} from '../../services/match/routineProducts';
-import { useWishlistStore } from '../../services/match/wishlistStore';
 import { recordEngagement } from '../../services/productEngagementService';
-import { RoutineStage } from '../match/RoutineStage';
+import { RoutineShelves } from '../match/RoutineShelves';
 import {
   validateGoalCombo,
   COMBO_GUIDE_SECTIONS,
@@ -61,7 +46,7 @@ import {
 } from './planUtils';
 import { getProductTypeLabel } from '../../utils/translationUtils';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
-import { useSuitableSteps } from '../../hooks/useSuitableSteps';
+import { useRoutineShelves } from '../../hooks/useRoutineShelves';
 
 const GOAL_META: Record<CosmeticGoal, { icon: React.ReactNode; color: string }> = {
   antiaging: {
@@ -109,9 +94,6 @@ const COMBO_GROUPS: { id: 'base' | 'antiage' | 'pro'; labelKey: string }[] = [
   { id: 'pro', labelKey: 'cosmeticBag.cards.groupPro' },
 ];
 
-/** Сколько ждём подбор, прежде чем разрешить продолжить без него. */
-const STUCK_MS = 10_000;
-
 interface RoutineWizardProps {
   onClose: () => void;
   /** cardId задан → редактирование существующей карточки, иначе создание новой. */
@@ -132,9 +114,8 @@ function goalActiveTags(goal: CosmeticGoal): ActiveTag[] {
  * Мастер создания/редактирования карточки рутины.
  * Шаг 1 — имя + цели (1–2) с гейтингом совместимости.
  * Шаг 2 — мини-экскурс: что искать при покупке, как сочетать, утро/вечер.
- * Шаг 3 — подбор средств из каталога по шагам (тот же `RoutineStage`, что и в
- *          режиме «Собрать рутину» в «Мэтче»). Без него «Подобрать рутину"
- *          обещал средства, а показывал только то, что уже лежит в косметичке.
+ * Шаг 3 — ленты средств по шагам (тот же `RoutineShelves`, что и «Уход целиком» в
+ *          «Подборе»): выбирает человек, и можно не выбрать ничего.
  * Шаг 4 — шаблон сборки из своих средств + выбранных каталожных пиков.
  *
  * Диалог — один владелец прокрутки: `overflow-hidden` на оболочке и внутренний
@@ -172,7 +153,6 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     })),
   );
   const { t } = useTranslation(profile.language);
-  const wishlist = useWishlistStore();
 
   const mode: 'create' | 'edit' = cardId ? 'edit' : 'create';
   const card = cardId ? (scenarios.find((s) => s.id === cardId) ?? null) : null;
@@ -187,11 +167,6 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
   // ── Шаг подбора средств (каталог) ─────────────────────────────────────────
   const [db, setDb] = useState<MatchDb | null>(null);
   const [dbFailed, setDbFailed] = useState(false);
-  const [draft, setDraft] = useState<{
-    goalsKey: string;
-    build: NonNullable<ReturnType<typeof buildRoutineDraft>>;
-  } | null>(null);
-  const [selection, setSelection] = useState<RoutineSelection>(emptySelection());
 
   const validation = validateGoalCombo(goals);
   const canProceed = validation.valid;
@@ -277,74 +252,23 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
     };
   }, [step, db, dbFailed]);
 
-  const matchProfile = useMemo(() => toMatchProfileContext(profile), [profile]);
-
-  /* Черновик живёт вместе с ключом целей, которым собран: пересобирать его на
-     каждое действие человека (галочка, замена) нельзя — он вернул бы пустой
-     выбор. Сменились цели — черновик действительно другой. */
-  const goalsKey = useMemo(() => [...goals].sort().join(','), [goals]);
-  useEffect(() => {
-    if (!db || step < 3) return;
-    if (draft && draft.goalsKey === goalsKey) return;
-    const build = buildRoutineDraft(db, goals, matchProfile, { includeOptional: true });
-    primeStepCache(build);
-    setDraft({ goalsKey, build });
-    setSelection(emptySelection());
-  }, [db, step, draft, goalsKey, goals, matchProfile]);
-
-  const draftSteps: ResolvedStep[] = useMemo(() => {
-    if (!draft || !db || draft.goalsKey !== goalsKey) return [];
-    return resolveSteps(draft.build, selection, db, goals, matchProfile, {
-      includeOptional: true,
-    });
-  }, [draft, selection, db, goals, goalsKey, matchProfile]);
-  const {
-    steps,
-    state: fitState,
-    retry: retryFit,
-  } = useSuitableSteps(draftSteps, selection, db, profile);
-  const failed = dbFailed || fitState === 'failed';
-  /** Средства ещё подбираются: «Далее» сейчас унёс бы в карточку пустой список. */
-  const picking = !failed && (!db || !draft || fitState === 'checking');
-  /** Загрузка зависла: дальше можно и без средств, запирать человека на шаге нельзя. */
-  const [stuck, setStuck] = useState(false);
-  useEffect(() => {
-    if (step !== 3 || !picking) return setStuck(false);
-    const timer = setTimeout(() => setStuck(true), STUCK_MS);
-    return () => clearTimeout(timer);
-  }, [step, picking]);
-
-  const selectedSteps = useMemo(() => steps.filter((s) => s.included && s.product), [steps]);
-
-  /* Предпросмотр: свои средства карточки + то, что человек отметил в подборе.
-     Иначе шаг 4 врал бы: «наставник соберёт это» — и пустой список, когда
-     средства только что отмечены галочками. */
+  /* Предпросмотр: свои средства набора + то, что человек выбрал в лентах. */
   const ownItems = card ? card.items : cosmeticBag;
-  /* Повторный проход мастера не должен плодить клоны: у `toBagItem` каждый раз
-     новый id, поэтому узнаём «это уже лежит в карточке» по `catalogProductId`
-     (то же правило, что в ResultScreen для «В косметичку»). */
-  const ownCatalogIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const it of ownItems) if (it.catalogProductId) ids.add(it.catalogProductId);
-    return ids;
-  }, [ownItems]);
-  const stepsToAdd = useMemo(() => {
-    const seen = new Set(ownCatalogIds);
-    return selectedSteps.filter((s) => {
-      const pid = s.product!.i;
-      if (seen.has(pid)) return false;
-      seen.add(pid);
-      return true;
-    });
-  }, [selectedSteps, ownCatalogIds]);
+  // Своё не предлагаем, где бы оно ни лежало.
+  const owned = useMemo(
+    () => [...cosmeticBag, ...scenarios.flatMap(({ items }) => items)],
+    [cosmeticBag, scenarios],
+  );
+  const routine = useRoutineShelves(step === 3 ? db : null, goals, owned);
+  const { picked } = routine;
   const previewItems = useMemo(
     () => [
       ...ownItems,
-      ...stepsToAdd.map((s) =>
-        toBagItem(s.product!, s.pick.productType, phaseToTimeOfDay(s.pick.phases)),
+      ...picked.map(({ product, type, phases }) =>
+        toBagItem(product, type, phaseToTimeOfDay(phases)),
       ),
     ],
-    [ownItems, stepsToAdd],
+    [ownItems, picked.map(({ product }) => product.i).join()], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const previewPlan: RoutinePlan = useMemo(
     () =>
@@ -387,31 +311,20 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
       setCardGoals(card.id, goals);
       markCardAssembled(card.id);
     }
-    /* Отмеченные каталожные средства едут в карточку сразу: иначе «Подобрать
-     рутину» снова означало бы «посмотреть и самому добавить». Записываются
-     только снятые с галочки нет — см. `selectedSteps`, а уже лежащие на полке
-     пропускаются: `stepsToAdd` считает их по `catalogProductId`. */
-    if (targetId) {
-      for (const s of stepsToAdd) {
-        const product = s.product!;
-        addItemToCard(
-          targetId,
-          toBagItem(product, s.pick.productType, phaseToTimeOfDay(s.pick.phases)),
-        );
-        /* «Взяли в рутину» — самый сильный из наблюдаемых сигналов (тот же, что
-           пишет «Мэтч»): человек обязался мазать это средство, а не просто
-           посмотрел. Без него мастер косметички — место, где решение о покупке
-           принимается чаще всего, — оставался бы слепым пятном в `dem.observed`. */
+    // Выбранное в лентах едет в набор сразу: иначе «Собрать уход» снова означало бы
+    // «посмотреть и самому добавить».
+    if (targetId && picked.length > 0) {
+      for (const { product, type, phases } of picked) {
+        addItemToCard(targetId, toBagItem(product, type, phaseToTimeOfDay(phases)));
         recordEngagement(product.i, 'routine_pick', product.b);
       }
-      if (stepsToAdd.length) {
-        const saved = useAppStore.getState().scenarios.find(({ id }) => id === targetId)?.name;
-        const cardName = saved || name.trim() || String(t('cosmeticBag.scenarios.untitledCard'));
-        addToast(
-          t('match.builder.addedToBag', { card: resolveCardDisplayName(t, cardName) }),
-          'success',
-        );
-      }
+      const saved = useAppStore.getState().scenarios.find(({ id }) => id === targetId)?.name;
+      const cardName = saved || name.trim() || String(t('cosmeticBag.scenarios.untitledCard'));
+      addToast(
+        t('match.builder.addedToBag', { card: resolveCardDisplayName(t, cardName) }),
+        'success',
+      );
+      routine.clearChosen();
     }
     if (targetId) markBagAnalyzed();
     onClose();
@@ -871,86 +784,32 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
           </>
         ) : step === 3 ? (
           <>
-            {/* Каталог грузится лениво, и шаг обязан сказать, что он это делает,
-                а не показывать пустой экран: «похоже, средств нет» — это не про
-                мастера, где просто ещё не дошёл до подборки. Ждать надо и
-                черновика сборок: `db` появляется на кадр раньше, чем `draft`, и
-                за этот кадр человек видел бы пустой список, а «Далее» унёс бы в
-                карточку ноль средств. */}
-            {picking && (
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-                <p className="text-text-secondary font-sans text-[13px]">
-                  {t('match.builder.title')}
-                </p>
-                <p className="text-text-tertiary font-sans text-[13px] leading-snug">
-                  {t('match.loading')} {stuck && t('match.builder.failedNote')}
-                </p>
-              </div>
-            )}
-            {failed && (
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
-                <p className="text-text-secondary font-sans text-[14px] leading-snug">
-                  {t('match.error')} {t('match.builder.failedNote')}
-                </p>
-                <button
-                  type="button"
-                  data-testid="routine-check-retry"
-                  onClick={() => {
-                    setDbFailed(false);
-                    retryFit();
-                  }}
-                  className="bg-primary-soft text-primary min-h-11 rounded-full px-5 text-[14px] font-semibold"
-                >
-                  {t('fit.retry')}
-                </button>
-              </div>
-            )}
-            {db && draft && !failed && !picking && (
-              <RoutineStage
-                steps={steps}
-                goals={goals}
-                language={profile.language}
-                bagIds={ownCatalogIds}
-                variant="embedded"
-                onToggleInclusion={(id) => setSelection((prev) => toggleExcluded(prev, id))}
-                onSwap={(key, id) => setSelection((prev) => applySwap(prev, key, id))}
-                onQuery={(key, query) => setSelection((prev) => setStepQuery(prev, key, query))}
-                onClearOverride={(key) => setSelection((prev) => clearStepOverride(prev, key))}
-                onAddOne={() => undefined}
-                onAddAll={() => setStep(4)}
-                onWishlistAll={() => {
-                  const items = selectedSteps.map((s) => s.product!);
-                  for (const p of items)
-                    if (!wishlist.hasInWishlist(p.i)) {
-                      wishlist.addToWishlist(p);
-                      // Массовый «в избранное» — тот же сигнал намерения, что и
-                      // одиночное «♥» в списке: иначе opt-in считался бы только
-                      // с половины пути человека к покупке.
-                      recordEngagement(p.i, 'wishlist', p.b);
-                    }
-                  addToast(
-                    String(t('match.builder.addedToWishlist', { count: items.length })),
-                    'success',
-                  );
-                }}
-                onRebuild={(keys) => {
-                  if (!draft || !db) return;
-                  const next = rebuildSteps(
-                    db,
-                    goals,
-                    matchProfile,
-                    { includeOptional: true },
-                    draft.build,
-                    selection,
-                    keys,
-                    steps,
-                  );
-                  setDraft({ goalsKey, build: next.build });
-                  setSelection(next.selection);
-                }}
-                t={t}
-              />
-            )}
+            {/* key: иначе ленты открылись бы на прокрутке прошлого шага. */}
+            <div key="shelves" className="min-h-0 flex-1 overflow-y-auto p-5">
+              {dbFailed ? (
+                <>
+                  <p className="text-text-secondary text-[15px] leading-snug">
+                    {t('match.error')} {t('match.builder.failedNote')}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="routine-check-retry"
+                    onClick={() => setDbFailed(false)}
+                    className="bg-primary-soft text-primary mt-3 min-h-11 rounded-full px-5 text-[14px] font-semibold"
+                  >
+                    {t('fit.retry')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-text-secondary mb-5 text-[15px] leading-snug">
+                    {t('match.shelves.hint')}
+                  </p>
+                  {/* Карточка средства увела бы из мастера и стёрла ответы: здесь нажатие выбирает. */}
+                  <RoutineShelves routine={routine} tapChooses />
+                </>
+              )}
+            </div>
             {/* Действия шага: назад к экскурсу и вперёд — к сборке. */}
             <div className="border-border-main bg-surface pb-safe-3 flex shrink-0 gap-3 border-t px-4 pt-3">
               <button
@@ -963,7 +822,6 @@ export function RoutineWizard({ onClose, cardId }: RoutineWizardProps) {
               <button
                 data-testid="routine-wizard-next"
                 onClick={() => setStep(4)}
-                disabled={picking && !stuck}
                 className="bg-primary hover:bg-primary-dark text-text-on-primary flex flex-1 items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-medium whitespace-nowrap transition-colors disabled:opacity-50"
               >
                 {t('cosmeticBag.cards.nextStep')} <ArrowRight size={16} />
