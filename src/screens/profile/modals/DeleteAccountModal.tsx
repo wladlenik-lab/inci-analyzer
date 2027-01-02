@@ -11,6 +11,8 @@ interface Props {
   account: AccountInfo | null;
   onClose: () => void;
   onConfirm: (payload: { password?: string; emailConfirmation?: string }) => Promise<void>;
+  /** Копия данных файлом: обещана в политике, нужна как раз перед удалением. */
+  onExport: () => void;
 
   t: Translator;
 }
@@ -28,7 +30,7 @@ interface Props {
  * owns the result of the request and is responsible for dispatching
  * the local logout / navigation that follows a successful deletion.
  */
-export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Props) {
+export function DeleteAccountModal({ open, account, onClose, onConfirm, onExport, t }: Props) {
   const isEmailAuth = account?.authProvider === 'email';
   // У Telegram-аккаунта вместо почты служебный адрес, человек его не знает:
   // просим ввести слово, а не «tg_123@…».
@@ -117,6 +119,14 @@ export function DeleteAccountModal({ open, account, onClose, onConfirm, t }: Pro
           <p className="text-text-secondary font-sans text-[14px] leading-relaxed">
             {t('profile.deleteAccountModal.warning')}
           </p>
+          <button
+            type="button"
+            data-testid="delete-export"
+            onClick={onExport}
+            className="text-primary min-h-11 text-[14px] font-semibold"
+          >
+            {t('profile.deleteAccountModal.export')}
+          </button>
 
           {isEmailAuth ? (
             <label className="mt-4 block">

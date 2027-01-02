@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { Droplets, Eye, Languages, Moon, ShieldCheck, Smartphone, Sun } from 'lucide-react';
+import { Eye, Languages, Moon, ShieldCheck, Smartphone, Sun } from 'lucide-react';
 import type { UserProfile } from '../../../types';
 import { Row, RowGroup, Segmented } from '../../../components/ui';
 
@@ -41,18 +41,6 @@ export function SettingsSection({ profile, updateProfile, t }: Props) {
           ]}
         />
       </div>
-      <Row
-        icon={Droplets}
-        title={t('profile.homeCare')}
-        hint={t('profile.homeCareSub')}
-        trailing={
-          <Switch
-            label={t('profile.homeCare')}
-            on={profile.homeCare !== false}
-            onChange={(homeCare) => updateProfile({ homeCare })}
-          />
-        }
-      />
       <Row
         icon={ShieldCheck}
         title={t('profile.strictMode')}

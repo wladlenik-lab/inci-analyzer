@@ -12,9 +12,8 @@ import {
   telegramLogin,
   type TelegramStarsTier,
 } from '../../services/telegram';
+import { PREMIUM_PRICE } from './premiumPrice';
 
-/** Must match PRICE_MAP in the telegram-miniapp / telegram-webhook functions. */
-const PREMIUM_PRICE = { month: 99, year: 990 } as const;
 type Period = keyof typeof PREMIUM_PRICE;
 
 export function SubscriptionPlans({ onClose }: { onClose: () => void }) {

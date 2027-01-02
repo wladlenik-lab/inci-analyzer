@@ -81,13 +81,19 @@ describe('ProfileScreen', () => {
     expect(within(screen.getByTestId('profile-question')).getByText('хлорка')).toBeTruthy();
   });
 
-  it('советы открываются и ведут на страницу ингредиента', () => {
+  it('вместо советов вход в Premium, он открывает тарифы', () => {
     open({ skinType: 'oily' });
-    fireEvent.click(screen.getByTestId('profile-advice'));
-    const dialog = screen.getByTestId('profile-advice-dialog');
-    expect(within(dialog).getByText('Жирная кожа')).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole('button', { name: /ниацинамид/i }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/ingredient/Niacinamide');
+    expect(screen.queryByTestId('profile-advice')).toBeNull();
+    const card = screen.getByTestId('profile-premium');
+    expect(card).toHaveTextContent('Premium');
+    fireEvent.click(card);
+    expect(screen.getByTestId('subscription-plans')).toBeTruthy();
+  });
+
+  it('экспорта и очистки кэша в настройках больше нет', () => {
+    open();
+    expect(screen.queryByText(/Экспорт данных/)).toBeNull();
+    expect(screen.queryByText(/Очистить кэш/)).toBeNull();
   });
 
   it('строгий режим и тема меняются на месте', () => {
@@ -115,10 +121,8 @@ describe('ProfileScreen', () => {
     expect(onLogout).not.toHaveBeenCalled();
   });
 
-  it('«Хочу купить» ведёт в раздел ухода, подписка открывает тарифы', () => {
+  it('«Хочу купить» ведёт в раздел ухода', () => {
     open();
-    fireEvent.click(screen.getByText('Базовый'));
-    expect(screen.getByTestId('subscription-plans')).toBeTruthy();
     fireEvent.click(screen.getByTestId('profile-wishlist-entry'));
     expect(screen.getByTestId('where')).toHaveTextContent('/cosmeticbag?tab=wishlist');
   });

@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { useGoBack } from '../hooks/useGoBack';
-import { clsx } from 'clsx';
 import {
-  ArrowRight,
   Baby,
   ChevronLeft,
   Droplet,
@@ -30,17 +27,14 @@ import { deleteAllAnalysesForAllOwners } from '../services/analysisDb';
 import { useCareLog } from '../services/care/careLog';
 import { useInterest } from '../services/interest/interestStore';
 import { useArticleShelf } from '../services/articles/articleShelf';
+import { useFavoriteActives } from '../services/ingredients/favoriteActives';
 import { useWishlistStore } from '../services/match/wishlistStore';
 import { clearVerificationQueue } from '../services/verificationQueueService';
 import { clearProductQueue } from '../services/productQueueService';
-import { clearEngagement } from '../services/productEngagementService';
-import { clearCosingCache } from '../services/cosingLoader';
-import { clearSupabaseApiCache, clearRuntimeCaches } from '../lib/cacheCleanup';
+import { clearSupabaseApiCache } from '../lib/cacheCleanup';
 import {
   AboutSection,
   AccountSection,
-  AdviceDialog,
-  ClearCacheModal,
   DeleteAccountModal,
   LegalModal,
   LogoutModal,
@@ -49,12 +43,11 @@ import {
   ProfileQuestion,
   ProfileSyncSection,
   SettingsSection,
-  SubscriptionSection,
   VersionFooter,
 } from './profile';
 import { answerLabel, curlsFor, currentAnswer, type QuestionId } from './profile/questions';
 import { Row, RowGroup, ScreenHeader, SectionTitle } from '../components/ui';
-import { TILE } from '../components/ui/tiles';
+import { PremiumCard } from '../components/subscription/PremiumCard';
 import { SubscriptionPlans } from '../components/subscription/SubscriptionPlans';
 import {
   isTelegramMiniApp,
@@ -82,6 +75,7 @@ async function wipeLocalPrivateData() {
     useCareLog.getState().clear();
     useInterest.getState().clear();
     useArticleShelf.getState().clear();
+    useFavoriteActives.getState().clear();
     clearVerificationQueue();
     // SEC-06: очередь поиска и сетевой кэш Supabase тоже переживают аккаунт.
     clearProductQueue();
@@ -104,7 +98,6 @@ const STEP_QUESTION = { skin: 'skinType', goals: 'concerns', hair: 'hairType' } 
  */
 export function ProfileScreen() {
   const navigate = useNavigate();
-  const goBack = useGoBack();
   const location = useLocation();
   const { profile, account, updateProfile, addToast, onLogout } = useAppStore(
     useShallow((s) => ({
@@ -119,10 +112,8 @@ export function ProfileScreen() {
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
   const [question, setQuestion] = useState<QuestionId | null>(null);
-  const [adviceOpen, setAdviceOpen] = useState(false);
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
-  const [clearCacheOpen, setClearCacheOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
   useEscapeDismiss(plansOpen, () => setPlansOpen(false));
@@ -132,9 +123,7 @@ export function ProfileScreen() {
     const state = location.state as {
       openPlans?: boolean;
       edit?: QuestionId;
-      advice?: boolean;
     } | null;
-    if (state?.advice) setAdviceOpen(true);
     if (state?.edit) {
       setQuestion(state.edit);
     }
@@ -208,32 +197,6 @@ export function ProfileScreen() {
     addToast(loggedOutToast, 'success');
   };
 
-  const handleClearCacheConfirm = async () => {
-    // FE-02: раньше это был no-op — removeItem('inci-analyzer-storage')
-    // воскресал через 300 мс отложенной записью стора, а IndexedDB и SW-кэши
-    // не чистились вовсе. Теперь: память стора сбрасывается ПЕРЕД очисткой
-    // хранилища, COSING-кэш и runtime-кэши реально удаляются, история остаётся.
-    const clearedToast = t('profile.cacheCleared');
-    setClearCacheOpen(false);
-    try {
-      await clearCosingCache();
-      await clearRuntimeCaches();
-      await clearSupabaseApiCache();
-      useWishlistStore.getState().clearAllWishlists();
-      useCareLog.getState().clear();
-      useInterest.getState().clear();
-      useArticleShelf.getState().clear();
-      clearVerificationQueue();
-      clearProductQueue();
-      clearEngagement();
-      await useAppStore.getState().resetPersistedSlice();
-      useAppStore.persist.clearStorage();
-      addToast(clearedToast, 'success');
-    } catch {
-      addToast(t('profile.clearCacheError'), 'error');
-    }
-  };
-
   const answered = (id: QuestionId): string => {
     const values = currentAnswer(id, profile);
     if (values.length > 0) {
@@ -269,22 +232,7 @@ export function ProfileScreen() {
             />
           </div>
 
-          <button
-            type="button"
-            data-testid="profile-advice"
-            onClick={() => setAdviceOpen(true)}
-            className={clsx('flex w-full items-center gap-4 rounded-3xl p-5 text-left', TILE.peach)}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="text-text-primary block font-serif text-[20px] leading-tight font-bold">
-                {t('profile.adviceTitle')}
-              </span>
-              <span className="text-text-secondary mt-1 block text-[14px] leading-snug">
-                {t('profile.adviceHint')}
-              </span>
-            </span>
-            <ArrowRight size={20} aria-hidden className="text-text-secondary shrink-0" />
-          </button>
+          <PremiumCard onOpen={() => setPlansOpen(true)} />
 
           <section className="space-y-3">
             <SectionTitle>{t('profile.skinGroup')}</SectionTitle>
@@ -339,8 +287,6 @@ export function ProfileScreen() {
             <SettingsSection profile={profile} updateProfile={updateProfile} t={t} />
           </section>
 
-          <SubscriptionSection profile={profile} t={t} onOpenPlans={() => setPlansOpen(true)} />
-
           {isTelegram && (
             <section className="space-y-3">
               <SectionTitle hint={t('telegram.subtitle')}>{t('telegram.title')}</SectionTitle>
@@ -361,8 +307,6 @@ export function ProfileScreen() {
 
           <PrivacySection
             t={t}
-            onExportData={handleExportData}
-            onClearCache={() => setClearCacheOpen(true)}
             onLogout={() => setLogoutOpen(true)}
             onDeleteAccount={() => setDeleteAccountOpen(true)}
             hasAccount={account !== null}
@@ -415,31 +359,12 @@ export function ProfileScreen() {
           t={t}
         />
       )}
-      {adviceOpen && (
-        <AdviceDialog
-          profile={profile}
-          t={t}
-          onClose={() => {
-            setAdviceOpen(false);
-            // Открыли плиткой с главной — туда и возвращаемся.
-            if ((location.state as { advice?: boolean } | null)?.advice) goBack();
-          }}
-        />
-      )}
-
-      <ClearCacheModal
-        open={clearCacheOpen}
-        onClose={() => setClearCacheOpen(false)}
-        onConfirm={handleClearCacheConfirm}
-        profile={profile}
-        t={t}
-      />
-
       <DeleteAccountModal
         open={deleteAccountOpen}
         account={account}
         onClose={() => setDeleteAccountOpen(false)}
         onConfirm={handleDeleteAccountConfirm}
+        onExport={handleExportData}
         t={t}
       />
 

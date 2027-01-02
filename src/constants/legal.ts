@@ -15,7 +15,7 @@ export const PRIVACY_POLICY = `ПОЛИТИКА КОНФИДЕНЦИАЛЬНОС
 • Мы не продаём данные, не показываем рекламу и не используем сторонние аналитические SDK
 • Все разборы составов, подбор средств и проверка рутин выполняются локально на устройстве без внешних AI-сервисов
 • Геолокация запрашивается только с вашего разрешения для погоды/UV-индекса; координаты на нашем сервере не сохраняются
-• Вы можете выгрузить свои данные или удалить аккаунт прямо из приложения (раздел «Профиль»)
+• Вы можете выгрузить свои данные и удалить аккаунт прямо из приложения («Профиль» → «Удалить аккаунт»)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -102,7 +102,7 @@ export const PRIVACY_POLICY = `ПОЛИТИКА КОНФИДЕНЦИАЛЬНОС
 
 6.1. Вы вправе запросить доступ, исправление, выгрузку в машиночитаемом JSON-формате и удаление данных, а также отозвать согласие.
 6.2. В разделе «Профиль» доступны:
-  • «Экспорт данных» — выгрузка локального состояния, полной истории из IndexedDB, вишлиста, профиля, ссылок шаринга и записей об оплатах в JSON;
+  • «Скачать копию данных» (в окне удаления аккаунта) — выгрузка локального состояния, полной истории из IndexedDB, вишлиста, профиля, ссылок шаринга и записей об оплатах в JSON;
   • «Удалить аккаунт» — необратимое удаление профиля, shared_analysis и учётной записи Supabase Auth через защищённую серверную функцию delete-user (с обезличиванием записей payments).
 6.3. Приложение не предназначено для детей младше 13 лет (16 лет в ЕС).
 6.4. Контакты по вопросам персональных данных: wladlenik@gmail.com (ответ в течение 30 дней).`;
@@ -178,7 +178,7 @@ KEY SUMMARY
 • We do not sell personal data, show ads, or embed third-party analytics SDKs
 • Ingredient analysis, product matching, and routine checks run locally on your device without external AI services
 • Geolocation is requested only with your permission for weather/UV advice; coordinates are never saved on our server
-• You can export your data or permanently delete your account inside the app (Profile)
+• You can export your data and permanently delete your account inside the app (Profile → Delete account)
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -226,9 +226,8 @@ KEY SUMMARY
 
 4. YOUR RIGHTS & DELETION
 
-4.1. In Profile → Privacy & Data you can:
-  • Export Data: download a machine-readable JSON copy of your local state, full IndexedDB analyses, wishlist, cloud profile, shared links, and payment records;
-  • Clear Cache: wipe local device storage;
+4.1. In Profile you can:
+  • Download a copy of your data (in the Delete account dialog): a machine-readable JSON copy of your local state, full IndexedDB analyses, wishlist, cloud profile, shared links, and payment records;
   • Delete Account: permanently remove your user_profiles, shared_analysis, and Supabase Auth account via the delete-user Edge Function (payment records are anonymized).
 4.2. The App is not intended for children under 13 (16 in the EU).
 4.3. Privacy contact: wladlenik@gmail.com (response within 30 days).`;

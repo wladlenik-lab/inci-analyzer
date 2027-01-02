@@ -484,3 +484,87 @@
     background: var(--color-text-tertiary);
   }
 }
+
+/* ── Инка: капля-маскот ──────────────────────────────────────────────── */
+.mascot-bob {
+  animation: mascot-bob 3.6s ease-in-out infinite;
+}
+.mascot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4.8s infinite;
+}
+.mascot-wave {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: mascot-wave 2.4s ease-in-out infinite;
+}
+.mascot-hop {
+  animation: mascot-hop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes mascot-bob {
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes mascot-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes mascot-wave {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70%,
+  90% {
+    transform: rotate(16deg);
+  }
+  80% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes mascot-hop {
+  40% {
+    transform: translateY(-14px) scale(1.04, 0.97);
+  }
+}
+
+/* ── Карточка Premium ────────────────────────────────────────────────── */
+.premium-card {
+  background: linear-gradient(118deg, #123f33 0%, #1f6b55 48%, #2a7f8c 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 217 138 / 55%),
+    0 10px 24px -14px rgb(18 63 51 / 70%);
+}
+.premium-glow {
+  background: radial-gradient(circle, rgb(255 217 138 / 45%), transparent 68%);
+}
+.premium-spark {
+  animation: premium-spark 3s ease-in-out infinite;
+}
+@keyframes premium-spark {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-bob,
+  .mascot-blink,
+  .mascot-wave,
+  .mascot-hop,
+  .premium-spark {
+    animation: none;
+  }
+}

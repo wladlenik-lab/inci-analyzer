@@ -43,14 +43,7 @@ function renderAccount(account: AccountInfo | null, firstName = '') {
 function renderData(hasAccount: boolean) {
   const onLogout = vi.fn();
   render(
-    <PrivacySection
-      t={t}
-      onExportData={vi.fn()}
-      onClearCache={vi.fn()}
-      onLogout={onLogout}
-      onDeleteAccount={vi.fn()}
-      hasAccount={hasAccount}
-    />,
+    <PrivacySection t={t} onLogout={onLogout} onDeleteAccount={vi.fn()} hasAccount={hasAccount} />,
   );
   return onLogout;
 }
@@ -67,7 +60,8 @@ describe('«Данные и аккаунт»', () => {
     renderData(false);
     expect(screen.queryByText('profile.accountLogout')).toBeNull();
     expect(screen.queryByText('profile.accountDeleteAccount')).toBeNull();
-    expect(screen.getByText('profile.exportData')).toBeTruthy();
+    expect(screen.queryByText('profile.exportData')).toBeNull();
+    expect(screen.queryByText('profile.clearCache')).toBeNull();
   });
 });
 
