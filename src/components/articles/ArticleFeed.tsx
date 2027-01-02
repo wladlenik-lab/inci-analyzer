@@ -8,6 +8,7 @@ import { ARTICLE_KINDS, type ArticleMeta } from '../../services/articles/types';
 import { useInterest } from '../../services/interest/interestStore';
 import { useAppStore } from '../../store';
 import { countForm } from '../../utils/ruCount';
+import { scrollParent } from '../../utils/scrollParent';
 import { PrimaryButton } from '../ui';
 import { TILE } from '../ui/tiles';
 import { ArticleCard } from './ArticleCard';
@@ -81,7 +82,7 @@ export function ArticleFeed({
       ([entry]) => {
         if (entry.isIntersecting) more();
       },
-      { rootMargin: '600px' },
+      { root: scrollParent(element), rootMargin: '600px' },
     );
     observer.observe(element);
     return () => observer.disconnect();

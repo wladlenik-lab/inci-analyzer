@@ -16,6 +16,7 @@ import {
 import { rankedTop, type RankedTop } from '../../services/match/rankedTops';
 import { glanceProfileKey } from '../../services/productGlance';
 import type { MatchProduct } from '../../services/match/types';
+import { scrollParent } from '../../utils/scrollParent';
 import { CatalogLine, CatalogTile, WishButton } from '../match/CatalogLine';
 import { SectionTitle } from '../ui';
 import { TopsFilter } from './TopsFilter';
@@ -57,7 +58,7 @@ function useRankedTop(products: MatchProduct[], query: FormulaTopsQuery) {
         watcher.disconnect();
         run();
       },
-      { rootMargin: '300px' },
+      { root: scrollParent(node), rootMargin: '300px' },
     );
     watcher.observe(node);
     return () => {
