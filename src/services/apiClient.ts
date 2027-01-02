@@ -202,7 +202,7 @@ export async function exportMyData(): Promise<void> {
 
   const { saved } = useArticleShelf.getState();
   const { products, articles, topics } = useInterest.getState();
-  const { days, checkedLabels } = useCareLog.getState();
+  const { days } = useCareLog.getState();
   const exportPayload = {
     exportedAt: new Date().toISOString(),
     localState,
@@ -210,7 +210,7 @@ export async function exportMyData(): Promise<void> {
     wishlist,
     savedArticles: saved,
     interests: { products, articles, topics },
-    careLog: { days, checkedLabels },
+    careLog: { days },
     userProfiles,
     sharedAnalyses,
     payments,

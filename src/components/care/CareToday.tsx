@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { clsx } from 'clsx';
-import { ArrowRight, Check, ChevronDown, Moon, Sun, Target } from 'lucide-react';
+import { ArrowRight, Check, Moon, Sun, Target } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import type { CosmeticBagItem, CosmeticGoal } from '../../types';
@@ -11,20 +11,18 @@ import {
   careGaps,
   dateKey,
   heldBack,
-  otherNotes,
   uvLevel,
   weekDates,
   weekIndex,
   type HeldBack,
   type Phase,
 } from '../../services/care/careDay';
-import { labelChecks, useCareLog } from '../../services/care/careLog';
+import { useCareLog } from '../../services/care/careLog';
 import { getProductTypeLabel } from '../../utils/translationUtils';
-import { PlanMessages } from '../routine';
 import { translateActiveTag, translateGoal } from '../routine/planUtils';
 import { CheckMark, SectionTitle, Segmented } from '../ui';
 import { TILE } from '../ui/tiles';
-import { CareProduct, ItemPhoto } from './CareProduct';
+import { CareProduct } from './CareProduct';
 import { EveningSheet } from './EveningSheet';
 
 const EVENING_DOT: Record<WeeklyDayPlan['eveningKind'], string> = {
@@ -49,7 +47,7 @@ export interface CareTodayProps {
   onEditDay: (dayIdx: number, kind: WeeklyDayPlan['eveningKind']) => void;
   /** Открыть сразу утро или вечер: так приходят с островка на главной. */
   initialPhase?: Phase;
-  /** Место для строки о сочетаниях: её считает экран. */
+  /** Советы о сочетаниях: их собирает экран. */
   children?: ReactNode;
 }
 
@@ -68,12 +66,9 @@ export function CareToday({
   children,
 }: CareTodayProps) {
   const language = useAppStore((s) => s.profile.language);
-  const allergies = useAppStore((s) => s.profile.allergies);
-  const pregnancy = useAppStore((s) => Boolean(s.profile.pregnancy));
-  const addToast = useAppStore((s) => s.addToast);
   const moveItemTimeOfDay = useAppStore((s) => s.moveItemTimeOfDay);
   const { t } = useTranslation(language);
-  const { days, toggleStep, confirmLabel } = useCareLog();
+  const { days, toggleStep } = useCareLog();
   const now = new Date();
   const todayKey = dateKey(now);
   const week = useMemo(() => weekDates(new Date()), [todayKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,22 +78,15 @@ export function CareToday({
   const [phase, setPhase] = useState<Phase>(
     () => initialPhase ?? (now.getHours() >= 17 ? 'pm' : 'am'),
   );
-  const [notesOpen, setNotesOpen] = useState(false);
   const [eveningOpen, setEveningOpen] = useState(false);
 
   const held = useMemo(() => heldBack(plan, items), [plan, items]);
   const known = useMemo(() => new Set(items.map(({ id }) => id)), [items]);
-  const unchecked = held.filter(({ why }) => why === 'label');
-  const stopped = held.filter(({ why }) => why !== 'label');
   const { steps, occasional, extra } = useMemo(
     () => careDay({ plan, items, goals, dayIdx, phase, held }),
     [plan, items, goals, dayIdx, phase, held],
   );
   const gaps = goals.length > 0 ? careGaps(plan, phase, held) : [];
-  const allNotes = otherNotes(plan);
-  // Критичное видно сразу: свёрнутый список человек может и не открыть.
-  const urgent = allNotes.filter(({ severity }) => severity === 'critical');
-  const notes = allNotes.filter(({ severity }) => severity !== 'critical');
   const isToday = dayIdx === todayIdx;
   const done = days[dateKey(week[dayIdx])]?.[phase] ?? [];
   const doneCount = steps.filter(({ id }) => done.includes(id)).length;
@@ -198,8 +186,6 @@ export function CareToday({
         </div>
 
         {isToday && uv && <SunToday uv={uv} />}
-
-        <PlanMessages messages={urgent} lang={language} />
 
         <Segmented
           label={t('care.phase')}
@@ -306,55 +292,10 @@ export function CareToday({
         </section>
       )}
 
-      {unchecked.length > 0 && (
-        <section className={clsx('rounded-3xl p-4', TILE.sand)} data-testid="care-held-label">
-          <h2 className="text-text-primary font-serif text-[21px] font-bold">
-            {t('care.labelTitle')}
-          </h2>
-          <p className="text-text-secondary mt-1 text-[14px] leading-snug">
-            {t('care.labelHint', {
-              allergies: [...(allergies ?? []), ...(pregnancy ? [t('care.retinoids')] : [])].join(
-                ', ',
-              ),
-            })}
-          </p>
-          <ul className="mt-3 space-y-2">
-            {unchecked.map(({ item }) => (
-              <li key={item.id} className="bg-surface flex items-center gap-3 rounded-2xl p-2">
-                <button
-                  type="button"
-                  data-no-press
-                  aria-label={t('care.open', { name: item.name })}
-                  onClick={() => onOpen(item)}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                >
-                  <ItemPhoto item={item} />
-                  <span className="text-text-primary line-clamp-2 text-[14px] leading-snug font-medium">
-                    {item.name}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="care-held-action-label"
-                  aria-label={t('care.labelOkAria', { name: item.name })}
-                  onClick={() => {
-                    confirmLabel(item.id, labelChecks(allergies, pregnancy));
-                    addToast(t('care.labelOkToast', { name: item.name }), 'success');
-                  }}
-                  className="bg-primary-soft text-primary min-h-11 shrink-0 rounded-full px-4 text-[14px] font-semibold"
-                >
-                  {t('care.labelOk')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {stopped.length > 0 && (
+      {held.length > 0 && (
         <section className="space-y-3" data-testid="care-held">
           <SectionTitle>{t('care.heldTitle')}</SectionTitle>
-          {stopped.map((entry) => (
+          {held.map((entry) => (
             <CareProduct key={entry.item.id} item={entry.item} onOpen={onOpen} plain>
               <p
                 className="text-text-primary text-[14px] leading-snug"
@@ -433,36 +374,6 @@ export function CareToday({
       )}
 
       {children}
-
-      {notes.length > 0 && (
-        <section data-testid="bag-today-nuances">
-          <button
-            type="button"
-            data-no-press
-            aria-expanded={notesOpen}
-            onClick={() => setNotesOpen((open) => !open)}
-            className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
-          >
-            <span className="text-text-primary font-serif text-[21px] font-bold">
-              {t('care.notesTitle')}
-              <span className="text-text-tertiary font-sans text-[15px] font-normal">
-                {' '}
-                {notes.length}
-              </span>
-            </span>
-            <ChevronDown
-              size={20}
-              aria-hidden
-              className={clsx('text-text-tertiary', notesOpen && 'rotate-180')}
-            />
-          </button>
-          {notesOpen && (
-            <div className="mt-2">
-              <PlanMessages messages={notes} lang={language} />
-            </div>
-          )}
-        </section>
-      )}
 
       {eveningOpen && evening && (
         <EveningSheet

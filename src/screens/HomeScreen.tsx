@@ -1,11 +1,9 @@
 import { useState } from 'react';
-import { ClipboardPaste, Droplets, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { ClipboardPaste, Loader2 } from 'lucide-react';
 import { lazyPart } from '../components/common/lazyPart';
 import { HomeSearch } from '../components/home/HomeSearch';
 import { NoticeBanner } from '../components/home/NoticeBanner';
 import { ToolTiles } from '../components/home/ToolTiles';
-import { IconButton } from '../components/ui';
 import { useAnalyzeEntry } from '../hooks/useAnalyzeEntry';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store';
@@ -13,26 +11,14 @@ import { useAppStore } from '../store';
 // Островок тянет за собой движок ухода: первый показ экрана его не ждёт.
 const CareIsland = lazyPart(
   () => import('../components/care/CareIsland').then((m) => m.CareIsland),
-  'h-36 rounded-[28px]',
+  'h-14 rounded-[28px]',
 );
 
 export function HomeScreen() {
   const language = useAppStore((s) => s.profile.language);
-  const showCare = useAppStore((s) => s.profile.homeCare !== false);
-  const updateProfile = useAppStore((s) => s.updateProfile);
-  const addToast = useAppStore((s) => s.addToast);
   const { t } = useTranslation(language);
-  const navigate = useNavigate();
   const { openAnalyzer, pasteAndAnalyze } = useAnalyzeEntry();
   const [pasting, setPasting] = useState(false);
-
-  const hideCare = () => {
-    updateProfile({ homeCare: false });
-    addToast(String(t('care.island.hidden')), 'info', 6000, {
-      label: String(t('care.island.restore')),
-      onClick: () => updateProfile({ homeCare: true }),
-    });
-  };
 
   return (
     <div
@@ -47,14 +33,6 @@ export function HomeScreen() {
             </h1>
             <p className="text-text-secondary mt-0.5 text-[14px]">{t('home.welcome')}</p>
           </div>
-          {!showCare && (
-            <IconButton
-              icon={Droplets}
-              label={t('care.title')}
-              data-testid="home-care-shortcut"
-              onClick={() => navigate('/cosmeticbag')}
-            />
-          )}
         </header>
 
         <div className="bg-surface border-border-light mt-4 rounded-[28px] border p-4">
@@ -91,7 +69,7 @@ export function HomeScreen() {
 
         <div className="mt-5 space-y-7">
           <NoticeBanner />
-          {showCare && <CareIsland onHide={hideCare} />}
+          <CareIsland />
           <ToolTiles />
         </div>
       </div>

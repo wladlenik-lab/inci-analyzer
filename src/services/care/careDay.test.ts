@@ -11,9 +11,10 @@ import {
   uvLevel,
   weekDates,
   weekIndex,
+  streakOf,
 } from './careDay';
 import { loadCosingData } from '../cosingLoader';
-import { labelChecks, useCareLog, withCheckedLabels } from './careLog';
+import { useCareLog } from './careLog';
 
 const item = (
   id: string,
@@ -124,15 +125,11 @@ describe('день ухода', () => {
   });
 
   it('аллергик видит причину, а не совет купить то же самое', () => {
-    const partial = { ...cleanser, compositionComplete: false };
     const scented = item('с отдушкой', 'cream', ['Aqua', 'Parfum']);
-    const items = [partial, scented];
+    const items = [cleanser, scented];
     const plan = planFor(items, ['hydration'], ['Отдушка']);
     const held = heldBack(plan, items);
-    expect(held.map(({ item: { id }, why }) => [id, why])).toEqual([
-      ['с отдушкой', 'allergen'],
-      ['гель', 'label'],
-    ]);
+    expect(held.map(({ item: { id }, why }) => [id, why])).toEqual([['с отдушкой', 'allergen']]);
     const gaps = careGaps(plan, 'am', held).map((slot) => slot.missingSlot?.type);
     expect(gaps).not.toContain('cleanser');
     // Крем с аллергеном не спасёт: другой действительно нужен.
@@ -193,17 +190,11 @@ describe('опасное не становится шагом', () => {
     const bag = [
       item('крем', 'cream', names),
       item('гель', 'cleanser', names),
-      // Неполный состав, но опасное уже видно: сверка этикетки его не снимает.
-      item('сыворотка', 'serum', names, { compositionComplete: false }),
+      item('сыворотка', 'serum', names),
       item('хороший крем', 'cream', ['Aqua', 'Glycerin']),
     ];
-    const checked = withCheckedLabels(
-      bag,
-      { сыворотка: labelChecks([], true) },
-      labelChecks([], true),
-    );
     for (const goals of [[], ['hydration']] as CosmeticGoal[][])
-      expect(shown(checked, goals, [], true)).toEqual({
+      expect(shown(bag, goals, [], true)).toEqual({
         seen: ['хороший крем'],
         held: ['гель:pregnancy', 'крем:pregnancy', 'сыворотка:pregnancy'],
       });
@@ -250,30 +241,15 @@ describe('опасное не становится шагом', () => {
     expect(slot.reasons.filter(({ key }) => key.endsWith('reasonFrequency'))).toEqual([]);
   });
 
-  it('ретинол в названии и неполный состав при беременности', () => {
-    const partial = { compositionComplete: false };
+  it('ретинол в названии при беременности, даже если в списке его нет', () => {
     const bag = [
-      item('The Retinol 0.3 Cream', 'cream', ['Aqua', 'Glycerin'], partial),
-      item('сыворотка', 'serum', ['Aqua', 'Glycerin'], partial),
-      item('гель', 'cleanser', ['Aqua', 'Coco-Glucoside'], partial),
+      item('The Retinol 0.3 Cream', 'cream', ['Aqua', 'Glycerin']),
+      item('гель', 'cleanser', ['Aqua', 'Coco-Glucoside']),
       item('крем с бакучиолом Retinol Alternative', 'cream', ['Aqua', 'Bakuchiol']),
     ];
     const { seen, held } = shown(bag, [], [], true);
-    expect(held).toEqual(['The Retinol 0.3 Cream:pregnancy', 'сыворотка:label']);
+    expect(held).toEqual(['The Retinol 0.3 Cream:pregnancy']);
     expect(seen).toEqual(['гель', 'крем с бакучиолом Retinol Alternative']);
-    const checked = withCheckedLabels(
-      bag,
-      { сыворотка: labelChecks([], true) },
-      labelChecks([], true),
-    );
-    expect(shown(checked, [], [], true).held).toEqual(['The Retinol 0.3 Cream:pregnancy']);
-    // Проверяли только аллергию: про ретиноиды этикетку ещё не смотрели.
-    const early = withCheckedLabels(
-      bag,
-      { сыворотка: labelChecks([], false) },
-      labelChecks([], true),
-    );
-    expect(shown(early, [], [], true).held).toContain('сыворотка:label');
   });
 
   it.each([[[]], [['hydration']]] as CosmeticGoal[][][])(
@@ -288,25 +264,23 @@ describe('опасное не становится шагом', () => {
   );
 });
 
-describe('сверенная этикетка', () => {
+describe('серия дней', () => {
+  const now = new Date(2027, 0, 2, 9);
+  const on = (...days: string[]) => streakOf(now, (key) => days.includes(key));
+
+  it('считает дни подряд, а пропуск её обрывает', () => {
+    expect(on('2027-01-02', '2027-01-01', '2026-12-31')).toBe(3);
+    expect(on('2027-01-02', '2026-12-31')).toBe(1);
+    expect(on()).toBe(0);
+  });
+
+  it('утром, пока сегодня ничего не отмечено, серия не сгорает', () => {
+    expect(on('2027-01-01', '2026-12-31')).toBe(2);
+  });
+});
+
+describe('журнал ухода', () => {
   afterEach(() => useCareLog.getState().clear());
-
-  it('действует только для тех аллергий, с которыми сверяли', () => {
-    const partial = { ...cleanser, compositionComplete: false };
-    useCareLog.getState().confirmLabel('гель', ['Отдушка']);
-    const { checkedLabels } = useCareLog.getState();
-    const complete = (allergies: string[]) =>
-      withCheckedLabels([partial], checkedLabels, allergies)[0].compositionComplete;
-    expect(complete(['Отдушка'])).toBe(true);
-    expect(complete(['Отдушка', 'Ланолин'])).toBe(false);
-  });
-
-  it('не прячет аллерген, который в составе виден', () => {
-    const scented = item('крем', 'cream', ['Aqua', 'Parfum'], { compositionComplete: false });
-    useCareLog.getState().confirmLabel('крем', ['Отдушка']);
-    const items = withCheckedLabels([scented], useCareLog.getState().checkedLabels, ['Отдушка']);
-    expect(heldBack(planFor(items, ['hydration'], ['Отдушка']), items)[0]?.why).toBe('allergen');
-  });
 
   it('у каждого аккаунта свой журнал', () => {
     const { toggleStep, setOwner } = useCareLog.getState();

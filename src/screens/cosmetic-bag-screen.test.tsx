@@ -187,9 +187,11 @@ describe('CosmeticBagScreen', () => {
     expect(screen.getByTestId('bag-empty-today')).toBeTruthy();
   });
 
-  it('renders engine warnings instead of the old health bar', async () => {
+  it('замечания движка лежат в настройке ухода, а не на главном экране дня', async () => {
     state.scenarios[0].goals = ['hydration'];
     renderScreen();
+    expect(screen.queryByText('cosmeticBag.mentor.spfMissingCritical')).toBeNull();
+    fireEvent.click(screen.getByTestId('bag-tab-customize'));
     expect(await screen.findByText('cosmeticBag.mentor.spfMissingCritical')).toBeTruthy();
   });
 
@@ -297,38 +299,26 @@ describe('CosmeticBagScreen', () => {
     expect(screen.getByText('care.done')).toBeTruthy();
   });
 
-  it('asks to check the label instead of silently dropping an owned product', () => {
-    state.scenarios[0].goals = ['hydration'];
+  it('советы стоят прямо на экране: пара средств, причина и одно действие', () => {
+    const own = (id: string, productType: string, names: string[]) => ({
+      id,
+      name: id,
+      productType,
+      ingredients: names.map((name) => ({ name })),
+      addedAt: '2024-01-01',
+      timeOfDay: 'pm',
+    });
     state.cosmeticBag = [
-      {
-        id: '1',
-        name: 'My Cleanser',
-        productType: 'cleanser',
-        ingredients: [],
-        addedAt: '2024-01-01',
-        timeOfDay: 'am',
-      },
+      own('гель', 'cleanser', ['Aqua', 'Coco-Glucoside']),
+      own('ретинол', 'serum', ['Aqua', 'Retinol']),
+      own('кислота', 'exfoliant', ['Aqua', 'Glycolic Acid']),
     ];
     state.scenarios[0].items = state.cosmeticBag;
-    h.buildRoutinePlan.mockReturnValue(
-      makePlan({
-        am: [],
-        weekly: [],
-        warnings: [
-          {
-            key: 'cosmeticBag.mentor.allergyIncompleteExcluded',
-            params: { product: 'My Cleanser', itemId: '1' },
-            severity: 'warning',
-          },
-        ],
-      }),
-    );
     renderScreen();
-    expect(screen.getByText('care.emptyWaiting')).toBeTruthy();
-    const waiting = screen.getByTestId('care-held-label');
-    expect(within(waiting).getByText('My Cleanser')).toBeTruthy();
-    fireEvent.click(within(waiting).getByTestId('care-held-action-label'));
-    expect(state.addToast).toHaveBeenCalledWith('care.labelOkToast', 'success');
+    const [card] = screen.getAllByTestId('care-advice-card');
+    expect(card).toHaveTextContent('care.advice.retinoidAcid.title');
+    fireEvent.click(within(card).getByTestId('care-advice-action'));
+    expect(state.moveItemTimeOfDay).toHaveBeenCalledWith('кислота', 'shelf');
   });
 
   it('opens Match with the missing slot category already applied', async () => {
@@ -350,7 +340,7 @@ describe('CosmeticBagScreen', () => {
   it('uses useRoutinePlan with the engine result (buildRoutinePlan called)', async () => {
     state.scenarios[0].goals = ['hydration'];
     renderScreen();
-    await screen.findByText('cosmeticBag.mentor.spfMissingCritical');
+    await vi.waitFor(() => expect(h.getUvIndex).toHaveBeenCalled());
     expect(h.buildRoutinePlan).toHaveBeenCalled();
     expect(h.getUvIndex).toHaveBeenCalled();
   });
@@ -361,9 +351,6 @@ describe('CosmeticBagScreen', () => {
     expect(screen.getByText('care.shelfEmpty')).toBeTruthy();
     expect(screen.getByTestId('bag-add-inline')).toBeTruthy();
     expect(screen.queryByTestId('cosmetic-bag-add')).toBeNull();
-    expect(screen.queryByTestId('cosmetic-bag-audit')).toBeNull();
-    fireEvent.click(screen.getByTestId('bag-tab-customize'));
-    expect(screen.getByTestId('cosmetic-bag-audit')).toBeTruthy();
   });
 
   it('lists products on products tab', () => {

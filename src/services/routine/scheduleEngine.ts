@@ -155,6 +155,15 @@ interface EngineSlot {
   createdIdx: number;
 }
 
+/** Смываемое касается кожи минуты: неполный список беременной здесь не помеха. */
+const RINSE_OFF = new Set<ProductType>([
+  'cleanser',
+  'shampoo',
+  'conditioner',
+  'hair_mask',
+  'scalp_scrub',
+]);
+
 interface InternalContext {
   warnings: PlanMessage[];
   tips: PlanMessage[];
@@ -219,15 +228,6 @@ function timeOfDayFits(item: CosmeticBagItem, phase: 'am' | 'pm'): boolean {
   return item.timeOfDay === phase || item.timeOfDay === 'both';
 }
 
-/** Смываемое контактирует с кожей минуты: неполный состав беременной здесь не помеха. */
-const RINSE_OFF = new Set<ProductType>([
-  'cleanser',
-  'shampoo',
-  'conditioner',
-  'hair_mask',
-  'scalp_scrub',
-]);
-
 function prepareCandidates(
   input: RoutinePlanInput,
   tagsByItem: Map<string, ActiveTag[]>,
@@ -274,23 +274,19 @@ function prepareCandidates(
         });
         continue;
       }
-      if (item.compositionComplete === false && !RINSE_OFF.has(item.productType)) {
-        const key = `${MENTOR_I18N}.pregnancyIncompleteExcluded`;
-        ctx.excluded.set(item.id, key);
-        ctx.warnings.push({
-          key,
-          params: { product: item.name, itemId: item.id },
-          severity: 'warning',
-        });
-        continue;
-      }
     }
+
+    // Средство ушло из каталога, а сохранённый список неполный (см. bagCatalog.ts).
+    // Сказать аллергику или беременной, что всё чисто, по такому списку нельзя.
+    const cannotVouch =
+      item.compositionComplete === false &&
+      (allergies.length > 0 ||
+        (input.profile.pregnancy === true && !RINSE_OFF.has(item.productType)));
 
     // Аллергии профиля.
     const allergySafety = evaluateAllergySafety(
       (item.ingredients ?? []).map((ing) => ing.name),
       allergies,
-      item.compositionComplete !== false,
     );
     if (allergySafety.status === 'match') {
       ctx.excluded.set(item.id, `${MENTOR_I18N}.allergyExcluded`);
@@ -307,14 +303,22 @@ function prepareCandidates(
       continue;
     }
     if (allergySafety.status === 'unknown') {
-      const key =
-        allergySafety.reason === 'incomplete-formula'
-          ? `${MENTOR_I18N}.allergyIncompleteExcluded`
-          : `${MENTOR_I18N}.allergyUnknownExcluded`;
+      const key = `${MENTOR_I18N}.allergyUnknownExcluded`;
       ctx.excluded.set(item.id, key);
       ctx.warnings.push({
         key,
         params: { product: item.name, itemId: item.id, allergy: allergySafety.allergy ?? '' },
+        severity: 'warning',
+      });
+      continue;
+    }
+
+    if (cannotVouch) {
+      const key = `${MENTOR_I18N}.goneExcluded`;
+      ctx.excluded.set(item.id, key);
+      ctx.warnings.push({
+        key,
+        params: { product: item.name, itemId: item.id },
         severity: 'warning',
       });
       continue;

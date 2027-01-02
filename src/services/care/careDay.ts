@@ -28,7 +28,19 @@ export function weekDates(today: Date): Date[] {
   });
 }
 
-export type HeldReason = 'allergen' | 'label' | 'entry' | 'pregnancy';
+/** Дней подряд с уходом. Сегодня ещё не отметили — серия не сгорела, считаем со вчера. */
+export function streakOf(now: Date, cared: (key: string) => boolean): number {
+  const day = new Date(now);
+  if (!cared(dateKey(day))) day.setDate(day.getDate() - 1);
+  let count = 0;
+  while (count < 60 && cared(dateKey(day))) {
+    count++;
+    day.setDate(day.getDate() - 1);
+  }
+  return count;
+}
+
+export type HeldReason = 'allergen' | 'entry' | 'pregnancy' | 'gone';
 
 export interface HeldBack {
   item: CosmeticBagItem;
@@ -38,9 +50,8 @@ export interface HeldBack {
 
 const HELD_KEYS: Record<string, HeldReason> = {
   allergyExcluded: 'allergen',
-  allergyIncompleteExcluded: 'label',
-  pregnancyIncompleteExcluded: 'label',
   allergyUnknownExcluded: 'entry',
+  goneExcluded: 'gone',
   pregnancyExcluded: 'pregnancy',
 };
 const heldReason = (message: PlanMessage): HeldReason | undefined =>
@@ -128,12 +139,10 @@ export function careDay({
   };
 }
 
-/** Чего не хватает. То, что лежит на полке и ждёт проверки этикетки, докупать не нужно. */
+/** Чего не хватает. То, что лежит на полке и ждёт уточнения аллергии, докупать не нужно. */
 export function careGaps(plan: RoutinePlan, phase: Phase, held: HeldBack[]): PlanSlot[] {
   const waiting = new Set(
-    held
-      .filter(({ why }) => why === 'label' || why === 'entry')
-      .map(({ item }) => item.productType),
+    held.filter(({ why }) => why === 'entry').map(({ item }) => item.productType),
   );
   const placed = new Set(plan[phase].flatMap((slot) => slot.item?.productType ?? []));
   return plan[phase].filter(({ missingSlot }) => {

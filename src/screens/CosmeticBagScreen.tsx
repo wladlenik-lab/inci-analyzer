@@ -1,18 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useGoBack } from '../hooks/useGoBack';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { useTranslation } from '../i18n';
-import {
-  AlertTriangle,
-  ClipboardCheck,
-  Crown,
-  Plus,
-  ShieldCheck,
-  SlidersHorizontal,
-  Target,
-} from 'lucide-react';
+import { Crown, Plus, SlidersHorizontal, Target } from 'lucide-react';
 import type { CosmeticBagItem, ProductType, RoutineType } from '../types';
 import {
   RoutineBoard,
@@ -22,17 +14,17 @@ import {
   RoutineWizard,
   ScenarioSwitcher,
   PlanMessages,
-  BagAuditModal,
   SlotFillModal,
 } from '../components/routine';
 import type { SlotActions, MissingSlotActions } from '../components/routine';
 import type { PlanSlot } from '../services/routine';
 import { GuestPrompt } from '../components/auth/GuestPrompt';
 import { ConfirmModal } from '../components/common';
+import { CareAdvice } from '../components/care/CareAdvice';
 import { CareArt } from '../components/care/CareArt';
 import { CareShelf } from '../components/care/CareShelf';
 import { CareToday } from '../components/care/CareToday';
-import { heldIds } from '../services/care/careDay';
+import { heldIds, otherNotes } from '../services/care/careDay';
 import { translateGoal } from '../components/routine/planUtils';
 import {
   IconButton,
@@ -48,7 +40,7 @@ import { findCatalogProduct } from '../services/match/catalogAnalysis';
 import { getProductTypeLabel } from '../utils/translationUtils';
 import { SteamWishlistView } from '../components/match/SteamWishlistView';
 import { useWishlistStore } from '../services/match/wishlistStore';
-import { countShelfInternalConflicts } from '../services/shelfCompatibility';
+import { useFullLabels } from '../hooks/useFullLabels';
 import { useRoutinePlan } from '../hooks/useRoutinePlan';
 import { matchShelfForProductType } from '../services/match/routineBuilder';
 import { parseMatchQuery } from '../services/match/query/parseMatchQuery';
@@ -90,12 +82,12 @@ export function CosmeticBagScreen() {
       activeCard: s.scenarios.find((sc) => sc.id === s.activeScenarioId) ?? null,
       subscriptionTier: s.subscriptionTier,
       subscriptionExpiry: s.subscriptionExpiry,
-      markBagAnalyzed: s.markBagAnalyzed,
       setDayEdit: s.setDayEdit,
     })),
   );
   const { t } = useTranslation(language);
   const { plan, uv } = useRoutinePlan();
+  useFullLabels();
   const navigate = useNavigate();
   const goBack = useGoBack();
 
@@ -111,10 +103,6 @@ export function CosmeticBagScreen() {
   const setWishlistNote = useWishlistStore((s) => s.setWishlistNote);
   const moveWishlistItem = useWishlistStore((s) => s.moveWishlistItem);
   const setCurrentAnalysis = useAppStore((s) => s.setCurrentAnalysis);
-  const internalConflictCount = useMemo(
-    () => countShelfInternalConflicts(cosmeticBag),
-    [cosmeticBag],
-  );
 
   /* Канонический признак платной подписки — читаем из `subscriptionTier`,
      чтобы оверлей «Глубокий анализ» корректно скрывался сразу после
@@ -194,7 +182,12 @@ export function CosmeticBagScreen() {
     return cosmeticBag.filter((i) => i.timeOfDay === 'shelf' && !i.archived && !held.has(i.id));
   }, [cosmeticBag, plan]);
 
-  const [showAddModal, setShowAddModal] = useState(false);
+  // С островка на главной приходят сразу добавлять средство.
+  const [showAddModal, setShowAddModal] = useState(() => searchParams.get('add') === '1');
+  useEffect(() => {
+    // Просьба разовая: «назад» из карточки не должно открывать окно снова.
+    if (searchParams.get('add')) setSearchParams({}, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [addDest, setAddDest] = useState<RoutineType>('shelf');
   const openAdd = (dest: RoutineType) => {
     setAddDest(dest);
@@ -204,7 +197,6 @@ export function CosmeticBagScreen() {
   const [editingSlot, setEditingSlot] = useState<PlanSlot | null>(null);
   const [fillingSlot, setFillingSlot] = useState<PlanSlot | null>(null);
   const [wizard, setWizard] = useState<null | { cardId?: string }>(null);
-  const [showAudit, setShowAudit] = useState(false);
   const cardGoals = activeCard?.goals ?? [];
   const hasGoals = cardGoals.length > 0;
 
@@ -267,21 +259,6 @@ export function CosmeticBagScreen() {
       slotActions={slotActions}
       missingSlotActions={missingSlotActions}
     />
-  );
-
-  const pairing = active.length >= 2 && (
-    <RowGroup testId="shelf-compat-summary">
-      <Row
-        icon={internalConflictCount > 0 ? AlertTriangle : ShieldCheck}
-        title={
-          internalConflictCount > 0
-            ? t('care.pairIssues', { count: internalConflictCount })
-            : t('care.pairOk')
-        }
-        value={t('care.pairOpen')}
-        onClick={() => setShowAudit(true)}
-      />
-    </RowGroup>
   );
 
   return (
@@ -384,7 +361,7 @@ export function CosmeticBagScreen() {
               onEditDay={(idx, kind) => setDayEdit(idx, { eveningKind: kind })}
               initialPhase={time === 'am' || time === 'pm' ? time : undefined}
             >
-              {pairing}
+              <CareAdvice items={cosmeticBag} planned={hasGoals} onFind={findByType} />
             </CareToday>
           ))}
 
@@ -436,12 +413,6 @@ export function CosmeticBagScreen() {
                 testId="bag-customize-wizard"
                 onClick={() => setWizard({ cardId: activeCard?.id })}
               />
-              <Row
-                icon={ClipboardCheck}
-                title={t('cosmeticBag.today.reviewChanges')}
-                testId="cosmetic-bag-audit"
-                onClick={() => setShowAudit(true)}
-              />
             </RowGroup>
             {hasGoals && (
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
@@ -449,6 +420,7 @@ export function CosmeticBagScreen() {
                 {renderPhaseBoard('pm')}
               </div>
             )}
+            <PlanMessages messages={otherNotes(plan)} lang={language} />
             {hasGoals && plan.tips.length > 0 && (
               <PlanMessages
                 messages={plan.tips}
@@ -498,15 +470,6 @@ export function CosmeticBagScreen() {
       )}
       {editingSlot && <EditSlotModal slot={editingSlot} onClose={() => setEditingSlot(null)} />}
       {fillingSlot && <SlotFillModal slot={fillingSlot} onClose={() => setFillingSlot(null)} />}
-      {showAudit && (
-        <BagAuditModal
-          onClose={() => setShowAudit(false)}
-          onAddProduct={(dest) => {
-            setShowAudit(false);
-            openAdd(dest);
-          }}
-        />
-      )}
       {wizard && <RoutineWizard cardId={wizard.cardId} onClose={() => setWizard(null)} />}
       <ConfirmModal
         isOpen={!!confirmState}

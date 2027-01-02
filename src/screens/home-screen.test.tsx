@@ -73,17 +73,34 @@ describe('HomeScreen', () => {
     expect(useAppStore.getState().toasts.at(-1)?.message).toContain('вручную');
   });
 
-  it('островок показывает шаги дня и сделанное, нажатие открывает нужное время', async () => {
+  it('островок показывает оба времени дня одинаково и отмечает шаг на месте', async () => {
     useAppStore.setState({
       cosmeticBag: [item('gel', 'cleanser', 'both'), item('spf', 'spf', 'am')],
     });
     useCareLog.getState().toggleStep(dateKey(new Date()), 'am', 'gel');
     open();
     const am = await screen.findByTestId('care-island-am');
-    expect(am).toHaveTextContent('1 из 2 сделано');
-    expect(screen.getByTestId('care-island-pm')).toHaveTextContent('1 шаг');
+    const pm = screen.getByTestId('care-island-pm');
+    expect(am).toHaveTextContent('1/2');
+    expect(pm).toHaveTextContent('0/1');
+
     fireEvent.click(am);
+    const [, spf] = screen.getAllByTestId('care-island-step');
+    expect(spf).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(spf);
+    expect(spf).toHaveAttribute('aria-pressed', 'true');
+    expect(useCareLog.getState().days[dateKey(new Date())].am).toEqual(['gel', 'spf']);
+    // Отметить можно не уходя с главной, а в раздел ведёт отдельная кнопка.
+    expect(where()).toBe('/ null');
+    fireEvent.click(screen.getByTestId('care-island-open'));
     expect(where()).toContain('/cosmeticbag?time=am');
+  });
+
+  it('с островка сразу открывается добавление средства', async () => {
+    useAppStore.setState({ cosmeticBag: [item('gel', 'cleanser', 'both')] });
+    open();
+    fireEvent.click(await screen.findByTestId('care-island-add'));
+    expect(where()).toContain('/cosmeticbag?add=1');
   });
 
   it('пустая косметичка зовёт собрать уход', async () => {
@@ -92,30 +109,29 @@ describe('HomeScreen', () => {
     expect(where()).toContain('/cosmeticbag');
   });
 
-  it('убранный островок сворачивается в значок, и его можно вернуть', async () => {
+  it('сворачивается в полоску на том же месте и разворачивается обратно, без плашек', async () => {
+    useAppStore.setState({ cosmeticBag: [item('gel', 'cleanser', 'both')] });
     open();
-    expect(screen.queryByTestId('home-care-shortcut')).toBeNull();
-    fireEvent.click(await screen.findByTestId('care-island-hide'));
-    expect(screen.queryByTestId('care-island')).toBeNull();
+    expect(await screen.findByTestId('care-island')).toHaveAttribute('data-open', 'true');
+    fireEvent.click(screen.getByTestId('care-island-toggle'));
+    expect(screen.getByTestId('care-island')).toHaveAttribute('data-open', 'false');
+    expect(screen.getByTestId('care-strip')).toHaveTextContent('0 из 1');
     expect(useAppStore.getState().profile.homeCare).toBe(false);
+    expect(useAppStore.getState().toasts).toEqual([]);
 
-    act(() => useAppStore.getState().toasts.at(-1)?.action?.onClick());
-    expect(await screen.findByTestId('care-island')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('care-island-hide'));
-    fireEvent.click(screen.getByTestId('home-care-shortcut'));
-    expect(where()).toContain('/cosmeticbag');
+    fireEvent.click(screen.getByTestId('care-island-toggle'));
+    expect(screen.getByTestId('care-island')).toHaveAttribute('data-open', 'true');
   });
 
-  it('плитки ведут в сравнение, компоненты, советы и отложенное', () => {
+  it('плитки ведут в сравнение, компоненты, «Что с чем» и отложенное', () => {
     open();
     const tools = within(screen.getByRole('region', { name: 'Под рукой' }));
     fireEvent.click(tools.getByTestId('home-tool-compare'));
     expect(where()).toContain('/compare');
     fireEvent.click(tools.getByTestId('home-tool-glossary'));
     expect(where()).toContain('/search');
-    fireEvent.click(tools.getByTestId('home-tool-advice'));
-    expect(where()).toBe('/profile {"advice":true}');
+    fireEvent.click(tools.getByTestId('home-tool-pairs'));
+    expect(where()).toContain('/pairs');
     fireEvent.click(tools.getByTestId('home-tool-wishlist'));
     expect(where()).toContain('/cosmeticbag?tab=wishlist');
   });

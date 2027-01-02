@@ -63,9 +63,12 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
     try {
       // Если изменился состав, парсим его
       let ingredients = product.ingredients;
+      let { compositionComplete } = product;
       if (rawComposition.trim() && rawComposition !== product.rawComposition) {
         const result = await parseRawCompositionLocally(rawComposition);
         ingredients = result.ingredients;
+        // Список теперь с упаковки, а не из прежнего каталога.
+        compositionComplete = undefined;
       }
 
       await updateCosmeticBag(product.id, {
@@ -73,6 +76,7 @@ export function EditProductModal({ product, onClose }: EditProductModalProps) {
         productType,
         ingredients,
         rawComposition: rawComposition.trim() || undefined,
+        compositionComplete,
         expiryDate: expiryDate || undefined,
       });
 

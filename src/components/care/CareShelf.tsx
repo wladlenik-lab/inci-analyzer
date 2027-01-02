@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { clsx } from 'clsx';
 import { Plus, Trash2 } from 'lucide-react';
+import { favoritesIn, useFavoriteActives } from '../../services/ingredients/favoriteActives';
 import { useAppStore } from '../../store';
 import { useTranslation } from '../../i18n';
 import type { CosmeticBagItem } from '../../types';
@@ -9,7 +10,7 @@ import { ProductRow } from '../routine';
 import { PrimaryButton } from '../ui';
 import { CareArt } from './CareArt';
 
-type Filter = 'all' | 'face' | 'hair' | 'archive';
+type Filter = 'all' | 'face' | 'hair' | 'actives' | 'archive';
 
 const byOrder = (a: CosmeticBagItem, b: CosmeticBagItem) =>
   compareByLadder(a.productType, b.productType);
@@ -33,6 +34,7 @@ export function CareShelf({
 }) {
   const language = useAppStore((s) => s.profile.language);
   const { t } = useTranslation(language);
+  const favorites = useFavoriteActives((s) => s.list);
   const [filter, setFilter] = useState<Filter>('all');
 
   const lists = useMemo(() => {
@@ -41,9 +43,14 @@ export function CareShelf({
       all: active,
       face: active.filter((item) => !isHairType(item.productType)),
       hair: active.filter((item) => isHairType(item.productType)),
+      actives: active.filter(
+        ({ ingredients }) =>
+          favoritesIn({ ci: ingredients.map(({ name }) => name.toLowerCase()) }, favorites).length >
+          0,
+      ),
       archive: items.filter((item) => item.archived).sort(byOrder),
     };
-  }, [items]);
+  }, [items, favorites]);
 
   const shown = lists[filter];
   const daily = shown.filter((i) => !isOccasionalType(i.productType) && !isHairType(i.productType));
@@ -60,6 +67,11 @@ export function CareShelf({
     ['all', 'care.shelfAll', 'bag-seg-active'],
     ['face', 'care.shelfFace', 'care-shelf-face'],
     ['hair', 'care.shelfHair', 'care-shelf-hair'],
+    ...(favorites.length > 0
+      ? ([['actives', 'favoriteActives.filter', 'care-shelf-actives']] as Array<
+          [Filter, string, string]
+        >)
+      : []),
     ['archive', 'care.shelfArchive', 'bag-tab-archive'],
   ];
 

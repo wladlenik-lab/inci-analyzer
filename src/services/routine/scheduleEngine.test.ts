@@ -562,22 +562,27 @@ describe('граничные случаи', () => {
     },
   );
 
-  it('не считает неполный состав проверенным на отсутствие аллергенов', () => {
-    const incomplete = {
-      ...makeItem('gel', 'Каталожный гель', 'cleanser', ['Aqua', 'Glycerin'], 'both'),
+  it('за средство без полного состава не ручается перед аллергиком и беременной', () => {
+    const gone = {
+      ...makeItem('cream', 'Ушедший крем', 'cream', ['Aqua', 'Glycerin'], 'both'),
       compositionComplete: false,
     };
-    const plan = buildRoutinePlan({
-      goals: ['hydration'],
-      bag: [incomplete],
-      profile: { ...tzProfile, allergies: ['Fragrance'] },
-      uv: null,
-    });
-    expect(itemIds(plan.am)).not.toContain('gel');
-    expect(itemIds(plan.pm)).not.toContain('gel');
-    expect(
-      plan.warnings.find((w) => w.key === 'cosmeticBag.mentor.allergyIncompleteExcluded'),
-    ).toMatchObject({ severity: 'warning', params: { product: 'Каталожный гель' } });
+    const planFor = (patch: object) =>
+      buildRoutinePlan({
+        goals: ['hydration'],
+        bag: [gone],
+        profile: { ...tzProfile, ...patch },
+        uv: null,
+      });
+    for (const patch of [{ allergies: ['Fragrance'] }, { pregnancy: true }]) {
+      const plan = planFor(patch);
+      expect([...itemIds(plan.am), ...itemIds(plan.pm)]).not.toContain('cream');
+      expect(plan.warnings.some((w) => w.key === 'cosmeticBag.mentor.goneExcluded')).toBe(true);
+    }
+    // Остальным неполный список не мешает, и предупреждать не о чем.
+    const calm = planFor({ allergies: [], pregnancy: false });
+    expect([...itemIds(calm.am), ...itemIds(calm.pm)]).toContain('cream');
+    expect(calm.warnings.some((w) => w.key === 'cosmeticBag.mentor.goneExcluded')).toBe(false);
   });
 
   it('применяет к нераспознанной аллергии ту же осторожную политику, что и Мэтч', () => {

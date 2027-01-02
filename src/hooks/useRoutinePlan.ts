@@ -13,7 +13,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store';
 import { buildRoutinePlan } from '../services/routine';
 import type { RoutinePlan, SlotEdit, UvInput } from '../services/routine';
-import { labelChecks, useCareLog, withCheckedLabels } from '../services/care/careLog';
 import { ensureCosingLoaded, isCosingLoaded } from '../services/cosingLoader';
 import { getUvIndex } from '../services/hair/weatherService';
 import type { CosmeticBagItem, CosmeticGoal, UserProfile } from '../types';
@@ -73,7 +72,6 @@ export function computePlanCacheKey(input: PlanCacheKeyInput): string {
         i.timeOfDay,
         i.archived ? 1 : 0,
         i.isPlaceholder ? 1 : 0,
-        i.compositionComplete === false ? 'partial' : '',
         i.position ?? '',
         i.expiryDate ?? '',
         i.rawComposition ?? '',
@@ -262,16 +260,7 @@ export function useRoutinePlan(
   const slotEdits = card?.slotEdits;
   const dayEdits = card?.dayEdits;
   const safeAllergies = allergies ?? EMPTY_ALLERGIES;
-  const checkedLabels = useCareLog((s) => s.checkedLabels);
-  const items = useMemo(
-    () =>
-      withCheckedLabels(
-        card ? card.items : cosmeticBag,
-        checkedLabels,
-        labelChecks(safeAllergies, pregnancy),
-      ),
-    [card, cosmeticBag, checkedLabels, safeAllergies, pregnancy],
-  );
+  const items = card ? card.items : cosmeticBag;
 
   const plan = useMemo(() => {
     return getRoutinePlanCached(

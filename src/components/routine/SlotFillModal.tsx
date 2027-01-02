@@ -135,7 +135,6 @@ export function SlotFillModal({ slot, onClose }: SlotFillModalProps) {
         ingredients,
         rawComposition: rawComposition.trim(),
         isFromCatalog: false,
-        compositionComplete: true,
         addedAt: new Date().toISOString(),
         timeOfDay: phase,
       };
